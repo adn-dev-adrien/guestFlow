@@ -1,0 +1,1 @@
+- plugin:online-payment Every row of the Rapprochement list opens what it is about (stay, passage, gift voucher) with one click, tap or Enter, and a new « N° » column shows its number; the « Ouvrir la fiche » button is removed. The home card « Écarts de règlement » opens passages too.

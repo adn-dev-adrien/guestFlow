@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `fix/reconciliation-sale-link-and-row-click` |
 | **Created** | 2026-12-14 |
 | **Author** | Adrien |
@@ -131,17 +131,16 @@ Interactive summary: [`docs/specs/2026-12-14-reconciliation-row-opens-fiche.html
 
 ### Server unit tests
 
-- `server/src/tests/reconciliation-sale-link-once.unit.test.js` (or under the plugin's `tests/`, one file for this
-  subject): a sale day paid by link only → no `tender`/`invoice` source and no `sale:<key>#immediat` receipt, the link's
+- `server/src/plugins/online-payment/tests/reconciliation-sale-link-once.unit.test.js` (5 tests): a sale day paid by link only → no `tender`/`invoice` source and no `sale:<key>#immediat` receipt, the link's
   receipt alone; a mixed day (link 50 € + Tap to Pay 30 €) → a source of 30 €; a stored estimate split of a link-only
   day is dropped, one with a bank line is kept.
-- `…/reconciliation-row-target.unit.test.js`: stay → `/reservations/<id>` + reservationNumber (null when empty);
+- `…/reconciliation-row-target.unit.test.js` (6 tests): stay → `/reservations/<id>` + reservationNumber (null when empty);
   core sale from `resource-booking:7` → `/passages/7` + `dd/mm` of the session date; link `outsideSession:<ref>` →
   its booking; gift voucher → `/bons-cadeaux?bon=<id>` + sale date; unresolved sale → `opens: null`.
 
 ### Client tests
 
-- `client/src/plugins/online-payment/__tests__/ReconciliationPage.row-opens.test.jsx`: a row click navigates to
+- `client/src/plugins/online-payment/__tests__/ReconciliationPage.row-opens.test.jsx` (7 tests) and `ReconciliationAlert.opens.test.jsx` (1 test; the home card): a row click navigates to
   `opens`; Enter on a focused row navigates; a click on « Confirmer » does not navigate; a row with `opens: null` is
   not a link; « N° » column shows `number` or `—`; no « Ouvrir la fiche ».
 
@@ -162,9 +161,24 @@ _Resolved 2026-12-14 (summary page choices):_ every row with a fiche opens (not 
 a sale shows its date (as the passage fiche does in place of a reservation number); a gift voucher opens
 « Bons cadeaux » on that voucher; « Ouvrir la fiche » is removed.
 
+### Resolved while implementing (2026-12-14)
+
+- **Where the net amount lives (rule 1, 4).** `mollieCardSources.saleSource` hands every reader the sale with its card amount already
+  net of `linkCardCents` (`cardCents`, `cardPayments` of the on-site payments only). `expectedReceipts.saleReceipts` and the matcher's
+  `cardBatchProposals` read that same sale, so a link-paid day is no longer subtracted from a Tap to Pay batch either (rule 4: the
+  matcher *did* count it — same fix, test « rule 4 »). `standaloneDocuments` only adds `linkCardCents`; its `cardCents` is unchanged.
+- **Invoice owner (rule 33 of the Mollie spec).** The day that carries an invoice number is the first day with on-site card money,
+  so a link-only day never holds the number.
+- **Row target keys.** `rowTarget.js` resolves `standalone:<id>:<day>` through `standalone_sales.originRef`, `outsideSession:<ref>:<day>`
+  through `resource_session_orders`, `giftVoucher:<id>[:<day>]` and `resource-booking:<id>` directly; the passage `number` is the
+  booking's date (the order's date when the booking row is unreadable). The sale date reaches it as `saleDate` on the sale brief.
+- **Click guard.** A click inside the row on a `button`, `a`, `summary` or `input` never navigates (checked from the event target in
+  `openRowProps`, rather than a `stopPropagation` on each button): one rule for every control, present or future.
+- **Plugin version.** `online-payment` 1.16.0 (improvement), changelog in French in the manifest.
+
 ## 10. Implementation progress
 
-- [ ] Server: sale paid by link expected once (rules 1–4) + tests
-- [ ] Server: `opens` / `number` (rules 5–9) + tests
-- [ ] Client: clickable rows, « N° », button removed, home card (rules 10–12) + tests
-- [ ] Manual verification at three widths
+- [x] Server: sale paid by link expected once (rules 1–4) + tests
+- [x] Server: `opens` / `number` (rules 5–9) + tests
+- [x] Client: clickable rows, « N° », button removed, home card (rules 10–12) + tests
+- [ ] Manual verification at three widths (the reviewer's UI check)

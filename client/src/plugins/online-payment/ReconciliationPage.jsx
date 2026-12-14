@@ -24,7 +24,9 @@ import LinkTransactionDialog from './LinkTransactionDialog';
 import BulkConfirmDialog from './BulkConfirmDialog';
 import SplitSharesDialog from './SplitSharesDialog';
 import useReconciliationActions from './useReconciliationActions';
-import { money, lastReadLabel, readFailureLabel, shareLabels } from './reconciliationShared';
+import {
+  money, lastReadLabel, readFailureLabel, shareLabels, openRowProps, OPENABLE_ROW_SX,
+} from './reconciliationShared';
 
 const TABS = [
   { view: 'todo', label: 'À traiter', count: (c) => c.todo },
@@ -130,8 +132,6 @@ export default function ReconciliationPage() {
     if (answer) setBulkOpen(false);
   };
 
-  const openFiche = (item) => navigate(`/reservations/${item.reservation.id}`);
-
   const live = Boolean(data) && data.connected !== false;
   const hasProposals = Boolean(live && data.bulk && data.bulk.count + data.bulk.toVerify.count > 0);
   const bar = (
@@ -220,7 +220,7 @@ export default function ReconciliationPage() {
               {items.map((item) => (
                 <ReconciliationLine
                   key={item.key} item={item} showReservation busy={actions.busy === item.key}
-                  onConfirm={actions.confirm} onDiscard={actions.discard} onUndo={actions.undo} onShares={setSharesItem} onDeclarePenalty={setPenaltyItem} onOpenFiche={openFiche}
+                  onConfirm={actions.confirm} onDiscard={actions.discard} onUndo={actions.undo} onShares={setSharesItem} onDeclarePenalty={setPenaltyItem} onOpen={navigate}
                 />
               ))}
             </Box>
@@ -228,7 +228,7 @@ export default function ReconciliationPage() {
             <TableCard minWidth={860}>
               <TableHead>
                 <TableRow>
-                  <TableCell>Fiche</TableCell><TableCell>Échéance</TableCell><TableCell align="right">Attendu</TableCell>
+                  <TableCell>N°</TableCell><TableCell>Fiche</TableCell><TableCell>Échéance</TableCell><TableCell align="right">Attendu</TableCell>
                   <TableCell>Sur le compte</TableCell><TableCell>État</TableCell><TableCell />
                 </TableRow>
               </TableHead>
@@ -236,7 +236,12 @@ export default function ReconciliationPage() {
                 {items.map((item) => {
                   const busy = actions.busy === item.key;
                   return (
-                    <TableRow key={item.key} hover>
+                    <TableRow
+                      key={item.key} hover
+                      sx={item.reservation.opens ? OPENABLE_ROW_SX : undefined}
+                      {...openRowProps(item.reservation.opens, navigate, `Ouvrir ${item.clientHeading || item.label}`)}
+                    >
+                      <TableCell sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{item.reservation.number || '—'}</TableCell>
                       <TableCell>
                         {item.reservation.clientName || item.reservation.saleLabel || '—'} <PlatformChip platform={item.reservation.platform} sx={{ ml: 0.5 }} />
                         <Typography variant="caption" color="text.secondary" component="div">{item.reservation.propertyName}</Typography>
@@ -254,7 +259,6 @@ export default function ReconciliationPage() {
                         {item.proposal && <Button size="small" color="inherit" disabled={busy} onClick={() => actions.discard(item)} sx={{ textTransform: 'none' }}>Écarter</Button>}
                         {item.canUndo && <Button size="small" color="inherit" disabled={busy} onClick={() => actions.undo(item)} sx={{ textTransform: 'none' }}>Défaire</Button>}
                         {item.declarePenalty && <Button size="small" variant="outlined" onClick={() => setPenaltyItem(item)} sx={{ ml: 0.5, minHeight: 44, textTransform: 'none' }}>Déclarer une pénalité de {money(item.declarePenalty.amountCents)}</Button>}
-                        {item.isGap && item.reservation.id != null && <Button size="small" variant="outlined" onClick={() => openFiche(item)} sx={{ ml: 0.5, textTransform: 'none' }}>Ouvrir la fiche</Button>}
                       </TableCell>
                     </TableRow>
                   );

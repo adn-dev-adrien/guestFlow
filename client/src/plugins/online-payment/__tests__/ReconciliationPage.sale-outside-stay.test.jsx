@@ -1,5 +1,5 @@
 // specs/payments/mollie-rolling-reserve-and-incoming-payments.md rules 1, 8, 13 — the reconciliation page with a sale outside a stay
-// (`reservation.id` null, `saleKey` set): the row is drawn under the sale's label, « Ouvrir la fiche » is not offered, and
+// (`reservation.id` null, `saleKey` set): the row is drawn under the sale's label, no « Ouvrir la fiche » button is drawn (the row opens instead, reconciliation-row-opens-fiche rule 11), and
 // « Écarter » names the sale by reservation id 0, the way the server keys its receipts.
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
@@ -48,10 +48,10 @@ test('« Écarter » on the proposal of a sale outside a stay discards reservati
   }));
 });
 
-test('a gap on a sale outside a stay offers no « Ouvrir la fiche »; a stay\'s gap still does', async () => {
+test('no row draws an « Ouvrir la fiche » button: the whole row opens (rule 11 of reconciliation-row-opens-fiche)', async () => {
   const saleGap = gap({ key: '0|sale:x#retenue', reservation: SALE });
   api.getReconciliation.mockResolvedValue(payload([saleGap, gap({ key: '7|balance' })]));
   renderPage();
   await screen.findAllByText(/Bain nordique du 05\/11/);
-  expect(screen.getAllByRole('button', { name: 'Ouvrir la fiche' })).toHaveLength(1);
+  expect(screen.queryByRole('button', { name: 'Ouvrir la fiche' })).toBeNull();
 });

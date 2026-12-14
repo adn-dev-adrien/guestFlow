@@ -12,12 +12,12 @@
  *   onDeclarePenalty?  (item) => void — « Déclarer une pénalité de … » on a platform credit below the payout
  *   onShares?   (item) => void — a grouped payout whose shares are typed (« Répartir et confirmer »)
  *   showReservation?  boolean — name the client and the platform (the page; the fiche knows its stay)
- *   onOpenFiche?      (item) => void — « Ouvrir la fiche » on a gap (the page)
+ *   onOpen?           (path) => void — the whole card opens `item.reservation.opens` (the page); the fiche's own card passes none
  */
 import React, { useEffect, useState } from 'react';
 import { Box, Button, Chip, Stack, Typography } from '@mui/material';
 import { api, PlatformChip, StatusBadge, TransactionRef, useToast } from '../sdk';
-import { money, CONFIDENCE_STATUS, coveredLabel } from './reconciliationShared';
+import { money, CONFIDENCE_STATUS, coveredLabel, openRowProps, OPENABLE_ROW_SX } from './reconciliationShared';
 
 /**
  * BankRefs — the identifiers of a bank credit (specs/mollie-rolling-reserve-and-incoming-payments.md rule 12): the
@@ -151,15 +151,22 @@ export function BankCell({ item }) {
   );
 }
 
-export default function ReconciliationLine({ item, busy = false, blocked = '', onConfirm, onDiscard, onUndo, onShares, onDeclarePenalty, showReservation = false, onOpenFiche }) {
+export default function ReconciliationLine({ item, busy = false, blocked = '', onConfirm, onDiscard, onUndo, onShares, onDeclarePenalty, showReservation = false, onOpen }) {
   const { proposal } = item;
   const disabled = busy || Boolean(blocked);
   const buttonSx = { minHeight: 44, textTransform: 'none', width: { xs: '100%', sm: 'auto' } };
+  const opens = onOpen ? item.reservation.opens : null;
+  const number = showReservation && item.reservation.number ? item.reservation.number : null;
   return (
-    <Box sx={{ py: 1.5, borderTop: 1, borderColor: 'divider', '&:first-of-type': { borderTop: 0 } }} data-testid={`line-${item.key}`}>
+    <Box
+      sx={{ py: 1.5, borderTop: 1, borderColor: 'divider', '&:first-of-type': { borderTop: 0 }, ...(opens ? { ...OPENABLE_ROW_SX, px: 1, mx: -1, borderRadius: 1 } : {}) }}
+      data-testid={`line-${item.key}`}
+      {...openRowProps(opens, onOpen, `Ouvrir ${item.clientHeading || item.label}`)}
+    >
       <Stack direction="row" gap={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography component="div" variant="body2" sx={{ fontWeight: 600 }}>
+            {number && <span style={{ fontVariantNumeric: 'tabular-nums' }}>{number} · </span>}
             {showReservation && item.clientHeading && `${item.clientHeading} · `}{item.label}
             {showReservation && <PlatformChip platform={item.reservation.platform} sx={{ ml: 1 }} />}
           </Typography>
@@ -222,7 +229,6 @@ export default function ReconciliationLine({ item, busy = false, blocked = '', o
             Déclarer une pénalité de {money(item.declarePenalty.amountCents)}
           </Button>
         )}
-        {onOpenFiche && item.isGap && item.reservation.id != null && <Button variant="outlined" onClick={() => onOpenFiche(item)} sx={buttonSx}>Ouvrir la fiche</Button>}
       </Stack>
       {blocked && proposal && <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.5 }}>{blocked}</Typography>}
     </Box>

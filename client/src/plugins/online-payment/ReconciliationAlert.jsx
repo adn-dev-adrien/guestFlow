@@ -1,6 +1,6 @@
 /**
  * ReconciliationAlert — the home's « Écarts de règlement » (specs/qonto-bank-reconciliation.md rule 22):
- * the receipts in a gap, one line each with what to fix, a click opens the fiche. Title, count and
+ * the receipts in a gap, one line each with what to fix, a click opens what the line is about (`reservation.opens`, named by the server). Title, count and
  * severity are the server's, drawn by `AttentionCard`. Renders nothing on error: a home card never
  * breaks the page.
  */
@@ -27,8 +27,8 @@ export default function ReconciliationAlert({ attention }) {
       {items.length > 0 && (
         <Stack divider={<Divider flexItem />} spacing={0.5}>
           {items.slice(0, 8).map((item) => (
-            // A sale outside a stay (`reservation.id` null) has no fiche to open.
-            <ReservationLinkLine key={item.key} reservationId={item.reservation.id} clientName={item.clientHeading} disabled={item.reservation.id == null}>
+            // A line the server gives no `opens` (a sale no fiche resolves) is drawn, not linked.
+            <ReservationLinkLine key={item.key} to={item.reservation.opens || undefined} clientName={item.clientHeading} disabled={!item.reservation.opens}>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>{item.clientHeading ? `${item.clientHeading} · ` : ''}{item.label}</Typography>
               <Typography variant="caption" color="text.secondary">{item.fixText || item.stateLabel}</Typography>
             </ReservationLinkLine>
