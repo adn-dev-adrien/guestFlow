@@ -53,6 +53,8 @@
 // platform tax offered by a platform stay is no longer frozen, so `touristTaxFrozen`, `touristTaxOriginalTotal`, `touristTaxPlatformAmount` and the
 // informational unit-rate fields of `quote/102-104` move (D-L2-3 / finance-devis-c3, approved by Adrien); no price, tax due, deposit, balance or
 // complement moved: checked key by key.
+// On 2026-12-14 for the 10 `quote/*` captures: the quote gains `stayAccommodationPaid` (specs/tourist-tax/tourist-tax-list-readable-columns.md
+// rule 5), additive, nothing else moved: checked key by key (every differing path is that key alone, in 10 of 188 artefacts).
 // `GOLDEN_UPDATE=1` rewrites the capture, which is only ever legitimate on that code (Lot 0).
 
 const test = require('node:test');

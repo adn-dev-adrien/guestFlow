@@ -180,7 +180,7 @@
     "size:client/src/pages/PropertyPricingSeasonsPage.jsx": 1546,
     "size:client/src/plugins/sas/ReservationSasDialog.jsx": 1759,
     "size:server/src/domains/devis/models/devisModel.js": 1878,
-    "size:server/src/domains/finance/models/financeModel.js": 1612,
+    "size:server/src/domains/finance/models/financeModel.js": 1585,
     "sql:server/scripts/diagnose-shared-clients.js": 1,
     "sql:server/src/domains/calendar/utils/platformNameFormat.js": 3,
     "sql:server/src/domains/calendar/utils/platformTaxMode.js": 2,

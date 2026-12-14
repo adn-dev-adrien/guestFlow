@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taxe de séjour — tableau plus lisible</title>
+<meta name="claude:search" content="Maquette interactive du tableau de la taxe de séjour par logement, avant et après : dates en tête de ligne, colonnes Majeurs et Mineurs, montant de l'hébergement, sans colonnes de nuitées. On bascule entre ordinateur et téléphone, gîte et lodge, et on répond à quatre questions dont le résumé se copie.">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#F8F5EF,#1c1b18);--paper:light-dark(#fff,#262521);--ink:light-dark(#27251F,#ECE8DE);--muted:light-dark(#6E6A5E,#A9A497);
+--line:light-dark(rgba(60,54,36,.1),rgba(236,232,222,.12));--fir:light-dark(#2F5D46,#7DB596);--firsoft:light-dark(rgba(47,93,70,.08),rgba(125,181,150,.14));
+--honey:#C99038;--warn:light-dark(#8F6A1D,#E0B565);--err:light-dark(#A8433A,#E08A80);--grey:light-dark(rgba(60,54,36,.04),rgba(255,255,255,.04))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 64px}
+h1,h2{font-family:"Source Serif 4","Iowan Old Style",Georgia,serif;font-weight:600;line-height:1.15;margin:0}
+h1{font-size:clamp(28px,4vw,40px);margin-bottom:8px}
+h2{font-size:1.3rem;margin:40px 0 12px}
+p{max-width:75ch;margin:.4em 0}
+.lead{color:var(--muted);font-size:17px}
+.num{font-variant-numeric:tabular-nums}
+/* controls */
+.bar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:20px 0 12px}
+.seg{display:inline-flex;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border:0;border-radius:999px;background:none;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--fir);color:#fff;font-weight:600}
+.seg button:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-right:6px}
+/* stage */
+.stage{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px;overflow:hidden}
+.frame{margin:0 auto;transition:max-width .25s ease}
+.frame.phone{max-width:375px}
+@media (prefers-reduced-motion:reduce){.frame{transition:none}}
+.card{background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--fir);border-radius:14px 14px 0 0;padding:14px 16px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end}
+.card .big{font-size:1.6rem;font-weight:700}
+.card .k{font-size:.72rem;font-weight:600;color:var(--muted)}
+.tile{display:flex;flex-direction:column}
+.tbl{background:var(--paper);border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top;white-space:nowrap}
+th{font-size:12px;font-weight:600;color:var(--muted);vertical-align:bottom}
+th.l,td.l{text-align:left;white-space:normal}
+th.grp{text-transform:uppercase;letter-spacing:.08em;font-size:11px;text-align:center;border-bottom:0;padding-bottom:0}
+th[title]{cursor:help;text-decoration:underline dotted;text-underline-offset:3px}
+tr.plat td{color:var(--muted);background:var(--grey)}
+tr.tot td{font-weight:700;background:var(--bg)}
+tbody tr:not(.tot):hover td{background:var(--firsoft)}
+.dates{font-weight:600;font-size:14px;white-space:nowrap}
+.name{font-size:14px}
+.cap{display:block;font-size:12px;color:var(--muted)}
+.old .cap.d{font-size:12px}
+.tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;background:var(--grey);border:1px solid var(--line);margin-top:4px}
+.note{display:block;font-size:12px;color:var(--warn)}
+.tick{width:22px;height:22px;accent-color:var(--fir);cursor:pointer}
+td.tk{text-align:center;width:52px}
+.tax{font-weight:600}
+/* phone list */
+.row{display:flex;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);align-items:flex-start}
+.row .tkw{min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center}
+.row .body{flex:1}
+.row .top{display:flex;justify-content:space-between;gap:8px}
+.row.plat{color:var(--muted);background:var(--grey)}
+.totl{display:flex;justify-content:space-between;padding:10px 14px;font-weight:700;background:var(--bg)}
+/* refusal toast */
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+/* summary */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.box{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px}
+.box h3{font-size:1rem;margin:0 0 6px}
+.box ul{margin:0;padding-left:18px}
+.box li{margin:.25em 0}
+.q{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.q legend{font-weight:600;padding:0;margin-bottom:8px}
+.q fieldset{border:0;margin:0;padding:0}
+.q label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer;min-height:44px}
+.q input{width:20px;height:20px;margin-top:2px;accent-color:var(--fir);flex:none}
+.q small{display:block;color:var(--muted)}
+.rec{font-size:11px;font-weight:600;color:var(--fir);margin-left:6px}
+textarea{width:100%;min-height:150px;font:14px/1.5 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--paper);color:var(--ink)}
+.copy{font:inherit;font-weight:600;min-height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--fir);color:#fff;cursor:pointer;margin-top:8px}
+.sample{font-size:12px;color:var(--muted);margin-top:8px}
+.diff{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:12px}
+.diff div{font-size:14px;padding:10px 12px;border-radius:12px;background:var(--paper);border:1px solid var(--line)}
+.diff b{color:var(--fir)}
+</style>
+</head>
+<body>
+<main>
+<h1>Taxe de séjour : un tableau qui se lit d'un coup d'œil</h1>
+<p class="lead">Les dates passent en tête de ligne, « Majeurs / Mineurs » remplacent les deux blocs « Personnes » et « Nuitées », et le prix de l'hébergement (hors options et suppléments) apparaît pour chaque séjour.</p>
+
+<div class="bar" role="toolbar" aria-label="Affichage de la maquette">
+  <span><span class="lbl">Version</span><span class="seg" data-k="ver"><button data-v="old">Avant</button><button data-v="new">Après</button></span></span>
+  <span><span class="lbl">Logement</span><span class="seg" data-k="prop"><button data-v="gite">Gîte</button><button data-v="lodge">Lodge (au %)</button></span></span>
+  <span><span class="lbl">Écran</span><span class="seg" data-k="dev"><button data-v="desk">Ordinateur</button><button data-v="phone">Téléphone</button></span></span>
+</div>
+
+<div class="stage"><div class="frame" id="frame"></div></div>
+<p class="sample">Données d'exemple. Cochez « Déclarée » : un séjour pas encore payé refuse la coche, comme dans l'appli. Survolez un en-tête souligné pour son explication. Les réponses aux questions plus bas modifient la maquette.</p>
+
+<div class="diff" id="diff"></div>
+
+<h2>En résumé</h2>
+<div class="grid">
+  <div class="box"><h3>Constat</h3><ul>
+    <li>Les dates, cherchées en premier, sont le plus petit texte de la ligne.</li>
+    <li>« PERSONNES » et « NUITÉES » flottent au-dessus des colonnes ; « Taxées / Exonérées » apparaît deux fois.</li>
+    <li>Les nuitées = personnes × nuits : une redite.</li>
+    <li>Le prix du séjour n'apparaît que pour le lodge, et c'est en fait la base de la taxe.</li></ul></div>
+  <div class="box"><h3>Ce qu'on propose</h3><ul>
+    <li>Dates en gras en tête de ligne, nom dessous.</li>
+    <li>Une seule ligne d'en-têtes : Nuits · Majeurs · Mineurs · Hébergement · Taxe.</li>
+    <li>Hébergement = prix des nuits payé, hors options et supplément voyageurs, calculé par le serveur.</li>
+    <li>Le total du logement suit les mêmes colonnes.</li></ul></div>
+  <div class="box"><h3>Ce qu'on ne fait pas</h3><ul>
+    <li>Le calcul de la taxe ne change pas.</li>
+    <li>L'export CSV, la vue « Par nuit », la carte du logement et le bandeau du bas restent tels quels.</li></ul></div>
+  <div class="box"><h3>Risque</h3><ul>
+    <li>Faible : affichage plus un champ ajouté à la réponse du serveur, rien de retiré.</li>
+    <li>Les tests de la page qui lisent les anciens en-têtes sont mis à jour.</li></ul></div>
+</div>
+
+<h2>Arbitrages</h2>
+<form id="qs"></form>
+<h2>Résumé de vos choix</h2>
+<textarea id="out" readonly aria-label="Résumé des choix"></textarea>
+<button class="copy" id="copy" type="button">Copier</button>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const S={ver:'new',prop:'gite',dev:'desk',q1:'a',q2:'ttc',q3:'card',q4:'both'};
+const QS=[
+ {id:'q1',t:'Où placer les dates du séjour ?',o:[
+  ['a','En tête de la cellule « Séjour », en gras, le nom dessous','Une colonne de moins, la ligne se lit de gauche à droite : quand, qui.',1],
+  ['b','Dans une colonne « Dates » à part, avant le nom','Les dates s’alignent en colonne, mais le tableau s’élargit.']]},
+ {id:'q2',t:'Le montant « Hébergement » : TTC ou HT ?',o:[
+  ['ttc','TTC, ce que le client a payé pour les nuits','Le chiffre qu’on retrouve sur la fiche et le devis.',1],
+  ['ht','HT','Comparable à la base taxée du lodge, moins parlant pour le gîte.']]},
+ {id:'q3',t:'Les nuitées, retirées du tableau : et ailleurs ?',o:[
+  ['card','Gardées sur la carte du logement et le bandeau','C’est le chiffre que demande le formulaire de la mairie pour le gîte.',1],
+  ['none','Retirées de tout l’écran','Seul l’export CSV les garde.']]},
+ {id:'q4',t:'Lodge (taxe au pourcentage) : quelles colonnes de prix ?',o:[
+  ['both','Hébergement + Nuit HT / occupant + Base taxée HT','Tout ce que le formulaire au pourcentage demande, plus le prix payé.',1],
+  ['night','Hébergement + Nuit HT / occupant seulement','Plus étroit, la base taxée n’est plus visible.']]}];
+
+const eur=n=>n==null?'—':n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const pl=(n,w)=>`${n} ${w}${n>1?'s':''}`;
+const DATA={
+ gite:{name:'Gîte',rows:[
+  {d:'31/10 → 02/11',n:'Martin Dubois',p:'Booking.com',nights:2,maj:4,min:2,heb:420,tax:8.8,dec:true},
+  {d:'31/10 → 02/11',n:'Martin Dubois · Complément de taxe de séjour',p:'Booking.com',nights:2,maj:1,min:0,heb:null,tax:2.2,dec:false},
+  {d:'07/11 → 10/11',n:'Sophie Lambert',p:'Direct',nights:3,maj:2,min:0,heb:465,tax:6.6,dec:false},
+  {d:'14/11 → 16/11',n:'Famille Moreau-Lefèvre de Saint-Hilaire',p:'Gîtes de France',nights:2,maj:6,min:3,heb:560,tax:13.2,dec:false,note:'↳ dont 1 nuit remboursée (− 2,20 €)'},
+  {d:'21/11 → 23/11',n:'Lucas Petit',p:'Airbnb',nights:2,maj:2,min:1,heb:300,tax:4.4,plat:true},
+  {d:'27/11 → 29/11',n:'Claire Fontaine',p:'Direct',nights:2,maj:2,min:2,heb:330,tax:4.4,dec:false,blocked:true}]},
+ lodge:{name:'Aventura lodge',pct:true,rows:[
+  {d:'06/11 → 08/11',n:'Julie Bernard',p:'Direct',nights:2,maj:2,min:0,heb:380,base:297.45,pn:74.36,tax:14.87,dec:false},
+  {d:'20/11 → 21/11',n:'Thomas Garnier',p:'Booking.com',nights:1,maj:2,min:2,heb:210,base:166.91,pn:41.73,tax:4.17,dec:true}]}};
+const ht=v=>v==null?null:Math.round(v/1.1*100)/100;
+
+const sum=(rs,f)=>rs.filter(r=>!r.plat).reduce((a,r)=>a+(f(r)||0),0);
+const H={maj:'Majeurs : soumis à la taxe.',min:'Mineurs : exonérés.',heb:'Prix des nuits payé, hors options et suppléments.',nt:'1 nuitée = 1 personne pendant 1 nuit.'};
+
+function tick(r,i){
+  if(r.plat) return '';
+  return `<input type="checkbox" class="tick" data-i="${i}" ${r.dec?'checked':''} aria-label="Déclarée">`;
+}
+function notes(r){
+  let s='';
+  if(r.plat) s+=`<span class="tag" title="La plateforme reverse elle-même cette taxe à la commune.">reversée par ${r.p}</span>`;
+  if(r.blocked) s+='<span class="cap">Déclarable une fois le séjour payé et terminé.</span>';
+  if(r.note) s+=`<span class="note">${r.note}</span>`;
+  return s;
+}
+function hebVal(r){return S.q2==='ht'?ht(r.heb):r.heb}
+
+function oldTable(D){
+  const rs=D.rows,pct=D.pct;
+  const head=`<tr><th colspan="3"></th><th class="grp" colspan="3">Personnes</th><th class="grp" colspan="2" title="${H.nt}">Nuitées</th><th colspan="${pct?3:1}"></th></tr>
+  <tr><th>Déclarée</th><th class="l">Séjour ${D.name}</th><th>Nuits</th><th>Total</th><th>Taxées</th><th>Exonérées</th><th>Taxées</th><th>Exonérées</th>${pct?'<th>Nuit HT /<br>occupant</th><th>Montant du<br>séjour HT</th>':''}<th>Montant</th></tr>`;
+  const body=rs.map((r,i)=>`<tr class="${r.plat?'plat':''}"><td class="tk">${tick(r,i)}</td><td class="l"><span class="name">${r.n}</span><span class="cap d">${r.d}</span><span class="cap">${r.p}</span>${notes(r)}</td>
+   <td class="num">${r.nights}</td><td class="num">${r.maj+r.min}</td><td class="num">${r.maj}</td><td class="num">${r.min}</td><td class="num">${r.maj*r.nights}</td><td class="num">${r.min*r.nights}</td>
+   ${pct?`<td class="num">${eur(r.pn)}</td><td class="num">${eur(r.base)}</td>`:''}<td class="num tax">${eur(r.tax)}</td></tr>`).join('');
+  const tot=`<tr class="tot"><td></td><td class="l">Total ${D.name}</td><td class="num">${sum(rs,r=>r.nights)}</td><td class="num">${sum(rs,r=>r.maj+r.min)}</td><td class="num">${sum(rs,r=>r.maj)}</td><td class="num">${sum(rs,r=>r.min)}</td><td class="num">${sum(rs,r=>r.maj*r.nights)}</td><td class="num">${sum(rs,r=>r.min*r.nights)}</td>${pct?'<td></td><td></td>':''}<td class="num">${eur(sum(rs,r=>r.tax))}</td></tr>`;
+  return `<table class="old"><thead>${head}</thead><tbody>${body}${tot}</tbody></table>`;
+}
+function newTable(D){
+  const rs=D.rows,pct=D.pct,sep=S.q1==='b',base=pct&&S.q4==='both';
+  const hebH=`Hébergement${S.q2==='ht'?' HT':''}`;
+  const head=`<tr><th>Déclarée</th>${sep?'<th class="l">Dates</th>':''}<th class="l">Séjour ${D.name}</th><th>Nuits</th><th title="${H.maj}">Majeurs</th><th title="${H.min}">Mineurs</th><th title="${H.heb}">${hebH}</th>${pct?'<th>Nuit HT /<br>occupant</th>':''}${base?'<th>Base taxée<br>HT</th>':''}<th>Taxe</th></tr>`;
+  const body=rs.map((r,i)=>{
+    const who=`<span class="name">${r.n}</span><span class="cap">${r.p}</span>${notes(r)}`;
+    const cells=sep?`<td class="l"><span class="dates num">${r.d}</span></td><td class="l">${who}</td>`:`<td class="l"><span class="dates num">${r.d}</span><br>${who}</td>`;
+    return `<tr class="${r.plat?'plat':''}"><td class="tk">${tick(r,i)}</td>${cells}<td class="num">${r.nights}</td><td class="num">${r.maj}</td><td class="num">${r.min}</td><td class="num">${eur(hebVal(r))}</td>${pct?`<td class="num">${eur(r.pn)}</td>`:''}${base?`<td class="num">${eur(r.base)}</td>`:''}<td class="num tax">${eur(r.tax)}</td></tr>`;}).join('');
+  const tot=`<tr class="tot"><td></td>${sep?'<td></td>':''}<td class="l">Total ${D.name}</td><td class="num">${sum(rs,r=>r.nights)}</td><td class="num">${sum(rs,r=>r.maj)}</td><td class="num">${sum(rs,r=>r.min)}</td><td class="num">${eur(sum(rs,hebVal))}</td>${pct?'<td></td>':''}${base?'<td></td>':''}<td class="num">${eur(sum(rs,r=>r.tax))}</td></tr>`;
+  return `<table><thead>${head}</thead><tbody>${body}${tot}</tbody></table>`;
+}
+function phoneList(D,isNew){
+  const rs=D.rows;
+  const items=rs.map((r,i)=>{
+    const tk=`<div class="tkw">${tick(r,i)}</div>`;
+    if(!isNew) return `<div class="row ${r.plat?'plat':''}">${tk}<div class="body"><div class="top"><b>${r.n}</b><b class="num">${eur(r.tax)}</b></div><span class="cap">${r.d} · ${r.p} · ${pl(r.nights,'nuit')} · ${r.maj*r.nights} nuitée${r.maj*r.nights>1?'s':''} taxée${r.maj*r.nights>1?'s':''}</span>${notes(r)}</div></div>`;
+    const heb=r.heb==null?'':` · ${eur(hebVal(r))}`;
+    return `<div class="row ${r.plat?'plat':''}">${tk}<div class="body"><div class="top"><span class="dates num">${r.d}</span><b class="num">${eur(r.tax)}</b></div><div class="name">${r.n}</div><span class="cap">${pl(r.maj,'majeur')} · ${pl(r.min,'mineur')} · ${pl(r.nights,'nuit')}${heb}</span><span class="cap">${r.p}</span>${notes(r)}</div></div>`;}).join('');
+  return items+`<div class="totl"><span>Total ${D.name}</span><span class="num">${eur(sum(rs,r=>r.tax))}</span></div>`;
+}
+function card(D){
+  const rs=D.rows,isNew=S.ver==='new';
+  const nt=sum(rs,r=>r.maj*r.nights);
+  const showNt=!isNew||S.q3==='card';
+  return `<div class="card"><div class="tile"><span class="k">${D.name} · à déclarer</span><span class="big num">${eur(sum(rs,r=>r.dec?0:r.tax))}</span></div>
+  ${showNt?`<div class="tile" title="${H.nt}"><span class="k">nuitées taxées</span><b class="num">${nt}</b></div>`:''}
+  <div class="tile"><span class="k">pers. taxées</span><b class="num">${sum(rs,r=>r.maj)}</b></div>
+  <div class="tile"><span class="k">déjà déclaré</span><b class="num">${eur(sum(rs,r=>r.dec?r.tax:0))}</b></div></div>`;
+}
+const DIFFS=[['Dates','<b>en gras, en tête</b> au lieu de petites et grises'],['En-têtes','<b>une seule ligne</b>, plus de « PERSONNES » / « NUITÉES » flottants'],['Personnes','<b>Majeurs · Mineurs</b> au lieu de Total · Taxées · Exonérées'],['Nuitées','<b>retirées du tableau</b> (redite de personnes × nuits)'],['Hébergement','<b>pour chaque séjour</b>, hors options et suppléments'],['Montant','renommé <b>Taxe</b> : deux montants dans la ligne']];
+function render(){
+  const D=DATA[S.prop],isNew=S.ver==='new',phone=S.dev==='phone';
+  const f=document.getElementById('frame');
+  f.className='frame'+(phone?' phone':'');
+  f.innerHTML=card(D)+`<div class="tbl">${phone?phoneList(D,isNew):(isNew?newTable(D):oldTable(D))}</div>`;
+  document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',S[g.dataset.k]===b.dataset.v)));
+  document.getElementById('diff').innerHTML=isNew?DIFFS.map(([k,v])=>`<div>${k} : ${v}</div>`).join(''):'';
+  out();
+}
+function out(){
+  const lines=QS.map(q=>{const o=q.o.find(x=>x[0]===S[q.id]);return `${q.id.toUpperCase()} — ${q.t} → ${o[1]}${o[3]?' (recommandé)':''}`;});
+  document.getElementById('out').value='Taxe de séjour — tableau plus lisible : mes choix\n'+lines.join('\n');
+}
+document.getElementById('qs').innerHTML=QS.map(q=>`<div class="q"><fieldset><legend>${q.id.toUpperCase()}. ${q.t}</legend>${q.o.map(o=>`<label><input type="radio" name="${q.id}" value="${o[0]}" ${S[q.id]===o[0]?'checked':''}><span>${o[1]}${o[3]?'<span class="rec">Recommandé</span>':''}<small>${o[2]}</small></span></label>`).join('')}</fieldset></div>`).join('');
+document.getElementById('qs').addEventListener('change',e=>{S[e.target.name]=e.target.value;if(e.target.name==='q4')S.prop='lodge';if(e.target.name!=='q3'&&S.ver==='old')S.ver='new';render();});
+document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[g.dataset.k]=b.dataset.v;render();}));
+let tt;
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600);}
+document.getElementById('frame').addEventListener('change',e=>{
+  if(!e.target.classList.contains('tick'))return;
+  const r=DATA[S.prop].rows[+e.target.dataset.i];
+  if(r.blocked){e.target.checked=false;toast('Déclarable une fois le séjour payé et terminé.');return;}
+  r.dec=e.target.checked;render();
+});
+document.getElementById('copy').addEventListener('click',async()=>{
+  const v=document.getElementById('out').value;
+  try{await navigator.clipboard.writeText(v);toast('Résumé copié.');}
+  catch(_){const a=document.getElementById('out');a.select();try{document.execCommand('copy');toast('Résumé copié.');}catch(__){toast('Copie refusée : sélectionnez le texte.');}}
+});
+render();
+}
+</script>
+</body>
+</html>

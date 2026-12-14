@@ -20,7 +20,7 @@ test('rule 11 — the typed count helper does no arithmetic', () => {
 });
 
 test('rule 22 — the fiche answers the save guard through the existing confirm dialog', () => {
-  const page = clientFile('pages/ReservationPage.jsx');
+  const page = clientFile('pages/reservation/useFicheSave.js');
   assert.match(page, /quote\.typedCountAlerts\?\.length > 0 && !forceTypedCounts/);
   assert.match(page, /title: 'Quantités saisies à vérifier'/);
 });

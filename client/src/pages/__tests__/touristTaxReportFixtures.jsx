@@ -32,6 +32,7 @@ export function stayRow(row) {
     declarable: true,
     nightPricePerOccupantHt: null,
     accommodationAmount: 0,
+    stayAmount: row.addedGuestsRow ? null : 120,
     ...row,
   };
 }
@@ -39,14 +40,16 @@ export function stayRow(row) {
 export const TOTALS = {
   staysCount: 1, rowsCount: 1, declaredRowsCount: 0, toDeclareRowsCount: 1, persons: 2, taxedPersons: 2, exemptPersons: 0,
   nights: 2, taxedPersonNights: 4, exemptPersonNights: 0, amount: 4.8, declaredAmount: 0, remainingAmount: 4.8,
-  allDeclared: false, platformRemittedStaysCount: 0, platformRemittedAmount: 0,
+  allDeclared: false, platformRemittedStaysCount: 0, platformRemittedAmount: 0, stayAmount: 120,
 };
 
 // The report's `byProperty`: one entry per logement of the rows, each carrying the given totals (a fixture, not a sum).
 export function byPropertyOf(stays, totals) {
   const seen = new Map();
   stays.forEach((r) => { if (!seen.has(r.propertyId)) seen.set(r.propertyId, r.propertyName); });
-  return [...seen.entries()].map(([propertyId, propertyName]) => ({ propertyId, propertyName, declarableRowsCount: 1, ...totals }));
+  // Rule 7 of tourist-tax-list-readable-columns — the percentage columns are each logement's own, as the server sends them.
+  const percentageBase = (propertyId) => stays.some((r) => r.propertyId === propertyId && r.remittedBy !== 'platform' && r.nightPricePerOccupantHt != null);
+  return [...seen.entries()].map(([propertyId, propertyName]) => ({ propertyId, propertyName, declarableRowsCount: 1, percentageBase: percentageBase(propertyId), ...totals }));
 }
 
 export function reportOf(rows, over = {}) {

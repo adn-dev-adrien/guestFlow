@@ -21,6 +21,6 @@ test('rule 63: the linen manifest refuses an SDK before 2.54.0 and admits the on
 });
 
 test('rule 63: the client api defines setLaundryDropOff and the linen card is the one calling it', { skip: skipWithout(['linen']) || !fs.existsSync(CLIENT) }, () => {
-  assert.match(fs.readFileSync(path.join(CLIENT, 'api.js'), 'utf8'), /setLaundryDropOff:\s*\(date, counts\)/);
+  assert.match(fs.readFileSync(path.join(CLIENT, 'services', 'pluginsApi.js'), 'utf8'), /setLaundryDropOff:\s*\(date, counts\)/);
   assert.match(fs.readFileSync(path.join(LINEN_CLIENT, 'PlanningLaundryCard.jsx'), 'utf8'), /api\.setLaundryDropOff\(/);
 });
