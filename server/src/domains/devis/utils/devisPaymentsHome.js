@@ -9,6 +9,7 @@ const { formatMomentLong } = require('../../../shared/dateFr');
 const { confirmedWords } = require('./devisPaymentConfirmation');
 const { reasonText } = require('../../pricing/utils/quoteTransferMatching');
 const eventsOf = (db) => require('../models/devisPaymentEventsModel').buildModel(db);
+const devisPaymentsHomeModel = require('../models/devisPaymentsHomeModel');
 
 const CHOICE_LABELS = { full: 'Ce montant correspond au paiement intégral', installments: 'Ce montant correspond à l’acompte (3 fois)' };
 const sqliteUtc = (value) => (value ? `${String(value).replace(' ', 'T')}Z` : null);
@@ -22,7 +23,7 @@ function confirmedCard(db) {
 
 function transfersCard(db) {
   return eventsOf(db).listTransfers().map((row) => {
-    const devis = db.prepare("SELECT id FROM reservations WHERE id = ? AND kind = 'devis'").get(row.devisId);
+    const devis = devisPaymentsHomeModel.findReservationsByIdAndKind(db, row.devisId);
     return {
       creditId: row.creditId,
       devisId: row.devisId,

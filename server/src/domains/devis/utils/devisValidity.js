@@ -11,6 +11,7 @@
  */
 
 const { addDaysToIsoDate } = require('./devisHelpers');
+const devisValidityModel = require('../models/devisValidityModel');
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -104,7 +105,7 @@ function devisValidUntil({ stored, storedStartDate, createdDay, startDate, today
 /** The « Validité des devis » setting in days; unset or unreadable reads 30 (the settings accept 1 to 365). */
 function readQuoteValidityDays(database) {
   try {
-    const row = database.prepare('SELECT quoteValidityDays FROM app_settings WHERE id = 1').get();
+    const row = devisValidityModel.findAppSettingsById(database);
     const days = Number(row && row.quoteValidityDays);
     return Number.isFinite(days) && days > 0 ? days : 30;
   } catch { return 30; }

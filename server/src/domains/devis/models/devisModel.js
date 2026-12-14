@@ -66,6 +66,8 @@ const { provenComplementAmount } = require('../../reservations/models/createdCom
 const { roundMoneyStrict } = require('../../../shared/money');
 const { notDepartureCharge } = require('../../reservations/utils/departureChargeLines');
 const { numberRepeatedCustomLines, isPricedCustomLine } = require('../../pricing/utils/pricing/storedLines');
+const reservationWrites = require('../../reservations/models/devisWritesModel');
+const paymentWrites = require('../../payments/models/devisWritesModel');
 
 /**
  * Now, in UTC, as `YYYY-MM-DD HH:MM:SS` matching SQLite's `datetime('now')` format. Used as
@@ -284,9 +286,7 @@ function createModel(database) {
       if (same) continue;
       database.transaction(() => {
         const before = snapshotFromDb(row.id);
-        database.prepare(`UPDATE reservations SET depositAmount = ?, depositDueDate = ?, balanceAmount = ?, balanceDueDate = ?,
-          validUntil = COALESCE(validUntil, ?), updatedAt = datetime('now') WHERE id = ? AND kind = 'devis'`)
-          .run(read.depositAmount, read.depositDueDate || null, read.balanceAmount, read.balanceDueDate || null, stampValidUntil, row.id);
+        reservationWrites.updateReservationsDepositAmount(database, read.depositAmount, read.depositDueDate || null, read.balanceAmount, read.balanceDueDate || null, stampValidUntil, row.id);
         addHistoryEntry(row.id, 'update', computeAuditChanges(before, snapshotFromDb(row.id)));
       })();
       retireStaleLinks(row.id);
@@ -309,7 +309,7 @@ function createModel(database) {
     const before = snapshotFromDb(row.id);
     let moved = false;
     database.transaction(() => {
-      database.prepare("UPDATE reservations SET platform = 'direct', updatedAt = datetime('now') WHERE id = ? AND kind = 'devis'").run(row.id);
+      reservationWrites.updateReservationsPlatform(database, row.id);
       const quote = open ? recomputeQuote(row.id) : null;
       if (quote) {
         const columns = {
@@ -326,8 +326,7 @@ function createModel(database) {
         };
         const names = Object.keys(columns).filter(hasReservationColumn);
         moved = ['finalPrice', 'touristTaxTotal', 'depositAmount', 'balanceAmount'].some((name) => roundMoney(Number(row[name] || 0)) !== columns[name]);
-        database.prepare(`UPDATE reservations SET ${names.map((n) => `${n} = ?`).join(', ')} WHERE id = ? AND kind = 'devis'`)
-          .run(...names.map((name) => columns[name]), row.id);
+        reservationWrites.updateReservationsJoin(database, names.map((n) => `${n} = ?`).join(', '), ...names.map((name) => columns[name]), row.id);
       }
       addHistoryEntry(row.id, 'update', computeAuditChanges(before, snapshotFromDb(row.id)));
     })();
@@ -363,7 +362,7 @@ function createModel(database) {
     const devis = findById(id);
     if (!devis) return null;
     const snapshot = { ...devis.paymentOffer, total: roundMoney(Number(devis.depositAmount || 0) + Number(devis.balanceAmount || 0)), printedAt: new Date().toISOString() };
-    database.prepare("UPDATE reservations SET quoteOfferSnapshot = ? WHERE id = ? AND kind = 'devis'").run(JSON.stringify(snapshot), Number(id));
+    reservationWrites.updateReservationsQuoteOfferSnapshot(database, JSON.stringify(snapshot), Number(id));
     return snapshot;
   }
 
@@ -503,8 +502,7 @@ function createModel(database) {
   }
 
   function addHistoryEntry(devisId, eventType, changes) {
-    database.prepare('INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, ?, ?)')
-      .run(devisId, eventType, JSON.stringify(changes || []));
+    reservationWrites.insertReservationHistory(database, devisId, eventType, JSON.stringify(changes || []));
   }
 
   // ---- quote building (shared by create/update) ----
@@ -945,11 +943,11 @@ function createModel(database) {
 
     const before = snapshotFromDb(Number(id));
     before.status = existing.devisStatus;
-    database.prepare("UPDATE reservations SET devisStatus = ?, updatedAt = datetime('now') WHERE id = ? AND kind = 'devis'").run(next, Number(id));
+    reservationWrites.updateReservationsDevisStatus(database, next, Number(id));
     // Re-sending is what the « modifiée après envoi » flag asks for (rule 14): a status set by the
     // operator closes it, like a save.
     if (hasReservationColumn('publicUpdatedAfterSendAt')) {
-      database.prepare("UPDATE reservations SET publicUpdatedAfterSendAt = NULL WHERE id = ? AND kind = 'devis'").run(Number(id));
+      reservationWrites.updateReservationsPublicUpdatedAfterSendAt(database, Number(id));
     }
     // The operator marking a devis « sent » is the sending the guest's offer is frozen at.
     if (next === 'sent' && hasReservationColumn('quoteOfferSnapshot')) recordOfferSnapshot(id);
@@ -1127,9 +1125,7 @@ function createModel(database) {
         readsSaleLines: 1,
       };
       const names = Object.keys(columns).filter(hasReservationColumn);
-      const info = database
-        .prepare(`INSERT INTO reservations (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`)
-        .run(...names.map((name) => columns[name]));
+      const info = reservationWrites.insertReservations(database, names.join(', '), names.map(() => '?').join(', '), ...names.map((name) => columns[name]));
       const devisId = info.lastInsertRowid;
       persistLines(devisId, quote);
       staySeams.persist(devisId, payload, quote, database);
@@ -1331,9 +1327,7 @@ function createModel(database) {
           : null,
       };
       const names = Object.keys(columns).filter(hasReservationColumn);
-      database
-        .prepare(`UPDATE reservations SET ${names.map((n) => `${n} = ?`).join(', ')}, updatedAt = datetime('now') WHERE id = ? AND kind = 'devis'`)
-        .run(...names.map((name) => columns[name]), numId);
+      reservationWrites.updateReservationsJoin2(database, names.map((n) => `${n} = ?`).join(', '), ...names.map((name) => columns[name]), numId);
       persistLines(numId, quote);
       staySeams.persist(numId, payload, quote, database);
       const afterSnapshot = snapshotFromDb(numId);
@@ -1385,7 +1379,7 @@ function createModel(database) {
   function retireLinks(devisId, stale) {
     if (!stale || stale.length === 0) return [];
     const at = new Date().toISOString();
-    const retire = database.prepare("UPDATE payment_links SET status = 'cancelled', remoteCancelPendingAt = ?, cancelReason = 'amount-changed' WHERE id = ? AND status = 'open'");
+    const retire = paymentWrites.prepareUpdatePaymentLinksStatus(database);
     const fmt = (cents) => require('../../reservations/utils/reservationLedger').formatEuros(Number(cents || 0) / 100);
     const retired = database.transaction(() => stale
       .filter((link) => retire.run(link.providerLinkId ? at : null, link.id).changes > 0)
@@ -1470,10 +1464,10 @@ function createModel(database) {
       const before = snapshotFromDb(numId);
       if (text) {
         const notes = [String(existing.notes || '').trim(), text].filter(Boolean).join('\n\n');
-        database.prepare("UPDATE reservations SET notes = ?, updatedAt = datetime('now') WHERE id = ? AND kind = 'devis'").run(notes, numId);
+        reservationWrites.updateReservationsNotes(database, notes, numId);
       }
       if (wasSent && hasReservationColumn('publicUpdatedAfterSendAt')) {
-        database.prepare("UPDATE reservations SET publicUpdatedAfterSendAt = ? WHERE id = ? AND kind = 'devis'").run(sqliteNow(), numId);
+        reservationWrites.updateReservationsPublicUpdatedAfterSendAt2(database, sqliteNow(), numId);
       }
       addHistoryEntry(numId, 'public_message', computeAuditChanges(before, snapshotFromDb(numId)));
     })();
@@ -1484,8 +1478,7 @@ function createModel(database) {
   // untouched website requests never deletes one somebody read (rule 10).
   function markOperatorSeen(id) {
     if (!hasReservationColumn('operatorSeenAt')) return;
-    database.prepare("UPDATE reservations SET operatorSeenAt = ? WHERE id = ? AND kind = 'devis' AND operatorSeenAt IS NULL")
-      .run(sqliteNow(), Number(id));
+    reservationWrites.updateReservationsOperatorSeenAt(database, sqliteNow(), Number(id));
   }
 
   /**
@@ -1516,7 +1509,7 @@ function createModel(database) {
         .map((t) => t.name)
         .filter((name) => database.prepare(`PRAGMA table_info("${name}")`).all().some((c) => c.name === 'reservationId'));
       tables.forEach((name) => database.prepare(`DELETE FROM "${name}" WHERE reservationId = ?`).run(numId));
-      database.prepare("DELETE FROM reservations WHERE id = ? AND kind = 'devis'").run(numId);
+      reservationWrites.deleteReservationsByIdAndKind(database, numId);
       require('../../finance/utils/prepaidSources').releaseFor(numId, 'deleted');
       // specs/site/promo-codes.md rule 9 — a promo code's held use goes back with the request nobody acted on.
       require('../../pricing/utils/promoCodes').release(`lodging:${numId}`, 'deleted');
@@ -1573,7 +1566,7 @@ function createModel(database) {
   function remove(id) {
     const refusal = removeRefusal(id);
     if (refusal) return refusal;
-    database.prepare("DELETE FROM reservations WHERE id = ? AND kind = 'devis'").run(Number(id));
+    reservationWrites.deleteReservationsByIdAndKind(database, Number(id));
     // SDK 2.33.0 — what a plugin's prepaid instrument held for this quote goes back to it.
     require('../../finance/utils/prepaidSources').releaseFor(Number(id), 'deleted');
     // specs/site/promo-codes.md rule 9 — deleted or refused: the promo code's held use is given back.
@@ -1615,9 +1608,7 @@ function createModel(database) {
     };
     const names = Object.keys(values).filter(hasReservationColumn);
     if (names.length === 0) return;
-    database
-      .prepare(`UPDATE reservations SET ${names.map((n) => `${n} = ?`).join(', ')} WHERE id = ?`)
-      .run(...names.map((name) => values[name]), targetId);
+    reservationWrites.updateReservationsJoin3(database, names.map((n) => `${n} = ?`).join(', '), ...names.map((name) => values[name]), targetId);
   }
 
   function provenComplementOf(reservationId) {
@@ -1717,21 +1708,7 @@ function createModel(database) {
     const schedule = convertedSchedule(devisRow, property, { paidLinkType: options.paidLinkType || null });
 
     const tx = database.transaction(() => {
-      const info = database.prepare(`
-        INSERT INTO reservations (
-          kind, propertyId, clientId, startDate, endDate, adults, children, teens, babies,
-          singleBeds, doubleBeds, babyBeds, checkInTime, checkOutTime, platform,
-          totalPrice, touristTaxRate, touristTaxTotal, discountPercent, customPrice, finalPrice,
-          depositAmount, depositDueDate, depositPaid, balanceAmount, balanceDueDate, balancePaid,
-          cautionAmount, notes, sourceType
-        ) VALUES ('reservation', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 0, ?, ?, 'manual')
-      `).run(
-        devisRow.propertyId, devisRow.clientId, devisRow.startDate, devisRow.endDate,
-        devisRow.adults, devisRow.children, devisRow.teens, devisRow.babies,
-        devisRow.singleBeds, devisRow.doubleBeds, devisRow.babyBeds, devisRow.checkInTime, devisRow.checkOutTime, devisRow.platform,
-        devisRow.totalPrice, devisRow.touristTaxRate, devisRow.touristTaxTotal, devisRow.discountPercent, devisRow.customPrice, devisRow.finalPrice,
-        schedule.depositAmount, schedule.depositDueDate, schedule.balanceAmount, schedule.balanceDueDate, devisRow.cautionAmount, devisRow.notes,
-      );
+      const info = reservationWrites.insertReservations2(database, devisRow.propertyId, devisRow.clientId, devisRow.startDate, devisRow.endDate, devisRow.adults, devisRow.children, devisRow.teens, devisRow.babies, devisRow.singleBeds, devisRow.doubleBeds, devisRow.babyBeds, devisRow.checkInTime, devisRow.checkOutTime, devisRow.platform, devisRow.totalPrice, devisRow.touristTaxRate, devisRow.touristTaxTotal, devisRow.discountPercent, devisRow.customPrice, devisRow.finalPrice, schedule.depositAmount, schedule.depositDueDate, schedule.balanceAmount, schedule.balanceDueDate, devisRow.cautionAmount, devisRow.notes);
       const reservationId = info.lastInsertRowid;
       copyLineGraph(numId, reservationId);
       staySeams.carryOnConversion(numId, reservationId);
@@ -1761,14 +1738,14 @@ function createModel(database) {
       if (hasReservationColumn('complementAmount')) {
         const stored = roundMoney(devisRow.complementAmount || 0);
         const proven = stored > 0 ? stored : provenComplementOf(reservationId);
-        if (proven > 0) database.prepare('UPDATE reservations SET complementAmount = ? WHERE id = ?').run(proven, reservationId);
+        if (proven > 0) reservationWrites.updateReservationsComplementAmount(database, proven, reservationId);
       }
       // Newly-real reservation → give it a number (specs/reservations/reservation-number-and-search.md §3 rule 5).
       assignReservationNumberIfMissing(database, reservationId);
 
-      database.prepare("UPDATE reservations SET devisStatus = 'converted', convertedReservationId = ?, updatedAt = datetime('now') WHERE id = ? AND kind = 'devis'").run(reservationId, numId);
+      reservationWrites.updateReservationsDevisStatus2(database, reservationId, numId);
 
-      const insertHistory = database.prepare('INSERT INTO reservation_history (reservationId, eventType, changedFields, createdAt) VALUES (?, ?, ?, ?)');
+      const insertHistory = reservationWrites.prepareInsertReservationHistory(database);
       for (const entry of database.prepare('SELECT id, eventType, changedFields, createdAt FROM reservation_history WHERE reservationId = ? ORDER BY createdAt ASC').all(numId)) {
         insertHistory.run(reservationId, entry.eventType, entry.changedFields, entry.createdAt);
       }
@@ -1844,20 +1821,7 @@ function createModel(database) {
     );
 
     const tx = database.transaction(() => {
-      const info = database.prepare(`
-        INSERT INTO reservations (
-          kind, devisNumber, devisStatus, propertyId, clientId, startDate, endDate, adults, children, teens, babies,
-          singleBeds, doubleBeds, babyBeds, checkInTime, checkOutTime, platform, totalPrice, touristTaxRate, touristTaxTotal,
-          discountPercent, customPrice, finalPrice, depositAmount, depositDueDate, balanceAmount, balanceDueDate, cautionAmount, notes, validUntil, createdAt
-        ) VALUES ('devis', ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(
-        devisNumber, reservation.propertyId, reservation.clientId, reservation.startDate, reservation.endDate,
-        reservation.adults, reservation.children, reservation.teens, reservation.babies,
-        reservation.singleBeds, reservation.doubleBeds, reservation.babyBeds, reservation.checkInTime, reservation.checkOutTime, devisChannelOf(reservation.platform),
-        reservation.totalPrice, reservation.touristTaxRate, reservation.touristTaxTotal, reservation.discountPercent, reservation.customPrice, reservation.finalPrice,
-        schedule.depositAmount, schedule.depositDueDate, schedule.balanceAmount, schedule.balanceDueDate, reservation.cautionAmount || 0, reservation.notes,
-        validUntil, createdAt,
-      );
+      const info = reservationWrites.insertReservations3(database, devisNumber, reservation.propertyId, reservation.clientId, reservation.startDate, reservation.endDate, reservation.adults, reservation.children, reservation.teens, reservation.babies, reservation.singleBeds, reservation.doubleBeds, reservation.babyBeds, reservation.checkInTime, reservation.checkOutTime, devisChannelOf(reservation.platform), reservation.totalPrice, reservation.touristTaxRate, reservation.touristTaxTotal, reservation.discountPercent, reservation.customPrice, reservation.finalPrice, schedule.depositAmount, schedule.depositDueDate, schedule.balanceAmount, schedule.balanceDueDate, reservation.cautionAmount || 0, reservation.notes, validUntil, createdAt);
       const devisId = info.lastInsertRowid;
       copyLineGraph(numId, devisId);
       staySeams.carryOnConversion(numId, devisId);

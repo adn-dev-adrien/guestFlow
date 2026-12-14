@@ -14,6 +14,7 @@ const settingsModel = require('../../settings/models/settingsModel');
 const { generateDevisPdf } = require('../utils/devisPdf');
 
 const { saveWithDraftClient } = require('../../clients/utils/draftClient');
+const devisControllerModel = require('../models/devisControllerModel');
 
 function createController(model, {
   emitPluginEvent = require('../../../plugins/sdk/eventBus').emit,
@@ -89,7 +90,7 @@ function createController(model, {
   function unknownClient(err, body) {
     if (!err || err.code !== 'SQLITE_CONSTRAINT_FOREIGNKEY') return false;
     const id = positiveId(body && body.clientId);
-    return Boolean(id) && !require('../../../database').prepare('SELECT 1 FROM clients WHERE id = ?').get(id);
+    return Boolean(id) && !devisControllerModel.findClientsById(require('../../../database'), id);
   }
   // The write runs in its transaction: a foreign-key failure on the client rolls it back whole.
   function guardedWrite(res, body, write) {

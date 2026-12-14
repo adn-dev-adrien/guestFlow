@@ -23,6 +23,7 @@ const INSTALLMENT_COUNT = 3;
 const parse = (raw) => { try { return raw ? JSON.parse(raw) : null; } catch { return null; } };
 const { toCents: cents } = require('../../../shared/money');
 const { datesAtConversion, countAtConversion, amountsAtConversion } = require('../../pricing/utils/quoteInstallmentOffer');
+const devisPaymentConfirmationModel = require('../models/devisPaymentConfirmationModel');
 const refuse = (reason, extra = {}) => ({ ok: false, reason, ...extra });
 
 /** What the guest was shown: the snapshot of the offer last printed or sent, else the live offer of the devis. */
@@ -54,7 +55,7 @@ function offerStillHolds(db, row, offer) {
 
 /** The rules 16-19 judgement alone — nothing converted: what a credit of `amountCents` naming this devis would confirm. */
 function judge(db, devisId, { amountCents = null, choice = null, allowRefused = false, verifyOffer = false } = {}) {
-  const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(devisId));
+  const row = devisPaymentConfirmationModel.findReservationsById(db, Number(devisId));
   if (!row || row.kind !== 'devis') return refuse('deleted');
   if (row.convertedReservationId || row.devisStatus === 'converted') return refuse('converted', { reservationId: row.convertedReservationId || null });
   const offer = offerOf(db, row);
@@ -89,7 +90,7 @@ const defaultDeps = (db) => {
 };
 
 function clientNameOf(db, stayId) {
-  const row = db.prepare('SELECT c.firstName, c.lastName FROM reservations r LEFT JOIN clients c ON c.id = r.clientId WHERE r.id = ?').get(Number(stayId)) || {};
+  const row = devisPaymentConfirmationModel.findReservationsFirstNameLastNameById(db, Number(stayId)) || {};
   return [row.firstName, row.lastName].filter(Boolean).join(' ').trim();
 }
 
@@ -145,7 +146,7 @@ function confirmDevisPayment(db, opts, deps = null) {
     out.ledgerPairs = [{ ledgerKey: 'installment-1', amountCents: paidCents }];
   } else {
     // The full payment settles every bucket of the stay (the `recordPaid` 'full' path): an acompte kept on the converted fiche takes its own stored share.
-    const stay = db.prepare('SELECT depositAmount FROM reservations WHERE id = ?').get(reservationId) || {};
+    const stay = devisPaymentConfirmationModel.findReservationsDepositAmountById(db, reservationId) || {};
     const depositCents = Math.min(cents(stay.depositAmount || 0), paidCents);
     out.ledgerKey = 'balance';
     out.ledgerPairs = depositCents > 0
@@ -173,7 +174,7 @@ function recordPaid(db, out, { paidDate = null, method = 'transfer', paidAmountC
     if (first) require('../../payments/utils/installmentPayment').recordInstallmentPayment({ db, emit }, { installmentId: first.id, paidDate: day, method, amountCents: paidAmountCents });
     return;
   }
-  const stay = db.prepare('SELECT depositAmount FROM reservations WHERE id = ?').get(out.reservationId) || {};
+  const stay = devisPaymentConfirmationModel.findReservationsDepositAmountById(db, out.reservationId) || {};
   const { recordStayPayment, depsFor } = require('../../reservations/utils/stayPaymentRecorder');
   recordStayPayment(depsFor(db), { reservationId: out.reservationId, bucket: Number(stay.depositAmount || 0) > 0 ? 'full' : 'balance', paidDate: day, keepPaymentOnCaptureFailure: true });
 }
@@ -192,7 +193,7 @@ async function announceConfirmation(wiring, { devisNumber, reservationId, client
 
 /** The paid-link road: a conversion by a deposit / full link records its home row too (rule 20); the link path keeps its own notice and confirmation. */
 function recordConfirmedByLink(db, { devisId, reservationId, linkType, amountCents }) {
-  const row = db.prepare('SELECT devisNumber FROM reservations WHERE id = ?').get(Number(devisId)) || {};
+  const row = devisPaymentConfirmationModel.findReservationsDevisNumberById(db, Number(devisId)) || {};
   require('../models/devisPaymentEventsModel').buildModel(db).recordConfirmed({
     devisId, reservationId, choice: linkType === 'installment-deposit' ? 'installments' : 'full', amountCents,
     detail: { devisNumber: row.devisNumber || '', clientName: clientNameOf(db, reservationId), source: 'link', linkType },
