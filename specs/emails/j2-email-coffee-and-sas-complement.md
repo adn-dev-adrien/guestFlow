@@ -129,15 +129,15 @@ Decisions taken with Adrien on 2026-07-16 (AskUserQuestion):
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `utils/` | `defaultEmailTemplatesRegistry.js` | T | Add the coffee line to `ARRIVAL_REMINDER_1D_BODY` (FR) + `ARRIVAL_REMINDER_1D_BODY_EN` (EN), after the GPS line. |
-| `models/` | `reservationsModel.js` | T | `arrivalComplementDetailFromReservation`: add `qty`, `unitPrice`, `kind` to each detail line (additive — existing `label`/`amount` untouched). |
-| `utils/` | `emailContextBuilder.js` | T | Rebuild `complementNotice` as the multi-line list (§3.2–3.5): per-line SAS format, `kind`-based FR/EN label localisation, `Total` line. Both the SAS-detail path and the inline fallback render the list. |
-| `utils/` | `migrateArrivalReminderJ2.js` | T | Also force-sync `subjectEn`/`bodyEn` from the registry (rule 7); EN columns guarded for pre-bilingual schemas. |
-| `database.js` | `database.js` | T | Bump the run-once guard `arrival_reminder_j2_overwrite_v1` → `_v2` so the force-sync re-runs once and re-propagates the new copy (coffee line + EN) to already-seeded rows. No schema change. |
+| `server/src/utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js` | T | Add the coffee line to `ARRIVAL_REMINDER_1D_BODY` (FR) + `ARRIVAL_REMINDER_1D_BODY_EN` (EN), after the GPS line. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `arrivalComplementDetailFromReservation`: add `qty`, `unitPrice`, `kind` to each detail line (additive — existing `label`/`amount` untouched). |
+| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | Rebuild `complementNotice` as the multi-line list (§3.2–3.5): per-line SAS format, `kind`-based FR/EN label localisation, `Total` line. Both the SAS-detail path and the inline fallback render the list. |
+| `server/src/utils/` | `server/src/utils/migrateArrivalReminderJ2.js` | T | Also force-sync `subjectEn`/`bodyEn` from the registry (rule 7); EN columns guarded for pre-bilingual schemas. |
+| `server/src/database.js` | `server/src/database.js` | T | Bump the run-once guard `arrival_reminder_j2_overwrite_v1` → `_v2` so the force-sync re-runs once and re-propagates the new copy (coffee line + EN) to already-seeded rows. No schema change. |
 
 ### 4.2 Client (`client/src/`)
 
-None. The SAS dialog (`ReservationSasDialog.js`) is the visual reference we mirror; it is unchanged.
+None. The SAS dialog (`client/src/plugins/sas/ReservationSasDialog.jsx`) is the visual reference we mirror; it is unchanged.
 
 ### 4.3 API
 

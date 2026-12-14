@@ -43,6 +43,7 @@ const normalize = (s) => String(s == null ? '' : s)
 const { day } = require('./dates');
 const { onlineBatchDayOf } = require('./qontoAcquiring');
 const { allocateFifo } = require('./allocation');
+const { parseReference } = require('../../sdk').coreModule('quoteTransferMatching');
 
 // A platform is the same whatever its stored spelling (`Airbnb` / `AirBnb`, `GitesDeFrance` /
 // `Gitesdefrance`): patterns, batch list and receipts are compared by slug, never by exact name.
@@ -464,8 +465,12 @@ function directProposals(tx, receipts) {
   byReservation.forEach((list) => {
     const first = list[0];
     const number = normalize(first.reservation.reservationNumber);
-    if (number.length >= 4 && text.includes(` ${number} `)) {
-      const match = earliestPerAmount(list.filter((r) => Math.abs(r.openCents - tx.remainingCents) <= 1))[0] || list[0];
+    // specs/payments/quote-full-or-installments.md rules 14-15, 21 — the number the guest holds (the devis's, kept after the conversion) read tolerantly,
+    // with the installment its suffix names: `ECHn` points at the n-th row of the plan.
+    const reference = first.reservation.devisNumber ? parseReference([tx.counterpartyName, tx.label, tx.reference, tx.note], first.reservation.devisNumber) : null;
+    if ((number.length >= 4 && text.includes(` ${number} `)) || reference) {
+      const named = reference && reference.installment ? list.find((r) => r.ledgerKey === `installment-${reference.installment}`) : null;
+      const match = named || earliestPerAmount(list.filter((r) => Math.abs(r.openCents - tx.remainingCents) <= 1))[0] || list[0];
       out.push(proposal(tx, [{ receipt: match, allocCents: Math.min(match.openCents, tx.remainingCents) }],
         Math.abs(match.openCents - tx.remainingCents) <= 1 ? 'sur' : 'probable', 'identifier', 'Numéro de réservation dans le virement',
         { exact: Math.abs(match.openCents - tx.remainingCents) <= 1 }));

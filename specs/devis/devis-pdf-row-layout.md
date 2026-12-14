@@ -75,13 +75,13 @@ Presentation-only change, entirely inside the PDF renderer. No endpoint, no payl
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | — | — | (none) |
-| `controllers/` | — | — | (none) |
-| `models/` | — | — | (none) |
-| `middleware/` | — | — | (none) |
-| `utils/` | [devisPdf.js](../../server/src/utils/devisPdf.js) | T | New module-level pure `resolveRowGeometry()` (row height + badge/label/amount offsets, exported under `__test`); `drawRow` measures its text with `heightOfString` and places it from those offsets; the struck "was" amount + its strike line move to a small `drawStruckAmount()` helper used by both money columns. |
-| `scheduledTasks.js` | — | — | (none) |
-| `database.js` | — | — | (none) |
+| `server/src/routes/` | — | — | (none) |
+| `server/src/controllers/` | — | — | (none) |
+| `server/src/models/` | — | — | (none) |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/utils/` | [devisPdf.js](../../server/src/utils/devisPdf.js) | T | New module-level pure `resolveRowGeometry()` (row height + badge/label/amount offsets, exported under `__test`); `drawRow` measures its text with `heightOfString` and places it from those offsets; the struck "was" amount + its strike line move to a small `drawStruckAmount()` helper used by both money columns. |
+| `server/src/scheduledTasks.js` | — | — | (none) |
+| `server/src/database.js` | — | — | (none) |
 
 **Notes:**
 - `resolveRowGeometry` is a pure function of measured heights — no PDFKit dependency — which is what

@@ -91,7 +91,10 @@ function langOf(devisId) {
   return languageOf(row, loadClient(row));
 }
 
-/** Rule 11 — the PDF « Télécharger le PDF » gives for this devis right now (same loader as GET /api/devis/:id/pdf). */
+/**
+ * Rule 11 — the PDF « Télécharger le PDF » gives for this devis right now (same loader as GET /api/devis/:id/pdf). It records nothing: the offer the
+ * guest holds is frozen by `recordSent` once the mail was accepted (quote-full-or-installments rule 16), never by a send that may fail.
+ */
 async function pdfOf(devisId) {
   const devisModel = require('../models/devisModel');
   const full = devisModel.findById(devisId);
@@ -100,6 +103,11 @@ async function pdfOf(devisId) {
   const content = await generateDevisPdf(full, require('../models/settingsModel').read(), devisModel.recomputeQuote(devisId));
   const english = String(full.pdfLanguage || 'fr').toLowerCase() === 'en';
   return { filename: `${english ? 'Quote' : 'Devis'}-${full.devisNumber}.pdf`, content, contentType: 'application/pdf' };
+}
+
+/** Rule 16 — the mail left: the offer it printed is the one the guest now holds. */
+function recordSent(devisId) {
+  return require('../models/devisModel').recordOfferSnapshot(Number(devisId));
 }
 
 // The plan of the site's « Payer » for this devis, or null when no link can be had right now: no provider, a stay that can
@@ -120,6 +128,26 @@ function canMint(devisId) {
   return found ? found.plan.linkType : null;
 }
 
+/** Rule 17 of quote-full-or-installments — can a « Payer l'acompte » link (installment 1 of the offer) be had now? Mints nothing. */
+function canMintInstallmentDeposit(devisId) {
+  const row = loadRow(devisId);
+  if (!planOf(row)) return false;
+  return Boolean(require('./quoteInstallmentDeposit').installmentDepositOf(database(), Number(devisId)));
+}
+
+// Rule 17 — the « Payer l'acompte » link, minted or reused; a refusal or a provider that does not answer leaves the mail with the transfer block only (never throws).
+async function resolveInstallmentDepositLink(row, provider, pay) {
+  try {
+    if (!require('./quoteInstallmentDeposit').installmentDepositOf(database(), row.id)) return null;
+    const link = await pay.ensureInstallmentDepositLink({ row, provider, redirectUrl: pay.returnUrlFor('/') });
+    if (!link.reused) database().prepare("UPDATE payment_links SET origin = 'site-quote-mail' WHERE id = ?").run(link.id);
+    return { url: link.url, expiresAt: link.expiresAt, amountCents: link.amountCents, type: 'installment-deposit' };
+  } catch (err) {
+    console.warn(`[site-quote] no installment link for devis ${row.id}:`, (err && (err.message || err.error)) || err);
+    return null;
+  }
+}
+
 /**
  * Rules 14, 14b, 14c — the link the site's « Payer » would give, reused while it has 24 h left, else minted for 36 h.
  * A refusal or a provider that does not answer is no reason to hold the quote back: null, and the mail says so.
@@ -134,7 +162,8 @@ async function resolveLink(devisId) {
     const link = await pay.ensureLink({ row, plan, provider, redirectUrl: pay.returnUrlFor('/') });
     // Rule 14d — a link this mail created is no sign that the visitor acted; one the visitor opened on the site (reused) stays theirs.
     if (!link.reused) database().prepare("UPDATE payment_links SET origin = 'site-quote-mail' WHERE id = ?").run(link.id);
-    return { url: link.url, expiresAt: link.expiresAt, amountCents: link.amountCents, type: plan.linkType };
+    const installmentDeposit = await resolveInstallmentDepositLink(row, provider, pay);
+    return { url: link.url, expiresAt: link.expiresAt, amountCents: link.amountCents, type: plan.linkType, installmentDeposit };
   } catch (err) {
     console.warn(`[site-quote] no payment link for devis ${row.id}:`, (err && (err.message || err.error)) || err);
     return null;
@@ -153,7 +182,10 @@ async function retireMismatchedLinks(devisId) {
     if (!row || row.kind !== 'devis') return [];
     const pay = require('./publicDevisPaymentLink');
     const open = require('../database').prepare("SELECT * FROM payment_links WHERE reservationId = ? AND status = 'open' ORDER BY id").all(row.id);
-    return require('../models/devisModel').retireLinks(row.id, pay.mismatchedPublicLinks(row, open)).map((l) => l.id);
+    const offer = require('./quoteInstallmentDeposit').installmentDepositOf(database(), row.id);
+    // Rule 17 — the Acompte link follows the offer: no offer left, or another amount, and it is withdrawn like a stale full link.
+    const staleDeposit = open.filter((l) => l.type === 'installment-deposit' && (!offer || Number(l.amountCents) !== offer.amountCents));
+    return require('../models/devisModel').retireLinks(row.id, [...pay.mismatchedPublicLinks(row, open), ...staleDeposit]).map((l) => l.id);
   } catch (err) {
     console.warn(`[site-quote] links of devis ${devisId} not retired:`, (err && (err.error || err.message)) || err);
     return [];
@@ -194,17 +226,25 @@ function contextExtras({ devisId, lang, link = null, placeholder = null, isUpdat
   const until = link ? formatMomentLong(link.expiresAt, lang) : (placeholder ? placeholder.validUntil : '');
   // Rule 14g — the amount of the link is written beside it: the recap's total leaves the tourist tax out where the link may not.
   const amount = shown ? shownAmount(devisId, link, placeholder) : null;
+  // Rules 12, 17 — the quote's two choices: the full link and the « Payer l'acompte » link of the three installments. With both, the single-link sentence
+  // (« Pour confirmer, réglez votre séjour en ligne… ») gives way to the choices block, which carries the same link.
+  const depositLink = shown && shown.installmentDeposit ? shown.installmentDeposit : null;
+  const twoChoices = Boolean(depositLink) && type === 'full';
   return {
     vars: {
       paymentLink: shown ? (link ? link.url : placeholder.url) : '',
       paymentLinkValidUntil: shown ? until : '',
       paymentLinkAmount: amount == null ? '' : emailAmount(amount, lang),
+      fullPaymentLink: twoChoices ? (link ? link.url : placeholder.url) : '',
+      depositInstallmentLink: depositLink ? depositLink.url : '',
     },
     flags: {
       hasPaymentLink: Boolean(shown),
-      hasPaymentLinkValidUntil: Boolean(shown && until),
+      hasPaymentLinkValidUntil: Boolean(shown && until && !twoChoices),
       hasDepositLink: type === 'deposit',
-      hasFullLink: type === 'full',
+      hasFullLink: type === 'full' && !twoChoices,
+      hasFullPaymentLink: twoChoices,
+      hasDepositInstallmentLink: Boolean(depositLink),
       asksToReply: !shown && !coveredByPrepaid(devisId),
       isQuoteUpdate: isUpdate === null ? alreadySent(devisId) : Boolean(isUpdate),
     },
@@ -246,9 +286,11 @@ async function deliver(devisId, deps = defaultDeps()) {
   const extraContext = contextExtras({
     devisId, lang, link, isUpdate: alreadySent(devisId, deps),
   });
-  return sendReservationTemplateEmail({
+  const result = await sendReservationTemplateEmail({
     ...deps, reservationId: Number(devisId), stableKey: STABLE_KEY, extraContext, attachments: [pdf], lang,
   });
+  if (result && result.sent) recordSent(devisId);
+  return result;
 }
 
 // Rule 23 — what the establishment's automatic quote mail sends to one address in 24 h: one, whatever the number of requests.
@@ -337,5 +379,5 @@ function pruneQueue(deps = {}) {
 }
 
 module.exports = {
-  STABLE_KEY, AUTO_MAILS_PER_ADDRESS_PER_DAY, ineligibleReason, siteQuoteRefusal, textCarriesLink, loadRow, loadClient, languageOf, langOf, pdfOf, canMint, resolveLink, retireMismatchedLinks, alreadySent, contextExtras, deliver, defaultDeps, dispatch, pruneQueue, sendable, autoSends,
+  STABLE_KEY, AUTO_MAILS_PER_ADDRESS_PER_DAY, ineligibleReason, siteQuoteRefusal, textCarriesLink, loadRow, loadClient, languageOf, langOf, pdfOf, recordSent, canMint, canMintInstallmentDeposit, resolveLink, retireMismatchedLinks, alreadySent, contextExtras, deliver, defaultDeps, dispatch, pruneQueue, sendable, autoSends,
 };

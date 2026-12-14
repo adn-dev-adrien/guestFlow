@@ -274,31 +274,31 @@ code the commit runs, so that what the operator is told to collect is what the b
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `reservationsModel.js` | T | New `planArrivalSas(id, input, { withExistingLines })` (pure read: lines, before/after, totals, sales, adjusted) and `resolveSasArrivalItems(id, { linenItems, keptLines })` (intent → priced items); `planOfferedComplementExtras` split out of `applyOfferedComplementExtras`; `commitArrivalSas` executes the plan instead of recomputing; `listSasArrivalCustomLines` returns the row `id`. |
-| `utils/` | `arrivalSasPlan.js` | C | Pure arithmetic of the plan (delta, offered netting, override, rounding) on plain rows — unit-testable without a database. |
-| `utils/` | `sasCommitHooks.js` | T | Doc comment: `complementItems` / `validate` are pure and called by the preview; no behaviour change. |
-| `plugins/sas/` | `controller.js` | T | New `previewArrival`; shared `normaliseArrivalDraft(req)` (reception strip, `withoutLinenDecisions`, `prepare`) used by preview and commit; `arrivalPaymentSplit` decided from the plan (rule 8); `displayedArrivalTotal` comparison → `warning` + history line (rules 22, 22bis). |
-| `plugins/sas/` | `arrivalRecap.js` | C | Shapes a plan into the recap payload of §4.3 (pure). |
-| `plugins/sas/` | `index.js` | T | Route `POST /api/reservations/:id/sas/arrival/preview` + reception allowlist entry. |
-| `plugins/sas/` | `manifest.json` | T | Version bump + changelog line (French). |
-| `plugins/*/` | `manifest.json` ×14 | T | `sdk` range `^2.0.0`, version bump, changelog line (rule 14bis). |
-| `plugins/hourly-resources/` | — | — | Server side unchanged: its `sasCommit` hook already bills the evening supplement; a preview calls it like the commit. |
-| `plugins/sdk/` | `version.js` | T | `SDK_VERSION = '2.0.0'` (rule 14). |
-| `plugins/sdk/` | `index.js`, `coreModules.json` | T | Expose the `arrivalSasPlan` core module and `reservationsModel.planArrivalSas` / `resolveSasArrivalItems`. |
-| `database.js` | — | — | (none) |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | New `planArrivalSas(id, input, { withExistingLines })` (pure read: lines, before/after, totals, sales, adjusted) and `resolveSasArrivalItems(id, { linenItems, keptLines })` (intent → priced items); `planOfferedComplementExtras` split out of `applyOfferedComplementExtras`; `commitArrivalSas` executes the plan instead of recomputing; `listSasArrivalCustomLines` returns the row `id`. |
+| `server/src/utils/` | `server/src/utils/arrivalSasPlan.js` | C | Pure arithmetic of the plan (delta, offered netting, override, rounding) on plain rows — unit-testable without a database. |
+| `server/src/utils/` | `server/src/utils/sasCommitHooks.js` | T | Doc comment: `complementItems` / `validate` are pure and called by the preview; no behaviour change. |
+| `server/src/plugins/sas/` | `server/src/plugins/sas/controller.js` | T | New `previewArrival`; shared `normaliseArrivalDraft(req)` (reception strip, `withoutLinenDecisions`, `prepare`) used by preview and commit; `arrivalPaymentSplit` decided from the plan (rule 8); `displayedArrivalTotal` comparison → `warning` + history line (rules 22, 22bis). |
+| `server/src/plugins/sas/` | `server/src/plugins/sas/arrivalRecap.js` | C | Shapes a plan into the recap payload of §4.3 (pure). |
+| `server/src/plugins/sas/` | `server/src/plugins/sas/index.js` | T | Route `POST /api/reservations/:id/sas/arrival/preview` + reception allowlist entry. |
+| `server/src/plugins/sas/` | `server/src/plugins/sas/manifest.json` | T | Version bump + changelog line (French). |
+| `server/src/plugins/*/` | `server/src/plugins/*/manifest.json` ×14 | T | `sdk` range `^2.0.0`, version bump, changelog line (rule 14bis). |
+| `server/src/plugins/hourly-resources/` | — | — | Server side unchanged: its `sasCommit` hook already bills the evening supplement; a preview calls it like the commit. |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/version.js` | T | `SDK_VERSION = '2.0.0'` (rule 14). |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/index.js`, `server/src/plugins/sdk/coreModules.json` | T | Expose the `arrivalSasPlan` core module and `reservationsModel.planArrivalSas` / `resolveSasArrivalItems`. |
+| `server/src/database.js` | — | — | (none) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/sas/` | `ReservationSasDialog.jsx` | T | Remove `bedLines` pricing, `soldOptionLines` amounts, `arrivalAdded`, `sasOriginSum`, `preservedArrivalSum`, `pluginRecapLines`/`Sum`, `storedPluginLines`, `complementDetailLines`, `preExistingOfferDelta`, `arrivalComplementTotal`, `unifiableNow`; build one `draft`; render the preview (recap and sale steps); the error/refusal panel (`RecapPreviewError`), the warning panel after a commit (rule 22); `PaymentModeButtons` gains `disabled`. |
-| `plugins/sas/` | `useArrivalRecapPreview.js` | C | Debounced (200 ms; the first request of a page leaves at once), latest-wins, abortable call; exposes `{ recap, pending, error, fresh, retry }`. |
-| `plugins/sas/` | `arrivalDraft.js` | C | Pure builder: dialog state → draft (intent only, no amount). Shared by preview and commit. |
-| `plugins/hourly-resources/` | `sasStep.js`, `index.js`, `SasSchedulingStep.jsx`, `SasResourceSchedulingPage.jsx` | T | Drop `recapLines`, the `supplements` map and the `onSupplement` plumbing that fed it. |
-| `api.js` | `api.js` | T | `previewArrivalSas(id, draft, { signal })`; `request()` learns `readOnly` so a preview POST does not broadcast « data changed » to the open pages. |
+| `client/src/plugins/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Remove `bedLines` pricing, `soldOptionLines` amounts, `arrivalAdded`, `sasOriginSum`, `preservedArrivalSum`, `pluginRecapLines`/`Sum`, `storedPluginLines`, `complementDetailLines`, `preExistingOfferDelta`, `arrivalComplementTotal`, `unifiableNow`; build one `draft`; render the preview (recap and sale steps); the error/refusal panel (`RecapPreviewError`), the warning panel after a commit (rule 22); `PaymentModeButtons` gains `disabled`. |
+| `client/src/plugins/sas/` | `client/src/plugins/sas/useSasRecapPreview.js` | C | Debounced (200 ms; the first request of a page leaves at once), latest-wins, abortable call; exposes `{ recap, pending, error, fresh, retry }`. |
+| `client/src/plugins/sas/` | `client/src/plugins/sas/arrivalDraft.js` | C | Pure builder: dialog state → draft (intent only, no amount). Shared by preview and commit. |
+| `client/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/sasStep.js`, `client/src/plugins/hourly-resources/index.js`, ~~`client/src/plugins/hourly-resources/SasSchedulingStep.jsx`~~, ~~`client/src/plugins/hourly-resources/SasResourceSchedulingPage.jsx`~~ | T | Drop `recapLines`, the `supplements` map and the `onSupplement` plumbing that fed it. |
+| `client/src/api.js` | `client/src/api.js` | T | `previewArrivalSas(id, draft, { signal })`; `request()` learns `readOnly` so a preview POST does not broadcast « data changed » to the open pages. |
 
 The step contract (`sas.arrival.steps`: `initialValue`, `payloadOf`, `recapNotes`, …) is documented
-where the dialog reads it, in `ReservationSasDialog.jsx`; there is no separate client SDK JSDoc to
+where the dialog reads it, in `client/src/plugins/sas/ReservationSasDialog.jsx`; there is no separate client SDK JSDoc to
 change.
 
 **Component reuse declaration:**

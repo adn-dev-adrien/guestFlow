@@ -676,105 +676,105 @@ operator came from. Interactive summary:
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `database.js` / schema | `property_arrival_facts` table | C | Rule 1, encrypted columns for code and Wi-Fi password |
-| `models/` | `propertyArrivalFactsModel.js` | C | CRUD, encryption |
-| `utils/` | `stayTextCatalogue.js` | T | Keys `addressParagraph`, `accessParagraph`, `wifiParagraph`, test-send labels |
-| `utils/` | `stayContentContext.js` | T | Compose the three paragraphs (rules 3–5) |
-| `utils/` | `emailContextBuilder.js` | T | Omit sentences built on empty settings (rule 8) |
-| `utils/` | `templateTokens.js` | C | One token catalogue per template with French labels; the shared validator (rules 10–11) |
-| `utils/` | `emailTemplateRenderer.js` | T | `structureError`: what the renderer cannot read, refused by the shared validator (rule 27, 2026-10-18) |
-| `utils/` | `propertyFacts.js` | C | The facts left unsaid by the assistant and their answers (rule 28, 2026-10-18) |
-| `utils/` | `propertyArticle.js` | C | The article derived from the name, its contraction, the chips worth offering (rule 30, 2026-10-18) |
-| `utils/` | `propertyOwnArticleRepair.js` | C | Rule 47: the one-shot repair of a stored article its name contradicts |
-| `utils/` | `migrateCgvLinkCondition.js` | C | One-shot wrap of a hand-written CGV sentence in its condition (rule 36, 2026-10-18) |
-| `utils/` | `guestEmailHtml.js` | C | The HTML part derived from the rendered text, `guestEmailMessage` (rules 37–39, 2026-10-19) |
-| `utils/` | `emailService.js` | T | Sends `html` beside `text` when given (rule 37) |
-| `utils/` | `mailOutbox.js`, `accountMailer.js` | T | The catcher keeps `html` and the raw `mime`; the test send carries the HTML (rule 37) |
-| `utils/` | `guestEmailSequenceRunner.js`, `reservationEmailSender.js`, `emailAutoSendRunner.js` | T | Send through `guestEmailMessage` (rule 37) |
-| `controllers/` | `emailsController.js`, `utils/emailDraftPreview.js` | T | Preview answers `html`; manual and test sends carry it (rule 37) |
-| `controllers/` | `onboardingController.js` | T | Step 2 edits its own property; « Vos emails » saves the deposit, cleaning, towels and code (rules 28–32, 2026-10-18) |
-| `controllers/` | `emailReadinessController.js` | T | Lists broken texts, unsaid facts and an empty CGV link (rules 27, 28, 36, 2026-10-18) |
-| `utils/` | `emailTextsCsv.js` | C | Export/import on top of `translationCsv.js` (rules 16–18) |
-| `utils/` | `textTranslator.js` | C | Token-safe translation through the platform key (rules 19–20) |
-| `controllers/` | `emailReadinessController.js` | C | Rule 6 |
-| `controllers/` | `emailTextsController.js` | C | Sectioned payload in send order (rule 9), export/import, translate |
-| `controllers/` | `emailsController.js` | T | Draft preview, default reservation, test send (rules 13–15) |
-| `routes/` | `emailTexts.js`, `emails.js`, `properties.js` | C/T | Thin endpoints |
-| `utils/` | `guestEmailSequenceTemplates.js` | T | The neutral J-2 places the paragraphs (fresh databases only) |
-| `utils/` | `defaultEmailTemplatesRegistry.js` | T | Phone sentences under `hasCompanyPhone` (rule 8, fresh databases only) |
-| `utils/` | `guestEmailSequenceSchema.js` | T | `property_arrival_facts`, `stay_text_flags`, `properties.nameArticleConfirmed` |
-| `utils/` | `emailTemplateRenderer.js` | T | `unknownToken` refuses malformed `{{…}}` too (rule 11) |
-| `utils/` | `emailDraftPreview.js` | C | The draft written in a rolled-back transaction, the candidate stays, « Exemple » (rules 13–15) |
-| `utils/` | `translationCsv.js` | T | Exposes `cell`, `splitRows`, `detectSeparator` (rule 18); formula-safe cells, encoding check (rules 22–23) |
-| `controllers/` | `translationsController.js` | T | Refuses a badly encoded file (rule 23) |
-| `models/` | `emailTextsModel.js` | C | The one key space of every editable sentence: list, validate, apply in one transaction, marks |
-| `models/` | `stayFactsModel.js`, `propertiesModel.js` | T | Arrival facts in the email context; an article sent by a form is confirmed; a name holding its article sets it, confirmed (rule 47) |
-| `controllers/` | `propertiesController.js` | T | Rule 47: `article-labels` returns the choices worth offering |
-| `controllers/` | `emailsController.js`, `emailTemplatesController.js` | T | Rule 48: display names in the history and the pending list; the template list in stay order |
-| `controllers/` | `propertyArrivalFactsController.js` | C | `GET/PUT /api/properties/:id/arrival-facts` |
-| `controllers/` | `emailTemplatesController.js` | T | Shared validation (rule 11), `GET /:id/variables`, `textsSection` (rule 12) |
-| `controllers/` | `onboardingController.js` | T | `emails` block and `PUT /api/onboarding/emails` (rule 21) |
-| `routes/` | `emailReadiness.js`, `onboarding.js`, `emailTemplates.js` | C/T | Thin |
-| `utils/` | `templateTokens.js` | T | `closestVariable`: the suggestion of a refusal (rule 41); sections named by purpose with their « Quand » (rule 44); the private tag characters refused (rule 45) |
-| `utils/` | `previewTags.js` | C | Tags a stored text with its key, splits a tagged rendering into segments and plain text (rule 45) |
-| `utils/` | `emailDraftPreview.js` | T | Tags every stored text inside the rolled-back transaction; answers `segments`, `subjectKey`, `toTranslate` (rules 42, 45) |
-| `utils/` | `templateWhen.js` | T | The « Quand » sentence, whether its number is editable, and the reading of a typed sentence (rule 43); the installment request's fixed sentence (rule 49) |
-| `utils/` | `emailTimeline.js` | C | One name per email and its moment; the timeline in stay order (rule 44); the installment request's name and moment (rule 49) |
-| `utils/` | `dateFr.js` | T | `weekdayLabel` — « mercredi 21 octobre » (rule 43) |
-| `models/` | `emailTextsModel.js` | T | `countToTranslate` (rule 42); subjects described by the email's name (rule 44) |
-| `models/` | `emailTemplatesModel.js` | T | `nextStay` — the stay of the « Quand ? » example (rule 43) |
-| `controllers/` | `emailTemplatesController.js` | T | `displayName`, `when`, `shipped`, `?view=timeline`, `POST /when`, `409 SHIPPED_TEMPLATE` (rules 43–44) |
-| `controllers/` | `emailTextsController.js` | T | `toTranslate`, section `when`, template names; the 422 carries `unknown` and `suggestion` (rules 41, 42, 44) |
-| `utils/` | `templateTokens.js` | T | `dates-taken` section; `sectionOf(template)` — a shipped key's section, or `template-<id>` for the operator's own (rules 54–55) |
-| `models/` | `emailTextsModel.js` | T | Sections and subject items for the operator's own templates, `subject:#<id>` read, written, exported and imported (rule 55) |
-| `utils/` | `emailDraftPreview.js` | T | Section through `sectionOf(template)`; an operator's template previews on the upcoming stays (rules 54–55) |
-| `controllers/` | `emailTemplatesController.js` | T | `textsSection` on every template (rule 53) |
+| `server/src/database.js` / schema | `property_arrival_facts` table | C | Rule 1, encrypted columns for code and Wi-Fi password |
+| `server/src/models/` | `server/src/models/propertyArrivalFactsModel.js` | C | CRUD, encryption |
+| `server/src/utils/` | `server/src/utils/stayTextCatalogue.js` | T | Keys `addressParagraph`, `accessParagraph`, `wifiParagraph`, test-send labels |
+| `server/src/utils/` | `server/src/utils/stayContentContext.js` | T | Compose the three paragraphs (rules 3–5) |
+| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | Omit sentences built on empty settings (rule 8) |
+| `server/src/utils/` | `server/src/utils/templateTokens.js` | C | One token catalogue per template with French labels; the shared validator (rules 10–11) |
+| `server/src/utils/` | `server/src/utils/emailTemplateRenderer.js` | T | `structureError`: what the renderer cannot read, refused by the shared validator (rule 27, 2026-10-18) |
+| `server/src/utils/` | `server/src/utils/propertyFacts.js` | C | The facts left unsaid by the assistant and their answers (rule 28, 2026-10-18) |
+| `server/src/utils/` | `server/src/utils/propertyArticle.js` | C | The article derived from the name, its contraction, the chips worth offering (rule 30, 2026-10-18) |
+| `server/src/utils/` | `server/src/utils/propertyOwnArticleRepair.js` | C | Rule 47: the one-shot repair of a stored article its name contradicts |
+| `server/src/utils/` | `server/src/utils/migrateCgvLinkCondition.js` | C | One-shot wrap of a hand-written CGV sentence in its condition (rule 36, 2026-10-18) |
+| `server/src/utils/` | `server/src/utils/guestEmailHtml.js` | C | The HTML part derived from the rendered text, `guestEmailMessage` (rules 37–39, 2026-10-19) |
+| `server/src/utils/` | `server/src/utils/emailService.js` | T | Sends `html` beside `text` when given (rule 37) |
+| `server/src/utils/` | `server/src/utils/mailOutbox.js`, `server/src/utils/accountMailer.js` | T | The catcher keeps `html` and the raw `mime`; the test send carries the HTML (rule 37) |
+| `server/src/utils/` | `server/src/utils/guestEmailSequenceRunner.js`, `server/src/utils/reservationEmailSender.js`, `server/src/utils/emailAutoSendRunner.js` | T | Send through `guestEmailMessage` (rule 37) |
+| `server/src/controllers/` | `server/src/controllers/emailsController.js`, `server/src/utils/emailDraftPreview.js` | T | Preview answers `html`; manual and test sends carry it (rule 37) |
+| `server/src/controllers/` | `server/src/controllers/onboardingController.js` | T | Step 2 edits its own property; « Vos emails » saves the deposit, cleaning, towels and code (rules 28–32, 2026-10-18) |
+| `server/src/controllers/` | `server/src/controllers/emailReadinessController.js` | T | Lists broken texts, unsaid facts and an empty CGV link (rules 27, 28, 36, 2026-10-18) |
+| `server/src/utils/` | `server/src/utils/emailTextsCsv.js` | C | Export/import on top of `server/src/utils/translationCsv.js` (rules 16–18) |
+| `server/src/utils/` | `server/src/utils/textTranslator.js` | C | Token-safe translation through the platform key (rules 19–20) |
+| `server/src/controllers/` | `server/src/controllers/emailReadinessController.js` | C | Rule 6 |
+| `server/src/controllers/` | `server/src/controllers/emailTextsController.js` | C | Sectioned payload in send order (rule 9), export/import, translate |
+| `server/src/controllers/` | `server/src/controllers/emailsController.js` | T | Draft preview, default reservation, test send (rules 13–15) |
+| `server/src/routes/` | `server/src/routes/emailTexts.js`, `server/src/routes/emails.js`, `server/src/routes/properties.js` | C/T | Thin endpoints |
+| `server/src/utils/` | `server/src/utils/guestEmailSequenceTemplates.js` | T | The neutral J-2 places the paragraphs (fresh databases only) |
+| `server/src/utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js` | T | Phone sentences under `hasCompanyPhone` (rule 8, fresh databases only) |
+| `server/src/utils/` | `server/src/utils/guestEmailSequenceSchema.js` | T | `property_arrival_facts`, `stay_text_flags`, `properties.nameArticleConfirmed` |
+| `server/src/utils/` | `server/src/utils/emailTemplateRenderer.js` | T | `unknownToken` refuses malformed `{{…}}` too (rule 11) |
+| `server/src/utils/` | `server/src/utils/emailDraftPreview.js` | C | The draft written in a rolled-back transaction, the candidate stays, « Exemple » (rules 13–15) |
+| `server/src/utils/` | `server/src/utils/translationCsv.js` | T | Exposes `cell`, `splitRows`, `detectSeparator` (rule 18); formula-safe cells, encoding check (rules 22–23) |
+| `server/src/controllers/` | `server/src/controllers/translationsController.js` | T | Refuses a badly encoded file (rule 23) |
+| `server/src/models/` | `server/src/models/emailTextsModel.js` | C | The one key space of every editable sentence: list, validate, apply in one transaction, marks |
+| `server/src/models/` | `server/src/models/stayFactsModel.js`, `server/src/models/propertiesModel.js` | T | Arrival facts in the email context; an article sent by a form is confirmed; a name holding its article sets it, confirmed (rule 47) |
+| `server/src/controllers/` | `server/src/controllers/propertiesController.js` | T | Rule 47: `article-labels` returns the choices worth offering |
+| `server/src/controllers/` | `server/src/controllers/emailsController.js`, `server/src/controllers/emailTemplatesController.js` | T | Rule 48: display names in the history and the pending list; the template list in stay order |
+| `server/src/controllers/` | `server/src/controllers/propertyArrivalFactsController.js` | C | `GET/PUT /api/properties/:id/arrival-facts` |
+| `server/src/controllers/` | `server/src/controllers/emailTemplatesController.js` | T | Shared validation (rule 11), `GET /:id/variables`, `textsSection` (rule 12) |
+| `server/src/controllers/` | `server/src/controllers/onboardingController.js` | T | `emails` block and `PUT /api/onboarding/emails` (rule 21) |
+| `server/src/routes/` | `server/src/routes/emailReadiness.js`, `server/src/routes/onboarding.js`, `server/src/routes/emailTemplates.js` | C/T | Thin |
+| `server/src/utils/` | `server/src/utils/templateTokens.js` | T | `closestVariable`: the suggestion of a refusal (rule 41); sections named by purpose with their « Quand » (rule 44); the private tag characters refused (rule 45) |
+| `server/src/utils/` | `server/src/utils/previewTags.js` | C | Tags a stored text with its key, splits a tagged rendering into segments and plain text (rule 45) |
+| `server/src/utils/` | `server/src/utils/emailDraftPreview.js` | T | Tags every stored text inside the rolled-back transaction; answers `segments`, `subjectKey`, `toTranslate` (rules 42, 45) |
+| `server/src/utils/` | `server/src/utils/templateWhen.js` | T | The « Quand » sentence, whether its number is editable, and the reading of a typed sentence (rule 43); the installment request's fixed sentence (rule 49) |
+| `server/src/utils/` | `server/src/utils/emailTimeline.js` | C | One name per email and its moment; the timeline in stay order (rule 44); the installment request's name and moment (rule 49) |
+| `server/src/utils/` | `server/src/utils/dateFr.js` | T | `weekdayLabel` — « mercredi 21 octobre » (rule 43) |
+| `server/src/models/` | `server/src/models/emailTextsModel.js` | T | `countToTranslate` (rule 42); subjects described by the email's name (rule 44) |
+| `server/src/models/` | `server/src/models/emailTemplatesModel.js` | T | `nextStay` — the stay of the « Quand ? » example (rule 43) |
+| `server/src/controllers/` | `server/src/controllers/emailTemplatesController.js` | T | `displayName`, `when`, `shipped`, `?view=timeline`, `POST /when`, `409 SHIPPED_TEMPLATE` (rules 43–44) |
+| `server/src/controllers/` | `server/src/controllers/emailTextsController.js` | T | `toTranslate`, section `when`, template names; the 422 carries `unknown` and `suggestion` (rules 41, 42, 44) |
+| `server/src/utils/` | `server/src/utils/templateTokens.js` | T | `dates-taken` section; `sectionOf(template)` — a shipped key's section, or `template-<id>` for the operator's own (rules 54–55) |
+| `server/src/models/` | `server/src/models/emailTextsModel.js` | T | Sections and subject items for the operator's own templates, `subject:#<id>` read, written, exported and imported (rule 55) |
+| `server/src/utils/` | `server/src/utils/emailDraftPreview.js` | T | Section through `sectionOf(template)`; an operator's template previews on the upcoming stays (rules 54–55) |
+| `server/src/controllers/` | `server/src/controllers/emailTemplatesController.js` | T | `textsSection` on every template (rule 53) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `pages/settings/` | `EmailTextsSettingsPage.jsx` | T | The single page: readiness list, sections, preview pane, file and translate actions |
-| `components/` | `TokenTextField.jsx` | T | Chips from the server, labels shown instead of raw tokens |
-| `components/` | `EmailPreviewPane.jsx` | C | Generic rendered-email viewer (iframe, language toggle, reservation selector, test send) |
-| `components/` | `ReadinessList.jsx` | C | Generic « à compléter » list with links |
-| `components/property/` | `PropertyArrivalFacts.jsx` | C | Arrival facts block of the property form |
-| `pages/` | `OnboardingPage.jsx` | T | Step « Vos emails » |
-| `pages/` | `EmailTemplatesPage.jsx` | T | Links to the sections (rule 12); chips from the server |
-| `components/` | `EmailMentionsPanel.jsx` | C | Specific: « Options citées », moved out of the page |
-| `components/` | `OnboardingEmailsStep.jsx` | C | Specific: the step « Vos emails » |
-| `components/` | `EmailReadinessAlert.jsx` | C | Dashboard « Emails incomplets » (rule 7) |
-| `components/property/` | `PropertyStayTab.jsx` | T | « Arrivée » block and the « Textes » link; `PropertyStayTexts.jsx` deleted |
-| `components/` | `PropertyHooksEditor.jsx` | D | Replaced by the link of rule 12 |
-| `utils/` | `tokenDisplay.js` | C | `{{token}}` ⇄ « ⟦label⟧ » with the server's labels (rule 10) |
-| `utils/` | `readTextFile.js` | C | A picked file as UTF-8, else Windows-1252 (rule 23) |
-| `components/` | `FileUploadButton.jsx` | T | Reads through `readTextFile` (rule 23) |
-| `components/` | `MentionEditor.jsx`, `pages/ResourcesPage.jsx` | T | Labelled chips |
-| `components/` | `TokenTextField.jsx` | T | A variable is one unit for the caret, Backspace and Delete; refusals in `⟦ ⟧`; `emptyHint` (rules 27, 35, 2026-10-18) |
-| `pages/settings/` | `EmailTextsSettingsPage.jsx` | T | Unsaved-changes guard on the menu, « Retour » and in-page links; « Texte commun utilisé »; « Textes » on a phone (rule 35) |
-| `pages/` | `PropertyDetail.jsx` | T | Holds the « Arrivée » draft and saves it with the page; sends a pending fact only once answered (rules 28, 35) |
-| `components/property/` | `PropertyArrivalFacts.jsx` | T | Controlled by the page, no save button of its own (rule 35) |
-| `components/property/` | `PropertyStayTab.jsx` | T | Cleaning, towels, « Piscine » and its two dates (rules 28, 34) |
-| `components/` | `MonthDayField.jsx` | C | Generic: a day and a month without a year, `MM-DD` (rule 34) |
-| `components/` | `OnboardingEmailsStep.jsx` | T | Deposit, cleaning and towels with no answer chosen; key-box code field (rules 28, 30, 32) |
-| `pages/` | `OnboardingPage.jsx` | T | Step 2 resumes its property or lists the existing ones (rule 29) |
-| `components/` | `EmailMentionsPanel.jsx` | T | A proposal reads « ⟦Prix⟧ », as in its editor |
-| `components/` | `EmailPreviewPane.jsx` | T | Optional `html` prop: « Texte \| HTML » switch, the HTML in a sandboxed frame (rule 37) |
-| `pages/settings/` | `EmailTextsSettingsPage.jsx` | T | Passes the preview's `html` to the pane (rule 37) |
-| `components/` | `VariablePicker.jsx` | C | Generic: the filterable list of variables and conditions opened by « + Variable » or `[` (rule 41) |
-| `components/` | `TokenTextField.jsx` | T | No chip wall; « + Variable » / `[`; refusal with « Remplacer »; `language` (one field, French reference in EN) (rules 41–42) |
-| `components/` | `EmailPreviewPane.jsx` | T | `segments` as buttons, `activeKey`, `stale`, « Aperçu · FR » without its own toggle (rules 41, 45) |
-| `components/` | `RelativeDayField.jsx` | C | Generic: « Envoyé [n] jours [avant ▾] <ancre> », refusal and example from the server (rule 43) |
-| `pages/settings/` | `EmailTextsSettingsPage.jsx` | T | FR | EN and the count; sections by name and « Quand »; a sentence of the preview opens its field or the phone's sheet (rules 42, 44, 45) |
-| `pages/` | `EmailTemplatesPage.jsx` | T | The timeline with « ⋯ »; the « Quand ? » sentence; FR | EN (rules 42–44) |
-| `components/` | `EmailManualSendDialog.jsx`, `EmailComposeDialog.jsx`, `pages/EmailHistoryPage.jsx`, `OnboardingEmailsStep.jsx` | T | The email's one name (rule 44) |
-| `utils/` | `tokenDisplay.js` | T | `replaceVariable` — the suggested fix (rule 41); `chipLabel` gone with the chips |
-| `components/` | `EmailTemplateDialog.jsx` | C | **Generic, new** — the one email editor (name, « Quand », mode, FR/EN, subject, body, enabled), extracted from Emails › Modèles; used there and by « Modèle complet » (rule 56) |
-| `hooks/` | `useReturnTo.js` | C | **Generic, new** — the origin a page was opened from (`location.state.from`), or a fallback (rule 57) |
-| `utils/` | `withReturnTo.js` | C | **Generic, new** — the `state` a link passes to say where it comes from (rule 57) |
-| `pages/` | `EmailTemplatesPage.jsx` | T | Every row opens its section with its origin; editor through `EmailTemplateDialog` (rules 53, 56–57) |
-| `pages/settings/` | `EmailTextsSettingsPage.jsx` | T | « Retour » through `useReturnTo('/emails')`; « Mes modèles » sections; « Modèle complet » through `EmailTemplateDialog` (rules 55–57) |
-| `components/` | `EmailReadinessAlert.jsx`, `SettingsEmailContentSection.jsx`, `property/PropertyStayTab.jsx`, `property/PropertyArrivalFacts.jsx`; `constants/settingsMenu.js` consumer | T | Links into the page carry their origin (rule 57) |
+| `client/src/pages/settings/` | `client/src/pages/settings/EmailTextsSettingsPage.jsx` | T | The single page: readiness list, sections, preview pane, file and translate actions |
+| `client/src/components/` | `client/src/components/TokenTextField.jsx` | T | Chips from the server, labels shown instead of raw tokens |
+| `client/src/components/` | `client/src/components/EmailPreviewPane.jsx` | C | Generic rendered-email viewer (iframe, language toggle, reservation selector, test send) |
+| `client/src/components/` | `client/src/components/ReadinessList.jsx` | C | Generic « à compléter » list with links |
+| `client/src/components/property/` | `client/src/components/property/PropertyArrivalFacts.jsx` | C | Arrival facts block of the property form |
+| `client/src/pages/` | `client/src/pages/OnboardingPage.jsx` | T | Step « Vos emails » |
+| `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` | T | Links to the sections (rule 12); chips from the server |
+| `client/src/components/` | `client/src/components/EmailMentionsPanel.jsx` | C | Specific: « Options citées », moved out of the page |
+| `client/src/components/` | `client/src/components/OnboardingEmailsStep.jsx` | C | Specific: the step « Vos emails » |
+| `client/src/components/` | `client/src/components/EmailReadinessAlert.jsx` | C | Dashboard « Emails incomplets » (rule 7) |
+| `client/src/components/property/` | `client/src/components/property/PropertyStayTab.jsx` | T | « Arrivée » block and the « Textes » link; `PropertyStayTexts.jsx` deleted |
+| `client/src/components/` | ~~`client/src/components/PropertyHooksEditor.jsx`~~ | D | Replaced by the link of rule 12 |
+| `client/src/utils/` | `client/src/utils/tokenDisplay.js` | C | `{{token}}` ⇄ « ⟦label⟧ » with the server's labels (rule 10) |
+| `client/src/utils/` | `client/src/utils/readTextFile.js` | C | A picked file as UTF-8, else Windows-1252 (rule 23) |
+| `client/src/components/` | `client/src/components/FileUploadButton.jsx` | T | Reads through `readTextFile` (rule 23) |
+| `client/src/components/` | `client/src/components/MentionEditor.jsx`, `client/src/pages/ResourcesPage.jsx` | T | Labelled chips |
+| `client/src/components/` | `client/src/components/TokenTextField.jsx` | T | A variable is one unit for the caret, Backspace and Delete; refusals in `⟦ ⟧`; `emptyHint` (rules 27, 35, 2026-10-18) |
+| `client/src/pages/settings/` | `client/src/pages/settings/EmailTextsSettingsPage.jsx` | T | Unsaved-changes guard on the menu, « Retour » and in-page links; « Texte commun utilisé »; « Textes » on a phone (rule 35) |
+| `client/src/pages/` | `client/src/pages/PropertyDetail.jsx` | T | Holds the « Arrivée » draft and saves it with the page; sends a pending fact only once answered (rules 28, 35) |
+| `client/src/components/property/` | `client/src/components/property/PropertyArrivalFacts.jsx` | T | Controlled by the page, no save button of its own (rule 35) |
+| `client/src/components/property/` | `client/src/components/property/PropertyStayTab.jsx` | T | Cleaning, towels, « Piscine » and its two dates (rules 28, 34) |
+| `client/src/components/` | `client/src/components/MonthDayField.jsx` | C | Generic: a day and a month without a year, `MM-DD` (rule 34) |
+| `client/src/components/` | `client/src/components/OnboardingEmailsStep.jsx` | T | Deposit, cleaning and towels with no answer chosen; key-box code field (rules 28, 30, 32) |
+| `client/src/pages/` | `client/src/pages/OnboardingPage.jsx` | T | Step 2 resumes its property or lists the existing ones (rule 29) |
+| `client/src/components/` | `client/src/components/EmailMentionsPanel.jsx` | T | A proposal reads « ⟦Prix⟧ », as in its editor |
+| `client/src/components/` | `client/src/components/EmailPreviewPane.jsx` | T | Optional `html` prop: « Texte \| HTML » switch, the HTML in a sandboxed frame (rule 37) |
+| `client/src/pages/settings/` | `client/src/pages/settings/EmailTextsSettingsPage.jsx` | T | Passes the preview's `html` to the pane (rule 37) |
+| `client/src/components/` | `client/src/components/VariablePicker.jsx` | C | Generic: the filterable list of variables and conditions opened by « + Variable » or `[` (rule 41) |
+| `client/src/components/` | `client/src/components/TokenTextField.jsx` | T | No chip wall; « + Variable » / `[`; refusal with « Remplacer »; `language` (one field, French reference in EN) (rules 41–42) |
+| `client/src/components/` | `client/src/components/EmailPreviewPane.jsx` | T | `segments` as buttons, `activeKey`, `stale`, « Aperçu · FR » without its own toggle (rules 41, 45) |
+| `client/src/components/` | `client/src/components/RelativeDayField.jsx` | C | Generic: « Envoyé [n] jours [avant ▾] <ancre> », refusal and example from the server (rule 43) |
+| `client/src/pages/settings/` | `client/src/pages/settings/EmailTextsSettingsPage.jsx` | T | FR | EN and the count; sections by name and « Quand »; a sentence of the preview opens its field or the phone's sheet (rules 42, 44, 45) |
+| `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` | T | The timeline with « ⋯ »; the « Quand ? » sentence; FR | EN (rules 42–44) |
+| `client/src/components/` | `client/src/components/EmailManualSendDialog.jsx`, `client/src/components/EmailComposeDialog.jsx`, `client/src/pages/EmailHistoryPage.jsx`, `client/src/components/OnboardingEmailsStep.jsx` | T | The email's one name (rule 44) |
+| `client/src/utils/` | `client/src/utils/tokenDisplay.js` | T | `replaceVariable` — the suggested fix (rule 41); `chipLabel` gone with the chips |
+| `client/src/components/` | `client/src/components/EmailTemplateDialog.jsx` | C | **Generic, new** — the one email editor (name, « Quand », mode, FR/EN, subject, body, enabled), extracted from Emails › Modèles; used there and by « Modèle complet » (rule 56) |
+| `client/src/hooks/` | `client/src/hooks/useReturnTo.js` | C | **Generic, new** — the origin a page was opened from (`location.state.from`), or a fallback (rule 57) |
+| `client/src/utils/` | `client/src/utils/withReturnTo.js` | C | **Generic, new** — the `state` a link passes to say where it comes from (rule 57) |
+| `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` | T | Every row opens its section with its origin; editor through `EmailTemplateDialog` (rules 53, 56–57) |
+| `client/src/pages/settings/` | `client/src/pages/settings/EmailTextsSettingsPage.jsx` | T | « Retour » through `useReturnTo('/emails')`; « Mes modèles » sections; « Modèle complet » through `EmailTemplateDialog` (rules 55–57) |
+| `client/src/components/` | `client/src/components/EmailReadinessAlert.jsx`, `client/src/components/SettingsEmailContentSection.jsx`, `client/src/components/property/PropertyStayTab.jsx`, `client/src/components/property/PropertyArrivalFacts.jsx`; `client/src/constants/settingsMenu.js` consumer | T | Links into the page carry their origin (rule 57) |
 
 **Component reuse:**
 - Reused: `MaskedTextField`, `HelpedTextField`, `PageActionBar`, `StatusBadge`, `EmptyState`,
@@ -830,7 +830,7 @@ operator came from. Interactive summary:
 `bedLinenProvided`; `PUT /api/properties/:id` keeps the stored `nameArticle` and `defaultCautionAmount`
 when they are absent or empty (rules 28, 30).
 
-**Integrated review of inte/plugins (2026-10-19)** — rule 46: `components/TokenTextField.jsx` remembers whether
+**Integrated review of inte/plugins (2026-10-19)** — rule 46: `client/src/components/TokenTextField.jsx` remembers whether
 each field has had a caret (pointer or key in it) and appends at the end otherwise.
 
 ## 5. Data model

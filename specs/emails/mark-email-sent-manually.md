@@ -62,20 +62,20 @@ GuestFlow), without GuestFlow sending anything.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` | `database.js` | T | Idempotent migration: `ALTER TABLE email_log ADD COLUMN channel TEXT NOT NULL DEFAULT 'smtp'` (guarded by a column-exists check, like the other additive migrations). |
-| `models/` | `models/emailLogModel.js` | T | `insert` accepts `channel` (default `'smtp'`); `SELECT_COLS` + `history()` expose `channel`. |
-| `controllers/` | `controllers/emailsController.js` | T | New `markSent(req,res)`: render → insert `status='sent', channel='manual'` → dequeue `email_manual_queue`. Idempotent guard like `acknowledge`. The existing SMTP `send()` passes `channel='smtp'` explicitly. |
-| `routes/` | `routes/emails.js` | T | `POST /api/emails/pending/:templateId/:reservationId/mark-sent` → `controller.markSent`. |
-| `utils/` | `emailAutoSendRunner.js` | T | Cron `sent` rows also stamped `channel='smtp'` (explicit, matches default). |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: `ALTER TABLE email_log ADD COLUMN channel TEXT NOT NULL DEFAULT 'smtp'` (guarded by a column-exists check, like the other additive migrations). |
+| `server/src/models/` | `server/src/models/emailLogModel.js` | T | `insert` accepts `channel` (default `'smtp'`); `SELECT_COLS` + `history()` expose `channel`. |
+| `server/src/controllers/` | `server/src/controllers/emailsController.js` | T | New `markSent(req,res)`: render → insert `status='sent', channel='manual'` → dequeue `email_manual_queue`. Idempotent guard like `acknowledge`. The existing SMTP `send()` passes `channel='smtp'` explicitly. |
+| `server/src/routes/` | `server/src/routes/emails.js` | T | `POST /api/emails/pending/:templateId/:reservationId/mark-sent` → `controller.markSent`. |
+| `server/src/utils/` | `server/src/utils/emailAutoSendRunner.js` | T | Cron `sent` rows also stamped `channel='smtp'` (explicit, matches default). |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `components/EmailPendingList.js` | T | Add a **« Marquer comme envoyé »** action per row (`onMarkSent`), beside « Ignorer ». |
-| `pages/` | `pages/EmailTemplatesPage.js` | T | `handleMarkSent(row)` → `api.markEmailSent` → `reloadPending()`; wire it into `EmailPendingList`. |
-| `pages/` | `pages/EmailHistoryPage.js` | T | Show a **« Envoyé manuellement »** badge when `row.channel === 'manual'` (else the existing « Envoyé »). |
-| `api.js` | `api.js` | T | `markEmailSent({ templateId, reservationId })`. |
+| `client/src/components/` | `client/src/components/EmailPendingList.jsx` | T | Add a **« Marquer comme envoyé »** action per row (`onMarkSent`), beside « Ignorer ». |
+| `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` | T | `handleMarkSent(row)` → `api.markEmailSent` → `reloadPending()`; wire it into `EmailPendingList`. |
+| `client/src/pages/` | `client/src/pages/EmailHistoryPage.jsx` | T | Show a **« Envoyé manuellement »** badge when `row.channel === 'manual'` (else the existing « Envoyé »). |
+| `client/src/api.js` | `client/src/api.js` | T | `markEmailSent({ templateId, reservationId })`. |
 
 **Component reuse declaration:**
 

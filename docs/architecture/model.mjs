@@ -163,7 +163,7 @@ const paymentsPaths = [
   ...f(`${SRC}/routes`, 'standaloneSales.js'),
   ...f(`${SRC}/models`, 'incomingPaymentsModel.js', 'installmentsModel.js', 'paymentLinksModel.js', 'paymentSettlementsModel.js', 'standalonePaymentsModel.js', 'standaloneSalesModel.js'),
   `${U}/qonto/**`,
-  ...f(U, 'payment*.js', 'installment*.js', 'basketPayments.js', 'paid*.js', 'incomingPayments.js', 'expectedPayments.js', 'immediateTransactions.js', 'operationalCollection.js', 'standaloneSale*.js', 'orphanPaymentLinksMigration.js', 'withdrawnPayments.js', 'retiredDevisLinks.js', 'publicDevisPaymentLink.js', 'publicPaymentMode.js', 'captureHandler.js', 'handlerPayload.js', 'forceItemContribsCapture.js', 'zeroDepositDeadlineCleanup.js', 'plugin{IncomingPayments,PaymentDeadlineDecorators,Reconciler,LedgerTranches,JournalEntries}.js', 'salePaymentReconciliation.js', 'resultRecorder.js', 'reauthGuard.js'),
+  ...f(U, 'payment*.js', 'installment*.js', 'basketPayments.js', 'paid*.js', 'incomingPayments.js', 'expectedPayments.js', 'immediateTransactions.js', 'operationalCollection.js', 'standaloneSale*.js', 'orphanPaymentLinksMigration.js', 'directPaymentPolicy.js', 'transferReference.js', 'withdrawnPayments.js', 'retiredDevisLinks.js', 'publicDevisPaymentLink.js', 'publicPaymentMode.js', 'captureHandler.js', 'handlerPayload.js', 'forceItemContribsCapture.js', 'zeroDepositDeadlineCleanup.js', 'plugin{IncomingPayments,PaymentDeadlineDecorators,Reconciler,LedgerTranches,JournalEntries}.js', 'salePaymentReconciliation.js', 'resultRecorder.js', 'reauthGuard.js'),
 ];
 
 const calendarPaths = [
@@ -177,7 +177,7 @@ const calendarPaths = [
 const devisPaths = [
   ...f(`${SRC}/routes`, 'devis.js'),
   ...f(`${SRC}/controllers`, 'devisController.js'),
-  ...f(`${SRC}/models`, 'devisModel.js'),
+  ...f(`${SRC}/models`, 'devisModel.js', 'devisPaymentEventsModel.js'),
   ...f(U, 'devis*.js', 'pdfFonts.js', 'public*Token.js', 'publicLabels.js'),
 ];
 

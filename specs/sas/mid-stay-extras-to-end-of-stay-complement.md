@@ -320,28 +320,28 @@ ait été réglé ou non.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `midStayExtras.js` | **C** | Fonctions pures : `extraLineKey`, `buildExtrasBaseline`, `splitMidStayExtras(lines, baseline)` → `{ total, forced, unforced, byKey, lines[] }`, `splitFromStoredLines` (variante gelée §3.5), `resolveMidStaySplit` (la décision « base ou lignes stockées », partagée par le moteur et la compta), `mergeMidStayIntoDetail`, `sasDetailAmount`, `storedMidStayLines`. Seul endroit où vivent les règles §3.1–§3.2 et §3.4 rules 11-12. |
-| `utils/` | `pricing.js` | T | Nouvelles entrées `arrivalExtrasBaseline`, `endOfStaySasAmount`, `endOfStayComplementSettled`, `frozenMidStayLines`. Applique le routage §3.3 (retrait de `midStayUnforced` du pré-arrivée, de `midStayForced` du complément forcé, de `midStayTotal` de l'auto-gap) et expose `midStayExtrasTotal` / `midStayExtrasLines` / `endOfStayComplementTotal`. `sejourNetTotal` intègre `endOfStayComplementTotal` (§3.4 rule 15). |
-| `controllers/` | `reservationsController.js` | T | `midStayQuoteInputs(reservationId)` : charge base + état du complément de fin de séjour et les passe au moteur (`calculate-price` en lecture seule, `update` après capture). `create`/`update` capturent la base (§3.1 rule 3) ; `update` appelle la resynchronisation après l'écriture des lignes. Routes inchangées. |
-| `models/` | `reservationsModel.js` | T | `arrivalExtrasBaselineIsDue(row, today)` — le prédicat partagé « séjour commencé **ou** complément d'arrivée encaissé » (§3.1 rule 3bis) ; `readExtraLines`, `getArrivalExtrasBaseline`, `captureArrivalExtrasBaselineIfDue` (idempotente), `addKeysToArrivalExtrasBaseline`, `syncMidStayComplement` (fusion du détail + total, gelée quand le complément est encaissé). `commitArrivalSas` reporte ses propres lignes `sasArrivalOrigin` dans la base (§3.1 rule 4). Colonne gardée par `HAS_ARRIVAL_EXTRAS_BASELINE` (schémas de test minimaux). |
-| `models/` | `accountingModel.js` | T | `sumComplementContribution` retranche la part « en cours de séjour » de chaque ligne — déduction **consommée** par clé pour que deux lignes personnalisées de même libellé se la partagent (§3.4 rule 16). La requête sélectionne `arrivalExtrasBaseline` + `endOfStayComplementDetail`, colonnes gardées par un `PRAGMA table_info`. `buildEndOfStayEntry` inchangé. |
-| `models/` | `financeModel.js` | — | Aucun changement : `totalSejour` / `comptaCollected` somment déjà les quatre buckets. |
-| `utils/` | `reservationSettlement.js` | — | Aucun changement : `remainingToPay` / `isSettled` idem. |
-| `utils/` | `checkoutComplement.js` | — | Aucun changement : les lignes `midStayExtra` sont déjà agrégées par `parseDetail` avec `origin: 'endOfStay'`. |
-| `database.js` | `database.js` | T | Migration idempotente : `arrivalExtrasBaseline TEXT DEFAULT NULL`. |
+| `server/src/utils/` | `server/src/utils/midStayExtras.js` | **C** | Fonctions pures : `extraLineKey`, `buildExtrasBaseline`, `splitMidStayExtras(lines, baseline)` → `{ total, forced, unforced, byKey, lines[] }`, `splitFromStoredLines` (variante gelée §3.5), `resolveMidStaySplit` (la décision « base ou lignes stockées », partagée par le moteur et la compta), `mergeMidStayIntoDetail`, `sasDetailAmount`, `storedMidStayLines`. Seul endroit où vivent les règles §3.1–§3.2 et §3.4 rules 11-12. |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | Nouvelles entrées `arrivalExtrasBaseline`, `endOfStaySasAmount`, `endOfStayComplementSettled`, `frozenMidStayLines`. Applique le routage §3.3 (retrait de `midStayUnforced` du pré-arrivée, de `midStayForced` du complément forcé, de `midStayTotal` de l'auto-gap) et expose `midStayExtrasTotal` / `midStayExtrasLines` / `endOfStayComplementTotal`. `sejourNetTotal` intègre `endOfStayComplementTotal` (§3.4 rule 15). |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `midStayQuoteInputs(reservationId)` : charge base + état du complément de fin de séjour et les passe au moteur (`calculate-price` en lecture seule, `update` après capture). `create`/`update` capturent la base (§3.1 rule 3) ; `update` appelle la resynchronisation après l'écriture des lignes. Routes inchangées. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `arrivalExtrasBaselineIsDue(row, today)` — le prédicat partagé « séjour commencé **ou** complément d'arrivée encaissé » (§3.1 rule 3bis) ; `readExtraLines`, `getArrivalExtrasBaseline`, `captureArrivalExtrasBaselineIfDue` (idempotente), `addKeysToArrivalExtrasBaseline`, `syncMidStayComplement` (fusion du détail + total, gelée quand le complément est encaissé). `commitArrivalSas` reporte ses propres lignes `sasArrivalOrigin` dans la base (§3.1 rule 4). Colonne gardée par `HAS_ARRIVAL_EXTRAS_BASELINE` (schémas de test minimaux). |
+| `server/src/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | `sumComplementContribution` retranche la part « en cours de séjour » de chaque ligne — déduction **consommée** par clé pour que deux lignes personnalisées de même libellé se la partagent (§3.4 rule 16). La requête sélectionne `arrivalExtrasBaseline` + `endOfStayComplementDetail`, colonnes gardées par un `PRAGMA table_info`. `buildEndOfStayEntry` inchangé. |
+| `server/src/models/` | `server/src/models/financeModel.js` | — | Aucun changement : `totalSejour` / `comptaCollected` somment déjà les quatre buckets. |
+| `server/src/utils/` | `server/src/utils/reservationSettlement.js` | — | Aucun changement : `remainingToPay` / `isSettled` idem. |
+| `server/src/utils/` | `server/src/utils/checkoutComplement.js` | — | Aucun changement : les lignes `midStayExtra` sont déjà agrégées par `parseDetail` avec `origin: 'endOfStay'`. |
+| `server/src/database.js` | `server/src/database.js` | T | Migration idempotente : `arrivalExtrasBaseline TEXT DEFAULT NULL`. |
 
-**Notes :** les routes restent minces. `midStayExtras.js` est le seul nouveau fichier et n'est composé
+**Notes :** les routes restent minces. `server/src/utils/midStayExtras.js` est le seul nouveau fichier et n'est composé
 que de fonctions pures (aucun accès DB) — testables unitairement sans base.
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `PricingSummary.js` | T | Cascade des totaux : le brut absorbe la part SAS du complément de fin de séjour, la déduction « perçus sur place » couvre les deux compléments, et chacun revient sur sa propre ligne (« Complément d'arrivée (perçu sur place) » / « Complément de fin de séjour »). Direct : ligne « dont complément de fin de séjour ». |
-| `components/sas/` | `ReservationSasDialog.js` | T | `carriedEndOfStayLines` transporte aussi la clé `key` de la ligne, pour que le commit du SAS de départ (qui réécrit tout le détail) ne perde pas le rattachement à l'extra — sans quoi le moteur reclasserait la part vendue en cours de séjour. Le reste (affichage + total + renvoi verbatim) fonctionnait déjà (§3.4 rule 14). |
-| `components/reservation/` | `FinanceSection.js` | — | Aucun changement : le bloc « Complément de fin de séjour » et son détail existent déjà (§3.4 rule 13). |
-| `pages/` | `ReservationPage.js` | — | Aucun changement : la sauvegarde quitte la fiche (retour planning / action différée), donc le bloc est rechargé à la réouverture ; le retour live avant sauvegarde passe par `PricingSummary`. Les 4 appels `calculatePrice` envoient déjà `reservationId`. |
-| `api.js` | `api.js` | — | Aucun changement : la réponse du quote est passée telle quelle. |
+| `client/src/components/` | `client/src/components/PricingSummary.jsx` | T | Cascade des totaux : le brut absorbe la part SAS du complément de fin de séjour, la déduction « perçus sur place » couvre les deux compléments, et chacun revient sur sa propre ligne (« Complément d'arrivée (perçu sur place) » / « Complément de fin de séjour »). Direct : ligne « dont complément de fin de séjour ». |
+| `client/src/components/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | `carriedEndOfStayLines` transporte aussi la clé `key` de la ligne, pour que le commit du SAS de départ (qui réécrit tout le détail) ne perde pas le rattachement à l'extra — sans quoi le moteur reclasserait la part vendue en cours de séjour. Le reste (affichage + total + renvoi verbatim) fonctionnait déjà (§3.4 rule 14). |
+| `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx` | — | Aucun changement : le bloc « Complément de fin de séjour » et son détail existent déjà (§3.4 rule 13). |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | — | Aucun changement : la sauvegarde quitte la fiche (retour planning / action différée), donc le bloc est rechargé à la réouverture ; le retour live avant sauvegarde passe par `PricingSummary`. Les 4 appels `calculatePrice` envoient déjà `reservationId`. |
+| `client/src/api.js` | `client/src/api.js` | — | Aucun changement : la réponse du quote est passée telle quelle. |
 
 **Component reuse declaration:**
 
@@ -362,8 +362,8 @@ que de fonctions pures (aucun accès DB) — testables unitairement sans base.
 
 Auth : inchangée (les endpoints existants gardent leurs contrôles de rôle).
 
-**Audit du 2026-10-27 (règle 20).** `utils/pricing.js` — `arrivalComplementExcess`, ajoutée aux
-lignes de fin de séjour et au total ; `utils/midStayExtras.js` — `ARRIVAL_COMPLEMENT_EXCESS_KEY` /
+**Audit du 2026-10-27 (règle 20).** `server/src/utils/pricing.js` — `arrivalComplementExcess`, ajoutée aux
+lignes de fin de séjour et au total ; `server/src/utils/midStayExtras.js` — `ARRIVAL_COMPLEMENT_EXCESS_KEY` /
 `_LABEL`, clé toujours « forcée » dans `splitFromStoredLines`.
 
 ---

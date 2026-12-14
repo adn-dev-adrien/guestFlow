@@ -144,16 +144,16 @@ the complement), the arrival complement silently stays unpaid and is never recal
 ### 4.1 Server
 | Layer | File | Responsibility |
 |---|---|---|
-| `controllers/sasController.js` | T | `getSas`: add an `arrivalComplement` block (amount, paid, detail lines) to the payload so the departure flow can recall it. `commitArrival`: pass through `complementSettled` (+ `complementPaidCash`). `commitDeparture`: pass through `complementsSettled` (+ cash). |
-| `models/reservationsModel.js` | T | `commitArrivalSas`: when `complementSettled`, set `complementPaid = 1, complementPaidDate = today` (+ cash flag), COALESCE the date. `commitDepartureSas`: when `complementsSettled`, mark `endOfStayComplementPaid` (amount > 0) and, if the arrival complement is unsettled, `complementPaid` — both dated today; reversible un-check. New helper `buildArrivalComplementDetail(reservationId)` → the itemised lines + remainder (rule 6). |
-| `utils/` (if extracted) | C | `buildArrivalComplementDetail` itemiser (in-complement options/resources/customs + tax + remainder). Unit-tested. |
-| `tests/` | C | `commitArrivalSas` settle → paid; `commitDepartureSas` recall (unsettled → both paid, amounts separate; already-paid → not recalled; reversible); `buildArrivalComplementDetail` sums to `complementAmount`; payload exposes the recall. |
+| `server/src/plugins/sas/controller.js` | T | `getSas`: add an `arrivalComplement` block (amount, paid, detail lines) to the payload so the departure flow can recall it. `commitArrival`: pass through `complementSettled` (+ `complementPaidCash`). `commitDeparture`: pass through `complementsSettled` (+ cash). |
+| `server/src/models/reservationsModel.js` | T | `commitArrivalSas`: when `complementSettled`, set `complementPaid = 1, complementPaidDate = today` (+ cash flag), COALESCE the date. `commitDepartureSas`: when `complementsSettled`, mark `endOfStayComplementPaid` (amount > 0) and, if the arrival complement is unsettled, `complementPaid` — both dated today; reversible un-check. New helper `buildArrivalComplementDetail(reservationId)` → the itemised lines + remainder (rule 6). |
+| `server/src/utils/` (if extracted) | C | `buildArrivalComplementDetail` itemiser (in-complement options/resources/customs + tax + remainder). Unit-tested. |
+| `server/src/tests/` | C | `commitArrivalSas` settle → paid; `commitDepartureSas` recall (unsettled → both paid, amounts separate; already-paid → not recalled; reversible); `buildArrivalComplementDetail` sums to `complementAmount`; payload exposes the recall. |
 
 ### 4.2 Client
 | Layer | File | Responsibility |
 |---|---|---|
-| `components/sas/ReservationSasDialog.js` | T | Arrival recap: « Complément encaissé » toggle → `complementSettled` in the commit. Departure recap: « Compléments d'arrivée non perçus » section (from `payload.arrivalComplement`), combined « total à percevoir », « Compléments encaissés » toggle → `complementsSettled`. |
-| `components/reservation/FinanceSection.js` | (likely none) | The arrival complement block already shows paid/date; once the checkout marks it paid the fiche reflects it. Verify no double display. |
+| `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Arrival recap: « Complément encaissé » toggle → `complementSettled` in the commit. Departure recap: « Compléments d'arrivée non perçus » section (from `payload.arrivalComplement`), combined « total à percevoir », « Compléments encaissés » toggle → `complementsSettled`. |
+| `client/src/components/reservation/FinanceSection.jsx` | (likely none) | The arrival complement block already shows paid/date; once the checkout marks it paid the fiche reflects it. Verify no double display. |
 
 No new generic component expected (the SAS dialog owns its step UI). Reuses the existing recap layout.
 

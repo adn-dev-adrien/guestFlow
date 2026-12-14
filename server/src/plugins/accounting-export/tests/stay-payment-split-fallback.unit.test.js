@@ -27,6 +27,7 @@ function respond() {
 }
 
 // 100 € a night, acompte 30 %, tourist tax 1,20 € per adult and night.
+db.prepare('UPDATE app_settings SET directDepositEnabled = 1 WHERE id = 1').run();
 db.prepare(`INSERT INTO properties (id, name, maxGuests, touristTaxMode, touristTaxPerDayPerPerson, depositEnabled,
     depositPercent, defaultCautionAmount, balanceDaysBefore)
   VALUES (1, 'Gîte', 8, 'per_day_per_person', 1.2, 1, 30, 0, 30)`).run();

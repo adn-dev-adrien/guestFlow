@@ -177,23 +177,23 @@ arrival stays frozen, and everything else on the fiche stays locked.
 
 | Layer | File | New/Touched | Responsibility |
 |---|---|---|---|
-| `utils/` | `midStayExtrasWindow.js` | New | Pure rules: `midStayExtrasWindow(row, today)` / `isMidStayExtrasWindowOpen` (rule 1), `arrivalLineFloors(baseline, lines)` → `{ key: { minQuantity, frozen } }` (rules 6, 13), `arrivalExtrasViolations(baseline, beforeLines, afterLines)` (rule 6), `buildEditLock` (rule 13). |
-| `models/` | `reservationsModel.js` | Touched | `getEditLock(reservationId, { today })` assembles the `editLock` payload from the row, the baseline and the current extra lines; `readExtraLinesWithQuantity` (lines with their units) and `getStoredRouting` (stored « Forcer en complément » flags) feed the controller. |
-| `controllers/` | `reservationsController.js` | Touched | `applyUpdate`: window check, extended allowlist (rule 9), the two new error codes, extras lines written when the window is open. `getOne`: adds `editLock`. |
-| `routes/` | — | — | No change. |
-| `database.js` | — | — | No schema change. |
-| `tests/` | `mid-stay-extras-on-locked-fiche.unit.test.js` | New | Window, floors, violations, controller paths (see §7). |
+| `server/src/utils/` | `server/src/utils/midStayExtrasWindow.js` | New | Pure rules: `midStayExtrasWindow(row, today)` / `isMidStayExtrasWindowOpen` (rule 1), `arrivalLineFloors(baseline, lines)` → `{ key: { minQuantity, frozen } }` (rules 6, 13), `arrivalExtrasViolations(baseline, beforeLines, afterLines)` (rule 6), `buildEditLock` (rule 13). |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | Touched | `getEditLock(reservationId, { today })` assembles the `editLock` payload from the row, the baseline and the current extra lines; `readExtraLinesWithQuantity` (lines with their units) and `getStoredRouting` (stored « Forcer en complément » flags) feed the controller. |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | Touched | `applyUpdate`: window check, extended allowlist (rule 9), the two new error codes, extras lines written when the window is open. `getOne`: adds `editLock`. |
+| `server/src/routes/` | — | — | No change. |
+| `server/src/database.js` | — | — | No schema change. |
+| `server/src/tests/` | `server/src/tests/mid-stay-extras-on-locked-fiche.unit.test.js` | New | Window, floors, violations, controller paths (see §7). |
 
 ### 4.2 Client (`client/src/`)
 
 | Layer | File | New/Touched | Responsibility |
 |---|---|---|---|
-| `pages/` | `ReservationPage.jsx` | Touched | Reads `editLock` instead of comparing dates; exposes `extrasEditable` and `arrivalLines` through the form context; new banner text (rule 14); reloads on `MID_STAY_EXTRAS_CLOSED`. |
-| `components/reservation/` | `ExtrasSection.jsx` | Touched | Gates the card on `extrasEditable` instead of `isReservationLocked`; frozen arrival lines (rule 16); « Forcer en complément » disabled inside the window (rule 8). |
-| `components/reservation/` | `OptionRow.jsx` | Touched | Same gating for catalogue options and the bed-count sub-block (frozen when the linen was sold at arrival). |
-| `constants/` | `reservationLock.js` | New | The two banner texts and the « Vendu à l'arrivée » caption. |
-| `utils/` | `arrivalLineKey.js` | New | Key builders to look a line up in `editLock.arrivalLines` (mirror of the server `extraLineKey`). |
-| `__tests__/` | `ExtrasSection.mid-stay-locked.test.jsx` | New | Card enabled in the window, arrival lines frozen (option, custom, resource), mid-stay lines removable, routing switches disabled, card greyed when closed. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | Touched | Reads `editLock` instead of comparing dates; exposes `extrasEditable` and `arrivalLines` through the form context; new banner text (rule 14); reloads on `MID_STAY_EXTRAS_CLOSED`. |
+| `client/src/components/reservation/` | `client/src/components/reservation/ExtrasSection.jsx` | Touched | Gates the card on `extrasEditable` instead of `isReservationLocked`; frozen arrival lines (rule 16); « Forcer en complément » disabled inside the window (rule 8). |
+| `client/src/components/reservation/` | `client/src/components/reservation/OptionRow.jsx` | Touched | Same gating for catalogue options and the bed-count sub-block (frozen when the linen was sold at arrival). |
+| `client/src/constants/` | `client/src/constants/reservationLock.js` | New | The two banner texts and the « Vendu à l'arrivée » caption. |
+| `client/src/utils/` | `client/src/utils/arrivalLineKey.js` | New | Key builders to look a line up in `editLock.arrivalLines` (mirror of the server `extraLineKey`). |
+| `client/src/__tests__/` | `client/src/components/reservation/__tests__/ExtrasSection.mid-stay-locked.test.jsx` | New | Card enabled in the window, arrival lines frozen (option, custom, resource), mid-stay lines removable, routing switches disabled, card greyed when closed. |
 
 No new generic component: the « Vendu à l'arrivée » caption is a `Typography variant="caption"`
 inside the existing option row.

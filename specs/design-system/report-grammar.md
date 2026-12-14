@@ -217,34 +217,34 @@ like the approved design page, on desktop and phone, without writing chart or ti
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `theme.js` | `theme.js` | T | `palette.chart.categorical` (rule 13), `panelLabel` typography role (rule 7) |
-| `utils/` | `chartColors.js` | T | `categoricalColor(index)` |
-| `utils/` | `reportChart.js` | C | Pure helpers: `lastValueIndex`, `layoutEndLabels`, `tickInterval`, `xInterval`, `rowsFromSeries`, `toCsv`, `niceStep`, `axisTicks`, `endLabelWidth`, `endLabelMargin`, `fitEndLabel` |
-| `components/` | `SelectableTile.jsx` | T | Optional `info`, `comparison`; static mode without `onClick` |
-| `components/` | `YearOverYearBadge.jsx` | T | Optional report mode: `previous`, `unit`, `better`, `showEmpty` |
-| `components/` | `PageTabs.jsx` | T | Optional item `count` |
-| `components/` | `DefinitionButton.jsx` | C | The « i » + its non-modal definition |
-| `components/` | `NoComparisonNotice.jsx` | C | The one « why no N-1 » notice |
-| `components/` | `Panel.jsx` | C | White report card with its small-caps label |
-| `components/` | `ChartMenu.jsx` | C | « ⋯ » menu: table view toggle + CSV copy with feedback |
-| `components/` | `ChartDataTable.jsx` | C | Accessible table view of a category × series chart |
-| `components/` | `ChartEndLabels.jsx` | C | Series names at line ends inside a Recharts chart (hooks `useXAxisScale`/`useYAxisScale`) |
-| `components/` | `TrendChart.jsx` | C | The report line chart; exports `TrendTooltip`, `SeriesLegend`, `withColors`, `ALL_HIDDEN` |
-| `components/` | `AlignedDailyCumulativeCharts.jsx` | C | Bars + cumulative, synced; exports `DailyTooltip` |
-| `components/` | `ShareTable.jsx` | C | Segmented bar + table, linked highlight; exports `shareColors` (rule 32) |
-| `components/` | `FinanceHero.jsx` | T | Month ticks thinned evenly from the curve's width (rule 40) |
-| `hooks/` | `useElementWidth.js` | C | Measured width of the chart box (ResizeObserver), for label spacing and the end-name margin (rule 35) |
-| `components/` | `LazyReportCharts.jsx` | C | The two charts as the SDK hands them out, loaded on first draw (rule 20) |
-| `plugins/sdk/` | `index.js` | T | `TrendChart` / `AlignedDailyCumulativeCharts` re-exported from `LazyReportCharts` (rule 20) |
-| `pages/` | `ReportGrammarPreview.jsx` | C | Dev-only workbench (rule 17) |
-| `pages/` | `reportGrammarFixtures.js` | C | Fixture figures shared by the workbench and the tests |
-| `App.jsx` | `App.jsx` | T | Dev-only lazy route `/design/report-grammar` |
+| `client/src/theme.js` | `client/src/theme.js` | T | `palette.chart.categorical` (rule 13), `panelLabel` typography role (rule 7) |
+| `client/src/utils/` | `client/src/utils/chartColors.js` | T | `categoricalColor(index)` |
+| `client/src/utils/` | `client/src/utils/reportChart.js` | C | Pure helpers: `lastValueIndex`, `layoutEndLabels`, `tickInterval`, `xInterval`, `rowsFromSeries`, `toCsv`, `niceStep`, `axisTicks`, `endLabelWidth`, `endLabelMargin`, `fitEndLabel` |
+| `client/src/components/` | `client/src/components/SelectableTile.jsx` | T | Optional `info`, `comparison`; static mode without `onClick` |
+| `client/src/components/` | `client/src/components/YearOverYearBadge.jsx` | T | Optional report mode: `previous`, `unit`, `better`, `showEmpty` |
+| `client/src/components/` | `client/src/components/PageTabs.jsx` | T | Optional item `count` |
+| `client/src/components/` | `client/src/components/DefinitionButton.jsx` | C | The « i » + its non-modal definition |
+| `client/src/components/` | `client/src/components/NoComparisonNotice.jsx` | C | The one « why no N-1 » notice |
+| `client/src/components/` | `client/src/components/Panel.jsx` | C | White report card with its small-caps label |
+| `client/src/components/` | `client/src/components/ChartMenu.jsx` | C | « ⋯ » menu: table view toggle + CSV copy with feedback |
+| `client/src/components/` | `client/src/components/ChartDataTable.jsx` | C | Accessible table view of a category × series chart |
+| `client/src/components/` | `client/src/components/ChartEndLabels.jsx` | C | Series names at line ends inside a Recharts chart (hooks `useXAxisScale`/`useYAxisScale`) |
+| `client/src/components/` | `client/src/components/TrendChart.jsx` | C | The report line chart; exports `TrendTooltip`, `SeriesLegend`, `withColors`, `ALL_HIDDEN` |
+| `client/src/components/` | `client/src/components/AlignedDailyCumulativeCharts.jsx` | C | Bars + cumulative, synced; exports `DailyTooltip` |
+| `client/src/components/` | `client/src/components/ShareTable.jsx` | C | Segmented bar + table, linked highlight; exports `shareColors` (rule 32) |
+| `client/src/components/` | `client/src/components/FinanceHero.jsx` | T | Month ticks thinned evenly from the curve's width (rule 40) |
+| `client/src/hooks/` | `client/src/hooks/useElementWidth.js` | C | Measured width of the chart box (ResizeObserver), for label spacing and the end-name margin (rule 35) |
+| `client/src/components/` | `client/src/components/LazyReportCharts.jsx` | C | The two charts as the SDK hands them out, loaded on first draw (rule 20) |
+| `client/src/plugins/sdk/` | `client/src/plugins/sdk/index.js` | T | `TrendChart` / `AlignedDailyCumulativeCharts` re-exported from `LazyReportCharts` (rule 20) |
+| `client/src/pages/` | `client/src/pages/ReportGrammarPreview.jsx` | C | Dev-only workbench (rule 17) |
+| `client/src/pages/` | `client/src/pages/reportGrammarFixtures.js` | C | Fixture figures shared by the workbench and the tests |
+| `client/src/App.jsx` | `client/src/App.jsx` | T | Dev-only lazy route `/design/report-grammar` |
 
 **Component reuse declaration:**
 
 | Category | Components | Notes |
 |---|---|---|
-| **Consumed (existing generic)** | `SelectableTile`, `YearOverYearBadge`, `PageTabs`, `PageActionBar`, `SegmentedSelect`, `utils/touchHitArea`, `utils/visuallyHidden`, `utils/formatters` | Extended, not forked. |
+| **Consumed (existing generic)** | `SelectableTile`, `YearOverYearBadge`, `PageTabs`, `PageActionBar`, `SegmentedSelect`, `client/src/utils/touchHitArea.js`, `client/src/utils/visuallyHidden.js`, `client/src/utils/formatters.js` | Extended, not forked. |
 | **Created (new generic)** | `DefinitionButton`, `NoComparisonNotice`, `Panel`, `ChartMenu`, `ChartDataTable`, `ChartEndLabels`, `TrendChart`, `AlignedDailyCumulativeCharts`, `ShareTable` | Used by lots 1–5 (tourist tax, accounting synthesis, occupancy/RevPAR, stay profile, data checks). `ChartMenu` / `ChartDataTable` serve any chart, including the existing finance ones later. |
 | **Specific (kept feature-local)** | `ReportGrammarPreview` | A dev workbench, no product use. |
 

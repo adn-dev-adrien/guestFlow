@@ -17,6 +17,7 @@ const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 const settingValues = {};
 
 function install() {
+  db.prepare('UPDATE app_settings SET directDepositEnabled = 1 WHERE id = 1').run();
   db.prepare("INSERT OR IGNORE INTO clients (id, firstName, lastName, email) VALUES (1, 'Lina', 'Exemple', 'lina@example.test')").run();
   db.prepare(`INSERT OR IGNORE INTO properties (id, name, maxGuests, maxBabies, touristTaxPerDayPerPerson, defaultCheckIn, defaultCheckOut)
     VALUES (1, 'Estiva', 6, 1, 1.5, '16:00', '10:00'), (2, 'Granja', 4, 2, 1, '15:00', '11:00')`).run();

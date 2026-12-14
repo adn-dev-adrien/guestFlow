@@ -80,7 +80,7 @@ The admin can unlock one past reservation from its fiche (« Déverrouiller cett
 
 ## 4. Architecture
 
-Server: `controllers/reservationsController.js` (`pastUnlockRequested`, passed as `unlockPast` to `performUpdate` and `{ allowPastDates }` to `validateAvailability`), `models/reservationsModel.js` (`validateAvailability` lifts only the `startDate < today` guard). Client: `pages/ReservationPage.jsx` (lock banner, « Déverrouiller cette fiche », `pastUnlocked` state sent as `unlockPast` on every write and on `api.deleteReservation`). No setting, no column, no Settings card (all removed by `specs/settings/settings-rationalization.md` rule 17a).
+Server: `server/src/controllers/reservationsController.js` (`pastUnlockRequested`, passed as `unlockPast` to `performUpdate` and `{ allowPastDates }` to `validateAvailability`), `server/src/models/reservationsModel.js` (`validateAvailability` lifts only the `startDate < today` guard). Client: `pages/ReservationPage.jsx` (lock banner, « Déverrouiller cette fiche », `pastUnlocked` state sent as `unlockPast` on every write and on `api.deleteReservation`). No setting, no column, no Settings card (all removed by `specs/settings/settings-rationalization.md` rule 17a).
 
 ## 5. Data model
 

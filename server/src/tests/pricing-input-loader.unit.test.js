@@ -54,7 +54,7 @@ test('rule 50: the loaded input carries the settings of every component, resolve
   const { settings, rules } = load(base());
   assert.deepEqual(Object.keys(settings).sort(), ['articles', 'extraGuests', 'nights', 'schedule', 'stayClock', 'touristTax', 'vat']);
   assert.equal(settings.nights.tariff.rules, rules, 'the tariff rules are the provider\'s');
-  assert.deepEqual(Object.keys(settings.schedule).sort(), ['balanceDaysBefore', 'cancelAfterBalanceDueDays', 'depositDueDays', 'depositEnabled', 'depositPercent']);
+  assert.deepEqual(Object.keys(settings.schedule).sort(), ['balanceDaysBefore', 'cancelAfterBalanceDueDays', 'depositDueDays', 'depositEnabled', 'depositPercent', 'directDepositEnabled']);
   assert.equal(settings.vat['vat.rate.options.hosted'], null);
 });
 

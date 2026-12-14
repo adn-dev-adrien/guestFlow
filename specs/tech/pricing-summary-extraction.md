@@ -75,8 +75,8 @@ non-direct platform / iCal). Pure move.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `components/` | `PricingSummary.js` | C | Presentational summary: renders the quote (accommodation struck/green, options/resources with Offrir, extra-guest, tourist tax + detail, VAT detail, total, deposit/balance/caution). Owns the 3 display toggles internally. JSDoc lists props. |
-| `pages/` | `ReservationPage.js` | T | Replace the inline summary JSX (~2699-3225) with `<PricingSummary … />`; remove the 3 toggle `useState`s; pass data + offer callbacks. Remove now-unused imports if any. |
+| `client/src/components/` | `client/src/components/PricingSummary.jsx` | C | Presentational summary: renders the quote (accommodation struck/green, options/resources with Offrir, extra-guest, tourist tax + detail, VAT detail, total, deposit/balance/caution). Owns the 3 display toggles internally. JSDoc lists props. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Replace the inline summary JSX (~2699-3225) with `<PricingSummary … />`; remove the 3 toggle `useState`s; pass data + offer callbacks. Remove now-unused imports if any. |
 
 **Component reuse declaration:**
 

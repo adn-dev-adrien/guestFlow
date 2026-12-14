@@ -284,42 +284,42 @@ organised by topic — on a laptop and on a phone. No pricing or catalogue rule 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `options.js` | T | `GET /catalogue-view` (before `/:id`), `POST /:id/restore`. |
-| `routes/` | `resources.js` | T | `GET /catalogue-view` (before `/:id`). |
-| `controllers/` | `optionsController.js` | T | `catalogueView` (property filter, 404, archived list), `restore`; `validateOptionPayload` (in `utils/optionValidation.js`) replaces the scattered checks (title, prices, overrides, percent) and answers 422 `details[]` (rule 16). |
-| `controllers/` | `resourcesController.js` | T | `catalogueView`; 422 validation of rule 21. |
-| `models/` | `optionsModel.js` | T | `persistPropertyPrices` no longer skips invalid values silently (validated upstream); scope clean-up of overrides / defaults / bath mats on save (rule 15); `listArchived()`, `restore(id)`; `scopePayload` (`utils/optionPayloadScope.js`). |
-| `models/` | `resourcesModel.js` | — | Read as today. |
-| `utils/` | `optionCatalogueView.js` | C | Pure: `(options, properties, { propertyId, insuranceDynamic }) → { groups, chips, total }` — price summary (rule 3), traits (rule 5), archivability (rule 6); `buildArchivedItems` (rule 26). |
-| `utils/` | `catalogueFormat.js`, `optionValidation.js`, `optionPayloadScope.js`, `resourceCatalogueContributors.js` | C | French amounts / durations / property phrases; rule-16 validation; rule-15 payload clean-up; the live plugins' resource-card builders. |
-| `utils/` | `resourceCatalogueView.js` | C | Pure: `(resources, properties, contributors) → items` (rules 18-19). |
-| `utils/` | `optionArchiveGuard.js` | C | One function shared by `optionsModel.remove` and the view: `archiveBlockedReason(option)`. |
-| `plugins/sdk/` | `createContext.js`, `registry.js`, `version.js` | T | Inert brick `resourceCatalogueLines(build)` (SDK 2.8.0); the record holds the builder, `resourceCatalogueContributors()` lists the live ones. |
-| `plugins/hourly-resources/` | `index.js`, `catalogueLines.js` (C), `manifest.json` | T/C | Contributes the hourly lines and footer of rule 19 (plugin 1.3.0, SDK ^2.8.0). Its own small formatters: a plugin never imports the core outside the SDK. |
-| `middleware/` | — | — | (none — existing auth/admin guard) |
-| `scheduledTasks.js` | — | — | (none) |
-| `database.js` | — | — | (none) |
+| `server/src/routes/` | `server/src/routes/options.js` | T | `GET /catalogue-view` (before `/:id`), `POST /:id/restore`. |
+| `server/src/routes/` | `server/src/routes/resources.js` | T | `GET /catalogue-view` (before `/:id`). |
+| `server/src/controllers/` | `server/src/controllers/optionsController.js` | T | `catalogueView` (property filter, 404, archived list), `restore`; `validateOptionPayload` (in `server/src/utils/optionValidation.js`) replaces the scattered checks (title, prices, overrides, percent) and answers 422 `details[]` (rule 16). |
+| `server/src/controllers/` | `server/src/controllers/resourcesController.js` | T | `catalogueView`; 422 validation of rule 21. |
+| `server/src/models/` | `server/src/models/optionsModel.js` | T | `persistPropertyPrices` no longer skips invalid values silently (validated upstream); scope clean-up of overrides / defaults / bath mats on save (rule 15); `listArchived()`, `restore(id)`; `scopePayload` (`server/src/utils/optionPayloadScope.js`). |
+| `server/src/models/` | `server/src/models/resourcesModel.js` | — | Read as today. |
+| `server/src/utils/` | `server/src/utils/optionCatalogueView.js` | C | Pure: `(options, properties, { propertyId, insuranceDynamic }) → { groups, chips, total }` — price summary (rule 3), traits (rule 5), archivability (rule 6); `buildArchivedItems` (rule 26). |
+| `server/src/utils/` | `server/src/utils/catalogueFormat.js`, `server/src/utils/optionValidation.js`, `server/src/utils/optionPayloadScope.js`, `server/src/utils/resourceCatalogueContributors.js` | C | French amounts / durations / property phrases; rule-16 validation; rule-15 payload clean-up; the live plugins' resource-card builders. |
+| `server/src/utils/` | `server/src/utils/resourceCatalogueView.js` | C | Pure: `(resources, properties, contributors) → items` (rules 18-19). |
+| `server/src/utils/` | `server/src/utils/optionArchiveGuard.js` | C | One function shared by `optionsModel.remove` and the view: `archiveBlockedReason(option)`. |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js`, `server/src/plugins/sdk/version.js` | T | Inert brick `resourceCatalogueLines(build)` (SDK 2.8.0); the record holds the builder, `resourceCatalogueContributors()` lists the live ones. |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/index.js`, `server/src/plugins/hourly-resources/catalogueLines.js` (C), `server/src/plugins/hourly-resources/manifest.json` | T/C | Contributes the hourly lines and footer of rule 19 (plugin 1.3.0, SDK ^2.8.0). Its own small formatters: a plugin never imports the core outside the SDK. |
+| `server/src/middleware/` | — | — | (none — existing auth/admin guard) |
+| `server/src/scheduledTasks.js` | — | — | (none) |
+| `server/src/database.js` | — | — | (none) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `OptionsResourcesPage.jsx` | T | Tabs handed to the active child, which renders the bar (title « Options & ressources » and the « Nouvelle … » action). |
-| `pages/` | `OptionsPage.jsx` | T (rewrite) | Toolbar (search, property filter, category chips) + grouped list + « Archivées » from `catalogue-view`; opens `OptionEditorPanel`; archive / restore. |
-| `pages/` | `ResourcesPage.jsx` | T (rewrite) | Cards from `resources/catalogue-view`; opens `ResourceEditorPanel`; delete with impact. |
-| `pages/options/` | `OptionEditorPanel.jsx`, `OptionPropertyTable.jsx`, `CategoryField.jsx`, `OptionRow.jsx`, `ArchivedRow.jsx`, `optionForm.js` (C) | C | The option form split into the sections of rule 13; the per-property table of rule 14; the row; the form model and its inline checks. |
-| `pages/options/` | `OptionSpecialSections.jsx` (C) | C | The former sub-forms (`BreakfastTimeField`, `PlanningCardSection`, linen blocks, bath mats, `ProgressivePricingFields`) moved unchanged. |
-| `pages/options/` | `ResourceEditorPanel.jsx`, `resourceForm.js` (C) | C | Resource form in sections; mounts the `resources.fields` slot as « Horaires ». `toResourcePayload` moved to `resourceForm.js`. |
-| `components/` | `SidePanel.jsx` | C | Generic (see below). |
-| `components/` | `GroupedList.jsx` | C | Generic (see below). |
-| `components/` | `SearchField.jsx` | C | Generic (see below). |
-| `components/` | `RowActionsMenu.jsx` | T | Items gain `disabled` and `hint` (the reason under a disabled item). |
-| `components/` | `PricedItemsPage.jsx` | Removed | No consumer left (only Options and Resources used it). |
-| `hooks/` | `useCollapsedGroups.js` | C | Folded sections per browser (`localStorage`, try/catch). |
-| `services/` / `api.js` | `api.js` | T | `getOptionsCatalogueView(propertyId?)`, `getOption(id)`, `restoreOption(id)`, `getResourcesCatalogueView()`, `getResource(id)`; `getCatalogueOptions` removed (the editor's suggestions are the chips). |
-| `constants/` | `optionsResourcesTexts.js` | C | French strings of rules 10, 11, 16, 17, 22, 26, 27. |
-| `App.jsx` | `App.jsx` | T | `/options` and `/resources` redirect (rule 1). |
-| `plugins/hourly-resources/` | `HourlyResourceFields.jsx` | — | Unchanged: its paired fields already sit side by side from `sm`, which fits the panel. |
+| `client/src/pages/` | `client/src/pages/OptionsResourcesPage.jsx` | T | Tabs handed to the active child, which renders the bar (title « Options & ressources » and the « Nouvelle … » action). |
+| `client/src/pages/` | `client/src/pages/OptionsPage.jsx` | T (rewrite) | Toolbar (search, property filter, category chips) + grouped list + « Archivées » from `catalogue-view`; opens `OptionEditorPanel`; archive / restore. |
+| `client/src/pages/` | `client/src/pages/ResourcesPage.jsx` | T (rewrite) | Cards from `resources/catalogue-view`; opens `ResourceEditorPanel`; delete with impact. |
+| `client/src/pages/options/` | `client/src/pages/options/OptionEditorPanel.jsx`, `client/src/pages/options/OptionPropertyTable.jsx`, `client/src/pages/options/CategoryField.jsx`, `client/src/pages/options/OptionRow.jsx`, `client/src/pages/options/ArchivedRow.jsx`, `client/src/pages/options/optionForm.js` (C) | C | The option form split into the sections of rule 13; the per-property table of rule 14; the row; the form model and its inline checks. |
+| `client/src/pages/options/` | `client/src/pages/options/OptionSpecialSections.jsx` (C) | C | The former sub-forms (`BreakfastTimeField`, `PlanningCardSection`, linen blocks, bath mats, `ProgressivePricingFields`) moved unchanged. |
+| `client/src/pages/options/` | `client/src/pages/options/ResourceEditorPanel.jsx`, `client/src/pages/options/resourceForm.js` (C) | C | Resource form in sections; mounts the `resources.fields` slot as « Horaires ». `toResourcePayload` moved to `client/src/pages/options/resourceForm.js`. |
+| `client/src/components/` | `client/src/components/SidePanel.jsx` | C | Generic (see below). |
+| `client/src/components/` | `client/src/components/GroupedList.jsx` | C | Generic (see below). |
+| `client/src/components/` | `client/src/components/SearchField.jsx` | C | Generic (see below). |
+| `client/src/components/` | `client/src/components/RowActionsMenu.jsx` | T | Items gain `disabled` and `hint` (the reason under a disabled item). |
+| `client/src/components/` | ~~`client/src/components/PricedItemsPage.jsx`~~ | Removed | No consumer left (only Options and Resources used it). |
+| `client/src/hooks/` | `client/src/hooks/useCollapsedGroups.js` | C | Folded sections per browser (`localStorage`, try/catch). |
+| `services/` / `client/src/api.js` | `client/src/api.js` | T | `getOptionsCatalogueView(propertyId?)`, `getOption(id)`, `restoreOption(id)`, `getResourcesCatalogueView()`, `getResource(id)`; `getCatalogueOptions` removed (the editor's suggestions are the chips). |
+| `client/src/constants/` | `client/src/constants/optionsResourcesTexts.js` | C | French strings of rules 10, 11, 16, 17, 22, 26, 27. |
+| `client/src/App.jsx` | `client/src/App.jsx` | T | `/options` and `/resources` redirect (rule 1). |
+| `client/src/plugins/hourly-resources/` | `client/src/plugins/hourly-resources/HourlyResourceFields.jsx` | — | Unchanged: its paired fields already sit side by side from `sm`, which fits the panel. |
 
 **Component reuse declaration:**
 

@@ -199,36 +199,36 @@ data already stored.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin model | `plugins/hourly-resources/bookingsModel.js` | T | Rules 1-3: create/update require `clientId` + its e-mail for an outside booking; stop writing `clientName`/`clientPhone`; drop the fallbacks (rule 20) |
-| plugin model | `plugins/hourly-resources/outsideOffer.js` | T | Rules 11-13: `findOrCreate` the client, book with `clientId`, sell with `clientId` |
-| plugin model | `plugins/hourly-resources/visitModel.js` | T | Rule 20: `customerOf` = the booking's client; payment-link e-mail from the client |
-| plugin model | `plugins/hourly-resources/invoicing.js` | T | Rule 20: billing from the client record only |
-| plugin readers | `ficheModel.js`, `calendarItemsModel.js`, `planningCardsModel.js`, `newBookings.js`, `sessionAccess.js`, `invoiceMail.js`, `dayEvents.js` | T | Rule 20: name, phone and e-mail from the client |
-| plugin migration | `plugins/hourly-resources/migrations.js` | T | Rule 14: the one-time visitor → client migration |
-| SDK | `plugins/sdk/coreServices.js` | T | Rule 12: `clients.findOrCreate(payload, { reuseByEmail, fillEmpty: true, rename, source })` completes empty fields of a reused record, replaces its name when `rename` and another is typed (SDK 2.72.0) |
-| `models/` | `clientsModel.js` | T | `fillEmpty(id, fields)` — writes only the columns that are empty |
-| `utils/` | `clientValidation.js` | — | Unchanged (e-mail format) |
-| `utils/` | `clientAudit.js` | C | Rule 17: the rows `{ field, label, kind, fromText, toText }` between two states of a client, and the `source` labels |
-| `database.js` | `database.js` | T | Rule 17: `client_history` table (idempotent `CREATE TABLE IF NOT EXISTS`) |
-| `models/` | `clientsModel.js` (bis) | T | Rule 17: insert / update / fillEmpty / merge write their history entry in the same transaction; `historyOf(id)` |
-| `routes/` + `controllers/` | `clients.js`, `clientsController.js` | T | Rule 18: `GET /api/clients/:id/history`; the dialog's PUT passes the acting user for `source` |
+| plugin model | `server/src/plugins/hourly-resources/bookingsModel.js` | T | Rules 1-3: create/update require `clientId` + its e-mail for an outside booking; stop writing `clientName`/`clientPhone`; drop the fallbacks (rule 20) |
+| plugin model | `server/src/plugins/hourly-resources/outsideOffer.js` | T | Rules 11-13: `findOrCreate` the client, book with `clientId`, sell with `clientId` |
+| plugin model | `server/src/plugins/hourly-resources/visitModel.js` | T | Rule 20: `customerOf` = the booking's client; payment-link e-mail from the client |
+| plugin model | `server/src/plugins/hourly-resources/invoicing.js` | T | Rule 20: billing from the client record only |
+| plugin readers | `server/src/plugins/hourly-resources/ficheModel.js`, `server/src/plugins/hourly-resources/calendarItemsModel.js`, `server/src/plugins/hourly-resources/planningCardsModel.js`, `server/src/plugins/hourly-resources/newBookings.js`, `server/src/plugins/hourly-resources/sessionAccess.js`, `server/src/plugins/hourly-resources/invoiceMail.js`, `server/src/plugins/hourly-resources/dayEvents.js` | T | Rule 20: name, phone and e-mail from the client |
+| plugin migration | `server/src/plugins/hourly-resources/migrations.js` | T | Rule 14: the one-time visitor → client migration |
+| SDK | `server/src/plugins/sdk/coreServices.js` | T | Rule 12: `clients.findOrCreate(payload, { reuseByEmail, fillEmpty: true, rename, source })` completes empty fields of a reused record, replaces its name when `rename` and another is typed (SDK 2.72.0) |
+| `server/src/models/` | `server/src/models/clientsModel.js` | T | `fillEmpty(id, fields)` — writes only the columns that are empty |
+| `server/src/utils/` | `server/src/utils/clientValidation.js` | — | Unchanged (e-mail format) |
+| `server/src/utils/` | `server/src/utils/clientAudit.js` | C | Rule 17: the rows `{ field, label, kind, fromText, toText }` between two states of a client, and the `source` labels |
+| `server/src/database.js` | `server/src/database.js` | T | Rule 17: `client_history` table (idempotent `CREATE TABLE IF NOT EXISTS`) |
+| `server/src/models/` | `server/src/models/clientsModel.js` (bis) | T | Rule 17: insert / update / fillEmpty / merge write their history entry in the same transaction; `historyOf(id)` |
+| `server/src/routes/` + `server/src/controllers/` | `server/src/routes/clients.js`, `server/src/controllers/clientsController.js` | T | Rule 18: `GET /api/clients/:id/history`; the dialog's PUT passes the acting user for `source` |
 
-The SDK minor bumps to 2.72.0 (`fillEmpty`, `rename`, `source` options); `hourly-resources` 1.35.0 declares the new floor. `website-booking` 1.13.1: its request purge no longer counts `client_history` as a document naming the client. `plugins/hourly-resources/clientNames.js` splits a typed `name` (a single word is the first name, rule 23).
+The SDK minor bumps to 2.72.0 (`fillEmpty`, `rename`, `source` options); `hourly-resources` 1.35.0 declares the new floor. `website-booking` 1.13.1: its request purge no longer counts `client_history` as a document naming the client. `server/src/plugins/hourly-resources/clientNames.js` splits a typed `name` (a single word is the first name, rule 23).
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin | `plugins/hourly-resources/ResourceBookingForm.jsx` | T | `ClientCard`: visitor dialog removed; stay badges (language, origin); « E-mail manquant »; dialog with `emailRequired` |
-| plugin | `plugins/hourly-resources/useResourceBookingForm.js` | T | Draft without `clientName`/`clientPhone`; refusal `CLIENT_EMAIL_REQUIRED` placed on the card |
-| plugin | `plugins/hourly-resources/OutsideBookingPage.jsx` | T | Save payload with `clientId` only; title from the client |
-| plugin | `plugins/hourly-resources/ResourceArrivalDialog.jsx` | T | No typed e-mail / register box (rule 20) |
-| plugin | `plugins/hourly-resources/BillingAddressFields.jsx`, `BookingInvoiceBlock.jsx` | T / removed | Typed billing address removed; the invoice block reads the client's address |
-| `components/fiche/` | `ClientDialog.jsx` | T | New prop `emailRequired` (label « Email * », helper, submit disabled); in edit mode, the history card at the bottom (rule 18) |
-| `components/` | `HistoryPanel.jsx` (moved from `components/fiche/`) | T | Rule 19: generic — `title`, `emptyText`, `variant`, entry `title` / `source`; reservation and session fiches keep their look |
-| `pages/` | `ReservationPage.jsx` | T | Import path of `HistoryPanel` only |
-| `components/` | `ClientFormFields.jsx` | T | `emailRequired` → required label + helper |
-| `api.js` | `api.js` | T | `issueResourceBookingInvoice` without `billing` |
+| plugin | `client/src/plugins/hourly-resources/ResourceBookingForm.jsx` | T | `ClientCard`: visitor dialog removed; stay badges (language, origin); « E-mail manquant »; dialog with `emailRequired` |
+| plugin | `client/src/plugins/hourly-resources/useResourceBookingForm.js` | T | Draft without `clientName`/`clientPhone`; refusal `CLIENT_EMAIL_REQUIRED` placed on the card |
+| plugin | `client/src/plugins/hourly-resources/OutsideBookingPage.jsx` | T | Save payload with `clientId` only; title from the client |
+| plugin | `client/src/plugins/hourly-resources/ResourceArrivalDialog.jsx` | T | No typed e-mail / register box (rule 20) |
+| plugin | ~~`client/src/plugins/hourly-resources/BillingAddressFields.jsx`~~, `client/src/plugins/hourly-resources/BookingInvoiceBlock.jsx` | T / removed | Typed billing address removed; the invoice block reads the client's address |
+| `client/src/components/fiche/` | `client/src/components/fiche/ClientDialog.jsx` | T | New prop `emailRequired` (label « Email * », helper, submit disabled); in edit mode, the history card at the bottom (rule 18) |
+| `client/src/components/` | `client/src/components/HistoryPanel.jsx` (moved from `client/src/components/fiche/`) | T | Rule 19: generic — `title`, `emptyText`, `variant`, entry `title` / `source`; reservation and session fiches keep their look |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Import path of `HistoryPanel` only |
+| `client/src/components/` | `client/src/components/ClientFormFields.jsx` | T | `emailRequired` → required label + helper |
+| `client/src/api.js` | `client/src/api.js` | T | `issueResourceBookingInvoice` without `billing` |
 
 **Components.** Consumed (existing generic): `ClientSectionCard`, `ClientDialog`, `ClientFormFields`,
 `ClientPickerField`, `LanguageBadge`, `OriginBadge` (both now exported by the client SDK), `StatusBadge`. Created: `ClientHistorySection` (fetches and folds the history, used by `ClientDialog` and by the Clients page's own dialog, which does not use `ClientDialog`); `HistoryPanel` is promoted to a generic component (rule 19), still lazy-loaded through `ficheBundle`. `SalePaymentLink` gains `emailTypable` (false on a session: the e-mail is the client's). Removed: the visitor

@@ -116,12 +116,12 @@ A user opens `/school-holidays` and sees a Gantt-style annual timeline (one stac
 
 > **Moved to plugin `school-holidays` (phase 1, `specs/plugins/plugins-phase-1-sdk.md`) — current file map
 > (audit 2026-10-27).** The tables below are the map at implementation time. The code lives in
-> `server/src/plugins/school-holidays/`: `controller.js` · `routes.js` · `model.js` · `sync.js` (sync
-> engine) · `educationGouvClient.js` (data.education.gouv.fr client) · `validation.js` · `localDay.js` ·
-> `index.js` (mount `/api/school-holidays`, hourly job). Client `client/src/plugins/school-holidays/`:
-> `SchoolHolidaysPage.jsx`, `SchoolHolidaysTimeline.jsx`, `SchoolHolidaysSyncBanner.jsx`,
-> `SchoolHolidayFormFields.jsx`, `SchoolHolidayBand.jsx`, `SchoolYearStrip.jsx`, `holidayInfo.js`,
-> `markers.js`, `schoolYear.js`, `zoneColors.js`, `index.js`.
+> `server/src/plugins/school-holidays/`: `server/src/plugins/school-holidays/controller.js` · `server/src/plugins/school-holidays/routes.js` · `server/src/plugins/school-holidays/model.js` · `server/src/plugins/school-holidays/sync.js` (sync
+> engine) · `server/src/plugins/school-holidays/educationGouvClient.js` (data.education.gouv.fr client) · `server/src/plugins/school-holidays/validation.js` · `server/src/plugins/school-holidays/localDay.js` ·
+> `server/src/plugins/school-holidays/index.js` (mount `/api/school-holidays`, hourly job). Client `client/src/plugins/school-holidays/`:
+> `client/src/plugins/school-holidays/SchoolHolidaysPage.jsx`, `client/src/plugins/school-holidays/SchoolHolidaysTimeline.jsx`, `client/src/plugins/school-holidays/SchoolHolidaysSyncBanner.jsx`,
+> `client/src/plugins/school-holidays/SchoolHolidayFormFields.jsx`, `client/src/plugins/school-holidays/SchoolHolidayBand.jsx`, `client/src/plugins/school-holidays/SchoolYearStrip.jsx`, `client/src/plugins/school-holidays/holidayInfo.js`,
+> `client/src/plugins/school-holidays/markers.js`, `client/src/plugins/school-holidays/schoolYear.js`, `client/src/plugins/school-holidays/zoneColors.js`, `client/src/plugins/school-holidays/index.js`.
 
 > **Reminder — Fat backend, thin frontend.** All validation, the sync engine, and the scheduling live on the server. The page only renders bands and submits the form. The existing client helper `getSchoolHolidayInfo` (used by Calendar + Seasons) remains on the client as a pure render helper and is queued for server migration in Bloc 6.
 
@@ -129,18 +129,18 @@ A user opens `/school-holidays` and sees a Gantt-style annual timeline (one stac
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `schoolHolidays.js` | T | Thin router: GET `/`, POST `/`, PUT `/:id`, PUT `/:id/unlock`, DELETE `/:id`, POST `/sync`, GET `/sync-settings`, PUT `/sync-settings`. Delegates to controller. |
-| `controllers/` | `schoolHolidaysController.js` | C | Orchestrates list/create/update/delete/sync/sync-settings. Runs `validatePeriod` and `validateSyncSettings`. Sets `isLocked = 1` on user PUT (when `externalRef NOT NULL`). Returns `400`/`404` with French messages. |
-| `models/` | `schoolHolidaysModel.js` | C | Factory `(db) => ({ list, findById, insert, update, delete, unlock, getSyncState, setSyncState, updateSyncSettings, upsertByExternalRef, deleteStaleAutoRows })`. Default export bound to production `db`; `create(db)` exposed for tests. |
-| `middleware/` | — | — | (none) |
-| `utils/` | `schoolHolidaysValidation.js` | C | Pure `validatePeriod(...)` → `null`/French error; pure `validateSyncSettings({ syncIntervalDays, syncHorizonMonths })` → `null`/French error. |
-| `utils/` | `schoolHolidaysSync.js` | C | Pure-ish sync engine. Exports `runSync({ model, fetchFn = fetch, horizonMonths })` → `{ createdCount, updatedCount, skippedLockedCount, deletedStaleCount, durationMs }`. `fetchFn` + `horizonMonths` injected → unit-testable without network. |
-| `utils/` | `educationGouvClient.js` | C | Builds the `data.education.gouv.fr` URL (next `horizonMonths` months, `population = "Élèves"` or `"-"`, zones A/B/C), wraps `fetch` with a 30 s timeout, parses + returns raw records. |
-| `scheduledTasks.js` | `scheduledTasks.js` | T | Adds `performSchoolHolidaysSync()` + a 1-hour tick that reads `syncIntervalDays` from `school_holidays_sync_state` and runs sync if `now - lastSyncAt >= interval`. Boot `setTimeout(60 s)` runs once if interval elapsed. Mirrors the iCal sync pattern. |
-| `database.js` | `database.js` | T | Idempotent `ALTER TABLE` for the 3 new columns on `school_holidays` + the new `school_holidays_sync_state` singleton table (with `syncIntervalDays`, `syncHorizonMonths` columns). |
+| `server/src/routes/` | ~~`server/src/routes/schoolHolidays.js`~~ | T | Thin router: GET `/`, POST `/`, PUT `/:id`, PUT `/:id/unlock`, DELETE `/:id`, POST `/sync`, GET `/sync-settings`, PUT `/sync-settings`. Delegates to controller. |
+| `server/src/controllers/` | ~~`server/src/controllers/schoolHolidaysController.js`~~ | C | Orchestrates list/create/update/delete/sync/sync-settings. Runs `validatePeriod` and `validateSyncSettings`. Sets `isLocked = 1` on user PUT (when `externalRef NOT NULL`). Returns `400`/`404` with French messages. |
+| `server/src/models/` | `server/src/plugins/school-holidays/model.js` | C | Factory `(db) => ({ list, findById, insert, update, delete, unlock, getSyncState, setSyncState, updateSyncSettings, upsertByExternalRef, deleteStaleAutoRows })`. Default export bound to production `db`; `create(db)` exposed for tests. |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/utils/` | `server/src/plugins/school-holidays/validation.js` | C | Pure `validatePeriod(...)` → `null`/French error; pure `validateSyncSettings({ syncIntervalDays, syncHorizonMonths })` → `null`/French error. |
+| `server/src/utils/` | `server/src/plugins/school-holidays/sync.js` | C | Pure-ish sync engine. Exports `runSync({ model, fetchFn = fetch, horizonMonths })` → `{ createdCount, updatedCount, skippedLockedCount, deletedStaleCount, durationMs }`. `fetchFn` + `horizonMonths` injected → unit-testable without network. |
+| `server/src/utils/` | `server/src/plugins/school-holidays/educationGouvClient.js` | C | Builds the `data.education.gouv.fr` URL (next `horizonMonths` months, `population = "Élèves"` or `"-"`, zones A/B/C), wraps `fetch` with a 30 s timeout, parses + returns raw records. |
+| `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | Adds `performSchoolHolidaysSync()` + a 1-hour tick that reads `syncIntervalDays` from `school_holidays_sync_state` and runs sync if `now - lastSyncAt >= interval`. Boot `setTimeout(60 s)` runs once if interval elapsed. Mirrors the iCal sync pattern. |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent `ALTER TABLE` for the 3 new columns on `school_holidays` + the new `school_holidays_sync_state` singleton table (with `syncIntervalDays`, `syncHorizonMonths` columns). |
 
 **Notes:**
-- The seed block in `database.js` stays as-is — first-boot rows still get created. The first auto-sync (within 60 s of startup) immediately upserts them by `externalRef` so they line up with the API canonical version.
+- The seed block in `server/src/database.js` stays as-is — first-boot rows still get created. The first auto-sync (within 60 s of startup) immediately upserts them by `externalRef` so they line up with the API canonical version.
 - All new utils are pure functions, unit-testable. `runSync` accepts an injected `fetchFn` so tests can pass a stub returning canned API payloads.
 - No new npm package required.
 
@@ -148,20 +148,20 @@ A user opens `/school-holidays` and sees a Gantt-style annual timeline (one stac
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `SchoolHolidaysPage.js` | T | Full rewrite: `PageActionBar` + sync banner + `SchoolHolidaysTimeline` + `FormDialog` + sync-settings `FormDialog`. Removes `DataPageScaffold` + `<Table>`. |
-| `components/` | `SchoolHolidaysTimeline.js` | C | Pure render. Props: `{ periods, onEdit }`. Groups by school year (via `schoolYear` util), renders one `SchoolYearStrip` per group. |
-| `components/` | `SchoolYearStrip.js` | C | One school-year section: header `"Année scolaire Y-Y+1"` + 12-month axis + 3 zone lanes with absolutely-positioned bands. Mobile-friendly (horizontal scroll inside an overflow container, `minWidth: 720px`). |
-| `components/` | `SchoolHolidayBand.js` | C | One colored band for one zone of one period. Tooltip + click handler. Min-width 4px. Color from `ZONE_COLORS`. Renders 🔒 if `isLocked`, no badge for vanilla auto-imported rows. |
-| `components/` | `SchoolHolidaysSyncBanner.js` | C | Slim banner above the timeline. Props: `{ syncState, onSync, onOpenSettings, busy }`. Renders the "Dernière mise à jour…" line, the muted "Sync auto tous les Xj · horizon Y mois" secondary text, a gear icon (opens settings dialog), and the "Synchroniser maintenant" button. |
-| `components/` | `SchoolHolidaysSyncSettingsDialog.js` | C | `FormDialog` with two number fields (`syncIntervalDays` 1–365, `syncHorizonMonths` 1–60). Submits to `PUT /sync-settings`. Surfaces `400 INVALID_SYNC_SETTINGS` in an `Alert`. |
-| `components/` | `SchoolHolidayFormFields.js` | T | Adds per-zone helper text when server returns a validation error. New "Réactiver la mise à jour automatique" button when editing an `externalRef NOT NULL` row with `isLocked = 1`. |
-| `hooks/` | — | — | (none — local state in the page is enough) |
+| `client/src/pages/` | `client/src/plugins/school-holidays/SchoolHolidaysPage.jsx` | T | Full rewrite: `PageActionBar` + sync banner + `SchoolHolidaysTimeline` + `FormDialog` + sync-settings `FormDialog`. Removes `DataPageScaffold` + `<Table>`. |
+| `client/src/components/` | `client/src/plugins/school-holidays/SchoolHolidaysTimeline.jsx` | C | Pure render. Props: `{ periods, onEdit }`. Groups by school year (via `schoolYear` util), renders one `SchoolYearStrip` per group. |
+| `client/src/components/` | `client/src/plugins/school-holidays/SchoolYearStrip.jsx` | C | One school-year section: header `"Année scolaire Y-Y+1"` + 12-month axis + 3 zone lanes with absolutely-positioned bands. Mobile-friendly (horizontal scroll inside an overflow container, `minWidth: 720px`). |
+| `client/src/components/` | `client/src/plugins/school-holidays/SchoolHolidayBand.jsx` | C | One colored band for one zone of one period. Tooltip + click handler. Min-width 4px. Color from `ZONE_COLORS`. Renders 🔒 if `isLocked`, no badge for vanilla auto-imported rows. |
+| `client/src/components/` | `client/src/plugins/school-holidays/SchoolHolidaysSyncBanner.jsx` | C | Slim banner above the timeline. Props: `{ syncState, onSync, onOpenSettings, busy }`. Renders the "Dernière mise à jour…" line, the muted "Sync auto tous les Xj · horizon Y mois" secondary text, a gear icon (opens settings dialog), and the "Synchroniser maintenant" button. |
+| `client/src/components/` | ~~`client/src/components/SchoolHolidaysSyncSettingsDialog.jsx`~~ | C | `FormDialog` with two number fields (`syncIntervalDays` 1–365, `syncHorizonMonths` 1–60). Submits to `PUT /sync-settings`. Surfaces `400 INVALID_SYNC_SETTINGS` in an `Alert`. |
+| `client/src/components/` | `client/src/plugins/school-holidays/SchoolHolidayFormFields.jsx` | T | Adds per-zone helper text when server returns a validation error. New "Réactiver la mise à jour automatique" button when editing an `externalRef NOT NULL` row with `isLocked = 1`. |
+| `client/src/hooks/` | — | — | (none — local state in the page is enough) |
 | `services/` | — | — | (none) |
-| `utils/` | `schoolYear.js` | C | Pure helpers: `getSchoolYearOf(dateStr)` → `{ start, end, label }`; `groupPeriodsBySchoolYear(periods)` → `[{ year, periods }, ...]` sorted ascending. |
-| `constants/` | `schoolHolidayZoneColors.js` | C | Exports `ZONE_COLORS = { A: '#2196F3', B: '#4CAF50', C: '#FF9800' }`. Reused by `CalendarPage.js` indicator render to keep colors in sync. |
+| `client/src/utils/` | `client/src/plugins/school-holidays/schoolYear.js` | C | Pure helpers: `getSchoolYearOf(dateStr)` → `{ start, end, label }`; `groupPeriodsBySchoolYear(periods)` → `[{ year, periods }, ...]` sorted ascending. |
+| `client/src/constants/` | `client/src/plugins/school-holidays/zoneColors.js` | C | Exports `ZONE_COLORS = { A: '#2196F3', B: '#4CAF50', C: '#FF9800' }`. Reused by `client/src/pages/CalendarPage.jsx` indicator render to keep colors in sync. |
 | `styles/` | — | — | (none) |
-| `api.js` | `api.js` | T | Adds `syncSchoolHolidays()` → POST `/sync`, `updateSchoolHolidaysSyncSettings({ syncIntervalDays, syncHorizonMonths })` → PUT `/sync-settings`, `unlockSchoolHoliday(id)` → PUT `/:id/unlock`. `getSchoolHolidays()` now returns `{ periods, syncState }`. |
-| `App.js` | `App.js` | — | No change. |
+| `client/src/api.js` | `client/src/api.js` | T | Adds `syncSchoolHolidays()` → POST `/sync`, `updateSchoolHolidaysSyncSettings({ syncIntervalDays, syncHorizonMonths })` → PUT `/sync-settings`, `unlockSchoolHoliday(id)` → PUT `/:id/unlock`. `getSchoolHolidays()` now returns `{ periods, syncState }`. |
+| `client/src/App.jsx` | `client/src/App.jsx` | — | No change. |
 
 **Component reuse declaration:**
 

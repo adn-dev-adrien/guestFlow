@@ -125,35 +125,35 @@ fiche in production that day):
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin | `plugins/domain-privatization/pricing.js` | T | Rule 1-2: a part is quoted for its placed party in both modes; rule 10: each part is quoted with the fiche's times and its timed lines are handed to the core; rule 12: default times; rule 13: `taxAfterStayDiscount` re-quotes the percentage-mode parts under a stay discount |
-| `utils/pricing/steps/` | `touristTax.js` | T | Rule 13: the nights' part of the stay discount's share (surcharge set aside on a composed stay) is handed to the composer; `composedTax` carries the re-quoted composition to the quote |
-| plugin | `plugins/domain-privatization/placement.js` | — | Unchanged (already judges beds per property) |
-| `models/` | `devisModel.js` | T | Rule 6: no lead-property bed check on a composed devis; rule 7: a stored forced bed count converts |
-| `models/` | `pricingInputModel.js` | T | Rule 10: `timedPropertiesOf` hands each included property's own timed article, nights, tariff rules and default times to the extras step |
-| `controllers/` | `reservationsController.js` | T | Rule 7: `forceCapacity` lifts the beds guard too |
-| `utils/pricing/steps/` | `extras.js` | T | Rules 10-11: `perPropertyTimedLine` bills each property's own early / late article and builds the single merged line (sum + `perProperty`), one per type; replay never reads the sum as a property's price |
-| plugin | `plugins/domain-privatization/pricing.js` (tax) | T | Rule 4: the tax of a property is its part quote's own `touristTaxTotal`; re-quoted on its share only under a negotiated price |
-| `tests/` | `plugins/domain-privatization/tests/composed-stay-solo-parity.unit.test.js` | C | Rules 1-6, 10-12 |
-| plugin | `plugins/domain-privatization/pricing.js` (lines) | T | Rules 5bis-5quater: a `kind: 'extraGuests'` line per property (count, included, unit, unit kind, nights, tiers label, caption, amount, offered) |
-| `utils/` | `devisPdf.js`, `devisPdfLabels.js` | T | Rule 5ter: the per-property surcharge rows, French and English; rule 11: the early / late row lists each property's amount when the quote line carries `perProperty` (no « N h suppl. » suffix) |
-| plugin | `plugins/domain-privatization/migrations.js`, `privatizationModel.js` | T | Rule 5quater: `privatization_properties.extraGuestSurchargeOffered INTEGER NOT NULL DEFAULT 0` (idempotent migration), read and written with the parts |
-| `tests/` | `tests/save-refusal-force-beds.unit.test.js` | C | Rule 7 server side |
-| `tests/` | `plugins/domain-privatization/tests/composed-stay-surcharge-detail.unit.test.js` | C | Rules 5bis-5quater, PDF rows FR/EN |
-| `tests/` | `plugins/domain-privatization/tests/composed-stay-timed-replay.unit.test.js` | C | Rules 10-11: fixed price replayed without doubling, one line per type |
-| `tests/` | `plugins/domain-privatization/tests/composed-stay-timed-pdf.unit.test.js` | C | Rule 11: PDF row of the timed line, FR / EN, one-property suffix kept |
+| plugin | `server/src/plugins/domain-privatization/pricing.js` | T | Rule 1-2: a part is quoted for its placed party in both modes; rule 10: each part is quoted with the fiche's times and its timed lines are handed to the core; rule 12: default times; rule 13: `taxAfterStayDiscount` re-quotes the percentage-mode parts under a stay discount |
+| `server/src/utils/pricing/steps/` | `server/src/utils/pricing/steps/touristTax.js` | T | Rule 13: the nights' part of the stay discount's share (surcharge set aside on a composed stay) is handed to the composer; `composedTax` carries the re-quoted composition to the quote |
+| plugin | `server/src/plugins/domain-privatization/placement.js` | — | Unchanged (already judges beds per property) |
+| `server/src/models/` | `server/src/models/devisModel.js` | T | Rule 6: no lead-property bed check on a composed devis; rule 7: a stored forced bed count converts |
+| `server/src/models/` | `server/src/models/pricingInputModel.js` | T | Rule 10: `timedPropertiesOf` hands each included property's own timed article, nights, tariff rules and default times to the extras step |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Rule 7: `forceCapacity` lifts the beds guard too |
+| `server/src/utils/pricing/steps/` | `server/src/utils/pricing/steps/extras.js` | T | Rules 10-11: `perPropertyTimedLine` bills each property's own early / late article and builds the single merged line (sum + `perProperty`), one per type; replay never reads the sum as a property's price |
+| plugin | `server/src/plugins/domain-privatization/pricing.js` (tax) | T | Rule 4: the tax of a property is its part quote's own `touristTaxTotal`; re-quoted on its share only under a negotiated price |
+| `server/src/tests/` | `server/src/plugins/domain-privatization/tests/composed-stay-solo-parity.unit.test.js` | C | Rules 1-6, 10-12 |
+| plugin | `server/src/plugins/domain-privatization/pricing.js` (lines) | T | Rules 5bis-5quater: a `kind: 'extraGuests'` line per property (count, included, unit, unit kind, nights, tiers label, caption, amount, offered) |
+| `server/src/utils/` | `server/src/utils/devisPdf.js`, `server/src/utils/devisPdfLabels.js` | T | Rule 5ter: the per-property surcharge rows, French and English; rule 11: the early / late row lists each property's amount when the quote line carries `perProperty` (no « N h suppl. » suffix) |
+| plugin | `server/src/plugins/domain-privatization/migrations.js`, `server/src/plugins/domain-privatization/privatizationModel.js` | T | Rule 5quater: `privatization_properties.extraGuestSurchargeOffered INTEGER NOT NULL DEFAULT 0` (idempotent migration), read and written with the parts |
+| `server/src/tests/` | `server/src/tests/save-refusal-force-beds.unit.test.js` | C | Rule 7 server side |
+| `server/src/tests/` | `server/src/plugins/domain-privatization/tests/composed-stay-surcharge-detail.unit.test.js` | C | Rules 5bis-5quater, PDF rows FR/EN |
+| `server/src/tests/` | `server/src/plugins/domain-privatization/tests/composed-stay-timed-replay.unit.test.js` | C | Rules 10-11: fixed price replayed without doubling, one line per type |
+| `server/src/tests/` | `server/src/plugins/domain-privatization/tests/composed-stay-timed-pdf.unit.test.js` | C | Rule 11: PDF row of the timed line, FR / EN, one-property suffix kept |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `ReservationPage.jsx` | T | Rule 6: bed limits skipped on a composed fiche; rules 7-9: bed refusal becomes a confirm; rule 9 via `leaveActionRef` / `refuseSave` / `handleSaveAndLeave` (a failed « Enregistrer et quitter » keeps the operator on the fiche without re-asking); rule 7: « Accepté » refused BEDS_OVER_CAPACITY offers « Forcer » and converts again with `forceCapacity` |
-| `pages/` | `DevisPage.jsx` | T | Rule 7: the same confirm and retry on « Confirmer en réservation » |
-| root | `api.js` | T | Rule 7: `convertDevisToReservation(id, { forceCapacity })` posts `{ forceCapacity: true }` |
-| `components/` | `PricingSummary.jsx` / `CompositionLines.jsx` | T | Rule 11: per-property detail of the timed line; rules 5bis/5quater: the per-property « Surcoût voyageurs » row (uses `ExtraGuestRow`, its « Offrir » toggle) |
-| `components/` | `ExtraGuestRow.jsx` | C | Rules 5bis/5quater: one extra-guest supplement row (label, caption, chip, « Offrir » toggle, struck amount) |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Rule 6: bed limits skipped on a composed fiche; rules 7-9: bed refusal becomes a confirm; rule 9 via `leaveActionRef` / `refuseSave` / `handleSaveAndLeave` (a failed « Enregistrer et quitter » keeps the operator on the fiche without re-asking); rule 7: « Accepté » refused BEDS_OVER_CAPACITY offers « Forcer » and converts again with `forceCapacity` |
+| `client/src/pages/` | `client/src/pages/DevisPage.jsx` | T | Rule 7: the same confirm and retry on « Confirmer en réservation » |
+| root | `client/src/api.js` | T | Rule 7: `convertDevisToReservation(id, { forceCapacity })` posts `{ forceCapacity: true }` |
+| `client/src/components/` | `client/src/components/PricingSummary.jsx` / `client/src/components/reservation/CompositionLines.jsx` | T | Rule 11: per-property detail of the timed line; rules 5bis/5quater: the per-property « Surcoût voyageurs » row (uses `ExtraGuestRow`, its « Offrir » toggle) |
+| `client/src/components/` | `client/src/components/ExtraGuestRow.jsx` | C | Rules 5bis/5quater: one extra-guest supplement row (label, caption, chip, « Offrir » toggle, struck amount) |
 
 Components: consumes `useAppDialogs().confirm` (existing « Forcer l'enregistrement » pattern) and
-`UnsavedChangesDialog`. **Created (new generic): `components/ExtraGuestRow.jsx`** — generic because the same row serves the one-property fiche's « Surcoût voyageurs »
+`UnsavedChangesDialog`. **Created (new generic): `client/src/components/ExtraGuestRow.jsx`** — generic because the same row serves the one-property fiche's « Surcoût voyageurs »
 and each property's row of a composed stay (and any future per-guest supplement), driven by props only, with no composition knowledge.
 
 ### 4.3 API contract

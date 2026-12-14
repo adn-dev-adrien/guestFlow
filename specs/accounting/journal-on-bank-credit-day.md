@@ -76,6 +76,11 @@ the Qonto statement, with the invoice number beside it.
     and whose origin is a resource booking (`originRef = resource-booking:<id>`) carries that booking's live (not
     cancelled) invoice number. The core reads it without requiring the plugin.
 11. **Paris day only** (fixes bug 2): a link's payment day is always `paidDayOf(paidAt)`; the UTC slice is removed.
+12. **A stay born from a devis keeps its devis's links.** The paid link of a devis (« Payer la totalité » = `full`, « Payer l'acompte » =
+    `installment-deposit`) stays on the devis row after the conversion; rule 5 reads it through `convertedReservationId`, and an
+    `installment-deposit` link is installment 1 of the plan it created. Unreconciled, that money is dated on the Paris day after the payment
+    like any Qonto-acquired link (`quote-full-or-installments.md` rule 17); before this rule it sat on the payment day and jumped a month when
+    the credit crossed the month end.
 
 ## 4. Architecture
 
@@ -83,12 +88,12 @@ the Qonto statement, with the invoice number beside it.
 
 | Layer | File | Responsibility |
 |---|---|---|
-| utils (new) | `utils/accounting/bankCreditDays.js` | Reads `bank_transactions`, `bank_reconciliation_lines`, `bank_reconciliation_sale_payments` (with `hasTable` guards, the `salePaymentReconciliation` pattern) and returns the Paris bank day per ledger key / sale payment id; computes the expected payout day for a Qonto-acquired link (rule 5). Pure date logic exported for tests. |
-| utils | `utils/accounting/accountingOutput.js` | `journalEntries`: builds the widened window, substitutes the day (rules 1-6) after the VAT cut (rule 8), filters on the substituted day (rule 7). |
-| plugin model | `plugins/accounting-export/accountingModel.js` | Month reads (`encaissementsIn`, `standaloneSalesByMonth`) accept the widened window. |
-| utils | `utils/accounting/standaloneDocuments.js` / `utils/standaloneSales.js` | Carry the payment ids / link sources an entry needs to find its credit; `Pièce` fallback (rule 10). |
-| utils | `utils/standaloneSaleLinks.js` | Rule 11. |
-| plugin | `plugins/accounting-export/synthesisModel.js` | No change expected (it reads `monthEntries`); verified by test. |
+| utils (new) | `server/src/utils/accounting/bankCreditDays.js` | Reads `bank_transactions`, `bank_reconciliation_lines`, `bank_reconciliation_sale_payments` (with `hasTable` guards, the `salePaymentReconciliation` pattern) and returns the Paris bank day per ledger key / sale payment id; computes the expected payout day for a Qonto-acquired link (rule 5). Pure date logic exported for tests. |
+| utils | `server/src/utils/accounting/accountingOutput.js` | `journalEntries`: builds the widened window, substitutes the day (rules 1-6) after the VAT cut (rule 8), filters on the substituted day (rule 7). |
+| plugin model | `server/src/plugins/accounting-export/accountingModel.js` | Month reads (`encaissementsIn`, `standaloneSalesByMonth`) accept the widened window. |
+| utils | `server/src/utils/accounting/standaloneDocuments.js` / `server/src/utils/standaloneSales.js` | Carry the payment ids / link sources an entry needs to find its credit; `Pièce` fallback (rule 10). |
+| utils | `server/src/utils/standaloneSaleLinks.js` | Rule 11. |
+| plugin | `server/src/plugins/accounting-export/synthesisModel.js` | No change expected (it reads `monthEntries`); verified by test. |
 
 No schema change, no new route, no API contract change (same payloads, different dates).
 
@@ -119,6 +124,7 @@ Server unit tests, `server/src/tests/journal-on-bank-credit-day.unit.test.js` (o
 6. Payment on 31/10, credit 02/11 → stays in October (rule 6).
 7. VAT cut unchanged by the move (rule 8).
 8. Website session: `Pièce` = `resource_bookings.invoiceNumber`; cancelled invoice → empty.
+9. Devis paid by its `installment-deposit` link, not yet credited → installment 1 dated the day after the payment, like the same Acompte paid by a reconciled credit (rule 12; `online-payment/tests/quote-payment-accounting.e2e.unit.test.js`).
 
 Existing suites (`accounting-export/tests`, `online-payment/tests`, `platform-statement-after-payout`) stay green.
 Manual: replay November and December 2026 on a production copy — Kieffer in December (01/12, F-2026-020), Romero on 08/12.

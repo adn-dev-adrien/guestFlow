@@ -12,6 +12,7 @@ const database = require('../database');
 const reservationsModelModule = require('../models/reservationsModel');
 const { recordStayPayment } = require('../utils/stayPaymentRecorder');
 
+database.prepare('UPDATE app_settings SET directDepositEnabled = 1 WHERE id = 1').run();
 database.prepare("INSERT INTO properties (id, name, depositEnabled) VALUES (901, 'Sans acompte', 0)").run();
 database.prepare("INSERT INTO properties (id, name, depositEnabled) VALUES (902, 'Avec acompte', 1)").run();
 const quote = { accommodationPreArrival: 500 };

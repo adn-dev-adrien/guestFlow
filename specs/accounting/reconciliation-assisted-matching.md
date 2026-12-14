@@ -327,6 +327,17 @@ on the right account, on the fiche, in the finance pages and in the accounting e
 41. **« Actualiser » keeps the page's filter**, and « Voir » after automatic confirmations filters on the lines
     confirmed alone (`filter=auto`); the information line can be closed.
 
+### 3.5b Devis as candidates (appended 2026-12-13, [quote-full-or-installments.md](../payments/quote-full-or-installments.md) rules 15-21)
+
+47. **The open devis are candidates.** A credit no fiche claims, whose texts carry the number of ONE open devis (read tolerantly: case, spaces, hyphens, accents ignored) and whose
+    amount equals, to the cent, what the guest was shown (the printed total, or the printed Acompte) is « sûr »: after each read the server converts the devis through the one entry point
+    (`utils/devisPaymentConfirmation`) and reconciles the credit on the new row (`auto = 1`; « Défaire » takes the link and the paid mark back, the stay and its plan stay). The amount decides, the
+    suffix only confirms: another amount, a suffix that contradicts the amount, several devis named, a devis repriced since it was sent, dates no longer free, a refused or deleted devis → nothing
+    is converted and the credit becomes a row of the home's « Virement à rattacher à un devis » (`devis_payment_events`), with « Confirmer » when the amount names a choice.
+    The exact amount and the guest's name, without the number, is such a row too.
+48. **A stay born from a devis keeps its number in its references.** `ECHn` + the exact amount of installment n is « sûr » (auto-confirmed); the amount of the next unpaid installment and the
+    guest's name is « probable ». `POST /api/payments/reconciliation/devis-match/:creditId/confirm` is the operator's « Confirmer ».
+
 ### 3.6 Verification round of 2026-10-28 (appended)
 
 42. **The early side of a payout window is the stay.** The expected date is a due date (checkout + the platform's
@@ -377,50 +388,50 @@ on the right account, on the fiche, in the finance pages and in the accounting e
 
 | Lot | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|---|
-| 1 | `plugins/online-payment/reconciliation/` | `ficheCredits.js` | C | Pure: available credits × a fiche's open receipts → `{ likely, others }` with reasons and best-fit receipt (rules 1–3); search token parser and filter (rule 4). |
-| 1 | `plugins/online-payment/reconciliation/` | `allocation.js` | C | Pure: FIFO allocation of ticked credits over open receipts, plan order (rules 5, 6, 9); validation of manual pairs (rule 7); shares validation (rule 18). |
-| 1 | `plugins/online-payment/reconciliation/` | `controller.js` | T | `ficheCredits()`, `previewAllocation()`, `linkBatch()` (one transaction, rule 8), `bulkSummary()` + `confirmAll()` (rules 12–13), `filter` on `list()` (rule 11), plausible-first `candidates()` (rule 14); `buildFicheBlock` drops `credits` (rule 10). |
-| 1 | `plugins/online-payment/reconciliation/` | `routes.js` | T | New thin routes (§4.3). |
-| 2 | `plugins/online-payment/reconciliation/` | `matcher.js` | T | Split-payment proposals (rule 15), plan order (rule 16), grouped payouts with estimated rows and the 14-day run constraint (rules 17–18); proposals gain `parts[]` (several credits) and `needsShares`. |
-| 2 | `plugins/online-payment/reconciliation/` | `autoConfirm.js` | C | After a read: selects the proposals eligible by rule 20, confirms them through the controller's confirm path with `auto: true`, returns the count for the page banner (rule 21). |
-| 2 | `plugins/online-payment/reconciliation/` | `index.js` | T | Runs `autoConfirm` after the job's and « Actualiser »'s read; registers the payment-deadline decorator (rule 22); migration `reconciliation_v2`. |
-| 2 | `plugins/online-payment/reconciliation/` | `schema.js` | T | `reconciliation_v2`: `bank_reconciliation_lines.auto`, `bank_reconciliation_lines.groupId` (§5). |
-| 2 | `plugins/online-payment/reconciliation/` | `deadlineDecorator.js` | C | Overdue row × reconciliation → `bank: { state: 'proposed'|'nothing'|'reconciled', label, proposalId }` (rule 22). |
-| 2 | `plugins/online-payment/reconciliation/` | `receiptStates.js` | T | `late` leaves the gap count used by « Écarts de règlement » (rule 22). |
-| 2 | `plugins/online-payment/` | `settingsStore.js`, `manifest.json` | T | Setting `reconciliationAutoConfirm` (`''`/`1` = on, the default; `0` = off); version 1.4.0 (lot 1: 1.3.1). |
-| 2 | `plugins/sdk/` | `createContext.js`, `registry.js`, `version.js` | T | `ctx.paymentDeadlineDecorator(fn)` — generic, inert without a plugin; SDK 2.9.0 (one bump for all the bricks: `FilterChip`, `PlatformPenaltyDialog`, `paymentDeadlineDecorator`, `platformPenaltiesModel`, the event `platform-penalty.changed`). |
-| 2 | `utils/` | `pluginPaymentDeadlineDecorators.js` | C | Applies the live plugins' decorators to the card's rows; a throwing one changes nothing. |
-| 2 | `controllers/` | `dashboardController.js` | T | `paymentDeadlines` passes its rows through `decorateDeadlineRows` (rule 22). |
-| 3 | `database.js` | `database.js` | T | Table `reservation_platform_penalties`, column `reservations.platformPenaltyAmount` (§5). |
-| 3 | `models/` | `platformPenaltiesModel.js` | C | CRUD of penalty lines; keeps `reservations.platformPenaltyAmount` = Σ lines in the same transaction. |
-| 3 | `controllers/` | `platformPenaltiesController.js` | C | Guards (rules 23, 26), preview (rule 25, 29), declare / remove with the payout adjustment and its undo condition (rules 25, 30), history entries (rule 27). |
-| 3 | `routes/` | `reservations.js` | T | Thin routes `…/:id/platform-penalties` (§4.3). |
-| 3 | `utils/` | `reservationLedger.js` | T | Penalty detail lines on the platform balance row, net figures net of penalties (rule 27). |
-| 3 | `models/`, `utils/` | `financeModel.js`, `financeDashboardModel.js`, `reservationSettlement.js` (`platformPenalty`), `paymentDeadlines.js`, `reservationsModel.js` (deadline candidates) | T | Net received − penalties (rule 27): « total de séjour », « encaissé », « reste à percevoir », a late payout, the cash-flow line. The fiche's headline « Vous percevez » (`sejourNetTotal`, `storedNetTotal`) is net of the penalties too — decision of the 2026-10-28 review (rule 35); the penalty also shows as its own line of the payout row. |
-| 3 | `plugins/online-payment/reconciliation/` | `expectedReceipts.js`, `ficheWriter.js`, `receiptStates.js` | T | Expected bank amount and written payout account for penalties (rules 25, 31); `amount_gap` below the payout carries the `declarePenalty` action with the gap (rule 24). |
-| 3 | `plugins/accounting-export/` | `accountingModel.js`, `accountPlan.js`, `settings.js`, `manifest.json` | T | One penalty entry per line (rule 28); setting `platformPenaltyAccount` (default `658000`); Plan comptable row; version 1.0.15. |
-| 3 | `plugins/sdk/` | `coreModules.json`, `coreModuleHistory.json`, `version.js` | T | Expose `platformPenaltiesModel` to the accounting plugin; included in SDK 2.9.0 (client export of `PlatformPenaltyDialog`). The reconciliation reads `reservations.platformPenaltyAmount` only. |
-| — | `scheduledTasks.js` | — | — | (none — the job is the plugin's) |
-| — | `middleware/` | — | — | (none — existing `admin` role check) |
+| 1 | `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/ficheCredits.js` | C | Pure: available credits × a fiche's open receipts → `{ likely, others }` with reasons and best-fit receipt (rules 1–3); search token parser and filter (rule 4). |
+| 1 | `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/allocation.js` | C | Pure: FIFO allocation of ticked credits over open receipts, plan order (rules 5, 6, 9); validation of manual pairs (rule 7); shares validation (rule 18). |
+| 1 | `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/controller.js` | T | `ficheCredits()`, `previewAllocation()`, `linkBatch()` (one transaction, rule 8), `bulkSummary()` + `confirmAll()` (rules 12–13), `filter` on `list()` (rule 11), plausible-first `candidates()` (rule 14); `buildFicheBlock` drops `credits` (rule 10). |
+| 1 | `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/routes.js` | T | New thin routes (§4.3). |
+| 2 | `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/matcher.js` | T | Split-payment proposals (rule 15), plan order (rule 16), grouped payouts with estimated rows and the 14-day run constraint (rules 17–18); proposals gain `parts[]` (several credits) and `needsShares`. |
+| 2 | `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/autoConfirm.js` | C | After a read: selects the proposals eligible by rule 20, confirms them through the controller's confirm path with `auto: true`, returns the count for the page banner (rule 21). |
+| 2 | `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/index.js` | T | Runs `autoConfirm` after the job's and « Actualiser »'s read; registers the payment-deadline decorator (rule 22); migration `reconciliation_v2`. |
+| 2 | `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/schema.js` | T | `reconciliation_v2`: `bank_reconciliation_lines.auto`, `bank_reconciliation_lines.groupId` (§5). |
+| 2 | `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/deadlineDecorator.js` | C | Overdue row × reconciliation → `bank: { state: 'proposed'|'nothing'|'reconciled', label, proposalId }` (rule 22). |
+| 2 | `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/receiptStates.js` | T | `late` leaves the gap count used by « Écarts de règlement » (rule 22). |
+| 2 | `server/src/plugins/online-payment/` | `server/src/plugins/online-payment/settingsStore.js`, `server/src/plugins/online-payment/manifest.json` | T | Setting `reconciliationAutoConfirm` (`''`/`1` = on, the default; `0` = off); version 1.4.0 (lot 1: 1.3.1). |
+| 2 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js`, `server/src/plugins/sdk/version.js` | T | `ctx.paymentDeadlineDecorator(fn)` — generic, inert without a plugin; SDK 2.9.0 (one bump for all the bricks: `FilterChip`, `PlatformPenaltyDialog`, `paymentDeadlineDecorator`, `platformPenaltiesModel`, the event `platform-penalty.changed`). |
+| 2 | `server/src/utils/` | `server/src/utils/pluginPaymentDeadlineDecorators.js` | C | Applies the live plugins' decorators to the card's rows; a throwing one changes nothing. |
+| 2 | `server/src/controllers/` | `server/src/controllers/dashboardController.js` | T | `paymentDeadlines` passes its rows through `decorateDeadlineRows` (rule 22). |
+| 3 | `server/src/database.js` | `server/src/database.js` | T | Table `reservation_platform_penalties`, column `reservations.platformPenaltyAmount` (§5). |
+| 3 | `server/src/models/` | `server/src/models/platformPenaltiesModel.js` | C | CRUD of penalty lines; keeps `reservations.platformPenaltyAmount` = Σ lines in the same transaction. |
+| 3 | `server/src/controllers/` | `server/src/controllers/platformPenaltiesController.js` | C | Guards (rules 23, 26), preview (rule 25, 29), declare / remove with the payout adjustment and its undo condition (rules 25, 30), history entries (rule 27). |
+| 3 | `server/src/routes/` | `server/src/routes/reservations.js` | T | Thin routes `…/:id/platform-penalties` (§4.3). |
+| 3 | `server/src/utils/` | `server/src/utils/reservationLedger.js` | T | Penalty detail lines on the platform balance row, net figures net of penalties (rule 27). |
+| 3 | `server/src/models/`, `server/src/utils/` | `server/src/models/financeModel.js`, `server/src/models/financeDashboardModel.js`, `server/src/utils/reservationSettlement.js` (`platformPenalty`), `server/src/utils/paymentDeadlines.js`, `server/src/models/reservationsModel.js` (deadline candidates) | T | Net received − penalties (rule 27): « total de séjour », « encaissé », « reste à percevoir », a late payout, the cash-flow line. The fiche's headline « Vous percevez » (`sejourNetTotal`, `storedNetTotal`) is net of the penalties too — decision of the 2026-10-28 review (rule 35); the penalty also shows as its own line of the payout row. |
+| 3 | `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/expectedReceipts.js`, `server/src/plugins/online-payment/reconciliation/ficheWriter.js`, `server/src/plugins/online-payment/reconciliation/receiptStates.js` | T | Expected bank amount and written payout account for penalties (rules 25, 31); `amount_gap` below the payout carries the `declarePenalty` action with the gap (rule 24). |
+| 3 | `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountingModel.js`, `server/src/plugins/accounting-export/accountPlan.js`, `server/src/plugins/accounting-export/settings.js`, `server/src/plugins/accounting-export/manifest.json` | T | One penalty entry per line (rule 28); setting `platformPenaltyAccount` (default `658000`); Plan comptable row; version 1.0.15. |
+| 3 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/coreModuleHistory.json`, `server/src/plugins/sdk/version.js` | T | Expose `platformPenaltiesModel` to the accounting plugin; included in SDK 2.9.0 (client export of `PlatformPenaltyDialog`). The reconciliation reads `reservations.platformPenaltyAmount` only. |
+| — | `server/src/scheduledTasks.js` | — | — | (none — the job is the plugin's) |
+| — | `server/src/middleware/` | — | — | (none — existing `admin` role check) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Lot | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|---|
-| 1 | `plugins/online-payment/` | `LinkTransactionDialog.jsx` | T (rewrite) | Both directions (fiche → credits, credit → receipts): plausible list, search, folded full list, checkboxes, live server preview, « Modifier la répartition », inline refusals (rules 1–8, 14). Full screen on `xs`. |
-| 1 | `plugins/online-payment/` | `ReservationReconciliationCard.jsx` | T | Opens the dialog without credits from the block (rule 10); shows a group's « couvre aussi » (rule 19). |
-| 1 | `plugins/online-payment/` | `ReconciliationPage.jsx` | T | Counters as filters + chip + `Échap` + URL param (rule 11); « Tout confirmer » + its dialog (rules 12–13). |
-| 1 | `plugins/online-payment/` | `BulkConfirmDialog.jsx` | C | The bulk dialog (count, total, « à vérifier » checkbox, result). Specific: bound to the `bulk` payload. |
-| 1 | `plugins/online-payment/` | `api` (sdk) / `reconciliationApi.js` | T | `getFicheCredits`, `previewAllocation`, `linkBatch`, `confirmAll`, `filter` param. |
-| 2 | `plugins/online-payment/` | `ReconciliationLine.jsx` | T | Multi-credit proposal (« 2 virements : … »), « auto » badge, group shares → opens the split dialog (rules 15, 18, 21). |
-| 2 | `plugins/online-payment/` | `ReconciliationSettingsCard.jsx` | T | Switch « Confirmer automatiquement les correspondances sûres » (rule 20). |
-| 2 | `components/` | `PaymentDeadlinesAlert.jsx` | T | Renders an optional `row.bank` decoration (label + « Confirmer ») — generic, nothing when absent (rule 22). |
-| 3 | `components/reservation/` | `FinanceSection.jsx` | T | « Déclarer une pénalité » and the penalty lines with « Supprimer » on the payout row of the ledger (rules 24, 30, 40); `PlatformStatementEditor` is unchanged. |
-| 3 | `components/reservation/` | `PlatformPenaltyDialog.jsx` | C | Amount, motif (with suggestions), date, the before/after choice, server preview, inline refusals (rules 24–26, 29). Specific to the platform statement. |
-| 3 | `plugins/online-payment/` | `ReconciliationLine.jsx` | T | `declarePenalty` action on a gap opens `PlatformPenaltyDialog` through the client SDK (rule 24). |
-| 3 | `plugins/sdk/` (client) | `index.js` | T | Re-export `PlatformPenaltyDialog` so the plugin opens the core dialog. |
-| 3 | `services` / `api.js` | `api.js` | T | `listPenalties`, `previewPenalty`, `declarePenalty`, `removePenalty`. |
-| — | `hooks/`, `utils/`, `constants/` | — | — | (none — search is server-side; motif suggestions come with the preview payload) |
+| 1 | `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/LinkTransactionDialog.jsx` | T (rewrite) | Both directions (fiche → credits, credit → receipts): plausible list, search, folded full list, checkboxes, live server preview, « Modifier la répartition », inline refusals (rules 1–8, 14). Full screen on `xs`. |
+| 1 | `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/ReservationReconciliationCard.jsx` | T | Opens the dialog without credits from the block (rule 10); shows a group's « couvre aussi » (rule 19). |
+| 1 | `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/ReconciliationPage.jsx` | T | Counters as filters + chip + `Échap` + URL param (rule 11); « Tout confirmer » + its dialog (rules 12–13). |
+| 1 | `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/BulkConfirmDialog.jsx` | C | The bulk dialog (count, total, « à vérifier » checkbox, result). Specific: bound to the `bulk` payload. |
+| 1 | `client/src/plugins/online-payment/` | `api` (sdk) / ~~`reconciliationApi.js`~~ | T | `getFicheCredits`, `previewAllocation`, `linkBatch`, `confirmAll`, `filter` param. |
+| 2 | `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/ReconciliationLine.jsx` | T | Multi-credit proposal (« 2 virements : … »), « auto » badge, group shares → opens the split dialog (rules 15, 18, 21). |
+| 2 | `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/ReconciliationSettingsCard.jsx` | T | Switch « Confirmer automatiquement les correspondances sûres » (rule 20). |
+| 2 | `client/src/components/` | `client/src/components/PaymentDeadlinesAlert.jsx` | T | Renders an optional `row.bank` decoration (label + « Confirmer ») — generic, nothing when absent (rule 22). |
+| 3 | `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx` | T | « Déclarer une pénalité » and the penalty lines with « Supprimer » on the payout row of the ledger (rules 24, 30, 40); `PlatformStatementEditor` is unchanged. |
+| 3 | `client/src/components/reservation/` | `client/src/components/reservation/PlatformPenaltyDialog.jsx` | C | Amount, motif (with suggestions), date, the before/after choice, server preview, inline refusals (rules 24–26, 29). Specific to the platform statement. |
+| 3 | `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/ReconciliationLine.jsx` | T | `declarePenalty` action on a gap opens `PlatformPenaltyDialog` through the client SDK (rule 24). |
+| 3 | `client/src/plugins/sdk/` (client) | `client/src/plugins/sdk/index.js` | T | Re-export `PlatformPenaltyDialog` so the plugin opens the core dialog. |
+| 3 | `services` / `client/src/api.js` | `client/src/api.js` | T | `listPenalties`, `previewPenalty`, `declarePenalty`, `removePenalty`. |
+| — | `client/src/hooks/`, `client/src/utils/`, `client/src/constants/` | — | — | (none — search is server-side; motif suggestions come with the preview payload) |
 
 **Component reuse declaration:**
 

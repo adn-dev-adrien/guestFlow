@@ -106,20 +106,20 @@ Pure client-side change: presentation only. No server layer is touched, no paylo
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `PageTabs.jsx` | C | The one tab component: items, value, onChange, `variant` (`bar` \| `card`), badge slot, scrollable overflow. |
-| `components/` | `PageActionBar.jsx` | T | New `tabs` prop: centre column on `sm+`, second row inside the same sticky block on `xs`; implies `titleOnXs`. |
-| `components/` | `DataPageScaffold.jsx` | T | `barCenter` → `barTabs` passthrough to `PageActionBar.tabs`. |
-| `components/` | `PricedItemsPage.jsx` | T | Same rename, passthrough to `DataPageScaffold`. |
-| `components/` | `ArchivedHtmlDialog.jsx` | T | Dialog tabs → `PageTabs variant="card"`. |
-| `components/` | `EmailSequenceSimulation.jsx` | — | Untouched: it already receives the tabs as an opaque `tabs` node. |
-| `pages/` | `PropertyDetail.jsx` | T | Detached strip removed; tabs move into its `PageActionBar` (`tabs` prop), badge = the dirty/error dot. |
-| `pages/` | `OptionsResourcesPage.jsx`, `SeasonsClosuresPage.jsx` | T | Build a `PageTabs`, hand it to the active child as `barTabs`; the `xs` strip they rendered themselves disappears (the bar owns it). |
-| `pages/` | `OptionsPage.jsx`, `ResourcesPage.jsx`, `BillableAmountsPage.jsx`, `SchoolHolidaysPage.jsx`, `EstablishmentClosuresPage.jsx` | T | `barCenter` prop → `barTabs`. |
-| `pages/` | `ClientsPage.jsx` | T | Bucket tabs → `PageTabs`, passed as `barTabs`; its own `xs` strip removed. |
-| `pages/` | `EmailHistoryPage.jsx` | T | Card tabs → `PageTabs variant="card"`; the 420 px cap disappears. |
-| `pages/` | `FinancePage.jsx` | T | Both in-card strips (chart switch, list switch) → `PageTabs variant="card"`. |
-| `pages/settings/` | `TermsSettingsPage.jsx` | T | FR/EN draft tabs → `PageTabs variant="card"`. |
-| `theme.js` | `theme.js` | T | `MuiTabs` / `MuiTab` overrides: sentence case, 44 px, weights, indicator. |
+| `client/src/components/` | `client/src/components/PageTabs.jsx` | C | The one tab component: items, value, onChange, `variant` (`bar` \| `card`), badge slot, scrollable overflow. |
+| `client/src/components/` | `client/src/components/PageActionBar.jsx` | T | New `tabs` prop: centre column on `sm+`, second row inside the same sticky block on `xs`; implies `titleOnXs`. |
+| `client/src/components/` | `client/src/components/DataPageScaffold.jsx` | T | `barCenter` → `barTabs` passthrough to `PageActionBar.tabs`. |
+| `client/src/components/` | ~~`client/src/components/PricedItemsPage.jsx`~~ | T | Same rename, passthrough to `DataPageScaffold`. |
+| `client/src/components/` | `client/src/components/ArchivedHtmlDialog.jsx` | T | Dialog tabs → `PageTabs variant="card"`. |
+| `client/src/components/` | `client/src/components/EmailSequenceSimulation.jsx` | — | Untouched: it already receives the tabs as an opaque `tabs` node. |
+| `client/src/pages/` | `client/src/pages/PropertyDetail.jsx` | T | Detached strip removed; tabs move into its `PageActionBar` (`tabs` prop), badge = the dirty/error dot. |
+| `client/src/pages/` | `client/src/pages/OptionsResourcesPage.jsx`, `client/src/pages/SeasonsClosuresPage.jsx` | T | Build a `PageTabs`, hand it to the active child as `barTabs`; the `xs` strip they rendered themselves disappears (the bar owns it). |
+| `client/src/pages/` | `client/src/pages/OptionsPage.jsx`, `client/src/pages/ResourcesPage.jsx`, `client/src/plugins/sas/BillableAmountsTab.jsx`, `client/src/plugins/school-holidays/SchoolHolidaysPage.jsx`, `client/src/pages/EstablishmentClosuresPage.jsx` | T | `barCenter` prop → `barTabs`. |
+| `client/src/pages/` | `client/src/pages/ClientsPage.jsx` | T | Bucket tabs → `PageTabs`, passed as `barTabs`; its own `xs` strip removed. |
+| `client/src/pages/` | `client/src/pages/EmailHistoryPage.jsx` | T | Card tabs → `PageTabs variant="card"`; the 420 px cap disappears. |
+| `client/src/pages/` | `client/src/pages/FinancePage.jsx` | T | Both in-card strips (chart switch, list switch) → `PageTabs variant="card"`. |
+| `client/src/pages/settings/` | `client/src/pages/settings/TermsSettingsPage.jsx` | T | FR/EN draft tabs → `PageTabs variant="card"`. |
+| `client/src/theme.js` | `client/src/theme.js` | T | `MuiTabs` / `MuiTab` overrides: sentence case, 44 px, weights, indicator. |
 
 **Test harness (root):** `e2e/clientUrl.js` (C) holds the client dev origin — 3000 by default,
 `E2E_CLIENT_PORT` when that port is taken locally — and `playwright.config.js`, `e2e/global-setup.js`,

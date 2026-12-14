@@ -261,7 +261,7 @@ numbers and point here.
 ## 4. Architecture
 
 > **Fat backend, thin frontend.** Rounding, trends, scaling of the bars, freshness and every guest-facing phrase
-> are computed on the server (`homeView.js`). The guest page and the Studio preview only render.
+> are computed on the server (`server/src/plugins/guest-app/homeView.js`). The guest page and the Studio preview only render.
 
 ### 4.1 Server side
 
@@ -279,24 +279,24 @@ points, **SDK 2.28.0**, on the model of `resourceScheduler`:
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| plugin | `plugins/gate-access/manifest.json` | T | Description, surfaces, version 1.4.0, changelog entry (name unchanged, see above). |
-| sdk | `plugins/sdk/createContext.js`, `registry.js`, `coreServices.js`, `version.js` | T | `homeData` / `homeSelection` extension points and their `ctx.core` readers; SDK 2.28.0. |
-| plugin | `plugins/gate-access/index.js` | T | Mounts the home router, declares `homeData`, daily purge of old commands; manifest `sdk ^2.28.0`. |
-| routes | `plugins/gate-access/homeRoutes.js` | C | `/public/v1/home`: `ping`, `catalog`, `readings`, `series`, `commands`, `commands/results`; the gate's connector auth + signed answers on the router, behind a limiter of its own (600 / 15 min per address — the channel's ~210 calls an hour fit), so guests' phones behind the same address never share the house's budget. |
-| utils | `plugins/gate-access/homePayloads.js` | C | Pure: each payload checked field by field, all-or-nothing (`400 INVALID_PAYLOAD` with the field). |
-| controllers | `plugins/gate-access/homeController.js` | C | The six routes; the long poll (in-memory waiters woken by a queued command, 25 s cap); the `homeData` provider. |
-| models | `plugins/gate-access/homeModel.js` | C | The four `home_*` tables plus `home_connector_state`: catalogue upsert and disappearance, readings overwritten with 45 min of samples (trend), series overwritten, unselected pairs dropped (rule 6), commands queued / collected / expired / answered, 2 s dedupe, 7-day purge. |
-| database | `plugins/gate-access/index.js` | T | Migration `home_tables_v1`, appended inline like `tables_v1`. |
-| plugin | `plugins/guest-app/modules.js` | T | Module `home` (off, `MODES_OF ['stay']`, prerequisite rule 17). |
-| controllers | `plugins/guest-app/controllers/sessionController.js` | T | `factsOf` gains `homeReady`. |
-| controllers | `plugins/guest-app/controllers/homeController.js` | C | Guest: page payload, switch command, command status. Studio: blocks read/save, catalogue, preview. |
-| models | `plugins/guest-app/models/homeBlocksModel.js` | C | `guest_home_blocks` read/write in one transaction; the selection union (rule 4), declared as `homeSelection`. |
-| utils | `plugins/guest-app/homeRoles.js` | C | Pure: which readings of an equipment a block shows, found by Sowel category with Sowel's aggregator aliases as fall-back (`rain_1h`, `rain_today`, `energy_day`, `energy_hour`…) — Studio never asks for an alias; the selection union (rule 4). |
-| utils | `plugins/guest-app/homeView.js` | C | Pure: blocks + readings + series + now → guest payload (rules 18-20, 23). |
-| utils | `plugins/guest-app/homeBlocksValidation.js` | C | Pure: rule 14. |
-| middleware | `plugins/guest-app/rateLimiters.js` | T | `homeCommand`: 6 / 10 min / stay (rule 10). |
-| routes | `plugins/guest-app/routes/public.js`, `routes/admin.js` | T | Guest and Studio routes of §4.3. |
-| database | `plugins/guest-app/migrations.js` | T | `guest_home_blocks` (new migration appended). |
+| plugin | `server/src/plugins/gate-access/manifest.json` | T | Description, surfaces, version 1.4.0, changelog entry (name unchanged, see above). |
+| sdk | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js`, `server/src/plugins/sdk/coreServices.js`, `server/src/plugins/sdk/version.js` | T | `homeData` / `homeSelection` extension points and their `ctx.core` readers; SDK 2.28.0. |
+| plugin | `server/src/plugins/gate-access/index.js` | T | Mounts the home router, declares `homeData`, daily purge of old commands; manifest `sdk ^2.28.0`. |
+| routes | `server/src/plugins/gate-access/homeRoutes.js` | C | `/public/v1/home`: `ping`, `catalog`, `readings`, `series`, `commands`, `commands/results`; the gate's connector auth + signed answers on the router, behind a limiter of its own (600 / 15 min per address — the channel's ~210 calls an hour fit), so guests' phones behind the same address never share the house's budget. |
+| utils | `server/src/plugins/gate-access/homePayloads.js` | C | Pure: each payload checked field by field, all-or-nothing (`400 INVALID_PAYLOAD` with the field). |
+| controllers | `server/src/plugins/gate-access/homeController.js` | C | The six routes; the long poll (in-memory waiters woken by a queued command, 25 s cap); the `homeData` provider. |
+| models | `server/src/plugins/gate-access/homeModel.js` | C | The four `home_*` tables plus `home_connector_state`: catalogue upsert and disappearance, readings overwritten with 45 min of samples (trend), series overwritten, unselected pairs dropped (rule 6), commands queued / collected / expired / answered, 2 s dedupe, 7-day purge. |
+| database | `server/src/plugins/gate-access/index.js` | T | Migration `home_tables_v1`, appended inline like `tables_v1`. |
+| plugin | `server/src/plugins/guest-app/modules.js` | T | Module `home` (off, `MODES_OF ['stay']`, prerequisite rule 17). |
+| controllers | `server/src/plugins/guest-app/controllers/sessionController.js` | T | `factsOf` gains `homeReady`. |
+| controllers | `server/src/plugins/guest-app/controllers/homeController.js` | C | Guest: page payload, switch command, command status. Studio: blocks read/save, catalogue, preview. |
+| models | `server/src/plugins/guest-app/models/homeBlocksModel.js` | C | `guest_home_blocks` read/write in one transaction; the selection union (rule 4), declared as `homeSelection`. |
+| utils | `server/src/plugins/guest-app/homeRoles.js` | C | Pure: which readings of an equipment a block shows, found by Sowel category with Sowel's aggregator aliases as fall-back (`rain_1h`, `rain_today`, `energy_day`, `energy_hour`…) — Studio never asks for an alias; the selection union (rule 4). |
+| utils | `server/src/plugins/guest-app/homeView.js` | C | Pure: blocks + readings + series + now → guest payload (rules 18-20, 23). |
+| utils | `server/src/plugins/guest-app/homeBlocksValidation.js` | C | Pure: rule 14. |
+| middleware | `server/src/plugins/guest-app/rateLimiters.js` | T | `homeCommand`: 6 / 10 min / stay (rule 10). |
+| routes | `server/src/plugins/guest-app/routes/public.js`, `server/src/plugins/guest-app/routes/admin.js` | T | Guest and Studio routes of §4.3. |
+| database | `server/src/plugins/guest-app/migrations.js` | T | `guest_home_blocks` (new migration appended). |
 
 ### 4.2 Client side
 
@@ -305,15 +305,15 @@ gains a « Domotique » line (last catalogue, last readings).
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| guest `pages/` | `apps/guest/src/pages/HomeAutomationPage.jsx` | C | Route `/domotique`, `Guard module="home"`; renders the payload. |
-| guest `pages/` | `HomeAutomationPage.jsx` exports `SmartHomeBody` | C | The page under its app bar, drawn from the payload; the studio's phone preview draws the same component. |
-| guest `components/` | `Sparkbars.jsx`, `EnergyCurve.jsx`, `LightSwitch.jsx`; `Icon.jsx` (T) | C | The rain bars, the consumption curve, a light row with its switch; the new Lucide icons. |
-| guest `hooks/` | `useHome.js`, `useLightSwitch.js` | C | 60 s refresh while visible; a tap followed every second until the house answers (40 tries). |
-| guest `App.jsx`, `HomePage.jsx` | | T | Route and tile. |
-| studio `pages/` | `apps/studio/src/pages/HomeAutomationPage.jsx` | C | Blocks list, pickers, the server's inline errors (live through the preview), « Aperçu figé » while refused. |
-| studio `App.jsx`, `StudioShell.jsx`, `ModuleIcon.jsx`, `constants/studio.js` | | T | Route and nav entry `/:propertyId/domotique`, module `home`, `HOME_BLOCKS` labels. |
-| studio `preview/PreviewApp.jsx`, `utils/previewViews.js` | | T | The `smartHome` view: `SmartHomeBody` from the server's preview payload. |
-| studio `services/api.js` | | T | `home`, `saveHome`, `homePreview`; `toError` keeps a 422's `errors` map. |
+| guest `client/src/pages/` | `server/src/plugins/guest-app/apps/guest/src/pages/HomeAutomationPage.jsx` | C | Route `/domotique`, `Guard module="home"`; renders the payload. |
+| guest `client/src/pages/` | `server/src/plugins/guest-app/apps/guest/src/pages/HomeAutomationPage.jsx` exports `SmartHomeBody` | C | The page under its app bar, drawn from the payload; the studio's phone preview draws the same component. |
+| guest `client/src/components/` | `server/src/plugins/guest-app/apps/guest/src/components/Sparkbars.jsx`, `server/src/plugins/guest-app/apps/guest/src/components/EnergyCurve.jsx`, `server/src/plugins/guest-app/apps/guest/src/components/LightSwitch.jsx`; `server/src/plugins/guest-app/apps/guest/src/components/Icon.jsx` (T) | C | The rain bars, the consumption curve, a light row with its switch; the new Lucide icons. |
+| guest `client/src/hooks/` | `server/src/plugins/guest-app/apps/guest/src/hooks/useHome.js`, `server/src/plugins/guest-app/apps/guest/src/hooks/useLightSwitch.js` | C | 60 s refresh while visible; a tap followed every second until the house answers (40 tries). |
+| guest `server/src/plugins/guest-app/apps/guest/src/App.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | | T | Route and tile. |
+| studio `client/src/pages/` | ~~`server/src/plugins/guest-app/apps/studio/src/pages/HomeAutomationPage.jsx`~~ | C | Blocks list, pickers, the server's inline errors (live through the preview), « Aperçu figé » while refused. |
+| studio `server/src/plugins/guest-app/apps/studio/src/App.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/StudioShell.jsx`, ~~`server/src/plugins/guest-app/apps/studio/src/components/ModuleIcon.jsx`~~, `server/src/plugins/guest-app/apps/studio/src/constants/studio.js` | | T | Route and nav entry `/:propertyId/domotique`, module `home`, `HOME_BLOCKS` labels. |
+| studio `server/src/plugins/guest-app/apps/studio/src/preview/PreviewApp.jsx`, ~~`server/src/plugins/guest-app/apps/studio/src/utils/previewViews.js`~~ | | T | The `smartHome` view: `SmartHomeBody` from the server's preview payload. |
+| studio `server/src/plugins/guest-app/apps/studio/src/services/api.js` | | T | `home`, `saveHome`, `homePreview`; `toError` keeps a 422's `errors` map. |
 | `client/src/plugins/gate-access/` | its Intégrations section | T | The « Domotique » status line. |
 
 **Component reuse declaration:**
@@ -357,16 +357,16 @@ gains a « Domotique » line (last catalogue, last readings).
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| models | `plugins/gate-access/homeModel.js` | T | `samplesJson` no longer written; a reading batch may hold only the changed pairs (nothing else is cleared). |
-| plugin | `plugins/gate-access/manifest.json` | T | Version bump, changelog line. |
-| utils | `plugins/guest-app/homeView.js` | T | No trend; the day's min/max under rooms and outdoor; freshness from `lastPollAt` (rule 27); the `grid` block (rule 29). |
-| utils | `plugins/guest-app/homeRoles.js` | T | Rooms gain the `min` / `max` roles (aliases `temperature_min_today` / `_max_today`, as outdoor already has): the day's extremes travel as ordinary readings of their own Sowel aliases, so no payload changes; outdoor = any equipment with a temperature reading; `grid` = a `main_energy_meter`'s `power`. |
-| utils | `plugins/guest-app/homeBlocksValidation.js` | T | Kind `grid`, one equipment, a `main_energy_meter`. |
-| database | `plugins/guest-app/migrations.js` | T | `guest_home_blocks.kind` accepts `grid` (new migration appended; existing rows untouched). |
-| plugin | `plugins/guest-app/manifest.json` | T | Version bump, changelog line. |
-| guest `pages/` | `HomeAutomationPage.jsx` (`SmartHomeBody`) | T | Trend arrow removed; « min · max » line under rooms and outdoor; the « Réseau » section. |
-| guest `styles/` | `app.css` | T | The grid block's two colours, from the guest app tokens, AA on both registers. |
-| studio `pages/` | `HomeAutomationPage.jsx`; `constants/studio.js` | T | The « Réseau » block card and its picker; `HOME_BLOCKS` label. |
+| models | `server/src/plugins/gate-access/homeModel.js` | T | `samplesJson` no longer written; a reading batch may hold only the changed pairs (nothing else is cleared). |
+| plugin | `server/src/plugins/gate-access/manifest.json` | T | Version bump, changelog line. |
+| utils | `server/src/plugins/guest-app/homeView.js` | T | No trend; the day's min/max under rooms and outdoor; freshness from `lastPollAt` (rule 27); the `grid` block (rule 29). |
+| utils | `server/src/plugins/guest-app/homeRoles.js` | T | Rooms gain the `min` / `max` roles (aliases `temperature_min_today` / `_max_today`, as outdoor already has): the day's extremes travel as ordinary readings of their own Sowel aliases, so no payload changes; outdoor = any equipment with a temperature reading; `grid` = a `main_energy_meter`'s `power`. |
+| utils | `server/src/plugins/guest-app/homeBlocksValidation.js` | T | Kind `grid`, one equipment, a `main_energy_meter`. |
+| database | `server/src/plugins/guest-app/migrations.js` | T | `guest_home_blocks.kind` accepts `grid` (new migration appended; existing rows untouched). |
+| plugin | `server/src/plugins/guest-app/manifest.json` | T | Version bump, changelog line. |
+| guest `client/src/pages/` | `server/src/plugins/guest-app/apps/guest/src/pages/HomeAutomationPage.jsx` (`SmartHomeBody`) | T | Trend arrow removed; « min · max » line under rooms and outdoor; the « Réseau » section. |
+| guest `styles/` | ~~`app.css`~~ | T | The grid block's two colours, from the guest app tokens, AA on both registers. |
+| studio `client/src/pages/` | `server/src/plugins/guest-app/apps/guest/src/pages/HomeAutomationPage.jsx`; `server/src/plugins/guest-app/apps/studio/src/constants/studio.js` | T | The « Réseau » block card and its picker; `HOME_BLOCKS` label. |
 
 Sowel side, outside this repository: `sowel-recipe-guest-home` v0.2.0 (slot « Capteurs partagés », history reads,
 send-on-change, no sampling) and `sowel-core` spec 211. `sowel-plugin-guestflow` relays the payloads unchanged: no

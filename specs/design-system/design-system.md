@@ -229,16 +229,16 @@ the bar visible (§3.6)** · `useDirtyFormGuard` on save-flow pages.
 
 | Layer | Files | Phase | Responsibility |
 |---|---|---|---|
-| `styles/` | `theme.js` | 1 | Palette « Maison », typography role variants, radius/shadows, component overrides. |
+| `styles/` | `client/src/theme.js` | 1 | Palette « Maison », typography role variants, radius/shadows, component overrides. |
 | deps | `@fontsource/source-serif-4` | 1 | Self-hosted serif (woff2). |
-| `utils/` | `formatters.js` | 1 | `formatCurrency`, `displayDate` as the only formatters. |
-| `constants/` | `schoolHolidayZoneColors.js`, `calendarVisuals.js` | 1 | Resolve the ZONE_COLORS conflict (constants file wins). |
-| `components/` | `LoadingState`, `EmptyState`, `ErrorAlert`, `UnsavedChangesDialog`, `PlatformChip`, `ResponsiveTable`; fixes to `FormDialog`, `ConfirmDialog`, `DialogProvider` (+`useToast`), `DataPageScaffold`, `StatusBadge`; delete 4 dead files | 2 | The consolidated library. |
-| `App.js` | shell | 1, 2, 5 | ScrollToTop on route change (1); ErrorBoundary + NotFound (2); AppBar/Drawer tokens (5). |
-| `pages/*` | all 28 + Login + ForcedPasswordChange | 3–6 | Block sweeps per §3.9. |
+| `client/src/utils/` | `client/src/utils/formatters.js` | 1 | `formatCurrency`, `displayDate` as the only formatters. |
+| `client/src/constants/` | `client/src/plugins/school-holidays/zoneColors.js`, `client/src/utils/calendarVisuals.js` | 1 | Resolve the ZONE_COLORS conflict (constants file wins). |
+| `client/src/components/` | `LoadingState`, `EmptyState`, `ErrorAlert`, `UnsavedChangesDialog`, `PlatformChip`, `ResponsiveTable`; fixes to `FormDialog`, `ConfirmDialog`, `DialogProvider` (+`useToast`), `DataPageScaffold`, `StatusBadge`; delete 4 dead files | 2 | The consolidated library. |
+| `client/src/App.jsx` | shell | 1, 2, 5 | ScrollToTop on route change (1); ErrorBoundary + NotFound (2); AppBar/Drawer tokens (5). |
+| `client/src/pages/*` | all 28 + Login + ForcedPasswordChange | 3–6 | Block sweeps per §3.9. |
 
 **Component reuse declaration:** phases 3-6 consume only phase-1/2 generics; any new generic discovered
-mid-sweep is added to the library + `design-system-reference.md` in the same PR.
+mid-sweep is added to the library + `specs/design-system/design-system-reference.md` in the same PR.
 
 ### 4.3 API contract
 

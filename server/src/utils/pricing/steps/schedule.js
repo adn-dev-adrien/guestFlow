@@ -41,7 +41,7 @@ const step = {
       touristTaxAddedGuestsAmount, touristTaxInComplement, touristTaxTotal, validUntil, refundedStayCredit,
       complementCreditPhantom,
     } = ctx;
-    const { bookingDate, existingDepositDueDate } = ctx.clock;
+    const { bookingDate, existingDepositDueDate, existingBalanceDueDate, existingStartDate, today } = ctx.clock;
 
     // The two readings of money received go through the PaymentLedger port here, under the conditions the plan has always
     // read them: a collected bucket has a split to carve out, read from the stay's receipts (rule 48: the one read of what was
@@ -67,7 +67,7 @@ const step = {
       },
       policy: {
         settings: settings.schedule, channel, platform, platformTakesDeposit, platformPayoutDueDays, quoteKind, devisPromise, validUntil,
-        bookingDate, startDate, endDate, bookingId, depositDisabled,
+        bookingDate, startDate, endDate, bookingId, depositDisabled, existingBalanceDueDate, existingStartDate, today,
       },
       planLines: {
         midStayExtras, midStayTotal, midStayUnforced, midStaySettledTotal, midStayRemainingTotal, midStaySettledNotes,

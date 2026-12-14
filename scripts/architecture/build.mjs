@@ -43,9 +43,9 @@ export async function loadAll(root = ROOT) {
   const model = await import(pathToFileURL(path.join(root, 'docs/architecture/model.mjs')).href);
   const files = listAnalysedFiles(root);
   const analysis = analyseRepo(root, files);
-  const { specs, indexCode } = readSpecs(root);
+  const { specs, indexCode, indexCited } = readSpecs(root);
   const tree = buildTree(listTrackedFiles(root));
-  return { root, model, files, analysis, specs, indexCode, tree, baseline: readBaseline(root) };
+  return { root, model, files, analysis, specs, indexCode, indexCited, tree, baseline: readBaseline(root) };
 }
 
 /** The version and commit the site is built from. */

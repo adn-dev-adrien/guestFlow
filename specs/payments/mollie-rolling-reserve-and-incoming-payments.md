@@ -376,40 +376,40 @@ brought it; and the accountant receives entries that explain every Mollie credit
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `plugins/online-payment/reconciliation/` | `molliePaymentSplits.js` | C | Rules 1–4, 6: compute and store the split of a source (link, invoice, tender); expected dates; refunds. Pure core + model. |
-| | `mollieCardSources.js` | C | Rule 1 (second half): reads the card payments recorded on site (instalments paid by card, the CB line of a split payment, sales outside a stay) and the Qonto invoices GuestFlow holds. |
-| | `expectedReceipts.js` | T | Rule 8: a paid link or any other source yields `#immediat` and `#retenue` receipts; a sale outside a stay has its own (reservation id 0). |
-| | `matcher.js` | T | Rule 9 replaces `acquiringProposals`; rule 10 consumes settlement details; `classify` Mollie by counterparty whatever the type. |
-| | `mollieSettlements.js` | C | Rules 10, 16: normalise the reference, store settlements and balance transactions, compose a settlement from them, attach payments, correct the reserve (rule 4). |
-| | `transactionsReader.js`, `bankTransactionsModel.js` | T | Rule 12: store Qonto `transaction_id` as `qontoReference`. |
-| | `controller.js` | T | Tranche states and identifiers in the fiche/page payloads; attention item (rule 13). |
-| | `schema.js` | T | Tables of §5, `reconciliation_v3` and the remediation `reconciliation_v3b` (final schema from any state). |
-| | `mollieTranches.js`, `mollieJournal.js` | C | Rules 18-19 (the words and states of a tranche, the recap line); rules 28-31 (the Mollie facts a month books). Pure. |
-| | `receiptStates.js` | T | `trancheDaysLate`: the one definition of a late tranche (rule 4). |
-| `plugins/online-payment/` | `mollieClient.js` | C | Read-only Mollie API client (settlements, settlement payments, balance transactions, primary balance, a payment), `httpRetry`, token from settings; reads every amount in cents through `coreModule('money').toCentsStrict` (SDK 2.31, pricing-components rule 38; test `mollie-cents-shared-helper`). |
-| | `mollieConnection.js` | C | « Compte Mollie »: token check, « Tester », the read (settlements + balance), `status()` with `balance`. |
-| | `index.js`, `settingsStore.js`, `manifest.json` | T | Settings of rules 2, 14; registration of the SDK contributions below; version → 1.8.0. |
-| `plugins/sdk/` | `createContext.js`, `version.js` | T | New entries (MINOR, SDK 2.29.0): `ledgerBankTranches(provider)` (rule 18), `incomingPayments(provider)` (rule 23), `journalEntries(provider)` (rule 28). |
-| `utils/` | `pluginLedgerTranches.js`, `pluginIncomingPayments.js`, `pluginJournalEntries.js` | C | The three provider registries read from live plugins; `decorateLedger` adds `bankTranches[]` to the rows and `schedule` to the ledger (rules 18-19). |
-| `controllers/` | `reservationsController.js` | T | Decorates the stored fiche's ledger only (never the quote preview's). |
-| | `incomingPayments.js` | C | Rules 21–27: gather core kinds (instalments, platform payouts) + plugin providers, group by client, sort, totals. Pure. |
-| `models/` | `financeDashboardModel.js` | T | Tile `incoming` (rule 21) and detail `incoming`. |
-| `routes/` + `controllers/` | `finance.js`, `financeController.js` | T | `GET /api/finance/incoming?recent=1`. |
-| `plugins/accounting-export/` | `accountingExport.js`, `accountPlan.js`, `settings.js`, `controller.js` | T | Rules 28–31: Mollie journal lines from `journalEntries` providers; clearing balance; settings. Version → 1.3.0. |
-| `database.js` | — | — | No core schema change. |
+| `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/molliePaymentSplits.js` | C | Rules 1–4, 6: compute and store the split of a source (link, invoice, tender); expected dates; refunds. Pure core + model. |
+| | `server/src/plugins/online-payment/reconciliation/mollieCardSources.js` | C | Rule 1 (second half): reads the card payments recorded on site (instalments paid by card, the CB line of a split payment, sales outside a stay) and the Qonto invoices GuestFlow holds. |
+| | `server/src/plugins/online-payment/reconciliation/expectedReceipts.js` | T | Rule 8: a paid link or any other source yields `#immediat` and `#retenue` receipts; a sale outside a stay has its own (reservation id 0). |
+| | `server/src/plugins/online-payment/reconciliation/matcher.js` | T | Rule 9 replaces `acquiringProposals`; rule 10 consumes settlement details; `classify` Mollie by counterparty whatever the type. |
+| | `server/src/plugins/online-payment/reconciliation/mollieSettlements.js` | C | Rules 10, 16: normalise the reference, store settlements and balance transactions, compose a settlement from them, attach payments, correct the reserve (rule 4). |
+| | `server/src/plugins/online-payment/reconciliation/transactionsReader.js`, `server/src/plugins/online-payment/reconciliation/bankTransactionsModel.js` | T | Rule 12: store Qonto `transaction_id` as `qontoReference`. |
+| | `server/src/plugins/online-payment/reconciliation/controller.js` | T | Tranche states and identifiers in the fiche/page payloads; attention item (rule 13). |
+| | `server/src/plugins/online-payment/reconciliation/schema.js` | T | Tables of §5, `reconciliation_v3` and the remediation `reconciliation_v3b` (final schema from any state). |
+| | `server/src/plugins/online-payment/reconciliation/mollieTranches.js`, `server/src/plugins/online-payment/reconciliation/mollieJournal.js` | C | Rules 18-19 (the words and states of a tranche, the recap line); rules 28-31 (the Mollie facts a month books). Pure. |
+| | `server/src/plugins/online-payment/reconciliation/receiptStates.js` | T | `trancheDaysLate`: the one definition of a late tranche (rule 4). |
+| `server/src/plugins/online-payment/` | `server/src/plugins/online-payment/mollieClient.js` | C | Read-only Mollie API client (settlements, settlement payments, balance transactions, primary balance, a payment), `httpRetry`, token from settings; reads every amount in cents through `coreModule('money').toCentsStrict` (SDK 2.31, pricing-components rule 38; test `mollie-cents-shared-helper`). |
+| | `server/src/plugins/online-payment/mollieConnection.js` | C | « Compte Mollie »: token check, « Tester », the read (settlements + balance), `status()` with `balance`. |
+| | `server/src/plugins/online-payment/index.js`, `server/src/plugins/online-payment/settingsStore.js`, `server/src/plugins/online-payment/manifest.json` | T | Settings of rules 2, 14; registration of the SDK contributions below; version → 1.8.0. |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/version.js` | T | New entries (MINOR, SDK 2.29.0): `ledgerBankTranches(provider)` (rule 18), `incomingPayments(provider)` (rule 23), `journalEntries(provider)` (rule 28). |
+| `server/src/utils/` | `server/src/utils/pluginLedgerTranches.js`, `server/src/utils/pluginIncomingPayments.js`, `server/src/utils/pluginJournalEntries.js` | C | The three provider registries read from live plugins; `decorateLedger` adds `bankTranches[]` to the rows and `schedule` to the ledger (rules 18-19). |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Decorates the stored fiche's ledger only (never the quote preview's). |
+| | `server/src/utils/incomingPayments.js` | C | Rules 21–27: gather core kinds (instalments, platform payouts) + plugin providers, group by client, sort, totals. Pure. |
+| `server/src/models/` | `server/src/models/financeDashboardModel.js` | T | Tile `incoming` (rule 21) and detail `incoming`. |
+| `server/src/routes/` + `server/src/controllers/` | `server/src/routes/finance.js`, `server/src/controllers/financeController.js` | T | `GET /api/finance/incoming?recent=1`. |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountingExport.js`, `server/src/plugins/accounting-export/accountPlan.js`, `server/src/plugins/accounting-export/settings.js`, `server/src/plugins/accounting-export/controller.js` | T | Rules 28–31: Mollie journal lines from `journalEntries` providers; clearing balance; settings. Version → 1.3.0. |
+| `server/src/database.js` | — | — | No core schema change. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `components/` | `ScheduleLines.jsx` | C | Generic dated-amount lines with a state badge — used by `BankTranches` (rule 18); `InstallmentPlanCard` keeps its own read view. |
-| | `TransactionRef.jsx` | C | A bank/provider identifier shortened in the middle + copy button (rule 12). Generic: any external id. |
-| `components/reservation/` | `BankTranches.jsx` (C), `FinanceSection.jsx` (T) | | Render `bankTranches[]` under a paid row and the summary line (rules 18-19). |
-| `pages/` | `FinancePage.jsx` | T | Tile « Versements à venir » + its detail. |
-| `components/finance/` | `IncomingPaymentsTable.jsx` | C | Rules 22-24: grouped table (md+), cards (xs), kind filter chips, recent toggle, row → fiche. Feature-specific. |
-| `plugins/online-payment/` | `MollieConnectionCard.jsx` (C), `ReconciliationSettingsCard.jsx` (T), `ReconciliationLine.jsx` (T), `MollieReserveAlert.jsx` (C) | | Token card (rules 14-15), reserve settings (rules 2-3), identifiers on bank rows (rule 12), the home alert of rule 13. The Mollie cards have their own « Enregistrer » buttons, like the existing reconciliation card: they save plugin settings, not the page's form. |
-| `plugins/accounting-export/` | `MollieJournalCard.jsx` (C), `MollieClearingCard.jsx` (C) | | Mollie journal settings with their own « Enregistrer »; clearing balance + unattached credits (rules 30-31). |
-| `api.js` | — | T | `finance.incoming`, Mollie test, reserve attention. |
+| `client/src/components/` | `client/src/components/ScheduleLines.jsx` | C | Generic dated-amount lines with a state badge — used by `BankTranches` (rule 18); `InstallmentPlanCard` keeps its own read view. |
+| | `client/src/components/TransactionRef.jsx` | C | A bank/provider identifier shortened in the middle + copy button (rule 12). Generic: any external id. |
+| `client/src/components/reservation/` | `client/src/components/reservation/BankTranches.jsx` (C), `client/src/components/reservation/FinanceSection.jsx` (T) | | Render `bankTranches[]` under a paid row and the summary line (rules 18-19). |
+| `client/src/pages/` | `client/src/pages/FinancePage.jsx` | T | Tile « Versements à venir » + its detail. |
+| `client/src/components/finance/` | `client/src/components/finance/IncomingPaymentsTable.jsx` | C | Rules 22-24: grouped table (md+), cards (xs), kind filter chips, recent toggle, row → fiche. Feature-specific. |
+| `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/MollieConnectionCard.jsx` (C), `client/src/plugins/online-payment/ReconciliationSettingsCard.jsx` (T), `client/src/plugins/online-payment/ReconciliationLine.jsx` (T), `client/src/plugins/online-payment/MollieReserveAlert.jsx` (C) | | Token card (rules 14-15), reserve settings (rules 2-3), identifiers on bank rows (rule 12), the home alert of rule 13. The Mollie cards have their own « Enregistrer » buttons, like the existing reconciliation card: they save plugin settings, not the page's form. |
+| `client/src/plugins/accounting-export/` | `client/src/plugins/accounting-export/MollieJournalCard.jsx` (C), `client/src/plugins/accounting-export/MollieClearingCard.jsx` (C) | | Mollie journal settings with their own « Enregistrer »; clearing balance + unattached credits (rules 30-31). |
+| `client/src/api.js` | — | T | `finance.incoming`, Mollie test, reserve attention. |
 
 **Component reuse:** consumes `StatusBadge`, `EmptyState`, `MaskedTextField`, `HelpedTextField` and the
 reconciliation's own `PlatformChip`; the incoming table is its own markup (`TableCard` and the error / loading states are not used there).

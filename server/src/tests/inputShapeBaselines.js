@@ -166,6 +166,7 @@ async function baselines(app, admin, active) {
     ['POST', '/api/payments/reconciliation/links', { transactionId: 'tx-1', allocations: [{ reservationId: s.direct, ledgerKey: 'deposit', amountCents: 100 }] }, reconciliation],
     ['POST', '/api/payments/reconciliation/links/batch', { pairs: [{ transactionId: 'tx-1', reservationId: s.direct, ledgerKey: 'deposit', amountCents: 100 }], proposalId: 'p' }, reconciliation],
     ['POST', '/api/payments/reconciliation/confirm-all', { proposalIds: ['p'], amounts: { p: 100 } }, reconciliation],
+    ['POST', '/api/payments/reconciliation/devis-match/tx-1/confirm', { devisId: 1, choice: 'full' }, reconciliation],
     ['PUT', '/api/payments/qonto/credentials', { environment: 'sandbox', clientId: 'id', clientSecret: 'secret', stagingToken: 'token', webhookSecret: 'hook', publicSiteOrigin: 'https://example.invalid' }, { plugin: 'online-payment' }],
     ['PUT', '/api/neat/settings', { environment: 'staging', clientId: 'id', clientSecret: 'secret', marginPercent: 1 }, { plugin: 'neat' }],
     ['PUT', '/api/neat/selection', { salesChannelId: 'c', contractId: 'k', paymentMethodId: 'p' }, { plugin: 'neat', ok: [502] }],

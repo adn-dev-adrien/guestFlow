@@ -172,33 +172,33 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/sdk/` | `createContext.js`, `version.js` | T | `ctx.promoTarget`, `ctx.promoCodes` (validation, one provider), SDK 2.78.0 |
-| `plugins/sdk/` | `index.js` | T | Allows `coreModule('promoCodes')` |
-| `utils/` | `promoCodes.js` | C | Core registry: targets of live sellers, delegates judge/hold/confirm/release to the live provider, `{ none: true }` when absent |
-| `utils/` | `directQuote.js` | T | `buildEngineQuote` takes an optional `stayDiscount` (from a judged code) |
-| `utils/` | `standaloneSale.js` | T | `sell({ discount })` writes a line discount (shared, largest remainder) instead of the hard 0, as a deduction of the line's components too; net totals and VAT on the net |
-| `plugins/promo-codes/` | `index.js`, `manifest.json` | C | Registers migrations, routes, provider, nav; changelog FR |
-| `plugins/promo-codes/` | `migrations.js` | C | Tables `promo_codes`, `promo_code_targets (codeId, kind, itemId NULL=all)`, `promo_code_uses (codeId, kind, ref, discountCents, state held/confirmed/released, at)` |
-| `plugins/promo-codes/` | `model.js` | C | CRUD, uses counters, frozen-field checks |
-| `plugins/promo-codes/` | `rules.js` | C | Pure: normalise, validate a code, state from clock, amount (percent half up, amount capped at the base), refusal texts FR/EN |
-| `plugins/promo-codes/` | `provider.js` | C | judge / hold (transactional cap check) / confirm / release |
-| `plugins/promo-codes/` | `controller.js`, `routes.js` | C | Admin API `/api/plugins/promo-codes` (list, create, update, delete, disable, uses, generate) |
-| `plugins/website-booking/` | `controllers/publicQuoteController.js`, `controllers/publicBookingRequestController.js`, `publicInputValidation.js`, `publicProjections.js`, `index.js` | T | Accepts `promoCode`, judges, fills the stay discount, holds in the devis transaction; refusal; quote line; `promoTarget('lodging')`; catalogue `promoCodeTargets` |
-| `models/` | `devisModel.js` (or the devis lifecycle hooks used by `prepaid`) | T | Confirm on conversion, release on refusal/deletion/lapse — same call sites as `prepaid` settle/release |
-| `plugins/gift-vouchers/` | `offerService.js`, `issuance.js`, `books.js`, `invoicing.js`, `migrations.js`, `index.js` | T | `promoCode` on price/order (content campaigns only), order + voucher `discountCents`/`promoCode`, paid amount in books/invoice, face value in ledger; confirm at issue, release on abandon; `promoTarget('voucher')` |
-| `plugins/hourly-resources/` | `publicSessionService.js`, `promoDiscount.js`, `outsideOffer.js`, `ficheModel.js`, `invoicing.js`, `migrations.js` (order columns), `index.js` | T/C | Discount applied on the composition (`promoDiscount.withDiscount`), stored on the order, re-applied in `paid`, `bookOutside({ discount })`, the fiche's code line, invoice discount accumulated per VAT group; `promoTarget('session')` |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/version.js` | T | `ctx.promoTarget`, `ctx.promoCodes` (validation, one provider), SDK 2.78.0 |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/index.js` | T | Allows `coreModule('promoCodes')` |
+| `server/src/utils/` | `server/src/utils/promoCodes.js` | C | Core registry: targets of live sellers, delegates judge/hold/confirm/release to the live provider, `{ none: true }` when absent |
+| `server/src/utils/` | `server/src/utils/directQuote.js` | T | `buildEngineQuote` takes an optional `stayDiscount` (from a judged code) |
+| `server/src/utils/` | `server/src/utils/standaloneSale.js` | T | `sell({ discount })` writes a line discount (shared, largest remainder) instead of the hard 0, as a deduction of the line's components too; net totals and VAT on the net |
+| `server/src/plugins/promo-codes/` | `server/src/plugins/promo-codes/index.js`, `server/src/plugins/promo-codes/manifest.json` | C | Registers migrations, routes, provider, nav; changelog FR |
+| `server/src/plugins/promo-codes/` | `server/src/plugins/promo-codes/migrations.js` | C | Tables `promo_codes`, `promo_code_targets (codeId, kind, itemId NULL=all)`, `promo_code_uses (codeId, kind, ref, discountCents, state held/confirmed/released, at)` |
+| `server/src/plugins/promo-codes/` | `server/src/plugins/promo-codes/model.js` | C | CRUD, uses counters, frozen-field checks |
+| `server/src/plugins/promo-codes/` | `server/src/plugins/promo-codes/rules.js` | C | Pure: normalise, validate a code, state from clock, amount (percent half up, amount capped at the base), refusal texts FR/EN |
+| `server/src/plugins/promo-codes/` | `server/src/plugins/promo-codes/provider.js` | C | judge / hold (transactional cap check) / confirm / release |
+| `server/src/plugins/promo-codes/` | `server/src/plugins/promo-codes/controller.js`, `server/src/plugins/promo-codes/routes.js` | C | Admin API `/api/plugins/promo-codes` (list, create, update, delete, disable, uses, generate) |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js`, `server/src/plugins/website-booking/controllers/publicBookingRequestController.js`, `server/src/plugins/website-booking/publicInputValidation.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/index.js` | T | Accepts `promoCode`, judges, fills the stay discount, holds in the devis transaction; refusal; quote line; `promoTarget('lodging')`; catalogue `promoCodeTargets` |
+| `server/src/models/` | `server/src/models/devisModel.js` (or the devis lifecycle hooks used by `prepaid`) | T | Confirm on conversion, release on refusal/deletion/lapse — same call sites as `prepaid` settle/release |
+| `server/src/plugins/gift-vouchers/` | `server/src/plugins/gift-vouchers/offerService.js`, `server/src/plugins/gift-vouchers/issuance.js`, `server/src/plugins/gift-vouchers/books.js`, `server/src/plugins/gift-vouchers/invoicing.js`, `server/src/plugins/gift-vouchers/migrations.js`, `server/src/plugins/gift-vouchers/index.js` | T | `promoCode` on price/order (content campaigns only), order + voucher `discountCents`/`promoCode`, paid amount in books/invoice, face value in ledger; confirm at issue, release on abandon; `promoTarget('voucher')` |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/publicSessionService.js`, `server/src/plugins/hourly-resources/promoDiscount.js`, `server/src/plugins/hourly-resources/outsideOffer.js`, `server/src/plugins/hourly-resources/ficheModel.js`, `server/src/plugins/hourly-resources/invoicing.js`, `server/src/plugins/hourly-resources/migrations.js` (order columns), `server/src/plugins/hourly-resources/index.js` | T/C | Discount applied on the composition (`promoDiscount.withDiscount`), stored on the order, re-applied in `paid`, `bookOutside({ discount })`, the fiche's code line, invoice discount accumulated per VAT group; `promoTarget('session')` |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/promo-codes/` | `index.js` | C | Plugin module: route `/codes-promo`, nav item « Codes promo » |
-| `plugins/promo-codes/` | `PromoCodesPage.jsx` | C | `PageActionBar` + `DataPageScaffold`, cards, « Afficher les terminés » |
-| `plugins/promo-codes/` | `PromoCodeDialog.jsx` | C | `FormDialog`: code + Générer, % / €, value, start/end date+time, max uses, targets (kind → tous / sélection), note; server refusals |
-| `plugins/promo-codes/` | `PromoCodeUsesDialog.jsx` | C | Uses list with links |
-| `plugins/gift-vouchers/`, `plugins/hourly-resources/` | voucher detail, `OutsideBookingPage.jsx` | T | « Code promo NOEL25 : −x € » row in the price block |
-| `plugins/` | `index.js` | T | Registers the client module |
-| `plugins/sdk/` | `index.js` | T | Exports `DataPageScaffold` lazily (`inte-performance` rule 4: the SDK is in the initial bundle, a static re-export cost 1.7 kB gzip on every first load) |
+| `client/src/plugins/promo-codes/` | `client/src/plugins/promo-codes/index.js` | C | Plugin module: route `/codes-promo`, nav item « Codes promo » |
+| `client/src/plugins/promo-codes/` | `client/src/plugins/promo-codes/PromoCodesPage.jsx` | C | `PageActionBar` + `DataPageScaffold`, cards, « Afficher les terminés » |
+| `client/src/plugins/promo-codes/` | `client/src/plugins/promo-codes/PromoCodeDialog.jsx` | C | `FormDialog`: code + Générer, % / €, value, start/end date+time, max uses, targets (kind → tous / sélection), note; server refusals |
+| `client/src/plugins/promo-codes/` | `client/src/plugins/promo-codes/PromoCodeUsesDialog.jsx` | C | Uses list with links |
+| `client/src/plugins/gift-vouchers/`, `client/src/plugins/hourly-resources/` | voucher detail, `client/src/plugins/hourly-resources/OutsideBookingPage.jsx` | T | « Code promo NOEL25 : −x € » row in the price block |
+| `client/src/plugins/` | `client/src/plugins/index.js` | T | Registers the client module |
+| `client/src/plugins/sdk/` | `client/src/plugins/sdk/index.js` | T | Exports `DataPageScaffold` lazily (`inte-performance` rule 4: the SDK is in the initial bundle, a static re-export cost 1.7 kB gzip on every first load) |
 
 **Component reuse declaration:** consumes `PageActionBar`, `DataPageScaffold`, `FormDialog`, `ConfirmDialog`,
 `StatusBadge`, the existing date and time fields; creates none shared (the target picker stays local until a second user).

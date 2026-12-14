@@ -269,25 +269,25 @@ ajusté, sans écriture compensatoire.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `reservations.js` | — | Aucune signature ne change : les deux ajustements sont des champs de corps additifs, l'ajustement de note est une action de plus sur le PATCH paiement existant. |
-| `controllers/` | `reservationsController.js` | T | Lit + valide `complementAmountOverride` / `endOfStayComplementAmountOverride` sur `create`, `update` et `calculate-price` ; les passe au moteur ; calcule la ventilation via `complementAllocation` et la persiste à l'enregistrement (règle 36) ; applique l'ajustement de fin de séjour juste après `syncMidStayComplement` ; route `adjustMidStayNote` dans `applyMidStayNoteActions` (même contrat d'erreurs 404/409). |
-| `models/` | `reservationsModel.js` | T | Persiste + réhydrate les trois colonnes (dont la ventilation, règle 36) ; réconcilie la ligne « Ajustement » dans `writeEndOfStayDetail` (point d'écriture unique) ; nouvelle `applyEndOfStayAdjustment(id)` (sans la garde « déjà encaissé ») ; nouvelle `adjustMidStayNote(id, noteId, { total, paidDate, cash })` ; fait passer l'écriture directe du commit SAS départ par le même réconciliateur. |
-| `utils/` | `pricing.js` | T | Nouveau paramètre `complementAmountOverride`, appliqué **après** toutes les branches existantes de `resolvedComplementAmount`. |
-| `utils/` | `endOfStayAdjustment.js` | C | Pur : `reconcileEndOfStayLines({ lines, override })` → `{ lines, amount }`. Retire l'ancienne ligne d'ajustement, re-somme les lignes réelles, réinsère le delta si un ajustement est posé. Unit-testable sans DB. |
-| `utils/` | `financeValidation.js` | — | Réutilisé tel quel (`validateMoneyAmount` traite vide/null comme « non fourni »). |
-| `utils/` | `reservationAudit.js` | T | Deux libellés d'historique : « Complément d'arrivée ajusté », « Complément de fin de séjour ajusté ». |
-| `utils/` | `complementBuckets.js` | — | Inchangé : il lit le montant résolu, donc il suit. |
-| `utils/` | `checkoutComplement.js` | — | Inchangé : `amount = arrivée + fin de séjour`, les deux déjà ajustés. |
-| `models/` | `accountingModel.js` | T | Le débit lit déjà les montants ajustés (`complementAmount`, `endOfStayComplementAmount`, `note.total`). Changements : `buildEntry` lit la **ventilation stockée** au lieu de dériver les postes, prend sa part de taxe dans la ventilation, force `grossRatio = 1` sur l'écriture du complément ajusté et calcule le ratio des autres échéances sur le complément d'AVANT ajustement (règles 36-37). Sans ventilation stockée : comportement actuel, à l'octet près. |
-| `models/` | `financeModel.js` | — | Inchangé, même raison. |
-| `models/` | `reservationsModel.js` (SAS) | T | `commitArrivalSas` et « Offrir » écrivent `complementAmount` hors moteur : tous deux rappellent l'ajustement et re-synchronisent la ventilation juste après (règle 4). |
-| `utils/` | `complementAllocation.js` | C | Pur : `allocateComplementAdjustment({ target, accommodation, options, resources, tax })` → `{ accommodation, options, resources, floor, floored }`. Prorata sur les seules prestations, hébergement et taxe intouchés, Σ postes = cible au centime (règles 32-35). |
-| `utils/` | `accountingExport.js` | — | Inchangé : sa ligne de résidu redevient un simple rattrapage d'arrondi (règle 37). |
-| `database.js` | `database.js` | T | Trois blocs `ADD COLUMN` idempotents. |
-| `tests/` | `pricing-complement-override.unit.test.js` | C | Règles 12-15 + edge cases. |
-| `tests/` | `end-of-stay-adjustment.unit.test.js` | C | Règles 17-22 sur le util pur + le point d'écriture. |
-| `tests/` | `mid-stay-note-adjust.unit.test.js` | C | Règles 24-28. |
-| `tests/` | `complement-allocation.unit.test.js` | C | Règles 31-37 : prorata, planchers, arrondi, Σ postes = cible. |
+| `server/src/routes/` | `server/src/routes/reservations.js` | — | Aucune signature ne change : les deux ajustements sont des champs de corps additifs, l'ajustement de note est une action de plus sur le PATCH paiement existant. |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Lit + valide `complementAmountOverride` / `endOfStayComplementAmountOverride` sur `create`, `update` et `calculate-price` ; les passe au moteur ; calcule la ventilation via `complementAllocation` et la persiste à l'enregistrement (règle 36) ; applique l'ajustement de fin de séjour juste après `syncMidStayComplement` ; route `adjustMidStayNote` dans `applyMidStayNoteActions` (même contrat d'erreurs 404/409). |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Persiste + réhydrate les trois colonnes (dont la ventilation, règle 36) ; réconcilie la ligne « Ajustement » dans `writeEndOfStayDetail` (point d'écriture unique) ; nouvelle `applyEndOfStayAdjustment(id)` (sans la garde « déjà encaissé ») ; nouvelle `adjustMidStayNote(id, noteId, { total, paidDate, cash })` ; fait passer l'écriture directe du commit SAS départ par le même réconciliateur. |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | Nouveau paramètre `complementAmountOverride`, appliqué **après** toutes les branches existantes de `resolvedComplementAmount`. |
+| `server/src/utils/` | `server/src/utils/endOfStayAdjustment.js` | C | Pur : `reconcileEndOfStayLines({ lines, override })` → `{ lines, amount }`. Retire l'ancienne ligne d'ajustement, re-somme les lignes réelles, réinsère le delta si un ajustement est posé. Unit-testable sans DB. |
+| `server/src/utils/` | `server/src/utils/financeValidation.js` | — | Réutilisé tel quel (`validateMoneyAmount` traite vide/null comme « non fourni »). |
+| `server/src/utils/` | `server/src/utils/reservationAudit.js` | T | Deux libellés d'historique : « Complément d'arrivée ajusté », « Complément de fin de séjour ajusté ». |
+| `server/src/utils/` | `server/src/utils/complementBuckets.js` | — | Inchangé : il lit le montant résolu, donc il suit. |
+| `server/src/utils/` | `server/src/utils/checkoutComplement.js` | — | Inchangé : `amount = arrivée + fin de séjour`, les deux déjà ajustés. |
+| `server/src/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | Le débit lit déjà les montants ajustés (`complementAmount`, `endOfStayComplementAmount`, `note.total`). Changements : `buildEntry` lit la **ventilation stockée** au lieu de dériver les postes, prend sa part de taxe dans la ventilation, force `grossRatio = 1` sur l'écriture du complément ajusté et calcule le ratio des autres échéances sur le complément d'AVANT ajustement (règles 36-37). Sans ventilation stockée : comportement actuel, à l'octet près. |
+| `server/src/models/` | `server/src/models/financeModel.js` | — | Inchangé, même raison. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` (SAS) | T | `commitArrivalSas` et « Offrir » écrivent `complementAmount` hors moteur : tous deux rappellent l'ajustement et re-synchronisent la ventilation juste après (règle 4). |
+| `server/src/utils/` | `server/src/utils/complementAllocation.js` | C | Pur : `allocateComplementAdjustment({ target, accommodation, options, resources, tax })` → `{ accommodation, options, resources, floor, floored }`. Prorata sur les seules prestations, hébergement et taxe intouchés, Σ postes = cible au centime (règles 32-35). |
+| `server/src/utils/` | `server/src/plugins/accounting-export/accountingExport.js` | — | Inchangé : sa ligne de résidu redevient un simple rattrapage d'arrondi (règle 37). |
+| `server/src/database.js` | `server/src/database.js` | T | Trois blocs `ADD COLUMN` idempotents. |
+| `server/src/tests/` | `server/src/tests/pricing-complement-override.unit.test.js` | C | Règles 12-15 + edge cases. |
+| `server/src/tests/` | `server/src/tests/end-of-stay-adjustment.unit.test.js` | C | Règles 17-22 sur le util pur + le point d'écriture. |
+| `server/src/tests/` | `server/src/tests/mid-stay-note-adjust.unit.test.js` | C | Règles 24-28. |
+| `server/src/tests/` | `server/src/tests/complement-allocation.unit.test.js` | C | Règles 31-37 : prorata, planchers, arrondi, Σ postes = cible. |
 
 **Notes :**
 - `reconcileEndOfStayLines` est extrait en util pur exprès : il est appelé depuis deux endroits (le
@@ -300,15 +300,15 @@ ajusté, sans écriture compensatoire.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `ReservationPage.jsx` | T | Les deux ajustements dans l'état du formulaire, dans l'entrée du devis live, dans la charge utile de sauvegarde et dans l'hydratation au chargement (même patron que `depositAmountOverride`). |
-| `components/` | `reservation/FinanceSection.jsx` | T | `ComplementCard` reçoit `overrideValue` + `onOverrideCommit` et rend le champ ajustable entre les lignes et le bouton « Marquer complément payé » ; câblage des trois cartes (arrivée, fin de séjour, fusionnée) ; édition en place d'une note dans l'historique. |
-| `components/` | `reservation/MidStayNoteRow.jsx` | C | Une ligne de l'historique des notes : lecture (date — montant — mode, ✎, ✕) et édition en place (montant, date, mode, Enregistrer/Annuler). Extrait parce que `FinanceSection.jsx` fait déjà 1 000 lignes et que la ligne porte désormais un état local. |
-| `hooks/` | — | — | (aucun) |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Les deux ajustements dans l'état du formulaire, dans l'entrée du devis live, dans la charge utile de sauvegarde et dans l'hydratation au chargement (même patron que `depositAmountOverride`). |
+| `client/src/components/` | `client/src/components/reservation/FinanceSection.jsx` | T | `ComplementCard` reçoit `overrideValue` + `onOverrideCommit` et rend le champ ajustable entre les lignes et le bouton « Marquer complément payé » ; câblage des trois cartes (arrivée, fin de séjour, fusionnée) ; édition en place d'une note dans l'historique. |
+| `client/src/components/` | `client/src/components/reservation/MidStayNoteRow.jsx` | C | Une ligne de l'historique des notes : lecture (date — montant — mode, ✎, ✕) et édition en place (montant, date, mode, Enregistrer/Annuler). Extrait parce que `client/src/components/reservation/FinanceSection.jsx` fait déjà 1 000 lignes et que la ligne porte désormais un état local. |
+| `client/src/hooks/` | — | — | (aucun) |
 | `services/` | — | — | (aucun) |
-| `utils/` | — | — | (aucun) |
-| `constants/` | `complements.js` | — | Inchangé : les trois libellés de bucket ne bougent pas. |
+| `client/src/utils/` | — | — | (aucun) |
+| `client/src/constants/` | `client/src/constants/complements.js` | — | Inchangé : les trois libellés de bucket ne bougent pas. |
 | `styles/` | — | — | (aucun) |
-| `api.js` | `api.js` | T | Nouvelle action `adjustMidStayNote` sur le PATCH paiement existant. |
+| `client/src/api.js` | `client/src/api.js` | T | Nouvelle action `adjustMidStayNote` sur le PATCH paiement existant. |
 
 **Component reuse declaration :**
 

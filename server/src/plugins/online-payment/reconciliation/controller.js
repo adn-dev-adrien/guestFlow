@@ -26,6 +26,7 @@ const { randomUUID } = require('crypto');
 const sdk = require('../../sdk');
 
 const standaloneSales = sdk.coreModule('standaloneSales');
+const quoteTransfers = sdk.coreModule('quoteTransferMatching');
 // A card batch is named after the day of its payments, credited that day or a few days later.
 const BATCH_LOOKBACK_DAYS = 7;
 const shiftDay = (iso, days) => new Date(Date.parse(`${iso}T12:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
@@ -858,12 +859,88 @@ function createReconciliationController({ db, settings, transactions, model, wri
   }
   const SYSTEM_USER = Object.freeze({ id: null, role: 'admin' });
 
+  /**
+   * specs/payments/quote-full-or-installments.md rules 16, 18-19 — the open devis are candidates of the credits no fiche claims. A credit that names ONE devis by
+   * its number, to the cent of what the guest was shown, converts it (the one entry point), then reconciles on the new row like any certain match
+   * (`auto = 1`, « Défaire » takes the credit link and the paid mark back; the stay and its plan stay, they are real). Any other credit that names a devis,
+   * and a certain one the devis refuses (dates taken, refused, deleted), becomes a proposal of the home's « Virement à rattacher à un devis ».
+   */
+  function devisPass() {
+    const events = quoteTransfers.events(db);
+    const first = compute();
+    const windowStart = addDays(first.startDate, -CREDIT_WINDOW_DAYS);
+    const cfg = matcherSettings();
+    const open = first.available.filter((t) => t.remainingCents === t.amountCents && day(t.settledAt) >= windowStart
+      && !(first.byTransaction[t.id] && first.byTransaction[t.id].proposal) && classify(t, cfg).kind === 'other');
+    open.forEach((tx) => {
+      const verdict = quoteTransfers.decide(db, { id: tx.id, amountCents: tx.amountCents, texts: [tx.counterpartyName, tx.label, tx.reference, tx.note] });
+      if (!verdict) return;
+      const keep = (p, reason = p.reason) => events.upsertTransfer({
+        devisId: p.devisId, creditId: tx.id, choice: p.choice || null, amountCents: tx.amountCents, reason,
+        detail: { devisNumber: p.devisNumber, clientName: p.clientName, confirmable: Boolean(p.confirmable), counterparty: tx.counterpartyName || tx.label || '', settledAt: day(tx.settledAt) },
+      });
+      if (verdict.kind === 'proposal') { verdict.proposals.forEach((p) => keep(p)); return; }
+      const named = { devisId: verdict.devisId, devisNumber: verdict.devisNumber, choice: verdict.choice, clientName: '' };
+      if (settings.get('reconciliationAutoConfirm') === '0') { keep({ ...named, confirmable: true }, 'manual'); return; }
+      const done = quoteTransfers.confirm(db, {
+        devisId: verdict.devisId, choice: verdict.choice, amountCents: tx.amountCents, paidDate: day(tx.settledAt), method: 'transfer', source: 'transfer', markPaid: false, announce: false,
+      });
+      if (!done.ok) { keep({ ...named, confirmable: false }, done.reason); return; }
+      linkDevisCredit({ tx, done, user: SYSTEM_USER, auto: true });
+    });
+    settleTransfers(compute(), events);
+  }
+
+  /** The credit onto the new row of the converted devis; a refusal of the writer never loses the payment: the fiche is marked paid by the entry point itself. */
+  function linkDevisCredit({ tx, done, user, auto }) {
+    const rows = done.ledgerPairs || [{ ledgerKey: done.ledgerKey, amountCents: tx.amountCents }];
+    const linked = linkPairs({ pairs: rows.map((r) => ({ transactionId: tx.id, reservationId: done.reservationId, ledgerKey: r.ledgerKey, amountCents: r.amountCents })), user, auto });
+    if (linked.status >= 400) quoteTransfers.recordPaid(db, done, { paidDate: day(tx.settledAt), method: 'transfer' });
+    quoteTransfers.events(db).resolveTransfersOfCredit(tx.id);
+    Promise.resolve(quoteTransfers.announce(quoteTransfers.defaultDeps(db), done)).catch(() => {});
+    return linked;
+  }
+
+  // A proposal leaves the home once its credit is reconciled or set aside, or its devis is gone or converted.
+  function settleTransfers(data, events) {
+    events.listTransfers().forEach((row) => {
+      const tx = data.txById.get(row.creditId);
+      const gone = !tx || (data.allocatedOf.get(tx.id) || 0) > 0 || model.outsideIds().has(tx.id);
+      const devis = db.prepare("SELECT kind, convertedReservationId FROM reservations WHERE id = ?").get(row.devisId);
+      // A row of a paid link (`link:<id>`, no bank credit) leaves only when its devis is converted; one of a deleted devis (no row to look at), when its credit is reconciled.
+      if (String(row.creditId).startsWith('link:')) { if (devis && devis.convertedReservationId) events.resolveTransfer(row.creditId, row.devisId); return; }
+      if (row.reason === 'deleted') { if (gone) events.resolveTransfersOfCredit(row.creditId); return; }
+      if (gone) events.resolveTransfersOfCredit(row.creditId);
+      else if (!devis || devis.kind !== 'devis' || devis.convertedReservationId) events.resolveTransfer(row.creditId, row.devisId);
+    });
+  }
+
+  /** Rules 18-19 — « Confirmer » on the home row: the credit confirms the devis for the choice asked, the amount having to match it to the cent. */
+  function confirmDevisMatch({ creditId, devisId, choice, user }) {
+    journalCache = null;
+    if (!connected()) return notConnected();
+    if (!['full', 'installments'].includes(choice) || !(Number(devisId) > 0)) return wrongShape();
+    const data = compute();
+    const tx = data.txById.get(String(creditId));
+    if (!tx) return unknownTransaction();
+    if ((data.allocatedOf.get(tx.id) || 0) > 0) return { status: 409, body: { error: 'Ce virement est déjà rapproché.', code: 'ALREADY_RECONCILED' } };
+    const done = quoteTransfers.confirm(db, {
+      devisId: Number(devisId), choice, amountCents: tx.amountCents, paidDate: day(tx.settledAt), method: 'transfer', source: 'transfer', markPaid: false, announce: false,
+    });
+    if (!done.ok) {
+      return { status: 422, body: { error: `${quoteTransfers.reasonText(done.reason)} : le devis n’est pas converti.`, code: 'DEVIS_NOT_CONFIRMED', reason: done.reason } };
+    }
+    linkDevisCredit({ tx, done, user, auto: false });
+    return { status: 200, body: { ok: true, reservationId: done.reservationId, choice: done.choice } };
+  }
+
   /** Rules 20–21 — after a read, the certain matches confirm themselves (unless switched off). */
   function afterRead() {
     completionSweep();
     const { keys } = settings.get('reconciliationAutoConfirm') === '0'
       ? { keys: [] }
       : runAutoConfirm({ compute, confirm: ({ pairs }) => linkPairs({ pairs, user: SYSTEM_USER, auto: true }) });
+    devisPass();
     settings.set('reconciliationAutoConfirmed', JSON.stringify({ count: keys.length, keys, at: new Date().toISOString() }));
   }
 
@@ -1134,6 +1211,8 @@ function createReconciliationController({ db, settings, transactions, model, wri
     },
 
     /** DELETE /links/:transactionId — « Défaire » (rule 38). */
+    confirmDevisMatch,
+
     undo({ transactionId, user }) {
       journalCache = null;
       if (!connected()) return notConnected();

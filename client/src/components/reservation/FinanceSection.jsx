@@ -361,6 +361,8 @@ export default function FinanceSection() {
     installmentPlan = null, setInstallmentPlan, fichePristine = true,
     // specs/payments/disable-deposit-per-reservation.md rule 13 — why « Sans acompte » cannot be ticked, from the server.
     depositDisabledLockedReason = null,
+    // specs/payments/quote-full-or-installments.md rule 2 — the establishment asks no acompte (the server says so): « Sans acompte » has nothing to switch.
+    generalDepositOff = false,
     // guest-app rule 113 a — the notes paid online, which the row neither adjusts nor puts back: { [noteId]: reason }, from the server.
     midStayNoteLocks = {},
     touristTaxInComplementLockedReason = null,
@@ -1140,7 +1142,7 @@ export default function FinanceSection() {
             {/* The split settings of the stay: they move money between the rows above. */}
             {(!isPlatform || Boolean(pricingQuote?.platformTakesDeposit) || (Number(pricingQuote?.touristTaxTotal || 0) > 0 && !pricingQuote?.touristTaxCollectedOnArrival)) && (
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 0, sm: 2 }} useFlexGap sx={{ flexWrap: 'wrap' }}>
-                {(!isPlatform || Boolean(pricingQuote?.platformTakesDeposit)) && !hasInstallmentPlan && (
+                {(!isPlatform || Boolean(pricingQuote?.platformTakesDeposit)) && !hasInstallmentPlan && !generalDepositOff && (
                   <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', maxWidth: { sm: 340 } }}>
                     <FormControlLabel
                       control={(

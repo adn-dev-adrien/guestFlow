@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Devis : paiement intégral ou en 3 fois — résumé de spec</title>
+<style>
+/* GuestFlow « Maison » tokens (DESIGN.md). Local fonts only, no external resource. */
+:root{color-scheme:light;--fir:#2F5D46;--firD:#214131;--honey:#C99038;--honeyS:#F6EDD7;--paper:#F8F5EF;--white:#fff;--ink:#27251F;--muted:#6E6A5E;--line:#E2DCCF;--ok:#3E7D54;--okS:#E5F0E8;--warn:#8F6A1D;--warnS:#F6EDD7;--bad:#A8433A;--badS:#F5E3E0;--info:#31556E;--infoS:#E3ECF2;--b:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;--d:Georgia,serif;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--b);-webkit-text-size-adjust:100%}
+main{max-width:1200px;margin:auto;padding:32px 20px 90px}h1,h2,h3{line-height:1.2;text-wrap:balance;margin:0}h1{font-size:clamp(26px,4.5vw,36px);margin-bottom:10px}h2{font-size:23px;margin:46px 0 8px}h3{font-size:16px;margin:0 0 8px}
+.lead{font-size:16.5px;color:var(--muted);max-width:800px;margin:0}.mut{color:var(--muted);font-size:13px}
+button,input,select{font:inherit}button{cursor:pointer;-webkit-tap-highlight-color:transparent}:focus-visible{outline:3px solid var(--honey);outline-offset:2px}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}.fact{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:14px 16px}.fact em{display:block;font:700 12px var(--b);letter-spacing:.08em;text-transform:uppercase;color:var(--fir);font-style:normal;margin-bottom:4px}.fact p{margin:0;font-size:14px}
+.demo{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:20px;margin-top:16px;align-items:start}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);min-height:54px}.bar b{flex:1;font-size:16px}
+.pbody{padding:14px 16px;display:grid;gap:12px}
+.sw{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}.sw:last-child{border:0}.sw div{flex:1}.sw b{display:block;font-size:15px}.sw small{color:var(--muted);font-size:13px}
+.tog{position:relative;width:51px;height:31px;flex:none;border-radius:99px;border:0;background:#D8D2C4;transition:background .2s var(--ease)}.tog::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .25s var(--ease)}.tog[aria-checked=true]{background:var(--fir)}.tog[aria-checked=true]::after{transform:translateX(20px)}
+.f{display:grid;gap:4px}.f label{font-size:13px;color:var(--muted);font-weight:600}.f input,.f select{min-height:44px;border:1px solid #C9C2B2;border-radius:8px;padding:0 10px;background:#fff;width:100%}.f input.err{border-color:var(--bad);background:var(--badS)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.ferr{color:var(--bad);font-size:13.5px;animation:in .2s var(--ease)}@keyframes in{from{opacity:0;transform:translateY(-3px)}}
+.ghost{opacity:.4;pointer-events:none}.hide{display:none!important}
+.hint{background:var(--infoS);color:var(--info);border-radius:10px;padding:10px 12px;font-size:13.5px}
+/* PDF */
+.pdf{background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 3px 16px rgba(60,54,36,.09);padding:22px 24px;font-size:13.5px}
+.pdf .t{font:700 12px var(--b);letter-spacing:.1em;color:var(--fir);border-bottom:2px solid var(--fir);padding-bottom:4px;margin-bottom:10px}
+.opt{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:10px}.opt h4{margin:0 0 6px;font-size:14px}.opt.acc{border-color:var(--honey);background:#FFFBF3}
+.ln{display:grid;grid-template-columns:1.3fr .9fr 1fr 1.5fr;gap:8px;padding:5px 0;border-top:1px dashed var(--line);align-items:baseline}.ln:first-of-type{border-top:0}.ln .a{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+code,.ref{font:600 12.5px ui-monospace,Menlo,monospace;background:#F1EEE6;border-radius:5px;padding:1px 6px;white-space:nowrap}
+.blk{font-size:12.5px;color:var(--muted);margin:6px 0 0}.lock{color:var(--warn);font-weight:600}
+.bank{margin-top:8px;font-size:12.5px;color:var(--muted)}
+/* outcome */
+.home{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:4px;animation:in .25s var(--ease)}.home .h{display:flex;gap:8px;align-items:center;font-weight:700}
+.chip{display:inline-flex;align-items:center;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap;background:#EEEAE1;color:var(--muted)}.chip.ok{background:var(--okS);color:var(--ok)}.chip.w{background:var(--warnS);color:var(--warn)}.chip.i{background:var(--infoS);color:var(--info)}.chip.b{background:var(--badS);color:var(--bad)}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:8px}.card .top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid #C9C2B2;border-radius:9px;overflow:hidden}.seg button{min-height:40px;border:0;background:#fff;color:var(--ink);padding:0 12px}.seg button[aria-pressed=true]{background:var(--fir);color:#fff}
+.inst{display:grid;grid-template-columns:1.2fr .9fr .9fr auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:14px}.inst .a{text-align:right;font-variant-numeric:tabular-nums}
+.btn{min-height:44px;border:0;border-radius:10px;background:var(--fir);color:#fff;font-weight:600;padding:0 18px}.btn.g{background:transparent;color:var(--fir);border:1px solid var(--fir)}.btn.s{min-height:36px;padding:0 10px;font-size:13px}
+/* timeline */
+.tl{display:grid;gap:8px}.ev{display:grid;grid-template-columns:96px 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff}.ev.off{opacity:.45;text-decoration:line-through}.ev .d{font-variant-numeric:tabular-nums;font-weight:600}
+.mail{border:1px solid var(--line);border-radius:12px;background:#FBF8F2;padding:16px 18px;font-size:14px}.mail .sub{font-weight:700;margin-bottom:8px}.mail p{margin:6px 0}.mail .pay{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.mail .pay div{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px}
+.qbtn{display:inline-block;background:var(--fir);color:#fff;border-radius:8px;padding:8px 12px;font-weight:600;font-size:13px}
+/* choices */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+fieldset{border:1px solid var(--line);background:var(--white);border-radius:12px;margin:0;padding:8px 16px 12px}legend{font-weight:700;padding:0 6px}
+.o{display:flex;gap:10px;align-items:flex-start;padding:7px 0;min-height:44px;cursor:pointer}.o input{margin-top:4px;width:18px;height:18px;flex:none;accent-color:var(--fir)}.rec{color:var(--ok);font-weight:700;font-size:12.5px}
+pre{white-space:pre-wrap;background:var(--white);border:1px solid var(--line);border-radius:10px;padding:14px;font:13.5px/1.5 ui-monospace,monospace;margin:16px 0 10px}
+ul{margin:6px 0;padding-left:20px}li{margin:4px 0}
+@media(max-width:900px){.demo,.cols{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:1fr 1fr}main{padding:22px 12px 60px}}
+@media(max-width:560px){.row,.row3,.mail .pay{grid-template-columns:1fr}.facts{grid-template-columns:1fr}.ln{grid-template-columns:1fr 1fr}.ln .r{grid-column:1/-1}.inst{grid-template-columns:1fr 1fr}.ev{grid-template-columns:1fr auto}.ev .d{grid-column:1/-1}.pdf{padding:16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<h1>Devis : paiement intégral ou en 3 fois, et c'est le versement qui décide</h1>
+<p class="lead">Le devis présente deux façons de payer, chacune avec son libellé de virement et son lien Qonto. Quand l'argent arrive (virement rapproché ou lien payé), GuestFlow reconnaît le choix, transforme le devis en réservation avec le bon échéancier, vous prévient sur l'accueil, puis annonce et relance seul les échéances suivantes.</p>
+<div class="facts">
+<div class="fact"><em>Constat</em><p>Acompte coupé sur les 4 logements en prod, « Sans acompte » en doublon sur la fiche, et vos 3 directes à venir ont un solde à J-30 au lieu d'un paiement à la réservation. Le devis ne parle jamais du paiement en plusieurs fois, et un virement sur un devis n'est reconnu par personne.</p></div>
+<div class="fact"><em>Proposé</em><p>Deux interrupteurs généraux (Acompte, 3 fois). Sur le devis : option 1 « intégral », option 2 « acompte + 2 échéances ». Les libellés de virement sont reconnus, le devis est converti tout seul, et les mails d'annonce (J-7) et de relance (+3 j) partent seuls.</p></div>
+<div class="fact"><em>Pas fait</em><p>Annulation automatique pour impayé, 3 fois sur les plateformes, plus de 3 échéances depuis un devis, page client pour choisir l'option.</p></div>
+<div class="fact"><em>Risque</em><p>Moyen-élevé : on touche le moteur d'acompte, le PDF, le rapprochement et deux mails qui partent seuls. Garde-fous : rien de déjà vendu ou encaissé ne bouge, la conversion seule se fait sur montant exact + n° de devis.</p></div>
+</div>
+
+<h2>1 · Réglages → le devis</h2>
+<p class="lead" style="font-size:15px">Basculez les interrupteurs, changez les dates ou le total : le bloc « Modalités de règlement » du PDF se recalcule. Essayez un séjour à moins de 30 jours de la fin du devis, ou une fin de validité après l'arrivée.</p>
+<div class="demo">
+<section class="panel" aria-label="Paramètres">
+<div class="bar"><b>Paramètres › Établissement</b></div>
+<div class="pbody">
+<h3>Règlement des séjours directs</h3>
+<div class="sw"><div><b>Acompte</b><small id="depHint"></small></div><button class="tog" role="switch" id="tDep" aria-checked="false" aria-label="Acompte"></button></div>
+<div class="sw"><div><b>Proposer le paiement en 3 fois sur les devis</b><small>Acompte à la fin de validité du devis, puis deux échéances réparties jusqu'à l'arrivée.</small></div><button class="tog" role="switch" id="tInst" aria-checked="true" aria-label="Proposer le paiement en 3 fois"></button></div>
+<div id="depPct" class="f hide"><label for="pct">Acompte du logement (Granja)</label><input id="pct" type="number" value="30" min="1" max="100"></div>
+<h3 style="margin-top:6px">Le devis d'exemple</h3>
+<div class="row3">
+<div class="f"><label for="vu">Valable jusqu'au</label><input id="vu" type="date" value="2027-01-04"></div>
+<div class="f"><label for="st">Arrivée</label><input id="st" type="date" value="2027-04-16"></div>
+<div class="f"><label for="tot">Total TTC (€)</label><input id="tot" type="number" value="1240.50" step="0.01" min="1"></div>
+</div>
+<div id="inErr" class="ferr" role="alert"></div>
+<p class="mut">Devis n° <code>2026-12-004</code> · aujourd'hui 13/12/2026</p>
+</div>
+</section>
+<section aria-label="Aperçu du PDF"><div class="pdf" id="pdf"></div></section>
+</div>
+
+<h2>2 · Un versement arrive → ce que GuestFlow fait</h2>
+<p class="lead" style="font-size:15px">Tapez le libellé tel que le client l'écrirait (majuscules, espaces et tirets n'ont pas d'importance) et le montant reçu. Les boutons préremplissent les cas types.</p>
+<div class="demo">
+<section class="panel"><div class="bar"><b>Crédit Qonto reçu</b></div><div class="pbody">
+<div style="display:flex;gap:6px;flex-wrap:wrap" id="presets"></div>
+<div class="row"><div class="f"><label for="lbl">Libellé du virement</label><input id="lbl"></div><div class="f"><label for="amt">Montant (€)</label><input id="amt" type="number" step="0.01"></div></div>
+<div class="f"><label for="who">Émetteur</label><input id="who" value="M. PIERRE MARTIN"></div>
+<label class="o" style="min-height:0"><input type="checkbox" id="taken"> Entre-temps, ces dates ont été vendues ailleurs</label>
+<label class="o" style="min-height:0"><input type="checkbox" id="via"> Payé par le lien Qonto plutôt que par virement</label>
+</div></section>
+<section style="display:grid;gap:12px" id="out" aria-live="polite"></section>
+</div>
+
+<h2>3 · Les échéances suivantes : annonce et relance</h2>
+<p class="lead" style="font-size:15px">Pour une réservation passée en 3 fois. Cochez « reçu » sur une échéance pour voir ses mails s'annuler ; ouvrez un mail pour le lire.</p>
+<div class="demo">
+<section class="panel"><div class="bar"><b>Fiche · Règlement</b><span class="seg" id="mode"><button aria-pressed="false" data-m="full">Paiement intégral</button><button aria-pressed="true" data-m="inst">En 3 fois</button></span></div><div class="pbody" id="fiche"></div></section>
+<section style="display:grid;gap:12px"><div class="tl" id="tl"></div><div id="mailv"></div></section>
+</div>
+
+<h2>4 · Arbitrages</h2>
+<p class="lead" style="font-size:15px">Les choix recommandés sont précochés ; la démo ci-dessus les suit (délai minimum, montants, libellés, annonce).</p>
+<div class="cols" id="qs"></div>
+<pre id="summary"></pre><button type="button" class="btn" id="copy">Copier</button>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const QS = [
+ {k:'dep',t:'Acompte général',o:[['hide','Un interrupteur général ; coupé, il masque l\'acompte du logement et « Sans acompte » de la fiche',1],['only','Un seul réglage général : on supprime l\'acompte par logement'],['keep','Général, mais « Sans acompte » reste sur la fiche']]},
+ {k:'due',t:'Paiement intégral dû le…',o:[['quote','Fin de validité du devis (jour de la réservation hors devis)',1],['j30','J-30 comme aujourd\'hui']]},
+ {k:'split',t:'Montants en 3 fois',o:[['thirds','Trois tiers égaux (arrondis à l\'euro)',1],['pct','Acompte = % du logement, puis deux parts égales']]},
+ {k:'min',t:'Proposer le 3 fois si l\'arrivée est à au moins…',o:[['30','30 jours après la fin du devis',1],['45','45 jours'],['60','60 jours']]},
+ {k:'ref',t:'Format des libellés',o:[['words','2026-12-004 ACOMPTE · ECH2 · ECH3 · INTEGRAL',1],['short','2026-12-004-A · -2 · -3 · -T']]},
+ {k:'ann',t:'Mail d\'annonce d\'échéance',o:[['7','7 jours avant (comme le J-7 du séjour)',1],['3','3 jours avant'],['0','Le jour même']]},
+ {k:'auto',t:'Annonce et relance partent…',o:[['auto','Seules (modèles en « Auto », passables en Manuel)',1],['manual','Dans la file « à valider »']]},
+ {k:'loose',t:'Virement au bon montant mais sans n° de devis',o:[['home','Proposé sur l\'accueil, confirmé en un clic',1],['rec','Laissé au rapprochement bancaire habituel']]},
+ {k:'exp',t:'Devis expiré mais payé, dates encore libres',o:[['conv','Converti quand même',1],['ask','Seulement proposé sur l\'accueil']]},
+ {k:'prod',t:'Vos 3 directes à venir (solde J-30)',o:[['keep','On n\'y touche pas',1],['now','Passer leur échéance à aujourd\'hui']]},
+];
+const ch = {}; QS.forEach(q => ch[q.k] = q.o.find(o => o[2])[0]);
+$('qs').innerHTML = QS.map((q,i) => `<fieldset><legend>${i+1}. ${q.t}</legend>${q.o.map(o => `<label class="o"><input type="radio" name="${q.k}" value="${o[0]}" ${o[2]?'checked':''}><span>${o[1]} ${o[2]?'<span class="rec">(recommandé)</span>':''}</span></label>`).join('')}</fieldset>`).join('');
+$('qs').addEventListener('change', e => { ch[e.target.name] = e.target.value; renderAll(); });
+
+const DAY = 864e5, TODAY = new Date('2026-12-13T00:00:00');
+const d = s => new Date(s + 'T00:00:00');
+const add = (dt, n) => new Date(dt.getTime() + n * DAY);
+const fr = dt => dt.toLocaleDateString('fr-FR', {day:'2-digit', month:'2-digit', year:'numeric'});
+const long = dt => dt.toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
+const eur = n => n.toLocaleString('fr-FR', {minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2}) + ' €';
+const NUM = '2026-12-004';
+const ref = s => ch.ref === 'words' ? `${NUM} ${s}` : `${NUM}-${{INTEGRAL:'T',ACOMPTE:'A',ECH2:'2',ECH3:'3'}[s]}`;
+const S = {dep:false, inst:true};
+
+function offer() {
+  const vu = d($('vu').value), st = d($('st').value), tot = +$('tot').value;
+  if (!$('vu').value || !$('st').value || !(tot > 0)) return {err:'Renseignez les deux dates et un total positif.', f:['vu','st','tot'].filter(id => !$(id).value || (id==='tot' && !(tot>0)))};
+  if (st <= vu) return {err:'La fin de validité doit précéder l\'arrivée.', f:['vu','st']};
+  const A = vu < TODAY ? TODAY : vu, T = Math.round((st - A) / DAY);
+  const pct = +$('pct').value || 30;
+  const full = {amount: tot, due: ch.due === 'quote' ? A : add(st, -30)};
+  let dep = null;
+  if (S.dep) { const da = Math.round(tot * pct) / 100; dep = {amount: da, due: A, rest: tot - da, restDue: add(st, -30)}; }
+  let inst = null, why = '';
+  if (S.inst) {
+    if (T < +ch.min) why = `Arrivée à ${T} jours de la fin du devis (minimum ${ch.min}) : seul le paiement intégral est proposé.`;
+    else {
+      let a1, a2;
+      if (ch.split === 'pct') { a1 = Math.round(tot * pct / 100); a2 = Math.round((tot - a1) / 2); }
+      else { a1 = a2 = Math.round(tot / 3); }
+      const a3 = Math.round((tot - a1 - a2) * 100) / 100;
+      inst = [{l:'Acompte', a:a1, d:A, r:ref('ACOMPTE')}, {l:'2e échéance', a:a2, d:add(A, Math.round(T/3)), r:ref('ECH2')}, {l:'3e échéance', a:a3, d:add(A, Math.round(2*T/3)), r:ref('ECH3')}];
+    }
+  }
+  return {A, T, tot, full, dep, inst, why};
+}
+
+function renderPdf(o) {
+  ['vu','st','tot'].forEach(id => $(id).classList.toggle('err', !!(o.f && o.f.includes(id))));
+  $('inErr').textContent = o.err || '';
+  if (o.err) { $('pdf').innerHTML = '<div class="t">MODALITÉS DE RÈGLEMENT</div><p class="mut">Le devis ne peut pas être enregistré tant que les dates sont incohérentes.</p>'; return; }
+  let h = '<div class="t">MODALITÉS DE RÈGLEMENT</div>';
+  if (o.dep) {
+    h += `<div class="opt acc"><div class="ln"><span>Acompte</span><span class="a">${eur(o.dep.amount)}</span><span>avant le ${fr(o.dep.due)}</span><span class="r"><span class="ref">${ref('ACOMPTE')}</span></span></div><div class="ln"><span>Solde</span><span class="a">${eur(o.dep.rest)}</span><span>avant le ${fr(o.dep.restDue)}</span><span class="r"><span class="ref">${NUM} SOLDE</span></span></div><p class="blk lock">Le règlement de l'acompte bloque vos dates ; sans lui, elles restent ouvertes à la réservation.</p></div>`;
+    if (o.inst) h += '<p class="mut">Avec l\'acompte général activé, le devis garde acompte + solde ; le 3 fois s\'affiche en option 2 :</p>';
+  }
+  const fullBlock = `<div class="ln"><span>Paiement intégral</span><span class="a">${eur(o.full.amount)}</span><span>avant le ${fr(o.full.due)}</span><span class="r">Libellé : <span class="ref">${ref('INTEGRAL')}</span></span></div>`;
+  if (!o.dep) {
+    if (o.inst) h += `<div class="opt"><h4>Option 1 — Paiement intégral</h4>${fullBlock}<p class="blk lock">Ce règlement bloque vos dates.</p></div>`;
+    else h += `<div class="opt">${fullBlock}<p class="blk lock">Le règlement du séjour bloque vos dates ; sans lui, elles restent ouvertes à la réservation.</p></div>`;
+  }
+  if (o.inst) {
+    h += `<div class="opt acc"><h4>Option ${o.dep ? '' : '2 '}— En 3 fois</h4>${o.inst.map(i => `<div class="ln"><span>${i.l}</span><span class="a">${eur(i.a)}</span><span>avant le ${fr(i.d)}</span><span class="r">Libellé : <span class="ref">${i.r}</span></span></div>`).join('')}<p class="blk lock">Le règlement de l'acompte bloque vos dates ; sans lui, elles restent ouvertes à la réservation.</p><p class="blk">Pour choisir le paiement en 3 fois, réglez simplement l'acompte avec son libellé, ou dites-le-nous.</p></div>`;
+  }
+  if (o.why) h += `<div class="hint">${o.why}</div>`;
+  h += '<div class="bank">COORDONNÉES BANCAIRES · Domaine Solio · IBAN FR76 •••• •••• •••• 1234 · BIC QNTOFRP1XXX — ou par carte avec le lien reçu par e-mail.</div>';
+  $('pdf').innerHTML = h;
+}
+
+/* §2 incoming credit */
+function presets(o) {
+  const p = [['Intégral', ref('INTEGRAL'), o.tot]];
+  if (o.inst) p.push(['Acompte', ref('ACOMPTE'), o.inst[0].a], ['Acompte, libellé bâclé', 'acompte 2026 12 004', o.inst[0].a]);
+  p.push(['Bon montant, sans n°', 'Vacances Martin', o.inst ? o.inst[0].a : o.tot], ['N° mais autre montant', ref('INTEGRAL'), 600]);
+  $('presets').innerHTML = p.map((x,i) => `<button class="btn g s" data-i="${i}">${x[0]}</button>`).join('');
+  $('presets').onclick = e => { const x = p[e.target.dataset.i]; if (!x) return; $('lbl').value = x[1]; $('amt').value = x[2]; renderOut(); };
+  if (!$('lbl').value) { $('lbl').value = p[0][1]; $('amt').value = p[0][2]; }
+}
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function renderOut() {
+  const o = offer(); if (o.err) { $('out').innerHTML = ''; return; }
+  const amt = +$('amt').value, txt = norm($('lbl').value + ' ' + $('who').value), via = $('via').checked;
+  const hasNum = txt.includes(norm(NUM)) || via, name = txt.includes('MARTIN');
+  const isFull = Math.abs(amt - o.tot) < 0.005, isDep = o.inst && Math.abs(amt - o.inst[0].a) < 0.005;
+  const expired = d($('vu').value) < TODAY;
+  let h = '';
+  const card = (title, chip, body) => `<div class="home"><div class="h"><span class="chip ${chip[0]}">${chip[1]}</span>${title}</div>${body}</div>`;
+  if (hasNum && (isFull || isDep) && !$('taken').checked && !(expired && ch.exp === 'ask')) {
+    h += card('Accueil · Devis confirmés', ['ok','Nouveau'], `<span>Devis ${NUM} — Martin — confirmé par ${isFull ? 'le <b>paiement intégral</b>' : 'l\'<b>acompte (3 fois)</b>'}${via ? ' via le lien Qonto' : ' par virement'}.</span><span class="mut">+ notification push et e-mail « Paiements du séjour ». Le mail de confirmation au client suit le mode de son modèle.</span>`);
+    h += `<div class="card"><div class="top"><b>Réservation 202612007 · Martin</b><span class="chip ${isFull ? 'ok' : 'i'}">${isFull ? 'Paiement intégral' : 'En 3 fois'}</span></div>` +
+      (isFull ? `<div class="inst"><span>Paiement intégral</span><span class="a">${eur(o.tot)}</span><span class="chip ok">Payé · virement</span><span></span></div>` :
+      o.inst.map((x,i) => `<div class="inst"><span>${x.l}</span><span class="a">${eur(x.a)}</span><span class="chip ${i ? '' : 'ok'}">${i ? 'À venir · ' + fr(x.d) : 'Payé · ' + (via ? 'lien' : 'virement')}</span><span class="ref">${x.r}</span></div>`).join('')) +
+      `<span class="mut">Virement rapproché automatiquement — « Défaire » possible.</span></div>`;
+  } else {
+    let why;
+    if ($('taken').checked && hasNum && (isFull || isDep)) why = 'Les dates ne sont plus libres : le devis n\'est pas converti. À vous de rappeler le client (remboursement ou autres dates).';
+    else if (expired && ch.exp === 'ask' && hasNum) why = 'Devis expiré : conversion proposée, pas faite.';
+    else if (hasNum) why = `Le n° de devis est là mais ${eur(amt)} ne correspond ni au total (${eur(o.tot)})${o.inst ? ' ni à l\'acompte (' + eur(o.inst[0].a) + ')' : ''}.`;
+    else if ((isFull || isDep) && name) why = 'Montant exact et nom du client, mais pas de n° de devis : probable, pas certain.';
+    else why = null;
+    if (why && !(ch.loose === 'rec' && !hasNum)) h += card('Accueil · Virement à rattacher à un devis', ['w','À vérifier'], `<span>${eur(amt)} de ${$('who').value} — « ${$('lbl').value} »</span><span class="mut">${why}</span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn s">Confirmer : ${isDep ? 'en 3 fois' : 'paiement intégral'}</button><button class="btn g s">Ouvrir le devis</button></span>`);
+    else h += card('Rapprochement bancaire', ['', 'Non rattaché'], `<span class="mut">${why || 'Ni n° de devis, ni montant reconnu.'} Le crédit reste dans la liste habituelle du rapprochement.</span>`);
+  }
+  $('out').innerHTML = h;
+}
+['lbl','amt','who','taken','via'].forEach(id => $(id).addEventListener('input', renderOut));
+
+/* §3 fiche + timeline */
+const paid = [true, false, false]; let mode = 'inst', openMail = null;
+function renderTl() {
+  const o = offer();
+  const inst = o.inst || [{l:'Acompte',a:413,d:d('2027-01-04'),r:ref('ACOMPTE')},{l:'2e échéance',a:413,d:d('2027-02-07'),r:ref('ECH2')},{l:'3e échéance',a:414.5,d:d('2027-03-13'),r:ref('ECH3')}];
+  $('mode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+  if (mode === 'full') {
+    $('fiche').innerHTML = paid.some((p,i) => p) ? `<div class="ferr">Refusé : l'acompte de l'échéancier est déjà encaissé. Pour repasser en paiement intégral, enregistrez d'abord le reste ou remboursez.</div>` : '';
+    mode = 'inst'; setTimeout(renderTl, 2200); return;
+  }
+  $('fiche').innerHTML = `<div class="card"><div class="top"><b>Échéancier</b><span class="chip i">En 3 fois</span></div>${inst.map((x,i) => `<div class="inst"><span>${x.l}<br><span class="ref">${x.r}</span></span><span class="a">${eur(x.a)}</span><span>${fr(x.d)}</span>${i ? `<label class="o" style="min-height:0"><input type="checkbox" data-p="${i}" ${paid[i]?'checked':''}> reçu</label>` : '<span class="chip ok">Payé</span>'}</div>`).join('')}</div>`;
+  const ev = [];
+  inst.forEach((x,i) => { if (!i) return;
+    ev.push({dt: add(x.d, -(+ch.ann)), t:`Annonce ${x.l} — ${eur(x.a)}`, k:'up', i, off: paid[i]});
+    ev.push({dt: add(x.d, 3), t:`Relance « sauf erreur » ${x.l}`, k:'over', i, off: paid[i]});
+  });
+  ev.sort((a,b) => a.dt - b.dt);
+  $('tl').innerHTML = ev.map((e,n) => `<div class="ev ${e.off ? 'off' : ''}"><span class="d">${fr(e.dt)}</span><span>${e.t}<br><span class="mut">${e.off ? 'annulé : échéance reçue' : (ch.auto === 'auto' ? 'part seul à 8 h' : 'entre dans la file « à valider »')}</span></span>${e.off ? '' : `<button class="btn g s" data-n="${n}">Lire</button>`}</div>`).join('');
+  $('tl').onclick = e => { const n = e.target.dataset.n; if (n == null) return; openMail = ev[n]; renderMail(inst); };
+  $('fiche').onchange = e => { const i = e.target.dataset.p; if (i) { paid[i] = e.target.checked; renderTl(); } };
+  if (openMail && paid[openMail.i]) openMail = null;
+  renderMail(inst);
+}
+function renderMail(inst) {
+  if (!openMail) { $('mailv').innerHTML = ''; return; }
+  const x = inst[openMail.i];
+  const pay = `<div class="pay"><div><b>Par carte</b><p><span class="qbtn">Régler ${eur(x.a)}</span></p><span class="mut">Lien sécurisé Qonto</span></div><div><b>Par virement</b><p class="mut" style="margin:4px 0">IBAN FR76 •••• 1234 · BIC QNTOFRP1XXX</p>Libellé : <span class="ref">${x.r}</span></div></div>`;
+  $('mailv').innerHTML = openMail.k === 'up'
+    ? `<div class="mail"><div class="sub">Votre prochaine échéance pour la Granja</div><p>Bonjour Pierre,</p><p>Votre séjour approche à grands pas ! Comme convenu, votre ${x.l.toLowerCase()} de <b>${eur(x.a)}</b> arrive le <b>${long(x.d)}</b>.</p><p>Vous pouvez la régler comme vous préférez :</p>${pay}<p>Merci, et à très bientôt au domaine,<br>Adrien</p></div>`
+    : `<div class="mail"><div class="sub">Rappel : votre ${x.l.toLowerCase()} du ${fr(x.d)}</div><p>Bonjour Pierre,</p><p>Sauf erreur de notre part, nous n'avons pas encore reçu votre ${x.l.toLowerCase()} de <b>${eur(x.a)}</b>, prévue le <b>${long(x.d)}</b>.</p>${pay}<p>Si votre virement est parti entre-temps, ne tenez pas compte de ce message. Une question ? Répondez simplement à ce mail.</p><p>Belle journée,<br>Adrien</p></div>`;
+}
+$('mode').onclick = e => { if (e.target.dataset.m) { mode = e.target.dataset.m; renderTl(); } };
+
+function sw(id, key) { $(id).onclick = () => { S[key] = !S[key]; $(id).setAttribute('aria-checked', S[key]); renderAll(); }; }
+sw('tDep','dep'); sw('tInst','inst');
+['vu','st','tot','pct'].forEach(id => $(id).addEventListener('input', renderAll));
+function renderAll() {
+  $('depHint').textContent = S.dep ? 'Activé : l\'acompte de chaque logement s\'applique (réglé dans la fiche logement).' : 'Coupé : paiement intégral partout ; l\'acompte du logement et « Sans acompte » de la fiche sont masqués.';
+  $('depPct').classList.toggle('hide', !S.dep);
+  const o = offer(); renderPdf(o); if (!o.err) presets(o); renderOut(); renderTl();
+  $('summary').textContent = 'Arbitrages — devis intégral ou 3 fois\n' + QS.map((q,i) => `${i+1}. ${q.t} → ${q.o.find(x => x[0] === ch[q.k])[1]}`).join('\n');
+}
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('summary').textContent); $('copy').textContent = 'Copié ✓'; } catch (_) { const r = document.createRange(); r.selectNode($('summary')); getSelection().removeAllRanges(); getSelection().addRange(r); $('copy').textContent = 'Sélectionné — ⌘C'; } setTimeout(() => $('copy').textContent = 'Copier', 1800); };
+renderAll();
+</script></body></html>

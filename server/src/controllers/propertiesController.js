@@ -5,6 +5,8 @@ const { deactivateOpenLinksBeforeDelete } = require('../utils/paymentLinkDeactiv
 const { isHistoryMessage } = require('../utils/deletionGuard');
 const { buildProgressivePreview } = require('../utils/pricing');
 const { ADMIN, RECEPTION, userHasRole } = require('../constants/roles');
+const { isGeneralDepositOff } = require('../utils/directPaymentPolicy');
+const database = require('../database');
 const { toReceptionPropertyList } = require('../utils/receptionView');
 const { validatePropertyInput, cleanPropertyText, seasonInputRefusal, progressivePreviewRefusal } = require('../utils/propertyValidation');
 const { positiveId } = require('../utils/bodyText');
@@ -61,13 +63,15 @@ function getOne(req, res) {
     const { pricingRules, ...stay } = property; // eslint-disable-line no-unused-vars
     return res.json({ ...stay, optionGroups: referenceOptionGroups(stay.optionGroups) });
   }
-  return res.json(property);
+  // specs/payments/quote-full-or-installments.md rule 2 — the establishment asks no acompte: the property page hides the logement's acompte block.
+  return res.json({ ...property, generalDepositOff: isGeneralDepositOff(database) });
 }
 
 // GET /api/properties/limits — the bounds of the property form's numbers, for a new property too
 // (specs/settings/settings-input-guards.md rule 8).
 function limits(req, res) {
-  res.json(PROPERTY_LIMITS);
+  // specs/payments/quote-full-or-installments.md rule 2 — a new logement has no payload of its own: the establishment's « Acompte » switch rides here, so its form hides the acompte block too.
+  res.json({ ...PROPERTY_LIMITS, generalDepositOff: isGeneralDepositOff(database) });
 }
 
 // GET /api/properties/article-labels?name= — the five articles as the guest emails write them

@@ -143,19 +143,19 @@ still being removable by re-opening the SAS.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `models/reservationsModel.js` | T | `commitArrivalSas`: accept `cleaningAdded` / `bathLinenAdded`; resolve + insert/remove the catalogue rows (rules 1-2, 6); extend the complement delta (rule 10). `insertOptions` / `replaceOptions`: carry `sasArrivalOrigin` per optionId (rule 9). New `getSasUpsellOptions(reservationId)` → `{ cleaning: { optionId, unitPrice, billedUnits, totalPrice, present, sasOrigin }, bathLinen: {…} }`, shared by the commit and the payload. |
-| `controllers/` | `controllers/sasController.js` | T | `getSas`: `cleaning.included` / `bathLinen.available` gain the « …unless it is our own SAS row » nuance (rule 7) + expose `sasOrigin` so the client pre-selects the step. `commitArrival`: forward the two booleans. |
-| `utils/` | `utils/cleaningOption.js` | REUSE | Still the single « is this the cleaning? » matcher, now used for the migration's name match only. |
-| `utils/` | `utils/pricing.js` | REUSE | `getTypeMultiplier` for the billed units — same call the SAS quote already makes. |
-| `database.js` | `database.js` | T | Idempotent `ALTER TABLE reservation_options ADD COLUMN sasArrivalOrigin INTEGER NOT NULL DEFAULT 0` + the one-shot migration of §3.4 (guarded by the column creation, logged). |
-| `tests/` | `tests/sas-commit.unit.test.js`, `tests/sas-upsell-migration.unit.test.js` (C) | T/C | Rules 1-14 (see §7). |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `commitArrivalSas`: accept `cleaningAdded` / `bathLinenAdded`; resolve + insert/remove the catalogue rows (rules 1-2, 6); extend the complement delta (rule 10). `insertOptions` / `replaceOptions`: carry `sasArrivalOrigin` per optionId (rule 9). New `getSasUpsellOptions(reservationId)` → `{ cleaning: { optionId, unitPrice, billedUnits, totalPrice, present, sasOrigin }, bathLinen: {…} }`, shared by the commit and the payload. |
+| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas`: `cleaning.included` / `bathLinen.available` gain the « …unless it is our own SAS row » nuance (rule 7) + expose `sasOrigin` so the client pre-selects the step. `commitArrival`: forward the two booleans. |
+| `server/src/utils/` | `server/src/utils/cleaningOption.js` | REUSE | Still the single « is this the cleaning? » matcher, now used for the migration's name match only. |
+| `server/src/utils/` | `server/src/utils/pricing.js` | REUSE | `getTypeMultiplier` for the billed units — same call the SAS quote already makes. |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent `ALTER TABLE reservation_options ADD COLUMN sasArrivalOrigin INTEGER NOT NULL DEFAULT 0` + the one-shot migration of §3.4 (guarded by the column creation, logged). |
+| `server/src/tests/` | `server/src/tests/sas-commit.unit.test.js`, ~~`server/src/tests/sas-upsell-migration.unit.test.js`~~ (C) | T/C | Rules 1-14 (see §7). |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `components/sas/ReservationSasDialog.js` | T | Send `cleaningAdded` / `bathLinenAdded`; stop pushing those two lines into `complementItems`; keep them in `arrivalAddedLines` for the recap display (amounts come from the payload, unchanged). Re-open pre-fill reads `cleaning.sasOrigin` / `bathLinen.sasOrigin` instead of scanning custom lines. Step visibility follows rule 7. |
-| `components/` | `components/reservation/ExtrasSection.js` | — | No change: the option now appears in the standard options list, which is the point. |
+| `client/src/components/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Send `cleaningAdded` / `bathLinenAdded`; stop pushing those two lines into `complementItems`; keep them in `arrivalAddedLines` for the recap display (amounts come from the payload, unchanged). Re-open pre-fill reads `cleaning.sasOrigin` / `bathLinen.sasOrigin` instead of scanning custom lines. Step visibility follows rule 7. |
+| `client/src/components/` | `client/src/components/reservation/ExtrasSection.jsx` | — | No change: the option now appears in the standard options list, which is the point. |
 
 **Component reuse declaration (mandatory):**
 

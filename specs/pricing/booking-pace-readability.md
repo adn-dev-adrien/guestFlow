@@ -75,19 +75,19 @@ date, sees it on one curve, and sees which months make the difference.
 ### 4.1 Server side
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `utils/` | `bookingPace.js` | T | Horizon (year / rolling), stay-year choice (rule 1), cumulative series by booking date for a scope with the comparable cut (rules 4-5), answer sentence and tone (rule 3), rows' fields (rule 6) |
-| `models/` | `bookingPaceModel.js` | T | `horizon` param; one payload carries the horizon curve; `/pace/:month` returns the month's curve in the same shape |
-| `routes/`, `controllers/` | `finance.js`, `financeController.js` | T | `horizon=year\|rolling` (400 otherwise); default metric `nights` |
+| `server/src/utils/` | `server/src/utils/bookingPace.js` | T | Horizon (year / rolling), stay-year choice (rule 1), cumulative series by booking date for a scope with the comparable cut (rules 4-5), answer sentence and tone (rule 3), rows' fields (rule 6) |
+| `server/src/models/` | `server/src/models/bookingPaceModel.js` | T | `horizon` param; one payload carries the horizon curve; `/pace/:month` returns the month's curve in the same shape |
+| `server/src/routes/`, `server/src/controllers/` | `server/src/routes/finance.js`, `server/src/controllers/financeController.js` | T | `horizon=year\|rolling` (400 otherwise); default metric `nights` |
 
 ### 4.2 Client side
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `components/` | `BookingPaceCard.jsx` | T | Answer, horizon + measure switches, curve, rows, pickup; selected month |
-| `components/` | `PaceCurveChart.jsx` | C | Finance-specific: the cumulative curve of rules 4-5 (replaces `PickupCurveChart.jsx`) |
-| `components/` | `PaceMonthRows.jsx` | C | Finance-specific: the bullet rows of rule 6 (replaces `PaceMonthChart.jsx`) |
-| `components/` | `PaceMonthChart.jsx`, `PickupCurveChart.jsx` | removed | Superseded |
+| `client/src/components/` | `client/src/components/BookingPaceCard.jsx` | T | Answer, horizon + measure switches, curve, rows, pickup; selected month |
+| `client/src/components/` | `client/src/components/PaceCurveChart.jsx` | C | Finance-specific: the cumulative curve of rules 4-5 (replaces ~~`client/src/components/PickupCurveChart.jsx`~~) |
+| `client/src/components/` | `client/src/components/PaceMonthRows.jsx` | C | Finance-specific: the bullet rows of rule 6 (replaces ~~`client/src/components/PaceMonthChart.jsx`~~) |
+| `client/src/components/` | ~~`client/src/components/PaceMonthChart.jsx`~~, ~~`client/src/components/PickupCurveChart.jsx`~~ | removed | Superseded |
 
-Consumed: `YearOverYearBadge`, `LoadingState`, `ErrorAlert`, `useLatestRequest` (rule 16 of `booking-pace.md` keeps holding).
+Consumed: `YearOverYearBadge`, `LoadingState`, `ErrorAlert`, `useLatestRequest` (rule 16 of `specs/pricing/booking-pace.md` keeps holding).
 
 ### 4.3 API contract
 `GET /api/finance/pace?metric=nights&horizon=year&propertyId=` →

@@ -124,18 +124,18 @@ followed at the laundry and in the stock.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `database.js` | `database.js`, `schema.sql` | T | `options.countsAsBathrobe`, `reservation_options.countFollowsParty` |
-| `utils/` | `pricing/steps/extras.js`, `sessionEquipment.js`, `lineInputBounds.js`, `reservationEngineInput.js` | T | Default count, follow rule, stay part vs sessions part |
-| `plugins/website-booking/`, `plugins/guest-app/` | input validation, projections, shop, order | T | Count of bathrobes and of bath-linen persons |
-| `utils/` | `stayContentContext.js`, `stayTextCatalogue.js` | T | Role `bathrobes`, the J-2 text |
-| `models/` | `optionsModel.js` | T | CRUD of the two columns |
-| `models/` | `reservationsModel.js` | T | Upsells generalised from two names to one list (`cleaning`, `bathLinen`, `bathrobe`) |
-| `models/` | `bookingLinesModel.js`, `propertyIcalModel.js` | T | The flag joins the linen option columns |
-| `models/`, `controllers/` | `emailMentionsModel.js`, `emailMentionsController.js` | T | `bathrobes` in the confirmation order and preview |
-| `plugins/sas/` | `controller.js`, `sasFlags.js`, `sasAudit.js` | T | Offer, flag, offered reference, history |
-| `plugins/linen/` | `laundryModel.js`, `laundryTripLedger.js`, `linenInventory.js`, `linenInventoryModel.js`, `manualAdditionsModel.js`, `extraTripsModel.js`, `settings.js`, `migrations.js`, `shortageController.js`, `planningController.js` | T | Eighth type, session source |
-| `plugins/hourly-resources/` | `index.js`, `equipment.js` | T | Hook « bathrobes handed out per day » |
-| `plugins/sdk/` | `createContext.js` | T | Hook contract, SDK minor bump |
+| `server/src/database.js` | `server/src/database.js`, `server/src/schema.sql` | T | `options.countsAsBathrobe`, `reservation_options.countFollowsParty` |
+| `server/src/utils/` | `server/src/utils/pricing/steps/extras.js`, `server/src/utils/sessionEquipment.js`, `server/src/utils/lineInputBounds.js`, `server/src/utils/reservationEngineInput.js` | T | Default count, follow rule, stay part vs sessions part |
+| `server/src/plugins/website-booking/`, `server/src/plugins/guest-app/` | input validation, projections, shop, order | T | Count of bathrobes and of bath-linen persons |
+| `server/src/utils/` | `server/src/utils/stayContentContext.js`, `server/src/utils/stayTextCatalogue.js` | T | Role `bathrobes`, the J-2 text |
+| `server/src/models/` | `server/src/models/optionsModel.js` | T | CRUD of the two columns |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Upsells generalised from two names to one list (`cleaning`, `bathLinen`, `bathrobe`) |
+| `server/src/models/` | `server/src/models/bookingLinesModel.js`, `server/src/models/propertyIcalModel.js` | T | The flag joins the linen option columns |
+| `server/src/models/`, `server/src/controllers/` | `server/src/models/emailMentionsModel.js`, `server/src/controllers/emailMentionsController.js` | T | `bathrobes` in the confirmation order and preview |
+| `server/src/plugins/sas/` | `server/src/plugins/sas/controller.js`, `server/src/plugins/sas/sasFlags.js`, `server/src/plugins/sas/sasAudit.js` | T | Offer, flag, offered reference, history |
+| `server/src/plugins/linen/` | `server/src/plugins/linen/laundryModel.js`, `server/src/plugins/linen/laundryTripLedger.js`, `server/src/plugins/linen/linenInventory.js`, `server/src/plugins/linen/linenInventoryModel.js`, `server/src/plugins/linen/manualAdditionsModel.js`, `server/src/plugins/linen/extraTripsModel.js`, `server/src/plugins/linen/settings.js`, `server/src/plugins/linen/migrations.js`, `server/src/plugins/linen/shortageController.js`, `server/src/plugins/linen/planningController.js` | T | Eighth type, session source |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/index.js`, `server/src/plugins/hourly-resources/equipment.js` | T | Hook « bathrobes handed out per day » |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js` | T | Hook contract, SDK minor bump |
 
 Plugins touched (`linen`, `sas`, `hourly-resources`, `website-booking`, `guest-app`, WordPress connector): version bump, French changelog, « Demande le SDK … ».
 
@@ -143,10 +143,10 @@ Plugins touched (`linen`, `sas`, `hourly-resources`, `website-booking`, `guest-a
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `pages/options/` | `OptionEditorPanel.jsx`, `OptionSpecialSections.jsx`, `optionForm.js` | T | Switch « Peignoir » (count UI in `OptionRow.jsx`) |
-| `plugins/sas/` | `ReservationSasDialog.jsx`, `arrivalDraft.js`, `SettingsBillableAmountsSection.jsx` | T | Rules 7, 9, 10 |
-| `plugins/linen/` | `LinenStockPage.jsx`, `LaundryDayCard.jsx`, `LaundryExtraTripDialog.jsx`, `LaundryManualAdditionsDialog.jsx`, `LinenShortageAlert.jsx`, `formatLinen.js` | T | Eighth type |
-| `components/` | `EmailMentionsPanel.jsx` | T | Label of the new confirmation item |
+| `client/src/pages/options/` | `client/src/pages/options/OptionEditorPanel.jsx`, `client/src/pages/options/OptionSpecialSections.jsx`, `client/src/pages/options/optionForm.js` | T | Switch « Peignoir » (count UI in `client/src/components/reservation/OptionRow.jsx`) |
+| `client/src/plugins/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx`, `client/src/plugins/sas/arrivalDraft.js`, `client/src/plugins/sas/SettingsBillableAmountsSection.jsx` | T | Rules 7, 9, 10 |
+| `client/src/plugins/linen/` | `client/src/plugins/linen/LinenStockPage.jsx`, `client/src/plugins/linen/LaundryDayCard.jsx`, `client/src/plugins/linen/LaundryExtraTripDialog.jsx`, ~~`client/src/plugins/linen/LaundryManualAdditionsDialog.jsx`~~, `client/src/plugins/linen/LinenShortageAlert.jsx`, `client/src/plugins/linen/formatLinen.js` | T | Eighth type |
+| `client/src/components/` | `client/src/components/EmailMentionsPanel.jsx` | T | Label of the new confirmation item |
 
 **Component reuse:** consumed only (`SidePanel`, `StatusBadge`, MUI fields). No new component except
 `SasOfferRow` (generic: a priced offer with an add toggle, usable by any SAS upsell).

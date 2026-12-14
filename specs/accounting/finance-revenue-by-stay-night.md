@@ -97,21 +97,21 @@ All of it on the server; the client renders a second, same-shaped month list.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `financeModel.js` | T | `getPaceStays` attaches each stay's night weights (`nightWeights: [{date, price}]`, null when none), one grouped read of `reservation_nights` (skipped where the table is absent) |
-| `utils/` | `bookingPace.js` | T | `spreadOverNights` (now exported) splits by valid weights (rule 2), even split otherwise; `revenueOfNights` unchanged signature |
-| `utils/` | `nightRevenueMonths.js` | C | Pure: stays + exercise months + today → per month `{ revenue, past, upcoming }` (rules 1-5, 8) |
-| `models/` | `financeDashboardModel.js` | T | Builds `revenueMonthsByNight` (current + last year, comparability rule 9), labelled by `labelRevenueMonths`; activity entries added on their date (rule 14) |
+| `models/` | `server/src/models/financeModel.js` | T | `getPaceStays` attaches each stay's night weights (`nightWeights: [{date, price}]`, null when none), one grouped read of `reservation_nights` (skipped where the table is absent) |
+| `utils/` | `server/src/utils/bookingPace.js` | T | `spreadOverNights` (now exported) splits by valid weights (rule 2), even split otherwise; `revenueOfNights` unchanged signature |
+| `utils/` | `server/src/utils/nightRevenueMonths.js` | C | Pure: stays + exercise months + today → per month `{ revenue, past, upcoming }` (rules 1-5, 8) |
+| `models/` | `server/src/models/financeDashboardModel.js` | T | Builds `revenueMonthsByNight` (current + last year, comparability rule 9), labelled by `labelRevenueMonths`; activity entries added on their date (rule 14) |
 | `routes/`, `controllers/` | — | — | (none — same endpoint) |
-| `database.js` | — | — | (none) |
+| `server/src/database.js` | — | — | (none) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `FinancePage.jsx` | T | Switch state in the URL (`revenu=sejour`), passes the right month list and caption |
-| `components/` | `MonthlyRevenueChart.jsx` | T | `mode` prop: legend words by mode (« payé ou passé » vs « nuits passées »); no caisse segment since the nights list carries none |
-| `constants/` | `financeDefinitions.js` | T | Revenue per night / RevPAR definitions: « au prix de chaque nuit » (rule 13); switch options and captions |
-| `components/` | `BookingPaceCard.jsx` | T | « CA des nuits » definition: « au prix de chaque nuit » (rule 13) |
+| `pages/` | `client/src/pages/FinancePage.jsx` | T | Switch state in the URL (`revenu=sejour`), passes the right month list and caption |
+| `components/` | `client/src/components/MonthlyRevenueChart.jsx` | T | `mode` prop: legend words by mode (« payé ou passé » vs « nuits passées »); no caisse segment since the nights list carries none |
+| `constants/` | `client/src/constants/financeDefinitions.js` | T | Revenue per night / RevPAR definitions: « au prix de chaque nuit » (rule 13); switch options and captions |
+| `components/` | `client/src/components/BookingPaceCard.jsx` | T | « CA des nuits » definition: « au prix de chaque nuit » (rule 13) |
 
 **Component reuse declaration:**
 

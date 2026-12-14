@@ -112,7 +112,7 @@ No server or client code is involved: this is operator tooling around the deploy
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `scripts/backup-from-pi.sh` | C | Pulls a consistent snapshot (DB via `sqlite3 .backup`, `.env.local`, `certs/`, `uploads/`), verifies integrity, writes manifest + checksums, rotates old backups. |
+| `scripts/backup-from-pi.sh` | C | Pulls a consistent snapshot (DB via `sqlite3 .backup`, `.env.local`, `server/certs/`, `uploads/`), verifies integrity, writes manifest + checksums, rotates old backups. |
 | `scripts/restore-to-pi.sh` | C | Pushes a backup back onto a Pi: stops PM2, archives current data, uploads DB/secrets/certs/uploads, re-links `current/server/*`, restarts PM2. |
 | `server/src/tests/shell-scripts-bash32-variables.unit.test.js` | C | Rule 14: fails on any `*.sh` gluing a non-ASCII character to an unbraced `$VAR` (2026-10-27). |
 | `README.md` | T | New §"Backup & restore" documenting the two commands and the disaster-recovery runbook. |

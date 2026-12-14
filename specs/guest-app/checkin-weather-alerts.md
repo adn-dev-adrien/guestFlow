@@ -59,33 +59,33 @@ During the **arrival check-in SAS**, if there is an **Orange or Red** Météo-Fr
 
 ### 4.1 Server side (`server/src/`)
 
-> **Current file map (2026-11-26).** The feature is the `weather-alerts` plugin: `server/src/plugins/weather-alerts/{index,controller,cacheModel,meteoVigilance,meteoVigilanceLabels}.js` (the route `GET /api/reservations/:id/weather-alerts` is registered by `index.js`; `weather_vigilance_cache` is a plugin table). The Météo-France key is the plugin's secret setting `apiKey` (`ctx.settings.declare`), stored in the legacy `app_settings.meteoFranceApiKeyEncrypted` column (`utils/pluginsSchema.js`). The client is `client/src/plugins/weather-alerts/{SasWeatherAlertPage,SettingsWeatherSection,sasStep}.jsx`. Files named in the tables below are the implementation-time layout.
+> **Current file map (2026-11-26).** The feature is the `weather-alerts` plugin: `server/src/plugins/weather-alerts/{index,controller,cacheModel,meteoVigilance,meteoVigilanceLabels}.js` (the route `GET /api/reservations/:id/weather-alerts` is registered by `server/src/plugins/weather-alerts/index.js`; `weather_vigilance_cache` is a plugin table). The Météo-France key is the plugin's secret setting `apiKey` (`ctx.settings.declare`), stored in the legacy `app_settings.meteoFranceApiKeyEncrypted` column (`utils/pluginsSchema.js`). The client is `client/src/plugins/weather-alerts/{SasWeatherAlertPage,SettingsWeatherSection,sasStep}.jsx`. Files named in the tables below are the implementation-time layout.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `reservations.js` | T | Add `GET /:id/weather-alerts` → `weatherController.getReservationAlerts`. |
-| `controllers/` | `weatherController.js` | C | Orchestrate: load reservation dates + `companyAddress` + API key → resolve département → get (cached) vigilance → filter by stay & colour → shape display payload. |
-| `models/` | `weatherCacheModel.js` | C | DB access for the `weather_vigilance_cache` table (read fresh/stale, upsert). |
-| `models/` | `settingsModel.js` | T | Add `meteoFranceApiKeyEncrypted` (encrypted column) + masked flag `meteoFranceApiKeySet`; helper `meteoFranceApiKey()` returning the decrypted key for internal use. |
-| `utils/` | `meteoVigilance.js` | C | Pure-ish integration helpers: `geocodeDepartment(address)` (Géoplateforme), `fetchVigilance(dept, apiKey)` (Météo-France), `normalizeVigilance(raw)`, `filterAlertsForStay(phenomena, {start,end,threshold})`, `buildAlertDisplay(phenomenon, stay)` (labels, colour, timing, appended instructions). |
-| `utils/` | `meteoVigilanceLabels.js` | C | Static maps: phenomenon id → FR label, colour id → {label, level}, phenomenon id → appended safety instructions. Pure, unit-tested. |
-| `database.js` | `database.js` | T | Idempotent migrations: `ALTER TABLE app_settings ADD COLUMN meteoFranceApiKeyEncrypted TEXT DEFAULT ''`; `CREATE TABLE IF NOT EXISTS weather_vigilance_cache (...)`. |
+| `server/src/routes/` | `server/src/routes/reservations.js` | T | Add `GET /:id/weather-alerts` → `weatherController.getReservationAlerts`. |
+| `server/src/controllers/` | ~~`server/src/controllers/weatherController.js`~~ | C | Orchestrate: load reservation dates + `companyAddress` + API key → resolve département → get (cached) vigilance → filter by stay & colour → shape display payload. |
+| `server/src/models/` | `server/src/plugins/weather-alerts/cacheModel.js` | C | DB access for the `weather_vigilance_cache` table (read fresh/stale, upsert). |
+| `server/src/models/` | `server/src/models/settingsModel.js` | T | Add `meteoFranceApiKeyEncrypted` (encrypted column) + masked flag `meteoFranceApiKeySet`; helper `meteoFranceApiKey()` returning the decrypted key for internal use. |
+| `server/src/utils/` | `server/src/plugins/weather-alerts/meteoVigilance.js` | C | Pure-ish integration helpers: `geocodeDepartment(address)` (Géoplateforme), `fetchVigilance(dept, apiKey)` (Météo-France), `normalizeVigilance(raw)`, `filterAlertsForStay(phenomena, {start,end,threshold})`, `buildAlertDisplay(phenomenon, stay)` (labels, colour, timing, appended instructions). |
+| `server/src/utils/` | `server/src/plugins/weather-alerts/meteoVigilanceLabels.js` | C | Static maps: phenomenon id → FR label, colour id → {label, level}, phenomenon id → appended safety instructions. Pure, unit-tested. |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent migrations: `ALTER TABLE app_settings ADD COLUMN meteoFranceApiKeyEncrypted TEXT DEFAULT ''`; `CREATE TABLE IF NOT EXISTS weather_vigilance_cache (...)`. |
 
 **Notes:**
 - New outbound HTTP uses the runtime's global `fetch` (Node 18+); no new dependency.
-- Geocoding result (address → département) is cached in-memory in `meteoVigilance.js` keyed by the address string (cheap, re-resolved on restart or address change). Vigilance payloads are cached in the DB table (durable across restarts) with a short TTL.
-- Cache TTL constant lives in `meteoVigilance.js` (e.g. `VIGILANCE_TTL_MINUTES = 30`).
+- Geocoding result (address → département) is cached in-memory in `server/src/plugins/weather-alerts/meteoVigilance.js` keyed by the address string (cheap, re-resolved on restart or address change). Vigilance payloads are cached in the DB table (durable across restarts) with a short TTL.
+- Cache TTL constant lives in `server/src/plugins/weather-alerts/meteoVigilance.js` (e.g. `VIGILANCE_TTL_MINUTES = 30`).
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/sas/` | `ReservationSasDialog.js` | T | On open (arrival mode) fire `api.getReservationWeatherAlerts(id)` in a `useEffect`; store `weatherAlerts`; add `weather` to `activeKeys` (before `recap`) when `weatherAlerts.length > 0`; render the new page. |
-| `components/sas/` | `SasWeatherAlertPage.js` | C | Presentational page rendering the alert list (colour badge, phenomenon, timing, message, instructions). Feature-local (SAS-specific layout). |
-| `components/` | `StatusBadge.js` | (T/—) | Reuse for the colour chip if it already fits; otherwise render an MUI `Chip` with the colour from the payload. |
-| `components/` | `SettingsIntegrationsSection.js` _or_ `SettingsCompanySection.js` | T | Add a `MaskedTextField` for the Météo-France API key (masked/`Set` pattern like SMTP/Qonto). |
-| `pages/` | `SettingsPage.js` | T | Wire the new key field into the settings form group + PUT payload. |
-| `services/` `api.js` | `api.js` | T | Add `getReservationWeatherAlerts(id)` → `GET /reservations/:id/weather-alerts`; pass the new key through the settings payload. |
+| `client/src/components/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | On open (arrival mode) fire `api.getReservationWeatherAlerts(id)` in a `useEffect`; store `weatherAlerts`; add `weather` to `activeKeys` (before `recap`) when `weatherAlerts.length > 0`; render the new page. |
+| `client/src/components/sas/` | `client/src/plugins/weather-alerts/SasWeatherAlertPage.jsx` | C | Presentational page rendering the alert list (colour badge, phenomenon, timing, message, instructions). Feature-local (SAS-specific layout). |
+| `client/src/components/` | `client/src/components/StatusBadge.jsx` | (T/—) | Reuse for the colour chip if it already fits; otherwise render an MUI `Chip` with the colour from the payload. |
+| `client/src/components/` | ~~`client/src/components/SettingsIntegrationsSection.js`~~ _or_ `client/src/components/SettingsCompanySection.jsx` | T | Add a `MaskedTextField` for the Météo-France API key (masked/`Set` pattern like SMTP/Qonto). |
+| `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | T | Wire the new key field into the settings form group + PUT payload. |
+| `services/` `client/src/api.js` | `client/src/api.js` | T | Add `getReservationWeatherAlerts(id)` → `GET /reservations/:id/weather-alerts`; pass the new key through the settings payload. |
 
 **Component reuse declaration:**
 

@@ -272,18 +272,18 @@ No GuestFlow server or client code changes: everything lives in the WordPress si
 
 **Component reuse declaration:** not applicable (no GuestFlow UI).
 
-### 4.3 WordPress site (`solio-site/mu-plugins/`)
+### 4.3 WordPress site (`integrations/wordpress/solio-site/mu-plugins/`)
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `gf-seo-facts.php` | T | FAQ keys `bain-seance`, `bons-cadeaux`, `saint-valentin` (FR + `_en`); travel times in `gf_seo_distances()`; a reader `gf_seo_offre_bain()` returning bands/prices/party size/add-on families from `/gift-vouchers/offer` + `/sessions/resources` (cached 1 h, null on failure). |
-| `gf-seo-blocks.php` | T | Shortcodes `[solio_bain]` (L'essentiel, le jour/le soir) and `[solio_bons]` (occasions, les bons); token replacement for live figures in FAQ answers, dropping an answer whose token cannot be filled. |
-| `gf-seo-schema.php` | T | `Service` node on the bath page, `Product`/`AggregateOffer` nodes on the voucher page; `FAQPage` reuses the same token-filled arrays. |
-| `gf-seo-head.php` | T | `gf_seo_pages()` entries for the three pages, seasonal voucher title, home title/description, live figures in descriptions. |
-| `gf-seo-indexation.php` | T | `llms.txt` bath and voucher lines, page summaries, stale slugs removed. |
-| `gf-i18n.php` | T | Every new label in `fr` and `en`. |
-| `gf-site-style.php` | T | Styles for the new blocks, reusing the existing tokens (`.essentiel`-like list, moments, occasions). |
-| `tests/seo-nordic-bath-gift-vouchers.test.js` | C | Shape tests (rules 5, 8, 10-15, 17-19, 22, 24). |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-facts.php` | T | FAQ keys `bain-seance`, `bons-cadeaux`, `saint-valentin` (FR + `_en`); travel times in `gf_seo_distances()`; a reader `gf_seo_offre_bain()` returning bands/prices/party size/add-on families from `/gift-vouchers/offer` + `/sessions/resources` (cached 1 h, null on failure). |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-blocks.php` | T | Shortcodes `[solio_bain]` (L'essentiel, le jour/le soir) and `[solio_bons]` (occasions, les bons); token replacement for live figures in FAQ answers, dropping an answer whose token cannot be filled. |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-schema.php` | T | `Service` node on the bath page, `Product`/`AggregateOffer` nodes on the voucher page; `FAQPage` reuses the same token-filled arrays. |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-head.php` | T | `gf_seo_pages()` entries for the three pages, seasonal voucher title, home title/description, live figures in descriptions. |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-indexation.php` | T | `integrations/wordpress/solio-site/llms.txt` bath and voucher lines, page summaries, stale slugs removed. |
+| `integrations/wordpress/solio-site/mu-plugins/gf-i18n.php` | T | Every new label in `fr` and `en`. |
+| `integrations/wordpress/solio-site/mu-plugins/gf-site-style.php` | T | Styles for the new blocks, reusing the existing tokens (`.essentiel`-like list, moments, occasions). |
+| `integrations/wordpress/solio-site/tests/seo-nordic-bath-gift-vouchers.test.js` | C | Shape tests (rules 5, 8, 10-15, 17-19, 22, 24). |
 
 ### 4.4 Page content (WordPress database, not versioned)
 

@@ -85,21 +85,21 @@ A bath outside a stay works like a stay: an arrival and a departure.
 
 | Layer | File | Responsibility |
 |---|---|---|
-| controllers | `planningController.js` (`today`) | Build `events` from the stays of the day + the plugin day events, sort them (rule 4). |
-| utils | `utils/dayEvents.js` (new) | Pure: merge + sort the events (rule 4), unit-tested. |
-| plugins/sdk | `createContext.js`, `coreServices.js` | New `ctx.dayEvents(source)` contributor and its safe collector. SDK minor bump. |
-| plugins | `hourly-resources/dayEvents.js` (new), `index.js` | Declares `ctx.dayEvents`: two events per outside booking (`bookingsModel.listPlanningEvents`) and one per stay session (`planningCardsModel.cardsInRange`) of the window; reception gets the `toReceptionPlanningEvent` whitelist minus `cardState`; plugin 1.30.0 + changelog. The old `ctx.dayArrivals` declaration, `utils/dayArrivals.js` and `hourly-resources/dayArrivals.js` are gone (the SDK entry stays declared, unread). |
+| controllers | `server/src/controllers/planningController.js` (`today`) | Build `events` from the stays of the day + the plugin day events, sort them (rule 4). |
+| utils | `server/src/utils/dayEvents.js` (new) | Pure: merge + sort the events (rule 4), unit-tested. |
+| plugins/sdk | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/coreServices.js` | New `ctx.dayEvents(source)` contributor and its safe collector. SDK minor bump. |
+| plugins | `server/src/plugins/hourly-resources/dayEvents.js` (new), `server/src/plugins/hourly-resources/index.js` | Declares `ctx.dayEvents`: two events per outside booking (`bookingsModel.listPlanningEvents`) and one per stay session (`planningCardsModel.cardsInRange`) of the window; reception gets the `toReceptionPlanningEvent` whitelist minus `cardState`; plugin 1.30.0 + changelog. The old `ctx.dayArrivals` declaration, ~~`server/src/utils/dayArrivals.js`~~ and ~~`server/src/plugins/hourly-resources/dayArrivals.js`~~ are gone (the SDK entry stays declared, unread). |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | Responsibility |
 |---|---|---|
-| pages | `Dashboard.jsx` | Render `events` through `UpcomingEventsList`; tables and the two `FoldedDayList` go; a tick updates its tile in place. |
-| components | `DayEventTile.jsx` (new, generic, exported to plugins as `DayEventTile`, SDK 2.65.0) | A tile with a header band (label, place, hour, tone per kind) and a body slot; greyed when done. |
-| components | `StayEventBody.jsx` (new) | The body of a stay's departure / arrival tile (the former card body: ticks, client, beds, options, note, payments, caution). Exports `bedsLabel`. |
-| components | `UpcomingEventsList.jsx` (new) | The section: title, folded empty line, day headings, list of tiles, `after` slot (under the list, folded or not). |
-| plugins | `hourly-resources/index.js` + `DashboardBookingTile.jsx` (new) | Slot `dashboard.events` (`{ key: 'bath', Tile }`): the booking's arrival / departure tile and the session tile, with their click per role and the arrival / departure SAS dialogs. `DashboardVisitRow.jsx` and the slot `dashboard.arrivals` are gone. |
-| constants | `planningCopy.js` | « Événements à venir », « Aucun événement aujourd'hui », header labels; the « Départs / Arrivées du jour » strings go. |
+| pages | `client/src/pages/Dashboard.jsx` | Render `events` through `UpcomingEventsList`; tables and the two `FoldedDayList` go; a tick updates its tile in place. |
+| components | `client/src/components/DayEventTile.jsx` (new, generic, exported to plugins as `DayEventTile`, SDK 2.65.0) | A tile with a header band (label, place, hour, tone per kind) and a body slot; greyed when done. |
+| components | `client/src/components/StayEventBody.jsx` (new) | The body of a stay's departure / arrival tile (the former card body: ticks, client, beds, options, note, payments, caution). Exports `bedsLabel`. |
+| components | `client/src/components/UpcomingEventsList.jsx` (new) | The section: title, folded empty line, day headings, list of tiles, `after` slot (under the list, folded or not). |
+| plugins | `client/src/plugins/hourly-resources/index.js` + `client/src/plugins/hourly-resources/DashboardBookingTile.jsx` (new) | Slot `dashboard.events` (`{ key: 'bath', Tile }`): the booking's arrival / departure tile and the session tile, with their click per role and the arrival / departure SAS dialogs. ~~`client/src/plugins/hourly-resources/DashboardVisitRow.jsx`~~ and the slot `dashboard.arrivals` are gone. |
+| constants | `client/src/constants/planningCopy.js` | « Événements à venir », « Aucun événement aujourd'hui », header labels; the « Départs / Arrivées du jour » strings go. |
 
 ### 4.3 API contract
 

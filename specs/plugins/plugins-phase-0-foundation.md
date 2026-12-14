@@ -323,44 +323,44 @@ rules bring it back as its own focused run, and record what that run found.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `constants/` | `plugins.js` | C | The 12-plugin catalogue (rule 2) and the id constants; `PLUGIN_SETTINGS_PLACES` (rule 25) |
-| `controllers/` | `pluginsController.js` | T | Rule 25: `setup` in each view, `toConfigure` in the status, `views()` for the core's readers |
-| `plugins/` | `sdk/createContext.js`, `sdk/registry.js`, `sdk/version.js` | T | Rule 25: `ctx.setupStatus(fn)`; SDK 1.5.0 |
-| `plugins/` | `google-calendar`, `neat`, `online-payment`, `weather-alerts` (`index.js`, `manifest.json`) | T | Rule 25: each declares its check; 1.1.0, `sdk ^1.5.0` and `guestflow >=3.10.0`, a French changelog line |
-| `models/` | `pluginsModel.js` | C | Reads/writes the `plugins` table; `isActive(id)`, `listActiveIds()` read the table each time (no cache: a write by another process, e.g. the E2E seed, is seen at once); blocker counts |
-| `controllers/` | `pluginsController.js` | C | List with states and blockers; install / activate / deactivate / uninstall; refusal rules (rule 8) |
-| `routes/` | `plugins.js` | C | `GET /api/plugins`, `POST /:id/install`, `POST /:id/activate`, `POST /:id/deactivate`, `DELETE /:id` |
-| `middleware/` | `requirePlugin.js` | C | `requirePlugin(id)` → 404 `PLUGIN_INACTIVE` (rule 15) |
-| `index.js` | `index.js` | T | Mounts `/api/plugins`; wraps the plugin mounts: `/api/resource-bookings`, `/api/laundry`, `/api/neat`, `/api/payments` (webhook included), `/api/google-calendar`, `/api/tariff-recipes`, `/api/school-holidays`, `/public/v1`, `/public/v1/gate` |
-| `routes/` | `accounting.js` | T | `requirePlugin` on the export routes only; the cancellation compensations stay core (rule 15) |
-| `routes/` | `reservations.js`, `settings.js`, `planning.js`, `properties.js`, `resources.js`, `public/bookingRequests.js` | T | Per-route `requirePlugin` on the plugin endpoints inside core routers (SAS, lost items, gate access, weather alerts, gate connector, laundry, linen inventory, resource cards, tariff recipe, free slots, public pay/status). The linen-items and repair-amounts settings stay readable: they are plain settings |
-| `controllers/` | `authController.js` | T | `me` and `login` add `enabledPlugins` |
-| `scheduledTasks.js` | `scheduledTasks.js` | T | Each plugin pass (payment poll, Google sync, Neat, tariff horizon, school holidays sync, gate stale read) is wrapped in `whenPluginActive`, checked at every tick |
-| `utils/` | `pluginScheduling.js` | C | `whenPluginActive(id, pass)` |
-| `utils/` | `pluginsSchema.js` | C | `plugins` table DDL + `plugins_builtin_seed_v1` (rules 10–12), testable on an in-memory DB |
-| `utils/` | `googleCalendarSync.js` | T | `pluginActive` factory dep (default on; the production instance wires the plugin state) checked in `isActive` |
-| `controllers/` | `neatController.js` | T | Same `pluginActive` dep, checked in `runPass` (covers the kicks) |
-| `database.js` | `database.js` | T | Calls `ensurePluginsTable` + `seedBuiltinPlugins` |
-| `scripts/` | `seed-e2e.js` | T | Installs the 12 plugins active for the Playwright suite (its DB starts empty = a new customer) |
+| `server/src/constants/` | `server/src/constants/plugins.js` | C | The 12-plugin catalogue (rule 2) and the id constants; `PLUGIN_SETTINGS_PLACES` (rule 25) |
+| `server/src/controllers/` | `server/src/controllers/pluginsController.js` | T | Rule 25: `setup` in each view, `toConfigure` in the status, `views()` for the core's readers |
+| `server/src/plugins/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js`, `server/src/plugins/sdk/version.js` | T | Rule 25: `ctx.setupStatus(fn)`; SDK 1.5.0 |
+| `server/src/plugins/` | `google-calendar`, `neat`, `online-payment`, `weather-alerts` (`server/src/plugins/{google-calendar,neat,online-payment,weather-alerts}/index.js`, `server/src/plugins/{google-calendar,neat,online-payment,weather-alerts}/manifest.json`) | T | Rule 25: each declares its check; 1.1.0, `sdk ^1.5.0` and `guestflow >=3.10.0`, a French changelog line |
+| `server/src/models/` | `server/src/models/pluginsModel.js` | C | Reads/writes the `plugins` table; `isActive(id)`, `listActiveIds()` read the table each time (no cache: a write by another process, e.g. the E2E seed, is seen at once); blocker counts |
+| `server/src/controllers/` | `server/src/controllers/pluginsController.js` | C | List with states and blockers; install / activate / deactivate / uninstall; refusal rules (rule 8) |
+| `server/src/routes/` | `server/src/routes/plugins.js` | C | `GET /api/plugins`, `POST /:id/install`, `POST /:id/activate`, `POST /:id/deactivate`, `DELETE /:id` |
+| `server/src/middleware/` | `server/src/middleware/requirePlugin.js` | C | `requirePlugin(id)` → 404 `PLUGIN_INACTIVE` (rule 15) |
+| `server/src/index.js` | `server/src/index.js` | T | Mounts `/api/plugins`; wraps the plugin mounts: `/api/resource-bookings`, `/api/laundry`, `/api/neat`, `/api/payments` (webhook included), `/api/google-calendar`, `/api/tariff-recipes`, `/api/school-holidays`, `/public/v1`, `/public/v1/gate` |
+| `server/src/routes/` | `server/src/routes/accounting.js` | T | `requirePlugin` on the export routes only; the cancellation compensations stay core (rule 15) |
+| `server/src/routes/` | `server/src/routes/reservations.js`, `server/src/routes/settings.js`, `server/src/routes/planning.js`, `server/src/routes/properties.js`, `server/src/routes/resources.js`, ~~`server/src/routes/public/bookingRequests.js`~~ | T | Per-route `requirePlugin` on the plugin endpoints inside core routers (SAS, lost items, gate access, weather alerts, gate connector, laundry, linen inventory, resource cards, tariff recipe, free slots, public pay/status). The linen-items and repair-amounts settings stay readable: they are plain settings |
+| `server/src/controllers/` | `server/src/controllers/authController.js` | T | `me` and `login` add `enabledPlugins` |
+| `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | Each plugin pass (payment poll, Google sync, Neat, tariff horizon, school holidays sync, gate stale read) is wrapped in `whenPluginActive`, checked at every tick |
+| `server/src/utils/` | `server/src/utils/pluginScheduling.js` | C | `whenPluginActive(id, pass)` |
+| `server/src/utils/` | `server/src/utils/pluginsSchema.js` | C | `plugins` table DDL + `plugins_builtin_seed_v1` (rules 10–12), testable on an in-memory DB |
+| `server/src/utils/` | `server/src/plugins/google-calendar/sync.js` | T | `pluginActive` factory dep (default on; the production instance wires the plugin state) checked in `isActive` |
+| `server/src/controllers/` | `server/src/plugins/neat/controller.js` | T | Same `pluginActive` dep, checked in `runPass` (covers the kicks) |
+| `server/src/database.js` | `server/src/database.js` | T | Calls `ensurePluginsTable` + `seedBuiltinPlugins` |
+| `scripts/` | `server/scripts/seed-e2e.js` | T | Installs the 12 plugins active for the Playwright suite (its DB starts empty = a new customer) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `constants/` | `plugins.js` | C | Plugin id constants; `ROUTE_PLUGINS` (path → plugin id) |
-| `constants/` | `roles.js` | T | `canSeeRoute` also checks `ROUTE_PLUGINS` against `user.enabledPlugins` — every sidebar item and route guard inherits it |
-| `constants/` | `settingsMenu.js` | T | New « Plugins » entry; `visibleSettingsMenu(isVisible)` drops hidden entries and the dividers left without a family (Intégrations uses `ROUTE_PLUGINS` any-of) |
-| `hooks/` | `usePlugins.js` | C | `usePlugin(id)` → boolean, from `useAuth().user.enabledPlugins` |
-| `components/` | `PluginGate.jsx` | C | Renders its children only when the plugin is active |
-| `components/` | `PluginCard.jsx` | C | One plugin card (status, action, detail, ⋯ menu with uninstall dialog, refusal) |
-| `components/` | `DialogProvider.jsx` | M | `showSuccess(message, { label, onClick })`: a toast with an action button (rule 33) |
-| `pages/` | `PluginsPage.jsx` | C | The page (rules 21–24); rule 25: « À configurer (n) » filter, navigation to a card's settings place, back arrow to the Paramètres summary |
-| `components/` | `PluginCard.jsx` | T | Rule 25: the server's state label, « Configurer » / « Réglages », « Désactiver » in ⋯ with a confirmation |
-| `pages/` | `settings/IntegrationsSettingsPage.jsx` | T | Rule 25: each plugin's first section carries `#plugin-<id>`, scrolled to below the sticky bars once it has loaded |
-| `pages/` | `Dashboard.jsx`, `ReservationPage.jsx` (Neat block passed as null to the form context), `DevisPage.jsx`, `PlanningPage.jsx` (plugin fetches skipped), `CalendarPage.jsx` (holidays fetch and legend), `OptionsResourcesPage.jsx`, `ResourcesPage.jsx`, `SeasonsClosuresPage.jsx`, `PropertyPricingSeasonsPage.jsx`, `settings/IntegrationsSettingsPage.jsx` | T | Wrap each surface of rule 16 in `PluginGate` or `usePlugin` |
-| `components/` | `sas/ReservationSasDialog.jsx`, `reservation/ExtrasSection.jsx`, `property/PropertyTariffTab.jsx`, `SettingsCompanySection.jsx`, `AccountFormDialog.jsx`, `PricedItemsPage.jsx` (`retired` price types) | T | Same, for the embedded surfaces (SAS steps; per-hour resources and sessions picker; recipe column; portal code; role options; « Par heure ») |
-| `App.jsx` | `App.jsx` | T | Route `/parametres/plugins`; the settings submenu through `visibleSettingsMenu`; a route guard sends a hidden plugin page home (rule 19); hand-written sub-items use `can()` which now includes the plugin check |
-| `api.js` | `api.js` | T | `getPlugins`, `installPlugin`, `activatePlugin`, `deactivatePlugin`, `uninstallPlugin` |
+| `client/src/constants/` | `client/src/constants/plugins.js` | C | Plugin id constants; `ROUTE_PLUGINS` (path → plugin id) |
+| `client/src/constants/` | `client/src/constants/roles.js` | T | `canSeeRoute` also checks `ROUTE_PLUGINS` against `user.enabledPlugins` — every sidebar item and route guard inherits it |
+| `client/src/constants/` | `client/src/constants/settingsMenu.js` | T | New « Plugins » entry; `visibleSettingsMenu(isVisible)` drops hidden entries and the dividers left without a family (Intégrations uses `ROUTE_PLUGINS` any-of) |
+| `client/src/hooks/` | `client/src/hooks/usePlugins.js` | C | `usePlugin(id)` → boolean, from `useAuth().user.enabledPlugins` |
+| `client/src/components/` | `client/src/components/PluginGate.jsx` | C | Renders its children only when the plugin is active |
+| `client/src/components/` | `client/src/components/PluginCard.jsx` | C | One plugin card (status, action, detail, ⋯ menu with uninstall dialog, refusal) |
+| `client/src/components/` | `client/src/components/DialogProvider.jsx` | M | `showSuccess(message, { label, onClick })`: a toast with an action button (rule 33) |
+| `client/src/pages/` | `client/src/pages/PluginsPage.jsx` | C | The page (rules 21–24); rule 25: « À configurer (n) » filter, navigation to a card's settings place, back arrow to the Paramètres summary |
+| `client/src/components/` | `client/src/components/PluginCard.jsx` | T | Rule 25: the server's state label, « Configurer » / « Réglages », « Désactiver » in ⋯ with a confirmation |
+| `client/src/pages/` | `client/src/pages/settings/IntegrationsSettingsPage.jsx` | T | Rule 25: each plugin's first section carries `#plugin-<id>`, scrolled to below the sticky bars once it has loaded |
+| `client/src/pages/` | `client/src/pages/Dashboard.jsx`, `client/src/pages/ReservationPage.jsx` (Neat block passed as null to the form context), `client/src/pages/DevisPage.jsx`, `client/src/pages/PlanningPage.jsx` (plugin fetches skipped), `client/src/pages/CalendarPage.jsx` (holidays fetch and legend), `client/src/pages/OptionsResourcesPage.jsx`, `client/src/pages/ResourcesPage.jsx`, `client/src/pages/SeasonsClosuresPage.jsx`, `client/src/pages/PropertyPricingSeasonsPage.jsx`, `client/src/pages/settings/IntegrationsSettingsPage.jsx` | T | Wrap each surface of rule 16 in `PluginGate` or `usePlugin` |
+| `client/src/components/` | `client/src/plugins/sas/ReservationSasDialog.jsx`, `client/src/components/reservation/ExtrasSection.jsx`, `client/src/components/property/PropertyTariffTab.jsx`, `client/src/components/SettingsCompanySection.jsx`, `client/src/components/AccountFormDialog.jsx`, ~~`client/src/components/PricedItemsPage.jsx`~~ (`retired` price types) | T | Same, for the embedded surfaces (SAS steps; per-hour resources and sessions picker; recipe column; portal code; role options; « Par heure ») |
+| `client/src/App.jsx` | `client/src/App.jsx` | T | Route `/parametres/plugins`; the settings submenu through `visibleSettingsMenu`; a route guard sends a hidden plugin page home (rule 19); hand-written sub-items use `can()` which now includes the plugin check |
+| `client/src/api.js` | `client/src/api.js` | T | `getPlugins`, `installPlugin`, `activatePlugin`, `deactivatePlugin`, `uninstallPlugin` |
 
 **Component reuse declaration:**
 
@@ -388,11 +388,11 @@ All under the admin guard except `/me` and `/login`.
 Unknown id → 404 `UNKNOWN_PLUGIN`.
 
 **Integrated review of inte/plugins (2026-10-19)** — rule 26:
-- Client `hooks/useAnchorScroll.js` (new, generic; removed on 2026-10-22 by specs/plugins/integrations-tab-per-plugin.md): places the element a hash names below the measured
+- Client ~~`client/src/hooks/useAnchorScroll.js`~~ (new, generic; removed on 2026-10-22 by specs/plugins/integrations-tab-per-plugin.md): places the element a hash names below the measured
   sticky bars and keeps it there while the page settles; stops at the first user scroll (rule 27:
   `quietMs`, `maxMs`, `navigationKey`, `anchorIdOf` for a malformed hash).
-- Client `pages/settings/IntegrationsSettingsPage.jsx`: uses it for `#plugin-<id>` (the fixed
-  `scroll-margin-top` is gone). `components/PageActionBar.jsx` marks itself `data-sticky-bar`.
+- Client `client/src/pages/settings/IntegrationsSettingsPage.jsx`: uses it for `#plugin-<id>` (the fixed
+  `scroll-margin-top` is gone). `client/src/components/PageActionBar.jsx` marks itself `data-sticky-bar`.
 
 ---
 

@@ -186,29 +186,29 @@ sees the nordic bath and the gift vouchers as cards of their own beside the loge
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/sdk/` | `createContext.js`, `registry.js` | T | `ctx.financeActivity(provider)` (rule 8), record slot `financeActivity` |
-| `plugins/sdk/` | `version.js` | T | `SDK_VERSION = '2.60.0'` |
-| `utils/` | `pluginFinanceActivity.js` | C | `list({ from, to, today })` over live plugins, catches and logs, tags `pluginId`; validates the card shape (drops a malformed card with a log line) |
-| `utils/` | `financeActivityFigures.js` | C | Pure: window totals, months, cumulative curve and detail lines derived from the cards' `entries` (rules 9, 11-12) |
-| `utils/` | `financeChartLabels.js`, `standaloneSale.js` | T | `labelOn: 'cash'` above a month's stack (rule 7); `refundsOf(saleId)`, the money given back on a visit's document (rule 19) |
-| `utils/` | `internalCash.js` | C | Pure: `internalCashOf(r)` (rule 2), `internalCashMovements(r)` → dated, labelled lines for the detail table |
-| `models/` | `financeModel.js` | T | `getSummary` selects the columns `internalCashOf` needs (already mostly there: `STAY_CASH_COLS`, `refundsWithCashTtc`) and returns `internalCashTotal` + per-month `internalCash` on `exerciseMonths` |
-| `models/` | `financeDashboardModel.js` | T | Activity cards in `context()` (filter), strip, « Tout le domaine » sums (rule 11), plugin-card scope (rule 12), caisse line / tile / detail `internalCash`, months' `internalCash`, N-1 |
-| `controllers/` / `routes/` | `financeController.js`, `finance.js` | T | Pass the `logement` value through; detail tile `internalCash` |
-| `plugins/hourly-resources/` | `financeActivity.js` (C), `index.js`, `manifest.json` (T) | C/T | Rules 14-22; version 1.24.0, `sdk: "^2.60.0"`, French changelog + « Demande le SDK 2.60.0 de GuestFlow. » |
-| `plugins/gift-vouchers/` | `financeActivity.js` (C), `index.js`, `manifest.json` (T) | C/T | Rules 23-25; next MINOR, `sdk: "^2.60.0"`, changelog |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js` | T | `ctx.financeActivity(provider)` (rule 8), record slot `financeActivity` |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/version.js` | T | `SDK_VERSION = '2.60.0'` |
+| `server/src/utils/` | `server/src/utils/pluginFinanceActivity.js` | C | `list({ from, to, today })` over live plugins, catches and logs, tags `pluginId`; validates the card shape (drops a malformed card with a log line) |
+| `server/src/utils/` | `server/src/utils/financeActivityFigures.js` | C | Pure: window totals, months, cumulative curve and detail lines derived from the cards' `entries` (rules 9, 11-12) |
+| `server/src/utils/` | `server/src/utils/financeChartLabels.js`, `server/src/utils/standaloneSale.js` | T | `labelOn: 'cash'` above a month's stack (rule 7); `refundsOf(saleId)`, the money given back on a visit's document (rule 19) |
+| `server/src/utils/` | `server/src/utils/internalCash.js` | C | Pure: `internalCashOf(r)` (rule 2), `internalCashMovements(r)` → dated, labelled lines for the detail table |
+| `server/src/models/` | `server/src/models/financeModel.js` | T | `getSummary` selects the columns `internalCashOf` needs (already mostly there: `STAY_CASH_COLS`, `refundsWithCashTtc`) and returns `internalCashTotal` + per-month `internalCash` on `exerciseMonths` |
+| `server/src/models/` | `server/src/models/financeDashboardModel.js` | T | Activity cards in `context()` (filter), strip, « Tout le domaine » sums (rule 11), plugin-card scope (rule 12), caisse line / tile / detail `internalCash`, months' `internalCash`, N-1 |
+| `server/src/controllers/` / `server/src/routes/` | `server/src/controllers/financeController.js`, `server/src/routes/finance.js` | T | Pass the `logement` value through; detail tile `internalCash` |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/financeActivity.js` (C), `server/src/plugins/hourly-resources/index.js`, `server/src/plugins/hourly-resources/manifest.json` (T) | C/T | Rules 14-22; version 1.24.0, `sdk: "^2.60.0"`, French changelog + « Demande le SDK 2.60.0 de GuestFlow. » |
+| `server/src/plugins/gift-vouchers/` | `server/src/plugins/gift-vouchers/financeActivity.js` (C), `server/src/plugins/gift-vouchers/index.js`, `server/src/plugins/gift-vouchers/manifest.json` (T) | C/T | Rules 23-25; next MINOR, `sdk: "^2.60.0"`, changelog |
 
-No `database.js` change.
+No `server/src/database.js` change.
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `FinancePage.jsx` | T | Strip gets the server's activity cards and « Tout le domaine » label; hides logement-only cards when an activity card is selected; caisse tile |
-| `components/` | `FinanceHero.jsx` | T | Caisse line under the CA; activity `measure` and `notes` when given |
-| `components/` | `MonthlyRevenueChart.jsx` | T | One plain revenue bar + stacked hatched caisse segment, legend, tooltip line (rule 7) |
-| `components/` | `FinanceDetailPanel.jsx` | T | `internalCash` and activity tables (server columns) |
-| `theme.js` | `theme.js` | T | `chart.cash` token (hatch colours) |
+| `client/src/pages/` | `client/src/pages/FinancePage.jsx` | T | Strip gets the server's activity cards and « Tout le domaine » label; hides logement-only cards when an activity card is selected; caisse tile |
+| `client/src/components/` | `client/src/components/FinanceHero.jsx` | T | Caisse line under the CA; activity `measure` and `notes` when given |
+| `client/src/components/` | `client/src/components/MonthlyRevenueChart.jsx` | T | One plain revenue bar + stacked hatched caisse segment, legend, tooltip line (rule 7) |
+| `client/src/components/` | `client/src/components/FinanceDetailPanel.jsx` | T | `internalCash` and activity tables (server columns) |
+| `client/src/theme.js` | `client/src/theme.js` | T | `chart.cash` token (hatch colours) |
 
 **Component reuse declaration:**
 

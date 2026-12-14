@@ -24,6 +24,8 @@ const free = (amount = 100, description = 'Libre', inComplement = 0) => ({ custo
 
 let seeded = false;
 function seedMoney() {
+  // The general « Acompte » switch is ON: the logements' own switches decide (quote-full-or-installments rule 1).
+  db.prepare('UPDATE app_settings SET directDepositEnabled = 1 WHERE id = 1').run();
   if (seeded) return;
   seeded = true;
   seed();

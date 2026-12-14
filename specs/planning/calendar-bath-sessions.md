@@ -95,12 +95,12 @@ draws), with a plugin endpoint that returns server-shaped items.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/hourly-resources/` | `calendarItemsModel.js` | C | Reads outside bookings + stay sessions of a window and shapes rule-2 items (label, sublabel, past, path); reuses `bookingsModel` queries / `occupancyModel.parseSessions`. |
-| `plugins/hourly-resources/` | `controller.js` | T | `calendarItems(req, res)`: validates `from`/`to` with `checkPlanningRange`, nulls `path` of outside bookings for reception. |
-| `plugins/hourly-resources/` | `routes.js` | T | `GET /api/resource-bookings/calendar-items` (before `/:id`). |
-| `plugins/hourly-resources/` | `index.js` | T | Adds the endpoint to the reception whitelist. |
-| `plugins/hourly-resources/` | `manifest.json` | T | Version bump (Y), French changelog lines + « Demande le SDK … » line, « Le calendrier de tous les logements » surface. |
-| `tests/` | `calendar-bath-sessions.unit.test.js` | C | Rules 1, 2, 5, 6, 10. |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/calendarItemsModel.js` | C | Reads outside bookings + stay sessions of a window and shapes rule-2 items (label, sublabel, past, path); reuses `bookingsModel` queries / `occupancyModel.parseSessions`. |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/controller.js` | T | `calendarItems(req, res)`: validates `from`/`to` with `checkPlanningRange`, nulls `path` of outside bookings for reception. |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/routes.js` | T | `GET /api/resource-bookings/calendar-items` (before `/:id`). |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/index.js` | T | Adds the endpoint to the reception whitelist. |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/manifest.json` | T | Version bump (Y), French changelog lines + « Demande le SDK … » line, « Le calendrier de tous les logements » surface. |
+| `server/src/tests/` | `server/src/tests/calendar-bath-sessions.unit.test.js` | C | Rules 1, 2, 5, 6, 10. |
 
 No core server change: the calendar's `GET /api/calendar` is untouched.
 
@@ -108,10 +108,10 @@ No core server change: the calendar's `GET /api/calendar` is untouched.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `CumulativeMonthCalendar.jsx` | T | Reads slot `calendar.items`; loads each contribution beside `api.getCalendar` per month; draws pills (laptop), mixed rows (phone), legend entry, failure line. |
-| `utils/` | `calendarLayout.js` | T | Per-week session columns + week height; chronological phone list (stays + items). Pure layout, no business rule. |
-| `plugins/hourly-resources/` | `index.js` | T | Contributes `calendar.items: [{ key: 'resources', Icon: HotTubIcon, load(range) }]`. |
-| `plugins/hourly-resources/` | `calendarItems.js` | C | `load({ from, to })` → `GET /api/resource-bookings/calendar-items`. |
+| `client/src/components/` | `client/src/components/CumulativeMonthCalendar.jsx` | T | Reads slot `calendar.items`; loads each contribution beside `api.getCalendar` per month; draws pills (laptop), mixed rows (phone), legend entry, failure line. |
+| `client/src/utils/` | `client/src/utils/calendarLayout.js` | T | Per-week session columns + week height; chronological phone list (stays + items). Pure layout, no business rule. |
+| `client/src/plugins/hourly-resources/` | `client/src/plugins/hourly-resources/index.js` | T | Contributes `calendar.items: [{ key: 'resources', Icon: HotTubIcon, load(range) }]`. |
+| `client/src/plugins/hourly-resources/` | `client/src/plugins/hourly-resources/calendarItems.js` | C | `load({ from, to })` → `GET /api/resource-bookings/calendar-items`. |
 
 **Component reuse declaration:**
 

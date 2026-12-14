@@ -189,12 +189,12 @@ headings, tokens-only colors, blessed spacing — with no change to any computed
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| pages | `FinancePage.js` | T | Bar + Sync, KPI variants, chart tokens, tables→ResponsiveTable, states, PlatformChip, sectionHeader, hex→tokens. |
-| pages | `AccountingPage.js` | T | Money columns right+tabular, states, StatusBadge, PlatformChip, rgba→alpha, sectionHeader. |
-| pages | `TouristTaxPage.js` | T | Bar, KPI variants, formatCurrency, table→ResponsiveTable, states, hex→tokens, sectionHeader. |
-| pages | `DevisPage.js` | T | DataPageScaffold, ResponsiveTable, StatusBadge, states + toasts. |
-| components | `OperationalPaymentsTable.js` | T | ResponsiveTable, right-align+tabular numerics, formatCurrency, PlatformChip. |
-| components | `FinanceBreakdownDialog.js` | T | Bespoke read-only Dialog (not FormDialog — §3.9), formatCurrency, PlatformChip, manual footer total, states. |
+| pages | `client/src/pages/FinancePage.jsx` | T | Bar + Sync, KPI variants, chart tokens, tables→ResponsiveTable, states, PlatformChip, sectionHeader, hex→tokens. |
+| pages | `client/src/plugins/accounting-export/AccountingPage.jsx` | T | Money columns right+tabular, states, StatusBadge, PlatformChip, rgba→alpha, sectionHeader. |
+| pages | `client/src/pages/TouristTaxPage.jsx` | T | Bar, KPI variants, formatCurrency, table→ResponsiveTable, states, hex→tokens, sectionHeader. |
+| pages | `client/src/pages/DevisPage.jsx` | T | DataPageScaffold, ResponsiveTable, StatusBadge, states + toasts. |
+| components | `client/src/components/OperationalPaymentsTable.jsx` | T | ResponsiveTable, right-align+tabular numerics, formatCurrency, PlatformChip. |
+| components | ~~`client/src/components/FinanceBreakdownDialog.jsx`~~ | T | Bespoke read-only Dialog (not FormDialog — §3.9), formatCurrency, PlatformChip, manual footer total, states. |
 
 **Component reuse declaration:** consumes phase-1/2 generics only (`kpiValue`/`kpiLabel`/
 `sectionHeader` variants, `LoadingState`, `EmptyState`, `ErrorAlert`, `ResponsiveTable`, `TableCard`,

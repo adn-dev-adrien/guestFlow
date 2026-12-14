@@ -165,21 +165,21 @@ the Complément — without the operator having to think about it.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` | `database.js` | T | New one-shot migration block gated by `migrations.force_extras_complement_on_platform_v1`. Calls a small util that does the bulk UPDATE on the 3 extras tables. |
-| `utils/` | `utils/forceExtrasComplementOnPlatformMigration.js` | C | Extracted migration logic (so it's unit-testable in isolation). Returns `{ affectedReservations, affectedLines }`. |
-| `models/` | `models/reservationsModel.js` | T | In `replaceOptions` / `replaceCustomOptions` / `replaceResources` (+ the `insert*` variants that wrap them): when the reservation's `platform != 'direct'`, override `inComplement = 1` + NULL contribs on every inserted row, regardless of payload. |
-| `models/` | `models/reservationsModel.js` (auto-options path) | T | The auto-options write path (currently in `replaceOptions` via the `autoOptionsInComplement` set passed by the controller) must include every auto-option for the reservation in the "forced" set when the platform is non-direct. |
-| `controllers/` | — | — | (none — controllers already pass the platform through; only the model needs the logic) |
-| `utils/pricing.js` | `utils/pricing.js` | — | (no change — the engine already drops forced lines from acompte/solde and pushes them into the Complément entry) |
-| `routes/` | — | — | (none) |
-| `middleware/` | — | — | (none) |
-| `scheduledTasks.js` | — | — | (none) |
+| `server/src/database.js` | `server/src/database.js` | T | New one-shot migration block gated by `migrations.force_extras_complement_on_platform_v1`. Calls a small util that does the bulk UPDATE on the 3 extras tables. |
+| `server/src/utils/` | `server/src/utils/forceExtrasComplementOnPlatformMigration.js` | C | Extracted migration logic (so it's unit-testable in isolation). Returns `{ affectedReservations, affectedLines }`. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | In `replaceOptions` / `replaceCustomOptions` / `replaceResources` (+ the `insert*` variants that wrap them): when the reservation's `platform != 'direct'`, override `inComplement = 1` + NULL contribs on every inserted row, regardless of payload. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` (auto-options path) | T | The auto-options write path (currently in `replaceOptions` via the `autoOptionsInComplement` set passed by the controller) must include every auto-option for the reservation in the "forced" set when the platform is non-direct. |
+| `server/src/controllers/` | — | — | (none — controllers already pass the platform through; only the model needs the logic) |
+| `server/src/utils/pricing.js` | `server/src/utils/pricing.js` | — | (no change — the engine already drops forced lines from acompte/solde and pushes them into the Complément entry) |
+| `server/src/routes/` | — | — | (none) |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/scheduledTasks.js` | — | — | (none) |
 
 **Notes:**
 - No new dependency.
-- The migration helper is extracted from `database.js` to keep boot
+- The migration helper is extracted from `server/src/database.js` to keep boot
   code thin and to allow a `:memory:` fixture in a unit test (same
-  pattern as `normalizePlatformNamesMigration.js`).
+  pattern as `server/src/utils/normalizePlatformNamesMigration.js`).
 - The model-level forcing is the load-bearing change. The migration
   is a one-shot data backfill; from that boot onwards, the model
   enforces the invariant on every write.
@@ -188,12 +188,12 @@ the Complément — without the operator having to think about it.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/reservation/` | `ExtrasSection.js` | T | New `isPlatformReservation` prop derived from `form.platform`. When true: hide all four "Compl." Checkbox blocks (property options, auto-options, custom options, resources). Show the muted caption *"Réservation plateforme — les extras sont automatiquement facturés en paiement complémentaire."* above the section. |
-| `components/` | `PricingSummary.js` | T | New `isPlatformReservation` prop. When true: the per-line `<ComplementChip>` (rendered around line ~331-333 for options + ~rows for resources) is **not rendered**, since the routing is forced on the server. The `<Button>` "Offert/Offrir" (~line 341-359 for options + mirror in resources) **stays visible and interactive** — an operator can always offer an extra. |
-| `pages/` | `ReservationPage.js` | T | (a) Pass `isPlatformReservation` to `ExtrasSection` and `PricingSummary`. (b) In the direct→platform transition handler (already exists for the deposit auto-collapse from PR #116): flip `inComplement = true` on every line in `form.selectedOptions`, `form.customOptions`, `form.selectedResources`, plus mark every auto-option enabled on this reservation as in-complement (`autoOptionsInComplementSet`). This is purely client-side preview; the server enforces it again on save. |
-| `services/` | — | — | (none — `api.js` already threads `inComplement` through) |
-| `utils/` | — | — | (none) |
-| `constants/` | — | — | (none) |
+| `client/src/components/reservation/` | `client/src/components/reservation/ExtrasSection.jsx` | T | New `isPlatformReservation` prop derived from `form.platform`. When true: hide all four "Compl." Checkbox blocks (property options, auto-options, custom options, resources). Show the muted caption *"Réservation plateforme — les extras sont automatiquement facturés en paiement complémentaire."* above the section. |
+| `client/src/components/` | `client/src/components/PricingSummary.jsx` | T | New `isPlatformReservation` prop. When true: the per-line `<ComplementChip>` (rendered around line ~331-333 for options + ~rows for resources) is **not rendered**, since the routing is forced on the server. The `<Button>` "Offert/Offrir" (~line 341-359 for options + mirror in resources) **stays visible and interactive** — an operator can always offer an extra. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | (a) Pass `isPlatformReservation` to `ExtrasSection` and `PricingSummary`. (b) In the direct→platform transition handler (already exists for the deposit auto-collapse from PR #116): flip `inComplement = true` on every line in `form.selectedOptions`, `form.customOptions`, `form.selectedResources`, plus mark every auto-option enabled on this reservation as in-complement (`autoOptionsInComplementSet`). This is purely client-side preview; the server enforces it again on save. |
+| `services/` | — | — | (none — `client/src/api.js` already threads `inComplement` through) |
+| `client/src/utils/` | — | — | (none) |
+| `client/src/constants/` | — | — | (none) |
 
 **Component reuse declaration:**
 

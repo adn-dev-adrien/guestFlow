@@ -170,14 +170,14 @@ and the TOTAL TTC always agree with the lines printed just above them, for the l
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | — | — | (none — `GET /api/devis/:id/pdf` unchanged) |
-| `controllers/` | `devisController.js` | T | `pdf` delegates the re-quote to `model.recomputeQuote(id)`; drops the inline engine-input mapping and the `db` / `calculateReservationQuote` imports |
-| `models/` | `devisModel.js` | T | New `recomputeQuote(id)` + private `engineInputFromPersistedDevis(full)`; both reuse `computeQuote` / `resolveLockedPricing` (rules 1-4) |
-| `middleware/` | — | — | (none) |
-| `utils/` | `devisPdf.js` | T | `resolveLiveTaxTotals(full, quote, printedStayTtc)` implements rules 6-9; the totals block and the tax detail string consume it |
-| `utils/` | `devisQuote.js` | T | Comment only: point `recomputeDevisQuote` at the new model replay and state why the payment path (which reads only `touristTaxCollectedOnArrival`) is unaffected |
-| `scheduledTasks.js` | — | — | (none) |
-| `database.js` | — | — | (none — no schema change) |
+| `server/src/routes/` | — | — | (none — `GET /api/devis/:id/pdf` unchanged) |
+| `server/src/controllers/` | `server/src/controllers/devisController.js` | T | `pdf` delegates the re-quote to `model.recomputeQuote(id)`; drops the inline engine-input mapping and the `db` / `calculateReservationQuote` imports |
+| `server/src/models/` | `server/src/models/devisModel.js` | T | New `recomputeQuote(id)` + private `engineInputFromPersistedDevis(full)`; both reuse `computeQuote` / `resolveLockedPricing` (rules 1-4) |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/utils/` | `server/src/utils/devisPdf.js` | T | `resolveLiveTaxTotals(full, quote, printedStayTtc)` implements rules 6-9; the totals block and the tax detail string consume it |
+| `server/src/utils/` | `server/src/utils/devisQuote.js` | T | Comment only: point `recomputeDevisQuote` at the new model replay and state why the payment path (which reads only `touristTaxCollectedOnArrival`) is unaffected |
+| `server/src/scheduledTasks.js` | — | — | (none) |
+| `server/src/database.js` | — | — | (none — no schema change) |
 
 **Notes:**
 - `recomputeQuote` is the model's job: it is the layer that already owns « rebuild an engine input
@@ -197,7 +197,7 @@ None. The devis screen is already correct; this spec brings the PDF back in line
 |---|---|---|---|---|
 | GET | `/api/devis/:id/pdf` | — | `application/pdf` | Unchanged contract; the **content** of the totals block is corrected |
 
-**Audit 2026-10-27 (rule 13).** `utils/devisPdf.js` — `discountedGroupTotals`, exported under
+**Audit 2026-10-27 (rule 13).** `server/src/utils/devisPdf.js` — `discountedGroupTotals`, exported under
 `__test`.
 
 ---

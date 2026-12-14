@@ -167,14 +167,14 @@ shouts « facturée » or « encaissé ».
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `utils/paymentCoverage.js` | C | Pure: `coverageOf({ lines, allocations, extra })` → `{ byLine: Map<ref, coverage>, payments }` from document lines (`id`, `ref`, `status`, `settledCents`, `totalCents`, `offered`) and `paidBy`-shaped rows (`lineRef`, `amountCents`, `paymentKey`, `label`, `paidAt`); shared by the session and the stay. `coverage.lineId` is the line's id, or its ref while it has none (a line paid on the booking, every stay line) |
-| `utils/` | `utils/standaloneSale.js` | — | Unchanged: `paidByOf(saleId)` is the source (already per line, per payment) |
-| core module registry | `plugins/sdk` server side | T | Exposes `paymentCoverage` as a core module — SDK 2.69.0 (`index.js`, `coreModules.json`, `coreModuleHistory.json`, `version.js`); `hourly-resources` 1.33.0 requires `^2.69.0` |
-| plugin model | `plugins/hourly-resources/summaryFigures.js` | T | Accepts `coverage` (from `paymentCoverage`) and attaches it to `session`, `equipment`, `options[]`, `buckets[].lines[]`; adds `payments` |
-| plugin model | `plugins/hourly-resources/ficheModel.js` | T | `summaryOf` passes `paidByOf(saleId)` and the legacy booking payment (rule 6) |
-| plugin model | `plugins/hourly-resources/draftSummary.js` | T | `coverage: null`, `payments: []` on a draft (rule 11) |
-| plugin model | `plugins/hourly-resources/visitBuckets.js` | T | Bucket lines carry `ref` next to `lineId`, so coverage maps a bucket line without a second lookup |
-| same PR `utils/` | `utils/storedSummary.js` (+ `reservationsController.calculatePrice`) | T | Stay fiche: per-line `coverage` (`optionLines[]`, `resourceLines[]`, `accommodationCoverage`) and `payments` on the stored summary, from `paymentLedger.allocations(id)`; each line carries its `lineRef` |
+| `server/src/utils/` | `server/src/utils/paymentCoverage.js` | C | Pure: `coverageOf({ lines, allocations, extra })` → `{ byLine: Map<ref, coverage>, payments }` from document lines (`id`, `ref`, `status`, `settledCents`, `totalCents`, `offered`) and `paidBy`-shaped rows (`lineRef`, `amountCents`, `paymentKey`, `label`, `paidAt`); shared by the session and the stay. `coverage.lineId` is the line's id, or its ref while it has none (a line paid on the booking, every stay line) |
+| `server/src/utils/` | `server/src/utils/standaloneSale.js` | — | Unchanged: `paidByOf(saleId)` is the source (already per line, per payment) |
+| core module registry | `server/src/plugins/sdk` server side | T | Exposes `paymentCoverage` as a core module — SDK 2.69.0 (`server/src/plugins/sdk/index.js`, `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/coreModuleHistory.json`, `server/src/plugins/sdk/version.js`); `hourly-resources` 1.33.0 requires `^2.69.0` |
+| plugin model | `server/src/plugins/hourly-resources/summaryFigures.js` | T | Accepts `coverage` (from `paymentCoverage`) and attaches it to `session`, `equipment`, `options[]`, `buckets[].lines[]`; adds `payments` |
+| plugin model | `server/src/plugins/hourly-resources/ficheModel.js` | T | `summaryOf` passes `paidByOf(saleId)` and the legacy booking payment (rule 6) |
+| plugin model | `server/src/plugins/hourly-resources/draftSummary.js` | T | `coverage: null`, `payments: []` on a draft (rule 11) |
+| plugin model | `server/src/plugins/hourly-resources/visitBuckets.js` | T | Bucket lines carry `ref` next to `lineId`, so coverage maps a bucket line without a second lookup |
+| same PR `server/src/utils/` | `server/src/utils/storedSummary.js` (+ `reservationsController.calculatePrice`) | T | Stay fiche: per-line `coverage` (`optionLines[]`, `resourceLines[]`, `accommodationCoverage`) and `payments` on the stored summary, from `paymentLedger.allocations(id)`; each line carries its `lineRef` |
 
 No route, no controller, no migration: `GET /api/resource-bookings/:id/fiche` (`fiche.summary`, the payload of `pageOf`) carries the new
 fields.
@@ -183,12 +183,12 @@ fields.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/fiche/` | `SummaryRows.jsx` | T | `SummaryRow` accepts an optional `coverage`; the generic `CoverageFrame` (any line: session rows, bucket lines, the stay's option rows) renders rule 7-8 (tint, caption) and reads the picked payment from `CoverageContext`, which `SummaryCard` provides (it holds the selection: the lines are rendered before the chips, so the chips cannot be the provider) |
-| `components/fiche/` | `PaymentCoverageChips.jsx` | C | Generic: the payment chips of a summary, single selection through `CoverageContext`; used by the session summary and the stay summary |
-| `plugins/sdk` (client) | `sdk` index, `LazyFicheComponents`, `ficheBundle` | T | Export `CoverageFrame` and `PaymentCoverageChips` |
-| plugin page | `plugins/hourly-resources/OutsideBookingPage.jsx` | T | Removes S2, S4, S5; adds the « Facturée » badge (rule 2) |
-| plugin component | `plugins/hourly-resources/ResourceBookingMoney.jsx` | T | `SessionSummary` / `BucketGroup` wrap each line in `CoverageFrame`; chips under « Reste à payer »; `FinanceCard` gets the legacy payment row (`data-testid="legacy-payment"`: « CB · 04/03 · 60,00 € ») with « Retirer le paiement » (rule 3) |
-| same PR | `components/PricingSummary.jsx` | T | Stay fiche, stored mode only: the accommodation, option and resource rows are wrapped in `CoverageFrame`; the chips sit above « Acompte » |
+| `client/src/components/fiche/` | `client/src/components/fiche/SummaryRows.jsx` | T | `SummaryRow` accepts an optional `coverage`; the generic `CoverageFrame` (any line: session rows, bucket lines, the stay's option rows) renders rule 7-8 (tint, caption) and reads the picked payment from `CoverageContext`, which `SummaryCard` provides (it holds the selection: the lines are rendered before the chips, so the chips cannot be the provider) |
+| `client/src/components/fiche/` | `client/src/components/fiche/PaymentCoverageChips.jsx` | C | Generic: the payment chips of a summary, single selection through `CoverageContext`; used by the session summary and the stay summary |
+| `client/src/plugins/sdk` (client) | `sdk` index, `LazyFicheComponents`, `ficheBundle` | T | Export `CoverageFrame` and `PaymentCoverageChips` |
+| plugin page | `client/src/plugins/hourly-resources/OutsideBookingPage.jsx` | T | Removes S2, S4, S5; adds the « Facturée » badge (rule 2) |
+| plugin component | `client/src/plugins/hourly-resources/ResourceBookingMoney.jsx` | T | `SessionSummary` / `BucketGroup` wrap each line in `CoverageFrame`; chips under « Reste à payer »; `FinanceCard` gets the legacy payment row (`data-testid="legacy-payment"`: « CB · 04/03 · 60,00 € ») with « Retirer le paiement » (rule 3) |
+| same PR | `client/src/components/PricingSummary.jsx` | T | Stay fiche, stored mode only: the accommodation, option and resource rows are wrapped in `CoverageFrame`; the chips sit above « Acompte » |
 
 **Component reuse declaration**
 

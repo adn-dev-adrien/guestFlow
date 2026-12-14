@@ -268,28 +268,28 @@ is declared to the commune. The accommodation no longer pays for it.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `pricing.js` | T | Rules 2–9: added tax, split of the routing, complement detail, quote fields `touristTaxAddedGuestsAmount`, `platformPaidAdults` |
-| `utils/` | `platformPaidGuests.js` | T | `resolvePlatformPaidAdults`, `resolvePlatformPaidOccupants(stored, body)`, same lifecycle as the guests; the line's name (rule 23) |
-| `utils/` | `reservationEngineInput.js` | T | Replay the paid adults and the stored added tax |
-| `controllers/` | `reservationsController.js` | T | Capture the paid adults on quote, create and update |
-| `models/` | `reservationsModel.js` | T | Persist the two columns beside `persistExtraGuestComplement`; `touristTaxInComplementAmount` gains the added tax |
-| `models/` | `financeModel.js` | T | Rules 11–12, 20–22: gate, amount, own row of the declaration, its stamp, stored adults, 409 |
-| `utils/` | `arrivalPaymentDetail.js` | T | Rule 23: the addition alone in a payment keeps its name |
-| `utils/` | `emailContextBuilder.js` | T | Rule 23: the name in the J-2 email, French and English |
-| `plugins/accounting-export/` | `accountingModel.js` | T | Rules 13, 17: split the tax between the balance and the complement entries |
-| `utils/` | `cancelReservation.js` | T | Rule 18: a solde's booked tax leaves out the added tax |
-| `utils/` | `storedSummary.js` | T | Rule 18: the stored summary names the added tax |
-| `utils/` | `forceItemContribsCapture.js` | T | Rules 13, 16, 18: the solde's capture and stored split leave out the added tax and the added guests' supplement |
-| `controllers/` | `financeController.js` | T | Rule 12: forward `addedGuests` to the tick |
-| `database.js` | | T | Idempotent `ADD COLUMN` × 6, backfills and the trigger of rule 22 (§5) |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | Rules 2–9: added tax, split of the routing, complement detail, quote fields `touristTaxAddedGuestsAmount`, `platformPaidAdults` |
+| `server/src/utils/` | `server/src/utils/platformPaidGuests.js` | T | `resolvePlatformPaidAdults`, `resolvePlatformPaidOccupants(stored, body)`, same lifecycle as the guests; the line's name (rule 23) |
+| `server/src/utils/` | `server/src/utils/reservationEngineInput.js` | T | Replay the paid adults and the stored added tax |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Capture the paid adults on quote, create and update |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Persist the two columns beside `persistExtraGuestComplement`; `touristTaxInComplementAmount` gains the added tax |
+| `server/src/models/` | `server/src/models/financeModel.js` | T | Rules 11–12, 20–22: gate, amount, own row of the declaration, its stamp, stored adults, 409 |
+| `server/src/utils/` | `server/src/utils/arrivalPaymentDetail.js` | T | Rule 23: the addition alone in a payment keeps its name |
+| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | Rule 23: the name in the J-2 email, French and English |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountingModel.js` | T | Rules 13, 17: split the tax between the balance and the complement entries |
+| `server/src/utils/` | `server/src/utils/cancelReservation.js` | T | Rule 18: a solde's booked tax leaves out the added tax |
+| `server/src/utils/` | `server/src/utils/storedSummary.js` | T | Rule 18: the stored summary names the added tax |
+| `server/src/utils/` | `server/src/utils/forceItemContribsCapture.js` | T | Rules 13, 16, 18: the solde's capture and stored split leave out the added tax and the added guests' supplement |
+| `server/src/controllers/` | `server/src/controllers/financeController.js` | T | Rule 12: forward `addedGuests` to the tick |
+| `server/src/database.js` | | T | Idempotent `ADD COLUMN` × 6, backfills and the trigger of rule 22 (§5) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `PricingSummary.jsx` | T | Rule 14: render the line from the quote |
-| `pages/` | `TouristTaxPage.jsx` | T | Rules 12, 21, 24: render the added-guests row with its own tick, the gap with no person, read the month again after a tick |
-| root | `api.js` | T | `setTouristTaxDeclared` carries `addedGuests` |
+| `client/src/components/` | `client/src/components/PricingSummary.jsx` | T | Rule 14: render the line from the quote |
+| `client/src/pages/` | `client/src/pages/TouristTaxPage.jsx` | T | Rules 12, 21, 24: render the added-guests row with its own tick, the gap with no person, read the month again after a tick |
+| root | `client/src/api.js` | T | `setTouristTaxDeclared` carries `addedGuests` |
 
 **Component reuse:** consumes the existing rows and chip of `PricingSummary`. No new component, no new
 input. The client computes nothing.

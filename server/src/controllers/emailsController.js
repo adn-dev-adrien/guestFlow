@@ -75,6 +75,8 @@ const SEND_TIME_LINKS = Object.freeze({ deposit_request: 'deposit', balance_requ
 // What a preview shows in place of a link that only the send will create (rule 26).
 const LINK_AT_SEND = "(lien de paiement créé à l'envoi)";
 const VALID_UNTIL_AT_SEND = "(36 h après l'envoi)";
+// specs/payments/quote-full-or-installments.md rule 17 — the second link of the quote (« Payer l'acompte »), created at the send like the first.
+const DEPOSIT_LINK_AT_SEND = "(lien de l'acompte créé à l'envoi)";
 // The request templates print their link outside any condition: without a link they are not sent.
 const LINK_REQUIRED = new Set(['deposit_request', 'balance_request', 'full_request']);
 const APP_LINK_UNAVAILABLE = { error: 'LINK_REFUSED', message: 'Ce séjour n’a pas de lien Mon séjour : l’e-mail n’est pas envoyé.' };
@@ -93,6 +95,8 @@ const NO_LINK_EDITED_TEXT = { error: 'PAYMENT_LINK_UNAVAILABLE', message: 'Le li
 // specs/payments/direct-installments.md rules 19-21 — the request of one installment: it carries the plan in its
 // variables and its own link, and is sent once per installment (the occurrence key).
 const INSTALLMENT_STABLE_KEY = 'installment_request';
+// specs/payments/quote-full-or-installments.md rules 24-28 — the two installment notices ride the same pipeline as the request: the installment they name, its link, its reference.
+const INSTALLMENT_MAIL_KEYS = new Set([INSTALLMENT_STABLE_KEY, ...require('../utils/defaultEmailTemplatesRegistry').INSTALLMENT_NOTICE_KEYS]);
 
 // `installmentRequests` (utils/installmentRequests.js) is what this controller knows of the plan:
 //   available() → a payment provider can mint links;  resolve(reservationId, occurrenceKey) → the installment
@@ -187,6 +191,16 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     return out.split(LINK_AT_SEND).join(link.url).split(VALID_UNTIL_AT_SEND).join(end);
   }
 
+  // Rule 17 — the quote's « Payer l'acompte » link, in the dialog's text: the placeholder or the link of an earlier send gives way to the one resolved now.
+  function relinkDeposit(text, deposit, stayLinks) {
+    if (text == null || !deposit) return text;
+    let out = String(text);
+    for (const old of stayLinks) {
+      if (old.type === 'installment-deposit' && old.url && old.url !== deposit.url) out = out.split(old.url).join(deposit.url);
+    }
+    return out.split(DEPOSIT_LINK_AT_SEND).join(deposit.url);
+  }
+
   // An edited preview that lost its link (the no-link branch, or the operator deleted it) cannot carry the one
   // the send would mint: refused before the mint rather than mailed without it.
   function overrideCarriesLink(overrides, stayLinks) {
@@ -229,7 +243,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     return require('../utils/siteQuoteMail').textCarriesLink(body, stayLinks, [LINK_AT_SEND]);
   }
 
-  const hasPlaceholder = (text) => String(text || '').includes(LINK_AT_SEND) || String(text || '').includes(VALID_UNTIL_AT_SEND);
+  const hasPlaceholder = (text) => String(text || '').includes(LINK_AT_SEND) || String(text || '').includes(VALID_UNTIL_AT_SEND) || String(text || '').includes(DEPOSIT_LINK_AT_SEND);
 
   function buildPreview(reservationId, templateId, overrides = {}, lang, extra = {}) {
     const settings = { ...readSettings(), ...(extra.settings || {}) };
@@ -242,7 +256,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     // wins, else the CLIENT's language, else the reservation's (transitional fallback), else French.
     const useLang = mailLangOf(template, graph, lang);
 
-    const installmentRef = template.stableKey === INSTALLMENT_STABLE_KEY && installmentRequests
+    const installmentRef = INSTALLMENT_MAIL_KEYS.has(template.stableKey) && installmentRequests
       ? installmentRequests.resolve(reservationId, extra.occurrenceKey)
       : null;
     const context = buildContext({
@@ -272,7 +286,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     // provider is live: nobody polls or reconciles it otherwise. The send hands the link it resolved.
     const providerLive = Boolean(paymentProviders.declared());
     const linkType = SEND_TIME_LINKS[template.stableKey];
-    const refusal = template.stableKey === INSTALLMENT_STABLE_KEY || linkType ? linkRefusal(reservationId, template.stableKey) : null;
+    const refusal = INSTALLMENT_MAIL_KEYS.has(template.stableKey) || linkType ? linkRefusal(reservationId, template.stableKey) : null;
     if (installmentRef || linkType) {
       const stored = installmentRef
         ? installmentRef.openLink
@@ -308,8 +322,11 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       const stored = extra.paymentLink || null;
       // Rule 14f — nothing is minted by a preview: the link only the send will create is shown as a placeholder.
       const type = stored ? stored.type : (extra.atSend ? null : siteQuote.canMint(reservationId));
-      const shown = stored ? { url: stored.url, expiresAt: stored.expiresAt, amountCents: stored.amountCents, type } : null;
-      const placeholder = !stored && !extra.atSend && type ? { url: LINK_AT_SEND, validUntil: VALID_UNTIL_AT_SEND, type } : null;
+      const shown = stored ? { url: stored.url, expiresAt: stored.expiresAt, amountCents: stored.amountCents, type, installmentDeposit: stored.installmentDeposit || null } : null;
+      const placeholder = !stored && !extra.atSend && type ? {
+        url: LINK_AT_SEND, validUntil: VALID_UNTIL_AT_SEND, type,
+        installmentDeposit: siteQuote.canMintInstallmentDeposit(reservationId) ? { url: DEPOSIT_LINK_AT_SEND } : null,
+      } : null;
       const added = siteQuote.contextExtras({ devisId: reservationId, lang: useLang, link: shown, placeholder });
       Object.assign(context.vars, added.vars);
       Object.assign(context.flags, added.flags);
@@ -425,7 +442,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       return res.status(422).json({ error: ENGLISH_VERSION_MISSING, message: ENGLISH_VERSION_MISSING_ACTION });
     }
     const overrideTo = String((overrides && overrides.to) || '').trim();
-    const isInstallment = Boolean(wanted && wanted.stableKey === INSTALLMENT_STABLE_KEY && installmentRequests);
+    const isInstallment = Boolean(wanted && INSTALLMENT_MAIL_KEYS.has(wanted.stableKey) && installmentRequests);
     const linkType = wanted ? SEND_TIME_LINKS[wanted.stableKey] : null;
     const isSiteQuote = Boolean(wanted && wanted.stableKey === SITE_QUOTE_KEY);
     const siteQuote = isSiteQuote ? require('../utils/siteQuoteMail') : null;
@@ -495,16 +512,21 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     let quoteOverrides = overrides;
     // Rule 14c — no link could be minted but the dialog's text still holds the placeholder: the unedited preview is written
     // again with the fallback sentence; a text the operator edited is refused, never sent with a hole.
-    if (isSiteQuote && !paymentLink && overrides && (hasPlaceholder(overrides.subject) || hasPlaceholder(overrides.body))) {
+    // Rule 17 — the same for the « Payer l'acompte » link alone: the first link was minted, the second could not be.
+    const depositGap = Boolean(isSiteQuote && paymentLink && !paymentLink.installmentDeposit && overrides
+      && [overrides.subject, overrides.body].some((text) => String(text || '').includes(DEPOSIT_LINK_AT_SEND)));
+    if (isSiteQuote && overrides && ((!paymentLink && (hasPlaceholder(overrides.subject) || hasPlaceholder(overrides.body))) || depositGap)) {
       const shown = buildPreview(Number(reservationId), Number(templateId), {}, lang, { occurrenceKey });
       const unedited = (overrides.subject == null || overrides.subject === shown.subject) && (overrides.body == null || overrides.body === shown.body);
       if (!unedited) return res.status(409).json(NO_LINK_EDITED_TEXT);
       quoteOverrides = {};
     }
-    const sentOverrides = paymentLink && overrides ? {
+    // The stay's « Payer l'acompte » link is never rewritten by the first link's replacement (rule 17): each has its own.
+    const firstLinks = stayLinks.filter((l) => l.type !== 'installment-deposit');
+    const sentOverrides = paymentLink && overrides && !depositGap ? {
       ...overrides,
-      subject: relink(overrides.subject, paymentLink, stayLinks, useLang),
-      body: relink(overrides.body, paymentLink, stayLinks, useLang),
+      subject: relinkDeposit(relink(overrides.subject, paymentLink, firstLinks, useLang), paymentLink.installmentDeposit, stayLinks),
+      body: relinkDeposit(relink(overrides.body, paymentLink, firstLinks, useLang), paymentLink.installmentDeposit, stayLinks),
     } : (quoteOverrides || {});
     const result = buildPreview(Number(reservationId), Number(templateId), sentOverrides, lang, { occurrenceKey, paymentLink, atSend: true });
     if (result.error) return res.status(result.status).json({ error: result.error, message: result.message });
@@ -573,11 +595,14 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
         occurrenceKey:   sentKey,
       });
       if (plan) ledger.markSent(plan.dedupKey, { recipientEmail: recipient, emailLogId: row.id });
-      if (result.installmentId) installmentRequests.markRequested(result.installmentId);
+      if (result.installmentId && result.template.stableKey === INSTALLMENT_STABLE_KEY) installmentRequests.markRequested(result.installmentId);
       // A manually-queued pair leaves the queue once sent (specs/emails/manual-email-from-template.md §3 rule 7).
       if (manualQueueModel) manualQueueModel.remove(Number(templateId), Number(reservationId), sentKey);
       // Rule 14d — a quote the operator sent is an operator act: the request is no longer « untouched » (not rewritten by a later request, not purged).
-      if (isSiteQuote) require('../models/devisModel').markOperatorSeen(Number(reservationId));
+      if (isSiteQuote) {
+        require('../models/devisModel').markOperatorSeen(Number(reservationId));
+        siteQuote.recordSent(Number(reservationId));
+      }
       return res.json({ ok: true, emailLogId: row.id, sentAt: row.sentAt });
     } catch (err) {
       const failed = logModel.insert({
@@ -610,6 +635,10 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     // Only the « manual » templates are proposed: an « auto » one leaves on its own
     // (specs/settings/settings-rationalization.md rule 17b).
     // An installment request needs a payment provider to mint its link: without one it is not proposed.
+    // specs/payments/quote-full-or-installments.md rule 26 — a « Manuel » installment notice waits here: the queue is brought up to date before it is read.
+    if (manualQueueModel) {
+      try { require('../utils/installmentNoticeRunner').syncQueue({ database, templatesModel, logModel, queueModel: manualQueueModel }, { today }); } catch (err) { console.warn('[installment-notices] queue sync failed:', (err && err.message) || err); }
+    }
     const dateDriven = logModel.listPending({ today, lookbackDays })
       .filter((row) => !row.occurrenceKey || (installmentRequests && installmentRequests.available()));
     // Manually-queued pairs are shown unconditionally (they bypass the sent/ack filter — that is
@@ -708,7 +737,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     // An installment asked for outside GuestFlow counts as requested: the row says so, no link behind it.
     if (occurrenceKey && installmentRequests) {
       const target = installmentRequests.resolve(Number(reservationId), occurrenceKey);
-      if (target) installmentRequests.markRequested(target.id);
+      if (target && template.stableKey === INSTALLMENT_STABLE_KEY) installmentRequests.markRequested(target.id);
     }
     const manualPlan = sequencePlanFor(template, graph);
     if (manualPlan) {
@@ -848,7 +877,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     // An installment request queued by hand is queued for the installment it will ask for: its key is stored,
     // so sending (which closes the entry under that key) really removes it.
     let occurrenceKey = '';
-    if (template.stableKey === INSTALLMENT_STABLE_KEY && installmentRequests) {
+    if (INSTALLMENT_MAIL_KEYS.has(template.stableKey) && installmentRequests) {
       const target = installmentRequests.resolve(Number(reservationId), '');
       if (!target) return res.status(404).json({ error: 'INSTALLMENT_NOT_FOUND', message: 'Aucune échéance à demander.' });
       occurrenceKey = target.occurrenceKey;

@@ -199,7 +199,7 @@ regular catalogue options, editable afterwards like any other.
 ## 4. Architecture
 
 > **Fat backend, thin frontend.** The `category` column, the label normalization, the group ordering
-> and the group membership all live on the server (`utils/optionGrouping.js`, unit-tested) and reach
+> and the group membership all live on the server (`server/src/utils/optionGrouping.js`, unit-tested) and reach
 > the client as a ready-to-render `{ ungrouped, groups }` structure — on the property detail payload
 > for the fiche, and on the public options endpoint for the widget.
 >
@@ -214,39 +214,39 @@ regular catalogue options, editable afterwards like any other.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `options.js` | T | Accepts `category` in the POST/PUT body |
-| `routes/` | `public/properties.js` | — | (none — same endpoints, richer payload) |
-| `controllers/` | `optionsController.js` | — | (none — thin pass-through already) |
-| `controllers/` | `public/publicCatalogController.js` | T | `listOptions` returns the grouped shape instead of a flat array |
-| `models/` | `optionsModel.js` | T | `category` / `seedKey` / `alwaysVisible` in the projections, `create`, `update`; `persistCategory` + `persistAlwaysVisible` guarded writes; `ORDER BY category, title` |
-| `models/` | `propertiesModel.js` | T | `getByIdWithDetails` adds `property.optionGroups` (visibility-filtered, grouped). ~~+ lazy-links the catering catalogue to a property created after boot~~ _(removed by phase P, noted 2026-10-27)_ |
-| `utils/` | `optionGrouping.js` | **C** | Pure: `normalizeCategory` + `isPinnedOption` + `groupOptionsByCategory(options, enabledIds)` → `{ ungrouped, groups: [{ category, options, pinned, foldable, enabledCount }] }` + `listCategories` (rules 2-3, 9, 9bis) |
-| `utils/` | ~~`cateringSeed.js`~~ | **D** | _Deleted by phase P rule 12 (#672), noted 2026-10-27._ Was: the §5.4 definitions (Boissons + Restauration) + the structural seeder (rules 21-26) |
-| `utils/` | `optionCategoriesMigration.js` | **C** | The two one-shot backfills (rule 27 + §5.3bis), extracted so they are unit-testable — the house pattern of `zeroBedsWhenNoBedLinenMigration.js` |
-| `utils/` | `publicProjections.js` | T | `toPublicOption` exposes `category` |
-| `middleware/`, `scheduledTasks.js` | — | — | (none) |
-| `database.js` | `database.js` | T | `migrateOptionsColumns()` gains `category`, `seedKey`, `alwaysVisible`; ~~calls `ensureCateringOptions()` beside the other seeds~~ (removed by phase P, noted 2026-10-27); runs `option_categories_v1` and `option_breakfast_restauration_v1` behind the `migrations` flags |
+| `server/src/routes/` | `server/src/routes/options.js` | T | Accepts `category` in the POST/PUT body |
+| `server/src/routes/` | ~~`server/src/routes/public/properties.js`~~ | — | (none — same endpoints, richer payload) |
+| `server/src/controllers/` | `server/src/controllers/optionsController.js` | — | (none — thin pass-through already) |
+| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicCatalogController.js` | T | `listOptions` returns the grouped shape instead of a flat array |
+| `server/src/models/` | `server/src/models/optionsModel.js` | T | `category` / `seedKey` / `alwaysVisible` in the projections, `create`, `update`; `persistCategory` + `persistAlwaysVisible` guarded writes; `ORDER BY category, title` |
+| `server/src/models/` | `server/src/models/propertiesModel.js` | T | `getByIdWithDetails` adds `property.optionGroups` (visibility-filtered, grouped). ~~+ lazy-links the catering catalogue to a property created after boot~~ _(removed by phase P, noted 2026-10-27)_ |
+| `server/src/utils/` | `server/src/utils/optionGrouping.js` | **C** | Pure: `normalizeCategory` + `isPinnedOption` + `groupOptionsByCategory(options, enabledIds)` → `{ ungrouped, groups: [{ category, options, pinned, foldable, enabledCount }] }` + `listCategories` (rules 2-3, 9, 9bis) |
+| `server/src/utils/` | ~~`cateringSeed.js`~~ | **D** | _Deleted by phase P rule 12 (#672), noted 2026-10-27._ Was: the §5.4 definitions (Boissons + Restauration) + the structural seeder (rules 21-26) |
+| `server/src/utils/` | `server/src/utils/optionCategoriesMigration.js` | **C** | The two one-shot backfills (rule 27 + §5.3bis), extracted so they are unit-testable — the house pattern of `server/src/utils/zeroBedsWhenNoBedLinenMigration.js` |
+| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicOption` exposes `category` |
+| `server/src/middleware/`, `server/src/scheduledTasks.js` | — | — | (none) |
+| `server/src/database.js` | `server/src/database.js` | T | `migrateOptionsColumns()` gains `category`, `seedKey`, `alwaysVisible`; ~~calls `ensureCateringOptions()` beside the other seeds~~ (removed by phase P, noted 2026-10-27); runs `option_categories_v1` and `option_breakfast_restauration_v1` behind the `migrations` flags |
 
-`reservationsModel.js` is **not** touched: the fiche reads its catalogue from `property.options`
+`server/src/models/reservationsModel.js` is **not** touched: the fiche reads its catalogue from `property.options`
 (`optionsModel.listForProperty`, a `SELECT o.*`), so `category` flows through already.
 
-`optionGrouping.js` is a pure module — no DB access — unit-testable in isolation and shared by the
+`server/src/utils/optionGrouping.js` is a pure module — no DB access — unit-testable in isolation and shared by the
 admin payload, the reservation payload and the public payload.
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `OptionsPage.js` | T | `category` + `alwaysVisible` in `emptyOption`; `CategoryField` = autocomplete + « Toujours visible » checkbox (`isDeleteDisabled` unchanged — rule 25) |
-| `pages/` | `ReservationPage.js` | T | Passes the grouped option payload through `ReservationFormContext` |
-| `components/` | `reservation/ExtrasSection.js` | T | Renders ungrouped options, then one `OptionCategorySection` per category |
-| `components/` | `reservation/OptionRow.js` | **C** | The existing per-option `Card` block, extracted verbatim so pinned, folded and ungrouped options share one renderer |
-| `components/` | `reservation/OptionCategorySection.js` | **C** | Header + count chip + pinned enabled rows + `Collapse`d remainder + toggle (rules 8-11) |
-| `components/` | `reservation/extrasLabels.js` | **C** | `COMPLEMENT_TOOLTIP` + `PRICE_TYPE_LABELS`, shared by `OptionRow` and `ExtrasSection` without an import cycle |
-| `components/` | `CollapsibleSection.js` | **C** | Generic: title, optional count badge, `defaultExpanded`, `pinned` slot, custom toggle label, children |
-| `components/` | `PricedItemsPage.js` | T | New generic `extraColumns` prop (sortable, with an xs-card line) — the page is shared with Ressources, so a hardcoded « Catégorie » column would have leaked there; `renderForm` now also receives `items` |
+| `client/src/pages/` | `client/src/pages/OptionsPage.jsx` | T | `category` + `alwaysVisible` in `emptyOption`; `CategoryField` = autocomplete + « Toujours visible » checkbox (`isDeleteDisabled` unchanged — rule 25) |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Passes the grouped option payload through `ReservationFormContext` |
+| `client/src/components/` | `client/src/components/reservation/ExtrasSection.jsx` | T | Renders ungrouped options, then one `OptionCategorySection` per category |
+| `client/src/components/` | `client/src/components/reservation/OptionRow.jsx` | **C** | The existing per-option `Card` block, extracted verbatim so pinned, folded and ungrouped options share one renderer |
+| `client/src/components/` | `client/src/components/reservation/OptionCategorySection.jsx` | **C** | Header + count chip + pinned enabled rows + `Collapse`d remainder + toggle (rules 8-11) |
+| `client/src/components/` | `client/src/components/reservation/extrasLabels.js` | **C** | `COMPLEMENT_TOOLTIP` + `PRICE_TYPE_LABELS`, shared by `OptionRow` and `ExtrasSection` without an import cycle |
+| `client/src/components/` | `client/src/components/CollapsibleSection.jsx` | **C** | Generic: title, optional count badge, `defaultExpanded`, `pinned` slot, custom toggle label, children |
+| `client/src/components/` | ~~`client/src/components/PricedItemsPage.jsx`~~ | T | New generic `extraColumns` prop (sortable, with an xs-card line) — the page is shared with Ressources, so a hardcoded « Catégorie » column would have leaked there; `renderForm` now also receives `items` |
 
-`api.js` is **not** touched: `createOption` / `updateOption` post the whole form payload, so
+`client/src/api.js` is **not** touched: `createOption` / `updateOption` post the whole form payload, so
 `category` rides along.
 
 **Component reuse declaration:**
@@ -261,10 +261,10 @@ admin payload, the reservation payload and the public payload.
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `blocks/booking/view.js` | T | `renderSupplements()` splits into ungrouped list + one collapsible section per group, with the picked-lines-stay-visible rule (rules 15-17, 20) |
-| `assets/style.css` | T | `.gf-group`, `.gf-group-head`, `.gf-group-body`, chevron + `aria-expanded` styling, ≤600px rules |
-| `includes/class-gf-blocks.php` | T | New i18n keys: `showOthers`, `collapse`, `categoryAria` (rule 18) |
-| `includes/class-gf-rest-proxy.php` | — | (none — same proxied route, richer payload; TTL cache unchanged) |
+| `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T | `renderSupplements()` splits into ungrouped list + one collapsible section per group, with the picked-lines-stay-visible rule (rules 15-17, 20) |
+| `integrations/wordpress/guestflow-booking/assets/style.css` | T | `.gf-group`, `.gf-group-head`, `.gf-group-body`, chevron + `aria-expanded` styling, ≤600px rules |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | T | New i18n keys: `showOthers`, `collapse`, `categoryAria` (rule 18) |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` | — | (none — same proxied route, richer payload; TTL cache unchanged) |
 
 No plugin version bump: cache-busting is `filemtime`-based
 ([class-gf-blocks.php:62-66](../../integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php#L62-L66)),

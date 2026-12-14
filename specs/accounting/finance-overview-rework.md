@@ -122,14 +122,14 @@ summed (total de séjour, encaissé, …) so each card's HT stays consistent wit
 ### 4.1 Server side (`server/src/`)
 | Layer | File | C/T | Responsibility |
 |---|---|---|---|
-| models | `models/financeModel.js` | T | Add `totalSejour(r)` (§3.1) + `isSettled(r)` (§3.3) + `htAmount(r, ttcPortion, vatRate)` (§3.7) + `getVatRate(db)`. Rebase `summary(from,to)`: filter by `endDate ∈ [from,to]`; emit `revenueTotal` (Σ totalSejour), `collected` (compta), `pending` (Σ totalSejour of past-unsettled), `revenueByProperty` (Σ totalSejour), `yearToDate` + `yearTotal`, plus the **`*Ht`** counterpart of each figure (§3.7). Rebase `projection(date)` on totalSejour. Rebase `operational()`: overdue = direct-only; pending = past-unsettled with totalSejour; settled honours caisse interne; drop caution; add **`totals`** (column sums) to each list. |
+| models | `server/src/models/financeModel.js` | T | Add `totalSejour(r)` (§3.1) + `isSettled(r)` (§3.3) + `htAmount(r, ttcPortion, vatRate)` (§3.7) + `getVatRate(db)`. Rebase `summary(from,to)`: filter by `endDate ∈ [from,to]`; emit `revenueTotal` (Σ totalSejour), `collected` (compta), `pending` (Σ totalSejour of past-unsettled), `revenueByProperty` (Σ totalSejour), `yearToDate` + `yearTotal`, plus the **`*Ht`** counterpart of each figure (§3.7). Rebase `projection(date)` on totalSejour. Rebase `operational()`: overdue = direct-only; pending = past-unsettled with totalSejour; settled honours caisse interne; drop caution; add **`totals`** (column sums) to each list. |
 | controllers | finance controller / routes | T | Pass-through of the new payload shape; a settle action reuses `PATCH /reservations/:id/payment` (set every component paid) — no new endpoint needed. |
 
 ### 4.2 Client side (`client/src/`)
 | Layer | File | C/T | Responsibility |
 |---|---|---|---|
-| pages | `pages/FinancePage.js` | T | Cards on two rows (annual / period) each with its HT line (§3.2/§3.7); « Revenus par logement » single-value bars + du/au caption; « Répartition » pie with **in-slice amounts**; projection table **moved to the end of the page** (default today+1mo); upcoming list with the new column order + Total de séjour pinned right + paid indicator; operational tables per §3.6 (overdue direct-only, pending past-unsettled + « Tout solder » button, no caution) **+ a footer totals row per table**; **every row click → `navigate('/reservations/:id')`**. |
-| services | `api.js` | T | Adjust `getFinanceSummary/Projection/Operational` consumers to the new shape; the « Tout solder » uses `markPayment`. |
+| pages | `client/src/pages/FinancePage.jsx` | T | Cards on two rows (annual / period) each with its HT line (§3.2/§3.7); « Revenus par logement » single-value bars + du/au caption; « Répartition » pie with **in-slice amounts**; projection table **moved to the end of the page** (default today+1mo); upcoming list with the new column order + Total de séjour pinned right + paid indicator; operational tables per §3.6 (overdue direct-only, pending past-unsettled + « Tout solder » button, no caution) **+ a footer totals row per table**; **every row click → `navigate('/reservations/:id')`**. |
+| services | `client/src/api.js` | T | Adjust `getFinanceSummary/Projection/Operational` consumers to the new shape; the « Tout solder » uses `markPayment`. |
 
 No DB schema change — all values derive from existing reservation fields.
 

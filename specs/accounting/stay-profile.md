@@ -219,27 +219,27 @@ and the average basket per stay for each month of the exercise against last year
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `finance.js` | T | `GET /api/finance/stay-profile` |
-| `controllers/` | `stayProfileController.js` | C | Picks the dashboard's query parameters, calls the model, maps `{ ok:false, status, error }` |
-| `models/` | `stayProfileModel.js` | C | Composes the dashboard's `context` (window, logement, refusals), `financeModel.getSummary` (stays, « total de séjour », attribution), the dashboard's coverage and tracking start; channel per stay; monthly basket against last year |
-| `models/` | `financeDashboardModel.js` | T | Exposes `context`, `coverage`, `trackingStart`; its month N-1 reading calls `yearOverYear.lastYearReading` (same behaviour) |
-| `utils/` | `stayProfile.js` | C | Pure: bucketing, whole-percent shares adding to 100, bar lengths, ranking, lead days, basket, delta, tourist tax removal |
-| `utils/` | `stayTouristTaxInTotal.js` | C | Rule 22: the tourist tax inside a stay's « total de séjour », bucket by bucket |
-| `utils/` | `financeWindow.js` | T | Rule 25: `ISO_MONTH` reads months 01-12 only |
-| `utils/` | `yearOverYear.js` | T | `lastYearReading(ym, { today, snapshotKnown })`: rule 33's reading, shared with the dashboard |
-| `constants/` | `stayProfileBuckets.js` | C | Every bucket boundary and label of rules 5-8, in one place |
-| `database.js` | — | — | (none — no schema change) |
+| `server/src/routes/` | `server/src/routes/finance.js` | T | `GET /api/finance/stay-profile` |
+| `server/src/controllers/` | `server/src/controllers/stayProfileController.js` | C | Picks the dashboard's query parameters, calls the model, maps `{ ok:false, status, error }` |
+| `server/src/models/` | `server/src/models/stayProfileModel.js` | C | Composes the dashboard's `context` (window, logement, refusals), `financeModel.getSummary` (stays, « total de séjour », attribution), the dashboard's coverage and tracking start; channel per stay; monthly basket against last year |
+| `server/src/models/` | `server/src/models/financeDashboardModel.js` | T | Exposes `context`, `coverage`, `trackingStart`; its month N-1 reading calls `yearOverYear.lastYearReading` (same behaviour) |
+| `server/src/utils/` | `server/src/utils/stayProfile.js` | C | Pure: bucketing, whole-percent shares adding to 100, bar lengths, ranking, lead days, basket, delta, tourist tax removal |
+| `server/src/utils/` | `server/src/utils/stayTouristTaxInTotal.js` | C | Rule 22: the tourist tax inside a stay's « total de séjour », bucket by bucket |
+| `server/src/utils/` | `server/src/utils/financeWindow.js` | T | Rule 25: `ISO_MONTH` reads months 01-12 only |
+| `server/src/utils/` | `server/src/utils/yearOverYear.js` | T | `lastYearReading(ym, { today, snapshotKnown })`: rule 33's reading, shared with the dashboard |
+| `server/src/constants/` | `server/src/constants/stayProfileBuckets.js` | C | Every bucket boundary and label of rules 5-8, in one place |
+| `server/src/database.js` | — | — | (none — no schema change) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `api.js` | `api.js` | T | `getFinanceStayProfile(params)` |
-| `pages/` | `StayProfilePage.jsx` | C | Route `/finance/profil`: `PageActionBar` (« Actualiser »), exercise + period + logement selector in the URL, the breakdown panel (two switches + `ShareTable`) and the basket panel; never dead-ends on a refusal (rules 18-21) |
-| `constants/` | `stayProfile.js` | C | The page's path and French strings, the « Mesure » options |
-| `constants/` | `financeMenu.js` | T | Entry « Profil des séjours », order 15 (rule 17) |
-| `constants/` | `roles.js` | T | `/finance/profil` → `[ADMIN]` |
-| `App.jsx` | `App.jsx` | T | Lazy route `/finance/profil` and its chunk prefetch |
+| `client/src/api.js` | `client/src/api.js` | T | `getFinanceStayProfile(params)` |
+| `client/src/pages/` | `client/src/pages/StayProfilePage.jsx` | C | Route `/finance/profil`: `PageActionBar` (« Actualiser »), exercise + period + logement selector in the URL, the breakdown panel (two switches + `ShareTable`) and the basket panel; never dead-ends on a refusal (rules 18-21) |
+| `client/src/constants/` | `client/src/constants/stayProfile.js` | C | The page's path and French strings, the « Mesure » options |
+| `client/src/constants/` | `client/src/constants/financeMenu.js` | T | Entry « Profil des séjours », order 15 (rule 17) |
+| `client/src/constants/` | `client/src/constants/roles.js` | T | `/finance/profil` → `[ADMIN]` |
+| `client/src/App.jsx` | `client/src/App.jsx` | T | Lazy route `/finance/profil` and its chunk prefetch |
 
 **Component reuse declaration:**
 

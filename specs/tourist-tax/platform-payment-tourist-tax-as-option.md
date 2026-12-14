@@ -85,9 +85,9 @@ no longer double-count it, and the écart against the virement is 0.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `utils/pricing.js` | T | Compute the tourist-tax mode flags (`collectsFromGuest`, `isTouristTaxRemittedByOwnerFlag`) and the tax breakdown / `touristTaxTotal` **before** the brut→accommodation back-solve (using the same accommodation base as today so amounts don't move), then subtract the reversed tax from the brut in `pinnedAccommodation`. No signature change; all returned fields keep their meaning (with corrected values for case 1 + brut). |
-| `models/` / `routes/` | — | — | (none) |
-| `database.js` | — | — | (none — no schema change) |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | Compute the tourist-tax mode flags (`collectsFromGuest`, `isTouristTaxRemittedByOwnerFlag`) and the tax breakdown / `touristTaxTotal` **before** the brut→accommodation back-solve (using the same accommodation base as today so amounts don't move), then subtract the reversed tax from the brut in `pinnedAccommodation`. No signature change; all returned fields keep their meaning (with corrected values for case 1 + brut). |
+| `server/src/models/` / `server/src/routes/` | — | — | (none) |
+| `server/src/database.js` | — | — | (none — no schema change) |
 
 **Notes:**
 - The change is a **reordering** plus one guarded subtraction term; every existing branch keeps its
@@ -97,7 +97,7 @@ no longer double-count it, and the écart against the virement is 0.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `components/reservation/FinanceSection.js` | — | None. The écart reads `platformNetReceivedAmount` / `totalStayPrice` from the quote and now reconciles to 0 automatically. |
+| `client/src/components/` | `client/src/components/reservation/FinanceSection.jsx` | — | None. The écart reads `platformNetReceivedAmount` / `totalStayPrice` from the quote and now reconciles to 0 automatically. |
 
 **Component reuse declaration:** no component added or changed.
 

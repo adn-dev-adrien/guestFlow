@@ -17,11 +17,12 @@
  * Fails closed on purpose. A missing template, a partially-migrated row, a read that throws — all
  * resolve to `false`. The safe default is « ask me », never « mail the guest ».
  *
- * Four named exceptions, all granted by Adrien (specs/emails/no-automatic-email-without-approval.md rule 11): the gift-voucher
- * receipt, `dates_unavailable_notice` (below), `balance_received` (specs/payments/online-payment-notices.md rule 7) and
- * `site_quote` (specs/emails/site-quote-email.md rules 9, 14f: the devis PDF and payment link of a website request) — the
- * last two are real `auto` modes, event-triggered, never sent by the daily pass; `site_quote` leaves from the website-booking
- * plugin's tick through `utils/siteQuoteMail`.
+ * Named exceptions, all granted by Adrien (specs/emails/no-automatic-email-without-approval.md rule 11): the gift-voucher
+ * receipt, `dates_unavailable_notice` (below), `balance_received` (specs/payments/online-payment-notices.md rule 7),
+ * `site_quote` (specs/emails/site-quote-email.md rules 9, 14f: the devis PDF and payment link of a website request) and the two
+ * installment mails `installment_upcoming` / `installment_overdue` (specs/payments/quote-full-or-installments.md rules 24-27, 2026-12-13) —
+ * real `auto` modes, event-triggered, never sent by the date-driven pass; `site_quote` leaves from the website-booking plugin's
+ * tick through `utils/siteQuoteMail`, the installment mails from the 08:00 pass through `utils/installmentNoticeRunner` (operator can set them « Manuel »).
  *
  * The exception of 2026-10-30 (specs/payments/payment-link-lifecycle.md rule 44): the guest whose
  * payment request lost its dates to another stay is told at once, without validation. It is not a mode:
@@ -29,7 +30,7 @@
  * is `utils/datesTakenNotice.js`, the one module that reads `AUTO_SEND_EXCEPTIONS` (a test pins it).
  */
 
-const { PAYMENT_STABLE_KEYS, EVENT_TRIGGERED_STABLE_KEYS } = require('./defaultEmailTemplatesRegistry');
+const { PAYMENT_STABLE_KEYS, EVENT_TRIGGERED_STABLE_KEYS, INSTALLMENT_NOTICE_KEYS } = require('./defaultEmailTemplatesRegistry');
 
 const AUTO_SEND_EXCEPTIONS = Object.freeze(['dates_unavailable_notice']);
 
@@ -60,7 +61,8 @@ function stableKeyAutoSends(templatesModel, stableKey) {
 function anyTemplateAutoSends(templatesModel) {
   try {
     // An event-triggered template leaves from its own sender, never from the daily pass: it does not arm it.
-    return templatesModel.listEnabled().some((t) => templateAutoSends(t) && !EVENT_TRIGGERED_STABLE_KEYS.includes(t.stableKey));
+    // The installment mails are event-triggered for the date-driven pass but ride the 08:00 pass through their own runner: they arm it.
+    return templatesModel.listEnabled().some((t) => templateAutoSends(t) && (!EVENT_TRIGGERED_STABLE_KEYS.includes(t.stableKey) || INSTALLMENT_NOTICE_KEYS.includes(t.stableKey)));
   } catch {
     return false;
   }

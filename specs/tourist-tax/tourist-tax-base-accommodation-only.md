@@ -116,13 +116,13 @@ to the end-of-stay complement, or nowhere — never changes the tax by a cent.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | — | — | (none) |
-| `controllers/` | — | — | (none) |
-| `models/` | — | — | (none) |
-| `middleware/` | — | — | (none) |
-| `utils/` | `pricing.js` | T | Collapses `pinnedAccommodationInclTax` + `taxBaseBeforeDeduction` + `touristTaxIncludedInRateDeduction` into a single `taxBaseAccommodation`; drops the two now-meaningless quote fields |
-| `scheduledTasks.js` | — | — | (none) |
-| `database.js` | — | — | (none) |
+| `server/src/routes/` | — | — | (none) |
+| `server/src/controllers/` | — | — | (none) |
+| `server/src/models/` | — | — | (none) |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | Collapses `pinnedAccommodationInclTax` + `taxBaseBeforeDeduction` + `touristTaxIncludedInRateDeduction` into a single `taxBaseAccommodation`; drops the two now-meaningless quote fields |
+| `server/src/scheduledTasks.js` | — | — | (none) |
+| `server/src/database.js` | — | — | (none) |
 
 **Notes:**
 - The change is confined to [pricing.js:1955-1985](../../server/src/utils/pricing.js#L1955). The block
@@ -137,14 +137,14 @@ to the end-of-stay complement, or nowhere — never changes the tax by a cent.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | — | — | (none) |
-| `components/` | `PricingSummary.jsx` | T | Removes the « Base : X − Y de prestations comprises » caption and the two consts feeding it |
-| `hooks/` | — | — | (none) |
+| `client/src/pages/` | — | — | (none) |
+| `client/src/components/` | `client/src/components/PricingSummary.jsx` | T | Removes the « Base : X − Y de prestations comprises » caption and the two consts feeding it |
+| `client/src/hooks/` | — | — | (none) |
 | `services/` | — | — | (none) |
-| `utils/` | — | — | (none) |
-| `constants/` | — | — | (none) |
+| `client/src/utils/` | — | — | (none) |
+| `client/src/constants/` | — | — | (none) |
 | `styles/` | — | — | (none) |
-| `api.js` | — | — | (none) |
+| `client/src/api.js` | — | — | (none) |
 
 **Component reuse declaration:**
 

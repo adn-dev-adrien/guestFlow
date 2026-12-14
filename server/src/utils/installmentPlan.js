@@ -5,7 +5,7 @@
  * cents. The controller persists what this module decides; the client only renders it (CLAUDE.md §6.0).
  *
  *   splitEuros / spreadCents  rule 6   whole-euro shares, the last one carries the cents
- *   defaultDates              rule 10  first = today, last = the usual solde date, the rest evenly spaced
+ *   defaultDates              rule 9 of quote-full-or-installments: first = today, the k-th of N at today + round(k·T/N)
  *   rebalance                 rules 7-9a, 53-56  recompute before the first payment, frozen spread after it
  *   validateDate/Amount       rules 9a, 11, 53, 55
  *   isClosed / collectedDepositCents  rules 53, 60
@@ -17,9 +17,14 @@ const { daysBetween } = require('./paymentSchedule');
 const { addDaysToIsoDate } = require('./devisHelpers');
 const { bookingDayOf } = require('./vatRegime');
 const { dateBeyondHorizon, isRealIsoDay } = require('./stayDates');
+const { addMonthsIso } = require('./dateDays');
 const { roundMoneyOrZero } = require('./pricing/money');
+const { buildReference, installmentSuffix } = require('./transferReference');
 
 const MIN_COUNT = 2;
+// Owner's rule of 2026-12-14 (quote-full-or-installments rule 5, direct-installments rule 3a): paying in installments is allowed only
+// when the arrival is at least this many calendar months after the anchor.
+const MIN_MONTHS_TO_ARRIVAL = 3;
 const MAX_COUNT = 12;
 const LATE_AFTER_DAYS = 3;
 const MIN_SHARE_CENTS = 100;
@@ -55,33 +60,31 @@ function splitEuros(totalCents, count) {
   return shares.length > 0 && shares.every((c) => c >= MIN_SHARE_CENTS) ? shares : null;
 }
 
-// Rule 10 — the last due date: the usual solde date, never before today.
-function lastDueDate({ today, startDate, balanceDaysBefore }) {
-  const solde = addDaysToIsoDate(String(startDate).slice(0, 10), -Number(balanceDaysBefore));
-  return solde && solde > today ? solde : today;
+// Rule 3 — two installments may not share a day: N installments need N calendar days from the anchor to the arrival.
+// specs/payments/quote-full-or-installments.md rule 9 — `T` is the number of days from the anchor (today) to the arrival.
+function daysToArrival({ today, startDate }) {
+  const span = daysBetween(today, String(startDate || '').slice(0, 10));
+  return span === null ? 0 : Math.max(0, span);
 }
 
-// Rule 3 — two installments may not share a day: N installments need N calendar days from first to last.
+/** Rule 3a — installments are allowed iff `anchor + 3 calendar months ≤ arrival` (month-end clamped: 30 Nov + 3 → 28/29 Feb). */
+function installmentsAllowedFor({ anchor, startDate }) {
+  const from = String(anchor || '').slice(0, 10);
+  const to = String(startDate || '').slice(0, 10);
+  if (!isRealIsoDay(from) || !isRealIsoDay(to)) return false;
+  return addMonthsIso(from, MIN_MONTHS_TO_ARRIVAL) <= to;
+}
+
 function maxCountFor(context) {
-  const span = daysBetween(context.today, lastDueDate(context));
-  if (span === null) return 0;
-  return Math.max(0, Math.min(MAX_COUNT, span + 1));
+  return Math.min(MAX_COUNT, daysToArrival(context));
 }
 
-// specs/emails/site-quote-email.md rule 14e — could a plan of `count` installments be created for this stay? Only the
-// room rule 3 asks: the other conditions (a direct stay, nothing collected) hold for a quote by construction.
-function canOfferInstallments({ startDate, balanceDaysBefore }, { count = 3, today }) {
-  return maxCountFor({ today, startDate, balanceDaysBefore }) >= count;
-}
-
-// Rule 10 — evenly spaced, rounded to the day.
+// specs/payments/quote-full-or-installments.md rule 9 (it replaces `direct-installments` rule 10) — the first installment on the anchor (the
+// creation day), the k-th of N on `anchor + round(k·T/N)`, T being the days from the anchor to the arrival.
 function defaultDates(context, count) {
   const first = context.today;
-  const last = lastDueDate(context);
-  const span = daysBetween(first, last);
-  return Array.from({ length: count }, (_, i) => (i === count - 1
-    ? last
-    : addDaysToIsoDate(first, Math.round((span * i) / (count - 1)))));
+  const span = daysToArrival(context);
+  return Array.from({ length: count }, (_, i) => addDaysToIsoDate(first, Math.round((span * i) / count)));
 }
 
 const sumCents = (list) => list.reduce((sum, i) => sum + Number(i.amountCents || 0), 0);
@@ -296,11 +299,13 @@ function statusLabel(installment, status) {
  * The `installmentPlan` payload (§4.3). `eligibility` is `{ eligible, canCreate, reason }` decided by the
  * controller (rules 1-2); `linkByInstallment` maps an installment id to its open payment link.
  */
-function buildPlanPayload({ eligibility, rows = [], targetCents = 0, today, startDate, balanceDaysBefore, linkByInstallment = new Map(), canRequest = false, deposit = null, restCollected = false }) {
+function buildPlanPayload({ eligibility, rows = [], targetCents = 0, today, startDate, linkByInstallment = new Map(), canRequest = false, deposit = null, restCollected = false, referenceNumber = '' }) {
   const base = {
     eligible: Boolean(eligibility.eligible),
     canCreate: Boolean(eligibility.canCreate),
     reason: eligibility.reason || null,
+    // specs/payments/quote-full-or-installments.md rule 22 — how the stay is settled: « Paiement intégral » without a plan, « En N fois » with one.
+    settlement: { kind: 'full', label: 'Paiement intégral' },
     countLocked: false,
     frozen: false,
     total: 0,
@@ -321,9 +326,10 @@ function buildPlanPayload({ eligibility, rows = [], targetCents = 0, today, star
   };
   if (!eligibility.eligible) return base;
 
-  const context = { today, startDate, balanceDaysBefore };
+  const context = { today, startDate };
   base.maxCount = maxCountFor(context);
   if (rows.length === 0) return base;
+  base.settlement = { kind: 'installments', label: `En ${rows.length} fois` };
 
   const frozen = rows.some(isPaid);
   const unpaid = rows.filter((i) => !isPaid(i));
@@ -356,6 +362,8 @@ function buildPlanPayload({ eligibility, rows = [], targetCents = 0, today, star
       return {
         id: row.id,
         number: row.number,
+        label: installmentLabel(row.number, { depositBesidePlan: Boolean(deposit) }),
+        reference: referenceNumber ? buildReference(referenceNumber, installmentSuffix(row.number)) : null,
         dueDate: row.dueDate,
         amount: Number(row.amountCents) / 100,
         status,
@@ -376,6 +384,12 @@ function buildPlanPayload({ eligibility, rows = [], targetCents = 0, today, star
   };
 }
 
+// specs/payments/quote-full-or-installments.md rule 8 — the first installment is the « Acompte » that holds the dates, even with the general acompte off;
+// an acompte collected before the plan (rule 60) keeps that name for itself.
+function installmentLabel(number, { depositBesidePlan = false } = {}) {
+  return Number(number) === 1 && !depositBesidePlan ? 'Acompte' : `Échéance ${number}`;
+}
+
 // Rule 21 — what the request email says of the installment it asks for and of the whole plan.
 function requestContext(installment, rows) {
   return {
@@ -390,8 +404,8 @@ function requestContext(installment, rows) {
 }
 
 module.exports = {
-  MIN_COUNT, MAX_COUNT, LATE_AFTER_DAYS, MIN_SHARE_CENTS,
-  spreadCents, splitEuros, taxShares, lastDueDate, maxCountFor, canOfferInstallments, defaultDates, floatingOf, isClosed, collectedDepositCents, storedPlanBucketCents, restOfPlan, planShortfall,
+  MIN_COUNT, MIN_MONTHS_TO_ARRIVAL, installmentsAllowedFor, MAX_COUNT, LATE_AFTER_DAYS, MIN_SHARE_CENTS,
+  spreadCents, splitEuros, taxShares, daysToArrival, maxCountFor, defaultDates, installmentLabel, floatingOf, isClosed, collectedDepositCents, storedPlanBucketCents, restOfPlan, planShortfall,
   rebalance, validateDate, validateAmount, statusOf, statusLabel, buildPlanPayload, requestContext,
   euros: eurosText, frDate,
 };

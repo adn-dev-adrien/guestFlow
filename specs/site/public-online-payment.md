@@ -244,28 +244,28 @@ Let a website visitor **pay their full stay online** and have the reservation co
 
 ### 4.1 Server (`server/src/`)
 
-> **Current file map (2026-11-26).** `routes/public/bookingRequests.js` is `plugins/website-booking/routes/bookingRequests.js`; the Qonto webhook is `plugins/online-payment/webhookController.js` (provider `plugins/online-payment/provider.js`, Qonto client and signature helpers under `utils/qonto/`, registrar `utils/qonto/qontoWebhookRegistrar.js`) — not `controllers/qontoWebhookController.js`. `publicPaymentController.js` stays in `controllers/public/`.
+> **Current file map (2026-11-26).** ~~`server/src/routes/public/bookingRequests.js`~~ is `server/src/plugins/website-booking/routes/bookingRequests.js`; the Qonto webhook is `server/src/plugins/online-payment/webhookController.js` (provider `server/src/plugins/online-payment/provider.js`, Qonto client and signature helpers under `server/src/utils/qonto/`, registrar `server/src/utils/qonto/qontoWebhookRegistrar.js`) — not ~~`server/src/controllers/qontoWebhookController.js`~~. `server/src/controllers/public/publicPaymentController.js` stays in `server/src/controllers/public/`.
 
 | Layer | File | Responsibility |
 |---|---|---|
-| `routes/public/` | `bookingRequests.js` | `POST /:id/pay` (**`paymentStartLimiter`**) + `GET /:id/status` (**`paymentStatusLimiter`**). Both token-gated. |
-| `controllers/public/` | `publicPaymentController.js` _(new)_ | `pay` (validate devis state **+ token** → availability re-check → engine amount → create/reuse `full` link with return URL → `{ paymentUrl, amountCents }`) + `status` (**token-gated** on-demand poll → map link/devis state → `pending|paid|confirmed|conflict`). `loadPublicDevis(id, token)` guards numeric id + constant-time token. Reuses `paymentRequestService.ensurePaymentLink` + `processPaidLink`. |
-| `controllers/public/` | `publicBookingRequestController.js` | **Change:** mint the per-devis `publicToken` at create (same write as `requestOrigin='public'`) + return it in the create response. |
-| `utils/` | `publicDevisToken.js` _(new)_ | `generateToken()` (~192-bit base64url) + `tokensMatch(stored, provided)` (constant-time, never throws). |
-| `utils/` | `paymentRequestService.js` | **Change:** reuse an open link only if `amountCents` still matches (else retire it `cancelled` + create fresh); select `touristTaxTotal` onto the row so the amount resolver never loses the tax on the fallback. |
-| `middleware/` | `rateLimiters.js` | **Add** `paymentStatusLimiter` (default 120 / 5 min / IP) for `GET /status`. |
-| `index.js` | `index.js` | **Change:** `trust proxy` = `TRUST_PROXY_HOPS` if set, else **`false`** (direct-exposure default; no XFF spoofing). |
-| `utils/` | `paymentPollRunner.js` | **Change:** extract a reusable **`processPaidLink({ link, ... })`** (mark paid → effect → confirmation → conflict) shared by the poll **and** the webhook. **Gates on `markPaid().flipped`** so only the caller that actually flips open→paid runs the effect + email (exactly-once under the webhook/poll/cron race). `applyPaidEffect` — a paid **`full`** link on a **`kind='devis'`** row now **converts** it (like `deposit`) + marks it fully paid; on conversion, **availability re-check** → set `bookingConflictAt` + return a `conflict` marker. |
-| `controllers/` | `qontoWebhookController.js` _(new)_ | Verify the Qonto signature (HMAC over raw body, constant-time) → resolve the link by Qonto id → `processPaidLink` (re-reads paid state via `getPaymentLinkPayments`) → `200`. Idempotent; bad signature → `401`. |
-| `routes/` | `payments.js` | Add `POST /qonto/webhook` (raw-body parser for that route only; **no** session guard). |
-| `middleware/` | raw-body capture | Capture the raw bytes for the webhook route so the HMAC matches Qonto's signature (the global JSON parser would discard them). |
+| `server/src/plugins/website-booking/routes/` | `server/src/plugins/website-booking/routes/bookingRequests.js` | `POST /:id/pay` (**`paymentStartLimiter`**) + `GET /:id/status` (**`paymentStatusLimiter`**). Both token-gated. |
+| `server/src/controllers/public/` | `server/src/controllers/public/publicPaymentController.js` _(new)_ | `pay` (validate devis state **+ token** → availability re-check → engine amount → create/reuse `full` link with return URL → `{ paymentUrl, amountCents }`) + `status` (**token-gated** on-demand poll → map link/devis state → `pending|paid|confirmed|conflict`). `loadPublicDevis(id, token)` guards numeric id + constant-time token. Reuses `paymentRequestService.ensurePaymentLink` + `processPaidLink`. |
+| `server/src/controllers/public/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | **Change:** mint the per-devis `publicToken` at create (same write as `requestOrigin='public'`) + return it in the create response. |
+| `server/src/utils/` | `server/src/utils/publicDevisToken.js` _(new)_ | `generateToken()` (~192-bit base64url) + `tokensMatch(stored, provided)` (constant-time, never throws). |
+| `server/src/utils/` | `server/src/utils/paymentRequestService.js` | **Change:** reuse an open link only if `amountCents` still matches (else retire it `cancelled` + create fresh); select `touristTaxTotal` onto the row so the amount resolver never loses the tax on the fallback. |
+| `server/src/middleware/` | `server/src/middleware/rateLimiters.js` | **Add** `paymentStatusLimiter` (default 120 / 5 min / IP) for `GET /status`. |
+| `server/src/index.js` | `server/src/index.js` | **Change:** `trust proxy` = `TRUST_PROXY_HOPS` if set, else **`false`** (direct-exposure default; no XFF spoofing). |
+| `server/src/utils/` | `server/src/utils/paymentPollRunner.js` | **Change:** extract a reusable **`processPaidLink({ link, ... })`** (mark paid → effect → confirmation → conflict) shared by the poll **and** the webhook. **Gates on `markPaid().flipped`** so only the caller that actually flips open→paid runs the effect + email (exactly-once under the webhook/poll/cron race). `applyPaidEffect` — a paid **`full`** link on a **`kind='devis'`** row now **converts** it (like `deposit`) + marks it fully paid; on conversion, **availability re-check** → set `bookingConflictAt` + return a `conflict` marker. |
+| `server/src/controllers/` | ~~`server/src/controllers/qontoWebhookController.js`~~ _(new)_ | Verify the Qonto signature (HMAC over raw body, constant-time) → resolve the link by Qonto id → `processPaidLink` (re-reads paid state via `getPaymentLinkPayments`) → `200`. Idempotent; bad signature → `401`. |
+| `server/src/routes/` | `server/src/routes/payments.js` | Add `POST /qonto/webhook` (raw-body parser for that route only; **no** session guard). |
+| `server/src/middleware/` | raw-body capture | Capture the raw bytes for the webhook route so the HMAC matches Qonto's signature (the global JSON parser would discard them). |
 | _env_ | `.env.local` → `QONTO_WEBHOOK_SECRET` | App-level webhook secret (like the Qonto client secret / `PUBLIC_API_KEY`); read by the webhook controller. No DB column. |
-| `utils/` | `qontoClient.js` | **Change:** `createPaymentLink` accepts an optional `redirectUrl` and includes it in the Qonto payload (field name per §9). |
-| `models/` | `devisModel.js` | Reuse `convertToReservation`; add a guarded read for the public status (by id + origin). |
-| `models/` | `reservationsModel.js` | Reuse availability/conflict helpers (the iCal anti-overbooking check) for the conversion-time re-check. |
-| `utils/` | `notificationService.js` | **Add** `notifyBookingConflict(reservationId)` — admin email when a paid online booking lands on now-unavailable dates. |
-| `database.js` | `database.js` | Migrations: `reservations.bookingConflictAt TEXT` (conflict flag) + **`reservations.publicToken TEXT`** (per-devis capability token). Both nullable, idempotent `ADD COLUMN`. |
-| `controllers/` | `paymentsController.js` | Wire `notifyBookingConflict` into the poll deps (admin path), mirroring `sendConfirmation`. |
+| `server/src/utils/` | `server/src/utils/qonto/qontoClient.js` | **Change:** `createPaymentLink` accepts an optional `redirectUrl` and includes it in the Qonto payload (field name per §9). |
+| `server/src/models/` | `server/src/models/devisModel.js` | Reuse `convertToReservation`; add a guarded read for the public status (by id + origin). |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | Reuse availability/conflict helpers (the iCal anti-overbooking check) for the conversion-time re-check. |
+| `server/src/utils/` | `server/src/utils/notificationService.js` | **Add** `notifyBookingConflict(reservationId)` — admin email when a paid online booking lands on now-unavailable dates. |
+| `server/src/database.js` | `server/src/database.js` | Migrations: `reservations.bookingConflictAt TEXT` (conflict flag) + **`reservations.publicToken TEXT`** (per-devis capability token). Both nullable, idempotent `ADD COLUMN`. |
+| `server/src/controllers/` | `server/src/controllers/paymentsController.js` | Wire `notifyBookingConflict` into the poll deps (admin path), mirroring `sendConfirmation`. |
 
 ### 4.2 Client (`client/src/`)
 
@@ -293,7 +293,7 @@ calls it first to get the devis id **+ token**, then echoes the token to `pay`/`
 
 > **Removed 2026-09-16** — `POST /api/payments/qonto/webhook/register` and the « Enregistrer le
 > webhook » button that called it. The subscription is now made by
-> `utils/qontoWebhookRegistrar.js` with no operator action, after each successful authorisation and at
+> `server/src/utils/qonto/qontoWebhookRegistrar.js` with no operator action, after each successful authorisation and at
 > the start of each reconciliation pass: it adopts whatever Qonto already holds at our callback URL
 > and only creates one when there is none. See
 > `specs/settings/settings-one-save-and-automatic-webhook.md` §3 rules 7-11. The OAuth **`webhook`** scope is

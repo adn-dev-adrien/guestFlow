@@ -8,19 +8,11 @@
  */
 
 const { localIsoDate } = require('./localDate');
+const { addMonthsIso } = require('./dateDays');
 const { formatDateLong, formatDateLongFr } = require('./dateFr');
 const { errorMessage } = require('./publicLabels');
 
 const DEFAULT_LODGING_MONTHS = 12;
-
-/** `YYYY-MM-DD` + `months` calendar months; a day the target month lacks falls on its last day (31 Jan + 1 → 28 Feb). */
-function addMonthsIso(iso, months) {
-  const [y, m, d] = String(iso).split('-').map(Number);
-  const target = new Date(Date.UTC(y, m - 1 + Number(months), 1));
-  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
-  target.setUTCDate(Math.min(d, lastDay));
-  return target.toISOString().slice(0, 10);
-}
 
 /** The last day the public may book, `months` ahead of the day of `now`. */
 function horizonUntil(months, now = new Date()) {

@@ -94,9 +94,9 @@ chronological stream — so an arrival at 10:00 appears before a meal at 19:00, 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `PlanningPage.js` | T | Build a per-day `entries` list `{ key, time, node }` for every card, order it via the new util, render the ordered nodes between the day header and the divider. |
-| `utils/` | `planningDayOrder.js` | C | Pure `orderDayEntries(entries)` — stable sort by `time` (HH:MM) ascending, time-less entries last. |
-| `utils/` | `__tests__/planningDayOrder.test.js` | C | Vitest unit tests for the ordering rules (ascending, time-less last, stable ties). |
+| `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | Build a per-day `entries` list `{ key, time, node }` for every card, order it via the new util, render the ordered nodes between the day header and the divider. |
+| `client/src/utils/` | `client/src/utils/planningDayOrder.js` | C | Pure `orderDayEntries(entries)` — stable sort by `time` (HH:MM) ascending, time-less entries last. |
+| `client/src/utils/` | `client/src/utils/__tests__/planningDayOrder.test.js` | C | Vitest unit tests for the ordering rules (ascending, time-less last, stable ties). |
 
 **Component reuse declaration (mandatory):**
 

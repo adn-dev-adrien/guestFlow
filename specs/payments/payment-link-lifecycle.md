@@ -1284,78 +1284,78 @@ Rules are numbered for identity; new ones are appended at the end, never inserte
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `constants/` | `paymentLinks.js` | C | `PAYMENT_LINK_VALIDITY_HOURS = 36`, `PAYMENT_LINK_MIN_REMAINING_HOURS = 24`, `LAST_LOOK_DELAY_MINUTES = 60`, `DEACTIVATION_ALERT_AFTER_HOURS = 24`, reason names |
-| `utils/` | `paymentLinkLifecycle.js` | C | `retireLapsedAndWithdrawn(database, { now })` (rule 16: SQL selection + transitions), `withdrawLinksOverlapping` (rules 10, 32), `validityOf(link, now)` (rule 8), `listLastLookDue` (rule 19), `lapsesAtArrival` (rule 51); pure, injected `now` |
-| `utils/` | `paymentRequestService.js` | T | `expiresAt` at mint (rule 6); reuse only with ≥ 24 h left (rule 8) and never a link rule 9 lapses (rule 51); `DATES_UNAVAILABLE` on an unpaid row whose nights are taken (rule 11) |
-| `utils/` | `stayMoney.js` | C | `carriesMoneySql(database, alias)` / `carriesMoney(database, rowId)` (rule 31, moved out of `supersededDuplicates.js`) and `holdsDates(database, row)` (rule 37) |
-| `utils/` | `datesTaken.js` | C | `heldOverlaps` (the stays holding a night of a range), `takenByOf`, `datesTakenRefusal` (rule 11), `datesTakenMarker` (rule 48), `stayRefs` (ConflictList rows, rule 46), `withdrawForStay` (rule 32's entry point, deactivation after the commit) |
-| `utils/` | `datesTakenUpgradeMigration.js` | C | Rule 61: `dates_taken_links_withdrawn_v1`, the links on taken dates at the upgrade withdrawn once, their stays seeded `not-sent` / `upgrade` |
-| `utils/` | `stayPaymentRecorder.js` | T | A ticked bucket calls `withdrawForStay` (rule 32: first paid wins) |
-| `utils/` | `datesTakenNotice.js` | C | `buildDatesTakenNotice` → `runDueNotices` (the scheduled pass) and `notifyDatesTaken(stayId)`: guest notice, operator push, dashboard row, once per withdrawal and per stay, after the last look read the withdrawn link unpaid; only for the stay that took the nights, a direct stay, another client (rules 43, 44, 64); `datesTakenCard` / `acknowledgeDatesTaken` (rule 66) |
-| `utils/` | `autoSendPolicy.js` | T | `AUTO_SEND_EXCEPTIONS = ['dates_unavailable_notice']`, documented; the policy itself unchanged (rule 44) |
-| `utils/` | `defaultEmailTemplatesRegistry.js`, `defaultEmailTemplatesSeed.js` | T | Template `dates_unavailable_notice` FR / EN (rule 45) |
-| `utils/` | `notificationService.js` (conflict) | T | `notifyBookingConflict` wording when the overlapped stay holds the dates (rule 39) |
-| `models/` | `emailLogModel.js` | T | `listPending` never proposes a `deposit_reminder` on taken dates (rule 65); `history` returns `occurrenceKey`; `hasFailure` (the refusal's trace, rule 65) |
-| `models/` | `paymentLinksModel.js` (PR6) | T | `setLastLook` also on a `dates-taken` link, `markUnpaidRead`, `markRetiredLinkPaid` clears the last look (rule 64) |
-| `utils/` | `paymentLinkLifecycle.js` (PR6) | T | The withdrawal stores `takenByReservationId`; `listLastLookDue` lists `dates-taken` links (rule 64) |
-| `utils/` | `reservationEmailSender.js` (PR6) | T | `onAccepted(logRow)` in the transaction of the `sent` history row; `accepted: true` on a failure after SMTP acceptance (rule 64) |
-| `plugins/online-payment/` | `provider.js` (PR6) | T | `getPayment` → `pending` for a payment in flight (`hasPaymentInFlight`, rule 64); contract in `utils/paymentProviders.js` |
-| `models/` | `pluginsModel.js` (PR6) | T | A `dates-taken` last look owed blocks the plugin's deactivation (rule 52) |
-| `scheduledTasks.js` | `scheduledTasks.js` | T | `runDatesTakenNoticePass` every minute, first run 115 s after boot (rules 43, 64) |
-| `utils/` | `datesTakenUpgradeMigration.js` | T | `runDatesTakenNoticeBacklog` (`dates_taken_notice_backlog_v1`, rule 64); `widenNoticeStatuses` (the `sending` status, rebuilt once) |
-| `controllers/` | `emailTemplatesController.js` | T | `sendModeLocked` / `sendModeLabel` on the exception, 409 `SEND_MODE_LOCKED` (rule 45) |
-| `utils/` | `emailTimeline.js`, `templateWhen.js` | T | The notice's name, moment and « Quand » (rule 45) |
-| `utils/` | `dashboardAttention.js`; `routes/dashboard.js` | T | The `dates-taken` subject and its summary (rule 66) |
-| `utils/` | `paymentPollRunner.js` | T | `runLinkLifecycle` (rule 16), run at the start of `runPaymentPoll` and by the plugin job; `no-reservation` → orphan alert (rule 3); expired rows in the retry loop, deactivate-then-read (rule 18); last look (rule 19); stuck-deactivation alert (rule 20); `dates-taken` paid → booked in conflict (rule 33); a `dates-taken` link owes the last look after its deactivation, in flight → read again, unpaid → `markUnpaidRead` (rule 64) |
-| `utils/` | `paymentLinkDeactivation.js` | T | `deactivateAbandonedLinks` keeps the row's status (`expired` stays `expired`) and stamps the outcome |
-| `utils/` | `notificationService.js` | T | `notifyPaidAfterCancel` orphan branch (rule 4), no fiche URL; `datesTaken` wording « déplacer ou rembourser » (rule 33); `notifyDeactivationStuck` (rule 20) |
-| `utils/` | `reservationLedger.js` | T | Labels of rule 24; no `resend` on `dates-taken` |
-| `utils/` | `supersededDuplicates.js` | T | Withdraws the links of a row it sets aside (rule 12); reads `stayMoney.carriesMoney` |
-| `utils/` | `templateTokens.js`, `defaultEmailTemplatesRegistry.js` | T | Token `paymentLinkValidUntil` and the default FR / EN sentence (rule 36) |
-| `utils/` | `paymentLinksProviderMigration.js` | T | `migrateLinkLifecycleColumns`: columns `lastLookAt`, `deactivationAlertedAt` (idempotent `ADD COLUMN`, run after the installments rebuild of `payment_links`; also in `schema.sql`) |
-| `utils/` | `paymentLinkValidityBackfill.js` | C | Rule 34's one-shot migration, called from `database.js`; at every later boot, the open links with no known end (rule 53) |
-| `utils/` | `localDate.js` | T | `localHourMinute` for the ledger's « à {hh:mm} » (rule 24) |
-| `utils/` | `paymentEffectDeps.js` | T | Carries `notifyDeactivationStuck` (rule 20) |
-| `models/` | `paymentLinksModel.js` | T | `create` takes `createdAt`; `retireExpired` → reason + marker (rule 17) through `lapseIfOpen`; `cancelIfOpen` takes a reason; `listRemoteCancelPending` / `restoreRemoteCancelPending` include `expired`; `setLastLook` / `claimLastLook` (rule 19); `claimDeactivationAlert` (rule 20); `markPaid` (`open | expired`) clears the marker and `lastLookAt` (rule 23) |
-| `models/` | `reservationsModel.js`, `devisModel.js`, `propertyIcalModel.js` | T | Call `withdrawLinksOverlapping` in the write's transaction: create / `performUpdate` (manual, SAS, intakes), `convertToReservation`, iCal insert / re-date (rule 32) |
-| `controllers/` | `reservationsController.js` | T | « Rétablir » (`restore`) calls `withdrawLinksOverlapping`; every caller of rule 32 deactivates the returned links after the commit |
-| `models/` | `pluginsModel.js` | T | Uninstall guard counts `expired` rows with the marker (rule 23); `countPendingLastLooks` (rule 52) |
-| `controllers/` | `pluginsController.js` | T | `LINKS_LAST_LOOK_PENDING` refusal (rule 52) |
-| `controllers/` | `public/publicPaymentController.js` | T | `status`: lapsed-link read and `expired` answer (rule 30); `pay` maps `LINK_ALREADY_PAID` / `PROVIDER_UNREACHABLE` to visitor keys (rule 54) |
-| `controllers/` | `emailsController.js` (PR6) | T | `deposit_reminder` refused on taken dates in send and preview, `acknowledged-skip`, asks the notice (rules 35, 65); history `statusLabel` (rule 44) |
-| `controllers/` | `emailsController.js` | T | Preview placeholder « (lien de paiement créé à l'envoi) » (rule 26), also for a link rule 9 lapses (rule 51); `deposit_reminder` and the request templates resolve their link at send (`SEND_TIME_LINKS`, rules 26, 35), refused on taken dates (rule 35); fills `paymentLinkValidUntil` (rule 36) |
-| `utils/` | `paymentRequests.js` | C | `createPaymentRequests()`: `available()`, `ensureLink(reservationId, type)` for the emails controller (rules 26, 35), the counterpart of `installmentRequests.js` |
-| `utils/` | `installmentRequests.js` | T | `resolve` returns `openLink { url, expiresAt }`; the controller decides whether the send would reuse it (rule 26) |
-| `controllers/` | `paymentsController.js` | T | `ensurePaymentLinkFor(id, type)` beside `ensureInstallmentLinkFor`; `sendTemplate` hands `expiresAt` as `extraContext.dates.paymentLinkValidUntil` (rule 36) |
-| `utils/` | `reservationEmailSender.js`, `dateFr.js` | T | `extraContext.dates` written in the guest's language by `formatMomentLong` (rule 36) |
-| `utils/` | `paymentRequestDraft.js`, `emailContextBuilder.js` | T | The no-link draft refuses a template printing the validity outside its condition; the token's default `''` (rule 36) |
-| `utils/` | `migrateValidUntilSentence.js` | C | Rule 36's content migration, untouched sides only, called from `database.js`; its v2 moves the sentence into its rollback-safe block (rule 59) |
-| `utils/` | `platformStayRefusal.js` | C | `platformStayRefusal(database, stayId)`: 409 `PLATFORM_RESERVATION` on a platform stay (`isDirectChannel`, the converted reservation included); read by both mints and by `emailsController.send` / preview (rule 57) |
-| `utils/` | `templateTokens.js`, `paymentRequestDraft.js`, `emailContextBuilder.js` | T | Condition `hasPaymentLinkValidUntil`; `namesUsedOutside` takes several flags; default false (rule 59) |
-| `controllers/` | `establishmentClosuresController.js` | T | `RESERVATION_OVERLAP` reworded + `reservations[]`; new `OPEN_PAYMENT_REQUEST` + `requests[]`; `conflicts` handler (rules 40-41); built by `buildController({ database, model })` so a test drives it on the baseline schema |
-| `utils/` | `closureConflicts.js` | C | `closureConflicts(model, range)` shapes the three lists (labels, `detail`, `url`) and holds the two refusal messages (rules 40, 41, 49) |
-| `utils/` | `withdrawnPayments.js` | C | `unsettledWithdrawnRefusal(database, stayId)` and `settleWithdrawnPayment(linkId, deps)` (rule 56); read by both mints and `emailsController.send` |
-| `utils/` | `closedStayDates.js` | C | `closedDatesRefusal(database, stayId)`: 409 `CLOSED_DATES` when a closure covers a night of the stay; read by both mints of `paymentRequestService` and by `emailsController.send` (rule 55) |
-| `utils/` | `paymentLinkWithdrawal.js` | C | `withdrawPaymentLink(linkId, deps)`: the refusals of rule 42, `retireOpenLink(…, { reason: 'operator' })`, a payment found on the way booked at once |
-| `utils/` | `paymentLinkDeactivation.js`, `models/paymentLinksModel.js` | T | `retireOpenLink` with `operator` ends the link now (`cancelIfOpen(…, { endsAt })`) (rule 42) |
-| `utils/` | `reservationLedger.js` | T | `detail.link.withdraw` on an open link of a stay that is not read-only; « Lien retiré le {jour} » (rule 42) |
-| `utils/` | `reservationLedger.js` | T | Row `withdrawnPayments` for the payments to settle no other row shows; beside a plan a bucket payment is refunded only, with its `note` (rule 63) |
-| `controllers/` | `installmentsController.js` | T | `planBlocker`: `createOrResize` and `eligibilityOf` refuse a plan while a bucket link is not known dead or a payment waits; bucket links retired before the plan, stay read again after the provider (rule 63) |
-| `models/` | `paymentLinksModel.js` | T | `liveLinkReasonForStay(id, types, { openToo })` (rule 63) |
-| `utils/` | `paymentRequestService.js` | T | `withStayLinkLock(database, id, work)`: the stay's mint lock, taken by a plan's creation or resize (rule 63) |
-| `utils/` | `withdrawnPayments.js` | T | `stay` refused 409 `INSTALLMENT_PLAN_IN_PLACE` for a bucket link beside a plan (rule 63) |
-| `models/` | `establishmentClosuresModel.js` | T | `findReservationOverlaps` (all, not the first), `findOpenPaymentRequests(propertyId, start, end)`, `findDevisWithoutLink` (rule 49) |
-| `models/` | `devisModel.js` (create / update) | T | 409 `DATES_HELD` on held dates (rule 46); `datesTaken` marker in the devis payloads (rule 48) |
-| `controllers/` | `devisController.js` | T | Relays `DATES_HELD` with `stays[]` |
-| `routes/` | `establishmentClosures.js`, `payments.js`, `dashboard.js` | T | `GET /establishment-closures/conflicts`, `POST /payments/links/:id/withdraw`, `GET/POST /dashboard/dates-taken` |
-| `controllers/` | `paymentsController.js` | T | `withdrawLink` (rule 42) |
-| `controllers/` | `dashboardController.js` | T | Dates-taken card list / acknowledge (rule 43); `remindPaymentDeadline` passes a service refusal through with its status and code (rule 50) |
-| `models/` | `icalDateDriftModel.js` | T | `listPending` rows carry `heldDates` (rule 39); `approve` calls `withdrawForStay` (rule 32) |
-| `plugins/online-payment/` | `index.js`, `paymentJobs.js` (C) | T | Job `payment-link-lifecycle` every 15 min (first run 15 min after boot), `inProgress` shared with `payment-poll` (rules 16, 22); `paymentJobs.createPaymentJobs` builds both jobs; plugin 1.5.0, `sdk ^2.18.0` |
-| `plugins/sdk/` | `version.js`, `coreModules.json`, `coreModuleHistory.json` | T | SDK 2.18.0: `paymentPollRunner.runLinkLifecycle` (specs/plugins/plugins-phase-1-sdk.md rule 35) |
-| `middleware/` | — | — | (none) |
-| `database.js` | `database.js` | T | Table `dates_taken_notices` (rule 43); migrations `orphan_payment_links_withdrawn_v1` (rule 5), `payment_link_validity_backfill_v1` (rule 34), the default-template sentence on untouched templates (rule 36) |
-| `tests/` | see §7 | C | One file per subject |
+| `server/src/constants/` | `server/src/constants/paymentLinks.js` | C | `PAYMENT_LINK_VALIDITY_HOURS = 36`, `PAYMENT_LINK_MIN_REMAINING_HOURS = 24`, `LAST_LOOK_DELAY_MINUTES = 60`, `DEACTIVATION_ALERT_AFTER_HOURS = 24`, reason names |
+| `server/src/utils/` | `server/src/utils/paymentLinkLifecycle.js` | C | `retireLapsedAndWithdrawn(database, { now })` (rule 16: SQL selection + transitions), `withdrawLinksOverlapping` (rules 10, 32), `validityOf(link, now)` (rule 8), `listLastLookDue` (rule 19), `lapsesAtArrival` (rule 51); pure, injected `now` |
+| `server/src/utils/` | `server/src/utils/paymentRequestService.js` | T | `expiresAt` at mint (rule 6); reuse only with ≥ 24 h left (rule 8) and never a link rule 9 lapses (rule 51); `DATES_UNAVAILABLE` on an unpaid row whose nights are taken (rule 11) |
+| `server/src/utils/` | `server/src/utils/stayMoney.js` | C | `carriesMoneySql(database, alias)` / `carriesMoney(database, rowId)` (rule 31, moved out of `server/src/utils/supersededDuplicates.js`) and `holdsDates(database, row)` (rule 37) |
+| `server/src/utils/` | `server/src/utils/datesTaken.js` | C | `heldOverlaps` (the stays holding a night of a range), `takenByOf`, `datesTakenRefusal` (rule 11), `datesTakenMarker` (rule 48), `stayRefs` (ConflictList rows, rule 46), `withdrawForStay` (rule 32's entry point, deactivation after the commit) |
+| `server/src/utils/` | `server/src/utils/datesTakenUpgradeMigration.js` | C | Rule 61: `dates_taken_links_withdrawn_v1`, the links on taken dates at the upgrade withdrawn once, their stays seeded `not-sent` / `upgrade` |
+| `server/src/utils/` | `server/src/utils/stayPaymentRecorder.js` | T | A ticked bucket calls `withdrawForStay` (rule 32: first paid wins) |
+| `server/src/utils/` | `server/src/utils/datesTakenNotice.js` | C | `buildDatesTakenNotice` → `runDueNotices` (the scheduled pass) and `notifyDatesTaken(stayId)`: guest notice, operator push, dashboard row, once per withdrawal and per stay, after the last look read the withdrawn link unpaid; only for the stay that took the nights, a direct stay, another client (rules 43, 44, 64); `datesTakenCard` / `acknowledgeDatesTaken` (rule 66) |
+| `server/src/utils/` | `server/src/utils/autoSendPolicy.js` | T | `AUTO_SEND_EXCEPTIONS = ['dates_unavailable_notice']`, documented; the policy itself unchanged (rule 44) |
+| `server/src/utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js`, `server/src/utils/defaultEmailTemplatesSeed.js` | T | Template `dates_unavailable_notice` FR / EN (rule 45) |
+| `server/src/utils/` | `server/src/utils/notificationService.js` (conflict) | T | `notifyBookingConflict` wording when the overlapped stay holds the dates (rule 39) |
+| `server/src/models/` | `server/src/models/emailLogModel.js` | T | `listPending` never proposes a `deposit_reminder` on taken dates (rule 65); `history` returns `occurrenceKey`; `hasFailure` (the refusal's trace, rule 65) |
+| `server/src/models/` | `server/src/models/paymentLinksModel.js` (PR6) | T | `setLastLook` also on a `dates-taken` link, `markUnpaidRead`, `markRetiredLinkPaid` clears the last look (rule 64) |
+| `server/src/utils/` | `server/src/utils/paymentLinkLifecycle.js` (PR6) | T | The withdrawal stores `takenByReservationId`; `listLastLookDue` lists `dates-taken` links (rule 64) |
+| `server/src/utils/` | `server/src/utils/reservationEmailSender.js` (PR6) | T | `onAccepted(logRow)` in the transaction of the `sent` history row; `accepted: true` on a failure after SMTP acceptance (rule 64) |
+| `server/src/plugins/online-payment/` | `server/src/plugins/online-payment/provider.js` (PR6) | T | `getPayment` → `pending` for a payment in flight (`hasPaymentInFlight`, rule 64); contract in `server/src/utils/paymentProviders.js` |
+| `server/src/models/` | `server/src/models/pluginsModel.js` (PR6) | T | A `dates-taken` last look owed blocks the plugin's deactivation (rule 52) |
+| `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | `runDatesTakenNoticePass` every minute, first run 115 s after boot (rules 43, 64) |
+| `server/src/utils/` | `server/src/utils/datesTakenUpgradeMigration.js` | T | `runDatesTakenNoticeBacklog` (`dates_taken_notice_backlog_v1`, rule 64); `widenNoticeStatuses` (the `sending` status, rebuilt once) |
+| `server/src/controllers/` | `server/src/controllers/emailTemplatesController.js` | T | `sendModeLocked` / `sendModeLabel` on the exception, 409 `SEND_MODE_LOCKED` (rule 45) |
+| `server/src/utils/` | `server/src/utils/emailTimeline.js`, `server/src/utils/templateWhen.js` | T | The notice's name, moment and « Quand » (rule 45) |
+| `server/src/utils/` | `server/src/utils/dashboardAttention.js`; `server/src/routes/dashboard.js` | T | The `dates-taken` subject and its summary (rule 66) |
+| `server/src/utils/` | `server/src/utils/paymentPollRunner.js` | T | `runLinkLifecycle` (rule 16), run at the start of `runPaymentPoll` and by the plugin job; `no-reservation` → orphan alert (rule 3); expired rows in the retry loop, deactivate-then-read (rule 18); last look (rule 19); stuck-deactivation alert (rule 20); `dates-taken` paid → booked in conflict (rule 33); a `dates-taken` link owes the last look after its deactivation, in flight → read again, unpaid → `markUnpaidRead` (rule 64) |
+| `server/src/utils/` | `server/src/utils/paymentLinkDeactivation.js` | T | `deactivateAbandonedLinks` keeps the row's status (`expired` stays `expired`) and stamps the outcome |
+| `server/src/utils/` | `server/src/utils/notificationService.js` | T | `notifyPaidAfterCancel` orphan branch (rule 4), no fiche URL; `datesTaken` wording « déplacer ou rembourser » (rule 33); `notifyDeactivationStuck` (rule 20) |
+| `server/src/utils/` | `server/src/utils/reservationLedger.js` | T | Labels of rule 24; no `resend` on `dates-taken` |
+| `server/src/utils/` | `server/src/utils/supersededDuplicates.js` | T | Withdraws the links of a row it sets aside (rule 12); reads `stayMoney.carriesMoney` |
+| `server/src/utils/` | `server/src/utils/templateTokens.js`, `server/src/utils/defaultEmailTemplatesRegistry.js` | T | Token `paymentLinkValidUntil` and the default FR / EN sentence (rule 36) |
+| `server/src/utils/` | `server/src/utils/paymentLinksProviderMigration.js` | T | `migrateLinkLifecycleColumns`: columns `lastLookAt`, `deactivationAlertedAt` (idempotent `ADD COLUMN`, run after the installments rebuild of `payment_links`; also in `server/src/schema.sql`) |
+| `server/src/utils/` | `server/src/utils/paymentLinkValidityBackfill.js` | C | Rule 34's one-shot migration, called from `server/src/database.js`; at every later boot, the open links with no known end (rule 53) |
+| `server/src/utils/` | `server/src/utils/localDate.js` | T | `localHourMinute` for the ledger's « à {hh:mm} » (rule 24) |
+| `server/src/utils/` | `server/src/utils/paymentEffectDeps.js` | T | Carries `notifyDeactivationStuck` (rule 20) |
+| `server/src/models/` | `server/src/models/paymentLinksModel.js` | T | `create` takes `createdAt`; `retireExpired` → reason + marker (rule 17) through `lapseIfOpen`; `cancelIfOpen` takes a reason; `listRemoteCancelPending` / `restoreRemoteCancelPending` include `expired`; `setLastLook` / `claimLastLook` (rule 19); `claimDeactivationAlert` (rule 20); `markPaid` (`open | expired`) clears the marker and `lastLookAt` (rule 23) |
+| `server/src/models/` | `server/src/models/reservationsModel.js`, `server/src/models/devisModel.js`, `server/src/models/propertyIcalModel.js` | T | Call `withdrawLinksOverlapping` in the write's transaction: create / `performUpdate` (manual, SAS, intakes), `convertToReservation`, iCal insert / re-date (rule 32) |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | « Rétablir » (`restore`) calls `withdrawLinksOverlapping`; every caller of rule 32 deactivates the returned links after the commit |
+| `server/src/models/` | `server/src/models/pluginsModel.js` | T | Uninstall guard counts `expired` rows with the marker (rule 23); `countPendingLastLooks` (rule 52) |
+| `server/src/controllers/` | `server/src/controllers/pluginsController.js` | T | `LINKS_LAST_LOOK_PENDING` refusal (rule 52) |
+| `server/src/controllers/` | `server/src/controllers/public/publicPaymentController.js` | T | `status`: lapsed-link read and `expired` answer (rule 30); `pay` maps `LINK_ALREADY_PAID` / `PROVIDER_UNREACHABLE` to visitor keys (rule 54) |
+| `server/src/controllers/` | `server/src/controllers/emailsController.js` (PR6) | T | `deposit_reminder` refused on taken dates in send and preview, `acknowledged-skip`, asks the notice (rules 35, 65); history `statusLabel` (rule 44) |
+| `server/src/controllers/` | `server/src/controllers/emailsController.js` | T | Preview placeholder « (lien de paiement créé à l'envoi) » (rule 26), also for a link rule 9 lapses (rule 51); `deposit_reminder` and the request templates resolve their link at send (`SEND_TIME_LINKS`, rules 26, 35), refused on taken dates (rule 35); fills `paymentLinkValidUntil` (rule 36) |
+| `server/src/utils/` | `server/src/utils/paymentRequests.js` | C | `createPaymentRequests()`: `available()`, `ensureLink(reservationId, type)` for the emails controller (rules 26, 35), the counterpart of `server/src/utils/installmentRequests.js` |
+| `server/src/utils/` | `server/src/utils/installmentRequests.js` | T | `resolve` returns `openLink { url, expiresAt }`; the controller decides whether the send would reuse it (rule 26) |
+| `server/src/controllers/` | `server/src/controllers/paymentsController.js` | T | `ensurePaymentLinkFor(id, type)` beside `ensureInstallmentLinkFor`; `sendTemplate` hands `expiresAt` as `extraContext.dates.paymentLinkValidUntil` (rule 36) |
+| `server/src/utils/` | `server/src/utils/reservationEmailSender.js`, `server/src/utils/dateFr.js` | T | `extraContext.dates` written in the guest's language by `formatMomentLong` (rule 36) |
+| `server/src/utils/` | `server/src/utils/paymentRequestDraft.js`, `server/src/utils/emailContextBuilder.js` | T | The no-link draft refuses a template printing the validity outside its condition; the token's default `''` (rule 36) |
+| `server/src/utils/` | `server/src/utils/migrateValidUntilSentence.js` | C | Rule 36's content migration, untouched sides only, called from `server/src/database.js`; its v2 moves the sentence into its rollback-safe block (rule 59) |
+| `server/src/utils/` | `server/src/utils/platformStayRefusal.js` | C | `platformStayRefusal(database, stayId)`: 409 `PLATFORM_RESERVATION` on a platform stay (`isDirectChannel`, the converted reservation included); read by both mints and by `emailsController.send` / preview (rule 57) |
+| `server/src/utils/` | `server/src/utils/templateTokens.js`, `server/src/utils/paymentRequestDraft.js`, `server/src/utils/emailContextBuilder.js` | T | Condition `hasPaymentLinkValidUntil`; `namesUsedOutside` takes several flags; default false (rule 59) |
+| `server/src/controllers/` | `server/src/controllers/establishmentClosuresController.js` | T | `RESERVATION_OVERLAP` reworded + `reservations[]`; new `OPEN_PAYMENT_REQUEST` + `requests[]`; `conflicts` handler (rules 40-41); built by `buildController({ database, model })` so a test drives it on the baseline schema |
+| `server/src/utils/` | `server/src/utils/closureConflicts.js` | C | `closureConflicts(model, range)` shapes the three lists (labels, `detail`, `url`) and holds the two refusal messages (rules 40, 41, 49) |
+| `server/src/utils/` | `server/src/utils/withdrawnPayments.js` | C | `unsettledWithdrawnRefusal(database, stayId)` and `settleWithdrawnPayment(linkId, deps)` (rule 56); read by both mints and `emailsController.send` |
+| `server/src/utils/` | `server/src/utils/closedStayDates.js` | C | `closedDatesRefusal(database, stayId)`: 409 `CLOSED_DATES` when a closure covers a night of the stay; read by both mints of `paymentRequestService` and by `emailsController.send` (rule 55) |
+| `server/src/utils/` | `server/src/utils/paymentLinkWithdrawal.js` | C | `withdrawPaymentLink(linkId, deps)`: the refusals of rule 42, `retireOpenLink(…, { reason: 'operator' })`, a payment found on the way booked at once |
+| `server/src/utils/` | `server/src/utils/paymentLinkDeactivation.js`, `server/src/models/paymentLinksModel.js` | T | `retireOpenLink` with `operator` ends the link now (`cancelIfOpen(…, { endsAt })`) (rule 42) |
+| `server/src/utils/` | `server/src/utils/reservationLedger.js` | T | `detail.link.withdraw` on an open link of a stay that is not read-only; « Lien retiré le {jour} » (rule 42) |
+| `server/src/utils/` | `server/src/utils/reservationLedger.js` | T | Row `withdrawnPayments` for the payments to settle no other row shows; beside a plan a bucket payment is refunded only, with its `note` (rule 63) |
+| `server/src/controllers/` | `server/src/controllers/installmentsController.js` | T | `planBlocker`: `createOrResize` and `eligibilityOf` refuse a plan while a bucket link is not known dead or a payment waits; bucket links retired before the plan, stay read again after the provider (rule 63) |
+| `server/src/models/` | `server/src/models/paymentLinksModel.js` | T | `liveLinkReasonForStay(id, types, { openToo })` (rule 63) |
+| `server/src/utils/` | `server/src/utils/paymentRequestService.js` | T | `withStayLinkLock(database, id, work)`: the stay's mint lock, taken by a plan's creation or resize (rule 63) |
+| `server/src/utils/` | `server/src/utils/withdrawnPayments.js` | T | `stay` refused 409 `INSTALLMENT_PLAN_IN_PLACE` for a bucket link beside a plan (rule 63) |
+| `server/src/models/` | `server/src/models/establishmentClosuresModel.js` | T | `findReservationOverlaps` (all, not the first), `findOpenPaymentRequests(propertyId, start, end)`, `findDevisWithoutLink` (rule 49) |
+| `server/src/models/` | `server/src/models/devisModel.js` (create / update) | T | 409 `DATES_HELD` on held dates (rule 46); `datesTaken` marker in the devis payloads (rule 48) |
+| `server/src/controllers/` | `server/src/controllers/devisController.js` | T | Relays `DATES_HELD` with `stays[]` |
+| `server/src/routes/` | `server/src/routes/establishmentClosures.js`, `server/src/routes/payments.js`, `server/src/routes/dashboard.js` | T | `GET /establishment-closures/conflicts`, `POST /payments/links/:id/withdraw`, `GET/POST /dashboard/dates-taken` |
+| `server/src/controllers/` | `server/src/controllers/paymentsController.js` | T | `withdrawLink` (rule 42) |
+| `server/src/controllers/` | `server/src/controllers/dashboardController.js` | T | Dates-taken card list / acknowledge (rule 43); `remindPaymentDeadline` passes a service refusal through with its status and code (rule 50) |
+| `server/src/models/` | `server/src/models/icalDateDriftModel.js` | T | `listPending` rows carry `heldDates` (rule 39); `approve` calls `withdrawForStay` (rule 32) |
+| `server/src/plugins/online-payment/` | `server/src/plugins/online-payment/index.js`, `server/src/plugins/online-payment/paymentJobs.js` (C) | T | Job `payment-link-lifecycle` every 15 min (first run 15 min after boot), `inProgress` shared with `payment-poll` (rules 16, 22); `paymentJobs.createPaymentJobs` builds both jobs; plugin 1.5.0, `sdk ^2.18.0` |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/version.js`, `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/coreModuleHistory.json` | T | SDK 2.18.0: `paymentPollRunner.runLinkLifecycle` (specs/plugins/plugins-phase-1-sdk.md rule 35) |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/database.js` | `server/src/database.js` | T | Table `dates_taken_notices` (rule 43); migrations `orphan_payment_links_withdrawn_v1` (rule 5), `payment_link_validity_backfill_v1` (rule 34), the default-template sentence on untouched templates (rule 36) |
+| `server/src/tests/` | see §7 | C | One file per subject |
 
 No new dependency.
 
@@ -1363,27 +1363,27 @@ No new dependency.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `reservation/FinanceSection.jsx` | T | Prints `d.link.label`, `d.link.resend` and the new server-shaped `d.link.withdraw` action « Retirer le lien » with its confirmation (rule 42) |
-| `pages/` | `EstablishmentClosuresPage.jsx` | T | Live `conflicts` check when logement + dates are set; warning list with « Ouvrir » links in the `FormDialog`; renders the 409 lists (rules 40-41) |
-| `components/` | `DatesTakenAlert.jsx`, `attentionSubjects.js` | C / T | « Dates prises » card (rules 43, 66), built like `RepairedReservationNumbersAlert` on `AttentionCard`; `Dashboard.jsx` unchanged (the home draws its subjects) |
-| `pages/` | `EmailTemplatesPage.jsx` | T | The exception's mode as a badge and a read-only line, no mode menu item (rule 45) |
-| `pages/` | `EmailHistoryPage.jsx` | T | Prints the server's `statusLabel` (rule 44) |
-| `pages/` | `ReservationPage.jsx`, `DevisPage.jsx` | T | « Dates prises » chip (rule 48); `DATES_HELD` refusal with its `ConflictList` (rule 46) |
-| `components/` | `DatesTakenBadge.jsx` | C | Generic « Dates prises » badge from the server's marker, linking the stay that took the dates (rule 48) |
-| `components/` | `DialogProvider.jsx`, `ConfirmDialog.jsx` | T | Optional `details` node under the message (a `ConflictList`) for `alert` and `confirm` (rules 39, 46) |
-| `components/` | `IcalDateDriftAlert.jsx` | T | « Sur des dates réservées par un autre séjour » and the confirmation before approving onto held nights (rule 39) |
-| `components/` | `ConflictList.jsx` | C | Generic « label · detail · Ouvrir » list for a refusal or warning that names records; used by the closure dialog now, reusable by any 409 that names stays |
-| `services/` / `api.js` | `api.js` | T | `getClosureConflicts`, `withdrawPaymentLink`, `getDatesTakenAlerts`, `acknowledgeDatesTaken` |
-| `pages/` | `ReservationPage.jsx` | T | The 409 `DATES_UNAVAILABLE` message reaches the existing error dialog; on 409 `LINK_ALREADY_PAID` the resend, solde and devis senders re-read the fiche / the devis (rule 50) |
-| `components/` | `reservation/InstallmentPlanCard.jsx` | T | « Envoyer la demande » refused `LINK_ALREADY_PAID` → `onMoneyChanged` (rule 50) |
-| `components/` | `EmailManualSendDialog.jsx` | T | The preview's `refusal`: info alert, « Envoyer » disabled (rule 60) |
-| `components/` | `PaymentDeadlinesAlert.jsx` | T | « Relancer » re-reads the rows after a sent request or a `LINK_ALREADY_PAID` refusal; the draft dialog gets `onMoneyChanged` (rule 50, audit R9-C1) |
-| `constants/` | `paymentLinks.js` | C | `LINK_ALREADY_PAID`, `isLinkAlreadyPaid` (rule 50) |
-| `components/` | `EmailManualSendDialog.jsx` | T | Optional `onMoneyChanged`, called on `LINK_ALREADY_PAID` (rule 50); the fiche passes `reloadReservationFinance` |
-| `services/` | `api.js` | T | A refused write that moved a stay dispatches its versions (rule 50, reservation-fiche-concurrency rule 12) |
+| `client/src/components/` | `client/src/components/reservation/FinanceSection.jsx` | T | Prints `d.link.label`, `d.link.resend` and the new server-shaped `d.link.withdraw` action « Retirer le lien » with its confirmation (rule 42) |
+| `client/src/pages/` | `client/src/pages/EstablishmentClosuresPage.jsx` | T | Live `conflicts` check when logement + dates are set; warning list with « Ouvrir » links in the `FormDialog`; renders the 409 lists (rules 40-41) |
+| `client/src/components/` | `client/src/components/DatesTakenAlert.jsx`, `client/src/components/attentionSubjects.js` | C / T | « Dates prises » card (rules 43, 66), built like `RepairedReservationNumbersAlert` on `AttentionCard`; `client/src/pages/Dashboard.jsx` unchanged (the home draws its subjects) |
+| `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` | T | The exception's mode as a badge and a read-only line, no mode menu item (rule 45) |
+| `client/src/pages/` | `client/src/pages/EmailHistoryPage.jsx` | T | Prints the server's `statusLabel` (rule 44) |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx`, `client/src/pages/DevisPage.jsx` | T | « Dates prises » chip (rule 48); `DATES_HELD` refusal with its `ConflictList` (rule 46) |
+| `client/src/components/` | `client/src/components/DatesTakenBadge.jsx` | C | Generic « Dates prises » badge from the server's marker, linking the stay that took the dates (rule 48) |
+| `client/src/components/` | `client/src/components/DialogProvider.jsx`, `client/src/components/ConfirmDialog.jsx` | T | Optional `details` node under the message (a `ConflictList`) for `alert` and `confirm` (rules 39, 46) |
+| `client/src/components/` | `client/src/components/IcalDateDriftAlert.jsx` | T | « Sur des dates réservées par un autre séjour » and the confirmation before approving onto held nights (rule 39) |
+| `client/src/components/` | `client/src/components/ConflictList.jsx` | C | Generic « label · detail · Ouvrir » list for a refusal or warning that names records; used by the closure dialog now, reusable by any 409 that names stays |
+| `services/` / `client/src/api.js` | `client/src/api.js` | T | `getClosureConflicts`, `withdrawPaymentLink`, `getDatesTakenAlerts`, `acknowledgeDatesTaken` |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | The 409 `DATES_UNAVAILABLE` message reaches the existing error dialog; on 409 `LINK_ALREADY_PAID` the resend, solde and devis senders re-read the fiche / the devis (rule 50) |
+| `client/src/components/` | `client/src/components/reservation/InstallmentPlanCard.jsx` | T | « Envoyer la demande » refused `LINK_ALREADY_PAID` → `onMoneyChanged` (rule 50) |
+| `client/src/components/` | `client/src/components/EmailManualSendDialog.jsx` | T | The preview's `refusal`: info alert, « Envoyer » disabled (rule 60) |
+| `client/src/components/` | `client/src/components/PaymentDeadlinesAlert.jsx` | T | « Relancer » re-reads the rows after a sent request or a `LINK_ALREADY_PAID` refusal; the draft dialog gets `onMoneyChanged` (rule 50, audit R9-C1) |
+| `client/src/constants/` | `client/src/constants/paymentLinks.js` | C | `LINK_ALREADY_PAID`, `isLinkAlreadyPaid` (rule 50) |
+| `client/src/components/` | `client/src/components/EmailManualSendDialog.jsx` | T | Optional `onMoneyChanged`, called on `LINK_ALREADY_PAID` (rule 50); the fiche passes `reloadReservationFinance` |
+| `services/` | `client/src/api.js` | T | A refused write that moved a stay dispatches its versions (rule 50, reservation-fiche-concurrency rule 12) |
 | others | — | — | (none) |
 
-**WordPress plugin** (`integrations/wordpress/guestflow-booking`): `blocks/booking/view.js` handles
+**WordPress plugin** (`integrations/wordpress/guestflow-booking`): `integrations/wordpress/guestflow-booking/blocks/booking/view.js` handles
 `status: 'expired'`; i18n keys `paymentExpired` (FR / EN, `.po` and `.mo`); plugin 1.19.0 (header,
 `GF_BOOKING_VERSION`, readme stable tag and changelog).
 

@@ -211,28 +211,28 @@ the operator to place those moments with the guest if it has not already been do
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `pricing.js` | T | Card branch: the quantity fallback no longer depends on `planningCardAsQuantity` (rules 1, 3, 4); `soldUnits` on a line whose planning differs from its snapshot (rule 9); the no-candidate-day guard |
-| `utils/` | `reservationEngineInput.js` | T | `selectedOptions` carries `cardOccurrences` + `cardPersons` (rule 10) |
-| `utils/` | `sasOptionSale.js` | T | _(rule 8, deferred)_ A booked-but-unscheduled card option becomes a **planning** offer instead of being filtered out |
-| `controllers/` | `plugins/sas/controller.js` | T | _(rule 8, deferred)_ Relays the planning intent of the new step to the model |
-| `models/` | `reservationsModel.js` | T | _(rule 8, deferred)_ `commitArrivalSas` writes the placed moments on the existing line **and re-prices it** |
-| `routes/`, `middleware/`, `scheduledTasks.js`, `database.js` | — | — | (none — no schema change, no migration) |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | Card branch: the quantity fallback no longer depends on `planningCardAsQuantity` (rules 1, 3, 4); `soldUnits` on a line whose planning differs from its snapshot (rule 9); the no-candidate-day guard |
+| `server/src/utils/` | `server/src/utils/reservationEngineInput.js` | T | `selectedOptions` carries `cardOccurrences` + `cardPersons` (rule 10) |
+| `server/src/utils/` | `server/src/utils/sasOptionSale.js` | T | _(rule 8, deferred)_ A booked-but-unscheduled card option becomes a **planning** offer instead of being filtered out |
+| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | _(rule 8, deferred)_ Relays the planning intent of the new step to the model |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | _(rule 8, deferred)_ `commitArrivalSas` writes the placed moments on the existing line **and re-prices it** |
+| `server/src/routes/`, `server/src/middleware/`, `server/src/scheduledTasks.js`, `server/src/database.js` | — | — | (none — no schema change, no migration) |
 
 The two lines actually shipped are `pricing.js` (a single `return null` removed, the fallback anchored
-on the line's own snapshot, `soldUnits` reported) and `reservationEngineInput.js` (two columns added to
+on the line's own snapshot, `soldUnits` reported) and `server/src/utils/reservationEngineInput.js` (two columns added to
 a SELECT). Everything else in this spec is a consequence of those.
 
-**Notes:** `pricing.js` keeps reading `planningCardAsQuantity` for the public cap only (rule 4); the
+**Notes:** `server/src/utils/pricing.js` keeps reading `planningCardAsQuantity` for the public cap only (rule 4); the
 flag is not removed from any caller's payload.
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `PricingSummary.jsx` | T | « à planifier » chip on an option line (rule 6) and the « planifié N · vendu M » mention (rule 9) |
-| `components/sas/` | `SasOptionSchedulingPage.jsx` | C | _(rule 8, deferred)_ The SAS planning step: what was paid, the moments grid, the « N / M planifiés » counter, « Plus tard » |
-| `components/sas/` | `ReservationSasDialog.jsx` | T | _(rule 8, deferred)_ Inserts the step when the payload offers one |
-| `pages/`, `hooks/`, `services/`, `utils/`, `constants/`, `styles/` | — | — | (none — the fiche needs no change: the line returns in the quote) |
+| `client/src/components/` | `client/src/components/PricingSummary.jsx` | T | « à planifier » chip on an option line (rule 6) and the « planifié N · vendu M » mention (rule 9) |
+| `client/src/components/sas/` | `client/src/components/sas/SasOptionSchedulingPage.jsx` (planned) | C | _(rule 8, deferred)_ The SAS planning step: what was paid, the moments grid, the « N / M planifiés » counter, « Plus tard » |
+| `client/src/components/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | _(rule 8, deferred)_ Inserts the step when the payload offers one |
+| `client/src/pages/`, `client/src/hooks/`, `services/`, `client/src/utils/`, `client/src/constants/`, `styles/` | — | — | (none — the fiche needs no change: the line returns in the quote) |
 
 **Component reuse declaration:**
 

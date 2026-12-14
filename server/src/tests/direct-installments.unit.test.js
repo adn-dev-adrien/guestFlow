@@ -27,26 +27,31 @@ test('rule 6 — a total below N euros is refused rather than split into 0 € s
   assert.equal(plan.splitEuros(300, 3).length, 3);
 });
 
-// ── Rule 10 and rule 3 — dates and room ─────────────────────────────────────────────────────────────
-test('rule 10 — first today, last at the usual solde date, the others evenly spaced', () => {
+// ── Rule 9 of quote-full-or-installments (it replaces rule 10) and rule 3 — dates and room ──────────
+test('rule 9 — first on the anchor (today), the k-th of N at today + round(k·T/N), the last well before the arrival', () => {
   const dates = plan.defaultDates(CONTEXT, 3);
+  assert.equal(daysBetween(TODAY, ARRIVAL), 230);
   assert.equal(dates[0], TODAY);
-  assert.equal(dates[2], '2027-05-15', 'J-30 before 14/06/2027');
-  assert.equal(daysBetween(dates[0], dates[1]), 100);
-  assert.equal(daysBetween(dates[1], dates[2]), 100);
+  assert.equal(daysBetween(dates[0], dates[1]), 77, 'round(230 / 3)');
+  assert.equal(daysBetween(dates[0], dates[2]), 153, 'round(2 × 230 / 3)');
+  assert.ok(dates[2] < ARRIVAL);
 });
 
-test('rule 10 — a stay closer than the solde delay puts the last installment on today', () => {
+test('rule 9 — a stay close to the arrival still gets one installment a day at most', () => {
   const context = { ...CONTEXT, startDate: '2026-11-10' };
-  assert.equal(plan.lastDueDate(context), TODAY);
-  assert.equal(plan.maxCountFor(context), 1, 'one day, one installment: no plan');
+  assert.equal(plan.maxCountFor(context), 12, '14 days to go, capped at 12');
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
+  const one = { ...CONTEXT, startDate: '2026-10-28' };
+  assert.equal(plan.maxCountFor(one), 1, 'one day to go, one installment: no plan');
 });
 
-test('rule 3 — never more installments than days between the first and the last, nor more than 12', () => {
+test('rule 3 — never more installments than days to the arrival, nor more than 12', () => {
   assert.equal(plan.maxCountFor(CONTEXT), 12);
-  const tight = { ...CONTEXT, startDate: '2026-11-04', balanceDaysBefore: 0 };
-  assert.equal(plan.maxCountFor(tight), 9, '27/10 to 04/11 holds 9 days, the first and the last included');
-  const dates = plan.defaultDates({ ...tight, startDate: '2026-10-30' }, 4);
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
+  const tight = { ...CONTEXT, startDate: '2026-11-04' };
+  assert.equal(plan.maxCountFor(tight), 8, '27/10 to 04/11 is 8 days');
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
+  const dates = plan.defaultDates({ ...tight, startDate: '2026-10-31' }, 4);
   assert.deepEqual(dates, ['2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30'], 'a day each, no two on the same day');
 });
 
@@ -206,7 +211,8 @@ test('rule 12 — changing the count recomputes the default dates, edited dates 
   assert.equal(four.body.installmentPlan.count, 4);
   assert.deepEqual(four.body.installmentPlan.installments.map((i) => i.amount), [250, 250, 250, 251.5]);
   assert.equal(four.body.installmentPlan.installments[0].dueDate, TODAY);
-  assert.equal(four.body.installmentPlan.installments[3].dueDate, '2027-05-15');
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
+  assert.equal(four.body.installmentPlan.installments[3].dueDate, '2027-04-18', 'today + round(3 × 230 / 4) days (rule 9 of quote-full-or-installments)');
 });
 
 test('rule 3 — a count outside 2..max, or a total too low, is refused with 400', async () => {
@@ -253,11 +259,12 @@ test('rules 2, 30, 60 — a collected solde refuses the plan (eligible, canCreat
 });
 
 test('rule 2 — a stay too close to the arrival cannot be split', async () => {
-  const h = createHarness({ stay: { startDate: '2026-11-05' } });
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
+  const h = createHarness({ stay: { startDate: '2026-10-28' } });
   const payload = h.controller.planFor(h.reservationId);
   assert.equal(payload.canCreate, false);
-  assert.match(payload.reason, /Trop près de l’arrivée/);
-  assert.equal((await createPlan(h)).status, 400);
+  assert.match(payload.reason, /à 3 mois ou plus de l’arrivée/);
+  assert.equal((await createPlan(h)).status, 409);
 });
 
 test('rule 2 — once an installment is paid the count and the plan itself are locked', async () => {
@@ -340,7 +347,8 @@ test('rule 13 — a stay moved earlier brings the unpaid dates back to the arriv
   h.db.prepare("UPDATE reservations SET startDate = '2027-03-01' WHERE id = ?").run(h.reservationId);
   h.controller.syncAfterSave(h.reservationId, { preArrivalAmount: 1001.5 });
   const dates = h.installmentsModel.listFor(h.reservationId).map((r) => r.dueDate);
-  assert.deepEqual(dates, [TODAY, '2027-02-04', '2027-03-01']);
+  // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
+  assert.deepEqual(dates, [TODAY, '2027-01-12', '2027-03-01']);
   assert.ok(dates[0] < dates[1] && dates[1] < dates[2], 'strictly ordered');
   assert.equal(h.controller.planFor(h.reservationId).installments[2].clamped, true, 'flagged for the ledger');
 });

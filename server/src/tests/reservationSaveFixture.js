@@ -21,6 +21,8 @@ function respond() {
  * Option 52 is a bed-linen option NOT offered on the property.
  */
 function seed() {
+  // The general « Acompte » switch is ON: the logements' own switches decide (quote-full-or-installments rule 1).
+  db.prepare('UPDATE app_settings SET directDepositEnabled = 1 WHERE id = 1').run();
   if (db.prepare('SELECT 1 FROM properties WHERE id = 1').get()) return;
   db.prepare(`INSERT INTO properties (id, name, maxGuests, maxBabies, singleBeds, doubleBeds,
       defaultCheckIn, defaultCheckOut, cleaningHours, depositEnabled, depositPercent, defaultCautionAmount, balanceDaysBefore)

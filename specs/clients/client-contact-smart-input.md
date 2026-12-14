@@ -134,12 +134,12 @@ form and get **only** the cleaned value (`jean.dupont@example.com`, `0600000001`
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `clients.js` | T | Adds the thin `POST /clients/parse-contact` route → controller. |
-| `controllers/` | `clientsController.js` | T | Adds `parseContact`: validates the body has at least one of `address` / `email` / `phone`, delegates to the util, returns only the requested keys. `400 INVALID_PAYLOAD` otherwise. |
-| `models/` | — | — | (none — parsing is stateless, nothing is read or written) |
-| `utils/` | `contactParsing.js` | C | **NEW.** Pure, unit-tested: `parseAddressBlock(raw)` → `{ streetNumber, street, postalCode, city }`, `extractEmail(raw)` → string, `extractPhone(raw)` → string. Reuses `sentenceCase` from `textFormatters`. |
-| `utils/` | `textFormatters.js` | — | Reused (`sentenceCase`), unchanged. |
-| `database.js` | — | — | (none — no schema change) |
+| `server/src/routes/` | `server/src/routes/clients.js` | T | Adds the thin `POST /clients/parse-contact` route → controller. |
+| `server/src/controllers/` | `server/src/controllers/clientsController.js` | T | Adds `parseContact`: validates the body has at least one of `address` / `email` / `phone`, delegates to the util, returns only the requested keys. `400 INVALID_PAYLOAD` otherwise. |
+| `server/src/models/` | — | — | (none — parsing is stateless, nothing is read or written) |
+| `server/src/utils/` | `server/src/utils/contactParsing.js` | C | **NEW.** Pure, unit-tested: `parseAddressBlock(raw)` → `{ streetNumber, street, postalCode, city }`, `extractEmail(raw)` → string, `extractPhone(raw)` → string. Reuses `sentenceCase` from `textFormatters`. |
+| `server/src/utils/` | `server/src/utils/textFormatters.js` | — | Reused (`sentenceCase`), unchanged. |
+| `server/src/database.js` | — | — | (none — no schema change) |
 
 **Notes:** no new dependency (no `libphonenumber`; the `+33 → 0` rule is the only country-specific one
 and is a two-line branch). The util is framework-free so it can later serve the public booking-request
@@ -149,12 +149,12 @@ flow if needed.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `ClientFormFields.jsx` | T | Address block promoted to an editable, droppable field at the top of the address group; drop handlers on Email and Téléphone; calls `api.parseClientContact` and writes the returned values into `form`. Holds only local UI state (the block draft + a per-field "analyse impossible" flag). |
-| `components/` | `DroppableTextField.jsx` | C | **NEW generic.** `TextField` wrapper that intercepts `dragover`/`drop`, extracts the dropped payload (`text/uri-list` then `text/plain`), calls `onDropText(raw)` instead of the browser's default insert, and shows a highlighted border while a drag hovers. Purely presentational + event plumbing, no parsing. |
-| `pages/` | `ClientsPage.jsx` | — | Unchanged — it already passes `form` / `setForm`; it inherits the behavior. |
-| `pages/` | `ReservationPage.jsx` | — | Unchanged, inherits (inline create-client dialog). |
-| `pages/` | `EmailTemplatesPage.jsx` | — | Unchanged, inherits (preview client). |
-| `api.js` | `api.js` | T | Adds `parseClientContact(payload)` → `POST /clients/parse-contact`. |
+| `client/src/components/` | `client/src/components/ClientFormFields.jsx` | T | Address block promoted to an editable, droppable field at the top of the address group; drop handlers on Email and Téléphone; calls `api.parseClientContact` and writes the returned values into `form`. Holds only local UI state (the block draft + a per-field "analyse impossible" flag). |
+| `client/src/components/` | `client/src/components/DroppableTextField.jsx` | C | **NEW generic.** `TextField` wrapper that intercepts `dragover`/`drop`, extracts the dropped payload (`text/uri-list` then `text/plain`), calls `onDropText(raw)` instead of the browser's default insert, and shows a highlighted border while a drag hovers. Purely presentational + event plumbing, no parsing. |
+| `client/src/pages/` | `client/src/pages/ClientsPage.jsx` | — | Unchanged — it already passes `form` / `setForm`; it inherits the behavior. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | — | Unchanged, inherits (inline create-client dialog). |
+| `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` | — | Unchanged, inherits (preview client). |
+| `client/src/api.js` | `client/src/api.js` | T | Adds `parseClientContact(payload)` → `POST /clients/parse-contact`. |
 
 **Component reuse declaration:**
 

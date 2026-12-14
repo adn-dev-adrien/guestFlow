@@ -129,9 +129,9 @@ public `full` link charged the tax-inclusive total. *Resolved 2026-10-27 (paymen
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `controllers/` | `controllers/paymentsController.js` | T | `runDevisEngineQuote` delegates to `devisModel.recomputeQuote`; the inline engine input and the `calculateReservationQuote` import are removed; the two resolvers accept an injectable quote source and are exposed via `__test`. |
-| `models/` | `models/devisModel.js` | T | `resolvePaymentSchedule` returns the stored (engine) acompte/solde instead of re-deriving them from the tax-inclusive total; still resolves the due dates and `totalStayPrice`; guarded fallback for a legacy row with no stored split. |
-| `utils/`, `routes/`, `database.js` | — | — | (none — no schema change, no migration) |
+| `server/src/controllers/` | `server/src/controllers/paymentsController.js` | T | `runDevisEngineQuote` delegates to `devisModel.recomputeQuote`; the inline engine input and the `calculateReservationQuote` import are removed; the two resolvers accept an injectable quote source and are exposed via `__test`. |
+| `server/src/models/` | `server/src/models/devisModel.js` | T | `resolvePaymentSchedule` returns the stored (engine) acompte/solde instead of re-deriving them from the tax-inclusive total; still resolves the due dates and `totalStayPrice`; guarded fallback for a legacy row with no stored split. |
+| `server/src/utils/`, `server/src/routes/`, `server/src/database.js` | — | — | (none — no schema change, no migration) |
 
 ### 4.2 Client side (`client/src/`)
 

@@ -17,7 +17,6 @@
  */
 
 const plan = require('../utils/installmentPlan');
-const { stayScheduleSettings } = require('../utils/stayComposers');
 const { isDirectChannel } = require('../utils/platformNameFormat');
 const { syncAfterTotalChange } = require('../utils/installmentSync');
 const { recordInstallmentPayment } = require('../utils/installmentPayment');
@@ -26,6 +25,7 @@ const { addDaysToIsoDate } = require('../utils/devisHelpers');
 const { unsettledWithdrawnRefusal } = require('../utils/withdrawnPayments');
 const overrideGuard = require('../utils/installmentOverrideGuard');
 const staySeams = require('../utils/staySeams');
+const { referenceNumberOfStay } = require('../utils/stayTransferReference');
 
 const MANUAL_METHODS = ['transfer', 'cash', 'cheque', 'card', 'other'];
 const BUCKET_LINK_TYPES = ['deposit', 'balance', 'full'];
@@ -53,13 +53,7 @@ function buildController({
 }) {
   const stay = (reservationId) => database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(reservationId));
 
-  const balanceDaysOf = (row) => {
-    // Rule 20 of domain-privatization — a composed stay owes its plugin's schedule, not its lead property's.
-    const property = stayScheduleSettings(database, row, database.prepare('SELECT balanceDaysBefore FROM properties WHERE id = ?').get(Number(row.propertyId)));
-    return property && property.balanceDaysBefore != null ? Number(property.balanceDaysBefore) : 30;
-  };
-
-  const contextOf = (row) => ({ today: todayOf(), startDate: row.startDate, balanceDaysBefore: balanceDaysOf(row) });
+  const contextOf = (row) => ({ today: todayOf(), startDate: row.startDate });
 
   // Rule 60 — the acompte collected beside a plan is fine; a collected solde (or a full payment, which collects both) leaves
   // nothing to split.
@@ -81,6 +75,9 @@ function buildController({
     return { status: 409, error: live.error, message: `${live.what} : échéancier ${creating ? 'non créé' : 'inchangé'}.` };
   }
 
+  // Rule 3a — the arrival is less than 3 calendar months away.
+  const INSTALLMENTS_TOO_CLOSE = 'Échéancier possible seulement à 3 mois ou plus de l’arrivée.';
+
   // Rules 1-3 — who may see the card, and who may create a plan.
   function eligibilityOf(row, rows) {
     if (!row || row.kind !== 'reservation') {
@@ -95,8 +92,8 @@ function buildController({
     }
     const blocker = planBlocker(row, { creating: true });
     if (blocker) return { eligible: true, canCreate: false, reason: blocker.message, blocker };
-    if (plan.maxCountFor(contextOf(row)) < plan.MIN_COUNT) {
-      return { eligible: true, canCreate: false, reason: 'Trop près de l’arrivée pour étaler le paiement.' };
+    if (!plan.installmentsAllowedFor({ anchor: todayOf(), startDate: row.startDate })) {
+      return { eligible: true, canCreate: false, reason: INSTALLMENTS_TOO_CLOSE };
     }
     return { eligible: true, canCreate: true, reason: null };
   }
@@ -145,6 +142,7 @@ function buildController({
       canRequest: providerReady(),
       deposit: depositOf(row),
       restCollected: collectedRestCents(row, rows) > 0,
+      referenceNumber: referenceNumberOfStay(database, row),
     });
   }
 
@@ -223,6 +221,7 @@ function buildController({
     const locked = (current, currentRows) => currentRows.some((r) => Number(r.paid) === 1) || soldeCollected(current);
     if (locked(row, rows)) return fail(409, 'INSTALLMENTS_LOCKED', 'Un paiement est enregistré : le nombre d’échéances est figé.');
     if (collectedRestCents(row, rows) > 0) return fail(409, 'REST_COLLECTED', REST_COLLECTED);
+    if (creating && eligibility.reason === INSTALLMENTS_TOO_CLOSE) return fail(409, 'INSTALLMENTS_NOT_ALLOWED', INSTALLMENTS_TOO_CLOSE);
     const blocker = creating ? eligibility.blocker : planBlocker(row, { creating });
     if (blocker) return fail(blocker.status, blocker.error, blocker.message);
     const stalePaid = await paidLinkRefusal(creating
@@ -482,7 +481,15 @@ function buildController({
     return installmentsModel.listLate({ cutoff: addDaysToIsoDate(today, -plan.LATE_AFTER_DAYS), today });
   }
 
-  return { eligibilityOf, planFor, put, remove, markPaid, syncAfterSave, planClaimOf, platformChangeRefusal, retireChangedLinks, lateInstallments };
+  // specs/payments/quote-full-or-installments.md rules 16-17 — the plan a guest chose by paying the Acompte of a devis: the dates and amounts
+  // are the ones PRINTED on the devis, not today's defaults. The stay is brand new (no money, no link of its own): the guards of a
+  // creation from the fiche have nothing to judge.
+  function createFromSchedule(reservationId, rows, targetCents) {
+    installmentsModel.replacePlan(reservationId, rows, targetCents);
+    restampBuckets(reservationId);
+  }
+
+  return { eligibilityOf, planFor, put, remove, markPaid, syncAfterSave, planClaimOf, platformChangeRefusal, retireChangedLinks, lateInstallments, createFromSchedule };
 }
 
 // The controller bound to the application's database, built on first use so that requiring this module
@@ -523,4 +530,5 @@ module.exports = {
   platformChangeRefusal: delegate('platformChangeRefusal'),
   retireChangedLinks: delegate('retireChangedLinks'),
   lateInstallments: delegate('lateInstallments'),
+  createFromSchedule: delegate('createFromSchedule'),
 };

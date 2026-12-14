@@ -177,30 +177,30 @@ dropped for that reason)_.
 
 | Layer | File | Change |
 |---|---|---|
-| plugins / guest-app | `bathPlan.js` | **new**, pure: `ownedOf` (rule 1), `upcomingSessions` (rule 2), `cardState` / `cardView` (rules 4-6, FR/EN words), `consecutiveBlocks` (rule 10). |
-| plugins / guest-app | `controllers/shopController.js` | **new** `bathCards(guest, at, lang)` (rules 1-6, from `soldFor`, `includedHoursLeft` and `slotsForStay`) and `blocks` (`GET /shop/resources/:id/blocks?hours=N`, rule 10: candidates of `consecutiveBlocks`, each judged whole by `scheduler.validateSessions`). `firstBathSlotToday` removed (rule 6). |
-| plugins / guest-app | `controllers/sessionController.js` | `/me` answers `bath` (the cards) when the lodging shows both the bath and the shop. |
-| plugins / guest-app | `controllers/ordersController.js` | a bath quote line carries `breakdown` (rule 15); `freeCovers` counts the held hours (rule 17). The stored order snapshot never keeps `breakdown`. |
-| plugins / guest-app | `homeHighlight.js` | the `bath` highlight removed (rule 6). |
-| plugins / guest-app | `routes/public.js`, `index.js` | the `blocks` route; `bathCards` wired into the session controller. |
-| plugin / guest-app | `bathPlan.js`, `controllers/shopController.js`, `routes/public.js` | rule 23 _(2026-11-29)_: `movable` (pure) and `GET /shop/resources/:id/move-check`. |
-| plugins / guest-app | `manifest.json` | 1.2.0 and its French changelog. |
+| plugins / guest-app | `server/src/plugins/guest-app/bathPlan.js` | **new**, pure: `ownedOf` (rule 1), `upcomingSessions` (rule 2), `cardState` / `cardView` (rules 4-6, FR/EN words), `consecutiveBlocks` (rule 10). |
+| plugins / guest-app | `server/src/plugins/guest-app/controllers/shopController.js` | **new** `bathCards(guest, at, lang)` (rules 1-6, from `soldFor`, `includedHoursLeft` and `slotsForStay`) and `blocks` (`GET /shop/resources/:id/blocks?hours=N`, rule 10: candidates of `consecutiveBlocks`, each judged whole by `scheduler.validateSessions`). `firstBathSlotToday` removed (rule 6). |
+| plugins / guest-app | `server/src/plugins/guest-app/controllers/sessionController.js` | `/me` answers `bath` (the cards) when the lodging shows both the bath and the shop. |
+| plugins / guest-app | `server/src/plugins/guest-app/controllers/ordersController.js` | a bath quote line carries `breakdown` (rule 15); `freeCovers` counts the held hours (rule 17). The stored order snapshot never keeps `breakdown`. |
+| plugins / guest-app | `server/src/plugins/guest-app/homeHighlight.js` | the `bath` highlight removed (rule 6). |
+| plugins / guest-app | `server/src/plugins/guest-app/routes/public.js`, `server/src/plugins/guest-app/index.js` | the `blocks` route; `bathCards` wired into the session controller. |
+| plugin / guest-app | `server/src/plugins/guest-app/bathPlan.js`, `server/src/plugins/guest-app/controllers/shopController.js`, `server/src/plugins/guest-app/routes/public.js` | rule 23 _(2026-11-29)_: `movable` (pure) and `GET /shop/resources/:id/move-check`. |
+| plugins / guest-app | `server/src/plugins/guest-app/manifest.json` | 1.2.0 and its French changelog. |
 
 ### 4.2 Client (guest app, `server/src/plugins/guest-app/apps/guest/src/`)
 
 | Layer | File | Change |
 |---|---|---|
-| components | `BathPlanCard.jsx` | **new**, specific: the home card, three states (rule 5), buttons stacked. |
-| components | `Segmented.jsx` | **new**, generic: a two-or-more-way switch with a sliding thumb. |
-| components | `QuantityStepper.jsx` | reused for « Heures en plus ». |
-| components | `TermsAcceptance.jsx` | reused above the sticky button at 0 € (rule 17). |
-| hooks | `useLineQuote.js` | `reload()` asks the same line again (after `TERMS_OUTDATED`). |
-| components | `SlotGrid.jsx` | optional `refusedKey` (the refused slot shakes); a day chip holding a selected slot carries a dot. |
-| pages | `BathPlanPage.jsx` | **new**, route `/bain/programmer/:id` (`?ajout=1` opens it with one extra hour). |
-| pages | `HomePage.jsx` | renders the cards (Q2 place); the `bath` highlight branch removed. |
-| services | `api.js` | `blocks(resourceId, hours)`; `moveCheck(resourceId)` (rule 23). |
-| pages | `HomePage.jsx` | rule 23: « Changer une séance » asks `moveCheck` first and shows a refusal in `ErrorAlert`. |
-| i18n / styles | `fr.json`, `en.json`, `styles.css` | `bathPlan.*` strings (`hl.bath` removed); `.bathcard`, `.seg`, `.bathplan` rules. |
+| components | `server/src/plugins/guest-app/apps/guest/src/components/BathPlanCard.jsx` | **new**, specific: the home card, three states (rule 5), buttons stacked. |
+| components | `server/src/plugins/guest-app/apps/guest/src/components/Segmented.jsx` | **new**, generic: a two-or-more-way switch with a sliding thumb. |
+| components | `server/src/plugins/guest-app/apps/guest/src/components/QuantityStepper.jsx` | reused for « Heures en plus ». |
+| components | `server/src/plugins/guest-app/apps/guest/src/components/TermsAcceptance.jsx` | reused above the sticky button at 0 € (rule 17). |
+| hooks | `server/src/plugins/guest-app/apps/guest/src/hooks/useLineQuote.js` | `reload()` asks the same line again (after `TERMS_OUTDATED`). |
+| components | `server/src/plugins/guest-app/apps/guest/src/components/SlotGrid.jsx` | optional `refusedKey` (the refused slot shakes); a day chip holding a selected slot carries a dot. |
+| pages | `server/src/plugins/guest-app/apps/guest/src/pages/BathPlanPage.jsx` | **new**, route `/bain/programmer/:id` (`?ajout=1` opens it with one extra hour). |
+| pages | `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | renders the cards (Q2 place); the `bath` highlight branch removed. |
+| services | `server/src/plugins/guest-app/apps/guest/src/services/api.js` | `blocks(resourceId, hours)`; `moveCheck(resourceId)` (rule 23). |
+| pages | `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | rule 23: « Changer une séance » asks `moveCheck` first and shows a refusal in `ErrorAlert`. |
+| i18n / styles | `server/src/plugins/guest-app/apps/guest/src/i18n/fr.json`, `server/src/plugins/guest-app/apps/guest/src/i18n/en.json`, `server/src/plugins/guest-app/apps/guest/src/styles.css` | `bathPlan.*` strings (`hl.bath` removed); `.bathcard`, `.seg`, `.bathplan` rules. |
 
 No change in the GuestFlow admin client: the sessions show on the planning, the fiche and the SAS as today.
 

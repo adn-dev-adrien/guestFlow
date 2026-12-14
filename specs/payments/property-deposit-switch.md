@@ -9,6 +9,13 @@
 | **Related PR** | (link once opened) |
 | **Related** | [public-online-deposit.md](../site/public-online-deposit.md) (creates the toggle — this spec widens it), [disable-deposit-per-reservation.md](disable-deposit-per-reservation.md) (the per-reservation opt-out this reuses), [platform-deposit-toggle.md](../platforms/platform-deposit-toggle.md) (the per-platform flag), [payment-schedule-and-cancellation.md](payment-schedule-and-cancellation.md) (the due dates), [editable-deposit-amount.md](editable-deposit-amount.md) (the manual override) |
 
+> **Amended 2026-12-13 ([quote-full-or-installments.md](quote-full-or-installments.md) rules 1-3).** The establishment now has a **general « Acompte » switch**
+> (`app_settings.directDepositEnabled`, Paramètres › Établissement › « Règlement des séjours directs »), above the logement's. Off, no stay, devis or website
+> booking carries an acompte: rule 5's chain gains a step « general acompte off → 0 » at the same place as the logement's gate (below a stored schedule already
+> sold and a paid acompte, above the override and the last-minute rule); the public payment mode answers `full`; and the logement's « Demander un acompte » card
+> (rules 9-10) is **not drawn** (`generalDepositOff` in the property payload). On, everything below applies as written. Engine: `utils/pricing/schedule.js`
+> (`generalDepositOff`), the setting read through the schedule component's global layer (`models/ports/settingsProvider.js`, `utils/directPaymentPolicy.js`).
+
 > **Reviewed 2026-11-26 (rule-by-rule money audit).** Rule 5 annotated with the branches the engine gained above the property gate.
 
 > **Updated 2026-10-27 (spec review — copy drift, no behaviour change).** The property page has since
@@ -142,16 +149,16 @@ website — and the property page stops asking for acompte settings that mean no
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` | `database.js` | T | Idempotent rename: when `publicDepositEnabled` is present and `depositEnabled` is not, `ALTER TABLE properties RENAME COLUMN publicDepositEnabled TO depositEnabled`; when neither exists, `ADD COLUMN depositEnabled INTEGER NOT NULL DEFAULT 0` (fresh DB path). |
-| `schema.sql` | `schema.sql` | T | Baseline column renamed in the `properties` definition (migrations-baseline convention). |
-| `utils/pricing.js` | `pricing.js` | T | Reads `property.depositEnabled` and applies rules 5–6 — one new branch in each of the two deposit chains, placed after the paid branches. |
-| `utils/publicPaymentMode.js` | `publicPaymentMode.js` | T | Same query, renamed column (rule 7). |
-| `models/devisModel.js` | `devisModel.js` | T | `resolvePaymentSchedule` zeroes the legacy derivation when the property is disabled (rule 8); its narrow `SELECT` gains the column. |
-| `models/propertiesModel.js` | `propertiesModel.js` | T | `create`/`update` read `body.depositEnabled` through the existing `toBit` coercion. |
-| `controllers/` | — | — | (none — the property routes pass the body through) |
-| `routes/` | — | — | (none) |
-| `middleware/` | — | — | (none) |
-| `scheduledTasks.js` | — | — | (none) |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent rename: when `publicDepositEnabled` is present and `depositEnabled` is not, `ALTER TABLE properties RENAME COLUMN publicDepositEnabled TO depositEnabled`; when neither exists, `ADD COLUMN depositEnabled INTEGER NOT NULL DEFAULT 0` (fresh DB path). |
+| `server/src/schema.sql` | `server/src/schema.sql` | T | Baseline column renamed in the `properties` definition (migrations-baseline convention). |
+| `server/src/utils/pricing.js` | `server/src/utils/pricing.js` | T | Reads `property.depositEnabled` and applies rules 5–6 — one new branch in each of the two deposit chains, placed after the paid branches. |
+| `server/src/utils/publicPaymentMode.js` | `server/src/utils/publicPaymentMode.js` | T | Same query, renamed column (rule 7). |
+| `server/src/models/devisModel.js` | `server/src/models/devisModel.js` | T | `resolvePaymentSchedule` zeroes the legacy derivation when the property is disabled (rule 8); its narrow `SELECT` gains the column. |
+| `server/src/models/propertiesModel.js` | `server/src/models/propertiesModel.js` | T | `create`/`update` read `body.depositEnabled` through the existing `toBit` coercion. |
+| `server/src/controllers/` | — | — | (none — the property routes pass the body through) |
+| `server/src/routes/` | — | — | (none) |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/scheduledTasks.js` | — | — | (none) |
 
 No new dependency. No route signature changes.
 
@@ -159,12 +166,12 @@ No new dependency. No route signature changes.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `PropertyDetail.jsx` | T | `publicDepositEnabled` → `depositEnabled` in `NEW_DEFAULTS` and the load mapping; the « Acompte & Solde » card split into « Acompte » (switch first, fields revealed when ON) and « Paiement & Caution ». |
-| `components/` | — | — | (none) |
-| `hooks/` | — | — | (none) |
-| `services/` / `api.js` | — | — | (none — the property form is posted as a generic `FormData` built from `form`) |
-| `utils/` | — | — | (none) |
-| `constants/` | — | — | (none) |
+| `client/src/pages/` | `client/src/pages/PropertyDetail.jsx` | T | `publicDepositEnabled` → `depositEnabled` in `NEW_DEFAULTS` and the load mapping; the « Acompte & Solde » card split into « Acompte » (switch first, fields revealed when ON) and « Paiement & Caution ». |
+| `client/src/components/` | — | — | (none) |
+| `client/src/hooks/` | — | — | (none) |
+| `services/` / `client/src/api.js` | — | — | (none — the property form is posted as a generic `FormData` built from `form`) |
+| `client/src/utils/` | — | — | (none) |
+| `client/src/constants/` | — | — | (none) |
 | `styles/` | — | — | (none) |
 
 **Component reuse declaration:**

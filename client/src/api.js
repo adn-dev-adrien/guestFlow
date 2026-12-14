@@ -932,6 +932,10 @@ const api = {
   getPublicDevisPending: () => request('/dashboard/public-devis-pending'),
   // The online payments recorded in the last 24 h (specs/payments/online-payment-notices.md rule 5).
   getPaymentsReceived: () => request('/dashboard/payments-received'),
+  // The devis a payment turned into a reservation, and the transfers that name a devis without confirming it (specs/payments/quote-full-or-installments.md rules 18-20).
+  getDevisConfirmed: () => request('/dashboard/devis-confirmed'),
+  getDevisTransfersToLink: () => request('/dashboard/devis-transfer-to-link'),
+  confirmDevisTransfer: (creditId, payload) => request(`/payments/reconciliation/devis-match/${encodeURIComponent(creditId)}/confirm`, { method: 'POST', body: payload }),
   // Stays numbered by the boot repair, listed until checked (specs/reservations/reservation-number-and-search.md rule 15).
   getRepairedReservationNumbers: () => request('/dashboard/repaired-reservation-numbers'),
   acknowledgeRepairedReservationNumber: (id) => request(`/dashboard/repaired-reservation-numbers/${id}/acknowledge`, { method: 'POST' }),

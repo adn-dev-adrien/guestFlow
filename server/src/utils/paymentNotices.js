@@ -20,6 +20,8 @@ const BUCKETS = Object.freeze({
   balance: { received: 'Solde reçu', label: 'Solde' },
   full: { received: 'Paiement total reçu', label: 'Paiement total' },
   installment: { received: 'Échéance reçue', label: 'Échéance' },
+  // specs/payments/quote-full-or-installments.md rule 17 — the Acompte of a devis paid in three installments.
+  'installment-deposit': { received: 'Acompte reçu (en 3 fois)', label: 'Acompte (en 3 fois)' },
   // specs/sas/arrival-sas-rework.md rule 36 — « Régler ma note » is a basket link of type `complement`.
   complement: { received: 'Note réglée en ligne', label: 'Note' },
 });

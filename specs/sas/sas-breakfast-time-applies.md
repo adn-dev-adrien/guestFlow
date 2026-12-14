@@ -75,10 +75,10 @@ on the planning cards of the stay, in the push notice, and when re-opening the S
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `models/reservationsModel.js` | T | `persistBreakfastTime` also rewrites the breakfast option's `cardOccurrences` hours (new guarded `applyBreakfastTimeToOccurrences`); `commitArrivalSas` now goes through `persistBreakfastTime` instead of its own inline UPDATE. |
-| `models/` | `models/breakfastModel.js` | — | (none — it already reads the occurrence, which is now correct) |
-| `controllers/` | — | — | (none) |
-| `database.js` | — | — | (none — no schema change) |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `persistBreakfastTime` also rewrites the breakfast option's `cardOccurrences` hours (new guarded `applyBreakfastTimeToOccurrences`); `commitArrivalSas` now goes through `persistBreakfastTime` instead of its own inline UPDATE. |
+| `server/src/models/` | `server/src/models/breakfastModel.js` | — | (none — it already reads the occurrence, which is now correct) |
+| `server/src/controllers/` | — | — | (none) |
+| `server/src/database.js` | — | — | (none — no schema change) |
 
 ### 4.2 Client side
 

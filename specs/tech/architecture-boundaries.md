@@ -144,25 +144,25 @@ do not change.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| domains | `routes/`, `controllers/`, `models/`, `utils/`, `constants/` | moved | Into `domains/<domain>/` and `shared/` (rule 1) |
-| domains | `server/src/models/ports/` | moved | Into the owning domain's `ports/`; new ports where rule 3 needs them |
+| domains | `routes/`, `controllers/`, `models/`, `utils/`, `constants/` | moved | Into `domains/<domain>/` and shared/ (rule 1) |
+| domains | `server/src/models/ports/` | moved | Into the owning domain's ports/; new ports where rule 3 needs them |
 | db | `server/src/database.js` | T | Handle only (rule 8) |
-| db | `db/bootstrap.js` | C | Schema replay + migrations, called by every entry point |
-| migrations | 68 `*Migration*` / `migrate*` / backfill / repair files of `server/src/utils/` | moved | Into `migrations/`, order and names unchanged |
+| db | db/bootstrap.js | C | Schema replay + migrations, called by every entry point |
+| migrations | 68 `*Migration*` / `migrate*` / backfill / repair files of `server/src/utils/` | moved | Into migrations/, order and names unchanged |
 | reservations | `server/src/models/reservationsModel.js`, `server/src/controllers/reservationsController.js` | split | By concern (rule 9) |
 | plugin host | `server/src/plugins/sdk/index.js` | T | `CORE_MODULES` paths follow the moves; names unchanged |
-| plugin host | `server/src/plugins/sdk/coreServices.js` | T | New write services (rule 7); SDK minor bump, `coreModuleHistory.json` |
+| plugin host | `server/src/plugins/sdk/coreServices.js` | T | New write services (rule 7); SDK minor bump, `server/src/plugins/sdk/coreModuleHistory.json` |
 | plugins | `website-booking`, `domain-privatization`, `online-payment`, `guest-app`, `tariff-recipes` | T | Raw core writes → SDK services; version bump |
-| entry | `server/src/index.js`, `server/src/scheduledTasks.js`, `server/scripts/` | T | Call `db/bootstrap.js` |
-| tests | `server/src/tests/setup/`, `scripts/test-runner/` | T | Template DB built through `db/bootstrap.js`; test imports follow the moves |
+| entry | `server/src/index.js`, `server/src/scheduledTasks.js`, `server/scripts/` | T | Call db/bootstrap.js |
+| tests | `server/src/tests/setup/`, `scripts/test-runner/` | T | Template DB built through db/bootstrap.js; test imports follow the moves |
 
 ### 4.3 Client (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| services | `client/src/api.js` | removed | Split into `services/http.js` + `services/<domain>Api.js` (rule 11) |
-| pages | `client/src/pages/ReservationPage.jsx` | split | Page ≤ 800 lines; sections in `components/reservation/`, state in hooks |
-| components | `client/src/components/PageActionBar.jsx`, `PageTabs.jsx`, `hooks/useDirtyFormGuard.js`, `utils/withReturnTo.js` | T | Stop importing the shell (rule 10) |
+| services | `client/src/api.js` | removed | Split into services/http.js + `services/<domain>Api.js` (rule 11) |
+| pages | `client/src/pages/ReservationPage.jsx` | split | Page ≤ 800 lines; sections in `client/src/components/reservation/`, state in hooks |
+| components | `client/src/components/PageActionBar.jsx`, `client/src/components/PageTabs.jsx`, `client/src/hooks/useDirtyFormGuard.js`, `client/src/utils/withReturnTo.js` | T | Stop importing the shell (rule 10) |
 | app | `client/src/App.jsx` | T | The only file that knows every page group |
 
 ## 5. Data model

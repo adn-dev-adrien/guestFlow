@@ -103,6 +103,7 @@ function mountReconciliation(ctx, {
     linkBatch: (...a) => build().linkBatch(...a), previewAllocation: (...a) => build().previewAllocation(...a),
     confirmAll: (...a) => build().confirmAll(...a), ficheCredits: (...a) => build().ficheCredits(...a),
     candidates: (...a) => build().candidates(...a), reserveAttention: () => build().reserveAttention(), bankAccounts: (...a) => build().bankAccounts(...a),
+    confirmDevisMatch: (...a) => build().confirmDevisMatch(...a),
   }, {
     status: () => buildStatements().status(), pdf: (id) => buildStatements().pdf(id), retry: (id) => buildStatements().retry(id),
   }));
@@ -124,6 +125,10 @@ function mountReconciliation(ctx, {
   ctx.journalEntries(({ from, to }) => build().journal({ from, to }));
   // Rule 1 — the split is made when the payment is seen paid, so a later change of the settings never moves it.
   ctx.events.on('reservation.paid', () => { if (startDateIsSet()) build().syncSplits(); });
+  // specs/payments/quote-full-or-installments.md rule 27 — the morning read and automatic reconciliation, awaited by the 08:00 pass before the installment mails.
+  ctx.events.on('morning.before-notices', async () => {
+    try { await build().runJob(); } catch (err) { ctx.log.error('morning reconciliation read error:', err && err.message ? err.message : err); }
+  });
   ctx.events.on('platform-penalty.changed', ({ reservationId }) => build().afterPenalty(reservationId));
   ctx.paymentDeadlineDecorator((rows) => build().decorateDeadlines(rows));
 

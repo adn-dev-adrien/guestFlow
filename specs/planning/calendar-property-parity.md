@@ -381,54 +381,54 @@ name is always readable or truncated cleanly with the full name on hover.
 
 > **Fat backend, thin frontend.** The set of stays and closures, their labels, colours, text colours
 > and past flag are decided on the server (rules 1-8). What stays on the client is geometry: splitting a
-> stay into week segments and packing lanes (`utils/calendarLayout.js`, pure and unit-tested) — a pixel
+> stay into week segments and packing lanes (`client/src/utils/calendarLayout.js`, pure and unit-tested) — a pixel
 > layout, not a business rule, and already client-side today.
 
 ### 4.1 Server side (`server/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `calendar.js` | C | `GET /api/calendar` → `calendarController.range`. Auth as `/reservations`. |
-| — | `index.js` | T | Mounts `/api/calendar` next to `/api/reservations`. |
-| `controllers/` | `calendarController.js` | C | Validates `from`, `to`, `propertyId` (rule edge cases), calls the model, applies the reception-only shaping of `GET /reservations`. |
-| `models/` | `calendarModel.js` | C | `listRange({ from, to, propertyId })` → `{ stays, closures }`: one SQL for stays (`kind = 'reservation'`, no platform filter), closures via `establishmentClosuresModel.list`; shapes `label`, `platformDisplay`, `color`, `textColor`, `past` (rules 1-3). |
-| `models/` | `reservationsModel.js` | T | `list()` loses the `ical_sources.disabled` NOT EXISTS clause (rule 2). `restoreSuperseded` (rules 22, 24); `getByIdWithDetails` opens a superseded stay with its keeper's number; `search` flags `superseded` like `cancelled`. The set-aside itself lives only in `utils/supersededDuplicates.js`: it runs at boot, before `database.js` finishes loading, where a model cannot be required. |
-| `models/` | `propertyIcalModel.js` | T | The UID lookup of `syncSource` skips a `superseded` row: no update, no insert, counted unchanged (rule 22). |
-| `controllers/` | `reservationsController.js` | T | `restoreSuperseded` (admin): availability check, 409 on taken dates, history event (rules 22, 24); `getById` returns the superseded fields for the banner. |
-| `routes/` | `reservations.js` | T | `POST /api/reservations/:id/restore` (admin). |
-| `utils/` | `supersededDuplicates.js` | C | Pure-SQL helper of the migration: finds the candidates of rule 23 (hidden ∧ overlapping a visible stay ∧ no money), returns `{ superseded: [ids], skippedPaid: [ids], keptVisible: [ids] }`. Unit-tested on its own. |
-| `models/` | `platformsModel.js` | T | `resolveColor` unchanged; `colorMap` / the platform-colour listing add `textColors` (rule 5). |
-| `controllers/` | `platformsController.js` | T | Both colour writers — `setColor` (`PUT /api/platforms/:key/color`) and the bulk `planRow` of `PUT /api/platforms/settings` (today: `HEX_COLOR` only) — call `validateCalendarColor`; a refusal is `400 { error }` / `errors.color` and writes nothing (rule 7). |
-| `utils/` | `reservationReadOnly.js` | C | The one 409 guard of a read-only stay (`RESERVATION_SUPERSEDED` / `RESERVATION_CANCELLED`): `readOnlyRefusal`, route middleware `guardReadOnly`; applied in `routes/reservations.js`; the SAS plugin applies the same answer in its own controller, `routes/payments.js` and `emailsController` (rule 25). |
-| `utils/` | `platformColorBackfill.js` | C | The boot backfill of `platforms.color`, extracted from `database.js`; an old built-in colour is not custom (rule 27). |
-| `utils/` | `colorContrast.js` | C | Pure: `contrastRatio(a, b)`, `textColorFor(hex)`, `validateCalendarColor(hex)` (rules 5, 7). |
-| `constants/` | `platformColors.js` | T | New built-in palette (rule 6). |
-| `middleware/` | — | — | (none) |
-| `scheduledTasks.js` | — | — | (none) |
-| `database.js` | `database.js` + `schema.sql` | T | `ADD COLUMN supersededAt`, `supersededByReservationId`, `supersededReason` (guarded); the one-shot migration of rule 23 run through `supersededDuplicates.js`, guarded by the `migrations` table, **before** any read uses the new `list()` (rule 23). |
+| `server/src/routes/` | `server/src/routes/calendar.js` | C | `GET /api/calendar` → `calendarController.range`. Auth as `/reservations`. |
+| — | `server/src/index.js` | T | Mounts `/api/calendar` next to `/api/reservations`. |
+| `server/src/controllers/` | `server/src/controllers/calendarController.js` | C | Validates `from`, `to`, `propertyId` (rule edge cases), calls the model, applies the reception-only shaping of `GET /reservations`. |
+| `server/src/models/` | `server/src/models/calendarModel.js` | C | `listRange({ from, to, propertyId })` → `{ stays, closures }`: one SQL for stays (`kind = 'reservation'`, no platform filter), closures via `establishmentClosuresModel.list`; shapes `label`, `platformDisplay`, `color`, `textColor`, `past` (rules 1-3). |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `list()` loses the `ical_sources.disabled` NOT EXISTS clause (rule 2). `restoreSuperseded` (rules 22, 24); `getByIdWithDetails` opens a superseded stay with its keeper's number; `search` flags `superseded` like `cancelled`. The set-aside itself lives only in `server/src/utils/supersededDuplicates.js`: it runs at boot, before `server/src/database.js` finishes loading, where a model cannot be required. |
+| `server/src/models/` | `server/src/models/propertyIcalModel.js` | T | The UID lookup of `syncSource` skips a `superseded` row: no update, no insert, counted unchanged (rule 22). |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `restoreSuperseded` (admin): availability check, 409 on taken dates, history event (rules 22, 24); `getById` returns the superseded fields for the banner. |
+| `server/src/routes/` | `server/src/routes/reservations.js` | T | `POST /api/reservations/:id/restore` (admin). |
+| `server/src/utils/` | `server/src/utils/supersededDuplicates.js` | C | Pure-SQL helper of the migration: finds the candidates of rule 23 (hidden ∧ overlapping a visible stay ∧ no money), returns `{ superseded: [ids], skippedPaid: [ids], keptVisible: [ids] }`. Unit-tested on its own. |
+| `server/src/models/` | `server/src/models/platformsModel.js` | T | `resolveColor` unchanged; `colorMap` / the platform-colour listing add `textColors` (rule 5). |
+| `server/src/controllers/` | `server/src/controllers/platformsController.js` | T | Both colour writers — `setColor` (`PUT /api/platforms/:key/color`) and the bulk `planRow` of `PUT /api/platforms/settings` (today: `HEX_COLOR` only) — call `validateCalendarColor`; a refusal is `400 { error }` / `errors.color` and writes nothing (rule 7). |
+| `server/src/utils/` | `server/src/utils/reservationReadOnly.js` | C | The one 409 guard of a read-only stay (`RESERVATION_SUPERSEDED` / `RESERVATION_CANCELLED`): `readOnlyRefusal`, route middleware `guardReadOnly`; applied in `server/src/routes/reservations.js`; the SAS plugin applies the same answer in its own controller, `server/src/routes/payments.js` and `emailsController` (rule 25). |
+| `server/src/utils/` | `server/src/utils/platformColorBackfill.js` | C | The boot backfill of `platforms.color`, extracted from `server/src/database.js`; an old built-in colour is not custom (rule 27). |
+| `server/src/utils/` | `server/src/utils/colorContrast.js` | C | Pure: `contrastRatio(a, b)`, `textColorFor(hex)`, `validateCalendarColor(hex)` (rules 5, 7). |
+| `server/src/constants/` | `server/src/constants/platformColors.js` | T | New built-in palette (rule 6). |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/scheduledTasks.js` | — | — | (none) |
+| `server/src/database.js` | `server/src/database.js` + `server/src/schema.sql` | T | `ADD COLUMN supersededAt`, `supersededByReservationId`, `supersededReason` (guarded); the one-shot migration of rule 23 run through `server/src/utils/supersededDuplicates.js`, guarded by the `migrations` table, **before** any read uses the new `list()` (rule 23). |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `InfiniteMonthScroller.jsx` | C | Generic: bounded scroll container, stacked month blocks with sticky title and a loading line, « Aujourd'hui », « keep the month in view » on a scope change and when a block above grows (rules 13-15). Takes a `cache` (below) and a render prop `renderMonth({ year, month, data, status })`; the page that owns the cache can read every loaded month (drag guards, conflict hints). |
-| `hooks/` | `useMonthDataCache.js` | C | The cache the scroller reads, owned by the page: `useMonthDataCache(scopeKey, loadMonth(year, month, signal))` → `{ entries, ensure, retry }`, one fetch per month, aborts and drops what belongs to another scope (rule 15). |
-| `hooks/` | `useInfiniteMonthScroll.js` | T | Unchanged contract; `focusOnMonth` used for « keep the month in view » on logement switch. |
-| `utils/` | `calendarLayout.js` | C | Extracted from `CumulativeMonthCalendar`: `normalizeItems`, `buildMonthLayout` (closures as lane items with stay half-day edges — rules 9, 10), `weekSegments` (shared by the logement label overlay — rule 18). |
-| `components/` | `CumulativeMonthCalendar.jsx` | T | Uses the scroller + `api.getCalendar`; solid bars with `color`/`textColor`, past tint (rules 4, 8); closure bars (rule 11). Same component on the Dashboard. |
-| `components/` | `CalendarMonthGrid.jsx` | T | Becomes one month block of `CalendarDayCell`s + a per-week label overlay (rules 16, 18-20); the continuous grid and its vertical month labels go. |
-| `components/` | `CalendarDayCell.jsx` | T | Loses the in-cell name labels (moved to the overlay) and the `FIT` clip; closure half-day diagonals (rule 12); day number / férié / dots in a top band (rule 20); fills from `color`. |
-| `components/` | `CalendarDayAgenda.jsx` | C | Phone logement calendar: day rows per month block inside the scroller (rule 17), reusing `utils/calendarDaySummary.js`; solid / half / tinted ribbons from the payload's `color` and `textColor` (rule 21). |
-| `components/` | `CalendarWeekView.jsx` | removed | Replaced by `CalendarDayAgenda` (rule 17). |
-| `components/` | `PlatformColorPicker.jsx` | T | Presets = the new palette; shows the server's refusal under the swatch (rule 7). |
-| `pages/` | `CalendarPage.jsx` | T | Drops the range loader, the month arrows and the week-range extension; per-month loader = `getCalendar` + notes + devis + occupied dates + closures for the logement; keeps drag-select, notes dialog, deep links. |
-| `pages/` | `settings/PlatformsSettingsPage.jsx` | T | Keeps the previous colour and shows the message on a 400. |
-| `pages/` | `ReservationPage.jsx` | T | Read-only fiche + banner « Doublon de la réservation {numéro} » + admin « Rétablir » for a superseded stay (rule 22). |
-| `components/reservation/` | `FinanceSection.jsx` | T | Rule 25 reading of 2026-11-02 — on a cancelled fiche, the « Supprimer » the server offers on a refund is drawn through `closedActionsHost`, outside the disabled fieldset. |
-| `components/` | `ReservationSearch` (header search) | T | « Doublon écarté » chip, as « Annulée » (rule 22). |
-| `pages/` | `Dashboard.jsx` | — | (none — same component) |
-| `constants/` | `platforms.js` | T | Mirror of the palette; `PLATFORM_TEXT_COLORS` filled from the platform-colour listing (no client contrast math). |
-| `api.js` | `api.js` | T | `getCalendar({ from, to, propertyId })`. |
+| `client/src/components/` | `client/src/components/InfiniteMonthScroller.jsx` | C | Generic: bounded scroll container, stacked month blocks with sticky title and a loading line, « Aujourd'hui », « keep the month in view » on a scope change and when a block above grows (rules 13-15). Takes a `cache` (below) and a render prop `renderMonth({ year, month, data, status })`; the page that owns the cache can read every loaded month (drag guards, conflict hints). |
+| `client/src/hooks/` | `client/src/hooks/useMonthDataCache.js` | C | The cache the scroller reads, owned by the page: `useMonthDataCache(scopeKey, loadMonth(year, month, signal))` → `{ entries, ensure, retry }`, one fetch per month, aborts and drops what belongs to another scope (rule 15). |
+| `client/src/hooks/` | `client/src/hooks/useInfiniteMonthScroll.js` | T | Unchanged contract; `focusOnMonth` used for « keep the month in view » on logement switch. |
+| `client/src/utils/` | `client/src/utils/calendarLayout.js` | C | Extracted from `CumulativeMonthCalendar`: `normalizeItems`, `buildMonthLayout` (closures as lane items with stay half-day edges — rules 9, 10), `weekSegments` (shared by the logement label overlay — rule 18). |
+| `client/src/components/` | `client/src/components/CumulativeMonthCalendar.jsx` | T | Uses the scroller + `api.getCalendar`; solid bars with `color`/`textColor`, past tint (rules 4, 8); closure bars (rule 11). Same component on the Dashboard. |
+| `client/src/components/` | `client/src/components/CalendarMonthGrid.jsx` | T | Becomes one month block of `CalendarDayCell`s + a per-week label overlay (rules 16, 18-20); the continuous grid and its vertical month labels go. |
+| `client/src/components/` | `client/src/components/CalendarDayCell.jsx` | T | Loses the in-cell name labels (moved to the overlay) and the `FIT` clip; closure half-day diagonals (rule 12); day number / férié / dots in a top band (rule 20); fills from `color`. |
+| `client/src/components/` | `client/src/components/CalendarDayAgenda.jsx` | C | Phone logement calendar: day rows per month block inside the scroller (rule 17), reusing `client/src/utils/calendarDaySummary.js`; solid / half / tinted ribbons from the payload's `color` and `textColor` (rule 21). |
+| `client/src/components/` | ~~`client/src/components/CalendarWeekView.jsx`~~ | removed | Replaced by `CalendarDayAgenda` (rule 17). |
+| `client/src/components/` | `client/src/components/PlatformColorPicker.jsx` | T | Presets = the new palette; shows the server's refusal under the swatch (rule 7). |
+| `client/src/pages/` | `client/src/pages/CalendarPage.jsx` | T | Drops the range loader, the month arrows and the week-range extension; per-month loader = `getCalendar` + notes + devis + occupied dates + closures for the logement; keeps drag-select, notes dialog, deep links. |
+| `client/src/pages/` | `client/src/pages/settings/PlatformsSettingsPage.jsx` | T | Keeps the previous colour and shows the message on a 400. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Read-only fiche + banner « Doublon de la réservation {numéro} » + admin « Rétablir » for a superseded stay (rule 22). |
+| `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx` | T | Rule 25 reading of 2026-11-02 — on a cancelled fiche, the « Supprimer » the server offers on a refund is drawn through `closedActionsHost`, outside the disabled fieldset. |
+| `client/src/components/` | `ReservationSearch` (header search) | T | « Doublon écarté » chip, as « Annulée » (rule 22). |
+| `client/src/pages/` | `client/src/pages/Dashboard.jsx` | — | (none — same component) |
+| `client/src/constants/` | `client/src/constants/platforms.js` | T | Mirror of the palette; `PLATFORM_TEXT_COLORS` filled from the platform-colour listing (no client contrast math). |
+| `client/src/api.js` | `client/src/api.js` | T | `getCalendar({ from, to, propertyId })`. |
 
 **Component reuse declaration:**
 

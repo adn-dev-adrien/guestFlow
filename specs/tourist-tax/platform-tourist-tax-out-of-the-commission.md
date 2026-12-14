@@ -258,25 +258,25 @@ counted.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` | [database.js](../../server/src/database.js) | T | Idempotent, PRAGMA-guarded `ALTER TABLE reservations ADD COLUMN platformTouristTaxAmount REAL`. No backfill (rule 2). |
-| `schema.sql` | [schema.sql](../../server/src/schema.sql) | T | The column on the `CREATE TABLE reservations` for fresh installs. |
-| `utils/pricing.js` | [pricing.js:2058](../../server/src/utils/pricing.js#L2058) | T | Accept `platformTouristTaxAmount`. Resolve `withheldTouristTaxInBrut` = the amount when the box is set **and** `platformGrossPin != null` **and** `isTouristTaxOfferedByPlatform`, else `0`; subtract it in `pinnedAccommodation` beside the existing `reversedTouristTaxInBrut`. Publish `platformTouristTaxWithheld` in the quote (rule 9); `touristTaxOriginalTotal` keeps its meaning. |
-| `utils/pricing.js` | — | T | 2026-10-27 (rule 26) — `withheldTouristTaxEntered` keeps « 0 » apart from an empty box in `platformTouristTaxWithheld`. |
-| `models/reservationsModel.js` | [reservationsModel.js:1337](../../server/src/models/reservationsModel.js#L1337) | T | Persist `platformTouristTaxAmount` on insert/update (`NULL` on direct, rule 18); expose it from the reservation detail mapping. |
-| `controllers/reservationsController.js` | [reservationsController.js:612](../../server/src/controllers/reservationsController.js#L612) | T | Validate it as money; forward it to the engine in `calculatePrice` **and** `create`/`update`, so the live preview and the persisted books price identically (the defect [platform-payment-entry.md](../platforms/platform-payment-entry.md) §4.1 had to fix for `platformGrossAmount`). |
-| `utils/reservationEngineInput.js` | [reservationEngineInput.js](../../server/src/utils/reservationEngineInput.js) | T | Carry `platformTouristTaxAmount` into every replay of a stored booking (rule 25). |
-| `models/accountingModel.js` | — | — | (none — rule 8: mode `platform` books no tax.) |
-| `models/financeModel.js` | — | — | (none — rule 8: *Suivi taxe de séjour* excludes platforms that remit themselves.) |
+| `server/src/database.js` | [database.js](../../server/src/database.js) | T | Idempotent, PRAGMA-guarded `ALTER TABLE reservations ADD COLUMN platformTouristTaxAmount REAL`. No backfill (rule 2). |
+| `server/src/schema.sql` | [schema.sql](../../server/src/schema.sql) | T | The column on the `CREATE TABLE reservations` for fresh installs. |
+| `server/src/utils/pricing.js` | [pricing.js:2058](../../server/src/utils/pricing.js#L2058) | T | Accept `platformTouristTaxAmount`. Resolve `withheldTouristTaxInBrut` = the amount when the box is set **and** `platformGrossPin != null` **and** `isTouristTaxOfferedByPlatform`, else `0`; subtract it in `pinnedAccommodation` beside the existing `reversedTouristTaxInBrut`. Publish `platformTouristTaxWithheld` in the quote (rule 9); `touristTaxOriginalTotal` keeps its meaning. |
+| `server/src/utils/pricing.js` | — | T | 2026-10-27 (rule 26) — `withheldTouristTaxEntered` keeps « 0 » apart from an empty box in `platformTouristTaxWithheld`. |
+| `server/src/models/reservationsModel.js` | [reservationsModel.js:1337](../../server/src/models/reservationsModel.js#L1337) | T | Persist `platformTouristTaxAmount` on insert/update (`NULL` on direct, rule 18); expose it from the reservation detail mapping. |
+| `server/src/controllers/reservationsController.js` | [reservationsController.js:612](../../server/src/controllers/reservationsController.js#L612) | T | Validate it as money; forward it to the engine in `calculatePrice` **and** `create`/`update`, so the live preview and the persisted books price identically (the defect [platform-payment-entry.md](../platforms/platform-payment-entry.md) §4.1 had to fix for `platformGrossAmount`). |
+| `server/src/utils/reservationEngineInput.js` | [reservationEngineInput.js](../../server/src/utils/reservationEngineInput.js) | T | Carry `platformTouristTaxAmount` into every replay of a stored booking (rule 25). |
+| `server/src/plugins/accounting-export/accountingModel.js` | — | — | (none — rule 8: mode `platform` books no tax.) |
+| `server/src/models/financeModel.js` | — | — | (none — rule 8: *Suivi taxe de séjour* excludes platforms that remit themselves.) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | [reservation/FinanceSection.jsx:693](../../client/src/components/reservation/FinanceSection.jsx#L693) | T | The « Taxe de séjour retenue » box + « Reprendre le calcul » (rules 1, 5), the tax-excluded caption (rule 12), the brut label/helper for mode `platform` (rule 14), and the withheld term in `computeCommissionFromPayout` (rule 10). |
-| `components/` | [PricingSummary.jsx:649](../../client/src/components/PricingSummary.jsx#L649) | T | Read `platformTouristTaxWithheld ?? touristTaxOriginalTotal` for the tax line, for `grossTotal` and for the cascade's `offeredTax`; strike the amount through in mode `platform` (rule 13). |
-| `pages/` | [ReservationPage.jsx:365](../../client/src/pages/ReservationPage.jsx#L365) | T | Form field + default, load from the reservation, add it to the quote signature and to the calc/save payloads, and pre-fill it from the server's `touristTaxOriginalTotal` on a never-saved fiche (rule 4). |
-| `utils/` | [platformTouristTaxPrefill.js](../../client/src/utils/platformTouristTaxPrefill.js) | C | The pre-fill decision, pure. **Amended by rule 21**: the `isNewFiche` argument becomes `grossEntered` (« the brut already carries a value »), and the guard `if (!isNewFiche) return null` becomes `if (grossEntered) return null`. Every other guard — box empty, mode `platform`, estimate > 0 — is unchanged. |
-| `api.js` | — | — | (none — the reservation payloads pass through.) |
+| `client/src/components/` | [reservation/FinanceSection.jsx:693](../../client/src/components/reservation/FinanceSection.jsx#L693) | T | The « Taxe de séjour retenue » box + « Reprendre le calcul » (rules 1, 5), the tax-excluded caption (rule 12), the brut label/helper for mode `platform` (rule 14), and the withheld term in `computeCommissionFromPayout` (rule 10). |
+| `client/src/components/` | [PricingSummary.jsx:649](../../client/src/components/PricingSummary.jsx#L649) | T | Read `platformTouristTaxWithheld ?? touristTaxOriginalTotal` for the tax line, for `grossTotal` and for the cascade's `offeredTax`; strike the amount through in mode `platform` (rule 13). |
+| `client/src/pages/` | [ReservationPage.jsx:365](../../client/src/pages/ReservationPage.jsx#L365) | T | Form field + default, load from the reservation, add it to the quote signature and to the calc/save payloads, and pre-fill it from the server's `touristTaxOriginalTotal` on a never-saved fiche (rule 4). |
+| `client/src/utils/` | [platformTouristTaxPrefill.js](../../client/src/utils/platformTouristTaxPrefill.js) | C | The pre-fill decision, pure. **Amended by rule 21**: the `isNewFiche` argument becomes `grossEntered` (« the brut already carries a value »), and the guard `if (!isNewFiche) return null` becomes `if (grossEntered) return null`. Every other guard — box empty, mode `platform`, estimate > 0 — is unchanged. |
+| `client/src/api.js` | — | — | (none — the reservation payloads pass through.) |
 
 **Component reuse declaration (mandatory):**
 

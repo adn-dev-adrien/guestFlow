@@ -186,7 +186,7 @@ test('rule 22 — the end-of-stay complement is the departure SAS plus what is s
 
 test('rule 50 — settingsSchema: the percentage, the switch and the day counts refuse nonsense', () => {
   const by = Object.fromEntries(settingsSchema.map((entry) => [entry.key, entry]));
-  assert.deepEqual(Object.keys(by).sort(), ['balanceDaysBefore', 'cancelAfterBalanceDueDays', 'depositDueDays', 'depositEnabled', 'depositPercent']);
+  assert.deepEqual(Object.keys(by).sort(), ['balanceDaysBefore', 'cancelAfterBalanceDueDays', 'depositDueDays', 'depositEnabled', 'depositPercent', 'directDepositEnabled']);
   assert.equal(by.depositPercent.validate(30), null);
   assert.notEqual(by.depositPercent.validate(101), null);
   assert.notEqual(by.depositEnabled.validate(2), null);
@@ -202,10 +202,10 @@ test('rule 50 — SettingsProvider.for("schedule") reads today\'s property colum
   db.prepare('INSERT INTO properties (id, depositPercent, depositEnabled, depositDueDays, balanceDaysBefore, cancelAfterBalanceDueDays) VALUES (1, 25, 1, 5, 21, NULL)').run();
   const settings = settingsProvider.create(db).for('schedule', { propertyId: 1 });
   assert.deepEqual(settings, {
-    depositPercent: 25, depositEnabled: 1, depositDueDays: 5, balanceDaysBefore: 21, cancelAfterBalanceDueDays: null,
+    depositPercent: 25, depositEnabled: 1, depositDueDays: 5, balanceDaysBefore: 21, cancelAfterBalanceDueDays: null, directDepositEnabled: 1,
   });
   assert.deepEqual(settingsProvider.create(db).for('schedule', { propertyId: 99 }), {
-    depositPercent: 0, depositEnabled: 1, depositDueDays: 7, balanceDaysBefore: 30, cancelAfterBalanceDueDays: 7,
+    depositPercent: 0, depositEnabled: 1, depositDueDays: 7, balanceDaysBefore: 30, cancelAfterBalanceDueDays: 7, directDepositEnabled: 1,
   });
   db.close();
 });

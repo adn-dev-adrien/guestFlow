@@ -381,42 +381,42 @@ were written then withdrawn the same day; their numbers stay reserved._
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `inputLimits.js` | C | The limits descriptors (`PROPERTY_LIMITS`, `PLATFORM_LIMITS`), `parseBoundedNumber(value, limits)` → `{ value }` or `{ error }`, and `limitMessage(limits)` (rules 1, 5, 6, 8). Pure. |
-| `utils/` | `propertyValidation.js` | T | Rules 9–11 (day counts, changed-only), 24–26 (pool mode, order, missing bound), 45–47 (stored value completes a lone bound; the pair is judged on change). |
-| `utils/` | `poolSeason.js` | C | `resolvePoolSeason(body)` → stored bounds; `poolSeasonModeOf(start, end)` (rules 23–24). Pure. |
-| `models/` | `propertiesModel.js` | T | Writes the bounds from `resolvePoolSeason`; `delayOf` writes the validated value within the same bounds and falls back to the stored one only for an absent or refused field (rules 12, 45, 48); exposes `poolSeasonMode` + `limits` on read. |
-| `controllers/` | `propertiesController.js` | T | New `limits` handler behind `GET /properties/limits` (rule 8). |
-| `routes/` | `properties.js` | T | One line: `GET /limits`. |
-| `controllers/` | `platformsController.js` | T | Legacy `setCommission` refuses (rule 30); `planRow` reads `PLATFORM_LIMITS` (rules 28–29); `listSettings` adds `limits` (rule 31). |
-| `models/` | `platformsModel.js` | T | `setCommissionPercent` refuses (returns `null`) outside 0–99.99, never clamps (rule 48). |
-| `utils/` | `socialLinks.js` | C | `SOCIAL_NETWORKS` catalogue, `validateSocialLinks(list)` (rules 36–37), `instagramUrlOf(list)` (rule 42), `mergeLegacyInstagram(list, url)` (rule 43), `renderSocialLinks(list, lang)` (rule 39). Pure. |
-| `controllers/` | `settingsController.js` | T | `EMAILS_FIELDS` gains `socialLinks` (JSON, validated); keeps writing `instagramUrl` (rule 42); legacy `instagramUrl` input mapped (rule 43). |
-| `models/` | `settingsModel.js` | T | `socialLinks` in the readable/writable columns. |
-| `utils/` | `settingsResponse.js` | T | Returns `emails.socialLinks` (parsed) and `emails.socialNetworks` (catalogue). |
-| `utils/` | `stayContentContext.js` | T | `instagramParagraph` built from `socialLinks` via `renderSocialLinks` (rule 39); falls back to `instagramUrl` when the column is absent (minimal test DB). |
-| `utils/` | `socialLinksMigration.js` | C | Rule 41, idempotent, guarded by a `migrations` row (`social_links_from_instagram_v1`), the pattern of `balance_days_before_30_v1`; called from `database.js` after `applyGuestEmailSequenceSchema`. |
-| `utils/` | `guestEmailSequenceSchema.js` + `database.js` | T | `app_settings.socialLinks TEXT NOT NULL DEFAULT '[]'` is added next to `instagramUrl` (same idempotent `addColumns`); `database.js` calls the migration. |
-| `middleware/` | — | — | (none) |
-| `scheduledTasks.js` | — | — | (none) |
-| `plugins/accounting-export/` | — | — | (none — rule 33) |
+| `server/src/utils/` | `server/src/utils/inputLimits.js` | C | The limits descriptors (`PROPERTY_LIMITS`, `PLATFORM_LIMITS`), `parseBoundedNumber(value, limits)` → `{ value }` or `{ error }`, and `limitMessage(limits)` (rules 1, 5, 6, 8). Pure. |
+| `server/src/utils/` | `server/src/utils/propertyValidation.js` | T | Rules 9–11 (day counts, changed-only), 24–26 (pool mode, order, missing bound), 45–47 (stored value completes a lone bound; the pair is judged on change). |
+| `server/src/utils/` | `server/src/utils/poolSeason.js` | C | `resolvePoolSeason(body)` → stored bounds; `poolSeasonModeOf(start, end)` (rules 23–24). Pure. |
+| `server/src/models/` | `server/src/models/propertiesModel.js` | T | Writes the bounds from `resolvePoolSeason`; `delayOf` writes the validated value within the same bounds and falls back to the stored one only for an absent or refused field (rules 12, 45, 48); exposes `poolSeasonMode` + `limits` on read. |
+| `server/src/controllers/` | `server/src/controllers/propertiesController.js` | T | New `limits` handler behind `GET /properties/limits` (rule 8). |
+| `server/src/routes/` | `server/src/routes/properties.js` | T | One line: `GET /limits`. |
+| `server/src/controllers/` | `server/src/controllers/platformsController.js` | T | Legacy `setCommission` refuses (rule 30); `planRow` reads `PLATFORM_LIMITS` (rules 28–29); `listSettings` adds `limits` (rule 31). |
+| `server/src/models/` | `server/src/models/platformsModel.js` | T | `setCommissionPercent` refuses (returns `null`) outside 0–99.99, never clamps (rule 48). |
+| `server/src/utils/` | `server/src/utils/socialLinks.js` | C | `SOCIAL_NETWORKS` catalogue, `validateSocialLinks(list)` (rules 36–37), `instagramUrlOf(list)` (rule 42), `mergeLegacyInstagram(list, url)` (rule 43), `renderSocialLinks(list, lang)` (rule 39). Pure. |
+| `server/src/controllers/` | `server/src/controllers/settingsController.js` | T | `EMAILS_FIELDS` gains `socialLinks` (JSON, validated); keeps writing `instagramUrl` (rule 42); legacy `instagramUrl` input mapped (rule 43). |
+| `server/src/models/` | `server/src/models/settingsModel.js` | T | `socialLinks` in the readable/writable columns. |
+| `server/src/utils/` | `server/src/utils/settingsResponse.js` | T | Returns `emails.socialLinks` (parsed) and `emails.socialNetworks` (catalogue). |
+| `server/src/utils/` | `server/src/utils/stayContentContext.js` | T | `instagramParagraph` built from `socialLinks` via `renderSocialLinks` (rule 39); falls back to `instagramUrl` when the column is absent (minimal test DB). |
+| `server/src/utils/` | `server/src/utils/socialLinksMigration.js` | C | Rule 41, idempotent, guarded by a `migrations` row (`social_links_from_instagram_v1`), the pattern of `balance_days_before_30_v1`; called from `server/src/database.js` after `applyGuestEmailSequenceSchema`. |
+| `server/src/utils/` | `server/src/utils/guestEmailSequenceSchema.js` + `server/src/database.js` | T | `app_settings.socialLinks TEXT NOT NULL DEFAULT '[]'` is added next to `instagramUrl` (same idempotent `addColumns`); `server/src/database.js` calls the migration. |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/scheduledTasks.js` | — | — | (none) |
+| `server/src/plugins/accounting-export/` | — | — | (none — rule 33) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `BoundedNumberField.jsx` | C | Rules 1–7. Generic, JSDoc'd. |
-| `utils/` | `numberInput.js` | C | `stripMinus`, `parseLocaleNumber`, `limitMessage(limits)` (mirrors the server text from the descriptor). Shared with `BoundedNumberField`; `QuantityField` may adopt `parseLocaleNumber` later. |
-| `components/property/` | `PropertyPaymentTab.jsx` | T | The four numbers → `BoundedNumberField` with `limits` from the payload; helper of rule 14. |
-| `components/property/` | `PropertyStayTab.jsx` | T | Pool: switch + `SegmentedSelect` (Toute l'année / Saison) + the two `MonthDayField`s; sends `poolSeasonMode` (rules 22–27). |
-| `pages/` | `PropertyDetail.jsx` | T | Loads the limits (`api.getPropertyLimits`), carries `poolSeasonMode` in the form; drops `poolOpen`. |
-| `pages/settings/` | `PlatformsSettingsPage.jsx` | T | Commission and payout cells → `BoundedNumberField` (rules 28–29). |
-| `components/` | `SocialLinksField.jsx` | C | Specific to the e-mail settings: rows of network `Select` + a plain `TextField` URL (the helper line carries only the server's error) + up/down/remove, « Ajouter un réseau » (rules 35, 38). A network already used is disabled in the other rows' pickers. |
-| `components/` | `SettingsEmailContentSection.jsx` | T | Replaces « Lien Instagram » by `SocialLinksField`. |
-| `hooks/` | `useSettingsForm.js` | T | Carries `socialLinks` (array) and its indexed errors; `instagramUrl` and `socialNetworks` are read-only for the page. |
-| `plugins/accounting-export/` | `PlatformAccountsPage.jsx` | T | One « Comptes » card, groups of rule 32. |
-| `plugins/accounting-export/` | `accountGroups.js` | C | The presentational group map (key → group, order). |
-| `api.js` | — | T | `getPropertyLimits`. |
-| `constants/` | — | — | (none — bounds and networks come from the server) |
+| `client/src/components/` | `client/src/components/BoundedNumberField.jsx` | C | Rules 1–7. Generic, JSDoc'd. |
+| `client/src/utils/` | `client/src/utils/numberInput.js` | C | `stripMinus`, `parseLocaleNumber`, `limitMessage(limits)` (mirrors the server text from the descriptor). Shared with `BoundedNumberField`; `QuantityField` may adopt `parseLocaleNumber` later. |
+| `client/src/components/property/` | `client/src/components/property/PropertyPaymentTab.jsx` | T | The four numbers → `BoundedNumberField` with `limits` from the payload; helper of rule 14. |
+| `client/src/components/property/` | `client/src/components/property/PropertyStayTab.jsx` | T | Pool: switch + `SegmentedSelect` (Toute l'année / Saison) + the two `MonthDayField`s; sends `poolSeasonMode` (rules 22–27). |
+| `client/src/pages/` | `client/src/pages/PropertyDetail.jsx` | T | Loads the limits (`api.getPropertyLimits`), carries `poolSeasonMode` in the form; drops `poolOpen`. |
+| `client/src/pages/settings/` | `client/src/pages/settings/PlatformsSettingsPage.jsx` | T | Commission and payout cells → `BoundedNumberField` (rules 28–29). |
+| `client/src/components/` | `client/src/components/SocialLinksField.jsx` | C | Specific to the e-mail settings: rows of network `Select` + a plain `TextField` URL (the helper line carries only the server's error) + up/down/remove, « Ajouter un réseau » (rules 35, 38). A network already used is disabled in the other rows' pickers. |
+| `client/src/components/` | `client/src/components/SettingsEmailContentSection.jsx` | T | Replaces « Lien Instagram » by `SocialLinksField`. |
+| `client/src/hooks/` | `client/src/hooks/useSettingsForm.js` | T | Carries `socialLinks` (array) and its indexed errors; `instagramUrl` and `socialNetworks` are read-only for the page. |
+| `client/src/plugins/accounting-export/` | `client/src/plugins/accounting-export/PlatformAccountsPage.jsx` | T | One « Comptes » card, groups of rule 32. |
+| `client/src/plugins/accounting-export/` | `client/src/plugins/accounting-export/accountGroups.js` | C | The presentational group map (key → group, order). |
+| `client/src/api.js` | — | T | `getPropertyLimits`. |
+| `client/src/constants/` | — | — | (none — bounds and networks come from the server) |
 
 **Component reuse declaration:**
 
@@ -424,7 +424,7 @@ were written then withdrawn the same day; their numbers stay reserved._
 |---|---|---|
 | **Consumed (existing generic)** | `PageActionBar`, `HelpedTextField`, `MonthDayField`, `SegmentedSelect`, `FormDialog`/`ConfirmDialog`, `ErrorAlert`, `useToast` | Unchanged contracts. |
 | **Created (new generic)** | `BoundedNumberField` | Not `QuantityField`: that one *clamps* by design (a quantity of 0 would drop a fiche line) and carries steppers; this one *refuses* and mirrors a server descriptor. Next consumers already visible: the property tariff numbers, payout days, tourist-tax rates, the hourly resource minutes, the linen stock. |
-| **Specific (kept feature-local)** | `SocialLinksField`, `accountGroups.js` | One settings list / one plugin page's layout. |
+| **Specific (kept feature-local)** | `SocialLinksField`, `client/src/plugins/accounting-export/accountGroups.js` | One settings list / one plugin page's layout. |
 
 ### 4.3 API contract
 

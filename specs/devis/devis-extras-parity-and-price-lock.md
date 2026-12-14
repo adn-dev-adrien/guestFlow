@@ -250,17 +250,17 @@ guest was quoted holds for as long as the quote is valid.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `devis.js` | — | (none — already thin) |
-| `routes/` | `reservations.js` | — | (none) |
-| `controllers/` | `reservationsController.js` | T | `calculatePrice` accepts `devisId` and asks the model for the locked snapshot when that devis is still valid (rule 13) |
-| `controllers/` | `devisController.js` | T | PDF re-quote passes the locked lines so the PDF shows the quoted price, not today's |
-| `models/` | `bookingLinesModel.js` | **C** | **The** line-graph store over `reservation_options` / `_custom_options` / `_resources` / `_nights`: `replaceOptions`, `replaceCustomOptions`, `replaceResources`, `replaceNights`, `copyLineGraph`, `getPricingSnapshot`. Single writer, so a new line column can never again land on one side only |
-| `models/` | `devisModel.js` | T | delegates all line persistence to `bookingLinesModel`; forwards `cardOccurrences` / `sessions` / `inComplement` to the engine; writes `breakfastTime`, `extraGuestSurchargeOffered`, `touristTaxInComplement`, `tariffSnapshot`; resolves the price lock; `convertToReservation` carries the full row + graph |
-| `models/` | `reservationsModel.js` | T | its `insertOptions` / `insertCustomOptions` / `insertResourceLine` / `insertNights` / `getPricingSnapshot` become thin delegates to `bookingLinesModel` — **no behaviour change**, pinned by the existing suites |
-| `utils/` | `devisValidity.js` | **C** | pure: `computeValidUntil` (moved out of `devisModel`), `isDevisExpired(validUntil, todayIso)`, `devisValidUntil`; the lock itself is `resolveLockedPricing` inside `devisModel.js` (no `resolveDevisPricingLock` any more) |
-| `utils/` | `pricing.js` | — | (none — the engine already handles occurrences, sessions and locked lines) |
-| `scheduledTasks.js` | — | — | (none) |
-| `database.js` | — | — | **no migration** — every column already exists (§5) |
+| `server/src/routes/` | `server/src/routes/devis.js` | — | (none — already thin) |
+| `server/src/routes/` | `server/src/routes/reservations.js` | — | (none) |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `calculatePrice` accepts `devisId` and asks the model for the locked snapshot when that devis is still valid (rule 13) |
+| `server/src/controllers/` | `server/src/controllers/devisController.js` | T | PDF re-quote passes the locked lines so the PDF shows the quoted price, not today's |
+| `server/src/models/` | `server/src/models/bookingLinesModel.js` | **C** | **The** line-graph store over `reservation_options` / `_custom_options` / `_resources` / `_nights`: `replaceOptions`, `replaceCustomOptions`, `replaceResources`, `replaceNights`, `copyLineGraph`, `getPricingSnapshot`. Single writer, so a new line column can never again land on one side only |
+| `server/src/models/` | `server/src/models/devisModel.js` | T | delegates all line persistence to `bookingLinesModel`; forwards `cardOccurrences` / `sessions` / `inComplement` to the engine; writes `breakfastTime`, `extraGuestSurchargeOffered`, `touristTaxInComplement`, `tariffSnapshot`; resolves the price lock; `convertToReservation` carries the full row + graph |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | its `insertOptions` / `insertCustomOptions` / `insertResourceLine` / `insertNights` / `getPricingSnapshot` become thin delegates to `bookingLinesModel` — **no behaviour change**, pinned by the existing suites |
+| `server/src/utils/` | `server/src/utils/devisValidity.js` | **C** | pure: `computeValidUntil` (moved out of `devisModel`), `isDevisExpired(validUntil, todayIso)`, `devisValidUntil`; the lock itself is `resolveLockedPricing` inside `server/src/models/devisModel.js` (no `resolveDevisPricingLock` any more) |
+| `server/src/utils/` | `server/src/utils/pricing.js` | — | (none — the engine already handles occurrences, sessions and locked lines) |
+| `server/src/scheduledTasks.js` | — | — | (none) |
+| `server/src/database.js` | — | — | **no migration** — every column already exists (§5) |
 
 **Notes**
 
@@ -275,14 +275,14 @@ guest was quoted holds for as long as the quote is valid.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `ReservationPage.jsx` | T | one property-context loader for all five init paths (fixes rules 1-4); devis branch uses the shared hydrator; passes `devisId` to `calculate-price`; surfaces `pricingLocked` / `validUntil` in the action-bar subtitle |
-| `pages/` | `ReservationPage.jsx` → `loadPropertyContext` | T | the single place that knows how to populate the extras card, called by all five init paths + the Logement select. Kept as a page-level `useCallback` rather than the hook this spec first planned: the four state slots it writes are also written by the availability endpoint, so a hook would have had to leak its setters straight back out |
-| `utils/` | `bookingFormHydration.js` | **C** | pure `row → form` mapper (options incl. `cardOccurrences`, custom options incl. `customOptionId`, resources incl. `sessions`, money + flags), shared by the reservation and devis load branches — kills root cause 5 |
-| `components/reservation/` | `ExtrasSection.jsx`, `OptionRow.jsx` | T | « Compl. » defaults OFF in devis mode (rule 17) |
-| `components/reservation/` | `ReservationFormContext.jsx` | T | carries `isDevisMode`-aware complement default + `pricingLocked` |
-| `pages/` | `DevisPage.jsx` | — | (none) |
-| `constants/`, `styles/` | — | — | (none) |
-| `api.js` | — | — | none: `calculatePrice(data)` forwards the whole body, so `devisId` needed no signature change |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | one property-context loader for all five init paths (fixes rules 1-4); devis branch uses the shared hydrator; passes `devisId` to `calculate-price`; surfaces `pricingLocked` / `validUntil` in the action-bar subtitle |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` → `loadPropertyContext` | T | the single place that knows how to populate the extras card, called by all five init paths + the Logement select. Kept as a page-level `useCallback` rather than the hook this spec first planned: the four state slots it writes are also written by the availability endpoint, so a hook would have had to leak its setters straight back out |
+| `client/src/utils/` | `client/src/utils/bookingFormHydration.js` | **C** | pure `row → form` mapper (options incl. `cardOccurrences`, custom options incl. `customOptionId`, resources incl. `sessions`, money + flags), shared by the reservation and devis load branches — kills root cause 5 |
+| `client/src/components/reservation/` | `client/src/components/reservation/ExtrasSection.jsx`, `client/src/components/reservation/OptionRow.jsx` | T | « Compl. » defaults OFF in devis mode (rule 17) |
+| `client/src/components/reservation/` | `client/src/components/reservation/ReservationFormContext.jsx` | T | carries `isDevisMode`-aware complement default + `pricingLocked` |
+| `client/src/pages/` | `client/src/pages/DevisPage.jsx` | — | (none) |
+| `client/src/constants/`, `styles/` | — | — | (none) |
+| `client/src/api.js` | — | — | none: `calculatePrice(data)` forwards the whole body, so `devisId` needed no signature change |
 
 **Component reuse declaration**
 

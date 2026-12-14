@@ -432,49 +432,49 @@ guessing; and the quote the guest receives looks like the house that sends it.
 > (rules 5, 9, 21), whether a quote may be re-issued and what that would change (rule 20), whether
 > anything was owed at the door (rule 4) and a platform's display name (rule 15) come from the server. The SAS step numbering (rule 3) is wayfinding over
 > the dialog's own page list and stays in the plugin; the calendar's bar geometry was already a
-> render-only layout (`cumulative-month-calendar.md`).
+> render-only layout (`specs/planning/cumulative-month-calendar.md`).
 
 ### 4.1 Server side (`server/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `quoteHeadline.js` | C | Pure `quoteHeadline(quote, { isPlatform })` → `{ label, amount, secondary }` (rule 10). |
-| `utils/` | `pricing.js` | T | `calculateReservationQuote` returns `headline` (rule 10). |
-| `utils/` | `devisListRow.js` | C | Pure shaper of a quotes-list row: `totalTtc`, `originLabel` null when unknown, `expired`, `extendable` (rules 5, 9, 21). |
-| `utils/` | `devisValidity.js` | T | `isDevisExtendable(row, today)`: expired and still draft/sent (rule 20). |
-| `models/` | `devisModel.js` | T | `list()` through `devisListRow`; `extendable` on the full quote; `previewExtension` / `extend` on the same payload; `update` refuses a converted quote (rules 5, 9, 20, 21). |
-| `controllers/` | `devisController.js` | T | `extensionPreview`, `extend` (rule 20). |
-| `routes/` | `devis.js` | T | `GET /:id/extension`, `POST /:id/extend` (rule 20). |
-| `utils/` | `platformDisplay.js` | C | A platform's display name (rule 15). |
-| `controllers/` | `reservationsController.js` | T | `list` rows carry `platformDisplay` (rule 15). |
-| `plugins/sas/` | `nothingToCollect.js` | C | Pure: was anything owed at the door before this run (rule 4). |
-| `plugins/sas/` | `controller.js` | T | The SAS payload carries `nothingToCollect` (rule 4). |
-| `utils/` | `devisPdf.js` | T | Maison palette + serif drawn run by run, rows built before drawing, offered lines grouped, page-1 summary, no expired suffix (rules 17-20). `FACES` / `registerFaces` embed the serif and the three sans faces for every text, the PDF standard fonts only for a missing file; `faceHasGlyph` reads coverage from the font files; `fitFontSize` / `nextLineY` keep long texts in their boxes (rules 27-30). `printableText` cleans every string before drawing (rule 46), `formatQuantity` prints the quantity column (rule 47), the bank block wraps through `textLine` (rule 48). |
-| `utils/` | `devisPdfLabels.js` | T | `offeredGroup`, `offeredValue`, `summaryHeading`; `expiredSuffix` removed (rules 18-20). |
-| `assets/fonts/` | `SourceSerif4-Semibold.otf.woff2`, `SourceSerif4-OFL.txt` | C | Embedded serif of the PDF and its licence notice (SIL OFL, © Adobe; upstream release `adobe-fonts/source-serif` 4.005R, unmodified). Replaces the two `@fontsource` subsets (rules 17, 27). |
-| `assets/fonts/` | `SourceSans3-Regular.otf.woff2`, `SourceSans3-Semibold.otf.woff2`, `SourceSans3-It.otf.woff2`, `SourceSans3-OFL.txt` | C | Embedded body of the PDF and its licence notice (SIL OFL, © Adobe; upstream release `adobe-fonts/source-sans` 3.052R, unmodified) (rule 27). |
+| `server/src/utils/` | `server/src/utils/quoteHeadline.js` | C | Pure `quoteHeadline(quote, { isPlatform })` → `{ label, amount, secondary }` (rule 10). |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | `calculateReservationQuote` returns `headline` (rule 10). |
+| `server/src/utils/` | `server/src/utils/devisListRow.js` | C | Pure shaper of a quotes-list row: `totalTtc`, `originLabel` null when unknown, `expired`, `extendable` (rules 5, 9, 21). |
+| `server/src/utils/` | `server/src/utils/devisValidity.js` | T | `isDevisExtendable(row, today)`: expired and still draft/sent (rule 20). |
+| `server/src/models/` | `server/src/models/devisModel.js` | T | `list()` through `devisListRow`; `extendable` on the full quote; `previewExtension` / `extend` on the same payload; `update` refuses a converted quote (rules 5, 9, 20, 21). |
+| `server/src/controllers/` | `server/src/controllers/devisController.js` | T | `extensionPreview`, `extend` (rule 20). |
+| `server/src/routes/` | `server/src/routes/devis.js` | T | `GET /:id/extension`, `POST /:id/extend` (rule 20). |
+| `server/src/utils/` | `server/src/utils/platformDisplay.js` | C | A platform's display name (rule 15). |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `list` rows carry `platformDisplay` (rule 15). |
+| `server/src/plugins/sas/` | `server/src/plugins/sas/nothingToCollect.js` | C | Pure: was anything owed at the door before this run (rule 4). |
+| `server/src/plugins/sas/` | `server/src/plugins/sas/controller.js` | T | The SAS payload carries `nothingToCollect` (rule 4). |
+| `server/src/utils/` | `server/src/utils/devisPdf.js` | T | Maison palette + serif drawn run by run, rows built before drawing, offered lines grouped, page-1 summary, no expired suffix (rules 17-20). `FACES` / `registerFaces` embed the serif and the three sans faces for every text, the PDF standard fonts only for a missing file; `faceHasGlyph` reads coverage from the font files; `fitFontSize` / `nextLineY` keep long texts in their boxes (rules 27-30). `printableText` cleans every string before drawing (rule 46), `formatQuantity` prints the quantity column (rule 47), the bank block wraps through `textLine` (rule 48). |
+| `server/src/utils/` | `server/src/utils/devisPdfLabels.js` | T | `offeredGroup`, `offeredValue`, `summaryHeading`; `expiredSuffix` removed (rules 18-20). |
+| `server/src/assets/fonts/` | `SourceSerif4-Semibold.otf.woff2`, `server/src/assets/fonts/SourceSerif4-OFL.txt` | C | Embedded serif of the PDF and its licence notice (SIL OFL, © Adobe; upstream release `adobe-fonts/source-serif` 4.005R, unmodified). Replaces the two `@fontsource` subsets (rules 17, 27). |
+| `server/src/assets/fonts/` | `SourceSans3-Regular.otf.woff2`, `SourceSans3-Semibold.otf.woff2`, `SourceSans3-It.otf.woff2`, `server/src/assets/fonts/SourceSans3-OFL.txt` | C | Embedded body of the PDF and its licence notice (SIL OFL, © Adobe; upstream release `adobe-fonts/source-sans` 3.052R, unmodified) (rule 27). |
 | — | `server/package.json` | T | `fontkit` declared (it was only reached through `pdfkit`): the coverage of rules 28-29 reads the font files with it. |
-| `plugins/sas/` | `manifest.json` | T | 1.0.4 + changelog line (rules 1-4). |
+| `server/src/plugins/sas/` | `server/src/plugins/sas/manifest.json` | T | 1.0.4 + changelog line (rules 1-4). |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/sas/` | `ReservationSasDialog.jsx` | T | Footer order, neutral alternative, « N sur M », « Rien à percevoir » (rules 1-4). |
-| `plugins/sas/` | `sasStepNumbering.js` | C | Pure `stepNumbering(activeKeys, key)` → `{ number, total }` (rule 3). |
-| `pages/` | `DevisPage.jsx` | T | `totalTtc`, nowrap amounts, « ⋯ » menu, PDF icon from `md`, cards below `lg`, « Périmé » + PDF confirmation (rules 5-8, 21). |
-| `components/` | `ResponsiveTable.jsx`, `DataPageScaffold.jsx` | T | Generic prop `cardsBelow` (rule 8). |
-| `components/` | `RowActionsMenu.jsx` | C | Generic « ⋯ » row menu: items, a danger item last, optional always-visible icon actions from a breakpoint (rules 6-7). |
-| `components/` | `StickyTotalBar.jsx` | C | Generic bottom bar below a breakpoint: label + amount + secondary, cross-fade, `bleed` over the page padding, opens a bottom sheet with `children` (rule 11). |
-| `components/` | `PageActionBar.jsx` | T | Generic prop `identity` + `identityBelow`: a second ellipsised line under the bar below a breakpoint (rule 12). |
-| `components/reservation/` | `DevisValidityChip.jsx` | C | The quote's validity chip, extracted from the page; « prolonger » only when `extendable` (rule 20). |
-| `components/reservation/` | `DevisExtensionSummary.jsx` | C | The confirmation's content: new validity, total and schedule today vs after (rule 20). |
-| `pages/` | `ReservationPage.jsx` | T | Mounts `StickyTotalBar` with `pricingQuote.headline` + the summary; identity line; preview → confirm → extend → reload (rules 11, 12, 20). |
-| `api.js` | `api.js` | T | `getDevisExtension`, `extendDevis` (rule 20). |
-| `components/` | `CumulativeMonthCalendar.jsx` | T | Closures out of the lanes into cell hatching + week labels, tinted bars, folded legend (rules 13-15). |
-| `components/` | `SegmentedSelect.jsx` | C | Generic: a segmented control while the options fit, a labelled select past that; full width on a phone (rule 16). |
-| `pages/` | `CalendarPage.jsx` | T | « Tous | logements » filter through `SegmentedSelect` (rule 16). |
-| `plugins/sas/` | `ReservationSasDialog.jsx` (bis) | T | Badge from the server's `nothingToCollect`, hidden while the caution is deferred; progress bar on N / M (rules 3-4). |
+| `client/src/plugins/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Footer order, neutral alternative, « N sur M », « Rien à percevoir » (rules 1-4). |
+| `client/src/plugins/sas/` | `client/src/plugins/sas/sasStepNumbering.js` | C | Pure `stepNumbering(activeKeys, key)` → `{ number, total }` (rule 3). |
+| `client/src/pages/` | `client/src/pages/DevisPage.jsx` | T | `totalTtc`, nowrap amounts, « ⋯ » menu, PDF icon from `md`, cards below `lg`, « Périmé » + PDF confirmation (rules 5-8, 21). |
+| `client/src/components/` | `client/src/components/ResponsiveTable.jsx`, `client/src/components/DataPageScaffold.jsx` | T | Generic prop `cardsBelow` (rule 8). |
+| `client/src/components/` | `client/src/components/RowActionsMenu.jsx` | C | Generic « ⋯ » row menu: items, a danger item last, optional always-visible icon actions from a breakpoint (rules 6-7). |
+| `client/src/components/` | `client/src/components/StickyTotalBar.jsx` | C | Generic bottom bar below a breakpoint: label + amount + secondary, cross-fade, `bleed` over the page padding, opens a bottom sheet with `children` (rule 11). |
+| `client/src/components/` | `client/src/components/PageActionBar.jsx` | T | Generic prop `identity` + `identityBelow`: a second ellipsised line under the bar below a breakpoint (rule 12). |
+| `client/src/components/reservation/` | `client/src/components/reservation/DevisValidityChip.jsx` | C | The quote's validity chip, extracted from the page; « prolonger » only when `extendable` (rule 20). |
+| `client/src/components/reservation/` | `client/src/components/reservation/DevisExtensionSummary.jsx` | C | The confirmation's content: new validity, total and schedule today vs after (rule 20). |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Mounts `StickyTotalBar` with `pricingQuote.headline` + the summary; identity line; preview → confirm → extend → reload (rules 11, 12, 20). |
+| `client/src/api.js` | `client/src/api.js` | T | `getDevisExtension`, `extendDevis` (rule 20). |
+| `client/src/components/` | `client/src/components/CumulativeMonthCalendar.jsx` | T | Closures out of the lanes into cell hatching + week labels, tinted bars, folded legend (rules 13-15). |
+| `client/src/components/` | `client/src/components/SegmentedSelect.jsx` | C | Generic: a segmented control while the options fit, a labelled select past that; full width on a phone (rule 16). |
+| `client/src/pages/` | `client/src/pages/CalendarPage.jsx` | T | « Tous | logements » filter through `SegmentedSelect` (rule 16). |
+| `client/src/plugins/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` (bis) | T | Badge from the server's `nothingToCollect`, hidden while the caution is deferred; progress bar on N / M (rules 3-4). |
 
 **Component reuse declaration.** Created generic: `StickyTotalBar` (the quote editor and the SAS recap
 are the next users named by the review), `RowActionsMenu` (every list with per-row actions: clients,
@@ -497,18 +497,18 @@ devis, options), `SegmentedSelect` (every short exclusive filter). Page-specific
 - `GET /api/reservations/:id/sas`: adds `nothingToCollect`.
 
 **Integrated review of inte/plugins (2026-10-19)** — rules 22–25:
-- Client `utils/navigation.js`: `hasInAppHistory()`, `navigateBack(navigate, fallback)`,
+- Client `client/src/utils/navigation.js`: `hasInAppHistory()`, `navigateBack(navigate, fallback)`,
   `DEFAULT_BACK_PATH = '/planning'`; `navigateBackWithFrom` falls back instead of leaving the app.
-  `pages/ReservationPage.jsx` uses them (the quote mode falls back to `/devis`).
-- Client `pages/DevisPage.jsx`: the quote number is a `Link` to `editPathOf(devis)`.
-- Client `components/MiniPlanningStrip.jsx`: named arrows.
-- Client `components/SegmentedSelect.jsx`: segments wrap under `sm`.
-- Client `hooks/useDirtyFormGuard.js`, `pages/ReservationPage.jsx`, `pages/PropertyDetail.jsx`: the
+  `client/src/pages/ReservationPage.jsx` uses them (the quote mode falls back to `/devis`).
+- Client `client/src/pages/DevisPage.jsx`: the quote number is a `Link` to `editPathOf(devis)`.
+- Client `client/src/components/MiniPlanningStrip.jsx`: named arrows.
+- Client `client/src/components/SegmentedSelect.jsx`: segments wrap under `sm`.
+- Client `client/src/hooks/useDirtyFormGuard.js`, `client/src/pages/ReservationPage.jsx`, `client/src/pages/PropertyDetail.jsx`: the
   Back guard re-pushes the page's state; `PropertyDetail` falls back to `/properties` (rule 26).
 
-**Audit 2026-10-27 (rules 31-32).** `utils/quoteHeadline.js` — `stayGross` reads the stored-fact tax,
-new `storedNetTotal` and `summaryCascade`; `utils/pricing.js` sets `quote.summaryCascade`;
-`controllers/reservationsController.js` `storedHeadlineOf` uses `storedNetTotal`;
+**Audit 2026-10-27 (rules 31-32).** `server/src/utils/quoteHeadline.js` — `stayGross` reads the stored-fact tax,
+new `storedNetTotal` and `summaryCascade`; `server/src/utils/pricing.js` sets `quote.summaryCascade`;
+`server/src/controllers/reservationsController.js` `storedHeadlineOf` uses `storedNetTotal`;
 `client/src/components/PricingSummary.jsx` renders `summaryCascade`.
 
 ## 5. Data model

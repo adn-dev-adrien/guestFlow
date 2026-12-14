@@ -297,33 +297,33 @@ add up — before the CSV goes to the accountant.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/accounting-export/` | `index.js` | T | Route `GET /api/accounting/synthesis`, accountant `GET` entry, stamps the CSV download |
-| `plugins/accounting-export/` | `synthesisController.js` | C | Orchestrates period → reads → shaping; the payload, each panel's source, the not-subject marker, the N-1 pills and reason |
-| `plugins/accounting-export/` | `synthesisModel.js` | C | Reads: the window's entries from the export's month stream, payment means (links, channel), stays' summary, tourist-tax extraction sum, the dashboard's last-year range, last export, regime in force |
-| `plugins/accounting-export/` | `synthesis.js` | C | Binds the plan to the pure engine, now `utils/accounting/exporters/synthesis.js` in the core (`specs/pricing/pricing-components.md` §3 rule 63): ventilation items, VAT return by rate and account, balanced and VAT-coherent checks, payments, means and types with shares, series |
-| `plugins/accounting-export/` | `synthesisPeriod.js` | C | Pure: the four periods, their refusals, granularity and buckets |
-| `plugins/accounting-export/` | `accountingExport.js` | T | Each row tagged with its role and rate beside the cells; `entryVentilation` — CSV unchanged |
-| `plugins/accounting-export/` | `controller.js` | T | `onCsvExported(month)` after a built CSV; exports `monthEntries` |
-| `plugins/accounting-export/` | `settings.js` | T | `readLastCsvExport` / `storeLastCsvExport` (`lastCsvExport` key) |
-| `plugins/accounting-export/` | `manifest.json` | T | 1.0.28, `sdk ^2.23.0`, French changelog |
-| `models/` | `vatRegimeModel.js` | T | `regimesDuring(db, from, to)` — the regimes in force during a window (rule 35) |
-| `models/` | `financeDashboardModel.js` | T | `lastYearRange({ window, today, propertyId })` extracted from `figures()`, which now calls it — dashboard payload unchanged |
-| `plugins/sdk/` | `index.js`, `coreModules.json`, `coreModuleHistory.json`, `version.js` | T | SDK 2.23.0: `financeModel`, `financeDashboardModel`, `financeWindow`, `fiscalYear`, `yearOverYear` exposed |
-| `tests/` | `plugin-core-hardening-floor.unit.test.js`, `plugins-sdk-core-module-floor.unit.test.js` | T | The 2.23.0 floor row; accounting-export joins the `stayDates` consumers |
-| `database.js` | — | — | No schema change: the stamp is a row of the existing `plugin_settings` |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/index.js` | T | Route `GET /api/accounting/synthesis`, accountant `GET` entry, stamps the CSV download |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/synthesisController.js` | C | Orchestrates period → reads → shaping; the payload, each panel's source, the not-subject marker, the N-1 pills and reason |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/synthesisModel.js` | C | Reads: the window's entries from the export's month stream, payment means (links, channel), stays' summary, tourist-tax extraction sum, the dashboard's last-year range, last export, regime in force |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/synthesis.js` | C | Binds the plan to the pure engine, now `server/src/utils/accounting/exporters/synthesis.js` in the core (`specs/pricing/pricing-components.md` §3 rule 63): ventilation items, VAT return by rate and account, balanced and VAT-coherent checks, payments, means and types with shares, series |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/synthesisPeriod.js` | C | Pure: the four periods, their refusals, granularity and buckets |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountingExport.js` | T | Each row tagged with its role and rate beside the cells; `entryVentilation` — CSV unchanged |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/controller.js` | T | `onCsvExported(month)` after a built CSV; exports `monthEntries` |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/settings.js` | T | `readLastCsvExport` / `storeLastCsvExport` (`lastCsvExport` key) |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/manifest.json` | T | 1.0.28, `sdk ^2.23.0`, French changelog |
+| `server/src/models/` | `server/src/models/vatRegimeModel.js` | T | `regimesDuring(db, from, to)` — the regimes in force during a window (rule 35) |
+| `server/src/models/` | `server/src/models/financeDashboardModel.js` | T | `lastYearRange({ window, today, propertyId })` extracted from `figures()`, which now calls it — dashboard payload unchanged |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/index.js`, `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/coreModuleHistory.json`, `server/src/plugins/sdk/version.js` | T | SDK 2.23.0: `financeModel`, `financeDashboardModel`, `financeWindow`, `fiscalYear`, `yearOverYear` exposed |
+| `server/src/tests/` | `server/src/tests/plugin-core-hardening-floor.unit.test.js`, `server/src/tests/plugins-sdk-core-module-floor.unit.test.js` | T | The 2.23.0 floor row; accounting-export joins the `stayDates` consumers |
+| `server/src/database.js` | — | — | No schema change: the stamp is a row of the existing `plugin_settings` |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `api.js` | `api.js` | T | `getAccountingSynthesis(params)` — sends only the keys given |
-| `plugins/sdk/` | `index.js` | T | Re-exports the two report charts lazily from `components/LazyReportCharts.jsx` (rule 45) |
-| `plugins/sdk/` | `index.js` | T | Exposes the report grammar to plugins (SDK 2.23.0): `SelectableTile`, `NoComparisonNotice`, `Panel`, `TrendChart`, `AlignedDailyCumulativeCharts`, `ShareTable`, `useServerToday`, `customWindowError`, `formatCurrencyRounded` |
-| `plugins/accounting-export/` | `AccountingPage.jsx` | T | The three tabs in the `PageActionBar` (rule 23), the URL, the synthesis load and its refusal (rule 24); « Écritures » renders the journal view unchanged |
-| `plugins/accounting-export/` | `SynthesisPeriodBar.jsx` | C | Mois · Trimestre · Exercice · Personnalisée and the server's options (rules 22, 24) |
-| `plugins/accounting-export/` | `AccountingSynthesisTab.jsx` | C | Tiles, notice, checks strip, VAT panel, cumulative chart (rules 25–30) |
-| `plugins/accounting-export/` | `AccountingCollectionsTab.jsx` | C | Means and types share tables, aligned series (rules 31, 32) |
-| `plugins/accounting-export/` | `synthesisCopy.js` | C | French copy of the two tabs |
+| `client/src/api.js` | `client/src/api.js` | T | `getAccountingSynthesis(params)` — sends only the keys given |
+| `client/src/plugins/sdk/` | `client/src/plugins/sdk/index.js` | T | Re-exports the two report charts lazily from `client/src/components/LazyReportCharts.jsx` (rule 45) |
+| `client/src/plugins/sdk/` | `client/src/plugins/sdk/index.js` | T | Exposes the report grammar to plugins (SDK 2.23.0): `SelectableTile`, `NoComparisonNotice`, `Panel`, `TrendChart`, `AlignedDailyCumulativeCharts`, `ShareTable`, `useServerToday`, `customWindowError`, `formatCurrencyRounded` |
+| `client/src/plugins/accounting-export/` | `client/src/plugins/accounting-export/AccountingPage.jsx` | T | The three tabs in the `PageActionBar` (rule 23), the URL, the synthesis load and its refusal (rule 24); « Écritures » renders the journal view unchanged |
+| `client/src/plugins/accounting-export/` | `client/src/plugins/accounting-export/SynthesisPeriodBar.jsx` | C | Mois · Trimestre · Exercice · Personnalisée and the server's options (rules 22, 24) |
+| `client/src/plugins/accounting-export/` | `client/src/plugins/accounting-export/AccountingSynthesisTab.jsx` | C | Tiles, notice, checks strip, VAT panel, cumulative chart (rules 25–30) |
+| `client/src/plugins/accounting-export/` | `client/src/plugins/accounting-export/AccountingCollectionsTab.jsx` | C | Means and types share tables, aligned series (rules 31, 32) |
+| `client/src/plugins/accounting-export/` | `client/src/plugins/accounting-export/synthesisCopy.js` | C | French copy of the two tabs |
 
 **Component reuse declaration:** consumed — `PageActionBar`, `PageTabs` (`count`), `SelectableTile` (static, `info`,
 `comparison`), `NoComparisonNotice`, `Panel`, `TrendChart`, `AlignedDailyCumulativeCharts`, `ShareTable`, `DateField`,

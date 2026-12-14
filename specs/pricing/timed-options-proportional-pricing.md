@@ -80,14 +80,14 @@ Auto-timed option config (per option, in the `options` catalog):
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `utils/` | `pricing.js` | C | `computeAutoTimedOptionContext` computes the proportional/full-night amount from the times + reference night (unchanged). In `calculateReservationQuote`, the auto-option mapping **no longer merges the line with the locked option snapshot** — it uses the freshly-computed `totalPrice` (rule 6) and only reads routing flags from the locked snapshot. |
-| `controllers/` | `reservationsController.js` | — | Unchanged. Still reuses the locked snapshot on update (`canReuseLockedPricing`) — which now correctly only freezes the night rate, not the time surcharge. |
+| `server/src/utils/` | `server/src/utils/pricing.js` | C | `computeAutoTimedOptionContext` computes the proportional/full-night amount from the times + reference night (unchanged). In `calculateReservationQuote`, the auto-option mapping **no longer merges the line with the locked option snapshot** — it uses the freshly-computed `totalPrice` (rule 6) and only reads routing flags from the locked snapshot. |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | — | Unchanged. Still reuses the locked snapshot on update (`canReuseLockedPricing`) — which now correctly only freezes the night rate, not the time surcharge. |
 
 ### 4.2 Client (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `pages/` | `ReservationPage.js` | — | Unchanged. `pricingQuoteSignature` already includes `checkInTime` / `checkOutTime`, so the live preview re-quotes on a time change; this fix makes the **persisted** price match what the preview shows. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | — | Unchanged. `pricingQuoteSignature` already includes `checkInTime` / `checkOutTime`, so the live preview re-quotes on a time change; this fix makes the **persisted** price match what the preview shows. |
 
 ## 5. Data model
 

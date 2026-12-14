@@ -78,10 +78,10 @@ capitalised.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `textFormatters.js` | T | Adds `capitalizeFirst`. |
-| `models/` | `reservationsModel.js`, `clientsModel.js`, `devisModel.js`, `calendarNotesModel.js`, `optionsModel.js`, `resourcesModel.js` | T | Free-text fields switch to `capitalizeFirst` (rule 2). |
-| `utils/` | `reservationAudit.js` | T | Notes comparison uses `capitalizeFirst`. |
-| `tests/` | `free-text-keeps-case.unit.test.js` | C | §7. |
+| `server/src/utils/` | `server/src/utils/textFormatters.js` | T | Adds `capitalizeFirst`. |
+| `server/src/models/` | `server/src/models/reservationsModel.js`, `server/src/models/clientsModel.js`, `server/src/models/devisModel.js`, `server/src/models/calendarNotesModel.js`, `server/src/models/optionsModel.js`, `server/src/models/resourcesModel.js` | T | Free-text fields switch to `capitalizeFirst` (rule 2). |
+| `server/src/utils/` | `server/src/utils/reservationAudit.js` | T | Notes comparison uses `capitalizeFirst`. |
+| `server/src/tests/` | `server/src/tests/free-text-keeps-case.unit.test.js` | C | §7. |
 
 No route, controller, middleware, scheduled task or schema change. No migration.
 

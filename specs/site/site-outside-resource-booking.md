@@ -323,49 +323,49 @@ lets a voucher fill the form (§3.G).
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin | `plugins/hourly-resources/publicSessionService.js` | C | Rules 1-13, 16-17: resources on offer, slots, quote, confirm (hold + sale link), paid callback (`bookOutside` channel `site`), status for the return page, notifications |
-| plugin | `plugins/hourly-resources/publicSessionController.js` / `publicTextsEn.js`, `plugins/gift-vouchers/controllers/publicUseController.js` / `publicOrdersController.js` / `publicTextsEn.js` | T/C | §3.J rules 39, 41: the refusal names the current terms version; the answer is localised by the request's `lang` |
-| plugin | `plugins/hourly-resources/publicSessionController.js` | C | Parses and guards `/public/v1/sessions/*`, the proof of work, refusals answered 422 |
-| plugin | `plugins/hourly-resources/publicSessionRoutes.js` | C | Mounts `/public/v1/sessions/*` behind the public guard; the confirmation has the booking-request limiter, the status read the payment-status limiter |
-| plugin | `plugins/hourly-resources/sessionOrdersModel.js` / `sessionNotices.js` / `sessionMail.js` / `sessionProof.js` | C | The orders awaiting payment (`resource_session_orders`), the operator's push/e-mail texts, the visitor's confirmation mail, the proof-of-work check |
-| plugin | `plugins/hourly-resources/routes.js` / `controller.js` / `bookingsModel.js` | T | `PATCH /api/resource-bookings/:id/people` (rule 26), moving no price |
-| plugin | `plugins/hourly-resources/index.js` | T | `ctx.paymentBasket({ source: 'outsideSession' })`, shared push channel `online-sales`, lapse job |
-| plugin | `plugins/hourly-resources/outsideOffer.js` | T | `bookOutside` stores `people`; history line names the channel |
-| plugin | `plugins/hourly-resources/ficheModel.js` | T | `people` on the fiche payload (the planning tooltip reads the booking rows, which carry it) |
-| utils | `utils/proofOfWorkGuard.js` / `proofOfWorkStore.js` | C | The one proof-of-work judgment and its memory (spent challenges, request log), shared by every public form; `sdk.proofGuard` (SDK 2.35.0) |
-| plugin | `plugins/hourly-resources/outsideOffer.js` | T | `limits({ resourceId })`; `bookOutside` returns `announce()` when called inside a transaction (SDK 2.35.0) |
-| plugin | `plugins/gift-vouchers/useService.js` | T | `people`, first/last name, `dueCents` and `evening` per slot (the session is announced by the plugin that books it); « Paiement à rembourser » on a remainder it cannot honour |
-| plugin | `plugins/gift-vouchers/voucherNotices.js` / `orderPaid.js` | C / T | The texts of a voucher sold; the notification on a customer-paid voucher |
-| plugin | `plugins/gift-vouchers/index.js` / `migrations.js` / `models/usesModel.js` | T | Declares `online-sales` shared and the notifier; `gift_voucher_uses.people`; migration `gift_voucher_recipient_names_v4` (rule 33) |
-| plugin | `plugins/gift-vouchers/offerService.js` | T | `partiesOf`: both recipient names required, 40 characters, `RECIPIENT_*_REQUIRED` with their `field`; stores `recipientFirstName`, `recipientLastName` and `recipientName` = first name (rules 32-33) |
-| plugin | `plugins/gift-vouchers/models/ordersModel.js` / `vouchersModel.js` | T | Write and read the two names |
-| plugin | `plugins/gift-vouchers/useService.js` | T | `open` answers `recipientFirstName`, `recipientLastName` (and `recipientName`, the first name); `contents` and the quote's `included` list every option and add-on held, with its quantity (rule 30) |
-| plugin | `plugins/gift-vouchers/controllers/adminController.js` / `publicOrdersController.js` | T | Refusals with their `field`; the list and detail carry both names and `recipientLabel` (« Prénom Nom »), the search reads both |
-| sdk | `plugins/sdk/createContext.js` | T | `pushChannel({ shared })` (rule 24); SDK 2.35.0 (`version.js`, `coreModules.json`, `coreModuleHistory.json`: `notificationService.notifyOperator`) |
-| utils | `utils/pushChannels.js` | T | Lists a shared channel once |
-| utils | `utils/notificationService.js` | T | `notifyOperator({ channel, title, body, url, subject, lines })`: push + e-mail, one-line sanitising as today |
-| `database.js` / `schema.sql` / `models/resourcesModel.js` / `controllers/resourcesController.js` | T | `resources.sessionMaxPeople` (rule 25), validated 1-100 on its own field |
-| plugin migrations | `hourly-resources/migrations.js` | T | `resource_bookings.people` (rule 26), `resource_session_orders` |
-| utils | `utils/addOnPricing.js` | C | §3.H rule 37: `createAddOnPricing({ engine, priceTypeOf })` → `addOn(articleRef, maxQty)` / `priced(list)` → `unitLabel`, `linear`, `prices`, moved from `plugins/gift-vouchers/extrasPricing.js` (which keeps `extraTime` and builds on it); `priceTypeOf` defaults to the catalogue's own row. Exposed to plugins as the core module `addOnPricing` (SDK 2.36.0) |
-| plugin | `plugins/hourly-resources/publicSessionService.js` | T | §3.H rule 37: `addOnsOffered` builds each entry through `addOnPricing` |
-| plugin | `plugins/hourly-resources/index.js` / `sessionQuote.js` | T | §3.H rule 35: `shownOnSite(id)` on the `resource` suggestion context = `isOfferedOnline(resource)`, the one test `publicSessionService` also applies (rule 1) |
-| sdk | `plugins/sdk/createContext.js` / `index.js` / `version.js` / `coreModules.json` / `coreModuleHistory.json` | T | §3.H rule 35: `suggestionContexts` accepts the optional `shownOnSite` (a function, or refused); the `addOnPricing` core module; SDK 2.36.0 (manifests of `hourly-resources` 1.12.0 and `gift-vouchers` 1.9.0 ask `^2.36.0`) |
-| utils | `utils/suggestedArticles.js` | T | §3.H rules 35-36: `kinds()` contexts carry `shownOn`; `catalogue({ customerContext, q, all })` lists refused articles with `sellable: false` and `reason`; `save` refuses `ARTICLE_NEEDS_STAY` for an external-customer kind |
-| controller | `controllers/suggestedArticlesController.js` | T | §3.H: `context` and `all` on the catalogue read; the new refusal |
+| plugin | `server/src/plugins/hourly-resources/publicSessionService.js` | C | Rules 1-13, 16-17: resources on offer, slots, quote, confirm (hold + sale link), paid callback (`bookOutside` channel `site`), status for the return page, notifications |
+| plugin | `server/src/plugins/hourly-resources/publicSessionController.js` / `server/src/plugins/hourly-resources/publicTextsEn.js`, `server/src/plugins/gift-vouchers/controllers/publicUseController.js` / `server/src/plugins/gift-vouchers/controllers/publicOrdersController.js` / `server/src/plugins/gift-vouchers/publicTextsEn.js` | T/C | §3.J rules 39, 41: the refusal names the current terms version; the answer is localised by the request's `lang` |
+| plugin | `server/src/plugins/hourly-resources/publicSessionController.js` | C | Parses and guards `/public/v1/sessions/*`, the proof of work, refusals answered 422 |
+| plugin | `server/src/plugins/hourly-resources/publicSessionRoutes.js` | C | Mounts `/public/v1/sessions/*` behind the public guard; the confirmation has the booking-request limiter, the status read the payment-status limiter |
+| plugin | `server/src/plugins/hourly-resources/sessionOrdersModel.js` / `server/src/plugins/hourly-resources/sessionNotices.js` / ~~`server/src/plugins/hourly-resources/sessionMail.js`~~ / ~~`server/src/plugins/hourly-resources/sessionProof.js`~~ | C | The orders awaiting payment (`resource_session_orders`), the operator's push/e-mail texts, the visitor's confirmation mail, the proof-of-work check |
+| plugin | `server/src/plugins/hourly-resources/routes.js` / `server/src/plugins/hourly-resources/controller.js` / `server/src/plugins/hourly-resources/bookingsModel.js` | T | `PATCH /api/resource-bookings/:id/people` (rule 26), moving no price |
+| plugin | `server/src/plugins/hourly-resources/index.js` | T | `ctx.paymentBasket({ source: 'outsideSession' })`, shared push channel `online-sales`, lapse job |
+| plugin | `server/src/plugins/hourly-resources/outsideOffer.js` | T | `bookOutside` stores `people`; history line names the channel |
+| plugin | `server/src/plugins/hourly-resources/ficheModel.js` | T | `people` on the fiche payload (the planning tooltip reads the booking rows, which carry it) |
+| utils | `server/src/utils/proofOfWorkGuard.js` / `server/src/utils/proofOfWorkStore.js` | C | The one proof-of-work judgment and its memory (spent challenges, request log), shared by every public form; `sdk.proofGuard` (SDK 2.35.0) |
+| plugin | `server/src/plugins/hourly-resources/outsideOffer.js` | T | `limits({ resourceId })`; `bookOutside` returns `announce()` when called inside a transaction (SDK 2.35.0) |
+| plugin | `server/src/plugins/gift-vouchers/useService.js` | T | `people`, first/last name, `dueCents` and `evening` per slot (the session is announced by the plugin that books it); « Paiement à rembourser » on a remainder it cannot honour |
+| plugin | `server/src/plugins/gift-vouchers/voucherNotices.js` / `server/src/plugins/gift-vouchers/orderPaid.js` | C / T | The texts of a voucher sold; the notification on a customer-paid voucher |
+| plugin | `server/src/plugins/gift-vouchers/index.js` / `server/src/plugins/gift-vouchers/migrations.js` / `server/src/plugins/gift-vouchers/models/usesModel.js` | T | Declares `online-sales` shared and the notifier; `gift_voucher_uses.people`; migration `gift_voucher_recipient_names_v4` (rule 33) |
+| plugin | `server/src/plugins/gift-vouchers/offerService.js` | T | `partiesOf`: both recipient names required, 40 characters, `RECIPIENT_*_REQUIRED` with their `field`; stores `recipientFirstName`, `recipientLastName` and `recipientName` = first name (rules 32-33) |
+| plugin | `server/src/plugins/gift-vouchers/models/ordersModel.js` / `server/src/plugins/gift-vouchers/models/vouchersModel.js` | T | Write and read the two names |
+| plugin | `server/src/plugins/gift-vouchers/useService.js` | T | `open` answers `recipientFirstName`, `recipientLastName` (and `recipientName`, the first name); `contents` and the quote's `included` list every option and add-on held, with its quantity (rule 30) |
+| plugin | `server/src/plugins/gift-vouchers/controllers/adminController.js` / `server/src/plugins/gift-vouchers/controllers/publicOrdersController.js` | T | Refusals with their `field`; the list and detail carry both names and `recipientLabel` (« Prénom Nom »), the search reads both |
+| sdk | `server/src/plugins/sdk/createContext.js` | T | `pushChannel({ shared })` (rule 24); SDK 2.35.0 (`server/src/plugins/sdk/version.js`, `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/coreModuleHistory.json`: `notificationService.notifyOperator`) |
+| utils | `server/src/utils/pushChannels.js` | T | Lists a shared channel once |
+| utils | `server/src/utils/notificationService.js` | T | `notifyOperator({ channel, title, body, url, subject, lines })`: push + e-mail, one-line sanitising as today |
+| `server/src/database.js` / `server/src/schema.sql` / `server/src/models/resourcesModel.js` / `server/src/controllers/resourcesController.js` | T | `resources.sessionMaxPeople` (rule 25), validated 1-100 on its own field |
+| plugin migrations | `server/src/plugins/hourly-resources/migrations.js` | T | `resource_bookings.people` (rule 26), `resource_session_orders` |
+| utils | `server/src/utils/addOnPricing.js` | C | §3.H rule 37: `createAddOnPricing({ engine, priceTypeOf })` → `addOn(articleRef, maxQty)` / `priced(list)` → `unitLabel`, `linear`, `prices`, moved from `server/src/plugins/gift-vouchers/extrasPricing.js` (which keeps `extraTime` and builds on it); `priceTypeOf` defaults to the catalogue's own row. Exposed to plugins as the core module `addOnPricing` (SDK 2.36.0) |
+| plugin | `server/src/plugins/hourly-resources/publicSessionService.js` | T | §3.H rule 37: `addOnsOffered` builds each entry through `addOnPricing` |
+| plugin | `server/src/plugins/hourly-resources/index.js` / `server/src/plugins/hourly-resources/sessionQuote.js` | T | §3.H rule 35: `shownOnSite(id)` on the `resource` suggestion context = `isOfferedOnline(resource)`, the one test `publicSessionService` also applies (rule 1) |
+| sdk | `server/src/plugins/sdk/createContext.js` / `server/src/plugins/sdk/index.js` / `server/src/plugins/sdk/version.js` / `server/src/plugins/sdk/coreModules.json` / `server/src/plugins/sdk/coreModuleHistory.json` | T | §3.H rule 35: `suggestionContexts` accepts the optional `shownOnSite` (a function, or refused); the `addOnPricing` core module; SDK 2.36.0 (manifests of `hourly-resources` 1.12.0 and `gift-vouchers` 1.9.0 ask `^2.36.0`) |
+| utils | `server/src/utils/suggestedArticles.js` | T | §3.H rules 35-36: `kinds()` contexts carry `shownOn`; `catalogue({ customerContext, q, all })` lists refused articles with `sellable: false` and `reason`; `save` refuses `ARTICLE_NEEDS_STAY` for an external-customer kind |
+| controller | `server/src/controllers/suggestedArticlesController.js` | T | §3.H: `context` and `all` on the catalogue read; the new refusal |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| page | `pages/options/ResourceEditorPanel.jsx` / `resourceForm.js` | T | « Personnes par séance au plus » (`sessionMaxPeople`) under the external-sale fields, for a resource shown on the planning and sold outside a stay |
-| page | `pages/OptionsResourcesPage.jsx` | T | §3.H rule 34: tab label « Options proposées » (value `suggested` kept, so old links still open it) |
-| page | `pages/settings/SettingsSuggestedArticlesSection.jsx` | T | §3.H rules 34-36: intro, `StatusBadge` per context from `shownOn`, unit price per row, the warning row and the refused save, the picker below |
-| component | `components/ArticleChecklistPicker.jsx` | C | §3.H rule 36: generic search + grouped checklist that stays open, greyed rows with their reason, a limit; consumes the server's catalogue (`StatusBadge`, existing fields) — generic because the campaign add-ons and any future list can use it |
-| constants | `constants/settingsKeywords.js` (`SETTINGS_KEYWORDS`) | T | « Options proposées », « Proposés à l’arrivée » and « Ajouter à la séance » find Options et ressources |
-| plugin page | `hourly-resources/OutsideBookingPage.jsx` (« Passage ») | T | Shows `people` in the session block and corrects it in place |
-| plugin page | `hourly-resources/ResourcePlanningPage.jsx` | T | The booking tooltip names the people |
-| plugin page | `gift-vouchers/NewVoucherPage.jsx`, `giftVoucherTexts.js` | T | « Pour » becomes « Prénom » and « Nom », required, each refusal on its field (rule 32) |
-| plugin page | `gift-vouchers/GiftVouchersPage.jsx`, `GiftVoucherDetail.jsx` | T | Show the server's `recipientLabel` |
+| page | `client/src/pages/options/ResourceEditorPanel.jsx` / `client/src/pages/options/resourceForm.js` | T | « Personnes par séance au plus » (`sessionMaxPeople`) under the external-sale fields, for a resource shown on the planning and sold outside a stay |
+| page | `client/src/pages/OptionsResourcesPage.jsx` | T | §3.H rule 34: tab label « Options proposées » (value `suggested` kept, so old links still open it) |
+| page | `client/src/pages/settings/SettingsSuggestedArticlesSection.jsx` | T | §3.H rules 34-36: intro, `StatusBadge` per context from `shownOn`, unit price per row, the warning row and the refused save, the picker below |
+| component | `client/src/components/ArticleChecklistPicker.jsx` | C | §3.H rule 36: generic search + grouped checklist that stays open, greyed rows with their reason, a limit; consumes the server's catalogue (`StatusBadge`, existing fields) — generic because the campaign add-ons and any future list can use it |
+| constants | `client/src/constants/settingsKeywords.js` (`SETTINGS_KEYWORDS`) | T | « Options proposées », « Proposés à l’arrivée » and « Ajouter à la séance » find Options et ressources |
+| plugin page | `client/src/plugins/hourly-resources/OutsideBookingPage.jsx` (« Passage ») | T | Shows `people` in the session block and corrects it in place |
+| plugin page | `client/src/plugins/hourly-resources/ResourcePlanningPage.jsx` | T | The booking tooltip names the people |
+| plugin page | `client/src/plugins/gift-vouchers/NewVoucherPage.jsx`, `client/src/plugins/gift-vouchers/giftVoucherTexts.js` | T | « Pour » becomes « Prénom » and « Nom », required, each refusal on its field (rule 32) |
+| plugin page | `client/src/plugins/gift-vouchers/GiftVouchersPage.jsx`, `client/src/plugins/gift-vouchers/GiftVoucherDetail.jsx` | T | Show the server's `recipientLabel` |
 
 Reused: `ExternalSaleFields`, existing fiche components. No new generic component.
 
@@ -373,18 +373,18 @@ Reused: `ExternalSaleFields`, existing fiche components. No new generic componen
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `blocks/session-booking/{block.json,render.php,view.js}` | C | The tunnel of rules 1-17; reuses the calendar (`gf-cal-*`), summary (`gf-summary`), bar (`gf-bar`), fold (`GF.voucherExtrasFold`) and field styles; rules 28-31: no hold notice, « Choisissez un horaire », the voucher's lines at « 0 € · inclus dans le bon », the names prefilled |
+| `integrations/wordpress/guestflow-booking/blocks/session-booking/{block.json,render.php,view.js}` | C | The tunnel of rules 1-17; reuses the calendar (`gf-cal-*`), summary (`gf-summary`), bar (`gf-bar`), fold (`GF.voucherExtrasFold`) and field styles; rules 28-31: no hold notice, « Choisissez un horaire », the voucher's lines at « 0 € · inclus dans le bon », the names prefilled |
 | `blocks/gift-voucher-use/*` | T | Alias rendering the session tunnel (rule 18); its own `view.js` is removed, the alias runs the session block's script |
-| `blocks/gift-voucher/view.js` | T | « Vous avez reçu un bon cadeau ? » link (rule 19), from the runtime's `sessionPageUrl`; « Prénom » / « Nom » of the recipient, both required, the card preview naming the first name only (rule 32) |
-| `assets/voucher-parts.js` | T | `voucherExtrasFold` takes a `title` and a `foot`; §3.H rule 37: and a `maxKey` for the limit text |
-| `blocks/session-booking/view.js` | T | §3.I rule 38: a focus of the code field without a guest gesture in the first 3 s is undone; connector 1.26.1 |
-| `blocks/session-booking/view.js` / `includes/class-gf-blocks.php` / `languages/*en_GB.{po,mo}` | T | §3.H rule 37: passes `maxKey: 'sbAddMax'`; new string « %s au maximum par séance » (EN « %s at most per session »); connector 1.26.0 |
-| `includes/class-gf-blocks.php` / `class-gf-settings.php` | T | The block, its French strings, `sessionPageUrl`; the page holding either block is « the use page »; connector 1.24.0 (`sbHold` and `sbIncludedShort` removed, `sbIncludedIn`, `gvFirstName`, `gvLastName` added) |
-| `assets/style.css` | T | No rotation on `.gf-gv-front` (rule 20); session tunnel styles on the existing tokens |
-| `blocks/session-booking/view.js` / `blocks/gift-voucher/view.js` / `assets/style.css` / `languages/*en_GB.{po,mo}` | T | §3.J rules 39-40: the outdated terms version is adopted, the 44 px targets; the 54 missing English strings of the tunnel, the gift-voucher block and the admin pages (site-english-version rule 59); connector 1.27.1 |
-| `includes/class-gf-rest-proxy.php` | T | Proxies `/sessions/*`; forwards `recipientFirstName` and `recipientLastName` of an order |
-| `includes/class-gf-redirects.php` | T | `/utiliser` → page holding either block |
-| `includes/class-gf-shortcodes.php` | T | `[guestflow_session_booking]` |
+| `integrations/wordpress/guestflow-booking/blocks/gift-voucher/view.js` | T | « Vous avez reçu un bon cadeau ? » link (rule 19), from the runtime's `sessionPageUrl`; « Prénom » / « Nom » of the recipient, both required, the card preview naming the first name only (rule 32) |
+| `integrations/wordpress/guestflow-booking/assets/voucher-parts.js` | T | `voucherExtrasFold` takes a `title` and a `foot`; §3.H rule 37: and a `maxKey` for the limit text |
+| `integrations/wordpress/guestflow-booking/blocks/session-booking/view.js` | T | §3.I rule 38: a focus of the code field without a guest gesture in the first 3 s is undone; connector 1.26.1 |
+| `integrations/wordpress/guestflow-booking/blocks/session-booking/view.js` / `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` / `languages/*en_GB.{po,mo}` | T | §3.H rule 37: passes `maxKey: 'sbAddMax'`; new string « %s au maximum par séance » (EN « %s at most per session »); connector 1.26.0 |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` / `integrations/wordpress/guestflow-booking/includes/class-gf-settings.php` | T | The block, its French strings, `sessionPageUrl`; the page holding either block is « the use page »; connector 1.24.0 (`sbHold` and `sbIncludedShort` removed, `sbIncludedIn`, `gvFirstName`, `gvLastName` added) |
+| `integrations/wordpress/guestflow-booking/assets/style.css` | T | No rotation on `.gf-gv-front` (rule 20); session tunnel styles on the existing tokens |
+| `integrations/wordpress/guestflow-booking/blocks/session-booking/view.js` / `integrations/wordpress/guestflow-booking/blocks/gift-voucher/view.js` / `integrations/wordpress/guestflow-booking/assets/style.css` / `languages/*en_GB.{po,mo}` | T | §3.J rules 39-40: the outdated terms version is adopted, the 44 px targets; the 54 missing English strings of the tunnel, the gift-voucher block and the admin pages (site-english-version rule 59); connector 1.27.1 |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` | T | Proxies `/sessions/*`; forwards `recipientFirstName` and `recipientLastName` of an order |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-redirects.php` | T | `/utiliser` → page holding either block |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-shortcodes.php` | T | `[guestflow_session_booking]` |
 
 ### 4.4 API contract (public, `/public/v1/sessions`)
 

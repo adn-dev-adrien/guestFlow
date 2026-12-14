@@ -100,11 +100,11 @@ again, even if the property's default changes afterwards.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `reservationsModel.js` | T | **Read:** `getByIdWithDetails` + `list` select `p.defaultCautionAmount` and return the **effective** caution (received ? stored : property). **Write:** `commitArrivalSas` freezes `cautionAmount = property.defaultCautionAmount` when setting `cautionReceived = 1`. |
-| `controllers/` | `reservationsController.js` | T | `markPayment`: when `cautionReceived` → 1, also freeze `cautionAmount` from the property (single UPDATE with a subselect). |
-| `utils/` | `emailContextBuilder.js` | T | Compute `cautionAmountNum` as `cautionReceived ? r.cautionAmount : property.defaultCautionAmount`. |
-| `tests/` | `reservations-caution-live.unit.test.js` | C | Not-received reservation returns property default; received reservation keeps frozen amount; freeze-on-receipt writes the property value; email context follows the same rule. |
-| `database.js` | — | — | (none — no schema change, no migration) |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | **Read:** `getByIdWithDetails` + `list` select `p.defaultCautionAmount` and return the **effective** caution (received ? stored : property). **Write:** `commitArrivalSas` freezes `cautionAmount = property.defaultCautionAmount` when setting `cautionReceived = 1`. |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `markPayment`: when `cautionReceived` → 1, also freeze `cautionAmount` from the property (single UPDATE with a subselect). |
+| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | Compute `cautionAmountNum` as `cautionReceived ? r.cautionAmount : property.defaultCautionAmount`. |
+| `server/src/tests/` | `server/src/tests/reservations-caution-live.unit.test.js` | C | Not-received reservation returns property default; received reservation keeps frozen amount; freeze-on-receipt writes the property value; email context follows the same rule. |
+| `server/src/database.js` | — | — | (none — no schema change, no migration) |
 
 No route/controller signature change: `getByIdWithDetails` and `list` keep the same payload **shape**,
 only the `cautionAmount` **value** is now authoritative.

@@ -400,18 +400,18 @@ options and resources appear once, at their real amount, only when they were rea
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `accountingModel.js` | T | `buildEntry`: the ratio rule (rules 1-2) and the per-encaissement ventilation (rules 5-7, 10). `buildEndOfStayEntry`: ventilate by stored detail key (rule 8). |
-| `utils/` | `storedMoneySplit.js` | C | `buildPerLineData`: classify every billed line into pre-arrival / complement / mid-stay, options and resources kept apart; `splitByDestination`, `storedMoneyCollected`, `storedMoneyBucketTtcs`. Moved out of the plugin's `accountingModel.js` on 2026-11-02 (specs/payments/payment-schedule-and-cancellation.md rule 55): the cancellation reads the same split; the plugin reads it through `coreModule('storedMoneySplit')` (specs/plugins/plugins-phase-1-sdk.md rule 36). |
-| `utils/` | `midStayExtras.js` | — | (none) — `extraLineKey` / `resolveMidStaySplit` / `storedMidStayLines` are reused as they are. |
-| `utils/` | `accountingExport.js` | — | (none) — the row layout, the accounts and the residue absorption are unchanged. |
-| `constants/` | `accounting.js` | — | (none) — same chart of accounts (rule 9). |
-| `database.js` | — | — | (none) — no schema change, no migration. |
-| `tests/` | `accounting-books-the-money-collected.unit.test.js` | C | The five measured reservations as regressions: Marchand (ratio 1 + pure-accommodation solde + resource on 70601000), Papa (cash complement stays out), Sigma (drift → the bank amount), Gamma (legacy gross-up preserved), and a mid-stay-free control. |
-| `tests/` | `accounting-gross-up-ignores-contribs.unit.test.js` | C | Rule 12: #13's shape with and without contribs books the same entry at 10 % VAT; a ratio-1 entry keeps its contribs; end to end through the payment controller. |
-| `plugins/accounting-export/` | `accountingModel.js` | T | Rule 13: `computeTaxTtcForKind` books the solde's frozen tax and the later rise on the complement. Rule 14: `buildInstallmentEntry` books the stored `paidSplit`. |
-| `utils/` | `installmentPaidSplit.js` (C), `installmentPayment.js` | C/T | Rule 14: the split computed and stored when an installment is collected. |
-| `tests/` | `plugins/accounting-export/tests/accounting-collected-money-frozen.unit.test.js` | C | Rules 13-14. |
-| `tests/` | `accounting-encaissement-effective-percent.unit.test.js` | T | The existing effective-percent expectations that encode the old ratio, realigned on rule 1. |
+| `server/src/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | `buildEntry`: the ratio rule (rules 1-2) and the per-encaissement ventilation (rules 5-7, 10). `buildEndOfStayEntry`: ventilate by stored detail key (rule 8). |
+| `server/src/utils/` | `server/src/utils/storedMoneySplit.js` | C | `buildPerLineData`: classify every billed line into pre-arrival / complement / mid-stay, options and resources kept apart; `splitByDestination`, `storedMoneyCollected`, `storedMoneyBucketTtcs`. Moved out of the plugin's `server/src/plugins/accounting-export/accountingModel.js` on 2026-11-02 (specs/payments/payment-schedule-and-cancellation.md rule 55): the cancellation reads the same split; the plugin reads it through `coreModule('storedMoneySplit')` (specs/plugins/plugins-phase-1-sdk.md rule 36). |
+| `server/src/utils/` | `server/src/utils/midStayExtras.js` | — | (none) — `extraLineKey` / `resolveMidStaySplit` / `storedMidStayLines` are reused as they are. |
+| `server/src/utils/` | `server/src/plugins/accounting-export/accountingExport.js` | — | (none) — the row layout, the accounts and the residue absorption are unchanged. |
+| `server/src/constants/` | `server/src/routes/accounting.js` | — | (none) — same chart of accounts (rule 9). |
+| `server/src/database.js` | — | — | (none) — no schema change, no migration. |
+| `server/src/tests/` | `server/src/plugins/accounting-export/tests/accounting-books-the-money-collected.unit.test.js` | C | The five measured reservations as regressions: Marchand (ratio 1 + pure-accommodation solde + resource on 70601000), Papa (cash complement stays out), Sigma (drift → the bank amount), Gamma (legacy gross-up preserved), and a mid-stay-free control. |
+| `server/src/tests/` | `server/src/plugins/accounting-export/tests/accounting-gross-up-ignores-contribs.unit.test.js` | C | Rule 12: #13's shape with and without contribs books the same entry at 10 % VAT; a ratio-1 entry keeps its contribs; end to end through the payment controller. |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountingModel.js` | T | Rule 13: `computeTaxTtcForKind` books the solde's frozen tax and the later rise on the complement. Rule 14: `buildInstallmentEntry` books the stored `paidSplit`. |
+| `server/src/utils/` | `server/src/utils/installmentPaidSplit.js` (C), `server/src/utils/installmentPayment.js` | C/T | Rule 14: the split computed and stored when an installment is collected. |
+| `server/src/tests/` | `server/src/plugins/accounting-export/tests/accounting-collected-money-frozen.unit.test.js` | C | Rules 13-14. |
+| `server/src/tests/` | ~~`accounting-encaissement-effective-percent.unit.test.js`~~ | T | The existing effective-percent expectations that encode the old ratio, realigned on rule 1. |
 
 ### 4.2 Client side (`client/src/`)
 

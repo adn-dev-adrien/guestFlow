@@ -549,6 +549,8 @@ export default function ReservationPage() {
   const [storedSummary, setStoredSummary] = useState(null);
   // specs/payments/disable-deposit-per-reservation.md rule 13 — why « Sans acompte » is locked, as the GET last said.
   const [storedDepositDisabledLockedReason, setStoredDepositDisabledLockedReason] = useState(null);
+  // specs/payments/quote-full-or-installments.md rule 2 — the server says whether the establishment asks any acompte.
+  const [generalDepositOff, setGeneralDepositOff] = useState(false);
   // guest-app rule 113 a — the notes paid online the fiche neither adjusts nor puts back, served by the GET.
   const [midStayNoteLocks, setMidStayNoteLocks] = useState({});
   const [storedTaxInComplementLockedReason, setStoredTaxInComplementLockedReason] = useState(null);
@@ -1250,6 +1252,8 @@ export default function ReservationPage() {
           setStoredHeadline(res.storedHeadline || null);
           setStoredSummary(res.storedSummary || null);
           setStoredDepositDisabledLockedReason(res.depositDisabledLockedReason || null);
+    setGeneralDepositOff(Boolean(res.generalDepositOff));
+          setGeneralDepositOff(Boolean(res.generalDepositOff));
           setMidStayNoteLocks(res.midStayNoteLocks || {});
           setStoredTaxInComplementLockedReason(res.touristTaxInComplementLockedReason || null);
           setConvertToDevisLockedReason(res.convertToDevisLockedReason || null);
@@ -3116,7 +3120,7 @@ export default function ReservationPage() {
         ledgerEditMarkerRef.current = null;
         // Rule 7 — the stored ledger is what the fiche shows once clean again: re-read it after a save (and the live
         // « Dates prises » marker, specs/payments/payment-link-lifecycle.md rule 48).
-        api.getReservation(reservationId).then((r) => { if (overwritten) loadedUpdatedAtRef.current = r.updatedAt || null; setDatesTaken(r.datesTaken || null); setStoredLedger(r.ledger || null); setStoredHeadline(r.storedHeadline || null); setStoredSummary(r.storedSummary || null); setStoredDepositDisabledLockedReason(r.depositDisabledLockedReason || null); setMidStayNoteLocks(r.midStayNoteLocks || {}); setRefundedLoweredKeys(new Set((r.refundedLoweredLines || []).map((line) => line.key))); setConvertToDevisLockedReason(r.convertToDevisLockedReason || null); setInstallmentPlan(r.installmentPlan || null); adoptStored(r.options); }).catch(() => {});
+        api.getReservation(reservationId).then((r) => { if (overwritten) loadedUpdatedAtRef.current = r.updatedAt || null; setDatesTaken(r.datesTaken || null); setStoredLedger(r.ledger || null); setStoredHeadline(r.storedHeadline || null); setStoredSummary(r.storedSummary || null); setStoredDepositDisabledLockedReason(r.depositDisabledLockedReason || null); setGeneralDepositOff(Boolean(r.generalDepositOff)); setMidStayNoteLocks(r.midStayNoteLocks || {}); setRefundedLoweredKeys(new Set((r.refundedLoweredLines || []).map((line) => line.key))); setConvertToDevisLockedReason(r.convertToDevisLockedReason || null); setInstallmentPlan(r.installmentPlan || null); adoptStored(r.options); }).catch(() => {});
         clearTypedCountFlags();
         if (safeAfterSaveAction) {
           safeAfterSaveAction();
@@ -4303,6 +4307,7 @@ export default function ReservationPage() {
     // The live quote reads the stored payments afresh; the GET answers until it arrives.
     depositDisabledLockedReason: shownQuote && shownQuote.depositDisabledLockedReason !== undefined
       ? shownQuote.depositDisabledLockedReason : storedDepositDisabledLockedReason,
+    generalDepositOff: shownQuote && shownQuote.generalDepositOff !== undefined ? Boolean(shownQuote.generalDepositOff) : generalDepositOff,
     touristTaxInComplementLockedReason: taxInComplementLockedReason,
     midStayNoteLocks,
     // specs/plugins/plugins-phase-3b-neat.md rule 16 — what plugins draw under an option line: their block,

@@ -43,9 +43,9 @@ function firstOfMonthFrom(days) {
   const day = inDays(days);
   return day.endsWith('-01') ? day : `${monthAfter(day).slice(0, 7)}-01`;
 }
-// A test that needs stays sharing one month takes the first month at least 40 days ahead (`ownMonth`), alone in it. The
+// A test that needs stays sharing one month takes the first month at least 100 days ahead (`ownMonth`; a plan needs 3 calendar months), alone in it. The
 // other stays: two nights, 9 days apart, from the first of the month after it — a few consecutive months.
-const OWN_MONTH = firstOfMonthFrom(40);
+const OWN_MONTH = firstOfMonthFrom(100);
 const SLOTS_FROM = `${monthAfter(OWN_MONTH).slice(0, 7)}-01`;
 let slot = 0;
 function stay(over = {}) {

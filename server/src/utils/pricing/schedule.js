@@ -42,7 +42,7 @@ function planSchedule({
   },
   policy: {
     settings, channel, platform, platformTakesDeposit, platformPayoutDueDays, quoteKind, devisPromise, validUntil,
-    bookingDate, startDate, endDate, bookingId, depositDisabled,
+    bookingDate, startDate, endDate, bookingId, depositDisabled, existingBalanceDueDate = null, existingStartDate = null, today = null,
   },
   planLines: {
     midStayExtras, midStayTotal, midStayUnforced, midStaySettledTotal, midStayRemainingTotal, midStaySettledNotes,
@@ -86,9 +86,14 @@ function planSchedule({
   // accounting entry, and collapsing it into the solde afterwards would desynchronise the export.
   // Hence its position below the `depositPaid` branches, unlike `depositDisabled` which outranks
   // them on purpose ("the platform took it, it never hit my bank").
-  const propertyDepositOff = settings.depositEnabled !== undefined
+  // specs/payments/quote-full-or-installments.md rule 3 — the establishment's general « Acompte » switch sits at the same place in the chain:
+  // below a stored schedule already sold and a paid acompte, above the manual override and the last-minute rule.
+  const generalDepositOff = settings.directDepositEnabled !== undefined
+    && settings.directDepositEnabled !== null
+    && Number(settings.directDepositEnabled) !== 1;
+  const propertyDepositOff = generalDepositOff || (settings.depositEnabled !== undefined
     && settings.depositEnabled !== null
-    && Number(settings.depositEnabled) !== 1;
+    && Number(settings.depositEnabled) !== 1);
 
   // Platform reservations are always paid in a single bank transfer — no deposit/balance
   // split (specs/accounting/accounting-platform-commission-and-no-deposit.md §3.3 rules 5–7). The boot
@@ -273,7 +278,7 @@ function planSchedule({
   // nothing to collect — a deadline on a €0 line would only confuse the UI and the emails.
   // specs/platforms/platform-payout-due-date.md §3.1 — on a NON-direct reservation the solde is the platform's
   // payout, due `payoutDueDays` after the guest leaves; own channels keep the J-30 rule above.
-  const balanceDueDate = resolveBalanceDueDate({
+  const balanceDueDateByRule = resolveBalanceDueDate({
     hasBalance: resolvedBalanceAmount > 0,
     startDate,
     endDate,
@@ -292,6 +297,21 @@ function planSchedule({
     dueOnValidUntil: (String(quoteKind) === 'devis' || keepsDevisPromise) && !platformIsNonDirect && resolvedDepositAmount === 0,
     validUntil: keepsDevisPromise ? devisPromiseDueDate({ validUntil: devisPromise.validUntil, bookingDate }) : validUntil,
   });
+  // specs/payments/quote-full-or-installments.md rule 4 — with the general acompte off the single payment is due when the dates are taken: a devis
+  // owes it on its validity date (never before today), a stay on its booking day. A stay already sold keeps the date it was stored with, and so
+  // does any stay a stored schedule or a devis promise governs.
+  let balanceDueDate = balanceDueDateByRule;
+  if (generalDepositOff && channel.ownChannel && !keepsStoredSchedule && !keepsDevisPromise && !installmentPlan
+    && resolvedDepositAmount === 0 && resolvedBalanceAmount > 0) {
+    if (String(quoteKind) === 'devis') {
+      const until = toIsoDay(validUntil);
+      if (until) balanceDueDate = [until, toIsoDay(today)].filter(Boolean).sort().pop();
+    } else {
+      // The stored date is the promise of the arrival it was stored with: a stay whose arrival moved falls back to the rule (the booking day).
+      const startMoved = Boolean(toIsoDay(existingStartDate)) && toIsoDay(existingStartDate) !== toIsoDay(startDate);
+      balanceDueDate = (startMoved ? null : toIsoDay(existingBalanceDueDate)) || toIsoDay(bookingDate) || balanceDueDate;
+    }
+  }
   const depositDueDate = resolveDepositDueDate({
     kind: quoteKind,
     hasDeposit: !depositDisabled && resolvedDepositAmount > 0,
@@ -528,6 +548,8 @@ const settingsSchema = [
   { key: 'depositDueDays', type: 'number', default: 7, scope: 'property', validate: days },
   { key: 'balanceDaysBefore', type: 'number', default: 30, scope: 'property', validate: days },
   { key: 'cancelAfterBalanceDueDays', type: 'number', default: 7, scope: 'property', validate: daysFromOne },
+  // specs/payments/quote-full-or-installments.md rules 1-3 — the establishment's general « Acompte » switch, above the logement's own. Absent (a minimal schema) counts as ON.
+  { key: 'directDepositEnabled', type: 'number', default: 1, scope: 'global', validate: (value) => ([0, 1].includes(Number(value)) ? null : 'Choix invalide.') },
 ];
 
 module.exports = { planSchedule, settingsSchema };

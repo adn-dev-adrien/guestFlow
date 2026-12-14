@@ -215,6 +215,20 @@ function buildController({
     },
 
     /**
+     * GET /api/dashboard/devis-confirmed and /devis-transfer-to-link
+     *
+     * specs/payments/quote-full-or-installments.md rules 18-20 — the devis a payment turned into a reservation (last 7 days), and the credits that name a
+     * devis without confirming it. Every word written by the server (utils/devisPaymentsHome). Empty `alerts: []` → no card.
+     */
+    devisConfirmed(req, res) {
+      return res.json({ alerts: require('../utils/devisPaymentsHome').confirmedCard(require('../database')) });
+    },
+
+    devisTransferToLink(req, res) {
+      return res.json({ alerts: require('../utils/devisPaymentsHome').transfersCard(require('../database')) });
+    },
+
+    /**
      * GET /api/dashboard/repaired-reservation-numbers
      *
      * The stays the boot repair numbered (specs/reservations/reservation-number-and-search.md rule 15), ready to

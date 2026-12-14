@@ -146,18 +146,18 @@ are shown as plain information, never as an alert.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `reservationSettlement.js` | C | Extracted from `financeModel.js`: the single source of truth for per-bucket settlement (`bucketStates`, `isSettled`, `remainingToPay`, `platformCommission`). Pure. |
-| `utils/` | `operationalCollection.js` | C | Builds the day-of-operations collection block: `{ arrival, departure, platformSettled }` from a detailed reservation + its `checkoutComplement`. Pure. |
-| `models/` | `financeModel.js` | T | Drops its private `isSettled` / `remainingToPay` / `platformCommission` copies and consumes `reservationSettlement.js` — behavior identical (the 38-test finance suite is untouched and green), one implementation. `totalSejour` / `comptaCollected` stay local: they are finance-specific shaping, not settlement rules. |
-| `models/` | `reservationsModel.js` | T | `getByIdWithDetails` attaches `reservation.operationalCollection` right after `checkoutComplement`. |
-| `utils/` | `receptionView.js` | — | **No change** — the whitelist drops `operationalCollection` automatically (rule 14). |
-| `utils/` | `paymentStatus.js` | — | **No change** — `remainingDue` / `paymentComplete` keep their current semantics for their other consumers (list payload, planning, emails). |
-| `routes/`, `controllers/`, `middleware/`, `database.js` | — | — | (none) |
+| `server/src/utils/` | `server/src/utils/reservationSettlement.js` | C | Extracted from `server/src/models/financeModel.js`: the single source of truth for per-bucket settlement (`bucketStates`, `isSettled`, `remainingToPay`, `platformCommission`). Pure. |
+| `server/src/utils/` | `server/src/utils/operationalCollection.js` | C | Builds the day-of-operations collection block: `{ arrival, departure, platformSettled }` from a detailed reservation + its `checkoutComplement`. Pure. |
+| `server/src/models/` | `server/src/models/financeModel.js` | T | Drops its private `isSettled` / `remainingToPay` / `platformCommission` copies and consumes `server/src/utils/reservationSettlement.js` — behavior identical (the 38-test finance suite is untouched and green), one implementation. `totalSejour` / `comptaCollected` stay local: they are finance-specific shaping, not settlement rules. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `getByIdWithDetails` attaches `reservation.operationalCollection` right after `checkoutComplement`. |
+| `server/src/utils/` | `server/src/utils/receptionView.js` | — | **No change** — the whitelist drops `operationalCollection` automatically (rule 14). |
+| `server/src/utils/` | `server/src/utils/paymentStatus.js` | — | **No change** — `remainingDue` / `paymentComplete` keep their current semantics for their other consumers (list payload, planning, emails). |
+| `server/src/routes/`, `server/src/controllers/`, `server/src/middleware/`, `server/src/database.js` | — | — | (none) |
 
 **Notes:**
-- `operationalCollection.js` never re-derives amounts: it reads `complementAmount`,
+- `server/src/utils/operationalCollection.js` never re-derives amounts: it reads `complementAmount`,
   `endOfStayComplementAmount` and the already-built `checkoutComplement`. No pricing logic moves.
-- Extracting `reservationSettlement.js` is required by the "touch it, extract it" policy (CLAUDE.md
+- Extracting `server/src/utils/reservationSettlement.js` is required by the "touch it, extract it" policy (CLAUDE.md
   §6.1) and prevents a second divergent copy of the settlement rules.
 - `remainingToPay` deliberately keeps the **raw-flag** arithmetic of the original rather than gating
   on `bucketStates().applicable`: the commission of a zero-amount échéance must still be subtracted,
@@ -170,10 +170,10 @@ are shown as plain information, never as an alert.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `Dashboard.js` | T | Renders `operationalCollection` in the 4 payment cells (arrival row/card, departure row/card); the local `arrivalPaymentText` helper is replaced by a shared renderer. |
-| `components/` | `CollectionStatusCell.js` | C | Generic « what's left to collect » cell: alert line + neutral bucket detail + optional platform chip. Used 4× here (table cell / mobile card × arrivals / departures). |
-| `components/` | `StatusBadge.js` | — | Consumed as-is for the « Réglé par la plateforme » chip. |
-| `hooks/`, `services/`, `utils/`, `constants/`, `styles/`, `api.js` | — | — | (none — the field rides on the existing `GET /reservations/:id`) |
+| `client/src/pages/` | `client/src/pages/Dashboard.jsx` | T | Renders `operationalCollection` in the 4 payment cells (arrival row/card, departure row/card); the local `arrivalPaymentText` helper is replaced by a shared renderer. |
+| `client/src/components/` | `client/src/components/CollectionStatusCell.jsx` | C | Generic « what's left to collect » cell: alert line + neutral bucket detail + optional platform chip. Used 4× here (table cell / mobile card × arrivals / departures). |
+| `client/src/components/` | `client/src/components/StatusBadge.jsx` | — | Consumed as-is for the « Réglé par la plateforme » chip. |
+| `client/src/hooks/`, `services/`, `client/src/utils/`, `client/src/constants/`, `styles/`, `client/src/api.js` | — | — | (none — the field rides on the existing `GET /reservations/:id`) |
 
 **Component reuse declaration:**
 

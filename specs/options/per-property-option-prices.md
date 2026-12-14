@@ -105,15 +105,15 @@ option's base price is used, exactly as today.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` | `database.js` | T | Idempotent `CREATE TABLE IF NOT EXISTS property_option_prices` + indices (mirrors `property_resource_prices`). |
-| `models/` | `optionsModel.js` | T | Read a `propertyPrices` map (`getById`/`list`); `create`/`update` replace override rows; `listForProperty(propertyId)` returns the **effective** price (LEFT JOIN). |
-| `models/` | `propertiesModel.js` | T | **2026-06-20:** `getByIdWithDetails` now returns `property.options = optionsModel.listForProperty(id)` (effective per-property price) so the reservation fiche displays the correct unit price (defensive: `[]` on minimal schemas without the `options` table). |
-| `utils/` | `pricing.js` | T | `getApplicableOptions` LEFT JOINs `property_option_prices` and sets each option's effective `price` for the requested property. |
-| `controllers/` | `optionsController.js` | T | Accept/forward `propertyPrices` on create/update. |
-| `routes/` | `options.js` | T | Thin: pass `propertyPrices` through (validation in controller/model). |
-| `utils/` | `publicProjections.js` | T (verify) | `toPublicOption` already emits `price`; confirm it carries the effective value (no shape change). |
-| `models/` | `devisModel.js` | T (verify) | Devis create reruns the engine → inherits effective price; verify locked option lines store the effective unit price. |
-| `controllers/` | `reservationsController.js` | T (verify) | Reservation create/update path → same engine resolution; verify no base-price leak. |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent `CREATE TABLE IF NOT EXISTS property_option_prices` + indices (mirrors `property_resource_prices`). |
+| `server/src/models/` | `server/src/models/optionsModel.js` | T | Read a `propertyPrices` map (`getById`/`list`); `create`/`update` replace override rows; `listForProperty(propertyId)` returns the **effective** price (LEFT JOIN). |
+| `server/src/models/` | `server/src/models/propertiesModel.js` | T | **2026-06-20:** `getByIdWithDetails` now returns `property.options = optionsModel.listForProperty(id)` (effective per-property price) so the reservation fiche displays the correct unit price (defensive: `[]` on minimal schemas without the `options` table). |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | `getApplicableOptions` LEFT JOINs `property_option_prices` and sets each option's effective `price` for the requested property. |
+| `server/src/controllers/` | `server/src/controllers/optionsController.js` | T | Accept/forward `propertyPrices` on create/update. |
+| `server/src/routes/` | `server/src/routes/options.js` | T | Thin: pass `propertyPrices` through (validation in controller/model). |
+| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T (verify) | `toPublicOption` already emits `price`; confirm it carries the effective value (no shape change). |
+| `server/src/models/` | `server/src/models/devisModel.js` | T (verify) | Devis create reruns the engine → inherits effective price; verify locked option lines store the effective unit price. |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T (verify) | Reservation create/update path → same engine resolution; verify no base-price leak. |
 
 **Notes:** keep routes thin; the price resolution is a pure SQL/COALESCE in the model + engine. New
 override persistence mirrors `resourcesModel` (delete-then-insert in a transaction).
@@ -122,9 +122,9 @@ override persistence mirrors `resourcesModel` (delete-then-insert in a transacti
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `OptionsPage.js` | T | Option form: a "Prix différent selon le logement" toggle that hides the single price and shows one price input per applicable property; derive the toggle from existing overrides; include `propertyPrices` in the payload (only when ON); wrap the extra fields so they don't touch the Logements selector. |
-| `components/` | `PricedItemsPage.js` | T | New `shouldHidePrice(form)` prop to hide the generic single-price field when an option is in per-property mode (no effect on the Resources page, which doesn't pass it). **2026-06-20:** new optional `renderPriceCell(item, properties)` prop — the list « Prix » cell; OptionsPage passes one that shows the base price + per-property overrides. |
-| `services/`|  `api.js` / options service | T | Pass `propertyPrices` through create/update. |
+| `client/src/pages/` | `client/src/pages/OptionsPage.jsx` | T | Option form: a "Prix différent selon le logement" toggle that hides the single price and shows one price input per applicable property; derive the toggle from existing overrides; include `propertyPrices` in the payload (only when ON); wrap the extra fields so they don't touch the Logements selector. |
+| `client/src/components/` | ~~`client/src/components/PricedItemsPage.jsx`~~ | T | New `shouldHidePrice(form)` prop to hide the generic single-price field when an option is in per-property mode (no effect on the Resources page, which doesn't pass it). **2026-06-20:** new optional `renderPriceCell(item, properties)` prop — the list « Prix » cell; OptionsPage passes one that shows the base price + per-property overrides. |
+| `services/`|  `client/src/api.js` / options service | T | Pass `propertyPrices` through create/update. |
 
 **Component reuse declaration:**
 

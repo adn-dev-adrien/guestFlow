@@ -457,72 +457,72 @@ Appended, never renumbered; each narrows or completes a rule above.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` | `database.js` | T | Rule 22: `vat_periods` table, `reservations.vatPeriodId`, seed + backfill, `trg_reservations_vat_period` AFTER INSERT trigger, all idempotent. |
-| `models/` | `vatRegimeModel.js` | C | The leaf: read periods, `forRow` / `rateForRow` (resolves from the row, completing it from the database), period in force, `inForceBlock`, rate / mention of the period in force, mirror `app_settings.vatRate`. The only reader of that column. Takes the database as a parameter, so a minimal test schema without `vat_periods` answers the historical 10 %. |
-| `models/` | `vatRegimeSwitchModel.js` | C | Preview (the switch itself played in a savepoint and rolled back, so the preview is exact), switch (one transaction), undo of an unused period, the settings card's state. Split from the leaf because it calls the pricing engine, which reads the leaf. |
-| `utils/` | `vatRegimeMigration.js` | C | Rule 22: table, column, seed, backfill (the same predicate as the trigger), trigger, mirror — idempotent, run on every boot. |
-| `models/` | `settingsModel.js` | T | `vatRate` writes route to the period in force (rule 9). |
-| `models/` | `financeModel.js` | T | `htAmount` per row via `forRow`; `showHt` in the dashboard payloads (rule 12d). |
-| `models/` | `refundsModel.js` | T | Re-rate lines of reassigned reservations (rule 16). |
-| `models/` | `reservationsModel.js` | T | `addHistoryEntry` (existing, `:1541`) — one entry per reassigned reservation (rule 16). |
-| `utils/` | `vatRegime.js` | C | Pure: predicate of rule 5, mention texts (rule 2), bounds validation (rule 15), the period a switch inserts, the preview fingerprint, the French sentences of a period and of « Ce qui change » (month range, plurals). |
-| `utils/` | `pricing.js` | T | `getGlobalVatRate` is gone: the engine asks `forRow` with its own `bookingId` (a stored stay keeps its period), `kind` (a devis is live) and `bookingDate` / `startDate` (a new stay is priced under today's regime). The quote gains `vatRegime { periodId, regime, rate, legalMention, legalMentionText, legalMentionTextEn }`; the three `vatPercentage*` keys carry the period's rate. |
-| `utils/` | `devisPdf.js` | T | Rate and layout from `full.vatRegime` (attached by `devisModel.enrichDevis`); `not_subject` layout and mention (rule 12b, FR/EN labels). |
-| `utils/` | `devisQuote.js`, `publicPaymentMode.js`, `storedLinkComponents.js` | T | Basket rate from the row's period (rule 12c). |
-| `utils/` | `cancellationRequalification.js` | — | Unchanged; its caller passes the row's rate. |
-| `controllers/` | `vatRegimeController.js` | C | GET state, POST preview, POST switch, DELETE period; admin check; 409 / 422 shapes. |
-| `controllers/` | `reservationsController.js` | T | `storedSummary` from the row's period (rule 12a). |
-| `controllers/` | `paymentsController.js`, `refundsController.js`, `reservationCancellationController.js` | T | Rate from the row's period. |
-| `controllers/` | `settingsController.js`, `settingsSummaryController.js` | T | Rate edit → period in force (422 when `not_subject`); summary wording (rule 12e). |
-| `routes/` | `settings.js` | T | Mount `/api/settings/vat-regime*` (thin). |
-| `middleware/` | `enforceRoleAccess.js` | T | The accountant may `GET /settings/vat-regime`. |
-| `utils/` | `settingsResponse.js` | T | `vat: { regime, rate, legalMention }` of the regime in force. |
-| `plugins/accounting-export/` | `accountingModel.js`, `accountingExport.js` | T | Rate per row via `sdk.coreModule('vatRegimeModel')`; `not_subject` entries without VAT, commission TTC without 44566, compensation 0 % (rule 12g). Plugin version bump + changelog line. |
-| `plugins/sdk/` | core module list | T | Expose `vatRegimeModel` to plugins (`forRow`, `rateForRow`, `inForceBlock`): SDK 2.10.0, `coreModules.json`, `coreModuleHistory.json`. |
-| `middleware/` | — | — | Existing admin role guard reused. |
-| `scheduledTasks.js` | `scheduledTasks.js` | T | `tickVatRateMirror` at the hourly tick (rule 29); nothing else: a future-dated period needs no job, rule 5 is evaluated at insert. |
-| `utils/` | `settingsValidation.js` | T | `validateVatRate` accepts a decimal comma. |
-| `database.js` | `database.js` | T | `tryAddAppSettingsCol('vatFranchiseThreshold', 'REAL')` and `('vatFranchiseThresholdSetAt', 'TEXT')` — NULL for every existing install. |
-| `utils/` | `vatFranchise.js` | C | Pure: `parseThreshold` (reuses `revenueGoals.parseGoalAmount` with its own messages), `turnoverOf({ rows, compensations, from, to, share })` (rule 37 on ledger rows and received compensations), `expectedOf({ stay, installments, … })` (rule 38), `wordsOf` and `attentionSummary` (rules 39, 42), `levelOf({ collected, projected, threshold })` (rule 39), French titles / texts / home details. |
-| `models/` | `vatFranchiseModel.js` | C | `getFollowUp({ today })`: applies? (rule 35 via `vatRegimeModel.inForceBlock`), reads every stay through `financeModel.getLedgerStays`, their ledger through `financeDashboardModel.paymentsLedger` (returned by the factory for it, `withCommission: true`), the stay's own `htAmount` ratio at its period's rate, the unpaid buckets and installments, the received compensations; returns the card payload. |
-| `models/` | `financeDashboardModel.js` | T | `paymentsLedger` is returned by the factory, and with the opt-in `withCommission` each row carries `commission` (the share added back by rule 37a); `isPlatformStay` is exported. Without the option the rows, hence the « Encaissé » table, are unchanged. |
-| `models/` | `financeModel.js` | T | `getLedgerStays()`: every `reservation` and `cancelled` stay, with the shape of `getSummary`'s rows. |
-| `models/` | `settingsModel.js` | T | Reads the two columns; `setVatFranchiseThreshold(amount, today)` writes NULL or the amount, and the day only when the amount really changes. |
-| `controllers/` | `financeController.js` | T | `getVatFranchise` handler → `vatFranchiseModel.getFollowUp`. |
-| `controllers/` | `settingsController.js` | T | `vat.franchiseThreshold` validation (rule 36): 400 for a malformed amount, 422 when rule 35 does not apply. |
-| `routes/` | `dashboard.js` | T | Core source `vat-franchise` (rank 25, handler `financeController.getVatFranchise`), `skip` when rule 35 does not apply — so a VAT-registered install does not even declare the subject. |
-| `utils/` | `dashboardAttention.js` | T | `CORE_SUMMARIES['vat-franchise']` (rule 42). |
-| `utils/` | `settingsResponse.js` | T | `vat` block gains `franchise: { applies, threshold, setAt }`. |
-| `routes/` | `finance.js` | T | `GET /vat-franchise` (thin). |
-| `middleware/` | `enforceRoleAccess.js` | — | Unchanged: `/api/finance/*` stays admin-only. |
-| `scheduledTasks.js` | — | — | None (rule 43). |
-| `plugins/` | — | — | None (core, §1.5). |
+| `server/src/database.js` | `server/src/database.js` | T | Rule 22: `vat_periods` table, `reservations.vatPeriodId`, seed + backfill, `trg_reservations_vat_period` AFTER INSERT trigger, all idempotent. |
+| `server/src/models/` | `server/src/models/vatRegimeModel.js` | C | The leaf: read periods, `forRow` / `rateForRow` (resolves from the row, completing it from the database), period in force, `inForceBlock`, rate / mention of the period in force, mirror `app_settings.vatRate`. The only reader of that column. Takes the database as a parameter, so a minimal test schema without `vat_periods` answers the historical 10 %. |
+| `server/src/models/` | `server/src/models/vatRegimeSwitchModel.js` | C | Preview (the switch itself played in a savepoint and rolled back, so the preview is exact), switch (one transaction), undo of an unused period, the settings card's state. Split from the leaf because it calls the pricing engine, which reads the leaf. |
+| `server/src/utils/` | `server/src/utils/vatRegimeMigration.js` | C | Rule 22: table, column, seed, backfill (the same predicate as the trigger), trigger, mirror — idempotent, run on every boot. |
+| `server/src/models/` | `server/src/models/settingsModel.js` | T | `vatRate` writes route to the period in force (rule 9). |
+| `server/src/models/` | `server/src/models/financeModel.js` | T | `htAmount` per row via `forRow`; `showHt` in the dashboard payloads (rule 12d). |
+| `server/src/models/` | `server/src/models/refundsModel.js` | T | Re-rate lines of reassigned reservations (rule 16). |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `addHistoryEntry` (existing, `:1541`) — one entry per reassigned reservation (rule 16). |
+| `server/src/utils/` | `server/src/utils/vatRegime.js` | C | Pure: predicate of rule 5, mention texts (rule 2), bounds validation (rule 15), the period a switch inserts, the preview fingerprint, the French sentences of a period and of « Ce qui change » (month range, plurals). |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | `getGlobalVatRate` is gone: the engine asks `forRow` with its own `bookingId` (a stored stay keeps its period), `kind` (a devis is live) and `bookingDate` / `startDate` (a new stay is priced under today's regime). The quote gains `vatRegime { periodId, regime, rate, legalMention, legalMentionText, legalMentionTextEn }`; the three `vatPercentage*` keys carry the period's rate. |
+| `server/src/utils/` | `server/src/utils/devisPdf.js` | T | Rate and layout from `full.vatRegime` (attached by `devisModel.enrichDevis`); `not_subject` layout and mention (rule 12b, FR/EN labels). |
+| `server/src/utils/` | `server/src/utils/devisQuote.js`, `server/src/utils/publicPaymentMode.js`, `server/src/utils/storedLinkComponents.js` | T | Basket rate from the row's period (rule 12c). |
+| `server/src/utils/` | `server/src/utils/cancellationRequalification.js` | — | Unchanged; its caller passes the row's rate. |
+| `server/src/controllers/` | `server/src/controllers/vatRegimeController.js` | C | GET state, POST preview, POST switch, DELETE period; admin check; 409 / 422 shapes. |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `storedSummary` from the row's period (rule 12a). |
+| `server/src/controllers/` | `server/src/controllers/paymentsController.js`, `server/src/controllers/refundsController.js`, `server/src/controllers/reservationCancellationController.js` | T | Rate from the row's period. |
+| `server/src/controllers/` | `server/src/controllers/settingsController.js`, `server/src/controllers/settingsSummaryController.js` | T | Rate edit → period in force (422 when `not_subject`); summary wording (rule 12e). |
+| `server/src/routes/` | `server/src/routes/settings.js` | T | Mount `/api/settings/vat-regime*` (thin). |
+| `server/src/middleware/` | `server/src/middleware/enforceRoleAccess.js` | T | The accountant may `GET /settings/vat-regime`. |
+| `server/src/utils/` | `server/src/utils/settingsResponse.js` | T | `vat: { regime, rate, legalMention }` of the regime in force. |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountingModel.js`, `server/src/plugins/accounting-export/accountingExport.js` | T | Rate per row via `sdk.coreModule('vatRegimeModel')`; `not_subject` entries without VAT, commission TTC without 44566, compensation 0 % (rule 12g). Plugin version bump + changelog line. |
+| `server/src/plugins/sdk/` | core module list | T | Expose `vatRegimeModel` to plugins (`forRow`, `rateForRow`, `inForceBlock`): SDK 2.10.0, `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/coreModuleHistory.json`. |
+| `server/src/middleware/` | — | — | Existing admin role guard reused. |
+| `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | `tickVatRateMirror` at the hourly tick (rule 29); nothing else: a future-dated period needs no job, rule 5 is evaluated at insert. |
+| `server/src/utils/` | `server/src/utils/settingsValidation.js` | T | `validateVatRate` accepts a decimal comma. |
+| `server/src/database.js` | `server/src/database.js` | T | `tryAddAppSettingsCol('vatFranchiseThreshold', 'REAL')` and `('vatFranchiseThresholdSetAt', 'TEXT')` — NULL for every existing install. |
+| `server/src/utils/` | `server/src/utils/vatFranchise.js` | C | Pure: `parseThreshold` (reuses `revenueGoals.parseGoalAmount` with its own messages), `turnoverOf({ rows, compensations, from, to, share })` (rule 37 on ledger rows and received compensations), `expectedOf({ stay, installments, … })` (rule 38), `wordsOf` and `attentionSummary` (rules 39, 42), `levelOf({ collected, projected, threshold })` (rule 39), French titles / texts / home details. |
+| `server/src/models/` | `server/src/models/vatFranchiseModel.js` | C | `getFollowUp({ today })`: applies? (rule 35 via `vatRegimeModel.inForceBlock`), reads every stay through `financeModel.getLedgerStays`, their ledger through `financeDashboardModel.paymentsLedger` (returned by the factory for it, `withCommission: true`), the stay's own `htAmount` ratio at its period's rate, the unpaid buckets and installments, the received compensations; returns the card payload. |
+| `server/src/models/` | `server/src/models/financeDashboardModel.js` | T | `paymentsLedger` is returned by the factory, and with the opt-in `withCommission` each row carries `commission` (the share added back by rule 37a); `isPlatformStay` is exported. Without the option the rows, hence the « Encaissé » table, are unchanged. |
+| `server/src/models/` | `server/src/models/financeModel.js` | T | `getLedgerStays()`: every `reservation` and `cancelled` stay, with the shape of `getSummary`'s rows. |
+| `server/src/models/` | `server/src/models/settingsModel.js` | T | Reads the two columns; `setVatFranchiseThreshold(amount, today)` writes NULL or the amount, and the day only when the amount really changes. |
+| `server/src/controllers/` | `server/src/controllers/financeController.js` | T | `getVatFranchise` handler → `vatFranchiseModel.getFollowUp`. |
+| `server/src/controllers/` | `server/src/controllers/settingsController.js` | T | `vat.franchiseThreshold` validation (rule 36): 400 for a malformed amount, 422 when rule 35 does not apply. |
+| `server/src/routes/` | `server/src/routes/dashboard.js` | T | Core source `vat-franchise` (rank 25, handler `financeController.getVatFranchise`), `skip` when rule 35 does not apply — so a VAT-registered install does not even declare the subject. |
+| `server/src/utils/` | `server/src/utils/dashboardAttention.js` | T | `CORE_SUMMARIES['vat-franchise']` (rule 42). |
+| `server/src/utils/` | `server/src/utils/settingsResponse.js` | T | `vat` block gains `franchise: { applies, threshold, setAt }`. |
+| `server/src/routes/` | `server/src/routes/finance.js` | T | `GET /vat-franchise` (thin). |
+| `server/src/middleware/` | `server/src/middleware/enforceRoleAccess.js` | — | Unchanged: `/api/finance/*` stays admin-only. |
+| `server/src/scheduledTasks.js` | — | — | None (rule 43). |
+| `server/src/plugins/` | — | — | None (core, §1.5). |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/settings/` | `VatFiscalSettingsPage.jsx` | T | Hosts the regime card; the switch never goes through the page's Save. |
-| `components/` | `SettingsVatSection.jsx` | T | Current regime badge, rate field (`subject`) or mention select (`not_subject`), history, « Changer de régime… ». |
-| `components/` | `VatRegimeSwitchDialog.jsx` | C | Specific: inputs of rule 14 on `FormDialog`, server preview, acknowledgement, 409/422 display. |
-| `components/` | `VatPeriodHistory.jsx` | C | Specific: dated list of periods, « Annuler ce changement » on an unused latest one. |
-| `components/` | `PricingSummary.jsx`, `reservation/StoredPricingSummary.jsx` | T | Render `vatRegime` from the payload (rule 12a). |
-| `components/` | `FinanceHero.jsx`, `FinanceDetailPanel.jsx` | T | Hide HT when `showHt` is false. |
-| `components/property/` | `PropertyTariffTab.jsx` | T | Caption per regime (rule 12f) from `useVatRegime`. |
-| `plugins/accounting-export/` | `PlatformAccountsPage.jsx` | T | Commission and compensation VAT fields hidden in `not_subject` (they cannot apply). |
-| `hooks/` | `useVatRegime.js` | C | Load state, carry the preview / switch / delete calls (the 300 ms debounce lives in the dialog, which owns the draft). |
-| `api.js` | `api.js` | T | `getVatRegime`, `previewVatSwitch`, `switchVatRegime`, `deleteVatPeriod`. |
-| `constants/` | `vatRegime.js` | C | French labels of scopes and buttons. |
-| `components/` | `SettingsVatSection.jsx` | T | « Seuil de franchise (€) » field under the mention select while the draft mention is art. 293 B; caption « Saisi le 12/03/2026 » or the hint « Montant fixé par la loi pour l'activité. À vérifier avant saisie. ». |
-| `components/` | `ThresholdMeter.jsx` | C | **Generic**: a horizontal meter `{ value, projected?, limit, tone, ariaLabel }` — filled bar to `value`, hatched extension to `projected`, a tick at `limit`, overflow drawn past the tick. Generic because the goal bar of `FinanceHero` and any future quota (nights per year, micro-BIC ceiling) are the same shape. |
-| `components/` | `VatFranchiseCard.jsx` | C | Specific: title, `StatusBadge` of the level, the two figures (« Encaissé {année} », « Projection au 31/12 »), `ThresholdMeter`, level text, last year caption, « Saisir le seuil » / « Passer à la TVA… » action. Renders the payload only. |
-| `pages/` | `FinancePage.jsx` | T | Loads `api.getVatFranchise()` once (and on « Actualiser »); renders `VatFranchiseCard` between the hero and the insights when `applies`. |
-| `components/` | `attentionSubjects.js`, `VatFranchiseAlert.jsx` | T / C | Subject `vat-franchise` → `AttentionCard` whose « Voir le suivi » opens `/finance`. |
-| `hooks/` | `useSettingsForm.js` | T | The `vat` draft gains `franchiseThreshold` (from `franchise.threshold`); the server's `franchise` block is read-only. |
-| `api.js` | `api.js` | T | `getVatFranchise()`. |
-| `constants/` | `vatRegime.js` | T | Labels of the field and the card. |
-| `constants/` | `settingsMenu.js` | T | Search keywords of `/settings/tva-exercice` gain « Seuil de franchise ». |
-| `utils/` | `validation.js` | T | `vatThresholdInputError` — UX mirror of rule 36 (the server re-validates). |
+| `client/src/pages/settings/` | `client/src/pages/settings/VatFiscalSettingsPage.jsx` | T | Hosts the regime card; the switch never goes through the page's Save. |
+| `client/src/components/` | `client/src/components/SettingsVatSection.jsx` | T | Current regime badge, rate field (`subject`) or mention select (`not_subject`), history, « Changer de régime… ». |
+| `client/src/components/` | `client/src/components/VatRegimeSwitchDialog.jsx` | C | Specific: inputs of rule 14 on `FormDialog`, server preview, acknowledgement, 409/422 display. |
+| `client/src/components/` | `client/src/components/VatPeriodHistory.jsx` | C | Specific: dated list of periods, « Annuler ce changement » on an unused latest one. |
+| `client/src/components/` | `client/src/components/PricingSummary.jsx`, ~~`client/src/components/reservation/StoredPricingSummary.jsx`~~ | T | Render `vatRegime` from the payload (rule 12a). |
+| `client/src/components/` | `client/src/components/FinanceHero.jsx`, `client/src/components/FinanceDetailPanel.jsx` | T | Hide HT when `showHt` is false. |
+| `client/src/components/property/` | `client/src/components/property/PropertyTariffTab.jsx` | T | Caption per regime (rule 12f) from `useVatRegime`. |
+| `client/src/plugins/accounting-export/` | `client/src/plugins/accounting-export/PlatformAccountsPage.jsx` | T | Commission and compensation VAT fields hidden in `not_subject` (they cannot apply). |
+| `client/src/hooks/` | `client/src/hooks/useVatRegime.js` | C | Load state, carry the preview / switch / delete calls (the 300 ms debounce lives in the dialog, which owns the draft). |
+| `client/src/api.js` | `client/src/api.js` | T | `getVatRegime`, `previewVatSwitch`, `switchVatRegime`, `deleteVatPeriod`. |
+| `client/src/constants/` | `client/src/constants/vatRegime.js` | C | French labels of scopes and buttons. |
+| `client/src/components/` | `client/src/components/SettingsVatSection.jsx` | T | « Seuil de franchise (€) » field under the mention select while the draft mention is art. 293 B; caption « Saisi le 12/03/2026 » or the hint « Montant fixé par la loi pour l'activité. À vérifier avant saisie. ». |
+| `client/src/components/` | `client/src/components/ThresholdMeter.jsx` | C | **Generic**: a horizontal meter `{ value, projected?, limit, tone, ariaLabel }` — filled bar to `value`, hatched extension to `projected`, a tick at `limit`, overflow drawn past the tick. Generic because the goal bar of `FinanceHero` and any future quota (nights per year, micro-BIC ceiling) are the same shape. |
+| `client/src/components/` | `client/src/components/VatFranchiseCard.jsx` | C | Specific: title, `StatusBadge` of the level, the two figures (« Encaissé {année} », « Projection au 31/12 »), `ThresholdMeter`, level text, last year caption, « Saisir le seuil » / « Passer à la TVA… » action. Renders the payload only. |
+| `client/src/pages/` | `client/src/pages/FinancePage.jsx` | T | Loads `api.getVatFranchise()` once (and on « Actualiser »); renders `VatFranchiseCard` between the hero and the insights when `applies`. |
+| `client/src/components/` | `client/src/components/attentionSubjects.js`, `client/src/components/VatFranchiseAlert.jsx` | T / C | Subject `vat-franchise` → `AttentionCard` whose « Voir le suivi » opens `/finance`. |
+| `client/src/hooks/` | `client/src/hooks/useSettingsForm.js` | T | The `vat` draft gains `franchiseThreshold` (from `franchise.threshold`); the server's `franchise` block is read-only. |
+| `client/src/api.js` | `client/src/api.js` | T | `getVatFranchise()`. |
+| `client/src/constants/` | `client/src/constants/vatRegime.js` | T | Labels of the field and the card. |
+| `client/src/constants/` | `client/src/constants/settingsMenu.js` | T | Search keywords of `/settings/tva-exercice` gain « Seuil de franchise ». |
+| `client/src/utils/` | `client/src/utils/validation.js` | T | `vatThresholdInputError` — UX mirror of rule 36 (the server re-validates). |
 
 **Component reuse declaration:**
 

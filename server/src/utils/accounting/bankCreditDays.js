@@ -75,6 +75,7 @@ function createReader(db) {
   const hasLinks = hasTable(db, 'payment_links');
   const hasSplits = hasTable(db, 'mollie_payment_splits');
   const hasInstallments = hasTable(db, 'reservation_installments');
+  const hasStays = hasTable(db, 'reservations');
 
   const creditsOfKeys = (reservationId, keys) => {
     if (!hasBank || !keys.length) return [];
@@ -97,14 +98,17 @@ function createReader(db) {
   };
   const linkById = (id) => (hasLinks ? db.prepare('SELECT * FROM payment_links WHERE id = ?').get(Number(id)) : null);
 
-  // The link a stay entry was paid through, on the very day the entry is dated.
+  // The link a stay entry was paid through, on the very day the entry is dated. A stay born from a devis (quote-full-or-installments rule 17) keeps the
+  // links of its devis: they never moved to the stay, so the devis is read too (journal-on-bank-credit-day rule 12).
   const stayLinkOf = (entry) => {
     if (!hasLinks) return null;
     const paidOn = (l) => parisDayOf(l.paidAt) === entry.paidDate;
-    const paid = db.prepare("SELECT * FROM payment_links WHERE reservationId = ? AND status = 'paid'").all(Number(entry.reservationId)).filter((l) => !l.saleRef && !l.basketJson);
+    const holders = [Number(entry.reservationId), ...(hasStays ? db.prepare('SELECT id FROM reservations WHERE convertedReservationId = ?').all(Number(entry.reservationId)).map((r) => r.id) : [])];
+    const paid = db.prepare(`SELECT * FROM payment_links WHERE reservationId IN (${holders.map(() => '?').join(',')}) AND status = 'paid'`).all(...holders).filter((l) => !l.saleRef && !l.basketJson);
     if (entry.kind === 'installment' && entry.installment) {
       const row = hasInstallments ? db.prepare('SELECT id FROM reservation_installments WHERE reservationId = ? AND number = ?').get(Number(entry.reservationId), entry.installment.number) : null;
-      return paid.find((l) => l.type === 'installment' && row && Number(l.installmentId) === Number(row.id) && paidOn(l)) || null;
+      // The Acompte link of a devis (`installment-deposit`) pays installment 1 of the plan it creates.
+      return paid.find((l) => paidOn(l) && ((l.type === 'installment' && row && Number(l.installmentId) === Number(row.id)) || (l.type === 'installment-deposit' && entry.installment.number === 1))) || null;
     }
     const types = { deposit: ['deposit', 'full'], balance: ['balance', 'full'], complement: ['complement'] }[entry.kind];
     return types ? paid.find((l) => types.includes(String(l.type)) && paidOn(l)) || null : null;

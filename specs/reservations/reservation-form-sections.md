@@ -79,20 +79,20 @@ warnings, baby-bed availability, per-hour resources, custom options — all pres
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `components/reservation/` | `ReservationFormContext.js` | C | `createContext` + `ReservationFormProvider` + `useReservationForm()` hook. Pure plumbing. |
-| `components/reservation/` | `StaySection.js` | C | Dates + property + mini calendar + min-nights hint. Consumes the context. |
-| `components/reservation/` | `GuestsBedsSection.js` | C | Guests + beds + capacity warnings + "Suggérer les lits". Consumes the context. |
-| `components/reservation/` | `ExtrasSection.js` | C | Options (incl. auto) + custom options + resources pickers. Consumes the context. |
-| `components/reservation/` | `FinanceSection.js` | C | Manual price + "Actualiser les tarifs" + deposit/balance/caution + paid toggles. Consumes the context. |
-| `pages/` | `ReservationPage.js` | T | Assemble the memoized context value; wrap the form in `<ReservationFormProvider>`; render the sections; remove the moved JSX + now-unused imports. Small sections (Client/Canal/Notes) inline or tiny components. |
-| `(test infra)` | `src/setupTests.js` + dev deps | C | Add `@testing-library/react` + `jest-dom` + `user-event` so the section component tests (§7) can run via `react-scripts test`. |
-| `components/reservation/__tests__/` | `*.test.js` | C | One test per section + a context-guard test (see §7). |
+| `client/src/components/reservation/` | `client/src/components/reservation/ReservationFormContext.jsx` | C | `createContext` + `ReservationFormProvider` + `useReservationForm()` hook. Pure plumbing. |
+| `client/src/components/reservation/` | `client/src/components/reservation/StaySection.jsx` | C | Dates + property + mini calendar + min-nights hint. Consumes the context. |
+| `client/src/components/reservation/` | `client/src/components/reservation/GuestsBedsSection.jsx` | C | Guests + beds + capacity warnings + "Suggérer les lits". Consumes the context. |
+| `client/src/components/reservation/` | `client/src/components/reservation/ExtrasSection.jsx` | C | Options (incl. auto) + custom options + resources pickers. Consumes the context. |
+| `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx` | C | Manual price + "Actualiser les tarifs" + deposit/balance/caution + paid toggles. Consumes the context. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Assemble the memoized context value; wrap the form in `<ReservationFormProvider>`; render the sections; remove the moved JSX + now-unused imports. Small sections (Client/Canal/Notes) inline or tiny components. |
+| `(test infra)` | `client/src/setupTests.js` + dev deps | C | Add `@testing-library/react` + `jest-dom` + `user-event` so the section component tests (§7) can run via `react-scripts test`. |
+| `client/src/components/reservation/__tests__/` | `*.test.js` | C | One test per section + a context-guard test (see §7). |
 
 **Component reuse declaration:**
 
 | Category | Components | Notes |
 |---|---|---|
-| **Created (specific / feature-local)** | `ReservationFormContext`, `StaySection`, `GuestsBedsSection`, `ExtrasSection`, `FinanceSection` | Page-specific (coupled to the reservation form). The context avoids prop-drilling; sections are a readability decomposition, not reuse. Under `components/reservation/`. |
+| **Created (specific / feature-local)** | `ReservationFormContext`, `StaySection`, `GuestsBedsSection`, `ExtrasSection`, `FinanceSection` | Page-specific (coupled to the reservation form). The context avoids prop-drilling; sections are a readability decomposition, not reuse. Under `client/src/components/reservation/`. |
 
 No server, API, or data changes.
 

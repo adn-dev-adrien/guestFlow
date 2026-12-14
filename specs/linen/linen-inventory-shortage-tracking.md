@@ -219,34 +219,34 @@ towel sets, global across all properties) in a dedicated Settings sub-menu. The 
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `database.js` | `database.js` | T | 6 idempotent ALTER TABLE adding the stock columns to `app_settings`. |
-| `models/settingsModel.js` | `settingsModel.js` | T | Adds the 6 stock columns to `COLUMNS` + their numeric defaults to `NUMERIC_DEFAULTS`. |
-| `controllers/settingsController.js` | `settingsController.js` | T | New `LINEN_STOCK_FIELDS` group + handler in `updateSettings`. Validation: each value coerced to a non-negative integer (`Math.max(0, Math.floor(Number(...)))`). |
-| `utils/settingsResponse.js` | `settingsResponse.js` | T | Adds the `linenStock` block to the response shape. |
-| `utils/linenInventory.js` | `linenInventory.js` | C | **Core simulation engine.** Pure function `simulateInventory({ stock, reservations, options, propertyDefaults, laundryWeekday, from, to })` returns `{ days: [{ date, clean, inCirculation, dirty, atLaundry, shortages: [{ type, missing, impactedReservationIds }] }], shortagesByType: { single: { firstDate, maxMissing, impactedReservationIds }, ... } }`. No DB access — caller assembles the inputs. |
-| `models/linenInventoryModel.js` | `linenInventoryModel.js` | C | Thin DB-access wrapper that gathers the inputs (reservations + options + defaults + settings) and delegates to `utils/linenInventory.js`. |
-| `controllers/planningController.js` | `planningController.js` | T | New action `linenInventory(req, res)` — wraps the model + returns the per-day series. Reused by the Planning card. |
-| `controllers/dashboardController.js` (new) | `dashboardController.js` | C | New thin controller with `linenShortage(req, res)` returning the grouped-by-type shortage payload. |
-| `routes/planning.js` | `planning.js` | T | Adds `GET /api/planning/linen-inventory`. |
-| `routes/dashboard.js` (new) | `dashboard.js` | C | Adds `GET /api/dashboard/linen-shortage`. Mounted under `/api/dashboard`. |
-| `index.js` | `index.js` | T | Wires the new dashboard router. |
-| `tests/` | `linen-inventory.unit.test.js` | C | Pure-function tests on the engine. ≥ 15 cases: conservation invariant on every day; multi-property aggregation; property-default fallback; per-type stock = 0 = silent; shortage detection + impacted reservations; arrivals on a laundry day come from same-day pick-up; bathroom qty sub-occupation factor honoured; devis excluded. |
-| `tests/` | `linen-inventory-model.unit.test.js` | C | In-memory DB integration: model gathers inputs correctly + delegates. |
-| `tests/` | `dashboard-controller-linen.unit.test.js` | C | Controller payload shape pinned. |
-| `tests/` | `planning-controller-linen-inventory.unit.test.js` | C | Per-day Planning payload pinned. |
+| `server/src/database.js` | `server/src/database.js` | T | 6 idempotent ALTER TABLE adding the stock columns to `app_settings`. |
+| `server/src/models/settingsModel.js` | `server/src/models/settingsModel.js` | T | Adds the 6 stock columns to `COLUMNS` + their numeric defaults to `NUMERIC_DEFAULTS`. |
+| `server/src/controllers/settingsController.js` | `server/src/controllers/settingsController.js` | T | New `LINEN_STOCK_FIELDS` group + handler in `updateSettings`. Validation: each value coerced to a non-negative integer (`Math.max(0, Math.floor(Number(...)))`). |
+| `server/src/utils/settingsResponse.js` | `server/src/utils/settingsResponse.js` | T | Adds the `linenStock` block to the response shape. |
+| `server/src/plugins/linen/linenInventory.js` | `server/src/plugins/linen/linenInventory.js` | C | **Core simulation engine.** Pure function `simulateInventory({ stock, reservations, options, propertyDefaults, laundryWeekday, from, to })` returns `{ days: [{ date, clean, inCirculation, dirty, atLaundry, shortages: [{ type, missing, impactedReservationIds }] }], shortagesByType: { single: { firstDate, maxMissing, impactedReservationIds }, ... } }`. No DB access — caller assembles the inputs. |
+| `server/src/plugins/linen/linenInventoryModel.js` | `server/src/plugins/linen/linenInventoryModel.js` | C | Thin DB-access wrapper that gathers the inputs (reservations + options + defaults + settings) and delegates to `server/src/plugins/linen/linenInventory.js`. |
+| `server/src/plugins/linen/planningController.js` | `server/src/plugins/linen/planningController.js` | T | New action `linenInventory(req, res)` — wraps the model + returns the per-day series. Reused by the Planning card. |
+| `server/src/controllers/dashboardController.js` (new) | `server/src/controllers/dashboardController.js` | C | New thin controller with `linenShortage(req, res)` returning the grouped-by-type shortage payload. |
+| `server/src/routes/planning.js` | `server/src/routes/planning.js` | T | Adds `GET /api/planning/linen-inventory`. |
+| `server/src/routes/dashboard.js` (new) | `server/src/routes/dashboard.js` | C | Adds `GET /api/dashboard/linen-shortage`. Mounted under `/api/dashboard`. |
+| `server/src/index.js` | `server/src/index.js` | T | Wires the new dashboard router. |
+| `server/src/tests/` | `server/src/plugins/linen/tests/linen-inventory.unit.test.js` | C | Pure-function tests on the engine. ≥ 15 cases: conservation invariant on every day; multi-property aggregation; property-default fallback; per-type stock = 0 = silent; shortage detection + impacted reservations; arrivals on a laundry day come from same-day pick-up; bathroom qty sub-occupation factor honoured; devis excluded. |
+| `server/src/tests/` | ~~`linen-inventory-model.unit.test.js`~~ | C | In-memory DB integration: model gathers inputs correctly + delegates. |
+| `server/src/tests/` | `server/src/plugins/linen/tests/dashboard-controller-linen.unit.test.js` | C | Controller payload shape pinned. |
+| `server/src/tests/` | ~~`planning-controller-linen-inventory.unit.test.js`~~ | C | Per-day Planning payload pinned. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `api.js` | `api.js` | T | Two new helpers: `getLinenInventory({ from, to })` + `getLinenShortageAlert()`. |
-| `constants/sidebar.js` _(or wherever the routes table lives)_ | _existing_ | T | New sidebar entry **Stock blanchisserie** under Paramètres → route `/parametres/stock-blanchisserie`. |
-| `App.js` | `App.js` | T | New `<Route path="/parametres/stock-blanchisserie" element={<LinenStockPage />} />`. |
-| `pages/LinenStockPage.js` | `LinenStockPage.js` | C | Standalone page with 6 number fields, Save button, validation. Reads `linenStock` from `/api/settings` + writes via `PUT /api/settings { linenStock: {...} }`. Consistent with the existing SettingsPage section pattern + uses `PageActionBar`. |
-| `components/LaundryDayCard.js` | `LaundryDayCard.js` | T | Adds the 3rd block `Disponible après ce dépôt :` with type rows; red colouring on negative values. Reads new props `inventoryAfter` (alongside existing `data`). |
-| `pages/PlanningPage.js` | `PlanningPage.js` | T | Calls `api.getLinenInventory` alongside the existing laundry-summary fetch; threads the per-laundry-day inventory into `<LaundryDayCard inventoryAfter={…} />`. |
-| `components/LinenShortageAlert.js` | `LinenShortageAlert.js` | C | Read-only Dashboard alert rendering the grouped-by-type list. Hidden when no shortage. |
-| `pages/Dashboard.js` | `Dashboard.js` | T | Mounts `<LinenShortageAlert />` at the top. |
+| `client/src/api.js` | `client/src/api.js` | T | Two new helpers: `getLinenInventory({ from, to })` + `getLinenShortageAlert()`. |
+| ~~`client/src/constants/sidebar.js`~~ _(or wherever the routes table lives)_ | _existing_ | T | New sidebar entry **Stock blanchisserie** under Paramètres → route `/parametres/stock-blanchisserie`. |
+| `client/src/App.jsx` | `client/src/App.jsx` | T | New `<Route path="/parametres/stock-blanchisserie" element={<LinenStockPage />} />`. |
+| `client/src/plugins/linen/LinenStockPage.jsx` | `client/src/plugins/linen/LinenStockPage.jsx` | C | Standalone page with 6 number fields, Save button, validation. Reads `linenStock` from `/api/settings` + writes via `PUT /api/settings { linenStock: {...} }`. Consistent with the existing SettingsPage section pattern + uses `PageActionBar`. |
+| `client/src/plugins/linen/LaundryDayCard.jsx` | `client/src/plugins/linen/LaundryDayCard.jsx` | T | Adds the 3rd block `Disponible après ce dépôt :` with type rows; red colouring on negative values. Reads new props `inventoryAfter` (alongside existing `data`). |
+| `client/src/pages/PlanningPage.jsx` | `client/src/pages/PlanningPage.jsx` | T | Calls `api.getLinenInventory` alongside the existing laundry-summary fetch; threads the per-laundry-day inventory into `<LaundryDayCard inventoryAfter={…} />`. |
+| `client/src/plugins/linen/LinenShortageAlert.jsx` | `client/src/plugins/linen/LinenShortageAlert.jsx` | C | Read-only Dashboard alert rendering the grouped-by-type list. Hidden when no shortage. |
+| `client/src/pages/Dashboard.jsx` | `client/src/pages/Dashboard.jsx` | T | Mounts `<LinenShortageAlert />` at the top. |
 
 **Component reuse declaration:**
 

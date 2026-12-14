@@ -404,35 +404,35 @@ screen or endpoint: the customer sees only the features themselves.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `pluginGovernance.js` | C | `operatorManaged({ env, licence })` (rule 1), `desiredPlugins(licence)` (`activePlugins` ∩ `plugins`, rules 15, 21), `pendingEraseOrders(licence)` (rule 23) — pure |
-| `utils/` | `licence.js` | T | Expose `activePlugins()` and `eraseOrders()` of the valid (or expired, as for `plugins`) payload; `null` when absent |
-| `utils/` | `pluginReconciler.js` | C | Rules 16–19, 23: diff desired vs `plugins` rows, ordered plan (deactivate dependants first, activate requirements first), calls the controller's handlers, writes outcomes; pure planning + injected effects for tests |
-| `middleware/` | `requireSelfManagedPlugins.js` | C | Rule 4: 404 (unknown-route body) for the lifecycle routes when `operatorManaged()` |
-| `routes/` | `plugins.js` | T | Mount the guard on the lifecycle routes; `settings` routes untouched |
-| `controllers/` | `pluginsController.js` | T | Rule 5: `list` narrows to live `{ id, name, icon, setup }` when operator-managed; expose `install/activate/deactivate/uninstall` internals for the reconciler (no HTTP round-trip) |
-| `controllers/` | `authController.js` | T | Rule 3: `pluginsManageable` in `login`/`me` (admin && !operatorManaged) |
-| `controllers/` | `onboardingController.js` | T | Rule 8: `pluginStep` in `GET`, 404 on `PUT /plugins` when operator-managed; `pluginsSummary` omitted |
-| `models/` | `pluginProvisioningModel.js` | C | Read/write `plugin_provisioning` and `plugin_provisioning_meta` (applied licence, `facts:<id>`, `erase:<order>`) |
-| `utils/` | `captureHandler.js` | C | Runs an Express handler and resolves its answer, shared by the start assistant and the reconciler (extracted from `onboardingController`) |
-| `utils/` | `pluginsSchema.js` | T | Idempotent `CREATE TABLE IF NOT EXISTS` for the two tables (§5) |
-| `tasks/` | `pluginProvisioning.js` | C | Rule 16: at boot (after plugins load) and every minute; hourly retry of `blocked` (rule 19) |
-| `scheduledTasks.js` | `scheduledTasks.js` | T | Registers the task |
-| `controllers/` | `settingsSummary`, `routes/onboarding.js`, `routes/settings.js` | — | Unchanged: the summary still reads `views()` (the Plugins row is hidden with its menu entry) |
-| `database.js` | — | — | Unchanged: the plugin tables are created by `pluginsSchema.js`, already called at boot |
+| `server/src/utils/` | `server/src/utils/pluginGovernance.js` | C | `operatorManaged({ env, licence })` (rule 1), `desiredPlugins(licence)` (`activePlugins` ∩ `plugins`, rules 15, 21), `pendingEraseOrders(licence)` (rule 23) — pure |
+| `server/src/utils/` | `server/src/utils/licence.js` | T | Expose `activePlugins()` and `eraseOrders()` of the valid (or expired, as for `plugins`) payload; `null` when absent |
+| `server/src/utils/` | `server/src/utils/pluginReconciler.js` | C | Rules 16–19, 23: diff desired vs `plugins` rows, ordered plan (deactivate dependants first, activate requirements first), calls the controller's handlers, writes outcomes; pure planning + injected effects for tests |
+| `server/src/middleware/` | `server/src/middleware/requireSelfManagedPlugins.js` | C | Rule 4: 404 (unknown-route body) for the lifecycle routes when `operatorManaged()` |
+| `server/src/routes/` | `server/src/routes/plugins.js` | T | Mount the guard on the lifecycle routes; `settings` routes untouched |
+| `server/src/controllers/` | `server/src/controllers/pluginsController.js` | T | Rule 5: `list` narrows to live `{ id, name, icon, setup }` when operator-managed; expose `install/activate/deactivate/uninstall` internals for the reconciler (no HTTP round-trip) |
+| `server/src/controllers/` | `server/src/controllers/authController.js` | T | Rule 3: `pluginsManageable` in `login`/`me` (admin && !operatorManaged) |
+| `server/src/controllers/` | `server/src/controllers/onboardingController.js` | T | Rule 8: `pluginStep` in `GET`, 404 on `PUT /plugins` when operator-managed; `pluginsSummary` omitted |
+| `server/src/models/` | `server/src/models/pluginProvisioningModel.js` | C | Read/write `plugin_provisioning` and `plugin_provisioning_meta` (applied licence, `facts:<id>`, `erase:<order>`) |
+| `server/src/utils/` | `server/src/utils/captureHandler.js` | C | Runs an Express handler and resolves its answer, shared by the start assistant and the reconciler (extracted from `onboardingController`) |
+| `server/src/utils/` | `server/src/utils/pluginsSchema.js` | T | Idempotent `CREATE TABLE IF NOT EXISTS` for the two tables (§5) |
+| `server/src/tasks/` | `server/src/tasks/pluginProvisioning.js` | C | Rule 16: at boot (after plugins load) and every minute; hourly retry of `blocked` (rule 19) |
+| `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | Registers the task |
+| `server/src/controllers/` | `settingsSummary`, `server/src/routes/onboarding.js`, `server/src/routes/settings.js` | — | Unchanged: the summary still reads `views()` (the Plugins row is hidden with its menu entry) |
+| `server/src/database.js` | — | — | Unchanged: the plugin tables are created by `server/src/utils/pluginsSchema.js`, already called at boot |
 
 ### 4.2 Server side — console (`control-plane/server/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` | `database.js` | T | `customer_plugins`, `customer_erase_orders`, column `customers.pluginsSeededAt` (§5) |
-| `controllers/` | `customerModulesController.js` | C | Rules 10–14, 22: the « Modules » view (lines, states, counts, refusals), switch, erase, retry; audit lines; licence re-issue |
-| `controllers/` | `customersController.js` | T | Rule 13: modules at creation; edge case: plan change drops modules no longer allowed |
-| `routes/` | `console.js` | T | The four endpoints of §4.4 |
-| `utils/` | `licenceIssuer.js` | T | `buildPayload` adds `activePlugins` (seeded customers only) and `eraseOrders` (rules 15, 23); `allowedPlugins` is shared with the modules view |
-| `models/` | `customerPluginsModel.js` | C | The operator's choice, the erase orders, the seed marker |
-| `utils/` | `instances.js` | T | `readFacts` also reads `plugin_provisioning`, `plugin_provisioning_meta`, and each inactive plugin's data lines (rules 20, 22) |
-| `utils/` | `moduleStates.js` | C | Rule 14: one line's state from (choice, facts, licence issuedAt, now) — pure |
-| `tasks/` | `scheduler.js` | T | Rule 25: every minute, `syncModules` seeds the customers that became readable and closes the erase orders the space ran (rule 23); « Relever maintenant » reuses the seed |
+| `server/src/database.js` | `server/src/database.js` | T | `customer_plugins`, `customer_erase_orders`, column `customers.pluginsSeededAt` (§5) |
+| `control-plane/server/src/controllers/` | `control-plane/server/src/controllers/customerModulesController.js` | C | Rules 10–14, 22: the « Modules » view (lines, states, counts, refusals), switch, erase, retry; audit lines; licence re-issue |
+| `control-plane/server/src/controllers/` | `control-plane/server/src/controllers/customersController.js` | T | Rule 13: modules at creation; edge case: plan change drops modules no longer allowed |
+| `control-plane/server/src/routes/` | `control-plane/server/src/routes/console.js` | T | The four endpoints of §4.4 |
+| `control-plane/server/src/utils/` | `control-plane/server/src/utils/licenceIssuer.js` | T | `buildPayload` adds `activePlugins` (seeded customers only) and `eraseOrders` (rules 15, 23); `allowedPlugins` is shared with the modules view |
+| `control-plane/server/src/models/` | `control-plane/server/src/models/customerPluginsModel.js` | C | The operator's choice, the erase orders, the seed marker |
+| `control-plane/server/src/utils/` | `control-plane/server/src/utils/instances.js` | T | `readFacts` also reads `plugin_provisioning`, `plugin_provisioning_meta`, and each inactive plugin's data lines (rules 20, 22) |
+| `control-plane/server/src/utils/` | `control-plane/server/src/utils/moduleStates.js` | C | Rule 14: one line's state from (choice, facts, licence issuedAt, now) — pure |
+| `control-plane/server/src/tasks/` | `control-plane/server/src/tasks/scheduler.js` | T | Rule 25: every minute, `syncModules` seeds the customers that became readable and closes the erase orders the space ran (rule 23); « Relever maintenant » reuses the seed |
 
 ### 4.3 Client side
 
@@ -457,7 +457,7 @@ screen or endpoint: the customer sees only the features themselves.
 
 ### 4.4 API contract
 
-**Console** (operator session, second factor, same-origin writes — `control-plane-plans-and-access.md`
+**Console** (operator session, second factor, same-origin writes — `specs/hosting/control-plane-plans-and-access.md`
 rules 31, 36):
 
 | Method | Endpoint | Request | Response | Notes |

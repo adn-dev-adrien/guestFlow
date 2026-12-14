@@ -52,19 +52,19 @@ During check-in, the guest can also ask for milk, and state how many viennoiseri
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` | `database.js` (+ `schema.sql`) | T | 3 guarded columns on `reservations`: `breakfastMilk`, `breakfastPastries`, `breakfastCereals` (INTEGER NOT NULL DEFAULT 0) |
-| `models/` | `reservationsModel.js` | T | `commitArrivalSas` writes the 3 new columns (clamped ≥ 0 ints, default 0 when omitted) |
-| `models/` | `breakfastModel.js` | T | SELECTs + `getForReservation` + planning items gain `milk, pastries, cereals` |
-| `controllers/` | `sasController.js` | T | `getSas` breakfast block + `commitArrival` forwarding gain the 3 fields |
-| `routes/` | — | — | (none — existing endpoints, additive payloads) |
+| `server/src/database.js` | `server/src/database.js` (+ `server/src/schema.sql`) | T | 3 guarded columns on `reservations`: `breakfastMilk`, `breakfastPastries`, `breakfastCereals` (INTEGER NOT NULL DEFAULT 0) |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `commitArrivalSas` writes the 3 new columns (clamped ≥ 0 ints, default 0 when omitted) |
+| `server/src/models/` | `server/src/models/breakfastModel.js` | T | SELECTs + `getForReservation` + planning items gain `milk, pastries, cereals` |
+| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas` breakfast block + `commitArrival` forwarding gain the 3 fields |
+| `server/src/routes/` | — | — | (none — existing endpoints, additive payloads) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/sas/` | `ReservationSasDialog.js` | T | « Lait » stepper; « À manger » section (2 steppers); food coherence hint + combined confirm message; big time input; payload fields |
-| `components/` | `OptionDayCard.js` | T | Renders `milk` in the drinks counters and a Viennoiseries / Céréales row |
-| `pages/` | `PlanningPage.js` | T | The breakfast-card item mapping whitelists fields — `milk`, `pastries`, `cereals` added (found during UI verification: the API sent them but the mapping dropped them) |
+| `client/src/components/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | « Lait » stepper; « À manger » section (2 steppers); food coherence hint + combined confirm message; big time input; payload fields |
+| `client/src/components/` | `client/src/components/OptionDayCard.jsx` | T | Renders `milk` in the drinks counters and a Viennoiseries / Céréales row |
+| `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | The breakfast-card item mapping whitelists fields — `milk`, `pastries`, `cereals` added (found during UI verification: the API sent them but the mapping dropped them) |
 
 **Component reuse declaration:**
 

@@ -106,13 +106,13 @@ but is **excluded from the accounting (compta) and the accounting export**.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` | `database.js` | T | Idempotent migration: `complementPaidCash INTEGER NOT NULL DEFAULT 0`, `endOfStayComplementPaidCash INTEGER NOT NULL DEFAULT 0` (the `endOfStayComplementPaid/PaidDate` columns already exist). |
-| `controllers/` | `reservationsController.js` | T | `updatePayment`: accept `endOfStayComplementPaid` + `endOfStayComplementPaidDate` (mirror complement) and the two cash flags (cash ON ⇒ also set paid + date; cash OFF ⇒ clear). Add these fields to the past-reservation payment allowlist. |
-| `models/` | `accountingModel.js` | T | `encaissementsByMonth`: (a) **exclude** cash complements from the existing `complement` entry (`AND complementPaidCash = 0`); (b) **add** the end-of-stay complement as a new `endOfStayComplement` entry when `endOfStayComplementPaid = 1 AND endOfStayComplementPaidCash = 0 AND endOfStayComplementPaidDate ∈ month`. Select the new columns. |
-| `utils/` | `accountingExport.js` | T | Map the new `endOfStayComplement` kind to journal rows (account codes + VAT per §9 Q1). |
-| `models/` | `financeModel.js` | T | `getSummary`: add the end-of-stay complement to collected/pending like the arrival complement. **Caisse-interne complements are NOT excluded here** — they count as collected (only the accounting export excludes them). |
-| `models/` | `reservationsModel.js` | — | `getByIdWithDetails` already returns `r.*` (new columns flow to the fiche automatically). |
-| `models/` | `reservationsModel.js` (`list`) | — | Returns `r.*`, so the planning/finance reads see the new flags with no query change. |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: `complementPaidCash INTEGER NOT NULL DEFAULT 0`, `endOfStayComplementPaidCash INTEGER NOT NULL DEFAULT 0` (the `endOfStayComplementPaid/PaidDate` columns already exist). |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `updatePayment`: accept `endOfStayComplementPaid` + `endOfStayComplementPaidDate` (mirror complement) and the two cash flags (cash ON ⇒ also set paid + date; cash OFF ⇒ clear). Add these fields to the past-reservation payment allowlist. |
+| `server/src/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | `encaissementsByMonth`: (a) **exclude** cash complements from the existing `complement` entry (`AND complementPaidCash = 0`); (b) **add** the end-of-stay complement as a new `endOfStayComplement` entry when `endOfStayComplementPaid = 1 AND endOfStayComplementPaidCash = 0 AND endOfStayComplementPaidDate ∈ month`. Select the new columns. |
+| `server/src/utils/` | `server/src/plugins/accounting-export/accountingExport.js` | T | Map the new `endOfStayComplement` kind to journal rows (account codes + VAT per §9 Q1). |
+| `server/src/models/` | `server/src/models/financeModel.js` | T | `getSummary`: add the end-of-stay complement to collected/pending like the arrival complement. **Caisse-interne complements are NOT excluded here** — they count as collected (only the accounting export excludes them). |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | — | `getByIdWithDetails` already returns `r.*` (new columns flow to the fiche automatically). |
+| `server/src/models/` | `server/src/models/reservationsModel.js` (`list`) | — | Returns `r.*`, so the planning/finance reads see the new flags with no query change. |
 
 **Notes:** routes stay thin. The cash exclusion is a single `AND …Cash = 0` per aggregation site; the
 end-of-stay inclusion mirrors the existing complement paths. The end-of-stay accounting entry is the
@@ -122,10 +122,10 @@ only non-trivial addition (§9 Q1).
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/reservation/` | `FinanceSection.js` | T | Add the **end-of-stay complement block** (amount + parsed detail + « payé » toggle + date), mirroring the arrival complement block. Add a **« Caisse interne »** control to **both** complement blocks. Persists via `api.markPayment` when editing an existing reservation; mirrors into the form. |
-| `pages/` | `ReservationPage.js` | T | Load the new fields into the form (`complementPaidCash`, `endOfStayComplement*`) + add them to `EMPTY_FORM`. |
-| `components/` | `ReservationCard.js` | — | No change needed: a caisse-interne complement has `complementPaid = 1`, so the existing chip already shows it as « perçu » (not « à percevoir »). |
-| `api.js` | `api.js` | — | `markPayment` already forwards an arbitrary payment payload — passes the new fields through. |
+| `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx` | T | Add the **end-of-stay complement block** (amount + parsed detail + « payé » toggle + date), mirroring the arrival complement block. Add a **« Caisse interne »** control to **both** complement blocks. Persists via `api.markPayment` when editing an existing reservation; mirrors into the form. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Load the new fields into the form (`complementPaidCash`, `endOfStayComplement*`) + add them to `EMPTY_FORM`. |
+| `client/src/components/` | `client/src/components/ReservationCard.jsx` | — | No change needed: a caisse-interne complement has `complementPaid = 1`, so the existing chip already shows it as « perçu » (not « à percevoir »). |
+| `client/src/api.js` | `client/src/api.js` | — | `markPayment` already forwards an arbitrary payment payload — passes the new fields through. |
 
 **Component reuse declaration:** the end-of-stay block reuses the existing complement-block layout in
 `FinanceSection` (extract a small local sub-component if the duplication is non-trivial); no new generic

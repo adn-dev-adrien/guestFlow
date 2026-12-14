@@ -28,7 +28,12 @@ const emailLogModel = require('../models/emailLogModel');
 const { formatMomentLong } = require('../utils/dateFr');
 const { VARIABLES } = require('../utils/templateTokens');
 const { buildContext } = require('../utils/emailContextBuilder');
-const { DEFAULT_TEMPLATES, VALID_UNTIL_SENTENCE } = require('../utils/defaultEmailTemplatesRegistry');
+const { DEFAULT_TEMPLATES: CURRENT_TEMPLATES, PRE_TRANSFER_BODIES, VALID_UNTIL_SENTENCE } = require('../utils/defaultEmailTemplatesRegistry');
+// This suite judges the valid-until migrations, which ran before the bank-transfer block (quote-full-or-installments rules 12-13): the default they
+// know is the copy of the release that shipped them, not the registry's current one.
+const DEFAULT_TEMPLATES = CURRENT_TEMPLATES.map((t) => (PRE_TRANSFER_BODIES[t.stableKey]
+  ? { ...t, body: PRE_TRANSFER_BODIES[t.stableKey].fr, bodyEn: PRE_TRANSFER_BODIES[t.stableKey].en }
+  : t));
 const { runValidUntilSentenceMigration, runValidUntilBlockMigration, MIGRATION_NAME, withoutValidUntilSentence, withValidUntilSentence, rollbackSafeValidUntil, SHIPPED, MIGRATED_V1 } = require('../utils/migrateValidUntilSentence');
 const crypto = require('crypto');
 const { draftTemplateFor } = require('../utils/paymentRequestDraft');

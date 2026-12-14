@@ -54,7 +54,8 @@ test('rules 16, 22 — the three answers to the customer\'s own action leave by 
   const model = { listEnabled: () => db.prepare('SELECT * FROM email_templates WHERE enabled = 1').all() };
   const armed = model.listEnabled().filter((t) => templateAutoSends(t) && !registry.EVENT_TRIGGERED_STABLE_KEYS.includes(t.stableKey));
   assert.deepEqual(armed.map((t) => t.stableKey), [], 'none of them arms the 08:00 pass');
-  assert.equal(anyTemplateAutoSends(model), false);
+  // The two installment mails (quote-full-or-installments rule 26) do arm the pass through their own runner: the three answers alone never do.
+  assert.equal(anyTemplateAutoSends({ listEnabled: () => model.listEnabled().filter((t) => !registry.INSTALLMENT_NOTICE_KEYS.includes(t.stableKey)) }), false);
 });
 
 test('rule 21 — the page « Modèles » groups the five as « Bain et bons cadeaux », after the stay\'s moments', () => {

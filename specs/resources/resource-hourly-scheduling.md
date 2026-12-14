@@ -155,28 +155,28 @@ guest + external rates, evening switch, opening hours, slot, min duration — is
 ### 4.1 Server (`server/src/`)
 | Layer | File | Responsibility |
 |---|---|---|
-| `database.js` | `database.js` | Idempotent migrations: `resources.showsPlanningCard INTEGER DEFAULT 0`, `resources.hourlyEveningStart TEXT`, `resources.hourlyEveningRate REAL DEFAULT 0`, `resources.hourlyExternalDayRate REAL DEFAULT 0`, `resources.hourlyExternalEveningRate REAL DEFAULT 0`; `reservation_resources.sessions TEXT` (JSON `[{date,start,end,done}]`). |
-| `schema.sql` | `schema.sql` | Same columns in the baseline. |
-| `utils/` | `resourceHourlyPricing.js` (new) | Pure functions: `priceRange(start, end, {dayRate, eveningRate, eveningStart, slotMinutes})`, `priceSessions(sessions, cfg, freeMinutes)` → `{ totalPrice, billedHours, unitPrice }`. Rate pair passed in, so the same code prices guest **and** external bookings. Unit-tested. |
-| `utils/` | `pricing.js` | Resource line computation branches to `resourceHourlyPricing` (guest grid) when the resource is hourly-scheduled + has sessions; else unchanged. |
-| `models/` | `resourcesModel.js` | Persist/read the 5 new resource columns; `findById`/`list` expose them. |
-| `models/` | `reservationsModel.js` (resource save) | Persist `reservation_resources.sessions` (validate + drop invalid); read it back on the fiche payload. |
-| `models/` | `resourceBookingsModel.js` | `computeBookingTotalPrice` uses `resourceHourlyPricing` for hourly-scheduled resources, picking the **external** grid when the booking has no `reservationId`, else the guest grid (§3.5). Non-hourly resources unchanged. |
-| `models/` | `planningResourceCardsModel.js` (new) | `cardsInRange({from,to})` from `reservation_resources.sessions` + `setSessionDone(...)` — mirror of `planningOptionCardsModel.js`. |
-| `controllers/`+`routes/` | `planning.js` | `GET /api/planning/resource-cards`, `POST /api/planning/resource-cards/done`. |
-| `controllers/` | `resourcesController.js` | Accept + validate the 5 new fields. |
+| `server/src/database.js` | `server/src/database.js` | Idempotent migrations: `resources.showsPlanningCard INTEGER DEFAULT 0`, `resources.hourlyEveningStart TEXT`, `resources.hourlyEveningRate REAL DEFAULT 0`, `resources.hourlyExternalDayRate REAL DEFAULT 0`, `resources.hourlyExternalEveningRate REAL DEFAULT 0`; `reservation_resources.sessions TEXT` (JSON `[{date,start,end,done}]`). |
+| `server/src/schema.sql` | `server/src/schema.sql` | Same columns in the baseline. |
+| `server/src/utils/` | `server/src/plugins/hourly-resources/hourlyPricing.js` (new) | Pure functions: `priceRange(start, end, {dayRate, eveningRate, eveningStart, slotMinutes})`, `priceSessions(sessions, cfg, freeMinutes)` → `{ totalPrice, billedHours, unitPrice }`. Rate pair passed in, so the same code prices guest **and** external bookings. Unit-tested. |
+| `server/src/utils/` | `server/src/utils/pricing.js` | Resource line computation branches to `resourceHourlyPricing` (guest grid) when the resource is hourly-scheduled + has sessions; else unchanged. |
+| `server/src/models/` | `server/src/models/resourcesModel.js` | Persist/read the 5 new resource columns; `findById`/`list` expose them. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` (resource save) | Persist `reservation_resources.sessions` (validate + drop invalid); read it back on the fiche payload. |
+| `server/src/models/` | `server/src/plugins/hourly-resources/bookingsModel.js` | `computeBookingTotalPrice` uses `resourceHourlyPricing` for hourly-scheduled resources, picking the **external** grid when the booking has no `reservationId`, else the guest grid (§3.5). Non-hourly resources unchanged. |
+| `server/src/models/` | `server/src/plugins/hourly-resources/planningCardsModel.js` (new) | `cardsInRange({from,to})` from `reservation_resources.sessions` + `setSessionDone(...)` — mirror of `server/src/models/planningOptionCardsModel.js`. |
+| `server/src/controllers/`+`server/src/routes/` | `server/src/routes/planning.js` | `GET /api/planning/resource-cards`, `POST /api/planning/resource-cards/done`. |
+| `server/src/controllers/` | `server/src/controllers/resourcesController.js` | Accept + validate the 5 new fields. |
 
 ### 4.2 Client (`client/src/`)
 | Layer | File | Responsibility |
 |---|---|---|
-| `utils/` | `resourceSessions.js` (new) | Session list helpers: add/remove/edit, slot-aligned time options, client-side validation + live total preview (calls a shared pure pricer mirroring the server, for preview only — server stays authoritative). |
-| `components/reservation/` | `ExtrasSection.js` | For an hourly-scheduled resource: render the session editor (date + début + fin + add/remove) + the billed-quantity caption, replacing the plain qty field. |
-| `pages/` | `ReservationPage.js` | Hold `selectedResources[].sessions`; send them on save; re-price on change. |
-| `pages/` | `ResourcesPage.js` | Add the « Horaires & tarif horaire » fields to the complex-resource editor: guest day/evening rate, evening switch time, **external** day/evening rate. |
-| `components/` | `ResourceBookingDialog.js` | Live price preview uses the banded external (or guest) pricer for hourly-scheduled resources, matching the server. |
-| `components/` | `OptionDayCard.js` | Reuse for resource cards (`theme='resource'`); accept a time **range** label. |
-| `pages/` | `PlanningPage.js` | Fetch + render resource cards alongside option cards. |
-| `api.js` | `api.js` | `getPlanningResourceCards`, `setResourceCardDone`. |
+| `client/src/utils/` | `client/src/plugins/hourly-resources/resourceSessions.js` (new) | Session list helpers: add/remove/edit, slot-aligned time options, client-side validation + live total preview (calls a shared pure pricer mirroring the server, for preview only — server stays authoritative). |
+| `client/src/components/reservation/` | `client/src/components/reservation/ExtrasSection.jsx` | For an hourly-scheduled resource: render the session editor (date + début + fin + add/remove) + the billed-quantity caption, replacing the plain qty field. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | Hold `selectedResources[].sessions`; send them on save; re-price on change. |
+| `client/src/pages/` | `client/src/pages/ResourcesPage.jsx` | Add the « Horaires & tarif horaire » fields to the complex-resource editor: guest day/evening rate, evening switch time, **external** day/evening rate. |
+| `client/src/components/` | ~~`client/src/plugins/hourly-resources/ResourceBookingDialog.jsx`~~ | Live price preview uses the banded external (or guest) pricer for hourly-scheduled resources, matching the server. |
+| `client/src/components/` | `client/src/components/OptionDayCard.jsx` | Reuse for resource cards (`theme='resource'`); accept a time **range** label. |
+| `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | Fetch + render resource cards alongside option cards. |
+| `client/src/api.js` | `client/src/api.js` | `getPlanningResourceCards`, `setResourceCardDone`. |
 
 ### 4.3 API contract
 | Method | Endpoint | Notes |
