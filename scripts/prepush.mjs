@@ -96,10 +96,10 @@ export function buildPlan({ base, changed, metaTests, pluginTests = [], e2e = tr
     plan.push({ name: 'release lockfile/version consistency (rule 58)', cmd: `node --test --test-reporter=dot ${LOCKFILE_TEST}` });
   }
   if (metaTests.length) {
-    plan.push({ name: `meta tests: the fixed set and those of the touched tooling (${metaTests.length})`, cmd: `node --test --test-reporter=dot --test-concurrency=1 ${metaTests.map((f) => path.posix.relative('server', f)).join(' ')}`, cwd: 'server' });
+    plan.push({ name: `meta tests: the fixed set and those of the touched tooling (${metaTests.length})`, cmd: `node --test --test-reporter=dot --test-concurrency=1 --require ./src/tests/setup/isolateDefaultDb.js ${metaTests.map((f) => path.posix.relative('server', f)).join(' ')}`, cwd: 'server' });
   }
   if (pluginTests.length) {
-    plan.push({ name: `tests of the touched plugins (${pluginTests.length} file(s))`, cmd: `node --test --test-reporter=dot --test-concurrency=1 ${pluginTests.map((f) => path.posix.relative('server', f)).join(' ')}`, cwd: 'server' });
+    plan.push({ name: `tests of the touched plugins (${pluginTests.length} file(s))`, cmd: `node --test --test-reporter=dot --test-concurrency=1 --require ./src/tests/setup/isolateDefaultDb.js ${pluginTests.map((f) => path.posix.relative('server', f)).join(' ')}`, cwd: 'server' });
   }
   plan.push({ name: 'burn-in of the added test files (rule 18)', cmd: `node scripts/test-runner/burn-in.mjs --base ${base}` });
   const specs = e2eSpecsOf(changed);
