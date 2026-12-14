@@ -10,6 +10,7 @@ entity-relationship diagrams and four sequence diagrams — coupled with the spe
 | `npm run docs:open` | Builds the site from the working tree into `docs/architecture/.build/index.html` (git-ignored) and opens it. Always current. |
 | `npm run docs:build` | Same build, without opening. |
 | `npm run docs:check` | The blocking check (also a gate of `npm run prepush`/`verify` and of the `ci lite` job). |
+| `npm run docs:baseline` | Rewrites `baseline.json` (the boundaries ratchet): drops stale entries and lowers counts, refuses to add one (`--allow-new` only seeds it). |
 
 `docs/architecture/index.html` is a **release snapshot**: the `/guestflow-release` skill rebuilds it into the release PR, so parallel PRs never
 conflict on it. It is one self-contained file (no font, script or image fetched): open it from disk, offline.
