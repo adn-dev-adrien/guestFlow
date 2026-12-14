@@ -193,3 +193,6 @@ server/plugin-data/
 playwright-report-prod/
 playwright-report-bare/
 playwright-report-removal/
+
+# Local build of `npm run docs:open` (specs/tech/architecture-docs-site.md rule 9)
+docs/architecture/.build/
