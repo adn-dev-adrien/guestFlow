@@ -69,7 +69,7 @@ breakfasts **sorted by time**.
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migrations: `ALTER TABLE options ADD COLUMN breakfastTime TEXT DEFAULT '09:00'`; `ALTER TABLE reservations ADD COLUMN breakfastTime TEXT`. |
-| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/breakfastSeed.js` | — | No change needed: the `options.breakfastTime` column `DEFAULT '09:00'` covers existing rows (ALTER) and the seed's INSERT (which omits the column → default applies). |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/models/breakfastSeed.js` | — | No change needed: the `options.breakfastTime` column `DEFAULT '09:00'` covers existing rows (ALTER) and the seed's INSERT (which omits the column → default applies). |
 | `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/optionsModel.js` | T | Persist `breakfastTime` on create/update of the breakfast option (normalised via `formatTimeShort`; ignored for non-breakfast options or stored harmlessly). |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Persist `reservations.breakfastTime` on insert/update (normalised); expose it on reads used by the form. |
 | `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | Pass `breakfastTime` from the request body through to the model (normalise/validate at the boundary). |

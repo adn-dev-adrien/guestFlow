@@ -46,7 +46,7 @@ What already exists and is reused rather than rebuilt:
   ([wp-booking-widget-redesign.md](../site/wp-booking-widget-redesign.md)) renders whatever it receives —
   option labels and unit texts are **computed server-side** in
   [`publicProjections.js`](../../server/src/plugins/website-booking/publicProjections.js).
-- **Boot-time seeds.** [`breakfastSeed.js`](../../server/src/domains/catalogue/utils/breakfastSeed.js) is the reference
+- **Boot-time seeds.** [`breakfastSeed.js`](../../server/src/domains/catalogue/models/breakfastSeed.js) is the reference
   pattern for an idempotent, non-destructive catalogue seed with a title-alias promotion path.
 
 What is missing is (a) a **price type expressed as a percentage of the stay** — the market standard
@@ -303,7 +303,7 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Adds `isCancellationInsurance` to the idempotent `migrateOptionsColumns()` list; calls the new seed at boot beside `ensureDefaultBreakfastOption`. |
-| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/cancellationInsuranceSeed.js` | C | Idempotent, non-destructive boot seed (`per_night`, price 0) + title-alias promotion + exclusivity repair (rule 12) + the guarded retype of an unpriced `percent_of_stay` row (rule 13bis). Returns an `{ action, linked, deduped, retyped }` tag. |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/models/cancellationInsuranceSeed.js` | C | Idempotent, non-destructive boot seed (`per_night`, price 0) + title-alias promotion + exclusivity repair (rule 12) + the guarded retype of an unpriced `percent_of_stay` row (rule 13bis). Returns an `{ action, linked, deduped, retyped }` tag. |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | `percent_of_stay` branch in the option-line loop (quantity clamp, amount from the shared helper); the same clamp + planning-card bypass for the flagged insurance whatever its price type (rule 5bis); exports `computePercentOfStayAmount(percent, base)` and `computeStayInsuranceBase(...)` as pure functions; returns `cancellationInsuranceBase` in the quote result. |
 | `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/optionsModel.js` | T | Reads/writes `isCancellationInsurance` (guarded-write pattern, like `category` / `alwaysVisible`); enforces exclusivity in a transaction; `getCancellationInsurance(propertyId)` → the flagged option with its **effective** per-property price, or `null`; `list()` applies the display-order pin (rule 17bis) so Réglages → Options reads like the fiche. |
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/optionGrouping.js` | T | New pure `pinCancellationInsurance(options)` — moves the flagged option right after the last `late_check_out` option of the **same** category block (rule 17bis). Applied to the `ungrouped` list and to each group, so the fiche payload arrives already ordered. |

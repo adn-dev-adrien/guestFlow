@@ -17,8 +17,8 @@
 `Linge de lit` and `Linge de toilette` are today the only two
 "typed default" options of GuestFlow. Both are seeded on every fresh
 install via dedicated functions
-([server/src/domains/catalogue/utils/bedLinenSeed.js:27-117](server/src/domains/catalogue/utils/bedLinenSeed.js#L27-L117)
-+ [server/src/domains/catalogue/utils/bathroomLinenSeed.js:18-92](server/src/domains/catalogue/utils/bathroomLinenSeed.js#L18-L92))
+([server/src/domains/catalogue/models/bedLinenSeed.js:27-117](server/src/domains/catalogue/models/bedLinenSeed.js#L27-L117)
++ [server/src/domains/catalogue/models/bathroomLinenSeed.js:18-92](server/src/domains/catalogue/models/bathroomLinenSeed.js#L18-L92))
 called from [database.js:1652-1658](server/src/database.js#L1652-L1658).
 They carry an `autoOptionType` marker (`bed_linen` /
 `bathroom_linen`) that the operator can never delete (it's the canonical
@@ -147,7 +147,7 @@ of breakfasts to prepare.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/breakfastSeed.js` | C | NEW — mirrors `server/src/domains/catalogue/utils/bedLinenSeed.js`: `ensureDefaultBreakfastOption(db)` that promotes any matching existing row + inserts a fresh row when no `autoOptionType = 'breakfast'` exists. |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/models/breakfastSeed.js` | C | NEW — mirrors `server/src/domains/catalogue/models/bedLinenSeed.js`: `ensureDefaultBreakfastOption(db)` that promotes any matching existing row + inserts a fresh row when no `autoOptionType = 'breakfast'` exists. |
 | `server/src/database.js` | `server/src/database.js` | T | One-line require + call right after the existing `ensureDefaultBathroomLinenOption(db)` block ([database.js:1656-1658](server/src/database.js#L1656-L1658)). |
 | `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/breakfastModel.js` | C | NEW — factory `buildModel(db)` exposes `breakfastByDate({ from, to }) → { [iso]: [{ reservationId, clientName, propertyName, persons }, ...] }`. Single SQL query with the `(startDate, endDate]` filter + the UNION ALL pattern for explicit option vs. property default. Mirrors `server/src/plugins/linen/laundryModel.js`. |
 | `server/src/domains/calendar/controllers/` | `server/src/domains/calendar/controllers/planningController.js` | T | NEW action `breakfastSummary(req, res)` exposing the model output as a flat JSON payload. Inputs validation reuses the `isIsoDate` helper already at the top of the file. |

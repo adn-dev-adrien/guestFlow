@@ -84,7 +84,7 @@ while its **planning rendering remains the rich BreakfastDayCard**, now fed by t
 
 | Layer | File | Responsibility |
 |---|---|---|
-| seed | `server/src/domains/catalogue/utils/breakfastSeed.js` | On create/promote/ensure, set `showsPlanningCard=1`, `cardRepeat='once_per_day'`, `planningCardTimes=[breakfastTime]` on the breakfast option. |
+| seed | `server/src/domains/catalogue/models/breakfastSeed.js` | On create/promote/ensure, set `showsPlanningCard=1`, `cardRepeat='once_per_day'`, `planningCardTimes=[breakfastTime]` on the breakfast option. |
 | models | `server/src/domains/catalogue/models/breakfastModel.js` | `breakfastByDate`: emit a card per breakfast `cardOccurrence` (date ∈ window, occurrence hour) + drinks; fallback to the served-morning window when no occurrences. `getForReservation`: hour from the first occurrence. |
 | models | `server/src/domains/catalogue/models/planningOptionCardsModel.js` | Exclude `o.autoOptionType='breakfast'` from the generic cards (no double). |
 | components | `client/src/components/reservation/ExtrasSection.jsx` | Hide the legacy single « Heure souhaitée » field for breakfast (the occurrence checklist drives the hour). |

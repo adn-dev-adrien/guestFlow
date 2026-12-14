@@ -132,9 +132,9 @@ switched.
 | `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisPdf.js` | T | Accept `language` arg; replace every hard-coded French literal with `labels(language).<key>`; route option/resource label through a small fallback helper. |
 | `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisPdfLabels.js` | C | NEW. Exports `{ fr: {...}, en: {...} }` for every PDF string + a `labels(language)` accessor that throws on unknown language (fail-loud). |
 | `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisHelpers.js` | T | Add `formatDateEN(isoDate)` (English month names). Keep `formatDateFR`. |
-| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/bedLinenSeed.js` | T | Seed/insert `titleEn = 'Bed linen'`. Promotion path also sets `titleEn` if currently empty. |
-| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/bathroomLinenSeed.js` | T | Same for `titleEn = 'Bath linen'`. |
-| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/breakfastSeed.js` | T | Same for `titleEn = 'Breakfast'`. |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/models/bedLinenSeed.js` | T | Seed/insert `titleEn = 'Bed linen'`. Promotion path also sets `titleEn` if currently empty. |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/models/bathroomLinenSeed.js` | T | Same for `titleEn = 'Bath linen'`. |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/models/breakfastSeed.js` | T | Same for `titleEn = 'Breakfast'`. |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: add `pdfLanguage TEXT NOT NULL DEFAULT 'fr'` to reservations; `titleEn TEXT DEFAULT ''` to options; `nameEn TEXT DEFAULT ''` to resources. Seed the "Lit bébé" default resource with `nameEn = 'Baby bed'`. The per-property `ensureDefaultTimedOptionsForProperty` seeds `Early check-in` / `Late check-out` + backfills existing rows. |
 
 **Notes:**

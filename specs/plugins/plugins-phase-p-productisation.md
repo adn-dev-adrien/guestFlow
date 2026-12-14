@@ -515,7 +515,7 @@ Decisions taken on 2026-10-06:
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | Resource sentences instead of the « nordique » match (rule 11) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailSequenceTemplates.js` | T | Neutral copy (rule 13) |
 | `server/src/domains/emails/utils/` | ~~`server/src/utils/cateringSeed.js`~~ | D | Rule 12 |
-| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/babyBedSupplementSeed.js` | T | 0 € (rule 15) |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/models/babyBedSupplementSeed.js` | T | 0 € (rule 15) |
 | `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/platformNameFormat.js` | T | `isDirectChannel` reads the cached `countsAsDirect` set (rule 19) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/vapid.js` | T | Rule 18 |
 | `server/src/domains/emails/utils/` | `server/src/migrations/productisationMigration.js` | C | Rule 24: the only place that knows Solio's wording, seed keys and option names |
