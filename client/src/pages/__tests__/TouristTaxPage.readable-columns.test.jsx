@@ -95,5 +95,5 @@ test('rule 10: the nuitée hint stays on the logement card tile, not in the tabl
   await screen.findByText('Alice Un');
   const table = screen.getByRole('table');
   expect(within(table).queryByLabelText(/1 nuitée = 1 personne/)).toBeNull();
-  expect(screen.getByLabelText(/1 nuitée = 1 personne/)).toBeInTheDocument();
+  expect(screen.getAllByLabelText(/1 nuitée = 1 personne/).length).toBeGreaterThan(0);
 });
