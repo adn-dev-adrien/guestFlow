@@ -417,7 +417,7 @@ function saleBrief(sale) {
   const client = [sale.client && sale.client.firstName, sale.client && sale.client.lastName].filter(Boolean).join(' ').trim();
   return {
     id: null, saleKey: String(sale.key), clientName: client || sale.label, lastName: (sale.client && sale.client.lastName) || '', hasClient: Boolean(client),
-    propertyName: '', startDate: null, endDate: null, platform: 'direct', reservationNumber: '', createdAt: null, saleLabel: sale.label,
+    propertyName: '', startDate: null, endDate: null, platform: 'direct', reservationNumber: '', createdAt: null, saleLabel: sale.label, saleDate: sale.date || null,
   };
 }
 
@@ -441,7 +441,7 @@ function saleReceipts(sales, sourceSplit = () => null, { saleLinks = [], splitFo
   const links = saleLinks.filter((l) => l.status === 'paid' && l.saleRef && l.paidAt && Number(l.amountCents) > 0).flatMap((l) => {
     const split = splitFor(l);
     const saleKey = `${l.saleRef}:${day(l.paidAt)}`;
-    const sale = byKey.get(saleKey) || { key: saleKey, label: SALE_LABEL, client: null };
+    const sale = byKey.get(saleKey) || { key: saleKey, label: SALE_LABEL, client: null, date: day(l.paidAt) };
     if (!split) {
       if (!isQontoAcquired(l)) return [];
       const paidDay = day(l.paidAt);
