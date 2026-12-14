@@ -283,30 +283,30 @@ that deadline passes with the money still not in.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `platforms.js` | T | `PUT /:key/payout-due-days` |
-| `routes/` | `dashboard.js` | — | (none — existing endpoints keep their shape) |
-| `controllers/` | `platformsController.js` | T | Validates `days` (integer 0-365), delegates to the model |
-| `controllers/` | `dashboardController.js` | T | Resolves each candidate's `payoutDueDays` (one lookup per distinct channel) for rule 12bis; `remind` refuses a non-direct reservation (400 `PLATFORM_RESERVATION`) |
-| `controllers/` | `reservationsController.js` | T | `resolvePlatformPayoutDueDays(platform)` fed to the 3 quote calls, twin of `resolvePlatformTakesDeposit` |
-| `controllers/` | `paymentsController.js` | — | (none — its only engine call is devis-scoped, and rule 3 keeps a devis off the payout schedule) |
-| `controllers/` | `public/publicQuoteController.js` | — | (none — the public funnel pins `platform: 'direct'`) |
-| `models/` | `platformsModel.js` | T | `getPayoutDueDays(name)` / `setPayoutDueDays(name, days)`; `payoutDueDays` + `isDirectChannel` in the `listForProperty` payload |
-| `models/` | `propertyIcalModel.js` | T | INSERT writes `balanceDueDate = endDate + payoutDueDays`; the date-drift UPDATE re-derives it. The platforms model is rebound to the **injected** database (lazily, so a minimal test schema degrades to the default) like the drift/cancellation/closure models |
-| `models/` | `reservationsModel.js` | T | Candidates read widened to `endDate >= date(@today, '-60 days')`, plus an unbounded OR branch for a platform booking carrying no figures at all (§3.2bis, own channels excluded via named binds); selects `finalPrice`; new `getPlatform(id)` for the dunning guard |
-| `models/` | `devisModel.js` | — | (none — rule 3 neutralises the platform on a devis inside the engine) |
-| `middleware/` | — | — | (none) |
-| `utils/` | `paymentSchedule.js` | T | `resolveBalanceDueDate` gains `platform` / `endDate` / `platformPayoutDueDays`: non-direct → `endDate + N`, direct → unchanged |
-| `utils/` | `paymentDeadlines.js` | T | The `platform_payout_overdue` and `platform_amount_missing` branches, their actions, the per-channel visibility windows |
-| `utils/` | `pricing.js` | T | New `platformPayoutDueDays` input, forwarded with `endDate` + `platform` to `resolveBalanceDueDate` |
-| `utils/` | `emailAutoSendRunner.js` | T | Direct-channel filter on the two payment anchors (rule 33) |
-| `utils/` | `platformSlugDedupMigration.js` | T | Carries `payoutDueDays` through a dedup (its default is 10, not 0, so `isCustomScalar` needs its own branch) |
-| `utils/` | `platformPayout.js` | C | **Pure**: the default (10), the max (365), `normalizePayoutDueDays` (storage-side, falls back) and `parsePayoutDueDaysInput` (API-side, rejects) |
-| `utils/` | `forceItemContribsCapture.js` | — | (none — it recomputes for the contrib buckets and never persists a due date) |
-| `scheduledTasks.js` | — | — | (none — no new job) |
-| `database.js` | `database.js` | T | Idempotent `ALTER TABLE platforms ADD COLUMN payoutDueDays INTEGER NOT NULL DEFAULT 10`. **No reservation backfill** (rule 10). |
+| `server/src/routes/` | `server/src/routes/platforms.js` | T | `PUT /:key/payout-due-days` |
+| `server/src/routes/` | `server/src/routes/dashboard.js` | — | (none — existing endpoints keep their shape) |
+| `server/src/controllers/` | `server/src/controllers/platformsController.js` | T | Validates `days` (integer 0-365), delegates to the model |
+| `server/src/controllers/` | `server/src/controllers/dashboardController.js` | T | Resolves each candidate's `payoutDueDays` (one lookup per distinct channel) for rule 12bis; `remind` refuses a non-direct reservation (400 `PLATFORM_RESERVATION`) |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `resolvePlatformPayoutDueDays(platform)` fed to the 3 quote calls, twin of `resolvePlatformTakesDeposit` |
+| `server/src/controllers/` | `server/src/controllers/paymentsController.js` | — | (none — its only engine call is devis-scoped, and rule 3 keeps a devis off the payout schedule) |
+| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | — | (none — the public funnel pins `platform: 'direct'`) |
+| `server/src/models/` | `server/src/models/platformsModel.js` | T | `getPayoutDueDays(name)` / `setPayoutDueDays(name, days)`; `payoutDueDays` + `isDirectChannel` in the `listForProperty` payload |
+| `server/src/models/` | `server/src/models/propertyIcalModel.js` | T | INSERT writes `balanceDueDate = endDate + payoutDueDays`; the date-drift UPDATE re-derives it. The platforms model is rebound to the **injected** database (lazily, so a minimal test schema degrades to the default) like the drift/cancellation/closure models |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Candidates read widened to `endDate >= date(@today, '-60 days')`, plus an unbounded OR branch for a platform booking carrying no figures at all (§3.2bis, own channels excluded via named binds); selects `finalPrice`; new `getPlatform(id)` for the dunning guard |
+| `server/src/models/` | `server/src/models/devisModel.js` | — | (none — rule 3 neutralises the platform on a devis inside the engine) |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/utils/` | `server/src/utils/paymentSchedule.js` | T | `resolveBalanceDueDate` gains `platform` / `endDate` / `platformPayoutDueDays`: non-direct → `endDate + N`, direct → unchanged |
+| `server/src/utils/` | `server/src/utils/paymentDeadlines.js` | T | The `platform_payout_overdue` and `platform_amount_missing` branches, their actions, the per-channel visibility windows |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | New `platformPayoutDueDays` input, forwarded with `endDate` + `platform` to `resolveBalanceDueDate` |
+| `server/src/utils/` | `server/src/utils/emailAutoSendRunner.js` | T | Direct-channel filter on the two payment anchors (rule 33) |
+| `server/src/utils/` | `server/src/utils/platformSlugDedupMigration.js` | T | Carries `payoutDueDays` through a dedup (its default is 10, not 0, so `isCustomScalar` needs its own branch) |
+| `server/src/utils/` | `server/src/utils/platformPayout.js` | C | **Pure**: the default (10), the max (365), `normalizePayoutDueDays` (storage-side, falls back) and `parsePayoutDueDaysInput` (API-side, rejects) |
+| `server/src/utils/` | `server/src/utils/forceItemContribsCapture.js` | — | (none — it recomputes for the contrib buckets and never persists a due date) |
+| `server/src/scheduledTasks.js` | — | — | (none — no new job) |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent `ALTER TABLE platforms ADD COLUMN payoutDueDays INTEGER NOT NULL DEFAULT 10`. **No reservation backfill** (rule 10). |
 
 **Notes:**
-- `paymentSchedule.js` and `paymentDeadlines.js` stay **pure** (no DB, no clock): every input injected,
+- `server/src/utils/paymentSchedule.js` and `server/src/utils/paymentDeadlines.js` stay **pure** (no DB, no clock): every input injected,
   everything unit-tested. The platform delay is resolved by the caller, never looked up inside them.
 - `resolveBalanceDueDate` keeps its current signature working: absent `platform` → direct behaviour, so
   no call site breaks silently.
@@ -315,14 +315,14 @@ that deadline passes with the money still not in.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `PropertyDetail.jsx` | T | « Virement reçu sous (jours) » field in the per-platform row (edit mode + save) |
-| `components/` | `PaymentDeadlinesAlert.jsx` | T | Renders the new state; hides « Relancer » when `remindType` is null; shows the platform name |
-| `hooks/` | — | — | (none) |
+| `client/src/pages/` | `client/src/pages/PropertyDetail.jsx` | T | « Virement reçu sous (jours) » field in the per-platform row (edit mode + save) |
+| `client/src/components/` | `client/src/components/PaymentDeadlinesAlert.jsx` | T | Renders the new state; hides « Relancer » when `remindType` is null; shows the platform name |
+| `client/src/hooks/` | — | — | (none) |
 | `services/` | — | — | (none) |
-| `utils/` | — | — | (none) |
-| `constants/` | `paymentDeadlines.js` | T | Label, badge colour and headline for `platform_payout_overdue` |
+| `client/src/utils/` | — | — | (none) |
+| `client/src/constants/` | `client/src/constants/paymentDeadlines.js` | T | Label, badge colour and headline for `platform_payout_overdue` |
 | `styles/` | — | — | (none) |
-| `api.js` | `api.js` | T | `setPlatformPayoutDueDays(platformKey, days)` |
+| `client/src/api.js` | `client/src/api.js` | T | `setPlatformPayoutDueDays(platformKey, days)` |
 
 **Component reuse declaration:**
 

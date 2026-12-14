@@ -389,33 +389,33 @@ Model: `gites-de-france-intake` (same mailbox, same banner states, same placehol
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `plugins/sdk/` | `mailboxReader.js` | C (moved) | Moved from the Gîtes de France plugin: read-only IMAP, recent mails of one sender → `[{ messageId, receivedAt, sentAt, subject, text }]` (plain part, or the HTML reduced to text when there is none); `testConnection`; `imapHostFor(smtpHost)` (rule 4). |
-| `plugins/sdk/` | `index.js` | T | `sdk.mailbox.{ readMailsFrom, testConnection, imapHostFor }`, lazily required. |
-| `plugins/gites-de-france-intake/` | `index.js` | T | Reads through `sdk.mailbox`; IMAP host deduced (rule 4); `/mailbox` also returns `defaultHost`. |
-| `client/src/components/` | `IntakeBanner.jsx` | C | Generic, presentational banner: `severity, title?, children, details?, notes?, choices?, actions?, link?, onClose?, busy?, error?`. Exported from `client/src/plugins/sdk`. The Booking spec planned this extraction « when a third intake plugin appears »: this is it. The Gîtes de France and Booking banners render it, copy unchanged. |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/mailboxReader.js` | C (moved) | Moved from the Gîtes de France plugin: read-only IMAP, recent mails of one sender → `[{ messageId, receivedAt, sentAt, subject, text }]` (plain part, or the HTML reduced to text when there is none); `testConnection`; `imapHostFor(smtpHost)` (rule 4). |
+| `client/src/plugins/sdk/` | `client/src/plugins/sdk/index.js` | T | `sdk.mailbox.{ readMailsFrom, testConnection, imapHostFor }`, lazily required. |
+| `client/src/plugins/gites-de-france-intake/` | `client/src/plugins/gites-de-france-intake/index.js` | T | Reads through `sdk.mailbox`; IMAP host deduced (rule 4); `/mailbox` also returns `defaultHost`. |
+| `client/src/components/` | `client/src/components/IntakeBanner.jsx` | C | Generic, presentational banner: `severity, title?, children, details?, notes?, choices?, actions?, link?, onClose?, busy?, error?`. Exported from `client/src/plugins/sdk`. The Booking spec planned this extraction « when a third intake plugin appears »: this is it. The Gîtes de France and Booking banners render it, copy unchanged. |
 
 ### 4.2 The plugin — server (`server/src/plugins/airbnb-intake/`)
 
 | File | T/C | Responsibility |
 |---|---|---|
 | `index.js` | C | `register(ctx)`: migration, settings, the 15-min job, `/api/airbnb-intake` router, data; reads the listings off `ical_sources`. |
-| `listings.js` | C | Pure: listing id from a link, ids detected from the iCal feed addresses, the effective `[propertyId, listingId]` pairs with overrides (rule 11). |
-| `mailParser.js` | C | Pure: mail text → booking or typed parse error (rules 5–8). |
-| `paymentBlock.js` | C | Pure: parsed money → the four « Paiement plateforme » fields + check (rules 9–10). |
-| `intakesModel.js` | C | CRUD on `airbnb_intakes`. |
-| `intakeService.js` | C | Pass: read → parse → match → apply or propose; apply / ignore. |
-| `tests/*.unit.test.js` | C | §7. |
-| `gites-de-france-intake/index.js` | T | Calls `ctx.core.mailbox.readFrom` instead of its own reader (deleted). |
-| `constants/plugins.js`, `plugins/index.js` | T | Catalogue, seed ledger v3, registration. |
+| `server/src/plugins/airbnb-intake/listings.js` | C | Pure: listing id from a link, ids detected from the iCal feed addresses, the effective `[propertyId, listingId]` pairs with overrides (rule 11). |
+| `server/src/plugins/airbnb-intake/mailParser.js` | C | Pure: mail text → booking or typed parse error (rules 5–8). |
+| `server/src/plugins/airbnb-intake/paymentBlock.js` | C | Pure: parsed money → the four « Paiement plateforme » fields + check (rules 9–10). |
+| `server/src/plugins/airbnb-intake/intakesModel.js` | C | CRUD on `airbnb_intakes`. |
+| `server/src/plugins/airbnb-intake/intakeService.js` | C | Pass: read → parse → match → apply or propose; apply / ignore. |
+| `server/src/tests/*.unit.test.js` | C | §7. |
+| `server/src/plugins/gites-de-france-intake/index.js` | T | Calls `ctx.core.mailbox.readFrom` instead of its own reader (deleted). |
+| `server/src/constants/plugins.js`, `server/src/plugins/index.js` | T | Catalogue, seed ledger v3, registration. |
 
 ### 4.3 The plugin — client (`client/src/plugins/airbnb-intake/`)
 
 | File / slot | Responsibility |
 |---|---|
 | `IntakeBannerSlot.jsx` → `reservation.banners` | Fetches the banner payload, renders `IntakeBanner`. |
-| `IntakeAlert.jsx` → `dashboard.alerts` | « Mails Airbnb à vérifier ». |
-| `SettingsSection.jsx` → `settings.integrations` | Sender, frequency, listing of each property, « Relever maintenant », last pass. |
-| `plugins/index.js`, `constants/plugins.js`, `api.js` | Registration and the calls of §4.4. |
+| `client/src/plugins/airbnb-intake/IntakeAlert.jsx` → `dashboard.alerts` | « Mails Airbnb à vérifier ». |
+| `client/src/plugins/airbnb-intake/SettingsSection.jsx` → `settings.integrations` | Sender, frequency, listing of each property, « Relever maintenant », last pass. |
+| `client/src/plugins/index.js`, `client/src/constants/plugins.js`, `client/src/api.js` | Registration and the calls of §4.4. |
 
 **Component reuse:** consumes `IntakeBanner` (new generic, above), MUI `Card` as the other plugin settings
 sections. The Gîtes de France and Booking banners move onto `IntakeBanner` in the same change, their tests

@@ -120,29 +120,29 @@ The arrival SAS never asks the operator to give an Airbnb guest a checkout chore
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `platformNameFormat.js` | T | `isChoreFreeChannel` / `setChoreFreeChannels` / `refreshChoreFreeChannels`, next to `isDirectChannel` (rules 2, 8). |
-| `utils/` | `platformSlugDedupMigration.js` | T | Merges `countsAsDirect` and `forbidsGuestChores` across duplicates (rule 9). |
-| `utils/` | `choreFreeChannelsMigration.js` | C | The column on every boot; the one-shot `chore_free_channels_v1` (rule 9). |
-| `database.js` | — | T | Runs the column + migration after the productisation block, then fills the cache. |
-| `models/` | `platformsModel.js` | T | `choreFreeIds`, `setForbidsGuestChores`, `refreshChoreFreeChannels`; `listSettings` serves `forbidsGuestChores`. |
-| `controllers/` | `platformsController.js` | T | `PUT /api/platforms/settings` accepts `forbidsGuestChores` (never on an own channel) and refreshes the cache. |
-| `plugins/sas/` | `controller.js` | T | `getSas` serves `cleaning.guestReminder` (rule 1) and `cleaning.billableAtDeparture` (rule 7). |
-| `models/` | `reservationsModel.js` | T | `planDepartureSas` drops the « Ménage de fin de séjour » line on a chore-free channel (rule 7). |
-| `utils/` | `emailContextBuilder.js`, `stayContentContext.js` | T | A free cleaning line counts as booked; no « à votre charge » on a chore-free channel (rule 6). |
-| `plugins/sdk/` | `coreModules.json` | T | Exposes the new names of `platformNameFormat` and `platformsModel`. |
-| `tests/` | `airbnb-no-checkout-chores.unit.test.js` | C | Rules 2, 6, 7 (commit), 8, 9. |
-| `tests/` | `platform-chore-free-setting.unit.test.js` | C | Rule 8 through the settings controller. |
-| `plugins/sas/tests/` | `sas-chore-free-channel.unit.test.js` | C | Rules 1, 4, 5, 7 (read) and the null-platform edge case. |
+| `server/src/utils/` | `server/src/utils/platformNameFormat.js` | T | `isChoreFreeChannel` / `setChoreFreeChannels` / `refreshChoreFreeChannels`, next to `isDirectChannel` (rules 2, 8). |
+| `server/src/utils/` | `server/src/utils/platformSlugDedupMigration.js` | T | Merges `countsAsDirect` and `forbidsGuestChores` across duplicates (rule 9). |
+| `server/src/utils/` | `server/src/utils/choreFreeChannelsMigration.js` | C | The column on every boot; the one-shot `chore_free_channels_v1` (rule 9). |
+| `server/src/database.js` | — | T | Runs the column + migration after the productisation block, then fills the cache. |
+| `server/src/models/` | `server/src/models/platformsModel.js` | T | `choreFreeIds`, `setForbidsGuestChores`, `refreshChoreFreeChannels`; `listSettings` serves `forbidsGuestChores`. |
+| `server/src/controllers/` | `server/src/controllers/platformsController.js` | T | `PUT /api/platforms/settings` accepts `forbidsGuestChores` (never on an own channel) and refreshes the cache. |
+| `server/src/plugins/sas/` | `server/src/plugins/sas/controller.js` | T | `getSas` serves `cleaning.guestReminder` (rule 1) and `cleaning.billableAtDeparture` (rule 7). |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `planDepartureSas` drops the « Ménage de fin de séjour » line on a chore-free channel (rule 7). |
+| `server/src/utils/` | `server/src/utils/emailContextBuilder.js`, `server/src/utils/stayContentContext.js` | T | A free cleaning line counts as booked; no « à votre charge » on a chore-free channel (rule 6). |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/coreModules.json` | T | Exposes the new names of `platformNameFormat` and `platformsModel`. |
+| `server/src/tests/` | `server/src/tests/airbnb-no-checkout-chores.unit.test.js` | C | Rules 2, 6, 7 (commit), 8, 9. |
+| `server/src/tests/` | `server/src/tests/platform-chore-free-setting.unit.test.js` | C | Rule 8 through the settings controller. |
+| `server/src/plugins/sas/tests/` | `server/src/plugins/sas/tests/sas-chore-free-channel.unit.test.js` | C | Rules 1, 4, 5, 7 (read) and the null-platform edge case. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/sas/` | `ReservationSasDialog.jsx` | T | Reminder gated on `data.cleaning.guestReminder` (rule 3); departure ménage page gated on `billableAtDeparture` (rule 7 — the departure recap lines are priced by the server). |
-| `plugins/sas/__tests__/` | `ReservationSasDialog.airbnb-chores.test.jsx` | C | Chore-free recap without reminder, other channel with it, departure without the ménage page. |
-| `plugins/sas/__tests__/` | `ReservationSasDialog.arrival.test.jsx` | T | The reopen case that expects the reminder now serves `guestReminder: true`. |
-| `pages/settings/` | `PlatformsSettingsPage.jsx` | T | « Sans corvées » column (table) / « Sans corvées de départ » switch (cards), « — » on an own channel (rule 8). |
-| `pages/settings/__tests__/` | `PlatformsSettingsPage.chore-free.test.jsx` | C | The switch reads, saves, and is absent on `direct`. |
+| `client/src/plugins/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Reminder gated on `data.cleaning.guestReminder` (rule 3); departure ménage page gated on `billableAtDeparture` (rule 7 — the departure recap lines are priced by the server). |
+| `client/src/plugins/sas/__tests__/` | `client/src/plugins/sas/__tests__/ReservationSasDialog.airbnb-chores.test.jsx` | C | Chore-free recap without reminder, other channel with it, departure without the ménage page. |
+| `client/src/plugins/sas/__tests__/` | `client/src/plugins/sas/__tests__/ReservationSasDialog.arrival.test.jsx` | T | The reopen case that expects the reminder now serves `guestReminder: true`. |
+| `client/src/pages/settings/` | `client/src/pages/settings/PlatformsSettingsPage.jsx` | T | « Sans corvées » column (table) / « Sans corvées de départ » switch (cards), « — » on an own channel (rule 8). |
+| `client/src/pages/settings/__tests__/` | `client/src/pages/settings/__tests__/PlatformsSettingsPage.chore-free.test.jsx` | C | The switch reads, saves, and is absent on `direct`. |
 
 **Component reuse declaration:** no component created or consumed beyond the existing SAS dialog.
 

@@ -89,14 +89,14 @@ owner nets the season's price/night. The commission % is entered per platform an
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` | `database.js` | T | Idempotent migration: re-add `platforms.commissionPercent REAL NOT NULL DEFAULT 0` (now **used**, not informational). |
-| `utils/` | `pricing.js` | T | New pure helper `grossFromNet(net, commissionPercent)` → `round2(net / (1 − clamp(c)/100))`; `c≥100` → null. Exported + unit-tested. |
-| `models/` | `platformsModel.js` | T | Include `commissionPercent` in the SELECT/list; `update()` accepts + writes it (refused outside 0–99.99, never clamped — amended 2026-10-28). Add `listWithCommission()` (non-direct platforms + their %). |
-| `models/` | `propertiesModel.js` | T | `platformPrices(propertyId)` → `{ platforms: [{ id, name, commissionPercent }], seasons: [{ ruleId, label, netPerNight, byPlatform: { [platformId]: grossPerNight|null } }] }`. |
-| `controllers/` | `propertiesController.js` | T | `platformPrices` handler (GET). |
-| `controllers/` | the platforms controller (behind `PUT /platforms/:id`) | T | Accept `commissionPercent` on update (refused outside 0–99.99 — amended 2026-10-28). |
-| `routes/` | `routes/properties.js` | T | `GET /:id/platform-prices`. |
-| `routes/` | platforms route | T | Ensure the platform-update route forwards `commissionPercent`. |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: re-add `platforms.commissionPercent REAL NOT NULL DEFAULT 0` (now **used**, not informational). |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | New pure helper `grossFromNet(net, commissionPercent)` → `round2(net / (1 − clamp(c)/100))`; `c≥100` → null. Exported + unit-tested. |
+| `server/src/models/` | `server/src/models/platformsModel.js` | T | Include `commissionPercent` in the SELECT/list; `update()` accepts + writes it (refused outside 0–99.99, never clamped — amended 2026-10-28). Add `listWithCommission()` (non-direct platforms + their %). |
+| `server/src/models/` | `server/src/models/propertiesModel.js` | T | `platformPrices(propertyId)` → `{ platforms: [{ id, name, commissionPercent }], seasons: [{ ruleId, label, netPerNight, byPlatform: { [platformId]: grossPerNight|null } }] }`. |
+| `server/src/controllers/` | `server/src/controllers/propertiesController.js` | T | `platformPrices` handler (GET). |
+| `server/src/controllers/` | the platforms controller (behind `PUT /platforms/:id`) | T | Accept `commissionPercent` on update (refused outside 0–99.99 — amended 2026-10-28). |
+| `server/src/routes/` | `server/src/routes/properties.js` | T | `GET /:id/platform-prices`. |
+| `server/src/routes/` | platforms route | T | Ensure the platform-update route forwards `commissionPercent`. |
 
 **Notes:** routes thin. `grossFromNet` is the single source of the formula (also reusable later if we
 ever want to gross-up a full quote). No change to the booking/accounting flow.
@@ -105,8 +105,8 @@ ever want to gross-up a full quote). No change to the booking/accounting flow.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `PropertyPricingSeasonsPage.js` | T | New **« Prix plateformes »** Card: a table (rows = seasons, columns = platforms). Each column header shows the platform name + an editable commission % field. Cells show the computed gross /nuit (read-only). Editing a % calls the API (debounced) → persists + refreshes the grid. Rendered **last** on the page (below the yearly season tables). |
-| `api.js` | `api.js` | T | `getPlatformPrices(propId)` (GET `/properties/:id/platform-prices`); `setPlatformCommission(platformId, commissionPercent)` (reuses the platform-update endpoint). |
+| `client/src/pages/` | `client/src/pages/PropertyPricingSeasonsPage.jsx` | T | New **« Prix plateformes »** Card: a table (rows = seasons, columns = platforms). Each column header shows the platform name + an editable commission % field. Cells show the computed gross /nuit (read-only). Editing a % calls the API (debounced) → persists + refreshes the grid. Rendered **last** on the page (below the yearly season tables). |
+| `client/src/api.js` | `client/src/api.js` | T | `getPlatformPrices(propId)` (GET `/properties/:id/platform-prices`); `setPlatformCommission(platformId, commissionPercent)` (reuses the platform-update endpoint). |
 
 **Component reuse declaration:** reuses existing MUI `Table`/`TextField`/`Card` patterns already on the
 page; no new generic component. A small note clarifies the % is **global per platform** (applies to all
@@ -120,7 +120,7 @@ properties).
 | PUT | `/api/platforms/:id` (existing) | `{ commissionPercent? }` (+ existing fields) | updated platform | `commissionPercent` refused outside `[0, 99.99]` (amended 2026-10-28). |
 
 - **2026-10-27 audit:** `client/src/utils/formatters.js` gains `formatPercent` (one decimal, comma);
-  `PlatformPriceCard.jsx` uses it with `formatCurrencyRounded` and `formatPlatformLabel` (rule 7).
+  `client/src/components/PlatformPriceCard.jsx` uses it with `formatCurrencyRounded` and `formatPlatformLabel` (rule 7).
 
 ---
 

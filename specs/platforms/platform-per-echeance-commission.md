@@ -86,21 +86,21 @@ séjour − the sum of the per-échéance commissions.
 ### 4.1 Server (`server/src/`)
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `database.js` / `schema.sql` | | T | `reservations.acompteCommissionAmount REAL` (idempotent, DEFAULT NULL). |
-| `utils/pricing.js` | | T | Stop netting the pre-arrival by the commission: deposit/balance split the **gross** pre-arrival; `platformNetReceivedAmount = total − acompteCommission − platformCommission`. |
-| `models/accountingModel.js` | | T | Per-entry platform commission (acompte→deposit, solde→balance), `grossRatio = 1` for the entered-commission path; drop the proportional split. |
-| `controllers/reservationsController.js` | | T | Validate + forward `acompteCommissionAmount` (money). |
-| `models/reservationsModel.js` | | T | Persist `acompteCommissionAmount`. |
-| `utils/pricing.js` · `controllers/reservationsController.js` · `models/reservationsModel.js` | | T | 2026-10-27 (rule 7) — clamp each commission to its échéance after the split; forward the acompte commission on create/update; store the engine's clamped value (`storedCommission`). |
-| `tests/` | `platform-per-echeance-commission.unit.test.js` | C | Engine net perçu + accounting per-entry commission, CA = total, net cash, balanced. |
+| `server/src/database.js` / `server/src/schema.sql` | | T | `reservations.acompteCommissionAmount REAL` (idempotent, DEFAULT NULL). |
+| `server/src/utils/pricing.js` | | T | Stop netting the pre-arrival by the commission: deposit/balance split the **gross** pre-arrival; `platformNetReceivedAmount = total − acompteCommission − platformCommission`. |
+| `server/src/plugins/accounting-export/accountingModel.js` | | T | Per-entry platform commission (acompte→deposit, solde→balance), `grossRatio = 1` for the entered-commission path; drop the proportional split. |
+| `server/src/controllers/reservationsController.js` | | T | Validate + forward `acompteCommissionAmount` (money). |
+| `server/src/models/reservationsModel.js` | | T | Persist `acompteCommissionAmount`. |
+| `server/src/utils/pricing.js` · `server/src/controllers/reservationsController.js` · `server/src/models/reservationsModel.js` | | T | 2026-10-27 (rule 7) — clamp each commission to its échéance after the split; forward the acompte commission on create/update; store the engine's clamped value (`storedCommission`). |
+| `server/src/tests/` | `platform-per-echeance-commission.unit.test.js` | C | Engine net perçu + accounting per-entry commission, CA = total, net cash, balanced. |
 
 ### 4.2 Client (`client/src/`)
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `components/reservation/FinanceSection.js` | | T | « Commission » field in the Acompte block (`acompteCommissionAmount`) + in the Solde block (`platformCommissionAmount`). |
-| `components/PricingSummary.js` | | T | Show the per-échéance commissions + the « net perçu » = total − Σ. |
-| `pages/ReservationPage.js` | | T | Carry `acompteCommissionAmount` in form state, calc-price + save payloads. |
-| `api.js` | | — | Threaded through existing reservation calls. |
+| `client/src/components/reservation/FinanceSection.jsx` | | T | « Commission » field in the Acompte block (`acompteCommissionAmount`) + in the Solde block (`platformCommissionAmount`). |
+| `client/src/components/PricingSummary.jsx` | | T | Show the per-échéance commissions + the « net perçu » = total − Σ. |
+| `client/src/pages/ReservationPage.jsx` | | T | Carry `acompteCommissionAmount` in form state, calc-price + save payloads. |
+| `client/src/api.js` | | — | Threaded through existing reservation calls. |
 
 ### 4.3 API
 `acompteCommissionAmount` added to the reservation create/update/calculate-price payloads and echoed in

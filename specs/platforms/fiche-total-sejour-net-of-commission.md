@@ -101,16 +101,16 @@ Plateforme ». Accounting and HT/TVA figures are untouched.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `utils/` | `utils/pricing.js` | T | Compute + return `sejourNetTotal` per the §3 engine rules. Keep `totalStayPrice`, `platformNetReceivedAmount`, `complementAmount` as-is. |
-| `models/` | `models/financeModel.js` | T | Replace the displayed stay-total basis (`totalSejour(r)` and the operational/summary aggregates) with the net-of-commission rule, **mirroring the engine** (net perçu + non-cash complement). Add a shared helper so the engine and the model can't drift. |
-| `models/` | `models/accountingModel.js` | — | **Untouched** (decision: compta unchanged). A guard test pins that the accounting totals/commission lines do NOT move. |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | Compute + return `sejourNetTotal` per the §3 engine rules. Keep `totalStayPrice`, `platformNetReceivedAmount`, `complementAmount` as-is. |
+| `server/src/models/` | `server/src/models/financeModel.js` | T | Replace the displayed stay-total basis (`totalSejour(r)` and the operational/summary aggregates) with the net-of-commission rule, **mirroring the engine** (net perçu + non-cash complement). Add a shared helper so the engine and the model can't drift. |
+| `server/src/models/` | `server/src/plugins/accounting-export/accountingModel.js` | — | **Untouched** (decision: compta unchanged). A guard test pins that the accounting totals/commission lines do NOT move. |
 
 ### 4.2 Client side
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `components/` | `components/PricingSummary.js` | T | Move the complement line; switch the total to `sejourNetTotal`; add « Montant soumis à commission »; rename to « Versement Plateforme ». |
-| `pages/` / others | finance displays | T/— | Read the new total field where the stay total is shown (most read it straight from the payload — likely no change beyond the model). |
+| `client/src/components/` | `client/src/components/PricingSummary.jsx` | T | Move the complement line; switch the total to `sejourNetTotal`; add « Montant soumis à commission »; rename to « Versement Plateforme ». |
+| `client/src/pages/` / others | finance displays | T/— | Read the new total field where the stay total is shown (most read it straight from the payload — likely no change beyond the model). |
 
 **Component reuse:** no new component.
 
@@ -119,7 +119,7 @@ Plateforme ». Accounting and HT/TVA figures are untouched.
 `calculateReservationQuote` / `/finance/*` payloads gain `sejourNetTotal` (number). Existing fields
 keep their meaning. No breaking removal.
 
-**Audit 2026-10-27 (rule 11).** `utils/pricing.js` — `netReceivedForTotal` from the resolved
+**Audit 2026-10-27 (rule 11).** `server/src/utils/pricing.js` — `netReceivedForTotal` from the resolved
 acompte, solde and plan; `keptOverCollected` removed.
 
 ## 5. Data model

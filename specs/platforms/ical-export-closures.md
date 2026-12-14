@@ -114,14 +114,14 @@ iCal feed, with no per-channel manual re-declaration.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | — | — | (none — `/api/ical/export/:token` is unchanged, still public per [index.js:147](../../server/src/index.js#L147)) |
-| `controllers/` | — | — | (none — `icalController.exportIcal` already just returns what the model builds) |
-| `models/` | `models/icalModel.js` | T | `exportProperty` also emits the closure events: resolves today, calls the closures model, appends one `VEVENT` per closure. Gains two private pure helpers, `closureSummary(label)` (rule 3 + the default-label edge case) and `closureEventLines(closure)` (the line block). |
-| `models/` | `models/establishmentClosuresModel.js` | — | **Unchanged, and deliberately so:** `list({ propertyId, from })` already returns exactly the right rows (global ∪ per-property, `endDate > from`, ordered by `startDate`). `icalModel` builds it against its own database handle via the `create(db)` factory, which keeps `establishment_closures` accessed from its one owning model and keeps `buildModel(db)` unit-testable on an in-memory schema. |
-| `middleware/` | — | — | (none) |
-| `utils/` | — | — | (none — the ISO "today" is `new Date().toISOString().slice(0, 10)`, consistent with the rest of the model) |
-| `scheduledTasks.js` | — | — | (none — the feed is built on request, not on a tick) |
-| `database.js` | — | — | (none — no schema change) |
+| `server/src/routes/` | — | — | (none — `/api/ical/export/:token` is unchanged, still public per [index.js:147](../../server/src/index.js#L147)) |
+| `server/src/controllers/` | — | — | (none — `icalController.exportIcal` already just returns what the model builds) |
+| `server/src/models/` | `server/src/models/icalModel.js` | T | `exportProperty` also emits the closure events: resolves today, calls the closures model, appends one `VEVENT` per closure. Gains two private pure helpers, `closureSummary(label)` (rule 3 + the default-label edge case) and `closureEventLines(closure)` (the line block). |
+| `server/src/models/` | `server/src/models/establishmentClosuresModel.js` | — | **Unchanged, and deliberately so:** `list({ propertyId, from })` already returns exactly the right rows (global ∪ per-property, `endDate > from`, ordered by `startDate`). `icalModel` builds it against its own database handle via the `create(db)` factory, which keeps `establishment_closures` accessed from its one owning model and keeps `buildModel(db)` unit-testable on an in-memory schema. |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/utils/` | — | — | (none — the ISO "today" is `new Date().toISOString().slice(0, 10)`, consistent with the rest of the model) |
+| `server/src/scheduledTasks.js` | — | — | (none — the feed is built on request, not on a tick) |
+| `server/src/database.js` | — | — | (none — no schema change) |
 
 **Notes:**
 - `icalModel.buildModel(db)` must now also create the closures model from that same `db`, so the

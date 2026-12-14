@@ -62,7 +62,7 @@ overwrites it.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `models/` | `propertyIcalModel.js` | C | `notes` constant set to `''`; `notes` removed from both the create metadata blob and from the `updateReservation` prepared statement + its `.run()` call (so re-sync leaves the column alone). **2026-08-13:** `getOrCreateIcalClient` inserts the new client with `notes = ''` instead of the auto-generated platform mention. |
+| `server/src/models/` | `server/src/models/propertyIcalModel.js` | C | `notes` constant set to `''`; `notes` removed from both the create metadata blob and from the `updateReservation` prepared statement + its `.run()` call (so re-sync leaves the column alone). **2026-08-13:** `getOrCreateIcalClient` inserts the new client with `notes = ''` instead of the auto-generated platform mention. |
 
 ## 5. Data model
 

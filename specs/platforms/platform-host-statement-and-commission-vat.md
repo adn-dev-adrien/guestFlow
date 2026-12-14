@@ -260,28 +260,28 @@ line. The fiche, *Suivi financier*, *Taxes de séjour* and *Comptabilité* show 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/pricing/` | `platformPayment.js` | T | Commission formula (rule 8), tax gap (rule 7), rate check (rule 11) |
-| `utils/pricing/steps/` | `platformGross.js`, `touristTax.js` | T | Rent from the statement + tax gap (rules 3, 7) |
-| `utils/` | `platformStatementCorrection.js`, `financeValidation.js` | T | Option-line adjustment and refusals (rules 2, 12) |
-| `models/` | `platformStatementModel.js` | T | Preview lines and warnings (rules 10–11) |
-| `models/` | `platformsModel.js` | T | `commissionVatRegime`, account proposal (rules 13–14) |
-| `models/` | `reservationsModel.js` | T | `platformOptionsAmount` persisted |
-| `plugins/accounting-export/` | `accountingModel.js` | T | Regime, self-assessment lines (rules 13, 15) |
-| `plugins/accounting-export/` | `accountingExport.js` | T | « Code TVA » column, self-assessment rows (rules 15–16) |
-| `plugins/accounting-export/` | `accountPlan.js`, `settings.js` | T | Plan roles, VAT codes, labels, Mollie fee default (rules 14–18) |
-| `plugins/accounting-export/` | `platformAccountsModel.js`, `controller.js` | T | Regime in GET/PUT; journal preview |
-| `utils/accounting/exporters/` | `synthesis.js` | T | Self-assessed VAT in *Synthèse* (rule 15) |
-| `plugins/*-intake/` | GdF `intakeService.js`, Airbnb `paymentBlock.js`, Booking `intakeService.js` | T | Statement from the source (rules 19–21) |
-| `database.js` / `schema.sql` | — | T | Two columns, brut migration (rule 4) |
+| `server/src/utils/pricing/` | `server/src/utils/pricing/platformPayment.js` | T | Commission formula (rule 8), tax gap (rule 7), rate check (rule 11) |
+| `server/src/utils/pricing/steps/` | `server/src/utils/pricing/steps/platformGross.js`, `server/src/utils/pricing/steps/touristTax.js` | T | Rent from the statement + tax gap (rules 3, 7) |
+| `server/src/utils/` | `server/src/utils/platformStatementCorrection.js`, `server/src/utils/financeValidation.js` | T | Option-line adjustment and refusals (rules 2, 12) |
+| `server/src/models/` | `server/src/models/platformStatementModel.js` | T | Preview lines and warnings (rules 10–11) |
+| `server/src/models/` | `server/src/models/platformsModel.js` | T | `commissionVatRegime`, account proposal (rules 13–14) |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `platformOptionsAmount` persisted |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountingModel.js` | T | Regime, self-assessment lines (rules 13, 15) |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountingExport.js` | T | « Code TVA » column, self-assessment rows (rules 15–16) |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountPlan.js`, `server/src/plugins/accounting-export/settings.js` | T | Plan roles, VAT codes, labels, Mollie fee default (rules 14–18) |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/platformAccountsModel.js`, `server/src/plugins/accounting-export/controller.js` | T | Regime in GET/PUT; journal preview |
+| `server/src/utils/accounting/exporters/` | `server/src/utils/accounting/exporters/synthesis.js` | T | Self-assessed VAT in *Synthèse* (rule 15) |
+| `plugins/*-intake/` | GdF `server/src/plugins/*-intake/intakeService.js`, Airbnb `server/src/plugins/*-intake/paymentBlock.js`, Booking `server/src/plugins/*-intake/intakeService.js` | T | Statement from the source (rules 19–21) |
+| `server/src/database.js` / `server/src/schema.sql` | — | T | Two columns, brut migration (rule 4) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/reservation/` | `PlatformStatementEditor.jsx` | T | Location / Options / tax by mode, server lines, adjusted option lines |
-| `components/reservation/` | `FinanceSection.jsx` | T | Same labels where the statement is summarised |
-| `plugins/accounting-export/` | `PlatformAccountsPage.jsx` | T | Regime select, proposed account, VAT codes and self-assessment accounts in the plan |
-| `plugins/accounting-export/` | `AccountingPage.jsx`, `AccountingSynthesisTab.jsx` | T | « Montant hôte », code column in the journal preview, self-assessed VAT |
+| `client/src/components/reservation/` | `client/src/components/reservation/PlatformStatementEditor.jsx` | T | Location / Options / tax by mode, server lines, adjusted option lines |
+| `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx` | T | Same labels where the statement is summarised |
+| `client/src/plugins/accounting-export/` | `client/src/plugins/accounting-export/PlatformAccountsPage.jsx` | T | Regime select, proposed account, VAT codes and self-assessment accounts in the plan |
+| `client/src/plugins/accounting-export/` | `client/src/plugins/accounting-export/AccountingPage.jsx`, `client/src/plugins/accounting-export/AccountingSynthesisTab.jsx` | T | « Montant hôte », code column in the journal preview, self-assessed VAT |
 
 No new generic component (`HelpedTextField`, `Alert`, MUI `Select`).
 
