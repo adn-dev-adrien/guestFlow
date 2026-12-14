@@ -5,15 +5,15 @@
  */
 
 function runDefaultOptionSeeds(db) {
-  const { ensureDefaultBedLinenOption } = require('../../domains/catalogue/utils/bedLinenSeed');
+  const { ensureDefaultBedLinenOption } = require('../../domains/catalogue/models/bedLinenSeed');
   ensureDefaultBedLinenOption(db);
   db.ensureDefaultBedLinenOption = ensureDefaultBedLinenOption;
 
-  const { ensureDefaultBathroomLinenOption } = require('../../domains/catalogue/utils/bathroomLinenSeed');
+  const { ensureDefaultBathroomLinenOption } = require('../../domains/catalogue/models/bathroomLinenSeed');
   ensureDefaultBathroomLinenOption(db);
   db.ensureDefaultBathroomLinenOption = ensureDefaultBathroomLinenOption;
 
-  const { ensureDefaultBathMatOption } = require('../../domains/catalogue/utils/bathMatSeed');
+  const { ensureDefaultBathMatOption } = require('../../domains/catalogue/models/bathMatSeed');
   ensureDefaultBathMatOption(db);
   db.ensureDefaultBathMatOption = ensureDefaultBathMatOption;
 
@@ -21,7 +21,7 @@ function runDefaultOptionSeeds(db) {
   // pattern as the two linen seeds above: ensures the catalog carries exactly one
   // `autoOptionType = 'breakfast'` row, promoting any existing operator-created variant
   // before inserting a fresh row.
-  const { ensureDefaultBreakfastOption } = require('../../domains/catalogue/utils/breakfastSeed');
+  const { ensureDefaultBreakfastOption } = require('../../domains/catalogue/models/breakfastSeed');
   ensureDefaultBreakfastOption(db);
   db.ensureDefaultBreakfastOption = ensureDefaultBreakfastOption;
 
@@ -35,14 +35,14 @@ function runDefaultOptionSeeds(db) {
   // specs/payments/cancellation-insurance.md §3.2 — the « Assurance annulation » article, seeded « par nuit »
   // and unpriced (0 €) so it stays invisible to guests until Adrien sets its tariff. Keyed by
   // `seedKey`, linked to every property on each boot.
-  const { ensureCancellationInsuranceOption } = require('../../domains/catalogue/utils/cancellationInsuranceSeed');
+  const { ensureCancellationInsuranceOption } = require('../../domains/catalogue/models/cancellationInsuranceSeed');
   ensureCancellationInsuranceOption(db);
   db.ensureCancellationInsuranceOption = ensureCancellationInsuranceOption;
 
   // specs/options/baby-bed-supplement.md §5 — the « Lit bébé » supplement (5 € per cot, for the stay). Same
   // structural contract: keyed by `seedKey`, linked to every property on each boot. Engine-managed
   // (`autoOptionType = 'baby_bed'`), so it is derived from the reservation's cot count, never ticked.
-  const { ensureBabyBedSupplementOption } = require('../../domains/catalogue/utils/babyBedSupplementSeed');
+  const { ensureBabyBedSupplementOption } = require('../../domains/catalogue/models/babyBedSupplementSeed');
   ensureBabyBedSupplementOption(db);
   db.ensureBabyBedSupplementOption = ensureBabyBedSupplementOption;
 
