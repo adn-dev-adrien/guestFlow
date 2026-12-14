@@ -15,7 +15,7 @@
  */
 
 const zeroDepositDeadlineCleanupModel = require('../models/zeroDepositDeadlineCleanupModel');
-const zeroDepositDeadlineCleanupWritesModel = require('../../reservations/models/zeroDepositDeadlineCleanupWritesModel');
+const stayInstallmentWritesModel = require('../../reservations/models/stayInstallmentWritesModel');
 
 function hasColumns(db, names) {
   try {
@@ -28,7 +28,7 @@ function hasColumns(db, names) {
 
 function runZeroDepositDeadlineCleanup(db) {
   if (!hasColumns(db, ['kind', 'depositAmount', 'depositDueDate', 'depositPaid', 'depositPaidDate'])) return null;
-  return zeroDepositDeadlineCleanupWritesModel.updateReservationsDepositDueDate(db).changes;
+  return stayInstallmentWritesModel.updateReservationsDepositDueDate(db).changes;
 }
 
 module.exports = { runZeroDepositDeadlineCleanup };

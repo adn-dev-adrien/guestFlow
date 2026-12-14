@@ -78,7 +78,7 @@ function backfillReservationNumbers(db) {
   // Rule 15 — stamped, so the dashboard lists the stay until the operator has checked it.
   const update = stamps
     ? reservationNumberModel.prepareUpdateReservationsReservationNumber(db)
-    : reservationNumberModel.prepareUpdateReservationsReservationNumber2(db);
+    : reservationNumberModel.prepareSetReservationNumber(db);
   let assigned = 0;
   for (const row of rows) {
     const number = nextNumberForPrefix(db, monthPrefix(row.createdAt || new Date()));
@@ -94,7 +94,7 @@ function backfillReservationNumbers(db) {
 // value would collide with an existing number (the partial unique index stays satisfied). Returns the
 // count reformatted. Idempotent (after the run, no value matches the hyphenated GLOB any more).
 function dehyphenateReservationNumbers(db) {
-  const info = reservationNumberModel.updateReservationsReservationNumber2(db);
+  const info = reservationNumberModel.prepareStripNumberDashes(db);
   return info.changes;
 }
 
@@ -104,12 +104,12 @@ function dehyphenateReservationNumbers(db) {
 // history says so), never deleted: only the operator can tell a ghost from a real stay. Idempotent (only numberless rows are touched).
 // Returns the repaired rows `{ id, reservationNumber, propertyId, startDate, endDate }`.
 function repairNumberlessReservations(db) {
-  const rows = reservationNumberModel.listReservationsByKindAndReservationNumber2(db);
+  const rows = reservationNumberModel.listStaysWithoutNumber(db);
   const stamps = reservationNumberModel.pragmaTableInfo(db).some((c) => c.name === 'numberRepairedAt');
   // Rule 15 — stamped, so the dashboard lists the stay until the operator has checked it.
   const update = stamps
     ? reservationNumberModel.prepareUpdateReservationsReservationNumber(db)
-    : reservationNumberModel.prepareUpdateReservationsReservationNumber2(db);
+    : reservationNumberModel.prepareSetReservationNumber(db);
   const hasHistory = Boolean(reservationNumberModel.findSqliteMasterByTypeAndName(db));
   const history = hasHistory
     ? reservationNumberModel.prepareInsertReservationHistory(db)

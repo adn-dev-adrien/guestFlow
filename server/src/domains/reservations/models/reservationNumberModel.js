@@ -30,11 +30,11 @@ function prepareUpdateReservationsReservationNumber(db) {
   return db.prepare("UPDATE reservations SET reservationNumber = ?, numberRepairedAt = datetime('now') WHERE id = ?");
 }
 
-function prepareUpdateReservationsReservationNumber2(db) {
+function prepareSetReservationNumber(db) {
   return db.prepare('UPDATE reservations SET reservationNumber = ? WHERE id = ?');
 }
 
-function updateReservationsReservationNumber2(db) {
+function prepareStripNumberDashes(db) {
   return db.prepare(`
     UPDATE reservations
        SET reservationNumber = REPLACE(reservationNumber, '-', ''), updatedAt = datetime('now')
@@ -47,7 +47,7 @@ function updateReservationsReservationNumber2(db) {
   `).run();
 }
 
-function listReservationsByKindAndReservationNumber2(db) {
+function listStaysWithoutNumber(db) {
   return db.prepare("SELECT id, createdAt, propertyId, startDate, endDate FROM reservations WHERE kind = 'reservation' AND (reservationNumber IS NULL OR reservationNumber = '') ORDER BY datetime(createdAt), id").all();
 }
 
@@ -67,9 +67,9 @@ module.exports = {
   updateReservationsReservationNumber,
   listReservationsIdCreatedAtByKindAndReservationNumber,
   prepareUpdateReservationsReservationNumber,
-  prepareUpdateReservationsReservationNumber2,
-  updateReservationsReservationNumber2,
-  listReservationsByKindAndReservationNumber2,
+  prepareSetReservationNumber,
+  prepareStripNumberDashes,
+  listStaysWithoutNumber,
   findSqliteMasterByTypeAndName,
   prepareInsertReservationHistory,
 };

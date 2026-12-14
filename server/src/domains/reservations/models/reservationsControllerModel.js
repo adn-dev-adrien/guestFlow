@@ -62,7 +62,7 @@ function listReservationOptionsByReservationId(db, id) {
   return db.prepare('SELECT optionId, propertyId, COALESCE(stayWide, 0) AS stayWide FROM reservation_options WHERE reservationId = ?').all(id);
 }
 
-function findReservationsById3(db, id) {
+function findStayRowById(db, id) {
   return db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
 }
 
@@ -70,11 +70,11 @@ function listReservationOptionsOptionIdByReservationId(db, id) {
   return db.prepare('SELECT optionId FROM reservation_options WHERE reservationId = ?').all(id);
 }
 
-function findReservationsById4(db, id) {
+function findDepositFactsById(db, id) {
   return db.prepare('SELECT depositPaid, depositPaidCash, depositAmount, balanceAmount, installmentsTarget FROM reservations WHERE id = ?').get(id);
 }
 
-function findReservationsById5(db, id) {
+function findStayPlacementById(db, id) {
   return db.prepare('SELECT id, kind, propertyId, startDate, endDate, babyBeds, checkInTime, checkOutTime, blocksPreviousNight, blocksNextNight, supersededReason, supersededByReservationId FROM reservations WHERE id = ?').get(id);
 }
 
@@ -98,9 +98,9 @@ module.exports = {
   findPropertiesNameById,
   findPropertiesDepositEnabledById,
   listReservationOptionsByReservationId,
-  findReservationsById3,
+  findStayRowById,
   listReservationOptionsOptionIdByReservationId,
-  findReservationsById4,
-  findReservationsById5,
+  findDepositFactsById,
+  findStayPlacementById,
   listReservationResourcesByReservationIdAndSessions,
 };

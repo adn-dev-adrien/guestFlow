@@ -14,7 +14,7 @@ function findRefundObligationsByReservationIdAndOrigin(db, column, reservationId
   return db.prepare(`SELECT COALESCE(SUM(${column}), 0) AS cents FROM refund_obligations WHERE reservationId = ? AND origin = 'lineLowered' AND status = ?`).get(reservationId, status);
 }
 
-function findReservationsById2(db, id) {
+function findStayRowById(db, id) {
   return db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
 }
 
@@ -50,7 +50,7 @@ module.exports = {
   findReservationsMidStaySettledNotesById,
   findSqliteMasterByTypeAndName,
   findRefundObligationsByReservationIdAndOrigin,
-  findReservationsById2,
+  findStayRowById,
   findReservationsDepositPaidBalancePaidById,
   pragmaTableInfo,
   listTableByReservationId,

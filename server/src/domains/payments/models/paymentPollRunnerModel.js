@@ -30,7 +30,7 @@ function findSqliteMasterByTypeAndName(db) {
   return db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'establishment_closures'").get();
 }
 
-function pragmaTableInfo2(db) {
+function reservationsColumns(db) {
   return db.prepare('PRAGMA table_info(reservations)').all();
 }
 
@@ -54,7 +54,7 @@ module.exports = {
   findPaymentLinksProviderPaymentIdPaidAtById,
   updatePaymentLinksBasketJson,
   findSqliteMasterByTypeAndName,
-  pragmaTableInfo2,
+  reservationsColumns,
   listPaymentLinksByReservationIdAndType,
   findReservationsDepositPaidBalancePaidById,
   findReservationsExistsById,

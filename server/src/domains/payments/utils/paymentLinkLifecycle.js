@@ -23,7 +23,7 @@ const {
 const { localIsoDate } = require('../../../shared/localDate');
 const staySeams = require('../../reservations/utils/staySeams');
 const paymentLinkLifecycleModel = require('../models/paymentLinkLifecycleModel');
-const paymentLinkLifecycleWritesModel = require('../../reservations/models/paymentLinkLifecycleWritesModel');
+const stayPaymentWritesModel = require('../../reservations/models/stayPaymentWritesModel');
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -87,7 +87,7 @@ function withdrawSupersededLinks(database, stayId, { now = new Date() } = {}) {
 // A minimal schema (a unit suite's) without links or without the columns the overlap reads has nothing to withdraw.
 function overlapSchemaReady(database) {
   if (!hasTable(database, 'payment_links')) return false;
-  const columns = new Set(paymentLinkLifecycleModel.pragmaTableInfo2(database).map((c) => c.name));
+  const columns = new Set(paymentLinkLifecycleModel.reservationsColumns(database).map((c) => c.name));
   return ['kind', 'platform', 'convertedReservationId'].every((name) => columns.has(name));
 }
 
@@ -107,8 +107,8 @@ function withdrawLinksOverlapping(database, { propertyId = null, startDate = nul
   const recordTaker = paymentLinkLifecycleModel.pragmaTableInfo(database).some((c) => c.name === 'takenByReservationId')
     ? paymentLinkLifecycleModel.prepareUpdatePaymentLinksTakenByReservationId(database) : null;
   const history = hasTable(database, 'reservation_history')
-    ? paymentLinkLifecycleWritesModel.prepareInsertReservationHistory(database) : null;
-  const numbered = paymentLinkLifecycleModel.pragmaTableInfo2(database).some((c) => c.name === 'reservationNumber');
+    ? stayPaymentWritesModel.prepareInsertReservationHistory(database) : null;
+  const numbered = paymentLinkLifecycleModel.reservationsColumns(database).some((c) => c.name === 'reservationNumber');
   const numberOf = (id) => {
     const row = numbered ? paymentLinkLifecycleModel.findReservationsById(database, Number(id)) : null;
     return (row && row.reservationNumber) || `#${id}`;
@@ -164,7 +164,7 @@ function lapseStarted(database, links, now) {
 // cannot be handed to the guest as valid.
 function lapsesAtArrival(database, link, now = new Date()) {
   if (!link || link.id == null) return false;
-  const row = paymentLinkLifecycleModel.runArrivedSql2(database, ARRIVED_SQL, ...PRE_ARRIVAL_TYPES, localIsoDate(now), link.id);
+  const row = paymentLinkLifecycleModel.findArrivedLinkById(database, ARRIVED_SQL, ...PRE_ARRIVAL_TYPES, localIsoDate(now), link.id);
   return Boolean(row && mintedBeforeArrival(row));
 }
 

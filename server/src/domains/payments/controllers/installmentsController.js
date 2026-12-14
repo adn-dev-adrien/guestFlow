@@ -27,7 +27,7 @@ const overrideGuard = require('../utils/installmentOverrideGuard');
 const staySeams = require('../../reservations/utils/staySeams');
 const { referenceNumberOfStay } = require('../../reservations/utils/stayTransferReference');
 const installmentsControllerModel = require('../models/installmentsControllerModel');
-const installmentsControllerWritesModel = require('../../reservations/models/installmentsControllerWritesModel');
+const stayInstallmentWritesModel = require('../../reservations/models/stayInstallmentWritesModel');
 
 const MANUAL_METHODS = ['transfer', 'cash', 'cheque', 'card', 'other'];
 const BUCKET_LINK_TYPES = ['deposit', 'balance', 'full'];
@@ -154,7 +154,7 @@ function buildController({
     const row = stay(reservationId);
     const quote = quoteOf(row);
     if (!quote || quote.error) return;
-    installmentsControllerWritesModel.updateReservationsDepositAmount(database, quote.depositAmount, quote.balanceAmount, quote.depositDueDate || null, quote.balanceDueDate || null, Number(reservationId));
+    stayInstallmentWritesModel.updateReservationsDepositAmount(database, quote.depositAmount, quote.balanceAmount, quote.depositDueDate || null, quote.balanceDueDate || null, Number(reservationId));
     restampComplement(row, quote);
   }
 
@@ -165,7 +165,7 @@ function buildController({
     if (typeof quote.complementAmount !== 'number') return;
     if (Number(row.complementPaid || 0) === 1 || Number(row.complementPaidCash || 0) === 1) return;
     if (row.complementAmountOverride != null && row.complementAmountOverride !== '') return;
-    installmentsControllerWritesModel.updateReservationsComplementAmount(database, quote.complementAmount, Number(row.id));
+    stayInstallmentWritesModel.updateReservationsComplementAmount(database, quote.complementAmount, Number(row.id));
   }
 
   async function retireLinksOf(reservationId, installmentIds) {

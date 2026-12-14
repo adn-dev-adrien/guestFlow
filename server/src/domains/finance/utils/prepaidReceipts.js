@@ -17,7 +17,7 @@
  * (`settlementFigures().collectedCents`) — the instrument's own sale was.
  */
 
-const writes = require('../../reservations/models/prepaidReceiptWritesModel');
+const writes = require('../../reservations/models/stayPaymentWritesModel');
 const settlementRemoval = require('../../payments/models/settlementRemovalModel');
 const reads = require('../models/prepaidReceiptsReadsModel');
 const { PREPAID, settlementText, targetFigures, currentCentsOf, frDate } = require('../../payments/utils/paymentTenders');
@@ -40,7 +40,7 @@ function allocate({ depositCents, balanceCents, prepaidCents }) {
 
 function addHistory(database, reservationId, change) {
   try {
-    writes.addUpdateHistory(database, reservationId, change);
+    writes.addUpdateHistoryOfChange(database, reservationId, change);
   } catch {
     // A minimal test schema without the history table: the payment stands anyway.
   }

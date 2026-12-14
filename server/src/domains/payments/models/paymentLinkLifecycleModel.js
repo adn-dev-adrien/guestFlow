@@ -39,7 +39,7 @@ function listPaymentLinksByReservationIdAndStatus(db, reservationId) {
   return db.prepare("SELECT id FROM payment_links WHERE reservationId = ? AND status = 'open' ORDER BY id").all(reservationId);
 }
 
-function pragmaTableInfo2(db) {
+function reservationsColumns(db) {
   return db.prepare('PRAGMA table_info(reservations)').all();
 }
 
@@ -67,7 +67,7 @@ function runArrivedSql(db, ARRIVED_SQL, ...args) {
   return db.prepare(`${ARRIVED_SQL} ORDER BY l.id`).all(...args);
 }
 
-function runArrivedSql2(db, ARRIVED_SQL, ...args) {
+function findArrivedLinkById(db, ARRIVED_SQL, ...args) {
   return db.prepare(`${ARRIVED_SQL} AND l.id = ?`).get(...args);
 }
 
@@ -85,11 +85,11 @@ module.exports = {
   findSqliteMasterByTypeAndName,
   findPaymentLinksById,
   listPaymentLinksByReservationIdAndStatus,
-  pragmaTableInfo2,
+  reservationsColumns,
   listPaymentLinksByStatus,
   prepareUpdatePaymentLinksTakenByReservationId,
   findReservationsById,
   runArrivedSql,
-  runArrivedSql2,
+  findArrivedLinkById,
   listPaymentLinksByStatusAndCancelReason,
 };

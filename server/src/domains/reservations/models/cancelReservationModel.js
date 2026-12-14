@@ -18,7 +18,7 @@ function updateCancellationCompensationsRefundId(db, refundId, compensationId) {
   return db.prepare('UPDATE cancellation_compensations SET refundId = ? WHERE id = ?').run(refundId, compensationId);
 }
 
-function pragmaTableInfo2(db) {
+function reservationsColumns(db) {
   return db.prepare('PRAGMA table_info(reservations)').all();
 }
 
@@ -31,6 +31,6 @@ module.exports = {
   prepareInsertRefundNettings,
   pragmaTableInfo,
   updateCancellationCompensationsRefundId,
-  pragmaTableInfo2,
+  reservationsColumns,
   updateReservationsCancellationKeptCents,
 };

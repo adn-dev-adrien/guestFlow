@@ -47,7 +47,7 @@ const sitsWithin = (stay, keeper) => stay.startDate >= keeper.startDate && stay.
 function findCandidates(db) {
   const hidden = supersededDuplicatesModel.listReservationsByKind(db, carriesMoneySql(db, 'r'), HIDDEN_BY_OLD_FILTER);
   const earliestVisibleOverlap = supersededDuplicatesModel.prepareSelectReservationsByKindAndPropertyId(db, HIDDEN_BY_OLD_FILTER);
-  const hiddenOverlap = supersededDuplicatesModel.prepareSelectReservationsByKindAndPropertyId2(db, HIDDEN_BY_OLD_FILTER);
+  const hiddenOverlap = supersededDuplicatesModel.prepareOverlappingStaysQuery(db, HIDDEN_BY_OLD_FILTER);
 
   const result = { superseded: [], flagged: [], keptVisible: [], conflicts: [] };
   const conflict = (id, otherId, why) => result.conflicts.push({ id, otherId, why });
@@ -130,7 +130,7 @@ const frDate = (iso) => String(iso).slice(0, 10).split('-').reverse().join('/');
  * @returns {{ ok: true, byReservationId: number } | { ok: false, status: number, error: string, code: string }}
  */
 function setAsideOne(db, id, { actor = 'administrateur' } = {}) {
-  const stay = supersededDuplicatesModel.findReservationsById2(db, Number(id));
+  const stay = supersededDuplicatesModel.findStayPlacementById(db, Number(id));
   if (!stay) return { ok: false, status: 404, error: 'Réservation non trouvée', code: 'NOT_FOUND' };
   if (stay.kind !== 'reservation') return { ok: false, status: 409, error: 'Seule une réservation peut être écartée comme doublon.', code: 'NOT_A_RESERVATION' };
   const others = supersededDuplicatesModel.listReservationsIdStartDateEndDateByKindAndPropertyId(db, stay.propertyId, stay.id, stay.endDate, stay.startDate);

@@ -37,7 +37,7 @@ const hasColumn = (db) => {
 // The lines of a stay as the contribs see them: key, label, bucket and what each paid bucket holds on it.
 function contribLinesOf(db, reservationId) {
   // Rule 85: an article's first line is keyed `opt:<id>` / `res:<id>` (what the stored contribs were written with), a later sale by its ref.
-  const lineId = (table, alias) => (removedLineContribsModel.pragmaTableInfo2(db, table).some((c) => c.name === 'lineId') ? `${alias}.lineId, ` : '');
+  const lineId = (table, alias) => (removedLineContribsModel.tableColumns(db, table).some((c) => c.name === 'lineId') ? `${alias}.lineId, ` : '');
   const keyed = (table, rows) => keyLines(table, rows).map(({ row, key }) => ({ ...row, key }));
   return [
     ...keyed('reservation_options', removedLineContribsModel.listReservationOptionLines(db, lineId('reservation_options', 'ro'), reservationId))

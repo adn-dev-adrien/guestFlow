@@ -23,7 +23,7 @@ const { takeBackRefusal } = require('../../pricing/utils/pricing/refunds/judge')
 const { validateCollectionDate } = require('../../reservations/utils/arrivalPaymentDate');
 const { syncStay: syncAllocations } = require('./paymentAllocationsSync');
 const paymentSettlementServiceModel = require('../models/paymentSettlementServiceModel');
-const paymentSettlementServiceWritesModel = require('../../reservations/models/paymentSettlementServiceWritesModel');
+const stayPaymentWritesModel = require('../../reservations/models/stayPaymentWritesModel');
 
 const BUCKETS = ['deposit', 'balance', 'complement', 'endOfStayComplement'];
 const BUCKET_LABEL = {
@@ -45,7 +45,7 @@ const getRow = (id) => paymentSettlementServiceModel.findReservationsById(db, Nu
 
 function addHistory(reservationId, change) {
   try {
-    paymentSettlementServiceWritesModel.insertReservationHistory(db, Number(reservationId), JSON.stringify([change]));
+    stayPaymentWritesModel.insertHistoryRow(db, Number(reservationId), JSON.stringify([change]));
   } catch {
     // A minimal test schema without the history table: the payment stands anyway.
   }
@@ -171,18 +171,18 @@ function applyCashFlag(reservationId, targetKind, targetKey) {
     const row = getRow(reservationId);
     if (targetKind === 'bucket') {
       for (const p of parts) {
-        if (BUCKETS.includes(p.kind)) paymentSettlementServiceWritesModel.updateReservationsKind(db, p.kind, flag, Number(reservationId));
+        if (BUCKETS.includes(p.kind)) stayPaymentWritesModel.stampPaidCash(db, p.kind, flag, Number(reservationId));
       }
     } else if (targetKind === 'arrivalGroup') {
       const group = parseGroup(row && row.arrivalPaymentGroup);
       if (group) {
-        paymentSettlementServiceWritesModel.updateReservationsArrivalPaymentGroup(db, serialiseGroup({ ...group, cash: flag }), Number(reservationId));
-        for (const b of group.buckets) paymentSettlementServiceWritesModel.updateReservationsKind(db, b, flag, Number(reservationId));
+        stayPaymentWritesModel.updateReservationsArrivalPaymentGroup(db, serialiseGroup({ ...group, cash: flag }), Number(reservationId));
+        for (const b of group.buckets) stayPaymentWritesModel.stampPaidCash(db, b, flag, Number(reservationId));
       }
     } else if (targetKind === 'midStayNote') {
       const notes = parseNotes(row && row.midStaySettledNotes);
       const next = notes.map((n) => (String(n.id) === String(targetKey) ? { ...n, paidCash: flag } : n));
-      paymentSettlementServiceWritesModel.updateReservationsMidStaySettledNotes(db, JSON.stringify(next), Number(reservationId));
+      stayPaymentWritesModel.updateReservationsMidStaySettledNotes(db, JSON.stringify(next), Number(reservationId));
     }
   })();
   settlementsModel.sync(reservationId);
@@ -249,7 +249,7 @@ function refundRefusal(reservationId, collectedBefore) {
 function moveTargetDate(reservationId, settlement, date) {
   if (settlement.targetKind === 'bucket') {
     for (const p of settlement.parts) {
-      if (BUCKETS.includes(p.kind)) paymentSettlementServiceWritesModel.updateReservationsKind2(db, p.kind, date, Number(reservationId));
+      if (BUCKETS.includes(p.kind)) stayPaymentWritesModel.stampPaidDate(db, p.kind, date, Number(reservationId));
     }
     return;
   }
@@ -257,13 +257,13 @@ function moveTargetDate(reservationId, settlement, date) {
   if (settlement.targetKind === 'arrivalGroup') {
     const group = parseGroup(row && row.arrivalPaymentGroup);
     if (!group) return;
-    paymentSettlementServiceWritesModel.updateReservationsArrivalPaymentGroup(db, serialiseGroup({ ...group, at: date }), Number(reservationId));
-    for (const b of group.buckets) paymentSettlementServiceWritesModel.updateReservationsKind2(db, b, date, Number(reservationId));
+    stayPaymentWritesModel.updateReservationsArrivalPaymentGroup(db, serialiseGroup({ ...group, at: date }), Number(reservationId));
+    for (const b of group.buckets) stayPaymentWritesModel.stampPaidDate(db, b, date, Number(reservationId));
     paymentSettlementServiceModel.updatePaymentSettlementsTargetKey(db, date, Number(reservationId), String(settlement.targetKey));
   } else if (settlement.targetKind === 'midStayNote') {
     const notes = parseNotes(row && row.midStaySettledNotes)
       .map((n) => (String(n.id) === String(settlement.targetKey) ? { ...n, paidDate: date } : n));
-    paymentSettlementServiceWritesModel.updateReservationsMidStaySettledNotes(db, JSON.stringify(notes), Number(reservationId));
+    stayPaymentWritesModel.updateReservationsMidStaySettledNotes(db, JSON.stringify(notes), Number(reservationId));
   } else if (settlement.targetKind === 'installment') {
     paymentSettlementServiceModel.updateReservationInstallmentsPaidDate(db, date, Number(settlement.targetKey), Number(reservationId));
   }

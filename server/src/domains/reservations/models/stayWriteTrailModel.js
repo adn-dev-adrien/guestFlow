@@ -15,7 +15,7 @@ function prepareSelectStayWrites(db) {
   return db.prepare('SELECT seq, id, before, after FROM stay_writes ORDER BY seq');
 }
 
-function prepareSelectStayWrites2(db) {
+function prepareLatestWriteSeq(db) {
   return db.prepare('SELECT COALESCE(MAX(seq), 0) AS seq FROM stay_writes');
 }
 
@@ -26,6 +26,6 @@ function prepareDeleteStayWrites(db) {
 module.exports = {
   createSchema,
   prepareSelectStayWrites,
-  prepareSelectStayWrites2,
+  prepareLatestWriteSeq,
   prepareDeleteStayWrites,
 };

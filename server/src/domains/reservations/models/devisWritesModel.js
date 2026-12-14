@@ -35,7 +35,7 @@ function insertReservations(db, names, join, ...names2) {
   return db.prepare(`INSERT INTO reservations (${names}) VALUES (${join})`).run(...names2);
 }
 
-function updateReservationsJoin2(db, join, ...args) {
+function updateDevisFields(db, join, ...args) {
   return db.prepare(`UPDATE reservations SET ${join}, updatedAt = datetime('now') WHERE id = ? AND kind = 'devis'`).run(...args);
 }
 
@@ -43,7 +43,7 @@ function updateReservationsNotes(db, notes, numId) {
   return db.prepare("UPDATE reservations SET notes = ?, updatedAt = datetime('now') WHERE id = ? AND kind = 'devis'").run(notes, numId);
 }
 
-function updateReservationsPublicUpdatedAfterSendAt2(db, sqliteNow, numId) {
+function markDevisPublicUpdatedAfterSend(db, sqliteNow, numId) {
   return db.prepare("UPDATE reservations SET publicUpdatedAfterSendAt = ? WHERE id = ? AND kind = 'devis'").run(sqliteNow, numId);
 }
 
@@ -55,11 +55,11 @@ function deleteReservationsByIdAndKind(db, numId) {
   return db.prepare("DELETE FROM reservations WHERE id = ? AND kind = 'devis'").run(numId);
 }
 
-function updateReservationsJoin3(db, join, ...args) {
+function updateReservationFields(db, join, ...args) {
   return db.prepare(`UPDATE reservations SET ${join} WHERE id = ?`).run(...args);
 }
 
-function insertReservations2(db, propertyId, clientId, startDate, endDate, adults, children, teens, babies, singleBeds, doubleBeds, babyBeds, checkInTime, checkOutTime, platform, totalPrice, touristTaxRate, touristTaxTotal, discountPercent, customPrice, finalPrice, depositAmount, depositDueDate, balanceAmount, balanceDueDate, cautionAmount, notes) {
+function insertReservationFromDevis(db, propertyId, clientId, startDate, endDate, adults, children, teens, babies, singleBeds, doubleBeds, babyBeds, checkInTime, checkOutTime, platform, totalPrice, touristTaxRate, touristTaxTotal, discountPercent, customPrice, finalPrice, depositAmount, depositDueDate, balanceAmount, balanceDueDate, cautionAmount, notes) {
   return db.prepare(`
         INSERT INTO reservations (
           kind, propertyId, clientId, startDate, endDate, adults, children, teens, babies,
@@ -75,7 +75,7 @@ function updateReservationsComplementAmount(db, proven, reservationId) {
   return db.prepare('UPDATE reservations SET complementAmount = ? WHERE id = ?').run(proven, reservationId);
 }
 
-function updateReservationsDevisStatus2(db, reservationId, numId) {
+function markDevisConverted(db, reservationId, numId) {
   return db.prepare("UPDATE reservations SET devisStatus = 'converted', convertedReservationId = ?, updatedAt = datetime('now') WHERE id = ? AND kind = 'devis'").run(reservationId, numId);
 }
 
@@ -83,7 +83,7 @@ function prepareInsertReservationHistory(db) {
   return db.prepare('INSERT INTO reservation_history (reservationId, eventType, changedFields, createdAt) VALUES (?, ?, ?, ?)');
 }
 
-function insertReservations3(db, devisNumber, propertyId, clientId, startDate, endDate, adults, children, teens, babies, singleBeds, doubleBeds, babyBeds, checkInTime, checkOutTime, devisChannelOf, totalPrice, touristTaxRate, touristTaxTotal, discountPercent, customPrice, finalPrice, depositAmount, depositDueDate, balanceAmount, balanceDueDate, pa25, notes, validUntil, createdAt) {
+function insertDevisCopy(db, devisNumber, propertyId, clientId, startDate, endDate, adults, children, teens, babies, singleBeds, doubleBeds, babyBeds, checkInTime, checkOutTime, devisChannelOf, totalPrice, touristTaxRate, touristTaxTotal, discountPercent, customPrice, finalPrice, depositAmount, depositDueDate, balanceAmount, balanceDueDate, pa25, notes, validUntil, createdAt) {
   return db.prepare(`
         INSERT INTO reservations (
           kind, devisNumber, devisStatus, propertyId, clientId, startDate, endDate, adults, children, teens, babies,
@@ -102,15 +102,15 @@ module.exports = {
   updateReservationsDevisStatus,
   updateReservationsPublicUpdatedAfterSendAt,
   insertReservations,
-  updateReservationsJoin2,
+  updateDevisFields,
   updateReservationsNotes,
-  updateReservationsPublicUpdatedAfterSendAt2,
+  markDevisPublicUpdatedAfterSend,
   updateReservationsOperatorSeenAt,
   deleteReservationsByIdAndKind,
-  updateReservationsJoin3,
-  insertReservations2,
+  updateReservationFields,
+  insertReservationFromDevis,
   updateReservationsComplementAmount,
-  updateReservationsDevisStatus2,
+  markDevisConverted,
   prepareInsertReservationHistory,
-  insertReservations3,
+  insertDevisCopy,
 };

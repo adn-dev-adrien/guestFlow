@@ -11,7 +11,7 @@ const { buildModel } = require('../models/installmentsModel');
 const { rebalance } = require('./installmentPlan');
 const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
 const installmentSyncModel = require('../models/installmentSyncModel');
-const installmentSyncWritesModel = require('../../reservations/models/installmentSyncWritesModel');
+const stayInstallmentWritesModel = require('../../reservations/models/stayInstallmentWritesModel');
 
 // Rule 13 — an unpaid installment dated after the (moved) arrival day is brought back to it; the ones
 // before it give way one day each, so the strict order of rule 11 still holds.
@@ -65,7 +65,7 @@ function rebalanceStored(db, reservationId) {
  */
 function restampComplementFromEngine(db, reservationId) {
   try {
-    const row = installmentSyncModel.findReservationsById2(db, Number(reservationId));
+    const row = installmentSyncModel.findStayRowById(db, Number(reservationId));
     if (!row) return;
     // Rule 33 of domain-privatization — the plugin that composes the stay is off: the engine would price it as a one-property stay, the stored figure stands.
     if (require('../../reservations/utils/staySeams').writeRefusal(db, reservationId)) return;
@@ -75,7 +75,7 @@ function restampComplementFromEngine(db, reservationId) {
     if (row.complementAmountOverride != null && row.complementAmountOverride !== '') return;
     const quote = require('../../reservations/utils/storedReservationQuote').quoteStoredReservation(db, row);
     if (!quote || quote.error || typeof quote.complementAmount !== 'number') return;
-    installmentSyncWritesModel.updateReservationsComplementAmount(db, quote.complementAmount, Number(reservationId));
+    stayInstallmentWritesModel.updateReservationsComplementAmount(db, quote.complementAmount, Number(reservationId));
   } catch { /* the stored complement stays; the next save of the fiche restates it */ }
 }
 

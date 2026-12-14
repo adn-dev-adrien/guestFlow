@@ -8,7 +8,7 @@ function insertReservations(db, propertyId, clientId, startDate, addDays, platfo
       VALUES (?, ?, ?, ?, 2, ?, 'reservation', 630, 630, 189, ?, 441, ?, ?)`).run(propertyId, clientId, startDate, addDays, platform, addDays2, addDays3, pa7);
 }
 
-function insertReservations2(db, propertyId, clientId, quoteStart, addDays, addDays2) {
+function insertSampleDevis(db, propertyId, clientId, quoteStart, addDays, addDays2) {
   return db.prepare(`INSERT INTO reservations (propertyId, clientId, startDate, endDate, adults, platform, kind, devisStatus, validUntil, totalPrice, finalPrice, depositAmount, balanceAmount)
     VALUES (?, ?, ?, ?, 2, 'direct', 'devis', 'sent', ?, 600, 600, 180, 420)`).run(propertyId, clientId, quoteStart, addDays, addDays2);
 }
@@ -20,6 +20,6 @@ function insertReservationResources(db, id, resourceId, json) {
 
 module.exports = {
   insertReservations,
-  insertReservations2,
+  insertSampleDevis,
   insertReservationResources,
 };

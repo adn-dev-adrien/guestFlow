@@ -21,7 +21,7 @@ function prepareSelectReservationsByKindAndPropertyId(db, HIDDEN_BY_OLD_FILTER) 
   `);
 }
 
-function prepareSelectReservationsByKindAndPropertyId2(db, HIDDEN_BY_OLD_FILTER) {
+function prepareOverlappingStaysQuery(db, HIDDEN_BY_OLD_FILTER) {
   return db.prepare(`
     SELECT r.id FROM reservations r
      WHERE r.kind = 'reservation' AND r.propertyId = ? AND r.id != ? AND ${HIDDEN_BY_OLD_FILTER}
@@ -52,7 +52,7 @@ function prepareInsertReservationHistory(db) {
   return db.prepare('INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, ?, ?)');
 }
 
-function findReservationsById2(db, id) {
+function findStayPlacementById(db, id) {
   return db.prepare('SELECT id, kind, propertyId, startDate, endDate FROM reservations WHERE id = ?').get(id);
 }
 
@@ -100,12 +100,12 @@ function listReservationsIdByKindAndPropertyId(db, propertyId, id, endDate, star
 module.exports = {
   listReservationsByKind,
   prepareSelectReservationsByKindAndPropertyId,
-  prepareSelectReservationsByKindAndPropertyId2,
+  prepareOverlappingStaysQuery,
   findReservationsReservationNumberById,
   prepareUpdateReservationsKind,
   prepareUpdateReservationsBookingConflictAt,
   prepareInsertReservationHistory,
-  findReservationsById2,
+  findStayPlacementById,
   listReservationsIdStartDateEndDateByKindAndPropertyId,
   updateReservationsKind,
   findReservationsByIdAndKind,

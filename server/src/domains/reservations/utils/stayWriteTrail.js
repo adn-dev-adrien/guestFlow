@@ -26,7 +26,7 @@ function install(db) {
   makeImmediateByDefault(db);
   stayWriteTrailModel.createSchema(db);
   const read = stayWriteTrailModel.prepareSelectStayWrites(db);
-  const lastSeq = stayWriteTrailModel.prepareSelectStayWrites2(db);
+  const lastSeq = stayWriteTrailModel.prepareLatestWriteSeq(db);
   const mark = () => lastSeq.get().seq;
   const clear = stayWriteTrailModel.prepareDeleteStayWrites(db);
   const drain = (since = 0) => {

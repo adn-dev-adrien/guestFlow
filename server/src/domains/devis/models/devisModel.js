@@ -1327,7 +1327,7 @@ function createModel(database) {
           : null,
       };
       const names = Object.keys(columns).filter(hasReservationColumn);
-      reservationWrites.updateReservationsJoin2(database, names.map((n) => `${n} = ?`).join(', '), ...names.map((name) => columns[name]), numId);
+      reservationWrites.updateDevisFields(database, names.map((n) => `${n} = ?`).join(', '), ...names.map((name) => columns[name]), numId);
       persistLines(numId, quote);
       staySeams.persist(numId, payload, quote, database);
       const afterSnapshot = snapshotFromDb(numId);
@@ -1467,7 +1467,7 @@ function createModel(database) {
         reservationWrites.updateReservationsNotes(database, notes, numId);
       }
       if (wasSent && hasReservationColumn('publicUpdatedAfterSendAt')) {
-        reservationWrites.updateReservationsPublicUpdatedAfterSendAt2(database, sqliteNow(), numId);
+        reservationWrites.markDevisPublicUpdatedAfterSend(database, sqliteNow(), numId);
       }
       addHistoryEntry(numId, 'public_message', computeAuditChanges(before, snapshotFromDb(numId)));
     })();
@@ -1608,7 +1608,7 @@ function createModel(database) {
     };
     const names = Object.keys(values).filter(hasReservationColumn);
     if (names.length === 0) return;
-    reservationWrites.updateReservationsJoin3(database, names.map((n) => `${n} = ?`).join(', '), ...names.map((name) => values[name]), targetId);
+    reservationWrites.updateReservationFields(database, names.map((n) => `${n} = ?`).join(', '), ...names.map((name) => values[name]), targetId);
   }
 
   function provenComplementOf(reservationId) {
@@ -1708,7 +1708,7 @@ function createModel(database) {
     const schedule = convertedSchedule(devisRow, property, { paidLinkType: options.paidLinkType || null });
 
     const tx = database.transaction(() => {
-      const info = reservationWrites.insertReservations2(database, devisRow.propertyId, devisRow.clientId, devisRow.startDate, devisRow.endDate, devisRow.adults, devisRow.children, devisRow.teens, devisRow.babies, devisRow.singleBeds, devisRow.doubleBeds, devisRow.babyBeds, devisRow.checkInTime, devisRow.checkOutTime, devisRow.platform, devisRow.totalPrice, devisRow.touristTaxRate, devisRow.touristTaxTotal, devisRow.discountPercent, devisRow.customPrice, devisRow.finalPrice, schedule.depositAmount, schedule.depositDueDate, schedule.balanceAmount, schedule.balanceDueDate, devisRow.cautionAmount, devisRow.notes);
+      const info = reservationWrites.insertReservationFromDevis(database, devisRow.propertyId, devisRow.clientId, devisRow.startDate, devisRow.endDate, devisRow.adults, devisRow.children, devisRow.teens, devisRow.babies, devisRow.singleBeds, devisRow.doubleBeds, devisRow.babyBeds, devisRow.checkInTime, devisRow.checkOutTime, devisRow.platform, devisRow.totalPrice, devisRow.touristTaxRate, devisRow.touristTaxTotal, devisRow.discountPercent, devisRow.customPrice, devisRow.finalPrice, schedule.depositAmount, schedule.depositDueDate, schedule.balanceAmount, schedule.balanceDueDate, devisRow.cautionAmount, devisRow.notes);
       const reservationId = info.lastInsertRowid;
       copyLineGraph(numId, reservationId);
       staySeams.carryOnConversion(numId, reservationId);
@@ -1743,7 +1743,7 @@ function createModel(database) {
       // Newly-real reservation → give it a number (specs/reservations/reservation-number-and-search.md §3 rule 5).
       assignReservationNumberIfMissing(database, reservationId);
 
-      reservationWrites.updateReservationsDevisStatus2(database, reservationId, numId);
+      reservationWrites.markDevisConverted(database, reservationId, numId);
 
       const insertHistory = reservationWrites.prepareInsertReservationHistory(database);
       for (const entry of database.prepare('SELECT id, eventType, changedFields, createdAt FROM reservation_history WHERE reservationId = ? ORDER BY createdAt ASC').all(numId)) {
@@ -1821,7 +1821,7 @@ function createModel(database) {
     );
 
     const tx = database.transaction(() => {
-      const info = reservationWrites.insertReservations3(database, devisNumber, reservation.propertyId, reservation.clientId, reservation.startDate, reservation.endDate, reservation.adults, reservation.children, reservation.teens, reservation.babies, reservation.singleBeds, reservation.doubleBeds, reservation.babyBeds, reservation.checkInTime, reservation.checkOutTime, devisChannelOf(reservation.platform), reservation.totalPrice, reservation.touristTaxRate, reservation.touristTaxTotal, reservation.discountPercent, reservation.customPrice, reservation.finalPrice, schedule.depositAmount, schedule.depositDueDate, schedule.balanceAmount, schedule.balanceDueDate, reservation.cautionAmount || 0, reservation.notes, validUntil, createdAt);
+      const info = reservationWrites.insertDevisCopy(database, devisNumber, reservation.propertyId, reservation.clientId, reservation.startDate, reservation.endDate, reservation.adults, reservation.children, reservation.teens, reservation.babies, reservation.singleBeds, reservation.doubleBeds, reservation.babyBeds, reservation.checkInTime, reservation.checkOutTime, devisChannelOf(reservation.platform), reservation.totalPrice, reservation.touristTaxRate, reservation.touristTaxTotal, reservation.discountPercent, reservation.customPrice, reservation.finalPrice, schedule.depositAmount, schedule.depositDueDate, schedule.balanceAmount, schedule.balanceDueDate, reservation.cautionAmount || 0, reservation.notes, validUntil, createdAt);
       const devisId = info.lastInsertRowid;
       copyLineGraph(numId, devisId);
       staySeams.carryOnConversion(numId, devisId);

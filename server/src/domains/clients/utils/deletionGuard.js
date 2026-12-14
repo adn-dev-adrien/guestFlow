@@ -124,9 +124,9 @@ function outsideSessionClientBlocker(database, clientId) {
  */
 function bookingMoneyBlocker(database, column, id) {
   if (!Object.prototype.hasOwnProperty.call(BOOKING_MONEY_MESSAGES, column)) throw new Error('unsupported booking column');
-  const table = deletionGuardModel.findSqliteMasterExistsByTypeAndName2(database);
+  const table = deletionGuardModel.hasResourceBookingsTable(database);
   if (!table) return null;
-  const columns = new Set(deletionGuardModel.pragmaTableInfo2(database).map((c) => c.name));
+  const columns = new Set(deletionGuardModel.resourceBookingsColumns(database).map((c) => c.name));
   if (!columns.has('paid')) return null;
   const invoiced = columns.has('qontoInvoiceId') && columns.has('invoiceCancelledAt')
     ? ' OR (qontoInvoiceId IS NOT NULL AND invoiceCancelledAt IS NULL)'

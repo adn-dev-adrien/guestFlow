@@ -18,7 +18,7 @@ function updateTableColumn(db, table, column, ph2, valuesByKey, reservationId, p
   return db.prepare(`UPDATE ${table} SET ${column} = ? WHERE reservationId = ? AND ${ph2} = ?`).run(valuesByKey, reservationId, pa2);
 }
 
-function listTableByReservationId2(db, key, totalCol, table, ph3, id) {
+function listLineContribsOfStay(db, key, totalCol, table, ph3, id) {
   return db.prepare(`SELECT ${key} AS k, ${totalCol} AS total, COALESCE(inComplement, 0) AS forced,
       COALESCE(offered, 0) AS offered, acompteContribTtc FROM ${table} WHERE reservationId = ?${ph3}`).all(id);
 }
@@ -39,5 +39,5 @@ module.exports = {
   pragmaTableInfo,
   listTableByReservationId,
   updateTableColumn,
-  listTableByReservationId2,
+  listLineContribsOfStay,
 };

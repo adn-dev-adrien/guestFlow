@@ -6,7 +6,7 @@ function pragmaTableInfo(db) {
   return db.prepare('PRAGMA table_info(reservations)').all();
 }
 
-function pragmaTableInfo2(db, table) {
+function tableColumns(db, table) {
   return db.prepare(`PRAGMA table_info(${table})`).all();
 }
 
@@ -37,7 +37,7 @@ module.exports = {
   listReservationCustomOptionLines,
   listReservationResourceLines,
   pragmaTableInfo,
-  pragmaTableInfo2,
+  tableColumns,
   findReservationsById,
   updateReservationsRemovedLineContribs,
 };

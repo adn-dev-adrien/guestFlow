@@ -608,7 +608,7 @@ function applyUpdate(req, res, pastUnlocked, {
     return res.status(400).json({ error: ARRIVAL_LINE_RENAME_MESSAGE, code: 'ARRIVAL_LINE_RENAME' });
   }
   // Rule 123 (loop t11 S11-1) — a free line a note or a collected platform complement paid keeps its label, whatever the window.
-  const renameRefusal = renamedLines.length > 0 ? paidLineJudgment.paidLineRenameRefusal(reservationsControllerModel.findReservationsById3(db, Number(id)), renamedLines) : null;
+  const renameRefusal = renamedLines.length > 0 ? paidLineJudgment.paidLineRenameRefusal(reservationsControllerModel.findStayRowById(db, Number(id)), renamedLines) : null;
   if (renameRefusal) return res.status(renameRefusal.status).json(renameRefusal.body);
   // Rule 123 (loop t12 S12-1) — nor onto the label of another free line of the stay: two lines would share one key, one payment.
   const takenRefusal = renamedLines.length > 0 ? paidLineJudgment.labelTakenRefusal(reservationCustomOptions, renamedLines) : null;
@@ -925,7 +925,7 @@ function applyUpdate(req, res, pastUnlocked, {
     // own installments and leaves the rest to the arrival complement: what it stands for is the target it was last made for.
     // Rule 70 — the skip reads the very bucket the sale helpers pin (`storedPlanBucketCents`), so a lowering never leaves a stale target behind.
     const planCents = () => require('../../payments/utils/installmentPlan').storedPlanBucketCents(
-      reservationsControllerModel.findReservationsById4(db, id) || {});
+      reservationsControllerModel.findDepositFactsById(db, id) || {});
     if (!(saleBase && Math.round(Number(quote.preArrivalAmount || 0) * 100) === planCents())) installments.syncAfterSave(id, quote);
 
     // Nights are never rewritten on a locked fiche, but its extras are while the window is open.

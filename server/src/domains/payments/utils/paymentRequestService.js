@@ -256,7 +256,7 @@ async function mintPaymentLink(deps, id, type) {
 
   // touristTaxTotal is carried so the full-payment amount resolver has the tax even on the fallback row
   // (specs/site/public-online-payment.md — avoids a silent tax-free undercharge if the devis lookup misses).
-  const r = paymentRequestServiceModel.findReservationsById6(database, id);
+  const r = paymentRequestServiceModel.findStayMoneyById(database, id);
   if (!r) throw { httpStatus: 404, error: 'RESERVATION_NOT_FOUND', message: 'Réservation introuvable.' };
   // Defence in depth behind the route guards (specs/planning/calendar-property-parity.md rule 25): no link, so no
   // provider call, for a cancelled stay or a duplicate set aside — whoever the caller is (a devis is fine).

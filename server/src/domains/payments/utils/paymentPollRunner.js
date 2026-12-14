@@ -34,7 +34,7 @@ const {
 } = require('../../pricing/utils/pricing/refunds/owed');
 const obligations = (database) => require('../../finance/models/refundObligationsModel').buildModel(database);
 const paymentPollRunnerModel = require('../models/paymentPollRunnerModel');
-const paymentPollRunnerWritesModel = require('../../reservations/models/paymentPollRunnerWritesModel');
+const stayPaymentWritesModel = require('../../reservations/models/stayPaymentWritesModel');
 
 // Money already received: a failed contribs capture never loses it (utils/stayPaymentRecorder).
 function recordOn(database) {
@@ -292,7 +292,7 @@ function settleBasket({ database, link, basket, paidDate, paidAt, stayExists = t
     const { formatEuros } = require('../../reservations/utils/reservationLedger');
     const amount = part ? `${formatEuros(part / 100)} sur ${formatEuros(paidCents / 100)}` : formatEuros(paidCents / 100);
     if (stayExists) {
-      paymentPollRunnerWritesModel.insertReservationHistory(database, Number(link.reservationId), JSON.stringify([{
+      stayPaymentWritesModel.insertUpdateHistoryRow(database, Number(link.reservationId), JSON.stringify([{
           field: 'refundOwed', label: 'Remboursement à faire', from: '', to: `${amount} payés (lien ${link.id}) : ${outcome.reason || 'achat non honoré'}, à rembourser depuis l’espace du prestataire`,
         }]));
     }
@@ -304,7 +304,7 @@ function settleBasket({ database, link, basket, paidDate, paidAt, stayExists = t
 // A minimal schema (a unit suite's) without closures or logements has no closed nights.
 function closedNightsOf(database, stayId) {
   const hasClosures = paymentPollRunnerModel.findSqliteMasterByTypeAndName(database);
-  const hasProperty = paymentPollRunnerModel.pragmaTableInfo2(database).some((c) => c.name === 'propertyId');
+  const hasProperty = paymentPollRunnerModel.reservationsColumns(database).some((c) => c.name === 'propertyId');
   return Boolean(hasClosures && hasProperty && require('../../reservations/utils/closedStayDates').closedDatesRefusal(database, stayId));
 }
 
@@ -418,7 +418,7 @@ function recordRefundOwed(database, reservationId, link, duplicate = null) {
     obligations(database).open({ reservationId: Number(reservationId), origin: 'duplicatePayment', paymentLinkId: Number(link.id), amountCents: owedCents, reason: 'payé deux fois' });
   }
   const amount = require('../../reservations/utils/reservationLedger').formatEuros(owedCents / 100);
-  paymentPollRunnerWritesModel.insertReservationHistory(database, Number(reservationId), JSON.stringify([{
+  stayPaymentWritesModel.insertUpdateHistoryRow(database, Number(reservationId), JSON.stringify([{
       field: 'refundOwed', label: 'Remboursement à faire', from: '', to: `${amount} payés deux fois (lien ${link.id}) : à rembourser depuis l’espace du prestataire`,
     }]));
 }
@@ -428,7 +428,7 @@ function flagConflictIfAny({ database, checkConflict, reservationId }) {
   let conflict = false;
   try { conflict = Boolean(checkConflict({ reservationId })); } catch { conflict = false; }
   if (conflict) {
-    paymentPollRunnerWritesModel.updateReservationsBookingConflictAt(database, new Date().toISOString(), reservationId);
+    stayPaymentWritesModel.updateReservationsBookingConflictAt(database, new Date().toISOString(), reservationId);
   }
   return conflict;
 }

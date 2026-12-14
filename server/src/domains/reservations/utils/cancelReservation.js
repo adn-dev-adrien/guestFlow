@@ -231,7 +231,7 @@ function writeCancellationRecords(deps, reservationId, { refundId, compensationI
 }
 
 function storeCancellationFigures(database, reservationId, { keptFromGuest, indemnityAmount }) {
-  if (!cancelReservationModel.pragmaTableInfo2(database).some((c) => c.name === 'cancellationKeptCents')) return;
+  if (!cancelReservationModel.reservationsColumns(database).some((c) => c.name === 'cancellationKeptCents')) return;
   cancelReservationModel.updateReservationsCancellationKeptCents(database, Math.max(0, Math.round(keptFromGuest * 100)), Math.max(0, Math.round(indemnityAmount * 100)), reservationId);
 }
 

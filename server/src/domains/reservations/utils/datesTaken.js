@@ -83,7 +83,7 @@ function stayRefs(database, rows, year = null) {
   const { shortDate } = require('./reservationLedger');
   const { guestName } = require('../../payments/utils/paymentLinkLabel');
   const columns = new Set(datesTakenModel.pragmaTableInfo(database).map((c) => c.name));
-  const read = datesTakenModel.prepareSelectReservationsById2(database, columns.has('reservationNumber') ? 'r.reservationNumber' : 'NULL AS reservationNumber');
+  const read = datesTakenModel.prepareStayWithClientQuery(database, columns.has('reservationNumber') ? 'r.reservationNumber' : 'NULL AS reservationNumber');
   return rows.map((row) => {
     const stay = read.get(Number(row.id)) || row;
     const span = `${shortDate(stay.startDate, year)} → ${shortDate(stay.endDate, year)}`;
@@ -126,7 +126,7 @@ function scheduleDeactivation(database, links) {
 }
 
 function withdrawForStay(database, stayId, { deactivate = scheduleDeactivation, now = new Date() } = {}) {
-  const stay = datesTakenModel.findReservationsById2(database, Number(stayId));
+  const stay = datesTakenModel.findStayPlacementById(database, Number(stayId));
   if (!stay) return [];
   // Review of #907 (M1) — a side concern: a throw here never rolls back the caller (the iCal import, a save that
   // succeeded). Its own savepoint undoes a half-done withdrawal; the lifecycle pass (rule 16) catches it later.

@@ -27,7 +27,7 @@ function findReservationsIdKindById(db, id) {
   return db.prepare('SELECT id, kind FROM reservations WHERE id = ?').get(id);
 }
 
-function findReservationsById6(db, id) {
+function findStayMoneyById(db, id) {
   return db.prepare('SELECT id, kind, depositAmount, balanceAmount, finalPrice, touristTaxTotal, depositPaid, balancePaid FROM reservations WHERE id = ?').get(id);
 }
 
@@ -74,7 +74,7 @@ module.exports = {
   findReservationsDepositPaidBalancePaidById,
   findReservationsConvertedReservationIdById,
   findReservationsIdKindById,
-  findReservationsById6,
+  findStayMoneyById,
   findPaymentLinksByStatusAndRemoteCancelPendingAt,
   listPaymentLinksByStatusAndCancelReason,
   listPaymentLinksIdByStatusAndCancelReason,

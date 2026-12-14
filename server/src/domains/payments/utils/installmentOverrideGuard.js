@@ -9,7 +9,7 @@
 const { readInstallmentSummary } = require('./installmentSummary');
 const { planShortfall } = require('./installmentPlan');
 const installmentOverrideGuardModel = require('../models/installmentOverrideGuardModel');
-const installmentOverrideGuardWritesModel = require('../../reservations/models/installmentOverrideGuardWritesModel');
+const stayInstallmentWritesModel = require('../../reservations/models/stayInstallmentWritesModel');
 
 const COMPLEMENT_OVERRIDDEN = 'Complément d’arrivée fixé à la main : le reste de l’échéancier ne peut pas s’y ajouter.';
 
@@ -51,7 +51,7 @@ function clearOverrideBesideRest(db, reservationId) {
   const row = installmentOverrideGuardModel.findReservationsById(db, Number(reservationId));
   if (!row || !isSet(row.complementAmountOverride) || !(Number(row.installmentsTarget || 0) > 0)) return false;
   if (planShortfall(row, Infinity) <= 0 || Number(row.installmentsClosed || 0) !== 1) return false;
-  installmentOverrideGuardWritesModel.updateReservationsComplementAmountOverride(db, Number(reservationId));
+  stayInstallmentWritesModel.updateReservationsComplementAmountOverride(db, Number(reservationId));
   return true;
 }
 

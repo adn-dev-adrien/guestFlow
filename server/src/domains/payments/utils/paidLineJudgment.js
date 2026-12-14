@@ -40,7 +40,7 @@ const { parseNotes } = require('../../reservations/utils/midStayExtras');
 const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
 const { readComplementPaidSplit } = require('../../reservations/utils/complementPaidSplit');
 const paidLineJudgmentModel = require('../models/paidLineJudgmentModel');
-const paidLineJudgmentWritesModel = require('../../reservations/models/paidLineJudgmentWritesModel');
+const stayPaymentWritesModel = require('../../reservations/models/stayPaymentWritesModel');
 
 const PAID_LINE_REMOVED = 'Ligne déjà payée : elle peut être offerte, pas retirée.';
 const LINE_REFUNDED = 'Ligne remboursée : la revendre comme une nouvelle ligne.';
@@ -150,7 +150,7 @@ function factsWith(db, id, lineDiscounts) {
 
 function noteExcessCents(db, reservationId, lineDiscounts = null, { notesOnly = false } = {}) {
   const id = Number(reservationId);
-  const row = paidLineJudgmentModel.findReservationsById2(db, id);
+  const row = paidLineJudgmentModel.findStayRowById(db, id);
   const notes = row ? claimsByKeyCents(row, { notesOnly }) : {};
   if (!row || !Object.keys(notes).length) return 0;
   // Loop t6 D6-1 — a refund on the trop-perçu gave part of that money back already (the `lineLowered` rows it settled): the buckets and the
@@ -166,7 +166,7 @@ function noteExcessCents(db, reservationId, lineDiscounts = null, { notesOnly = 
 // back of the `lineLowered` obligation. A key whose line still charges what its note paid owes nothing back, whatever a refund gives on it.
 function noteExcessByKey(db, reservationId) {
   const id = Number(reservationId);
-  const row = paidLineJudgmentModel.findReservationsById2(db, id);
+  const row = paidLineJudgmentModel.findStayRowById(db, id);
   const notes = row ? claimsByKeyCents(row) : {};
   if (!Object.keys(notes).length) return {};
   const facts = lineFactsOf(db, id);
@@ -181,7 +181,7 @@ function noteExcessByKey(db, reservationId) {
 //   → [{ key, table: 'option' | 'resource' | 'custom', lineId }]
 function refundedLoweredLines(db, reservationId) {
   const id = Number(reservationId);
-  const row = paidLineJudgmentModel.findReservationsById2(db, id);
+  const row = paidLineJudgmentModel.findStayRowById(db, id);
   const listed = [...refundedNoteLines(db, row), ...refundedStayLines(db, row)];
   return listed.filter((line, index) => listed.findIndex((other) => other.key === line.key) === index);
 }
@@ -271,7 +271,7 @@ function stayRefundGuard(db, row) {
 
 function begin(db, reservationId) {
   const id = Number(reservationId);
-  const row = paidLineJudgmentModel.findReservationsById2(db, id);
+  const row = paidLineJudgmentModel.findStayRowById(db, id);
   const stayGuard = stayRefundGuard(db, row);
   const refusedOnStayMoney = (lineDiscounts = null) => stayGuard && stayGuard.freed - stayFreedCents(db, id, lineDiscounts) > stayGuard.held;
   const notes = row ? claimsByKeyCents(row) : {};
@@ -300,7 +300,7 @@ function begin(db, reservationId) {
     finish({ overpaid = false, forced = false, lineDiscounts = null, holdOwed = false, trimSpent = false } = {}) {
       const removed = paidLines.find(({ table, lineId }) => !paidLineJudgmentModel.findPh0ByLineIdAndReservationId(db, TABLES[table], lineId, id));
       if (removed) return { status: 409, body: { error: PAID_LINE_REMOVED, code: 'LINE_PAID' } };
-      const after = paidLineJudgmentModel.findReservationsById2(db, id);
+      const after = paidLineJudgmentModel.findStayRowById(db, id);
       const unclaimedAfter = unclaimedCents(claimsByKeyCents(after), factsWith(db, id, lineDiscounts));
       // Rule 108 — a note claiming again what a refund gave back: the line is sold anew, never put back.
       if (unclaimedAfter < before.unclaimed && unclaimedAfter < before.refunded) return { status: 409, body: { error: LINE_REFUNDED, code: 'LINE_REFUNDED' } };
@@ -362,11 +362,11 @@ function creditToBuckets(db, id, cents, before, after, { complement = false, mid
   let rest = cents;
   let taken = 0;
   const take = (column, paid) => {
-    const row = paidLineJudgmentModel.findReservationsById2(db, id);
+    const row = paidLineJudgmentModel.findStayRowById(db, id);
     if (rest <= 0 || Number(row[paid] || 0) === 1) return;
     const cut = Math.min(rest, Math.max(0, after[column] - before[column]), Math.max(0, toCents(row[column])));
     if (cut <= 0) return;
-    paidLineJudgmentWritesModel.updateReservationsColumn(db, column, cut / 100, id);
+    stayPaymentWritesModel.updateReservationsColumn(db, column, cut / 100, id);
     rest -= cut;
     taken += cut;
   };
@@ -410,7 +410,7 @@ function creditToBuckets(db, id, cents, before, after, { complement = false, mid
 //   midStay(lines) → stores the engine's credited end-of-stay lines (`syncMidStayComplement`), for the way out
 function wayBack(db, reservationId, { quoteOf, billedCents = null, midStay = null } = {}) {
   const id = Number(reservationId);
-  const row = paidLineJudgmentModel.findReservationsById2(db, id);
+  const row = paidLineJudgmentModel.findStayRowById(db, id);
   const notes = row ? claimsByKeyCents(row) : {};
   if (!row || !Object.keys(notes).length) return { settle: () => 0 };
   const before = {
@@ -419,7 +419,7 @@ function wayBack(db, reservationId, { quoteOf, billedCents = null, midStay = nul
   };
   return {
     settle() {
-      const after = paidLineJudgmentModel.findReservationsById2(db, id);
+      const after = paidLineJudgmentModel.findStayRowById(db, id);
       const reclaimed = before.unclaimed - unclaimedCents(claimsByKeyCents(after), lineFactsOf(db, id));
       if (reclaimed === 0) return 0;
       const owed = openLoweredCents(db, id);
@@ -441,7 +441,7 @@ function wayBack(db, reservationId, { quoteOf, billedCents = null, midStay = nul
         if (rest <= 0 || Number(after[paid] || 0) === 1) continue;
         const give = Math.min(rest, Math.max(0, before.cuts[column] - cuts[column]));
         if (give <= 0) continue;
-        paidLineJudgmentWritesModel.updateReservationsColumn2(db, column, give / 100, id);
+        stayPaymentWritesModel.addToPaidColumn(db, column, give / 100, id);
         rest -= give;
         given += give;
       }
@@ -457,7 +457,7 @@ function wayBack(db, reservationId, { quoteOf, billedCents = null, midStay = nul
 // a deletion end the same way.
 function reopenedCredit(db, reservationId, { quoteOf, midStay = null } = {}) {
   const id = Number(reservationId);
-  const row = paidLineJudgmentModel.findReservationsById2(db, id);
+  const row = paidLineJudgmentModel.findStayRowById(db, id);
   // Loop t9 B9-2 (rule 121) — the stay's own over-collected money given back by the deleted refund is credit again too, not only a note's.
   if (!row) return { settle: () => 0 };
   const before = { owed: openLoweredCents(db, id), credit: creditOf(quoteOf, row) };
@@ -465,7 +465,7 @@ function reopenedCredit(db, reservationId, { quoteOf, midStay = null } = {}) {
     settle() {
       const owed = openLoweredCents(db, id);
       if (owed - before.owed <= 0) return 0;
-      const after = paidLineJudgmentModel.findReservationsById2(db, id);
+      const after = paidLineJudgmentModel.findStayRowById(db, id);
       const taken = creditToBuckets(db, id, owed - before.owed, before.credit, creditOf(quoteOf, after), { complement: true, midStay });
       if (taken > 0) holdLowered(db, id, owed - taken);
       return taken;

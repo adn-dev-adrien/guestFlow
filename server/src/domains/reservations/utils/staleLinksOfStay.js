@@ -26,7 +26,7 @@ function retireStaleLinksOfStay(database, stayId) {
   // link open: paid later it would land on a stay with no Acompte to mark. Withdrawn as a settled link, never booked as an amount change.
   const retireOpenDeposit = database.prepare("UPDATE payment_links SET status = 'cancelled', remoteCancelPendingAt = ?, cancelReason = 'settled' WHERE id = ? AND status = 'open'");
   for (const id of owners) {
-    for (const link of staleLinksOfStayModel.listPaymentLinksByReservationIdAndStatus2(database, id)) {
+    for (const link of staleLinksOfStayModel.listOpenInstallmentDepositLinks(database, id)) {
       const pending = link.providerLinkId ? new Date().toISOString() : null;
       if (Number(retireOpenDeposit.run(pending, link.id).changes) > 0) {
         retired.push({ ...link, status: 'cancelled', remoteCancelPendingAt: pending, cancelReason: 'settled' });

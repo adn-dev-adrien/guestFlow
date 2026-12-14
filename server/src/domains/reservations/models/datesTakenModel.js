@@ -23,7 +23,7 @@ function findReservationsById(db, id) {
   return db.prepare('SELECT id, kind, convertedReservationId, propertyId, startDate, endDate FROM reservations WHERE id = ?').get(id);
 }
 
-function prepareSelectReservationsById2(db, ph0) {
+function prepareStayWithClientQuery(db, ph0) {
   return db.prepare(`
     SELECT r.id, ${ph0}, r.startDate, r.endDate,
            c.firstName, c.lastName
@@ -31,7 +31,7 @@ function prepareSelectReservationsById2(db, ph0) {
   `);
 }
 
-function findReservationsById2(db, id) {
+function findStayPlacementById(db, id) {
   return db.prepare('SELECT id, propertyId, startDate, endDate FROM reservations WHERE id = ?').get(id);
 }
 
@@ -40,6 +40,6 @@ module.exports = {
   listReservationsByKindAndPropertyId,
   prepareSelectReservationsById,
   findReservationsById,
-  prepareSelectReservationsById2,
-  findReservationsById2,
+  prepareStayWithClientQuery,
+  findStayPlacementById,
 };

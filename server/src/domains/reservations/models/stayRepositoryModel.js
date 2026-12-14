@@ -6,7 +6,7 @@ function pragmaTableInfo(db) {
   return db.prepare('PRAGMA table_info(reservation_options)').all();
 }
 
-function pragmaTableInfo2(db, table) {
+function tableColumns(db, table) {
   return db.prepare(`PRAGMA table_info(${table})`).all();
 }
 
@@ -28,7 +28,7 @@ function listReservationCustomOptionsByReservationId(db, notDepartureCharge, id)
   `).all(id);
 }
 
-function pragmaTableInfo3(db) {
+function reservationResourcesColumns(db) {
   return db.prepare('PRAGMA table_info(reservation_resources)').all();
 }
 
@@ -40,7 +40,7 @@ function listReservationResourcesByReservationId(db, join, ph1, id) {
   `).all(id);
 }
 
-function listReservationOptionsByReservationId2(db, join, ph1, id) {
+function listOptionLineMoneyByStay(db, join, ph1, id) {
   return db.prepare(`
     SELECT ${join}, quantity, unitPrice, billedUnits, priceType, totalPrice, offered,
       COALESCE(inComplement, 0) as inComplement, acompteContribTtc, soldeContribTtc${ph1}
@@ -48,7 +48,7 @@ function listReservationOptionsByReservationId2(db, join, ph1, id) {
   `).all(id);
 }
 
-function listReservationResourcesByReservationId2(db, join, components, id) {
+function listResourceLineMoneyByStay(db, join, components, id) {
   return db.prepare(`
     SELECT ${join}, quantity, unitPrice, billedUnits, priceType, totalPrice, offered,
       COALESCE(inComplement, 0) as inComplement, acompteContribTtc, soldeContribTtc${components}
@@ -96,14 +96,14 @@ module.exports = {
   sumReservationResourcesCents,
   sumReservationCustomOptionsCents,
   pragmaTableInfo,
-  pragmaTableInfo2,
+  tableColumns,
   findReservationsById,
   listReservationOptionsByReservationId,
   listReservationCustomOptionsByReservationId,
-  pragmaTableInfo3,
+  reservationResourcesColumns,
   listReservationResourcesByReservationId,
-  listReservationOptionsByReservationId2,
-  listReservationResourcesByReservationId2,
+  listOptionLineMoneyByStay,
+  listResourceLineMoneyByStay,
   listReservationNightsByReservationId,
   findReservationsTariffSnapshotById,
   findSqliteMasterByTypeAndName,

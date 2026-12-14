@@ -14,7 +14,7 @@
  * Every dependency is injected; nothing here talks to the network on its own.
  */
 
-const writes = require('../../reservations/models/ledgerLinkWritesModel');
+const writes = require('../../reservations/models/stayPaymentWritesModel');
 const readsModel = require('../models/ledgerLinksReadsModel');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const fmt = (n) => require('../../reservations/utils/reservationLedger').formatEuros(n);
@@ -163,7 +163,7 @@ function bookPaidAfterAmountChange({ database, recordPayment, reservationsModel 
         writes.setComplementAmount(database, round2(complementBefore + shortfall), row.id);
         changes.push({ field: 'complementAmount', label: "Complément d'arrivée", from: fmt(complementBefore), to: `${fmt(complementBefore + shortfall)} (reste dû après le lien retiré)` });
       }
-      writes.addUpdateHistory(database, row.id, changes);
+      writes.addUpdateHistoryOfChanges(database, row.id, changes);
       recordPayment({ reservationId: row.id, bucket: 'full', paidDate: paidDay });
     })();
     announceUpdated(row.id);
@@ -193,7 +193,7 @@ function bookPaidAfterAmountChange({ database, recordPayment, reservationsModel 
         writes.setComplementAmount(database, round2(complementBefore + gap), row.id);
         changes.push({ field: 'complementAmount', label: "Complément d'arrivée", from: fmt(complementBefore), to: `${fmt(complementBefore + gap)} (reste dû après le lien retiré)` });
       }
-      writes.addUpdateHistory(database, row.id, changes);
+      writes.addUpdateHistoryOfChanges(database, row.id, changes);
       recordPayment({ reservationId: row.id, bucket: 'deposit', paidDate: paidDay });
     })();
     announceUpdated(row.id);
@@ -220,7 +220,7 @@ function bookPaidAfterAmountChange({ database, recordPayment, reservationsModel 
         writes.setComplementAmount(database, round2(complementBefore + shortfall), row.id);
         changes.push({ field: 'complementAmount', label: "Complément d'arrivée", from: fmt(complementBefore), to: `${fmt(complementBefore + shortfall)} (reste dû après le lien retiré)` });
       }
-      writes.addUpdateHistory(database, row.id, changes);
+      writes.addUpdateHistoryOfChanges(database, row.id, changes);
       recordPayment({ reservationId: row.id, bucket: 'balance', paidDate: paidDay });
     })();
     announceUpdated(row.id);

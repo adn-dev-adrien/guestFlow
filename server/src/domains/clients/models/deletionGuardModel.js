@@ -31,11 +31,11 @@ function findResourceBookingsByClientIdAndReservationId(db, clientId) {
   return db.prepare('SELECT 1 FROM resource_bookings WHERE clientId = ? AND reservationId IS NULL LIMIT 1').get(clientId);
 }
 
-function findSqliteMasterExistsByTypeAndName2(db) {
+function hasResourceBookingsTable(db) {
   return db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'resource_bookings'").get();
 }
 
-function pragmaTableInfo2(db) {
+function resourceBookingsColumns(db) {
   return db.prepare('PRAGMA table_info(resource_bookings)').all();
 }
 
@@ -108,8 +108,8 @@ module.exports = {
   findClientsById,
   findStandaloneSalesByClientId,
   findResourceBookingsByClientIdAndReservationId,
-  findSqliteMasterExistsByTypeAndName2,
-  pragmaTableInfo2,
+  hasResourceBookingsTable,
+  resourceBookingsColumns,
   findResourceBookingsByColumnAndPaid,
   listReservationsByColumn,
 };

@@ -32,7 +32,7 @@ const { extraLineKey } = require('../../pricing/utils/pricing/storedLines');
 const { keyLines } = require('../../pricing/utils/pricing/lineKeys');
 const { netOfStayDiscount } = require('../../pricing/utils/stayDiscountStored');
 const forceItemContribsCaptureModel = require('../models/forceItemContribsCaptureModel');
-const forceItemContribsCaptureWritesModel = require('../../reservations/models/forceItemContribsCaptureWritesModel');
+const stayPaymentWritesModel = require('../../reservations/models/stayPaymentWritesModel');
 
 const CONSERVATION_TOLERANCE_EUR = 0.01;
 
@@ -252,10 +252,10 @@ function clearContribsOnUnflip({ db, reservationId, bucket }) {
   const colName = bucket === 'deposit' ? 'acompteContribTtc' : 'soldeContribTtc';
   const reservationCol = bucket === 'deposit' ? 'accommodationAcompteContribTtc' : 'accommodationSoldeContribTtc';
   const reservationTaxCol = bucket === 'deposit' ? 'touristTaxAcompteContribTtc' : 'touristTaxSoldeContribTtc';
-  forceItemContribsCaptureWritesModel.updateReservationOptionsColName(db, colName, reservationId);
-  forceItemContribsCaptureWritesModel.updateReservationCustomOptionsColName(db, colName, reservationId);
-  forceItemContribsCaptureWritesModel.updateReservationResourcesColName(db, colName, reservationId);
-  forceItemContribsCaptureWritesModel.updateReservationsReservationCol(db, reservationCol, reservationTaxCol, reservationId);
+  stayPaymentWritesModel.updateReservationOptionsColName(db, colName, reservationId);
+  stayPaymentWritesModel.updateReservationCustomOptionsColName(db, colName, reservationId);
+  stayPaymentWritesModel.updateReservationResourcesColName(db, colName, reservationId);
+  stayPaymentWritesModel.updateReservationsReservationCol(db, reservationCol, reservationTaxCol, reservationId);
   clearRemovedLineContribs(db, reservationId, bucket);
 }
 
@@ -296,22 +296,22 @@ function writeContribsByLineKey(db, table, column, reservationId, valuesByKey) {
 
 function applyDepositContribsToDb(db, reservation, contribs) {
   writeContribsByLineKey(db, 'reservation_options', 'acompteContribTtc', reservation.id, contribs.optionContribsByOptionId);
-  const upCustom = forceItemContribsCaptureWritesModel.prepareUpdateReservationCustomOptionsAcompteContribTtc(db);
+  const upCustom = stayPaymentWritesModel.prepareUpdateReservationCustomOptionsAcompteContribTtc(db);
   for (const [customOptionId, value] of contribs.customContribsByCustomId) {
     upCustom.run(value, reservation.id, customOptionId);
   }
   writeContribsByLineKey(db, 'reservation_resources', 'acompteContribTtc', reservation.id, contribs.resourceContribsByResourceId);
-  forceItemContribsCaptureWritesModel.updateReservationsAccommodationAcompteContribTtc(db, contribs.accommodation, contribs.tax, reservation.id);
+  stayPaymentWritesModel.updateReservationsAccommodationAcompteContribTtc(db, contribs.accommodation, contribs.tax, reservation.id);
 }
 
 function applyBalanceContribsToDb(db, reservation, contribs) {
   writeContribsByLineKey(db, 'reservation_options', 'soldeContribTtc', reservation.id, contribs.optionContribsByOptionId);
-  const upCustom = forceItemContribsCaptureWritesModel.prepareUpdateReservationCustomOptionsSoldeContribTtc(db);
+  const upCustom = stayPaymentWritesModel.prepareUpdateReservationCustomOptionsSoldeContribTtc(db);
   for (const [customOptionId, value] of contribs.customContribsByCustomId) {
     upCustom.run(value, reservation.id, customOptionId);
   }
   writeContribsByLineKey(db, 'reservation_resources', 'soldeContribTtc', reservation.id, contribs.resourceContribsByResourceId);
-  forceItemContribsCaptureWritesModel.updateReservationsAccommodationSoldeContribTtc(db, contribs.accommodation, contribs.tax, reservation.id);
+  stayPaymentWritesModel.updateReservationsAccommodationSoldeContribTtc(db, contribs.accommodation, contribs.tax, reservation.id);
 }
 
 /**
@@ -351,7 +351,7 @@ function captureStoredSplit({ db, reservation, bucket }) {
   for (const [table, key] of tables) {
     const totalCol = table === 'reservation_custom_options'
       ? 'CASE WHEN COALESCE(offered, 0) = 1 THEN 0 ELSE amount END' : 'totalPrice';
-    for (const l of forceItemContribsCaptureModel.listTableByReservationId2(db, key, totalCol, table, table === 'reservation_custom_options' ? notDepartureCharge(db) : '', reservation.id)) {
+    for (const l of forceItemContribsCaptureModel.listLineContribsOfStay(db, key, totalCol, table, table === 'reservation_custom_options' ? notDepartureCharge(db) : '', reservation.id)) {
       linesTotal += Number(l.total || 0);
       if (Number(l.forced) === 1 || Number(l.offered) === 1) continue;
       const left = Math.max(0, Number(l.total || 0) - (isDeposit ? 0 : Number(l.acompteContribTtc || 0)));
@@ -372,9 +372,9 @@ function captureStoredSplit({ db, reservation, bucket }) {
   }
   const accommodation = roundCents(toShare - shared + reclass);
   if (isDeposit) {
-    forceItemContribsCaptureWritesModel.updateReservationsAccommodationAcompteContribTtc2(db, accommodation, reservation.id);
+    stayPaymentWritesModel.writeAccommodationAcompteContrib(db, accommodation, reservation.id);
   } else {
-    forceItemContribsCaptureWritesModel.updateReservationsAccommodationSoldeContribTtc2(db, accommodation, tax, reservation.id);
+    stayPaymentWritesModel.writeAccommodationSoldeContrib(db, accommodation, tax, reservation.id);
   }
 }
 
