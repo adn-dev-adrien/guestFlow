@@ -89,22 +89,22 @@ number on one row** on wide screens (the now-redundant email-language selector i
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` | `database.js` | T | Idempotent `ALTER TABLE clients ADD COLUMN emailLanguage TEXT NOT NULL DEFAULT 'fr'`. |
-| `models/` | `models/clientsModel.js` | T | Persist + return `emailLanguage` (whitelist + INSERT/UPDATE), normalised to `fr`/`en`. |
-| `utils/` | `utils/emailContextBuilder.js` | T | `optionsList` / `reservedOptionsList` pick `titleEn` (EN, fallback `title`); `resourcesList` picks `nameEn` (EN, fallback `name`). FR unchanged. |
-| `controllers/` | `controllers/emailsController.js` | T | `buildPreview`: resolve `useLang` from `graph.client?.emailLanguage` first (then reservation, then fr). `loadReservationGraph`: select `o.titleEn`, `res.nameEn`. The acknowledge/markSent snapshots use the same client-language resolution. |
-| `utils/` | `utils/emailAutoSendRunner.js` | T | Resolve `lang` from `client?.emailLanguage` (fallback reservation, fr). Option/resource SELECTs add `titleEn` / `nameEn`. |
-| `controllers/` | `controllers/clientsController.js` | — | No change (the model owns persisted fields; validation already passes the payload). |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent `ALTER TABLE clients ADD COLUMN emailLanguage TEXT NOT NULL DEFAULT 'fr'`. |
+| `server/src/models/` | `server/src/models/clientsModel.js` | T | Persist + return `emailLanguage` (whitelist + INSERT/UPDATE), normalised to `fr`/`en`. |
+| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | `optionsList` / `reservedOptionsList` pick `titleEn` (EN, fallback `title`); `resourcesList` picks `nameEn` (EN, fallback `name`). FR unchanged. |
+| `server/src/controllers/` | `server/src/controllers/emailsController.js` | T | `buildPreview`: resolve `useLang` from `graph.client?.emailLanguage` first (then reservation, then fr). `loadReservationGraph`: select `o.titleEn`, `res.nameEn`. The acknowledge/markSent snapshots use the same client-language resolution. |
+| `server/src/utils/` | `server/src/utils/emailAutoSendRunner.js` | T | Resolve `lang` from `client?.emailLanguage` (fallback reservation, fr). Option/resource SELECTs add `titleEn` / `nameEn`. |
+| `server/src/controllers/` | `server/src/controllers/clientsController.js` | — | No change (the model owns persisted fields; validation already passes the payload). |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `components/ClientFormFields.js` | T | Add a **"Langue des emails"** FR/EN select. |
-| `pages/` | `pages/ClientsPage.js` | T | `emptyClient` + save payload include `emailLanguage`; load it when editing. |
-| `components/` | `components/reservation/StaySection.js` | T | Remove the email-language selector; wrap Logement + reservation number in a 1-col(xs)/2-col(md) grid. |
-| `pages/` | `pages/ReservationPage.js` | T | Drop `emailLanguage` from the reservation form state + payloads (no longer fiche-driven). Restyle the selected-client card (colored background + border). |
-| `api.js` | `api.js` | — | No change — client create/update already POST the full form (so `emailLanguage` rides along). |
+| `client/src/components/` | `client/src/components/ClientFormFields.jsx` | T | Add a **"Langue des emails"** FR/EN select. |
+| `client/src/pages/` | `client/src/pages/ClientsPage.jsx` | T | `emptyClient` + save payload include `emailLanguage`; load it when editing. |
+| `client/src/components/` | `client/src/components/reservation/StaySection.jsx` | T | Remove the email-language selector; wrap Logement + reservation number in a 1-col(xs)/2-col(md) grid. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Drop `emailLanguage` from the reservation form state + payloads (no longer fiche-driven). Restyle the selected-client card (colored background + border). |
+| `client/src/api.js` | `client/src/api.js` | — | No change — client create/update already POST the full form (so `emailLanguage` rides along). |
 
 **Component reuse declaration:** consumes existing `FormDialog`, `ClientFormFields`, MUI `Select`/`Card`.
 No new generic component (the client card stays a feature-local `Box`/`Card`).

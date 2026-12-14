@@ -194,31 +194,31 @@ text of each of these e-mails on « Modèles », like every other e-mail.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` | `database.js` | T | Idempotent migration `email_log_outside_stay_v1`: adds `kind`, `label`, `mailKey`, `ownerPluginId`, `clientLabel`, `placeLabel`, `ficheUrl` (+ an index on `mailKey`) |
-| `models/` | `emailLogModel.js` | T | `insert` takes the new columns; `history()` LEFT JOINs reservations and returns out-of-stay rows; failed-row dedup by `mailKey`; purge rule 15; `findById` for resend |
-| `utils/` | `outsideStayMailLog.js` | C | Records one out-of-stay attempt (row + fiche history line, rule 5) and keeps the `kind → resend handler` registry (rules 2, 4, 10) |
-| `utils/` | `defaultEmailTemplatesRegistry.js` | T | Seeds the four templates FR + EN (rule 16), `PLUGIN_OF_TEMPLATE`, `EVENT_TRIGGERED_STABLE_KEYS`, `PAYMENT_STABLE_KEYS` + `voucher_payment_link` |
-| `utils/` | `outsideMailTemplates.js` | C | The five keys, the three automatic ones, and `renderOutsideMail` (the core renders a stored template from a plugin's facts; French fallback or refusal on an empty English side) |
-| `utils/` | `templateTokens.js` | T | The variables and conditions of rule 18, scoped to their own template (`templates`) under the chip section `outside` (`SECTIONS`, the « Textes des emails » list, is unchanged) |
-| `utils/` | `emailTimeline.js`, `templateWhen.js` | T | The moment « Bain et bons cadeaux » of the « Modèles » timeline, the names and the « Quand » of the five |
-| `utils/` | `outsideMailSamples.js` | C | Sample facts for the preview of the five templates (rule 21) |
-| `utils/` | `emailDraftPreview.js` | T | Out-of-stay templates preview on sample facts, not a stay |
-| `controllers/` | `emailTemplatesController.js` | T | Locked mode labels of rule 16, `disabledHint` (rule 20), the mode of A, B, C refused 409 `SEND_MODE_LOCKED` |
-| `utils/` | `standaloneSaleLinks.js` | T | `emailLink` records through `outsideStayMailLog`, failure history line, registers the `visit_payment_request` resend |
-| `controllers/` | `emailsController.js` | T | `history` shapes out-of-stay rows (label, caption, link, `resendable` + reason); `resendOutsideStay` (rules 9–11) |
-| `routes/` | `emails.js` | T | `POST /history/:id/resend` |
-| `plugins/sdk/` | `createContext.js`, `version.js` | T | `ctx.mail.send({ record })`, `ctx.mail.sendTemplate({ stableKey, to, lang, vars, flags, attachments, record, onEnglishMissing })` → `{ sent, skipped? }` (rule 17), `ctx.mail.onResend(kind, handler)`; SDK **2.51.0** (MINOR, added entry points); `registry.js` keeps `resendHandlers`; the core module `emailMoney` (`coreModules.json`, `coreModuleHistory.json`) lets a plugin write an English amount |
-| plugin | `hourly-resources/publicSessionService.js`, `index.js` | T | `confirm` stores the page's `lang` on the order (migration `resource_session_orders_language_v17`); A goes through `sendTemplate` (facts of `sessionFacts.js`, in the order's language), `sessionMail.js` removed; failure → `notify` (`mailFailedNotice`, rule 13); registers the `session-booking` resend (`resendConfirmation`); **1.17.0**, `sdk ^2.51.0` |
-| plugin | `gift-vouchers/useService.js`, `receipt.js`, `controllers/adminController.js`, `index.js` | T | `confirm` stores `lang` on the use (migrations `gift_voucher_uses_language_v6`, `gift_vouchers_mail_gave_up_v7`); B, C, D, E go through `sendTemplate` in the stored language (facts: `useFacts.js`; `mailTemplate.js` reduced to facts), `useMail.js` removed; B failure and C retry-window end → notify; registers `voucher-use`, `voucher-receipt`, `voucher-link` resends; **1.13.0**, `sdk ^2.51.0` |
-| `scheduledTasks.js` | — | — | (none — the C retry job already exists) |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent migration `email_log_outside_stay_v1`: adds `kind`, `label`, `mailKey`, `ownerPluginId`, `clientLabel`, `placeLabel`, `ficheUrl` (+ an index on `mailKey`) |
+| `server/src/models/` | `server/src/models/emailLogModel.js` | T | `insert` takes the new columns; `history()` LEFT JOINs reservations and returns out-of-stay rows; failed-row dedup by `mailKey`; purge rule 15; `findById` for resend |
+| `server/src/utils/` | `server/src/utils/outsideStayMailLog.js` | C | Records one out-of-stay attempt (row + fiche history line, rule 5) and keeps the `kind → resend handler` registry (rules 2, 4, 10) |
+| `server/src/utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js` | T | Seeds the four templates FR + EN (rule 16), `PLUGIN_OF_TEMPLATE`, `EVENT_TRIGGERED_STABLE_KEYS`, `PAYMENT_STABLE_KEYS` + `voucher_payment_link` |
+| `server/src/utils/` | `server/src/utils/outsideMailTemplates.js` | C | The five keys, the three automatic ones, and `renderOutsideMail` (the core renders a stored template from a plugin's facts; French fallback or refusal on an empty English side) |
+| `server/src/utils/` | `server/src/utils/templateTokens.js` | T | The variables and conditions of rule 18, scoped to their own template (`templates`) under the chip section `outside` (`SECTIONS`, the « Textes des emails » list, is unchanged) |
+| `server/src/utils/` | `server/src/utils/emailTimeline.js`, `server/src/utils/templateWhen.js` | T | The moment « Bain et bons cadeaux » of the « Modèles » timeline, the names and the « Quand » of the five |
+| `server/src/utils/` | `server/src/utils/outsideMailSamples.js` | C | Sample facts for the preview of the five templates (rule 21) |
+| `server/src/utils/` | `server/src/utils/emailDraftPreview.js` | T | Out-of-stay templates preview on sample facts, not a stay |
+| `server/src/controllers/` | `server/src/controllers/emailTemplatesController.js` | T | Locked mode labels of rule 16, `disabledHint` (rule 20), the mode of A, B, C refused 409 `SEND_MODE_LOCKED` |
+| `server/src/utils/` | `server/src/utils/standaloneSaleLinks.js` | T | `emailLink` records through `outsideStayMailLog`, failure history line, registers the `visit_payment_request` resend |
+| `server/src/controllers/` | `server/src/controllers/emailsController.js` | T | `history` shapes out-of-stay rows (label, caption, link, `resendable` + reason); `resendOutsideStay` (rules 9–11) |
+| `server/src/routes/` | `server/src/routes/emails.js` | T | `POST /history/:id/resend` |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/version.js` | T | `ctx.mail.send({ record })`, `ctx.mail.sendTemplate({ stableKey, to, lang, vars, flags, attachments, record, onEnglishMissing })` → `{ sent, skipped? }` (rule 17), `ctx.mail.onResend(kind, handler)`; SDK **2.51.0** (MINOR, added entry points); `server/src/plugins/sdk/registry.js` keeps `resendHandlers`; the core module `emailMoney` (`server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/coreModuleHistory.json`) lets a plugin write an English amount |
+| plugin | `server/src/plugins/hourly-resources/publicSessionService.js`, `server/src/index.js` | T | `confirm` stores the page's `lang` on the order (migration `resource_session_orders_language_v17`); A goes through `sendTemplate` (facts of `sessionFacts.js`, in the order's language), `sessionMail.js` removed; failure → `notify` (`mailFailedNotice`, rule 13); registers the `session-booking` resend (`resendConfirmation`); **1.17.0**, `sdk ^2.51.0` |
+| plugin | `server/src/plugins/gift-vouchers/useService.js`, `server/src/plugins/gift-vouchers/receipt.js`, `server/src/plugins/gift-vouchers/controllers/adminController.js`, `server/src/index.js` | T | `confirm` stores `lang` on the use (migrations `gift_voucher_uses_language_v6`, `gift_vouchers_mail_gave_up_v7`); B, C, D, E go through `sendTemplate` in the stored language (facts: `server/src/plugins/gift-vouchers/useFacts.js`; `mailTemplate.js` reduced to facts), `useMail.js` removed; B failure and C retry-window end → notify; registers `voucher-use`, `voucher-receipt`, `voucher-link` resends; **1.13.0**, `sdk ^2.51.0` |
+| `server/src/scheduledTasks.js` | — | — | (none — the C retry job already exists) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `EmailHistoryPage.jsx` | T | Renders the out-of-stay caption/link and the « Renvoyer » branch (confirm → resend endpoint) from the payload; the « Modèle » filter keeps the picker |
-| `pages/` | `EmailTemplatesPage.jsx` | T | Shows the moment's « Quand » under its title and the `disabledHint` under the switch; chips, locked mode and preview come from the server |
-| `api.js` | `api.js` | T | `resendHistoryEmail(id)` |
+| `client/src/pages/` | `client/src/pages/EmailHistoryPage.jsx` | T | Renders the out-of-stay caption/link and the « Renvoyer » branch (confirm → resend endpoint) from the payload; the « Modèle » filter keeps the picker |
+| `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` | T | Shows the moment's « Quand » under its title and the `disabledHint` under the switch; chips, locked mode and preview come from the server |
+| `client/src/api.js` | `client/src/api.js` | T | `resendHistoryEmail(id)` |
 
 **Component reuse declaration:**
 

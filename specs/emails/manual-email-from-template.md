@@ -74,14 +74,14 @@ through the existing flow.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` | `database.js` | T | Idempotent migration: create `email_manual_queue` (PK `(templateId, reservationId)`, `createdAt`, FK cascade to templates + reservations). |
-| `models/` | `models/emailManualQueueModel.js` | C | `add(templateId, reservationId)` (INSERT OR IGNORE), `remove(templateId, reservationId)`, `list()` / `listEnriched(...)` joining templates × reservations × clients × properties + the most recent `sent` `lastSentAt` per pair. |
-| `models/` | `models/emailLogModel.js` | T | Add `lastSentAt(templateId, reservationId)` (most recent `status='sent'` `sentAt`) for the already-sent guard + queue-row "déjà envoyé" note. `listPending` unchanged. |
-| `models/` | `models/reservationsModel.js` (or a small query in the controller) | T | `listForEmailPicker({ q })` → compact rows `{ id, clientFullName, propertyName, startDate, endDate }`, `kind='reservation'`, ordered `startDate DESC`. |
-| `controllers/` | `controllers/emailsController.js` | T | `pending()` merges date-driven `listPending` + manual-queue (deduped by pair, manual flag wins, date-driven still filtered by sent/ack, manual shown unconditionally). New `queue()` (POST, with `force`), `eligibleReservations()` (GET). `send()` + `acknowledge()` also `emailManualQueueModel.remove(pair)` so a sent/skipped item leaves the queue. |
-| `routes/` | `routes/emails.js` | T | `GET /api/emails/eligible-reservations`, `POST /api/emails/queue`. Thin → controller. |
-| `utils/` | `emailContextBuilder`, `emailTemplateRenderer` | REUSE | Rendering unchanged; preview/send still re-render from the live pair. |
-| `scheduledTasks.js` | — | REUSE | Cron path untouched (it only handles `auto` templates; manual queue is operator-driven). |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: create `email_manual_queue` (PK `(templateId, reservationId)`, `createdAt`, FK cascade to templates + reservations). |
+| `server/src/models/` | `server/src/models/emailManualQueueModel.js` | C | `add(templateId, reservationId)` (INSERT OR IGNORE), `remove(templateId, reservationId)`, `list()` / `listEnriched(...)` joining templates × reservations × clients × properties + the most recent `sent` `lastSentAt` per pair. |
+| `server/src/models/` | `server/src/models/emailLogModel.js` | T | Add `lastSentAt(templateId, reservationId)` (most recent `status='sent'` `sentAt`) for the already-sent guard + queue-row "déjà envoyé" note. `listPending` unchanged. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` (or a small query in the controller) | T | `listForEmailPicker({ q })` → compact rows `{ id, clientFullName, propertyName, startDate, endDate }`, `kind='reservation'`, ordered `startDate DESC`. |
+| `server/src/controllers/` | `server/src/controllers/emailsController.js` | T | `pending()` merges date-driven `listPending` + manual-queue (deduped by pair, manual flag wins, date-driven still filtered by sent/ack, manual shown unconditionally). New `queue()` (POST, with `force`), `eligibleReservations()` (GET). `send()` + `acknowledge()` also `emailManualQueueModel.remove(pair)` so a sent/skipped item leaves the queue. |
+| `server/src/routes/` | `server/src/routes/emails.js` | T | `GET /api/emails/eligible-reservations`, `POST /api/emails/queue`. Thin → controller. |
+| `server/src/utils/` | `emailContextBuilder`, `emailTemplateRenderer` | REUSE | Rendering unchanged; preview/send still re-render from the live pair. |
+| `server/src/scheduledTasks.js` | — | REUSE | Cron path untouched (it only handles `auto` templates; manual queue is operator-driven). |
 
 **Notes:**
 - The queue stores only the **pair** (+ `createdAt`); the email body is always re-rendered live at
@@ -93,17 +93,17 @@ through the existing flow.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `pages/EmailTemplatesPage.js` | T | "Créer un email" button (header); manages the create dialog state; on success → `reloadPending()`. Always render the queue card when there are queued items (today it's hidden when empty — keep, since a freshly-created email makes it non-empty). |
-| `components/` | `components/EmailComposeDialog.js` | C | New generic-ish dialog: reservation Autocomplete (fed by `api.getEmailEligibleReservations`) + template Select; on confirm calls `api.queueEmail`; handles the `alreadySent` warning → Recréer/Annuler (via existing `ConfirmDialog`/`useAppDialogs`). |
-| `components/` | `components/EmailPendingList.js` | T | Render an "Ajouté manuellement" chip when `row.manual`, and an optional "déjà envoyé le …" caption when `row.lastSentAt`. |
-| `api.js` | `api.js` | T | `getEmailEligibleReservations(q)`, `queueEmail({ templateId, reservationId, force })`. |
+| `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` | T | "Créer un email" button (header); manages the create dialog state; on success → `reloadPending()`. Always render the queue card when there are queued items (today it's hidden when empty — keep, since a freshly-created email makes it non-empty). |
+| `client/src/components/` | `client/src/components/EmailComposeDialog.jsx` | C | New generic-ish dialog: reservation Autocomplete (fed by `api.getEmailEligibleReservations`) + template Select; on confirm calls `api.queueEmail`; handles the `alreadySent` warning → Recréer/Annuler (via existing `ConfirmDialog`/`useAppDialogs`). |
+| `client/src/components/` | `client/src/components/EmailPendingList.jsx` | T | Render an "Ajouté manuellement" chip when `row.manual`, and an optional "déjà envoyé le …" caption when `row.lastSentAt`. |
+| `client/src/api.js` | `client/src/api.js` | T | `getEmailEligibleReservations(q)`, `queueEmail({ templateId, reservationId, force })`. |
 
 **Component reuse declaration:**
 
 | Category | Components | Notes |
 |---|---|---|
 | **Consumed (existing generic)** | `FormDialog`, `ConfirmDialog` (`useAppDialogs`), `EmailPendingList`, `EmailManualSendDialog` (send step, unchanged) | Reused as-is. |
-| **Created (new generic)** | `EmailComposeDialog` | Pick reservation + template → queue. Specific to the email feature but self-contained; kept in `components/` like the sibling `EmailManualSendDialog`. |
+| **Created (new generic)** | `EmailComposeDialog` | Pick reservation + template → queue. Specific to the email feature but self-contained; kept in `client/src/components/` like the sibling `EmailManualSendDialog`. |
 | **Specific (kept feature-local)** | — | — |
 
 ### 4.3 API contract

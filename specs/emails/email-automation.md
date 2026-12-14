@@ -277,21 +277,21 @@ The operator can:
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `emailTemplates.js` | C | NEW. Thin: CRUD endpoints on `/api/email-templates`. |
-| `routes/` | `emails.js` | C | NEW. Thin: `/api/emails/{preview,send,pending,acknowledge,history}`. |
-| `controllers/` | `emailTemplatesController.js` | C | NEW. Validates payload (sendMode enum, dayOffset range -90..+90, subject/body required, name unique). Surfaces `400` / `404`. |
-| `controllers/` | `emailsController.js` | C | NEW. Orchestrates: preview (renderer), send (recipient resolution + render → emailService.send → emailLogModel.insert → backfill client email when typed), pending (model), acknowledge, history. Surfaces `409 EMAIL_NOT_CONFIGURED`, `404 RESERVATION_NOT_FOUND`, `404 CLIENT_NO_EMAIL`, `400 INVALID_EMAIL`. |
-| `models/` | `emailTemplatesModel.js` | C | NEW. CRUD on `email_templates` + a `listEnabled()` helper for the cron. |
-| `models/` | `emailLogModel.js` | C | NEW. Insert (sent/failed/acknowledged), `existsFor(templateId, reservationId, statuses[])`, pagination, joins for the history view (template + reservation summary). |
-| `utils/` | `emailTemplateRenderer.js` | C | NEW. Pure functions: `renderTemplate(template, context)` (variables + conditionals → `{ subject, body }`). Fail-safe on missing variables; warn on malformed blocks. |
-| `utils/` | `emailContextBuilder.js` | C | NEW. Pure functions: `buildContext({ reservation, client, property, options, settings })` → a flat context object the renderer consumes. Computes derived fields (`nights`, `bedConfig`, `optionsList`, `propertyWithArticle`, `hasBedLinenOption`, `cautionNotBanked`, …). |
-| `models/` | `propertiesModel.js` | T | _(rule 13)_ `create`/`update` persist `nameArticle` via `normalizeNameArticle` (off-list → `'au'`). |
-| `database.js` | `database.js` | T | _(rule 13)_ adds the idempotent `ALTER TABLE properties ADD COLUMN nameArticle` migration + the CREATE TABLE column. |
-| `utils/` | `defaultEmailTemplatesRegistry.js` | C | NEW. Exports a `DEFAULT_TEMPLATES` array — each entry is the full self-contained shape (`stableKey`, `name`, `subject`, `body`, `dayOffset`, `sendMode`, `enabled`). Adding a default = appending one object here. |
-| `utils/` | `defaultEmailTemplatesSeed.js` | C | NEW. Iterates the registry; for each entry, INSERTs into `email_templates` iff no row with that `stableKey` exists. Idempotent + non-destructive (operator edits survive). |
-| `utils/` | `dateFr.js` | C | NEW. `formatDateLong(iso)` → `15 juin 2026`; `formatTimeShort(time)` → `HH:mm`. Tiny pure helpers, reused by the context builder. |
-| `scheduledTasks.js` | `scheduledTasks.js` | T | Adds a daily-08:00 cron that runs the auto-send pass. Lives next to the existing iCal sync cron. |
-| `database.js` | `database.js` | T | Idempotent CREATE TABLE for `email_templates` + `email_log`. Calls `defaultEmailTemplatesSeed` at boot. |
+| `server/src/routes/` | `server/src/routes/emailTemplates.js` | C | NEW. Thin: CRUD endpoints on `/api/email-templates`. |
+| `server/src/routes/` | `server/src/routes/emails.js` | C | NEW. Thin: `/api/emails/{preview,send,pending,acknowledge,history}`. |
+| `server/src/controllers/` | `server/src/controllers/emailTemplatesController.js` | C | NEW. Validates payload (sendMode enum, dayOffset range -90..+90, subject/body required, name unique). Surfaces `400` / `404`. |
+| `server/src/controllers/` | `server/src/controllers/emailsController.js` | C | NEW. Orchestrates: preview (renderer), send (recipient resolution + render → emailService.send → emailLogModel.insert → backfill client email when typed), pending (model), acknowledge, history. Surfaces `409 EMAIL_NOT_CONFIGURED`, `404 RESERVATION_NOT_FOUND`, `404 CLIENT_NO_EMAIL`, `400 INVALID_EMAIL`. |
+| `server/src/models/` | `server/src/models/emailTemplatesModel.js` | C | NEW. CRUD on `email_templates` + a `listEnabled()` helper for the cron. |
+| `server/src/models/` | `server/src/models/emailLogModel.js` | C | NEW. Insert (sent/failed/acknowledged), `existsFor(templateId, reservationId, statuses[])`, pagination, joins for the history view (template + reservation summary). |
+| `server/src/utils/` | `server/src/utils/emailTemplateRenderer.js` | C | NEW. Pure functions: `renderTemplate(template, context)` (variables + conditionals → `{ subject, body }`). Fail-safe on missing variables; warn on malformed blocks. |
+| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | C | NEW. Pure functions: `buildContext({ reservation, client, property, options, settings })` → a flat context object the renderer consumes. Computes derived fields (`nights`, `bedConfig`, `optionsList`, `propertyWithArticle`, `hasBedLinenOption`, `cautionNotBanked`, …). |
+| `server/src/models/` | `server/src/models/propertiesModel.js` | T | _(rule 13)_ `create`/`update` persist `nameArticle` via `normalizeNameArticle` (off-list → `'au'`). |
+| `server/src/database.js` | `server/src/database.js` | T | _(rule 13)_ adds the idempotent `ALTER TABLE properties ADD COLUMN nameArticle` migration + the CREATE TABLE column. |
+| `server/src/utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js` | C | NEW. Exports a `DEFAULT_TEMPLATES` array — each entry is the full self-contained shape (`stableKey`, `name`, `subject`, `body`, `dayOffset`, `sendMode`, `enabled`). Adding a default = appending one object here. |
+| `server/src/utils/` | `server/src/utils/defaultEmailTemplatesSeed.js` | C | NEW. Iterates the registry; for each entry, INSERTs into `email_templates` iff no row with that `stableKey` exists. Idempotent + non-destructive (operator edits survive). |
+| `server/src/utils/` | `server/src/utils/dateFr.js` | C | NEW. `formatDateLong(iso)` → `15 juin 2026`; `formatTimeShort(time)` → `HH:mm`. Tiny pure helpers, reused by the context builder. |
+| `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | Adds a daily-08:00 cron that runs the auto-send pass. Lives next to the existing iCal sync cron. |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent CREATE TABLE for `email_templates` + `email_log`. Calls `defaultEmailTemplatesSeed` at boot. |
 
 **Notes:**
 - Routes stay thin. The controller does no SQL.
@@ -305,17 +305,17 @@ The operator can:
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `EmailTemplatesPage.js` | C | NEW (the **Emails page**). Two cards: « Emails à envoyer » (`EmailPendingList`) + « Modèles d'emails » (template library). Template row click → edit dialog; queue row click → send dialog; client name → resa; `Adresse manquante` → **client-fiche edit dialog** (focus email) → `updateClient` + reload. Owns the pending fetch, `EmailManualSendDialog`, acknowledge confirm + reservation navigation. |
-| `pages/` | `EmailHistoryPage.js` | C | NEW. Paginated list of `email_log` rows with filters (status, template, reservation search). |
-| `pages/` | `ReservationPage.js` | T | New `"Envoyer un email"` action in `actionBarBefore` (only when `!isDevisMode` AND client has email). Opens `EmailManualSendDialog`. |
-| `components/` | `EmailPendingAlert.js` | C | NEW. Dashboard widget — count of pending manual emails; click **navigates** to `/emails`. Hidden when count = 0 or still loading. |
-| `components/` | `EmailManualSendDialog.js` | C | NEW. Template picker → preview (editable text area) → send. Also used when an operator clicks a queue row on the Emails page. |
-| `components/` | `EmailPendingList.js` | C | NEW. Presentational table of pending manual emails: row click → send, client-name click → resa, `Ignorer` → acknowledge, **`Adresse manquante` chip click → `onFixEmail`** (edit the client fiche). Parent owns data + dialogs. Replaces the removed `EmailPendingDialog` popup. |
-| `components/` | `EmailLogViewDialog.js` | C | NEW. Read-only modal that shows the rendered subject + body for a historical row. |
-| `pages/` | `PropertyDetail.js` | T | _(rule 13)_ adds the « Article du nom (emails clients) » select (`au` / `à la` / `à l'` / `aux`) with a live "votre séjour …" preview in the inline property form, and threads `nameArticle` through the form defaults + load. |
-| `pages/` | `EmailTemplatesPage.js` | T | _(rule 13)_ adds the `{{propertyWithArticle}}` chip to the variable picker. |
-| `components/` | `Sidebar.js` (or equivalent) | T | Adds an `Emails` group with two sub-items: `Modèles`, `Historique`. |
-| `api.js` | `api.js` | T | Adds helpers: `getEmailTemplates`, `createEmailTemplate`, `updateEmailTemplate`, `deleteEmailTemplate`, `previewEmail({reservationId, templateId})`, `sendEmail({reservationId, templateId, overrides?})`, `getPendingEmails`, `acknowledgePendingEmail`, `getEmailHistory`. |
+| `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` | C | NEW (the **Emails page**). Two cards: « Emails à envoyer » (`EmailPendingList`) + « Modèles d'emails » (template library). Template row click → edit dialog; queue row click → send dialog; client name → resa; `Adresse manquante` → **client-fiche edit dialog** (focus email) → `updateClient` + reload. Owns the pending fetch, `EmailManualSendDialog`, acknowledge confirm + reservation navigation. |
+| `client/src/pages/` | `client/src/pages/EmailHistoryPage.jsx` | C | NEW. Paginated list of `email_log` rows with filters (status, template, reservation search). |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | New `"Envoyer un email"` action in `actionBarBefore` (only when `!isDevisMode` AND client has email). Opens `EmailManualSendDialog`. |
+| `client/src/components/` | `client/src/components/EmailPendingAlert.jsx` | C | NEW. Dashboard widget — count of pending manual emails; click **navigates** to `/emails`. Hidden when count = 0 or still loading. |
+| `client/src/components/` | `client/src/components/EmailManualSendDialog.jsx` | C | NEW. Template picker → preview (editable text area) → send. Also used when an operator clicks a queue row on the Emails page. |
+| `client/src/components/` | `client/src/components/EmailPendingList.jsx` | C | NEW. Presentational table of pending manual emails: row click → send, client-name click → resa, `Ignorer` → acknowledge, **`Adresse manquante` chip click → `onFixEmail`** (edit the client fiche). Parent owns data + dialogs. Replaces the removed `EmailPendingDialog` popup. |
+| `client/src/components/` | `client/src/components/EmailLogViewDialog.jsx` | C | NEW. Read-only modal that shows the rendered subject + body for a historical row. |
+| `client/src/pages/` | `client/src/pages/PropertyDetail.jsx` | T | _(rule 13)_ adds the « Article du nom (emails clients) » select (`au` / `à la` / `à l'` / `aux`) with a live "votre séjour …" preview in the inline property form, and threads `nameArticle` through the form defaults + load. |
+| `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` | T | _(rule 13)_ adds the `{{propertyWithArticle}}` chip to the variable picker. |
+| `client/src/components/` | `Sidebar.js` (or equivalent) | T | Adds an `Emails` group with two sub-items: `Modèles`, `Historique`. |
+| `client/src/api.js` | `client/src/api.js` | T | Adds helpers: `getEmailTemplates`, `createEmailTemplate`, `updateEmailTemplate`, `deleteEmailTemplate`, `previewEmail({reservationId, templateId})`, `sendEmail({reservationId, templateId, overrides?})`, `getPendingEmails`, `acknowledgePendingEmail`, `getEmailHistory`. |
 
 **Component reuse declaration:**
 
