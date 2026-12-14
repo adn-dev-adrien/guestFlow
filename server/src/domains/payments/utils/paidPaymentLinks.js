@@ -3,13 +3,11 @@
  * before the delete guard (specs/plugins/plugins-phase-3a-online-payment.md rule 27) left its money record
  * behind. A link retired after the guest paid it keeps its `paidAt` (rule 8), so it counts too.
  */
+
+const paidPaymentLinksModel = require('../models/paidPaymentLinksModel');
 function countOrphanPaidLinks(db) {
-  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'payment_links'").get()) return 0;
-  return db.prepare(`
-    SELECT COUNT(*) AS n FROM payment_links l
-     WHERE (l.status = 'paid' OR l.paidAt IS NOT NULL)
-       AND NOT EXISTS (SELECT 1 FROM reservations r WHERE r.id = l.reservationId)
-  `).get().n;
+  if (!paidPaymentLinksModel.findSqliteMasterByTypeAndName(db)) return 0;
+  return paidPaymentLinksModel.countPaymentLinksByStatusAndPaidAt(db).n;
 }
 
 module.exports = { countOrphanPaidLinks };

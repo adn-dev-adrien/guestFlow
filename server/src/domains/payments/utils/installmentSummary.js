@@ -4,17 +4,12 @@
  * the handle it is given — no model, no database import — so the engine stays usable on any database;
  * `null` when the reservation has no plan or the table does not exist.
  */
+
+const installmentSummaryModel = require('../models/installmentSummaryModel');
 function readInstallmentSummary(db, reservationId) {
   if (!db || !reservationId || Number(reservationId) <= 0) return null;
   // `amountEdited` is the pin of rule 9a; a schema that predates it has no pinned installment, hence no closed plan.
-  const read = (floating, pinned) => db.prepare(`
-    SELECT COUNT(*) AS count,
-           COALESCE(SUM(amountCents), 0) AS scheduledCents,
-           COALESCE(SUM(CASE WHEN paid = 1 THEN amountCents ELSE 0 END), 0) AS paidCents,
-           COALESCE(SUM(CASE WHEN paid = 0 THEN 1 ELSE 0 END), 0) AS unpaidCount,
-           ${floating} AS floatingCount,
-           ${pinned} AS lastPinned
-      FROM reservation_installments WHERE reservationId = ?`).get(Number(reservationId));
+  const read = (floating, pinned) => installmentSummaryModel.countReservationInstallmentsByReservationId(db, floating, pinned, Number(reservationId));
   let row;
   try {
     try {

@@ -11,12 +11,13 @@
  * (the plugin was never installed) nothing is ever covered. Read-only.
  */
 const database = () => require('../../../database');
+const salePaymentReconciliationModel = require('../models/salePaymentReconciliationModel');
 
 const PENDING = Object.freeze({ tone: 'pending', label: 'À rapprocher' });
 const DONE = Object.freeze({ tone: 'done', label: 'Rapproché' });
 const BANK_METHODS = new Set(['card', 'transfer']);
 
-const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
+const hasTable = (db, name) => Boolean(salePaymentReconciliationModel.findSqliteMasterByTypeAndName(db, name));
 const linkIdOf = (payment) => {
   const found = /^payment-link:(\d+)$/.exec(String(payment.source || ''));
   return found ? found[1] : null;
@@ -26,7 +27,7 @@ const reachesBank = (payment) => Boolean(linkIdOf(payment)) || (payment.tenders 
 function coveredByBatch(db, ids) {
   if (!ids.length || !hasTable(db, 'bank_reconciliation_sale_payments')) return new Set();
   const marks = ids.map(() => '?').join(',');
-  return new Set(db.prepare(`SELECT DISTINCT salePaymentId FROM bank_reconciliation_sale_payments WHERE salePaymentId IN (${marks})`).all(...ids).map((r) => r.salePaymentId));
+  return new Set(salePaymentReconciliationModel.listBankReconciliationSalePaymentsBySalePaymentId(db, marks, ...ids).map((r) => r.salePaymentId));
 }
 
 function coveredByMollie(db, payments) {
@@ -35,9 +36,9 @@ function coveredByMollie(db, payments) {
   payments.forEach((payment) => {
     const linkId = linkIdOf(payment);
     if (!linkId) return;
-    const split = db.prepare("SELECT ledgerKey FROM mollie_payment_splits WHERE sourceType = 'link' AND sourceKey = ?").get(linkId);
+    const split = salePaymentReconciliationModel.findMolliePaymentSplitsBySourceTypeAndSourceKey(db, linkId);
     if (!split || !split.ledgerKey) return;
-    const line = db.prepare('SELECT 1 FROM bank_reconciliation_lines WHERE reservationId = 0 AND ledgerKey = ? LIMIT 1').get(`${split.ledgerKey}#immediat`);
+    const line = salePaymentReconciliationModel.findBankReconciliationLinesByReservationIdAndLedgerKey(db, `${split.ledgerKey}#immediat`);
     if (line) covered.add(payment.id);
   });
   return covered;

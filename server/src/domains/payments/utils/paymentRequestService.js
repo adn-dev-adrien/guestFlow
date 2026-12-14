@@ -20,6 +20,7 @@ const { closedDatesRefusal } = require('../../reservations/utils/closedStayDates
 const { datesTakenRefusal } = require('../../reservations/utils/datesTaken');
 const { unsettledWithdrawnRefusal } = require('./withdrawnPayments');
 const { platformStayRefusal } = require('../../calendar/utils/platformStayRefusal');
+const paymentRequestServiceModel = require('../models/paymentRequestServiceModel');
 
 // Enrich the stay line's title + description with the booking reference, guest name, property and
 // dates so the payment is identifiable in Qonto (specs/payments/qonto-payment-link-reference.md). Text only —
@@ -28,12 +29,7 @@ function enrichStayComponent(database, id, type, components) {
   if (!Array.isArray(components) || !components.length) return;
   let info = null;
   try {
-    info = database.prepare(`
-      SELECT res.*, c.firstName, c.lastName, p.name AS propertyName
-      FROM reservations res
-      LEFT JOIN clients c ON c.id = res.clientId
-      LEFT JOIN properties p ON p.id = res.propertyId
-      WHERE res.id = ?`).get(id);
+    info = paymentRequestServiceModel.findReservationsById(database, id);
   } catch { info = null; }
   if (!info) return;
   const { title, description } = buildStayLineLabel({
@@ -74,9 +70,9 @@ const PAID_FLAGS = { deposit: ['depositPaid'], balance: ['balancePaid'], full: [
 // The paid flags are read from the database, and from the stay a devis became (its own flags stay 0 after
 // the conversion). Read again after a provider round trip: the bucket may have been collected meanwhile.
 function assertBucketOpen(database, id, type) {
-  const own = database.prepare('SELECT depositPaid, balancePaid, convertedReservationId FROM reservations WHERE id = ?').get(id) || {};
+  const own = paymentRequestServiceModel.findReservationsDepositPaidBalancePaidConvertedReservationIdById(database, id) || {};
   const stay = own.convertedReservationId
-    ? database.prepare('SELECT depositPaid, balancePaid FROM reservations WHERE id = ?').get(own.convertedReservationId) : null;
+    ? paymentRequestServiceModel.findReservationsDepositPaidBalancePaidById(database, own.convertedReservationId) : null;
   const paid = PAID_FLAGS[type].some((flag) => Number(own[flag] || 0) === 1 || Number(stay && stay[flag] || 0) === 1);
   if (paid) throw { httpStatus: 409, error: 'ALREADY_PAID', message: 'Cette échéance est déjà perçue : aucun lien à créer.' };
 }
@@ -100,7 +96,7 @@ function assertNoUnsettledPayment(database, id) {
 
 function stayLockKey(database, id) {
   let row = null;
-  try { row = database.prepare('SELECT convertedReservationId FROM reservations WHERE id = ?').get(Number(id)); } catch { row = null; }
+  try { row = paymentRequestServiceModel.findReservationsConvertedReservationIdById(database, Number(id)); } catch { row = null; }
   return `reservation:${Number((row && row.convertedReservationId) || id)}`;
 }
 
@@ -130,7 +126,7 @@ function basketRefusal(basket) {
 
 async function mintBasketLink(deps, id, basket) {
   const { database, paymentLinksModel, provider } = deps;
-  const r = database.prepare('SELECT id, kind FROM reservations WHERE id = ?').get(Number(id));
+  const r = paymentRequestServiceModel.findReservationsIdKindById(database, Number(id));
   if (!r) throw { httpStatus: 404, error: 'RESERVATION_NOT_FOUND', message: 'Réservation introuvable.' };
   if (r.kind !== 'reservation') {
     const closed = refusalForKind(r.kind);
@@ -260,7 +256,7 @@ async function mintPaymentLink(deps, id, type) {
 
   // touristTaxTotal is carried so the full-payment amount resolver has the tax even on the fallback row
   // (specs/site/public-online-payment.md — avoids a silent tax-free undercharge if the devis lookup misses).
-  const r = database.prepare('SELECT id, kind, depositAmount, balanceAmount, finalPrice, touristTaxTotal, depositPaid, balancePaid FROM reservations WHERE id = ?').get(id);
+  const r = paymentRequestServiceModel.findReservationsById6(database, id);
   if (!r) throw { httpStatus: 404, error: 'RESERVATION_NOT_FOUND', message: 'Réservation introuvable.' };
   // Defence in depth behind the route guards (specs/planning/calendar-property-parity.md rule 25): no link, so no
   // provider call, for a cancelled stay or a duplicate set aside — whoever the caller is (a devis is fine).
@@ -426,22 +422,13 @@ async function readOwed(deps, link) {
 }
 
 async function bookOwedLapsedPayment(deps, where, params) {
-  const lapsed = deps.database.prepare(`
-    SELECT * FROM payment_links
-     WHERE ${where} AND status = 'expired' AND (remoteCancelPendingAt IS NOT NULL OR lastLookAt IS NOT NULL) AND providerLinkId IS NOT NULL
-     ORDER BY id DESC LIMIT 1
-  `).get(...params);
+  const lapsed = paymentRequestServiceModel.findPaymentLinksByStatusAndRemoteCancelPendingAt(deps.database, where, ...params);
   if (lapsed) {
     const pay = await readOwed(deps, lapsed);
     if (pay && pay.paid) await bookLapsedPayment(deps, lapsed, pay);
   }
   await settleOwedOperatorLinks(deps, where, params);
-  const looks = deps.database.prepare(`
-    SELECT * FROM payment_links
-     WHERE ${where} AND status = 'cancelled' AND cancelReason = ? AND remoteCancelPendingAt IS NULL AND lastLookAt IS NOT NULL
-       AND providerLinkId IS NOT NULL
-     ORDER BY id DESC
-  `).all(...params, LINK_REASONS.DATES_TAKEN);
+  const looks = paymentRequestServiceModel.listPaymentLinksByStatusAndCancelReason(deps.database, where, ...params, LINK_REASONS.DATES_TAKEN);
   for (const link of looks) await settleDatesTakenRead(deps, link, (await readOwed(deps, link)) || {});
 }
 
@@ -462,11 +449,7 @@ async function settleDatesTakenRead(deps, link, pay) {
 // Rule 58 (review of #916, 1) — so does a link withdrawn for taken dates whose deactivation is owed: still payable at
 // the provider, it is booked (rule 33) or held beside a plan (rule 63) when paid, else deactivated with its look armed.
 async function settleOwedOperatorLinks(deps, where, params) {
-  const owed = deps.database.prepare(`
-    SELECT id FROM payment_links
-     WHERE ${where} AND status = 'cancelled' AND cancelReason IN (?, ?) AND remoteCancelPendingAt IS NOT NULL AND providerLinkId IS NOT NULL
-     ORDER BY id DESC
-  `).all(...params, LINK_REASONS.OPERATOR, LINK_REASONS.DATES_TAKEN);
+  const owed = paymentRequestServiceModel.listPaymentLinksIdByStatusAndCancelReason(deps.database, where, ...params, LINK_REASONS.OPERATOR, LINK_REASONS.DATES_TAKEN);
   if (owed.length === 0) return;
   const { retryPendingCancellations } = require('./paymentPollRunner');
   const effect = typeof deps.paymentEffect === 'function' ? deps.paymentEffect() : require('./paymentEffectDeps').buildPaymentEffectDeps();
@@ -511,7 +494,7 @@ async function mintInstallmentLink(deps, id, installmentId) {
     throw { httpStatus: 404, error: 'INSTALLMENT_NOT_FOUND', message: 'Échéance introuvable.' };
   }
   if (Number(installment.paid) === 1) throw { httpStatus: 409, error: 'INSTALLMENT_PAID', message: 'Cette échéance est déjà payée.' };
-  const reservation = database.prepare('SELECT kind FROM reservations WHERE id = ?').get(Number(id));
+  const reservation = paymentRequestServiceModel.findReservationsKindById(database, Number(id));
   if (!reservation || reservation.kind !== 'reservation') {
     throw { httpStatus: 404, error: 'RESERVATION_NOT_FOUND', message: 'Réservation introuvable.' };
   }
@@ -585,7 +568,7 @@ async function mintInstallmentDepositLink(deps, id) {
   const { database, paymentLinksModel, provider } = deps;
   const deactivateLinks = deps.deactivateLinks
     || ((links) => require('./paymentLinkDeactivation').deactivateAbandonedLinks(links, { paymentLinksModel, providerFor: () => provider }));
-  const r = database.prepare('SELECT id, kind, convertedReservationId FROM reservations WHERE id = ?').get(Number(id));
+  const r = paymentRequestServiceModel.findReservationsIdKindConvertedReservationIdById(database, Number(id));
   if (!r || r.kind !== 'devis') throw { httpStatus: 404, error: 'RESERVATION_NOT_FOUND', message: 'Devis introuvable.' };
   if (r.convertedReservationId) throw { httpStatus: 409, error: 'ALREADY_PAID', message: 'Ce devis est devenu une réservation : aucun lien à créer.' };
   const refusal = platformStayRefusal(database, id) || closedDatesRefusal(database, id) || datesTakenRefusal(database, id);
@@ -692,7 +675,7 @@ async function doSendInstallmentRequest(deps, id, installmentId) {
 // `requestedType` may be omitted: the type is then resolved from the record (rule 10). The resolved
 // type travels back in the body so the UI can name what it actually sent.
 async function sendPaymentRequest(deps, id, requestedType) {
-  const row = deps.database.prepare('SELECT id, kind, depositAmount FROM reservations WHERE id = ?').get(id);
+  const row = paymentRequestServiceModel.findReservationsIdKindDepositAmountById(deps.database, id);
   if (!row) return { httpStatus: 404, body: { error: 'RESERVATION_NOT_FOUND', message: 'Réservation introuvable.' } };
   const closed = refusalForKind(row.kind);
   if (closed) return { httpStatus: closed.status, body: { error: closed.body.code, message: closed.body.error } };

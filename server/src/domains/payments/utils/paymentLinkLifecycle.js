@@ -22,6 +22,8 @@ const {
 } = require('../../finance/constants/paymentLinks');
 const { localIsoDate } = require('../../../shared/localDate');
 const staySeams = require('../../reservations/utils/staySeams');
+const paymentLinkLifecycleModel = require('../models/paymentLinkLifecycleModel');
+const paymentLinkLifecycleWritesModel = require('../../reservations/models/paymentLinkLifecycleWritesModel');
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -51,42 +53,29 @@ function lastLookAfter(now = new Date()) {
 
 // Rules 12, 13 — an open link of a stay that is gone (orphan), cancelled or set aside (its own row or the stay its
 // devis became) is withdrawn: the defence in depth behind the cancel, delete and set-aside paths.
-const withdrawStatement = (database) => database.prepare(`
-    UPDATE payment_links
-       SET status = 'cancelled', cancelReason = ?,
-           remoteCancelPendingAt = CASE WHEN providerLinkId IS NULL OR providerLinkId = '' THEN NULL ELSE ? END
-     WHERE id = ? AND status = 'open'
-  `);
+const withdrawStatement = (database) => paymentLinkLifecycleModel.prepareUpdatePaymentLinksStatus(database);
 
 function withdrawGoneOrCancelled(database, links, now) {
   // A link of an outside sale bills a document, not a stay: its NULL reservation is no orphan (pricing-components rule 86).
-  const ofSale = database.prepare('PRAGMA table_info(payment_links)').all().some((c) => c.name === 'saleRef') ? ' AND l.saleRef IS NULL' : '';
-  const rows = database.prepare(`
-    SELECT l.id,
-           CASE WHEN r.id IS NULL THEN ? WHEN r.kind = 'superseded' OR c.kind = 'superseded' THEN ? END AS reason
-      FROM payment_links l
-      LEFT JOIN reservations r ON r.id = l.reservationId
-      LEFT JOIN reservations c ON c.id = r.convertedReservationId
-     WHERE l.status = 'open'${ofSale} AND (r.id IS NULL OR r.kind IN ('cancelled', 'superseded') OR c.kind IN ('cancelled', 'superseded'))
-     ORDER BY l.id
-  `).all(LINK_REASONS.ORPHAN, LINK_REASONS.SUPERSEDED);
+  const ofSale = paymentLinkLifecycleModel.pragmaTableInfo(database).some((c) => c.name === 'saleRef') ? ' AND l.saleRef IS NULL' : '';
+  const rows = paymentLinkLifecycleModel.listPaymentLinksByStatusAndId(database, ofSale, LINK_REASONS.ORPHAN, LINK_REASONS.SUPERSEDED);
   const withdraw = withdrawStatement(database);
   return rows
     .filter((row) => Number(withdraw.run(row.reason, now.toISOString(), row.id).changes) > 0)
     .map((row) => links.findById(row.id));
 }
 
-const hasTable = (database, name) => Boolean(database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
+const hasTable = (database, name) => Boolean(paymentLinkLifecycleModel.findSqliteMasterByTypeAndName(database, name));
 
 // The boot one-shots (rules 12, 61) run while database.js is still evaluated: no model may load then, so the
 // withdrawn rows are read with a plain SELECT (review of #907, B1).
-const linkRow = (database, id) => database.prepare('SELECT * FROM payment_links WHERE id = ?').get(Number(id));
+const linkRow = (database, id) => paymentLinkLifecycleModel.findPaymentLinksById(database, Number(id));
 
 // Rule 12 — `supersededDuplicates` sets a stay aside: its open links go with it, the deactivation owed (marker).
 function withdrawSupersededLinks(database, stayId, { now = new Date() } = {}) {
   if (!hasTable(database, 'payment_links')) return [];
   const withdraw = withdrawStatement(database);
-  return database.prepare("SELECT id FROM payment_links WHERE reservationId = ? AND status = 'open' ORDER BY id").all(Number(stayId))
+  return paymentLinkLifecycleModel.listPaymentLinksByReservationIdAndStatus(database, Number(stayId))
     .filter((row) => Number(withdraw.run(LINK_REASONS.SUPERSEDED, now.toISOString(), row.id).changes) > 0)
     .map((row) => linkRow(database, row.id));
 }
@@ -98,7 +87,7 @@ function withdrawSupersededLinks(database, stayId, { now = new Date() } = {}) {
 // A minimal schema (a unit suite's) without links or without the columns the overlap reads has nothing to withdraw.
 function overlapSchemaReady(database) {
   if (!hasTable(database, 'payment_links')) return false;
-  const columns = new Set(database.prepare('PRAGMA table_info(reservations)').all().map((c) => c.name));
+  const columns = new Set(paymentLinkLifecycleModel.pragmaTableInfo2(database).map((c) => c.name));
   return ['kind', 'platform', 'convertedReservationId'].every((name) => columns.has(name));
 }
 
@@ -108,28 +97,20 @@ function withdrawLinksOverlapping(database, { propertyId = null, startDate = nul
   const { carriesMoney } = require('../../reservations/utils/stayMoney');
   const { addIsoDays } = require('../../reservations/utils/occupancy');
   const windowed = propertyId != null && startDate && endDate;
-  const candidates = database.prepare(`
-    SELECT l.id AS linkId, r.id AS rowId
-      FROM payment_links l
-      JOIN reservations r ON r.id = l.reservationId
-      LEFT JOIN reservations c ON c.id = r.convertedReservationId
-     WHERE l.status = 'open' AND COALESCE(c.kind, r.kind) IN ('devis', 'reservation')
-       ${windowed ? `AND (COALESCE(c.propertyId, r.propertyId) = ? OR (? = 1 AND r.kind = 'devis' AND r.convertedReservationId IS NULL)) AND COALESCE(c.startDate, r.startDate) < ?
-       AND COALESCE(c.endDate, r.endDate) > ?` : ''}
-     ORDER BY l.id
-  `).all(...(windowed ? [Number(propertyId), staySeams.hasConversionRefusal() ? 1 : 0, addIsoDays(endDate, 1), addIsoDays(startDate, -1)] : []));
+  const candidates = paymentLinkLifecycleModel.listPaymentLinksByStatus(database, windowed ? `AND (COALESCE(c.propertyId, r.propertyId) = ? OR (? = 1 AND r.kind = 'devis' AND r.convertedReservationId IS NULL)) AND COALESCE(c.startDate, r.startDate) < ?
+       AND COALESCE(c.endDate, r.endDate) > ?` : '', ...(windowed ? [Number(propertyId), staySeams.hasConversionRefusal() ? 1 : 0, addIsoDays(endDate, 1), addIsoDays(startDate, -1)] : []));
   if (candidates.length === 0) return [];
   const byRow = new Map();
   for (const { linkId, rowId } of candidates) byRow.set(rowId, [...(byRow.get(rowId) || []), linkId]);
   const withdraw = withdrawStatement(database);
   // Review of #912 (B1) — the notice (rule 43) answers this withdrawal only: it remembers the stay that took the nights.
-  const recordTaker = database.prepare('PRAGMA table_info(payment_links)').all().some((c) => c.name === 'takenByReservationId')
-    ? database.prepare('UPDATE payment_links SET takenByReservationId = ?, withdrawnAt = ? WHERE id = ?') : null;
+  const recordTaker = paymentLinkLifecycleModel.pragmaTableInfo(database).some((c) => c.name === 'takenByReservationId')
+    ? paymentLinkLifecycleModel.prepareUpdatePaymentLinksTakenByReservationId(database) : null;
   const history = hasTable(database, 'reservation_history')
-    ? database.prepare("INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, 'update', ?)") : null;
-  const numbered = database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'reservationNumber');
+    ? paymentLinkLifecycleWritesModel.prepareInsertReservationHistory(database) : null;
+  const numbered = paymentLinkLifecycleModel.pragmaTableInfo2(database).some((c) => c.name === 'reservationNumber');
   const numberOf = (id) => {
-    const row = numbered ? database.prepare('SELECT reservationNumber FROM reservations WHERE id = ?').get(Number(id)) : null;
+    const row = numbered ? paymentLinkLifecycleModel.findReservationsById(database, Number(id)) : null;
     return (row && row.reservationNumber) || `#${id}`;
   };
   const withdrawn = [];
@@ -173,7 +154,7 @@ function mintedBeforeArrival(row) {
 }
 
 function lapseStarted(database, links, now) {
-  return database.prepare(`${ARRIVED_SQL} ORDER BY l.id`).all(...PRE_ARRIVAL_TYPES, localIsoDate(now))
+  return paymentLinkLifecycleModel.runArrivedSql(database, ARRIVED_SQL, ...PRE_ARRIVAL_TYPES, localIsoDate(now))
     .filter(mintedBeforeArrival)
     .map((row) => links.lapseIfOpen(row.id, { reason: LINK_REASONS.STAY_STARTED, now }))
     .filter(Boolean);
@@ -183,7 +164,7 @@ function lapseStarted(database, links, now) {
 // cannot be handed to the guest as valid.
 function lapsesAtArrival(database, link, now = new Date()) {
   if (!link || link.id == null) return false;
-  const row = database.prepare(`${ARRIVED_SQL} AND l.id = ?`).get(...PRE_ARRIVAL_TYPES, localIsoDate(now), link.id);
+  const row = paymentLinkLifecycleModel.runArrivedSql2(database, ARRIVED_SQL, ...PRE_ARRIVAL_TYPES, localIsoDate(now), link.id);
   return Boolean(row && mintedBeforeArrival(row));
 }
 
@@ -203,10 +184,7 @@ function retireLapsedAndWithdrawn(database, { now = new Date(), paymentLinksMode
 function listLastLookDue(database, { now = new Date() } = {}) {
   const { parseTimestampMs, buildModel } = model();
   const links = buildModel(database);
-  return database.prepare(`
-    SELECT id, lastLookAt FROM payment_links
-     WHERE (status = 'expired' OR (status = 'cancelled' AND cancelReason = ?)) AND lastLookAt IS NOT NULL ORDER BY id
-  `).all(LINK_REASONS.DATES_TAKEN)
+  return paymentLinkLifecycleModel.listPaymentLinksByStatusAndCancelReason(database, LINK_REASONS.DATES_TAKEN)
     .filter((row) => {
       const dueMs = parseTimestampMs(row.lastLookAt);
       return dueMs != null && dueMs <= now.getTime();

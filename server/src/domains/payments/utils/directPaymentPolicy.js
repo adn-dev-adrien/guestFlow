@@ -5,9 +5,11 @@
  *
  * A schema without the column (a minimal test database) counts as « acompte on », like the engine's own default: only a stored 0 switches it off.
  */
+
+const directPaymentPolicyModel = require('../models/directPaymentPolicyModel');
 function readFlag(db, column) {
   try {
-    const row = db.prepare(`SELECT ${column} AS value FROM app_settings WHERE id = 1`).get();
+    const row = directPaymentPolicyModel.findAppSettingsById(db, column);
     return row ? row.value : undefined;
   } catch { return undefined; }
 }

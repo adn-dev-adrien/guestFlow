@@ -25,6 +25,7 @@
 
 const { parsePaidSplit } = require('../utils/installmentPaidSplit');
 const { syncStay: syncAllocations } = require('../utils/paymentAllocationsSync');
+const installmentsWritesModel = require('../../reservations/models/installmentsWritesModel');
 
 function buildModel(database) {
   const COLS = 'id, reservationId, number, dueDate, amountCents, paid, paidDate, paidMethod, requestedAt, dateEdited, amountEdited, addedCents';
@@ -38,7 +39,7 @@ function buildModel(database) {
   // A database that predates the column (a bare test schema) has no closed flag to keep.
   function keepClosedFlag(reservationId, closed) {
     if (!database.prepare('PRAGMA table_info(reservations)').all().some((column) => column.name === 'installmentsClosed')) return;
-    database.prepare('UPDATE reservations SET installmentsClosed = ? WHERE id = ?').run(closed ? 1 : 0, Number(reservationId));
+    installmentsWritesModel.updateReservationsInstallmentsClosed(database, closed ? 1 : 0, Number(reservationId));
   }
 
   function refreshAggregates(reservationId, targetCents) {
@@ -48,8 +49,7 @@ function buildModel(database) {
              COUNT(*) AS n, SUM(CASE WHEN paid = 0 THEN 1 ELSE 0 END) AS unpaidCount
         FROM reservation_installments WHERE reservationId = ?`).get(Number(reservationId));
     if (totals.n === 0) {
-      database.prepare('UPDATE reservations SET installmentsPaidAmount = 0, installmentsUnpaidAmount = 0, installmentsTarget = 0, installmentsLastPaidDate = NULL WHERE id = ?')
-        .run(Number(reservationId));
+      installmentsWritesModel.updateReservationsInstallmentsPaidAmount(database, Number(reservationId));
       keepClosedFlag(reservationId, false);
       syncSettlements(reservationId);
       return;
@@ -62,8 +62,7 @@ function buildModel(database) {
       ? database.prepare('SELECT MAX(paidDate) AS d FROM reservation_installments WHERE reservationId = ?').get(Number(reservationId)).d
       : null;
     // Rule 53 — kept with the aggregates so every reader of the stored row names the plan's rest the same way (loop r1 C14).
-    database.prepare('UPDATE reservations SET installmentsPaidAmount = ?, installmentsUnpaidAmount = ?, installmentsTarget = ?, installmentsLastPaidDate = ? WHERE id = ?')
-      .run(totals.paid / 100, owed / 100, target / 100, last, Number(reservationId));
+    installmentsWritesModel.updateReservationsInstallmentsPaidAmount2(database, totals.paid / 100, owed / 100, target / 100, last, Number(reservationId));
     keepClosedFlag(reservationId, require('../utils/installmentPlan').isClosed(listFor(reservationId)));
     syncSettlements(reservationId);
   }

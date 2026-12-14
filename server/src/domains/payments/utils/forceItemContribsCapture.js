@@ -31,6 +31,8 @@ const { readComplementPaidSplit } = require('../../reservations/utils/complement
 const { extraLineKey } = require('../../pricing/utils/pricing/storedLines');
 const { keyLines } = require('../../pricing/utils/pricing/lineKeys');
 const { netOfStayDiscount } = require('../../pricing/utils/stayDiscountStored');
+const forceItemContribsCaptureModel = require('../models/forceItemContribsCaptureModel');
+const forceItemContribsCaptureWritesModel = require('../../reservations/models/forceItemContribsCaptureWritesModel');
 
 const CONSERVATION_TOLERANCE_EUR = 0.01;
 
@@ -177,7 +179,7 @@ function captureContribsOnFlip({ db, reservation, bucket }) {
   const resourceContribsByResourceId = new Map();
 
   const optionAcompteByOptionId = acompteByLineKey(db, 'reservation_options', reservation.id);
-  const customDbRows = db.prepare(`SELECT id as customOptionId, acompteContribTtc FROM reservation_custom_options WHERE reservationId = ?${notDepartureCharge(db)}`).all(reservation.id);
+  const customDbRows = forceItemContribsCaptureModel.listReservationCustomOptionsByReservationId(db, notDepartureCharge(db), reservation.id);
   const customAcompteByCustomId = new Map(customDbRows.map((r) => [Number(r.customOptionId), r.acompteContribTtc]));
   const resourceAcompteByResourceId = acompteByLineKey(db, 'reservation_resources', reservation.id);
 
@@ -250,10 +252,10 @@ function clearContribsOnUnflip({ db, reservationId, bucket }) {
   const colName = bucket === 'deposit' ? 'acompteContribTtc' : 'soldeContribTtc';
   const reservationCol = bucket === 'deposit' ? 'accommodationAcompteContribTtc' : 'accommodationSoldeContribTtc';
   const reservationTaxCol = bucket === 'deposit' ? 'touristTaxAcompteContribTtc' : 'touristTaxSoldeContribTtc';
-  db.prepare(`UPDATE reservation_options SET ${colName} = NULL WHERE reservationId = ?`).run(reservationId);
-  db.prepare(`UPDATE reservation_custom_options SET ${colName} = NULL WHERE reservationId = ?`).run(reservationId);
-  db.prepare(`UPDATE reservation_resources SET ${colName} = NULL WHERE reservationId = ?`).run(reservationId);
-  db.prepare(`UPDATE reservations SET ${reservationCol} = NULL, ${reservationTaxCol} = NULL WHERE id = ?`).run(reservationId);
+  forceItemContribsCaptureWritesModel.updateReservationOptionsColName(db, colName, reservationId);
+  forceItemContribsCaptureWritesModel.updateReservationCustomOptionsColName(db, colName, reservationId);
+  forceItemContribsCaptureWritesModel.updateReservationResourcesColName(db, colName, reservationId);
+  forceItemContribsCaptureWritesModel.updateReservationsReservationCol(db, reservationCol, reservationTaxCol, reservationId);
   clearRemovedLineContribs(db, reservationId, bucket);
 }
 
@@ -274,8 +276,8 @@ const ARTICLE_COLUMN = { reservation_options: 'optionId', reservation_resources:
 // `lineRef`), with the column that addresses exactly that row. A schema that predates `lineId` addresses the article, as it always did.
 function storedLineKeys(db, table, reservationId) {
   const article = ARTICLE_COLUMN[table];
-  const hasLineId = db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === 'lineId');
-  const rows = db.prepare(`SELECT ${hasLineId ? 'lineId, ' : ''}${article}, acompteContribTtc FROM ${table} WHERE reservationId = ?`).all(reservationId);
+  const hasLineId = forceItemContribsCaptureModel.pragmaTableInfo(db, table).some((c) => c.name === 'lineId');
+  const rows = forceItemContribsCaptureModel.listTableByReservationId(db, hasLineId ? 'lineId, ' : '', article, table, reservationId);
   return keyLines(table, rows).map(({ row, key }) => ({
     key, acompteContribTtc: row.acompteContribTtc, where: hasLineId ? ['lineId', row.lineId] : [article, row[article]],
   }));
@@ -288,32 +290,28 @@ function acompteByLineKey(db, table, reservationId) {
 function writeContribsByLineKey(db, table, column, reservationId, valuesByKey) {
   for (const entry of storedLineKeys(db, table, reservationId)) {
     if (!valuesByKey.has(entry.key)) continue;
-    db.prepare(`UPDATE ${table} SET ${column} = ? WHERE reservationId = ? AND ${entry.where[0]} = ?`).run(valuesByKey.get(entry.key), reservationId, entry.where[1]);
+    forceItemContribsCaptureModel.updateTableColumn(db, table, column, entry.where[0], valuesByKey.get(entry.key), reservationId, entry.where[1]);
   }
 }
 
 function applyDepositContribsToDb(db, reservation, contribs) {
   writeContribsByLineKey(db, 'reservation_options', 'acompteContribTtc', reservation.id, contribs.optionContribsByOptionId);
-  const upCustom = db.prepare('UPDATE reservation_custom_options SET acompteContribTtc = ? WHERE reservationId = ? AND id = ?');
+  const upCustom = forceItemContribsCaptureWritesModel.prepareUpdateReservationCustomOptionsAcompteContribTtc(db);
   for (const [customOptionId, value] of contribs.customContribsByCustomId) {
     upCustom.run(value, reservation.id, customOptionId);
   }
   writeContribsByLineKey(db, 'reservation_resources', 'acompteContribTtc', reservation.id, contribs.resourceContribsByResourceId);
-  db.prepare(`
-    UPDATE reservations SET accommodationAcompteContribTtc = ?, touristTaxAcompteContribTtc = ? WHERE id = ?
-  `).run(contribs.accommodation, contribs.tax, reservation.id);
+  forceItemContribsCaptureWritesModel.updateReservationsAccommodationAcompteContribTtc(db, contribs.accommodation, contribs.tax, reservation.id);
 }
 
 function applyBalanceContribsToDb(db, reservation, contribs) {
   writeContribsByLineKey(db, 'reservation_options', 'soldeContribTtc', reservation.id, contribs.optionContribsByOptionId);
-  const upCustom = db.prepare('UPDATE reservation_custom_options SET soldeContribTtc = ? WHERE reservationId = ? AND id = ?');
+  const upCustom = forceItemContribsCaptureWritesModel.prepareUpdateReservationCustomOptionsSoldeContribTtc(db);
   for (const [customOptionId, value] of contribs.customContribsByCustomId) {
     upCustom.run(value, reservation.id, customOptionId);
   }
   writeContribsByLineKey(db, 'reservation_resources', 'soldeContribTtc', reservation.id, contribs.resourceContribsByResourceId);
-  db.prepare(`
-    UPDATE reservations SET accommodationSoldeContribTtc = ?, touristTaxSoldeContribTtc = ? WHERE id = ?
-  `).run(contribs.accommodation, contribs.tax, reservation.id);
+  forceItemContribsCaptureWritesModel.updateReservationsAccommodationSoldeContribTtc(db, contribs.accommodation, contribs.tax, reservation.id);
 }
 
 /**
@@ -342,7 +340,7 @@ function captureStoredSplit({ db, reservation, bucket }) {
   const reclass = isDeposit || routedToComplement ? 0 : roundCents(reservation.touristTaxAcompteContribTtc);
   // What is left to collect on each pre-arrival line (forced and offered lines are not on the schedule),
   // the accommodation taking the rest — the same pro-rata the export's stored-money path uses.
-  const lineIdOr = (table, fallback) => (db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === 'lineId') ? 'lineId' : fallback);
+  const lineIdOr = (table, fallback) => (forceItemContribsCaptureModel.pragmaTableInfo(db, table).some((c) => c.name === 'lineId') ? 'lineId' : fallback);
   const tables = [
     ['reservation_options', lineIdOr('reservation_options', 'optionId')],
     ['reservation_custom_options', 'id'],
@@ -353,8 +351,7 @@ function captureStoredSplit({ db, reservation, bucket }) {
   for (const [table, key] of tables) {
     const totalCol = table === 'reservation_custom_options'
       ? 'CASE WHEN COALESCE(offered, 0) = 1 THEN 0 ELSE amount END' : 'totalPrice';
-    for (const l of db.prepare(`SELECT ${key} AS k, ${totalCol} AS total, COALESCE(inComplement, 0) AS forced,
-      COALESCE(offered, 0) AS offered, acompteContribTtc FROM ${table} WHERE reservationId = ?${table === 'reservation_custom_options' ? notDepartureCharge(db) : ''}`).all(reservation.id)) {
+    for (const l of forceItemContribsCaptureModel.listTableByReservationId2(db, key, totalCol, table, table === 'reservation_custom_options' ? notDepartureCharge(db) : '', reservation.id)) {
       linesTotal += Number(l.total || 0);
       if (Number(l.forced) === 1 || Number(l.offered) === 1) continue;
       const left = Math.max(0, Number(l.total || 0) - (isDeposit ? 0 : Number(l.acompteContribTtc || 0)));
@@ -371,15 +368,13 @@ function captureStoredSplit({ db, reservation, bucket }) {
   for (const l of lines) {
     const value = roundCents(l.left * ratio);
     shared += value;
-    db.prepare(`UPDATE ${l.table} SET ${field} = ? WHERE reservationId = ? AND ${l.key} = ?`).run(value, reservation.id, l.k);
+    forceItemContribsCaptureModel.updateTableColumn(db, l.table, field, l.key, value, reservation.id, l.k);
   }
   const accommodation = roundCents(toShare - shared + reclass);
   if (isDeposit) {
-    db.prepare('UPDATE reservations SET accommodationAcompteContribTtc = ?, touristTaxAcompteContribTtc = 0 WHERE id = ?')
-      .run(accommodation, reservation.id);
+    forceItemContribsCaptureWritesModel.updateReservationsAccommodationAcompteContribTtc2(db, accommodation, reservation.id);
   } else {
-    db.prepare('UPDATE reservations SET accommodationSoldeContribTtc = ?, touristTaxSoldeContribTtc = ? WHERE id = ?')
-      .run(accommodation, tax, reservation.id);
+    forceItemContribsCaptureWritesModel.updateReservationsAccommodationSoldeContribTtc2(db, accommodation, tax, reservation.id);
   }
 }
 
@@ -389,12 +384,9 @@ function captureStoredSplit({ db, reservation, bucket }) {
  * entry of the stay onto the per-line path, where an older bucket recorded without one reads 0.
  */
 function hasAnyContrib(db, reservationId) {
-  const q = (sql) => db.prepare(sql).get(reservationId);
-  const own = q(`SELECT 1 AS hit FROM reservations WHERE id = ? AND (accommodationAcompteContribTtc IS NOT NULL
-    OR accommodationSoldeContribTtc IS NOT NULL OR touristTaxAcompteContribTtc IS NOT NULL OR touristTaxSoldeContribTtc IS NOT NULL)`);
-  if (own) return true;
+  if (forceItemContribsCaptureModel.findReservationsContribHit(db, reservationId)) return true;
   return ['reservation_options', 'reservation_custom_options', 'reservation_resources'].some((table) => Boolean(
-    q(`SELECT 1 AS hit FROM ${table} WHERE reservationId = ? AND (acompteContribTtc IS NOT NULL OR soldeContribTtc IS NOT NULL) LIMIT 1`),
+    forceItemContribsCaptureModel.findLineContribHit(db, table, reservationId),
   ));
 }
 

@@ -25,10 +25,11 @@ const { keyLines, lineRef } = require('../../pricing/utils/pricing/lineKeys');
 const { readComplementPaidSplit } = require('../../reservations/utils/complementPaidSplit');
 const { parseRemovedLineContribs } = require('../../reservations/utils/removedLineContribs');
 const { notDepartureCharge } = require('../../reservations/utils/departureChargeLines');
+const paymentAllocationsSyncModel = require('../models/paymentAllocationsSyncModel');
 
-const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
+const hasTable = (db, name) => Boolean(paymentAllocationsSyncModel.findSqliteMasterByTypeAndName(db, name));
 const parseJson = (raw) => { try { return raw ? JSON.parse(raw) : null; } catch { return null; } };
-const columnsOf = (db, table) => new Set(db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name));
+const columnsOf = (db, table) => new Set(paymentAllocationsSyncModel.pragmaTableInfo(db, table).map((c) => c.name));
 
 // The reservation columns the allocations read: a write to any of them marks the stay.
 const WATCHED = [
@@ -41,19 +42,17 @@ const WATCHED = [
 
 function ensureTriggers(db) {
   if (!hasTable(db, 'reservations') || !hasTable(db, 'payment_allocations')) return;
-  db.exec('CREATE TABLE IF NOT EXISTS payment_allocations_dirty (reservationId INTEGER PRIMARY KEY)');
+  paymentAllocationsSyncModel.createTablePaymentAllocationsDirty(db);
   const present = columnsOf(db, 'reservations');
   const watched = WATCHED.filter((name) => present.has(name));
   if (watched.length) {
-    db.exec(`CREATE TRIGGER IF NOT EXISTS trg_alloc_dirty_stay_updated AFTER UPDATE OF ${watched.join(', ')} ON reservations
-      BEGIN INSERT OR IGNORE INTO payment_allocations_dirty (reservationId) VALUES (NEW.id); END`);
+    paymentAllocationsSyncModel.createTriggerTrgAllocDirtyStayUpdated(db, watched.join(', '));
   }
   const mark = (table, column, events) => {
     if (!hasTable(db, table) || !columnsOf(db, table).has(column)) return;
     for (const event of events) {
       const row = event === 'DELETE' ? 'OLD' : 'NEW';
-      db.exec(`CREATE TRIGGER IF NOT EXISTS trg_alloc_dirty_${table}_${event.toLowerCase()} AFTER ${event} ON ${table}
-        BEGIN INSERT OR IGNORE INTO payment_allocations_dirty (reservationId) VALUES (${row}.${column}); END`);
+      paymentAllocationsSyncModel.createTriggerTrgAllocDirty(db, table, event.toLowerCase(), event, row, column);
     }
   };
   mark('reservation_installments', 'reservationId', ['INSERT', 'UPDATE', 'DELETE']);
@@ -82,14 +81,14 @@ function paymentRowsOfStay(db, stay, { stayLevel = true } = {}) {
   const refKeyed = (table, rows) => keyLines(table, rows).filter(({ row }) => Number(row.offered || 0) === 0)
     .map(({ row: { offered, ...row }, key }) => ({ ref: lineRef(table, row.lineId), key, ...row }));
   const lines = [
-    ...refKeyed('reservation_options', db.prepare('SELECT lineId, optionId, acompteContribTtc, soldeContribTtc, COALESCE(offered, 0) AS offered FROM reservation_options WHERE reservationId = ?').all(stay.id)),
-    ...refKeyed('reservation_resources', db.prepare('SELECT lineId, resourceId, acompteContribTtc, soldeContribTtc, COALESCE(offered, 0) AS offered FROM reservation_resources WHERE reservationId = ?').all(stay.id)),
-    ...db.prepare(`SELECT lineId, description, acompteContribTtc, soldeContribTtc FROM reservation_custom_options WHERE reservationId = ? AND COALESCE(offered, 0) = 0${notDepartureCharge(db)}`).all(stay.id)
+    ...refKeyed('reservation_options', paymentAllocationsSyncModel.listReservationOptionsByReservationId(db, stay.id)),
+    ...refKeyed('reservation_resources', paymentAllocationsSyncModel.listReservationResourcesByReservationId(db, stay.id)),
+    ...paymentAllocationsSyncModel.listReservationCustomOptionsByReservationId(db, notDepartureCharge(db), stay.id)
       .map((r) => ({ ref: `line:reservation_custom_options:${r.lineId}`, key: extraLineKey({ isCustom: true, description: r.description }), ...r })),
   ];
   const stayLines = { accommodation: null, touristTax: null };
   if (has('reservation_stay_lines')) {
-    for (const row of db.prepare('SELECT id, kind FROM reservation_stay_lines WHERE reservationId = ?').all(stay.id)) stayLines[row.kind] = `line:reservation_stay_lines:${row.id}`;
+    for (const row of paymentAllocationsSyncModel.listReservationStayLinesByReservationId(db, stay.id)) stayLines[row.kind] = `line:reservation_stay_lines:${row.id}`;
   }
   return legacyAllocations({
     reservation: stay,
@@ -100,12 +99,12 @@ function paymentRowsOfStay(db, stay, { stayLevel = true } = {}) {
     endOfStayDetail: parseDetail(stay.endOfStayComplementDetail),
     notes: parseNotes(stay.midStaySettledNotes),
     installments: has('reservation_installments')
-      ? db.prepare('SELECT id, paid, paidDate, amountCents, paidSplit FROM reservation_installments WHERE reservationId = ?').all(stay.id).map((r) => ({ ...r, paidSplit: parseJson(r.paidSplit) })) : [],
+      ? paymentAllocationsSyncModel.listReservationInstallmentsByReservationId(db, stay.id).map((r) => ({ ...r, paidSplit: parseJson(r.paidSplit) })) : [],
     settlements: has('payment_settlements')
-      ? db.prepare('SELECT * FROM payment_settlements WHERE reservationId = ?').all(stay.id).map((s) => ({
+      ? paymentAllocationsSyncModel.listPaymentSettlementsByReservationId(db, stay.id).map((s) => ({
         ...s,
         parts: parseJson(s.parts) || [],
-        tenders: has('payment_tenders') ? db.prepare('SELECT amountCents, internal FROM payment_tenders WHERE settlementId = ?').all(s.id) : [],
+        tenders: has('payment_tenders') ? paymentAllocationsSyncModel.listPaymentTendersBySettlementId(db, s.id) : [],
       })) : [],
     stayLevel: stayLevel ? { taxRoutedToComplement: taxRoutedToComplement(db, stay) } : null,
   });
@@ -118,9 +117,9 @@ function paymentRowsOfStay(db, stay, { stayLevel = true } = {}) {
 function refundRowsOfStay(db, reservationId) {
   if (!hasTable(db, 'reservation_refunds') || !hasTable(db, 'reservation_refund_lines') || !columnsOf(db, 'reservation_refund_lines').has('lineRef')) return [];
   const rows = [];
-  for (const refund of db.prepare("SELECT id, refundDate, method FROM reservation_refunds WHERE reservationId = ? AND method <> 'retained' ORDER BY id").all(reservationId)) {
+  for (const refund of paymentAllocationsSyncModel.listReservationRefundsByReservationIdAndMethod(db, reservationId)) {
     const byLine = new Map();
-    for (const line of db.prepare("SELECT lineRef, amountTtc, amountCents FROM reservation_refund_lines WHERE refundId = ? AND COALESCE(source, 'sale') <> 'commission'").all(refund.id)) {
+    for (const line of paymentAllocationsSyncModel.listReservationRefundLinesByRefundId(db, refund.id)) {
       const key = line.lineRef || '';
       byLine.set(key, (byLine.get(key) || 0) + (line.amountCents != null ? Number(line.amountCents) : cents(line.amountTtc)));
     }
@@ -135,11 +134,11 @@ function refundRowsOfStay(db, reservationId) {
 function lineRefsByKey(db, reservationId) {
   const byKey = new Map();
   const push = (key, ref) => { if (key) byKey.set(key, byKey.has(key) ? null : ref); };
-  for (const { row, key } of keyLines('reservation_options', db.prepare('SELECT lineId, optionId FROM reservation_options WHERE reservationId = ?').all(reservationId))) push(key, lineRef('reservation_options', row.lineId));
-  for (const { row, key } of keyLines('reservation_resources', db.prepare('SELECT lineId, resourceId FROM reservation_resources WHERE reservationId = ?').all(reservationId))) push(key, lineRef('reservation_resources', row.lineId));
-  for (const row of db.prepare(`SELECT lineId, description FROM reservation_custom_options WHERE reservationId = ?${notDepartureCharge(db)}`).all(reservationId)) push(extraLineKey({ isCustom: true, description: row.description }), `line:reservation_custom_options:${row.lineId}`);
+  for (const { row, key } of keyLines('reservation_options', paymentAllocationsSyncModel.listReservationOptionsLineIdOptionIdByReservationId(db, reservationId))) push(key, lineRef('reservation_options', row.lineId));
+  for (const { row, key } of keyLines('reservation_resources', paymentAllocationsSyncModel.listReservationResourcesLineIdResourceIdByReservationId(db, reservationId))) push(key, lineRef('reservation_resources', row.lineId));
+  for (const row of paymentAllocationsSyncModel.listReservationCustomOptionsLineIdDescriptionByReservationId(db, notDepartureCharge(db), reservationId)) push(extraLineKey({ isCustom: true, description: row.description }), `line:reservation_custom_options:${row.lineId}`);
   if (hasTable(db, 'reservation_stay_lines')) {
-    for (const row of db.prepare('SELECT id, kind FROM reservation_stay_lines WHERE reservationId = ?').all(reservationId)) push(row.kind, `line:reservation_stay_lines:${row.id}`);
+    for (const row of paymentAllocationsSyncModel.listReservationStayLinesByReservationId(db, reservationId)) push(row.kind, `line:reservation_stay_lines:${row.id}`);
   }
   return byKey;
 }
@@ -147,12 +146,11 @@ function lineRefsByKey(db, reservationId) {
 const keyOf = (row) => `${row.paymentRef || ''}|${row.lineRef || ''}|${row.refundId || 0}`;
 
 function reconcile(db, documentRef, kind, desired) {
-  const existing = db.prepare('SELECT * FROM payment_allocations WHERE documentRef = ? AND kind = ?').all(documentRef, kind);
+  const existing = paymentAllocationsSyncModel.listPaymentAllocationsByDocumentRefAndKind(db, documentRef, kind);
   const wanted = new Map(desired.map((row) => [keyOf(row), row]));
-  const update = db.prepare('UPDATE payment_allocations SET amountCents = ?, at = ?, books = ? WHERE id = ?');
-  const remove = db.prepare('DELETE FROM payment_allocations WHERE id = ?');
-  const insert = db.prepare(`INSERT INTO payment_allocations (paymentRef, documentRef, lineRef, amountCents, kind, at, refundId, books, origin)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'live')`);
+  const update = paymentAllocationsSyncModel.prepareUpdatePaymentAllocationsAmountCents(db);
+  const remove = paymentAllocationsSyncModel.prepareDeletePaymentAllocationsById(db);
+  const insert = paymentAllocationsSyncModel.prepareInsertPaymentAllocations(db);
   let changed = 0;
   const seen = new Set();
   for (const row of existing) {
@@ -174,8 +172,8 @@ function reconcile(db, documentRef, kind, desired) {
 function syncStay(db, reservationId) {
   const id = Number(reservationId);
   if (!hasTable(db, 'payment_allocations') || !Number.isInteger(id)) return 0;
-  const stay = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
-  if (hasTable(db, 'payment_allocations_dirty')) db.prepare('DELETE FROM payment_allocations_dirty WHERE reservationId = ?').run(id);
+  const stay = paymentAllocationsSyncModel.findReservationsById(db, id);
+  if (hasTable(db, 'payment_allocations_dirty')) paymentAllocationsSyncModel.deletePaymentAllocationsDirtyByReservationId(db, id);
   if (!stay || !['reservation', 'cancelled'].includes(stay.kind)) return 0;
   const documentRef = `reservation:${id}`;
   const payments = paymentRowsOfStay(db, stay);
@@ -191,8 +189,8 @@ function syncStay(db, reservationId) {
 function flushDirty(db, reservationId = null) {
   if (!hasTable(db, 'payment_allocations_dirty')) return 0;
   const ids = reservationId == null
-    ? db.prepare('SELECT reservationId FROM payment_allocations_dirty').all().map((r) => r.reservationId)
-    : db.prepare('SELECT reservationId FROM payment_allocations_dirty WHERE reservationId = ?').all(Number(reservationId)).map((r) => r.reservationId);
+    ? paymentAllocationsSyncModel.listPaymentAllocationsDirty(db).map((r) => r.reservationId)
+    : paymentAllocationsSyncModel.listPaymentAllocationsDirtyByReservationId(db, Number(reservationId)).map((r) => r.reservationId);
   for (const id of ids) syncStay(db, id);
   return ids.length;
 }

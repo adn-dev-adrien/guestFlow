@@ -8,6 +8,8 @@
  */
 const { readInstallmentSummary } = require('./installmentSummary');
 const { planShortfall } = require('./installmentPlan');
+const installmentOverrideGuardModel = require('../models/installmentOverrideGuardModel');
+const installmentOverrideGuardWritesModel = require('../../reservations/models/installmentOverrideGuardWritesModel');
 
 const COMPLEMENT_OVERRIDDEN = 'Complément d’arrivée fixé à la main : le reste de l’échéancier ne peut pas s’y ajouter.';
 
@@ -46,10 +48,10 @@ function newOverrideRefusal(db, row, sent, { targetCents } = {}) {
  * the override is cleared — the rest wins, the complement then follows the engine (loop r1 C6).
  */
 function clearOverrideBesideRest(db, reservationId) {
-  const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(reservationId));
+  const row = installmentOverrideGuardModel.findReservationsById(db, Number(reservationId));
   if (!row || !isSet(row.complementAmountOverride) || !(Number(row.installmentsTarget || 0) > 0)) return false;
   if (planShortfall(row, Infinity) <= 0 || Number(row.installmentsClosed || 0) !== 1) return false;
-  db.prepare('UPDATE reservations SET complementAmountOverride = NULL WHERE id = ?').run(Number(reservationId));
+  installmentOverrideGuardWritesModel.updateReservationsComplementAmountOverride(db, Number(reservationId));
   return true;
 }
 

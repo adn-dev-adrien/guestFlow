@@ -10,6 +10,7 @@
  */
 const { create } = require('../../reservations/ports/stayRepository');
 const { roundMoney } = require('../../../shared/money');
+const paidLineSessionsModel = require('../models/paidLineSessionsModel');
 
 const sameSession = (a, b) => String(a.date) === String(b.date) && String(a.start) === String(b.start) && String(a.end) === String(b.end);
 const minutesOf = (time) => {
@@ -23,7 +24,7 @@ function splitPaidLineSessions(db, reservationId, body) {
   const paid = new Set(Object.values(create(db).lineFacts(reservationId))
     .filter((fact) => fact.table === 'resource' && fact.settledCents > 0).map((fact) => Number(fact.lineId)));
   if (paid.size === 0) return body;
-  const stored = new Map(db.prepare('SELECT lineId, sessions, quantity FROM reservation_resources WHERE reservationId = ?').all(Number(reservationId))
+  const stored = new Map(paidLineSessionsModel.listReservationResourcesByReservationId(db, Number(reservationId))
     .map((row) => { let sessions = []; try { sessions = JSON.parse(row.sessions || '[]'); } catch { sessions = []; } return [Number(row.lineId), { sessions, quantity: Number(row.quantity || 0) }]; }));
   const appended = [];
   const resources = body.resources.map((line) => {

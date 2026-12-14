@@ -17,6 +17,7 @@ const { buildGatedConfirmationSender, buildGatedStayMailSender } = require('../.
 const emailManualQueueModel = require('../../emails/models/emailManualQueueModel');
 const notificationService = require('../../emails/utils/notificationService');
 const staySeams = require('../../reservations/utils/staySeams');
+const paymentEffectDepsModel = require('../models/paymentEffectDepsModel');
 
 // Confirmation email for a just-paid reservation. Gated by the master switch: when automatic
 // sending is off it is queued for the operator instead of mailed
@@ -49,7 +50,7 @@ const notifyPaymentReceived = async (link) => {
 // `conflictCheckerFor(db)` builds the same check on another database (the unit suites' in-memory one).
 function conflictCheckerFor(db, model = reservationsModel.create(db)) {
   return function check({ reservationId }) {
-    const r = db.prepare('SELECT id, propertyId, startDate, endDate, checkInTime, checkOutTime FROM reservations WHERE id = ?').get(Number(reservationId));
+    const r = paymentEffectDepsModel.findReservationsById(db, Number(reservationId));
     if (!r) return false;
     const res = model.validateAvailability(
       r.propertyId, r.startDate, r.endDate, r.checkInTime, r.checkOutTime, Number(reservationId), {}, { allowPastDates: true },

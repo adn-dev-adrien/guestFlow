@@ -29,13 +29,14 @@ const {
 const { tokensMatch } = require('../../../devis/utils/publicDevisToken');
 const { ok, fail, failT } = require('../../../../middleware/publicHttp');
 const { roundMoneyFixed } = require('../../../../shared/money');
+const publicPaymentControllerModel = require('../../models/publicPaymentControllerModel');
 
 // Load a devis eligible for the public payment flow, gated on the per-devis capability token, or an
 // error tag. A bad id or a wrong/missing token is indistinguishable from "not found" so the sequential
 // row id can't be enumerated (specs/site/public-online-payment.md §7).
 function loadPublicDevis(id, token) {
   if (!Number.isInteger(id) || id <= 0) return { error: 'not_found' };
-  const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+  const row = publicPaymentControllerModel.findReservationsById(db, id);
   if (!row || row.kind !== 'devis' || row.requestOrigin !== 'public') return { error: 'not_found' };
   if (!tokensMatch(row.publicToken, token)) return { error: 'not_found' };
   if (row.convertedReservationId) return { error: 'already_converted', row };
@@ -124,7 +125,7 @@ async function pay(req, res) {
 // mode: balancePaid=0 with a positive balance), a `payment` block surfaces the balance still due so the
 // success page can show « Acompte payé — solde à régler avant le … ».
 function recap(reservationRow) {
-  const propertyName = (db.prepare('SELECT name FROM properties WHERE id = ?').get(reservationRow.propertyId) || {}).name || '';
+  const propertyName = (publicPaymentControllerModel.findPropertiesById(db, reservationRow.propertyId) || {}).name || '';
   const finalPrice = Number(reservationRow.finalPrice || 0);
   const out = {
     reservationId: reservationRow.id,
@@ -182,14 +183,14 @@ function lapsedAtMs(link, devisRow) {
 
 function lapsedReadDue(link, devisRow, nowMs) {
   if (Date.parse(link.lastPolledAt) > nowMs - OWED_RETRY_MINUTES * 60 * 1000) return false;
-  const { lastLookAt } = db.prepare('SELECT lastLookAt FROM payment_links WHERE id = ?').get(link.id) || {};
+  const { lastLookAt } = publicPaymentControllerModel.findPaymentLinksLastLookAtById(db, link.id) || {};
   if (lastLookAt) return true;
   const lapsedMs = lapsedAtMs(link, devisRow);
   return lapsedMs != null && nowMs - lapsedMs < LAPSED_READ_HOURS * 60 * 60 * 1000;
 }
 
 function lookOwed(link) {
-  const row = db.prepare('SELECT lastLookAt, remoteCancelPendingAt FROM payment_links WHERE id = ?').get(link.id) || {};
+  const row = publicPaymentControllerModel.findPaymentLinksLastLookAtRemoteCancelPendingAtById(db, link.id) || {};
   return Boolean(row.lastLookAt || row.remoteCancelPendingAt);
 }
 
@@ -214,7 +215,7 @@ async function status(req, res) {
   if (error === 'not_found') return failT(res, req, 404, 'DEVIS_NOT_FOUND', 'devisNotFound');
 
   const asConfirmed = (rid) => {
-    const r = db.prepare('SELECT * FROM reservations WHERE id = ?').get(rid);
+    const r = publicPaymentControllerModel.findReservationsById(db, rid);
     // The stay the devis became was cancelled: the page must not claim a confirmed booking.
     if (r && r.kind === 'cancelled') return ok(res, { status: 'cancelled' });
     return ok(res, { status: r && r.bookingConflictAt ? 'conflict' : 'confirmed', ...recap(r) });
@@ -241,7 +242,7 @@ async function status(req, res) {
       const pay = await provider.getPayment(link.providerLinkId, { origin: 'public-payment' });
       if (pay.paid) {
         await processPaidLink({ ...buildPaymentEffectDeps(), link, paidPayment: pay, provider });
-        const reloaded = db.prepare('SELECT convertedReservationId FROM reservations WHERE id = ?').get(id);
+        const reloaded = publicPaymentControllerModel.findReservationsConvertedReservationIdById(db, id);
         if (reloaded && reloaded.convertedReservationId) return asConfirmed(reloaded.convertedReservationId);
         return ok(res, { status: 'paid' });
       }
@@ -249,7 +250,7 @@ async function status(req, res) {
   }
   const lapsed = link ? null : await readLapsedLink(row);
   await settleOwedRetiredLinks(id);
-  const converted = db.prepare('SELECT convertedReservationId FROM reservations WHERE id = ?').get(id);
+  const converted = publicPaymentControllerModel.findReservationsConvertedReservationIdById(db, id);
   if (converted && converted.convertedReservationId) return asConfirmed(converted.convertedReservationId);
   // Rule 30 — nothing open and the latest link lapsed unpaid: the page stops waiting (additive value). Unpaid
   // is established only once no look is owed: while the deactivation or the last look is pending, a payment

@@ -39,6 +39,8 @@ const { settledByKey, extraLineKey } = require('../../pricing/utils/pricing/stor
 const { parseNotes } = require('../../reservations/utils/midStayExtras');
 const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
 const { readComplementPaidSplit } = require('../../reservations/utils/complementPaidSplit');
+const paidLineJudgmentModel = require('../models/paidLineJudgmentModel');
+const paidLineJudgmentWritesModel = require('../../reservations/models/paidLineJudgmentWritesModel');
 
 const PAID_LINE_REMOVED = 'Ligne déjà payée : elle peut être offerte, pas retirée.';
 const LINE_REFUNDED = 'Ligne remboursée : la revendre comme une nouvelle ligne.';
@@ -106,7 +108,7 @@ function labelTakenRefusal(lines, renames) {
 }
 
 function notesOnKey(db, reservationId, key) {
-  const row = db.prepare('SELECT midStaySettledNotes FROM reservations WHERE id = ?').get(Number(reservationId));
+  const row = paidLineJudgmentModel.findReservationsMidStaySettledNotesById(db, Number(reservationId));
   return key ? Number(notesByKeyCents(row)[key] || 0) : 0;
 }
 
@@ -117,10 +119,9 @@ function unabsorbedCents(row) {
 }
 
 function loweredCents(db, reservationId, status, column = 'amountCents') {
-  const table = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'refund_obligations'").get();
+  const table = paidLineJudgmentModel.findSqliteMasterByTypeAndName(db);
   if (!table) return 0;
-  return Number(db.prepare(`SELECT COALESCE(SUM(${column}), 0) AS cents FROM refund_obligations WHERE reservationId = ? AND origin = 'lineLowered' AND status = ?`)
-    .get(Number(reservationId), status).cents);
+  return Number(paidLineJudgmentModel.findRefundObligationsByReservationIdAndOrigin(db, column, Number(reservationId), status).cents);
 }
 const openLoweredCents = (db, reservationId) => loweredCents(db, reservationId, 'open');
 // Every cent the refunds on the trop-perçu gave back (note money or the stay's own), and its note part.
@@ -149,7 +150,7 @@ function factsWith(db, id, lineDiscounts) {
 
 function noteExcessCents(db, reservationId, lineDiscounts = null, { notesOnly = false } = {}) {
   const id = Number(reservationId);
-  const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+  const row = paidLineJudgmentModel.findReservationsById2(db, id);
   const notes = row ? claimsByKeyCents(row, { notesOnly }) : {};
   if (!row || !Object.keys(notes).length) return 0;
   // Loop t6 D6-1 — a refund on the trop-perçu gave part of that money back already (the `lineLowered` rows it settled): the buckets and the
@@ -165,7 +166,7 @@ function noteExcessCents(db, reservationId, lineDiscounts = null, { notesOnly = 
 // back of the `lineLowered` obligation. A key whose line still charges what its note paid owes nothing back, whatever a refund gives on it.
 function noteExcessByKey(db, reservationId) {
   const id = Number(reservationId);
-  const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+  const row = paidLineJudgmentModel.findReservationsById2(db, id);
   const notes = row ? claimsByKeyCents(row) : {};
   if (!Object.keys(notes).length) return {};
   const facts = lineFactsOf(db, id);
@@ -180,7 +181,7 @@ function noteExcessByKey(db, reservationId) {
 //   → [{ key, table: 'option' | 'resource' | 'custom', lineId }]
 function refundedLoweredLines(db, reservationId) {
   const id = Number(reservationId);
-  const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+  const row = paidLineJudgmentModel.findReservationsById2(db, id);
   const listed = [...refundedNoteLines(db, row), ...refundedStayLines(db, row)];
   return listed.filter((line, index) => listed.findIndex((other) => other.key === line.key) === index);
 }
@@ -229,7 +230,7 @@ function holdLowered(db, reservationId, cents) {
 const CONTRIB_TABLES = [['reservation_options', 'option', 'totalPrice'], ['reservation_resources', 'resource', 'totalPrice'], ['reservation_custom_options', 'custom', 'amount']];
 // Per line the paid acompte and solde carried: what they captured on it beyond what it charges now. → [{ table, lineId, cents }]
 function stayFreedLines(db, id, lineDiscounts = null) {
-  const row = db.prepare('SELECT depositPaid, balancePaid FROM reservations WHERE id = ?').get(id);
+  const row = paidLineJudgmentModel.findReservationsDepositPaidBalancePaidById(db, id);
   if (!row) return [];
   // A line discount the save carries is stored after it (`lineDiscounts`, by line key): weighed here already, as `factsWith` does.
   const carried = new Map();
@@ -241,10 +242,10 @@ function stayFreedLines(db, id, lineDiscounts = null) {
   }
   const out = [];
   for (const [table, short, total] of CONTRIB_TABLES) {
-    const columns = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name));
+    const columns = new Set(paidLineJudgmentModel.pragmaTableInfo(db, table).map((c) => c.name));
     if (!columns.has('soldeContribTtc') || !columns.has('acompteContribTtc') || !columns.has('lineId')) continue;
     const discount = columns.has('discountCents') ? 'discountCents' : '0 AS discountCents';
-    for (const line of db.prepare(`SELECT lineId, ${total} AS total, offered, ${discount}, acompteContribTtc, soldeContribTtc FROM ${table} WHERE reservationId = ?`).all(id)) {
+    for (const line of paidLineJudgmentModel.listTableByReservationId(db, total, discount, table, id)) {
       const contrib = (Number(row.depositPaid || 0) === 1 ? toCents(line.acompteContribTtc) : 0) + (Number(row.balancePaid || 0) === 1 ? toCents(line.soldeContribTtc) : 0);
       const discount = carried.has(`${short}:${Number(line.lineId)}`) ? carried.get(`${short}:${Number(line.lineId)}`) : Math.max(0, Number(line.discountCents || 0));
       const net = Number(line.offered || 0) === 1 ? 0 : Math.max(0, toCents(line.total) - discount);
@@ -257,7 +258,7 @@ const stayFreedCents = (db, id, lineDiscounts = null) => stayFreedLines(db, id, 
 
 function stayRefundGuard(db, row) {
   if (!row || !isDirectChannel(row.platform)) return null;
-  const tables = db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name IN ('reservation_refunds', 'reservation_refund_lines')").get().n;
+  const tables = paidLineJudgmentModel.countSqliteMasterByTypeAndName(db).n;
   if (tables !== 2) return null;
   const refundsModel = require('../../finance/models/refundsModel').createModel(db);
   const refundedStay = Math.round(refundsModel.overpaymentRefundedTtc(row.id) * 100) - refundedLoweredCents(db, row.id);
@@ -270,7 +271,7 @@ function stayRefundGuard(db, row) {
 
 function begin(db, reservationId) {
   const id = Number(reservationId);
-  const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+  const row = paidLineJudgmentModel.findReservationsById2(db, id);
   const stayGuard = stayRefundGuard(db, row);
   const refusedOnStayMoney = (lineDiscounts = null) => stayGuard && stayGuard.freed - stayFreedCents(db, id, lineDiscounts) > stayGuard.held;
   const notes = row ? claimsByKeyCents(row) : {};
@@ -297,9 +298,9 @@ function begin(db, reservationId) {
   };
   return {
     finish({ overpaid = false, forced = false, lineDiscounts = null, holdOwed = false, trimSpent = false } = {}) {
-      const removed = paidLines.find(({ table, lineId }) => !db.prepare(`SELECT 1 FROM ${TABLES[table]} WHERE lineId = ? AND reservationId = ?`).get(lineId, id));
+      const removed = paidLines.find(({ table, lineId }) => !paidLineJudgmentModel.findPh0ByLineIdAndReservationId(db, TABLES[table], lineId, id));
       if (removed) return { status: 409, body: { error: PAID_LINE_REMOVED, code: 'LINE_PAID' } };
-      const after = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+      const after = paidLineJudgmentModel.findReservationsById2(db, id);
       const unclaimedAfter = unclaimedCents(claimsByKeyCents(after), factsWith(db, id, lineDiscounts));
       // Rule 108 — a note claiming again what a refund gave back: the line is sold anew, never put back.
       if (unclaimedAfter < before.unclaimed && unclaimedAfter < before.refunded) return { status: 409, body: { error: LINE_REFUNDED, code: 'LINE_REFUNDED' } };
@@ -361,19 +362,19 @@ function creditToBuckets(db, id, cents, before, after, { complement = false, mid
   let rest = cents;
   let taken = 0;
   const take = (column, paid) => {
-    const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+    const row = paidLineJudgmentModel.findReservationsById2(db, id);
     if (rest <= 0 || Number(row[paid] || 0) === 1) return;
     const cut = Math.min(rest, Math.max(0, after[column] - before[column]), Math.max(0, toCents(row[column])));
     if (cut <= 0) return;
-    db.prepare(`UPDATE reservations SET ${column} = ROUND(COALESCE(${column}, 0) - ?, 2) WHERE id = ?`).run(cut / 100, id);
+    paidLineJudgmentWritesModel.updateReservationsColumn(db, column, cut / 100, id);
     rest -= cut;
     taken += cut;
   };
-  if (complement && db.prepare('SELECT complementAmountOverride AS o FROM reservations WHERE id = ?').get(id).o == null) take('complementAmount', 'complementPaid');
+  if (complement && paidLineJudgmentModel.findReservationsOById(db, id).o == null) take('complementAmount', 'complementPaid');
   if (midStay && rest > 0 && before.remainder != null && after.remainder != null && before.remainder > after.remainder && Array.isArray(after.midStayLines)) {
     // The remainder is rewritten from the engine's credited lines only when that moves it down by no more than the credit left: a stored
     // remainder the engine no longer reproduces (an older stay, an adjustment) is left as it is.
-    const stored = () => toCents(db.prepare('SELECT endOfStayComplementAmount AS a FROM reservations WHERE id = ?').get(id).a);
+    const stored = () => toCents(paidLineJudgmentModel.findReservationsAById(db, id).a);
     const was = stored();
     const KEEP = Symbol('keep');
     try {
@@ -409,7 +410,7 @@ function creditToBuckets(db, id, cents, before, after, { complement = false, mid
 //   midStay(lines) → stores the engine's credited end-of-stay lines (`syncMidStayComplement`), for the way out
 function wayBack(db, reservationId, { quoteOf, billedCents = null, midStay = null } = {}) {
   const id = Number(reservationId);
-  const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+  const row = paidLineJudgmentModel.findReservationsById2(db, id);
   const notes = row ? claimsByKeyCents(row) : {};
   if (!row || !Object.keys(notes).length) return { settle: () => 0 };
   const before = {
@@ -418,7 +419,7 @@ function wayBack(db, reservationId, { quoteOf, billedCents = null, midStay = nul
   };
   return {
     settle() {
-      const after = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+      const after = paidLineJudgmentModel.findReservationsById2(db, id);
       const reclaimed = before.unclaimed - unclaimedCents(claimsByKeyCents(after), lineFactsOf(db, id));
       if (reclaimed === 0) return 0;
       const owed = openLoweredCents(db, id);
@@ -440,7 +441,7 @@ function wayBack(db, reservationId, { quoteOf, billedCents = null, midStay = nul
         if (rest <= 0 || Number(after[paid] || 0) === 1) continue;
         const give = Math.min(rest, Math.max(0, before.cuts[column] - cuts[column]));
         if (give <= 0) continue;
-        db.prepare(`UPDATE reservations SET ${column} = ROUND(COALESCE(${column}, 0) + ?, 2) WHERE id = ?`).run(give / 100, id);
+        paidLineJudgmentWritesModel.updateReservationsColumn2(db, column, give / 100, id);
         rest -= give;
         given += give;
       }
@@ -456,7 +457,7 @@ function wayBack(db, reservationId, { quoteOf, billedCents = null, midStay = nul
 // a deletion end the same way.
 function reopenedCredit(db, reservationId, { quoteOf, midStay = null } = {}) {
   const id = Number(reservationId);
-  const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+  const row = paidLineJudgmentModel.findReservationsById2(db, id);
   // Loop t9 B9-2 (rule 121) — the stay's own over-collected money given back by the deleted refund is credit again too, not only a note's.
   if (!row) return { settle: () => 0 };
   const before = { owed: openLoweredCents(db, id), credit: creditOf(quoteOf, row) };
@@ -464,7 +465,7 @@ function reopenedCredit(db, reservationId, { quoteOf, midStay = null } = {}) {
     settle() {
       const owed = openLoweredCents(db, id);
       if (owed - before.owed <= 0) return 0;
-      const after = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+      const after = paidLineJudgmentModel.findReservationsById2(db, id);
       const taken = creditToBuckets(db, id, owed - before.owed, before.credit, creditOf(quoteOf, after), { complement: true, midStay });
       if (taken > 0) holdLowered(db, id, owed - taken);
       return taken;

@@ -23,6 +23,7 @@
  *   documentRef(id) / lineRef(lineId)  the names the allocations use
  */
 const database = () => require('../../../database');
+const standaloneSalesWritesModel = require('../../clients/models/standaloneSalesWritesModel');
 
 const documentRef = (id) => `standalone:${Number(id)}`;
 const lineRef = (lineId) => `line:standalone_sale_lines:${Number(lineId)}`;
@@ -33,7 +34,7 @@ function passageClientId() {
   const db = database();
   const row = db.prepare('SELECT id FROM clients WHERE isPassage = 1 ORDER BY id LIMIT 1').get();
   if (row) return row.id;
-  const info = db.prepare("INSERT INTO clients (lastName, firstName, notes, isPassage) VALUES ('Passage', '', 'Client partagé des ventes sans nom (ventes hors séjour).', 1)").run();
+  const info = standaloneSalesWritesModel.insertClients(db);
   return Number(info.lastInsertRowid);
 }
 

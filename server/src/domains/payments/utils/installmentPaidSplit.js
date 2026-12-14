@@ -19,6 +19,7 @@ const { taxOnArrivalSql } = require('../../pricing/utils/touristTaxFreeze');
 
 const { toCents: cents } = require('../../../shared/money');
 const { buildPerLineData, storedMoneyCollected, storedMoneyBuckets } = require('../../reservations/utils/storedMoneySplit');
+const installmentPaidSplitModel = require('../models/installmentPaidSplitModel');
 
 // What the acompte collected beside the plan already booked, per bucket (contribs when they describe it, else the stored-money
 // split the export credited it on, as the cancellation reads it). Zero without a collected acompte.
@@ -53,13 +54,11 @@ function planBaseCents(db, stay) {
 }
 
 function computeInstallmentPaidSplit(db, installmentId) {
-  const installment = db.prepare('SELECT id, reservationId, amountCents FROM reservation_installments WHERE id = ?').get(Number(installmentId));
+  const installment = installmentPaidSplitModel.findReservationInstallmentsById(db, Number(installmentId));
   if (!installment) return null;
-  const stay = db.prepare(`SELECT r.*, ${taxOnArrivalSql(db)} AS taxOnArrival
-    FROM reservations r WHERE r.id = ?`).get(installment.reservationId);
+  const stay = installmentPaidSplitModel.findReservationsById(db, taxOnArrivalSql(db), installment.reservationId);
   if (!stay) return null;
-  const plan = db.prepare('SELECT id, amountCents FROM reservation_installments WHERE reservationId = ? ORDER BY number')
-    .all(installment.reservationId);
+  const plan = installmentPaidSplitModel.listReservationInstallmentsByReservationId(db, installment.reservationId);
   // specs/tourist-tax/platform-added-guests-tourist-tax.md rule 27 — the plan holds the tax without the added guests' share.
   const taxCents = stay.taxOnArrival ? 0 : cents(stay.touristTaxTotal) - cents(stay.touristTaxAddedGuestsAmount);
   const shares = taxShares(taxCents, plan.map((p) => Number(p.amountCents)));

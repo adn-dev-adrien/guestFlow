@@ -18,6 +18,7 @@ const standaloneSaleLinks = require('../utils/standaloneSaleLinks');
 const sales = require('../models/standaloneSalesModel');
 const { euros } = require('../utils/paymentTenders');
 const articles = require('../../pricing/utils/pricing/articles');
+const standaloneSalesControllerModel = require('../models/standaloneSalesControllerModel');
 
 const answer = (res, result) => (result.status === 200 ? res.json((({ status, ...rest }) => rest)(result)) : res.status(result.status).json(result.body));
 const parisDay = (date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
@@ -87,7 +88,7 @@ module.exports = {
   // « Ventes du jour » (owner M4): the counter's sales of a Paris day, newest first.
   list(req, res) {
     const day = typeof req.query.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.day) ? req.query.day : parisDay(new Date());
-    const rows = require('../../../database').prepare(`SELECT s.id, s.soldAt FROM standalone_sales s WHERE ${sales.counterOwnedSql('s')} ORDER BY s.id DESC LIMIT 300`).all()
+    const rows = standaloneSalesControllerModel.listStandaloneSales(require('../../../database'), sales.counterOwnedSql('s'))
       .filter((row) => row.soldAt && parisDay(new Date(row.soldAt)) === day);
     // Rule 41 (V-4) — the counter's documents that still owe money back, whatever their day: « À rembourser » until the refund is made.
     const owed = sales.counterSalesOwing().map((id) => saleRow(standaloneSale.documentOf(id)));

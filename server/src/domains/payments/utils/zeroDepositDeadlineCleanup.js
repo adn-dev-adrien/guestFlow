@@ -14,9 +14,12 @@
  * record the migration and retries at the next boot).
  */
 
+const zeroDepositDeadlineCleanupModel = require('../models/zeroDepositDeadlineCleanupModel');
+const zeroDepositDeadlineCleanupWritesModel = require('../../reservations/models/zeroDepositDeadlineCleanupWritesModel');
+
 function hasColumns(db, names) {
   try {
-    const cols = new Set(db.prepare('PRAGMA table_info(reservations)').all().map((c) => c.name));
+    const cols = new Set(zeroDepositDeadlineCleanupModel.pragmaTableInfo(db).map((c) => c.name));
     return names.every((n) => cols.has(n));
   } catch {
     return false;
@@ -25,14 +28,7 @@ function hasColumns(db, names) {
 
 function runZeroDepositDeadlineCleanup(db) {
   if (!hasColumns(db, ['kind', 'depositAmount', 'depositDueDate', 'depositPaid', 'depositPaidDate'])) return null;
-  return db.prepare(`
-    UPDATE reservations SET depositDueDate = NULL
-     WHERE COALESCE(kind, 'reservation') = 'reservation'
-       AND depositDueDate IS NOT NULL
-       AND ROUND(COALESCE(depositAmount, 0) * 100) = 0
-       AND COALESCE(depositPaid, 0) = 0
-       AND depositPaidDate IS NULL
-  `).run().changes;
+  return zeroDepositDeadlineCleanupWritesModel.updateReservationsDepositDueDate(db).changes;
 }
 
 module.exports = { runZeroDepositDeadlineCleanup };

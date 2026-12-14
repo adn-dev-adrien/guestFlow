@@ -9,22 +9,16 @@
  */
 
 const { paymentNotice, receivedLine } = require('./paymentNotices');
+const paymentsReceivedModel = require('../models/paymentsReceivedModel');
 
 const ANNOUNCED_TYPES = ['deposit', 'balance', 'full', 'installment', 'installment-deposit'];
 
-const STAY_SELECT = `
-  SELECT r.id, r.kind, r.convertedReservationId, r.startDate, r.endDate, c.firstName, c.lastName, p.name AS propertyName
-    FROM reservations r
-    LEFT JOIN clients c    ON c.id = r.clientId
-    LEFT JOIN properties p ON p.id = r.propertyId
-   WHERE r.id = ?`;
-
 function stayOfLink(database, link) {
   if (!link || link.saleRef || link.reservationId == null) return null;
-  const own = database.prepare(STAY_SELECT).get(Number(link.reservationId));
+  const own = paymentsReceivedModel.findStayById(database, Number(link.reservationId));
   if (!own) return null;
   const stay = own.kind === 'devis' && own.convertedReservationId
-    ? database.prepare(STAY_SELECT).get(Number(own.convertedReservationId)) : own;
+    ? paymentsReceivedModel.findStayById(database, Number(own.convertedReservationId)) : own;
   return stay && stay.kind === 'reservation' ? stay : null;
 }
 
@@ -34,13 +28,9 @@ function noticeOf(database, link) {
 }
 
 function listReceived(database) {
-  const hasBasket = database.prepare('PRAGMA table_info(payment_links)').all().some((c) => c.name === 'basketJson');
+  const hasBasket = paymentsReceivedModel.pragmaTableInfo(database).some((c) => c.name === 'basketJson');
   const noteLinks = hasBasket ? ` OR (type = 'complement' AND basketJson LIKE '%"source":"guestNote"%')` : '';
-  const links = database.prepare(`
-    SELECT id, reservationId, type, amountCents, paidAt FROM payment_links
-     WHERE status = 'paid' AND (type IN (${ANNOUNCED_TYPES.map(() => '?').join(', ')}) ${noteLinks})
-       AND paidAt IS NOT NULL AND datetime(paidAt) > datetime('now', '-24 hours')
-     ORDER BY datetime(paidAt) DESC, id DESC`).all(...ANNOUNCED_TYPES);
+  const links = paymentsReceivedModel.listPaymentLinksByStatusAndType(database, ANNOUNCED_TYPES.map(() => '?').join(', '), noteLinks, ...ANNOUNCED_TYPES);
   return links.flatMap((link) => {
     const stay = stayOfLink(database, link);
     return stay ? [receivedLine({ type: link.type, amountCents: link.amountCents, stay, paidAt: link.paidAt })] : [];
@@ -50,7 +40,7 @@ function listReceived(database) {
 function closesTheBalance(database, link) {
   if (link.type === 'balance') return true;
   if (link.type !== 'installment') return false;
-  const open = database.prepare('SELECT COUNT(*) AS n FROM reservation_installments WHERE reservationId = ? AND paid = 0').get(Number(link.reservationId));
+  const open = paymentsReceivedModel.countReservationInstallmentsByReservationIdAndPaid(database, Number(link.reservationId));
   return Number(open.n) === 0;
 }
 
@@ -62,11 +52,11 @@ const BALANCE_NOT_PAID = { httpStatus: 409, error: 'BALANCE_NOT_PAID', message: 
  * never reads this.
  */
 function balanceReceivedRefusal(database, reservationId) {
-  const row = database.prepare('SELECT balancePaid, balancePaidCash, installmentsTarget FROM reservations WHERE id = ?').get(Number(reservationId));
+  const row = paymentsReceivedModel.findReservationsById(database, Number(reservationId));
   if (!row) return null;
   if (Number(row.balancePaid || 0) === 1 || Number(row.balancePaidCash || 0) === 1) return null;
   if (Number(row.installmentsTarget || 0) > 0) {
-    const open = database.prepare('SELECT COUNT(*) AS n FROM reservation_installments WHERE reservationId = ? AND paid = 0').get(Number(reservationId));
+    const open = paymentsReceivedModel.countReservationInstallmentsByReservationIdAndPaid(database, Number(reservationId));
     if (Number(open.n) === 0) return null;
   }
   return BALANCE_NOT_PAID;

@@ -26,6 +26,8 @@ const { unsettledWithdrawnRefusal } = require('../utils/withdrawnPayments');
 const overrideGuard = require('../utils/installmentOverrideGuard');
 const staySeams = require('../../reservations/utils/staySeams');
 const { referenceNumberOfStay } = require('../../reservations/utils/stayTransferReference');
+const installmentsControllerModel = require('../models/installmentsControllerModel');
+const installmentsControllerWritesModel = require('../../reservations/models/installmentsControllerWritesModel');
 
 const MANUAL_METHODS = ['transfer', 'cash', 'cheque', 'card', 'other'];
 const BUCKET_LINK_TYPES = ['deposit', 'balance', 'full'];
@@ -51,7 +53,7 @@ function buildController({
   // Rule 63 — the stay's link lock (`reservation:<id>`), shared with the acompte / solde / séjour mints.
   stayLock = (reservationId, work) => require('../utils/paymentRequestService').withStayLinkLock(database, reservationId, work),
 }) {
-  const stay = (reservationId) => database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(reservationId));
+  const stay = (reservationId) => installmentsControllerModel.findReservationsById(database, Number(reservationId));
 
   const contextOf = (row) => ({ today: todayOf(), startDate: row.startDate });
 
@@ -152,10 +154,7 @@ function buildController({
     const row = stay(reservationId);
     const quote = quoteOf(row);
     if (!quote || quote.error) return;
-    database.prepare(`
-      UPDATE reservations
-         SET depositAmount = ?, balanceAmount = ?, depositDueDate = ?, balanceDueDate = ?, updatedAt = datetime('now')
-       WHERE id = ?`).run(quote.depositAmount, quote.balanceAmount, quote.depositDueDate || null, quote.balanceDueDate || null, Number(reservationId));
+    installmentsControllerWritesModel.updateReservationsDepositAmount(database, quote.depositAmount, quote.balanceAmount, quote.depositDueDate || null, quote.balanceDueDate || null, Number(reservationId));
     restampComplement(row, quote);
   }
 
@@ -166,8 +165,7 @@ function buildController({
     if (typeof quote.complementAmount !== 'number') return;
     if (Number(row.complementPaid || 0) === 1 || Number(row.complementPaidCash || 0) === 1) return;
     if (row.complementAmountOverride != null && row.complementAmountOverride !== '') return;
-    database.prepare("UPDATE reservations SET complementAmount = ?, updatedAt = datetime('now') WHERE id = ?")
-      .run(quote.complementAmount, Number(row.id));
+    installmentsControllerWritesModel.updateReservationsComplementAmount(database, quote.complementAmount, Number(row.id));
   }
 
   async function retireLinksOf(reservationId, installmentIds) {
@@ -400,7 +398,7 @@ function buildController({
     const split = req.body && req.body.tenders !== undefined;
     let prepared = null;
     if (split) {
-      prepared = require('../utils/paymentSettlementService').prepare({
+      prepared = require('../utils/paymentSettlementService').prepareSettlement({
         tenders: req.body.tenders, dueCents: installment.amountCents, shortfall: req.body.shortfall,
         reservationId: id, target: { kind: 'installment', installmentNumber: installment.number },
       });

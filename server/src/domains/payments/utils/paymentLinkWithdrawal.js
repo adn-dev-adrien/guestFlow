@@ -17,16 +17,17 @@
 
 const { retireOpenLink } = require('./paymentLinkDeactivation');
 const { LINK_REASONS } = require('../../finance/constants/paymentLinks');
+const paymentLinkWithdrawalModel = require('../models/paymentLinkWithdrawalModel');
 
 const READ_ONLY_KINDS = new Set(['cancelled', 'superseded']);
 const ALREADY_PAID = { httpStatus: 409, error: 'LINK_ALREADY_PAID', message: 'Ce lien vient d’être payé : paiement enregistré.' };
 
 // The stay that answers for the link: the reservation a converted devis became, else the row itself.
 function stayKindOf(database, reservationId) {
-  const row = database.prepare('SELECT kind, convertedReservationId FROM reservations WHERE id = ?').get(Number(reservationId));
+  const row = paymentLinkWithdrawalModel.findReservationsKindConvertedReservationIdById(database, Number(reservationId));
   if (!row) return null;
   if (row.convertedReservationId) {
-    const stay = database.prepare('SELECT kind FROM reservations WHERE id = ?').get(Number(row.convertedReservationId));
+    const stay = paymentLinkWithdrawalModel.findReservationsKindById(database, Number(row.convertedReservationId));
     if (stay) return stay.kind;
   }
   return row.kind;

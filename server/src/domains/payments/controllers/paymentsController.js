@@ -36,6 +36,7 @@ const paymentRequestService = require('../utils/paymentRequestService');
 const { withdrawPaymentLink } = require('../utils/paymentLinkWithdrawal');
 const { settleWithdrawnPayment } = require('../utils/withdrawnPayments');
 const { toCents: cents } = require('../../../shared/money');
+const paymentsControllerModel = require('../models/paymentsControllerModel');
 const { LINK_TYPES, LINK_TITLES } = paymentRequestService;
 
 // specs/emails/email-language-fr-en.md rule 12 — the request template this guest would receive has no English
@@ -43,10 +44,7 @@ const { LINK_TYPES, LINK_TITLES } = paymentRequestService;
 function requestEnglishMissing(reservationId, stableKey) {
   const template = emailTemplatesModel.findByStableKey(stableKey);
   if (!template || !template.enabled) return false;
-  const row = database.prepare(`
-    SELECT r.emailLanguage AS reservationLang, c.emailLanguage AS clientLang
-    FROM reservations r LEFT JOIN clients c ON c.id = r.clientId WHERE r.id = ?
-  `).get(Number(reservationId));
+  const row = paymentsControllerModel.findReservationsById(database, Number(reservationId));
   if (!row) return false;
   return englishMissing(template, normaliseLang(row.clientLang || row.reservationLang));
 }
@@ -140,9 +138,7 @@ function resolveVatComponents(id, type, quoteOf = runDevisEngineQuote, storedOf 
 function storedReservationComponents(id, type, db = database) {
   let row = null;
   try {
-    row = db.prepare(`
-      SELECT r.*, ${require('../../pricing/utils/touristTaxFreeze').taxOnArrivalSql(db)} AS taxOnArrival
-        FROM reservations r WHERE r.id = ? AND r.kind = 'reservation'`).get(id);
+    row = paymentsControllerModel.findReservationsByIdAndKind(db, require('../../pricing/utils/touristTaxFreeze').taxOnArrivalSql(db), id);
   } catch { row = null; }
   if (!row) return null;
   return onSaleLines(row, storedLinkComponents(row, type, {
@@ -167,9 +163,7 @@ function onSaleLines(row, basket, detailOf = (id) => require('../../pricing/util
 function resolveInstallmentComponents(id, installment, plan, db = database) {
   let row = null;
   try {
-    row = db.prepare(`
-      SELECT r.*, ${require('../../pricing/utils/touristTaxFreeze').taxOnArrivalSql(db)} AS taxOnArrival
-        FROM reservations r WHERE r.id = ? AND r.kind = 'reservation'`).get(id);
+    row = paymentsControllerModel.findReservationsByIdAndKind(db, require('../../pricing/utils/touristTaxFreeze').taxOnArrivalSql(db), id);
   } catch { row = null; }
   if (!row) return null;
   // specs/tourist-tax/platform-added-guests-tourist-tax.md rule 27 — the plan holds the tax without the added guests' share.

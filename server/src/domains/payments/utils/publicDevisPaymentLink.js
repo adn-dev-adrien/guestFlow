@@ -26,6 +26,7 @@ const { calculateReservationQuote, calculateBaseStayPrice } = require('../../pri
 const { checkChangeover } = require('../../reservations/utils/changeover');
 const { computeBlockedDates, rangeHasBlockedNight, stayTimesRefused } = require('../../reservations/utils/blockedDates');
 const staySeams = require('../../reservations/utils/staySeams');
+const publicDevisPaymentLinkModel = require('../models/publicDevisPaymentLinkModel');
 
 // Build the site success URL from the configured site origin + a caller-supplied path. Allowlisted to
 // the origin to prevent open redirects; returns '' (no redirect) when unset/invalid.
@@ -48,7 +49,7 @@ function returnUrlFor(returnPath) {
  * the public route.
  */
 function stayRuleRefusal(row) {
-  const rules = db.prepare('SELECT * FROM pricing_rules WHERE propertyId = ? ORDER BY startDate').all(row.propertyId);
+  const rules = publicDevisPaymentLinkModel.listPricingRulesByPropertyId(db, row.propertyId);
   const base = calculateBaseStayPrice(rules, row.startDate, row.endDate);
   if (base.minNightsBreached) return ['MIN_NIGHTS', 'minNights', Number(base.requiredMinNights || 0)];
   if (base.maxNightsBreached) return ['MAX_NIGHTS', 'maxNights', Number(base.requiredMaxNights || 0)];

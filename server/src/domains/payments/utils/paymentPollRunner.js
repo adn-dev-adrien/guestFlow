@@ -33,6 +33,8 @@ const {
   owedOnBasket, owedOnDuplicate, owedOnLinkPayment, duplicatePayment, doublePaymentEffect, fullOverDeposit, duplicateOnSolde, flagRefundOwed,
 } = require('../../pricing/utils/pricing/refunds/owed');
 const obligations = (database) => require('../../finance/models/refundObligationsModel').buildModel(database);
+const paymentPollRunnerModel = require('../models/paymentPollRunnerModel');
+const paymentPollRunnerWritesModel = require('../../reservations/models/paymentPollRunnerWritesModel');
 
 // Money already received: a failed contribs capture never loses it (utils/stayPaymentRecorder).
 function recordOn(database) {
@@ -61,7 +63,7 @@ function applyPaidEffect({ database, devisModel, link, checkConflict, paidDate =
     // the outside-visit spec rule 41 — a link that bills an outside sale settles that document, never a stay.
     return require('./standaloneSaleLinks').settlePaidLink({ link, paidDate, paidAt });
   }
-  const row = database.prepare('SELECT * FROM reservations WHERE id = ?').get(link.reservationId);
+  const row = paymentPollRunnerModel.findReservationsById(database, link.reservationId);
   // specs/guest-app/guest-app.md rules 35-36 — a link that bills its own basket is settled by the plugin that owns the basket,
   // whatever became of the stay: a cancelled or deleted stay is the owner's to refuse (its order flagged, the money
   // « à rembourser »). A stay gone keeps the admin's orphan alert.
@@ -77,7 +79,7 @@ function applyPaidEffect({ database, devisModel, link, checkConflict, paidDate =
   if (row.kind === 'cancelled') return { effect: 'reservation-cancelled' };
   // A devis link keeps the devis id once the devis is converted: the stay it became is the one that counts.
   const convertedRow = row.kind === 'devis' && row.convertedReservationId
-    ? database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(row.convertedReservationId)) : null;
+    ? paymentPollRunnerModel.findReservationsById(database, Number(row.convertedReservationId)) : null;
   if (convertedRow && convertedRow.kind === 'cancelled') return { effect: 'reservation-cancelled' };
 
 
@@ -164,9 +166,7 @@ function applyPaidEffect({ database, devisModel, link, checkConflict, paidDate =
 
   if (link.type === 'balance' && row.kind === 'reservation' && Number(row.balancePaid || 0) === 1) {
     const owners = withConvertedDevis(database, [Number(row.id)]);
-    const earlier = database.prepare(
-      `SELECT 1 FROM payment_links WHERE reservationId IN (${owners.map(() => '?').join(',')}) AND type IN ('balance', 'full') AND status = 'paid' AND id <> ? LIMIT 1`,
-    ).get(...owners, Number(link.id));
+    const earlier = paymentPollRunnerModel.findPaymentLinksByReservationIdAndType(database, owners.map(() => '?').join(','), ...owners, Number(link.id));
     if (earlier) return doublePaymentEffect(null, { reservationId: row.id, conflict: false });
   }
 
@@ -240,9 +240,9 @@ function settlePrepaidOf({ database, link, stayId, paidDate }) {
 }
 
 function basketOfLink(database, link) {
-  const hasColumn = database.prepare('PRAGMA table_info(payment_links)').all().some((c) => c.name === 'basketJson');
+  const hasColumn = paymentPollRunnerModel.pragmaTableInfo(database).some((c) => c.name === 'basketJson');
   if (!hasColumn) return null;
-  const row = database.prepare('SELECT basketJson FROM payment_links WHERE id = ?').get(Number(link.id));
+  const row = paymentPollRunnerModel.findPaymentLinksBasketJsonById(database, Number(link.id));
   try {
     const basket = row && row.basketJson ? JSON.parse(row.basketJson) : null;
     return basket && typeof basket.source === 'string' ? basket : null;
@@ -262,7 +262,7 @@ function settleBasket({ database, link, basket, paidDate, paidAt, stayExists = t
     .flatMap((r) => (r.paymentBaskets || []).map((b) => ({ id: r.id, ...b })))
     .find((b) => b.source === basket.source);
   if (!owner) return { effect: 'basket-unallocated' };
-  const paid = database.prepare('SELECT providerPaymentId, paidAt FROM payment_links WHERE id = ?').get(Number(link.id)) || {};
+  const paid = paymentPollRunnerModel.findPaymentLinksProviderPaymentIdPaidAtById(database, Number(link.id)) || {};
   let outcome;
   try {
     outcome = owner.paid({
@@ -284,8 +284,7 @@ function settleBasket({ database, link, basket, paidDate, paidAt, stayExists = t
     // Rule 75 — a plugin that sold the basket and could no longer honour it says so: `orderConflict`; any other basket is `basket`.
     const origin = outcome.origin === 'orderConflict' ? 'orderConflict' : 'basket';
     const part = owed.owedCents < paidCents ? owed.owedCents : null;
-    database.prepare('UPDATE payment_links SET basketJson = ? WHERE id = ?')
-      .run(JSON.stringify(flagRefundOwed(basket, part)), Number(link.id));
+    paymentPollRunnerModel.updatePaymentLinksBasketJson(database, JSON.stringify(flagRefundOwed(basket, part)), Number(link.id));
     // Rule 75 — the register holds it too (the basket's flag and the history are kept in step), once per link.
     if (stayExists && owed.owedCents > 0 && !obligations(database).forLink(link.id, origin)) {
       obligations(database).open({ reservationId: Number(link.reservationId), origin, paymentLinkId: Number(link.id), amountCents: owed.owedCents, reason: owed.reason });
@@ -293,8 +292,7 @@ function settleBasket({ database, link, basket, paidDate, paidAt, stayExists = t
     const { formatEuros } = require('../../reservations/utils/reservationLedger');
     const amount = part ? `${formatEuros(part / 100)} sur ${formatEuros(paidCents / 100)}` : formatEuros(paidCents / 100);
     if (stayExists) {
-      database.prepare("INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, 'update', ?)")
-        .run(Number(link.reservationId), JSON.stringify([{
+      paymentPollRunnerWritesModel.insertReservationHistory(database, Number(link.reservationId), JSON.stringify([{
           field: 'refundOwed', label: 'Remboursement à faire', from: '', to: `${amount} payés (lien ${link.id}) : ${outcome.reason || 'achat non honoré'}, à rembourser depuis l’espace du prestataire`,
         }]));
     }
@@ -305,8 +303,8 @@ function settleBasket({ database, link, basket, paidDate, paidAt, stayExists = t
 
 // A minimal schema (a unit suite's) without closures or logements has no closed nights.
 function closedNightsOf(database, stayId) {
-  const hasClosures = database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'establishment_closures'").get();
-  const hasProperty = database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'propertyId');
+  const hasClosures = paymentPollRunnerModel.findSqliteMasterByTypeAndName(database);
+  const hasProperty = paymentPollRunnerModel.pragmaTableInfo2(database).some((c) => c.name === 'propertyId');
   return Boolean(hasClosures && hasProperty && require('../../reservations/utils/closedStayDates').closedDatesRefusal(database, stayId));
 }
 
@@ -375,11 +373,9 @@ function atArrival(paymentLinksModel, link) {
 // The links of the stay and of the devis it came from count together: a devis link keeps the devis id.
 function secondPaidLink(database, link, reservationId, isFull) {
   const owners = withConvertedDevis(database, [Number(reservationId), Number(link.reservationId)]);
-  const others = database.prepare(
-    `SELECT type, amountCents FROM payment_links WHERE reservationId IN (${owners.map(() => '?').join(',')}) AND type IN ('deposit', 'full') AND status = 'paid' AND id <> ?`,
-  ).all(...owners, Number(link.id));
+  const others = paymentPollRunnerModel.listPaymentLinksByReservationIdAndType(database, owners.map(() => '?').join(','), ...owners, Number(link.id));
   if (others.length === 0) return null;
-  const flags = database.prepare('SELECT depositPaid, balancePaid FROM reservations WHERE id = ?').get(Number(reservationId));
+  const flags = paymentPollRunnerModel.findReservationsDepositPaidBalancePaidById(database, Number(reservationId));
   if (!flags) return null;
   // An acompte link and a full link both settle the acompte. Acompte first, then the full link: the
   // acompte part is the only duplicate, the surplus is the solde (only while the solde is still open).
@@ -399,10 +395,10 @@ function secondPaidLink(database, link, reservationId, isFull) {
 // no paid acompte or full link behind it, is the money the operator saw arrive (rule 42): `sameDay`.
 function fullAfterDeposit(database, link, paidDay = null) {
   if (String(link.type) !== 'full') return null;
-  const own = database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(link.reservationId));
+  const own = paymentPollRunnerModel.findReservationsById(database, Number(link.reservationId));
   if (!own) return null;
   const stay = own.kind === 'devis' && own.convertedReservationId
-    ? database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(own.convertedReservationId)) : own;
+    ? paymentPollRunnerModel.findReservationsById(database, Number(own.convertedReservationId)) : own;
   if (!stay || stay.kind !== 'reservation') return null;
   if (Number(stay.depositPaid || 0) !== 1 || Number(stay.balancePaid || 0) === 1 || !(Number(stay.depositAmount || 0) > 0)) return null;
   const linkCents = Number(link.amountCents || 0);
@@ -422,8 +418,7 @@ function recordRefundOwed(database, reservationId, link, duplicate = null) {
     obligations(database).open({ reservationId: Number(reservationId), origin: 'duplicatePayment', paymentLinkId: Number(link.id), amountCents: owedCents, reason: 'payé deux fois' });
   }
   const amount = require('../../reservations/utils/reservationLedger').formatEuros(owedCents / 100);
-  database.prepare("INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, 'update', ?)")
-    .run(Number(reservationId), JSON.stringify([{
+  paymentPollRunnerWritesModel.insertReservationHistory(database, Number(reservationId), JSON.stringify([{
       field: 'refundOwed', label: 'Remboursement à faire', from: '', to: `${amount} payés deux fois (lien ${link.id}) : à rembourser depuis l’espace du prestataire`,
     }]));
 }
@@ -433,7 +428,7 @@ function flagConflictIfAny({ database, checkConflict, reservationId }) {
   let conflict = false;
   try { conflict = Boolean(checkConflict({ reservationId })); } catch { conflict = false; }
   if (conflict) {
-    database.prepare('UPDATE reservations SET bookingConflictAt = ? WHERE id = ? AND bookingConflictAt IS NULL').run(new Date().toISOString(), reservationId);
+    paymentPollRunnerWritesModel.updateReservationsBookingConflictAt(database, new Date().toISOString(), reservationId);
   }
   return conflict;
 }
@@ -447,7 +442,7 @@ function flagConflictIfAny({ database, checkConflict, reservationId }) {
 // perceived another way (the idempotent recorder below then records nothing, as before).
 function bookIfAmountChanged({ database, link, paidDate, recordPayment }) {
   if (!database || !['deposit', 'balance', 'full'].includes(String(link.type))) return null;
-  const row = database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(link.reservationId));
+  const row = paymentPollRunnerModel.findReservationsById(database, Number(link.reservationId));
   if (!row || String(row.kind) !== 'reservation') return null;
   const column = { deposit: 'depositAmount', balance: 'balanceAmount', full: 'balanceAmount' }[link.type];
   if (row[column] == null) return null;
@@ -458,7 +453,7 @@ function bookIfAmountChanged({ database, link, paidDate, recordPayment }) {
   return booked.effect === 'double-payment' ? null : { ...booked, amountMismatch };
 }
 
-const stayIsMissing = (database, link) => Boolean(database) && !link.saleRef && !database.prepare('SELECT 1 FROM reservations WHERE id = ?').get(Number(link.reservationId));
+const stayIsMissing = (database, link) => Boolean(database) && !link.saleRef && !paymentPollRunnerModel.findReservationsExistsById(database, Number(link.reservationId));
 const orphanAlert = (pay, paidAt) => ({ orphan: true, paidAt: paidAt || (pay && pay.paidAt) || null, providerPaymentId: (pay && pay.paymentId) || null });
 
 // A paid link confirms the stay (→ confirmation email) for the deposit (use case 1) and full-payment
@@ -968,7 +963,7 @@ async function bookAmountChangedPaidLink({ paymentLinksModel, notifyPaidAfterCan
 async function bookClaimedAmountChangedLink({ paymentLinksModel, notifyPaidAfterCancel, database, devisModel, recordPayment, checkConflict, notifyConflict, emitPluginEvent, link, pay, paidAt, paidDayOf }) {
   // A link retired from a devis the guest paid before it was deactivated: the money is real, so the devis
   // becomes the stay first (the payment is what confirms it) and the link is booked at what was received.
-  const stay = database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(link.reservationId));
+  const stay = paymentPollRunnerModel.findReservationsById(database, Number(link.reservationId));
   let converted = null;
   if (stay && stay.kind === 'devis' && !stay.convertedReservationId && devisModel && typeof devisModel.convertToReservation === 'function') {
     const conv = devisModel.convertToReservation(link.reservationId, { allowConflict: true });
@@ -976,9 +971,9 @@ async function bookClaimedAmountChangedLink({ paymentLinksModel, notifyPaidAfter
   }
   // What the stay asks, read before the booking rewrites it: the alert states the real direction.
   const target = converted
-    ? database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(converted))
+    ? paymentPollRunnerModel.findReservationsById(database, Number(converted))
     : (stay && stay.kind === 'devis' && stay.convertedReservationId
-      ? database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(stay.convertedReservationId)) : stay);
+      ? paymentPollRunnerModel.findReservationsById(database, Number(stay.convertedReservationId)) : stay);
   const mismatch = target && target.kind === 'reservation' && ['deposit', 'balance', 'full'].includes(String(link.type))
     ? mismatchOf(link, target, database, paidDayOf(paidAt)) : null;
   const booked = bookPaidAfterAmountChange(

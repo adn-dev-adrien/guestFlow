@@ -17,6 +17,7 @@
 
 const { LINK_REASONS } = require('../../finance/constants/paymentLinks');
 const { withConvertedDevis } = require('../../clients/utils/deletionGuard');
+const withdrawnPaymentsModel = require('../models/withdrawnPaymentsModel');
 
 const UNSETTLED = Object.freeze({
   httpStatus: 409,
@@ -30,9 +31,7 @@ const OUTCOMES = new Set(['stay', 'refunded']);
 
 function unsettledWithdrawnRefusal(database, stayId) {
   const owners = withConvertedDevis(database, [Number(stayId)]);
-  const hit = database.prepare(`
-    SELECT 1 FROM payment_links WHERE reservationId IN (${owners.map(() => '?').join(', ')}) AND ${UNSETTLED_SQL} LIMIT 1
-  `).get(...owners, ...UNSETTLED_REASONS);
+  const hit = withdrawnPaymentsModel.findPaymentLinksByReservationId(database, owners.map(() => '?').join(', '), UNSETTLED_SQL, ...owners, ...UNSETTLED_REASONS);
   return hit ? { ...UNSETTLED } : null;
 }
 
@@ -54,9 +53,9 @@ const PLAN_IN_PLACE = Object.freeze({
 });
 function planHoldsBucketPayment(database, link) {
   if (!BUCKET_TYPES.has(String(link.type))) return false;
-  const owner = database.prepare('SELECT convertedReservationId FROM reservations WHERE id = ?').get(Number(link.reservationId));
+  const owner = withdrawnPaymentsModel.findReservationsById(database, Number(link.reservationId));
   const stayId = owner && owner.convertedReservationId ? owner.convertedReservationId : link.reservationId;
-  return Boolean(database.prepare('SELECT 1 FROM reservation_installments WHERE reservationId = ? LIMIT 1').get(Number(stayId)));
+  return Boolean(withdrawnPaymentsModel.findReservationInstallmentsByReservationId(database, Number(stayId)));
 }
 
 // Rule 75 — the payment the provider refunded is an obligation opened then settled (O-5): the money came in and went back, the
@@ -85,8 +84,7 @@ async function settleWithdrawnPayment(linkId, { database, paymentLinksModel, out
   if (outcome === 'refunded') {
     // The reason and the register move together: a refused obligation leaves the link unsettled.
     database.transaction(() => {
-      const info = database.prepare(`UPDATE payment_links SET cancelReason = ? WHERE id = ? AND ${UNSETTLED_SQL}`)
-        .run(LINK_REASONS.REFUNDED, link.id, ...UNSETTLED_REASONS);
+      const info = withdrawnPaymentsModel.updatePaymentLinksCancelReason(database, UNSETTLED_SQL, LINK_REASONS.REFUNDED, link.id, ...UNSETTLED_REASONS);
       if (Number(info.changes) === 0) throw { httpStatus: 409, error: 'NOTHING_TO_SETTLE', message: 'Aucun paiement à traiter sur ce lien.' };
       recordRefundedPayment(database, link);
     })();

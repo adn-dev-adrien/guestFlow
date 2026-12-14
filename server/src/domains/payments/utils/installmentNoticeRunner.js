@@ -18,6 +18,7 @@ const { templateAutoSends } = require('../../emails/utils/autoSendPolicy');
 const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
 const { todayIso } = require('../../../shared/localDate');
 const { registerDirectChannelSql } = require('../../calendar/utils/platformNameFormat');
+const installmentNoticeRunnerModel = require('../models/installmentNoticeRunnerModel');
 
 const UPCOMING_DAYS = 7;
 const OVERDUE_DAYS = 3;
@@ -36,21 +37,13 @@ const dedupKeyOf = (stableKey, installmentId, dueDate) => (stableKey === 'instal
  */
 function alreadyMailed(database, template, entry) {
   const since = entry.stableKey === 'installment_overdue' ? addDaysToIsoDate(entry.dueDate, OVERDUE_DAYS) : null;
-  return Boolean(database.prepare(
-    `SELECT 1 FROM email_log WHERE templateId = ? AND reservationId = ? AND occurrenceKey = ? AND status IN ('sent', 'acknowledged-skip')${since ? ' AND date(sentAt) >= date(?)' : ''} LIMIT 1`,
-  ).get(...[template.id, entry.reservationId, entry.occurrenceKey, ...(since ? [since] : [])]));
+  return Boolean(installmentNoticeRunnerModel.findEmailLogByTemplateIdAndReservationId(database, since ? ' AND date(sentAt) >= date(?)' : '', ...[template.id, entry.reservationId, entry.occurrenceKey, ...(since ? [since] : [])]));
 }
 
 /** @returns {Array<{ stableKey, reservationId, installmentId, number, dueDate, dedupKey, occurrenceKey }>} */
 function planNotices({ database, today }) {
   registerDirectChannelSql(database);
-  const rows = database.prepare(`
-    SELECT i.id, i.reservationId, i.number, i.dueDate
-      FROM reservation_installments i
-      JOIN reservations r ON r.id = i.reservationId
-     WHERE i.paid = 0 AND COALESCE(r.kind, 'reservation') = 'reservation' AND r.cancelledAt IS NULL
-       AND is_direct_channel(r.platform) = 1 AND date(r.startDate) > date(?)
-     ORDER BY i.reservationId, i.number`).all(today);
+  const rows = installmentNoticeRunnerModel.listReservationInstallmentsByPaidAndCancelledAt(database, today);
   const out = [];
   rows.forEach((row) => {
     const due = String(row.dueDate).slice(0, 10);
@@ -82,7 +75,7 @@ function syncQueue({ database, templatesModel, logModel, queueModel }, { today =
   const standing = new Set(planned.map((e) => `${e.stableKey}|${e.reservationId}|${e.occurrenceKey}`));
   let pruned = 0;
   templates.forEach((template) => {
-    database.prepare('SELECT reservationId, occurrenceKey FROM email_manual_queue WHERE templateId = ?').all(template.id).forEach((row) => {
+    installmentNoticeRunnerModel.listEmailManualQueueByTemplateId(database, template.id).forEach((row) => {
       if (!/^installment:\d+$/.test(row.occurrenceKey)) return;
       const keep = manual.includes(template) && standing.has(`${template.stableKey}|${row.reservationId}|${row.occurrenceKey}`);
       if (!keep && queueModel.remove(template.id, row.reservationId, row.occurrenceKey)) pruned += 1;

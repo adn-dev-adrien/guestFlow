@@ -22,6 +22,8 @@ const { comptaCollected } = require('../../reservations/utils/reservationSettlem
 const { takeBackRefusal } = require('../../pricing/utils/pricing/refunds/judge');
 const { validateCollectionDate } = require('../../reservations/utils/arrivalPaymentDate');
 const { syncStay: syncAllocations } = require('./paymentAllocationsSync');
+const paymentSettlementServiceModel = require('../models/paymentSettlementServiceModel');
+const paymentSettlementServiceWritesModel = require('../../reservations/models/paymentSettlementServiceWritesModel');
 
 const BUCKETS = ['deposit', 'balance', 'complement', 'endOfStayComplement'];
 const BUCKET_LABEL = {
@@ -39,12 +41,11 @@ const AMOUNT_COLUMN = {
 
 const { toCentsOrZero: cents } = require('../../../shared/money');
 const isPaid = (row, bucket) => Number(row && row[`${bucket}Paid`] || 0) === 1 || Number(row && row[`${bucket}PaidCash`] || 0) === 1;
-const getRow = (id) => db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id));
+const getRow = (id) => paymentSettlementServiceModel.findReservationsById(db, Number(id));
 
 function addHistory(reservationId, change) {
   try {
-    db.prepare('INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, ?, ?)')
-      .run(Number(reservationId), 'update', JSON.stringify([change]));
+    paymentSettlementServiceWritesModel.insertReservationHistory(db, Number(reservationId), JSON.stringify([change]));
   } catch {
     // A minimal test schema without the history table: the payment stands anyway.
   }
@@ -58,8 +59,7 @@ const CAISSE_SWITCH = 'Paiement en plusieurs moyens : passer par « Modifier ».
 function hasBankLines(reservationId, keys) {
   if (!keys.length) return false;
   try {
-    return Boolean(db.prepare(`SELECT 1 FROM bank_reconciliation_lines WHERE reservationId = ? AND ledgerKey IN (${keys.map(() => '?').join(',')}) LIMIT 1`)
-      .get(Number(reservationId), ...keys));
+    return Boolean(paymentSettlementServiceModel.findBankReconciliationLinesByReservationIdAndLedgerKey(db, keys.map(() => '?').join(','), Number(reservationId), ...keys));
   } catch {
     return false;
   }
@@ -171,18 +171,18 @@ function applyCashFlag(reservationId, targetKind, targetKey) {
     const row = getRow(reservationId);
     if (targetKind === 'bucket') {
       for (const p of parts) {
-        if (BUCKETS.includes(p.kind)) db.prepare(`UPDATE reservations SET ${p.kind}PaidCash = ? WHERE id = ?`).run(flag, Number(reservationId));
+        if (BUCKETS.includes(p.kind)) paymentSettlementServiceWritesModel.updateReservationsKind(db, p.kind, flag, Number(reservationId));
       }
     } else if (targetKind === 'arrivalGroup') {
       const group = parseGroup(row && row.arrivalPaymentGroup);
       if (group) {
-        db.prepare('UPDATE reservations SET arrivalPaymentGroup = ? WHERE id = ?').run(serialiseGroup({ ...group, cash: flag }), Number(reservationId));
-        for (const b of group.buckets) db.prepare(`UPDATE reservations SET ${b}PaidCash = ? WHERE id = ?`).run(flag, Number(reservationId));
+        paymentSettlementServiceWritesModel.updateReservationsArrivalPaymentGroup(db, serialiseGroup({ ...group, cash: flag }), Number(reservationId));
+        for (const b of group.buckets) paymentSettlementServiceWritesModel.updateReservationsKind(db, b, flag, Number(reservationId));
       }
     } else if (targetKind === 'midStayNote') {
       const notes = parseNotes(row && row.midStaySettledNotes);
       const next = notes.map((n) => (String(n.id) === String(targetKey) ? { ...n, paidCash: flag } : n));
-      db.prepare('UPDATE reservations SET midStaySettledNotes = ? WHERE id = ?').run(JSON.stringify(next), Number(reservationId));
+      paymentSettlementServiceWritesModel.updateReservationsMidStaySettledNotes(db, JSON.stringify(next), Number(reservationId));
     }
   })();
   settlementsModel.sync(reservationId);
@@ -249,7 +249,7 @@ function refundRefusal(reservationId, collectedBefore) {
 function moveTargetDate(reservationId, settlement, date) {
   if (settlement.targetKind === 'bucket') {
     for (const p of settlement.parts) {
-      if (BUCKETS.includes(p.kind)) db.prepare(`UPDATE reservations SET ${p.kind}PaidDate = ? WHERE id = ?`).run(date, Number(reservationId));
+      if (BUCKETS.includes(p.kind)) paymentSettlementServiceWritesModel.updateReservationsKind2(db, p.kind, date, Number(reservationId));
     }
     return;
   }
@@ -257,17 +257,15 @@ function moveTargetDate(reservationId, settlement, date) {
   if (settlement.targetKind === 'arrivalGroup') {
     const group = parseGroup(row && row.arrivalPaymentGroup);
     if (!group) return;
-    db.prepare('UPDATE reservations SET arrivalPaymentGroup = ? WHERE id = ?').run(serialiseGroup({ ...group, at: date }), Number(reservationId));
-    for (const b of group.buckets) db.prepare(`UPDATE reservations SET ${b}PaidDate = ? WHERE id = ?`).run(date, Number(reservationId));
-    db.prepare("UPDATE payment_settlements SET targetKey = ? WHERE reservationId = ? AND targetKind = 'arrivalGroup' AND targetKey = ?")
-      .run(date, Number(reservationId), String(settlement.targetKey));
+    paymentSettlementServiceWritesModel.updateReservationsArrivalPaymentGroup(db, serialiseGroup({ ...group, at: date }), Number(reservationId));
+    for (const b of group.buckets) paymentSettlementServiceWritesModel.updateReservationsKind2(db, b, date, Number(reservationId));
+    paymentSettlementServiceModel.updatePaymentSettlementsTargetKey(db, date, Number(reservationId), String(settlement.targetKey));
   } else if (settlement.targetKind === 'midStayNote') {
     const notes = parseNotes(row && row.midStaySettledNotes)
       .map((n) => (String(n.id) === String(settlement.targetKey) ? { ...n, paidDate: date } : n));
-    db.prepare('UPDATE reservations SET midStaySettledNotes = ? WHERE id = ?').run(JSON.stringify(notes), Number(reservationId));
+    paymentSettlementServiceWritesModel.updateReservationsMidStaySettledNotes(db, JSON.stringify(notes), Number(reservationId));
   } else if (settlement.targetKind === 'installment') {
-    db.prepare('UPDATE reservation_installments SET paidDate = ? WHERE id = ? AND reservationId = ?')
-      .run(date, Number(settlement.targetKey), Number(reservationId));
+    paymentSettlementServiceModel.updateReservationInstallmentsPaidDate(db, date, Number(settlement.targetKey), Number(reservationId));
   }
   syncAllocations(db, reservationId);
 }
@@ -365,6 +363,6 @@ function modify({ reservationId, settlementId, date: rawDate, tenders, shortfall
 }
 
 module.exports = {
-  METHODS, toCents, prepare, flippedParts, record, applyCashFlag, collectRemainder, modify, targetLabel, getRow,
+  METHODS, toCents, prepare, prepareSettlement: prepare, flippedParts, record, applyCashFlag, collectRemainder, modify, targetLabel, getRow,
   takeBackReconciledRefusal,
 };

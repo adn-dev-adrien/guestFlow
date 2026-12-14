@@ -22,6 +22,7 @@ const { validityEnd, validityOf } = require('./paymentLinkLifecycle');
 const { retireOpenLink } = require('./paymentLinkDeactivation');
 const { withdrawPaymentLink } = require('./paymentLinkWithdrawal');
 const { LINK_REASONS } = require('../../finance/constants/paymentLinks');
+const standaloneSaleLinksModel = require('../models/standaloneSaleLinksModel');
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const SOURCE = 'standalone-sale';
@@ -193,7 +194,7 @@ function settlePaidLink({ link, paidDate = null, paidAt = null }) {
   const sale = sales.findSale(saleId);
   if (!sale) return { effect: 'no-reservation' };
   const source = `payment-link:${link.id}`;
-  const already = database().prepare('SELECT 1 FROM standalone_sale_payments WHERE saleId = ? AND source = ?').get(saleId, source);
+  const already = standaloneSaleLinksModel.findStandaloneSalePaymentsBySaleIdAndSource(database(), saleId, source);
   if (already) return { effect: 'already-processed' };
   const cancelled = sale.status === 'cancelled';
   // A durable obligation, not only a figure the document computes: the admin finds it on the document until the refund is made. It opens in the
