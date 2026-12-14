@@ -73,6 +73,10 @@ Done against a **read-only copy of the live production DB** pulled to dev:
 - **Boot migrations are pruned once production has run them** (decision 2026-12-14: the only GuestFlow database that exists is the
   one installed at the owner's). When a release is installed and verified, the migrations of the changes it carried are deleted (file, entry in
   `bootstrap.js`, tests), `schema.sql` stays the full schema, and the guard below moves up to that release.
+- **Not every boot step is a migration**: the repairs that master ran at every boot with no marker are kept, as the last bootstrap step
+  (`server/src/migrations/steps/everyBootRepairs.js`: the Qonto column names of `payment_links`, the tourist-tax stamps of a paid platform
+  stay, the inert support-account trigger, the shared iCal placeholder clients) and in `server/src/index.js` (the stay-level payment
+  allocations). They are idempotent, cheap and carry no marker, so they are never pruned with a release.
 - **Guard**: `server/src/db/bootstrap.js` refuses a database that has core tables (`reservations`) but whose `migrations` ledger lacks
   any of the 77 names of `server/src/db/releaseFloor.js` — every migration a production v4.30.0 database has recorded (the 72 of a
   fresh v4.30.0 ledger, `server/src/tests/fixtures/release-v4.30.0-schema.json`, plus the 5 its `index.js` recorded after the boot:
@@ -101,3 +105,6 @@ a database at v4.30.0 boots with no old migration, a database older than v4.30.0
 - 2026-11-11: a clean upgrade replays the baseline whole (`payment_links.provider` added before it).
 - 2026-12-14: `schema.sql` made complete (the 114 objects and 18 tables that only the boot migrations built are in it), every boot
   migration of the releases up to v4.30.0 deleted, the guard added; the partial-baseline tolerance and its replay are gone with them.
+- 2026-12-14 (review): the guard requires every migration name a production v4.30.0 database holds (`server/src/db/releaseFloor.js`),
+  not one marker; the marker-less every-boot repairs are restored; the exports and the tests of the pruned code are deleted with it, the
+  tests of current behaviour that only imported a pruned module are back.
