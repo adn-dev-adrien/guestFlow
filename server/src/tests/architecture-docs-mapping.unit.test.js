@@ -49,8 +49,8 @@ test('rule 2 — a doubly mapped file fails with its path and both components', 
 test('rule 2 — the analysed set: sources only, no tests, node_modules, build output or vendored code', async () => {
   const { isAnalysed } = await load('scripts/architecture/extract.mjs');
   for (const f of ['server/src/routes/clients.js', 'client/src/App.jsx', 'control-plane/server/src/app.js', 'integrations/wordpress/guestflow-booking/includes/class-gf-cache.php',
-    'server/src/plugins/guest-app/apps/guest/src/App.jsx', 'server/src/controllers/public/publicHttp.js']) assert.ok(isAnalysed(f), f);
-  for (const f of ['server/src/tests/x.unit.test.js', 'client/src/__tests__/A.test.jsx', 'server/src/plugins/sas/tests/a.test.js', 'client/dist/a.js', 'integrations/wordpress/guestflow-booking/vendor/a.php',
+    'server/src/plugins/example-plugin/apps/web/src/App.jsx', 'server/src/controllers/public/publicHttp.js']) assert.ok(isAnalysed(f), f);
+  for (const f of ['server/src/tests/x.unit.test.js', 'client/src/__tests__/A.test.jsx', 'server/src/plugins/example-plugin/tests/a.test.js', 'client/dist/a.js', 'integrations/wordpress/guestflow-booking/vendor/a.php',
     'client/vite.config.js', 'scripts/prepush.mjs', 'e2e/specs/a.spec.js', 'server/node_modules/x/index.js']) assert.ok(!isAnalysed(f), f);
 });
 
