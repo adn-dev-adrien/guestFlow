@@ -80,3 +80,64 @@ test('rule 2 — a/**/b.js matches b.js at any depth under a, never a sibling fi
   assert.ok(!re.test('a/xb.js'));
   assert.ok(!re.test('a/x/yb.js'));
 });
+
+test('rule 2 — precedence: the declared order breaks a tie inside one container only; anything else still fails', async () => {
+  const { mapFiles } = await load('scripts/architecture/check.mjs');
+  const comps = [
+    { id: 'a', container: 'api', paths: ['server/src/x*.js'] },
+    { id: 'b', container: 'api', paths: ['server/src/xy.js'] },
+    { id: 'c', container: 'other', paths: ['server/src/xy.js'] },
+    { id: 'd', container: 'api', paths: ['server/src/xz.js'] },
+  ];
+  const ordered = mapFiles(['server/src/xa.js', 'server/src/xz.js'], comps, { api: ['d', 'b', 'a'] });
+  assert.equal(ordered.owner.get('server/src/xz.js'), 'api/d');
+  assert.equal(ordered.owner.get('server/src/xa.js'), 'api/a');
+  assert.deepEqual(mapFiles(['server/src/xy.js'], comps.slice(0, 2), { api: ['b', 'a'] }).owner.get('server/src/xy.js'), 'api/b');
+  assert.deepEqual(mapFiles(['server/src/xy.js'], comps.slice(0, 2), { api: ['a', 'b'] }).owner.get('server/src/xy.js'), 'api/a');
+  assert.equal(mapFiles(['server/src/xy.js'], comps.slice(0, 2)).multiple.length, 1, 'no declared order: it fails');
+  assert.equal(mapFiles(['server/src/xy.js'], comps.slice(0, 2), { api: ['b'] }).multiple.length, 1, 'a claimant missing from the list: it fails');
+  assert.equal(mapFiles(['server/src/xy.js'], comps.slice(0, 3), { api: ['b', 'a'], other: ['c'] }).multiple.length, 1, 'components of different containers never resolve');
+});
+
+test('rule 2 — a brand-new file under a known folder is unmapped on the real model (no catch-all), and the precedence list is valid', async () => {
+  const { mapFiles, checkModel, checkMapping } = await load('scripts/architecture/check.mjs');
+  const model = await load('docs/architecture/model.mjs');
+  assert.deepEqual(checkModel(model), []);
+  const fresh = [
+    'client/src/pages/BrandNewPage.jsx', 'client/src/plugins/brand-new/index.js', 'client/src/api/x.js',
+    'server/src/utils/brandNewHelper.js', 'server/src/routes/brandNew.js', 'server/src/controllers/brandNewController.js', 'server/src/models/brandNewModel.js',
+    'control-plane/server/src/routes/brandNew.js', 'control-plane/server/src/utils/brandNew.js', 'control-plane/client/src/lib/brandNew.js',
+  ];
+  const r = mapFiles(fresh, model.components, model.precedence);
+  assert.deepEqual(r.unmapped, fresh);
+  assert.equal(checkMapping(r).length, fresh.length);
+  assert.ok(!model.components.some((c) => c.paths.some((p) => /\*\*$/.test(p) && /^(?:server\/src\/utils|control-plane\/server\/src|client\/src)\/\*\*$/.test(p))), 'no component claims a whole source tree');
+});
+
+test('rule 2 — files land in their true domain on the real model: mailers in e-mails, a plugin guard in the plugin host, a migration in its domain', async () => {
+  const { mapFiles } = await load('scripts/architecture/check.mjs');
+  const model = await load('docs/architecture/model.mjs');
+  const expected = {
+    'server/src/utils/invoiceMail.js': 'api/emails',
+    'server/src/utils/accountMailer.js': 'api/emails',
+    'server/src/middleware/requirePlugin.js': 'api/plugin-host',
+    'server/src/middleware/requireSelfManagedPlugins.js': 'api/plugin-host',
+    'server/src/utils/servedPersonsOptionMigration.js': 'api/catalogue',
+    'server/src/utils/vatRegimeMigration.js': 'api/finance',
+    'server/src/utils/migrateJ7BathLine.js': 'api/emails',
+    'server/src/utils/pluginReconciler.js': 'api/payments',
+    'server/src/utils/cardOccurrences.js': 'api/reservations',
+    'server/src/utils/platformStatementReadout.js': 'api/finance',
+    'server/src/utils/termsRenderer.js': 'api/settings-system',
+    'server/src/utils/welcomePack.js': 'api/reservations',
+    'server/src/utils/catalogueFormat.js': 'api/catalogue',
+    'server/src/database.js': 'api/persistence',
+    'client/src/components/UpdateAvailableAlert.jsx': 'management/dashboard-ui',
+    'client/src/components/MonthlyRevenueChart.jsx': 'management/finance-ui',
+    'client/src/components/PlatformChip.jsx': 'management/catalogue-ui',
+    'client/src/components/ConfirmDialog.jsx': 'management/ui-kit',
+  };
+  const r = mapFiles(Object.keys(expected), model.components, model.precedence);
+  assert.deepEqual([r.unmapped, r.multiple], [[], []]);
+  for (const [file, owner] of Object.entries(expected)) assert.equal(r.owner.get(file), owner, file);
+});

@@ -46,7 +46,17 @@ refuses a change that leaves the hand-written part wrong.
    `model.mjs`. A file matched by no glob, or by two components, fails the check with the file path
    and the fix to make. Analysed files: `server/src/**/*.js`, `client/src/**/*.{js,jsx}`, the guest
    and studio apps' sources, `control-plane/{server,client}/src/**`, `integrations/wordpress/**/*.php`,
-   excluding tests, `node_modules`, build output and vendored code.
+   excluding tests, `node_modules`, build output and vendored code. **No catch-all**: no component
+   claims a whole source tree (`server/src/utils/**`, `client/src/pages/**`, `control-plane/server/src/**`);
+   a new util, route, page, plugin folder or control-plane file is unmapped until someone places it.
+   The shared-UI kit holds the generic `components`, `hooks`, `utils` and `constants` folders of the
+   management app (never `pages` or `plugins`); the server's shared utilities and the control plane's
+   core are explicit file lists. **Precedence is a declared, ordered list**, `precedence` in `model.mjs`,
+   one list of component ids per container, winner first. When several components of the same
+   container claim a file and the container's list names every one of them, the one listed first
+   owns it. Two components in different containers, a container without a declared list, or a
+   claimant missing from the list still fail with both names. Explicit `except` globs remain for
+   one-off carve-outs. `docs:check` also fails on a precedence list naming an unknown component.
 3. **Specs are coupled automatically.** A spec is linked to a component when its §4 Architecture
    section (or its domain `INDEX.md` line's `Code:` paths) cites a file of that component.
 4. **A dead spec path fails the check** when the spec's status is `Approved` or `Implemented` and a

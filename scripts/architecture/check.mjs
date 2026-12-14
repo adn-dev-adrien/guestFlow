@@ -27,19 +27,30 @@ const compile = (globs = []) => globs.map((g) => globToRegExp(g));
 
 /**
  * Rule 2 — which component owns each analysed file.
+ *
+ * A file is claimed by every component whose `paths` match it and whose `except` do not. One claimant: its owner. Several:
+ * the file fails, unless all claimants sit in the same container and that container declares a `precedence` list naming every
+ * one of them — then the claimant declared first owns the file. Two components in different containers, or in a container
+ * with no declared order (or not named in it), never resolve by themselves.
  * @param {string[]} files
- * @param {Array<{id:string, paths?:string[], except?:string[]}>} components
+ * @param {Array<{id:string, container:string, paths?:string[], except?:string[]}>} components
+ * @param {Record<string, string[]>} [precedence]  container id → component ids, winner first
  */
-export function mapFiles(files, components) {
-  const compiled = components.map((c) => ({ id: componentKey(c), inc: compile(c.paths), exc: compile(c.except) }));
+export function mapFiles(files, components, precedence = {}) {
+  const compiled = components.map((c) => ({ id: componentKey(c), container: c.container, local: c.id, inc: compile(c.paths), exc: compile(c.except) }));
   const owner = new Map();
   const unmapped = [];
   const multiple = [];
   for (const f of files) {
-    const hits = compiled.filter((c) => c.inc.some((r) => r.test(f)) && !c.exc.some((r) => r.test(f))).map((c) => c.id);
-    if (hits.length === 0) unmapped.push(f);
-    else if (hits.length > 1) multiple.push({ file: f, components: hits });
-    else owner.set(f, hits[0]);
+    const hits = compiled.filter((c) => c.inc.some((r) => r.test(f)) && !c.exc.some((r) => r.test(f)));
+    if (hits.length === 0) { unmapped.push(f); continue; }
+    if (hits.length === 1) { owner.set(f, hits[0].id); continue; }
+    const order = precedence[hits[0].container];
+    const ranked = order && hits.every((h) => h.container === hits[0].container && order.includes(h.local))
+      ? [...hits].sort((x, y) => order.indexOf(x.local) - order.indexOf(y.local))
+      : null;
+    if (ranked) owner.set(f, ranked[0].id);
+    else multiple.push({ file: f, components: hits.map((h) => h.id) });
   }
   return { owner, unmapped, multiple };
 }
@@ -73,6 +84,12 @@ export function checkModel(model) {
     ids.set(key, 'component');
     if (!containerIds.has(c.container)) errors.push(`✗ component "${c.id}" names the unknown container "${c.container}".\n  → use one of: ${[...containerIds].join(', ')}`);
     if (!c.description) errors.push(`✗ component "${c.id}" has no one-line description.`);
+  }
+  for (const [container, order] of Object.entries(model.precedence || {})) {
+    if (!containerIds.has(container)) errors.push(`✗ the precedence list names the unknown container "${container}".`);
+    const own = new Set(model.components.filter((c) => c.container === container).map((c) => c.id));
+    for (const id of order) if (!own.has(id)) errors.push(`✗ the precedence list of "${container}" names "${id}", which is not one of its components.`);
+    if (new Set(order).size !== order.length) errors.push(`✗ the precedence list of "${container}" names a component twice.`);
   }
   for (const [scope, list] of [['context', model.relations.context], ['containers', model.relations.containers]]) {
     for (const [from, to] of list) for (const end of [from, to]) if (!ids.has(end) && end !== 'system') errors.push(`✗ a ${scope} relation names the unknown id "${end}".\n  → declare it in docs/architecture/model.mjs or fix the spelling`);
@@ -146,7 +163,7 @@ export function checkSequences(model, analysis, tree) {
  * @returns {{errors:string[], warnings:string[], mapping:ReturnType<typeof mapFiles>, specCheck:ReturnType<typeof checkSpecs>}}
  */
 export function runChecks({ model, files, analysis, specs, tree }) {
-  const mapping = mapFiles(files, model.components);
+  const mapping = mapFiles(files, model.components, model.precedence);
   const specCheck = checkSpecs(specs, tree);
   const errors = [...checkModel(model), ...checkMapping(mapping), ...specCheck.errors, ...checkSequences(model, analysis, tree)];
   return { errors, warnings: specCheck.warnings, mapping, specCheck };

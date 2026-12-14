@@ -112,17 +112,12 @@ const U = `${SRC}/utils`;
 const f = (dir, ...names) => names.map((n) => `${dir}/${n}`);
 
 /**
- * Several groups can legitimately claim a file by name (a baby-bed util is both « reservations » and « catalogue »).
- * The group listed first owns it: each group excludes the globs of the groups before it, so a file still has exactly one owner.
+ * Groups of one container name the files they own by globs; some wildcards overlap on purpose (a baby-bed util is both
+ * « reservations » and « catalogue »). Where they do, the `precedence` list exported below, one per container, says who
+ * wins. It is the ONLY tie-break: two components in different containers, or in a container without a declared order, still
+ * fail `docs:check` (specs/tech/architecture-docs-site.md rule 2).
  */
-function withPrecedence(defs) {
-  const earlier = [];
-  return Object.fromEntries(defs.map(([id, paths]) => {
-    const entry = { paths, except: [...earlier] };
-    earlier.push(...paths);
-    return [id, entry];
-  }));
-}
+const groups = (defs) => Object.fromEntries(defs.map(([id, paths]) => [id, { paths }]));
 
 /* ---- API: business domains. Each list holds globs; a file matched twice or not at all fails `docs:check`. */
 
@@ -193,7 +188,7 @@ const emailsPaths = [
   ...f(`${SRC}/routes`, 'emailMentions.js', 'emailPreferences.js', 'emailReadiness.js', 'emailSequence.js', 'emailTemplates.js', 'emailTexts.js', 'emails.js', 'push.js', 'stayTexts.js', 'translations.js', 'suggestedArticles.js'),
   ...f(`${SRC}/controllers`, 'emailMentionsController.js', 'emailReadinessController.js', 'emailSequenceController.js', 'emailTemplatesController.js', 'emailTextsController.js', 'emailsController.js', 'pushController.js', 'stayTextsController.js', 'translationsController.js', 'suggestedArticlesController.js', 'public/emailPreferencesController.js'),
   ...f(`${SRC}/models`, 'email*.js', 'guestEmailSendsModel.js', 'pushSubscriptionsModel.js', 'stayTextsModel.js', 'translationsModel.js', 'suggestedArticlesModel.js', 'outside*.js'),
-  ...f(U, 'email*.js', 'guestEmail*.js', 'guestAppLinkMail.js', 'push*.js', 'notification*.js', 'mail*.js', 'accountMailer.js', 'send*.js', 'translation*.js', 'defaultTranslations.js', 'defaultEmailTemplates*.js', 'template*.js', 'text*.js', 'social*.js', 'smtp*.js', 'autoSendPolicy.js', 'previewTags.js', 'sequenceRenderContext.js', 'outside*.js', 'invoiceMail.js', 'siteQuoteMail.js', 'bodyText.js', 'vapid.js', 'scheduledPushPass.js', 'arrivalDeparturePushRunner.js', 'breakfastPushRunner.js', 'cancellationKeptForEmail.js', 'suggestedArticles.js', 'mealPortions.js', 'sessionMailFacts.js', 'platformMail.js', 'stayContentContext.js', 'termsRenderer.js', 'colorContrast.js', 'catalogueFormat.js', 'moneyExpression.js', 'migrate{ArrivalReminderJ2,CancellationNotice*,CgvLinkCondition,ConfirmationCgvLink,DatesUnavailableNoticeAnchor,DepositReminderAnchor,GuestEmailSequence,InstallmentTemplateAnchor,J2*,J7*,PaymentTemplatesToManual,Session*,ValidUntilSentence,MealPortionQuantities}.js'),
+  ...f(U, 'email*.js', 'guestEmail*.js', 'guestAppLinkMail.js', 'push*.js', 'notification*.js', 'mail*.js', 'accountMailer.js', 'send*.js', 'translation*.js', 'defaultTranslations.js', 'defaultEmailTemplates*.js', 'template*.js', 'text*.js', 'social*.js', 'smtp*.js', 'autoSendPolicy.js', 'previewTags.js', 'sequenceRenderContext.js', 'outside*.js', 'invoiceMail.js', 'siteQuoteMail.js', 'bodyText.js', 'vapid.js', 'scheduledPushPass.js', 'arrivalDeparturePushRunner.js', 'breakfastPushRunner.js', 'cancellationKeptForEmail.js', 'suggestedArticles.js', 'sessionMailFacts.js', 'platformMail.js', 'stayContentContext.js', 'colorContrast.js', 'moneyExpression.js', 'migrate{ArrivalReminderJ2,CancellationNotice*,CgvLinkCondition,ConfirmationCgvLink,DatesUnavailableNoticeAnchor,DepositReminderAnchor,GuestEmailSequence,InstallmentTemplateAnchor,J2*,J7*,PaymentTemplatesToManual,Session*,ValidUntilSentence,MealPortionQuantities}.js'),
 ];
 
 const settingsPaths = [
@@ -201,7 +196,7 @@ const settingsPaths = [
   ...f(`${SRC}/controllers`, 'authController.js', 'settingsController.js', 'settingsSummaryController.js', 'systemController.js', 'usersController.js', 'onboardingController.js', 'passwordResetController.js', 'supportAccessController.js', 'termsController.js', 'twoFactorController.js', 'versionController.js', 'dashboardController.js', 'dashboardAttentionController.js', 'welcomePackController.js', 'pluginsController.js', 'pluginsAttentionController.js'),
   ...f(`${SRC}/models`, 'settingsModel.js', 'usersModel.js', 'onboardingModel.js', 'passwordResetModel.js', 'sessionsModel.js', 'supportAccessModel.js', 'termsModel.js', 'twoFactorModel.js', 'updateStateModel.js', 'pluginsModel.js', 'pluginSettingsModel.js', 'pluginProvisioningModel.js'),
   ...f(`${SRC}/constants`, 'authDefaults.js', 'onboardingQuestions.js', 'roles.js', 'updatePhases.js'),
-  ...f(U, 'account*.js', 'appVersion.js', 'dashboardAttention.js', 'encryption.js', 'firstAdmin.js', 'licence.js', 'lockfileProvenance.js', 'passwordGenerator.js', 'passwordHash.js', 'planQuota.js', 'processRestart.js', 'release*.js', 'secur*.js', 'settings*.js', 'support*.js', 'terms*.js', 'totp.js', 'update*.js', 'localEnv.js', 'productisationMigration.js', 'welcome*.js', 'semver*.js', 'proofOfWork*.js', 'deviceTrust.js', 'rateLimiter.js', 'httpsBootstrap.js', 'proxySecret.js', 'bodyParserRefusal.js', 'inputLimits.js', 'uploadSafety.js', 'httpError.js'),
+  ...f(U, 'accountSecurity*.js', 'appVersion.js', 'dashboardAttention.js', 'encryption.js', 'firstAdmin.js', 'licence.js', 'lockfileProvenance.js', 'passwordGenerator.js', 'passwordHash.js', 'planQuota.js', 'processRestart.js', 'release*.js', 'secur*.js', 'settings*.js', 'support*.js', 'terms*.js', 'totp.js', 'update*.js', 'localEnv.js', 'productisationMigration.js', 'semver*.js', 'proofOfWork*.js', 'deviceTrust.js', 'rateLimiter.js', 'httpsBootstrap.js', 'proxySecret.js', 'bodyParserRefusal.js', 'inputLimits.js', 'uploadSafety.js', 'httpError.js'),
 ];
 
 const dbPaths = [
@@ -213,7 +208,7 @@ const pluginHostPaths = [
   ...f(`${SRC}/plugins`, 'host.js', 'index.js', 'loader.js', 'manifest.js', 'packageStore.js', 'registryClient.js', 'sdk/**'),
   ...f(`${SRC}/tasks`, '**'),
   ...f(`${SRC}/studio`, '**'),
-  ...f(U, 'plugin*.js', 'cardOccurrences.js', 'pluginGraph.js'),
+  ...f(U, 'plugin*.js'),
   ...f(`${SRC}/constants`, 'plugins.js'),
   ...f(`${SRC}/middleware`, 'requirePlugin.js', 'requireSelfManagedPlugins.js'),
 ];
@@ -226,7 +221,7 @@ const httpEntryPaths = [
 ];
 
 /** Domain-specific utils are listed above; the cross-cutting remainder is the `shared-utils` component. */
-const api = withPrecedence([
+const api = groups([
   ['persistence', dbPaths],
   ['http-entry', httpEntryPaths],
   ['plugin-host', pluginHostPaths],
@@ -241,7 +236,6 @@ const api = withPrecedence([
   ['catalogue', catalogueCodePaths],
   ['reservations', reservationsPaths],
 ]);
-const domainPaths = Object.values(api).flatMap((d) => d.paths);
 
 /* ---- Management app: page groups. */
 
@@ -266,7 +260,7 @@ const clientGroups = {
   finance: [
     `${C}/pages/{FinancePage,PlatformMonthlyPage,CompensationsPage,TouristTaxPage}.jsx`,
     `${C}/components/finance/**`,
-    `${C}/components/{Finance*,Platform{MonthlyChart,MonthlyTable,Ranking},Ledger*,Operational*,Payment{Deadlines,sReceived,Deactivations}Alert,Cash*,Vat*,Trend*,Tourist*,Pace*,BookingPaceCard,Monthly*,AlignedDailyCumulativeCharts,CumulativeMonthCalendar,Chart*,Lazy{Report}Charts,LazyReportCharts,Insight*,Threshold*,SmallMultiples*,Year*,NoComparison*,Cancellation*,InvoicePdfDialog,InvoiceMailDialog,InvoiceAttachmentBlock,IncomingPayments*,TransactionRef,BankTranches,ShareTable,DataChecksPanel,CollectionStatusCell,PlatformChip}.jsx`,
+    `${C}/components/{Finance*,Platform{MonthlyChart,MonthlyTable,Ranking},Ledger*,Operational*,Payment{Deadlines,sReceived,Deactivations}Alert,Cash*,Vat*,Trend*,Tourist*,Pace*,BookingPaceCard,Monthly*,AlignedDailyCumulativeCharts,CumulativeMonthCalendar,Chart*,Lazy{Report}Charts,LazyReportCharts,Insight*,Threshold*,SmallMultiples*,Year*,NoComparison*,Cancellation*,InvoicePdfDialog,InvoiceMailDialog,InvoiceAttachmentBlock,IncomingPayments*,TransactionRef,BankTranches,ShareTable,DataChecksPanel,CollectionStatusCell}.jsx`,
     `${C}/utils/{chartColors,comparisonPill,platformMonthlyFormat,platformTouristTaxPrefill,reportChart}.js`,
     `${C}/pages/{ReportGrammarPreview.jsx,reportGrammarFixtures.js}`,
     `${C}/constants/{financeDefinitions,financeMenu,paymentDeadlines,paymentLinks,platformMonthly,touristTaxReport,vatRegime}.js`,
@@ -274,7 +268,7 @@ const clientGroups = {
   ],
   planning: [
     `${C}/pages/{CalendarPage,PlanningPage}.jsx`,
-    `${C}/components/{Calendar*,Planning*,Month*,Day*,InfiniteMonthScroller,MiniPlanningStrip,SlotPickerGrid,OccurrenceGrid,FoldedDayList,UpcomingEventsList,DepartureMiniRow,OptionDayCard,IcalExportCard,IcalCancellationAlert,IcalDateDriftAlert,PeriodSelector,RelativeDayField,TimeField}.jsx`,
+    `${C}/components/{Calendar*,Planning*,Month{Day,Jump,Year}*,Day*,InfiniteMonthScroller,MiniPlanningStrip,SlotPickerGrid,OccurrenceGrid,FoldedDayList,UpcomingEventsList,DepartureMiniRow,OptionDayCard,IcalExportCard,IcalCancellationAlert,IcalDateDriftAlert,PeriodSelector,RelativeDayField,TimeField}.jsx`,
     `${C}/utils/{calendarDaySummary,calendarLayout,calendarVisuals,cardOccurrences,closureCalendar,monthStamps,periodWindow,planningDayOrder,planningDayTasks,planningTimeline,dateHorizon,isoDay}.js`,
     `${C}/hooks/{useDayMarkers,useInfiniteEdgeScroll,useInfiniteMonthScroll,useMonthDataCache,usePlanningTimeline,useSteadyMonthFeed,useServerToday}.js`,
     `${C}/constants/{calendarMenu,dateHorizon,months,planningCopy,timeOptions}.js`,
@@ -330,8 +324,7 @@ const clientGroups = {
     `${C}/utils/setFavicon.js`,
   ],
 };
-const orderedClient = withPrecedence(['auth', 'shell', 'settings', 'devis', 'dashboard', 'clients', 'planning', 'catalogue', 'finance', 'emails', 'reservation'].map((k) => [k, clientGroups[k]]));
-const clientDomain = Object.values(clientGroups).flat();
+const orderedClient = groups(['auth', 'shell', 'settings', 'devis', 'dashboard', 'clients', 'planning', 'catalogue', 'finance', 'emails', 'reservation'].map((k) => [k, clientGroups[k]]));
 
 /* ---- Server plugins: one component per plugin (server code, and its management UI in client/src/plugins/<id>). */
 
@@ -382,7 +375,7 @@ export const components = [
   { id: 'settings-system', container: 'api', name: 'Settings, users & system', description: 'Settings (encrypted secrets), users, auth and two-factor, support access, dashboard, self-update.', ...api['settings-system'] },
   { id: 'persistence', container: 'api', name: 'Persistence & migrations', description: 'database.js (schema replay at boot), guarded migrations, backups, hygiene.', ...api.persistence },
   { id: 'plugin-host', container: 'api', name: 'Plugin host & SDK', description: 'Loads plugins, hands them the SDK (routes, events, core services), registry client, studio subjects.', ...api['plugin-host'] },
-  { id: 'shared-utils', container: 'api', name: 'Shared utilities', description: 'Cross-cutting helpers used by every domain: text, money, dates, CSV, formatting.', paths: [`${U}/**`, `${SRC}/constants/**`], except: domainPaths },
+  { id: 'shared-utils', container: 'api', name: 'Shared utilities', description: 'Cross-cutting helpers used by every domain: text, money, dates, CSV, formatting.', paths: f(U, 'bookingPace.js', 'csv.js', 'dateFr.js', 'searchText.js', 'statementCache.js') },
 
   { id: 'cli-scripts', container: 'api', name: 'Operator scripts', description: 'One-off command-line scripts: first admin, password reset, seeds, plugin package switch, diagnostics.', paths: ['server/scripts/**'], except: ['server/scripts/run-scheduled-passes.js'] },
 
@@ -401,7 +394,7 @@ export const components = [
   { id: 'catalogue-ui', container: 'management', name: 'Properties & catalogue', description: 'Properties, seasons and closures, options and resources editors.', ...orderedClient.catalogue },
   { id: 'dashboard-ui', container: 'management', name: 'Dashboard & attention', description: 'Home dashboard and the attention inbox.', ...orderedClient.dashboard },
   { id: 'auth-ui', container: 'management', name: 'Account & sign-in', description: 'Login, password reset, onboarding, two-factor, account page.', ...orderedClient.auth },
-  { id: 'ui-kit', container: 'management', name: 'Shared UI kit', description: 'Generic components, hooks, constants and utilities reused across pages.', paths: [`${C}/**`], except: [...clientDomain, `${C}/plugins/{${pluginDefs.map(([id]) => id).join(',')}}/**`] },
+  { id: 'ui-kit', container: 'management', name: 'Shared UI kit', description: 'Generic components, hooks, constants and utilities reused across pages.', paths: [`${C}/{components,hooks,utils,constants}/**`] },
 
   /* Server plugins */
   ...pluginComponents,
@@ -420,7 +413,7 @@ export const components = [
   { id: 'cp-fleet', container: 'control-plane-server', name: 'Fleet & instances', description: 'Provisioning, process and proxy drivers, health probes, fleet updates, backups and restore checks.', paths: ['control-plane/server/src/{routes/fleet,controllers/fleetController,models/hostingModel,models/provisioningModel,tasks/**}.js', 'control-plane/server/src/utils/{drivers/**,instances,instanceEnv,instanceFiles,provisioner,lifecycle,health,hostAlerts,hostView,fleetUpdater,sqliteBackup,restoreVerifier,eraser,exporter,moduleStates,pluginInstaller}.js', 'control-plane/server/src/{tasks/**,routes/exports}.js'] },
   { id: 'cp-customers', container: 'control-plane-server', name: 'Customers, licences & billing', description: 'Customers, plans, signed licences (Ed25519), invoices and Qonto billing, alerts.', paths: ['control-plane/server/src/{controllers/{customers,customerModules,billing,alerts,catalogue}Controller,models/{customers,customerPlugins,invoices,catalogue,qontoSettings,audit}Model,routes/payments}.js', 'control-plane/server/src/utils/{licenceIssuer,qontoBilling,money,days,clock,directory}.js'] },
   { id: 'cp-registry', container: 'control-plane-server', name: 'Registry & releases', description: 'The plugin registry, shared releases, release signing checks.', paths: ['control-plane/server/src/{routes/registry,models/directoryModel}.js', 'control-plane/server/src/utils/{registryStore,releases,releaseSigningCheck,gf}.js', 'control-plane/server/scripts/**'] },
-  { id: 'cp-core', container: 'control-plane-server', name: 'Console core & access', description: 'Express app, database, operators and login, mailer, templates, support access, secrets.', paths: ['control-plane/server/src/**'], except: ['control-plane/server/src/{routes/fleet,routes/exports,routes/payments,routes/registry,controllers/{fleet,customers,customerModules,billing,alerts,catalogue}Controller,models/{hosting,provisioning,customers,customerPlugins,invoices,catalogue,qontoSettings,audit,directory}Model,tasks/**}.js', 'control-plane/server/src/utils/{drivers/**,instances,instanceEnv,instanceFiles,provisioner,lifecycle,health,hostAlerts,hostView,fleetUpdater,sqliteBackup,restoreVerifier,eraser,exporter,moduleStates,pluginInstaller,licenceIssuer,qontoBilling,money,days,clock,directory,registryStore,releases,releaseSigningCheck,gf}.js', 'control-plane/server/scripts/**'] },
+  { id: 'cp-core', container: 'control-plane-server', name: 'Console core & access', description: 'Express app, database, operators and login, mailer, templates, support access, secrets.', paths: ['control-plane/server/src/{app,context,database,index}.js', 'control-plane/server/src/{controllers/{auth,login,support,templates}Controller,models/{emails,meta,operators}Model,routes/{auth,console,public}}.js', 'control-plane/server/src/middleware/**', 'control-plane/server/src/utils/{bodyText,bootConfig,firstAdmin,httpError,loginPage,mailer,secrets,sendRooted,slug,templates}.js'] },
   { id: 'cp-ui-pages', container: 'control-plane-client', name: 'Pages', description: 'Fleet, customer, catalogue, versions, registry, e-mail templates, login and profile pages.', paths: ['control-plane/client/src/{App,main}.jsx', 'control-plane/client/src/pages/**'] },
   { id: 'cp-ui-components', container: 'control-plane-client', name: 'Components & API client', description: 'Console navigation, plan matrix, provisioning steps, lifecycle chips and the API client.', paths: ['control-plane/client/src/{components/**,api.js}'] },
 
@@ -429,6 +422,15 @@ export const components = [
   { id: 'wp-blocks', container: 'wordpress-plugin', name: 'Blocks & shortcodes', description: 'Gutenberg blocks (booking, calendar, properties, gift vouchers, sessions) and shortcodes.', paths: ['integrations/wordpress/guestflow-booking/includes/class-gf-{blocks,shortcodes}.php', 'integrations/wordpress/guestflow-booking/blocks/**'] },
   { id: 'wp-assets', container: 'wordpress-plugin', name: 'Front-end scripts', description: 'Funnel, voucher, contact form and proof-of-work scripts that run in the visitor\'s browser.', paths: ['integrations/wordpress/guestflow-booking/assets/**'] },
 ];
+
+/**
+ * Tie-break between components of the same container that claim the same file by wildcard, winner first.
+ * Anything not listed here (or claimed across containers) must be disambiguated with `paths` / `except` instead.
+ */
+export const precedence = {
+  api: ['payments', 'plugin-host', 'http-entry', 'clients', 'settings-system', 'devis', 'emails', 'finance', 'pricing', 'catalogue', 'reservations', 'calendar-ical', 'persistence', 'shared-utils'],
+  management: ['dashboard-ui', 'devis-ui', 'auth-ui', 'shell', 'settings-ui', 'clients-ui', 'planning-ui', 'catalogue-ui', 'finance-ui', 'emails-ui', 'reservation-ui', 'ui-kit'],
+};
 
 /* ------------------------------------------------------------------ L4: key flows (checked against the code, rule 5) */
 
