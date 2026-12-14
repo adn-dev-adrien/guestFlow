@@ -15,6 +15,7 @@ const { buildInsights } = require('../utils/financeInsights');
 const { readRevenueGoals } = require('../utils/revenueGoals');
 const { exerciseMonths } = require('../utils/exerciseOverview');
 const { labelRevenueMonths } = require('../utils/financeChartLabels');
+const { nightRevenueMonths } = require('../utils/nightRevenueMonths');
 const { curveAxis, dayOffset } = require('../utils/financeCurveAxis');
 const { bookingChannelOf } = require('../utils/attributionChannel');
 const { isDirectChannel } = require('../utils/platformNameFormat');
@@ -368,6 +369,27 @@ function createDashboardModel(database, finance) {
       inWindow: m.month >= win.from.slice(0, 7) && m.month <= win.to.slice(0, 7),
     })));
 
+    // Rules 1-10 of specs/accounting/finance-revenue-by-stay-night.md — the same months by the nights of the stays.
+    const nightStays = ctx.activityId ? [] : paceStays.filter((s) => scopeIds.has(Number(s.propertyId)));
+    const nightMonths = (list, shift) => nightRevenueMonths(list, months.map((m) => yoy.shiftMonth(m.month, shift)), today, withoutTouristTax);
+    const nightsNow = nightRevenueMonths(nightStays, months.map((m) => m.month), today, withoutTouristTax);
+    const nightsPrev = {
+      knownAt: anyComparable && snapshotKnown ? nightMonths(nightStays.filter((s) => s.bookedOn && s.bookedOn <= knownN1), -1) : null,
+      final: anyComparable && !snapshotKnown ? nightMonths(nightStays, -1) : null,
+    };
+    const revenueMonthsByNight = labelRevenueMonths(months.map((m) => {
+      const own = nightsNow.get(m.month);
+      const reading = yoy.isComparableMonth(m.month, cover) && previousReading(m.month);
+      return {
+        month: m.month, label: m.label, initial: m.initial, short: m.short,
+        isCurrent: m.month === today.slice(0, 7),
+        past: own.past, upcoming: own.upcoming, revenue: own.revenue, internalCash: 0,
+        previous: reading && nightsPrev[reading] ? nightsPrev[reading].get(yoy.shiftMonth(m.month, -1)).revenue : null,
+        previousLabel: monthLabel(yoy.shiftMonth(m.month, -1)),
+        inWindow: m.month >= win.from.slice(0, 7) && m.month <= win.to.slice(0, 7),
+      };
+    }));
+
     // Cumulative curve (rule 9) — last year only when the whole window is comparable.
     const width = daysBetween(win.from, win.to);
     const daily = width <= CUMULATIVE_DAILY_UP_TO;
@@ -672,6 +694,7 @@ function createDashboardModel(database, finance) {
         incoming: incomingTile(today),
       },
       revenueMonths,
+      revenueMonthsByNight,
       occupancy: occupancySeries,
       occupancyAll,
       cashProjection: cashProjectionOf(summary.reservations, { exercise, window: win, today }),

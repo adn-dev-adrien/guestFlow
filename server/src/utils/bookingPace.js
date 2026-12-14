@@ -31,13 +31,38 @@ function isOnBooks(stay, date) {
   return !(stay.cancelledOn && stay.cancelledOn <= date);
 }
 
-// Rule 3 — the « CA des nuits »: `amount` spread evenly over the stay's nights, the share of those in
+// Rule 2 of specs/accounting/finance-revenue-by-stay-night.md — the stay's `nightWeights` ([{ date, price }], the engine's
+// price of each night) are valid when they are exactly the stay's nights and their sum is positive.
+function validWeights(stay, total) {
+  const w = stay.nightWeights;
+  if (!Array.isArray(w) || w.length !== total) return null;
+  let sum = 0;
+  for (let i = 0; i < total; i += 1) {
+    if (!w[i] || w[i].date !== addDays(stay.startDate, i)) return null;
+    const price = Number(w[i].price);
+    if (!Number.isFinite(price) || price < 0) return null;
+    sum += price;
+  }
+  return sum > 0 ? sum : null;
+}
+
+// Rule 3 — the « CA des nuits »: `amount` spread over the stay's nights in proportion to the engine's price of
+// each night (even when the stored prices do not describe the stay's nights), the share of those in
 // [fromMs, toExclusiveMs); a stay without a night counts whole where it starts. The one night split of
 // the app: the dashboard's revenue of the nights reads it too (specs/accounting/finance-dashboard-redesign.md rule 53).
 function spreadOverNights(stay, fromMs, toExclusiveMs, amount) {
   const start = toMs(stay.startDate);
   const total = nightsOf(stay);
   if (total === 0) return start >= fromMs && start < toExclusiveMs ? amount : 0;
+  const weightSum = validWeights(stay, total);
+  if (weightSum) {
+    let inside = 0;
+    for (const n of stay.nightWeights) {
+      const ms = toMs(n.date);
+      if (ms >= fromMs && ms < toExclusiveMs) inside += Number(n.price);
+    }
+    return (amount * inside) / weightSum;
+  }
   const nights = Math.max(0, Math.round((Math.min(toMs(stay.endDate), toExclusiveMs) - Math.max(start, fromMs)) / DAY));
   return (amount * nights) / total;
 }
@@ -391,5 +416,5 @@ function buildMonthPace({ stays, month, today, metric, coverageMonth }) {
 }
 
 module.exports = {
-  revenueOfNights, METRICS, isOnBooks, onBooksOver, paceStartOf, pickupOver, buildPace, buildMonthPace, stayYearOf, addDays,
+  revenueOfNights, spreadOverNights, METRICS, isOnBooks, onBooksOver, paceStartOf, pickupOver, buildPace, buildMonthPace, stayYearOf, addDays,
 };
