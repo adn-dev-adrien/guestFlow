@@ -1,8 +1,41 @@
-// Display helpers of the bank reconciliation (specs/qonto-bank-reconciliation.md §6). Every amount,
+// Display helpers of the bank reconciliation (specs/accounting/qonto-bank-reconciliation.md §6). Every amount,
 // state and wording comes from the server; this only formats cents for the eye.
 import { formatCurrency } from '../sdk';
 
 export const money = (cents) => formatCurrency(Number(cents) / 100);
+
+/**
+ * The props that make a whole row a link to `opens` (rules 10-12 of specs/accounting/reconciliation-row-opens-fiche.md): click, Enter and
+ * Space on the row itself open it; a click on a control inside (button, link, summary) or anywhere in its actions zone (`data-row-actions`: a disabled MUI button
+ * lets the click through to what is under it) does its own thing and never navigates.
+ * A row with no target gets nothing: no pointer, no focus stop.
+ */
+export function openRowProps(opens, go, label) {
+  if (!opens) return {};
+  const insideControl = (event) => {
+    const control = event.target.closest && event.target.closest('button, a, summary, input, [data-row-actions]');
+    return Boolean(control) && control !== event.currentTarget && event.currentTarget.contains(control);
+  };
+  return {
+    role: 'link',
+    tabIndex: 0,
+    'aria-label': label,
+    onClick: (event) => { if (!insideControl(event)) go(opens); },
+    onKeyDown: (event) => {
+      if ((event.key === 'Enter' || event.key === ' ') && event.target === event.currentTarget) {
+        event.preventDefault();
+        go(opens);
+      }
+    },
+  };
+}
+
+/** The styles of a row that opens: pointer, hover tint from the theme, keyboard focus ring. */
+export const OPENABLE_ROW_SX = {
+  cursor: 'pointer',
+  '&:hover': { bgcolor: 'action.hover' },
+  '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
+};
 
 export const CONFIDENCE_STATUS = { sur: 'success', probable: 'info', verifier: 'warning' };
 

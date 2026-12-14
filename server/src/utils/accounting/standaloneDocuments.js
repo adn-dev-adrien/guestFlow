@@ -48,14 +48,17 @@ function salesOfDocument({
   };
   const byDay = new Map();
   const dayOf = (at) => {
-    const day = byDay.get(at) || { receivedCents: 0, cardCents: 0 };
+    const day = byDay.get(at) || { receivedCents: 0, cardCents: 0, linkCardCents: 0 };
     byDay.set(at, day);
     return day;
   };
   for (const payment of payments) {
     const day = dayOf(payment.paidAt);
     day.receivedCents += payment.tenders.reduce((sum, tender) => sum + Number(tender.amountCents || 0), 0);
-    day.cardCents += payment.tenders.filter((tender) => tender.method === 'card').reduce((sum, tender) => sum + Number(tender.amountCents || 0), 0);
+    const card = payment.tenders.filter((tender) => tender.method === 'card').reduce((sum, tender) => sum + Number(tender.amountCents || 0), 0);
+    day.cardCents += card;
+    // Rule 1 of reconciliation-row-opens-fiche — the card money a payment link brought is the link's to expect, never an on-site card payment.
+    if (/^payment-link:\d+$/.test(String(payment.source || ''))) day.linkCardCents += card;
     move(payment.paidAt, 'sale', payment.allocations);
   }
   // Rule 48 — the money given back, per day, on the lines it left (the caisse interne and what no line held stay off the books).
@@ -115,6 +118,7 @@ function salesOfDocument({
         totalCents: data.receivedCents,
         booksCents: groups.reduce((sum, group) => sum + group.ttcCents, 0),
         cardCents: data.cardCents,
+        linkCardCents: data.linkCardCents,
         // The card payments of the day (rule 30 of the fiche spec): what a confirmed card batch records as covered.
         cardPayments: cardPaymentsOf(payments, day),
         salePayments: salePaymentsOf(payments, day),
