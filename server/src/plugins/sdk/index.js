@@ -19,7 +19,7 @@ const CORE_MODULES = Object.freeze({
   database: '../../database', // every plugin model binds to the app's database in production
   settingsModel: '../../domains/settings/models/settingsModel', // core settings a plugin reads (company, VAT, fiscal year)
   // sas
-  reservationsModel: '../../domains/reservations/models/reservationsSdkSurface', // the SAS reads the stay and calls the core commit (its money)
+  reservationsModel: '../../domains/reservations/models/reservationsModel', // the SAS reads the stay and calls the core commit (its money)
   linenItemsModel: '../../domains/catalogue/models/linenItemsModel', // « Facturables » linen prices, read and edited by the SAS
   repairAmountsModel: '../../domains/reservations/models/repairAmountsModel', // « Facturables » repair prices; the departure commit prices from them
   breakfastModel: '../../domains/catalogue/models/breakfastModel', // the breakfast page state of the arrival SAS
@@ -204,7 +204,8 @@ const CORE_MODULES = Object.freeze({
 function coreModule(name) {
   const target = CORE_MODULES[name];
   if (!target) throw new Error(`[sdk] core module "${name}" is not exposed to plugins`);
-  return require(target); // eslint-disable-line import/no-dynamic-require, global-require
+  const model = require(target); // eslint-disable-line import/no-dynamic-require, global-require
+  return name === 'reservationsModel' ? require('../../domains/reservations/models/reservationsSdkSurface').surfaceOf(model) : model;
 }
 
 module.exports = Object.freeze({

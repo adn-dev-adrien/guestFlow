@@ -3,6 +3,7 @@
  * One file for the whole spec: dropped settings, derived settings, moved settings.
  */
 
+const { forgetControllerParts } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -276,7 +277,7 @@ function reservationsControllerWith(stored, captures) {
     return origRequire.call(this, id);
   };
   try {
-    delete require.cache[require.resolve('../domains/reservations/controllers/reservationsController')];
+    forgetControllerParts();
     return require('../domains/reservations/controllers/reservationsController');
   } finally {
     Module.prototype.require = origRequire;

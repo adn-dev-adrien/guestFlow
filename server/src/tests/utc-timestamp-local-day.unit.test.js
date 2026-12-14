@@ -3,6 +3,7 @@
 // Paris carries `2026-10-30 23:30:00`: its first ten characters are the day before.
 process.env.TZ = 'Europe/Paris';
 
+const { isControllerPart } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Module = require('module');
@@ -46,7 +47,7 @@ test('rule 50 — an iCal and a manual cancellation at 23:30Z land on the Paris 
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return origRequire.call(this, id);
+    if (!isControllerPart(this.filename)) return origRequire.call(this, id);
     if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
     return origRequire.call(this, id);
   };

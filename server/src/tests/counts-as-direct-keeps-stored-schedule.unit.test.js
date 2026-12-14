@@ -2,6 +2,7 @@
 // counted as direct keeps the schedule it was stored with: the engine's direct rule applies to new
 // stays only. Before, the next recompute opened an overdue acompte on a stay sold as one payment,
 // dropped a stored acompte through the last-minute rule, and refused any save of a past fiche.
+const { isControllerPart } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Module = require('module');
@@ -51,7 +52,7 @@ function fakeRes() {
 function withMocks(modules, fn) {
   const orig = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return orig.call(this, id);
+    if (!isControllerPart(this.filename)) return orig.call(this, id);
     return Object.prototype.hasOwnProperty.call(modules, id) ? modules[id] : orig.call(this, id);
   };
   try { return fn(); } finally { Module.prototype.require = orig; }

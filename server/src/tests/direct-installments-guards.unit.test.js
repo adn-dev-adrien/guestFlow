@@ -1,6 +1,7 @@
 // specs/payments/direct-installments.md rules 17, 34-35, 39-43 — the guards around the money: a link paid at an old amount,
 // the links a plan creation / removal / platform switch abandons, concurrency, the VAT basket, hand-queued
 // requests, the money templates' hard « never auto », and the boot migration on awkward rows.
+const { isControllerPart, forgetControllerParts } = require('./reservationsControllerParts');
 const test = require('node:test');
 const { FAR_YEAR } = require('./farYearFixture');
 const assert = require('node:assert/strict');
@@ -64,7 +65,7 @@ test('rules 17, 28 — an open link paid after a rebalance books what was receiv
 function withMocks(modules, fn) {
   const original = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (id.startsWith('.') && this.filename === require.resolve('../domains/reservations/controllers/reservationsController')) {
+    if (id.startsWith('.') && isControllerPart(this.filename)) {
       const file = Module._resolveFilename(id, this);
       const key = Object.keys(modules).find((k) => require.resolve(k) === file);
       if (key !== undefined) return modules[key];
@@ -102,7 +103,7 @@ test('rule 17 — a save by anyone (plugin, SAS) retires the links of the amount
     '../domains/catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
     '../database': { prepare() { return { get: () => ({}), run: () => ({ changes: 0 }), all: () => [] }; } },
   }, () => {
-    delete require.cache[require.resolve('../domains/reservations/controllers/reservationsController')];
+    forgetControllerParts();
     return require('../domains/reservations/controllers/reservationsController');
   });
   try {
@@ -111,7 +112,7 @@ test('rule 17 — a save by anyone (plugin, SAS) retires the links of the amount
     assert.equal(load({ error: 'conflict', code: 'X' }).performUpdate('8', { ...body }).status, 409);
     assert.deepEqual(retired, ['7'], 'refused: nothing was saved, nothing retired');
   } finally {
-    delete require.cache[require.resolve('../domains/reservations/controllers/reservationsController')];
+    forgetControllerParts();
   }
 });
 

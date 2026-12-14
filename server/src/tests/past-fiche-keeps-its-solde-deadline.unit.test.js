@@ -11,6 +11,7 @@
 // Same mock skeleton as `fiche-save-keeps-the-payment`, with one difference: `reservationAudit` is
 // NOT stubbed — the real snapshot/diff is what produces the refusal, so the test would prove nothing
 // without it.
+const { isControllerPart, forgetControllerParts } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -26,7 +27,7 @@ const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return origRequire.call(this, id);
+    if (!isControllerPart(this.filename)) return origRequire.call(this, id);
     if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
     return origRequire.call(this, id);
   };
@@ -130,7 +131,7 @@ function runUpdate({ storedDeadline, startDate = inDays(-109) }) {
     },
   }, () => {
     const path = '../domains/reservations/controllers/reservationsController';
-    delete require.cache[require.resolve(path)];
+    forgetControllerParts();
     return require(path);
   });
 

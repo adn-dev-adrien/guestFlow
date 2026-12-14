@@ -1,5 +1,6 @@
 // specs/sas/mid-stay-notes.md rules 5bis, 23 (D19) — a note on a started stay with no arrival marked stays open: the server
 // says so on the note's own preview. The flag follows the baseline the engine reads, read fresh at each preview.
+const { isControllerPart } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Module = require('module');
@@ -60,7 +61,7 @@ test('rule 23: the preview answers the flag beside its amounts, read for that st
   const asked = [];
   const original = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return original.call(this, id);
+    if (!isControllerPart(this.filename)) return original.call(this, id);
     if (id === '../models/reservationsModel') {
       return new Proxy({}, { get: (_, key) => (key === 'arrivalBaselineNotDue' ? (rid) => { asked.push(rid); return true; } : () => null) });
     }

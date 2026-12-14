@@ -6,6 +6,7 @@
  * la carte fusionnée et le panneau de droite se contrediraient.
  */
 
+const { isControllerPart, forgetControllerParts } = require('./reservationsControllerParts');
 const test = require('node:test');
 const { skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
@@ -107,12 +108,12 @@ function buildController({ captures, prev = {} }) {
     '../../../database': dbMock,
   };
   Module.prototype.require = function patched(id) {
-    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return origRequire.call(this, id);
+    if (!isControllerPart(this.filename)) return origRequire.call(this, id);
     if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
     return origRequire.call(this, id);
   };
   try {
-    delete require.cache[require.resolve('../domains/reservations/controllers/reservationsController')];
+    forgetControllerParts();
     return require('../domains/reservations/controllers/reservationsController');
   } finally { Module.prototype.require = origRequire; }
 }

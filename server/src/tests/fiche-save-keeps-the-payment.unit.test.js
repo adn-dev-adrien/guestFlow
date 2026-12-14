@@ -13,6 +13,7 @@
 // Same mock skeleton as `reservations-controller-bed-linen-invariant`: no DB stack, every model and
 // util stubbed, then `update` is driven with a synthetic body and we inspect what
 // `model.updateReservation` and the pricing engine actually received.
+const { isControllerPart, forgetControllerParts } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -26,7 +27,7 @@ const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return origRequire.call(this, id);
+    if (!isControllerPart(this.filename)) return origRequire.call(this, id);
     if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
     return origRequire.call(this, id);
   };
@@ -104,7 +105,7 @@ function buildController({ captures, storedRow = SETTLED_ROW }) {
     '../../../database': dbMock,
   }, () => {
     const path = '../domains/reservations/controllers/reservationsController';
-    delete require.cache[require.resolve(path)];
+    forgetControllerParts();
     return require(path);
   });
 }

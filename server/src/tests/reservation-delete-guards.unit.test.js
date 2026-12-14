@@ -2,6 +2,7 @@
 // DELETE /api/reservations/:id route used to bypass every read-only and archive guard of the fiche
 // (audit 2026-10-28): it erased cancelled stays with their refunds and devis with their CGV proof,
 // and left the payment links of a deleted row payable at the provider.
+const { isControllerPart, forgetControllerParts } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -43,7 +44,7 @@ function controllerFor(db, provider) {
   const util = require('../domains/payments/utils/paymentLinkDeactivation');
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return origRequire.call(this, id);
+    if (!isControllerPart(this.filename)) return origRequire.call(this, id);
     if (id === '../models/reservationsModel') return model;
     if (id === '../../payments/models/paymentLinksModel') return links;
     if (id === '../../payments/utils/paymentLinkDeactivation') {
@@ -53,7 +54,7 @@ function controllerFor(db, provider) {
     return origRequire.call(this, id);
   };
   try {
-    delete require.cache[require.resolve('../domains/reservations/controllers/reservationsController')];
+    forgetControllerParts();
     return require('../domains/reservations/controllers/reservationsController');
   } finally {
     Module.prototype.require = origRequire;

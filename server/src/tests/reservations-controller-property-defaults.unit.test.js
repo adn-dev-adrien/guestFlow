@@ -1,3 +1,4 @@
+const { isControllerPart, forgetControllerParts } = require('./reservationsControllerParts');
 const test = require('node:test');
 const { FAR_YEAR } = require('./farYearFixture');
 const assert = require('node:assert/strict');
@@ -16,7 +17,7 @@ function withMocks(modules, fn) {
   const origResolve = Module._resolveFilename;
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return origRequire.call(this, id);
+    if (!isControllerPart(this.filename)) return origRequire.call(this, id);
     if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
     return origRequire.call(this, id);
   };
@@ -96,7 +97,7 @@ function buildController(defaults, captures, carriedOptionIds = []) {
     // The creation is one transaction (specs/reservations/reservation-number-and-search.md rule 13): run it inline.
     '../../../database': { prepare: () => ({ run: () => null, get: () => null, all: () => [] }), transaction: (fn) => fn },
   }, () => {
-    delete require.cache[require.resolve(controllerModule)];
+    forgetControllerParts();
     return require(controllerModule);
   });
 }

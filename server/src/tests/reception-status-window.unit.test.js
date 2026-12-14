@@ -6,6 +6,7 @@
 // Dates come from the real clock (the controller reads `new Date()`), with a 2-day margin so a run at
 // 02:00 — still inside yesterday's 04:00 tail — can't flip a « past » case.
 
+const { isControllerPart, forgetControllerParts } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -14,7 +15,7 @@ const Module = require('module');
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return origRequire.call(this, id);
+    if (!isControllerPart(this.filename)) return origRequire.call(this, id);
     if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
     return origRequire.call(this, id);
   };
@@ -62,7 +63,7 @@ function buildController({ captures, row }) {
     '../../catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
     '../../../database': dbMock,
   }, () => {
-    delete require.cache[require.resolve(controllerModule)];
+    forgetControllerParts();
     return require(controllerModule);
   });
 }

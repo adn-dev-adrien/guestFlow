@@ -1,6 +1,7 @@
 // specs/reservations/reservation-fiche-concurrency.md rules 1-3 — the fiche save is refused (409 STALE_FICHE) when the
 // stored stay changed since the version the form was built on, instead of rewriting every column from a
 // stale form and erasing what a plugin, the iCal sync or another tab wrote meanwhile (audit 2026-10-28).
+const { isControllerPart, forgetControllerParts } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -22,14 +23,14 @@ function setup() {
   const model = reservationsModel.create(db);
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(request) {
-    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return origRequire.call(this, request);
+    if (!isControllerPart(this.filename)) return origRequire.call(this, request);
     if (request === '../models/reservationsModel') return model;
     if (request === '../../../plugins/sdk/eventBus') return { emit() {} };
     return origRequire.call(this, request);
   };
   let controller;
   try {
-    delete require.cache[require.resolve('../domains/reservations/controllers/reservationsController')];
+    forgetControllerParts();
     controller = require('../domains/reservations/controllers/reservationsController');
   } finally {
     Module.prototype.require = origRequire;

@@ -1,3 +1,4 @@
+const { isControllerPart, forgetControllerParts } = require('./reservationsControllerParts');
 const test = require('node:test');
 const { FAR_YEAR } = require('./farYearFixture');
 const assert = require('node:assert/strict');
@@ -19,7 +20,7 @@ function withMocks(modules, fn) {
   const origResolve = Module._resolveFilename;
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return origRequire.call(this, id);
+    if (!isControllerPart(this.filename)) return origRequire.call(this, id);
     if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
     return origRequire.call(this, id);
   };
@@ -121,7 +122,7 @@ function buildController({ defaults = [], bedLinenFlaggedIds = new Set(), captur
     '../../catalogue/models/propertyOptionDefaultsModel': propertyOptionDefaultsModel,
     '../../../database': dbMock,
   }, () => {
-    delete require.cache[require.resolve(controllerModule)];
+    forgetControllerParts();
     return require(controllerModule);
   });
 }

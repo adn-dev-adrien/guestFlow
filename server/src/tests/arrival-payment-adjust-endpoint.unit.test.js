@@ -8,6 +8,7 @@
 //
 // Même squelette de doublures que `fiche-save-keeps-the-payment` : pas de base, chaque modèle et util
 // remplacé, puis on inspecte ce que le contrôleur a réellement demandé.
+const { isControllerPart, forgetControllerParts } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -16,7 +17,7 @@ const Module = require('module');
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return origRequire.call(this, id);
+    if (!isControllerPart(this.filename)) return origRequire.call(this, id);
     if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
     return origRequire.call(this, id);
   };
@@ -74,7 +75,7 @@ function buildController({ captures, group = SETTLED.arrivalPaymentGroup, resolv
     '../../../database': { prepare: () => ({ get: () => undefined, run: () => ({ changes: 0 }), all: () => [] }) },
   }, () => {
     const p = '../domains/reservations/controllers/reservationsController';
-    delete require.cache[require.resolve(p)];
+    forgetControllerParts();
     return require(p);
   });
 }

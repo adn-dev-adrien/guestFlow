@@ -398,9 +398,9 @@ test('rule 8: a job that throws is logged with its plugin and name, and the sche
 test('rule 9: the ten former direct calls now emit the right event', () => {
   const read = (rel) => fs.readFileSync(path.join(SRC, rel), 'utf8');
   const expect = [
-    ['domains/reservations/controllers/reservationsController.js', "emitPluginEvent('reservation.created'"],
-    ['domains/reservations/controllers/reservationsController.js', "emitPluginEvent('reservation.updated'"],
-    ['domains/reservations/controllers/reservationsController.js', "emitPluginEvent('reservation.deleted'"],
+    ['domains/reservations/controllers/reservationsCreateController.js', "emitPluginEvent('reservation.created'"],
+    ['domains/reservations/controllers/reservationsUpdateController.js', "emitPluginEvent('reservation.updated'"],
+    ['domains/reservations/controllers/reservationsLifecycleController.js', "emitPluginEvent('reservation.deleted'"],
     ['domains/reservations/controllers/reservationCancellationController.js', "emitPluginEvent('reservation.cancelled'"],
     ['domains/dashboard/controllers/dashboardController.js', "emitPluginEvent('reservation.updated'"],
     ['domains/dashboard/controllers/dashboardController.js', "emitPluginEvent('reservation.cancelled'"],

@@ -1,6 +1,7 @@
 // specs/platforms/gites-de-france-mail-intake.md §4.1 — the fiche's save as a server-callable service:
 // `performUpdate` (the HTTP handler minus Express), `toUpdateBody` (stored reservation → the PUT body),
 // and `ctx.core.reservations.update` (both, for a plugin, refused on a started stay).
+const { forgetControllerParts, CONTROLLER_PARTS } = require('./reservationsControllerParts');
 const test = require('node:test');
 const { FAR_YEAR } = require('./farYearFixture');
 const assert = require('node:assert/strict');
@@ -10,7 +11,7 @@ const { createResultRecorder } = require('../domains/payments/utils/resultRecord
 const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
 
 // The modules whose requires the mocks answer: the controller and the plugin SDK, never the util a mocked module happens to load.
-const OWNERS = ['../domains/reservations/controllers/reservationsController', '../plugins/sdk/coreServices', '../plugins/sdk/index'].map((m) => require.resolve(m));
+const OWNERS = [...CONTROLLER_PARTS, ...['../plugins/sdk/coreServices', '../plugins/sdk/index'].map((m) => require.resolve(m))];
 
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
@@ -59,7 +60,7 @@ function buildController({ availabilityError = null, captures }) {
     '../domains/catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
     '../database': { prepare() { return { get: () => ({}), run: () => ({ changes: 0 }), all: () => [] }; } },
   }, () => {
-    delete require.cache[require.resolve('../domains/reservations/controllers/reservationsController')];
+    forgetControllerParts();
     return require('../domains/reservations/controllers/reservationsController');
   });
 }

@@ -4,6 +4,7 @@
 // Amended 2026-11-26 by platform-host-statement-and-commission-vat.md rules 1 and 8: the gross is the HOST amount of the statement
 // (tourist tax never inside it) and `touristTax` is the tax paid WITH the transfer, which adds to it — the box of a mode
 // `platform_reversed` stay, resolved by `taxPaidOf`. The figures below are the same stays, their brut taken out of the tax.
+const { forgetControllerParts } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Module = require('module');
@@ -69,7 +70,7 @@ test('specs/platforms/booking-extranet-intake.md §4.1 — POST /api/reservation
     '../domains/reservations/models/reservationsModel': new Proxy({}, { get: () => () => null }),
     '../database': { prepare() { return { get: () => ({}), run: () => ({ changes: 0 }), all: () => [] }; } },
   }, () => {
-    delete require.cache[require.resolve('../domains/reservations/controllers/reservationsController')];
+    forgetControllerParts();
     return require('../domains/reservations/controllers/reservationsController');
   });
   const call = (body) => {

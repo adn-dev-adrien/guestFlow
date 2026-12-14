@@ -6,6 +6,7 @@
 // comptabilité les relit — et ses dates sont retournées à la vente. Une écriture y ferait l'un des
 // deux dégâts : réécrire les livres d'un mois clos, ou ressusciter une réservation que plus personne
 // n'attend. La garde répond 409 avec un code, pas un message : le client sait quoi en faire.
+const { isControllerPart, forgetControllerParts } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -14,7 +15,7 @@ const Module = require('module');
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return origRequire.call(this, id);
+    if (!isControllerPart(this.filename)) return origRequire.call(this, id);
     if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
     return origRequire.call(this, id);
   };
@@ -68,7 +69,7 @@ function buildController(captures, { kind = 'cancelled' } = {}) {
     '../../../database': { prepare: () => ({ get: () => ({ kind }), run: () => ({ changes: 0 }), all: () => [] }) },
   }, () => {
     const p = '../domains/reservations/controllers/reservationsController';
-    delete require.cache[require.resolve(p)];
+    forgetControllerParts();
     return require(p);
   });
 }
