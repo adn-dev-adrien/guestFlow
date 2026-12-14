@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/finance-revenue-by-stay-night` |
 | **Created** | 2026-12-14 |
 | **Author** | Adrien |
@@ -92,10 +92,10 @@ All of it on the server; the client renders a second, same-shaped month list.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `financeModel.js` | T | `getPaceStays` attaches each stay's night weights (`nightWeights: [{date, price}]`), one grouped read of `reservation_nights` |
-| `utils/` | `bookingPace.js` | T | `spreadOverNights` splits by valid weights (rule 2), even split otherwise; `revenueOfNights` unchanged signature |
+| `models/` | `financeModel.js` | T | `getPaceStays` attaches each stay's night weights (`nightWeights: [{date, price}]`, null when none), one grouped read of `reservation_nights` (skipped where the table is absent) |
+| `utils/` | `bookingPace.js` | T | `spreadOverNights` (now exported) splits by valid weights (rule 2), even split otherwise; `revenueOfNights` unchanged signature |
 | `utils/` | `nightRevenueMonths.js` | C | Pure: stays + exercise months + today → per month `{ revenue, past, upcoming }` (rules 1-5, 8) |
-| `models/` | `financeDashboardModel.js` | T | Builds `revenueMonthsByNight` (current + last year, comparability rule 9), labelled by `labelRevenueMonths` |
+| `models/` | `financeDashboardModel.js` | T | Builds `revenueMonthsByNight` (current + last year, comparability rule 9), labelled by `labelRevenueMonths`; empty (zeros) in a plugin-activity scope |
 | `routes/`, `controllers/` | — | — | (none — same endpoint) |
 | `database.js` | — | — | (none) |
 
@@ -104,8 +104,9 @@ All of it on the server; the client renders a second, same-shaped month list.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `pages/` | `FinancePage.jsx` | T | Switch state in the URL (`revenu=sejour`), passes the right month list and caption |
-| `components/` | `MonthlyRevenueChart.jsx` | T | Legend/tooltip words by mode (« payé ou passé » vs « nuits passées »); no caisse segment when absent |
-| `constants/` | `financeDefinitions.js` | T | Revenue per night / RevPAR definitions: « au prix de chaque nuit » (rule 13) |
+| `components/` | `MonthlyRevenueChart.jsx` | T | `mode` prop: legend words by mode (« payé ou passé » vs « nuits passées »); no caisse segment since the nights list carries none |
+| `constants/` | `financeDefinitions.js` | T | Revenue per night / RevPAR definitions: « au prix de chaque nuit » (rule 13); switch options and captions |
+| `components/` | `BookingPaceCard.jsx` | T | « CA des nuits » definition: « au prix de chaque nuit » (rule 13) |
 
 **Component reuse declaration:**
 
@@ -142,15 +143,14 @@ None. `reservation_nights` (date, price per reservation) already exists and is w
 ## 7. Test plan
 
 ### Server unit tests
-- [ ] `tests/finance-revenue-by-stay-night.unit.test.js` — rules 1-5, 8: weighted split across two months,
+- [x] `tests/finance-revenue-by-stay-night.unit.test.js` (10 tests) — rules 1-5, 8: weighted split across two months,
       invalid weights → even split, same-day stay, cancelled stay excluded, months sum to the stays.
-- [ ] Same file — rule 9: last year's line, comparable and non-comparable months.
-- [ ] Rule 13: `tests/finance-nights-revenue.unit.test.js` and the booking pace tests updated for
-      weighted nights; payload pin updated for `revenueMonthsByNight` only.
+- [x] Same file — rule 9: last year's line, comparable and non-comparable months.
+- [x] Rule 13: covered in the same file (weighted `revenueOfNights`); existing nights/pace tests needed no change (their fixtures store no nights, so they keep the even split).
 
 ### Client tests
-- [ ] `components/__tests__/MonthlyRevenueChart.by-night.test.jsx` — legend and tooltip words in nights mode, no caisse segment.
-- [ ] `pages/__tests__/FinancePage.revenue-by-night.test.jsx` — switch reads/writes `?revenu=sejour`.
+- [x] `components/__tests__/MonthlyRevenueChart.by-night.test.jsx` (4 tests) — legend and tooltip words in nights mode, no caisse segment.
+- [x] `pages/__tests__/FinancePage.revenue-by-night.test.jsx` (3 tests) — switch reads/writes `?revenu=sejour`.
 
 ### Manual UI verification
 - [ ] Exercise view, switch both ways, a stay over two months split as its nights.

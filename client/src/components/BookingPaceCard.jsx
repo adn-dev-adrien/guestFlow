@@ -33,7 +33,7 @@ const METRICS = [
 const CAPTIONS = {
   reservations: "Une réservation compte dans son mois d'arrivée.",
   nights: 'Chaque nuit compte dans le mois où elle tombe.',
-  revenue: "CA des nuits : le total de séjour réparti sur ses nuits. Ce n'est pas le « Revenu par mois », qui suit la date d'encaissement.",
+  revenue: "CA des nuits : le total de séjour réparti sur ses nuits, au prix de chaque nuit. Ce n'est pas le « Revenu par mois », qui suit la date d'encaissement.",
 };
 
 const NUMBER = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });

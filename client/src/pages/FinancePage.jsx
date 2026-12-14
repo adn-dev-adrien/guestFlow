@@ -20,12 +20,13 @@ import FinanceDetailPanel from '../components/FinanceDetailPanel';
 import CashProjectionChart from '../components/CashProjectionChart';
 import DefinitionButton from '../components/DefinitionButton';
 import MonthlyRevenueChart from '../components/MonthlyRevenueChart';
+import SegmentedSelect from '../components/SegmentedSelect';
 import SmallMultiplesLineChart from '../components/SmallMultiplesLineChart';
 import BookingPaceCard from '../components/BookingPaceCard';
 import NoComparisonNotice from '../components/NoComparisonNotice';
 import TrendChart from '../components/TrendChart';
 import { comparisonPill, rateOneDecimal, perNightAmount } from '../utils/comparisonPill';
-import { TILE_DEFINITIONS, HERO_DEFINITIONS, CASH_PROJECTION_DEFINITION } from '../constants/financeDefinitions';
+import { TILE_DEFINITIONS, HERO_DEFINITIONS, CASH_PROJECTION_DEFINITION, REVENUE_BY_OPTIONS, REVENUE_BY_CAPTIONS } from '../constants/financeDefinitions';
 import FinanceDataChecksCard from '../components/FinanceDataChecksCard';
 import StandaloneSaleDialog from '../components/StandaloneSaleDialog';
 import StandaloneSalesTodayCard from '../components/StandaloneSalesTodayCard';
@@ -106,7 +107,15 @@ export default function FinancePage() {
     if (next === 'year') out.delete('pace'); else out.set('pace', next);
     setSearchParams(out, { replace: true });
   };
-  const paramsKey = (() => { const out = new URLSearchParams(searchParams); out.delete('pace'); return out.toString(); })();
+  // specs/accounting/finance-revenue-by-stay-night.md rule 12 — « Revenu par mois » by the date of the stay rides in the
+  // URL (`revenu=sejour`, absent = date de paiement); both lists come with the dashboard, so it never reloads it.
+  const revenueBy = searchParams.get('revenu') === 'sejour' ? 'sejour' : 'paiement';
+  const setRevenueBy = (next) => {
+    const out = new URLSearchParams(searchParams);
+    if (next === 'paiement') out.delete('revenu'); else out.set('revenu', next);
+    setSearchParams(out, { replace: true });
+  };
+  const paramsKey = (() => { const out = new URLSearchParams(searchParams); out.delete('pace'); out.delete('revenu'); return out.toString(); })();
   // Rule 51 — a link to a custom window the server refuses (a date missing or not a real day, reversed, too
   // wide, outside the window) is not sent: the page shows the period selector with the message, so the
   // window can be fixed in place.
@@ -420,12 +429,16 @@ export default function FinancePage() {
               <Grid size={{ xs: 12, lg: logementOnly ? 6 : 12 }}>
                 <Card sx={{ height: '100%' }}>
                   <CardContent>
-                    <Typography variant="sectionHeader">Revenu par mois</Typography>
+                    <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', gap: 1 }}>
+                      <Typography variant="sectionHeader">Revenu par mois</Typography>
+                      <SegmentedSelect label="Mois de rattachement du revenu" options={REVENUE_BY_OPTIONS} value={revenueBy} onChange={setRevenueBy} />
+                    </Box>
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                      Exercice {d.fiscalYear.label}{d.window.kind !== 'fy' ? ' · la période choisie est surlignée' : ''}
+                      Exercice {d.fiscalYear.label} · {REVENUE_BY_CAPTIONS[revenueBy]}{d.window.kind !== 'fy' ? ' · la période choisie est surlignée' : ''}
                     </Typography>
                     <MonthlyRevenueChart
-                      months={d.revenueMonths}
+                      months={revenueBy === 'sejour' ? d.revenueMonthsByNight : d.revenueMonths}
+                      mode={revenueBy === 'sejour' ? 'nights' : 'cash'}
                       highlightWindow={d.window.kind !== 'fy'}
                       previousYear={d.fiscalYear.previousLabel}
                       formatAmount={formatCurrencyRounded}

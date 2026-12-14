@@ -8,6 +8,8 @@ const month = (m, label, initial, revenue) => ({
   previous: null, previousLabel: label.replace('2026', '2025'), inWindow: true,
 });
 export const MONTHS = [month('2026-06', 'juin 2026', 'J', 1200), month('2026-07', 'juillet 2026', 'J', 2400)];
+// « Revenu par mois » by the stay's nights (specs/accounting/finance-revenue-by-stay-night.md): the same months, other figures.
+export const NIGHT_MONTHS = [month('2026-06', 'juin 2026', 'J', 800), month('2026-07', 'juillet 2026', 'J', 2800)];
 
 // The server's `cashProjection` (specs/planning/mobile-dashboard-exercise-cash.md rule 18): two months, the first received, the second expected.
 const point = (date, label, x, over) => ({ date, label, x, received: 0, expected: 0, cumulative: 0, receivedCumulative: 0, expectedCumulative: 0, solid: null, dashed: null, ...over });
@@ -70,6 +72,7 @@ export const DASHBOARD = {
   },
   cashProjection: CASH_PROJECTION,
   revenueMonths: MONTHS,
+  revenueMonthsByNight: NIGHT_MONTHS,
   occupancy: [1, 2].map((id) => ({
     propertyId: id, name: id === 1 ? 'Gîte' : 'Tente', colorIndex: id - 1, average: 0.2,
     months: MONTHS.map((m) => ({ month: m.month, label: m.label, initial: m.initial, current: 0.2, previous: null })),
