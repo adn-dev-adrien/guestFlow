@@ -175,26 +175,26 @@ commissions, caisse interne excluded ([finance-overview-rework.md](../accounting
 
 | Layer | File | Responsibility |
 |---|---|---|
-| utils | `utils/expectedPayments.js` (**new**) | Pure: one stay row → its dated expected payments (rule 14), Σ = `remainingToPay(r)` guaranteed by a residual line. |
-| utils | `utils/cashProjection.js` (**new**) | Pure: ledger rows + expected payments + exercise months + today → monthly received/expected, daily cumulative series, « après » column, late total. |
-| models | `models/financeDashboardModel.js` | Tiles `collected` / `toCollect` on the window's stays (rules 10–12); detail `toCollect` → expected payments grouped by month (rule 16); detail `collected` grouped by month (rule 17); `dashboard.cashProjection` payload (rule 18). |
-| models | `models/financeModel.js` | Unchanged: the expected payments read the unpaid installment rows themselves (`expectedOf` in `financeDashboardModel`, like `paymentsLedger` does for the paid ones). No rule moved. |
+| utils | `server/src/utils/expectedPayments.js` (**new**) | Pure: one stay row → its dated expected payments (rule 14), Σ = `remainingToPay(r)` guaranteed by a residual line. |
+| utils | `server/src/utils/cashProjection.js` (**new**) | Pure: ledger rows + expected payments + exercise months + today → monthly received/expected, daily cumulative series, « après » column, late total. |
+| models | `server/src/models/financeDashboardModel.js` | Tiles `collected` / `toCollect` on the window's stays (rules 10–12); detail `toCollect` → expected payments grouped by month (rule 16); detail `collected` grouped by month (rule 17); `dashboard.cashProjection` payload (rule 18). |
+| models | `server/src/models/financeModel.js` | Unchanged: the expected payments read the unpaid installment rows themselves (`expectedOf` in `financeDashboardModel`, like `paymentsLedger` does for the paid ones). No rule moved. |
 | routes / controllers | unchanged | `/api/finance/dashboard` and `/detail/:tile` keep their shape, with the new fields. |
 
 ### 4.2 Client (`client/src/`)
 
 | Layer | File | Responsibility |
 |---|---|---|
-| — | `index.html` | `viewport-fit=cover` (rule 1). |
-| components | `StickyTotalBar.jsx` | Side + bottom safe-area padding (rule 2). |
-| app shell | `App.jsx`, `SupportSessionBar.jsx`, `TouristTaxDock.jsx`, `StepperPage.jsx`, `SidePanel.jsx` | Inset audit (rule 3) — only where an inset is missing. |
-| components | `ReservationLinkLine.jsx` (**new, generic**) | The identity line as a router link + chevron, 44 px target, accessible name (rule 5). Reused by every subject and exposed to plugins. |
-| components | `PaymentDeadlinesAlert.jsx`, `CancellationCompensationsPendingAlert.jsx`, `UpdateAvailableAlert.jsx`, iCal / new reservations / repaired numbers alerts | Use `ReservationLinkLine` / add the page action (rules 6–7). |
-| plugins | `plugins/sdk` + each plugin alert | Re-export `ReservationLinkLine` via the SDK; plugin alerts use it (rule 8). |
-| pages | `FinancePage.jsx` | Tile labels / captions (rules 10–11), the projection card (rule 18). |
-| components | `CashProjectionChart.jsx` (**new, generic**) | Recharts cumulative line (solid / dashed) + monthly bars small chart + today marker + date cursor; renders the server series only. |
-| components | `FinanceDetailPanel.jsx` | Month-grouped tables for `collected` and `toCollect` (rules 16–17). |
-| constants | `constants/financeDefinitions.js` | New « i » definitions of the two tiles and the chart. |
+| — | `client/index.html` | `viewport-fit=cover` (rule 1). |
+| components | `client/src/components/StickyTotalBar.jsx` | Side + bottom safe-area padding (rule 2). |
+| app shell | `client/src/App.jsx`, `client/src/components/SupportSessionBar.jsx`, `client/src/components/TouristTaxDock.jsx`, `client/src/components/StepperPage.jsx`, `client/src/components/SidePanel.jsx` | Inset audit (rule 3) — only where an inset is missing. |
+| components | `client/src/components/ReservationLinkLine.jsx` (**new, generic**) | The identity line as a router link + chevron, 44 px target, accessible name (rule 5). Reused by every subject and exposed to plugins. |
+| components | `client/src/components/PaymentDeadlinesAlert.jsx`, `client/src/components/CancellationCompensationsPendingAlert.jsx`, `client/src/components/UpdateAvailableAlert.jsx`, iCal / new reservations / repaired numbers alerts | Use `ReservationLinkLine` / add the page action (rules 6–7). |
+| plugins | `client/src/plugins/sdk` + each plugin alert | Re-export `ReservationLinkLine` via the SDK; plugin alerts use it (rule 8). |
+| pages | `client/src/pages/FinancePage.jsx` | Tile labels / captions (rules 10–11), the projection card (rule 18). |
+| components | `client/src/components/CashProjectionChart.jsx` (**new, generic**) | Recharts cumulative line (solid / dashed) + monthly bars small chart + today marker + date cursor; renders the server series only. |
+| components | `client/src/components/FinanceDetailPanel.jsx` | Month-grouped tables for `collected` and `toCollect` (rules 16–17). |
+| constants | `client/src/constants/financeDefinitions.js` | New « i » definitions of the two tiles and the chart. |
 
 ### 4.3 API contract
 

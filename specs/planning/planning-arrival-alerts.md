@@ -119,28 +119,28 @@ glance, what to handle at check-in.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | — | — | — | Caution / platform badges: **no server change** (`reservationsModel` already returns `cautionAmount`/`cautionReceived`; `properties.cleaningHours` exists). |
-| `utils/` | `utils/bedLinenAdequacy.js` | C | Pure `computeBedLinenAlert({ reservation, options, bedLinenProvidedByDefault })` → `null` / `{type:'no_linen'}` / `{type:'capacity',capacity,required}` (rule 6). |
-| `models/` | `models/reservationsModel.js` | T | `getByIdWithDetails` computes `bedLinenProvidedByDefault` (query `property_option_defaults`) + sets `reservation.bedLinenAlert` via the util. |
-| `utils/` | `utils/planningArrivalAlerts.js` | C | Pure `computePlanningAlerts({ stays, cleaningHoursByProperty, propertyTimes, from, to })` → `{ arrivals, departures }` (rules 1–3, 7–11), `cleaningLabel` (rule 11). (2026-10-27) |
-| `models/` | `models/planningAlertsModel.js` | C | `alertsInRange({ from, to })`: loads the real stays of `[from − 7 d, to + 7 d]` with their client names and every logement's `cleaningHours` and default check-in / check-out (rule 11), hands them to the util. (2026-10-27) |
-| `controllers/` | `controllers/planningController.js` | T | `days` handler: validates `from`/`to` (400 `INVALID_DATE_RANGE`) and returns `alerts: planningAlertsModel.alertsInRange(...)` with the window's days (the `alerts` handler was removed 2026-10-28). |
-| `routes/` | `routes/planning.js` | T | `GET /days` carries the alerts (`GET /alerts` removed 2026-10-28). Reception reads it through the existing `GET /planning/*` allowlist entry. |
+| `server/src/utils/` | `server/src/utils/bedLinenAdequacy.js` | C | Pure `computeBedLinenAlert({ reservation, options, bedLinenProvidedByDefault })` → `null` / `{type:'no_linen'}` / `{type:'capacity',capacity,required}` (rule 6). |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `getByIdWithDetails` computes `bedLinenProvidedByDefault` (query `property_option_defaults`) + sets `reservation.bedLinenAlert` via the util. |
+| `server/src/utils/` | `server/src/utils/planningArrivalAlerts.js` | C | Pure `computePlanningAlerts({ stays, cleaningHoursByProperty, propertyTimes, from, to })` → `{ arrivals, departures }` (rules 1–3, 7–11), `cleaningLabel` (rule 11). (2026-10-27) |
+| `server/src/models/` | `server/src/models/planningAlertsModel.js` | C | `alertsInRange({ from, to })`: loads the real stays of `[from − 7 d, to + 7 d]` with their client names and every logement's `cleaningHours` and default check-in / check-out (rule 11), hands them to the util. (2026-10-27) |
+| `server/src/controllers/` | `server/src/controllers/planningController.js` | T | `days` handler: validates `from`/`to` (400 `INVALID_DATE_RANGE`) and returns `alerts: planningAlertsModel.alertsInRange(...)` with the window's days (the `alerts` handler was removed 2026-10-28). |
+| `server/src/routes/` | `server/src/routes/planning.js` | T | `GET /days` carries the alerts (`GET /alerts` removed 2026-10-28). Reception reads it through the existing `GET /planning/*` allowlist entry. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `reservationConflicts.js` | T | `cleaningTurnoverConflict` removed on 2026-10-27 — the comparison moved to the server (rule 7). |
-| `services` | `api.js` | T | The alerts come with the window's `GET /planning/days` (`getPlanningAlerts` removed 2026-10-28). |
-| `pages/` | `PlanningPage.jsx` | T | `detectAlerts` and the properties load removed (2026-10-27): the page loads `getPlanningAlerts` with each window (merged on the infinite scroll) and passes `alerts.arrivals[id]` to `ReservationCard`, `alerts.departures[id]` to `DepartureMiniRow` (rule 10). |
-| `components/` | `ReservationCard.js` | T | « Caution à percevoir » badge; **platform badge** (rule 5); **bed-linen alert** badge (rule 6) rendering `reservation.bedLinenAlert` (warning chip + `WarningAmber` icon). |
-| `constants/` | `platforms.js` | T | New `formatPlatformLabel(platform)` display helper (capitalises `direct`); reuses existing `getPlatformColor`. |
-| `App.js` | `App.js` | T | Planning sidebar icon broom → `CalendarMonth` (a broom reads as pejorative for the cleaning role). |
+| `client/src/utils/` | `client/src/utils/reservationConflicts.js` | T | `cleaningTurnoverConflict` removed on 2026-10-27 — the comparison moved to the server (rule 7). |
+| `services` | `client/src/api.js` | T | The alerts come with the window's `GET /planning/days` (`getPlanningAlerts` removed 2026-10-28). |
+| `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | `detectAlerts` and the properties load removed (2026-10-27): the page loads `getPlanningAlerts` with each window (merged on the infinite scroll) and passes `alerts.arrivals[id]` to `ReservationCard`, `alerts.departures[id]` to `DepartureMiniRow` (rule 10). |
+| `client/src/components/` | `client/src/components/ReservationCard.jsx` | T | « Caution à percevoir » badge; **platform badge** (rule 5); **bed-linen alert** badge (rule 6) rendering `reservation.bedLinenAlert` (warning chip + `WarningAmber` icon). |
+| `client/src/constants/` | `client/src/constants/platforms.js` | T | New `formatPlatformLabel(platform)` display helper (capitalises `direct`); reuses existing `getPlatformColor`. |
+| `client/src/App.jsx` | `client/src/App.jsx` | T | Planning sidebar icon broom → `CalendarMonth` (a broom reads as pejorative for the cleaning role). |
 
 **Component reuse declaration:** consumes existing primitives (MUI `Chip`/`Box`/icons) inside the
 already-extracted `ReservationCard`. No new generic component; the caution badge mirrors the
 in-card complement badge, and the platform badge reuses the shared `getPlatformColor` /
-`formatPlatformLabel` from `constants/platforms.js`.
+`formatPlatformLabel` from `client/src/constants/platforms.js`.
 
 ### 4.3 API contract
 

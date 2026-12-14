@@ -50,15 +50,15 @@ date and dismisses the picker.
 ### Client (`client/src/`)
 | Layer | File | C/T | Responsibility |
 |---|---|---|---|
-| components | `components/DateField.jsx` | C | Generic native date input: a thin `TextField` wrapper that forces `type="date"` and, after the caller's `onChange`, **blurs the input** so the native calendar closes on selection — unless the change was typed (a key pressed on the field less than 500 ms before; reading of 2026-11-02). While typing it holds the `htmlInput` `min` / `max` of the first key press until the blur or a pointer press. The caller's `onKeyDown`, `onPointerDown` and `onBlur` still fire. |
-| components | `components/reservation/StaySection.jsx` | T | « Date d'arrivée » / « Date de départ », with bounds derived from the typed value. |
-| components | `components/reservation/FinanceSection.jsx` | T | « Encaissé le ». |
-| components | `components/reservation/PaymentMarkForm.jsx` | T | The payment date (`autoFocus`). |
-| components | `components/reservation/InstallmentPlanCard.jsx` | T | An installment's due date (`max` = arrival; committed on blur and Enter). |
-| components | `components/reservation/MidStayNoteRow.jsx` | T | A mid-stay note's date. |
-| components | `components/reservation/RefundDialog.jsx` | T | The refund date. |
-| components | `components/CancellationCompensationDialog.jsx` | T | Its 4 date fields. |
-| plugins | `plugins/sdk/index.js` | T | Exports `DateField` to plugins; used by `plugins/linen/LaundryExtraTripDialog.jsx`. |
+| components | `client/src/components/DateField.jsx` | C | Generic native date input: a thin `TextField` wrapper that forces `type="date"` and, after the caller's `onChange`, **blurs the input** so the native calendar closes on selection — unless the change was typed (a key pressed on the field less than 500 ms before; reading of 2026-11-02). While typing it holds the `htmlInput` `min` / `max` of the first key press until the blur or a pointer press. The caller's `onKeyDown`, `onPointerDown` and `onBlur` still fire. |
+| components | `client/src/components/reservation/StaySection.jsx` | T | « Date d'arrivée » / « Date de départ », with bounds derived from the typed value. |
+| components | `client/src/components/reservation/FinanceSection.jsx` | T | « Encaissé le ». |
+| components | `client/src/components/reservation/PaymentMarkForm.jsx` | T | The payment date (`autoFocus`). |
+| components | `client/src/components/reservation/InstallmentPlanCard.jsx` | T | An installment's due date (`max` = arrival; committed on blur and Enter). |
+| components | `client/src/components/reservation/MidStayNoteRow.jsx` | T | A mid-stay note's date. |
+| components | `client/src/components/reservation/RefundDialog.jsx` | T | The refund date. |
+| components | `client/src/components/CancellationCompensationDialog.jsx` | T | Its 4 date fields. |
+| plugins | `client/src/plugins/sdk/index.js` | T | Exports `DateField` to plugins; used by `client/src/plugins/linen/LaundryExtraTripDialog.jsx`. |
 
 The readings of 2026-11-02 apply to every caller above, the SDK export included.
 

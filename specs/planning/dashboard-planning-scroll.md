@@ -315,34 +315,34 @@ any more.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `planning.js` | T | `GET /today`, `GET /days`; `GET /alerts` and `GET /option-cards` removed (rule 10) |
-| `controllers/` | `planningController.js` | T | `today` and `days` handlers: validate the window (rule 9), assemble the payload, apply the reception view; `alerts` / `optionCards` methods removed |
-| `models/` | `planningDaysModel.js` | C | Ids of the stays starting / ending in `[from, to]` and the first arrival day after a date (`kind = 'reservation'`, order of rule 1), one prepared statement each |
-| `models/` | `breakfastModel.js`, `planningOptionCardsModel.js`, `planningAlertsModel.js` | — | Reused as is (range reads) |
-| `models/` | `reservationsModel.js` | — | `getByIdWithDetails` reused for the stay shape |
-| `utils/` | `planningDays.js` | C | Pure: the window's day list (every date, labels, `isToday` / `isPast`), grouping of stays by day, `relativeLabel`, the 31-day bound; French labels via `frenchDayLabel` |
-| `utils/` | `upcomingArrivals.js` | T | `frenchDayLabel` gains the year outside the current year (used by both) — `/reservations/upcoming` keeps its current labels for this year's days |
-| `utils/` | `receptionView.js` | — | `toReceptionReservationView` reused |
-| `middleware/` | `enforceRoleAccess.js` | — | No change: `GET /planning/*` already open to reception (drift test updated for the two removed paths only if it lists them) |
-| `scheduledTasks.js`, `database.js` | — | — | None |
+| `server/src/routes/` | `server/src/routes/planning.js` | T | `GET /today`, `GET /days`; `GET /alerts` and `GET /option-cards` removed (rule 10) |
+| `server/src/controllers/` | `server/src/controllers/planningController.js` | T | `today` and `days` handlers: validate the window (rule 9), assemble the payload, apply the reception view; `alerts` / `optionCards` methods removed |
+| `server/src/models/` | `server/src/models/planningDaysModel.js` | C | Ids of the stays starting / ending in `[from, to]` and the first arrival day after a date (`kind = 'reservation'`, order of rule 1), one prepared statement each |
+| `server/src/models/` | `server/src/models/breakfastModel.js`, `server/src/models/planningOptionCardsModel.js`, `server/src/models/planningAlertsModel.js` | — | Reused as is (range reads) |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | — | `getByIdWithDetails` reused for the stay shape |
+| `server/src/utils/` | `server/src/utils/planningDays.js` | C | Pure: the window's day list (every date, labels, `isToday` / `isPast`), grouping of stays by day, `relativeLabel`, the 31-day bound; French labels via `frenchDayLabel` |
+| `server/src/utils/` | `server/src/utils/upcomingArrivals.js` | T | `frenchDayLabel` gains the year outside the current year (used by both) — `/reservations/upcoming` keeps its current labels for this year's days |
+| `server/src/utils/` | `server/src/utils/receptionView.js` | — | `toReceptionReservationView` reused |
+| `server/src/middleware/` | `server/src/middleware/enforceRoleAccess.js` | — | No change: `GET /planning/*` already open to reception (drift test updated for the two removed paths only if it lists them) |
+| `server/src/scheduledTasks.js`, `server/src/database.js` | — | — | None |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `Dashboard.jsx` | T | One `getPlanningToday()`; folded lines (rule 4); « Prochaine arrivée » (rule 5); date cluster, `pickedDate`, `addIsoDays`, the phone strip and the `getReservations` / `getReservation` calls removed |
-| `pages/` | `PlanningPage.jsx` | T | Renders the timeline from `usePlanningTimeline`; « Aujourd'hui » action; date cluster, `startDate`, `DAYS_AHEAD`, the five-call loader, the window scroll listener and the client grouping of days removed |
-| `components/` | `NextArrivalBlock.jsx` | C | Specific (home): the date head + compact rows of rule 5 |
-| `components/` | `FoldedDayList.jsx` | C | Generic: a section title + one muted line when its list is empty, else its children (home lists; the « Réservations à venir » day sections and the console are candidates) |
-| `components/` | `PlanningDayHeader.jsx` | C | Specific: the sticky day header (today / done / past tones, task chip), extracted from `PlanningPage.jsx:650-681` |
-| `components/` | `PageActionBar.jsx` | T | Publishes `--gf-page-bar-bottom` on `document.documentElement` (ResizeObserver; removed on unmount) |
-| `hooks/` | `useInfiniteEdgeScroll.js` | C | **Generic, shared**: bidirectional edge detection, prepend/release anchoring, bounded chaining and scroll-to-anchor, for a scroller element **or** the window, over any ordered keys carrying a `data-scroll-anchor` attribute |
-| `hooks/` | `usePlanningTimeline.js` | C | Specific: the window grid (rule 11), per-window state (loading / loaded / failed), the plugin loads per window, the 8-window cap, targeted reloads (rule 21) |
-| `hooks/` | `useServerToday.js` | — | Reused |
-| `utils/` | `planningTimeline.js` | C | Pure: merges windows + plugin dates into the drawn sequence of days and « Rien de prévu » runs (rule 15) |
-| `utils/` | `planningDayTasks.js`, `planningDayOrder.js` | — | Reused unchanged |
-| `constants/` | `planningCopy.js` | C | French strings of both pages (« Rien de prévu », « Aucun départ aujourd'hui », « Prochaine arrivée », edge error) |
-| `api.js` | `api.js` | T | `getPlanningToday()`, `getPlanningDays({ from, to })`; `getPlanningAlerts`, `getPlanningOptionCards` removed |
+| `client/src/pages/` | `client/src/pages/Dashboard.jsx` | T | One `getPlanningToday()`; folded lines (rule 4); « Prochaine arrivée » (rule 5); date cluster, `pickedDate`, `addIsoDays`, the phone strip and the `getReservations` / `getReservation` calls removed |
+| `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | Renders the timeline from `usePlanningTimeline`; « Aujourd'hui » action; date cluster, `startDate`, `DAYS_AHEAD`, the five-call loader, the window scroll listener and the client grouping of days removed |
+| `client/src/components/` | `client/src/components/NextArrivalBlock.jsx` | C | Specific (home): the date head + compact rows of rule 5 |
+| `client/src/components/` | `client/src/components/FoldedDayList.jsx` | C | Generic: a section title + one muted line when its list is empty, else its children (home lists; the « Réservations à venir » day sections and the console are candidates) |
+| `client/src/components/` | `client/src/components/PlanningDayHeader.jsx` | C | Specific: the sticky day header (today / done / past tones, task chip), extracted from `client/src/pages/PlanningPage.jsx:650-681` |
+| `client/src/components/` | `client/src/components/PageActionBar.jsx` | T | Publishes `--gf-page-bar-bottom` on `document.documentElement` (ResizeObserver; removed on unmount) |
+| `client/src/hooks/` | `client/src/hooks/useInfiniteEdgeScroll.js` | C | **Generic, shared**: bidirectional edge detection, prepend/release anchoring, bounded chaining and scroll-to-anchor, for a scroller element **or** the window, over any ordered keys carrying a `data-scroll-anchor` attribute |
+| `client/src/hooks/` | `client/src/hooks/usePlanningTimeline.js` | C | Specific: the window grid (rule 11), per-window state (loading / loaded / failed), the plugin loads per window, the 8-window cap, targeted reloads (rule 21) |
+| `client/src/hooks/` | `client/src/hooks/useServerToday.js` | — | Reused |
+| `client/src/utils/` | `client/src/utils/planningTimeline.js` | C | Pure: merges windows + plugin dates into the drawn sequence of days and « Rien de prévu » runs (rule 15) |
+| `client/src/utils/` | `client/src/utils/planningDayTasks.js`, `client/src/utils/planningDayOrder.js` | — | Reused unchanged |
+| `client/src/constants/` | `client/src/constants/planningCopy.js` | C | French strings of both pages (« Rien de prévu », « Aucun départ aujourd'hui », « Prochaine arrivée », edge error) |
+| `client/src/api.js` | `client/src/api.js` | T | `getPlanningToday()`, `getPlanningDays({ from, to })`; `getPlanningAlerts`, `getPlanningOptionCards` removed |
 
 **Shared scroll hook — coordination with `calendar-property-parity`.** The general calendar's
 `useInfiniteMonthScroll` is the behaviour reference; it is month-shaped and bound to an inner scroller,

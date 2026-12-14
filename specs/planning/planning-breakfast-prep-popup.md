@@ -49,9 +49,9 @@ Clicking a breakfast card opens a small popup summarizing exactly what to prepar
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `BreakfastPrepDialog.js` | C | The popup: header (title + time pill + subtitle + date), pictogram lines filtered to non-zero, note, empty state, Fiche/Fermer actions |
-| `components/` | `OptionDayCard.js` | T | `onItemClick(reservationId)` → `onItemClick(reservationId, item)` (additive 2nd argument; existing callers unaffected) |
-| `pages/` | `PlanningPage.js` | T | Breakfast card gets a dedicated `onItemClick` opening the popup with the full item; renders `<BreakfastPrepDialog>`; its « Fiche » action delegates to the existing `openReservation` |
+| `client/src/components/` | `client/src/components/BreakfastPrepDialog.jsx` | C | The popup: header (title + time pill + subtitle + date), pictogram lines filtered to non-zero, note, empty state, Fiche/Fermer actions |
+| `client/src/components/` | `client/src/components/OptionDayCard.jsx` | T | `onItemClick(reservationId)` → `onItemClick(reservationId, item)` (additive 2nd argument; existing callers unaffected) |
+| `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | Breakfast card gets a dedicated `onItemClick` opening the popup with the full item; renders `<BreakfastPrepDialog>`; its « Fiche » action delegates to the existing `openReservation` |
 
 **Component reuse declaration:**
 

@@ -219,39 +219,39 @@ the top bar says which page is open.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `dashboard.js` | T | `GET /attention`; wires the core sources (`coreAttentionSources`, exported for the key check) |
-| `routes/` | `emails.js`, `emailReadiness.js` | T | Export their controller so the attention read calls the same handler |
-| `controllers/` | `dashboardAttentionController.js` | C | Reads every core subject and every live plugin subject through their own handlers, builds the payload |
-| `utils/` | `dashboardAttention.js` | C | Pure: severities, core subject summaries (titles, details, plurals), filter/sort/split/total |
-| `utils/` | `handlerPayload.js` | C | Runs an Express handler in-process: `{ ok, body }` or `{ ok: false, reason }` (rule 20) |
-| `plugins/sdk/` | `createContext.js`, `registry.js`, `version.js` | T | `ctx.attention(...)`, record field `attention`, SDK 1.4.0 |
-| `plugins/gate-access/` | `index.js`, `attention.js`, `manifest.json` | T | Subject `gate-keys` (pinned) |
-| `plugins/linen/` | `index.js`, `attention.js`, `manifest.json` | T | Subject `linen-shortage` |
-| `plugins/tariff-recipes/` | `index.js`, `attention.js`, `manifest.json` | T | Subject `recipe-runs` |
-| `plugins/gites-de-france-intake/` | `index.js`, `attention.js`, `manifest.json` | T | Subject `gdf-intake` |
-| `plugins/booking-intake/` | `index.js`, `attention.js`, `manifest.json` | T | Subjects `booking-intake`, `booking-intake-urgent` |
-| `plugins/website-booking/` | `index.js`, `attention.js`, `manifest.json` | T | Subject `site-requests` |
-| `plugins/hourly-resources/`, `online-payment/`, `accounting-export/` | `manifest.json` | T | Version bump only (their client pages drop `titleOnXs`) |
+| `server/src/routes/` | `server/src/routes/dashboard.js` | T | `GET /attention`; wires the core sources (`coreAttentionSources`, exported for the key check) |
+| `server/src/routes/` | `server/src/routes/emails.js`, `server/src/routes/emailReadiness.js` | T | Export their controller so the attention read calls the same handler |
+| `server/src/controllers/` | `server/src/controllers/dashboardAttentionController.js` | C | Reads every core subject and every live plugin subject through their own handlers, builds the payload |
+| `server/src/utils/` | `server/src/utils/dashboardAttention.js` | C | Pure: severities, core subject summaries (titles, details, plurals), filter/sort/split/total |
+| `server/src/utils/` | `server/src/utils/handlerPayload.js` | C | Runs an Express handler in-process: `{ ok, body }` or `{ ok: false, reason }` (rule 20) |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js`, `server/src/plugins/sdk/version.js` | T | `ctx.attention(...)`, record field `attention`, SDK 1.4.0 |
+| `server/src/plugins/gate-access/` | `server/src/plugins/gate-access/index.js`, `server/src/plugins/gate-access/attention.js`, `server/src/plugins/gate-access/manifest.json` | T | Subject `gate-keys` (pinned) |
+| `server/src/plugins/linen/` | `server/src/plugins/linen/index.js`, `server/src/plugins/linen/attention.js`, `server/src/plugins/linen/manifest.json` | T | Subject `linen-shortage` |
+| `server/src/plugins/tariff-recipes/` | `server/src/plugins/tariff-recipes/index.js`, `server/src/plugins/tariff-recipes/attention.js`, `server/src/plugins/tariff-recipes/manifest.json` | T | Subject `recipe-runs` |
+| `server/src/plugins/gites-de-france-intake/` | `server/src/plugins/gites-de-france-intake/index.js`, `server/src/plugins/gites-de-france-intake/attention.js`, `server/src/plugins/gites-de-france-intake/manifest.json` | T | Subject `gdf-intake` |
+| `server/src/plugins/booking-intake/` | `server/src/plugins/booking-intake/index.js`, `server/src/plugins/booking-intake/attention.js`, `server/src/plugins/booking-intake/manifest.json` | T | Subjects `booking-intake`, `booking-intake-urgent` |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/index.js`, `server/src/plugins/website-booking/attention.js`, `server/src/plugins/website-booking/manifest.json` | T | Subject `site-requests` |
+| `server/src/plugins/hourly-resources/`, `server/src/plugins/online-payment/`, `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/manifest.json` | T | Version bump only (their client pages drop `titleOnXs`) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `Dashboard.jsx` | T | New order, no KPI tiles, pinned + box, « Aujourd'hui » fix |
-| `components/` | `AttentionCard.jsx` | C | Generic: one dashboard subject, card or embedded |
-| `components/` | `AttentionInbox.jsx` | C | Generic: the « À traiter » box (rows, unfold in place, unavailable line), the pinned cards, and `LegacyPluginAlerts` for SDK < 1.4.0 packages |
-| `components/` | `attentionSubjects.js` | C | Key → component of each core subject, plus the plugin contributions by key |
-| `components/` | the ten core `*Alert.jsx` / `TwoFactorNudgeCard.jsx` | T | Render through `AttentionCard` with the server's `attention` |
-| `components/` | `PageActionBar.jsx` | T | Publishes its title; no title on `xs`; empty bar not drawn on `xs`; `titleOnXs` removed |
-| `components/` | `AppVersionBadge.jsx` | T | Top bar: update pill only; `AppVersionFooter` export for the drawer foot |
-| `components/` | `StatusBadge.jsx` | T | Label in `<sem>.text` |
-| `components/` | `EmailComposeDialog.jsx`, `EmailLogViewDialog.jsx`, `EmailManualSendDialog.jsx` | T | `*.lighter` → `*.soft` |
-| `hooks/` | `usePageTitle.jsx` | C | Context: the page bar publishes, the top bar reads |
-| `hooks/` | `useAttention.js` | C | Loads `/dashboard/attention`, reloads after writes |
-| `api.js` | `api.js` | T | `getAttention()`; every successful write dispatches `guestflow:data-changed` |
-| `theme.js` | `theme.js` | T | `<sem>.text` tokens |
-| `App.jsx` | `App.jsx` | T | Title on `xs`, 256 px drawer, wrapping labels, chevron buttons, version foot, menu button name |
-| `plugins/sdk/` | `index.js` | T | Exports `AttentionCard` |
+| `client/src/pages/` | `client/src/pages/Dashboard.jsx` | T | New order, no KPI tiles, pinned + box, « Aujourd'hui » fix |
+| `client/src/components/` | `client/src/components/AttentionCard.jsx` | C | Generic: one dashboard subject, card or embedded |
+| `client/src/components/` | `client/src/components/AttentionInbox.jsx` | C | Generic: the « À traiter » box (rows, unfold in place, unavailable line), the pinned cards, and `LegacyPluginAlerts` for SDK < 1.4.0 packages |
+| `client/src/components/` | `client/src/components/attentionSubjects.js` | C | Key → component of each core subject, plus the plugin contributions by key |
+| `client/src/components/` | the ten core `client/src/components/*Alert.jsx` / `client/src/components/TwoFactorNudgeCard.jsx` | T | Render through `AttentionCard` with the server's `attention` |
+| `client/src/components/` | `client/src/components/PageActionBar.jsx` | T | Publishes its title; no title on `xs`; empty bar not drawn on `xs`; `titleOnXs` removed |
+| `client/src/components/` | `client/src/components/AppVersionBadge.jsx` | T | Top bar: update pill only; `AppVersionFooter` export for the drawer foot |
+| `client/src/components/` | `client/src/components/StatusBadge.jsx` | T | Label in `<sem>.text` |
+| `client/src/components/` | `client/src/components/EmailComposeDialog.jsx`, `client/src/components/EmailLogViewDialog.jsx`, `client/src/components/EmailManualSendDialog.jsx` | T | `*.lighter` → `*.soft` |
+| `client/src/hooks/` | `client/src/hooks/usePageTitle.jsx` | C | Context: the page bar publishes, the top bar reads |
+| `client/src/hooks/` | `client/src/hooks/useAttention.js` | C | Loads `/dashboard/attention`, reloads after writes |
+| `client/src/api.js` | `client/src/api.js` | T | `getAttention()`; every successful write dispatches `guestflow:data-changed` |
+| `client/src/theme.js` | `client/src/theme.js` | T | `<sem>.text` tokens |
+| `client/src/App.jsx` | `client/src/App.jsx` | T | Title on `xs`, 256 px drawer, wrapping labels, chevron buttons, version foot, menu button name |
+| `client/src/plugins/sdk/` | `client/src/plugins/sdk/index.js` | T | Exports `AttentionCard` |
 | `plugins/*/` | the seven plugin alerts | T | Render through `AttentionCard` |
 | pages using `titleOnXs` | 17 files | T | Prop removed |
 
@@ -270,13 +270,13 @@ the top bar says which page is open.
 | GET | `/api/dashboard/attention` | `{ pinned: Subject[], items: Subject[], total: number, unavailable: string[], unavailableLabel: string, declared: string[] }`, `Subject = { key, severity, count, title, detail }` | Admin only. Never fails because of one subject; a failing one is named (rule 20). |
 
 **Integrated review of inte/plugins (2026-10-19)** — rules 23–24:
-- Client `hooks/usePageTitle.jsx`: the provider also holds the top bar's action slot
+- Client `client/src/hooks/usePageTitle.jsx`: the provider also holds the top bar's action slot
   (`TopBarActionSlot`, kept mounted and hidden during the phone search; `useTopBarActionSlot`, null
   when the title has no room) and the title-room flag (`useSetTopBarTitleRoom`).
-- Client `App.jsx`: renders the slot on phones, before the search button (flex `order`);
+- Client `client/src/App.jsx`: renders the slot on phones, before the search button (flex `order`);
   `useTopBarTitleRoom` measures whether the title keeps its full text beside one more button.
-- Client `pages/CalendarPage.jsx`: no month action on a phone showing one logement (week view).
-- Client `components/PageActionBar.jsx`: portals its single button into the slot (rule 23); row aligned
+- Client `client/src/pages/CalendarPage.jsx`: no month action on a phone showing one logement (week view).
+- Client `client/src/components/PageActionBar.jsx`: portals its single button into the slot (rule 23); row aligned
   to the top on xs (rule 24).
 
 ## 5. Data model
