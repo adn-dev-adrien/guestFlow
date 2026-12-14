@@ -59,22 +59,35 @@ refuses a change that leaves the hand-written part wrong.
    one-off carve-outs. `docs:check` also fails on a precedence list naming an unknown component.
 3. **Specs are coupled automatically.** A spec is linked to a component when its §4 Architecture
    section (or its domain `INDEX.md` line's `Code:` paths) cites a file of that component.
-4. **A dead spec path fails the check** when the spec's status is `Approved` or `Implemented` and a
-   path it cites in §4, written from the repository root (`server/src/…`), matches no file and no
-   directory. A root-anchored path resolves **exactly** (a file, a directory or a glob from the root):
-   no layer folder is prepended and no suffix is tried, so `server/src/routes/fleet.js` stays dead
-   even though `control-plane/server/src/routes/fleet.js` exists. Specs in `Draft`, `Superseded` or
-   other statuses only show a warning in the site, and so does an abbreviated path (`routes/x.js`, a
-   bare `x.js`): specs written before the layer folders were renamed abbreviate hundreds of them
-   (~850), and those alone are resolved by layer and suffix, which is also what couples a spec to a
-   box. **Owner decision 2026-12-14**: they stay warnings in this PR; a separate follow-up PR rewrites
-   them as root-anchored paths, after which rule 4 becomes blocking for every cited path. Not
-   citations: a path in the same table cell or clause as an explicit gone-marker (« removed »,
+4. **A dead or abbreviated spec path fails the check** when the spec's status is `Approved` or
+   `Implemented`. Every path it cites in §4, and every path of its `INDEX.md` `Code:` line, must be
+   **written from the repository root** (`server/src/utils/x.js`) and match a file, a directory or a glob.
+   A root-anchored path resolves **exactly**: no layer folder is prepended and no suffix is tried, so
+   `server/src/routes/fleet.js` stays dead even though `control-plane/server/src/routes/fleet.js` exists.
+   An **abbreviated** path (`utils/x.js`, a bare `x.js`) also fails, even when it would resolve, and the
+   message names the spec, the token and the root-anchored spelling when there is only one (« write it
+   from the root: `server/src/utils/x.js` »), or lists the candidates when several layers share the name.
+   Specs in `Draft`, `Superseded` or any other status only warn (the site shows the warnings on the spec
+   page). **Owner decision 2026-12-14**: the abbreviated paths were rewritten as root paths in one pass
+   (a spec's `~~`struck`~~` citation of a gone file stays exempt), then this rule became blocking.
+   **Not citations**: a path in the same table cell or clause as an explicit gone-marker (« removed »,
    « deleted », « renamed », « no longer », « legacy »…, or struck through `~~`x`~~`; a bare « was »,
-   « replaces » or « migrated » is not one), a table row of another repository
-   (`| solio-site | … |`), runtime or build output (`e2e/.auth/`, `build/`, `dist/`, a whole segment
-   only, never `build.mjs`) and `changelog.d/` fragments (the release folds and deletes them). A folder
-   that resolves to more than 40 files links no box (too broad to say anything).
+   « replaces » or « migrated » is not one), a table row of another repository (`| solio-site | … |`),
+   runtime or build output (`e2e/.auth/`, `build/`, `dist/`, a whole segment only, never `build.mjs`) and
+   `changelog.d/` fragments (the release folds and deletes them). **Exemptions**, each narrow and tested:
+   (a) a bare name that is a tracked file at the repository root (`README.md`, `package.json`,
+   `release.sh`) counts as anchored; (b) a single-segment folder equal to a layer label of
+   `specs/TEMPLATE.md` §4 (`pages/`, `components/`, `hooks/`, `services/`, `utils/`, `constants/`,
+   `styles/`, `routes/`, `controllers/`, `models/`, `middleware/`, `tasks/`) is a label, not a path;
+   (c) other repositories: `integrations/wordpress/solio-site/…` (private, not tracked) and
+   `sowel-*/…`; (d) the deploy and runtime files of the host, an explicit list: `current/`, `releases/`,
+   `data/`, `uploads/`, `logs/`, `backups/`, `sites/`, `plugins-dist/`, `ecosystem.config.js`,
+   `prometheus.yml`, `manifest.txt`, `seed.json`, `rules/adn-rules.yml`; (e) tokens that are not paths:
+   an extension alone (`.js`, `.user.js`), a scoped package (`@acme/…`), a `module.member` reference
+   (`utils/occupancy.validateAvailability`); (f) a bare glob (`*.test.js`) is read over base names: it
+   passes when it matches a file, fails in an `Approved`/`Implemented` spec when it matches nothing and
+   is quiet in any other status. A folder that resolves to more than 40 files links no box (too broad to
+   say anything).
 5. **Sequence diagrams are checked, not trusted.** Each sequence in `model.mjs` names its
    participants by model id (person, external system, container, component) or by file path, and
    each message by the function it calls when there is one. An unknown id, a missing file, a function
@@ -123,7 +136,7 @@ refuses a change that leaves the hand-written part wrong.
 ### 4.1 Build tooling (new, `scripts/architecture/`)
 - `scripts/architecture/build.mjs` — CLI: `--check` (rules 2–5, exit code), `--out <file>`, `--open`; orchestrates load → extract → link → render.
 - `scripts/architecture/extract.mjs` — static parse (no `require` of app code): CommonJS/ESM exports and imports, Express route declarations, SQL table names in statements, PHP classes and methods, `server/src/schema.sql` + `server/src/database.js` tables, columns and foreign keys.
-- `scripts/architecture/specs.mjs` — reads `specs/**/*.md` (title, status, numbered §3 rules, §4 paths) and `specs/*/INDEX.md` `Code:` paths.
+- `scripts/architecture/specs.mjs` — reads `specs/**/*.md` (title, status, numbered §3 rules, §4 paths) and `specs/*/INDEX.md` `Code:` paths (with their gone-markers, for rule 4).
 - `scripts/architecture/check.mjs` — pure functions for rules 2–5, returning actionable messages.
 - `scripts/architecture/render.mjs` + `scripts/architecture/template/` — HTML, CSS and client JS of the site (layout of the SVG diagrams, zoom, search, panels), data embedded as JSON.
 - `server/src/tests/architecture-docs-*.unit.test.js` — unit tests (node --test, home of the repository tooling meta tests) citing this spec's rules, one file per subject.
@@ -159,14 +172,14 @@ blue, externals grey, modules blue outline, tables amber outline), detail panel 
 ### Unit tests (`server/src/tests/architecture-docs-*.unit.test.js`)
 - Extraction on fixtures: CommonJS and ESM exports, Express routes, SQL tables, PHP classes, schema foreign keys.
 - Rule 2: unmapped file and doubly-mapped file fail with their path; no catch-all (a brand-new util, page, plugin folder, route is unmapped on the real model); precedence resolves inside one container only; mailers, plugin guards and migrations land in their true domain; `a/**/b.js` does not match `a/xb.js`.
-- Rules 3–4: spec linked through §4 and through `INDEX.md`; dead path fails for `Implemented`, warns for `Draft`; a root path resolves exactly (no suffix fallback onto another layer); gone-markers are clause-local; `changelog.d/` fragments are exempt while `build.mjs` is not.
+- Rules 3–4: spec linked through §4 and through `INDEX.md`; dead path fails for `Implemented`, warns for `Draft`; a root path resolves exactly (no suffix fallback onto another layer); an abbreviated path fails for `Approved`/`Implemented` with its root-anchored suggestion (or the candidates), warns for `Draft`, and fails on an `INDEX.md` `Code:` line; a struck-through path passes; each exemption (root file, layer label, other repository and deploy files, extension / package / `module.member`, bare glob) and a glob matching nothing; gone-markers are clause-local; `changelog.d/` fragments are exempt while `build.mjs` is not.
 - Rule 5: unknown participant, missing file, function no longer declared, caller file that never references the function each fail; an `http: true` hop is exempt; the extraction records what a file references.
 - Rule 6: built HTML holds no `http(s)://` resource reference (`src=`, `href=` for stylesheets, `@import`, `url(`). A spec title holding `</script><b>` and U+2028 round-trips through the embedded JSON with a single closing data script tag.
 - Rule 10: the Pages workflow's triggers, `cancel-in-progress: false`, write permissions on the deploy job only.
 - A tracked file missing on disk is skipped with a warning, not a crash.
 - `docs:check` passes on the real repository.
 
-Implemented: 5 files, 48 tests (`architecture-docs-extraction` 10, `-mapping` 10, `-specs` 9, `-sequences` 9, `-render` 10 — the counts of the last run are in the PR).
+Implemented: 5 files, 57 tests (`architecture-docs-extraction` 10, `-mapping` 10, `-specs` 18, `-sequences` 9, `-render` 10 — the counts of the last run are in the PR).
 
 ### Manual verification
 Build, open from disk offline in Safari at desktop and 390 px widths: drill L1 → L4 on three
@@ -180,9 +193,12 @@ search, a deep link, a sequence diagram, a spec page.
 
 ## 9. Open questions
 Resolved 2026-12-14 (owner decisions after the first review):
-- Abbreviated spec paths (~850: `utils/x.js`, bare names) → stay warnings in this PR; a separate follow-up PR rewrites them as root-anchored paths, then rule 4 blocks for all (rule 4).
+- Abbreviated spec paths (~850: `utils/x.js`, bare names) → stay warnings in the first PR; a follow-up PR rewrites them as root-anchored paths, then rule 4 blocks for all (rule 4).
 - Release PR merge authorisation → widened to include the rebuilt `docs/architecture/index.html` snapshot (the release skill already folds it in); `CLAUDE.md` §5.6 aligned.
 - Rule 2 catch-alls → removed (`shared-utils`, `ui-kit`, `cp-core` were `**`); precedence is a declared list per container (rule 2).
+
+Resolved 2026-12-14, done in the follow-up PR (`chore/spec-paths-anchored`):
+- Abbreviated paths rewritten from the root in the Approved/Implemented specs (ambiguous names read sentence by sentence, gone files struck through, `solio-site` files anchored under `integrations/wordpress/solio-site/`); rule 4 now fails on an abbreviated path in §4 and on `INDEX.md` `Code:` lines, with the exemptions listed in the rule. `CLAUDE.md` §4 and `specs/TEMPLATE.md` §4 say paths are written from the root.
 
 Resolved 2026-12-14 (mock-up choices + follow-up):
 - Rule 4 scope (at implementation) → root-anchored paths block (6 dead ones found and fixed in 5 specs), abbreviated ones (~850) warn; see rule 4.

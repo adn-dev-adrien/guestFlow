@@ -10,7 +10,7 @@ const SOURCE_EXT = '(?:js|jsx|mjs|cjs|json|md|php|sql|yml|yaml|html|css|sh|txt|t
 /** First path segments that make a backticked token with a slash a repository path. */
 const REPO_ROOTS = new Set(['server', 'client', 'scripts', 'specs', 'docs', 'e2e', 'integrations', 'control-plane', 'deploy', 'changelog.d', '.github', '.claude', 'src']);
 /** Folders a spec may cite relative to a layer (`routes/clients.js` means `server/src/routes/clients.js`). */
-const RELATIVE_BASES = ['', 'server/src/', 'client/src/', 'server/', 'client/', 'control-plane/server/src/', 'control-plane/client/src/', 'server/src/plugins/', 'server/src/plugins/guest-app/apps/', 'integrations/wordpress/guestflow-booking/', 'e2e/', 'e2e/specs/'];
+export const RELATIVE_BASES = ['', 'server/src/', 'client/src/', 'server/', 'client/', 'control-plane/server/src/', 'control-plane/client/src/', 'server/src/plugins/', 'server/src/plugins/guest-app/apps/', 'integrations/wordpress/guestflow-booking/', 'e2e/', 'e2e/specs/'];
 /** A clause that mentions a file only to say it is gone is not a citation of live code. Bare « was », « replaces » or « migrated » say nothing of the sort. */
 const GONE_CLAUSE = /\b(?:delet|remov|retir|dropp|renam|former|legacy|no longer|used to|obsolete|supersed|moved)/i;
 /** Clauses of a line: table cells and sentences; a gone-marker only affects the tokens of its own clause. */
@@ -99,34 +99,40 @@ export function parseSpec(rel, markdown) {
   };
 }
 
-/** `Code:` paths of the lines of a domain `INDEX.md`, keyed by the spec id (`<domain>/<name>`). */
-export function parseIndexCode(domain, markdown) {
+/** `Code:` citations (`{ token, gone }`) of the lines of a domain `INDEX.md`, keyed by the spec id (`<domain>/<name>`). */
+export function parseIndexCitations(domain, markdown) {
   const out = {};
   for (const line of String(markdown).split('\n')) {
     const m = line.match(/^\s*[-*]\s+`([^`]+)`.*?\bCode:\s*(.*)$/);
     if (!m) continue;
-    out[`${domain}/${m[1]}`] = pathTokens([m[2]]).map((t) => t.token);
+    out[`${domain}/${m[1]}`] = pathTokens([m[2]]);
   }
   return out;
+}
+
+/** `Code:` paths of the lines of a domain `INDEX.md`, keyed by the spec id (`<domain>/<name>`). */
+export function parseIndexCode(domain, markdown) {
+  return Object.fromEntries(Object.entries(parseIndexCitations(domain, markdown)).map(([id, list]) => [id, list.map((t) => t.token)]));
 }
 
 /** Reads every spec of the repository. */
 export function readSpecs(root) {
   const specs = [];
   const indexCode = {};
+  const indexCited = {};
   const walk = (dir) => {
     for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
       const rel = `${dir}/${e.name}`;
       if (e.isDirectory()) { walk(rel); continue; }
       if (!e.name.endsWith('.md')) continue;
       const text = fs.readFileSync(path.join(root, rel), 'utf8');
-      if (e.name === 'INDEX.md') { Object.assign(indexCode, parseIndexCode(path.posix.basename(dir), text)); continue; }
+      if (e.name === 'INDEX.md') { const cited = parseIndexCitations(path.posix.basename(dir), text); Object.assign(indexCited, cited); Object.assign(indexCode, parseIndexCode(path.posix.basename(dir), text)); continue; }
       if (/^(?:TEMPLATE|README|ROADMAP)\.md$/.test(e.name)) continue;
       specs.push(parseSpec(rel, text));
     }
   };
   walk('specs');
-  return { specs: specs.sort((a, b) => a.id.localeCompare(b.id)), indexCode };
+  return { specs: specs.sort((a, b) => a.id.localeCompare(b.id)), indexCode, indexCited };
 }
 
 /* ------------------------------------------------------------------ resolution against the tree */
@@ -218,7 +224,12 @@ export function resolveCited(token, tree) {
  */
 export function resolveExact(token, tree) {
   const clean = token.replace(/^\.\//, '');
-  if (/[*?{]/.test(clean)) { const re = globToRegExp(clean); return tree.all.filter((f) => re.test(f)); }
+  if (/[*?{]/.test(clean)) {
+    const re = globToRegExp(clean.replace(/\/+$/, ''));
+    const files = tree.all.filter((f) => re.test(f));
+    if (files.length || !clean.endsWith('/')) return files;
+    return [...tree.dirs.keys()].filter((d) => re.test(d)).flatMap((d) => tree.dirs.get(d));
+  }
   const dir = clean.replace(/\/+$/, '');
   if (tree.fileSet.has(dir)) return [dir];
   return tree.dirs.get(dir) || [];

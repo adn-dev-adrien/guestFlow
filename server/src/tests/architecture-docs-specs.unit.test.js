@@ -64,12 +64,106 @@ test('rule 4 — Draft and Superseded specs only warn; a file said to be gone, a
   assert.deepEqual([quiet.errors, quiet.warnings], [[], []]);
 });
 
-test('rule 4 — an abbreviated path (routes/x.js) that matches nothing warns instead of blocking', async () => {
-  const { parseSpec, buildTree } = await load('scripts/architecture/specs.mjs');
+const fx = async () => {
+  const { parseSpec, parseIndexCitations, buildTree } = await load('scripts/architecture/specs.mjs');
   const { checkSpecs } = await load('scripts/architecture/check.mjs');
-  const r = checkSpecs([parseSpec('fixture/x/a.md', spec('Implemented', '`routes/gone.js`'))], buildTree(['server/src/routes/clients.js']));
-  assert.deepEqual(r.errors, []);
+  return { parseSpec, parseIndexCitations, buildTree, checkSpecs };
+};
+const TREE = ['README.md', 'package.json', 'server/src/routes/clients.js', 'server/src/utils/pricing.js', 'control-plane/server/src/utils/pricing.js', 'server/src/plugins/acme-demo/index.js', 'server/src/plugins/acme-demo/tests/a.unit.test.js'];
+
+test('rule 4 — an abbreviated path in an Implemented or Approved §4 fails and names the root-anchored path', async () => {
+  const { parseSpec, buildTree, checkSpecs } = await fx();
+  const tree = buildTree(TREE);
+  for (const status of ['Implemented', 'Approved']) {
+    const r = checkSpecs([parseSpec('fixture/x/abbr.md', spec(status, '`routes/clients.js`'))], tree);
+    assert.equal(r.errors.length, 1, status);
+    assert.match(r.errors[0], /fixture\/x\/abbr\.md/);
+    assert.match(r.errors[0], /`routes\/clients\.js`/);
+    assert.match(r.errors[0], /write it from the root: `server\/src\/routes\/clients\.js`/);
+  }
+  const dead = checkSpecs([parseSpec('fixture/x/none.md', spec('Implemented', '`routes/gone.js`'))], tree);
+  assert.equal(dead.errors.length, 1);
+  assert.match(dead.errors[0], /matches no file/);
+});
+
+test('rule 4 — an abbreviated name that several layers share fails and lists the candidates', async () => {
+  const { parseSpec, buildTree, checkSpecs } = await fx();
+  const r = checkSpecs([parseSpec('fixture/x/amb.md', spec('Implemented', '`utils/pricing.js` and `index.js`'))], buildTree(TREE));
+  assert.equal(r.errors.length, 2);
+  assert.match(r.errors[0], /could be 2 paths \(server\/src\/utils\/pricing\.js, control-plane\/server\/src\/utils\/pricing\.js\)/);
+});
+
+test('rule 4 — the same abbreviated path in a Draft or Superseded spec only warns', async () => {
+  const { parseSpec, buildTree, checkSpecs } = await fx();
+  const tree = buildTree(TREE);
+  for (const status of ['Draft', 'Superseded']) {
+    const r = checkSpecs([parseSpec('fixture/x/d.md', spec(status, '`routes/clients.js`'))], tree);
+    assert.deepEqual(r.errors, [], status);
+    assert.equal(r.warnings.length, 1, status);
+    assert.match(r.warnings[0], /server\/src\/routes\/clients\.js/);
+  }
+});
+
+test('rule 4 — a struck-through abbreviated path is a gone citation and passes', async () => {
+  const { parseSpec, buildTree, checkSpecs } = await fx();
+  const r = checkSpecs([parseSpec('fixture/x/s.md', spec('Implemented', '~~`routes/gone.js`~~ and ~~`server/src/routes/old.js`~~'))], buildTree(TREE));
+  assert.deepEqual([r.errors, r.warnings], [[], []]);
+});
+
+test('rule 4 — an abbreviated path on an INDEX.md `Code:` line fails for an Implemented spec and warns for a Draft one', async () => {
+  const { parseSpec, parseIndexCitations, buildTree, checkSpecs } = await fx();
+  const tree = buildTree(TREE);
+  const cited = parseIndexCitations('fixture', '# x\n\n- `done` — summary. Code: `routes/clients.js`, `server/src/routes/clients.js`, ~~`routes/gone.js`~~.\n- `wip` — summary. Code: `routes/clients.js`.\n');
+  const specs = [parseSpec('specs/fixture/done.md', spec('Implemented', '')), parseSpec('specs/fixture/wip.md', spec('Draft', ''))];
+  const r = checkSpecs(specs, tree, cited);
+  assert.equal(r.errors.length, 1);
+  assert.match(r.errors[0], /specs\/fixture\/INDEX\.md \(fixture\/done\)/);
+  assert.match(r.errors[0], /Code:/);
+  assert.match(r.errors[0], /server\/src\/routes\/clients\.js/);
   assert.equal(r.warnings.length, 1);
+});
+
+test('rule 4 exemption — a bare name that is a tracked file at the repository root counts as anchored', async () => {
+  const { parseSpec, buildTree, checkSpecs } = await fx();
+  const tree = buildTree(TREE);
+  assert.deepEqual(checkSpecs([parseSpec('fixture/x/r.md', spec('Implemented', '`README.md` and `package.json`'))], tree).errors, []);
+  assert.equal(checkSpecs([parseSpec('fixture/x/r2.md', spec('Implemented', '`release.sh`'))], tree).errors.length, 1, 'an untracked root file name stays a failure');
+});
+
+test('rule 4 exemption — a single-segment layer label of TEMPLATE §4 is a label, a longer abbreviation is not', async () => {
+  const { parseSpec, buildTree, checkSpecs } = await fx();
+  const tree = buildTree(TREE);
+  const labels = ['pages', 'components', 'hooks', 'services', 'utils', 'constants', 'styles', 'routes', 'controllers', 'models', 'middleware', 'tasks'].map((l) => `\`${l}/\``).join(' ');
+  assert.deepEqual(checkSpecs([parseSpec('fixture/x/l.md', spec('Implemented', labels))], tree).errors, []);
+  assert.equal(checkSpecs([parseSpec('fixture/x/l2.md', spec('Implemented', '`plugins/acme-demo/`'))], tree).errors.length, 1);
+});
+
+test('rule 4 exemption — another repository (solio-site, Sowel) and the host deploy files are not tracked paths', async () => {
+  const { parseSpec, buildTree, checkSpecs } = await fx();
+  const tree = buildTree(TREE);
+  const text = '`integrations/wordpress/solio-site/mu-plugins/gf-x.php` `sowel-plugin-acme/specs/001/spec.md` `current/` `releases/` `data/` `uploads/gf/` `ecosystem.config.js` `prometheus.yml` `manifest.txt` `seed.json`';
+  const r = checkSpecs([parseSpec('fixture/x/e.md', spec('Implemented', text))], tree);
+  assert.deepEqual([r.errors, r.warnings], [[], []]);
+});
+
+test('rule 4 exemption — an extension, a scoped package and a module.member reference are not paths', async () => {
+  const { parseSpec, buildTree, checkSpecs } = await fx();
+  const tree = buildTree(TREE);
+  const r = checkSpecs([parseSpec('fixture/x/n.md', spec('Implemented', '`.js` `.user.js` `@acme/sdk/index.js` `utils/occupancy.validateAvailability` `models/bookingLinesModel.getStoredItemDates`'))], tree);
+  assert.deepEqual([r.errors, r.warnings], [[], []]);
+});
+
+test('rule 4 exemption — a bare glob that matches a file passes, but a glob matching nothing fails in an Implemented spec and is quiet in a Draft', async () => {
+  const { parseSpec, buildTree, checkSpecs } = await fx();
+  const tree = buildTree(TREE);
+  assert.deepEqual(checkSpecs([parseSpec('fixture/x/g.md', spec('Implemented', '`*.unit.test.js`'))], tree).errors, []);
+  const none = checkSpecs([parseSpec('fixture/x/g2.md', spec('Implemented', '`Nothing*.test.js`'))], tree);
+  assert.equal(none.errors.length, 1);
+  assert.match(none.errors[0], /matches no file/);
+  const draft = checkSpecs([parseSpec('fixture/x/g3.md', spec('Draft', '`Nothing*.test.js`'))], tree);
+  assert.deepEqual([draft.errors, draft.warnings], [[], []]);
+  assert.equal(checkSpecs([parseSpec('fixture/x/g4.md', spec('Implemented', '`server/src/plugins/*/gone.js`'))], tree).errors.length, 1, 'a root glob matching nothing still fails');
+  assert.deepEqual(checkSpecs([parseSpec('fixture/x/g5.md', spec('Implemented', '`server/src/plugins/*/` and `server/src/plugins/*/index.js`'))], tree).errors, [], 'a root glob that matches passes, folders included');
 });
 
 test('rule 4 — a changelog.d fragment is never a citation (the release deletes it), but a file merely named build.* or dist.* still is', async () => {
