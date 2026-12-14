@@ -122,11 +122,11 @@ the same way in the summary panel and in the Finance cards.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `complementBuckets.js` | C | Pure `splitComplementBuckets({ complementAmount, complementPaid, midStaySettledTotal, endOfStayComplementTotal, stayStarted })` → `{ arrival, duringStay, endOfStay }`. Unit-tested, invariant included. |
-| `utils/` | `pricing.js` | T | Accepts `stayStarted`; returns `complementSplit` next to the existing totals. No existing field changes value. |
-| `controllers/` | `reservationsController.js` | T | `midStayQuoteInputs` also resolves `stayStarted` from the row's `startDate` vs `getTodayIsoDate()`, so preview and save agree. |
-| `models/` | — | — | (none) |
-| `database.js` | — | — | No schema change. |
+| `server/src/utils/` | `server/src/utils/complementBuckets.js` | C | Pure `splitComplementBuckets({ complementAmount, complementPaid, midStaySettledTotal, endOfStayComplementTotal, stayStarted })` → `{ arrival, duringStay, endOfStay }`. Unit-tested, invariant included. |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | Accepts `stayStarted`; returns `complementSplit` next to the existing totals. No existing field changes value. |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `midStayQuoteInputs` also resolves `stayStarted` from the row's `startDate` vs `getTodayIsoDate()`, so preview and save agree. |
+| `server/src/models/` | — | — | (none) |
+| `server/src/database.js` | — | — | No schema change. |
 
 `complementDeferredToCheckout` is **not** needed as an engine input: rule 4 keys off « started and not
 collected », which already covers the deferred case (the flag only exists to remember the operator's
@@ -136,9 +136,9 @@ answer at check-in).
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `PricingSummary.jsx` | T | Renders the three lines from `quote.complementSplit`; drops the label-flipping branch that kept a deferred complement on the arrival line. |
-| `components/reservation/` | `FinanceSection.jsx` | T | Card titles + which cards show come from the same split; « Encaissements en séjour » → « Complément durant le séjour ». |
-| `constants/` | `complements.js` | C | The three French headings, shared by both so they cannot drift apart. |
+| `client/src/components/` | `client/src/components/PricingSummary.jsx` | T | Renders the three lines from `quote.complementSplit`; drops the label-flipping branch that kept a deferred complement on the arrival line. |
+| `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx` | T | Card titles + which cards show come from the same split; « Encaissements en séjour » → « Complément durant le séjour ». |
+| `client/src/constants/` | `client/src/constants/complements.js` | C | The three French headings, shared by both so they cannot drift apart. |
 
 **Component reuse declaration:**
 

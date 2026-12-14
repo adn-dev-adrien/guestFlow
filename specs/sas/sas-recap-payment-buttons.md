@@ -96,7 +96,7 @@ buttons just resolve to those same booleans.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `components/sas/ReservationSasDialog.js` | T | New local `PaymentModeButtons` (single-select CB/Chèque · Payé en liquide · [En fin de séjour]); two mode states `arrivalPayMode` / `departurePayMode` (`null\|'card'\|'cash'\|'defer'`) replacing the four settle booleans; recap render swaps the checkboxes for the buttons; commit maps the mode → the existing paid-flag booleans; re-open reconstructs the mode from the stored flags. Removed the now-unused `Checkbox` / `FormControlLabel` imports. |
+| `client/src/components/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | New local `PaymentModeButtons` (single-select CB/Chèque · Payé en liquide · [En fin de séjour]); two mode states `arrivalPayMode` / `departurePayMode` (`null\|'card'\|'cash'\|'defer'`) replacing the four settle booleans; recap render swaps the checkboxes for the buttons; commit maps the mode → the existing paid-flag booleans; re-open reconstructs the mode from the stored flags. Removed the now-unused `Checkbox` / `FormControlLabel` imports. |
 
 **Component reuse declaration:**
 

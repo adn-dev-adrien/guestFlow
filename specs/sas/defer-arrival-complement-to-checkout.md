@@ -410,38 +410,38 @@ alors que c'est là qu'il prépare le séjour et qu'il annonce le montant au cli
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `routes/reservations.js` | T | No new endpoint; the merged block rides the existing reservation payload. `markPayment` accepts the merged paid action (rule 8). |
-| `controllers/` | `controllers/sasController.js` | T | `getSas` (departure) already returns `cleaning.included` — no change; `commitDeparture` forwards to the guarded model. |
-| `controllers/` | `controllers/reservationsController.js` | T | `markPayment`: when the reservation is deferred (`complementDeferredToCheckout = 1`), a complement paid/cash toggle marks **both** buckets (rule 8). |
-| `models/` | `models/reservationsModel.js` | T | `commitArrivalSas`: write `complementDeferredToCheckout` from `complementSettled` (rule 5). `commitDepartureSas`: drop « Ménage de fin de séjour » when the cleaning is already sold (rule 3). `getByIdWithDetails` + list payloads: expose `complementDeferredToCheckout` and the computed `checkoutComplement` block (rule 7). |
-| `models/` | `models/financeModel.js` | — | No arithmetic change (rule 10); already sums both buckets. |
-| `models/` | `models/accountingModel.js` | — | **Untouched** (rule 9) — each bucket keeps its account. |
-| `utils/` | `utils/checkoutComplement.js` | C | Pure builder: `buildCheckoutComplement(reservation, arrivalDetailLines, endOfStayDetailLines)` → the merged block (amount, lines with `origin`, paid state). Unit-tested. |
-| `utils/` | `utils/cleaningOption.js` | REUSE | Single source of truth for « is the cleaning already sold? » — reused by the departure guard. |
-| `utils/` | `utils/receptionView.js` | T | Pass the marker through so the reception view labels the complement correctly. |
-| `controllers/` | `controllers/reservationsController.js` | T | **Part C** — `markPayment` accepts `complementDeferredToCheckout` (boolean) and writes it through the model, with the cancelled / locked guards and a `reservation_history` entry (rules 12-14, 19-20). |
-| `utils/` | `utils/complementBuckets.js` | T | **Part C** — `splitComplementBuckets` gains a `deferred` input: `arrival = 0` when the marker is on and the complement is unpaid, whatever `stayStarted` says (rule 16). |
-| `utils/` | `utils/pricing.js` | T | **Part C** — passes the marker to `splitComplementBuckets` (it already resolves `stayStarted` and `complementPaid`). |
-| `utils/` | `utils/emailContextBuilder.js` | T | **Part C** — the complement notice reads « à votre départ » / « on departure » when the marker is on; wording only, same lines, same total (rule 17). |
-| `utils/` | `utils/reservationAudit.js` | T | **Part C** — history label for the fiche-side toggle (rule 19). |
-| `database.js` | `database.js` | T | Idempotent migration: `complementDeferredToCheckout INTEGER NOT NULL DEFAULT 0` + one-shot backfill (see §5). |
-| `tests/` | `tests/sas-commit.unit.test.js`, `tests/checkout-complement.unit.test.js` (C) | T/C | Rules 1-8 (see §7). |
-| `utils/` | `utils/checkoutComplement.js` | T | **Rule 23** — `deferralRefusal(row, deferred)`: the 409 of a deferral switched on over a settled end of stay, read by `paymentMarkRefusal` (PATCH /payment). |
-| `plugins/sas/` | `plugins/sas/controller.js` | T | **Rule 23** — `commitArrival` answers the same 409 on « Plus tard » over a settled end of stay, read from the stored row (SDK 2.21 exposes no core name for it), before anything is written; sas 1.7.15. |
+| `server/src/routes/` | `server/src/routes/reservations.js` | T | No new endpoint; the merged block rides the existing reservation payload. `markPayment` accepts the merged paid action (rule 8). |
+| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas` (departure) already returns `cleaning.included` — no change; `commitDeparture` forwards to the guarded model. |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `markPayment`: when the reservation is deferred (`complementDeferredToCheckout = 1`), a complement paid/cash toggle marks **both** buckets (rule 8). |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `commitArrivalSas`: write `complementDeferredToCheckout` from `complementSettled` (rule 5). `commitDepartureSas`: drop « Ménage de fin de séjour » when the cleaning is already sold (rule 3). `getByIdWithDetails` + list payloads: expose `complementDeferredToCheckout` and the computed `checkoutComplement` block (rule 7). |
+| `server/src/models/` | `server/src/models/financeModel.js` | — | No arithmetic change (rule 10); already sums both buckets. |
+| `server/src/models/` | `server/src/plugins/accounting-export/accountingModel.js` | — | **Untouched** (rule 9) — each bucket keeps its account. |
+| `server/src/utils/` | `server/src/utils/checkoutComplement.js` | C | Pure builder: `buildCheckoutComplement(reservation, arrivalDetailLines, endOfStayDetailLines)` → the merged block (amount, lines with `origin`, paid state). Unit-tested. |
+| `server/src/utils/` | `server/src/utils/cleaningOption.js` | REUSE | Single source of truth for « is the cleaning already sold? » — reused by the departure guard. |
+| `server/src/utils/` | `server/src/utils/receptionView.js` | T | Pass the marker through so the reception view labels the complement correctly. |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | **Part C** — `markPayment` accepts `complementDeferredToCheckout` (boolean) and writes it through the model, with the cancelled / locked guards and a `reservation_history` entry (rules 12-14, 19-20). |
+| `server/src/utils/` | `server/src/utils/complementBuckets.js` | T | **Part C** — `splitComplementBuckets` gains a `deferred` input: `arrival = 0` when the marker is on and the complement is unpaid, whatever `stayStarted` says (rule 16). |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | **Part C** — passes the marker to `splitComplementBuckets` (it already resolves `stayStarted` and `complementPaid`). |
+| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | **Part C** — the complement notice reads « à votre départ » / « on departure » when the marker is on; wording only, same lines, same total (rule 17). |
+| `server/src/utils/` | `server/src/utils/reservationAudit.js` | T | **Part C** — history label for the fiche-side toggle (rule 19). |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: `complementDeferredToCheckout INTEGER NOT NULL DEFAULT 0` + one-shot backfill (see §5). |
+| `server/src/tests/` | `server/src/tests/sas-commit.unit.test.js`, `server/src/tests/checkout-complement.unit.test.js` (C) | T/C | Rules 1-8 (see §7). |
+| `server/src/utils/` | `server/src/utils/checkoutComplement.js` | T | **Rule 23** — `deferralRefusal(row, deferred)`: the 409 of a deferral switched on over a settled end of stay, read by `paymentMarkRefusal` (PATCH /payment). |
+| `server/src/plugins/sas/` | `server/src/plugins/sas/controller.js` | T | **Rule 23** — `commitArrival` answers the same 409 on « Plus tard » over a settled end of stay, read from the stored row (SDK 2.21 exposes no core name for it), before anything is written; sas 1.7.15. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `components/sas/ReservationSasDialog.js` | T | Departure `activeKeys`: drop `cleaning` when `data.cleaning.included` (rule 1); departure recap reminder line (rule 2). No change to the recall logic. |
-| `components/` | `components/reservation/FinanceSection.js` | T | Render `checkoutComplement` when `deferred`: single « Complément de fin de séjour » card (detail lines + total), hide the « Complément à percevoir » card; the paid / caisse-interne buttons post the merged action (rule 8). The three complement cards (arrival / end-of-stay / merged) now share one local `ComplementCard` renderer so they can't drift apart. |
-| `components/` | `components/PricingSummary.js` | T | Deferred → the « dont complément à percevoir sur place » line reads « dont complément perçu en fin de séjour » (value unchanged). |
-| `components/` | `components/OperationalPaymentsTable.js` | T | Deferred → the « Complément » row is relabelled « Complément (fin de séjour) » (rule 10; amounts and checkboxes unchanged). |
-| `components/` | `components/ReservationCard.js` | T | Deferred → the chip reads « Complément (fin de séjour) ». |
-| `pages/` | `pages/ReservationPage.js` | T | Carry `complementDeferredToCheckout` + `checkoutComplement` in the form state so the fiche re-renders after a SAS commit. |
-| `components/` | `components/reservation/FinanceSection.jsx` | T | **Part C** — « Percevoir en fin de séjour » switch on the arrival complement card: posts `markPayment`, flips the local form flag, reloads the finance block so the merged card appears at once. Hidden without an `id` / with a settled or empty complement; shown ON and disabled once the stay started (rules 12-15). |
+| `client/src/components/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Departure `activeKeys`: drop `cleaning` when `data.cleaning.included` (rule 1); departure recap reminder line (rule 2). No change to the recall logic. |
+| `client/src/components/` | `client/src/components/reservation/FinanceSection.jsx` | T | Render `checkoutComplement` when `deferred`: single « Complément de fin de séjour » card (detail lines + total), hide the « Complément à percevoir » card; the paid / caisse-interne buttons post the merged action (rule 8). The three complement cards (arrival / end-of-stay / merged) now share one local `ComplementCard` renderer so they can't drift apart. |
+| `client/src/components/` | `client/src/components/PricingSummary.jsx` | T | Deferred → the « dont complément à percevoir sur place » line reads « dont complément perçu en fin de séjour » (value unchanged). |
+| `client/src/components/` | `client/src/components/OperationalPaymentsTable.jsx` | T | Deferred → the « Complément » row is relabelled « Complément (fin de séjour) » (rule 10; amounts and checkboxes unchanged). |
+| `client/src/components/` | `client/src/components/ReservationCard.jsx` | T | Deferred → the chip reads « Complément (fin de séjour) ». |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Carry `complementDeferredToCheckout` + `checkoutComplement` in the form state so the fiche re-renders after a SAS commit. |
+| `client/src/components/` | `client/src/components/reservation/FinanceSection.jsx` | T | **Part C** — « Percevoir en fin de séjour » switch on the arrival complement card: posts `markPayment`, flips the local form flag, reloads the finance block so the merged card appears at once. Hidden without an `id` / with a settled or empty complement; shown ON and disabled once the stay started (rules 12-15). |
 | `services/` | `services/api.js` | T | **Part C** — `markPayment` payload gains `complementDeferredToCheckout`. Otherwise unchanged. |
-| `utils/` | `utils/complementDeferralAccess.js` | T | **Rule 23** — `endOfStaySettled` input: not deferred and end of stay settled → closed, reason « Complément de fin de séjour déjà encaissé. »; FinanceSection prints the reason under the button. |
+| `client/src/utils/` | `client/src/utils/complementDeferralAccess.js` | T | **Rule 23** — `endOfStaySettled` input: not deferred and end of stay settled → closed, reason « Complément de fin de séjour déjà encaissé. »; FinanceSection prints the reason under the button. |
 
 **Component reuse declaration (mandatory):**
 
@@ -449,7 +449,7 @@ alors que c'est là qu'il prépare le séjour et qu'il annonce le montant au cli
 |---|---|---|
 | **Consumed (existing generic)** | `StatusBadge`, `DateField`, MUI `Box`/`Grid`/`Button`/`Typography` | Reused as-is. |
 | **Created (new generic)** | — | None. The merged card is a variant of the existing end-of-stay block in `FinanceSection`. |
-| **Specific (kept feature-local)** | The merged complement card inside `FinanceSection.js` | Bound to reservation finance semantics; not reusable elsewhere. |
+| **Specific (kept feature-local)** | The merged complement card inside `client/src/components/reservation/FinanceSection.jsx` | Bound to reservation finance semantics; not reusable elsewhere. |
 
 ### 4.3 API contract
 

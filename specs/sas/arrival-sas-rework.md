@@ -276,47 +276,47 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin `sas` | `plugins/sas/controller.js` | T | Drop `sasSales.breakfast/catering` from `getSas` and their commit branches; accept settlement `'pending'` |
-| plugin `sas` | `plugins/sas/arrivalRecap.js` | T | « En attente » settlement in the recap plan (complement unpaid, not deferred) |
-| `utils/` | `utils/pendingStayItems.js` | C | Derives pending caution and pending arrival complement (rules 4, 7) + complement detail lines; unit-tested |
+| plugin `sas` | `server/src/plugins/sas/controller.js` | T | Drop `sasSales.breakfast/catering` from `getSas` and their commit branches; accept settlement `'pending'` |
+| plugin `sas` | `server/src/plugins/sas/arrivalRecap.js` | T | « En attente » settlement in the recap plan (complement unpaid, not deferred) |
+| `server/src/utils/` | `server/src/utils/pendingStayItems.js` | C | Derives pending caution and pending arrival complement (rules 4, 7) + complement detail lines; unit-tested |
 | plugin `guest-app` | `controllers/meController.js` (or where `/me` lives) | T | Adds `notices` (rule 13) |
-| plugin `guest-app` | `controllers/noteController.js` | C | `GET /public/v1/guest/note`: « À régler » / « Déjà réglé » sections, totals (rule 14) |
-| plugin `guest-app` | `controllers/arrivalOrdersController.js` | T | Hide 0 € orders and offered lines; one-line item summary (rules 9-10) |
-| plugin `guest-app` | `controllers/ordersAdminController.js` + `models/ordersModel.js` | T | `POST /api/guest-app/orders/:id/cancel` for any status; card → no refund; note → amount leaves its complement; `cancelReason 'operator'` |
-| plugin `guest-app` | `controllers/stayLinksController.js` | T | Purpose line in the payload; validity label no longer used by the SAS |
-| plugin `guest-app` | `emailContext.js` + `utils/migrateJ7StayAppLine.js` | T/C | New J-7 paragraph; one-shot migration of the seeded wording |
-| plugin `hourly-resources` | `sasStep.js` / `index.js` | T | `data` serves the page (sessions with their day, hours left, `persons`); the scheduler provider now exposes `eveningNeed` / `eveningLines` (a moved session was priced at nothing without them); the commit hook is untouched and no longer fed by the arrival SAS |
-| plugin `gate-access` | `index.js` | T | No more `reservation.cards` contribution |
-| plugin `guest-app` | `controllers/ordersController.js` + `sellable.js` | T | Breakfast composition validated (rule 26) and written on sale (rule 27) |
-| `utils/` | `utils/breakfastComposition.js` | C | Limits per person, bread from persons, write like `commitArrivalSas` — shared by the SAS commit and the app; unit-tested |
-| plugin `guest-app` | `orderLabels.js` | T | Push names mornings, hour, persons (rule 29) |
-| plugin `guest-app` | `controllers/noteController.js` + `index.js` `paymentBasket` | T | « Régler ma note » link and its paid effect (rules 30-34) |
-| `models/` | `reservationsModel.js` | T | Arrival-complement card settlement + settled mid-stay note from a paid link |
-| `database.js` | `database.js` | T | `reservations.breakfastComposedAt TEXT` |
-| `utils/` | `dashboardAttention.js` (+ `ctx.attention` of plugin `sas`) | T | « En attente » subject and its actions (rule 38) |
+| plugin `guest-app` | `server/src/plugins/guest-app/controllers/noteController.js` | C | `GET /public/v1/guest/note`: « À régler » / « Déjà réglé » sections, totals (rule 14) |
+| plugin `guest-app` | `server/src/plugins/guest-app/controllers/arrivalOrdersController.js` | T | Hide 0 € orders and offered lines; one-line item summary (rules 9-10) |
+| plugin `guest-app` | `server/src/plugins/guest-app/controllers/ordersAdminController.js` + `server/src/plugins/guest-app/models/ordersModel.js` | T | `POST /api/guest-app/orders/:id/cancel` for any status; card → no refund; note → amount leaves its complement; `cancelReason 'operator'` |
+| plugin `guest-app` | `server/src/plugins/guest-app/controllers/stayLinksController.js` | T | Purpose line in the payload; validity label no longer used by the SAS |
+| plugin `guest-app` | `server/src/plugins/guest-app/emailContext.js` + `server/src/utils/migrateJ7StayAppLine.js` | T/C | New J-7 paragraph; one-shot migration of the seeded wording |
+| plugin `hourly-resources` | `server/src/plugins/hourly-resources/sasStep.js` / `server/src/index.js` | T | `data` serves the page (sessions with their day, hours left, `persons`); the scheduler provider now exposes `eveningNeed` / `eveningLines` (a moved session was priced at nothing without them); the commit hook is untouched and no longer fed by the arrival SAS |
+| plugin `gate-access` | `server/src/index.js` | T | No more `reservation.cards` contribution |
+| plugin `guest-app` | `server/src/plugins/guest-app/controllers/ordersController.js` + `server/src/plugins/guest-app/sellable.js` | T | Breakfast composition validated (rule 26) and written on sale (rule 27) |
+| `server/src/utils/` | `server/src/utils/breakfastComposition.js` | C | Limits per person, bread from persons, write like `commitArrivalSas` — shared by the SAS commit and the app; unit-tested |
+| plugin `guest-app` | `server/src/plugins/guest-app/orderLabels.js` | T | Push names mornings, hour, persons (rule 29) |
+| plugin `guest-app` | `server/src/plugins/guest-app/controllers/noteController.js` + `server/src/index.js` `paymentBasket` | T | « Régler ma note » link and its paid effect (rules 30-34) |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Arrival-complement card settlement + settled mid-stay note from a paid link |
+| `server/src/database.js` | `server/src/database.js` | T | `reservations.breakfastComposedAt TEXT` |
+| `server/src/utils/` | `server/src/utils/dashboardAttention.js` (+ `ctx.attention` of plugin `sas`) | T | « En attente » subject and its actions (rule 38) |
 | plugin `online-payment` | reconciliation expected receipts | T | A mid-stay note settled through a link is one receipt (rule 37) |
-| `utils/` | `notificationService.js` | T | « Note réglée en ligne » on `stay-payments` (rule 36) |
-| plugin `guest-app` | `controllers/arrivalTimeController.js` + `routes/admin.js` | T | `slotDays` (the free-regime slots, shared by the guest's `shiftsOf` and the operator's reads), `adminShifts` / `adminQuote` / `adminMove` (rules 22-25); the reception is judged on its arrival-day window |
-| `utils/` | `utils/arrivalTimeChange.js` | T | `sessionAdds` (a first session) and `author` (the history says « SAS d'arrivée ») on `quote` / `apply` |
+| `server/src/utils/` | `server/src/utils/notificationService.js` | T | « Note réglée en ligne » on `stay-payments` (rule 36) |
+| plugin `guest-app` | `server/src/plugins/guest-app/controllers/arrivalTimeController.js` + `server/src/plugins/guest-app/routes/admin.js` | T | `slotDays` (the free-regime slots, shared by the guest's `shiftsOf` and the operator's reads), `adminShifts` / `adminQuote` / `adminMove` (rules 22-25); the reception is judged on its arrival-day window |
+| `server/src/utils/` | `server/src/utils/arrivalTimeChange.js` | T | `sessionAdds` (a first session) and `author` (the history says « SAS d'arrivée ») on `quote` / `apply` |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin `sas` | `ReservationSasDialog.jsx` | T | Remove breakfast/catering sale steps; caution answers; « En attente » settlement |
-| components | `components/sas/SasSettlementButtons.jsx` | T | `pending` option « En attente » |
-| plugin `guest-app` | `SasStayAppStep.jsx` | T | New title, purpose line, no validity, no keypad fallback |
-| plugin `guest-app` | `SasArrivalOrdersStep.jsx` | T | Always open, condensed lines, « Annuler » |
-| plugin `guest-app` | `GuestOrdersPage.jsx` | T | « Annuler » with confirmation |
-| plugin `guest-app` | `StayAppQrDialog.jsx` | C | QR dialog opened from the fiche bar (specific: Mon séjour link); passes `showOpen` for « Ouvrir » |
-| plugin `guest-app` | `StayLinkCard.jsx` | removed | Rule 19 |
-| plugin `gate-access` | `GateAccessCard.jsx` | removed | Rule 20 |
-| plugin `hourly-resources` | `SasBathPage.jsx` + `DayStrip.jsx` + `sasBath.js` | C | Booked / not booked views + inline day strip and slot grid (replaces `SasSchedulingStep` / `SasResourceSchedulingPage`, deleted) |
-| pages | `ReservationPage.jsx` | T | Bar icon via a plugin slot (`reservation.barActions`) |
+| plugin `sas` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Remove breakfast/catering sale steps; caution answers; « En attente » settlement |
+| components | `client/src/components/sas/SasSettlementButtons.jsx` | T | `pending` option « En attente » |
+| plugin `guest-app` | `client/src/plugins/guest-app/SasStayAppStep.jsx` | T | New title, purpose line, no validity, no keypad fallback |
+| plugin `guest-app` | `client/src/plugins/guest-app/SasArrivalOrdersStep.jsx` | T | Always open, condensed lines, « Annuler » |
+| plugin `guest-app` | `client/src/plugins/guest-app/GuestOrdersPage.jsx` | T | « Annuler » with confirmation |
+| plugin `guest-app` | `client/src/plugins/guest-app/StayAppQrDialog.jsx` | C | QR dialog opened from the fiche bar (specific: Mon séjour link); passes `showOpen` for « Ouvrir » |
+| plugin `guest-app` | ~~`client/src/plugins/guest-app/StayLinkCard.jsx`~~ | removed | Rule 19 |
+| plugin `gate-access` | ~~`client/src/plugins/gate-access/GateAccessCard.jsx`~~ | removed | Rule 20 |
+| plugin `hourly-resources` | `client/src/plugins/hourly-resources/SasBathPage.jsx` + `client/src/plugins/hourly-resources/DayStrip.jsx` + `client/src/plugins/hourly-resources/sasBath.js` | C | Booked / not booked views + inline day strip and slot grid (replaces `SasSchedulingStep` / `SasResourceSchedulingPage`, deleted) |
+| pages | `client/src/pages/ReservationPage.jsx` | T | Bar icon via a plugin slot (`reservation.barActions`) |
 
-Guest app (`server/src/plugins/guest-app/apps/guest/src/`): `components/BreakfastSheet.jsx` (T — composition, rule 26), `components/NoticeList.jsx` (C), `components/ComplementSheet.jsx`
-(C), `components/ShareButton.jsx` (C — header share icon, native sheet or copy sheet), `pages/NotePage.jsx` (C, replaces
-`OrdersPages.jsx` list; `/commandes/:id` kept), `pages/HomePage.jsx` (T), `i18n/fr.json` + `en.json` (T).
+Guest app (`server/src/plugins/guest-app/apps/guest/src/`): `server/src/plugins/guest-app/apps/guest/src/components/BreakfastSheet.jsx` (T — composition, rule 26), `server/src/plugins/guest-app/apps/guest/src/components/NoticeList.jsx` (C), `server/src/plugins/guest-app/apps/guest/src/components/ComplementSheet.jsx`
+(C), `server/src/plugins/guest-app/apps/guest/src/components/ShareButton.jsx` (C — header share icon, native sheet or copy sheet), `server/src/plugins/guest-app/apps/guest/src/pages/NotePage.jsx` (C, replaces
+`server/src/plugins/guest-app/apps/guest/src/pages/OrdersPages.jsx` list; `/commandes/:id` kept), `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` (T), `server/src/plugins/guest-app/apps/guest/src/i18n/fr.json` + `server/src/plugins/guest-app/apps/guest/src/i18n/en.json` (T).
 
 Components consumed: `SlotPickerGrid`, `SasAnswerButtons`, `ConfirmDialog`, `FormDialog`, `PageActionBar`; guest app
 `Sheet`, `Banner`. Created generic: `ShareButton` (guest app; reused by any shareable page).
