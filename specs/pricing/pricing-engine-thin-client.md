@@ -220,33 +220,33 @@ concept server-side and exposes it cleanly in the finance section of the form.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `reservations.js` | T | `calculate-price`: validate money/percentage inputs before quoting (delegate to new util). Add effective-quantity fields to the planning/list payload. iCal re-sync path: never overwrite `customPrice` of a locked reservation (verify existing `icalSyncLocked` guard). |
-| `routes/` | `devis.js` | T | **Targeted only** (full MVC split is Bloc 4): remove the `totalPrice=0 → offered` SQL inference ([224,242](../../server/src/routes/devis.js#L224)); source offered from the explicit column; rely on the engine for the real line price (rule 18). No other devis refactor. |
-| `utils/` | `pricing.js` | T | `calculateReservationQuote` returns `engineFinalPrice` + `priceOverridden` alongside `finalPrice`. Deposit/balance keep deriving from effective `finalPrice`. **Rework the offered-line handling (rule 14):** always recompute the real line price; `offered` only zeroes the billed `totalPrice` while `originalTotalPrice` holds the real one; remove the fragile `total===0` recovery + `shouldBypassLockedTotal` hacks. Surface per-line effective quantity (no new math). |
-| `utils/` | `financeValidation.js` | C | Pure validators: `validateMoneyAmount(v)`, `validatePercentage(v)`. Returns null or a machine error code. Unit-tested. Reused by Bloc S. |
-| `controllers/` | — | — | Full reservations MVC extraction is **Bloc 3**, not here. Keep the route change minimal/targeted. |
-| `database.js` | — | — | No schema change (`customPrice` + `sourceType`/`icalSyncLocked` already exist). |
+| `server/src/routes/` | `server/src/routes/reservations.js` | T | `calculate-price`: validate money/percentage inputs before quoting (delegate to new util). Add effective-quantity fields to the planning/list payload. iCal re-sync path: never overwrite `customPrice` of a locked reservation (verify existing `icalSyncLocked` guard). |
+| `server/src/routes/` | `server/src/routes/devis.js` | T | **Targeted only** (full MVC split is Bloc 4): remove the `totalPrice=0 → offered` SQL inference ([224,242](../../server/src/routes/devis.js#L224)); source offered from the explicit column; rely on the engine for the real line price (rule 18). No other devis refactor. |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | `calculateReservationQuote` returns `engineFinalPrice` + `priceOverridden` alongside `finalPrice`. Deposit/balance keep deriving from effective `finalPrice`. **Rework the offered-line handling (rule 14):** always recompute the real line price; `offered` only zeroes the billed `totalPrice` while `originalTotalPrice` holds the real one; remove the fragile `total===0` recovery + `shouldBypassLockedTotal` hacks. Surface per-line effective quantity (no new math). |
+| `server/src/utils/` | `server/src/utils/financeValidation.js` | C | Pure validators: `validateMoneyAmount(v)`, `validatePercentage(v)`. Returns null or a machine error code. Unit-tested. Reused by Bloc S. |
+| `server/src/controllers/` | — | — | Full reservations MVC extraction is **Bloc 3**, not here. Keep the route change minimal/targeted. |
+| `server/src/database.js` | — | — | No schema change (`customPrice` + `sourceType`/`icalSyncLocked` already exist). |
 
 **Notes:**
-- Targeted edits only to `reservations.js` (its full controller/model split is Bloc 3). We add input
+- Targeted edits only to `server/src/routes/reservations.js` (its full controller/model split is Bloc 3). We add input
   validation, the engine/override fields, effective quantities, and confirm the iCal override guard —
   no broader refactor.
-- `financeValidation.js` is a pure, unit-testable module designed for reuse at every write boundary.
+- `server/src/utils/financeValidation.js` is a pure, unit-testable module designed for reuse at every write boundary.
 - The override concept is pure data shaping on existing columns — no migration.
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `CalendarPage.js` | T | Delete `recalcPrice`; consume the shared quote hook + mapping; render quote fields read-only. |
-| `pages/` | `ReservationPage.js` | T | Replace inline `applyQuoteToForm` + debounce effect with the shared helper/hook; remove the client-side `customPrice` preservation special-case (rule 11); editable final-price field bound to `customPrice`; add "Recalculer le prix" action + engine-price reference in the finance section. |
-| `pages/` | `PlanningPage.js` | T | Delete `getMultiplier`/`getEffectiveQty`; render server-provided effective quantities/labels. |
-| `pages/` | `DevisForm.js` | T | Add a live quote via the shared hook (`api.calculatePrice` with devis inputs); replace the "Prix custom" field with `FinalPriceField`; render the shared `PricingSummary`. No client pricing math. |
-| `hooks/` | `useReservationQuote.js` | C | Shared hook: debounced call to `api.calculatePrice` for a given input signature, latest-wins, exposes `{ quote, loading, error }`. Used by Reservation, Calendar, Devis. |
-| `utils/` | `reservationQuote.js` | C | Pure `applyQuoteToForm(form, quote, opts)` mapping the server quote (incl. `engineFinalPrice`, `priceOverridden`) onto form state. No math — assignment only. |
-| `components/` | `FinalPriceField.js` | C | Generic: editable price field showing the effective price, an inline engine-price reference/delta when overridden, and a "Recalculer le prix" action that clears the override. Used by all 3 pricing pages. |
-| `components/` | `PricingSummary.js` | C | Generic: renders a server `quote` (TTC totals, VAT/HT breakdown, line items with offered strikethrough, struck-engine + green-manual accommodation price). Render-only. Adopted by Reservation (replacing its inline summary ~2880-3290 — **targeted swap**, not the Bloc 3 page split), Calendar, and Devis. |
-| `api.js` | `api.js` | — | `calculatePrice` already exists ([api.js:103](../../client/src/api.js#L103)); reused by devis; no change. |
+| `client/src/pages/` | `client/src/pages/CalendarPage.jsx` | T | Delete `recalcPrice`; consume the shared quote hook + mapping; render quote fields read-only. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Replace inline `applyQuoteToForm` + debounce effect with the shared helper/hook; remove the client-side `customPrice` preservation special-case (rule 11); editable final-price field bound to `customPrice`; add "Recalculer le prix" action + engine-price reference in the finance section. |
+| `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | Delete `getMultiplier`/`getEffectiveQty`; render server-provided effective quantities/labels. |
+| `client/src/pages/` | ~~`client/src/pages/DevisForm.js`~~ | T | Add a live quote via the shared hook (`api.calculatePrice` with devis inputs); replace the "Prix custom" field with `FinalPriceField`; render the shared `PricingSummary`. No client pricing math. |
+| `client/src/hooks/` | `useReservationQuote.js` | C | Shared hook: debounced call to `api.calculatePrice` for a given input signature, latest-wins, exposes `{ quote, loading, error }`. Used by Reservation, Calendar, Devis. |
+| `client/src/utils/` | `reservationQuote.js` | C | Pure `applyQuoteToForm(form, quote, opts)` mapping the server quote (incl. `engineFinalPrice`, `priceOverridden`) onto form state. No math — assignment only. |
+| `client/src/components/` | `FinalPriceField.js` | C | Generic: editable price field showing the effective price, an inline engine-price reference/delta when overridden, and a "Recalculer le prix" action that clears the override. Used by all 3 pricing pages. |
+| `client/src/components/` | `client/src/components/PricingSummary.jsx` | C | Generic: renders a server `quote` (TTC totals, VAT/HT breakdown, line items with offered strikethrough, struck-engine + green-manual accommodation price). Render-only. Adopted by Reservation (replacing its inline summary ~2880-3290 — **targeted swap**, not the Bloc 3 page split), Calendar, and Devis. |
+| `client/src/api.js` | `client/src/api.js` | — | `calculatePrice` already exists ([api.js:103](../../client/src/api.js#L103)); reused by devis; no change. |
 
 **Component reuse declaration (mandatory):**
 

@@ -135,14 +135,14 @@ the price or the minimum of the rest of the season.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `pricing.js` | T | `normalizeDateRanges` preserves per-range `minNights`; `calculateBaseStayPrice` resolves the effective min **per matched range** (not per rule label) and keeps the max over touched nights. |
-| `models/` | `propertiesModel.js` | T | New `assignDateRangeToSeason(propertyId, body)` — carve/split/merge/attach/delete-empty/recompute-bounds in a transaction. Existing `addPricingRule`/`updatePricingRule`/`applyPricingTo` gain per-range min for free via `normalizeDateRanges`. |
-| `controllers/` | `propertiesController.js` | T | Thin `assignPricingDateRange` handler → `respond()`. |
-| `routes/` | `properties.js` | T | `POST /:id/pricing/assign-dates`. |
-| `middleware/` | — | — | (none) |
-| `database.js` | — | — | **No migration** — per-range min lives in the existing `dateRanges` JSON; `pricing_rules.minNights` already exists. |
-| `tests/` | `pricing-min-nights-per-range.unit.test.js` | C | Engine: per-range override, max-over-touched-nights, pont example, backward-compat, output shapes. |
-| `tests/` | `properties-model-assign-date-range.unit.test.js` | C | Carve leftovers (0/1/2 parts) with min preserved, empty-season deletion, new-season creation, adjacent-equal-min merge, bounds, validation errors. |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | `normalizeDateRanges` preserves per-range `minNights`; `calculateBaseStayPrice` resolves the effective min **per matched range** (not per rule label) and keeps the max over touched nights. |
+| `server/src/models/` | `server/src/models/propertiesModel.js` | T | New `assignDateRangeToSeason(propertyId, body)` — carve/split/merge/attach/delete-empty/recompute-bounds in a transaction. Existing `addPricingRule`/`updatePricingRule`/`applyPricingTo` gain per-range min for free via `normalizeDateRanges`. |
+| `server/src/controllers/` | `server/src/controllers/propertiesController.js` | T | Thin `assignPricingDateRange` handler → `respond()`. |
+| `server/src/routes/` | `server/src/routes/properties.js` | T | `POST /:id/pricing/assign-dates`. |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/database.js` | — | — | **No migration** — per-range min lives in the existing `dateRanges` JSON; `pricing_rules.minNights` already exists. |
+| `server/src/tests/` | `server/src/tests/pricing-min-nights-per-range.unit.test.js` | C | Engine: per-range override, max-over-touched-nights, pont example, backward-compat, output shapes. |
+| `server/src/tests/` | `server/src/tests/properties-model-assign-date-range.unit.test.js` | C | Carve leftovers (0/1/2 parts) with min preserved, empty-season deletion, new-season creation, adjacent-equal-min merge, bounds, validation errors. |
 
 **Notes.** `assignDateRangeToSeason` reuses `addDaysToIsoDate`, `normalizeDateRanges`,
 `getBoundsFromDateRanges`, `parseRuleDateRanges`, `findPricingRuleOverlap`. Carve helper is a pure
@@ -152,10 +152,10 @@ function (unit-testable) operating on `[{startDate,endDate,minNights?}]`.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `PropertyPricingSeasonsPage.js` | T | Per-range "Min nuits" field in the season dialog; calendar drag-select + selection highlight; new Assign dialog (reassign period to season + split + min); day min-nights badge; per-range `min N` chip in the table; "Affecter une période" action. |
-| `api.js` | `api.js` | T | `assignPricingDateRange(propId, data)` → `POST /properties/:id/pricing/assign-dates`. |
-| `components/` | — | — | Reuse `FormDialog`, `PageActionBar`, `ConfirmDialog`, `TableCard`, `EmptyState`; MUI `DatePicker`. No new generic component (the calendar grid is feature-specific to this page). |
-| `hooks/` `services/` `utils/` `constants/` `styles/` | — | — | (none) |
+| `client/src/pages/` | `client/src/pages/PropertyPricingSeasonsPage.jsx` | T | Per-range "Min nuits" field in the season dialog; calendar drag-select + selection highlight; new Assign dialog (reassign period to season + split + min); day min-nights badge; per-range `min N` chip in the table; "Affecter une période" action. |
+| `client/src/api.js` | `client/src/api.js` | T | `assignPricingDateRange(propId, data)` → `POST /properties/:id/pricing/assign-dates`. |
+| `client/src/components/` | — | — | Reuse `FormDialog`, `PageActionBar`, `ConfirmDialog`, `TableCard`, `EmptyState`; MUI `DatePicker`. No new generic component (the calendar grid is feature-specific to this page). |
+| `client/src/hooks/` `services/` `client/src/utils/` `client/src/constants/` `styles/` | — | — | (none) |
 
 **Component reuse declaration:**
 

@@ -94,15 +94,15 @@ changement de grille sur les réservations.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `tariffRecipes.js` | T | Expose le journal : liste, création, suppression |
-| `controllers/` | `tariffRecipesController.js` | T | Valide l'entrée, délègue au modèle, met en forme |
-| `models/` | `tariffChangeJournalModel.js` | C | Seul accès à `tariff_change_events` (lecture, écriture, suppression) |
-| `models/` | `tariffRecipeModel.js` | T | Écrit l'événement `recipe` quand l'application a modifié quelque chose |
-| `middleware/` | — | — | (aucun) |
-| `utils/` | — | — | (aucun) |
-| `scheduledTasks.js` | — | — | (aucun — la tâche de fond garde son propre journal d'alertes) |
-| `database.js` | `database.js` | T | Création idempotente de la table, index, et rattrapage |
-| `tests/` | `tariff-change-journal.unit.test.js` | C | Règles 2–11 sur une base en mémoire |
+| `server/src/routes/` | ~~`server/src/routes/tariffRecipes.js`~~ | T | Expose le journal : liste, création, suppression |
+| `server/src/controllers/` | ~~`server/src/controllers/tariffRecipesController.js`~~ | T | Valide l'entrée, délègue au modèle, met en forme |
+| `server/src/models/` | `server/src/models/tariffChangeJournalModel.js` | C | Seul accès à `tariff_change_events` (lecture, écriture, suppression) |
+| `server/src/models/` | `server/src/plugins/tariff-recipes/model.js` | T | Écrit l'événement `recipe` quand l'application a modifié quelque chose |
+| `server/src/middleware/` | — | — | (aucun) |
+| `server/src/utils/` | — | — | (aucun) |
+| `server/src/scheduledTasks.js` | — | — | (aucun — la tâche de fond garde son propre journal d'alertes) |
+| `server/src/database.js` | `server/src/database.js` | T | Création idempotente de la table, index, et rattrapage |
+| `server/src/tests/` | `server/src/tests/tariff-change-journal.unit.test.js` | C | Règles 2–11 sur une base en mémoire |
 
 **Notes :**
 - Le modèle est le seul à connaître le SQL, conformément à la politique de refactoring : la route
@@ -116,13 +116,13 @@ changement de grille sur les réservations.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `TariffRecipesPage.jsx` | T | Affiche le journal sous les recettes + ouvre le formulaire de déclaration |
-| `components/` | `TariffChangeJournal.jsx` | C | Frise des événements + dialogue de déclaration |
-| `hooks/` | — | — | (aucun) |
+| `client/src/pages/` | `client/src/plugins/tariff-recipes/TariffRecipesPage.jsx` | T | Affiche le journal sous les recettes + ouvre le formulaire de déclaration |
+| `client/src/components/` | `client/src/plugins/tariff-recipes/TariffChangeJournal.jsx` | C | Frise des événements + dialogue de déclaration |
+| `client/src/hooks/` | — | — | (aucun) |
 | `services/` | — | — | (aucun) |
-| `utils/` | — | — | (aucun) |
-| `constants/` | — | — | (aucun) |
-| `api.js` | `api.js` | T | Trois appels : liste, création, suppression |
+| `client/src/utils/` | — | — | (aucun) |
+| `client/src/constants/` | — | — | (aucun) |
+| `client/src/api.js` | `client/src/api.js` | T | Trois appels : liste, création, suppression |
 
 **Component reuse declaration :**
 

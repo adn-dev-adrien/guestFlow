@@ -706,17 +706,17 @@ all-inclusive pricing as the first such recipe.
 **Current code map (2026-11-26).** The recipe engine is the `tariff-recipes` plugin; the pricing changes of
 Part B stay in core.
 
-- `server/src/plugins/tariff-recipes/` — `store.js` (load both sources, validate, resolve overrides, rules 26-27),
-  `seasonPlan.js` (pure: recipe + year → season ranges, rules 13-19), `model.js` (diff and transactional apply,
-  rules 8-12, 64), `controller.js` (thin), `horizon.js` (daily horizon pass, rule 12), `attention.js` (Dashboard
-  alert), `labels.js`, `platformCleaningFee.js`, `index.js` (routes + the `tariff_recipe_runs` migration),
+- `server/src/plugins/tariff-recipes/` — `server/src/plugins/tariff-recipes/store.js` (load both sources, validate, resolve overrides, rules 26-27),
+  `server/src/plugins/tariff-recipes/seasonPlan.js` (pure: recipe + year → season ranges, rules 13-19), `server/src/plugins/tariff-recipes/model.js` (diff and transactional apply,
+  rules 8-12, 64), `server/src/plugins/tariff-recipes/controller.js` (thin), `server/src/plugins/tariff-recipes/horizon.js` (daily horizon pass, rule 12), `server/src/plugins/tariff-recipes/attention.js` (Dashboard
+  alert), `server/src/plugins/tariff-recipes/labels.js`, `server/src/plugins/tariff-recipes/platformCleaningFee.js`, `server/src/index.js` (routes + the `tariff_recipe_runs` migration),
   `recipes/*.json` (the bundled recipes: data, no code).
 - `server/src/utils/changeover.js` — pure arrival/departure weekday check (rules 21-24).
-  `server/src/utils/pricing.js` and `utils/pricing/platformPrice.js` — extra-guest per night, tier carry-forward,
-  `grossFromNet`; `models/propertiesModel.js` `platformPrices`; `database.js` — the §5 columns, idempotent.
-- `client/src/plugins/tariff-recipes/` — `TariffRecipesPage.jsx` (browser), `TariffRecipeCard.jsx` (card + apply
-  preview dialog), `TariffRecipeRunsAlert.jsx`; core `PropertyPricingSeasonsPage.jsx` hosts the card, the calendar
-  markers + legend and the widened platform grid; `components/PricingSummary.jsx` renders the extra-guest, tax-base
+  `server/src/utils/pricing.js` and `server/src/utils/pricing/platformPrice.js` — extra-guest per night, tier carry-forward,
+  `grossFromNet`; `server/src/models/propertiesModel.js` `platformPrices`; `server/src/database.js` — the §5 columns, idempotent.
+- `client/src/plugins/tariff-recipes/` — `client/src/plugins/tariff-recipes/TariffRecipesPage.jsx` (browser), `client/src/plugins/tariff-recipes/TariffRecipeCard.jsx` (card + apply
+  preview dialog), `client/src/plugins/tariff-recipes/TariffRecipeRunsAlert.jsx`; core `client/src/pages/PropertyPricingSeasonsPage.jsx` hosts the card, the calendar
+  markers + legend and the widened platform grid; `client/src/components/PricingSummary.jsx` renders the extra-guest, tax-base
   and changeover lines.
 - **API** (all behind auth, apply admin-only): `GET /api/tariff-recipes` (`{ recipes[], invalid[] }`),
   `GET /api/tariff-recipes/:id`, `GET /api/properties/:id/tariff-recipe/preview?recipeId=`,
@@ -731,36 +731,36 @@ Part B stay in core.
 
 Original summary:
 
-- **Server** — a new `utils/tariffRecipe.js` (load, validate, resolve sources) and `utils/seasonPlan.js`
-  (pure derivation of a year's ranges from a recipe), a new `models/tariffRecipeModel.js` (diff and
-  apply), changeover validation in `utils/pricing.js` alongside the existing minimum-nights logic, plus
-  the four engine changes of Part B in `pricing.js` and `propertiesModel.platformPrices`;
-  `scheduledTasks.js` extends horizons monthly; `database.js` gains five columns.
+- **Server** — a new `server/src/plugins/tariff-recipes/store.js` (load, validate, resolve sources) and `server/src/plugins/tariff-recipes/seasonPlan.js`
+  (pure derivation of a year's ranges from a recipe), a new `server/src/plugins/tariff-recipes/model.js` (diff and
+  apply), changeover validation in `server/src/utils/pricing.js` alongside the existing minimum-nights logic, plus
+  the four engine changes of Part B in `server/src/utils/pricing.js` and `propertiesModel.platformPrices`;
+  `server/src/scheduledTasks.js` extends horizons monthly; `server/src/database.js` gains five columns.
 - **Client** — a recipe browser page, a recipe card on the property tariff page with the apply preview
   dialog, changeover and minimum-nights markers plus a legend on the tariff calendar, the widened
   platform grid, and the extra-guest and tax-base lines in `PricingSummary`.
 - **One new feature component** (`TariffRecipeCard`); everything else composes existing generics.
 
-**Audit 2026-10-27 (rules 56-59).** `utils/pricing.js` — `lockedLineGrossOfFreeUnits` (56),
+**Audit 2026-10-27 (rules 56-59).** `server/src/utils/pricing.js` — `lockedLineGrossOfFreeUnits` (56),
 `mergeNightlyBreakdownWithLocked` gated on the arrival date and returning the locked dates (57),
 `extraGuestNightSeason` + `tariffSnapshot.extraGuestNights` (58), `unpricedNights` /
 `hasUnpricedNights` (59). `client/src/components/PricingSummary.jsx` renders the rule-59 warning.
 - **2026-10-27 audit:** `server/src/plugins/tariff-recipes/labels.js` (new) formats the card's
   degressivity label; `controller.getOne` adds `labels` to its payload (rule 60).
-- **2026-10-27 spec review:** `plugins/tariff-recipes/model.js` — `diffExtraGuestConfig` /
+- **2026-10-27 spec review:** `server/src/plugins/tariff-recipes/model.js` — `diffExtraGuestConfig` /
   `desiredExtraGuestConfig`, preview `extraGuestChanges`, apply writes them (rule 64);
   `writeExtraGuestConfig` (the recipe-only writer, direct SQL so the plugin needs no newer core);
-  `plugins/tariff-recipes/store.js` refuses tiers on a per-stay unit; `seasonPlan.js` keeps a block
+  `server/src/plugins/tariff-recipes/store.js` refuses tiers on a per-stay unit; `server/src/plugins/tariff-recipes/seasonPlan.js` keeps a block
   night's period override when the block adds nothing (rule 65);
   `client/src/plugins/tariff-recipes/TariffRecipeCard.jsx` lists `extraGuestChanges` in the preview.
-- **Adversarial review of the 2026-10-27 fixes (rules 66-67):** `utils/pricing.js` —
+- **Adversarial review of the 2026-10-27 fixes (rules 66-67):** `server/src/utils/pricing.js` —
   `grantedFreeUnitsFor` / `consumedFreeUnitsFor` and the snapshot's `grantedFreeUnitsByOption` (66), the
-  replayed tier table stored verbatim (67); `models/reservationsModel.js` — `refreshTariffSnapshot`
-  stores the engine's snapshot as is; `controllers/reservationsController.js` refreshes it whenever the
+  replayed tier table stored verbatim (67); `server/src/models/reservationsModel.js` — `refreshTariffSnapshot`
+  stores the engine's snapshot as is; `server/src/controllers/reservationsController.js` refreshes it whenever the
   save writes the extras (66).
-- **Audit R24-DB-1 (rule 69):** `models/optionsModel.js` — `freeUnitsFor`, `persistPropertyPrices` re-inserts each row with its
-  free units, `get` carries `propertyFreeUnits`; `utils/optionValidation.js` — the `freeUnitsNeedPrice` refusal;
-  `controllers/optionsController.js` hands `storedFreeUnits` to it; `client/src/pages/options/OptionPropertyTable.jsx` prints the 422
+- **Audit R24-DB-1 (rule 69):** `server/src/models/optionsModel.js` — `freeUnitsFor`, `persistPropertyPrices` re-inserts each row with its
+  free units, `get` carries `propertyFreeUnits`; `server/src/utils/optionValidation.js` — the `freeUnitsNeedPrice` refusal;
+  `server/src/controllers/optionsController.js` hands `storedFreeUnits` to it; `client/src/pages/options/OptionPropertyTable.jsx` prints the 422
   under the row's « Prix » field, or under the property's row when the price type has no « Prix » column (reading below).
 
 ## 5. Data model

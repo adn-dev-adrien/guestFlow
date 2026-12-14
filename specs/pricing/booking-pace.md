@@ -183,23 +183,23 @@ behind.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `finance.js` | T | `GET /api/finance/pace` and `GET /api/finance/pace/:month` |
-| `controllers/` | `financeController.js` | T | Pass `propertyId`, `metric` through; map `{ ok:false, status, error }` |
-| `models/` | `bookingPaceModel.js` | C | Reads the stays (live rows + pace ledger), their « total de séjour » through `financeModel`'s helper, calls the pure utils, returns the payload |
-| `models/` | `financeModel.js` | T | `getPaceStays({ propertyId })`: live + manually cancelled stays with their « total de séjour » (same refund / commission columns as `getSummary`), so pace never re-derives a stay's amount |
-| `models/` | `icalCancellationModel.js` | T | Before the `DELETE`, write the stay to the pace ledger (§5) |
-| `utils/` | `bookingPace.js` | C | Pure: on-the-books at a date, night split per month, revenue spread, comparability, écart, reste à prendre, pickup windows, pickup curve; 2026-10-19 `months[].isCurrent`, `hasComparison` (rules 14-15) |
-| `database.js` | `database.js` | T | Table `booking_pace_cancellations` + index on `reservations(createdAt)` |
+| `server/src/routes/` | `server/src/routes/finance.js` | T | `GET /api/finance/pace` and `GET /api/finance/pace/:month` |
+| `server/src/controllers/` | `server/src/controllers/financeController.js` | T | Pass `propertyId`, `metric` through; map `{ ok:false, status, error }` |
+| `server/src/models/` | `server/src/models/bookingPaceModel.js` | C | Reads the stays (live rows + pace ledger), their « total de séjour » through `financeModel`'s helper, calls the pure utils, returns the payload |
+| `server/src/models/` | `server/src/models/financeModel.js` | T | `getPaceStays({ propertyId })`: live + manually cancelled stays with their « total de séjour » (same refund / commission columns as `getSummary`), so pace never re-derives a stay's amount |
+| `server/src/models/` | `server/src/models/icalCancellationModel.js` | T | Before the `DELETE`, write the stay to the pace ledger (§5) |
+| `server/src/utils/` | `server/src/utils/bookingPace.js` | C | Pure: on-the-books at a date, night split per month, revenue spread, comparability, écart, reste à prendre, pickup windows, pickup curve; 2026-10-19 `months[].isCurrent`, `hasComparison` (rules 14-15) |
+| `server/src/database.js` | `server/src/database.js` | T | Table `booking_pace_cancellations` + index on `reservations(createdAt)` |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `FinancePage.jsx` | T | Places the card full width under « Revenu par mois » / « Taux d'occupation », passes the logement filter and bumps its `refreshKey` on « Actualiser » |
-| `components/` | `BookingPaceCard.jsx` | C | 2026-10-19: legend from the chart tokens, same-date entry only with a comparison, passes `hasComparison` (rule 15). Finance-specific: loads `/finance/pace` (and the curve) itself, since its metric is local to the card; summary line + badge, metric toggle, pickup chips, month chart, the month's curve below it |
-| `components/` | `PaceMonthChart.jsx` | C | Finance-specific: Recharts bars per month — last year final as a dashed ghost on a hidden second axis, last year same date, this year; the month tick carries the écart coloured by the server's `tone`; `PaceTooltip` and `deltaText` as named exports. 2026-10-19 (rules 14-15): fixed value axis beside the scroll on `xs`, faded edges, scroll set on `isCurrent`, click read from the plot geometry, focusable `MonthTick`, écart row only with `hasComparison` |
-| `components/` | `PickupCurveChart.jsx` | C | Finance-specific: cumulative curve by days before the month, today marker; `CurvePointTooltip` as a named export |
-| `api.js` | `api.js` | T | `getFinancePace(params)`, `getFinancePaceMonth(month, params)` |
+| `client/src/pages/` | `client/src/pages/FinancePage.jsx` | T | Places the card full width under « Revenu par mois » / « Taux d'occupation », passes the logement filter and bumps its `refreshKey` on « Actualiser » |
+| `client/src/components/` | `client/src/components/BookingPaceCard.jsx` | C | 2026-10-19: legend from the chart tokens, same-date entry only with a comparison, passes `hasComparison` (rule 15). Finance-specific: loads `/finance/pace` (and the curve) itself, since its metric is local to the card; summary line + badge, metric toggle, pickup chips, month chart, the month's curve below it |
+| `client/src/components/` | ~~`client/src/components/PaceMonthChart.jsx`~~ | C | Finance-specific: Recharts bars per month — last year final as a dashed ghost on a hidden second axis, last year same date, this year; the month tick carries the écart coloured by the server's `tone`; `PaceTooltip` and `deltaText` as named exports. 2026-10-19 (rules 14-15): fixed value axis beside the scroll on `xs`, faded edges, scroll set on `isCurrent`, click read from the plot geometry, focusable `MonthTick`, écart row only with `hasComparison` |
+| `client/src/components/` | ~~`client/src/components/PickupCurveChart.jsx`~~ | C | Finance-specific: cumulative curve by days before the month, today marker; `CurvePointTooltip` as a named export |
+| `client/src/api.js` | `client/src/api.js` | T | `getFinancePace(params)`, `getFinancePaceMonth(month, params)` |
 
 **Component reuse declaration:**
 
