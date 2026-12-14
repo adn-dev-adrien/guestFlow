@@ -8,12 +8,13 @@
  * every reader of a stay's money already holds it and none of them learns about this table.
  */
 
+const financeWrites = require('../../reservations/models/financeWritesModel');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 
 function buildModel(database) {
   const syncTotal = (reservationId) => {
     const { cents } = database.prepare('SELECT COALESCE(SUM(amountCents), 0) AS cents FROM reservation_platform_penalties WHERE reservationId = ?').get(Number(reservationId));
-    database.prepare("UPDATE reservations SET platformPenaltyAmount = ?, updatedAt = datetime('now') WHERE id = ?").run(round2(cents / 100), Number(reservationId));
+    financeWrites.setPlatformPenaltyAmount(database, round2(cents / 100), Number(reservationId));
     return round2(cents / 100);
   };
 

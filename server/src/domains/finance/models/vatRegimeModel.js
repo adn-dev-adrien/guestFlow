@@ -11,6 +11,7 @@
  * Every function takes the database, so a test can drive it on its own schema.
  */
 
+const vatRateSetting = require('../../settings/models/vatRateSettingModel');
 const { todayIso } = require('../../../shared/localDate');
 const rules = require('../utils/vatRegime');
 const { isDevisExpired } = require('../../devis/utils/devisValidity');
@@ -170,14 +171,14 @@ function syncMirror(db) {
   const current = inForce(db);
   if (!current) return;
   const rate = current.regime === rules.REGIMES.SUBJECT ? Number(current.rate) : 0;
-  db.prepare('UPDATE app_settings SET vatRate = ? WHERE id = 1').run(rate);
+  vatRateSetting.setVatRate(db, rate);
 }
 
 /** Rule 9 — the rate of the period in force. → { ok } or { ok: false, error: 'not_subject' }. */
 function setRateInForce(db, rate) {
   const current = inForce(db);
   if (!current) {
-    db.prepare('UPDATE app_settings SET vatRate = ? WHERE id = 1').run(Number(rate));
+    vatRateSetting.setVatRate(db, Number(rate));
     return { ok: true };
   }
   if (current.regime !== rules.REGIMES.SUBJECT) return { ok: false, error: 'not_subject' };

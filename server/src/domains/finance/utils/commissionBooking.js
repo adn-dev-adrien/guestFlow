@@ -9,6 +9,7 @@
  * It tells what the journal books (`resolveCommissionConfig`): under a « Sans TVA » sales regime the commission is a plain cost whatever the
  * platform row says, and with the plugin's « lignes d'autoliquidation » switched off an EU commission carries no self-assessed amount.
  */
+const financeReadsModel = require('../models/financeReadsModel');
 const { roundMoneyStrict: round2 } = require('../../../shared/money');
 const { commissionRegimeOf, periodAt } = require('./commissionRegime');
 const { netFirst, ttcFromNet } = require('../../pricing/utils/pricing/vat');
@@ -19,7 +20,7 @@ const PLUGIN_ID = 'accounting-export';
 function settingsOf(db) {
   const stored = new Map();
   try {
-    db.prepare('SELECT key, value FROM plugin_settings WHERE plugin_id = ?').all(PLUGIN_ID).forEach((r) => stored.set(r.key, r.value));
+    financeReadsModel.pluginSettingRows(db, PLUGIN_ID).forEach((r) => stored.set(r.key, r.value));
   } catch (_) { /* no store: the defaults */ }
   const rate = Number(String(stored.get('vatRateCommission') ?? '20').replace(',', '.'));
   let periods = { platforms: {}, defaults: [] };

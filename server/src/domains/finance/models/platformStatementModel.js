@@ -2,6 +2,7 @@
 // payout or a locked fiche, the brut, the tax the platform kept and the commissions are corrected in one
 // transaction, the stay is never re-priced, and the correction is traced.
 
+const financeWrites = require('../../reservations/models/financeWritesModel');
 const db = require('../../../database');
 const { quoteStoredReservation, storedEngineInput } = require('../../reservations/utils/storedReservationQuote');
 const { settleStatementOptions } = require('../utils/platformStatementOptions');
@@ -66,7 +67,7 @@ function createPlatformStatementModel(database) {
       const carried = reservationsModel.deleteCustomOptions(id) || [];
       reservationsModel.insertCustomOptions(id, quote.optionLines, [], carried);
     }
-    if (baseline) database.prepare('UPDATE reservations SET arrivalExtrasBaseline = ? WHERE id = ?').run(baseline, id);
+    if (baseline) financeWrites.setArrivalExtrasBaseline(database, baseline, id);
   }
 
   function correct(id, body, { dryRun = false } = {}) {
@@ -165,8 +166,7 @@ function createPlatformStatementModel(database) {
     database.transaction(() => {
       const assignments = changes.map((column) => `${column} = @${column}`).join(', ');
       if (optionLinesMove) writeOptionLines(stored.id, after, lineInput, linesBefore, baselineAfter);
-      database.prepare(`UPDATE reservations SET ${assignments}, updatedAt = CURRENT_TIMESTAMP WHERE id = @id`)
-        .run({ ...Object.fromEntries(changes.map((column) => [column, next[column]])), id: stored.id });
+      financeWrites.applyStatementColumns(database, assignments, { ...Object.fromEntries(changes.map((column) => [column, next[column]])), id: stored.id });
       // The « Hébergement » sale line is the final price less the extras: it follows the price the statement moved (loop r1 prod-data-5).
       syncStayLines(database, stored.id);
       // The solde's split was frozen at its reception: re-captured on the corrected amount so it still sums to it.
@@ -179,8 +179,7 @@ function createPlatformStatementModel(database) {
           syncAllocations(database, stored.id);
         }
       }
-      database.prepare('INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, ?, ?)')
-        .run(stored.id, 'platform_statement', JSON.stringify(changes.map((column) => ({
+      financeWrites.addHistory(database, stored.id, 'platform_statement', JSON.stringify(changes.map((column) => ({
           field: column,
           label: HISTORY_LABELS[column] || column,
           from: blank(stored[column]) ? null : Number(stored[column]),

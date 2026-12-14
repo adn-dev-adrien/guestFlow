@@ -17,6 +17,9 @@
  * (`settlementFigures().collectedCents`) — the instrument's own sale was.
  */
 
+const writes = require('../../reservations/models/prepaidReceiptWritesModel');
+const settlementRemoval = require('../../payments/models/settlementRemovalModel');
+const reads = require('../models/prepaidReceiptsReadsModel');
 const { PREPAID, settlementText, targetFigures, currentCentsOf, frDate } = require('../../payments/utils/paymentTenders');
 const { toCentsOrZero: cents } = require('../../../shared/money');
 const prepaidSources = require('./prepaidSources');
@@ -37,14 +40,13 @@ function allocate({ depositCents, balanceCents, prepaidCents }) {
 
 function addHistory(database, reservationId, change) {
   try {
-    database.prepare('INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, ?, ?)')
-      .run(Number(reservationId), 'update', JSON.stringify([change]));
+    writes.addUpdateHistory(database, reservationId, change);
   } catch {
     // A minimal test schema without the history table: the payment stands anyway.
   }
 }
 
-const stayRow = (database, id) => database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id));
+const stayRow = (database, id) => reads.stayRow(database, id);
 const isPaid = (row, bucket) => Number(row && row[PAID_COLUMN[bucket][0]] || 0) === 1;
 
 function writeSettlement(database, { stayId, bucket, dueCents, paidDate, lines, label }) {
@@ -149,7 +151,7 @@ async function confirmWithoutLink({
   });
   let conflict = false;
   try { conflict = Boolean(checkConflict && checkConflict({ reservationId: stayId })); } catch { conflict = false; }
-  if (conflict) database.prepare('UPDATE reservations SET bookingConflictAt = ? WHERE id = ? AND bookingConflictAt IS NULL').run(new Date().toISOString(), Number(stayId));
+  if (conflict) writes.flagBookingConflict(database, new Date().toISOString(), stayId);
   emitPluginEvent('reservation.created', { reservationId: stayId });
   if (sendConfirmation && !conflict) { try { await sendConfirmation(stayId); } catch { /* logged inside the sender */ } }
   if (conflict && notifyConflict) { try { await notifyConflict(stayId); } catch { /* best effort */ } }
@@ -262,18 +264,17 @@ function undoOnStay({ database, stayId, source, ref }) {
         refusal = { ok: false, status: 409, error: 'Un reste a déjà été encaissé sur ce poste : le défaire d’abord.' };
         return;
       }
-      if (database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'bank_reconciliation_lines'").get()
-        && database.prepare('SELECT 1 FROM bank_reconciliation_lines WHERE reservationId = ? AND ledgerKey = ? LIMIT 1').get(Number(stayId), `settlement-${r.settlementId}`)) {
+      if (reads.isReconciled(database, stayId, `settlement-${r.settlementId}`)) {
         refusal = { ok: false, status: 409, error: 'Déjà rapproché avec la banque : défaire le rapprochement d’abord.' };
         return;
       }
       const before = comptaCollected(stayRow(database, stayId));
-      database.prepare('DELETE FROM payment_settlements WHERE id = ?').run(r.settlementId);
+      settlementRemoval.deleteById(database, r.settlementId);
       if (index === 0) {
         const [flag, date] = PAID_COLUMN[r.bucket];
         clearContribsOnUnflip({ db: database, reservationId: Number(stayId), bucket: r.bucket });
-        if (r.bucket === 'deposit') database.prepare('UPDATE reservations SET depositAmountOverride = depositAmount WHERE id = ? AND depositAmount > 0').run(Number(stayId));
-        database.prepare(`UPDATE reservations SET ${flag} = 0, ${date} = NULL, updatedAt = datetime('now') WHERE id = ?`).run(Number(stayId));
+        if (r.bucket === 'deposit') writes.resetDepositOverride(database, stayId);
+        writes.clearPaidBucket(database, flag, date, stayId);
         model2.releaseStayBucket(Number(stayId), r.bucket);
       }
       model.sync(stayId);

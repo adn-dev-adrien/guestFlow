@@ -12,7 +12,7 @@ const links = require('../domains/payments/utils/standaloneSaleLinks');
 const sales = require('../domains/payments/models/standaloneSalesModel');
 const { list } = require('../domains/payments/utils/standaloneSales');
 const { journalEntries, buildStandaloneEntry } = require('../domains/finance/utils/accounting/accountingOutput');
-const { place, monthWindow, parisDayOf } = require('../domains/finance/utils/accounting/bankCreditDays');
+const { place, monthWindow, parisDayOf } = require('../domains/finance/models/bankCreditDays');
 const { skipWithout } = require('../plugins/sdk/testing');
 
 const BANK_SQL = `

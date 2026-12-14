@@ -22,10 +22,9 @@
 const { readsSaleLines } = require('../../catalogue/utils/saleLinesReaders');
 const { localIsoDate, todayIso } = require('../../../shared/localDate');
 
-const TABLE = 'receipt_line_splits';
+const receiptLineSplitsModel = require('../models/receiptLineSplitsModel');
+const { TABLE, hasTable } = receiptLineSplitsModel;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-
-const hasTable = (db) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(TABLE));
 
 const soldBy = (day) => (line) => !line.soldAt || localIsoDate(new Date(line.soldAt)) <= day;
 const frozenLine = (line) => ({ ref: line.ref || null, kind: line.kind, vatClass: line.vatClass || null, totalCents: Math.round(Number(line.totalCents || 0)) });
@@ -42,10 +41,10 @@ const inProgress = new Set();
 function freezeStay(db, stay, paidDays, { today = todayIso(), linesOf = defaultLinesOf } = {}) {
   if (!stay || !readsSaleLines(stay) || !hasTable(db)) return 0;
   const days = new Set([...paidDays].map((day) => String(day || '').slice(0, 10)).filter((day) => DAY.test(day)));
-  const stored = new Map(db.prepare(`SELECT paidDate, linesJson FROM ${TABLE} WHERE reservationId = ?`).all(stay.id).map((row) => [row.paidDate, row.linesJson]));
+  const stored = receiptLineSplitsModel.storedByDay(db, stay.id);
   let changed = 0;
   for (const day of stored.keys()) {
-    if (!days.has(day)) changed += db.prepare(`DELETE FROM ${TABLE} WHERE reservationId = ? AND paidDate = ?`).run(stay.id, day).changes;
+    if (!days.has(day)) changed += receiptLineSplitsModel.deleteDay(db, stay.id, day);
   }
   const wanted = [...days].filter((day) => !stored.has(day) || day === today);
   if (!wanted.length) return changed;
@@ -54,8 +53,7 @@ function freezeStay(db, stay, paidDays, { today = todayIso(), linesOf = defaultL
   inProgress.add(stay.id);
   try { lines = linesOf(stay.id); } catch { lines = null; } finally { inProgress.delete(stay.id); }
   if (!Array.isArray(lines)) return changed;
-  const write = db.prepare(`INSERT INTO ${TABLE} (reservationId, paidDate, linesJson, frozenAt) VALUES (?, ?, ?, ?)
-    ON CONFLICT (reservationId, paidDate) DO UPDATE SET linesJson = excluded.linesJson, frozenAt = excluded.frozenAt`);
+  const write = receiptLineSplitsModel.writeStatement(db);
   for (const day of wanted) {
     const json = JSON.stringify(lines.filter(soldBy(day)).map(frozenLine));
     if (stored.get(day) === json) continue;

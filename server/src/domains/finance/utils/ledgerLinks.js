@@ -14,6 +14,8 @@
  * Every dependency is injected; nothing here talks to the network on its own.
  */
 
+const writes = require('../../reservations/models/ledgerLinkWritesModel');
+const readsModel = require('../models/ledgerLinksReadsModel');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const fmt = (n) => require('../../reservations/utils/reservationLedger').formatEuros(n);
 const { syncStay: syncAllocations } = require('../../payments/utils/paymentAllocationsSync');
@@ -46,9 +48,7 @@ function acompteIsLinkMoney(database, link, stay, paidDay) {
   if (Number(stay.depositPaid || 0) !== 1 || Number(stay.balancePaid || 0) === 1 || !(Number(stay.depositAmount || 0) > 0)) return false;
   if (!stay.depositPaidDate || String(stay.depositPaidDate).slice(0, 10) < paidDay || Number(stay.depositPaidAtArrival || 0) === 1) return false;
   const owners = require('../../clients/utils/deletionGuard').withConvertedDevis(database, [Number(stay.id), Number(link.reservationId)]);
-  return !database.prepare(
-    `SELECT 1 FROM payment_links WHERE reservationId IN (${owners.map(() => '?').join(',')}) AND type IN ('deposit', 'full') AND status = 'paid' AND id <> ? LIMIT 1`,
-  ).get(...owners, Number(link.id));
+  return !readsModel.otherPaidDepositLink(database, owners, link.id);
 }
 
 /** Rule 29 — the open links whose amount differs from the row's amount in cents. */
@@ -96,11 +96,10 @@ async function inspectStaleLinks(stale, provider) {
  * acompte is money received; « Sans acompte » cannot zero it.
  */
 function acompteHeldByLink(database, reservationId) {
-  const row = database.prepare('SELECT depositPaid FROM reservations WHERE id = ?').get(Number(reservationId));
+  const row = readsModel.depositPaidRow(database, reservationId);
   if (!row || Number(row.depositPaid || 0) !== 1) return false;
   const owners = require('../../clients/utils/deletionGuard').withConvertedDevis(database, [Number(reservationId)]);
-  return Boolean(database.prepare(`SELECT 1 FROM payment_links WHERE reservationId IN (${owners.map(() => '?').join(',')})
-    AND type IN ('deposit', 'full') AND status = 'paid' LIMIT 1`).get(...owners));
+  return readsModel.paidDepositLinkExists(database, owners);
 }
 
 // Any booking here can change what an open « Régler ma note » link was minted for (the complement grew or was
@@ -116,12 +115,12 @@ function announceUpdated(reservationId) {
  * `reservationsModel` defaults to the model bound to `database`.
  */
 function bookPaidAfterAmountChange({ database, recordPayment, reservationsModel = null }, link, { paidDay }) {
-  let row = database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(link.reservationId));
+  let row = readsModel.stayRow(database, link.reservationId);
   if (!row) return { effect: 'no-reservation' };
   // A link minted on a devis that was then converted is paid on the reservation it became
   // (specs/accounting/vat-optional-mode.md rule 34).
   if (String(row.kind) === 'devis' && row.convertedReservationId) {
-    row = database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(row.convertedReservationId)) || row;
+    row = readsModel.stayRow(database, row.convertedReservationId) || row;
   }
   if (String(row.kind) !== 'reservation') return { effect: 'not-a-reservation' };
   const paidAmount = round2(Number(link.amountCents || 0) / 100);
@@ -154,21 +153,17 @@ function bookPaidAfterAmountChange({ database, recordPayment, reservationsModel 
     const shortfall = round2(depositBefore + balanceBefore - paidAmount);
     const complementOpen = Number(row.complementPaid || 0) !== 1 && Number(row.complementPaidCash || 0) !== 1;
     database.transaction(() => {
-      database.prepare(`UPDATE reservations SET depositAmountOverride = ?, depositAmount = ?, balanceAmount = ?,
-        updatedAt = datetime('now') WHERE id = ?`)
-        .run(deposit, deposit, balance, row.id);
+      writes.setFullAmounts(database, deposit, balance, row.id);
       const changes = [
         { field: 'ledgerDepositAmount', label: 'Acompte', from: fmt(depositBefore), to: `${fmt(deposit)} (payé par un lien retiré)` },
         { field: 'ledgerBalanceAmount', label: 'Solde', from: fmt(balanceBefore), to: `${fmt(balance)} (payé par un lien retiré)` },
       ];
       if (shortfall > 0 && complementOpen) {
         const complementBefore = round2(row.complementAmount);
-        database.prepare("UPDATE reservations SET complementAmount = ?, updatedAt = datetime('now') WHERE id = ?")
-          .run(round2(complementBefore + shortfall), row.id);
+        writes.setComplementAmount(database, round2(complementBefore + shortfall), row.id);
         changes.push({ field: 'complementAmount', label: "Complément d'arrivée", from: fmt(complementBefore), to: `${fmt(complementBefore + shortfall)} (reste dû après le lien retiré)` });
       }
-      database.prepare("INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, 'update', ?)")
-        .run(row.id, JSON.stringify(changes));
+      writes.addUpdateHistory(database, row.id, changes);
       recordPayment({ reservationId: row.id, bucket: 'full', paidDate: paidDay });
     })();
     announceUpdated(row.id);
@@ -188,21 +183,17 @@ function bookPaidAfterAmountChange({ database, recordPayment, reservationsModel 
     const gap = settled.balance ? round2(preArrival - paidAmount - balanceBefore) : 0;
     const complementOpen = Number(row.complementPaid || 0) !== 1 && Number(row.complementPaidCash || 0) !== 1;
     database.transaction(() => {
-      database.prepare(`UPDATE reservations SET depositAmountOverride = ?, depositAmount = ?, balanceAmount = ?,
-        depositDisabled = 0, updatedAt = datetime('now') WHERE id = ?`)
-        .run(paidAmount, paidAmount, balance, row.id);
+      writes.setDepositAmounts(database, paidAmount, balance, row.id);
       const changes = [
         ...(reenable ? [{ field: 'depositDisabled', label: 'Acompte réactivé', from: 1, to: 0, fromText: null, toText: 'payé par un lien retiré' }] : []),
         { field: 'ledgerDepositAmount', label: 'Acompte', from: fmt(row.depositAmount), to: `${fmt(paidAmount)} (payé par un lien retiré)` },
       ];
       if (gap > 0 && complementOpen) {
         const complementBefore = round2(row.complementAmount);
-        database.prepare("UPDATE reservations SET complementAmount = ?, updatedAt = datetime('now') WHERE id = ?")
-          .run(round2(complementBefore + gap), row.id);
+        writes.setComplementAmount(database, round2(complementBefore + gap), row.id);
         changes.push({ field: 'complementAmount', label: "Complément d'arrivée", from: fmt(complementBefore), to: `${fmt(complementBefore + gap)} (reste dû après le lien retiré)` });
       }
-      database.prepare("INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, 'update', ?)")
-        .run(row.id, JSON.stringify(changes));
+      writes.addUpdateHistory(database, row.id, changes);
       recordPayment({ reservationId: row.id, bucket: 'deposit', paidDate: paidDay });
     })();
     announceUpdated(row.id);
@@ -222,16 +213,14 @@ function bookPaidAfterAmountChange({ database, recordPayment, reservationsModel 
     const shortfall = round2(before - paidAmount);
     const complementOpen = Number(row.complementPaid || 0) !== 1 && Number(row.complementPaidCash || 0) !== 1;
     database.transaction(() => {
-      database.prepare("UPDATE reservations SET balanceAmount = ?, updatedAt = datetime('now') WHERE id = ?").run(paidAmount, row.id);
+      writes.setBalanceAmount(database, paidAmount, row.id);
       const changes = [{ field: 'ledgerBalanceAmount', label: 'Solde', from: fmt(before), to: `${fmt(paidAmount)} (payé par un lien retiré)` }];
       if (shortfall > 0 && complementOpen) {
         const complementBefore = round2(row.complementAmount);
-        database.prepare("UPDATE reservations SET complementAmount = ?, updatedAt = datetime('now') WHERE id = ?")
-          .run(round2(complementBefore + shortfall), row.id);
+        writes.setComplementAmount(database, round2(complementBefore + shortfall), row.id);
         changes.push({ field: 'complementAmount', label: "Complément d'arrivée", from: fmt(complementBefore), to: `${fmt(complementBefore + shortfall)} (reste dû après le lien retiré)` });
       }
-      database.prepare("INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, 'update', ?)")
-        .run(row.id, JSON.stringify(changes));
+      writes.addUpdateHistory(database, row.id, changes);
       recordPayment({ reservationId: row.id, bucket: 'balance', paidDate: paidDay });
     })();
     announceUpdated(row.id);
@@ -250,8 +239,7 @@ function bookPaidAfterAmountChange({ database, recordPayment, reservationsModel 
     today: paidDayOf(new Date().toISOString()),
   });
   database.transaction(() => {
-    database.prepare("UPDATE reservations SET complementPaid = ?, complementPaidDate = ?, complementPaidCash = ?, updatedAt = datetime('now') WHERE id = ?")
-      .run(paid, date, cash, row.id);
+    writes.setComplementPaid(database, paid, date, cash, row.id);
     model.releaseComplementBucket(row.id);
     model.captureArrivalExtrasBaseline(row.id);
     stampComplementPaidSplit(database, row.id);
