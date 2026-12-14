@@ -88,7 +88,7 @@ Decisions taken by Adrien on 2026-12-14 from the mock-up.
 
 | File | Change |
 |---|---|
-| `blocks/gift-voucher/block.json` | New attribute `ideaImages`: object `{ "<propertyId>": { id, url, alt } }`. |
+| `blocks/gift-voucher/block.json` | New attribute `ideaImages`: object `{ "<propertyId>": { id, url } }`. The photo is decorative (the lodging name follows it): drawn with an empty `alt`. |
 | `blocks/gift-voucher/editor.js` | Inspector panel « Photos des logements »: GuestFlow properties (from the existing `guestflow/v1/properties` proxy route), one media picker each. |
 | `blocks/gift-voucher/render.php` | Passes `ideaImages` to the view as a `data-` attribute, URLs escaped. |
 | `blocks/gift-voucher/view.js` | Rules 5, 7, 8, 9: thumbnail cards, from-price in the chooser and switcher, session link only on `resource`. |

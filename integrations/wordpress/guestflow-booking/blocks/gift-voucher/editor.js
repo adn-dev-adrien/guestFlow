@@ -34,7 +34,7 @@
   function photoRow(property, image, onPick, onRemove) {
     return el('div', { key: property.id, style: { marginBottom: '16px' } },
       el('strong', { style: { display: 'block', marginBottom: '6px' } }, property.name || ('#' + property.id)),
-      image && image.url ? el('img', { src: image.url, alt: image.alt || '', style: { width: '100%', maxWidth: '148px', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: '7px', display: 'block', marginBottom: '6px' } }) : null,
+      image && image.url ? el('img', { src: image.url, alt: '', style: { width: '100%', maxWidth: '148px', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: '7px', display: 'block', marginBottom: '6px' } }) : null,
       el(MediaUploadCheck, {},
         el(MediaUpload, {
           allowedTypes: ['image'],
@@ -65,7 +65,7 @@
         : (properties.length
           ? properties.map(function (p) {
             return photoRow(p, images[p.id],
-              function (media) { setImage(p.id, { id: media.id, url: media.url, alt: media.alt || '' }); },
+              function (media) { setImage(p.id, { id: media.id, url: media.url }); },
               function () { setImage(p.id, null); });
           })
           : el('p', {}, __('Aucun logement GuestFlow à afficher.', 'guestflow-booking')));

@@ -1604,7 +1604,7 @@ msgstr "Free amount · from %s"
 
 #: includes/class-gf-blocks.php (specs/gift-vouchers/gift-voucher-night-at-the-domain.md rule 5)
 msgid "la nuit"
-msgstr "per night"
+msgstr "1 night"
 
 #: includes/class-gf-blocks.php (specs/gift-vouchers/gift-voucher-night-at-the-domain.md rule 5)
 msgid "%d nuits"

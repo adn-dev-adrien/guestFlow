@@ -18,7 +18,7 @@ $images = [];
 foreach ((array) ($attributes['ideaImages'] ?? []) as $property_id => $image) {
     $url = is_array($image) ? esc_url_raw((string) ($image['url'] ?? '')) : '';
     if ((int) $property_id > 0 && $url !== '') {
-        $images[(int) $property_id] = ['url' => $url, 'alt' => sanitize_text_field((string) ($image['alt'] ?? ''))];
+        $images[(int) $property_id] = ['url' => $url];
     }
 }
 

@@ -124,6 +124,9 @@ test('rule 9: the link to the session page shows under a bath voucher only, neve
   setup([BATH], { config: { sessionPageUrl: SESSION_PAGE } });
   const link = await screen.findByText('Réserver votre séance');
   expect(link.getAttribute('href')).toBe(SESSION_PAGE);
+  expect(link.closest('.gf-gv-uselink').textContent).toContain('Vous avez reçu un bon cadeau ?');
+  const pay = document.querySelector('.gf-gv-pay');
+  expect(pay.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
 test('rule 6: the block carries the photos as an attribute, the page gets them escaped and keyed by property', () => {
