@@ -83,11 +83,11 @@ A resource marked « offert » is billed 0 € everywhere it is stored or printe
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `models/bookingLinesModel.js` | T | `insertResourceLine` stores 0 for an offered line and only falls back to `unitPrice × qty` when no total was supplied. |
-| `utils/` | `utils/devisHelpers.js` | T | `isLineOffered` trusts an explicit `offered` flag, keeps the heuristic as a fallback. |
-| `utils/` | `utils/devisPdf.js` | T | One `lineAmounts()` helper resolves `{ offered, billed, real }` per line; options + resources rows print the billed amount with the real price struck through; the options/resources subtotals used by the accommodation and extra-guest rows count billed amounts. |
-| `utils/` | `utils/offeredResourceTotalRepair.js` | C | Pure, idempotent repair: zero `totalPrice` on `reservation_resources` rows flagged offered. Returns the row count. |
-| `database.js` | `database.js` | T | Runs the repair once, guarded by `migrations.offered_resource_totals_zeroed_v1`. |
+| `server/src/models/` | `server/src/models/bookingLinesModel.js` | T | `insertResourceLine` stores 0 for an offered line and only falls back to `unitPrice × qty` when no total was supplied. |
+| `server/src/utils/` | `server/src/utils/devisHelpers.js` | T | `isLineOffered` trusts an explicit `offered` flag, keeps the heuristic as a fallback. |
+| `server/src/utils/` | `server/src/utils/devisPdf.js` | T | One `lineAmounts()` helper resolves `{ offered, billed, real }` per line; options + resources rows print the billed amount with the real price struck through; the options/resources subtotals used by the accommodation and extra-guest rows count billed amounts. |
+| `server/src/utils/` | `server/src/utils/offeredResourceTotalRepair.js` | C | Pure, idempotent repair: zero `totalPrice` on `reservation_resources` rows flagged offered. Returns the row count. |
+| `server/src/database.js` | `server/src/database.js` | T | Runs the repair once, guarded by `migrations.offered_resource_totals_zeroed_v1`. |
 
 ### 4.2 Client side
 

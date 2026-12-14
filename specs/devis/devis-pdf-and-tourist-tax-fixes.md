@@ -298,18 +298,18 @@ each of these lives on the server — no UI-side calculation.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `models/` | [server/src/models/devisModel.js](server/src/models/devisModel.js) | T | (a) `create` + `convertFromReservation` INSERTs add explicit `createdAt = datetime('now')` binding + `validUntil` = `createdAt + quoteValidityDays` (capped). (b) `create` merges property defaults into the options array before computing the quote. (c) `update`: idempotent recompute of `validUntil` when the row's value is empty. |
-| `models/` | [server/src/models/propertyOptionDefaultsModel.js](server/src/models/propertyOptionDefaultsModel.js) | — | Reused as-is. Already exposes a `list(propertyId)` helper (or similar). |
-| `controllers/` | [server/src/controllers/reservationsController.js](server/src/controllers/reservationsController.js) | T | `create` merges property defaults into the options array before computing the quote — same logic as the devis path. |
-| `controllers/` | [server/src/controllers/devisController.js](server/src/controllers/devisController.js) | T | `pdf` calls `model.recomputeQuote(id)` (was: an inline `calculateReservationQuote(...)`) on the persisted devis state to get a live quote, passes it as a third arg to `generateDevisPdf`. |
-| `utils/` | [server/src/utils/devisPdf.js](server/src/utils/devisPdf.js) | T | (a) `generateDevisPdf(full, settings, quote)` — `quote` is optional, additive. (b) `Date du devis` pill falls back to today when `full.createdAt` is empty (legacy guard). (c) `Valable jusqu'au` uses `full.validUntil` when set, recomputes from `createdAt + quoteValidityDays` (legacy guard). (d) `Taxe de séjour` block reads from `quote` when provided. |
-| `utils/` | [server/src/utils/pricing.js](server/src/utils/pricing.js) | — | No change. Already emits the breakdown fields the PDF needs. |
-| `utils/` | [server/src/utils/devisValidity.js](server/src/utils/devisValidity.js) | T | (2026-11-09, R32-RES-M1) `devisValidUntil`, the one validity reading of save, preview and read (rule 7 reading R32), and `readQuoteValidityDays(db)`. |
-| `utils/` | [server/src/utils/reservationQuoteContext.js](server/src/utils/reservationQuoteContext.js) | T | (2026-11-09) `scheduleQuoteInputs(db, id, { editedStartDate })`: on a devis, the validity the save will write for the edited start. `reservationsController.calculatePrice` passes it and answers `validUntil` on a devis's live quote. |
+| `server/src/models/` | [server/src/models/devisModel.js](server/src/models/devisModel.js) | T | (a) `create` + `convertFromReservation` INSERTs add explicit `createdAt = datetime('now')` binding + `validUntil` = `createdAt + quoteValidityDays` (capped). (b) `create` merges property defaults into the options array before computing the quote. (c) `update`: idempotent recompute of `validUntil` when the row's value is empty. |
+| `server/src/models/` | [server/src/models/propertyOptionDefaultsModel.js](server/src/models/propertyOptionDefaultsModel.js) | — | Reused as-is. Already exposes a `list(propertyId)` helper (or similar). |
+| `server/src/controllers/` | [server/src/controllers/reservationsController.js](server/src/controllers/reservationsController.js) | T | `create` merges property defaults into the options array before computing the quote — same logic as the devis path. |
+| `server/src/controllers/` | [server/src/controllers/devisController.js](server/src/controllers/devisController.js) | T | `pdf` calls `model.recomputeQuote(id)` (was: an inline `calculateReservationQuote(...)`) on the persisted devis state to get a live quote, passes it as a third arg to `generateDevisPdf`. |
+| `server/src/utils/` | [server/src/utils/devisPdf.js](server/src/utils/devisPdf.js) | T | (a) `generateDevisPdf(full, settings, quote)` — `quote` is optional, additive. (b) `Date du devis` pill falls back to today when `full.createdAt` is empty (legacy guard). (c) `Valable jusqu'au` uses `full.validUntil` when set, recomputes from `createdAt + quoteValidityDays` (legacy guard). (d) `Taxe de séjour` block reads from `quote` when provided. |
+| `server/src/utils/` | [server/src/utils/pricing.js](server/src/utils/pricing.js) | — | No change. Already emits the breakdown fields the PDF needs. |
+| `server/src/utils/` | [server/src/utils/devisValidity.js](server/src/utils/devisValidity.js) | T | (2026-11-09, R32-RES-M1) `devisValidUntil`, the one validity reading of save, preview and read (rule 7 reading R32), and `readQuoteValidityDays(db)`. |
+| `server/src/utils/` | [server/src/utils/reservationQuoteContext.js](server/src/utils/reservationQuoteContext.js) | T | (2026-11-09) `scheduleQuoteInputs(db, id, { editedStartDate })`: on a devis, the validity the save will write for the edited start. `reservationsController.calculatePrice` passes it and answers `validUntil` on a devis's live quote. |
 
 ### 4.2 Client side
 
-No mandatory edit. The existing `applyPropertyDefaultsAsync` flow in `ReservationPage.js`
+No mandatory edit. The existing `applyPropertyDefaultsAsync` flow in `client/src/pages/ReservationPage.jsx`
 still pre-fills the form for UI visibility, but it's no longer the contract. The server
 is.
 
