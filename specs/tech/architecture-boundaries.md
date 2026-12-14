@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/architecture-boundaries` |
 | **Created** | 2026-12-14 |
 | **Author** | Adrien |
