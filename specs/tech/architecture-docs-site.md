@@ -122,7 +122,7 @@ refuses a change that leaves the hand-written part wrong.
 
 ### 4.1 Build tooling (new, `scripts/architecture/`)
 - `scripts/architecture/build.mjs` — CLI: `--check` (rules 2–5, exit code), `--out <file>`, `--open`; orchestrates load → extract → link → render.
-- `scripts/architecture/extract.mjs` — static parse (no `require` of app code): CommonJS/ESM exports and imports, Express route declarations, SQL table names in statements, PHP classes and methods, `server/src/schema.sql` + `database.js` tables, columns and foreign keys.
+- `scripts/architecture/extract.mjs` — static parse (no `require` of app code): CommonJS/ESM exports and imports, Express route declarations, SQL table names in statements, PHP classes and methods, `server/src/schema.sql` + `server/src/database.js` tables, columns and foreign keys.
 - `scripts/architecture/specs.mjs` — reads `specs/**/*.md` (title, status, numbered §3 rules, §4 paths) and `specs/*/INDEX.md` `Code:` paths.
 - `scripts/architecture/check.mjs` — pure functions for rules 2–5, returning actionable messages.
 - `scripts/architecture/render.mjs` + `scripts/architecture/template/` — HTML, CSS and client JS of the site (layout of the SVG diagrams, zoom, search, panels), data embedded as JSON.

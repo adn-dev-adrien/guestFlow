@@ -397,16 +397,16 @@ patch. No new edge behavior is introduced.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `routes/` | `reservations.js` | T | Thin wiring only: verb/path → controller method. Multer/JSON middleware stays. Target: ~60–90 LOC. |
-| `controllers/` | `reservationsController.js` | C | One handler per endpoint: parse → finance validation → pricing (`utils/pricing`) → occupancy (`utils/occupancy`) → model → response. Holds the orchestration currently inline in the routes. |
-| `models/` | `reservationsModel.js` | C | Factory `create(db)` (+ default bound to `../database`), mirroring `settingsModel`. Methods: `list({propertyId,clientId,from,to})`, `getById(id)` (with options/resources/nights), `getHistory(id)`, `create(payload)`, `update(id,payload)`, `updatePayment(id,payload)`, `remove(id)`, `getPricingSnapshot(id)`, `listForOccupancy(propertyId,from,to,excludeId)`, history insert. All SQL lives here. |
-| `utils/` | `occupancy.js` | C | Pure: `timeToHour`, `addIsoDays`, `getNightBlocksFromTimes`, `buildOccupiedDatesFromReservations`, `validateAvailability({...})` (the current `validateReservation` rule, DB-free — takes the candidate + existing reservations/closures). Unit-tested. |
-| `utils/` | `reservationAudit.js` | C | Pure: `normalizeHistoryValue`, `getOptionsSignature`, `getResourcesSignature`, `buildAuditSnapshotFromPayload`, `computeAuditChanges`. Snapshot-from-DB stays a model read that feeds these pure fns. Unit-tested. |
-| `utils/` | `pricing.js` | — | Unchanged; controller calls `calculateReservationQuote` as today. |
-| `utils/` | `financeValidation.js` | — | Unchanged; controller keeps the PR-S validation on writes. |
-| `utils/` | `stayDates.js` | C | *(2026-11-02, rule 11)* `isRealIsoDay`, `stayDatesRefusal`, `stayDatesRefusalBody`: the one stay-dates guard, called by `reservationsController`, `devisModel` and `icalDateDriftModel`. `isRealIsoDay` is also the core's one real-day check: `planningDateRange.isIsoDate` and `cancellationCompensations.isValidIsoDate` are it. *(R19-L1)* `MAX_STAY_NIGHTS` (366), the length cap, also read by `icalParser`'s horizon check. *(rule 13)* `MAX_HORIZON_YEARS`, `HORIZON_MESSAGE`, `horizonEnd`, `dateBeyondHorizon` and the `stored` option of `stayDatesRefusal`: the date horizon, also read by `establishmentClosuresValidation` and `financeWindow`. *(rule 13, second reading)* `PAST_HORIZON_MESSAGE`, `horizonStart`, `dateBeforeHorizon`, `dateWindowMessage`, `entryDateMessage`, `rangesWindowMessage`: the window both ways, read by every swept write path, and by plugins as `coreModule('stayDates')` (SDK 2.20.0). `ITEM_OUTSIDE_STAY_MESSAGE`, `stayItemDatesRefusal`: the option occurrences and hourly sessions on the stay's days, read by `reservationsController` and `devisModel`; the stored dates come from `models/bookingLinesModel.getStoredItemDates`. |
-| `utils/` | `stockPeak.js` | C | *(2026-11-05, rule 21)* `peakPerNight`, `peakCotsHeld`, `peakResourceHeld`: what a shared stock has out on a range; `cotsRefusal`, `resourceRefusal`: the words of its refusal. Read by `reservationsModel`, `resourcesModel`, `reservationsController`. |
-| `database.js` | — | — | No schema change. |
+| `server/src/routes/` | `server/src/routes/reservations.js` | T | Thin wiring only: verb/path → controller method. Multer/JSON middleware stays. Target: ~60–90 LOC. |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | C | One handler per endpoint: parse → finance validation → pricing (`server/src/utils/pricing`) → occupancy (`server/src/utils/occupancy.js`) → model → response. Holds the orchestration currently inline in the routes. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | C | Factory `create(db)` (+ default bound to `../database`), mirroring `settingsModel`. Methods: `list({propertyId,clientId,from,to})`, `getById(id)` (with options/resources/nights), `getHistory(id)`, `create(payload)`, `update(id,payload)`, `updatePayment(id,payload)`, `remove(id)`, `getPricingSnapshot(id)`, `listForOccupancy(propertyId,from,to,excludeId)`, history insert. All SQL lives here. |
+| `server/src/utils/` | `server/src/utils/occupancy.js` | C | Pure: `timeToHour`, `addIsoDays`, `getNightBlocksFromTimes`, `buildOccupiedDatesFromReservations`, `validateAvailability({...})` (the current `validateReservation` rule, DB-free — takes the candidate + existing reservations/closures). Unit-tested. |
+| `server/src/utils/` | `server/src/utils/reservationAudit.js` | C | Pure: `normalizeHistoryValue`, `getOptionsSignature`, `getResourcesSignature`, `buildAuditSnapshotFromPayload`, `computeAuditChanges`. Snapshot-from-DB stays a model read that feeds these pure fns. Unit-tested. |
+| `server/src/utils/` | `server/src/utils/pricing.js` | — | Unchanged; controller calls `calculateReservationQuote` as today. |
+| `server/src/utils/` | `server/src/utils/financeValidation.js` | — | Unchanged; controller keeps the PR-S validation on writes. |
+| `server/src/utils/` | `server/src/utils/stayDates.js` | C | *(2026-11-02, rule 11)* `isRealIsoDay`, `stayDatesRefusal`, `stayDatesRefusalBody`: the one stay-dates guard, called by `reservationsController`, `devisModel` and `icalDateDriftModel`. `isRealIsoDay` is also the core's one real-day check: `planningDateRange.isIsoDate` and `cancellationCompensations.isValidIsoDate` are it. *(R19-L1)* `MAX_STAY_NIGHTS` (366), the length cap, also read by `icalParser`'s horizon check. *(rule 13)* `MAX_HORIZON_YEARS`, `HORIZON_MESSAGE`, `horizonEnd`, `dateBeyondHorizon` and the `stored` option of `stayDatesRefusal`: the date horizon, also read by `establishmentClosuresValidation` and `financeWindow`. *(rule 13, second reading)* `PAST_HORIZON_MESSAGE`, `horizonStart`, `dateBeforeHorizon`, `dateWindowMessage`, `entryDateMessage`, `rangesWindowMessage`: the window both ways, read by every swept write path, and by plugins as `coreModule('stayDates')` (SDK 2.20.0). `ITEM_OUTSIDE_STAY_MESSAGE`, `stayItemDatesRefusal`: the option occurrences and hourly sessions on the stay's days, read by `reservationsController` and `devisModel`; the stored dates come from `models/bookingLinesModel.getStoredItemDates`. |
+| `server/src/utils/` | `server/src/utils/stockPeak.js` | C | *(2026-11-05, rule 21)* `peakPerNight`, `peakCotsHeld`, `peakResourceHeld`: what a shared stock has out on a range; `cotsRefusal`, `resourceRefusal`: the words of its refusal. Read by `reservationsModel`, `resourcesModel`, `reservationsController`. |
+| `server/src/database.js` | — | — | No schema change. |
 
 **Notes:**
 - `validateReservation` currently queries the DB inside itself; split it into a **pure** rule
@@ -414,38 +414,38 @@ patch. No new edge behavior is introduced.
   is unit-testable. Establishment-closure overlap (already consulted via `establishmentClosuresModel`)
   stays wired in the controller/model exactly as now.
 - Keep `calculate-price` and `suggest-beds` behavior identical (move their inline bodies into controller
-  methods; bed-distribution math → a pure helper, optionally in `occupancy.js` or its own util).
+  methods; bed-distribution math → a pure helper, optionally in `server/src/utils/occupancy.js` or its own util).
 - Model uses better-sqlite3 prepared statements (created once in the factory), like `settingsModel`.
 
 ### 4.2 Client side
 
-None at first: `utils/reservationConflicts.js` and its consumers were unchanged (until rule 14, below).
+None at first: `client/src/utils/reservationConflicts.js` and its consumers were unchanged (until rule 14, below).
 
-*2026-11-02 (rule 12):* `pages/ReservationPage.jsx` refuses the save and exposes `stayDatesHint`;
-`components/reservation/StaySection.jsx` renders it under the dates; the messages and `MAX_STAY_NIGHTS`
-live in `constants/stayDates.js`, and `utils/stayDates.js` holds `stayDatesMessage` / `isQuotableStay`
+*2026-11-02 (rule 12):* `client/src/pages/ReservationPage.jsx` refuses the save and exposes `stayDatesHint`;
+`client/src/components/reservation/StaySection.jsx` renders it under the dates; the messages and `MAX_STAY_NIGHTS`
+live in `client/src/constants/stayDates.js`, and `client/src/utils/stayDates.js` holds `stayDatesMessage` / `isQuotableStay`
 (R19-L1, the length cap).
 
-*2026-11-02 (rule 13):* `constants/dateHorizon.js` (`MAX_HORIZON_YEARS`, `HORIZON_MESSAGE`) and
-`utils/dateHorizon.js` (`horizonEnd`, `dateBeyondHorizon`, generic: the fiche, the closures dialog and
+*2026-11-02 (rule 13):* `client/src/constants/dateHorizon.js` (`MAX_HORIZON_YEARS`, `HORIZON_MESSAGE`) and
+`client/src/utils/dateHorizon.js` (`horizonEnd`, `dateBeyondHorizon`, generic: the fiche, the closures dialog and
 `PeriodSelector` read them); `stayDatesMessage` / `isQuotableStay` take the loaded record as `stored`, and
 the fiche's occupied-dates read is gated by `isQuotableStay` too.
 
-*2026-11-02 (rule 13, second reading):* `constants/dateHorizon.js` gains `PAST_HORIZON_MESSAGE`, `utils/dateHorizon.js`
+*2026-11-02 (rule 13, second reading):* `client/src/constants/dateHorizon.js` gains `PAST_HORIZON_MESSAGE`, `client/src/utils/dateHorizon.js`
 `horizonStart` and `dateWindowMessage` (the past or the future message, or ''); `stayDatesMessage`, the closures
 dialog and `PeriodSelector` (« du » too) read `dateWindowMessage`, so none of them sends a date outside the window.
 A new fiche opened from URL dates the fiche refuses asks neither the resources' nor the baby beds' availability for
-them, and `hooks/useWelcomePack` sends no date outside the window. `EmailSequenceSimulation` shows the server's
-window message. The fiche, the closures dialog and `FinancePage` read `hooks/useServerToday` and hand that day to
+them, and `client/src/hooks/useWelcomePack.js` sends no date outside the window. `EmailSequenceSimulation` shows the server's
+window message. The fiche, the closures dialog and `FinancePage` read `client/src/hooks/useServerToday.js` and hand that day to
 `stayDatesMessage` / `isQuotableStay` (`today`), `dateWindowMessage`, `useWelcomePack` (`today`) and
 `PeriodSelector` (`today` prop, `customWindowError(from, to, today)`).
 
-*2026-11-02 (rule 14):* `utils/reservationConflicts.js` — `findFirstOccupiedDateInRange` scans the occupied
+*2026-11-02 (rule 14):* `client/src/utils/reservationConflicts.js` — `findFirstOccupiedDateInRange` scans the occupied
 days instead of the range's nights; its date formatting pads the year to four digits.
 
-*2026-11-03 (audit R20):* `utils/isoDay.js` gains `isRealIsoDay` (generic: `stayDatesMessage` and
-`PeriodSelector.customWindowError` read it), `constants/stayDates.js` `STAY_DATE_INVALID_MESSAGE`;
-`hooks/useWelcomePack` skips a present date that is not a real day or is outside the window (not `isQuotableStay`: missing, reversed and too-long dates are still asked); the three `ReservationPage` read effects list `windowToday`.
+*2026-11-03 (audit R20):* `client/src/utils/isoDay.js` gains `isRealIsoDay` (generic: `stayDatesMessage` and
+`PeriodSelector.customWindowError` read it), `client/src/constants/stayDates.js` `STAY_DATE_INVALID_MESSAGE`;
+`client/src/hooks/useWelcomePack.js` skips a present date that is not a real day or is outside the window (not `isQuotableStay`: missing, reversed and too-long dates are still asked); the three `ReservationPage` read effects list `windowToday`.
 
 ### 4.3 API contract
 

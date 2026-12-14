@@ -672,44 +672,44 @@ being on the preload's lists fails the run once the suite executes the read (rul
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `tests/setup/` | `isolateDefaultDb.js` | C | Preload: temp `DB_PATH` / `.env.local` / uploads per process + guard on the default path. |
-| `utils/` | `testProcessIsolation.js` | T | Rule 4: same isolation for a process run without the preload. |
-| `database.js`, `utils/instancePaths.js` | | T | Call it before reading the environment. |
-| `tests/` | `server-test-isolation.unit.test.js` | C | Pins rules 1-2 in a child process. |
-| `tests/setup/` | `isolateDefaultDb.js` | T | Rule 12: deletes every `GUESTFLOW_*` variable but `GUESTFLOW_TEST_*` at start-up; since 2026-11-01 through `appEnvNames.stripAppEnv`, which also deletes the app's other variables. |
-| `tests/` | `server-test-ambient-flags.unit.test.js` | C | Pins rule 12: flags dropped under the preload, an inline flag still read, the app modules strip nothing, no E2E launcher loads the preload; since rule 13, `GUESTFLOW_TEST_ENV_TRACE_DIR` is set by the runner, like the isolation paths, so it is left out of the flags compared. |
-| `tests/setup/` | `appEnvNames.js` | C | Rule 12 (reading of 2026-11-01): `APP_ENV_NAMES` the preload deletes, `RUNNER_ENV_NAMES` it keeps, and `stripAppEnv`, which the preload calls; since the review of #924, `PLUGIN_ENV_NAMES`, the names only a plugin reads, by plugin id (all in `APP_ENV_NAMES`). |
-| `tests/` | `server-test-app-env.unit.test.js` | C | Pins the reading: the app variables dropped and the runner's kept under the preload, `NODE_ENV` kept only as `test`, `resolveQontoConfig` no longer follows the shell, and the grep guard that keeps the list equal to what `src/` reads; since the review of #920, the guard's indirect accesses pinned by file in `INDIRECT_READERS`, the bypass probes, and `pm_id` stripped; since audit R14 L-1, an `env` taken whole (destructured, `in`, spread, aliased, or handed to a call whose callee does not declare `env` there) and `require('process')`; since the review of #924, `env || …` / `env ?? …` aliases, `return env` / `=> env`, a call argument judged by the callee the call reaches, and the plugin-keyed names; since audit R15 L-1, an `env` as a ternary branch, `process` handed whole to a call, and a callee resolved to the innermost declaration in sight; since the review of #927, an `env` after `||` / `&&` or awaited. |
-| `tests/setup/` | `envTrace.js` | C | Rule 13: in the runner, the trace directory and the exit check; in each test process, the `process.env` Proxy and its attribution to `src/` lines; `collect` / `report` merge the processes' files. |
-| `tests/setup/` | `isolateDefaultDb.js` | T | Rule 13: calls `envTrace.start()` before `isolate`, whose exit handler removes the runner's temp dir. |
-| `tests/` | `server-test-env-trace.unit.test.js` | C | Pins rule 13: the forms recorded and those left out, the report, unchanged behaviour under the proxy, and the trace on under the `npm test` flags only. Since the review of #928, every spelling of a runner without isolation. |
-| `tests/setup/` | `realQontoGuard.js` | C | Rule 14: `dns.lookup` and `fetch` refuse a real Qonto host, and an attempt fails the process at exit. |
-| `tests/setup/` | `isolateDefaultDb.js` | T | Rule 14: loads the guard. |
-| `tests/` | `test-preload-real-qonto-guard.unit.test.js` | C | Pins rule 14 in child processes that never get past the guard. |
-| `tests/`, `plugins/hourly-resources/tests/` | the three offenders | T | Rule 3. |
-| `tests/` | `refund-before-cancellation.unit.test.js`, `fiche-preview-save-matrix.unit.test.js` | T | Rule 22: the migrated base built once and copied per case; the matrix seeded once per test under a savepoint. |
+| `server/src/tests/setup/` | `server/src/tests/setup/isolateDefaultDb.js` | C | Preload: temp `DB_PATH` / `.env.local` / uploads per process + guard on the default path. |
+| `server/src/utils/` | `server/src/utils/testProcessIsolation.js` | T | Rule 4: same isolation for a process run without the preload. |
+| `server/src/database.js`, `server/src/utils/instancePaths.js` | | T | Call it before reading the environment. |
+| `server/src/tests/` | `server/src/tests/server-test-isolation.unit.test.js` | C | Pins rules 1-2 in a child process. |
+| `server/src/tests/setup/` | `server/src/tests/setup/isolateDefaultDb.js` | T | Rule 12: deletes every `GUESTFLOW_*` variable but `GUESTFLOW_TEST_*` at start-up; since 2026-11-01 through `appEnvNames.stripAppEnv`, which also deletes the app's other variables. |
+| `server/src/tests/` | `server/src/tests/server-test-ambient-flags.unit.test.js` | C | Pins rule 12: flags dropped under the preload, an inline flag still read, the app modules strip nothing, no E2E launcher loads the preload; since rule 13, `GUESTFLOW_TEST_ENV_TRACE_DIR` is set by the runner, like the isolation paths, so it is left out of the flags compared. |
+| `server/src/tests/setup/` | `server/src/tests/setup/appEnvNames.js` | C | Rule 12 (reading of 2026-11-01): `APP_ENV_NAMES` the preload deletes, `RUNNER_ENV_NAMES` it keeps, and `stripAppEnv`, which the preload calls; since the review of #924, `PLUGIN_ENV_NAMES`, the names only a plugin reads, by plugin id (all in `APP_ENV_NAMES`). |
+| `server/src/tests/` | `server/src/tests/server-test-app-env.unit.test.js` | C | Pins the reading: the app variables dropped and the runner's kept under the preload, `NODE_ENV` kept only as `test`, `resolveQontoConfig` no longer follows the shell, and the grep guard that keeps the list equal to what `src/` reads; since the review of #920, the guard's indirect accesses pinned by file in `INDIRECT_READERS`, the bypass probes, and `pm_id` stripped; since audit R14 L-1, an `env` taken whole (destructured, `in`, spread, aliased, or handed to a call whose callee does not declare `env` there) and `require('process')`; since the review of #924, `env || …` / `env ?? …` aliases, `return env` / `=> env`, a call argument judged by the callee the call reaches, and the plugin-keyed names; since audit R15 L-1, an `env` as a ternary branch, `process` handed whole to a call, and a callee resolved to the innermost declaration in sight; since the review of #927, an `env` after `||` / `&&` or awaited. |
+| `server/src/tests/setup/` | `server/src/tests/setup/envTrace.js` | C | Rule 13: in the runner, the trace directory and the exit check; in each test process, the `process.env` Proxy and its attribution to `server/src/` lines; `collect` / `report` merge the processes' files. |
+| `server/src/tests/setup/` | `server/src/tests/setup/isolateDefaultDb.js` | T | Rule 13: calls `envTrace.start()` before `isolate`, whose exit handler removes the runner's temp dir. |
+| `server/src/tests/` | `server/src/tests/server-test-env-trace.unit.test.js` | C | Pins rule 13: the forms recorded and those left out, the report, unchanged behaviour under the proxy, and the trace on under the `npm test` flags only. Since the review of #928, every spelling of a runner without isolation. |
+| `server/src/tests/setup/` | `server/src/tests/setup/realQontoGuard.js` | C | Rule 14: `dns.lookup` and `fetch` refuse a real Qonto host, and an attempt fails the process at exit. |
+| `server/src/tests/setup/` | `server/src/tests/setup/isolateDefaultDb.js` | T | Rule 14: loads the guard. |
+| `server/src/tests/` | `server/src/tests/test-preload-real-qonto-guard.unit.test.js` | C | Pins rule 14 in child processes that never get past the guard. |
+| `server/src/tests/`, `server/src/plugins/hourly-resources/tests/` | the three offenders | T | Rule 3. |
+| `server/src/tests/` | `server/src/tests/refund-before-cancellation.unit.test.js`, `server/src/tests/fiche-preview-save-matrix.unit.test.js` | T | Rule 22: the migrated base built once and copied per case; the matrix seeded once per test under a savepoint. |
 | `package.json` | `test` script | T | `--require ./src/tests/setup/isolateDefaultDb.js`; `--test-timeout=60000` and the exit watchdog (rule 5); the `spec` and completeness reporters (rule 10). |
-| `control-plane/server/package.json` | `test` script | T | `--test-timeout=180000` and the exit watchdog (rule 5); the `spec` and completeness reporters (rule 10); `--require` of the Qonto guard (rule 14) and of `fileTempRoot.js` (rule 20). |
-| `control-plane/server/src/tests/setup/` | `fileTempRoot.js`, `reapTempRoot.js` | C | Rule 20: the test file's temp root and its reaper; instances whose pid file lies in the root are killed and the root removed at exit or at the file's death. |
-| `scripts/test-runner/` (repo root) | `test-exit-watchdog.cjs` | C | Rule 5: in each test file's child, exits 1 naming the file when it is still alive 30 s after its last test. |
-| `scripts/test-runner/` (repo root) | `test-completeness-reporter.mjs` | C | Rule 10: fails the run and names the tests a file declared but never reported. |
-| `tests/` | `node-suite-test-timeout.unit.test.js` | C | Pins rule 5: both values, the watchdog and no force-exit in both scripts, and under each script's own flags that a hanging test, and a passing file left with an open handle, fail named within their limit on Node 22 and 24. |
-| `tests/` | `node-suite-completeness.unit.test.js` | C | Pins rule 10: both reporters in both scripts; under each script's flags a file ending early, or before any report, fails naming what never ran; a complete file is judged on its tests only. |
-| `tests/` | `nodeSuiteScriptFixture.js` | C | Runs a throw-away test file with the exact flags of a package's `test` script (rules 5 and 10). |
-| `tests/` | `disabledAcompteLinkFixture.js`, `deposit-collected-by-link-kept-on-save`, `deposit-link-paid-on-disabled-acompte`, `deposit-due-date-and-override-history`, `payment-links-converted-devis-double-payment` | T | Rule 6: dates built from today. |
-| `tests/` | `reservation-overpayment`, `kept-money-priced-closes-trop-percu`, `trop-percu-refund-books`, `hourly-session-overlap`, `ledger-stored-deposit-ceiling`, `platform-paid-solde-follows-statement` | T | Rule 6: stays built from today (`inDays`). |
-| `tests/` | `reservationSaveFixture.js` and its 17 suites | T | Rule 6: default stay `inDays(270)`, `inDays` exported; every suite's stays built from it. |
-| `plugins/accounting-export/tests/` | `accounting-paid-then-reduced.unit.test.js` | T | Rule 6: stay built from today (test only, no plugin version bump). |
-| `tests/` | `ledgerFixture.js` and its 9 suites, `clients-no-duplicate-and-draft`, `clients-duplicate-created-from-the-fiche`, `reservation-overpayment-by-poste`, `calendar-parity-superseded`, `baby-bed-line-stored-on-create`, `ical-nameless-summary-matching`, `lodgify-decommission-native-feeds`, `reservation-number-after-cancellation` | T | Rule 6 (third pass): default stay `inDays(270)`, slots `inDays(255 + 7n)`, `inDays` exported; stays, iCal feeds and paid dates built from today. |
-| `plugins/accounting-export/tests/` | `stay-payment-split-fallback.unit.test.js` | T | Rule 6: weekly slots built from today (test only, no plugin version bump). |
-| `scripts/` (repo root) | `check-test-dates.mjs` | C | Rule 7: names the literal dates of the test lines a PR adds, from `horizonStart` (today − 5 years) to ten years out; a clock pin exempts its own block (a helper's, the blocks that call it), an injected clock does not; `--strict` fails. Rule 9: `--known` sets aside lines already on those refs. |
-| `.github/workflows/` | `unit-tests.yml` | T | Rule 7: a `spec rules` step runs the check with `--strict`; rule 9: it fetches master and inte/plugins and passes them as `--known`. Rule 8: the `client` job is a 3-shard matrix; build and bundle budget in shard 1. |
-| `.github/workflows/` | `release.yml` | T | Rule 8 / self-update rule 52: `tests` split into `server-tests` and a 3-shard `client-tests`. |
-| `tests/` | `test-suite-calendar-and-ci-budget.unit.test.js` | C | Pins rules 6-9 and self-update rule 52. |
+| `control-plane/server/package.json` | `test` script | T | `--test-timeout=180000` and the exit watchdog (rule 5); the `spec` and completeness reporters (rule 10); `--require` of the Qonto guard (rule 14) and of `control-plane/server/src/tests/setup/fileTempRoot.js` (rule 20). |
+| `control-plane/server/src/tests/setup/` | `control-plane/server/src/tests/setup/fileTempRoot.js`, `control-plane/server/src/tests/setup/reapTempRoot.js` | C | Rule 20: the test file's temp root and its reaper; instances whose pid file lies in the root are killed and the root removed at exit or at the file's death. |
+| `scripts/test-runner/` (repo root) | `scripts/test-runner/test-exit-watchdog.cjs` | C | Rule 5: in each test file's child, exits 1 naming the file when it is still alive 30 s after its last test. |
+| `scripts/test-runner/` (repo root) | `scripts/test-runner/test-completeness-reporter.mjs` | C | Rule 10: fails the run and names the tests a file declared but never reported. |
+| `server/src/tests/` | `server/src/tests/node-suite-test-timeout.unit.test.js` | C | Pins rule 5: both values, the watchdog and no force-exit in both scripts, and under each script's own flags that a hanging test, and a passing file left with an open handle, fail named within their limit on Node 22 and 24. |
+| `server/src/tests/` | `server/src/tests/node-suite-completeness.unit.test.js` | C | Pins rule 10: both reporters in both scripts; under each script's flags a file ending early, or before any report, fails naming what never ran; a complete file is judged on its tests only. |
+| `server/src/tests/` | `server/src/tests/nodeSuiteScriptFixture.js` | C | Runs a throw-away test file with the exact flags of a package's `test` script (rules 5 and 10). |
+| `server/src/tests/` | `server/src/tests/disabledAcompteLinkFixture.js`, `deposit-collected-by-link-kept-on-save`, `deposit-link-paid-on-disabled-acompte`, `deposit-due-date-and-override-history`, `payment-links-converted-devis-double-payment` | T | Rule 6: dates built from today. |
+| `server/src/tests/` | `reservation-overpayment`, `kept-money-priced-closes-trop-percu`, `trop-percu-refund-books`, `hourly-session-overlap`, `ledger-stored-deposit-ceiling`, `platform-paid-solde-follows-statement` | T | Rule 6: stays built from today (`inDays`). |
+| `server/src/tests/` | `server/src/tests/reservationSaveFixture.js` and its 17 suites | T | Rule 6: default stay `inDays(270)`, `inDays` exported; every suite's stays built from it. |
+| `server/src/plugins/accounting-export/tests/` | `server/src/plugins/accounting-export/tests/accounting-paid-then-reduced.unit.test.js` | T | Rule 6: stay built from today (test only, no plugin version bump). |
+| `server/src/tests/` | `ledgerFixture.js` and its 9 suites, `clients-no-duplicate-and-draft`, `clients-duplicate-created-from-the-fiche`, `reservation-overpayment-by-poste`, `calendar-parity-superseded`, `baby-bed-line-stored-on-create`, `ical-nameless-summary-matching`, `lodgify-decommission-native-feeds`, `reservation-number-after-cancellation` | T | Rule 6 (third pass): default stay `inDays(270)`, slots `inDays(255 + 7n)`, `inDays` exported; stays, iCal feeds and paid dates built from today. |
+| `server/src/plugins/accounting-export/tests/` | `server/src/plugins/accounting-export/tests/stay-payment-split-fallback.unit.test.js` | T | Rule 6: weekly slots built from today (test only, no plugin version bump). |
+| `scripts/` (repo root) | `scripts/check-test-dates.mjs` | C | Rule 7: names the literal dates of the test lines a PR adds, from `horizonStart` (today − 5 years) to ten years out; a clock pin exempts its own block (a helper's, the blocks that call it), an injected clock does not; `--strict` fails. Rule 9: `--known` sets aside lines already on those refs. |
+| `.github/workflows/` | `.github/workflows/unit-tests.yml` | T | Rule 7: a `spec rules` step runs the check with `--strict`; rule 9: it fetches master and inte/plugins and passes them as `--known`. Rule 8: the `client` job is a 3-shard matrix; build and bundle budget in shard 1. |
+| `.github/workflows/` | `.github/workflows/release.yml` | T | Rule 8 / self-update rule 52: `tests` split into `server-tests` and a 3-shard `client-tests`. |
+| `server/src/tests/` | `server/src/tests/test-suite-calendar-and-ci-budget.unit.test.js` | C | Pins rules 6-9 and self-update rule 52. |
 | `package.json` (server) | `scripts.test` | T | Rule 24: `--test-concurrency=4` instead of `1`; every other flag unchanged. |
-| `tests/` | `server-suite-concurrency.unit.test.js` | C | Rule 24: pins the four files at a time, and that no test file listens on a fixed port. |
-| `tests/` | `plugin-removal-workflow.unit.test.js` | T | Rule 24: the removal cell's guard reads four files at a time and the preload's forced `DB_PATH`, no longer a serial suite. |
-| `plugins/website-booking/tests/` | `public-request-challenge-cost.unit.test.js` | T | Rule 24 (speed only): the two real 3.1 s waits become a mocked clock; same cases, same assertions. |
+| `server/src/tests/` | `server/src/tests/server-suite-concurrency.unit.test.js` | C | Rule 24: pins the four files at a time, and that no test file listens on a fixed port. |
+| `server/src/tests/` | `plugin-removal-workflow.unit.test.js` | T | Rule 24: the removal cell's guard reads four files at a time and the preload's forced `DB_PATH`, no longer a serial suite. |
+| `server/src/plugins/website-booking/tests/` | `server/src/plugins/website-booking/tests/public-request-challenge-cost.unit.test.js` | T | Rule 24 (speed only): the two real 3.1 s waits become a mocked clock; same cases, same assertions. |
 
 ### 4.2 Client side
 
@@ -717,26 +717,26 @@ API, data model and UI are unchanged. Rules 11, 17, 21 and 23 only:
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `client/` | `vitest.slow-scheduler.config.js` | C | The unit config with `src/setupSlowScheduler.js` loaded first. |
-| `src/` | `setupSlowScheduler.js` | C | Delays every `setImmediate` (React's scheduler) by `SCHED_DELAY` ms, and drains the delayed ones before each file's jsdom is torn down. |
-| `client/` | `package.json` | T | `test:slow-scheduler` script. |
-| `client/` | `vitest.config.js` | T | Rule 17: `testTimeout: 30000` for every test. |
-| `client/` | `vitest.config.js` | T | Rule 21: `mockReset: true`. |
-| `client/` | `package.json` | T | Rule 21: `test:shuffle` script. |
-| `src/**/__tests__/` | the 25 files that leaned on a lasting mock answer, and `PlatformChip.display-name` | T | Rule 21: `vi.fn(impl)` defaults; a fresh `constants/platforms` per test (tests only, no plugin version bump). |
-| `src/` | `setupTests.js` | T | Rule 17: `configure({ asyncUtilTimeout: 5000 })` for every `findBy*` / `waitFor`. |
-| `src/` | `setupLateSaleChunks.js` | C | Rule 23 (reading of 2026-11-18, loop t23 UI23-1): before every test, `resetSaleComponentsForTests(late)` — the four SDK sale blocks are cold again and their next import waits `SALE_CHUNK_DELAY` ms (25), on the real timer. |
-| `src/components/` | `LazySaleComponents.jsx` | T | Rule 23 (loop t23 UI23-1): test-only seam `resetSaleComponentsForTests(arrive)` — forgets the blocks' loaded code and gates their next import; the app never calls it. |
-| `client/` | `vitest.config.js` | T | Rule 23: `setupLateSaleChunks.js` in `setupFiles`. |
+| `client/` | `client/vitest.slow-scheduler.config.js` | C | The unit config with `client/src/setupSlowScheduler.js` loaded first. |
+| `client/src/` | `client/src/setupSlowScheduler.js` | C | Delays every `setImmediate` (React's scheduler) by `SCHED_DELAY` ms, and drains the delayed ones before each file's jsdom is torn down. |
+| `client/` | `client/package.json` | T | `test:slow-scheduler` script. |
+| `client/` | `client/vitest.config.js` | T | Rule 17: `testTimeout: 30000` for every test. |
+| `client/` | `client/vitest.config.js` | T | Rule 21: `mockReset: true`. |
+| `client/` | `client/package.json` | T | Rule 21: `test:shuffle` script. |
+| `src/**/__tests__/` | the 25 files that leaned on a lasting mock answer, and `PlatformChip.display-name` | T | Rule 21: `vi.fn(impl)` defaults; a fresh `client/src/constants/platforms.js` per test (tests only, no plugin version bump). |
+| `client/src/` | `client/src/setupTests.js` | T | Rule 17: `configure({ asyncUtilTimeout: 5000 })` for every `findBy*` / `waitFor`. |
+| `client/src/` | `client/src/setupLateSaleChunks.js` | C | Rule 23 (reading of 2026-11-18, loop t23 UI23-1): before every test, `resetSaleComponentsForTests(late)` — the four SDK sale blocks are cold again and their next import waits `SALE_CHUNK_DELAY` ms (25), on the real timer. |
+| `client/src/components/` | `client/src/components/LazySaleComponents.jsx` | T | Rule 23 (loop t23 UI23-1): test-only seam `resetSaleComponentsForTests(arrive)` — forgets the blocks' loaded code and gates their next import; the app never calls it. |
+| `client/` | `client/vitest.config.js` | T | Rule 23: `client/src/setupLateSaleChunks.js` in `setupFiles`. |
 | `src/**/__tests__/` | `ResourceArrivalDialog.invoiceable`, `ResourceArrivalDialog.paid-before`, `LazySaleComponents.late-chunks` (C) | T | Rule 23: act once the button is enabled; the delay (first and later test of a file) and the consumers' suites pinned. |
 | `src/**/__tests__/` | the rule-16 files | T | Rule 17: per-test timeouts dropped (tests only, no plugin version bump). |
 | `src/**/__tests__/` | `VatRegimeSwitchDialog.switch`, `SupportAccessBanner.states`, `LazyPage.loading`, `UpdateAvailableAlert`, `EmailSettingsPage.identity`, `EmailSettingsPage.social-links`, `PlatformAccountsPage`, `ReconciliationPage.filters`, `TariffRecipeCard`, `TariffRecipeCard.cleaning-fee`, `TariffRecipeCard.extra-guest-config`, `TariffRecipesPage`, `SettingsGoogleCalendarSection`, `ResourcePlanningPage.stale-bookings`, `ReservationSasDialog.plugins`, `CompensationsPage` | T | Await the post-condition (tests only, no plugin version bump). |
 
-Server side, rule 11: `tests/client-effect-race-sweep.unit.test.js` (C) pins the script, the config, the
+Server side, rule 11: `server/src/tests/client-effect-race-sweep.unit.test.js` (C) pins the script, the config, the
 delay, and the sweep's absence from the normal config and from every CI workflow.
-Server side, rule 17: `tests/client-test-budget.unit.test.js` (C) pins the two budgets and the rule-16 files'
+Server side, rule 17: `server/src/tests/client-test-budget.unit.test.js` (C) pins the two budgets and the rule-16 files'
 dropped timeouts.
-Server side, rule 21: `tests/client-mock-reset.unit.test.js` (C) pins `mockReset`, the shuffle script and its
+Server side, rule 21: `server/src/tests/client-mock-reset.unit.test.js` (C) pins `mockReset`, the shuffle script and its
 absence from CI.
 
 ## 7. Test plan

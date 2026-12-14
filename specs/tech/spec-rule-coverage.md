@@ -213,8 +213,8 @@ no test?** » — and prevent a **new** rule from being delivered without its te
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `tests/` | `spec-rule-coverage.unit.test.js` | C | Pins the script's pure functions: rule extraction, citation reading, ranges and suffixes, exemptions, attachment to the closest spec, and the gate's verdict. |
-| `tests/` | `spec-rule-coverage-draft.unit.test.js` | C | Rule 14: undelivered statuses, transitions (exempted / delivered / demoted), rename, merge-base, code citing an exempted spec — pure functions and the CLI on a throwaway repository. |
+| `server/src/tests/` | `server/src/tests/spec-rule-coverage.unit.test.js` | C | Pins the script's pure functions: rule extraction, citation reading, ranges and suffixes, exemptions, attachment to the closest spec, and the gate's verdict. |
+| `server/src/tests/` | `server/src/tests/spec-rule-coverage-draft.unit.test.js` | C | Rule 14: undelivered statuses, transitions (exempted / delivered / demoted), rename, merge-base, code citing an exempted spec — pure functions and the CLI on a throwaway repository. |
 
 Nothing else: the application server is not concerned.
 
@@ -222,13 +222,13 @@ Nothing else: the application server is not concerned.
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `scripts/check-spec-coverage.mjs` | C | Exported pure functions (`parseSpecRules`, `parseCitations`, `buildCoverage`, `gateVerdict`) + a CLI that reads the files. Same shape as `build-changelog.mjs`: the logic is exported to be tested, the CLI only does input/output. |
+| `scripts/check-spec-coverage.mjs` | C | Exported pure functions (`parseSpecRules`, `parseCitations`, `buildCoverage`, `gateVerdict`) + a CLI that reads the files. Same shape as `scripts/build-changelog.mjs`: the logic is exported to be tested, the CLI only does input/output. |
 
 ### 4.3 CI (`.github/workflows/`)
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `unit-tests.yml` | T | A `spec rules` job on PRs: `node scripts/check-spec-coverage.mjs --changed --base origin/${{ github.base_ref }}`. Fails if an added rule is cited by no test. |
+| `.github/workflows/unit-tests.yml` | T | A `spec rules` job on PRs: `node scripts/check-spec-coverage.mjs --changed --base origin/${{ github.base_ref }}`. Fails if an added rule is cited by no test. |
 
 ### 4.4 API contract
 

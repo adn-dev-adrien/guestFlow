@@ -308,7 +308,7 @@ or mutable state.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/scripts/` | `seed-e2e.js` | C | One-shot deterministic admin seed for E2E (~30 lines). Reads `E2E_ADMIN_EMAIL` + `E2E_ADMIN_PASSWORD` env vars (defaults `e2e@guestflow.test` / `e2e-secret-1234`). Inserts an admin user via `usersModel`, **no** force-change flag. Idempotent (no-op if the user already exists). |
+| `server/scripts/` | `server/scripts/seed-e2e.js` | C | One-shot deterministic admin seed for E2E (~30 lines). Reads `E2E_ADMIN_EMAIL` + `E2E_ADMIN_PASSWORD` env vars (defaults `e2e@guestflow.test` / `e2e-secret-1234`). Inserts an admin user via `usersModel`, **no** force-change flag. Idempotent (no-op if the user already exists). |
 
 No changes to existing server code; the seed script is purely additive.
 
@@ -324,13 +324,13 @@ No changes to existing server code; the seed script is purely additive.
 |---|---|---|---|
 | Root | `package.json` | T | Add `@playwright/test` as devDep; add `test:e2e`, `test:e2e:headed`, `test:e2e:report` scripts. |
 | Root | `playwright.config.js` | C | Defines `webServer` blocks (server + client), `globalSetup`, `storageState` per project, browser pin (chromium only), `retries: 0` in CI, `timeout` budgets, HTML + list reporters. |
-| Root | `e2e/global-setup.js` | C | Wipes prior DB at `DB_PATH`. Spawns `seed-e2e.js`. Polls `/api/version`. Performs API login. Writes `e2e/.auth/admin.json` storageState. |
+| Root | `e2e/global-setup.js` | C | Wipes prior DB at `DB_PATH`. Spawns `server/scripts/seed-e2e.js`. Polls `/api/version`. Performs API login. Writes `e2e/.auth/admin.json` storageState. |
 | Root | `e2e/specs/<area>/*.spec.js` | C | The 24 spec files, grouped under 11 subdirectories matching §3.4. |
 | Root | `e2e/fixtures/apiSeed.js` | C | `createProperty()`, `createClient()`, `createReservation()`, `createDevis()`, `createIcalSource()`, `createClosure()`. Each calls the real `/api/*` endpoints with the shared `request` fixture. |
 | Root | `e2e/fixtures/dbSeed.js` | C | `seedPendingDateDrift()`, `seedPendingCancellation()`, `seedShortageScenario()`. Opens the same `DB_PATH` SQLite file with `better-sqlite3` and INSERTs rows directly — used when going through the real engine (sync, simulation) would be slow / non-deterministic. |
 | Root | `e2e/.auth/` | C (gitignored) | Cached `admin.json` storageState. |
 | Root | `.gitignore` | T | Add `e2e/.auth/`, `playwright-report/`, `test-results/`, `e2e/.last-run.json`. |
-| `.github/workflows/` | `e2e.yml` | C | The CI workflow per §3.2. |
+| `.github/workflows/` | `.github/workflows/e2e.yml` | C | The CI workflow per §3.2. |
 | `CHANGELOG.md` | | T | Added entry. |
 
 **Component reuse declaration:**

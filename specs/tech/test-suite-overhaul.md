@@ -287,29 +287,29 @@ reach `master` before it has proven it is stable.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `utils/` | `clock.js` | C | Only reader of the wall clock in `src/`: `now()`, `todayParis()`, `nowParis()`; honours `GUESTFLOW_TEST_NOW` under test only |
-| `utils/` | 219 files reading `new Date()`/`Date.now()` | T (ratchet) | Move to `clock.js`, family by family as they are touched; guard keeps the count falling |
-| `database.js` | `database.js` | T | Test-only branch: open template copy, skip migrations (rule 7); refused in production |
-| `tests/world/` | `index.js` | C | `world()` factory: clock, rand, env, db, outbound, builders, `call`, `http` |
-| `tests/world/` | `clock.js`, `rand.js`, `env.js` | C | Frozen clock (mock.timers), seeded PRNG + `wrongNonce`, env set/restore |
+| `control-plane/server/src/utils/` | `control-plane/server/src/utils/clock.js` | C | Only reader of the wall clock in `server/src/`: `now()`, `todayParis()`, `nowParis()`; honours `GUESTFLOW_TEST_NOW` under test only |
+| `control-plane/server/src/utils/` | 219 files reading `new Date()`/`Date.now()` | T (ratchet) | Move to `control-plane/server/src/utils/clock.js`, family by family as they are touched; guard keeps the count falling |
+| `server/src/database.js` | `server/src/database.js` | T | Test-only branch: open template copy, skip migrations (rule 7); refused in production |
+| `tests/world/` | `server/src/index.js` | C | `world()` factory: clock, rand, env, db, outbound, builders, `call`, `http` |
+| `tests/world/` | `server/src/utils/pricing/steps/clock.js`, `rand.js`, `env.js` | C | Frozen clock (mock.timers), seeded PRNG + `wrongNonce`, env set/restore |
 | `tests/world/` | `db.js` | C | Opens the file's own copy of the migrated template (rule 7) |
 | `tests/world/` | `outbound.js` + `contracts/<service>/` | C | Generalised `realQontoGuard`; contract-matching stubs (Qonto, Mollie, Google, SMTP, Météo-France, GitHub, Sowel) |
 | `tests/world/builders/` | `property.js`, `client.js`, `stay.js`, `payment.js`, `plugin.js` | C | Fixtures through controllers/models (rule 8); absorb `FAR_YEAR`/`farDay` and the 37 `*Fixture.js` helpers progressively |
 | `tests/probes/` | `<invariant>/run.unit.test.js` + `<invariant>/<subject>.rows.js` | C | Rule 21 probes, one row module per subject |
-| `tests/` | `contracts-api.<area>.unit.test.js` | C | Records `contracts/api/*.json` from real responses (rule 23) |
-| `tests/` | guards: `test-hygiene.unit.test.js` (report), `test-ratchets.unit.test.js`, `test-no-literal-nonce.unit.test.js`, `check-test-clock` | C | Rules 2, 5, 8, 12, 23, 27 ratchets and checks (T0) |
-| `tests/setup/` | `realQontoGuard.js` → `outboundGuard.js` | T | Rule 6 |
+| `server/src/tests/` | `contracts-api.<area>.unit.test.js` | C | Records `contracts/api/*.json` from real responses (rule 23) |
+| `server/src/tests/` | guards: `test-hygiene.unit.test.js` (report), `test-ratchets.unit.test.js`, `test-no-literal-nonce.unit.test.js`, `check-test-clock` | C | Rules 2, 5, 8, 12, 23, 27 ratchets and checks (T0) |
+| `server/src/tests/setup/` | `server/src/tests/setup/realQontoGuard.js` → `outboundGuard.js` | T | Rule 6 |
 | `package.json` | `scripts.test` | T | Unchanged shape: per-file processes; the template is built before the shards |
 
 ### 4.2 Client side (`client/src/`, `server/src/plugins/guest-app/apps/{guest,studio}`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `test/` | `world.js` | C | `vi.setSystemTime` at the world instant, seeded rand, `apiFixture()` |
-| `test/` | `apiFixture.js` | C | Builds payloads from `contracts/api/*.json`, validates overrides (rule 23) |
-| config | `vitest.config.js`, both apps' `vite.config.js` | T | Rule 14 harness, `sequence.shuffle` in CI, unhandled-rejection naming |
+| `deploy/hosting/test/` | `world.js` | C | `vi.setSystemTime` at the world instant, seeded rand, `apiFixture()` |
+| `deploy/hosting/test/` | `apiFixture.js` | C | Builds payloads from `contracts/api/*.json`, validates overrides (rule 23) |
+| config | `client/vitest.config.js`, both apps' `client/vite.config.js` | T | Rule 14 harness, `sequence.shuffle` in CI, unhandled-rejection naming |
 | lint | `.eslintrc` (tests only) | T | `eslint-plugin-testing-library`: `prefer-find-by`, `await-async-events`, `no-wait-for-side-effects`, `prefer-presence-queries`; a local rule « no sync query for a value an effect sets » (heuristic: `getBy*` right after `render` on an element whose prop is set in `useEffect`) — advisory first |
-| `pages/ReservationPage.jsx` | `refreshBasePrice` | T | Cancel the quote debounce on unmount (F-LEAK, a real app cleanup) |
+| `client/src/pages/ReservationPage.jsx` | `refreshBasePrice` | T | Cancel the quote debounce on unmount (F-LEAK, a real app cleanup) |
 
 No new UI component. No business logic moves to the client (§6.0 untouched).
 
@@ -320,17 +320,17 @@ No new UI component. No business logic moves to the client (§6.0 untouched).
 | `e2e/fixtures/` | `tenant.js` | C | Rule 16 tenant per spec |
 | `e2e/` | `playwright*.config.js` (4) | T | `trace: 'retain-on-failure'`, `page.clock`, `chromium` 2 workers after rule 16 lands |
 | `scripts/test-runner/` | `build-db-template.mjs` | C | Rule 7 template, hash-keyed cache |
-| `scripts/test-runner/` | `burn-in.mjs` | C | Rule 18 (added tests → 2 replays with different seeds) |
+| `scripts/test-runner/` | `scripts/test-runner/burn-in.mjs` | C | Rule 18 (added tests → 2 replays with different seeds) |
 | `scripts/test-runner/` | `select-by-rule.mjs` | C | Rule 25 (diff → specs → citing tests; source → importing tests) |
 | `scripts/test-runner/` | `budget-reporter.mjs` | C | Rule 15 tier budgets |
 | `scripts/test-runner/` | `mutate-diff.mjs` | C | Rule 26 diff-scoped mutation |
 | `scripts/` | `check-test-clock.mjs` | C | Rule 27 gate |
-| `scripts/` | `prepush.mjs` (`npm run prepush`) | C | T0 guards + burn-in of added tests + affected e2e (run by Claude before every push and by the release skill; no git hook) |
-| `.github/workflows/` | `node-canary.yml` | C | Rule 28 daily Node canary (latest 24.x), one issue when red |
-| `.github/` | `dependabot.yml` | T | Rule 28 monthly batches, one group per app folder |
-| `.github/workflows/` | `unit-tests.yml` | T | Guards first job; template build step; burn-in job; npm cache + `npm ci` retry |
+| `scripts/` | `scripts/prepush.mjs` (`npm run prepush`) | C | T0 guards + burn-in of added tests + affected e2e (run by Claude before every push and by the release skill; no git hook) |
+| `.github/workflows/` | `.github/workflows/node-canary.yml` | C | Rule 28 daily Node canary (latest 24.x), one issue when red |
+| `.github/` | `.github/dependabot.yml` | T | Rule 28 monthly batches, one group per app folder |
+| `.github/workflows/` | `.github/workflows/unit-tests.yml` | T | Guards first job; template build step; burn-in job; npm cache + `npm ci` retry |
 | `.github/workflows/` | `nightly-clock-sweep.yml` | C | Rule 4 clock sweep + rule 12 each-test-alone sample |
-| `.github/workflows/` | `e2e.yml` | T | Browser cache, `install-deps` retry or Playwright container |
+| `.github/workflows/` | `.github/workflows/e2e.yml` | T | Browser cache, `install-deps` retry or Playwright container |
 
 ## 5. Data model
 

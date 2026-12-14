@@ -84,9 +84,9 @@ existant, et sans que la suite de tests ni le build de production ne changent de
 |---|---|---|
 | `package.json` | T | `vite` ^8, `@vitejs/plugin-react` ^6 (couple obligatoire). |
 | `package-lock.json` | T | Régénéré **en place** (`npm install`), jamais recréé — voir la leçon du 2026-08-07 : un verrou recréé depuis un Mac ne contient que ses binaires optionnels et casse `npm ci` sur le runner Linux. |
-| `vite.config.js` | T | Bloc `esbuild` → équivalent oxc selon la voie retenue. |
-| `vitest.config.js` | T | Idem, en restant aligné sur `vite.config.js`. |
-| `src/**` | ? | Renommages `.js` → `.jsx` seulement si la voie A est retenue. |
+| `client/vite.config.js` | T | Bloc `esbuild` → équivalent oxc selon la voie retenue. |
+| `client/vitest.config.js` | T | Idem, en restant aligné sur `client/vite.config.js`. |
+| `client/src/**` | ? | Renommages `.js` → `.jsx` seulement si la voie A est retenue. |
 
 ### 4.2 Serveur
 
@@ -94,7 +94,7 @@ Aucun changement.
 
 ### 4.3 CI / déploiement
 
-Aucun changement attendu. `deploy.yml` construit le client (`npm run build`) : la sortie doit rester
+Aucun changement attendu. ~~`.github/workflows/deploy.yml`~~ construit le client (`npm run build`) : la sortie doit rester
 dans `dist/`.
 
 ## 5. Data model
