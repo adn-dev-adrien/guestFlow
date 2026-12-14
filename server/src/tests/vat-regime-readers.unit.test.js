@@ -38,7 +38,7 @@ const quoteOf = (id) => calculateReservationQuote(buildReservationEngineInput(db
 
 test('rule 8: no code outside vatRegimeModel reads the VAT rate from the settings', () => {
   const root = path.join(__dirname, '..');
-  const allowed = new Set(['models/vatRegimeModel.js', 'migrations/vatRegimeMigration.js', 'database.js', 'models/settingsModel.js']);
+  const allowed = new Set(['domains/finance/models/vatRegimeModel.js', 'migrations/vatRegimeMigration.js', 'database.js', 'domains/settings/models/settingsModel.js']);
   const offenders = [];
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).forEach((e) => {
     const full = path.join(dir, e.name);

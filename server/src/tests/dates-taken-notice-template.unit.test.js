@@ -40,7 +40,7 @@ test('rule 44 — AUTO_SEND_EXCEPTIONS holds one key, and only its sender reads 
     .filter((file) => fs.readFileSync(file, 'utf8').includes('AUTO_SEND_EXCEPTIONS'))
     .map((file) => path.relative(root, file))
     .sort();
-  assert.deepEqual(readers, ['utils/autoSendPolicy.js', 'utils/datesTakenNotice.js']);
+  assert.deepEqual(readers, ['domains/emails/utils/autoSendPolicy.js', 'domains/reservations/utils/datesTakenNotice.js']);
 });
 
 test('rule 44 — the policy still refuses the exception, and every other template unless it is enabled and « auto »', () => {

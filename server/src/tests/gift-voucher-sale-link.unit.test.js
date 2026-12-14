@@ -315,7 +315,7 @@ test('SDK 2.33.0: a sale of the standalone-sale family still settles on its own 
 test('SDK 2.33.0: nothing the core gained for a sale with no stay names the plugin that uses it', () => {
   const fs = require('fs');
   const path = require('path');
-  ['utils/basketPayments.js', 'utils/paymentRequestService.js', 'controllers/paymentsController.js', 'plugins/sdk/coreServices.js', 'plugins/sdk/createContext.js'].forEach((file) => {
+  ['domains/payments/utils/basketPayments.js', 'domains/payments/utils/paymentRequestService.js', 'domains/payments/controllers/paymentsController.js', 'plugins/sdk/coreServices.js', 'plugins/sdk/createContext.js'].forEach((file) => {
     assert.equal(/voucher|bon cadeau/i.test(fs.readFileSync(path.join(__dirname, '..', file), 'utf8')), false, file);
   });
 });

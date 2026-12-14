@@ -132,7 +132,7 @@ test('rule 12 — mobile: the diagram scrolls inside its frame, the panel moves 
 test('rule 13 — a component diagram draws at most MAX_MODULES modules, the rest sit in the collapsible list', async () => {
   const { site: s } = await site();
   const { MAX_MODULES, MAX_ER_TABLES } = await load('scripts/architecture/render.mjs');
-  const utils = s.views['api/shared-utils'];
+  const utils = s.views['api/shared'];
   const reservations = s.views['api/reservations'];
   assert.ok(reservations.total > MAX_MODULES, 'a big component');
   assert.equal(reservations.nodes.length, MAX_MODULES);

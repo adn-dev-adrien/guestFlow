@@ -95,6 +95,7 @@ test('rule 16: the script runs where no node_modules is installed', () => {
   fs.mkdirSync(path.join(tmp, 'scripts'));
   fs.copyFileSync(path.join(ROOT, 'scripts', 'check-plugin-versions.mjs'), path.join(tmp, 'scripts', 'check-plugin-versions.mjs'));
   fs.cpSync(path.join(ROOT, 'server', 'src', 'shared'), path.join(tmp, 'server', 'src', 'shared'), { recursive: true });
+  fs.cpSync(path.join(ROOT, 'server', 'src', 'plugins', 'hostSupport'), path.join(tmp, 'server', 'src', 'plugins', 'hostSupport'), { recursive: true });
   fs.mkdirSync(path.join(tmp, 'server', 'src', 'plugins', 'aa'), { recursive: true });
   fs.writeFileSync(path.join(tmp, 'server', 'src', 'plugins', 'aa', 'manifest.json'), JSON.stringify(m('aa', '1.0.0', [need('aa', '^1.0.0')])));
   execFileSync('git', ['init', '-q'], { cwd: tmp });

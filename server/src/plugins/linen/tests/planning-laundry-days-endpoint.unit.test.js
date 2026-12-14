@@ -16,7 +16,7 @@ const skipsModel = require('../skipsModel');
 const manualAdditionsModel = require('../manualAdditionsModel');
 const extraTripsModel = require('../extraTripsModel');
 const laundryScheduleModel = require('../laundryScheduleModel');
-const { ensurePluginsTable, ensurePluginSettingsTable } = require(path.join(SRC, 'utils/pluginsSchema'));
+const { ensurePluginsTable, ensurePluginSettingsTable } = require(path.join(SRC, 'plugins/hostSupport/pluginsSchema'));
 
 const SCHEMA = fs.readFileSync(path.join(SRC, 'schema.sql'), 'utf8');
 

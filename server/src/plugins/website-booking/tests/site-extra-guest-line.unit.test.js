@@ -130,8 +130,8 @@ function buildController(property, captures) {
   const controllerModule = '../controllers/publicBookingRequestController';
   return withMocks({
     '../../database': dbMock,
-    '../../models/clientsModel': { findByEmail: () => undefined, insert: () => ({ id: 7 }) },
-    '../../models/devisModel': {
+    '../../domains/clients/models/clientsModel': { findByEmail: () => undefined, insert: () => ({ id: 7 }) },
+    '../../domains/devis/models/devisModel': {
       create: (payload) => { captures.devisCreate = payload; return { ok: true, status: 201, data: { id: 99, devisNumber: '2026-06-00042', finalPrice: 300 } }; },
     },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
@@ -142,7 +142,7 @@ function buildController(property, captures) {
       checkResourceApplicability: () => null,
     },
     '../settings': { termsSettings: () => ({ requireTermsAcceptance: true }), recordPluginVersion: () => {} },
-    '../../models/termsModel': { getCurrent: () => ({ id: 1, version: 1 }), insertAcceptance: () => {} },
+    '../../domains/settings/models/termsModel': { getCurrent: () => ({ id: 1, version: 1 }), insertAcceptance: () => {} },
   }, () => {
     delete require.cache[require.resolve(controllerModule)];
     return require(controllerModule);

@@ -60,8 +60,8 @@ test('rule 2 — the plugin off: its suggestion context kind is gone from the se
 test('rule 3 — no resource, no platform named in the code of the visit (core sale, links, plugin model, controller, invoicing)', { skip: skipWithout(['hourly-resources']) }, () => {
   const root = path.join(__dirname, '..');
   const files = [
-    'utils/standaloneSale.js', 'utils/standaloneSaleLinks.js', 'utils/saleDetail.js', 'utils/pricing/steps/externalCatalogue.js', 'utils/pricing/steps/externalVat.js',
-    'utils/pricing/steps/externalTotals.js', 'plugins/hourly-resources/visitModel.js', 'plugins/hourly-resources/visitController.js', 'plugins/hourly-resources/invoicing.js',
+    'domains/payments/utils/standaloneSale.js', 'domains/payments/utils/standaloneSaleLinks.js', 'domains/catalogue/utils/saleDetail.js', 'domains/pricing/utils/pricing/steps/externalCatalogue.js', 'domains/pricing/utils/pricing/steps/externalVat.js',
+    'domains/pricing/utils/pricing/steps/externalTotals.js', 'plugins/hourly-resources/visitModel.js', 'plugins/hourly-resources/visitController.js', 'plugins/hourly-resources/invoicing.js',
     'plugins/hourly-resources/planningCardsModel.js',
   ];
   const named = /\b(bain|nordique|sauna|jacuzzi|spa)\b|booking\.com|airbnb|abritel|g[iî]tes de france|greengo|lodgify/i;

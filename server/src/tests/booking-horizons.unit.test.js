@@ -159,7 +159,7 @@ test('the back-office is never bounded: only the public API and the slots of the
     if (entry.name.endsWith('.js') && /bookingHorizon\b|lodgingHorizonUntil/.test(fs.readFileSync(file, 'utf8'))) readers.push(path.relative(path.join(__dirname, '..'), file));
   });
   walk(path.join(__dirname, '..'));
-  const publicSide = (file) => file === 'utils/bookingHorizon.js' || file.startsWith('plugins/website-booking/') || /^plugins\/hourly-[a-z]+\/horizon\.js$/.test(file);
+  const publicSide = (file) => file === 'domains/calendar/utils/bookingHorizon.js' || file.startsWith('plugins/website-booking/') || /^plugins\/hourly-[a-z]+\/horizon\.js$/.test(file);
   assert.deepEqual(readers.filter((file) => !publicSide(file)), []);
   assert.equal(readers.some((file) => file.startsWith('routes/') || file.startsWith('controllers/reservations')), false);
 });

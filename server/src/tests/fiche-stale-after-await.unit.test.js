@@ -19,7 +19,8 @@ test('rule 7 — a foreign write landing during the provider await refuses the s
   const realLinks = require('../domains/payments/models/paymentLinksModel');
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(request) {
-    if (request === '../domains/payments/models/paymentLinksModel') return { ...realLinks, listForReservation: () => [{ id: 1, status: 'open', amountCents: 100 }] };
+    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return origRequire.call(this, request);
+    if (request === '../../payments/models/paymentLinksModel') return { ...realLinks, listForReservation: () => [{ id: 1, status: 'open', amountCents: 100 }] };
     return origRequire.call(this, request);
   };
   const origFind = ledgerLinks.findPaidStaleLink;

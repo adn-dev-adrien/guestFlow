@@ -24,10 +24,10 @@ test('rule 40 — the draft preview\'s sample stay counts calendar days, across 
 });
 
 test('rule 40 — the email runners keep no « today » of their own', () => {
-  for (const rel of ['utils/emailAutoSendRunner.js', 'utils/guestEmailSequenceRunner.js', 'utils/emailDraftPreview.js']) {
+  for (const rel of ['domains/emails/utils/emailAutoSendRunner.js', 'domains/emails/utils/guestEmailSequenceRunner.js', 'domains/emails/utils/emailDraftPreview.js']) {
     const code = src(rel);
     assert.doesNotMatch(code, /function isoToday|toISOString\(\)\.slice\(0, ?10\)/, rel);
-    assert.match(code, /require\('\.\/localDate'\)/, rel);
+    assert.match(code, /require\('\.\.\/\.\.\/\.\.\/shared\/localDate'\)/, rel);
   }
   assert.equal(require('../domains/emails/utils/emailAutoSendRunner').isoToday, undefined);
   assert.equal(require('../domains/emails/utils/guestEmailSequenceRunner').isoToday, undefined);

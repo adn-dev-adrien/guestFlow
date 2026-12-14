@@ -39,7 +39,7 @@ function withMocks(modules, fn) {
 function quoteController(captures, available) {
   return withMocks({
     '../../database': { prepare: () => ({ get: () => ({ maxBabies: 2 }) }) },
-    '../../utils/pricing': {
+    '../../domains/pricing/utils/pricing': {
       calculateReservationQuote: (input) => {
         captures.engineInput = input;
         return {
@@ -51,9 +51,9 @@ function quoteController(captures, available) {
         };
       },
     },
-    '../../models/optionsModel': { listForProperty: () => [], getCancellationInsurance: () => null },
-    '../../models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available }) },
-    '../../models/propertyOptionDefaultsModel': { listForProperty: () => [] },
+    '../../domains/catalogue/models/optionsModel': { listForProperty: () => [], getCancellationInsurance: () => null },
+    '../../domains/catalogue/models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available }) },
+    '../../domains/catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
   }, () => {
     const m = '../controllers/publicQuoteController';

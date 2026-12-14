@@ -2,9 +2,9 @@
 // exporters, their scope. Shared by `no-duplicate-formulas.unit.test.js` (which judges the hits against the allow-lists
 // of `fixtures/no-duplicate-formulas/`) and by the script that regenerates those lists.
 //
-// vat        the TTC to HT / VAT cut exists once, in `utils/pricing/vat/` (rules 61-62)
+// vat        the TTC to HT / VAT cut exists once, in `domains/pricing/utils/pricing/vat/` (rules 61-62)
 // platform-payment  what a platform pays out is computed once, in `platformPayment.js` (rule 70)
-// refunds    every refund cap, trop-perçu and requalification figure lives in `utils/pricing/refunds/` (rule 72)
+// refunds    every refund cap, trop-perçu and requalification figure lives in `domains/pricing/utils/pricing/refunds/` (rule 72)
 // money      no rounding helper defined outside `money.js` (rule 38: PR C merges the copies once the replay proves it)
 // dates      no module compares dates to decide a stay phase or a collection moment outside `stayClock*` (rule 45)
 // hourly     the hourly grid (`priceRange`, band arithmetic) exists once, in the hourly family
@@ -22,7 +22,7 @@ const MONEY_NAMES = '(round2|roundMoney|roundCents|toCents|fromCents|cents|euros
 const GUARDS = [
   {
     name: 'vat',
-    isHome: (file) => file.startsWith('utils/pricing/vat/') || file === 'utils/colorContrast.js', // the sRGB luminance divides by 1.055, not a VAT rate
+    isHome: (file) => file.startsWith('domains/pricing/utils/pricing/vat/') || file === 'domains/emails/utils/colorContrast.js', // the sRGB luminance divides by 1.055, not a VAT rate
     rules: [
       { re: /\/\s*(\(\s*)+100\s*\+/, probe: ['const share = ttc * (rate / (100 + rate));', 'const ht = ttc / ((100 + rate) / 100);'] },
       { re: /\*\s*10\s*\)?\s*\/\s*11\b|\*\s*20\s*\)?\s*\/\s*120\b/, probe: ['const vat = ttc * 10 / 11;', 'const vat = round2((ttc * 20) / 120);'] },
@@ -44,7 +44,7 @@ const GUARDS = [
   },
   {
     name: 'platform-payment',
-    isHome: (file) => file === 'utils/pricing/platformPayment.js',
+    isHome: (file) => file === 'domains/pricing/utils/pricing/platformPayment.js',
     rules: [
       { re: /\bgross\s*-\s*\w*[pP]ayout/, probe: 'const commission = gross - payout - tax;' },
       { re: /\bdepositAmount\)?\s*-\s*(Number\()?[\w.]*acompteCommission/, probe: 'net = Number(depositAmount) - acompteCommission;' },
@@ -66,7 +66,7 @@ const GUARDS = [
   {
     name: 'refunds',
     // `settlement.js` hosts `scheduleExcess` only: SCHEDULE's two quote keys read the receipts and no pricing unit may import REFUNDS (rule 72).
-    isHome: (file) => file.startsWith('utils/pricing/refunds/') || file === 'utils/pricing/settlement.js',
+    isHome: (file) => file.startsWith('domains/pricing/utils/pricing/refunds/') || file === 'domains/pricing/utils/pricing/settlement.js',
     rules: [
       { re: /REFUND_EXCEEDS_\w+/, probe: "throw new Error('REFUND_EXCEEDS_SALE');" },
       { re: /\b(excessCents|duplicateCents)\s*[:=]/, probe: 'const excessCents = paid - due;' },
@@ -84,7 +84,7 @@ const GUARDS = [
   },
   {
     name: 'money',
-    isHome: (file) => file === 'utils/pricing/money.js',
+    isHome: (file) => file === 'shared/money.js',
     rules: [
       {
         re: new RegExp(`\\bfunction\\s+${MONEY_NAMES}\\s*\\(|\\b(const|let|var)\\s+${MONEY_NAMES}\\s*=\\s*(async\\s*)?(\\([^)]*\\)|\\w+)\\s*=>|\\b(const|let|var)\\s+${MONEY_NAMES}\\s*=\\s*function`),
@@ -122,10 +122,10 @@ const GUARDS = [
   {
     name: 'families',
     // The person × night arithmetic of the tourist tax is TOURIST TAX's own (rule 3): its `personNights` and `unitFromTotal`, and the
-    // step that feeds them (Q-B11). `utils/pricing.js` only re-exports the head's multiplier under its SDK name (removing it is a
+    // step that feeds them (Q-B11). `domains/pricing/utils/pricing.js` only re-exports the head's multiplier under its SDK name (removing it is a
     // MAJOR bump). `sasUpsellOptionMigration` is a frozen one-shot migration: it never depends on a live quote.
-    isHome: (file) => file.startsWith('utils/pricing/articles/') || file === 'utils/pricing/touristTax.js'
-      || file === 'utils/pricing/steps/touristTax.js' || file === 'utils/pricing.js' || file === 'migrations/sasUpsellOptionMigration.js',
+    isHome: (file) => file.startsWith('domains/pricing/utils/pricing/articles/') || file === 'domains/pricing/utils/pricing/touristTax.js'
+      || file === 'domains/pricing/utils/pricing/steps/touristTax.js' || file === 'domains/pricing/utils/pricing.js' || file === 'migrations/sasUpsellOptionMigration.js',
     rules: [
       { re: /\bgetTypeMultiplier\b/, probe: 'const multiplier = getTypeMultiplier(priceType, persons, nights);' },
       { re: /\b(persons|guests|nbPersons)\s*\*\s*(nights|nbNights)\b|\b(nights|nbNights)\s*\*\s*(persons|guests|nbPersons)\b/, probe: ['const units = nights * persons;', 'const units = persons * nights;'] },
@@ -135,7 +135,7 @@ const GUARDS = [
   {
     name: 'exporters',
     isHome: () => false,
-    scope: (file) => (file.startsWith(`${plugin('accounting-export')}/`) || file.startsWith('utils/accounting/exporters/')) && !file.includes('/tests/'),
+    scope: (file) => (file.startsWith(`${plugin('accounting-export')}/`) || file.startsWith('domains/finance/utils/accounting/exporters/')) && !file.includes('/tests/'),
     rules: [
       { re: /require\(\s*['"][^'"]*\/vat(\/[^'"]*)?['"]\s*\)/, probe: "const { vatOf } = require('../../domains/pricing/utils/pricing/vat');" },
       { re: /require\(\s*['"][^'"]*\/articles(\/[^'"]*)?['"]\s*\)/, probe: "const articles = require('../../domains/pricing/utils/pricing/articles');" },
@@ -152,11 +152,11 @@ for (const guard of GUARDS) guard.patterns = guard.rules.map((rule) => rule.re);
 // the SAS; C the lock, the lists, the guest app, the intakes and the module `arrivalMoment`. Date-window checks of an entered
 // date and slot logic that the pattern also meets are listed with C, where each one is judged.
 const DATES_IN_B = Object.freeze([
-  'models/reservationsModel.js', 'utils/midStayExtrasWindow.js', 'utils/endOfStayCheckout.js', plugin('sas', 'controller.js'),
-  'utils/sasEditWindow.js', 'utils/receptionView.js', // the SAS lock reason that row of the table calls
+  'domains/reservations/models/reservationsModel.js', 'domains/reservations/utils/midStayExtrasWindow.js', 'domains/reservations/utils/endOfStayCheckout.js', plugin('sas', 'controller.js'),
+  'domains/reservations/utils/sasEditWindow.js', 'domains/reservations/utils/receptionView.js', // the SAS lock reason that row of the table calls
 ]);
 const datesRemovedBy = (file, text) => {
-  if (file === 'controllers/reservationsController.js') return /pastReservationLocked|const started\b/.test(text) ? 'PR C' : 'PR B';
+  if (file === 'domains/reservations/controllers/reservationsController.js') return /pastReservationLocked|const started\b/.test(text) ? 'PR C' : 'PR B';
   return DATES_IN_B.includes(file) ? 'PR B' : 'PR C';
 };
 
@@ -167,7 +167,7 @@ const REMOVED_BY = Object.freeze({
   exporters: () => 'PR B', // rule 63: exporters read neutral entries
 });
 const REASONS = Object.freeze({
-  dates: (file, text) => (/pastReservationLocked|const started\b/.test(text) && file === 'controllers/reservationsController.js'
+  dates: (file, text) => (/pastReservationLocked|const started\b/.test(text) && file === 'domains/reservations/controllers/reservationsController.js'
     ? 'a started-stay refusal that PR C judges with the lists'
     : 'a call site of rule 45\'s table: the decision moves behind the stay clock in the PR named here'),
   hourly: () => 'the hourly grid is read by the shop, the SAS and the fiche until PR B routes them through the family',

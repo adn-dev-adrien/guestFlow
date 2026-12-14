@@ -22,8 +22,9 @@ function setup() {
   const model = reservationsModel.create(db);
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(request) {
-    if (request === '../domains/reservations/models/reservationsModel') return model;
-    if (request === '../plugins/sdk/eventBus') return { emit() {} };
+    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return origRequire.call(this, request);
+    if (request === '../models/reservationsModel') return model;
+    if (request === '../../../plugins/sdk/eventBus') return { emit() {} };
     return origRequire.call(this, request);
   };
   let controller;

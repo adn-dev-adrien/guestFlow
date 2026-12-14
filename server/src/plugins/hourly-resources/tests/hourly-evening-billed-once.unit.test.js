@@ -198,12 +198,12 @@ function commitArrival(ctx, body, t) {
   const hooks = require('../../../domains/reservations/utils/sasCommitHooks');
   // The SAS reaches the core through `sdk.coreModule`, whose requires are relative to the SDK.
   const mocks = {
-    '../../models/reservationsModel': reservationsModelMock,
-    '../../utils/sasCommitHooks': { prepare: (args) => hooks.prepare({ ...args, db: ctx.db }), after: (reservation) => hooks.after(reservation) },
-    '../../models/linenItemsModel': { list: () => [] },
-    '../../models/settingsModel': { read: () => ({}) },
-    '../../models/breakfastModel': { getForReservation: () => ({ applicable: false }) },
-    '../../models/repairAmountsModel': { list: () => [] },
+    '../../domains/reservations/models/reservationsModel': reservationsModelMock,
+    '../../domains/reservations/utils/sasCommitHooks': { prepare: (args) => hooks.prepare({ ...args, db: ctx.db }), after: (reservation) => hooks.after(reservation) },
+    '../../domains/catalogue/models/linenItemsModel': { list: () => [] },
+    '../../domains/settings/models/settingsModel': { read: () => ({}) },
+    '../../domains/catalogue/models/breakfastModel': { getForReservation: () => ({ applicable: false }) },
+    '../../domains/reservations/models/repairAmountsModel': { list: () => [] },
     './sasAudit': { buildSasSnapshot: () => ({}), computeSasChanges: () => [] },
   };
   const origRequire = Module.prototype.require;

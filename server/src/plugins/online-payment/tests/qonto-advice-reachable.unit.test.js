@@ -69,7 +69,7 @@ test('rule 16 — the missing-address advice names the Système page and « Test
 test('rule 16 — no Qonto message sends the operator to a menu that does not exist', () => {
   const root = path.join(__dirname, '..', '..', '..');
   const files = [
-    'utils/qonto/qontoHealth.js', 'utils/qonto/qontoWebhookRegistrar.js', 'utils/qonto/qontoSettingsController.js',
+    'domains/payments/utils/qonto/qontoHealth.js', 'domains/payments/utils/qonto/qontoWebhookRegistrar.js', 'domains/payments/utils/qonto/qontoSettingsController.js',
   ];
   for (const file of files) {
     const source = fs.readFileSync(path.join(root, file), 'utf8');

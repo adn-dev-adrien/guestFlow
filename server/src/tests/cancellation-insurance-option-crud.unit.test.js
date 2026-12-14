@@ -87,7 +87,8 @@ test('an unpriced insurance resolves to null — 0 % is not an offer', () => {
 function buildController(calls) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (id === '../domains/catalogue/models/optionsModel') {
+    if (this.filename !== require.resolve('../domains/catalogue/controllers/optionsController')) return origRequire.call(this, id);
+    if (id === '../models/optionsModel') {
       return {
         create: (p) => { calls.push(['create', p]); return { id: 1 }; },
         update: (id2, p) => { calls.push(['update', p]); return { ok: true }; },

@@ -89,7 +89,7 @@ test('index.js applies the timezone before it requires anything else (rule 2)', 
   const firstRequire = source.indexOf('require(');
   assert.notEqual(firstRequire, -1);
   assert.equal(
-    source.slice(firstRequire, firstRequire + 40).includes('./utils/serverTimezone'),
+    source.slice(firstRequire, firstRequire + 40).includes('./shared/serverTimezone'),
     true,
     'the first require of index.js must be ./utils/serverTimezone',
   );

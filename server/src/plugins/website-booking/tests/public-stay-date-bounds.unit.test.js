@@ -73,7 +73,7 @@ function withMocks(modules, fn) {
 const engineCalls = [];
 const ENGINE_MOCKS = {
   '../../database': { transaction: (fn) => fn, prepare: () => ({ get: () => ({}), all: () => [], run: () => ({}) }) },
-  '../../utils/pricing': { calculateReservationQuote: (input) => { engineCalls.push(input); return {}; } },
+  '../../domains/pricing/utils/pricing': { calculateReservationQuote: (input) => { engineCalls.push(input); return {}; } },
   './publicQuoteController': {
     buildEngineQuote: (input) => { engineCalls.push(input); return {}; },
     clampBabyBeds: () => 5,

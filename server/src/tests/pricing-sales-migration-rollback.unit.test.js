@@ -1,6 +1,6 @@
 // specs/pricing/pricing-components.md §3 rules 85, 86, 90.2; specs/hosting/self-update-and-releases.md rules 31 and 57 (end review R1-1, R1-2) — the previous
 // release (4.1.0) running on a database PR C migrated. The statements below are v4.1.0's, copied from `server/src/domains/payments/utils/paymentPollRunner.js`,
-// `utils/paymentLinkLifecycle.js`, `models/bookingLinesModel.js` (deleteCustomOptions) and `models/reservationsModel.js` (the arrival-SAS upsert)
+// `domains/payments/utils/paymentLinkLifecycle.js`, `domains/reservations/models/bookingLinesModel.js` (deleteCustomOptions) and `domains/reservations/models/reservationsModel.js` (the arrival-SAS upsert)
 // at the tag v4.1.0 (7df728ad).
 //   - The automatic rollback of a 4.2.0 that fails its verification lands on a database 4.1.0 runs: the only step 4.1.0 cannot run on (T10, the
 //     true lines) waits for the verification, so its arrival-SAS upsert still works there.
@@ -30,10 +30,10 @@ function migrated({ deferTrueLines = false } = {}) {
   return db;
 }
 
-// v4.1.0 `models/reservationsModel.js` (writeSoldOptions, the arrival SAS).
+// v4.1.0 `domains/reservations/models/reservationsModel.js` (writeSoldOptions, the arrival SAS).
 const OLD_ARRIVAL_UPSERT = `INSERT INTO reservation_options (reservationId, optionId, quantity) VALUES (10, 2, 1)
   ON CONFLICT(reservationId, optionId) DO UPDATE SET quantity = excluded.quantity`;
-// v4.1.0 `models/bookingLinesModel.js` deleteCustomOptions, the first half of every fiche save.
+// v4.1.0 `domains/reservations/models/bookingLinesModel.js` deleteCustomOptions, the first half of every fiche save.
 const OLD_FICHE_DELETE = 'DELETE FROM reservation_custom_options WHERE reservationId = ?';
 
 test('rule 86: the previous poller finds every old link and never a sale link', () => {

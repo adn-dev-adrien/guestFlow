@@ -28,7 +28,7 @@ const V2 = { id: 2, version: 2, publishedAt: '2026-09-20T08:00:00.000Z', htmlFr:
 function controller(versions) {
   const mod = '../controllers/publicTermsController';
   return withMocks({
-    '../../models/termsModel': {
+    '../../domains/settings/models/termsModel': {
       getCurrent: () => versions[versions.length - 1] || null,
       getByVersion: (n) => versions.find((v) => v.version === n) || null,
     },

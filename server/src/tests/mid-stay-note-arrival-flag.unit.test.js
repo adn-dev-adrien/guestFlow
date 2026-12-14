@@ -60,7 +60,8 @@ test('rule 23: the preview answers the flag beside its amounts, read for that st
   const asked = [];
   const original = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (id === '../domains/reservations/models/reservationsModel') {
+    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return original.call(this, id);
+    if (id === '../models/reservationsModel') {
       return new Proxy({}, { get: (_, key) => (key === 'arrivalBaselineNotDue' ? (rid) => { asked.push(rid); return true; } : () => null) });
     }
     return original.call(this, id);

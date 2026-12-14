@@ -9,10 +9,17 @@ const Module = require('module');
 const { createResultRecorder } = require('../domains/payments/utils/resultRecorder');
 const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
 
+// The modules whose requires the mocks answer: the controller and the plugin SDK, never the util a mocked module happens to load.
+const OWNERS = ['../domains/reservations/controllers/reservationsController', '../plugins/sdk/coreServices', '../plugins/sdk/index'].map((m) => require.resolve(m));
+
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
+    if (id.startsWith('.') && OWNERS.includes(this.filename)) {
+      const file = Module._resolveFilename(id, this);
+      const key = Object.keys(modules).find((k) => require.resolve(k) === file);
+      if (key !== undefined) return modules[key];
+    }
     return origRequire.call(this, id);
   };
   try { return fn(); } finally { Module.prototype.require = origRequire; }
@@ -115,14 +122,14 @@ test('ctx.core.reservations.update: stored state + patch through the save path, 
   const captures = {};
   const core = freshCore();
   const result = withMocks({
-    '../../models/reservationsModel': {
+    '../domains/reservations/models/reservationsModel': {
       getByIdWithDetails: () => ({ id: 5, kind: 'reservation', startDate: '2026-11-13', propertyId: 1, adults: 1, options: [], resources: [] }),
       addHistoryEntry: (id, type, changes) => { captures.history = { id, type, changes }; },
     },
-    '../../controllers/reservationsController': { performUpdate: (id, body) => { captures.body = body; return { status: 200, body: { ok: true } }; } },
-    '../../utils/reservationHelpers': { getTodayIsoDate: () => '2026-10-15' },
-    '../../utils/reservationUpdateBody': require('../domains/reservations/utils/reservationUpdateBody'),
-    '../../database': { prepare: () => ({ all: () => [] }) },
+    '../domains/reservations/controllers/reservationsController': { performUpdate: (id, body) => { captures.body = body; return { status: 200, body: { ok: true } }; } },
+    '../domains/reservations/utils/reservationHelpers': { getTodayIsoDate: () => '2026-10-15' },
+    '../domains/reservations/utils/reservationUpdateBody': require('../domains/reservations/utils/reservationUpdateBody'),
+    '../database': { prepare: () => ({ all: () => [] }) },
   }, () => core.reservations.update(5, { adults: 8 }, { label: 'Mail Gîtes de France du 14/10' }));
   assert.equal(result.status, 200);
   assert.equal(captures.body.adults, 8);
@@ -134,8 +141,8 @@ test('rule 17: ctx.core.reservations.update — a started or past stay stays the
   const captures = {};
   const core = freshCore();
   const result = withMocks({
-    '../../models/reservationsModel': { getByIdWithDetails: () => ({ id: 5, kind: 'reservation', startDate: '2026-10-15', options: [] }) },
-    '../../utils/reservationHelpers': { getTodayIsoDate: () => '2026-10-15' },
+    '../domains/reservations/models/reservationsModel': { getByIdWithDetails: () => ({ id: 5, kind: 'reservation', startDate: '2026-10-15', options: [] }) },
+    '../domains/reservations/utils/reservationHelpers': { getTodayIsoDate: () => '2026-10-15' },
   }, () => core.reservations.update(5, { adults: 8 }));
   assert.equal(result.status, 409);
   assert.equal(result.body.code, 'PAST_RESERVATION');

@@ -74,9 +74,9 @@ test('rule 4 — deleting a property leaves a gap, the order holds and a new one
 test('rule 1 — every display reader of the core ends with the shared fragment', () => {
   const root = path.join(__dirname, '..');
   const readers = [
-    'models/emailTextsModel.js', 'models/financeDashboardModel.js', 'models/touristTaxReportModel.js', 'models/financeModel.js',
-    'models/propertiesModel.js', 'controllers/onboardingController.js', 'controllers/emailTextsController.js',
-    'controllers/emailReadinessController.js', 'controllers/termsController.js', 'studio/lodgingSubject.js',
+    'domains/emails/models/emailTextsModel.js', 'domains/finance/models/financeDashboardModel.js', 'domains/pricing/models/touristTaxReportModel.js', 'domains/finance/models/financeModel.js',
+    'domains/catalogue/models/propertiesModel.js', 'domains/settings/controllers/onboardingController.js', 'domains/emails/controllers/emailTextsController.js',
+    'domains/emails/controllers/emailReadinessController.js', 'domains/settings/controllers/termsController.js', 'studio/lodgingSubject.js',
   ];
   for (const file of readers) assert.ok(fs.readFileSync(path.join(root, file), 'utf8').includes('PROPERTY_ORDER_SQL'), file);
 });

@@ -43,14 +43,14 @@ function minimalQuote() {
 function buildController({ captures, applicableOptionIds = [7], applicableResourceIds = [3], propertyDefaults = [] } = {}) {
   return withMocks({
     '../../database': { prepare: () => ({ get: () => ({ maxBabies: 2 }) }) },
-    '../../utils/pricing': { calculateReservationQuote: (input) => { captures.engineInput = input; return minimalQuote(); } },
-    '../../models/optionsModel': {
+    '../../domains/pricing/utils/pricing': { calculateReservationQuote: (input) => { captures.engineInput = input; return minimalQuote(); } },
+    '../../domains/catalogue/models/optionsModel': {
       listForProperty: () => applicableOptionIds.map((id) => ({ id })),
       // specs/payments/cancellation-insurance.md §3.3 — no insurance configured in these fixtures.
       getCancellationInsurance: () => null,
     },
-    '../../models/resourcesModel': { list: () => applicableResourceIds.map((id) => ({ id })), getBabyBedAvailability: () => ({ available: 5 }) },
-    '../../models/propertyOptionDefaultsModel': { listForProperty: () => propertyDefaults },
+    '../../domains/catalogue/models/resourcesModel': { list: () => applicableResourceIds.map((id) => ({ id })), getBabyBedAvailability: () => ({ available: 5 }) },
+    '../../domains/catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => propertyDefaults },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
   }, () => {
     const m = '../controllers/publicQuoteController';

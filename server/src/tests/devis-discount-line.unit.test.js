@@ -235,7 +235,7 @@ test('rule 12 — the three columns are written, read back and carried by the de
   const stored = stayDiscountFields({ stayDiscountMode: 'amount', stayDiscountValue: '150', stayDiscountLabel: ' Geste ' });
   assert.deepEqual(stored, { stayDiscountMode: 'amount', stayDiscountValue: 150, stayDiscountLabel: 'Geste' });
   assert.deepEqual(stayDiscountOf({ ...stored }), { mode: 'amount', value: 150, label: 'Geste' });
-  const source = require('fs').readFileSync(require('path').join(__dirname, '..', 'models', 'devisModel.js'), 'utf8');
+  const source = require('fs').readFileSync(require('path').join(__dirname, '..', 'domains', 'devis', 'models', 'devisModel.js'), 'utf8');
   assert.match(source, /stayDiscountMode: sourceRow\.stayDiscountMode/, 'the conversion carries the discount to the reservation (and back)');
 });
 

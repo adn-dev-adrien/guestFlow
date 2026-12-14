@@ -46,6 +46,7 @@ test('rule 50 — an iCal and a manual cancellation at 23:30Z land on the Paris 
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
+    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return origRequire.call(this, id);
     if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
     return origRequire.call(this, id);
   };
@@ -66,10 +67,10 @@ const DUE = {
 
 function settle(body) {
   const controller = withMocks({
-    '../domains/pricing/utils/pricing': { calculateReservationQuote: () => ({ error: null }) },
-    '../domains/reservations/utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-10-31' },
-    '../domains/calendar/models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
-    '../domains/reservations/models/reservationsModel': new Proxy({}, {
+    '../../pricing/utils/pricing': { calculateReservationQuote: () => ({ error: null }) },
+    '../utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-10-31' },
+    '../../calendar/models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
+    '../models/reservationsModel': new Proxy({}, {
       get: (_, k) => {
         if (k === 'getRow') return () => ({ ...DUE });
         if (k === 'getByIdWithDetails') return () => ({ ...DUE, options: [], resources: [] });
@@ -77,8 +78,8 @@ function settle(body) {
         return () => null;
       },
     }),
-    '../domains/settings/models/settingsModel': { read: () => ({}) },
-    '../database': { prepare: () => ({ get: () => undefined, run: () => ({ changes: 0 }), all: () => [] }) },
+    '../../settings/models/settingsModel': { read: () => ({}) },
+    '../../../database': { prepare: () => ({ get: () => undefined, run: () => ({ changes: 0 }), all: () => [] }) },
   }, () => {
     const p = '../domains/reservations/controllers/reservationsController';
     delete require.cache[require.resolve(p)];

@@ -51,13 +51,13 @@ function preview(ctx, body, t) {
   }];
   const hooks = require('../../../domains/reservations/utils/sasCommitHooks');
   const mocks = {
-    '../../models/reservationsModel': reservationsModelMock,
-    '../../utils/sasCommitHooks': { prepare: (args) => hooks.prepare({ ...args, db: ctx.db }) },
-    '../../models/linenItemsModel': { list: () => [] },
-    '../../models/settingsModel': { read: () => ({}) },
-    '../../models/breakfastModel': { getForReservation: () => ({ applicable: false }) },
-    '../../models/repairAmountsModel': { list: () => [] },
-    '../../models/optionsModel': { listForProperty: () => [] },
+    '../../domains/reservations/models/reservationsModel': reservationsModelMock,
+    '../../domains/reservations/utils/sasCommitHooks': { prepare: (args) => hooks.prepare({ ...args, db: ctx.db }) },
+    '../../domains/catalogue/models/linenItemsModel': { list: () => [] },
+    '../../domains/settings/models/settingsModel': { read: () => ({}) },
+    '../../domains/catalogue/models/breakfastModel': { getForReservation: () => ({ applicable: false }) },
+    '../../domains/reservations/models/repairAmountsModel': { list: () => [] },
+    '../../domains/catalogue/models/optionsModel': { listForProperty: () => [] },
   };
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {

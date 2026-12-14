@@ -88,7 +88,7 @@ test('rule 52 — the property controller answers 409 and deletes nothing', asyn
   const model = propertiesModel.buildModel(db);
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (id === '../domains/catalogue/models/propertiesModel') return model;
+    if ((id.startsWith('.') && Module._resolveFilename(id, this) === require.resolve('../domains/catalogue/models/propertiesModel'))) return model;
     return origRequire.call(this, id);
   };
   let controller;
@@ -174,9 +174,9 @@ test('rule 52 — a link marked paid during the provider await refuses the clien
     const cm = clientsModel.create(db);
     const pm = propertiesModel.buildModel(db);
     Module.prototype.require = function patched(id) {
-      if (id === '../domains/catalogue/models/propertiesModel') return pm;
-      if (id === '../domains/payments/models/paymentLinksModel') return links;
-      if (id === '../domains/payments/utils/paymentLinkDeactivation') {
+      if ((id.startsWith('.') && Module._resolveFilename(id, this) === require.resolve('../domains/catalogue/models/propertiesModel'))) return pm;
+      if ((id.startsWith('.') && Module._resolveFilename(id, this) === require.resolve('../domains/payments/models/paymentLinksModel'))) return links;
+      if ((id.startsWith('.') && Module._resolveFilename(id, this) === require.resolve('../domains/payments/utils/paymentLinkDeactivation'))) {
         return { ...util, deactivateOpenLinksBeforeDelete: (ids, deps) => util.deactivateOpenLinksBeforeDelete(ids, { ...deps, paymentLinksModel: links, providerFor: () => provider }) };
       }
       return origRequire.call(this, id);

@@ -18,10 +18,10 @@ const loader = require('../../loader');
 const linenModule = require('..');
 const { applyPluginSchema } = require('../../sdk/testing');
 const { SETTINGS_COPY_MARKER } = require('../migrations');
-const { buildModel: buildPluginSettingsModel } = require(path.join(SRC, 'models/pluginSettingsModel'));
-const { buildModel: buildPluginsModel } = require(path.join(SRC, 'models/pluginsModel'));
-const { createController } = require(path.join(SRC, 'controllers/pluginsController'));
-const { ensurePluginsTable, ensurePluginSettingsTable } = require(path.join(SRC, 'utils/pluginsSchema'));
+const { buildModel: buildPluginSettingsModel } = require(path.join(SRC, 'domains/settings/models/pluginSettingsModel'));
+const { buildModel: buildPluginsModel } = require(path.join(SRC, 'domains/settings/models/pluginsModel'));
+const { createController } = require(path.join(SRC, 'domains/settings/controllers/pluginsController'));
+const { ensurePluginsTable, ensurePluginSettingsTable } = require(path.join(SRC, 'plugins/hostSupport/pluginsSchema'));
 
 const SCHEMA = fs.readFileSync(path.join(SRC, 'schema.sql'), 'utf8');
 const LAUNDRY_TABLES = ['laundry_trip_skips', 'laundry_trip_manual_additions', 'laundry_extra_trips'];
@@ -52,7 +52,7 @@ function boot(db, { installed = [] } = {}) {
   loader.registerAll({ db, modules: [linenModule], settingsModel: () => settingsModel, isInstalled: (id) => Boolean(plugins.get(id)) });
   const app = express();
   app.use(express.json());
-  app.use('/api/planning', require(path.join(SRC, 'routes/planning')));
+  app.use('/api/planning', require(path.join(SRC, 'domains/calendar/routes/planning')));
   loader.mountApi(app);
   return { app, plugins, settingsModel };
 }
@@ -101,7 +101,7 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 4: the laundry planning endpoi
   assert.equal((await request(app, 'GET', '/api/planning/linen-inventory')).status, 404);
   assert.equal((await request(app, 'GET', '/api/laundry/skips')).status, 200);
 
-  const src = fs.readFileSync(path.join(SRC, 'routes/planning.js'), 'utf8');
+  const src = fs.readFileSync(path.join(SRC, 'domains/calendar/routes/planning.js'), 'utf8');
   assert.doesNotMatch(src, /router\.\w+\('\/(laundry|linen)/);
 });
 
@@ -116,7 +116,7 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 15: /api/laundry and the short
   }
   plugins.setEnabled('linen', true);
   assert.deepEqual((await request(app, 'GET', '/api/dashboard/linen-shortage')).body, { horizon: null, shortagesByType: [] });
-  assert.doesNotMatch(fs.readFileSync(path.join(SRC, 'routes/dashboard.js'), 'utf8'), /linen/);
+  assert.doesNotMatch(fs.readFileSync(path.join(SRC, 'domains/dashboard/routes/dashboard.js'), 'utf8'), /linen/);
   assert.doesNotMatch(fs.readFileSync(path.join(SRC, 'index.js'), 'utf8'), /\/api\/laundry/);
 });
 
@@ -157,7 +157,7 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 17: the bed-linen alert is com
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Ana', 'Lopez')").run();
   db.prepare(`INSERT INTO reservations (id, propertyId, clientId, startDate, endDate, adults, kind)
     VALUES (1, 1, 1, '2026-10-10', '2026-10-12', 2, 'reservation')`).run();
-  const reservations = require(path.join(SRC, 'models/reservationsModel')).create(db);
+  const reservations = require(path.join(SRC, 'domains/reservations/models/reservationsModel')).create(db);
 
   assert.equal('bedLinenAlert' in reservations.getByIdWithDetails(1), false);
   plugins.install('linen');

@@ -16,10 +16,10 @@ const GUARDS = [
 ];
 // Statements that read no line of the sale, each with its reason.
 const ALLOWED = new Map([
-  ['models/reservationsModel.js|SELECT COALESCE(MAX(sortOrder), -1) AS m FROM reservation_custom_options', 'the next sort position: an order, no amount'],
-  ['models/reservationsModel.js|DELETE FROM reservation_custom_options WHERE id = ?', 'deletes a row the arrival SAS rewrite read with sasArrivalOrigin = 1'],
-  ['utils/departureChargeLines.js|SELECT COALESCE(MAX(sortOrder), -1) AS m FROM reservation_custom_options', 'the departure lines\' own writer'],
-  ['utils/departureChargeLines.js|DELETE FROM reservation_custom_options WHERE id = ?', 'the departure lines\' own writer'],
+  ['domains/reservations/models/reservationsModel.js|SELECT COALESCE(MAX(sortOrder), -1) AS m FROM reservation_custom_options', 'the next sort position: an order, no amount'],
+  ['domains/reservations/models/reservationsModel.js|DELETE FROM reservation_custom_options WHERE id = ?', 'deletes a row the arrival SAS rewrite read with sasArrivalOrigin = 1'],
+  ['domains/reservations/utils/departureChargeLines.js|SELECT COALESCE(MAX(sortOrder), -1) AS m FROM reservation_custom_options', 'the departure lines\' own writer'],
+  ['domains/reservations/utils/departureChargeLines.js|DELETE FROM reservation_custom_options WHERE id = ?', 'the departure lines\' own writer'],
   ['migrations/sasUpsellOptionMigration.js|DELETE FROM reservation_custom_options WHERE id = ?', 'deletes a row the migration read with sasArrivalOrigin = 1'],
 ]);
 

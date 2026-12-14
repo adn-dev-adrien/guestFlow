@@ -82,14 +82,14 @@ function buildController({
   const controllerModule = '../controllers/publicBookingRequestController';
   return withMocks({
     '../../database': dbMock,
-    '../../models/clientsModel': clientsModelMock,
-    '../../models/devisModel': devisModelMock,
+    '../../domains/clients/models/clientsModel': clientsModelMock,
+    '../../domains/devis/models/devisModel': devisModelMock,
     './publicCatalogController': catalogMock,
     './publicQuoteController': quoteMock,
     // CGV (specs/reservations/terms-acceptance-record.md): a published version, accepted by validBody() — the
     // enforcement itself is covered by terms-acceptance.unit.test.js.
     '../settings': { termsSettings: () => ({ requireTermsAcceptance: true }), recordPluginVersion: () => {} },
-    '../../models/termsModel': {
+    '../../domains/settings/models/termsModel': {
       getCurrent: () => ({ id: 1, version: 1 }),
       insertAcceptance: (row) => { captures.termsAcceptance = row; },
     },

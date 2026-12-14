@@ -28,8 +28,8 @@ function fakeRes() {
 function buildController({ options = [], offeredDefaultIds = [] }) {
   return withMocks({
     '../../database': { prepare: () => ({ get: () => ({ 1: 1 }), all: () => offeredDefaultIds.map((id) => ({ optionId: id })) }) },
-    '../../models/optionsModel': { listForProperty: () => options },
-    '../../models/resourcesModel': { list: () => [] },
+    '../../domains/catalogue/models/optionsModel': { listForProperty: () => options },
+    '../../domains/catalogue/models/resourcesModel': { list: () => [] },
   }, () => {
     const m = '../controllers/publicCatalogController';
     delete require.cache[require.resolve(m)];

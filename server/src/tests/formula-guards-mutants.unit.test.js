@@ -35,7 +35,7 @@ test('vat — the shapes that slipped through the first guards are caught (trail
 test('money — a number rounded back with toFixed(2) or 1e2 is caught, a toFixed(2) string for display is not', () => {
   for (const line of ['return Number(x.toFixed(2));', 'const v = parseFloat((a * b).toFixed(2));', 'const v = +total.toFixed(2);', 'return Math.round(x * 1e2) / 1e2;']) {
     assert.equal(verdict('money', { 'utils/x.js': `${line}\n` }).unlisted.length, 1, line);
-    assert.deepEqual(verdict('money', { 'utils/pricing/money.js': `${line}\n` }).unlisted, [], `${line} (home)`);
+    assert.deepEqual(verdict('money', { 'shared/money.js': `${line}\n` }).unlisted, [], `${line} (home)`);
   }
   for (const line of ['return `${Number(amount || 0).toFixed(2).replace(".", ",")} €`;', 'const money = (cents) => (Number(cents) / 100).toFixed(2);', 'const a = x + 1e2;']) {
     assert.deepEqual(verdict('money', { 'utils/x.js': `${line}\n` }).unlisted, [], line);
@@ -44,18 +44,18 @@ test('money — a number rounded back with toFixed(2) or 1e2 is caught, a toFixe
 
 test('vat — a CSS line-height and the sRGB luminance divisor are not VAT', () => {
   assert.deepEqual(verdict('vat', { 'controllers/page.js': '<style>h1{font:24px/1.2 Georgia}</style>\n' }).unlisted, []);
-  assert.deepEqual(verdict('vat', { 'utils/colorContrast.js': 'return ((c + 0.055) / 1.055) ** 2.4;\n' }).unlisted, []);
+  assert.deepEqual(verdict('vat', { 'domains/emails/utils/colorContrast.js': 'return ((c + 0.055) / 1.055) ** 2.4;\n' }).unlisted, []);
 });
 
 test('vat — the departmental surcharge of the tourist tax is not a VAT, a percentage-shaped VAT divisor is', () => {
-  assert.deepEqual(verdict('vat', { 'utils/touristTaxFreeze.js': 'const m = unitAmount / (1 + (departmentPercentage / 100));\n' }).unlisted, []);
-  assert.equal(verdict('vat', { 'models/financeModel.js': 'const ht = round2(total / (1 + (Number(quote.vatPercentageAccommodation || 0) / 100)));\n' }).unlisted.length, 1);
+  assert.deepEqual(verdict('vat', { 'domains/pricing/utils/touristTaxFreeze.js': 'const m = unitAmount / (1 + (departmentPercentage / 100));\n' }).unlisted, []);
+  assert.equal(verdict('vat', { 'domains/finance/models/financeModel.js': 'const ht = round2(total / (1 + (Number(quote.vatPercentageAccommodation || 0) / 100)));\n' }).unlisted.length, 1);
 });
 
 test('vat — the home may hold the formula, any other file may not', () => {
   const line = 'const net = ttc / (1 + rate / 100);\n';
-  assert.deepEqual(verdict('vat', { 'utils/pricing/vat/index.js': line }).unlisted, []);
-  assert.equal(verdict('vat', { 'utils/pricing/touristTax.js': line }).unlisted.length, 1);
+  assert.deepEqual(verdict('vat', { 'domains/pricing/utils/pricing/vat/index.js': line }).unlisted, []);
+  assert.equal(verdict('vat', { 'domains/pricing/utils/pricing/touristTax.js': line }).unlisted.length, 1);
 });
 
 test('a second identical copy in an already listed file fails (multiset), the copy removed leaves a stale entry', () => {
@@ -82,7 +82,7 @@ test('platform-payment — each form of rule 70 is caught outside platformPaymen
   ];
   for (const line of forms) {
     assert.equal(verdict('platform-payment', { 'controllers/p.js': `${line}\n` }).unlisted.length, 1, line);
-    assert.deepEqual(verdict('platform-payment', { 'utils/pricing/platformPayment.js': `${line}\n` }).unlisted, [], `${line} (home)`);
+    assert.deepEqual(verdict('platform-payment', { 'domains/pricing/utils/pricing/platformPayment.js': `${line}\n` }).unlisted, [], `${line} (home)`);
   }
 });
 
@@ -96,7 +96,7 @@ test('money — a rounding or cents helper, in any function form, is caught outs
     'const roundCents = x => x;',
   ];
   for (const line of forms) assert.equal(verdict('money', { 'utils/x.js': `${line}\n` }).unlisted.length, 1, line);
-  assert.deepEqual(verdict('money', { 'utils/pricing/money.js': `${forms[0]}\n` }).unlisted, []);
+  assert.deepEqual(verdict('money', { 'shared/money.js': `${forms[0]}\n` }).unlisted, []);
 });
 
 test('money — a number named cents is not a helper (three false positives of the old pattern)', () => {
@@ -107,12 +107,12 @@ test('dates — arrivalDate and start_date are compared like startDate, in eithe
   for (const line of ['if (row.arrivalDate <= today) lock();', 'const started = today >= r.start_date;', 'const s = Boolean(row.startDate && row.startDate < todayIso);']) {
     assert.equal(verdict('dates', { 'utils/x.js': `${line}\n` }).unlisted.length, 1, line);
   }
-  assert.deepEqual(verdict('dates', { 'utils/pricing/stayClock.js': 'const s = row.startDate <= today;\n' }).unlisted, []);
+  assert.deepEqual(verdict('dates', { 'domains/pricing/utils/pricing/stayClock.js': 'const s = row.startDate <= today;\n' }).unlisted, []);
 });
 
 test('families — persons × nights is caught whichever side it is written on', () => {
   for (const line of ['const u = persons * nights;', 'const u = nights * persons;', 'const u = adults * nights;', 'const u = nbNights * extraGuests;', 'const u = nightsCount * adultsCount;']) assert.equal(verdict('families', { 'models/x.js': `${line}\n` }).unlisted.length, 1, line);
-  assert.deepEqual(verdict('families', { 'utils/pricing/articles/units.js': 'const u = nights * persons;\n' }).unlisted, []);
+  assert.deepEqual(verdict('families', { 'domains/pricing/utils/pricing/articles/units.js': 'const u = nights * persons;\n' }).unlisted, []);
 });
 
 test('exporters — an accounting exporter requiring the pricing barrel is caught, a sibling file is not', () => {

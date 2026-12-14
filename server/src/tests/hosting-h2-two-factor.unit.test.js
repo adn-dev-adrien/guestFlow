@@ -240,7 +240,7 @@ test('rule 11 — the console requires the same TOTP module; its own copy is gon
   const consoleGf = path.join(__dirname, '..', '..', '..', 'control-plane', 'server', 'src', 'utils');
   assert.equal(require('fs').existsSync(path.join(consoleGf, 'totp.js')), false);
   const gfSource = require('fs').readFileSync(path.join(consoleGf, 'gf.js'), 'utf8');
-  assert.match(gfSource, /totp: require\(path\.join\(GF_SERVER, 'src', 'utils', 'totp'\)\)/);
+  assert.match(gfSource, /totp: require\(path\.join\(GF_SERVER, 'src', 'domains', 'settings', 'utils', 'totp'\)\)/);
   assert.equal(totp.generateBackupCodes().length, 10);
   const [code] = totp.generateBackupCodes(1);
   assert.equal(totp.findBackupCode(code.toUpperCase(), [totp.hashBackupCode(code)]) !== null, true);

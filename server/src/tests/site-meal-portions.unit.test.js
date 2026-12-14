@@ -320,9 +320,9 @@ function buildBookingController({ options, captures }) {
   };
   const mocks = {
     '../../database': dbMock,
-    '../../models/clientsModel': { findByEmail: () => ({ id: 7 }), insert: () => ({ id: 7 }) },
-    '../../models/devisModel': { create: (payload) => { captures.devisCreate = payload; return { ok: true, data: { id: 99, devisNumber: '2026-09-00042', finalPrice: 300 } }; } },
-    '../../models/optionsModel': { listForProperty: () => options },
+    '../../domains/clients/models/clientsModel': { findByEmail: () => ({ id: 7 }), insert: () => ({ id: 7 }) },
+    '../../domains/devis/models/devisModel': { create: (payload) => { captures.devisCreate = payload; return { ok: true, data: { id: 99, devisNumber: '2026-09-00042', finalPrice: 300 } }; } },
+    '../../domains/catalogue/models/optionsModel': { listForProperty: () => options },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
     './publicQuoteController': {
       buildEngineQuote: () => ({
@@ -334,7 +334,7 @@ function buildBookingController({ options, captures }) {
       checkResourceApplicability: () => null,
     },
     '../settings': { termsSettings: () => ({ requireTermsAcceptance: false }), recordPluginVersion: () => {} },
-    '../../models/termsModel': { getCurrent: () => ({ id: 1, version: 1 }), insertAcceptance: () => {} },
+    '../../domains/settings/models/termsModel': { getCurrent: () => ({ id: 1, version: 1 }), insertAcceptance: () => {} },
   };
   Module.prototype.require = function patched(id) {
     if (Object.prototype.hasOwnProperty.call(mocks, id)) return mocks[id];

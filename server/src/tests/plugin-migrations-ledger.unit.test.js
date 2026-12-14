@@ -1,5 +1,5 @@
 // specs/tech/architecture-boundaries.md rule 7 (and rule 5) — a plugin's migrations are recorded in, and forgotten from, the `migrations`
-// ledger through `utils/migrationLedger.js`, the only writer of that table for the plugin host: once per name, in the migration's transaction.
+// ledger through `db/migrationLedger.js`, the only writer of that table for the plugin host: once per name, in the migration's transaction.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

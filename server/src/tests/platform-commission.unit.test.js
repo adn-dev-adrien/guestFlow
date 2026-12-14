@@ -54,7 +54,11 @@ test('specs/platforms/booking-extranet-intake.md §4.1 — strings from a form a
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
+    if (id.startsWith('.')) {
+      const file = Module._resolveFilename(id, this);
+      const key = Object.keys(modules).find((k) => require.resolve(k) === file);
+      if (key !== undefined) return modules[key];
+    }
     return origRequire.call(this, id);
   };
   try { return fn(); } finally { Module.prototype.require = origRequire; }
@@ -82,7 +86,7 @@ test('specs/platforms/booking-extranet-intake.md §4.1 — POST /api/reservation
 test('specs/platforms/booking-extranet-intake.md §4.1 — ctx.core.clients.update merges the patch over the stored client, so a patch never blanks a field', () => {
   const updates = [];
   withMocks({
-    '../../models/clientsModel': {
+    '../domains/clients/models/clientsModel': {
       findById: (id) => (id === 7 ? { id: 7, firstName: 'C', lastName: 'G', email: null, phone: '', city: 'Satillieu', emailLanguage: 'fr' } : undefined),
       update: (id, payload) => { updates.push({ id, payload }); return { id, ...payload }; },
     },

@@ -43,12 +43,13 @@ function controllerFor(db, provider) {
   const util = require('../domains/payments/utils/paymentLinkDeactivation');
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (id === '../domains/reservations/models/reservationsModel') return model;
-    if (id === '../domains/payments/models/paymentLinksModel') return links;
-    if (id === '../domains/payments/utils/paymentLinkDeactivation') {
+    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return origRequire.call(this, id);
+    if (id === '../models/reservationsModel') return model;
+    if (id === '../../payments/models/paymentLinksModel') return links;
+    if (id === '../../payments/utils/paymentLinkDeactivation') {
       return { ...util, deactivateOpenLinksBeforeDelete: (rid, deps) => util.deactivateOpenLinksBeforeDelete(rid, { ...deps, providerFor: () => provider }) };
     }
-    if (id === '../plugins/sdk/eventBus') return { emit() {} };
+    if (id === '../../../plugins/sdk/eventBus') return { emit() {} };
     return origRequire.call(this, id);
   };
   try {

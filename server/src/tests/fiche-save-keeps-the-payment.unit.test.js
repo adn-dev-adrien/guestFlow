@@ -26,6 +26,7 @@ const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
+    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return origRequire.call(this, id);
     if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
     return origRequire.call(this, id);
   };
@@ -75,15 +76,15 @@ function buildController({ captures, storedRow = SETTLED_ROW }) {
   };
 
   return withMocks({
-    '../domains/pricing/utils/pricing': pricingMock,
-    '../domains/finance/utils/financeValidation': { validateFinanceInputs: () => null, validateStayFinance: () => null, validateClientGrossAmount: () => null },
-    '../domains/reservations/utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
-    '../domains/reservations/utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => inDays(-64) },
-    '../domains/reservations/utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
-    '../domains/reservations/utils/bedDistribution': { suggestBedDistribution: () => null },
-    '../domains/payments/utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
-    '../domains/calendar/models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
-    '../domains/reservations/models/reservationsModel': new Proxy({}, {
+    '../../pricing/utils/pricing': pricingMock,
+    '../../finance/utils/financeValidation': { validateFinanceInputs: () => null, validateStayFinance: () => null, validateClientGrossAmount: () => null },
+    '../utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
+    '../utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => inDays(-64) },
+    '../utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
+    '../utils/bedDistribution': { suggestBedDistribution: () => null },
+    '../../payments/utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
+    '../../calendar/models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
+    '../models/reservationsModel': new Proxy({}, {
       get: (_, k) => {
         if (k === 'getRow') return () => ({ ...storedRow });
         if (k === 'getForUpdate') return () => ({ ...storedRow });
@@ -98,9 +99,9 @@ function buildController({ captures, storedRow = SETTLED_ROW }) {
         return () => null;
       },
     }),
-    '../domains/settings/models/settingsModel': { read: () => ({}) },
-    '../domains/catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
-    '../database': dbMock,
+    '../../settings/models/settingsModel': { read: () => ({}) },
+    '../../catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
+    '../../../database': dbMock,
   }, () => {
     const path = '../domains/reservations/controllers/reservationsController';
     delete require.cache[require.resolve(path)];

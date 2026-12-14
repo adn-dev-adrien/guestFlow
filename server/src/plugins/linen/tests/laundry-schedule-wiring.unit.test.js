@@ -16,9 +16,9 @@ const registry = require('../../sdk/registry');
 const loader = require('../../loader');
 const linenModule = require('..');
 const { applyPluginSchema } = require('../../sdk/testing');
-const { buildModel: buildPluginSettingsModel } = require(path.join(SRC, 'models/pluginSettingsModel'));
-const { buildModel: buildPluginsModel } = require(path.join(SRC, 'models/pluginsModel'));
-const { ensurePluginsTable, ensurePluginSettingsTable } = require(path.join(SRC, 'utils/pluginsSchema'));
+const { buildModel: buildPluginSettingsModel } = require(path.join(SRC, 'domains/settings/models/pluginSettingsModel'));
+const { buildModel: buildPluginsModel } = require(path.join(SRC, 'domains/settings/models/pluginsModel'));
+const { ensurePluginsTable, ensurePluginSettingsTable } = require(path.join(SRC, 'plugins/hostSupport/pluginsSchema'));
 
 const SCHEMA = fs.readFileSync(path.join(SRC, 'schema.sql'), 'utf8');
 

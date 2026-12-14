@@ -58,10 +58,10 @@ const db = server('database.js');
 // What `index.js` does once the application is up (rules 74 and 78): the nettings and the stay-level allocations.
 // A tree that predates them (the baseline run on `inte/plugins`) has neither module: nothing to do there.
 if (fs.existsSync(path.join(root, 'server/src/domains/pricing/models/pricingLinesMigration.js'))) {
-  const lines = server('utils/pricingLinesMigration.js');
+  const lines = server('domains/pricing/models/pricingLinesMigration.js');
   lines.backfillRefundNettings(db);
   lines.backfillStayLevelAllocations(db);
-  server('utils/paymentAllocationsSync.js').flushDirty(db);
+  server('domains/payments/utils/paymentAllocationsSync.js').flushDirty(db);
 }
 // Rule 8 — the stored extra guests and tax of each stay, as `index.js` writes them once the controller can load.
 if (fs.existsSync(path.join(root, 'server/src/migrations/pricingStoredFiguresMigration.js'))) {
@@ -78,13 +78,13 @@ const put = async (key, fn) => {
   try { captured[key] = canonical(await fn()); } catch (err) { captured[key] = `ERROR ${err.message}`; }
 };
 
-const { quoteStoredReservation } = server('utils/storedReservationQuote.js');
-const reservationsController = server('controllers/reservationsController.js');
-const { previewFor } = server('controllers/reservationCancellationController.js');
+const { quoteStoredReservation } = server('domains/reservations/utils/storedReservationQuote.js');
+const reservationsController = server('domains/reservations/controllers/reservationsController.js');
+const { previewFor } = server('domains/reservations/controllers/reservationCancellationController.js');
 const { reservations: sdkReservations } = server('plugins/sdk/coreServices.js');
-const { computeComplementPaidSplit } = server('utils/complementPaidSplit.js');
-const { buildPerLineData, storedMoneyBuckets } = server('utils/storedMoneySplit.js');
-const vatRegimeModel = server('models/vatRegimeModel.js');
+const { computeComplementPaidSplit } = server('domains/reservations/utils/complementPaidSplit.js');
+const { buildPerLineData, storedMoneyBuckets } = server('domains/reservations/utils/storedMoneySplit.js');
+const vatRegimeModel = server('domains/finance/models/vatRegimeModel.js');
 const sas = optionalPlugin(() => server('plugins/sas/controller.js'));
 
 const rows = db.prepare('SELECT id, kind FROM reservations ORDER BY id').all();

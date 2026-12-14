@@ -126,6 +126,6 @@ test('the journal reads the prepaid allocations as off the books: the sale it ca
 test('nothing the core gained for this names a consumer: no « voucher », no « bon cadeau » in the files that carry it', () => {
   const fs = require('fs');
   const path = require('path');
-  ['plugins/sdk/createContext.js', 'plugins/sdk/coreServices.js', 'utils/prepaidSources.js', 'utils/standaloneSale.js', 'models/standalonePaymentsModel.js', 'utils/receptionView.js']
+  ['plugins/sdk/createContext.js', 'plugins/sdk/coreServices.js', 'domains/finance/utils/prepaidSources.js', 'domains/payments/utils/standaloneSale.js', 'domains/payments/models/standalonePaymentsModel.js', 'domains/reservations/utils/receptionView.js']
     .forEach((file) => assert.equal(/voucher|bon cadeau/i.test(fs.readFileSync(path.join(__dirname, '..', file), 'utf8')), false, file));
 });

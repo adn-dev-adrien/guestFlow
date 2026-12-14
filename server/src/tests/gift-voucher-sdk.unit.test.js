@@ -113,10 +113,10 @@ test('SDK 2.33.0: the payment methods come from the core list, never copied by a
 });
 
 test('SDK 2.33.0: nothing the core gained for the plugin names it — no « voucher » in the SDK, the guards, the mail or the fonts', () => {
-  ['plugins/sdk/index.js', 'plugins/sdk/createContext.js', 'middleware/requirePublicApiKey.js', 'middleware/visitorContext.js', 'utils/proofOfWork.js', 'utils/pdfFonts.js',
-    'utils/prepaidSources.js', 'utils/prepaidReceipts.js']
+  ['plugins/sdk/index.js', 'plugins/sdk/createContext.js', 'middleware/requirePublicApiKey.js', 'middleware/visitorContext.js', 'domains/settings/utils/proofOfWork.js', 'domains/devis/utils/pdfFonts.js',
+    'domains/finance/utils/prepaidSources.js', 'domains/finance/utils/prepaidReceipts.js']
     .forEach((file) => assert.equal(/voucher|bon cadeau/i.test(fs.readFileSync(path.join(SRC, file), 'utf8')), false, file));
-  const controller = fs.readFileSync(path.join(SRC, 'controllers/pluginsController.js'), 'utf8');
+  const controller = fs.readFileSync(path.join(SRC, 'domains/settings/controllers/pluginsController.js'), 'utf8');
   assert.equal(/voucher/i.test(controller), false);
 });
 

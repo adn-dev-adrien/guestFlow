@@ -12,6 +12,7 @@ const Module = require('node:module');
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
+    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return origRequire.call(this, id);
     if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
     return origRequire.call(this, id);
   };
@@ -45,7 +46,7 @@ test('the cot line the price includes is stored with the reservation', () => {
     nights: 3, optionLines: [cotLine], resourceLines: [], nightlyBreakdown: [], midStayExtrasLines: [], error: null,
   };
   const controller = withMocks({
-    '../domains/pricing/utils/pricing': { calculateReservationQuote: () => ({ ...quote }) },
+    '../../pricing/utils/pricing': { calculateReservationQuote: () => ({ ...quote }) },
   }, () => {
     const p = '../domains/reservations/controllers/reservationsController';
     delete require.cache[require.resolve(p)];

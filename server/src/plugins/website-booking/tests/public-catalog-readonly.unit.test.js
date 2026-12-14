@@ -42,9 +42,9 @@ function buildCatalog(captures, propertyRow) {
   const controllerPath = '../controllers/publicCatalogController';
   return withMocks({
     '../../database': { prepare: () => ({ get: () => null, all: () => [], run: () => null }) },
-    '../../models/propertiesModel': propertiesModel,
-    '../../models/optionsModel': { listForProperty: () => [] },
-    '../../utils/blockedDates': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
+    '../../domains/catalogue/models/propertiesModel': propertiesModel,
+    '../../domains/catalogue/models/optionsModel': { listForProperty: () => [] },
+    '../../domains/reservations/utils/blockedDates': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
   }, () => {
     delete require.cache[require.resolve(controllerPath)];
     return require(controllerPath);

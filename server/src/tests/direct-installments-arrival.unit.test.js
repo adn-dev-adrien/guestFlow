@@ -106,7 +106,7 @@ test('rule 38 — the core mark routes an installment body to the plan handler, 
   const calls = [];
   const original = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (id === '../domains/payments/controllers/installmentsController') {
+    if ((id.startsWith('.') && Module._resolveFilename(id, this) === require.resolve('../domains/payments/controllers/installmentsController'))) {
       return { markPaid: (req, res) => { calls.push(req); res.status(200).json({ installmentPlan: null }); } };
     }
     return original.call(this, id);

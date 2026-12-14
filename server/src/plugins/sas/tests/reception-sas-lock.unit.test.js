@@ -71,11 +71,11 @@ function buildController({ captures, reservation }) {
   return withMocks({
     // constants/roles + utils/sasEditWindow are deliberately NOT mocked → the real predicate and the
     // real window arithmetic run, so this test guards the actual wiring.
-    '../../models/reservationsModel': reservationsModelMock,
-    '../../models/linenItemsModel': { list: () => [] },
-    '../../models/settingsModel': { read: () => ({}) },
-    '../../models/breakfastModel': { getForReservation: () => ({ applicable: false }) },
-    '../../models/repairAmountsModel': { list: () => [] },
+    '../../domains/reservations/models/reservationsModel': reservationsModelMock,
+    '../../domains/catalogue/models/linenItemsModel': { list: () => [] },
+    '../../domains/settings/models/settingsModel': { read: () => ({}) },
+    '../../domains/catalogue/models/breakfastModel': { getForReservation: () => ({ applicable: false }) },
+    '../../domains/reservations/models/repairAmountsModel': { list: () => [] },
     './sasAudit': { buildSasSnapshot: () => ({}), computeSasChanges: () => [] },
   }, () => {
     delete require.cache[require.resolve(controllerModule)];

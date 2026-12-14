@@ -102,11 +102,11 @@ function createDb() {
 function buildController(db) {
   return withMocks({
     '../../database': db,
-    '../../models/optionsModel': {
+    '../../domains/catalogue/models/optionsModel': {
       listForProperty: () => [{ id: 15 }, { id: 11 }],
       getCancellationInsurance: () => null,
     },
-    '../../models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available: 5 }) },
+    '../../domains/catalogue/models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available: 5 }) },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
   }, () => {
     const m = '../controllers/publicQuoteController';

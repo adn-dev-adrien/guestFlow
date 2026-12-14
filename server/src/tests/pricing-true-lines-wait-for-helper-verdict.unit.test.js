@@ -22,7 +22,7 @@ const { resolvePaths } = require('../db/deploymentPaths');
 const { oldDatabase, seed } = require('./pricingSalesFixtures');
 
 const HELPER = path.join(__dirname, '..', '..', 'scripts', 'apply-update.sh');
-// v4.1.0 `models/reservationsModel.js` (writeSoldOptions, the arrival SAS): it needs the article key T10 removes.
+// v4.1.0 `domains/reservations/models/reservationsModel.js` (writeSoldOptions, the arrival SAS): it needs the article key T10 removes.
 const OLD_ARRIVAL_UPSERT = `INSERT INTO reservation_options (reservationId, optionId, quantity) VALUES (10, 2, 1)
   ON CONFLICT(reservationId, optionId) DO UPDATE SET quantity = excluded.quantity`;
 

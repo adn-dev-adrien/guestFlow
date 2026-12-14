@@ -82,7 +82,7 @@ test('rule 13 (2026-11-02): the report fails on an unlisted name, naming where i
   const { report } = require(TRACE);
   const dir = scratch(t);
   fs.writeFileSync(path.join(dir, '1.json'), JSON.stringify({
-    file: 'src/tests/a.test.js', reads: { NEW_SHELL_KNOB: ['utils/x.js:4'], PORT: ['index.js:9'], GUESTFLOW_X: ['a.js:1'] }, whole: ['utils/localEnv.js:60'],
+    file: 'src/tests/a.test.js', reads: { NEW_SHELL_KNOB: ['utils/x.js:4'], PORT: ['index.js:9'], GUESTFLOW_X: ['a.js:1'] }, whole: ['domains/settings/utils/localEnv.js:60'],
   }));
   fs.writeFileSync(path.join(dir, '2.json'), JSON.stringify({
     file: 'src/tests/b.test.js', reads: { NEW_SHELL_KNOB: ['utils/x.js:4'] }, whole: ['index.js:2'],

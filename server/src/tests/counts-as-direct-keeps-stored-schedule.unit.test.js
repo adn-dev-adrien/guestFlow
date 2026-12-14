@@ -51,6 +51,7 @@ function fakeRes() {
 function withMocks(modules, fn) {
   const orig = Module.prototype.require;
   Module.prototype.require = function patched(id) {
+    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return orig.call(this, id);
     return Object.prototype.hasOwnProperty.call(modules, id) ? modules[id] : orig.call(this, id);
   };
   try { return fn(); } finally { Module.prototype.require = orig; }
@@ -69,13 +70,13 @@ test('a past single-payment fiche can still be saved (was refused PAST_RESERVATI
   const dbSnapshot = { ...buildAuditSnapshotFromPayload(payload, storedQuote), startDate: STORED.startDate };
   const captures = {};
   const controller = withMocks({
-    '../domains/finance/utils/financeValidation': { validateFinanceInputs: () => null, validateStayFinance: () => null, validateClientGrossAmount: () => null },
-    '../domains/reservations/utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
-    '../domains/reservations/utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-10-27' },
-    '../domains/reservations/utils/bedDistribution': { suggestBedDistribution: () => null },
-    '../domains/payments/utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
-    '../domains/calendar/models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
-    '../domains/reservations/models/reservationsModel': new Proxy({}, {
+    '../../finance/utils/financeValidation': { validateFinanceInputs: () => null, validateStayFinance: () => null, validateClientGrossAmount: () => null },
+    '../utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
+    '../utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-10-27' },
+    '../utils/bedDistribution': { suggestBedDistribution: () => null },
+    '../../payments/utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
+    '../../calendar/models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
+    '../models/reservationsModel': new Proxy({}, {
       get: (_, k) => {
         if (k === 'getRow' || k === 'getForUpdate') return () => ({ ...row });
         if (k === 'getAuditSnapshotFromDb') return () => dbSnapshot;
@@ -87,10 +88,10 @@ test('a past single-payment fiche can still be saved (was refused PAST_RESERVATI
         return () => null;
       },
     }),
-    '../domains/settings/models/settingsModel': { read: () => ({}) },
-    '../domains/catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
-    '../domains/pricing/utils/pricing': { ...realPricing, calculateReservationQuote: (input) => realPricing.calculateReservationQuote({ ...input, db }) },
-    '../database': { prepare: () => ({ get: () => undefined, run: () => ({ changes: 0 }), all: () => [] }) },
+    '../../settings/models/settingsModel': { read: () => ({}) },
+    '../../catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
+    '../../pricing/utils/pricing': { ...realPricing, calculateReservationQuote: (input) => realPricing.calculateReservationQuote({ ...input, db }) },
+    '../../../database': { prepare: () => ({ get: () => undefined, run: () => ({ changes: 0 }), all: () => [] }) },
   }, () => {
     const path = '../domains/reservations/controllers/reservationsController';
     delete require.cache[require.resolve(path)];

@@ -35,7 +35,8 @@ function fakeRes() {
 function controllerOn(model) {
   const original = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    return id === '../domains/catalogue/models/optionsModel' ? model : original.call(this, id);
+    if (this.filename !== require.resolve('../domains/catalogue/controllers/optionsController')) return original.call(this, id);
+    return id === '../models/optionsModel' ? model : original.call(this, id);
   };
   try {
     const m = '../domains/catalogue/controllers/optionsController';
@@ -106,7 +107,7 @@ test('rule 6 — the site refuses the insurance like an option the property does
   const db = seed();
   const original = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (id === '../../models/optionsModel') return buildModel(db);
+    if (id === '../../domains/catalogue/models/optionsModel') return buildModel(db);
     return original.call(this, id);
   };
   let quoteController;

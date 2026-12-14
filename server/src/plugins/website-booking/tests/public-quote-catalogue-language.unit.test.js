@@ -131,20 +131,20 @@ test('the dropped columns are no longer what a line is resolved from (rule 21)',
 function buildController({ captures, insurance = null, options = [{ id: 7 }] }) {
   return withMocks({
     '../../database': { prepare: () => ({ get: () => ({ name: 'La Granja' }) }) },
-    '../../utils/quotePostProcessors': { dynamicInsurance: () => false, livePrice: async () => null },
-    '../../utils/pricing': {
+    '../../domains/pricing/utils/quotePostProcessors': { dynamicInsurance: () => false, livePrice: async () => null },
+    '../../domains/pricing/utils/pricing': {
       calculateReservationQuote: () => engineQuote(),
       computePercentOfStayAmount: () => 0,
     },
-    '../../utils/pricing/articles': { read: () => ({ offeredFigures: { totalPrice: 0 } }) },
-    '../../models/optionsModel': {
+    '../../domains/pricing/utils/pricing/articles': { read: () => ({ offeredFigures: { totalPrice: 0 } }) },
+    '../../domains/catalogue/models/optionsModel': {
       listForProperty: () => options,
       getCancellationInsurance: () => insurance,
     },
-    '../../models/resourcesModel': { list: () => [{ id: 3 }], getBabyBedAvailability: () => ({ available: 5 }) },
-    '../../models/propertyOptionDefaultsModel': { listForProperty: () => [] },
+    '../../domains/catalogue/models/resourcesModel': { list: () => [{ id: 3 }], getBabyBedAvailability: () => ({ available: 5 }) },
+    '../../domains/catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
-    '../../utils/translationResolver': {
+    '../../domains/emails/utils/translationResolver': {
       forLang: (lang) => {
         captures.langAsked = lang;
         return resolverOver(CATALOGUE, lang);

@@ -265,14 +265,14 @@ test('rule 17b: a database that never had the switch reads as OFF, and the step 
 function reservationsControllerWith(stored, captures) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (id === '../domains/reservations/models/reservationsModel') {
+    if ((id.startsWith('.') && Module._resolveFilename(id, this) === require.resolve('../domains/reservations/models/reservationsModel'))) {
       return new Proxy({}, { get: (_, key) => {
         if (key === 'getForArchiveCheck') return () => stored;
         if (key === 'removeGuarded') return (rid) => { captures.removed = rid; return { ok: true }; };
         return () => null;
       } });
     }
-    if (id === '../plugins/sdk/eventBus') return { emit() {} };
+    if ((id.startsWith('.') && Module._resolveFilename(id, this) === require.resolve('../plugins/sdk/eventBus'))) return { emit() {} };
     return origRequire.call(this, id);
   };
   try {

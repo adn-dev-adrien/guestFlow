@@ -15,6 +15,7 @@ function withMocks(modules, fn) {
   const origResolve = Module._resolveFilename;
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
+    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return origRequire.call(this, id);
     if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
     return origRequire.call(this, id);
   };
@@ -58,15 +59,15 @@ function buildController({ quoteFinalPrice = 100, quoteBalanceAmount, captures }
 
   const controllerModule = '../domains/reservations/controllers/reservationsController';
   return withMocks({
-    '../domains/pricing/utils/pricing': pricingMock,
-    '../domains/finance/utils/financeValidation': require('../domains/finance/utils/financeValidation'),
-    '../domains/reservations/utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
-    '../domains/reservations/utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-06-04' },
-    '../domains/reservations/utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
-    '../domains/reservations/utils/bedDistribution': { suggestBedDistribution: () => null },
-    '../domains/payments/utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
-    '../domains/calendar/models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
-    '../domains/reservations/models/reservationsModel': new Proxy({}, { get: (_, k) => {
+    '../../pricing/utils/pricing': pricingMock,
+    '../../finance/utils/financeValidation': require('../domains/finance/utils/financeValidation'),
+    '../utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
+    '../utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-06-04' },
+    '../utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
+    '../utils/bedDistribution': { suggestBedDistribution: () => null },
+    '../../payments/utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
+    '../../calendar/models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
+    '../models/reservationsModel': new Proxy({}, { get: (_, k) => {
       // The stay exists: an unknown id is refused 404 first (reservations-backend-mvc rule 26, audit R44-C-L3).
       if (k === 'getRow') return (id) => ({ id: Number(id), kind: 'reservation', platform: 'direct' });
       if (k === 'getPropertyIdOf') return () => null;
@@ -81,9 +82,9 @@ function buildController({ quoteFinalPrice = 100, quoteBalanceAmount, captures }
       if (k === 'getPricingSnapshot') return () => ({ lockedNightlyBreakdown: [], lockedOptionLines: [], lockedResourceLines: [] });
       return () => null;
     } }),
-    '../domains/settings/models/settingsModel': { read: () => ({}) },
-    '../domains/catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
-    '../database': dbMock,
+    '../../settings/models/settingsModel': { read: () => ({}) },
+    '../../catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
+    '../../../database': dbMock,
   }, () => {
     delete require.cache[require.resolve(controllerModule)];
     return require(controllerModule);

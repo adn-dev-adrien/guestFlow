@@ -64,7 +64,11 @@ test('rules 17, 28 — an open link paid after a rebalance books what was receiv
 function withMocks(modules, fn) {
   const original = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
+    if (id.startsWith('.') && this.filename === require.resolve('../domains/reservations/controllers/reservationsController')) {
+      const file = Module._resolveFilename(id, this);
+      const key = Object.keys(modules).find((k) => require.resolve(k) === file);
+      if (key !== undefined) return modules[key];
+    }
     return original.call(this, id);
   };
   try { return fn(); } finally { Module.prototype.require = original; }
@@ -75,7 +79,7 @@ test('rule 17 — a save by anyone (plugin, SAS) retires the links of the amount
   const PLACEMENT = { propertyId: 1, startDate: `${FAR_YEAR}-09-10`, endDate: `${FAR_YEAR}-09-12`, adults: 2, children: 0, teens: 0, babies: 0 };
   const body = { clientId: 1, platform: 'direct', options: [], propertyId: 1, startDate: `${FAR_YEAR}-09-10`, endDate: `${FAR_YEAR}-09-13`, adults: 2, children: 0, teens: 0, babies: 0 };
   const load = (availabilityError) => withMocks({
-    './installmentsController': {
+    '../domains/payments/controllers/installmentsController': {
       retireChangedLinks: (id) => retired.push(id), planFor: () => null, syncAfterSave: () => {}, platformChangeRefusal: () => null,
     },
     '../domains/pricing/utils/pricing': { calculateReservationQuote: () => ({ totalPrice: 0, finalPrice: 100, depositAmount: 0, balanceAmount: 100, optionLines: [], resourceLines: [], nightlyBreakdown: [], nights: 2, error: null }) },

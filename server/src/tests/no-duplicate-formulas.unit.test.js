@@ -1,6 +1,6 @@
 // specs/pricing/pricing-components.md §3 rules 65, 66 and 72 — static guards against a formula coming back: the VAT split lives in
-// `utils/pricing/vat/` (rules 61-62), what a platform pays out lives in `utils/pricing/platformPayment.js` (rule 70) and
-// every refund cap, trop-perçu and requalification figure lives in `utils/pricing/refunds/` (rule 72).
+// `domains/pricing/utils/pricing/vat/` (rules 61-62), what a platform pays out lives in `domains/pricing/utils/pricing/platformPayment.js` (rule 70) and
+// every refund cap, trop-perçu and requalification figure lives in `domains/pricing/utils/pricing/refunds/` (rule 72).
 //
 // Each guard scans the application sources (tests excluded, comments stripped) for its patterns outside its home and
 // compares the hits with its allow-list, `fixtures/no-duplicate-formulas/<guard>.json`: `[{ file, text, count?, removedBy,

@@ -14,7 +14,7 @@ const fakeRes = () => ({
 function controller(requireTermsAcceptance) {
   const orig = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (id === '../../models/termsModel') return { getCurrent: () => null, getByVersion: () => null };
+    if (id === '../../domains/settings/models/termsModel') return { getCurrent: () => null, getByVersion: () => null };
     return orig.call(this, id);
   };
   try {

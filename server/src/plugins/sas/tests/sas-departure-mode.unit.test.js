@@ -52,11 +52,11 @@ function readSas({ mode, sold, sasOrigin }) {
   } });
 
   const controller = withMocks({
-    '../../models/reservationsModel': reservationsModelMock,
-    '../../models/linenItemsModel': { list: () => [] },
-    '../../models/settingsModel': { read: () => ({ portalCode: '' }) },
-    '../../models/breakfastModel': { getForReservation: () => ({ applicable: false }) },
-    '../../models/repairAmountsModel': { list: () => [] },
+    '../../domains/reservations/models/reservationsModel': reservationsModelMock,
+    '../../domains/catalogue/models/linenItemsModel': { list: () => [] },
+    '../../domains/settings/models/settingsModel': { read: () => ({ portalCode: '' }) },
+    '../../domains/catalogue/models/breakfastModel': { getForReservation: () => ({ applicable: false }) },
+    '../../domains/reservations/models/repairAmountsModel': { list: () => [] },
   }, () => {
     delete require.cache[require.resolve('../controller')];
     return require('../controller');

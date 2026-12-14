@@ -140,6 +140,7 @@ test('rule 13 — an iCal booking imported after a cancellation is created and n
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
+    if (this.filename !== require.resolve('../domains/reservations/controllers/reservationsController')) return origRequire.call(this, id);
     if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
     return origRequire.call(this, id);
   };
@@ -161,7 +162,7 @@ function loadController() {
     ...QUOTE, nights: 3, optionLines: [], resourceLines: [], nightlyBreakdown: [], midStayExtrasLines: [], error: null,
   };
   return withMocks({
-    '../domains/pricing/utils/pricing': { calculateReservationQuote: () => ({ ...quote }) },
+    '../../pricing/utils/pricing': { calculateReservationQuote: () => ({ ...quote }) },
   }, () => {
     const p = '../domains/reservations/controllers/reservationsController';
     delete require.cache[require.resolve(p)];

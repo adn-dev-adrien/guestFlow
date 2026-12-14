@@ -391,11 +391,11 @@ test('the plugin mounts and routes are wired in the server', () => {
   assert.ok(index.includes('pluginLoader.mountApi(app)'));
   // specs/plugins/plugins-phase-2-hosts.md rule 19 — the export's routes left for its plugin module; the
   // compensations stay core, ungated.
-  assert.doesNotMatch(read('routes/accounting.js'), /'\/sales|'\/platforms|platform-accounts|requirePlugin/);
-  assert.match(read('routes/accounting.js'), /router\.get\('\/cancellation-compensations', compensationsController\.list\)/);
+  assert.doesNotMatch(read('domains/finance/routes/accounting.js'), /'\/sales|'\/platforms|platform-accounts|requirePlugin/);
+  assert.match(read('domains/finance/routes/accounting.js'), /router\.get\('\/cancellation-compensations', compensationsController\.list\)/);
   // The SAS routes moved into the `sas` module (specs/plugins/plugins-phase-2-hosts.md rule 8).
-  assert.doesNotMatch(read('routes/reservations.js'), /'\/:id\/sas/);
-  assert.doesNotMatch(read('routes/planning.js'), /resource-cards/);
+  assert.doesNotMatch(read('domains/reservations/routes/reservations.js'), /'\/:id\/sas/);
+  assert.doesNotMatch(read('domains/calendar/routes/planning.js'), /resource-cards/);
 });
 
 // ---------- jobs and direct calls (rule 15) ----------

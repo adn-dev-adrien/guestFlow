@@ -52,12 +52,12 @@ function controller() {
   const mod = '../controllers/publicBookingRequestController';
   return withMocks({
     '../../database': { transaction: (fn) => fn, prepare: () => ({ get: () => ({}), run: () => ({}) }) },
-    '../../models/clientsModel': {},
-    '../../models/devisModel': {},
+    '../../domains/clients/models/clientsModel': {},
+    '../../domains/devis/models/devisModel': {},
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
     './publicQuoteController': { buildEngineQuote: () => ({}), clampBabyBeds: () => 5, checkOptionApplicability: () => null, checkResourceApplicability: () => null },
     '../settings': { termsSettings: () => ({ requireTermsAcceptance: false }), recordPluginVersion: () => {} },
-    '../../models/termsModel': { getCurrent: () => null },
+    '../../domains/settings/models/termsModel': { getCurrent: () => null },
   }, () => {
     delete require.cache[require.resolve(mod)];
     return require(mod);

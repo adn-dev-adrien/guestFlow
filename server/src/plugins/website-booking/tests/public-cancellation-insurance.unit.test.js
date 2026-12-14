@@ -44,8 +44,8 @@ function fakeRes() {
 function listOptions(options, offeredDefaultIds = []) {
   const controller = withMocks({
     '../../database': { prepare: () => ({ get: () => ({ 1: 1 }), all: () => offeredDefaultIds.map((id) => ({ optionId: id })) }) },
-    '../../models/optionsModel': { listForProperty: () => options },
-    '../../models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available: 5 }) },
+    '../../domains/catalogue/models/optionsModel': { listForProperty: () => options },
+    '../../domains/catalogue/models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available: 5 }) },
   }, () => {
     const m = '../controllers/publicCatalogController';
     delete require.cache[require.resolve(m)];
@@ -141,9 +141,9 @@ function quoteDb({ percent = 4 } = {}) {
 async function publicQuote(db, body) {
   const controller = withMocks({
     '../../database': db,
-    '../../models/optionsModel': buildModel(db),
-    '../../models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available: 5 }) },
-    '../../models/propertyOptionDefaultsModel': { listForProperty: () => [] },
+    '../../domains/catalogue/models/optionsModel': buildModel(db),
+    '../../domains/catalogue/models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available: 5 }) },
+    '../../domains/catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
   }, () => {
     const m = '../controllers/publicQuoteController';

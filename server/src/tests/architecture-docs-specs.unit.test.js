@@ -12,27 +12,27 @@ const spec = (status, cited) => `# Feature\n\n| Field | Value |\n|---|---|\n| **
 
 test('rule 3 — a spec is read: title, status, numbered rules, the paths §4 cites (and only §4)', async () => {
   const { parseSpec } = await load('scripts/architecture/specs.mjs');
-  const s = parseSpec('specs/clients/clients.md', spec('Implemented', '| `routes` | `server/src/domains/clients/routes/clients.js` | T | x |\n| controllers | `controllers/clientsController.js` | T | y |'));
+  const s = parseSpec('specs/clients/clients.md', spec('Implemented', '| `routes` | `server/src/routes/clients.js` | T | x |\n| controllers | `controllers/clientsController.js` | T | y |'));
   assert.equal(s.id, 'clients/clients');
   assert.equal(s.status, 'Implemented');
   assert.deepEqual(s.rules.map((r) => r.id), ['1', '2']);
   assert.match(s.rules[1].text, /Second rule continued/);
-  assert.deepEqual(s.cited.map((c) => c.token), ['server/src/domains/clients/routes/clients.js', 'controllers/clientsController.js']);
+  assert.deepEqual(s.cited.map((c) => c.token), ['server/src/routes/clients.js', 'controllers/clientsController.js']);
 });
 
 test('rule 3 — INDEX.md `Code:` paths are read per spec id', async () => {
   const { parseIndexCode } = await load('scripts/architecture/specs.mjs');
-  const code = parseIndexCode('clients', '# x\n\n- `clients` — summary. Code: `server/src/domains/clients/models/clientsModel.js`, `client/src/pages/ClientsPage.jsx`.\n- `other` — no code here.\n');
-  assert.deepEqual(code, { 'clients/clients': ['server/src/domains/clients/models/clientsModel.js', 'client/src/pages/ClientsPage.jsx'] });
+  const code = parseIndexCode('clients', '# x\n\n- `clients` — summary. Code: `server/src/models/clientsModel.js`, `client/src/pages/ClientsPage.jsx`.\n- `other` — no code here.\n');
+  assert.deepEqual(code, { 'clients/clients': ['server/src/models/clientsModel.js', 'client/src/pages/ClientsPage.jsx'] });
 });
 
 test('rule 3 — a cited path resolves to a file, a folder, a glob, or a layer-relative path', async () => {
   const { buildTree, resolveCited } = await load('scripts/architecture/specs.mjs');
-  const tree = buildTree(['server/src/domains/clients/routes/clients.js', 'server/src/models/a.js', 'server/src/models/b.js', 'client/src/pages/ClientsPage.jsx']);
-  assert.deepEqual(resolveCited('server/src/domains/clients/routes/clients.js', tree), ['server/src/domains/clients/routes/clients.js']);
+  const tree = buildTree(['server/src/routes/clients.js', 'server/src/models/a.js', 'server/src/models/b.js', 'client/src/pages/ClientsPage.jsx']);
+  assert.deepEqual(resolveCited('server/src/routes/clients.js', tree), ['server/src/routes/clients.js']);
   assert.deepEqual(resolveCited('server/src/models/', tree).sort(), ['server/src/models/a.js', 'server/src/models/b.js']);
   assert.deepEqual(resolveCited('server/src/models/*.js', tree).sort(), ['server/src/models/a.js', 'server/src/models/b.js']);
-  assert.deepEqual(resolveCited('routes/clients.js', tree), ['server/src/domains/clients/routes/clients.js']);
+  assert.deepEqual(resolveCited('routes/clients.js', tree), ['server/src/routes/clients.js']);
   assert.deepEqual(resolveCited('ClientsPage.jsx', tree), ['client/src/pages/ClientsPage.jsx']);
   assert.deepEqual(resolveCited('server/src/routes/gone.js', tree), []);
 });
@@ -40,7 +40,7 @@ test('rule 3 — a cited path resolves to a file, a folder, a glob, or a layer-r
 test('rule 4 — a dead root path in an Implemented or Approved spec fails the check with the spec, the path and the fix', async () => {
   const { parseSpec, buildTree } = await load('scripts/architecture/specs.mjs');
   const { checkSpecs } = await load('scripts/architecture/check.mjs');
-  const tree = buildTree(['server/src/domains/clients/routes/clients.js']);
+  const tree = buildTree(['server/src/routes/clients.js']);
   for (const status of ['Implemented', 'Approved']) {
     const r = checkSpecs([parseSpec('fixture/x/dead.md', spec(status, '`server/src/routes/gone.js`'))], tree);
     assert.equal(r.errors.length, 1, status);
@@ -48,13 +48,13 @@ test('rule 4 — a dead root path in an Implemented or Approved spec fails the c
     assert.match(r.errors[0], /server\/src\/routes\/gone\.js/);
     assert.match(r.errors[0], /current path/);
   }
-  assert.deepEqual(checkSpecs([parseSpec('fixture/x/ok.md', spec('Implemented', '`server/src/domains/clients/routes/clients.js`'))], tree).errors, []);
+  assert.deepEqual(checkSpecs([parseSpec('fixture/x/ok.md', spec('Implemented', '`server/src/routes/clients.js`'))], tree).errors, []);
 });
 
 test('rule 4 — Draft and Superseded specs only warn; a file said to be gone, another repository and runtime output are not citations', async () => {
   const { parseSpec, buildTree } = await load('scripts/architecture/specs.mjs');
   const { checkSpecs } = await load('scripts/architecture/check.mjs');
-  const tree = buildTree(['server/src/domains/clients/routes/clients.js']);
+  const tree = buildTree(['server/src/routes/clients.js']);
   for (const status of ['Draft', 'Superseded']) {
     const r = checkSpecs([parseSpec('fixture/x/d.md', spec(status, '`server/src/routes/gone.js`'))], tree);
     assert.deepEqual(r.errors, [], status);
@@ -69,7 +69,7 @@ const fx = async () => {
   const check = await load('scripts/architecture/check.mjs');
   return { parseSpec: specs.parseSpec, parseIndexCitations: specs.parseIndexCitations, buildTree: specs.buildTree, checkSpecs: check.checkSpecs, specs, check };
 };
-const TREE = ['README.md', 'package.json', 'server/src/domains/clients/routes/clients.js', 'server/src/domains/pricing/utils/pricing.js', 'control-plane/server/src/utils/pricing.js', 'server/src/plugins/acme-demo/index.js', 'server/src/plugins/acme-demo/tests/a.unit.test.js'];
+const TREE = ['README.md', 'package.json', 'server/src/routes/clients.js', 'server/src/utils/pricing.js', 'control-plane/server/src/utils/pricing.js', 'server/src/plugins/acme-demo/index.js', 'server/src/plugins/acme-demo/tests/a.unit.test.js'];
 
 test('rule 4 — an abbreviated path in an Implemented or Approved §4 fails and names the root-anchored path', async () => {
   const { parseSpec, buildTree, checkSpecs } = await fx();
@@ -113,7 +113,7 @@ test('rule 4 — a struck-through abbreviated path is a gone citation and passes
 test('rule 4 — an abbreviated path on an INDEX.md `Code:` line fails for an Implemented spec and warns for a Draft one', async () => {
   const { parseSpec, parseIndexCitations, buildTree, checkSpecs } = await fx();
   const tree = buildTree(TREE);
-  const cited = parseIndexCitations('fixture', '# x\n\n- `done` — summary. Code: `routes/clients.js`, `server/src/domains/clients/routes/clients.js`, ~~`routes/gone.js`~~.\n- `wip` — summary. Code: `routes/clients.js`.\n');
+  const cited = parseIndexCitations('fixture', '# x\n\n- `done` — summary. Code: `routes/clients.js`, `server/src/routes/clients.js`, ~~`routes/gone.js`~~.\n- `wip` — summary. Code: `routes/clients.js`.\n');
   const specs = [parseSpec('fixture/done.md', spec('Implemented', '')), parseSpec('fixture/wip.md', spec('Draft', ''))];
   const r = checkSpecs(specs, tree, cited);
   assert.equal(r.errors.length, 1);
@@ -148,7 +148,7 @@ test('rule 4 exemption — another repository (solio-site, Sowel) and the host d
 
 test('rule 4 exemption — an extension, a scoped package and a module.member reference are not paths', async () => {
   const { parseSpec, buildTree, checkSpecs } = await fx();
-  const tree = buildTree([...TREE, 'server/src/domains/reservations/models/bookingLinesModel.js']);
+  const tree = buildTree([...TREE, 'server/src/models/bookingLinesModel.js']);
   const r = checkSpecs([parseSpec('fixture/x/n.md', spec('Implemented', '`.js` `.user.js` `@acme/sdk/index.js` `utils/pricing.validateAvailability` `models/bookingLinesModel.getStoredItemDates` `server/src/utils/pricing.validateAvailability`'))], tree);
   assert.deepEqual([r.errors, r.warnings], [[], []]);
 });
@@ -169,7 +169,7 @@ test('rule 4 exemption — a bare glob that matches a file passes, but a glob ma
 test('rule 4 — a changelog.d fragment is never a citation (the release deletes it), but a file merely named build.* or dist.* still is', async () => {
   const { parseSpec, buildTree } = await load('scripts/architecture/specs.mjs');
   const { checkSpecs } = await load('scripts/architecture/check.mjs');
-  const tree = buildTree(['server/src/domains/clients/routes/clients.js']);
+  const tree = buildTree(['server/src/routes/clients.js']);
   const fragment = checkSpecs([parseSpec('fixture/x/f.md', spec('Implemented', '`changelog.d/changed--ci-lite-local-proof.md`'))], tree);
   assert.deepEqual([fragment.errors, fragment.warnings], [[], []]);
   for (const token of ['scripts/architecture/build.mjs', 'scripts/build.sh', 'scripts/dist.mjs']) {
@@ -197,7 +197,7 @@ test('rule 4 — a dead root path stays dead even when another layer holds a fil
 test('rule 4 — a gone-marker only silences the tokens of its own clause: « migrated », « replaces », « was » are not markers', async () => {
   const { parseSpec, buildTree } = await load('scripts/architecture/specs.mjs');
   const { checkSpecs } = await load('scripts/architecture/check.mjs');
-  const tree = buildTree(['server/src/domains/clients/routes/clients.js']);
+  const tree = buildTree(['server/src/routes/clients.js']);
   const dead = (text) => checkSpecs([parseSpec('fixture/x/g.md', spec('Implemented', text))], tree).errors.length;
   assert.equal(dead('`server/src/old/migrate.js` was migrated to the new layout.'), 1);
   assert.equal(dead('`server/src/old/a.js` replaces the previous one.'), 1);
@@ -267,7 +267,7 @@ test('specs/tech/architecture-docs-site.md rule 4 exemption — host runtime fol
 
 test('specs/tech/architecture-docs-site.md rule 4 — an INDEX.md `Code:` line whose id matches no spec is an error that names the line', async () => {
   const { parseSpec, parseIndexCitations, buildTree, checkSpecs } = await fx();
-  const cited = parseIndexCitations('fixture', '# x\n\n- `done` — ok. Code: `server/src/domains/clients/routes/clients.js`.\n- `typo` — no spec. Code: `server/src/domains/clients/routes/clients.js`.\n');
+  const cited = parseIndexCitations('fixture', '# x\n\n- `done` — ok. Code: `server/src/routes/clients.js`.\n- `typo` — no spec. Code: `server/src/routes/clients.js`.\n');
   const r = checkSpecs([parseSpec('fixture/done.md', spec('Implemented', ''))], buildTree(TREE), cited);
   assert.equal(r.errors.length, 1);
   assert.match(r.errors[0], /specs\/fixture\/INDEX\.md/);
@@ -286,10 +286,10 @@ test('specs/tech/architecture-docs-site.md rule 4 — a `(planned)` token is acc
   const tree = buildTree(TREE);
   assert.equal(failures(checkSpecs, parseSpec, tree, '`server/src/utils/clock.js` (planned)'), 0, 'not created yet');
   assert.equal(failures(checkSpecs, parseSpec, tree, '| `server/src/tests/world/` (planned) | `server/src/tests/world/{index,clock}.js` (planned) |'), 0, 'a table cell and a brace glob');
-  const created = checkSpecs([parseSpec('fixture/x/p.md', spec('Implemented', '`server/src/domains/pricing/utils/pricing.js` (planned)'))], tree);
+  const created = checkSpecs([parseSpec('fixture/x/p.md', spec('Implemented', '`server/src/utils/pricing.js` (planned)'))], tree);
   assert.equal(created.errors.length, 1);
   assert.match(created.errors[0], /drop the \(planned\) marker/);
-  assert.equal(checkSpecs([parseSpec('fixture/x/p2.md', spec('Draft', '`server/src/domains/pricing/utils/pricing.js` (planned)'))], tree).warnings.length, 1, 'a Draft spec only warns');
+  assert.equal(checkSpecs([parseSpec('fixture/x/p2.md', spec('Draft', '`server/src/utils/pricing.js` (planned)'))], tree).warnings.length, 1, 'a Draft spec only warns');
   assert.equal(failures(checkSpecs, parseSpec, tree, '`utils/clock.js` (planned)'), 1, 'a planned path is still written from the root');
   assert.equal(failures(checkSpecs, parseSpec, tree, '`server/src/utils/clock.js` is planned'), 1, 'only the marker right after the token counts');
   assert.equal(failures(checkSpecs, parseSpec, tree, '~~`server/src/utils/gone.js`~~'), 0, 'strike-through still means deleted');

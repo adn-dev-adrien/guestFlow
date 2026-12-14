@@ -108,7 +108,7 @@ function importViolations(files) {
       const spec = m[1];
       if (!spec.startsWith('.')) continue;
       const target = path.posix.normalize(path.posix.join(path.posix.dirname(rel), spec));
-      if (inPlugin && inPlugin[1] !== 'sdk') {
+      if (inPlugin && inPlugin[1] !== 'sdk' && inPlugin[1] !== 'hostSupport') {
         const own = target.startsWith(`plugins/${inPlugin[1]}/`) || target === `plugins/${inPlugin[1]}`;
         if (!own && !target.startsWith('plugins/sdk')) out.push(`${rel} → ${spec}`);
       } else if (!inPlugin) {
@@ -116,7 +116,7 @@ function importViolations(files) {
         // specs/plugins/plugins-phase-4-registry.md rules 2, 9, 11 add the manifest reader, the package store,
         // the registry client and the host that ties them to the boot.
         const pluginTarget = target.match(/^plugins\/([^/.]+)/);
-        const host = !pluginTarget || ['sdk', 'loader', 'index', 'manifest', 'host', 'packageStore', 'registryClient'].includes(pluginTarget[1]);
+        const host = !pluginTarget || ['sdk', 'loader', 'index', 'manifest', 'host', 'hostSupport', 'packageStore', 'registryClient'].includes(pluginTarget[1]);
         if (!host && rel !== 'plugins/index.js') out.push(`${rel} → ${spec}`);
       }
     }
@@ -398,15 +398,15 @@ test('rule 8: a job that throws is logged with its plugin and name, and the sche
 test('rule 9: the ten former direct calls now emit the right event', () => {
   const read = (rel) => fs.readFileSync(path.join(SRC, rel), 'utf8');
   const expect = [
-    ['controllers/reservationsController.js', "emitPluginEvent('reservation.created'"],
-    ['controllers/reservationsController.js', "emitPluginEvent('reservation.updated'"],
-    ['controllers/reservationsController.js', "emitPluginEvent('reservation.deleted'"],
-    ['controllers/reservationCancellationController.js', "emitPluginEvent('reservation.cancelled'"],
-    ['controllers/dashboardController.js', "emitPluginEvent('reservation.updated'"],
-    ['controllers/dashboardController.js', "emitPluginEvent('reservation.cancelled'"],
-    ['controllers/devisController.js', "emitPluginEvent('reservation.created'"],
-    ['utils/paymentPollRunner.js', "emitPluginEvent('reservation.created'"],
-    ['models/propertyIcalModel.js', "emitPluginEvent('ical.imported'"],
+    ['domains/reservations/controllers/reservationsController.js', "emitPluginEvent('reservation.created'"],
+    ['domains/reservations/controllers/reservationsController.js', "emitPluginEvent('reservation.updated'"],
+    ['domains/reservations/controllers/reservationsController.js', "emitPluginEvent('reservation.deleted'"],
+    ['domains/reservations/controllers/reservationCancellationController.js', "emitPluginEvent('reservation.cancelled'"],
+    ['domains/dashboard/controllers/dashboardController.js', "emitPluginEvent('reservation.updated'"],
+    ['domains/dashboard/controllers/dashboardController.js', "emitPluginEvent('reservation.cancelled'"],
+    ['domains/devis/controllers/devisController.js', "emitPluginEvent('reservation.created'"],
+    ['domains/payments/utils/paymentPollRunner.js', "emitPluginEvent('reservation.created'"],
+    ['domains/calendar/models/propertyIcalModel.js', "emitPluginEvent('ical.imported'"],
   ];
   for (const [file, call] of expect) assert.ok(read(file).includes(call), `${file}: ${call}`);
   const core = readTree(SRC);
@@ -462,7 +462,7 @@ test('rule 10: the gate variables are filled while the plugin is active, empty a
 });
 
 test('rule 10: the four email paths take the plugin variables and no longer call gate code', () => {
-  for (const rel of ['controllers/emailsController.js', 'utils/emailAutoSendRunner.js', 'utils/guestEmailSequenceRunner.js', 'utils/reservationEmailSender.js']) {
+  for (const rel of ['domains/emails/controllers/emailsController.js', 'domains/emails/utils/emailAutoSendRunner.js', 'domains/emails/utils/guestEmailSequenceRunner.js', 'domains/reservations/utils/reservationEmailSender.js']) {
     const src = fs.readFileSync(path.join(SRC, rel), 'utf8');
     assert.match(src, /pluginContext: pluginEmailContext\(/, rel);
     assert.doesNotMatch(src, /gateInvitation|usableInvitation/, rel);
