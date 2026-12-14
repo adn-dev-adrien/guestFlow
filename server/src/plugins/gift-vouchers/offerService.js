@@ -462,6 +462,7 @@ function createOfferService({
   }
 
   async function describeLodging(campaign) {
+    const ideas = await ideasFor(campaign).read();
     return {
       slug: campaign.slug,
       kind: 'lodging',
@@ -469,7 +470,8 @@ function createOfferService({
       validityMonths: campaign.validityMonths,
       minAmountCents: campaign.minAmountCents,
       maxAmountCents: campaign.maxAmountCents,
-      ideas: await ideasFor(campaign).read(),
+      fromCents: ideas.length ? Math.min(...ideas.map((i) => i.fromCents)) : null,
+      ideas,
     };
   }
 

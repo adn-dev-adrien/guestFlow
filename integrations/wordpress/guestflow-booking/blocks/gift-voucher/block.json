@@ -8,7 +8,9 @@
   "icon": "tickets-alt",
   "description": "Achat d’un bon cadeau en ligne : montant, message, paiement, puis le bon à imprimer ou télécharger.",
   "textdomain": "guestflow-booking",
-  "attributes": {},
+  "attributes": {
+    "ideaImages": { "type": "object", "default": {} }
+  },
   "supports": { "html": false, "align": ["wide"] },
   "editorScript": "guestflow-gift-voucher-editor",
   "viewScript": "guestflow-gift-voucher-view",

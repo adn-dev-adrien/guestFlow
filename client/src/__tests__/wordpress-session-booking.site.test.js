@@ -48,7 +48,7 @@ test('rule 18 — `/<base>/utiliser` leads to the page holding either block, wha
   expect(calls.length).toBe(before);
 });
 
-test('rule 19 — the purchase page links to the session page below the form, and only when a page holds the block', async () => {
+test('rule 19 — a lodging voucher form never links to the session page, even when a page holds the block (amended by gift-voucher-night-at-the-domain rule 9; the bath voucher keeps its link, tested there)', async () => {
   const GV = ['assets/voucher-code.js', 'assets/voucher-parts.js', 'assets/voucher-card.js'];
   const campaign = {
     available: true,
@@ -59,15 +59,9 @@ test('rule 19 — the purchase page links to the session page below the form, an
   const routes = () => ({ status: 200, body: { data: campaign } });
   document.body.innerHTML = '<div data-gf-gift-voucher></div>';
   loadBlock('blocks/gift-voucher/view.js', { routes, assets: GV, config: { sessionPageUrl: 'https://site.example/reserver-une-seance/' } });
-  const link = await screen.findByText('Réserver votre séance');
-  expect(link.getAttribute('href')).toBe('https://site.example/reserver-une-seance/');
-  expect(screen.getByText('Vous avez reçu un bon cadeau ?')).toBeTruthy();
-  expect(link.closest('.gf-gv-uselink').compareDocumentPosition(document.querySelector('.gf-gv-pay')) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
-  resetPage();
-  document.body.innerHTML = '<div data-gf-gift-voucher></div>';
-  loadBlock('blocks/gift-voucher/view.js', { routes, assets: GV, config: { sessionPageUrl: '' } });
   await screen.findByText('Payer', { exact: false });
   expect(screen.queryByText('Réserver votre séance')).toBeNull();
+  expect(screen.queryByText('Vous avez reçu un bon cadeau ?')).toBeNull();
 });
 
 test('rule 20 — the voucher card stands straight: no rotation in the rule or the keyframes, the entrance keeps its fade and rise, and none under reduced motion (the turn of specs/gift-vouchers/gift-voucher-campaigns.md rule 66 is the only rotation)', () => {

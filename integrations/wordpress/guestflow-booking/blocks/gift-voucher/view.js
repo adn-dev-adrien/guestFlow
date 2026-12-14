@@ -127,6 +127,11 @@
     return (c.periods && c.periods.length > 1 ? GF.t('gvExtrasFrom', money(c.totalCents)) : money(c.totalCents));
   }
 
+  // « Montant libre · à partir de X » once the server prices a lodging idea (night-at-the-domain spec rule 8), « Montant au choix » before.
+  function freeAmountLabel(c) {
+    return c.fromCents != null ? GF.t('gvFreeFrom', money(c.fromCents)) : GF.t('gvFreeAmount');
+  }
+
   // ── Campaigns: the chooser, and the one `open()` every entry goes through ─────────────────────
   function mount(container, offer) {
     if (!Array.isArray(offer.campaigns)) { buildForm(container, offer, null, null); return; }
@@ -147,7 +152,7 @@
       var row = GF.el('div', { class: 'gf-gv-switch-row' });
       KIND_ORDER.forEach(function (group) {
         campaigns.filter(function (c) { return c.kind === group[0]; }).forEach(function (c) {
-          var price = c.kind === 'resource' ? (c.totalCents != null ? fromPrice(c) : '') : GF.t('gvFreeAmount');
+          var price = c.kind === 'resource' ? (c.totalCents != null ? fromPrice(c) : '') : freeAmountLabel(c);
           var opt = GF.el('button', { type: 'button', class: 'gf-gv-switch-opt', 'data-slug': c.slug });
           var thumb = front(c, 'gf-gv-switch-thumb', true, null);
           if (thumb) opt.appendChild(thumb);
@@ -171,7 +176,7 @@
         if (!mine.length) return;
         var list = GF.el('div', { class: 'gf-gv-offers' });
         mine.forEach(function (c) {
-          var detail = c.kind === 'resource' && c.contents && c.contents[0] ? c.contents[0].detail : GF.t('gvFreeAmount');
+          var detail = c.kind === 'resource' && c.contents && c.contents[0] ? c.contents[0].detail : freeAmountLabel(c);
           var card = GF.el('button', { type: 'button', class: 'gf-gv-offer', 'data-slug': c.slug });
           var thumb = front(c, 'gf-gv-offer-thumb', true, function () { card.classList.remove('has-thumb'); });
           if (thumb) { card.classList.add('has-thumb'); card.appendChild(thumb); }
@@ -327,25 +332,53 @@
     // Ideas (rule 14): a click fills the amount, it never locks it.
     var chips = [];
     var ideasBlock = null;
+
+    // Photos the editor chose per property (night-at-the-domain spec rule 6); GuestFlow stores none.
+    var ideaImages = {};
+    var host = root.closest('[data-gf-gift-voucher]');
+    try { ideaImages = JSON.parse((host && host.dataset.ideaImages) || '{}') || {}; } catch (e) { ideaImages = {}; }
+
+    function fillAmount(cents) {
+      touched = true;
+      amountInput.value = centsToField(cents);
+      sync();
+    }
+
+    // Rules 5 and 7 — one small card per lodging: photo, label, length, « à partir de X »; a click puts that price in the amount.
+    function thumbCard(idea) {
+      var photo = ideaImages[idea.propertyId];
+      var img = photo && photo.url ? GF.el('img', { src: photo.url, alt: '', loading: 'lazy' }) : null;
+      var card = GF.el('button', { type: 'button', class: 'gf-gv-thumb', 'aria-pressed': 'false' }, img,
+        GF.el('span', { class: 'gf-gv-thumb-name' }, idea.label || ''),
+        GF.el('span', { class: 'gf-gv-thumb-meta' },
+          idea.nights > 1 ? GF.t('gvNights', idea.nights) : GF.t('gvNight'), ' · ', GF.el('b', {}, GF.t('gvFromPrice', money(idea.fromCents)))));
+      if (img) img.addEventListener('error', function () { img.remove(); });
+      card.addEventListener('click', function () { fillAmount(idea.fromCents); });
+      chips.push({ node: card, cents: idea.fromCents });
+      return card;
+    }
+
     if (ideas.length) {
-      var list = GF.el('div', { class: 'gf-gv-ideas' });
-      ideas.forEach(function (idea) {
-        var row = GF.el('div', { class: 'gf-gv-idea' }, GF.el('b', {}, idea.label || ''));
-        var chipRow = GF.el('div', { class: 'gf-gv-chips' });
-        (idea.amounts || []).forEach(function (a) {
-          var chip = GF.el('button', { type: 'button', class: 'gf-gv-chip', 'aria-pressed': 'false' },
-            (a.label ? a.label + ' · ' : '') + money(a.amountCents));
-          chip.addEventListener('click', function () {
-            touched = true;
-            amountInput.value = centsToField(a.amountCents);
-            sync();
+      var list;
+      if (ideas.every(function (idea) { return idea.fromCents != null; })) {
+        list = GF.el('div', { class: 'gf-gv-thumbs' }, ideas.map(thumbCard));
+      } else {
+        // An older GuestFlow sends the per-season amounts only: the text chips of rule 14.
+        list = GF.el('div', { class: 'gf-gv-ideas' });
+        ideas.forEach(function (idea) {
+          var row = GF.el('div', { class: 'gf-gv-idea' }, GF.el('b', {}, idea.label || ''));
+          var chipRow = GF.el('div', { class: 'gf-gv-chips' });
+          (idea.amounts || []).forEach(function (a) {
+            var chip = GF.el('button', { type: 'button', class: 'gf-gv-chip', 'aria-pressed': 'false' },
+              (a.label ? a.label + ' · ' : '') + money(a.amountCents));
+            chip.addEventListener('click', function () { fillAmount(a.amountCents); });
+            chips.push({ node: chip, cents: a.amountCents });
+            chipRow.appendChild(chip);
           });
-          chips.push({ node: chip, cents: a.amountCents });
-          chipRow.appendChild(chip);
+          row.appendChild(chipRow);
+          list.appendChild(row);
         });
-        row.appendChild(chipRow);
-        list.appendChild(row);
-      });
+      }
       ideasBlock = GF.el('div', { class: 'gf-gv-ideas-wrap' },
         GF.el('div', { class: 'gf-gv-group-label' }, GF.t('gvIdeas')), list,
         GF.el('p', { class: 'gf-gv-hint' }, GF.t('gvIdeasNote')));
@@ -566,13 +599,13 @@
     }
     var main = GF.el('div', { class: 'gf-gv-main' });
     main.appendChild(GF.el('h3', { class: 'gf-gv-title' }, campaign ? campaign.title : GF.t('gvTitle')));
-    if (months) main.appendChild(GF.el('p', { class: 'gf-gv-intro' }, GF.t(isResource ? 'gvIntroSession' : 'gvIntro', months)));
+    if (months) main.appendChild(GF.el('p', { class: 'gf-gv-intro' }, GF.t(isResource ? 'gvIntroSession' : (campaign ? 'gvIntroLodging' : 'gvIntro'), months)));
     main.appendChild(GF.el('div', { class: 'gf-gv-two' },
       GF.el('div', { class: 'gf-gv-form' },
         isResource ? composeBlock : amountField, isResource ? null : ideasBlock, recipientField, senderField, messageField, peek, emailField,
         termsLabel, termsErr, alertBox, payBtn, soon)));
-    // Rule 19 — whoever has received a voucher is led to the page that books the session; no link when no page holds the block.
-    if (GF.sessionPageUrl) {
+    // Rule 19 — whoever has received a bath voucher is led to the page that books the session; no link when no page holds the block, none under a lodging voucher (night-at-the-domain spec rule 9).
+    if (isResource && GF.sessionPageUrl) {
       main.appendChild(GF.el('div', { class: 'gf-gv-uselink' },
         GF.el('span', {}, GF.t('sbHaveVoucher')),
         GF.el('a', { class: 'gf-link', href: GF.sessionPageUrl }, GF.t('sbBookSession'))));

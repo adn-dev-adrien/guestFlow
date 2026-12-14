@@ -124,6 +124,7 @@ online in full or with a gift voucher code — with the operator told, by push a
     registered as an alias that renders the same tunnel, so the page already published keeps working.
 19. **The purchase page links to it**: below the purchase form, « Vous avez reçu un bon cadeau ? » + link « Réserver votre séance »,
     rendered by the plugin from the page found in rule 18 (no link when no page holds the block).
+    *Amended 2026-12-14 by `specs/gift-vouchers/gift-voucher-night-at-the-domain.md` rule 9: shown only under a bath (`resource`) voucher, never under a lodging voucher.*
 20. **The voucher card stands straight** on the purchase page (amends campaigns rule 62): no rotation, the entrance keeps its fade and
     rise, none under `prefers-reduced-motion`.
 21. **Site navigation (Solio, deployment step, not code):** a header menu entry « Bain nordique » and a footer link to the page, next
