@@ -17,10 +17,14 @@ const { daysBetween } = require('./paymentSchedule');
 const { addDaysToIsoDate } = require('./devisHelpers');
 const { bookingDayOf } = require('./vatRegime');
 const { dateBeyondHorizon, isRealIsoDay } = require('./stayDates');
+const { addMonthsIso } = require('./bookingHorizon');
 const { roundMoneyOrZero } = require('./pricing/money');
 const { buildReference, installmentSuffix } = require('./transferReference');
 
 const MIN_COUNT = 2;
+// Owner's rule of 2026-12-14 (quote-full-or-installments rule 5, direct-installments rule 3a): paying in installments is allowed only
+// when the arrival is at least this many calendar months after the anchor.
+const MIN_MONTHS_TO_ARRIVAL = 3;
 const MAX_COUNT = 12;
 const LATE_AFTER_DAYS = 3;
 const MIN_SHARE_CENTS = 100;
@@ -61,6 +65,14 @@ function splitEuros(totalCents, count) {
 function daysToArrival({ today, startDate }) {
   const span = daysBetween(today, String(startDate || '').slice(0, 10));
   return span === null ? 0 : Math.max(0, span);
+}
+
+/** Rule 3a — installments are allowed iff `anchor + 3 calendar months ≤ arrival` (month-end clamped: 30 Nov + 3 → 28/29 Feb). */
+function installmentsAllowedFor({ anchor, startDate }) {
+  const from = String(anchor || '').slice(0, 10);
+  const to = String(startDate || '').slice(0, 10);
+  if (!isRealIsoDay(from) || !isRealIsoDay(to)) return false;
+  return addMonthsIso(from, MIN_MONTHS_TO_ARRIVAL) <= to;
 }
 
 function maxCountFor(context) {
@@ -392,7 +404,7 @@ function requestContext(installment, rows) {
 }
 
 module.exports = {
-  MIN_COUNT, MAX_COUNT, LATE_AFTER_DAYS, MIN_SHARE_CENTS,
+  MIN_COUNT, MIN_MONTHS_TO_ARRIVAL, installmentsAllowedFor, MAX_COUNT, LATE_AFTER_DAYS, MIN_SHARE_CENTS,
   spreadCents, splitEuros, taxShares, daysToArrival, maxCountFor, defaultDates, installmentLabel, floatingOf, isClosed, collectedDepositCents, storedPlanBucketCents, restOfPlan, planShortfall,
   rebalance, validateDate, validateAmount, statusOf, statusLabel, buildPlanPayload, requestContext,
   euros: eurosText, frDate,

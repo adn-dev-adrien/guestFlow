@@ -1,7 +1,8 @@
 // specs/payments/quote-full-or-installments.md rules 5-7 — the three-installment offer of a devis, pure: anchor, room rule, rounding, dates.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { offerInstallments, buildPaymentOffer, anchorOf, MIN_DAYS_TO_ARRIVAL } = require('../utils/quoteInstallmentOffer');
+const { offerInstallments, buildPaymentOffer, anchorOf } = require('../utils/quoteInstallmentOffer');
+const { MIN_MONTHS_TO_ARRIVAL } = require('../utils/installmentPlan');
 
 const TODAY = '2026-12-13'; // date-literal-ok: pure date arithmetic, the clock is injected
 const facts = (over = {}) => ({
@@ -50,16 +51,16 @@ test('rule 14 — each installment carries its reference', () => {
   assert.equal(offerInstallments(facts({ referenceNumber: '' })).installments[0].reference, null);
 });
 
-test('rule 5 — the room rule: offered from 30 days after the anchor, not below', () => {
-  assert.equal(MIN_DAYS_TO_ARRIVAL, 30);
+test('rule 5 — the room rule: offered from 3 calendar months after the anchor, not below', () => {
+  assert.equal(MIN_MONTHS_TO_ARRIVAL, 3);
   // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
-  assert.ok(offerInstallments(facts({ startDate: '2027-01-19' })), 'T = 30');
+  assert.ok(offerInstallments(facts({ startDate: '2027-03-20' })), 'anchor 20/12 + 3 months = 20/03');
   // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
-  assert.equal(offerInstallments(facts({ startDate: '2027-01-18' })), null, 'T = 29');
+  assert.equal(offerInstallments(facts({ startDate: '2027-03-19' })), null, 'one day less');
   // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
-  assert.equal(offerInstallments(facts({ validUntil: '2026-12-01', startDate: '2027-01-11' })), null, 'an expired devis counts from today: 29 days');
+  assert.equal(offerInstallments(facts({ validUntil: '2026-12-01', startDate: '2027-03-12' })), null, 'an expired devis counts from today (13/12): 13/03 is the first day');
   // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
-  assert.ok(offerInstallments(facts({ validUntil: '2026-12-01', startDate: '2027-01-12' })), 'an expired devis counts from today: 30 days');
+  assert.ok(offerInstallments(facts({ validUntil: '2026-12-01', startDate: '2027-03-13' })), 'an expired devis counts from today');
 });
 
 test('rule 5 — not offered with the setting off, on a platform channel or once converted', () => {

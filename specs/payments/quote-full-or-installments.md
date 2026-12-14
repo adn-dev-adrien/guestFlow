@@ -68,8 +68,11 @@ needed, chases each remaining installment by itself.
 ### 3.2 The three-installment schedule
 
 5. A devis **offers** three installments when: the setting is on, the channel is direct, the devis is not
-   converted, and the room rule holds: `T = startDate − A ≥ 30` days, where the anchor
-   `A = max(validUntil, today)`. Otherwise the devis shows the paiement intégral only, with no mention of
+   converted, and the room rule holds: the arrival is **at least 3 calendar months after** the anchor
+   `A = max(validUntil, today)` (`addMonths(A, 3) ≤ startDate`, month-end clamped: 30/11 + 3 months = 28 or 29/02;
+   a devis dated 14/12 offers them for an arrival from 14/03). *(Amended 2026-12-14, Adrien: it was `T ≥ 30` days.)*
+   The threshold lives once on the server, `installmentPlan.MIN_MONTHS_TO_ARRIVAL` / `installmentsAllowedFor`, shared with the fiche
+   (`direct-installments` rule 3a). A devis already printed with installments keeps them at conversion whatever the time left (rule 16, items 25–28). Otherwise the devis shows the paiement intégral only, with no mention of
    installments. *(Amended 2026-12-13, lot 2: an **expired**, non-converted devis still offers them, anchored on
    today — what lot 1 built and what rule 19 needs: the guest who pays a devis shown with them is served.)*
 6. Dates: installment 1 « **Acompte** » on `A`; installment 2 on `A + round(T/3)`; installment 3 on
@@ -201,7 +204,7 @@ needed, chases each remaining installment by itself.
     > **Sans test** — production setup done through the settings API after the release, with Adrien's go: no code.
 
 **Edge cases:**
-- Stay < 30 days after the anchor → only paiement intégral (rule 5).
+- Arrival less than 3 calendar months after the anchor → only paiement intégral (rule 5).
 - Two devis for the same guest and amount, no number in the transfer → never certain (rule 18).
 - A credit equal to Acompte + ECH2 with the `ACOMPTE` reference → amount decides: not certain, home row.
 - Guest pays the full amount after the acompte → plan stays; extra money follows `direct-installments`
@@ -284,7 +287,7 @@ in the installment card header. Mobile: the card stacks; switches full width; PD
 
 ## 7. Test plan
 
-- Server unit, **lot 1 (done, 63 tests)**: `quoteInstallmentOffer.unit.test.js` (10: anchor, room rule, rounding, dates), `transferReference.unit.test.js` (6: tolerant parse),
+- Server unit, **lot 1 (done, 63 tests)**: `quoteInstallmentOffer.unit.test.js` (10: anchor, room rule, rounding, dates), `installments-three-months.unit.test.js` (7, 2026-12-14: 3-month rule, month-end clamp, fiche refusal, existing plan, conversion), `transferReference.unit.test.js` (6: tolerant parse),
   `generalDeposit.unit.test.js` (11: precedence, sold schedule kept, paid acompte kept, due dates), `quote-payment-offer.unit.test.js` (7: stored devis, offer, conversion, snapshot),
   `settings-direct-payment.unit.test.js` (5: group, response, migration), `email-context-bank-transfer.unit.test.js` (7: transfer block, offer variables, link slots),
   `transfer-blocks-migration.unit.test.js` (4), `installment-plan-references.unit.test.js` (5: settlement, Acompte, references), `devis-pdf-payment-block.unit.test.js` (8: block shapes FR/EN, render).
@@ -343,11 +346,14 @@ None open.
 27. A deleted devis has no row: the home row carries `devisId` 0 and the number in its detail (rule 19).
 28. « Manuel » overdue re-arm is read from `email_log.sentAt` against the reminder's day (due + 3), so the queue key stays `installment:<id>` (read by the installment request resolver).
 
+**Resolved (2026-12-14, Adrien):**
+29. Paiement échelonné only when the arrival is **more than 3 calendar months away** (`addMonths(anchor, 3) ≤ startDate`), otherwise paiement intégral only: the devis offer (rule 5, replacing the 30-day room) and the fiche's plan creation (`direct-installments` rule 3a). An existing plan stays and stays editable; a printed devis keeps its installments at conversion (rule 16).
+
 **Resolved (2026-12-13, Adrien, summary page):**
 1. General acompte: one switch; off hides the logement's acompte block and the fiche's « Sans acompte » (rules 1–2).
 2. Paiement intégral due on the devis's `validUntil` (booking day outside a devis) (rule 4).
 3. Three equal thirds, whole euros, on the devis; adjustable afterwards on the fiche (rule 7).
-4. Installments offered when the arrival is ≥ 30 days after the anchor (rule 5).
+4. Installments offered when the arrival is ≥ 30 days after the anchor (rule 5) — *replaced 2026-12-14, see below.*
 5. References `<n°> ACOMPTE · ECH2 · ECH3 · INTEGRAL` (rule 14).
 6. Notice 7 days before each installment (rule 24).
 7. Notice and reminder ship `auto`, switchable to Manuel (rule 26).

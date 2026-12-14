@@ -60,7 +60,7 @@ export default function SettingsDirectPaymentSection({ values, onChange, disable
             />
             <FieldNote flush>
               {installmentsOn
-                ? 'Le devis propose deux façons de régler : en une fois, ou en 3 fois quand l’arrivée est à 30 jours ou plus.'
+                ? 'Le devis propose deux façons de régler : en une fois, ou en 3 fois quand l’arrivée est à 3 mois ou plus.'
                 : 'Le devis ne propose que le paiement intégral.'}
             </FieldNote>
           </Box>

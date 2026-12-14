@@ -1,23 +1,22 @@
 /**
- * The payment offer of a devis — one payment in full, or three installments (specs/payments/quote-full-or-installments.md rules 5-9, 14).
+ * The payment offer of a devis — one payment in full, or three installments (specs/payments/quote-full-or-installments.md rules 5-9, 14; the 3-month threshold is `installmentPlan.MIN_MONTHS_TO_ARRIVAL`).
  *
  * Pure: no DB, no clock — `today` is injected, the amounts travel in euros and are split in cents. The devis model reads the facts and calls
  * `buildPaymentOffer`; the PDF, the quote e-mail and the fiche only print what it answers.
  *
  *   anchor        `A = max(validUntil, today)`: the day the first payment is asked
- *   room          `T = startDate − A`, the days left before the arrival
- *   offered iff   the setting is on, the channel is direct, the devis is open, `T ≥ MIN_DAYS_TO_ARRIVAL` and each part is at least one euro
+ *   room          `T = startDate − A`, the days left before the arrival (dates only; offered when A + 3 calendar months ≤ startDate)
+ *   offered iff   the setting is on, the channel is direct, the devis is open, the arrival is at least 3 calendar months after the anchor (`installmentPlan.installmentsAllowedFor`) and each part is at least one euro
  *   dates         `A`, `A + round(T/3)`, `A + round(2T/3)`
  *   amounts       the pre-arrival amount split in three whole-euro parts, the last one absorbing the rest (`installmentPlan.splitEuros`)
  */
 const { daysBetween } = require('./paymentSchedule');
 const { addDaysToIsoDate } = require('./devisHelpers');
-const { splitEuros } = require('./installmentPlan');
+const { splitEuros, installmentsAllowedFor } = require('./installmentPlan');
 const { buildReference, installmentSuffix } = require('./transferReference');
 const { roundMoney } = require('./pricing/money');
 
 const COUNT = 3;
-const MIN_DAYS_TO_ARRIVAL = 30;
 
 const day = (value) => String(value || '').slice(0, 10);
 
@@ -46,7 +45,7 @@ function offerInstallments({ enabled, direct, open, startDate, validUntil, today
   if (!enabled || !direct || !open) return null;
   const anchor = anchorOf({ validUntil, today });
   const span = daysBetween(anchor, day(startDate));
-  if (anchor === null || span === null || span < MIN_DAYS_TO_ARRIVAL) return null;
+  if (anchor === null || span === null || !installmentsAllowedFor({ anchor, startDate: day(startDate) })) return null;
   const cents = Math.round(Number(totalAmount || 0) * 100);
   const shares = splitEuros(cents, COUNT);
   if (!shares) return null;
@@ -123,4 +122,4 @@ function amountsAtConversion(printedCents, count) {
   return [...list.slice(0, count - 1), list.slice(count - 1).reduce((sum, c) => sum + c, 0)];
 }
 
-module.exports = { COUNT, MIN_DAYS_TO_ARRIVAL, anchorOf, offerInstallments, buildPaymentOffer, datesAtConversion, countAtConversion, amountsAtConversion };
+module.exports = { COUNT, anchorOf, offerInstallments, buildPaymentOffer, datesAtConversion, countAtConversion, amountsAtConversion };
