@@ -4,6 +4,33 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.30.0] - 2026-12-14
+
+### Summary
+- Suivi financier : « Revenu par mois » se lit au choix par date de paiement ou par date de séjour, un séjour à cheval étant réparti entre ses mois.
+- Le revenu par nuit et le RevPAR répartissent désormais chaque séjour selon le prix de chacune de ses nuits, d'où des chiffres légèrement différents.
+- Le menu regroupe Bons cadeaux et Codes promo sous une nouvelle entrée « Offres ».
+- Rapprochement : un clic sur une ligne ouvre la fiche, le passage ou le bon concerné, et une colonne « N° » s'ajoute.
+- Une vente payée par lien n'apparaît plus en retard comme paiement sur place : fin des faux écarts de règlement.
+- Bon « Une nuit au domaine » : une vignette par logement avec son prix « à partir de » sur le site (connecteur WordPress 1.36.0).
+
+### Added
+- **Architecture documentation site** (spec `architecture-docs-site.md`, 2026-12-14). One browsable C4 map of the whole repository — system context, containers, components, then modules, ER diagrams and four checked sequence diagrams — generated from the code and coupled with the specs. `npm run docs:open` builds it from the working tree; `npm run docs:check` (prepush, `verify`, `ci lite`) refuses an unmapped file, a dead §4 path in an Approved or Implemented spec, or a sequence that no longer matches the code. The committed `docs/architecture/index.html` is refreshed at each release; a dormant GitHub Pages workflow publishes it once `ARCH_DOCS_PAGES` is set.
+- **Finance — « Revenu par mois » by the month of the stay's nights** (spec `finance-revenue-by-stay-night.md`, 2026-12-14). A « Date de paiement » / « Date de séjour » switch on the chart (`?revenu=sejour`, default unchanged): the second view gives each month the revenue of the nights spent in it, a stay over two months being split between them, with nights past / to come and last year's dashed line. `/api/finance/dashboard` adds `revenueMonthsByNight`. +10 server tests, +7 client tests.
+
+### Changed
+- **CI lite — the full suites run locally, GitHub checks the proof** (spec `ci-lite-local-proof.md`, 2026-12-13). `npm run verify` runs the gates, the full server / client / guest app / studio / control-plane suites and the E2E on the developer's machine, pushes the branch and publishes the commit status `local/verify` on the tested SHA. A pull request now runs one short workflow, `ci lite` (spec rules, plugin versions, test dates, lockfile test, proof check); `unit-tests.yml` and `e2e.yml` run weekly on `master`, `node-canary.yml` and `plugin-removal.yml` weekly on other nights. +2 test files (`verify-plan`, `ci-lite-workflow`).
+- **Revenue of the nights split at the engine's price of each night** (spec `finance-revenue-by-stay-night.md` rule 13, 2026-12-14). Revenue per night, RevPAR and the booking pace's « CA des nuits » now share a stay's total between its nights in proportion to the price the engine gave each night (`reservation_nights`), instead of evenly; stays without stored nights are still split evenly.
+- **Gift voucher « Une nuit au domaine »** (spec `gift-voucher-night-at-the-domain.md`, 2026-12-14). The free-amount voucher explains itself on the website, shows one small photo card per lodging with « à partir de X € » (photos chosen in the block settings, WordPress connector 1.36.0), and no longer links to the bath booking page. The offer API gains `fromCents` per idea and per lodging campaign (additions only). +6 server tests, +9 WordPress tests.
+- **Plugin `gift-vouchers`** — The offer announces one « from » price per lodging idea and for the lodging voucher.
+- **Lighter first load** — the app shell no longer loads the texts of « Profil des séjours » and « Plateformes par mois », the Paramètres search words or the period selector component: 3.2 kB less JavaScript gzip at boot (317.3 → 314.1 kB), back under the budget.
+- The side menu groups the commercial tools under a new « Offres » entry (gift vouchers, promo codes), which appears with the first of these plugins and disappears with the last. New SDK client slot `offers.menu`.
+- **Plugin `online-payment`** — Every row of the Rapprochement list opens what it is about (stay, passage, gift voucher) with one click, tap or Enter, and a new « N° » column shows its number; the « Ouvrir la fiche » button is removed. The home card « Écarts de règlement » opens passages too.
+
+### Fixed
+- The « Codes promo » page loads its list layout on demand again, so the app's first load is back under its JavaScript budget.
+- **Plugin `online-payment`** — A sale paid through a payment link is expected once, by its link: the card money a link recorded on the sale is no longer also expected as an on-site Mollie payment (no more false « En retard » gap on a bath passage paid by link).
+
 ## [4.29.0] - 2026-12-12
 
 ### Summary

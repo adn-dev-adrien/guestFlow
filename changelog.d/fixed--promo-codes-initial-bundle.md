@@ -1,1 +1,0 @@
-- The « Codes promo » page loads its list layout on demand again, so the app's first load is back under its JavaScript budget.
