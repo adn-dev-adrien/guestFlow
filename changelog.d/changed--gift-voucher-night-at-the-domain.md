@@ -1,2 +1,0 @@
-- **Gift voucher « Une nuit au domaine »** (spec `gift-voucher-night-at-the-domain.md`, 2026-12-14). The free-amount voucher explains itself on the website, shows one small photo card per lodging with « à partir de X € » (photos chosen in the block settings, WordPress connector 1.36.0), and no longer links to the bath booking page. The offer API gains `fromCents` per idea and per lodging campaign (additions only). +6 server tests, +9 WordPress tests.
-- plugin:gift-vouchers The offer announces one « from » price per lodging idea and for the lodging voucher.

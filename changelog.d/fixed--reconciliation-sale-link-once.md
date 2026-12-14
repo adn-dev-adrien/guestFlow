@@ -1,1 +1,0 @@
-- plugin:online-payment A sale paid through a payment link is expected once, by its link: the card money a link recorded on the sale is no longer also expected as an on-site Mollie payment (no more false « En retard » gap on a bath passage paid by link).

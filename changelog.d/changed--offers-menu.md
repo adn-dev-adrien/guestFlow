@@ -1,1 +1,0 @@
-- The side menu groups the commercial tools under a new « Offres » entry (gift vouchers, promo codes), which appears with the first of these plugins and disappears with the last. New SDK client slot `offers.menu`.
