@@ -10,28 +10,23 @@
 
 const { withConvertedDevis } = require('../../clients/utils/deletionGuard');
 const { linkAmountCents } = require('../../finance/utils/ledgerLinks');
+const staleLinksOfStayModel = require('../models/staleLinksOfStayModel');
 
 function retireStaleLinksOfStay(database, stayId) {
   // A schema without the links table (older test fixtures) has nothing to retire.
-  if (!database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'payment_links'").get()) return [];
-  const stay = database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(stayId));
+  if (!staleLinksOfStayModel.findSqliteMasterByTypeAndName(database)) return [];
+  const stay = staleLinksOfStayModel.findReservationsById(database, Number(stayId));
   if (!stay || stay.kind !== 'reservation') return [];
   const owners = withConvertedDevis(database, [Number(stayId)]);
-  const open = owners.flatMap((id) => database.prepare(
-    "SELECT * FROM payment_links WHERE reservationId = ? AND status = 'open' AND type IN ('deposit', 'balance', 'full') ORDER BY id",
-  ).all(id));
-  const retire = database.prepare(
-    "UPDATE payment_links SET status = 'cancelled', remoteCancelPendingAt = ?, cancelReason = 'amount-changed' WHERE id = ? AND status = 'open'",
-  );
+  const open = owners.flatMap((id) => staleLinksOfStayModel.listPaymentLinksByReservationIdAndStatus(database, id));
+  const retire = database.prepare("UPDATE payment_links SET status = 'cancelled', remoteCancelPendingAt = ?, cancelReason = 'amount-changed' WHERE id = ? AND status = 'open'");
   const at = new Date().toISOString();
   const retired = [];
   // specs/payments/quote-full-or-installments.md rule 17 — a devis converted (by hand or by a payment) keeps no « Payer l'acompte »
   // link open: paid later it would land on a stay with no Acompte to mark. Withdrawn as a settled link, never booked as an amount change.
-  const retireOpenDeposit = database.prepare(
-    "UPDATE payment_links SET status = 'cancelled', remoteCancelPendingAt = ?, cancelReason = 'settled' WHERE id = ? AND status = 'open'",
-  );
+  const retireOpenDeposit = database.prepare("UPDATE payment_links SET status = 'cancelled', remoteCancelPendingAt = ?, cancelReason = 'settled' WHERE id = ? AND status = 'open'");
   for (const id of owners) {
-    for (const link of database.prepare("SELECT * FROM payment_links WHERE reservationId = ? AND status = 'open' AND type = 'installment-deposit' ORDER BY id").all(id)) {
+    for (const link of staleLinksOfStayModel.listPaymentLinksByReservationIdAndStatus2(database, id)) {
       const pending = link.providerLinkId ? new Date().toISOString() : null;
       if (Number(retireOpenDeposit.run(pending, link.id).changes) > 0) {
         retired.push({ ...link, status: 'cancelled', remoteCancelPendingAt: pending, cancelReason: 'settled' });
@@ -51,11 +46,7 @@ function retireStaleLinksOfStay(database, stayId) {
 
 /** Boot migration body: every stay converted from a devis. Returns the retired links. */
 function retireStaleLinksOfConvertedDevis(database) {
-  const stays = database.prepare(`
-    SELECT DISTINCT d.convertedReservationId AS id FROM reservations d
-      JOIN payment_links l ON l.reservationId = d.id AND l.status = 'open'
-     WHERE d.kind = 'devis' AND d.convertedReservationId IS NOT NULL
-  `).all();
+  const stays = staleLinksOfStayModel.listReservationsByKindAndConvertedReservationId(database);
   return stays.flatMap((s) => retireStaleLinksOfStay(database, s.id));
 }
 

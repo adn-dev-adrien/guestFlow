@@ -23,6 +23,8 @@
  *   saleAtArrival(db, reservationId, totals)  [{ optionId, units }]: what the SAS must sell of each article for Σ `totals` — the units the managed sessions do not already hold
  */
 
+const sessionEquipmentModel = require('../models/sessionEquipmentModel');
+
 const OPTION_REF = /^option:([1-9]\d*)$/;
 
 const countOf = (session) => {
@@ -36,14 +38,14 @@ const sessionsOf = (raw) => {
 
 function equipmentOptionOf(db, resourceId) {
   let row = null;
-  try { row = db.prepare('SELECT equipmentArticleRef, sessionMaxPeople FROM resources WHERE id = ?').get(Number(resourceId)); } catch { return null; }
+  try { row = sessionEquipmentModel.findResourcesById(db, Number(resourceId)); } catch { return null; }
   const match = row && OPTION_REF.exec(String(row.equipmentArticleRef || ''));
   return match ? { optionId: Number(match[1]), max: Number(row.sessionMaxPeople) > 0 ? Number(row.sessionMaxPeople) : 20 } : null;
 }
 
 function storedTotal(db, reservationId, optionId) {
   if (!reservationId) return 0;
-  const rows = db.prepare('SELECT resourceId, sessions FROM reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL').all(Number(reservationId));
+  const rows = sessionEquipmentModel.listReservationResourcesByReservationIdAndSessions(db, Number(reservationId));
   return rows.reduce((sum, row) => {
     const eq = equipmentOptionOf(db, row.resourceId);
     return eq && eq.optionId === optionId ? sum + sessionsOf(row.sessions).reduce((n, s) => n + countOf(s), 0) : sum;
@@ -53,10 +55,9 @@ function storedTotal(db, reservationId, optionId) {
 /** The SAS-origin rows of the stay, each with `sessionUnits`: the units of the row that belong to the sessions (NULL marker = all of its units). */
 function sasRowsOf(db, reservationId) {
   if (!reservationId) return [];
-  const columns = (() => { try { return new Set(db.prepare('PRAGMA table_info(reservation_options)').all().map((c) => c.name)); } catch { return new Set(); } })();
+  const columns = (() => { try { return new Set(sessionEquipmentModel.pragmaTableInfo(db).map((c) => c.name)); } catch { return new Set(); } })();
   try {
-    return db.prepare(`SELECT lineId, optionId, quantity, ${columns.has('sasSessionUnits') ? 'sasSessionUnits' : 'NULL AS sasSessionUnits'} FROM reservation_options WHERE reservationId = ? AND COALESCE(sasArrivalOrigin, 0) = 1`)
-      .all(Number(reservationId))
+    return sessionEquipmentModel.listReservationOptionsByReservationId(db, columns.has('sasSessionUnits') ? 'sasSessionUnits' : 'NULL AS sasSessionUnits', Number(reservationId))
       .map((r) => {
         const quantity = Number(r.quantity) || 0;
         const marker = r.sasSessionUnits === null || r.sasSessionUnits === undefined ? quantity : Math.max(0, Math.floor(Number(r.sasSessionUnits)) || 0);
@@ -72,7 +73,7 @@ function sasSoldUnits(db, reservationId, optionId) {
 function equipmentArticles(db, reservationId) {
   if (!reservationId) return new Set();
   try {
-    const rows = db.prepare('SELECT resourceId FROM reservation_resources WHERE reservationId = ?').all(Number(reservationId));
+    const rows = sessionEquipmentModel.listReservationResourcesResourceIdByReservationId(db, Number(reservationId));
     return new Set(rows.map((r) => equipmentOptionOf(db, r.resourceId)).filter(Boolean).map((e) => e.optionId));
   } catch { return new Set(); }
 }
@@ -83,7 +84,7 @@ function managedByArticle(db, reservationId) {
 
 // Only the bathrobe reads a stay part beside the row's quantity (specs/linen/bathrobe-stay-option.md §10); any other equipment article keeps the plain delta.
 function isBathrobe(db, optionId) {
-  try { return Number((db.prepare('SELECT countsAsBathrobe FROM options WHERE id = ?').get(optionId) || {}).countsAsBathrobe) === 1; } catch { return false; }
+  try { return Number((sessionEquipmentModel.findOptionsCountsAsBathrobeById(db, optionId) || {}).countsAsBathrobe) === 1; } catch { return false; }
 }
 
 function managedLines(db, body, { reservationId = null, before = null } = {}) {
@@ -155,12 +156,12 @@ function arrivalFloorUnits(db, reservationId, optionId) {
 }
 
 function arrivalFloor(db, reservationId, optionId) {
-  const stay = db.prepare('SELECT arrivalExtrasBaseline FROM reservations WHERE id = ?').get(Number(reservationId));
+  const stay = sessionEquipmentModel.findReservationsById(db, Number(reservationId));
   let baseline = null;
   try { baseline = stay && stay.arrivalExtrasBaseline ? JSON.parse(stay.arrivalExtrasBaseline) : null; } catch { baseline = null; }
   const money = baseline ? Number(baseline[`opt:${optionId}`]) : 0;
   if (!(money > 0)) return null;
-  const lines = db.prepare('SELECT quantity, totalPrice FROM reservation_options WHERE reservationId = ? AND optionId = ? AND quantity > 0 AND totalPrice > 0 ORDER BY lineId').all(Number(reservationId), optionId);
+  const lines = sessionEquipmentModel.listReservationOptionsByReservationIdAndOptionId(db, Number(reservationId), optionId);
   const first = lines[0];
   const unit = first ? Number(first.totalPrice) / Number(first.quantity) : 0;
   if (!(unit > 0)) return null;
@@ -171,7 +172,7 @@ function arrivalFloor(db, reservationId, optionId) {
   const sessions = storedTotal(db, reservationId, optionId);
   const units = Math.max(0, sessions - Math.max(0, held - atArrival));
   if (units <= 0) return null;
-  const title = (db.prepare('SELECT title FROM options WHERE id = ?').get(optionId) || {}).title || 'équipement';
+  const title = (sessionEquipmentModel.findOptionsTitleById(db, optionId) || {}).title || 'équipement';
   return { units, label: String(title).toLowerCase() };
 }
 
@@ -206,7 +207,7 @@ function totalsAfterPicker(db, reservationId, { blocks = [], resourceIds = [] } 
   const totals = new Map();
   const add = (optionId, n) => totals.set(optionId, (totals.get(optionId) || 0) + n);
   const stored = new Map();
-  for (const row of db.prepare('SELECT resourceId, sessions FROM reservation_resources WHERE reservationId = ?').all(Number(reservationId))) {
+  for (const row of sessionEquipmentModel.listReservationResourcesResourceIdSessionsByReservationId(db, Number(reservationId))) {
     const eq = equipmentOptionOf(db, row.resourceId);
     if (!eq) continue;
     if (!totals.has(eq.optionId)) totals.set(eq.optionId, 0);

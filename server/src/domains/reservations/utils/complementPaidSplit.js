@@ -22,6 +22,7 @@ const { readingOf, fallCents, booksOfDeclared } = require('../../pricing/utils/t
 const { soldeBooksShare, soldeTaxOnBooksCents } = require('../../pricing/utils/touristTaxBooksHeld');
 const { planShortfall } = require('../../payments/utils/installmentPlan');
 const { planBaseCents, computeInstallmentPaidSplit, parsePaidSplit } = require('../../payments/utils/installmentPaidSplit');
+const complementPaidSplitModel = require('../models/complementPaidSplitModel');
 
 // The rounding the export absorbs on the last credit of a contrib-driven entry.
 const RESIDUE_TOLERANCE_CENTS = 2;
@@ -30,11 +31,11 @@ const { toCents: cents } = require('../../../shared/money');
 const nz = (value) => (value == null ? 0 : Number(value));
 
 function allLines(db, perLine) {
-  const titleOf = (sql, id) => (id == null ? '' : (db.prepare(sql).get(id) || {}).label || '');
+  const titleOf = (find, id) => (id == null ? '' : (find(db, id) || {}).label || '');
   return [
-    ...perLine.optionLines.map((line) => ({ ...line, bucket: 'options', label: titleOf('SELECT title AS label FROM options WHERE id = ?', line.optionId) })),
+    ...perLine.optionLines.map((line) => ({ ...line, bucket: 'options', label: titleOf(complementPaidSplitModel.findOptionsLabelById, line.optionId) })),
     ...perLine.customOptionLines.map((line) => ({ ...line, bucket: 'options', isCustom: true, label: line.title })),
-    ...perLine.resourceLines.map((line) => ({ ...line, bucket: 'resources', label: titleOf('SELECT name AS label FROM resources WHERE id = ?', line.resourceId) })),
+    ...perLine.resourceLines.map((line) => ({ ...line, bucket: 'resources', label: titleOf(complementPaidSplitModel.findResourcesLabelById, line.resourceId) })),
   ];
 }
 
@@ -157,7 +158,7 @@ function storedSplit(row, perLine, lines, revenueCents) {
 // installments still to collect (they book pro rata of the plan base when they are).
 function bookedByPlanCents(db, reservationId) {
   const booked = { accommodation: 0, options: 0, resources: 0 };
-  for (const row of db.prepare('SELECT id, paid, paidSplit FROM reservation_installments WHERE reservationId = ?').all(Number(reservationId))) {
+  for (const row of complementPaidSplitModel.listReservationInstallmentsByReservationId(db, Number(reservationId))) {
     const split = (Number(row.paid) === 1 && parsePaidSplit(row.paidSplit)) || computeInstallmentPaidSplit(db, row.id);
     if (!split) continue;
     booked.accommodation += Number(split.accommodationCents || 0);
@@ -219,7 +220,7 @@ function mergeLines(first, second) {
 }
 
 function computeComplementPaidSplit(db, reservationId) {
-  const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(reservationId));
+  const row = complementPaidSplitModel.findReservationsById(db, Number(reservationId));
   if (!row) return null;
   const amountCents = cents(row.complementAmount);
   if (amountCents <= 0 || parseComplementAllocation(row.complementAllocation)) return null;
@@ -251,7 +252,7 @@ function computeComplementPaidSplit(db, reservationId) {
 
 const hasColumn = (db) => {
   try {
-    return db.prepare('PRAGMA table_info(reservations)').all().some((column) => column.name === 'complementPaidSplit');
+    return complementPaidSplitModel.pragmaTableInfo(db).some((column) => column.name === 'complementPaidSplit');
   } catch {
     return false;
   }
@@ -264,10 +265,10 @@ const hasColumn = (db) => {
  */
 function stampComplementPaidSplit(db, reservationId) {
   if (!hasColumn(db)) return;
-  const row = db.prepare('SELECT complementPaid, complementPaidSplit FROM reservations WHERE id = ?').get(Number(reservationId));
+  const row = complementPaidSplitModel.findReservationsComplementPaidComplementPaidSplitById(db, Number(reservationId));
   if (!row || Number(row.complementPaid || 0) !== 1 || row.complementPaidSplit) return;
   const split = computeComplementPaidSplit(db, reservationId);
-  if (split) db.prepare('UPDATE reservations SET complementPaidSplit = ? WHERE id = ?').run(JSON.stringify(split), Number(reservationId));
+  if (split) complementPaidSplitModel.updateReservationsComplementPaidSplit(db, JSON.stringify(split), Number(reservationId));
 }
 
 /**

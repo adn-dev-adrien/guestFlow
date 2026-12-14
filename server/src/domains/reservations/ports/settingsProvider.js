@@ -27,6 +27,9 @@ const { settingsSchema: scheduleSchema } = require('../../pricing/utils/pricing/
 const { settingsSchema: platformPriceSchema } = require('../../pricing/utils/pricing/platformPrice');
 const { settingsSchema: vatSchema } = require('../../pricing/utils/pricing/vat');
 const { platformCollectsTouristTax, touristTaxRemittedByOwner } = require('../../pricing/utils/pricing/touristTax');
+const settingsProviderModel = require('../models/settingsProviderModel');
+
+const { prepared } = settingsProviderModel;
 
 const LAYERS = ['article', 'property', 'global'];
 const WIDTH = { global: 0, property: 1, article: 2 };
@@ -45,26 +48,10 @@ const articlesSchema = [
   },
 ];
 
-// A statement is prepared once per database handle, on its first use, then reused: a quote reads the same few statements per
-// article. A statement that fails to prepare (a table or column the schema lacks) is not kept, so it is retried as before.
-const STATEMENTS = new WeakMap();
-function prepared(db, sql) {
-  let byHandle = STATEMENTS.get(db);
-  if (!byHandle) { byHandle = new Map(); STATEMENTS.set(db, byHandle); }
-  let statement = byHandle.get(sql);
-  if (!statement) { statement = db.prepare(sql); byHandle.set(sql, statement); }
-  return statement;
-}
-
-// A schema without the table or the column is a schema without the setting: the layer says nothing.
-function rowOrUndefined(db, sql, ...params) {
-  try { return prepared(db, sql).get(...params); } catch { return undefined; }
-}
-
 function propertyRow(db, propertyId) {
   const id = Number(propertyId);
   if (!(id > 0)) return null;
-  return prepared(db, 'SELECT * FROM properties WHERE id = ?').get(id) || null;
+  return settingsProviderModel.findPropertyById(db, id) || null;
 }
 
 const ADAPTERS = {
@@ -72,7 +59,7 @@ const ADAPTERS = {
     property(db, scope) {
       const id = Number(scope.propertyId);
       if (!(id > 0)) return undefined;
-      return { tariff: { rules: prepared(db, 'SELECT * FROM pricing_rules WHERE propertyId = ? ORDER BY startDate').all(id) } };
+      return { tariff: { rules: settingsProviderModel.listPricingRulesByPropertyId(db, id) } };
     },
   },
   extraGuests: {
@@ -118,7 +105,7 @@ const ADAPTERS = {
   },
   schedule: {
     global(db) {
-      const row = rowOrUndefined(db, 'SELECT directDepositEnabled FROM app_settings WHERE id = 1');
+      const row = settingsProviderModel.findDirectDepositEnabled(db);
       return row ? { directDepositEnabled: row.directDepositEnabled } : undefined;
     },
     property(db, scope) {
@@ -139,12 +126,12 @@ const ADAPTERS = {
   vat: {
     global(db) {
       const values = {};
-      const stored = rowOrUndefined(db, "SELECT value FROM plugin_settings WHERE plugin_id = 'hourly-resources' AND key = 'standaloneVatRate'");
+      const stored = settingsProviderModel.findHourlyResourcesVatRate(db);
       const text = stored ? String(stored.value ?? '').trim().replace(',', '.') : '';
       if (/^\d{1,3}(\.\d{1,2})?$/.test(text) && Number(text) <= 100) values['vat.rate.resources.external'] = Number(text);
-      else if (rowOrUndefined(db, "SELECT 1 AS present FROM plugins WHERE id = 'hourly-resources'")) values['vat.rate.resources.external'] = 20;
+      else if (settingsProviderModel.findHourlyResourcesPlugin(db)) values['vat.rate.resources.external'] = 20;
       try {
-        for (const row of prepared(db, 'SELECT vatClass, rate FROM vat_external_rates').all()) values[`vat.rate.${row.vatClass}.external`] = Number(row.rate);
+        for (const row of settingsProviderModel.listVatExternalRates(db)) values[`vat.rate.${row.vatClass}.external`] = Number(row.rate);
       } catch { /* a schema without the table has no class rate */ }
       return Object.keys(values).length ? values : undefined;
     },
@@ -152,7 +139,7 @@ const ADAPTERS = {
   platformPrice: {
     global(db, scope) {
       if (!scope.platform) return undefined;
-      const row = rowOrUndefined(db, 'SELECT commissionPercent FROM platforms WHERE name = ?', String(scope.platform));
+      const row = settingsProviderModel.findPlatformCommission(db, String(scope.platform));
       return row ? { commissionRate: row.commissionPercent } : undefined;
     },
   },
@@ -162,12 +149,12 @@ const ADAPTERS = {
       const propertyId = Number(scope.propertyId);
       if (!ref || !(propertyId > 0)) return undefined;
       if (ref.kind === 'option') {
-        const row = rowOrUndefined(db, 'SELECT price, freeUnits FROM property_option_prices WHERE optionId = ? AND propertyId = ?', ref.id, propertyId)
-          || rowOrUndefined(db, 'SELECT price FROM property_option_prices WHERE optionId = ? AND propertyId = ?', ref.id, propertyId);
+        const row = settingsProviderModel.findOptionPriceWithFreeUnits(db, ref.id, propertyId)
+          || settingsProviderModel.findOptionPrice(db, ref.id, propertyId);
         return row ? { price: row.price, freeUnits: row.freeUnits } : undefined;
       }
       if (ref.kind === 'resource') {
-        const row = rowOrUndefined(db, 'SELECT price, freeMinutes FROM property_resource_prices WHERE resourceId = ? AND propertyId = ?', ref.id, propertyId);
+        const row = settingsProviderModel.findResourcePriceWithFreeMinutes(db, ref.id, propertyId);
         if (!row) return undefined;
         const values = {};
         if (row.price != null) values.price = row.price;
@@ -178,14 +165,14 @@ const ADAPTERS = {
     },
     property(db, scope) {
       const id = Number(scope.propertyId);
-      const row = id > 0 ? rowOrUndefined(db, 'SELECT maxGuests FROM properties WHERE id = ?', id) : undefined;
+      const row = id > 0 ? settingsProviderModel.findPropertyMaxGuests(db, id) : undefined;
       return row ? { maxGuests: row.maxGuests } : undefined;
     },
     global(db, scope) {
       const ref = scope.articleRef;
       const table = ref && ref.kind === 'option' ? 'options' : ref && ref.kind === 'resource' ? 'resources' : null;
       if (!table) return undefined;
-      const row = rowOrUndefined(db, `SELECT price FROM ${table} WHERE id = ?`, ref.id);
+      const row = settingsProviderModel.findArticlePrice(db, table, ref.id);
       return row ? { price: row.price } : undefined;
     },
   },

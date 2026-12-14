@@ -12,6 +12,7 @@
  */
 
 const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+const stayMoneyModel = require('../models/stayMoneyModel');
 
 const MONEY_FLAGS = [
   'depositPaid', 'balancePaid', 'complementPaid', 'endOfStayComplementPaid',
@@ -22,8 +23,8 @@ const shapes = new WeakMap();
 function shapeOf(database) {
   let shape = shapes.get(database);
   if (shape) return shape;
-  const columns = new Set(database.prepare('PRAGMA table_info(reservations)').all().map((c) => c.name));
-  const hasTable = (name) => Boolean(database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
+  const columns = new Set(stayMoneyModel.pragmaTableInfo(database).map((c) => c.name));
+  const hasTable = (name) => Boolean(stayMoneyModel.findSqliteMasterByTypeAndName(database, name));
   shape = {
     flags: MONEY_FLAGS.filter((flag) => columns.has(flag)),
     installments: hasTable('reservation_installments'),
@@ -53,10 +54,10 @@ function carriesMoneySql(database, alias = 'r') {
 // A devis converted since answers as the reservation it became: its money and the stay's are the same money.
 function carriesMoney(database, rowId) {
   const shape = shapeOf(database);
-  const row = database.prepare(`SELECT id${shape.converted ? ', convertedReservationId' : ''} FROM reservations WHERE id = ?`).get(Number(rowId));
+  const row = stayMoneyModel.findReservationsById(database, shape.converted ? ', convertedReservationId' : '', Number(rowId));
   if (!row) return false;
   const ids = [Number(row.id), ...(row.convertedReservationId ? [Number(row.convertedReservationId)] : [])];
-  return ids.some((id) => Boolean(database.prepare(`SELECT 1 FROM reservations r WHERE r.id = ? AND ${carriesMoneySql(database, 'r')}`).get(id)));
+  return ids.some((id) => Boolean(stayMoneyModel.findReservationsExistsById(database, carriesMoneySql(database, 'r'), id)));
 }
 
 // Rule 37 — only a cancellation frees the nights of such a stay; a devis never holds them.

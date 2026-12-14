@@ -19,6 +19,7 @@
 const { endOfStayChargesOf } = require('../../pricing/utils/pricing/settlement');
 const { realOfStoredLine } = require('./departureSasPlan');
 const { todayIso } = require('../../../shared/localDate');
+const departureChargeLinesModel = require('../models/departureChargeLinesModel');
 
 const DEPARTURE_LINE_PREFIX = 'departure:';
 
@@ -26,7 +27,7 @@ const present = new WeakMap();
 function hasSasLineKey(db) {
   if (present.get(db)) return true;
   let has = false;
-  try { has = db.prepare('PRAGMA table_info(reservation_custom_options)').all().some((c) => c.name === 'sasLineKey'); } catch { has = false; }
+  try { has = departureChargeLinesModel.pragmaTableInfo(db).some((c) => c.name === 'sasLineKey'); } catch { has = false; }
   if (has) present.set(db, true);
   return has;
 }
@@ -52,23 +53,22 @@ function departureLineKeys(charges) {
 }
 
 function columnsOf(db) {
-  try { return new Set(db.prepare('PRAGMA table_info(reservation_custom_options)').all().map((c) => c.name)); } catch { return new Set(); }
+  try { return new Set(departureChargeLinesModel.pragmaTableInfo(db).map((c) => c.name)); } catch { return new Set(); }
 }
 
 // End review R1-1 — a departure line is deleted under the guard's permit (`departure_line_deletes`, pricingSalesMigration T12): a release that
 // does not know the permit (the previous one rewriting the fiche) is refused by the trigger instead of billing the charge twice.
 function deleteDepartureRow(db, id) {
-  const permitted = Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'departure_line_deletes'").get());
-  if (permitted) db.prepare('INSERT OR IGNORE INTO departure_line_deletes (id) VALUES (?)').run(Number(id));
-  db.prepare('DELETE FROM reservation_custom_options WHERE id = ?').run(Number(id));
-  if (permitted) db.prepare('DELETE FROM departure_line_deletes WHERE id = ?').run(Number(id));
+  const permitted = Boolean(departureChargeLinesModel.findSqliteMasterByTypeAndName(db));
+  if (permitted) departureChargeLinesModel.insertDepartureLineDeletes(db, Number(id));
+  departureChargeLinesModel.deleteReservationCustomOptionsById(db, Number(id));
+  if (permitted) departureChargeLinesModel.deleteDepartureLineDeletesById(db, Number(id));
 }
 
 /** The departure lines of a stay, in sort order. */
 function departureChargeRows(db, reservationId) {
   if (!hasSasLineKey(db)) return [];
-  return db.prepare(`SELECT * FROM reservation_custom_options WHERE reservationId = ? AND sasLineKey LIKE '${DEPARTURE_LINE_PREFIX}%' ORDER BY sortOrder, id`)
-    .all(Number(reservationId));
+  return departureChargeLinesModel.listReservationCustomOptionsByReservationIdAndSasLineKey(db, DEPARTURE_LINE_PREFIX, Number(reservationId));
 }
 
 /**
@@ -83,7 +83,7 @@ function syncDepartureChargeLines(db, reservationId, detail, { create = false } 
   const keys = departureLineKeys(charges);
   const columns = columnsOf(db);
   const byKey = new Map(existing.map((row) => [row.sasLineKey, row]));
-  let sortOrder = Number(db.prepare('SELECT COALESCE(MAX(sortOrder), -1) AS m FROM reservation_custom_options WHERE reservationId = ?').get(Number(reservationId)).m) + 1;
+  let sortOrder = Number(departureChargeLinesModel.findReservationCustomOptionsByReservationId(db, Number(reservationId)).m) + 1;
   let changes = 0;
   charges.forEach((line, index) => {
     const key = keys[index];
@@ -99,8 +99,7 @@ function syncDepartureChargeLines(db, reservationId, detail, { create = false } 
       byKey.delete(key);
       const moved = Object.entries(fields).filter(([name, value]) => row[name] !== value);
       if (moved.length === 0) return;
-      db.prepare(`UPDATE reservation_custom_options SET ${moved.map(([name]) => `${name} = ?`).join(', ')} WHERE id = ?`)
-        .run(...moved.map(([, value]) => value), row.id);
+      departureChargeLinesModel.updateReservationCustomOptionsJoin(db, moved.map(([name]) => `${name} = ?`).join(', '), ...moved.map(([, value]) => value), row.id);
       changes += 1;
       return;
     }
@@ -115,7 +114,7 @@ function syncDepartureChargeLines(db, reservationId, detail, { create = false } 
     };
     sortOrder += 1;
     const names = Object.keys(insert);
-    db.prepare(`INSERT INTO reservation_custom_options (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`).run(...names.map((n) => insert[n]));
+    departureChargeLinesModel.insertReservationCustomOptions(db, names.join(', '), names.map(() => '?').join(', '), ...names.map((n) => insert[n]));
     changes += 1;
   });
   for (const row of byKey.values()) {

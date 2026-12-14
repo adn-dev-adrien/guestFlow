@@ -9,11 +9,12 @@
  */
 
 const establishmentClosuresModel = require('../../calendar/models/establishmentClosuresModel');
+const closedStayDatesModel = require('../models/closedStayDatesModel');
 
 const CLOSED_DATES = Object.freeze({ httpStatus: 409, error: 'CLOSED_DATES', message: 'Logement fermé sur ces dates : aucun lien créé.' });
 
 function closedDatesRefusal(database, stayId) {
-  const stay = database.prepare('SELECT propertyId, startDate, endDate FROM reservations WHERE id = ?').get(Number(stayId));
+  const stay = closedStayDatesModel.findReservationsPropertyIdStartDateEndDateById(database, Number(stayId));
   if (!stay || !stay.startDate || !stay.endDate) return null;
   const closure = establishmentClosuresModel.create(database).findCoveringClosure(stay.propertyId, stay.startDate, stay.endDate);
   return closure ? { ...CLOSED_DATES } : null;
@@ -26,7 +27,7 @@ function closedDatesRefusal(database, stayId) {
  * decision behind the ledger's « Enregistrer » message, « Enregistrer sur le séjour » and the poll's late booking.
  */
 function unavailableNights(database, stayId, { checkConflict = null } = {}) {
-  const row = database.prepare('SELECT convertedReservationId FROM reservations WHERE id = ?').get(Number(stayId));
+  const row = closedStayDatesModel.findReservationsConvertedReservationIdById(database, Number(stayId));
   const answering = Number((row && row.convertedReservationId) || stayId);
   if (closedDatesRefusal(database, answering)) return 'closed';
   if (typeof checkConflict !== 'function') return null;

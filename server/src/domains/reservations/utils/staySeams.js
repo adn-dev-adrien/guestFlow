@@ -5,6 +5,7 @@
 
 const registry = require('../../../plugins/sdk/registry');
 const { composes, unavailableMessageOf } = require('./stayComposers');
+const staySeamsModel = require('../models/staySeamsModel');
 
 const liveRecord = (field) => registry.all().find((r) => r[field] && registry.isLive(r.id)) || null;
 
@@ -157,7 +158,7 @@ function stockPropertyIdsOf(row) {
 // Rule 10bis of domain-privatization — a devis whose plugin would refuse the conversion cannot be paid either: → that refusal, or null.
 function conversionConflictOf(database, rowId) {
   if (!liveRecord('devisConversion')) return null;
-  const row = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis' AND convertedReservationId IS NULL").get(Number(rowId));
+  const row = staySeamsModel.findReservationsByIdAndKind(database, Number(rowId));
   return row ? conversionRefusal(row) : null;
 }
 

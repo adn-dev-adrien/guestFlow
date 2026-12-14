@@ -9,6 +9,8 @@
  * legitimately receive (a refund, the cancellation email) refuses only the duplicate.
  */
 
+const reservationReadOnlyModel = require('../models/reservationReadOnlyModel');
+
 const MESSAGES = {
   cancelled: { error: 'Cette réservation est annulée et ne peut plus être modifiée.', code: 'RESERVATION_CANCELLED' },
   superseded: { error: 'Ce doublon est écarté : le rétablir pour le modifier.', code: 'RESERVATION_SUPERSEDED' },
@@ -27,7 +29,7 @@ function refusalForKind(kind, { cancelled = true } = {}) {
 }
 
 function readOnlyRefusal(database, reservationId, options) {
-  const row = database.prepare('SELECT kind FROM reservations WHERE id = ?').get(Number(reservationId));
+  const row = reservationReadOnlyModel.findReservationsById(database, Number(reservationId));
   return refusalForKind(row && row.kind, options);
 }
 
@@ -55,7 +57,7 @@ function guardReadOnly(database, options, idOf = (req) => req.params.id) {
  */
 function guardNotDevis(database, idOf = (req) => req.params.id) {
   return (req, res, next) => {
-    const row = database.prepare('SELECT kind FROM reservations WHERE id = ?').get(Number(idOf(req)));
+    const row = reservationReadOnlyModel.findReservationsById(database, Number(idOf(req)));
     if (row && row.kind === 'devis') return res.status(404).json({ error: 'Réservation non trouvée' });
     return next();
   };

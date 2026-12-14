@@ -23,21 +23,22 @@ const { toCents } = require('../../../shared/money');
 const { extraLineKey } = require('../../pricing/utils/pricing/storedLines');
 const { keyLines } = require('../../pricing/utils/pricing/lineKeys');
 const { notDepartureCharge } = require('../utils/departureChargeLines');
+const stayRepositoryModel = require('../models/stayRepositoryModel');
 
 // The two card-option columns, kept out of the SELECT on a schema that predates them.
 function cardColumns(db) {
-  const present = new Set(db.prepare('PRAGMA table_info(reservation_options)').all().map((c) => c.name));
+  const present = new Set(stayRepositoryModel.pragmaTableInfo(db).map((c) => c.name));
   return ['cardOccurrences', 'cardPersons', 'cardNights', 'countFollowsParty'].filter((name) => present.has(name));
 }
 
 // Rule 85: the stored line's own identity rides with it, so two sales of one article are two lines for the engine. Kept out of the
 // SELECT on a schema that predates `lineId`.
 function lineIdColumn(db, table) {
-  return db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === 'lineId') ? ['lineId'] : [];
+  return stayRepositoryModel.pragmaTableInfo2(db, table).some((c) => c.name === 'lineId') ? ['lineId'] : [];
 }
 
 function stayRow(db, id) {
-  return db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id));
+  return stayRepositoryModel.findReservationsById(db, Number(id));
 }
 
 function optionRows(db, id) {
@@ -50,45 +51,31 @@ function optionRows(db, id) {
   // (`bookingLinesModel`): a minimal test schema predates them.
   const optionColumns = [
     ...lineIdColumn(db, 'reservation_options'), 'optionId', 'quantity',
-    ...['propertyId', 'stayWide'].filter((name) => db.prepare('PRAGMA table_info(reservation_options)').all().some((c) => c.name === name)),
+    ...['propertyId', 'stayWide'].filter((name) => stayRepositoryModel.pragmaTableInfo(db).some((c) => c.name === name)),
     ...cardColumns(db),
     'COALESCE(inComplement, 0) as inComplement', 'COALESCE(offered, 0) as offered',
   ];
-  const optionRows = db.prepare(`
-    SELECT ${optionColumns.join(', ')} FROM reservation_options WHERE reservationId = ?
-  `).all(id);
+  const optionRows = stayRepositoryModel.listReservationOptionsByReservationId(db, optionColumns.join(', '), id);
   return optionRows;
 }
 
 function customOptionRows(db, id) {
-  const customOptionRows = db.prepare(`
-    SELECT id as customOptionId, description, amount, COALESCE(offered, 0) as offered,
-      COALESCE(inComplement, 0) as inComplement, acompteContribTtc, soldeContribTtc
-    FROM reservation_custom_options WHERE reservationId = ?${notDepartureCharge(db)} ORDER BY sortOrder, id
-  `).all(id);
+  const customOptionRows = stayRepositoryModel.listReservationCustomOptionsByReservationId(db, notDepartureCharge(db), id);
   return customOptionRows;
 }
 
 function resourceRows(db, id) {
   // specs/plugins/plugins-phase-3c-hourly-resources.md rule 5 — the sessions ride along, so a replay keeps the
   // hours placed (`scheduledHours`); the amount is the locked snapshot's either way.
-  const hasSessions = db.prepare('PRAGMA table_info(reservation_resources)').all().some((c) => c.name === 'sessions');
-  const resourceRows = db.prepare(`
-    SELECT ${[...lineIdColumn(db, 'reservation_resources'), 'resourceId'].join(', ')}, quantity, COALESCE(offered, 0) as offered, COALESCE(inComplement, 0) as inComplement,
-      ${hasSessions ? 'sessions' : 'NULL AS sessions'}
-    FROM reservation_resources WHERE reservationId = ?
-  `).all(id);
+  const hasSessions = stayRepositoryModel.pragmaTableInfo3(db).some((c) => c.name === 'sessions');
+  const resourceRows = stayRepositoryModel.listReservationResourcesByReservationId(db, [...lineIdColumn(db, 'reservation_resources'), 'resourceId'].join(', '), hasSessions ? 'sessions' : 'NULL AS sessions', id);
   return resourceRows;
 }
 
 function lockedOptionLines(db, id) {
   // Locked snapshots so the engine reproduces the persisted line prices and the tariff the stay was
   // sold under (no drift from a refreshed unit price or tariff between save and payment).
-  const lockedOptionLines = db.prepare(`
-    SELECT ${[...lineIdColumn(db, 'reservation_options'), 'optionId'].join(', ')}, quantity, unitPrice, billedUnits, priceType, totalPrice, offered,
-      COALESCE(inComplement, 0) as inComplement, acompteContribTtc, soldeContribTtc${db.prepare('PRAGMA table_info(reservation_options)').all().some((c) => c.name === 'allowanceUsed') ? ', allowanceUsed' : ''}
-    FROM reservation_options WHERE reservationId = ?
-  `).all(id)
+  const lockedOptionLines = stayRepositoryModel.listReservationOptionsByReservationId2(db, [...lineIdColumn(db, 'reservation_options'), 'optionId'].join(', '), stayRepositoryModel.pragmaTableInfo(db).some((c) => c.name === 'allowanceUsed') ? ', allowanceUsed' : '', id)
     // Rule 41 — a line's stored consumption, as the fiche's save reads it (`bookingLinesModel`); none stored keeps the snapshot's reading.
     .map((line) => {
       if (line.allowanceUsed != null) return line;
@@ -100,20 +87,13 @@ function lockedOptionLines(db, id) {
 
 function lockedResourceLines(db, id) {
   // Rule 90.3 — the components say what a line with no hours bills (its evening).
-  const components = db.prepare('PRAGMA table_info(reservation_resources)').all().some((c) => c.name === 'components') ? ', components' : '';
-  const lockedResourceLines = db.prepare(`
-    SELECT ${[...lineIdColumn(db, 'reservation_resources'), 'resourceId'].join(', ')}, quantity, unitPrice, billedUnits, priceType, totalPrice, offered,
-      COALESCE(inComplement, 0) as inComplement, acompteContribTtc, soldeContribTtc${components}
-    FROM reservation_resources WHERE reservationId = ?
-  `).all(id);
+  const components = stayRepositoryModel.pragmaTableInfo3(db).some((c) => c.name === 'components') ? ', components' : '';
+  const lockedResourceLines = stayRepositoryModel.listReservationResourcesByReservationId2(db, [...lineIdColumn(db, 'reservation_resources'), 'resourceId'].join(', '), components, id);
   return lockedResourceLines;
 }
 
 function lockedNightlyBreakdown(db, id) {
-  const lockedNightlyBreakdown = db.prepare(`
-    SELECT date, seasonLabel, pricingMode, price
-    FROM reservation_nights WHERE reservationId = ? ORDER BY date
-  `).all(id);
+  const lockedNightlyBreakdown = stayRepositoryModel.listReservationNightsByReservationId(db, id);
   return lockedNightlyBreakdown;
 }
 
@@ -123,7 +103,7 @@ function lockedTariff(db, reservation) {
   try {
     const raw = reservation.tariffSnapshot !== undefined
       ? reservation.tariffSnapshot
-      : (db.prepare('SELECT tariffSnapshot FROM reservations WHERE id = ?').get(reservation.id) || {}).tariffSnapshot;
+      : (stayRepositoryModel.findReservationsTariffSnapshotById(db, reservation.id) || {}).tariffSnapshot;
     lockedTariff = raw ? JSON.parse(raw) : null;
   } catch { lockedTariff = null; }
   return lockedTariff;
@@ -131,10 +111,10 @@ function lockedTariff(db, reservation) {
 
 // Extras the stay holds beyond the lodging: what the options, the activities and the custom lines were sold at (offered lines are 0).
 function extrasCents(db, id) {
-  const sum = (sql) => Number(db.prepare(sql).get(Number(id)).cents || 0);
-  return sum('SELECT COALESCE(SUM(CAST(ROUND(totalPrice * 100) AS INTEGER)), 0) AS cents FROM reservation_options WHERE reservationId = ? AND COALESCE(offered, 0) = 0')
-    + sum('SELECT COALESCE(SUM(CAST(ROUND(totalPrice * 100) AS INTEGER)), 0) AS cents FROM reservation_resources WHERE reservationId = ? AND COALESCE(offered, 0) = 0')
-    + sum(`SELECT COALESCE(SUM(CAST(ROUND(amount * 100) AS INTEGER)), 0) AS cents FROM reservation_custom_options WHERE reservationId = ? AND COALESCE(offered, 0) = 0${notDepartureCharge(db)}`);
+  const sum = (row) => Number(row.cents || 0);
+  return sum(stayRepositoryModel.sumReservationOptionsCents(db, Number(id)))
+    + sum(stayRepositoryModel.sumReservationResourcesCents(db, Number(id)))
+    + sum(stayRepositoryModel.sumReservationCustomOptionsCents(db, notDepartureCharge(db), Number(id)));
 }
 
 function storedStayPrice(db, id) {
@@ -153,13 +133,13 @@ const LINE_TABLES = [
 
 function lineFacts(db, id) {
   const facts = {};
-  const hasAllocations = Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'payment_allocations'").get());
+  const hasAllocations = Boolean(stayRepositoryModel.findSqliteMasterByTypeAndName(db));
   const settled = new Map();
   const paidAt = new Map();
   if (hasAllocations) {
     // Loop t5 D5-6 — rule 48: the read is never late, the same flush as `paymentLedger.allocationsOf`.
     require('../../payments/utils/paymentAllocationsSync').flushDirty(db, id);
-    for (const r of db.prepare("SELECT lineRef, SUM(amountCents) AS cents, MAX(CASE WHEN kind = 'payment' THEN at END) AS paidAt FROM payment_allocations WHERE documentRef = ? AND lineRef IS NOT NULL GROUP BY lineRef").all(`reservation:${id}`)) {
+    for (const r of stayRepositoryModel.listPaymentAllocationsByDocumentRefAndLineRef(db, `reservation:${id}`)) {
       settled.set(r.lineRef, r.cents);
       paidAt.set(r.lineRef, r.paidAt);
     }
@@ -168,11 +148,11 @@ function lineFacts(db, id) {
   const row = hasAllocations ? stayRow(db, id) : null;
   const covered = row ? require('../utils/storedSummary').storedLineSettled(db, row) : new Map();
   for (const { table, short, key, extra } of LINE_TABLES) {
-    const columns = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name));
+    const columns = new Set(stayRepositoryModel.pragmaTableInfo2(db, table).map((c) => c.name));
     if (!columns.has('lineId')) continue;
     const total = table === 'reservation_custom_options' ? 'amount' : 'totalPrice';
     const pick = ['lineId', extra, ...['discountCents', 'stayDiscountShareCents', 'source', 'soldAt', 'collectAt', 'collectAtDefault', 'addedOnReopen', total, 'offered'].filter((c) => columns.has(c))];
-    const rows = db.prepare(`SELECT ${pick.join(', ')} FROM ${table} WHERE reservationId = ?${table === 'reservation_custom_options' ? notDepartureCharge(db) : ''}`).all(Number(id));
+    const rows = stayRepositoryModel.listTableByReservationId(db, pick.join(', '), table, table === 'reservation_custom_options' ? notDepartureCharge(db) : '', Number(id));
     // Rule 85: an article's first line keeps the legacy key, every later one is named by its `lineRef`.
     const keyed = key ? null : new Map(keyLines(table, rows).map((entry) => [entry.row, entry.key]));
     for (const r of rows) {

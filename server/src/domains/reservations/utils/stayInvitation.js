@@ -16,6 +16,7 @@ const { buildCalendarInvitation, slug } = require('../../calendar/utils/calendar
 const { oneLineAddress } = require('../../catalogue/utils/oneLineAddress');
 const { mapLinkOf } = require('../../emails/utils/stayContentContext');
 const { houseVars } = require('../../emails/utils/outsideMailTemplates');
+const stayInvitationModel = require('../models/stayInvitationModel');
 
 const CONFIRMATION = 'reservation_confirmation';
 const CANCELLATION = 'cancellation_notice';
@@ -107,8 +108,8 @@ function stayCalendarPart({
   database, logModel, stableKey, reservationId, lang = 'fr', vars = {}, settings = {}, to = '', fromAddress = '', now = new Date(),
 }) {
   if (stableKey !== CONFIRMATION && stableKey !== CANCELLATION) return null;
-  const reservation = database.prepare('SELECT startDate, endDate FROM reservations WHERE id = ?').get(Number(reservationId));
-  const confirmation = database.prepare('SELECT id FROM email_templates WHERE stableKey = ?').get(CONFIRMATION);
+  const reservation = stayInvitationModel.findReservationsById(database, Number(reservationId));
+  const confirmation = stayInvitationModel.findEmailTemplatesByStableKey(database, CONFIRMATION);
   if (!reservation || !confirmation) return null;
   const sent = logModel.sentCountFor(confirmation.id, Number(reservationId));
   const cancel = stableKey === CANCELLATION;

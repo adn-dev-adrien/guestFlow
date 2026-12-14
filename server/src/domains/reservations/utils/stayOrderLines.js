@@ -33,6 +33,7 @@ const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const database = () => require('../../../database');
 const stayComposers = () => require('./stayComposers');
 const reservations = () => require('../models/reservationsModel');
+const stayOrderLinesModel = require('../models/stayOrderLinesModel');
 
 const minutesOf = (time) => {
   const [h, m] = String(time || '').split(':').map(Number);
@@ -44,7 +45,7 @@ const sessionsHours = (sessions) => round2((sessions || [])
 const partyOf = (body) => Math.max(0, (Number(body.adults) || 0) + (Number(body.teens) || 0) + (Number(body.children) || 0));
 
 function autoEnabledIds(db) {
-  return new Set(db.prepare('SELECT id FROM options WHERE COALESCE(autoEnabled, 0) = 1').all().map((o) => Number(o.id)));
+  return new Set(stayOrderLinesModel.listOptions(db).map((o) => Number(o.id)));
 }
 
 /** The fiche's PUT body for the stored stay, or null when it is not a live reservation. */
@@ -57,7 +58,7 @@ function storedBody(reservationId) {
 function optionRows(db, lines) {
   const ids = [...new Set(lines.filter((l) => l.kind !== 'resource').map((l) => Number(l.id)))];
   if (!ids.length) return new Map();
-  return new Map(db.prepare(`SELECT id, priceType, stayWide FROM options WHERE id IN (${ids.map(() => '?').join(', ')})`).all(...ids)
+  return new Map(stayOrderLinesModel.listOptionsById(db, ids.map(() => '?').join(', '), ...ids)
     .map((row) => [Number(row.id), row]));
 }
 

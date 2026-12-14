@@ -9,13 +9,14 @@
 
 const arrivalFactsModel = require('../models/propertyArrivalFactsModel');
 const { isOptionalText } = require('../../emails/utils/bodyText');
+const propertyArrivalFactsControllerModel = require('../models/propertyArrivalFactsControllerModel');
 
 const FIELDS = ['address', 'mapUrl', 'accessFr', 'accessEn', 'accessCode', 'wifiName', 'wifiPassword'];
 const SECRETS = ['accessCode', 'wifiPassword'];
 
 function buildController({ database }) {
   const model = () => arrivalFactsModel.buildModel(database);
-  const exists = (id) => Boolean(database.prepare('SELECT 1 FROM properties WHERE id = ?').get(Number(id)));
+  const exists = (id) => Boolean(propertyArrivalFactsControllerModel.findPropertiesById(database, Number(id)));
 
   function get(req, res) {
     if (!exists(req.params.id)) return res.status(404).json({ error: 'PROPERTY_NOT_FOUND' });

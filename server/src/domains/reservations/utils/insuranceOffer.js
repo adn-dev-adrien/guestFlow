@@ -9,6 +9,7 @@
 
 const { insuranceOffered } = require('../../pricing/utils/quotePostProcessors');
 const bookingLinesModel = require('../models/bookingLinesModel');
+const insuranceOfferModel = require('../models/insuranceOfferModel');
 
 const NOT_OFFERED = Object.freeze({
   status: 422,
@@ -20,7 +21,7 @@ const READ_ONLY_REASON = 'Lecture seule : aucun plugin d’assurance actif';
 // A partial schema (test databases, a database older than the insurance) has no insurance to gate.
 function insuranceOptionId(db) {
   try {
-    const row = db.prepare('SELECT id FROM options WHERE isCancellationInsurance = 1 ORDER BY id LIMIT 1').get();
+    const row = insuranceOfferModel.findOptionsByIsCancellationInsurance(db);
     return row ? Number(row.id) : null;
   } catch {
     return null;
@@ -37,7 +38,7 @@ function hideInsurance(options, offered = insuranceOffered()) {
 
 function storedLine(db, bookingId, optionId) {
   if (!bookingId || !optionId) return null;
-  return db.prepare('SELECT * FROM reservation_options WHERE reservationId = ? AND optionId = ?').get(Number(bookingId), optionId) || null;
+  return insuranceOfferModel.findReservationOptionsByReservationIdAndOptionId(db, Number(bookingId), optionId) || null;
 }
 
 /**
@@ -99,7 +100,7 @@ function frozenOptions(db, bookingId, offered = insuranceOffered()) {
   if (offered || !bookingId) return [];
   const optionId = insuranceOptionId(db);
   if (!optionId || !storedLine(db, bookingId, optionId)) return [];
-  const option = db.prepare('SELECT * FROM options WHERE id = ?').get(optionId);
+  const option = insuranceOfferModel.findOptionsById(db, optionId);
   return option ? [{ ...option, readOnly: true, readOnlyReason: READ_ONLY_REASON }] : [];
 }
 

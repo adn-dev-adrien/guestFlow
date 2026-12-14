@@ -6,6 +6,8 @@
  *   stayWideCategoriesOf(options)  the categories that already hold a stay-wide option (the form's default for a new option)
  */
 const { normalizeCategory } = require('../../catalogue/utils/optionGrouping');
+const stayWideOptionsModel = require('../models/stayWideOptionsModel');
+const stayWideOptionsWritesModel = require('../../catalogue/models/stayWideOptionsWritesModel');
 
 const SEEDED_CATEGORIES = ['boissons', 'animations', 'restauration'];
 const SEEDED_TYPES = ['early_check_in', 'late_check_out'];
@@ -14,11 +16,11 @@ const SEEDED_TYPES = ['early_check_in', 'late_check_out'];
 const fold = (text) => String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
 
 function seedStayWideOptions(db) {
-  const rows = db.prepare('SELECT id, category, autoOptionType, isCancellationInsurance FROM options WHERE stayWide = 0').all();
+  const rows = stayWideOptionsModel.listOptionsByStayWide(db);
   const wanted = rows.filter((row) => SEEDED_CATEGORIES.includes(fold(row.category))
     || SEEDED_TYPES.includes(row.autoOptionType)
     || Number(row.isCancellationInsurance || 0) === 1);
-  const tick = db.prepare('UPDATE options SET stayWide = 1 WHERE id = ?');
+  const tick = stayWideOptionsWritesModel.prepareUpdateOptionsStayWide(db);
   wanted.forEach((row) => tick.run(row.id));
   return wanted.length;
 }

@@ -17,6 +17,7 @@
 const { buildOccupiedDatesFromReservations, addIsoDays, timeColumnsOf, rangeHasBlockedNight } = require('./occupancy');
 const { holdsDates, carriesMoney } = require('./stayMoney');
 const { heldStays } = require('./stayHolds');
+const datesTakenModel = require('../models/datesTakenModel');
 
 const DATES_UNAVAILABLE = Object.freeze({
   httpStatus: 409, error: 'DATES_UNAVAILABLE', message: 'Dates déjà prises par une autre réservation : aucun lien créé.',
@@ -28,7 +29,7 @@ const schemaReady = new WeakMap();
 // A minimal schema (a unit suite's) without the stay kind or its platform holds nothing.
 function readsHolds(database) {
   if (!schemaReady.has(database)) {
-    const columns = new Set(database.prepare('PRAGMA table_info(reservations)').all().map((c) => c.name));
+    const columns = new Set(datesTakenModel.pragmaTableInfo(database).map((c) => c.name));
     schemaReady.set(database, ['kind', 'platform', 'propertyId'].every((name) => columns.has(name)));
   }
   return schemaReady.get(database);
@@ -38,12 +39,7 @@ function heldOverlaps(database, { propertyId, startDate, endDate, excludeIds = [
   if (propertyId == null || !startDate || !endDate || !readsHolds(database)) return [];
   const excluded = excludeIds.filter((id) => id != null).map(Number);
   const columns = ['id', 'kind', 'platform', 'propertyId', 'startDate', 'endDate', ...timeColumnsOf(database)];
-  const rows = database.prepare(`
-    SELECT ${columns.join(', ')} FROM reservations
-     WHERE kind = 'reservation' AND propertyId = ? AND endDate > ? AND startDate < ?
-       ${excluded.length ? `AND id NOT IN (${excluded.map(() => '?').join(', ')})` : ''}
-     ORDER BY startDate, id
-  `).all(Number(propertyId), addIsoDays(startDate, -1), addIsoDays(endDate, 1), ...excluded);
+  const rows = datesTakenModel.listReservationsByKindAndPropertyId(database, columns.join(', '), excluded.length ? `AND id NOT IN (${excluded.map(() => '?').join(', ')})` : '', Number(propertyId), addIsoDays(startDate, -1), addIsoDays(endDate, 1), ...excluded);
   const own = rows.filter((row) => holdsDates(database, row)
     && rangeHasBlockedNight(startDate, endDate, buildOccupiedDatesFromReservations([row])));
   return [...own, ...heldRows(database, { propertyId, startDate, endDate, excludeIds: excluded })]
@@ -52,7 +48,7 @@ function heldOverlaps(database, { propertyId, startDate, endDate, excludeIds = [
 
 // specs/reservations/domain-privatization.md rule 9 — the stays other properties hold here, judged by the money their holder carries as any stay.
 function heldRows(database, { propertyId, startDate, endDate, excludeIds }) {
-  const read = database.prepare('SELECT id, kind, platform FROM reservations WHERE id = ?');
+  const read = datesTakenModel.prepareSelectReservationsById(database);
   return heldStays({ propertyId, from: addIsoDays(startDate, -1), to: addIsoDays(endDate, 1), excludeIds })
     .map((stay) => ({ stay, holder: read.get(stay.id) }))
     .filter(({ stay, holder }) => holder && holdsDates(database, holder)
@@ -61,10 +57,10 @@ function heldRows(database, { propertyId, startDate, endDate, excludeIds }) {
 }
 
 function answeringStay(database, rowId) {
-  const row = database.prepare('SELECT id, kind, convertedReservationId, propertyId, startDate, endDate FROM reservations WHERE id = ?').get(Number(rowId));
+  const row = datesTakenModel.findReservationsById(database, Number(rowId));
   if (!row) return null;
   if (!row.convertedReservationId) return { row, stay: row };
-  const stay = database.prepare('SELECT id, kind, convertedReservationId, propertyId, startDate, endDate FROM reservations WHERE id = ?').get(Number(row.convertedReservationId));
+  const stay = datesTakenModel.findReservationsById(database, Number(row.convertedReservationId));
   return { row, stay: stay || row };
 }
 
@@ -86,12 +82,8 @@ function datesTakenRefusal(database, rowId) {
 function stayRefs(database, rows, year = null) {
   const { shortDate } = require('./reservationLedger');
   const { guestName } = require('../../payments/utils/paymentLinkLabel');
-  const columns = new Set(database.prepare('PRAGMA table_info(reservations)').all().map((c) => c.name));
-  const read = database.prepare(`
-    SELECT r.id, ${columns.has('reservationNumber') ? 'r.reservationNumber' : 'NULL AS reservationNumber'}, r.startDate, r.endDate,
-           c.firstName, c.lastName
-      FROM reservations r LEFT JOIN clients c ON c.id = r.clientId WHERE r.id = ?
-  `);
+  const columns = new Set(datesTakenModel.pragmaTableInfo(database).map((c) => c.name));
+  const read = datesTakenModel.prepareSelectReservationsById2(database, columns.has('reservationNumber') ? 'r.reservationNumber' : 'NULL AS reservationNumber');
   return rows.map((row) => {
     const stay = read.get(Number(row.id)) || row;
     const span = `${shortDate(stay.startDate, year)} → ${shortDate(stay.endDate, year)}`;
@@ -134,7 +126,7 @@ function scheduleDeactivation(database, links) {
 }
 
 function withdrawForStay(database, stayId, { deactivate = scheduleDeactivation, now = new Date() } = {}) {
-  const stay = database.prepare('SELECT id, propertyId, startDate, endDate FROM reservations WHERE id = ?').get(Number(stayId));
+  const stay = datesTakenModel.findReservationsById2(database, Number(stayId));
   if (!stay) return [];
   // Review of #907 (M1) — a side concern: a throw here never rolls back the caller (the iCal import, a save that
   // succeeded). Its own savepoint undoes a half-done withdrawal; the lifecycle pass (rule 16) catches it later.

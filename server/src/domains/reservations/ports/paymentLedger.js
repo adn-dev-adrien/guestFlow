@@ -14,13 +14,13 @@
 const { readInstallmentSummary } = require('../../payments/utils/installmentSummary');
 const { readSplitReceived } = require('../../finance/utils/splitReceived');
 const { flushDirty } = require('../../payments/utils/paymentAllocationsSync');
+const paymentLedgerModel = require('../models/paymentLedgerModel');
 
 function allocationsOf(db, id) {
-  const present = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'payment_allocations'").get();
+  const present = paymentLedgerModel.findSqliteMasterByTypeAndName(db);
   if (!present) return [];
   flushDirty(db, id);
-  return db.prepare(`SELECT paymentRef, lineRef, amountCents, kind, refundId, books, at FROM payment_allocations
-    WHERE documentRef = ? ORDER BY id`).all(`reservation:${Number(id)}`);
+  return paymentLedgerModel.listPaymentAllocationsByDocumentRef(db, `reservation:${Number(id)}`);
 }
 
 // The split is read on the handle alone (no model, no default database: the engine runs on any handle); the settlements and the

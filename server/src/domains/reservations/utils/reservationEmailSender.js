@@ -21,6 +21,7 @@ const { emailAmount } = require('../../emails/utils/emailMoney');
 const { formatMomentLong } = require('../../../shared/dateFr');
 const { notDepartureCharge } = require('./departureChargeLines');
 const { stayCalendarPartFor } = require('./stayInvitation');
+const reservationEmailSenderModel = require('../models/reservationEmailSenderModel');
 
 // `installment` (the plan context of utils/installmentPlan.requestContext) and `occurrenceKey` make this the
 // request of ONE installment (specs/payments/direct-installments.md rules 19-21). `onAccepted(logRow)` runs in the transaction
@@ -31,28 +32,19 @@ async function sendReservationTemplateEmail({ database, templatesModel, logModel
   const template = templatesModel.findByStableKey(stableKey);
   if (!template || !template.enabled) return { sent: false, reason: 'no-template' };
 
-  const reservation = database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(reservationId));
+  const reservation = reservationEmailSenderModel.findReservationsById(database, Number(reservationId));
   if (!reservation) return { sent: false, reason: 'no-reservation' };
 
-  const client = reservation.clientId ? database.prepare('SELECT * FROM clients WHERE id = ?').get(reservation.clientId) : null;
-  const property = reservation.propertyId ? database.prepare('SELECT * FROM properties WHERE id = ?').get(reservation.propertyId) : null;
-  const options = database.prepare(`
-    SELECT ro.*, o.title, o.autoOptionType
-    FROM reservation_options ro JOIN options o ON o.id = ro.optionId WHERE ro.reservationId = ?
-  `).all(reservation.id);
-  const resources = database.prepare(`
-    SELECT rr.*, res.name
-    FROM reservation_resources rr JOIN resources res ON res.id = rr.resourceId WHERE rr.reservationId = ?
-  `).all(reservation.id);
+  const client = reservation.clientId ? reservationEmailSenderModel.findClientsById(database, reservation.clientId) : null;
+  const property = reservation.propertyId ? reservationEmailSenderModel.findPropertiesById(database, reservation.propertyId) : null;
+  const options = reservationEmailSenderModel.listReservationOptionsByReservationId(database, reservation.id);
+  const resources = reservationEmailSenderModel.listReservationResourcesByReservationId(database, reservation.id);
   // The English names come from the translation catalogue (specs/site/translation-catalogue.md rule 2).
   require('../../emails/utils/translationResolver').attachEnglishNames(database, { options, resources });
   require('../models/stayFactsModel').attachResourceSentences(database, resources);
-  const customOptions = database.prepare(`SELECT * FROM reservation_custom_options WHERE reservationId = ?${notDepartureCharge(database)}`).all(reservation.id);
+  const customOptions = reservationEmailSenderModel.listReservationCustomOptionsByReservationId(database, notDepartureCharge(database), reservation.id);
   const bedLinenProvidedByDefault = reservation.propertyId
-    ? Boolean(database.prepare(`
-        SELECT 1 FROM property_option_defaults d JOIN options o ON o.id = d.optionId
-        WHERE d.propertyId = ? AND o.autoOptionType = 'bed_linen' AND d.offered = 1 LIMIT 1
-      `).get(reservation.propertyId))
+    ? Boolean(reservationEmailSenderModel.findPropertyOptionDefaultsByPropertyIdAndAutoOptionType(database, reservation.propertyId))
     : false;
 
   const to = String((client && client.email) || '').trim();
@@ -134,9 +126,9 @@ async function sendReservationTemplateEmail({ database, templatesModel, logModel
  */
 function buildConfirmationSender({ database, templatesModel, logModel, settingsModel, emailServiceFactory, ledger, preferences }) {
   return async (reservationId) => {
-    const reservation = database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(reservationId));
+    const reservation = reservationEmailSenderModel.findReservationsById(database, Number(reservationId));
     if (!reservation) return { sent: false, reason: 'no-reservation' };
-    const client = reservation.clientId ? database.prepare('SELECT * FROM clients WHERE id = ?').get(reservation.clientId) : null;
+    const client = reservation.clientId ? reservationEmailSenderModel.findClientsById(database, reservation.clientId) : null;
     const startDate = settingsModel.read().guestSequenceStartDate || null;
     const plan = planStayMails({ reservation, client, startDate }).find((p) => p.stableKey === MAIL.CONFIRMATION);
     if (plan.blocked) return { sent: false, reason: plan.blocked };

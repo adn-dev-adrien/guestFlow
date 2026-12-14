@@ -3,11 +3,12 @@
  * converted from — the guest already holds it — and the reservation number otherwise. The one DB read next to the pure `transferReference`.
  */
 const { referenceNumberOf, buildReference } = require('../../payments/utils/transferReference');
+const stayTransferReferenceModel = require('../models/stayTransferReferenceModel');
 
 function convertedFromDevisNumber(db, reservationId) {
   if (!(Number(reservationId) > 0)) return '';
   try {
-    const row = db.prepare("SELECT devisNumber FROM reservations WHERE kind = 'devis' AND convertedReservationId = ? ORDER BY id LIMIT 1").get(Number(reservationId));
+    const row = stayTransferReferenceModel.findReservationsByKindAndConvertedReservationId(db, Number(reservationId));
     return row && row.devisNumber ? String(row.devisNumber).trim() : '';
   } catch { return ''; }
 }

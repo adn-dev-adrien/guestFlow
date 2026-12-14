@@ -8,12 +8,11 @@
 const { heldStays, EVER } = require('./stayHolds');
 const { todayIso, stayHasEnded } = require('../../../shared/localDate');
 const { toOccupancyRow } = require('./upcomingArrivals');
+const heldOccupancyRowsModel = require('../models/heldOccupancyRowsModel');
 
 function heldOccupancyRows(database, { propertyId, from, to }) {
   if (!propertyId) return [];
-  const holderOf = database.prepare(`
-    SELECT r.platform, r.departureSasDoneAt, c.firstName, c.lastName FROM reservations r LEFT JOIN clients c ON c.id = r.clientId WHERE r.id = ?
-  `);
+  const holderOf = heldOccupancyRowsModel.prepareSelectReservationsById(database);
   const today = todayIso();
   return heldStays({ propertyId, from: from || EVER.from, to: to || EVER.to })
     .filter((stay) => (!from || stay.endDate >= from) && (!to || stay.startDate <= to))

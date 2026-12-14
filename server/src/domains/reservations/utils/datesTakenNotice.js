@@ -31,6 +31,7 @@ const { LINK_REASONS } = require('../../finance/constants/paymentLinks');
 const { localIsoDate } = require('../../../shared/localDate');
 const { ENGLISH_VERSION_MISSING } = require('../../emails/utils/emailTemplateLanguage');
 const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+const datesTakenNoticeModel = require('../models/datesTakenNoticeModel');
 
 const NOTICE_STABLE_KEY = 'dates_unavailable_notice';
 const occurrenceKeyOf = (stayId) => `dates-taken:${Number(stayId)}`;
@@ -59,25 +60,12 @@ const ddmm = (iso) => {
 const nameOf = (row) => [row && row.firstName, row && row.lastName].map((s) => String(s == null ? '' : s).trim()).filter(Boolean).join(' ');
 
 function readStay(database, id) {
-  return database.prepare(`
-    SELECT r.id, r.kind, r.devisStatus, r.convertedReservationId, r.startDate, r.endDate, r.reservationNumber, r.platform,
-           r.clientId, c.firstName, c.lastName, p.name AS propertyName
-      FROM reservations r
-      LEFT JOIN clients c ON c.id = r.clientId
-      LEFT JOIN properties p ON p.id = r.propertyId
-     WHERE r.id = ?
-  `).get(Number(id));
+  return datesTakenNoticeModel.findReservationsById(database, Number(id));
 }
 
 // The `dates-taken` links that answer for a stay: its own, and those of the devis it came from.
 function takenLinksOfStay(database, stayId) {
-  return database.prepare(`
-    SELECT l.id, l.status, l.providerLinkId, l.remoteCancelPendingAt, l.lastLookAt, l.unpaidReadAt, l.paidAt,
-           l.providerPaymentId, l.takenByReservationId, l.noticeJudgedAt, l.noticeClosedReason
-      FROM payment_links l
-     WHERE l.cancelReason = ?
-       AND (l.reservationId = ? OR l.reservationId IN (SELECT id FROM reservations WHERE convertedReservationId = ?))
-  `).all(LINK_REASONS.DATES_TAKEN, Number(stayId), Number(stayId));
+  return datesTakenNoticeModel.listPaymentLinksByCancelReasonAndReservationId(database, LINK_REASONS.DATES_TAKEN, Number(stayId), Number(stayId));
 }
 
 const carriesPayment = (l) => l.status === 'paid' || Boolean(l.paidAt) || Boolean(l.providerPaymentId);
@@ -91,10 +79,7 @@ const isUnread = (l) => open(l) && Boolean(l.takenByReservationId) && !isReady(l
 
 // The stay, or the devis converted into it, already has its row: told (or not) once, whatever its id now.
 function alreadyClaimed(database, stayId) {
-  return Boolean(database.prepare(`
-    SELECT 1 FROM dates_taken_notices
-     WHERE reservationId = ? OR reservationId IN (SELECT id FROM reservations WHERE convertedReservationId = ?) LIMIT 1
-  `).get(Number(stayId), Number(stayId)));
+  return Boolean(datesTakenNoticeModel.findDatesTakenNoticesByReservationIdAndConvertedReservationId(database, Number(stayId), Number(stayId)));
 }
 
 // Rules 43, 64 — due, waiting, or closed for good (with why). `ready` are the links this judgement settles.
@@ -128,7 +113,7 @@ function judge(database, stayId, now) {
   // Only the stay that took the nights at the withdrawal answers it: freed nights booked again by another stay do not.
   const holder = holders.find((h) => takers.has(Number(h.id)));
   if (!holder) return closed('taken-by-another');
-  const takerClient = database.prepare('SELECT clientId FROM reservations WHERE id = ?').get(Number(holder.id));
+  const takerClient = datesTakenNoticeModel.findReservationsClientIdById(database, Number(holder.id));
   if (stay.clientId != null && takerClient && Number(takerClient.clientId) === Number(stay.clientId)) return closed('same-client');
   return { verdict: 'due', stay, takenById: Number(holder.id), ready };
 }
@@ -207,10 +192,8 @@ function buildDatesTakenNotice({
     } else if (!outcome.sent) {
       status = 'not-sent';
       reason = NOT_SENT_LABELS[outcome.reason] ? outcome.reason : 'send-failed';
-      const logged = database.prepare('SELECT id FROM email_log WHERE reservationId = ? AND occurrenceKey = ? ORDER BY id DESC LIMIT 1')
-        .get(stay.id, occurrenceKeyOf(stay.id));
-      database.prepare("UPDATE dates_taken_notices SET noticeStatus = 'not-sent', noticeReason = ?, emailLogId = ? WHERE reservationId = ? AND noticeStatus = 'sending'")
-        .run(reason, logged ? logged.id : null, stay.id);
+      const logged = datesTakenNoticeModel.findEmailLogByReservationIdAndOccurrenceKey(database, stay.id, occurrenceKeyOf(stay.id));
+      database.prepare("UPDATE dates_taken_notices SET noticeStatus = 'not-sent', noticeReason = ?, emailLogId = ? WHERE reservationId = ? AND noticeStatus = 'sending'").run(reason, logged ? logged.id : null, stay.id);
     }
     logger.log(`[dates-taken] stay ${stay.id}: dates taken by stay ${takenById}, ${{ sent: 'guest notice sent', sending: 'guest notice uncertain', 'not-sent': `guest not told (${reason})` }[status]}`);
 
@@ -240,15 +223,7 @@ function buildDatesTakenNotice({
   // The stays with a `dates-taken` link read unpaid after its deactivation, or withdrawn without a recorded taker, and
   // not judged yet.
   function candidates() {
-    return database.prepare(`
-      SELECT DISTINCT COALESCE(r.convertedReservationId, r.id) AS stayId
-        FROM payment_links l
-        JOIN reservations r ON r.id = l.reservationId
-       WHERE l.status = 'cancelled' AND l.cancelReason = ? AND l.noticeJudgedAt IS NULL
-         AND l.remoteCancelPendingAt IS NULL AND l.lastLookAt IS NULL AND l.paidAt IS NULL AND l.providerPaymentId IS NULL
-         AND (l.unpaidReadAt IS NOT NULL OR COALESCE(l.providerLinkId, '') = '' OR l.takenByReservationId IS NULL)
-       ORDER BY stayId
-    `).all(LINK_REASONS.DATES_TAKEN).map((row) => Number(row.stayId));
+    return datesTakenNoticeModel.listPaymentLinksByStatusAndCancelReason(database, LINK_REASONS.DATES_TAKEN).map((row) => Number(row.stayId));
   }
 
   async function runDueNotices({ now = new Date() } = {}) {
@@ -267,16 +242,7 @@ function buildDatesTakenNotice({
 // Rule 66 — the card « Dates prises »: one row per stay still to look at (not « Vu », not over, still a devis or a
 // reservation), newest first, every word written here.
 function datesTakenCard(database, { today = localIsoDate(new Date()) } = {}) {
-  const rows = database.prepare(`
-    SELECT n.id, n.reservationId, n.takenByReservationId, n.noticeStatus, n.noticeReason,
-           r.startDate, r.endDate, c.firstName, c.lastName, p.name AS propertyName
-      FROM dates_taken_notices n
-      JOIN reservations r ON r.id = n.reservationId
-      LEFT JOIN clients c ON c.id = r.clientId
-      LEFT JOIN properties p ON p.id = r.propertyId
-     WHERE n.acknowledgedAt IS NULL AND r.kind IN ('devis', 'reservation') AND date(r.endDate) >= date(?)
-     ORDER BY n.createdAt DESC, n.id DESC
-  `).all(today);
+  const rows = datesTakenNoticeModel.listDatesTakenNoticesByAcknowledgedAtAndKind(database, today);
   return rows.map((row) => {
     const status = NOTICE_LABELS[row.noticeStatus] ? row.noticeStatus : 'not-sent';
     const taker = row.takenByReservationId ? readStay(database, row.takenByReservationId) : null;

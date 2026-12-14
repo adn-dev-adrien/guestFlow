@@ -16,6 +16,7 @@
 
 const { captureContribsOnFlip, captureBucketSplit } = require('../../payments/utils/forceItemContribsCapture');
 const { syncStay: syncAllocations } = require('../../payments/utils/paymentAllocationsSync');
+const stayPaymentRecorderModel = require('../models/stayPaymentRecorderModel');
 
 const BUCKETS = { deposit: ['deposit'], balance: ['balance'], full: ['deposit', 'balance'] };
 const COLUMNS = {
@@ -73,12 +74,10 @@ function recordStayPayment({ db, reservationsModel, emit }, { reservationId, buc
           const label = origin === 'fiche' ? `Encaissement (${BUCKET_LABELS[b]})` : `Paiement en ligne (${BUCKET_LABELS[b]})`;
           const to = outcome === 'stored' || outcome === 'legacy'
             ? 'reçu, répartition comptable sur les montants enregistrés' : 'reçu, répartition comptable non enregistrée';
-          db.prepare("INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, 'payment_capture_failed', ?)")
-            .run(id, JSON.stringify([{ field: b, label, from: null, to }]));
+          stayPaymentRecorderModel.insertReservationHistory(db, id, JSON.stringify([{ field: b, label, from: null, to }]));
         }
       }
-      db.prepare(`UPDATE reservations SET ${COLUMNS[b].flag} = 1, ${COLUMNS[b].date} = ?, updatedAt = datetime('now') WHERE id = ?`)
-        .run(date, id);
+      stayPaymentRecorderModel.updateReservationsFlag(db, COLUMNS[b].flag, COLUMNS[b].date, date, id);
       reservationsModel.releaseStayBucket(id, b);
       flipped.push(b);
     });

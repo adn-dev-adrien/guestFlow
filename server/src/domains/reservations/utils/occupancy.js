@@ -5,6 +5,8 @@
  * arrival); a check-in ≤ 10h needs the pre-arrival night (blocks the previous day's departure).
  */
 
+const occupancyModel = require('../models/occupancyModel');
+
 const LATE_CHECKOUT_BLOCK_HOUR = 17;
 const EARLY_CHECKIN_BLOCK_HOUR = 10;
 
@@ -41,7 +43,7 @@ function effectiveRange(row) {
 
 // Columns to select to feed `effectiveRange`; a minimal schema without the times simply has none.
 function timeColumnsOf(database) {
-  const names = new Set(database.prepare('PRAGMA table_info(reservations)').all().map((c) => c.name));
+  const names = new Set(occupancyModel.pragmaTableInfo(database).map((c) => c.name));
   return ['checkInTime', 'checkOutTime'].filter((c) => names.has(c));
 }
 

@@ -15,6 +15,7 @@
  */
 const { AsyncLocalStorage } = require('node:async_hooks');
 const { makeImmediateByDefault } = require('../../payments/utils/immediateTransactions');
+const stayWriteTrailModel = require('../models/stayWriteTrailModel');
 
 const als = new AsyncLocalStorage();
 const UPDATES_STAYS = /\bUPDATE\s+(?:OR\s+\w+\s+)?reservations\b/i;
@@ -23,16 +24,11 @@ function install(db) {
   if (db.__stayWriteTrail) return;
   db.__stayWriteTrail = true;
   makeImmediateByDefault(db);
-  db.exec(`
-    CREATE TEMP TABLE IF NOT EXISTS stay_writes (seq INTEGER PRIMARY KEY, id INTEGER, before TEXT, after TEXT);
-    CREATE TEMP TRIGGER IF NOT EXISTS stay_writes_trail AFTER UPDATE OF updatedAt ON main.reservations
-    WHEN OLD.updatedAt IS NOT NEW.updatedAt
-    BEGIN INSERT INTO stay_writes (id, before, after) VALUES (OLD.id, OLD.updatedAt, NEW.updatedAt); END;
-  `);
-  const read = db.prepare('SELECT seq, id, before, after FROM stay_writes ORDER BY seq');
-  const lastSeq = db.prepare('SELECT COALESCE(MAX(seq), 0) AS seq FROM stay_writes');
+  stayWriteTrailModel.createSchema(db);
+  const read = stayWriteTrailModel.prepareSelectStayWrites(db);
+  const lastSeq = stayWriteTrailModel.prepareSelectStayWrites2(db);
   const mark = () => lastSeq.get().seq;
-  const clear = db.prepare('DELETE FROM stay_writes');
+  const clear = stayWriteTrailModel.prepareDeleteStayWrites(db);
   const drain = (since = 0) => {
     // Inside a transaction the rows are not final: a rollback removes them with the write. They are taken once
     // the outermost transaction has committed.

@@ -13,6 +13,8 @@
  * before the engine prices the line, so its key is the one it keeps after the write. A number is never given twice; a rolled-back one is just not used.
  */
 
+const lineRowTargetModel = require('../models/lineRowTargetModel');
+
 const cache = new WeakMap();
 
 function hasLineId(db, table) {
@@ -20,7 +22,7 @@ function hasLineId(db, table) {
   if (!tables) { tables = new Map(); cache.set(db, tables); }
   if (!tables.has(table)) {
     let present = false;
-    try { present = db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === 'lineId'); } catch { present = false; }
+    try { present = lineRowTargetModel.pragmaTableInfo(db, table).some((c) => c.name === 'lineId'); } catch { present = false; }
     tables.set(table, present);
   }
   return tables.get(table);
@@ -34,8 +36,8 @@ function articleRowWhere(db, table, articleColumn, { sasFirst = false, sasOnly =
 }
 
 function nextLineId(db, table) {
-  db.prepare('UPDATE line_id_sequence SET last = last + 1 WHERE tbl = ?').run(table);
-  return Number(db.prepare('SELECT last FROM line_id_sequence WHERE tbl = ?').get(table).last);
+  lineRowTargetModel.updateLineIdSequenceLast(db, table);
+  return Number(lineRowTargetModel.findLineIdSequenceByTbl(db, table).last);
 }
 
 module.exports = { hasLineId, articleRowWhere, nextLineId };

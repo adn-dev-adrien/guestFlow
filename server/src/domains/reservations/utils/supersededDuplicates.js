@@ -13,6 +13,7 @@
 
 const { todayIso } = require('../../../shared/localDate');
 const { heldStays } = require('./stayHolds');
+const supersededDuplicatesModel = require('../models/supersededDuplicatesModel');
 
 const REASON = 'disabled-source-duplicate';
 
@@ -44,26 +45,9 @@ const sitsWithin = (stay, keeper) => stay.startDate >= keeper.startDate && stay.
  * }}
  */
 function findCandidates(db) {
-  const hidden = db.prepare(`
-    SELECT r.id, r.propertyId, r.startDate, r.endDate, ${carriesMoneySql(db, 'r')} AS carriesMoney
-      FROM reservations r
-     WHERE r.kind = 'reservation' AND ${HIDDEN_BY_OLD_FILTER}
-     ORDER BY r.id
-  `).all();
-  const earliestVisibleOverlap = db.prepare(`
-    SELECT r.id, r.startDate, r.endDate FROM reservations r
-     WHERE r.kind = 'reservation' AND r.propertyId = ? AND r.id != ? AND NOT ${HIDDEN_BY_OLD_FILTER}
-       AND r.startDate < ? AND r.endDate > ?
-     ORDER BY r.startDate, r.id
-     LIMIT 1
-  `);
-  const hiddenOverlap = db.prepare(`
-    SELECT r.id FROM reservations r
-     WHERE r.kind = 'reservation' AND r.propertyId = ? AND r.id != ? AND ${HIDDEN_BY_OLD_FILTER}
-       AND r.startDate < ? AND r.endDate > ?
-     ORDER BY r.startDate, r.id
-     LIMIT 1
-  `);
+  const hidden = supersededDuplicatesModel.listReservationsByKind(db, carriesMoneySql(db, 'r'), HIDDEN_BY_OLD_FILTER);
+  const earliestVisibleOverlap = supersededDuplicatesModel.prepareSelectReservationsByKindAndPropertyId(db, HIDDEN_BY_OLD_FILTER);
+  const hiddenOverlap = supersededDuplicatesModel.prepareSelectReservationsByKindAndPropertyId2(db, HIDDEN_BY_OLD_FILTER);
 
   const result = { superseded: [], flagged: [], keptVisible: [], conflicts: [] };
   const conflict = (id, otherId, why) => result.conflicts.push({ id, otherId, why });
@@ -84,7 +68,7 @@ function findCandidates(db) {
 }
 
 function numberOf(db, id) {
-  const row = db.prepare('SELECT reservationNumber FROM reservations WHERE id = ?').get(id);
+  const row = supersededDuplicatesModel.findReservationsReservationNumberById(db, id);
   return (row && row.reservationNumber) || `#${id}`;
 }
 
@@ -112,14 +96,9 @@ const CONFLICT_WHY = {
  */
 function setAsideDuplicates(db) {
   const found = findCandidates(db);
-  const mark = db.prepare(`
-    UPDATE reservations
-       SET kind = 'superseded', supersededAt = datetime('now'), supersededByReservationId = ?, supersededReason = ?,
-           updatedAt = datetime('now')
-     WHERE id = ? AND kind = 'reservation'
-  `);
-  const flag = db.prepare("UPDATE reservations SET bookingConflictAt = ? WHERE id = ? AND ifnull(bookingConflictAt, '') = ''");
-  const audit = db.prepare('INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, ?, ?)');
+  const mark = supersededDuplicatesModel.prepareUpdateReservationsKind(db);
+  const flag = supersededDuplicatesModel.prepareUpdateReservationsBookingConflictAt(db);
+  const audit = supersededDuplicatesModel.prepareInsertReservationHistory(db);
   const now = new Date().toISOString();
   db.transaction(() => {
     for (const { id, byReservationId } of found.superseded) {
@@ -151,14 +130,10 @@ const frDate = (iso) => String(iso).slice(0, 10).split('-').reverse().join('/');
  * @returns {{ ok: true, byReservationId: number } | { ok: false, status: number, error: string, code: string }}
  */
 function setAsideOne(db, id, { actor = 'administrateur' } = {}) {
-  const stay = db.prepare('SELECT id, kind, propertyId, startDate, endDate FROM reservations WHERE id = ?').get(Number(id));
+  const stay = supersededDuplicatesModel.findReservationsById2(db, Number(id));
   if (!stay) return { ok: false, status: 404, error: 'Réservation non trouvée', code: 'NOT_FOUND' };
   if (stay.kind !== 'reservation') return { ok: false, status: 409, error: 'Seule une réservation peut être écartée comme doublon.', code: 'NOT_A_RESERVATION' };
-  const others = db.prepare(`
-    SELECT id, startDate, endDate FROM reservations
-     WHERE kind = 'reservation' AND propertyId = ? AND id != ? AND startDate < ? AND endDate > ?
-     ORDER BY startDate, id
-  `).all(stay.propertyId, stay.id, stay.endDate, stay.startDate);
+  const others = supersededDuplicatesModel.listReservationsIdStartDateEndDateByKindAndPropertyId(db, stay.propertyId, stay.id, stay.endDate, stay.startDate);
   if (others.length === 0) return { ok: false, status: 409, error: 'Aucun autre séjour ne chevauche ces nuits : rien à écarter.', code: 'NO_KEEPER' };
   if (others.length > 1) return { ok: false, status: 409, error: 'Plusieurs séjours chevauchent ces nuits : écarter le doublon depuis le bon séjour.', code: 'AMBIGUOUS_KEEPER' };
   const keeperId = others[0].id;
@@ -176,23 +151,16 @@ function setAsideOne(db, id, { actor = 'administrateur' } = {}) {
     };
   }
   db.transaction(() => {
-    db.prepare(`
-      UPDATE reservations
-         SET kind = 'superseded', supersededAt = datetime('now'), supersededByReservationId = ?, supersededReason = ?, updatedAt = datetime('now')
-       WHERE id = ? AND kind = 'reservation'
-    `).run(keeperId, OPERATOR_REASON, stay.id);
+    supersededDuplicatesModel.updateReservationsKind(db, keeperId, OPERATOR_REASON, stay.id);
     withdrawSupersededLinks(db, stay.id);
     // The keeper no longer overlaps anything: its « Conflit de dates » flag has nothing left to say.
-    const stillOverlapped = db.prepare(`
-      SELECT 1 FROM reservations o, reservations k
-       WHERE k.id = ? AND o.kind = 'reservation' AND o.propertyId = k.propertyId AND o.id != k.id AND o.startDate < k.endDate AND o.endDate > k.startDate LIMIT 1
-    `).get(keeperId);
+    const stillOverlapped = supersededDuplicatesModel.findReservationsByIdAndKind(db, keeperId);
     // A privatization's held property is a stay of that property too (domain-privatization rule 12).
-    const keeperRow = db.prepare('SELECT propertyId, startDate, endDate FROM reservations WHERE id = ?').get(keeperId);
+    const keeperRow = supersededDuplicatesModel.findReservationsPropertyIdStartDateEndDateById(db, keeperId);
     const stillHeld = heldStays({ propertyId: keeperRow.propertyId, from: keeperRow.startDate, to: keeperRow.endDate, excludeIds: [keeperId] })
       .some((h) => h.startDate < keeperRow.endDate && h.endDate > keeperRow.startDate);
-    if (!stillOverlapped && !stillHeld) db.prepare("UPDATE reservations SET bookingConflictAt = NULL WHERE id = ? AND ifnull(bookingConflictAt, '') != ''").run(keeperId);
-    db.prepare('INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, ?, ?)').run(stay.id, 'superseded', JSON.stringify([
+    if (!stillOverlapped && !stillHeld) supersededDuplicatesModel.updateReservationsBookingConflictAt(db, keeperId);
+    supersededDuplicatesModel.insertReservationHistory(db, stay.id, JSON.stringify([
       { field: 'kind', label: 'Statut', fromText: 'Réservation', toText: 'Doublon écarté' },
       { field: 'supersededByReservationId', label: 'Doublon de', fromText: null, toText: `Réservation ${numberOf(db, keeperId)}` },
       { field: 'supersededReason', label: 'Motif', fromText: null, toText: 'Écarté par l’opérateur' },
@@ -204,17 +172,15 @@ function setAsideOne(db, id, { actor = 'administrateur' } = {}) {
 
 /** True when the ONE other stay overlapping `stay`'s nights is `keeperId` (the check that lets an operator set-aside be undone). */
 function soleOverlapIs(db, stay, keeperId) {
-  const others = db.prepare(`
-    SELECT id FROM reservations WHERE kind = 'reservation' AND propertyId = ? AND id != ? AND startDate < ? AND endDate > ?
-  `).all(stay.propertyId, stay.id, stay.endDate, stay.startDate);
+  const others = supersededDuplicatesModel.listReservationsIdByKindAndPropertyId(db, stay.propertyId, stay.id, stay.endDate, stay.startDate);
   return others.length === 1 && others[0].id === Number(keeperId);
 }
 
 /** Stamps the « Conflit de dates » flag on both stays of a pair that overlaps again after a restore. */
 function flagConflictPair(db, id, otherId) {
   const now = new Date().toISOString();
-  const flag = db.prepare("UPDATE reservations SET bookingConflictAt = ? WHERE id = ? AND ifnull(bookingConflictAt, '') = ''");
-  const audit = db.prepare('INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, ?, ?)');
+  const flag = supersededDuplicatesModel.prepareUpdateReservationsBookingConflictAt(db);
+  const audit = supersededDuplicatesModel.prepareInsertReservationHistory(db);
   for (const [stayId, otherStayId] of [[id, otherId], [otherId, id]]) {
     if (flag.run(now, stayId).changes === 0) continue;
     audit.run(stayId, 'update', JSON.stringify([{

@@ -37,6 +37,7 @@ const { settleTaxFall } = require('../../pricing/utils/touristTaxFallBooking');
 const paymentSettlementsModel = require('../../payments/models/paymentSettlementsModel');
 
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
+const cancelReservationModel = require('../models/cancelReservationModel');
 
 // specs/payments/direct-installments.md rule 46 — what the installments of a plan collected, and how the accounting booked
 // each one: its tourist-tax share (rule 39) and its revenue per bucket, installment by installment.
@@ -218,21 +219,20 @@ function cancellationNettedRefundIds(deps, reservationId, refunds, vatRate = 0) 
 // received compensation paired with; both columns are guarded for a schema that predates them.
 function writeCancellationRecords(deps, reservationId, { refundId, compensationId, vatRate }) {
   const { database, refundsModel } = deps;
-  const present = (table) => Boolean(database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table));
+  const present = (table) => Boolean(cancelReservationModel.findSqliteMasterByTypeAndName(database, table));
   if (present('refund_nettings')) {
     const netted = cancellationNettedRefundIds(deps, reservationId, refundsModel.listByReservation(reservationId), vatRate);
-    const insert = database.prepare('INSERT OR IGNORE INTO refund_nettings (avoirId, refundId) VALUES (?, ?)');
+    const insert = cancelReservationModel.prepareInsertRefundNettings(database);
     for (const nettedId of netted || []) insert.run(refundId, nettedId);
   }
-  if (compensationId != null && database.prepare('PRAGMA table_info(cancellation_compensations)').all().some((c) => c.name === 'refundId')) {
-    database.prepare('UPDATE cancellation_compensations SET refundId = ? WHERE id = ?').run(refundId, compensationId);
+  if (compensationId != null && cancelReservationModel.pragmaTableInfo(database).some((c) => c.name === 'refundId')) {
+    cancelReservationModel.updateCancellationCompensationsRefundId(database, refundId, compensationId);
   }
 }
 
 function storeCancellationFigures(database, reservationId, { keptFromGuest, indemnityAmount }) {
-  if (!database.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'cancellationKeptCents')) return;
-  database.prepare('UPDATE reservations SET cancellationKeptCents = ?, cancellationIndemnityCents = ? WHERE id = ?')
-    .run(Math.max(0, Math.round(keptFromGuest * 100)), Math.max(0, Math.round(indemnityAmount * 100)), reservationId);
+  if (!cancelReservationModel.pragmaTableInfo2(database).some((c) => c.name === 'cancellationKeptCents')) return;
+  cancelReservationModel.updateReservationsCancellationKeptCents(database, Math.max(0, Math.round(keptFromGuest * 100)), Math.max(0, Math.round(indemnityAmount * 100)), reservationId);
 }
 
 // What a cancellation cannot go through: an unknown stay, one already cancelled, a platform booking.

@@ -29,6 +29,8 @@ const { lineRefsByKey, taxRoutedToComplement } = require('../../payments/utils/p
 const { computeTaxTtcForKind } = require('../../finance/utils/accounting/legacyBucketSplit');
 const { coverageOf } = require('../../payments/utils/paymentCoverage');
 const { methodLabel } = require('../../payments/utils/paymentTenders');
+const storedSummaryModel = require('../models/storedSummaryModel');
+const storedSummaryReadsModel = require('../models/storedSummaryReadsModel');
 const flag = (v) => Number(v || 0) === 1;
 const lineRefOf = (table, lineId) => (lineId == null ? null : lineRef(table, lineId));
 
@@ -42,10 +44,6 @@ function storedStayDiscountLine(row, amount) {
     displayLabel: stayDiscountDisplayLabel({ mode: request.mode, value: request.value, label: request.label }),
     amount,
   };
-}
-
-function safeAll(db, sql, ...params) {
-  try { return db.prepare(sql).all(...params); } catch { return []; }
 }
 
 // An offered line is saved at 0: its real price is what the unit price and the billed units make. A line
@@ -64,15 +62,10 @@ function dueOf(line, offered, gross) {
 
 function storedOptionLines(db, row) {
   const defaultOffered = new Set(
-    safeAll(db, 'SELECT optionId FROM property_option_defaults WHERE propertyId = ? AND offered = 1', row.propertyId)
+    storedSummaryReadsModel.listPropertyOptionDefaultsByPropertyIdAndOffered(db, row.propertyId)
       .map((r) => Number(r.optionId)),
   );
-  const options = safeAll(db, `
-    SELECT ro.optionId, o.title, ro.quantity, ro.unitPrice, ro.billedUnits, ro.priceType, ro.totalPrice,
-           COALESCE(o.showsPlanningCard, 0) AS isCard, COALESCE(o.isCancellationInsurance, 0) AS isInsurance,
-           ro.offered, ro.inComplement, ro.collectAt, ro.acompteContribTtc, ro.soldeContribTtc, ro.lineId, ro.discountCents, ro.stayDiscountShareCents
-      FROM reservation_options ro LEFT JOIN options o ON o.id = ro.optionId
-     WHERE ro.reservationId = ? ORDER BY o.title COLLATE NOCASE`, row.id).map((r) => {
+  const options = storedSummaryReadsModel.listReservationOptionsByReservationId(db, row.id).map((r) => {
     const offered = flag(r.offered);
     const real = realPrice(r, offered);
     return {
@@ -94,9 +87,7 @@ function storedOptionLines(db, row) {
       lineRef: lineRefOf('reservation_options', r.lineId),
     };
   });
-  const customs = safeAll(db, `
-    SELECT id, lineId, description, amount, offered, inComplement, collectAt, acompteContribTtc, soldeContribTtc, discountCents, stayDiscountShareCents
-      FROM reservation_custom_options WHERE reservationId = ?${notDepartureCharge(db)} ORDER BY sortOrder, id`, row.id).map((r) => {
+  const customs = storedSummaryReadsModel.listReservationCustomOptionsByReservationId(db, notDepartureCharge(db), row.id).map((r) => {
     const offered = flag(r.offered);
     return {
       isCustom: true,
@@ -122,11 +113,7 @@ function storedOptionLines(db, row) {
 }
 
 function storedResourceLines(db, row) {
-  return safeAll(db, `
-    SELECT rr.resourceId, r.name, rr.quantity, rr.unitPrice, rr.billedUnits, rr.priceType, rr.totalPrice,
-           rr.offered, rr.inComplement, rr.collectAt, rr.acompteContribTtc, rr.soldeContribTtc, rr.lineId, rr.discountCents, rr.stayDiscountShareCents
-      FROM reservation_resources rr LEFT JOIN resources r ON r.id = rr.resourceId
-     WHERE rr.reservationId = ? ORDER BY r.name COLLATE NOCASE`, row.id).map((r) => {
+  return storedSummaryReadsModel.listReservationResourcesByReservationId(db, row.id).map((r) => {
     const offered = flag(r.offered);
     const real = realPrice(r, offered);
     return {
@@ -153,8 +140,7 @@ function storedResourceLines(db, row) {
  * live card compares them): « Détail » is then not offered.
  */
 function storedNightlyBreakdown(db, row, nightsTotal) {
-  const nights = safeAll(db, `
-    SELECT date, seasonLabel, pricingMode, price FROM reservation_nights WHERE reservationId = ? ORDER BY date`, row.id)
+  const nights = storedSummaryReadsModel.listReservationNightsByReservationId(db, row.id)
     .map((n, index) => ({
       date: n.date, nightNumber: index + 1, pricingMode: n.pricingMode, seasonLabel: n.seasonLabel, price: round2(n.price),
     }));
@@ -171,10 +157,10 @@ const TOURIST_TAX = 'Taxe de séjour';
 
 function paymentWords(db, row) {
   const settlements = new Map();
-  for (const r of safeAll(db, 'SELECT s.id, t.method FROM payment_settlements s JOIN payment_tenders t ON t.settlementId = s.id WHERE s.reservationId = ? ORDER BY t.id', row.id)) {
+  for (const r of storedSummaryReadsModel.listPaymentSettlementsByReservationId(db, row.id)) {
     settlements.set(String(r.id), [...(settlements.get(String(r.id)) || []), methodLabel(r.method)]);
   }
-  const plan = new Map(safeAll(db, 'SELECT id, number FROM reservation_installments WHERE reservationId = ?', row.id).map((r) => [String(r.id), r.number]));
+  const plan = new Map(storedSummaryReadsModel.listReservationInstallmentsByReservationId(db, row.id).map((r) => [String(r.id), r.number]));
   return (key) => {
     if (PAYMENT_WORDS[key]) return PAYMENT_WORDS[key];
     const [kind, id] = key.split(':');
@@ -216,7 +202,7 @@ function unfiledMoneyOf(db, row, allocations) {
   let settlements = [];
   if (ids.length) {
     try {
-      settlements = db.prepare(`SELECT id, targetKind, targetKey, parts FROM payment_settlements WHERE reservationId = ? AND id IN (${ids.map(() => '?').join(',')})`).all(row.id, ...ids);
+      settlements = storedSummaryModel.listPaymentSettlementsByReservationIdAndId(db, ids.map(() => '?').join(','), row.id, ...ids);
     } catch { return none; }
   }
   const kindsByPool = { pre: new Set(), complement: new Set(), endOfStay: new Set(), any: new Set() };
@@ -246,7 +232,7 @@ function unfiledMoneyOf(db, row, allocations) {
     for (const [id, keys] of installmentKeys) {
       let split = null;
       try {
-        const stored = db.prepare('SELECT paidSplit FROM reservation_installments WHERE id = ? AND reservationId = ?').get(Number(id), row.id);
+        const stored = storedSummaryModel.findReservationInstallmentsByIdAndReservationId(db, Number(id), row.id);
         if (stored) split = parsePaidSplit(stored.paidSplit) || computeInstallmentPaidSplit(db, Number(id));
       } catch { /* an installment that cannot be read carries no tax share */ }
       installmentTax.set(id, Math.min(Math.max(0, Number(split && split.taxCents) || 0), unfiledOf(keys)));
@@ -337,7 +323,7 @@ function attachLiveCoverage({ db, row, quote }) {
   // to the stored line of THAT property and article (in stored order when it holds several), never to the article's first line whichever property it is on.
   const propertyLines = new Map();
   const propertyScopedArticles = new Set();
-  for (const stored of safeAll(db, 'SELECT lineId, optionId, propertyId FROM reservation_options WHERE reservationId = ? AND propertyId IS NOT NULL ORDER BY lineId', row.id)) {
+  for (const stored of storedSummaryReadsModel.listReservationOptionsByReservationIdAndPropertyId(db, row.id)) {
     const key = `${Number(stored.propertyId)}|${Number(stored.optionId)}`;
     propertyScopedArticles.add(Number(stored.optionId));
     propertyLines.set(key, [...(propertyLines.get(key) || []), lineRef('reservation_options', stored.lineId)]);
@@ -354,7 +340,7 @@ function attachLiveCoverage({ db, row, quote }) {
   // The live quote does not know when a line is collected: the moment (`collectAt`) is the stored line's, by its ref.
   const collectAtByRef = new Map();
   for (const table of ['reservation_options', 'reservation_custom_options', 'reservation_resources']) {
-    for (const stored of safeAll(db, `SELECT lineId, collectAt FROM ${table} WHERE reservationId = ?`, row.id)) collectAtByRef.set(lineRef(table, stored.lineId), stored.collectAt || null);
+    for (const stored of storedSummaryReadsModel.listTableByReservationId(db, table, row.id)) collectAtByRef.set(lineRef(table, stored.lineId), stored.collectAt || null);
   }
   const named = (list) => (list || []).map((line) => {
     const ref = refOf(line);

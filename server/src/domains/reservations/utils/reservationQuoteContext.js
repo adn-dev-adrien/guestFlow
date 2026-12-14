@@ -17,8 +17,9 @@ const { isTouristTaxFrozenInQuote } = require('../../pricing/utils/touristTaxFre
 const { DEFAULT_PAYOUT_DUE_DAYS } = require('../../finance/utils/platformPayout');
 const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
 const { roundMoney } = require('../../../shared/money');
+const reservationQuoteContextModel = require('../models/reservationQuoteContextModel');
 
-const refundLinesReady = (db) => db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name IN ('reservation_refunds', 'reservation_refund_lines')").get().n === 2;
+const refundLinesReady = (db) => reservationQuoteContextModel.countSqliteMasterByTypeAndName(db).n === 2;
 const { create: createStayRepository } = require('../ports/stayRepository');
 
 // specs/sas/mid-stay-extras-to-end-of-stay-complement.md — everything the engine needs to keep the
@@ -111,8 +112,7 @@ function scheduleQuoteInputs(db, bookingId, { editedStartDate, newDevis = false 
 function devisPromiseOf(db, reservationId) {
   let devis = null;
   try {
-    devis = db.prepare("SELECT startDate, validUntil, depositAmount, platform FROM reservations WHERE kind = 'devis' AND convertedReservationId = ? ORDER BY id DESC LIMIT 1")
-      .get(Number(reservationId));
+    devis = reservationQuoteContextModel.findReservationsByKindAndConvertedReservationId(db, Number(reservationId));
   } catch { return null; }
   return devis && devis.validUntil ? { startDate: devis.startDate, validUntil: devis.validUntil, depositAmount: devis.depositAmount, platform: devis.platform } : null;
 }

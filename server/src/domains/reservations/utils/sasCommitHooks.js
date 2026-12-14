@@ -21,6 +21,7 @@
 const registry = require('../../../plugins/sdk/registry');
 const { roundMoneyStrict } = require('../../../shared/money');
 const { notDepartureCharge } = require('./departureChargeLines');
+const sasCommitHooksModel = require('../models/sasCommitHooksModel');
 
 function liveHooks() {
   return registry.all()
@@ -29,15 +30,14 @@ function liveHooks() {
 }
 
 const hasColumn = (db, table, column) => {
-  try { return db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column); } catch { return false; }
+  try { return sasCommitHooksModel.pragmaTableInfo(db, table).some((c) => c.name === column); } catch { return false; }
 };
 
 // The lines plugins billed on this stay before. Their labels let the commit drop a copy an older
 // dialog carries back (rule 7); those of a plugin that is not live are kept as stored (rule 8).
 function storedPluginLines(db, reservationId) {
   if (!hasColumn(db, 'reservation_custom_options', 'sasLineKey')) return [];
-  return db.prepare(`SELECT description, amount, offered, sasLineKey FROM reservation_custom_options WHERE reservationId = ? AND sasLineKey IS NOT NULL${notDepartureCharge(db)}`)
-    .all(Number(reservationId));
+  return sasCommitHooksModel.listReservationCustomOptionsByReservationIdAndSasLineKey(db, notDepartureCharge(db), Number(reservationId));
 }
 
 /**

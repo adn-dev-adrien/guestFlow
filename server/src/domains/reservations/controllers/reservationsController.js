@@ -85,6 +85,7 @@ const { reservationBlocks } = require('../../../plugins/hostSupport/pluginReserv
 const staySeams = require('../utils/staySeams');
 const { composes: composesStay } = require('../utils/stayComposers');
 const { roundMoneyStrict, toCentsStrict, toCents } = require('../../../shared/money');
+const reservationsControllerModel = require('../models/reservationsControllerModel');
 
 // specs/plugins/plugins-phase-3b-neat.md rule 5 — while no plugin offers the cancellation insurance, a booking
 // keeps the line it carries exactly as stored and cannot gain one. Applies the gate to the engine
@@ -194,7 +195,7 @@ function ledgerFor({ row, quote = null, live = {}, propertyId = null, overpaymen
   let cautionAmount = Number(row && row.cautionAmount) || 0;
   if (!(row && Number(row.cautionReceived || 0) === 1)) {
     const pid = Number(propertyId || (row && row.propertyId) || 0);
-    const prop = pid ? db.prepare('SELECT defaultCautionAmount FROM properties WHERE id = ?').get(pid) : null;
+    const prop = pid ? reservationsControllerModel.findPropertiesDefaultCautionAmountById(db, pid) : null;
     const composedCaution = id ? cautionDefaultOf(db, id) : null;
     cautionAmount = Number(row && row.cautionWaived) === 1 ? 0 : (composedCaution != null ? composedCaution : (Number(prop && prop.defaultCautionAmount) || 0));
   }
@@ -243,7 +244,7 @@ function storedAccommodationPreArrivalOf(row) {
   let taxOnArrival = Number(row.touristTaxInComplement || 0) === 1;
   try {
     const { taxOnArrivalSql } = require('../../pricing/utils/touristTaxFreeze');
-    const hit = db.prepare(`SELECT ${taxOnArrivalSql(db)} AS onArrival FROM reservations r WHERE r.id = ?`).get(Number(row.id));
+    const hit = reservationsControllerModel.findReservationsOnArrivalById(db, taxOnArrivalSql(db), Number(row.id));
     if (hit) taxOnArrival = Boolean(hit.onArrival);
   } catch { /* the stored flag decides */ }
   const preArrival = Number(row.depositAmount || 0) + Number(row.balanceAmount || 0);
@@ -302,7 +303,7 @@ const CLIENT_REQUIRED = { error: 'Un client est requis pour enregistrer la rése
 function unknownClient(err, clientId) {
   if (!err || err.code !== 'SQLITE_CONSTRAINT_FOREIGNKEY') return false;
   const id = positiveId(clientId);
-  return Boolean(id) && !db.prepare('SELECT 1 FROM clients WHERE id = ?').get(id);
+  return Boolean(id) && !reservationsControllerModel.findClientsById(db, id);
 }
 
 function normalisePlatform(platform) {
@@ -413,9 +414,7 @@ function hasBedLinenOption(reservationOptions) {
     .filter((n) => Number.isFinite(n) && n > 0);
   if (ids.length === 0) return false;
   const placeholders = ids.map(() => '?').join(',');
-  const row = db.prepare(
-    `SELECT 1 FROM options WHERE id IN (${placeholders}) AND countsAsBedLinen = 1 LIMIT 1`,
-  ).get(...ids);
+  const row = reservationsControllerModel.findOptionsByIdAndCountsAsBedLinen(db, placeholders, ...ids);
   return Boolean(row);
 }
 
@@ -501,7 +500,7 @@ function insertResourceLines(reservationId, quote, { propertyId, startDate, endD
 // `alsoExcludeId` forgives one more stay's slots — its keeper (calendar-property-parity rule 34).
 function refuseSessionConflict(res, resources, reservationId = null, { judgeStored = false, alsoExcludeId = null } = {}) {
   const conflict = firstSessionConflict(resources, (resourceId) => {
-    try { return (db.prepare('SELECT quantity FROM resources WHERE id = ?').get(resourceId) || {}).quantity; } catch { return 1; }
+    try { return (reservationsControllerModel.findResourcesQuantityById(db, resourceId) || {}).quantity; } catch { return 1; }
   }, {
     occupiedOn: (resourceId, date) => resourceOtherUsesModel.occupiedOn({ resourceId, date, excludeReservationId: alsoExcludeId ? [reservationId, alsoExcludeId] : reservationId }),
     turnoverOf: (resourceId) => resourceOtherUsesModel.turnoverOf(resourceId),
@@ -533,7 +532,7 @@ function refuseLockedSessionMove(res, resources, reservationId, now = stayClockM
   const moved = sessionMoveLock.firstLockedMoveOfLines(resources, {
     storedOf,
     heatUpOf: (resourceId) => {
-      try { return (db.prepare('SELECT heatUpMinutes FROM resources WHERE id = ?').get(resourceId) || {}).heatUpMinutes; } catch { return 0; }
+      try { return (reservationsControllerModel.findResourcesHeatUpMinutesById(db, resourceId) || {}).heatUpMinutes; } catch { return 0; }
     },
     now,
   });
@@ -995,7 +994,7 @@ function settleArrivalPayment(req, res) {
   if (dueCents > 0 && paymentSettlementService.toCents(req.body?.expectedAmountCents) !== dueCents) {
     return res.status(409).json({ error: 'Le montant à encaisser a changé. Rechargez la fiche.', code: 'AMOUNT_CHANGED' });
   }
-  const prepared = paymentSettlementService.prepare({
+  const prepared = paymentSettlementService.prepareSettlement({
     tenders: req.body?.tenders, dueCents, shortfall: req.body?.shortfall,
     reservationId: id, target: { kind: 'arrivalGroup', buckets: collectible.map((b) => b.bucket) },
   });
@@ -1292,7 +1291,7 @@ function getHistory(req, res) {
 // (specs/devis/devis-extras-parity-and-price-lock.md §3 rule 14). Unknown id → treated as expired: nothing to
 // replay anyway.
 function isDevisPricingExpired(devisId) {
-  const row = db.prepare("SELECT validUntil FROM reservations WHERE id = ? AND kind = 'devis'").get(devisId);
+  const row = reservationsControllerModel.findReservationsByIdAndKind(db, devisId);
   if (!row) return true;
   return isDevisExpired(row.validUntil, getTodayIsoDate());
 }
@@ -1336,7 +1335,7 @@ function pricingNoticesOf({ quote, body, storedRow }) {
   if (stale) notices.push(stale);
   const platform = String(body.platform || '');
   if (platform && platform.toLowerCase() !== 'direct') {
-    const configured = db.prepare('SELECT name, commissionPercent FROM platforms WHERE lower(name) = lower(?)').get(platform) || {};
+    const configured = reservationsControllerModel.findPlatforms(db, platform) || {};
     const odd = platformCommissionOdd({
       commission: Number(body.platformCommissionAmount || 0) + Number(body.acompteCommissionAmount || 0),
       gross: quote.platformGrossAmount || quote.totalStayPrice,
@@ -1411,8 +1410,8 @@ function platformPriceCheckOf({ quote, body, propertyId, storedRow, devisId, nig
     nightsReplayed,
     today: getTodayIsoDate(),
     loadContext: () => ({
-      rules: db.prepare('SELECT * FROM pricing_rules WHERE propertyId = ? ORDER BY startDate').all(propertyId),
-      property: db.prepare('SELECT extraGuestPrice FROM properties WHERE id = ?').get(propertyId) || {},
+      rules: reservationsControllerModel.listPricingRulesByPropertyId(db, propertyId),
+      property: reservationsControllerModel.findPropertiesExtraGuestPriceById(db, propertyId) || {},
       grid: propertiesModel.platformPrices(propertyId),
       tariffChangedSinceBooking: getTariffJournal().hasEventAfter(propertyId, bookingDate),
     }),
@@ -1451,7 +1450,7 @@ async function calculatePrice(req, res) {
   // Rule 15 — the numbers of the lines and the party, before anything reads them.
   const inputRefusal = lineInputRefusal(req.body, quotedRowId > 0 ? bookingLinesModel.getStoredTypedCounts(quotedRowId) : {}, quotedStored);
   if (inputRefusal) return res.status(400).json(inputRefusal);
-  const quotedRow = quotedRowId > 0 ? db.prepare('SELECT startDate, endDate FROM reservations WHERE id = ?').get(quotedRowId) : null;
+  const quotedRow = quotedRowId > 0 ? reservationsControllerModel.findReservationsStartDateEndDateById(db, quotedRowId) : null;
   const datesRefusal = stayDatesRefusal(req.body.startDate, req.body.endDate, { stored: quotedRow });
   if (datesRefusal) return res.status(400).json(stayDatesRefusalBody(datesRefusal));
   // Rule 13 (second reading) — the occurrences and sessions lie on the stay's days, unless already stored.
@@ -1466,7 +1465,7 @@ async function calculatePrice(req, res) {
   if (typeof db.ensureDefaultTimedOptionsForProperty === 'function' && Number.isFinite(propertyId) && propertyId > 0) {
     // specs/tech/reservations-backend-mvc.md rule 26 (audit R40-RES-L1) — the default timed options are linked to a real
     // logement only: one that names nothing is refused as on suggest-beds (that INSERT was a foreign-key 500).
-    if (!db.prepare('SELECT 1 FROM properties WHERE id = ?').get(propertyId)) return res.status(404).json({ error: 'Logement non trouvé' });
+    if (!reservationsControllerModel.findPropertiesExistsById(db, propertyId)) return res.status(404).json({ error: 'Logement non trouvé' });
     db.ensureDefaultTimedOptionsForProperty(propertyId);
   }
 
@@ -1755,7 +1754,7 @@ function manualPriceReviewOf({ body, quote, engineInput, storedRow }) {
     ...(snapshot ? { lockedNightlyBreakdown: snapshot.lockedNightlyBreakdown, lockedTariff: snapshot.lockedTariff } : {}),
   });
   if (!referenceQuote || referenceQuote.error) return null;
-  const nameOf = (id) => (db.prepare('SELECT name FROM properties WHERE id = ?').get(id) || {}).name || '';
+  const nameOf = (id) => (reservationsControllerModel.findPropertiesNameById(db, id) || {}).name || '';
   return buildManualPriceReview({
     customPrice: body.customPrice,
     reference: {
@@ -2140,7 +2139,7 @@ const formatEurosFr = (n) => require('../utils/reservationLedger').formatEuros(n
 
 // Loop r1 prod-data-3 — with the property's acompte switched off the engine ignores a typed acompte (schedule.js, rule 5).
 function acompteOffRefusal(propertyId) {
-  const property = db.prepare('SELECT depositEnabled FROM properties WHERE id = ?').get(Number(propertyId));
+  const property = reservationsControllerModel.findPropertiesDepositEnabledById(db, Number(propertyId));
   if (property && property.depositEnabled != null && Number(property.depositEnabled) !== 1) {
     return 'Le logement n’a pas d’acompte : aucun acompte ne peut être saisi.';
   }
@@ -2668,7 +2667,7 @@ function applyUpdate(req, res, pastUnlocked, {
   const restoredIncludedLines = composedStay && ['multi', 'privatization'].includes(req.body.stayCompositionMode)
     ? carriedIncludedServicesToRestore({
       leadPropertyId: propertyId,
-      carriedLines: db.prepare('SELECT optionId, propertyId, COALESCE(stayWide, 0) AS stayWide FROM reservation_options WHERE reservationId = ?').all(id),
+      carriedLines: reservationsControllerModel.listReservationOptionsByReservationId(db, id),
       submittedLines: rawUpdateOptions || [],
       includedPropertyIds: ((req.body.stayComposition && req.body.stayComposition.properties) || []).filter((row) => row.occupied).map((row) => Number(row.propertyId)),
       defaultsModel: propertyOptionDefaultsModel,
@@ -2908,7 +2907,7 @@ function applyUpdate(req, res, pastUnlocked, {
     return res.status(400).json({ error: ARRIVAL_LINE_RENAME_MESSAGE, code: 'ARRIVAL_LINE_RENAME' });
   }
   // Rule 123 (loop t11 S11-1) — a free line a note or a collected platform complement paid keeps its label, whatever the window.
-  const renameRefusal = renamedLines.length > 0 ? paidLineJudgment.paidLineRenameRefusal(db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id)), renamedLines) : null;
+  const renameRefusal = renamedLines.length > 0 ? paidLineJudgment.paidLineRenameRefusal(reservationsControllerModel.findReservationsById3(db, Number(id)), renamedLines) : null;
   if (renameRefusal) return res.status(renameRefusal.status).json(renameRefusal.body);
   // Rule 123 (loop t12 S12-1) — nor onto the label of another free line of the stay: two lines would share one key, one payment.
   const takenRefusal = renamedLines.length > 0 ? paidLineJudgment.labelTakenRefusal(reservationCustomOptions, renamedLines) : null;
@@ -2933,7 +2932,7 @@ function applyUpdate(req, res, pastUnlocked, {
   // persisted lines, not the payload, so an option the engine drops takes the beds with it.
   // An unpriced save keeps the lines it stored, so the invariant reads those, not the engine's derivation.
   const bedLinenIncluded = hasBedLinenOption(keepPricing
-    ? db.prepare('SELECT optionId FROM reservation_options WHERE reservationId = ?').all(id)
+    ? reservationsControllerModel.listReservationOptionsOptionIdByReservationId(db, id)
     : quote.optionLines);
   const effectiveSingleBeds = bedLinenIncluded ? singleBeds : 0;
   const effectiveDoubleBeds = bedLinenIncluded ? doubleBeds : 0;
@@ -3225,7 +3224,7 @@ function applyUpdate(req, res, pastUnlocked, {
     // own installments and leaves the rest to the arrival complement: what it stands for is the target it was last made for.
     // Rule 70 — the skip reads the very bucket the sale helpers pin (`storedPlanBucketCents`), so a lowering never leaves a stale target behind.
     const planCents = () => require('../../payments/utils/installmentPlan').storedPlanBucketCents(
-      db.prepare('SELECT depositPaid, depositPaidCash, depositAmount, balanceAmount, installmentsTarget FROM reservations WHERE id = ?').get(id) || {});
+      reservationsControllerModel.findReservationsById4(db, id) || {});
     if (!(saleBase && Math.round(Number(quote.preArrivalAmount || 0) * 100) === planCents())) installments.syncAfterSave(id, quote);
 
     // Nights are never rewritten on a locked fiche, but its extras are while the window is open.
@@ -3610,7 +3609,7 @@ function updatePaymentSplit(req, res) {
     || (['deposit', 'balance'].includes(flagged[0]) && !isDirectChannel(row.platform))) {
     return res.status(400).json({ error: 'Un versement de plateforme ne se répartit pas.', field: 'tenders' });
   }
-  const prepared = paymentSettlementService.prepare({
+  const prepared = paymentSettlementService.prepareSettlement({
     tenders, dueCents: rest.expectedAmountCents, shortfall,
     reservationId: id, target: note ? { kind: 'midStayNote', buckets: [] } : { kind: 'bucket', buckets: splitBucketsOf(row, flagged[0]) },
   });
@@ -3969,7 +3968,7 @@ async function remove(req, res) {
 // rules 22, 24, 31). The dates and the stock must still be free: another stay may have been booked on them since.
 function restoreSuperseded(req, res) {
   const id = Number(req.params.id);
-  const row = db.prepare('SELECT id, kind, propertyId, startDate, endDate, babyBeds, checkInTime, checkOutTime, blocksPreviousNight, blocksNextNight, supersededReason, supersededByReservationId FROM reservations WHERE id = ?').get(id);
+  const row = reservationsControllerModel.findReservationsById5(db, id);
   if (!row) return res.status(404).json({ error: 'Réservation non trouvée' });
   if (row.kind !== 'superseded') return res.status(400).json({ error: "Cette réservation n'est pas un doublon écarté." });
   // Rule 13 — a restore enters no date: its stored ones are never held to the horizon.
@@ -3991,7 +3990,7 @@ function restoreSuperseded(req, res) {
   const noStock = model.heldStockRefusal(row);
   if (noStock) return res.status(409).json({ error: noStock, code: 'STOCK_UNAVAILABLE' });
   // Rule 31 — the copy's placed bath sessions held no slot either: a slot another stay or booking took since refuses the comeback.
-  const storedLines = db.prepare("SELECT resourceId, sessions FROM reservation_resources WHERE reservationId = ? AND sessions IS NOT NULL AND TRIM(sessions) != ''").all(id)
+  const storedLines = reservationsControllerModel.listReservationResourcesByReservationIdAndSessions(db, id)
     .map((l) => ({ resourceId: l.resourceId, sessions: (() => { try { return JSON.parse(l.sessions); } catch { return []; } })() }));
   if (!refuseSessionConflict(res, storedLines, id, { judgeStored: true, alsoExcludeId: backToItsKeeper ? row.supersededByReservationId : null })) return;
   db.transaction(() => {

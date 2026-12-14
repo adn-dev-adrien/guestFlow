@@ -8,6 +8,8 @@
  * write; the backfill, repair, assign and reformat helpers are the only writers here.
  */
 
+const reservationNumberModel = require('../models/reservationNumberModel');
+
 function pad2(n) { return String(n).padStart(2, '0'); }
 
 // `AAAAMM` prefix for a date (6 digits, no separators). Accepts a Date (live generation, local month —
@@ -29,9 +31,7 @@ function monthPrefix(date) {
 // again and every creation failed until the month changed (specs/reservations/reservation-number-and-search.md
 // rule 13). The max is numeric, not lexical, so a 1000th stay of the month still follows the 999th.
 function nextNumberForPrefix(db, prefix) {
-  const rows = db.prepare(
-    'SELECT reservationNumber FROM reservations WHERE reservationNumber LIKE ?',
-  ).all(`${prefix}%`);
+  const rows = reservationNumberModel.listReservationsByReservationNumber(db, `${prefix}%`);
   let max = 0;
   for (const { reservationNumber } of rows) {
     const counter = String(reservationNumber).slice(prefix.length);
@@ -41,7 +41,7 @@ function nextNumberForPrefix(db, prefix) {
   // Rule 18 — a number retired by a deleted stay is never handed out again: numbers may have gaps, not repeats. A minimal test schema
   // without the table has nothing retired.
   try {
-    const retired = db.prepare('SELECT lastIncrement FROM reservation_number_retired WHERE prefix = ?').get(prefix);
+    const retired = reservationNumberModel.findReservationNumberRetiredByPrefix(db, prefix);
     if (retired) max = Math.max(max, Number(retired.lastIncrement));
   } catch { /* no retired-numbers table */ }
   return `${prefix}${String(max + 1).padStart(3, '0')}`;
@@ -59,12 +59,12 @@ function generateReservationNumber(db, { now } = {}) {
 // ends up numbered — not just those created through the main form. Returns true if it assigned one.
 function assignReservationNumberIfMissing(db, reservationId) {
   let hasCol;
-  try { hasCol = db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'reservationNumber'); }
+  try { hasCol = reservationNumberModel.pragmaTableInfo(db).some((c) => c.name === 'reservationNumber'); }
   catch { return false; }
   if (!hasCol) return false;
-  const row = db.prepare('SELECT reservationNumber, kind FROM reservations WHERE id = ?').get(reservationId);
+  const row = reservationNumberModel.findReservationsById(db, reservationId);
   if (!row || row.kind !== 'reservation' || row.reservationNumber) return false;
-  db.prepare('UPDATE reservations SET reservationNumber = ? WHERE id = ?').run(generateReservationNumber(db), reservationId);
+  reservationNumberModel.updateReservationsReservationNumber(db, generateReservationNumber(db), reservationId);
   return true;
 }
 
@@ -73,14 +73,12 @@ function assignReservationNumberIfMissing(db, reservationId) {
 // (only NULL/empty rows are touched); re-querying the max after each write keeps multi-month batches
 // correct. Returns the count assigned.
 function backfillReservationNumbers(db) {
-  const rows = db.prepare(
-    "SELECT id, createdAt FROM reservations WHERE kind = 'reservation' AND (reservationNumber IS NULL OR reservationNumber = '') ORDER BY datetime(createdAt), id",
-  ).all();
-  const stamps = db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'numberRepairedAt');
+  const rows = reservationNumberModel.listReservationsIdCreatedAtByKindAndReservationNumber(db);
+  const stamps = reservationNumberModel.pragmaTableInfo(db).some((c) => c.name === 'numberRepairedAt');
   // Rule 15 — stamped, so the dashboard lists the stay until the operator has checked it.
   const update = stamps
-    ? db.prepare("UPDATE reservations SET reservationNumber = ?, numberRepairedAt = datetime('now') WHERE id = ?")
-    : db.prepare('UPDATE reservations SET reservationNumber = ? WHERE id = ?');
+    ? reservationNumberModel.prepareUpdateReservationsReservationNumber(db)
+    : reservationNumberModel.prepareUpdateReservationsReservationNumber2(db);
   let assigned = 0;
   for (const row of rows) {
     const number = nextNumberForPrefix(db, monthPrefix(row.createdAt || new Date()));
@@ -96,16 +94,7 @@ function backfillReservationNumbers(db) {
 // value would collide with an existing number (the partial unique index stays satisfied). Returns the
 // count reformatted. Idempotent (after the run, no value matches the hyphenated GLOB any more).
 function dehyphenateReservationNumbers(db) {
-  const info = db.prepare(`
-    UPDATE reservations
-       SET reservationNumber = REPLACE(reservationNumber, '-', ''), updatedAt = datetime('now')
-     WHERE kind = 'reservation'
-       AND reservationNumber GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9][0-9]'
-       AND NOT EXISTS (
-         SELECT 1 FROM reservations r2
-         WHERE r2.reservationNumber = REPLACE(reservations.reservationNumber, '-', '')
-       )
-  `).run();
+  const info = reservationNumberModel.updateReservationsReservationNumber2(db);
   return info.changes;
 }
 
@@ -115,17 +104,15 @@ function dehyphenateReservationNumbers(db) {
 // history says so), never deleted: only the operator can tell a ghost from a real stay. Idempotent (only numberless rows are touched).
 // Returns the repaired rows `{ id, reservationNumber, propertyId, startDate, endDate }`.
 function repairNumberlessReservations(db) {
-  const rows = db.prepare(
-    "SELECT id, createdAt, propertyId, startDate, endDate FROM reservations WHERE kind = 'reservation' AND (reservationNumber IS NULL OR reservationNumber = '') ORDER BY datetime(createdAt), id",
-  ).all();
-  const stamps = db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'numberRepairedAt');
+  const rows = reservationNumberModel.listReservationsByKindAndReservationNumber2(db);
+  const stamps = reservationNumberModel.pragmaTableInfo(db).some((c) => c.name === 'numberRepairedAt');
   // Rule 15 — stamped, so the dashboard lists the stay until the operator has checked it.
   const update = stamps
-    ? db.prepare("UPDATE reservations SET reservationNumber = ?, numberRepairedAt = datetime('now') WHERE id = ?")
-    : db.prepare('UPDATE reservations SET reservationNumber = ? WHERE id = ?');
-  const hasHistory = Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'reservation_history'").get());
+    ? reservationNumberModel.prepareUpdateReservationsReservationNumber(db)
+    : reservationNumberModel.prepareUpdateReservationsReservationNumber2(db);
+  const hasHistory = Boolean(reservationNumberModel.findSqliteMasterByTypeAndName(db));
   const history = hasHistory
-    ? db.prepare("INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, 'update', ?)")
+    ? reservationNumberModel.prepareInsertReservationHistory(db)
     : null;
   return rows.map((row) => {
     const number = nextNumberForPrefix(db, monthPrefix(row.createdAt || new Date()));

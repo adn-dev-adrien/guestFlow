@@ -12,6 +12,7 @@ const { resolveMidStaySplit, storedMidStayLines, extraLineKey } = require('./mid
 const { parseRemovedLineContribs } = require('./removedLineContribs');
 const { splitTtc } = require('../../pricing/utils/pricing/vat');
 const { storedStayDiscount, netStayDiscountLines } = require('../../pricing/utils/stayDiscountStored');
+const storedMoneySplitModel = require('../models/storedMoneySplitModel');
 
 function nz(value) { return value == null ? 0 : Number(value); }
 const { roundMoney: round2 } = require('../../../shared/money');
@@ -20,23 +21,9 @@ const { notDepartureCharge } = require('./departureChargeLines');
 // Read the per-line contribs + current totals for one reservation. Used by `buildEntry` to
 // drive the contrib-based per-bucket attribution (spec force-item-to-complement.md §5).
 function buildPerLineData(database, row) {
-  const optionLines = database.prepare(`
-    SELECT optionId, totalPrice, COALESCE(offered, 0) AS offered,
-      COALESCE(inComplement, 0) AS inComplement, acompteContribTtc, soldeContribTtc
-    FROM reservation_options WHERE reservationId = ?
-  `).all(row.id);
-  const customOptionLines = database.prepare(`
-    SELECT id AS customOptionId, description AS title,
-      CASE WHEN COALESCE(offered, 0) = 1 THEN 0 ELSE amount END AS totalPrice,
-      COALESCE(offered, 0) AS offered,
-      COALESCE(inComplement, 0) AS inComplement, acompteContribTtc, soldeContribTtc
-    FROM reservation_custom_options WHERE reservationId = ?${notDepartureCharge(database)}
-  `).all(row.id);
-  const resourceLines = database.prepare(`
-    SELECT resourceId, totalPrice, COALESCE(offered, 0) AS offered,
-      COALESCE(inComplement, 0) AS inComplement, acompteContribTtc, soldeContribTtc
-    FROM reservation_resources WHERE reservationId = ?
-  `).all(row.id);
+  const optionLines = storedMoneySplitModel.listReservationOptionsByReservationId(database, row.id);
+  const customOptionLines = storedMoneySplitModel.listReservationCustomOptionsByReservationId(database, notDepartureCharge(database), row.id);
+  const resourceLines = storedMoneySplitModel.listReservationResourcesByReservationId(database, row.id);
 
   // specs/accounting/accounting-books-the-money-collected.md rule 17 (D11) — a paid line since removed still holds what its entries
   // booked: it reads as a line billed 0 €, so it weighs on no total and no destination.

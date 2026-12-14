@@ -1,0 +1,84 @@
+/**
+ * SQL moved out of server/src/domains/reservations/ports/settingsProvider.js (specs/tech/architecture-boundaries.md rule 6): the statements the pricing
+ * settings layers read, one function per statement.
+ */
+
+// A statement is prepared once per database handle, on its first use, then reused: a quote reads the same few statements per
+// article. A statement that fails to prepare (a table or column the schema lacks) is not kept, so it is retried as before.
+const STATEMENTS = new WeakMap();
+function prepared(db, sql) {
+  let byHandle = STATEMENTS.get(db);
+  if (!byHandle) { byHandle = new Map(); STATEMENTS.set(db, byHandle); }
+  let statement = byHandle.get(sql);
+  if (!statement) { statement = db.prepare(sql); byHandle.set(sql, statement); }
+  return statement;
+}
+
+// A schema without the table or the column is a schema without the setting: the layer says nothing.
+function rowOrUndefined(db, sql, ...params) {
+  try { return prepared(db, sql).get(...params); } catch { return undefined; }
+}
+
+function findPropertyById(db, id) {
+  return prepared(db, 'SELECT * FROM properties WHERE id = ?').get(id);
+}
+
+function listPricingRulesByPropertyId(db, id) {
+  return prepared(db, 'SELECT * FROM pricing_rules WHERE propertyId = ? ORDER BY startDate').all(id);
+}
+
+function findDirectDepositEnabled(db) {
+  return rowOrUndefined(db, 'SELECT directDepositEnabled FROM app_settings WHERE id = 1');
+}
+
+function findHourlyResourcesVatRate(db) {
+  return rowOrUndefined(db, "SELECT value FROM plugin_settings WHERE plugin_id = 'hourly-resources' AND key = 'standaloneVatRate'");
+}
+
+function findHourlyResourcesPlugin(db) {
+  return rowOrUndefined(db, "SELECT 1 AS present FROM plugins WHERE id = 'hourly-resources'");
+}
+
+function listVatExternalRates(db) {
+  return prepared(db, 'SELECT vatClass, rate FROM vat_external_rates').all();
+}
+
+function findPlatformCommission(db, name) {
+  return rowOrUndefined(db, 'SELECT commissionPercent FROM platforms WHERE name = ?', name);
+}
+
+function findOptionPriceWithFreeUnits(db, optionId, propertyId) {
+  return rowOrUndefined(db, 'SELECT price, freeUnits FROM property_option_prices WHERE optionId = ? AND propertyId = ?', optionId, propertyId);
+}
+
+function findOptionPrice(db, optionId, propertyId) {
+  return rowOrUndefined(db, 'SELECT price FROM property_option_prices WHERE optionId = ? AND propertyId = ?', optionId, propertyId);
+}
+
+function findResourcePriceWithFreeMinutes(db, resourceId, propertyId) {
+  return rowOrUndefined(db, 'SELECT price, freeMinutes FROM property_resource_prices WHERE resourceId = ? AND propertyId = ?', resourceId, propertyId);
+}
+
+function findPropertyMaxGuests(db, id) {
+  return rowOrUndefined(db, 'SELECT maxGuests FROM properties WHERE id = ?', id);
+}
+
+function findArticlePrice(db, table, id) {
+  return rowOrUndefined(db, `SELECT price FROM ${table} WHERE id = ?`, id);
+}
+
+module.exports = {
+  prepared,
+  findPropertyById,
+  listPricingRulesByPropertyId,
+  findDirectDepositEnabled,
+  findHourlyResourcesVatRate,
+  findHourlyResourcesPlugin,
+  listVatExternalRates,
+  findPlatformCommission,
+  findOptionPriceWithFreeUnits,
+  findOptionPrice,
+  findResourcePriceWithFreeMinutes,
+  findPropertyMaxGuests,
+  findArticlePrice,
+};

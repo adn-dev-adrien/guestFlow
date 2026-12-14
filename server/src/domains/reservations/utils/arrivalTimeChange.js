@@ -47,8 +47,9 @@ const reservations = () => require('../models/reservationsModel');
 const controller = () => require('../controllers/reservationsController');
 const stayClock = () => require('../models/stayClockModel');
 const extraSalesModel = () => require('../../catalogue/models/extraSalesModel');
+const arrivalTimeChangeModel = require('../models/arrivalTimeChangeModel');
 const eveningLabelOf = (resourceId) => {
-  const row = database().prepare('SELECT name FROM resources WHERE id = ?').get(Number(resourceId));
+  const row = arrivalTimeChangeModel.findResourcesById(database(), Number(resourceId));
   return `${row && row.name ? row.name : 'Bain'} — supplément soirée`;
 };
 const staySeams = () => require('./staySeams');
@@ -79,7 +80,7 @@ function factsOf(id) {
   const earlyOption = [...loaded.optionsById.values()].find((option) => Number(option.autoEnabled || 0) === 1 && option.autoOptionType === EARLY) || null;
   const composed = loaded.composedStay && Array.isArray(loaded.composedStay.optionProperties) ? loaded.composedStay.optionProperties : null;
   const propertyIds = composed && composed.length ? composed.map((entry) => Number(entry.propertyId)) : [Number(row.propertyId)];
-  const latests = propertyIds.map((propertyId) => (db.prepare('SELECT latestCheckIn FROM properties WHERE id = ?').get(propertyId) || {}).latestCheckIn)
+  const latests = propertyIds.map((propertyId) => (arrivalTimeChangeModel.findPropertiesById(db, propertyId) || {}).latestCheckIn)
     .filter((time) => TIME_PATTERN.test(String(time || '')));
   const defaultCheckIn = (loaded.settings.stayClock && loaded.settings.stayClock.defaultCheckIn) || '15:00';
   const earliestLatest = latests.length ? latests.reduce((a, b) => (a < b ? a : b)) : DEFAULT_LATEST;
@@ -161,8 +162,7 @@ function timesAt(reservationId, now) {
 
 // The stored early line of the stay (the first one), or null: where it sits, whether it is offered, what it contributes to the acompte and the solde.
 function storedEarlyLine(reservationId) {
-  return database().prepare(`SELECT ro.lineId, ro.inComplement, ro.offered, ro.acompteContribTtc, ro.soldeContribTtc FROM reservation_options ro JOIN options o ON o.id = ro.optionId
-    WHERE ro.reservationId = ? AND o.autoOptionType = ? ORDER BY ro.lineId LIMIT 1`).get(reservationId, EARLY) || null;
+  return arrivalTimeChangeModel.findReservationOptionsByReservationIdAndAutoOptionType(database(), reservationId, EARLY) || null;
 }
 
 // Rule 16 — is the money of the early line collected where the line sits: the arrival complement, or the acompte / the solde it contributes to.
@@ -262,10 +262,9 @@ function eveningEntries(id, resourceId, evening) {
   const db = database();
   const stay = reservations().getRow(Number(id));
   if (!stay) return [];
-  const columns = new Set(db.prepare('PRAGMA table_info(reservation_custom_options)').all().map((c) => c.name));
+  const columns = new Set(arrivalTimeChangeModel.pragmaTableInfo(db).map((c) => c.name));
   const keys = [['fulfilmentRef', `evening:resource:${Number(resourceId)}`], ['sasLineKey', `evening:${Number(resourceId)}`]].filter(([column]) => columns.has(column));
-  const rows = keys.length ? db.prepare(`SELECT lineId FROM reservation_custom_options WHERE reservationId = ? AND (${keys.map(([column]) => `${column} = ?`).join(' OR ')})${notDepartureCharge(db)} ORDER BY lineId`)
-    .all(Number(id), ...keys.map(([, key]) => key)) : [];
+  const rows = keys.length ? arrivalTimeChangeModel.listReservationCustomOptionsByReservationId(db, keys.map(([column]) => `${column} = ?`).join(' OR '), notDepartureCharge(db), Number(id), ...keys.map(([, key]) => key)) : [];
   const collectedOf = (line) => line.offered || line.settledCents > 0 || line.paidCents > 0 || earlyLineCollected(stay, line.row);
   const custom = rows.map((row) => extraSalesModel().findLine(id, `custom:${row.lineId}`)).filter(Boolean)
     .map((line) => ({ kind: 'custom', line, amount: line.totalCents, collected: collectedOf(line) }));
@@ -301,8 +300,7 @@ function lowerResourceLine(id, entry, cutCents) {
   const unitPrice = left > 0 && hours > 0 ? Math.round(Number(row.unitPrice) * 100 - left / hours) / 100 : Number(row.unitPrice);
   const total = (toCents(row.totalPrice) - cutCents) / 100;
   if (left > 0) components = components.map((component) => (component && component.kind === 'base' ? { ...component, unitPrice, ...(component.cents != null ? { cents: Number(component.cents) - left } : {}) } : component));
-  db.prepare(`UPDATE reservation_resources SET totalPrice = ?, unitPrice = ?${hasComponents ? ', components = ?' : ''} WHERE reservationId = ? AND lineId = ?`)
-    .run(total, unitPrice, ...(hasComponents ? [row.components == null ? null : JSON.stringify(components)] : []), Number(id), entry.line.lineId);
+  arrivalTimeChangeModel.updateReservationResourcesTotalPrice(db, hasComponents ? ', components = ?' : '', total, unitPrice, ...(hasComponents ? [row.components == null ? null : JSON.stringify(components)] : []), Number(id), entry.line.lineId);
   return { lineId: entry.line.lineId, unitPrice };
 }
 
@@ -403,7 +401,7 @@ function priced(id, {
   const { today } = localNow(now);
   const dueTime = dueTimeAfter(facts, time, { paid, today });
   if (dueTime !== (row.earlyArrivalDueTime || null)) {
-    database().prepare("UPDATE reservations SET earlyArrivalDueTime = ?, updatedAt = datetime('now') WHERE id = ?").run(dueTime, id);
+    arrivalTimeChangeModel.updateReservationsEarlyArrivalDueTime(database(), dueTime, id);
   }
   // A line the stay already stores stays where it sits (rule 14): only the line this gesture sells joins the arrival complement.
   const autoInComplement = unstoredEarly ? [...new Set([...(stored.autoOptionsInComplement || []), Number(facts.earlyOption.id)])] : stored.autoOptionsInComplement;
@@ -587,7 +585,7 @@ function stayName(reservationId, lang = 'fr', { composedOnly = false, after = fa
   const composed = composedStayName(reservationId, lang);
   if (composed) return after ? composed.to : composed.name;
   if (composedOnly) return null;
-  const row = database().prepare('SELECT p.name FROM reservations r LEFT JOIN properties p ON p.id = r.propertyId WHERE r.id = ?').get(Number(reservationId));
+  const row = arrivalTimeChangeModel.findReservationsById(database(), Number(reservationId));
   return row && row.name ? row.name : '';
 }
 

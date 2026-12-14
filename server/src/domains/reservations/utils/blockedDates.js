@@ -11,6 +11,7 @@ const reservationsModel = require('../models/reservationsModel');
 const establishmentClosuresModel = require('../../calendar/models/establishmentClosuresModel');
 const { buildOccupiedDatesFromReservations, addIsoDays, rangeHasBlockedNight, getNightBlocksFromTimes } = require('./occupancy');
 const database = require('../../../database');
+const blockedDatesModel = require('../models/blockedDatesModel');
 
 function computeBlockedDates(propertyId, from, to) {
   // A neighbour's late check-out blocks the night of its departure day, an early check-in the night
@@ -31,7 +32,7 @@ function computeBlockedDates(propertyId, from, to) {
  * Judged after the nights are known free; the past is judged by each caller's own date rules.
  */
 function stayTimesRefused({ propertyId, startDate, endDate, checkInTime, checkOutTime }) {
-  const property = database.prepare('SELECT defaultCheckIn, defaultCheckOut FROM properties WHERE id = ?').get(Number(propertyId)) || {};
+  const property = blockedDatesModel.findPropertiesById(database, Number(propertyId)) || {};
   const checkIn = checkInTime || property.defaultCheckIn || '15:00';
   const checkOut = checkOutTime || property.defaultCheckOut || '10:00';
   return Boolean(reservationsModel.validateAvailability(

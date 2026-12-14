@@ -14,6 +14,7 @@
 const { pendingOf } = require('./pendingStayItems');
 const { storedMidStayLines, extraLineKey, parseNotes } = require('./midStayExtras');
 const { roundMoneyOrZero: round2, toCents } = require('../../../shared/money');
+const stayNoteSettlementModel = require('../models/stayNoteSettlementModel');
 
 function salesOf(row) {
   if (Number(row.endOfStayComplementPaid || 0) === 1 || Number(row.endOfStayComplementPaidCash || 0) === 1) return [];
@@ -68,11 +69,11 @@ function settle(model, db, reservationId, snapshot, {
         if (!['END_OF_STAY_SETTLED', 'NOTE_EMPTY', 'NOTE_AMOUNT_INVALID'].includes(err && err.code)) throw err;
       }
       if (note) {
-        const notes = parseNotes(db.prepare('SELECT midStaySettledNotes FROM reservations WHERE id = ?').get(reservationId).midStaySettledNotes)
+        const notes = parseNotes(stayNoteSettlementModel.findReservationsById(db, reservationId).midStaySettledNotes)
           .map((n) => (Number(n.id) === Number(note.id) ? {
             ...n, ...(paidDate ? { paidDate } : {}), source, ref: String(ref || ''), method: 'card', ...(reference ? { reference: String(reference) } : {}),
           } : n));
-        db.prepare("UPDATE reservations SET midStaySettledNotes = ?, updatedAt = datetime('now') WHERE id = ?").run(JSON.stringify(notes), reservationId);
+        stayNoteSettlementModel.updateReservationsMidStaySettledNotes(db, JSON.stringify(notes), reservationId);
         out.noteId = note.id;
         out.settledCents += toCents(note.total);
       }
