@@ -20,24 +20,24 @@ GuestFlow has a fully-built multi-role system (specs/hosting/admin-account-manag
 centralized:
 
 - **Server:** a global `requireAuth` → `enforceRoleAccess` chain guards every `/api/*` route
-  ([server/src/middleware/enforceRoleAccess.js](server/src/middleware/enforceRoleAccess.js)).
+  ([server/src/middleware/enforceRoleAccess.js](../../server/src/middleware/enforceRoleAccess.js)).
   Today it is hard-coded: `admin` = unrestricted, `accountant` = read-only accounting + self
   endpoints, **any other role → fail-closed 403**.
 - **Client:** `ROUTE_ROLES` + `canSeeRoute` filter the sidebar
-  ([client/src/constants/roles.js](client/src/constants/roles.js#L36)); an
-  `AccountantConfinement` redirect in [client/src/App.jsx](client/src/App.jsx#L694) confines
+  ([client/src/constants/roles.js](../../client/src/constants/roles.js#L36)); an
+  `AccountantConfinement` redirect in [client/src/App.jsx](../../client/src/App.jsx#L694) confines
   non-admins client-side. Routes themselves are **not** individually guarded — hiding a sidebar
   entry is cosmetic; the real enforcement is the server 403 + the confinement redirect.
 
 Adrien wants a collaborator who can **welcome guests on-site** (run the arrival / departure
 check-in) **without ever seeing any financial data** (revenue, deposit, balance, total price,
 accounting). Both operational surfaces this person needs — the **home page** (today
-[client/src/pages/Dashboard.jsx](client/src/pages/Dashboard.jsx), route `/`) and the **Planning**
-([client/src/pages/PlanningPage.jsx](client/src/pages/PlanningPage.jsx), route `/planning`, host of
+[client/src/pages/Dashboard.jsx](../../client/src/pages/Dashboard.jsx), route `/`) and the **Planning**
+([client/src/pages/PlanningPage.jsx](../../client/src/pages/PlanningPage.jsx), route `/planning`, host of
 the SAS wizard) — currently **leak financial data**:
 
 - The Dashboard arrivals/departures tables show a **Paiements** column (remaining due, deposit,
-  balance) and a caution column ([Dashboard.js:54-56](client/src/pages/Dashboard.jsx#L54)).
+  balance) and a caution column ([Dashboard.js:54-56](../../client/src/pages/Dashboard.jsx#L54)).
 - Both pages fetch reservations via `GET /reservations` + `GET /reservations/:id`, whose payloads
   carry the **full finance** (`totalPrice`, `depositAmount/Paid`, `balanceAmount/Paid`,
   `remainingDue`, platform commission, tourist tax, contributions…).
@@ -121,7 +121,7 @@ emails, settings, or any monetary figure beyond *the caution and complement to c
      link (→ the reservation sheet) are **disabled** (reception has no client/reservation access) —
      the name renders as **plain text**.
    - `ReservationCard` already renders only **« Caution à percevoir »** + **« Complément à
-     percevoir »** and no other money ([ReservationCard.js:347,364](client/src/components/ReservationCard.jsx#L347)),
+     percevoir »** and no other money ([ReservationCard.js:347,364](../../client/src/components/ReservationCard.jsx#L347)),
      so no financial figure needs hiding on the cards themselves.
 8. Reception runs the **arrival and departure SAS end-to-end** (all steps, incl. caution, complement
    line items, settlement buttons) and commits, exactly like an admin. The SAS payload

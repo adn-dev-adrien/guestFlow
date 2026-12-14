@@ -1,5 +1,5 @@
 /**
- * Test helper: creates a plugin module's tables on a bare database (specs/plugins-phase-1-sdk.md
+ * Test helper: creates a plugin module's tables on a bare database (specs/plugins/plugins-phase-1-sdk.md
  * rule 6). Core suites build their database from schema.sql, which no longer holds plugin tables.
  * The module registers against a capture context, so the global registry is left untouched.
  */
@@ -31,7 +31,7 @@ function applyPluginSchema(db, id) {
 }
 
 /**
- * specs/plugin-removal-resilience.md rules 4, 13 — which plugins this tree ships, read from the
+ * specs/plugins/plugin-removal-resilience.md rules 4, 13 — which plugins this tree ships, read from the
  * folders (a folder holding a `manifest.json`), so a suite never lists them by hand and never
  * assumes one exists.
  */
@@ -89,7 +89,7 @@ function optionalPlugin(load) {
 }
 
 /**
- * specs/plugins-phase-1-sdk.md rule 38 — an intake suite's double of `ctx.core.reservations.updateBody`, built
+ * specs/plugins/plugins-phase-1-sdk.md rule 38 — an intake suite's double of `ctx.core.reservations.updateBody`, built
  * from its own `getReservation` and `propertyOptions` doubles through the core's `toUpdateBody`, so the lines
  * a suite sees are exactly the ones the running core would hand over. Returns `deps` with `core.updateBody` set.
  */

@@ -20,10 +20,10 @@ process's **local** time:
 
 | Trigger | Compares | File |
 |---|---|---|
-| Arrival push | `checkInTime` (e.g. `16:00`) ≤ `hhmm(now)` | [arrivalDeparturePushRunner.js](server/src/domains/emails/utils/arrivalDeparturePushRunner.js) |
+| Arrival push | `checkInTime` (e.g. `16:00`) ≤ `hhmm(now)` | [arrivalDeparturePushRunner.js](../../server/src/domains/emails/utils/arrivalDeparturePushRunner.js) |
 | Departure push | `checkOutTime` (e.g. `10:00`) ≤ `hhmm(now)` | same |
-| Breakfast push | same shape | [breakfastPushRunner.js](server/src/domains/emails/utils/breakfastPushRunner.js) |
-| Daily guest e-mail pass | `now.getHours() < 8` | [emailAutoSendScheduler.js:94](server/src/domains/emails/utils/emailAutoSendScheduler.js#L94) |
+| Breakfast push | same shape | [breakfastPushRunner.js](../../server/src/domains/emails/utils/breakfastPushRunner.js) |
+| Daily guest e-mail pass | `now.getHours() < 8` | [emailAutoSendScheduler.js:94](../../server/src/domains/emails/utils/emailAutoSendScheduler.js#L94) |
 
 All four read `Date#getHours`, and they all share `isoToday(now)` for "which local day is it".
 

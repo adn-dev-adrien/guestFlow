@@ -19,12 +19,12 @@ files an amount by **where it is stored** rather than by **when it is collected*
 
 Reported: an arrival complement settled « En fin de séjour » at check-in still shows under
 « Complément d'arrivée » in the reservation summary panel — only its caption changes
-([PricingSummary.jsx:708-725](client/src/components/PricingSummary.jsx#L708-L725) flips the label to
+([PricingSummary.jsx:708-725](../../client/src/components/PricingSummary.jsx#L708-L725) flips the label to
 « dont complément perçu en fin de séjour » while leaving the amount on the arrival line).
 
 The rest of the page is inconsistent with it: `FinanceSection` already merges a deferred complement
 into a single « Complément de fin de séjour » card
-([FinanceSection.jsx:613-651](client/src/components/reservation/FinanceSection.jsx#L613-L651)), so the
+([FinanceSection.jsx:613-651](../../client/src/components/reservation/FinanceSection.jsx#L613-L651)), so the
 same money is filed under two different headings on one page.
 
 ### 1.1 The rule this spec writes down

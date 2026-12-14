@@ -16,7 +16,7 @@ GuestFlow has an orphan "Establishment Closures" feature: code was written but n
 
 | Endroit | État actuel |
 |---|---|
-| [server/src/domains/calendar/routes/establishmentClosures.js](server/src/domains/calendar/routes/establishmentClosures.js) (121 LOC) | ✅ Exists — full CRUD with overlap detection logic |
+| [server/src/domains/calendar/routes/establishmentClosures.js](../../server/src/domains/calendar/routes/establishmentClosures.js) (121 LOC) | ✅ Exists — full CRUD with overlap detection logic |
 | [client/src/pages/EstablishmentClosuresPage.js](client/src/pages/EstablishmentClosuresPage.js) (159 LOC) | ✅ Exists — `DataPageScaffold` + `FormDialog` UI |
 | Mount in `server/src/index.js` | ❌ **Not mounted** — endpoints return 404 |
 | Route in `client/src/App.js` | ❌ **Not routed** — page is unreachable |

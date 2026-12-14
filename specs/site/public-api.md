@@ -25,7 +25,7 @@ WordPress will **not** call GuestFlow from the visitor's browser. A trusted
 caller is a confidential backend, not the public, so it can hold a secret API key.
 
 Today the entire GuestFlow API lives under `/api/*` and is **fail-closed behind a
-session guard** ([index.js:117-130](server/src/index.js#L117-L130)): every route except
+session guard** ([index.js:117-130](../../server/src/index.js#L117-L130)): every route except
 `/api/auth/*`, `/api/version`, and the public iCal export requires a logged-in admin
 session cookie. The SPA is the only consumer. There is **no API versioning** and **no
 machine-to-machine credential**.
@@ -34,7 +34,7 @@ We therefore need a **separate PUBLIC API surface**, distinct from the INTERNAL 
 API, with its own authentication (a dedicated API key), its own rate limiting, its own
 uniform error format, and a read-only posture except for the booking-request endpoint.
 
-The pricing engine ([utils/pricing.js](server/src/domains/pricing/utils/pricing.js),
+The pricing engine ([utils/pricing.js](../../server/src/domains/pricing/utils/pricing.js),
 `calculateReservationQuote`) is the source of truth for money and **must be reused, never
 reimplemented**. Availability already consolidates platform blocks because iCal imports
 land in the `reservations` table as rows with `sourceType='ical'`; the existing
@@ -60,19 +60,19 @@ or **[CREATE]** (genuinely new logic).
 
 | # | Existing internal asset | File | Classification | Public counterpart |
 |---|---|---|---|---|
-| 1 | `calculateReservationQuote(db, …)` pricing engine | [pricing.js:829](server/src/domains/pricing/utils/pricing.js#L829) | **[REUSE] as-is** | Backs `POST /public/v1/quote`. Never reimplemented. |
-| 2 | `POST /api/reservations/calculate-price` | [reservationsController.js:195](server/src/domains/reservations/controllers/reservationsController.js#L195) | **[PUBLIC VARIANT] read-only** | `POST /public/v1/quote` — same engine, public input projection in, public quote projection out. |
-| 3 | `GET /api/properties` (list) | [propertiesController.js:17](server/src/domains/catalogue/controllers/propertiesController.js#L17) | **[PUBLIC VARIANT] read-only** | `GET /public/v1/properties` — public field projection only. |
-| 4 | `GET /api/properties/:id` (detail + pricingRules/icalSources/documents) | [propertiesController.js:21](server/src/domains/catalogue/controllers/propertiesController.js#L21) | **[PUBLIC VARIANT] read-only** | `GET /public/v1/properties/:id` — public projection; **strips** iCal URLs/tokens, internal tax config, sync state. |
-| 5 | `GET /api/options` + per-property applicability (`propertyIds`) | [optionsController.js:5](server/src/domains/catalogue/controllers/optionsController.js#L5) | **[PUBLIC VARIANT] read-only** | `GET /public/v1/properties/:id/options` — only options applicable to that property, public projection. |
-| 6 | `GET /api/reservations/occupied-dates/:propertyId` (reservations incl. `sourceType='ical'` platform blocks + closures) | [reservationsController.js:169](server/src/domains/reservations/controllers/reservationsController.js#L169), [occupancy.js](server/src/domains/reservations/utils/occupancy.js) | **[PUBLIC VARIANT] read-only** | `GET /public/v1/properties/:id/availability` — consolidated blocked dates, **no source attribution / no PII**. |
-| 7 | `GET /api/establishment-closures` | [establishmentClosuresController.js](server/src/domains/calendar/controllers/establishmentClosuresController.js) | **[REUSE] internally** | Not exposed directly; folded into availability (#6). |
-| 8 | iCal sync (imports become `reservations` rows) | [routes/ical.js](server/src/domains/calendar/routes/ical.js), [icalParser.js](server/src/domains/calendar/utils/icalParser.js) | **[REUSE] internally** | Not exposed; platform blocks already visible via availability (#6). |
-| 9 | `POST /api/devis` (devis create, lifecycle draft→sent→accepted→converted) | [devisController.js:51](server/src/domains/devis/controllers/devisController.js#L51) | **[REUSE] internally** | Backs `POST /public/v1/booking-requests`: a booking request is persisted as a **draft devis** flagged `requestOrigin='public'`. |
-| 10 | `POST /api/reservations` (firm reservation create) | [reservationsController.js:257](server/src/domains/reservations/controllers/reservationsController.js#L257) | **NOT exposed** | A public booking request must never create a confirmed reservation. Admin converts later via existing devis→reservation flow. |
-| 11 | Client create/lookup | [clientsController.js](server/src/domains/clients/controllers/clientsController.js) | **[REUSE] internally** | Booking request resolves/creates a client from the guest's contact details. |
-| 12 | Session auth guard + role guard | [index.js:117-130](server/src/index.js#L117-L130) | **[REUSE] untouched** | Public API mounts on a separate tree, never behind this guard. |
-| 13 | `apiLimiter` / `loginLimiter` | [rateLimiters.js](server/src/middleware/rateLimiters.js) | **[PUBLIC VARIANT]** | New `publicApiLimiter` + `bookingRequestLimiter` added to the same module. |
+| 1 | `calculateReservationQuote(db, …)` pricing engine | [pricing.js:829](../../server/src/domains/pricing/utils/pricing.js#L829) | **[REUSE] as-is** | Backs `POST /public/v1/quote`. Never reimplemented. |
+| 2 | `POST /api/reservations/calculate-price` | [reservationsController.js:195](../../server/src/domains/reservations/controllers/reservationsController.js#L195) | **[PUBLIC VARIANT] read-only** | `POST /public/v1/quote` — same engine, public input projection in, public quote projection out. |
+| 3 | `GET /api/properties` (list) | [propertiesController.js:17](../../server/src/domains/catalogue/controllers/propertiesController.js#L17) | **[PUBLIC VARIANT] read-only** | `GET /public/v1/properties` — public field projection only. |
+| 4 | `GET /api/properties/:id` (detail + pricingRules/icalSources/documents) | [propertiesController.js:21](../../server/src/domains/catalogue/controllers/propertiesController.js#L21) | **[PUBLIC VARIANT] read-only** | `GET /public/v1/properties/:id` — public projection; **strips** iCal URLs/tokens, internal tax config, sync state. |
+| 5 | `GET /api/options` + per-property applicability (`propertyIds`) | [optionsController.js:5](../../server/src/domains/catalogue/controllers/optionsController.js#L5) | **[PUBLIC VARIANT] read-only** | `GET /public/v1/properties/:id/options` — only options applicable to that property, public projection. |
+| 6 | `GET /api/reservations/occupied-dates/:propertyId` (reservations incl. `sourceType='ical'` platform blocks + closures) | [reservationsController.js:169](../../server/src/domains/reservations/controllers/reservationsController.js#L169), [occupancy.js](../../server/src/domains/reservations/utils/occupancy.js) | **[PUBLIC VARIANT] read-only** | `GET /public/v1/properties/:id/availability` — consolidated blocked dates, **no source attribution / no PII**. |
+| 7 | `GET /api/establishment-closures` | [establishmentClosuresController.js](../../server/src/domains/calendar/controllers/establishmentClosuresController.js) | **[REUSE] internally** | Not exposed directly; folded into availability (#6). |
+| 8 | iCal sync (imports become `reservations` rows) | [routes/ical.js](../../server/src/domains/calendar/routes/ical.js), [icalParser.js](../../server/src/domains/calendar/utils/icalParser.js) | **[REUSE] internally** | Not exposed; platform blocks already visible via availability (#6). |
+| 9 | `POST /api/devis` (devis create, lifecycle draft→sent→accepted→converted) | [devisController.js:51](../../server/src/domains/devis/controllers/devisController.js#L51) | **[REUSE] internally** | Backs `POST /public/v1/booking-requests`: a booking request is persisted as a **draft devis** flagged `requestOrigin='public'`. |
+| 10 | `POST /api/reservations` (firm reservation create) | [reservationsController.js:257](../../server/src/domains/reservations/controllers/reservationsController.js#L257) | **NOT exposed** | A public booking request must never create a confirmed reservation. Admin converts later via existing devis→reservation flow. |
+| 11 | Client create/lookup | [clientsController.js](../../server/src/domains/clients/controllers/clientsController.js) | **[REUSE] internally** | Booking request resolves/creates a client from the guest's contact details. |
+| 12 | Session auth guard + role guard | [index.js:117-130](../../server/src/index.js#L117-L130) | **[REUSE] untouched** | Public API mounts on a separate tree, never behind this guard. |
+| 13 | `apiLimiter` / `loginLimiter` | [rateLimiters.js](../../server/src/middleware/rateLimiters.js) | **[PUBLIC VARIANT]** | New `publicApiLimiter` + `bookingRequestLimiter` added to the same module. |
 
 ### Core functional rules
 
@@ -362,7 +362,7 @@ or **[CREATE]** (genuinely new logic).
 
 **Notes:**
 - The public tree is mounted on a **separate path** (`/public/v1`), so the existing `/api`
-  session guard ([index.js:117-130](server/src/index.js#L117-L130)) is **not touched** and cannot
+  session guard ([index.js:117-130](../../server/src/index.js#L117-L130)) is **not touched** and cannot
   accidentally expose or block public routes. This is the safety crux of the no-break guarantee.
 - Public controllers **only read through existing models** and **only write through the existing
   devis create path**, so business rules (capacity, min-nights, pricing, tax) stay in one place.
@@ -471,7 +471,7 @@ HTTP codes used: `200`, `201`, `401 UNAUTHENTICATED`, `404 PROPERTY_NOT_FOUND`,
 - **Params:** path `id`.
 - **Applicability:** returns options **linked to the property** in `property_options` **plus global
   options** (those linked to no property at all = "Tous les logements"). This matches the pricing
-  engine's rule (`getApplicableOptions` in [utils/pricing.js](server/src/domains/pricing/utils/pricing.js)); the model
+  engine's rule (`getApplicableOptions` in [utils/pricing.js](../../server/src/domains/pricing/utils/pricing.js)); the model
   must not use a plain `INNER JOIN property_options`, which would drop every global option. Covered by
   `server/src/tests/options-model-list-for-property.unit.test.js`. (Options carry a single base price — GuestFlow
   has no per-property option price; only `offered`-by-default varies per property, applied by the
@@ -711,7 +711,7 @@ HTTP codes used: `200`, `201`, `401 UNAUTHENTICATED`, `404 PROPERTY_NOT_FOUND`,
 **New column (required):**
 - `reservations.requestOrigin TEXT` — `NULL` for everything created today; `'public'` for rows
   created by `POST /public/v1/booking-requests`. Lets the admin filter/badge public-origin pending
-  devis. Idempotent migration in [database.js](server/src/database.js):
+  devis. Idempotent migration in [database.js](../../server/src/database.js):
   `ALTER TABLE reservations ADD COLUMN requestOrigin TEXT` (guarded by the existing
   "column exists?" helper). Default for existing rows: `NULL`. **No data loss/corruption risk** —
   additive nullable column.

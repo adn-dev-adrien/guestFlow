@@ -26,7 +26,7 @@ Timeline reconstructed from `reservation_history`:
 | 03/08 07:12 | option « Linge de toilette » (40 €, `compl.`) added on the fiche | `reservation_options` row with `inComplement = 1` → arrival complement, `complementAmount = 40` |
 
 The two buckets are independent by design (specs/sas/defer-arrival-complement-to-checkout.md §3.2 rule 9)
-and [`buildCheckoutComplement`](server/src/domains/reservations/utils/checkoutComplement.js) concatenates them without
+and [`buildCheckoutComplement`](../../server/src/domains/reservations/utils/checkoutComplement.js) concatenates them without
 deduplication, so the merged card shows **2 × 40 € = 80 €** for a single 40 € service. Nothing is
 collected yet (check-out 15/08), so no money has actually moved.
 
@@ -34,7 +34,7 @@ Three aggravating facts:
 
 1. **The existing self-repair can't fire.** `ReservationSasDialog` already knows how to absorb a legacy
    deferred line: re-opening the arrival SAS pre-selects it as « ajouté » and the re-commit drops it
-   ([ReservationSasDialog.jsx:291-298](client/src/plugins/sas/ReservationSasDialog.jsx#L291-L298)).
+   ([ReservationSasDialog.jsx:291-298](../../client/src/plugins/sas/ReservationSasDialog.jsx#L291-L298)).
    But that repair only runs when the bath-linen **step is shown**, and the step is hidden as soon as a
    bath-linen option exists on the reservation. Once both exist, the ghost line is unreachable from the UI.
 2. **A display-only guard is not enough.** `endOfStayComplementAmount` is read straight from SQL by
@@ -199,8 +199,8 @@ Responsive behavior unchanged. `PageActionBar` untouched.
   guest is not over-charged at the door (24 + 6,50 = the right total) but the arrival complement is
   over-reported by 6,50 € in the accounts. Root cause to confirm: the frozen branch of the engine
   re-stores the amount **sent by the client** (`complementAmount: req.body.complementAmount` →
-  [reservationsController.js:596](server/src/domains/reservations/controllers/reservationsController.js#L596), then
-  [pricing.js:1836-1838](server/src/domains/pricing/utils/pricing.js#L1836-L1838)), so a client-side value computed
+  [reservationsController.js:596](../../server/src/domains/reservations/controllers/reservationsController.js#L596), then
+  [pricing.js:1836-1838](../../server/src/domains/pricing/utils/pricing.js#L1836-L1838)), so a client-side value computed
   without the mid-stay split can overwrite a frozen bucket. Needs its own spec.
 - **Applying the same invariant to the departure SAS.** Its end-of-stay lines have no fiche counterpart
   and are collected on the spot, so nothing can accumulate against them. Revisit if that changes.

@@ -20,19 +20,19 @@ une indemnité**, avec un décalage pouvant aller jusqu'à une semaine entre l'a
 virement effectif. Aujourd'hui l'application n'a nulle part où poser cet argent :
 
 - **Côté annulation.** La détection iCal fonctionne :
-  [`propertyIcalModel.syncSource`](server/src/domains/calendar/models/propertyIcalModel.js) repère l'UID disparu du
-  flux, [`icalCancellationModel.recordPending`](server/src/domains/calendar/models/icalCancellationModel.js) crée une
+  [`propertyIcalModel.syncSource`](../../server/src/domains/calendar/models/propertyIcalModel.js) repère l'UID disparu du
+  flux, [`icalCancellationModel.recordPending`](../../server/src/domains/calendar/models/icalCancellationModel.js) crée une
   alerte, et le dashboard l'affiche via
-  [`IcalCancellationAlert.jsx`](client/src/components/IcalCancellationAlert.jsx)
+  [`IcalCancellationAlert.jsx`](../../client/src/components/IcalCancellationAlert.jsx)
   (spec [ical-cancellation-approval.md](../platforms/ical-cancellation-approval.md)). Mais
   `icalCancellationModel.approve()` **supprime la réservation** (`DELETE FROM reservations`) après
   avoir écrit une entrée d'historique. Une fois l'annulation validée, il ne reste donc **aucune
   ligne** à laquelle rattacher un futur versement : ni client, ni logement, ni plateforme, ni dates.
-- **Côté comptabilité.** [`accountingModel`](server/src/plugins/accounting-export/accountingModel.js) ne sait produire
+- **Côté comptabilité.** [`accountingModel`](../../server/src/plugins/accounting-export/accountingModel.js) ne sait produire
   que deux natures d'écriture : les encaissements **rattachés à une réservation** (acompte, solde,
   complément, complément de fin de séjour) et les **avoirs** de
-  [`refundsModel`](server/src/domains/finance/models/refundsModel.js) (`direction: 'refund'`). Les deux passent par le
-  même moteur pur [`accountingExport.js`](server/src/plugins/accounting-export/accountingExport.js), qui accepte déjà des
+  [`refundsModel`](../../server/src/domains/finance/models/refundsModel.js) (`direction: 'refund'`). Les deux passent par le
+  même moteur pur [`accountingExport.js`](../../server/src/plugins/accounting-export/accountingExport.js), qui accepte déjà des
   entrées de nature différente — le pipeline est donc extensible sans le réécrire.
 - **Rien n'existe** sur le sujet : `grep -i "indemn|compensation|no-show|dédit"` ne remonte aucune
   logique métier dans `server/` ni `client/`.

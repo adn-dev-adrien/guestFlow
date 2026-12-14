@@ -15,7 +15,7 @@
 Today, an iCal-sourced reservation is **fully sync-locked** as soon as it is opened and saved
 through the reservation page — `computeNextIcalSyncLocked` flips `icalSyncLocked` to `1` for
 any iCal reservation that goes through the manual `update` controller, regardless of whether
-the user changed anything. The sync engine ([propertyIcalModel.syncSource()](server/src/domains/calendar/models/propertyIcalModel.js))
+the user changed anything. The sync engine ([propertyIcalModel.syncSource()](../../server/src/domains/calendar/models/propertyIcalModel.js))
 then treats a locked reservation as **fully untouchable** — when the source platform changes the
 dates of an already-locked booking, the new dates are ignored, the reservation stays at the old
 dates, and the sync counts it as `lockedCount` with no visible feedback to the user.
@@ -158,12 +158,12 @@ edit is preserved).
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/domains/dashboard/routes/` | [routes/dashboard.js](server/src/domains/dashboard/routes/dashboard.js) | T | Mounts 3 new routes: `GET /ical-date-drift`, `POST /ical-date-drift/:id/approve`, `POST /ical-date-drift/:id/reject`. |
-| `server/src/domains/dashboard/controllers/` | [controllers/dashboardController.js](server/src/domains/dashboard/controllers/dashboardController.js) | T | Adds `icalDateDrift(req,res)`, `approveIcalDateDrift(req,res)`, `rejectIcalDateDrift(req,res)`. Each orchestrates one model call + response shaping. |
+| `server/src/domains/dashboard/routes/` | [routes/dashboard.js](../../server/src/domains/dashboard/routes/dashboard.js) | T | Mounts 3 new routes: `GET /ical-date-drift`, `POST /ical-date-drift/:id/approve`, `POST /ical-date-drift/:id/reject`. |
+| `server/src/domains/dashboard/controllers/` | [controllers/dashboardController.js](../../server/src/domains/dashboard/controllers/dashboardController.js) | T | Adds `icalDateDrift(req,res)`, `approveIcalDateDrift(req,res)`, `rejectIcalDateDrift(req,res)`. Each orchestrates one model call + response shaping. |
 | `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/icalDateDriftModel.js` | C | `recordPending({reservationId, previousStart, previousEnd, newStart, newEnd})` — UPSERT semantics per rule 3. `listPending()` — joined payload with client + property + reservation dates. `approve(id)` — applies narrow override + flips row to `approved`. `reject(id)` — flips row to `rejected`. All write paths in a single SQL transaction. |
-| `server/src/domains/calendar/models/` | [models/propertyIcalModel.js](server/src/domains/calendar/models/propertyIcalModel.js) | T | `syncSource()` extended: detects locked + date-drift, calls `icalDateDriftModel.recordPending(...)` inside the existing `syncTx` transaction. No date write to the reservation. The `getReservationById` SELECT is extended to include `startDate` and `endDate` so the previous dates are captured exactly. |
-| `server/src/domains/calendar/utils/` | [utils/icalParser.js](server/src/domains/calendar/utils/icalParser.js) | T | Adds a tiny helper `isLockedDateDrift(mappedReservation, event)` so the sync code stays readable. |
-| `server/src/database.js` | [database.js](server/src/database.js) | T | New idempotent block: `CREATE TABLE IF NOT EXISTS ical_date_drift_alerts(...)` + index on `(acknowledgedAt) WHERE acknowledgedAt IS NULL`. |
+| `server/src/domains/calendar/models/` | [models/propertyIcalModel.js](../../server/src/domains/calendar/models/propertyIcalModel.js) | T | `syncSource()` extended: detects locked + date-drift, calls `icalDateDriftModel.recordPending(...)` inside the existing `syncTx` transaction. No date write to the reservation. The `getReservationById` SELECT is extended to include `startDate` and `endDate` so the previous dates are captured exactly. |
+| `server/src/domains/calendar/utils/` | [utils/icalParser.js](../../server/src/domains/calendar/utils/icalParser.js) | T | Adds a tiny helper `isLockedDateDrift(mappedReservation, event)` so the sync code stays readable. |
+| `server/src/database.js` | [database.js](../../server/src/database.js) | T | New idempotent block: `CREATE TABLE IF NOT EXISTS ical_date_drift_alerts(...)` + index on `(acknowledgedAt) WHERE acknowledgedAt IS NULL`. |
 
 **Notes:**
 - All approve/reject logic is server-side (CLAUDE.md §6.0). The client just renders payloads
@@ -180,7 +180,7 @@ edit is preserved).
 |---|---|---|---|
 | `client/src/pages/` | [pages/Dashboard.js](client/src/pages/Dashboard.js) | T | Mounts `<IcalDateDriftAlert />` right after `<LinenShortageAlert />`. |
 | `client/src/components/` | `client/src/components/IcalDateDriftAlert.jsx` | C | Self-fetching component (mirror of `LinenShortageAlert`). Renders orange `<Alert>` per pending drift with Approve + Voir la fiche + ✕ buttons. |
-| `client/src/services/dashboardApi.js` | [api.js](client/src/services/dashboardApi.js) | T | `getIcalDateDriftAlert()`, `approveIcalDateDrift(id)`, `rejectIcalDateDrift(id)`. |
+| `client/src/services/dashboardApi.js` | [api.js](../../client/src/services/dashboardApi.js) | T | `getIcalDateDriftAlert()`, `approveIcalDateDrift(id)`, `rejectIcalDateDrift(id)`. |
 
 **Component reuse declaration:**
 

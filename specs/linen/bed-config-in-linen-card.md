@@ -18,7 +18,7 @@ A reservation today carries three discrete bed counts:
 `singleBeds`, `doubleBeds`, `babyBeds` (nullable INTEGER columns on
 `reservations`). They are edited in the **Voyageurs et couchages**
 card on the reservation form
-([client/src/components/reservation/GuestsBedsSection.jsx:87-137](client/src/components/reservation/GuestsBedsSection.jsx#L87-L137)),
+([client/src/components/reservation/GuestsBedsSection.jsx:87-137](../../client/src/components/reservation/GuestsBedsSection.jsx#L87-L137)),
 alongside guest counts (adults / children / teens / babies).
 
 The bed counts are used **only** by the weekly bed-linen feature
@@ -26,13 +26,13 @@ The bed counts are used **only** by the weekly bed-linen feature
 `singleBeds + doubleBeds + babyBeds` across reservations whose
 `endDate` falls in the half-open `(L-7d, L]` window AND whose options
 include at least one row flagged `countsAsBedLinen = 1`
-([server/src/plugins/linen/laundryModel.js:41-84](server/src/plugins/linen/laundryModel.js#L41-L84)).
+([server/src/plugins/linen/laundryModel.js:41-84](../../server/src/plugins/linen/laundryModel.js#L41-L84)).
 
 The bed-linen option itself is a regular catalog option carrying the
 `countsAsBedLinen = 1` flag (and per-bed-type include flags:
 `linenIncludesSingle / Double / Baby`). The operator toggles it on /
 off per reservation via the **Options** section
-([client/src/components/reservation/ExtrasSection.jsx:55-189](client/src/components/reservation/ExtrasSection.jsx#L55-L189)).
+([client/src/components/reservation/ExtrasSection.jsx:55-189](../../client/src/components/reservation/ExtrasSection.jsx#L55-L189)).
 
 **The disconnect** — today nothing in the form ties the two together:
 - The operator can enter 4 doubles + 2 simples without checking that

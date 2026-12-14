@@ -14,7 +14,7 @@
 
 Every reservation edit writes a labeled diff into `reservation_history` (`utils/reservationAudit.js` →
 `computeAuditChanges`), rendered in the « Historique des modifications » card of
-[ReservationPage.jsx:2922-2990](client/src/pages/ReservationPage.jsx#L2922-L2990).
+[ReservationPage.jsx:2922-2990](../../client/src/pages/ReservationPage.jsx#L2922-L2990).
 
 The stored diff *is* already limited to the fields that changed, but three things make an entry hard
 to read:

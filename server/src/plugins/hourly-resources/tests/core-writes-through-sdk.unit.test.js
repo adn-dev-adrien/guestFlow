@@ -1,5 +1,5 @@
 // specs/tech/architecture-boundaries.md rule 7 (and rule 5) — the sessions of a resource line are written through SDK services: the first
-// line of a resource takes the set and a later one is emptied (rule 85), a tick lands on its own line. `reservation_resources` stays the
+// line of a resource takes the set and a later one is emptied (specs/pricing/pricing-components.md rule 85), a tick lands on its own line. `reservation_resources` stays the
 // reservations owner's table: the core writes its rows, the plugin only its `sessions` column.
 
 const test = require('node:test');

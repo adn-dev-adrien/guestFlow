@@ -38,13 +38,13 @@ is over-reported by 6,50 € — and since the accounting emits a `complement` e
 Two independent weaknesses chain up:
 
 1. **The save trusts a client-computed amount.** The fiche sends
-   `complementAmount: quote.complementAmount` ([ReservationPage.jsx:2078](client/src/pages/ReservationPage.jsx#L2078)),
+   `complementAmount: quote.complementAmount` ([ReservationPage.jsx:2078](../../client/src/pages/ReservationPage.jsx#L2078)),
    where `quote` comes from `POST /reservations/calculate-price` — a handler that never forwards
-   `complementPaid` / `complementAmount` ([reservationsController.js:292-336](server/src/domains/reservations/controllers/reservationsController.js#L292-L336)).
+   `complementPaid` / `complementAmount` ([reservationsController.js:292-336](../../server/src/domains/reservations/controllers/reservationsController.js#L292-L336)).
    `update` then passes that value straight to the engine
-   ([reservationsController.js:596](server/src/domains/reservations/controllers/reservationsController.js#L596)).
+   ([reservationsController.js:596](../../server/src/domains/reservations/controllers/reservationsController.js#L596)).
 2. **The frozen branch re-stores it without validation**
-   ([pricing.js:1836-1838](server/src/domains/pricing/utils/pricing.js#L1836-L1838)):
+   ([pricing.js:1836-1838](../../server/src/domains/pricing/utils/pricing.js#L1836-L1838)):
    `if (complementPaid) resolvedComplementAmount = roundMoney(complementAmount)`.
    « Frozen » is meant to mean « keep what was collected », but it actually means « keep what the
    client sent » — so any quote computed without the mid-stay split can inflate a settled bucket.

@@ -19,8 +19,8 @@ itself is global**.
 
 **Resources already solved this exact problem**: `property_resource_prices (propertyId, resourceId,
 price, freeMinutes)` is an override pivot; the pricing engine `LEFT JOIN`s it and uses the override
-when present, else the resource's base price ([pricing.js getApplicableResources](server/src/domains/pricing/utils/pricing.js#L662),
-[resourcesModel.js](server/src/domains/catalogue/models/resourcesModel.js)). Resources expose a `propertyPrices` map and
+when present, else the resource's base price ([pricing.js getApplicableResources](../../server/src/domains/pricing/utils/pricing.js#L662),
+[resourcesModel.js](../../server/src/domains/catalogue/models/resourcesModel.js)). Resources expose a `propertyPrices` map and
 it's edited on the resource's own page.
 
 Adrien needs the same for **options**: the same option (incl. a global one) should be able to cost a

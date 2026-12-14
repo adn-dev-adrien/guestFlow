@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/architecture-boundaries` |
 | **Created** | 2026-12-14 |
 | **Author** | Adrien |
@@ -58,6 +58,8 @@ do not change.
 3. When a lower domain needs an upper one's behaviour (a saved stay starts an e-mail sequence, a property delete checks
    its stays), it goes through a port of its own (`domains/<domain>/ports/`) wired at boot by a composition root, or
    through the event bus. A lazy `require` inside a function is an import like any other and does not escape rule 2.
+   > **Sans test** — a port is a design choice, not an observable behaviour: what is checked is its absence of upward
+   > import, by the rule-2 check of `npm run docs:check` (`server/src/tests/architecture-boundaries-ratchet.unit.test.js`).
 4. No import cycle between server files (plugins included). The knot left after this PR is frozen in the baseline and
    broken in the follow-up PRs of §8, after which none remains.
 
@@ -209,6 +211,7 @@ None: every screen, mobile and desktop, is identical.
 - Rule 6: SQL in a domain's `utils/` fails.
 - Rule 9: a 1 501-line file fails unless frozen in the baseline at that size or more; growing past it fails.
 - Rule 12: a baseline entry that no longer happens fails.
+- Rules 1, 11, 13, 14: the layout, the client API split, the rules of work and the model (`server/src/tests/architecture-boundaries-layout.unit.test.js`).
 - Rule 7: one test per new SDK service (writes, keeps the caller's transaction), in each plugin's own test file.
 - Rule 8: booting `server/src/db/bootstrap.js` twice runs no migration the second time; a fixture at the v4.30.0 schema runs none; a fresh database ends with the v4.30.0 schema (`server/src/tests/architecture-boundaries-bootstrap.unit.test.js`, golden dump `server/src/tests/fixtures/bootstrap-schema-v4.30.0.json`).
 

@@ -191,7 +191,7 @@ const MENTIONS = [
 ];
 /* eslint-enable max-len */
 
-// The J-2 confirmed the booked options in this order, whatever the J-7 proposed first (rule 9).
+// The J-2 confirmed the booked options in this order, whatever the J-7 proposed first (specs/plugins/plugins-phase-p-productisation.md rule 9).
 const CONFIRMATION_ORDER = ['breakfast', 'babyBed', 'towels', 'board', 'juice', 'beer', 'trapperMeal', 'animation'];
 
 /** The role pre-phase-P `roleOf` gave an option — the same precedence, kept here and only here. */
@@ -308,11 +308,11 @@ function writeSettings(db, env) {
     if (!db.prepare(`SELECT 1 FROM platforms WHERE ${isLodgify}`).get()) db.prepare("INSERT INTO platforms (name) VALUES ('lodgify')").run();
     db.prepare(`UPDATE platforms SET countsAsDirect = 1 WHERE ${isLodgify}`).run();
   }
-  // The VAPID subject fell back to Solio's address (rule 18).
+  // The VAPID subject fell back to Solio's address (specs/plugins/plugins-phase-p-productisation.md rule 18).
   if (!String((env && env.VAPID_SUBJECT) || '').trim()) {
     db.prepare("UPDATE app_settings SET vapidSubject = 'mailto:contact@domainesolio.com' WHERE COALESCE(vapidSubject, '') = ''").run();
   }
-  // The extinguisher check was asked by every SAS (rule 16).
+  // The extinguisher check was asked by every SAS (specs/plugins/plugins-phase-p-productisation.md rule 16).
   const sasActive = (() => {
     try { return Boolean(db.prepare("SELECT 1 FROM plugins WHERE id = 'sas' AND enabled = 1").get()); } catch { return false; }
   })();
@@ -321,7 +321,7 @@ function writeSettings(db, env) {
   }
 }
 
-// A new database proposes breakfast, a product feature, in neutral words (rule 15).
+// A new database proposes breakfast, a product feature, in neutral words (specs/plugins/plugins-phase-p-productisation.md rule 15).
 const NEUTRAL_BREAKFAST = {
   section: 'extras',
   offerFr: 'le petit-déjeuner{{#if hasPrice}} ({{price}} par personne et par jour){{/if}}',
