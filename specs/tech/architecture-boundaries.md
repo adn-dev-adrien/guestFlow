@@ -1,0 +1,209 @@
+# Architecture boundaries — domain modules, one-way dependencies, owned tables
+
+| Field | Value |
+|---|---|
+| **Status** | Draft |
+| **Branch** | `feature/architecture-boundaries` |
+| **Created** | 2026-12-14 |
+| **Author** | Adrien |
+| **Related PR** | (link once opened) |
+
+---
+
+## 1. Context
+
+The C4 site (`specs/tech/architecture-docs-site.md`) made the structure measurable. Measured on master at v4.30.0:
+
+- **One knot.** 141 server files form a single import cycle (one strongly connected component): reservations 37, payments 27,
+  emails 23, finance 17, pricing 11, plus `database.js` and the plugin SDK. Domains import each other both ways
+  (reservations ↔ pricing 143/41 imports, ↔ payments 64/62, ↔ finance 50/70, ↔ emails 37/35). The pricing engine, which
+  should be a leaf, imports `reservationsModel`, `reservationSettlement`, `storedReservationQuote`…
+- **Tables without an owner.** `reservations` is written by 14 components, four of them plugins with raw SQL
+  (website-booking, domain-privatization, online-payment, guest-app); `properties` by tariff-recipes, `options` by
+  domain-privatization, `reservation_history` by guest-app — beside the SDK, beside the core's invariants.
+- **Data access everywhere.** 110 files of `utils/` run SQL; `reservationsController.js` holds 20 `db.prepare`.
+- **Giant files.** `reservationsModel.js` 5 226 lines (one closure), `ReservationPage.jsx` 4 778 (89 `useState`),
+  `reservationsController.js` 4 019, `database.js` 3 376 (116 `require`, every migration).
+- **A flat `utils/`** of 499 files, 68 of them migrations, repairs or backfills; `model.mjs` needs dozens of name globs and a
+  precedence list to say which domain owns what.
+- **Client cycles.** The shell imports every page group and every page group imports the shell; the shared kit imports
+  the shell (`PageActionBar`, `PageTabs`, `useDirtyFormGuard`, `withReturnTo`); `client/src/api.js` is 1 106 lines,
+  imported by 113 files.
+- **Doc drift.** The management app is labelled « React 18 · MUI 5 » (it is React 19 · MUI 9); the scheduler is drawn as
+  its own container though it runs in the API process; `server/src/tasks/` is filed under the plugin host.
+
+What is sound and stays: no route runs SQL, no plugin imports the core except through the SDK, the core imports no plugin.
+
+## 2. Goal
+
+Every domain of the server can be read, tested and changed on its own: it sits in its own folder, depends only on the
+domains below it, owns its tables, and the checks refuse any step back. Behaviour, payloads, schema, texts and amounts
+do not change.
+
+## 3. Functional rules
+
+### Server layout
+
+1. Server business code lives in `server/src/domains/<domain>/`, one folder per domain: `settings`, `clients`,
+   `catalogue`, `pricing`, `reservations`, `payments`, `finance`, `emails`, `devis`, `calendar`, `dashboard`. Inside a
+   domain: `routes.js` (or `routes/`), `controllers/`, `models/`, `utils/`, `constants/`, `ports/` as needed. Pure
+   cross-domain helpers (money, dates, text, CSV) live in `server/src/shared/`. The root keeps only `index.js`,
+   `scheduledTasks.js`, `database.js`, `schema.sql`, `db/`, `migrations/`, `middleware/`, `plugins/`, `studio/`,
+   `tasks/`, `assets/`, `tests/`; the root `routes/`, `controllers/`, `models/`, `utils/` and `constants/` are gone.
+2. Domain order, lowest first: `shared` → `db` (`database.js`) → `settings` → `clients` → `catalogue` → `pricing` →
+   `reservations` → `payments` → `finance` → `emails` → `devis` → `calendar` → plugin host (`plugins/host`, `plugins/sdk`)
+   → composition roots (`dashboard`, `index.js`, `middleware/`, `db/bootstrap.js`, `migrations/`, `scheduledTasks.js`,
+   `tasks/`, `server/scripts/`). A file imports its own domain and the domains below it, never one above; composition
+   roots import anything. The order is declared once, in `docs/architecture/model.mjs` (`layers`).
+3. When a lower domain needs an upper one's behaviour (a saved stay starts an e-mail sequence, a property delete checks
+   its stays), it goes through a port of its own (`domains/<domain>/ports/`) wired at boot by a composition root, or
+   through the event bus. A lazy `require` inside a function is an import like any other and does not escape rule 2.
+4. No import cycle between server files (plugins included) once the PR is merged: the 141-file knot is gone.
+
+### Data ownership
+
+5. Every core table of `server/src/schema.sql` has exactly one owner domain, declared in `model.mjs` (`tableOwners`).
+   `INSERT`, `UPDATE`, `DELETE` or `REPLACE` on a table happens only in its owner's `models/`, in `migrations/`, or in
+   `db/`; reads may cross domains only through the owner's model.
+6. SQL (`prepare`, `exec`, `pragma`) is written only in a domain's `models/`, in `db/` and in `migrations/`. Plugins keep
+   their SQL on their own tables wherever they put it; on a core table they have none (rule 7).
+7. Plugins write core data only through SDK services (`server/src/plugins/sdk/coreServices.js`): the public-request
+   origin and attribution of a quote (website-booking), the bed counts of a privatised stay and its fee option
+   (domain-privatization), the platform payout and commission of a stay (online-payment), a history line (guest-app),
+   the tariff-recipe columns of a property (tariff-recipes). The guest-app demo writes its demo stay through the core
+   models bound to the demo database. A plugin's one-shot copy of legacy `app_settings` columns stays a plugin
+   migration (`ctx.migrations`), in the plugin's `migrations.js`. Each service keeps the caller's transaction. The SDK
+   minor and every touched plugin's version go up, with their French changelog line and the SDK they now require.
+8. `server/src/database.js` opens the handle (pragmas, immediate transactions, test isolation) and nothing else.
+   `server/src/db/bootstrap.js` replays `schema.sql` and runs `server/src/migrations/` in the current order, once;
+   `index.js`, the scheduled-passes runner, every `server/scripts/` entry and the test template builder call it before
+   any other work. Migration identities (names recorded in `migrations`, and every guard) do not change: a database
+   already at v4.30.0 runs no migration when it boots on this code.
+
+### Size
+
+9. No source file above 1 500 lines. The four giants are split now: `reservationsModel.js` into
+   `domains/reservations/models/` by concern, `reservationsController.js` into `domains/reservations/controllers/`,
+   `database.js` per rule 8, `ReservationPage.jsx` into a page of at most 800 lines plus section components and hooks.
+   The module the SDK names `reservationsModel` exports exactly the names listed in
+   `server/src/plugins/sdk/coreModules.json` today; the file of every other `CORE_MODULES` name moves, its names stay.
+
+### Client
+
+10. Management-app order, lowest first: shared UI kit (`components/`, `hooks/`, `utils/`, `constants/` that are generic)
+    → shell (HTTP client, theme, navigation helpers) → page groups → app (`App.jsx`, router, menu). The kit imports no
+    shell or page file; the shell imports no page group; page groups do not import each other — a piece two groups
+    share moves to the kit. Declared in `model.mjs` like rule 2.
+11. `client/src/api.js` splits into `client/src/services/http.js` (fetch, auth, coalescing of identical GETs) and one
+    `client/src/services/<domain>Api.js` per domain; callers import their domain service and `api.js` is removed. The
+    client plugin SDK keeps its surface.
+
+### Checks and rules of work
+
+12. `npm run docs:check` enforces rules 2, 4, 5, 6, 9 and 10 against a ratchet, `docs/architecture/baseline.json`: an
+    upward import, a cycle, a foreign write, SQL outside its place or a file over 1 500 lines that is not in the baseline
+    fails; a baseline entry that no longer happens fails too (it must be removed), so the baseline only shrinks. Once
+    this PR is merged the baseline holds only the files over 1 500 lines not split here (rule 9), each frozen at its
+    size; every other list is empty.
+13. `CLAUDE.md` §6.1 and §6.2 state the domain layout, the order, ports, table ownership, SQL in models only, the
+    1 500-line cap, and the ratchet: never add a baseline entry to make a check pass. Detail in
+    `docs/agent/architecture-boundaries.md`.
+14. `model.mjs` follows the folders (one glob per domain, no precedence list left for the API), labels the management app
+    « React 19 · MUI 9 », draws the scheduled passes inside the API container, and files `server/src/tasks/` with the
+    composition roots.
+15. Behaviour is unchanged: no endpoint, payload, status code, schema, UI text, e-mail or computed amount differs.
+    Proof: the full suites and E2E pass, and the JSON of a fixed list of read endpoints, served from the same copy of
+    the production database by master and by the branch, is identical.
+
+**Edge cases:**
+- An external plugin package published before this PR → reaches the core only through `coreModule(name)` and SDK
+  services, whose names do not change; it keeps working.
+- A spec citing a moved path → rewritten by `node scripts/rewrite-spec-paths.mjs` in the same PR.
+- A bug found while moving code → not fixed here (the proof of rule 15 would lie); listed in the PR description.
+
+---
+
+## 4. Architecture
+
+> Paths below are those of today. Once implemented, this section cites the new paths (`server/src/domains/…`,
+> `server/src/db/bootstrap.js`, `server/src/migrations/`, `client/src/services/`) and `docs/architecture/model.mjs` is
+> updated (`specs/tech/architecture-docs-site.md` rule 14).
+
+### 4.1 Tooling and documentation
+
+| File | T/C | Responsibility |
+|---|---|---|
+| `scripts/architecture/extract.mjs` | T | Detects SQL calls and writes per file (already reads tables), cycles |
+| `scripts/architecture/check.mjs` | T | Rules 2, 4, 5, 6, 9, 10 against the ratchet; stale baseline entries fail |
+| `docs/architecture/model.mjs` | T | `layers`, `tableOwners`, folder globs, labels (rule 14) |
+| `docs/architecture/baseline.json` | C | The ratchet: what is still tolerated, shrinking only |
+| `CLAUDE.md`, `docs/agent/architecture-boundaries.md` | T / C | Rules of work (rule 13) |
+| `scripts/rewrite-spec-paths.mjs` | — | Run on `specs/` after the moves |
+
+### 4.2 Server (`server/src/`)
+
+| Layer | File | T/C | Responsibility |
+|---|---|---|---|
+| domains | `routes/`, `controllers/`, `models/`, `utils/`, `constants/` | moved | Into `domains/<domain>/` and `shared/` (rule 1) |
+| domains | `server/src/models/ports/` | moved | Into the owning domain's `ports/`; new ports where rule 3 needs them |
+| db | `server/src/database.js` | T | Handle only (rule 8) |
+| db | `db/bootstrap.js` | C | Schema replay + migrations, called by every entry point |
+| migrations | 68 `*Migration*` / `migrate*` / backfill / repair files of `server/src/utils/` | moved | Into `migrations/`, order and names unchanged |
+| reservations | `server/src/models/reservationsModel.js`, `server/src/controllers/reservationsController.js` | split | By concern (rule 9) |
+| plugin host | `server/src/plugins/sdk/index.js` | T | `CORE_MODULES` paths follow the moves; names unchanged |
+| plugin host | `server/src/plugins/sdk/coreServices.js` | T | New write services (rule 7); SDK minor bump, `coreModuleHistory.json` |
+| plugins | `website-booking`, `domain-privatization`, `online-payment`, `guest-app`, `tariff-recipes` | T | Raw core writes → SDK services; version bump |
+| entry | `server/src/index.js`, `server/src/scheduledTasks.js`, `server/scripts/` | T | Call `db/bootstrap.js` |
+| tests | `server/src/tests/setup/`, `scripts/test-runner/` | T | Template DB built through `db/bootstrap.js`; test imports follow the moves |
+
+### 4.3 Client (`client/src/`)
+
+| Layer | File | T/C | Responsibility |
+|---|---|---|---|
+| services | `client/src/api.js` | removed | Split into `services/http.js` + `services/<domain>Api.js` (rule 11) |
+| pages | `client/src/pages/ReservationPage.jsx` | split | Page ≤ 800 lines; sections in `components/reservation/`, state in hooks |
+| components | `client/src/components/PageActionBar.jsx`, `PageTabs.jsx`, `hooks/useDirtyFormGuard.js`, `utils/withReturnTo.js` | T | Stop importing the shell (rule 10) |
+| app | `client/src/App.jsx` | T | The only file that knows every page group |
+
+## 5. Data model
+
+None. No table, column or index changes; migration identities unchanged (rule 8).
+
+## 6. UI / UX
+
+None: every screen, mobile and desktop, is identical.
+
+## 7. Test plan
+
+### Unit tests (`server/src/tests/architecture-boundaries-*.unit.test.js`)
+- Rule 2/10: an upward import on a fixture fails; a downward one passes.
+- Rule 4: a two-file cycle on a fixture fails.
+- Rule 5: a foreign `UPDATE` fails; the same in `migrations/` passes.
+- Rule 6: SQL in a domain's `utils/` fails.
+- Rule 9: a 1 501-line file fails unless frozen in the baseline at that size or more; growing past it fails.
+- Rule 12: a baseline entry that no longer happens fails.
+- Rule 7: one test per new SDK service (writes, keeps the caller's transaction), in each plugin's own test file.
+- Rule 8: booting `db/bootstrap.js` twice runs no migration the second time; a fixture at the v4.30.0 schema runs none.
+
+### Whole suites
+- `npm run verify`, whole (server, client, guest app, studio, control plane, E2E), green on the final commit.
+
+### Manual verification
+- Boot the branch on a copy of the production database: `migrations` unchanged, no migration run, row counts identical.
+- Rule 15 golden diff: the JSON of reservation detail, reservation list, planning, finance dashboard, tourist tax,
+  quotes list, settings and attention inbox, served by master and by the branch on the same database copy, is identical.
+- The reservation page (`ReservationPage.jsx` split), opened on a real stay at 390 px, 900 px and 1 280 px: identical to
+  master, save and cancel work.
+
+## 8. Out of scope
+
+- The control plane, the guest app, the studio app, the WordPress plugin.
+- Splitting files over 1 500 lines other than the four giants: frozen by the ratchet (rule 12).
+- Any change of behaviour, including bug fixes found on the way (listed in the PR).
+
+## 9. Open questions
+
+None.
+
+**Resolved (2026-12-14, Adrien):** one PR for everything; domain modules (`server/src/domains/`) rather than layered folders;
+a ratchet that only shrinks, written into the rules of work; merge automatic once `v4.30.0` is tagged (tagged 2026-12-14).
