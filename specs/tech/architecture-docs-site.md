@@ -95,7 +95,7 @@ refuses a change that leaves the hand-written part wrong.
 - `scripts/architecture/specs.mjs` — reads `specs/**/*.md` (title, status, numbered §3 rules, §4 paths) and `specs/*/INDEX.md` `Code:` paths.
 - `scripts/architecture/check.mjs` — pure functions for rules 2–5, returning actionable messages.
 - `scripts/architecture/render.mjs` + `scripts/architecture/template/` — HTML, CSS and client JS of the site (layout of the SVG diagrams, zoom, search, panels), data embedded as JSON.
-- `scripts/architecture/tests/` — unit tests (node --test) citing this spec's rules.
+- `server/src/tests/architecture-docs-*.unit.test.js` — unit tests (node --test, home of the repository tooling meta tests) citing this spec's rules, one file per subject.
 
 ### 4.2 Documentation (new, `docs/architecture/`)
 - `docs/architecture/model.mjs` — the hand-written model (rule 1).
@@ -124,7 +124,7 @@ blue, externals grey, modules blue outline, tables amber outline), detail panel 
 (below on mobile) with the linked specs.
 
 ## 7. Test plan
-### Unit tests (`scripts/architecture/tests/`)
+### Unit tests (`server/src/tests/architecture-docs-*.unit.test.js`)
 - Extraction on fixtures: CommonJS and ESM exports, Express routes, SQL tables, PHP classes, schema foreign keys.
 - Rule 2: unmapped file and doubly-mapped file fail with their path.
 - Rules 3–4: spec linked through §4 and through `INDEX.md`; dead path fails for `Implemented`, warns for `Draft`.
