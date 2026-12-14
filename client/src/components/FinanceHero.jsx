@@ -30,7 +30,7 @@
 import React from 'react';
 import { Box, LinearProgress, Typography, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import { AreaChart, Area, CartesianGrid, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { AreaChart, Area, CartesianGrid, Line, ReferenceLine, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import YearOverYearBadge from './YearOverYearBadge';
 import DefinitionButton from './DefinitionButton';
 import { chart } from '../utils/chartColors';
@@ -78,10 +78,23 @@ export function CurveTooltip({ active, payload, format }) {
   return (
     <Box sx={{ bgcolor: chart.tooltip, color: '#fff', px: 1.25, py: 0.75, borderRadius: '6px', fontSize: 12, lineHeight: 1.5, fontVariantNumeric: 'tabular-nums' }}>
       <Box sx={{ fontWeight: 700 }}>au {format.date(p.day)}</Box>
-      <Box>{p.current == null ? '—' : format.amount(p.current)} cette année</Box>
+      {p.current == null && p.upcoming != null
+        ? <Box>{format.amount(p.upcoming)} cette année (dont {format.amount(p.toCome)} à venir)</Box>
+        : <Box>{p.current == null ? '—' : format.amount(p.current)} cette année</Box>}
       {p.previous != null && <Box>{format.amount(p.previous)} l'an dernier</Box>}
     </Box>
   );
+}
+
+// Rule 5 of specs/accounting/finance-last-year-whole-exercise.md — this year's « à venir » part goes on after
+// today, dashed. `upcomingLine` joins it to the solid curve at today's point; `toCome` is the booked stays' share of
+// the tooltip's cumulated amount.
+export function withUpcoming(cumulative) {
+  const today = [...cumulative].reverse().find((p) => p.current != null);
+  return cumulative.map((p) => {
+    if (p.upcoming != null) return { ...p, upcomingLine: p.upcoming, toCome: today ? Math.round((p.upcoming - today.current) * 100) / 100 : p.upcoming };
+    return p === today ? { ...p, upcomingLine: p.current } : p;
+  });
 }
 
 // The light card (specs/accounting/finance-dashboard-redesign.md rule 52, Adrien 2026-11-05, supersedes the ink
@@ -129,6 +142,9 @@ function activityFigures(activity, format) {
 
 export default function FinanceHero({ hero, showHt = true, windowLabel, asOf, propertyName, fiscalYearLabel, format, comparisons = {}, definitions = {} }) {
   const hasPrevious = hero.cumulative.some((p) => p.previous != null);
+  const hasUpcoming = hero.cumulative.some((p) => p.upcoming != null);
+  const points = withUpcoming(hero.cumulative);
+  const todayX = hasUpcoming ? [...hero.cumulative].reverse().find((p) => p.current != null)?.x : null;
   const dash = '—';
   const perNight = format.perNight || format.amount;
   const labels = new Map(hero.axis.map((t) => [t.x, t.label]));
@@ -215,11 +231,12 @@ export default function FinanceHero({ hero, showHt = true, windowLabel, asOf, pr
         <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', fontSize: 12, color: 'text.secondary', my: 0.75 }}>
           <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}><Box component="span" sx={{ width: 10, height: 10, borderRadius: '3px', bgcolor: chart.current }} />Cumulé</Box>
           {hasPrevious
-            ? <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}><Box component="span" sx={{ width: 16, borderTop: `2.5px dashed ${chart.lastYearEdge}` }} />Même période, an dernier</Box>
-            : hero.yoy && <span>Courbe de l'an dernier dès que toute la période aura un an d'historique ; en attendant, comparaison mois par mois plus bas.</span>}
+            && <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}><Box component="span" sx={{ width: 16, borderTop: `2.5px dashed ${chart.lastYearEdge}` }} />Même période, an dernier</Box>}
+          {hasUpcoming
+            && <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}><Box component="span" sx={{ width: 16, borderTop: `2.5px dashed ${chart.upcoming}` }} />À venir</Box>}
         </Box>
         <ResponsiveContainer width="100%" height={hero.curveCompact ? CURVE_HEIGHT_COMPACT : CURVE_HEIGHT}>
-          <AreaChart data={hero.cumulative} margin={{ top: 6, right: 4, bottom: 0, left: 4 }}>
+          <AreaChart data={points} margin={{ top: 6, right: 4, bottom: 0, left: 4 }}>
             <defs>
               <linearGradient id="heroFill" x1="0" x2="0" y1="0" y2="1">
                 <stop offset="0" stopColor={chart.current} stopOpacity={0.18} />
@@ -234,6 +251,8 @@ export default function FinanceHero({ hero, showHt = true, windowLabel, asOf, pr
             />
             <YAxis hide domain={[0, 'auto']} />
             <Tooltip content={<CurveTooltip format={format} />} cursor={{ stroke: chart.lastYearEdge }} />
+            {todayX != null && <ReferenceLine x={todayX} stroke={chart.today} strokeWidth={1} />}
+            {hasUpcoming && <Line dataKey="upcomingLine" stroke={chart.upcoming} strokeWidth={2.6} strokeDasharray="6 4" dot={false} connectNulls={false} isAnimationActive={false} />}
             {hasPrevious && <Line dataKey="previous" stroke={chart.lastYearEdge} strokeWidth={2} strokeDasharray="6 4" dot={false} isAnimationActive={false} />}
             <Area dataKey="current" stroke={chart.current} strokeWidth={2.6} fill="url(#heroFill)" connectNulls={false} dot={false} isAnimationActive={false} />
           </AreaChart>

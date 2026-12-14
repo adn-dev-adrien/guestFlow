@@ -12,7 +12,7 @@
  *
  * Props:
  *   channels:      Array<{ key, label, color }>
- *   months:        server months (`cells`, `total`, `previousLabel`, `over`, `asOf`, `comparable`)
+ *   months:        server months (`cells`, `total`, `previousLabel`, `over`, `comparable`)
  *   measure:       'nights' | 'net'
  *   previousLabel: string   header of the previous exercise's column (« 2025-26 »)
  */
@@ -80,7 +80,7 @@ export function CellDetail({ month, channel, measure, onClose }) {
       ) : (
         <>
           <Typography variant="subsectionHeader" component="h5" sx={{ mt: 1.5, mb: 0.75 }}>
-            Face à {month.previousLabel}{month.over ? '' : ', à la même date'}
+            Face à {month.previousLabel}
           </Typography>
           <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto', columnGap: 1.5, rowGap: 0.5, alignItems: 'center' }}>
             <Row label={T.nights} value={formatMeasure('nights', prev.nights)} delta={cell.change.nights.change} />
