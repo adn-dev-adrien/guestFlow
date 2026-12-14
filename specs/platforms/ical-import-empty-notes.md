@@ -22,7 +22,7 @@ Résumé: Jean Dupont
 ```
 
 This is noise: the operator never needs the source name / UID / raw summary in the free-text note, and
-worse, the blob was **rewritten on every re-sync** ([propertyIcalModel.js](../../server/src/models/propertyIcalModel.js)
+worse, the blob was **rewritten on every re-sync** ([propertyIcalModel.js](../../server/src/domains/calendar/models/propertyIcalModel.js)
 `updateReservation`), so a note the operator typed by hand was silently clobbered the next time the feed
 moved. The original summary is already preserved in its own column (`icalOriginalSummary`), used for the
 cross-UID dedup fallback (specs/platforms/ical-summary-fallback-cross-uid.md), and the `sourceType='ical'` +
@@ -62,7 +62,7 @@ overwrites it.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/models/` | `server/src/models/propertyIcalModel.js` | C | `notes` constant set to `''`; `notes` removed from both the create metadata blob and from the `updateReservation` prepared statement + its `.run()` call (so re-sync leaves the column alone). **2026-08-13:** `getOrCreateIcalClient` inserts the new client with `notes = ''` instead of the auto-generated platform mention. |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/propertyIcalModel.js` | C | `notes` constant set to `''`; `notes` removed from both the create metadata blob and from the `updateReservation` prepared statement + its `.run()` call (so re-sync leaves the column alone). **2026-08-13:** `getOrCreateIcalClient` inserts the new client with `notes = ''` instead of the auto-generated platform mention. |
 
 ## 5. Data model
 

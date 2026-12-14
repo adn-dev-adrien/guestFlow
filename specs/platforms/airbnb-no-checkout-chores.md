@@ -120,15 +120,15 @@ The arrival SAS never asks the operator to give an Airbnb guest a checkout chore
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/platformNameFormat.js` | T | `isChoreFreeChannel` / `setChoreFreeChannels` / `refreshChoreFreeChannels`, next to `isDirectChannel` (rules 2, 8). |
-| `server/src/utils/` | `server/src/migrations/platformSlugDedupMigration.js` | T | Merges `countsAsDirect` and `forbidsGuestChores` across duplicates (rule 9). |
-| `server/src/utils/` | `server/src/migrations/choreFreeChannelsMigration.js` | C | The column on every boot; the one-shot `chore_free_channels_v1` (rule 9). |
+| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/platformNameFormat.js` | T | `isChoreFreeChannel` / `setChoreFreeChannels` / `refreshChoreFreeChannels`, next to `isDirectChannel` (rules 2, 8). |
+| `server/src/domains/emails/utils/` | `server/src/migrations/platformSlugDedupMigration.js` | T | Merges `countsAsDirect` and `forbidsGuestChores` across duplicates (rule 9). |
+| `server/src/domains/emails/utils/` | `server/src/migrations/choreFreeChannelsMigration.js` | C | The column on every boot; the one-shot `chore_free_channels_v1` (rule 9). |
 | `server/src/database.js` | — | T | Runs the column + migration after the productisation block, then fills the cache. |
-| `server/src/models/` | `server/src/models/platformsModel.js` | T | `choreFreeIds`, `setForbidsGuestChores`, `refreshChoreFreeChannels`; `listSettings` serves `forbidsGuestChores`. |
-| `server/src/controllers/` | `server/src/controllers/platformsController.js` | T | `PUT /api/platforms/settings` accepts `forbidsGuestChores` (never on an own channel) and refreshes the cache. |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/platformsModel.js` | T | `choreFreeIds`, `setForbidsGuestChores`, `refreshChoreFreeChannels`; `listSettings` serves `forbidsGuestChores`. |
+| `server/src/domains/calendar/controllers/` | `server/src/domains/calendar/controllers/platformsController.js` | T | `PUT /api/platforms/settings` accepts `forbidsGuestChores` (never on an own channel) and refreshes the cache. |
 | `server/src/plugins/sas/` | `server/src/plugins/sas/controller.js` | T | `getSas` serves `cleaning.guestReminder` (rule 1) and `cleaning.billableAtDeparture` (rule 7). |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `planDepartureSas` drops the « Ménage de fin de séjour » line on a chore-free channel (rule 7). |
-| `server/src/utils/` | `server/src/utils/emailContextBuilder.js`, `server/src/utils/stayContentContext.js` | T | A free cleaning line counts as booked; no « à votre charge » on a chore-free channel (rule 6). |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `planDepartureSas` drops the « Ménage de fin de séjour » line on a chore-free channel (rule 7). |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js`, `server/src/domains/emails/utils/stayContentContext.js` | T | A free cleaning line counts as booked; no « à votre charge » on a chore-free channel (rule 6). |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/coreModules.json` | T | Exposes the new names of `platformNameFormat` and `platformsModel`. |
 | `server/src/tests/` | `server/src/tests/airbnb-no-checkout-chores.unit.test.js` | C | Rules 2, 6, 7 (commit), 8, 9. |
 | `server/src/tests/` | `server/src/tests/platform-chore-free-setting.unit.test.js` | C | Rule 8 through the settings controller. |

@@ -75,7 +75,7 @@ After spec validation, drive the implementation end-to-end without checking in f
 - **Index maintenance:** every commit that creates, deletes, renames or changes what a spec governs updates its line in the domain `INDEX.md` in the same commit. A spec replaced by a later one is deleted (git keeps it) and its citations redirected; one only amended is updated in place. After moving a spec or merging master into an old branch, `node scripts/rewrite-spec-paths.mjs <files>` fixes the stale paths in the files named (the `spec rules` job refuses a citation to a path that does not exist).
 - **Template:** every spec uses `/specs/TEMPLATE.md`. Mandatory sections: Context, Goal, Functional Rules, **Architecture (Server / Client / API)**, Data Model, UI / UX, Test Plan, Out of Scope, Open Questions.
 - **Architecture section is non-negotiable:** every spec must list explicitly which server layers (routes/controllers/models/middleware/utils/tasks/database) and which client layers (pages/components/hooks/services/utils/constants) are touched or created, with a one-line responsibility each. A reader should be able to picture the full code map before reading any code.
-- **Write every code path in §4 from the repository root** (`server/src/utils/x.js`, not `utils/x.js` or `x.js`); `npm run docs:check` fails on an abbreviated path in an `Approved` or `Implemented` spec (`specs/tech/architecture-docs-site.md` rule 4).
+- **Write every code path in §4 from the repository root** (`server/src/domains/pricing/utils/x.js`, not `utils/x.js` or `x.js`); `npm run docs:check` fails on an abbreviated path in an `Approved` or `Implemented` spec (`specs/tech/architecture-docs-site.md` rule 4).
 - **Status field:** `Draft` → `Approved` → `Implemented`. Keep it up to date.
 - **The spec is the source of truth for *why*** a feature exists. Code answers *what*; the spec answers *why*.
 
@@ -172,11 +172,12 @@ Refuse: totals/prices/balances computed in React, server rules re-implemented on
 ### 6.1 Backend (`server/src/`)
 
 ```
-routes/         Express endpoints — thin, delegate to controllers
-controllers/    Request handlers — orchestrate models & utils
-models/         DB access layer (better-sqlite3)
-middleware/     Auth, encryption, validation
-utils/          Helpers (encryption, formatting, etc.)
+domains/<domain>/   One folder per domain (settings, clients, catalogue, pricing, reservations, payments, finance, emails,
+                    devis, calendar, dashboard): routes/ (Express endpoints, thin), controllers/ (request handlers),
+                    models/ (DB access, better-sqlite3), utils/, constants/, ports/
+shared/         Cross-domain helpers with no DB and no domain knowledge (money, dates, text, CSV)
+middleware/     Auth, roles, rate limits, request guards
+plugins/        Plugin host, SDK and the plugins
 tests/          Unit tests (node --test)
 scheduledTasks.js  Background jobs
 database.js     Opens the SQLite handle (pragmas, test isolation)
@@ -186,7 +187,7 @@ index.js        Express entry (port 4000)
 
 Routes stay thin. Business logic lives in controllers/models with unit tests.
 
-**Legacy debt:** some routes still hold their logic (1000+ LOC files). A spec that touches such a feature extracts it into `controllers/<feature>Controller.js` + `models/<feature>Model.js` (helpers in `utils/`), with unit tests; the route keeps parse → call → return.
+**Legacy debt:** some routes still hold their logic (1000+ LOC files). A spec that touches such a feature extracts it into `domains/<domain>/controllers/<feature>Controller.js` + `domains/<domain>/models/<feature>Model.js` (helpers in `domains/<domain>/utils/`), with unit tests; the route keeps parse → call → return.
 
 **No breaking change:** an endpoint whose signature or payload changes has its client updated in the same session — no broken state, no compat shim.
 

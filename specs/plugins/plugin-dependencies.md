@@ -109,7 +109,7 @@ explicit confirmation, or says why it is refused *before* the click.
 1. **The manifest stays the only declaration.** `requires: [{ id, range }]`, unchanged. No new field,
    no table, no setting. A dependency is added or removed by editing one manifest (and bumping it,
    rule 28 of phase 4).
-2. **One server-computed graph.** A pure module `server/src/utils/pluginGraph.js` takes the manifests
+2. **One server-computed graph.** A pure module `server/src/plugins/hostSupport/pluginGraph.js` takes the manifests
    in play (the installed row's manifest when there is one, else the catalogue's) and the stored
    states, and answers: the requirements of a plugin with their status, its dependants, the ordered
    closure of requirements (to switch on) and of active dependants (to switch off), and the cycles.
@@ -274,13 +274,13 @@ explicit confirmation, or says why it is refused *before* the click.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/pluginGraph.js` | C | Pure graph: `requirementsOf`, `dependantsOf`, `requirementClosure`, `activeDependantClosure`, `cycles`, status + French label of each edge (rules 2–7). Absorbs `pluginOffers.dependentsOf`. |
-| `server/src/utils/` | `server/src/utils/pluginOffers.js` | T | `requirementPlan` emits `{ op: 'install' \| 'activate' }` steps, refuses `REQUIREMENT_CYCLE`, enriches `REQUIREMENT_TOO_OLD` with the installed version (rules 5, 9, 15). `dependentsOf` moves to `pluginGraph`. |
-| `server/src/controllers/` | `server/src/controllers/pluginsController.js` | T | Views gain `dependencies` and `actions` (rules 6–8); `install` runs `activate` steps and the dev-tree plan (9–10); `activate` honours `withRequirements` (11); `deactivate` honours `withDependents`, all or nothing (12); uninstall refusal exposed in the view (14). |
+| `server/src/domains/payments/utils/` | `server/src/plugins/hostSupport/pluginGraph.js` | C | Pure graph: `requirementsOf`, `dependantsOf`, `requirementClosure`, `activeDependantClosure`, `cycles`, status + French label of each edge (rules 2–7). Absorbs `pluginOffers.dependentsOf`. |
+| `server/src/domains/payments/utils/` | `server/src/plugins/hostSupport/pluginOffers.js` | T | `requirementPlan` emits `{ op: 'install' \| 'activate' }` steps, refuses `REQUIREMENT_CYCLE`, enriches `REQUIREMENT_TOO_OLD` with the installed version (rules 5, 9, 15). `dependentsOf` moves to `pluginGraph`. |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/pluginsController.js` | T | Views gain `dependencies` and `actions` (rules 6–8); `install` runs `activate` steps and the dev-tree plan (9–10); `activate` honours `withRequirements` (11); `deactivate` honours `withDependents`, all or nothing (12); uninstall refusal exposed in the view (14). |
 | `server/src/plugins/` | `server/src/plugins/loader.js` | T | `loadPackages` marks cycle members `REQUIREMENT_CYCLE` (rule 5). |
-| `server/src/utils/` | `server/src/utils/pluginReconciler.js` | T | Reads closures from `pluginGraph` instead of its local `visit` (behaviour unchanged). |
-| `server/src/routes/` | `server/src/routes/plugins.js` | — | Unchanged: the flags travel in the existing bodies. |
-| `server/src/models/`, `server/src/database.js` | — | — | No schema change. |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/pluginReconciler.js` | T | Reads closures from `pluginGraph` instead of its local `visit` (behaviour unchanged). |
+| `server/src/domains/settings/routes/` | `server/src/domains/settings/routes/plugins.js` | — | Unchanged: the flags travel in the existing bodies. |
+| `server/src/domains/settings/models/`, `server/src/database.js` | — | — | No schema change. |
 | `scripts/` | `scripts/check-plugin-versions.mjs` | T | `requirementViolations(manifests)` (rule 16). |
 | `server/src/plugins/weather-alerts/` | `server/src/plugins/weather-alerts/manifest.json` | T | Rule 20: `requires: [{ id: 'sas', range: '^1.7.0' }]`, version 1.3.0 + changelog line. |
 
@@ -288,9 +288,9 @@ explicit confirmation, or says why it is refused *before* the click.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/utils/` | `control-plane/server/src/utils/gf.js` | T | Exposes `pluginGraph`. |
-| `server/src/controllers/` | `control-plane/server/src/controllers/customerModulesController.js` | T | `requires` / `usedBy` lines (17); `withRequirements` / `withDependents` on toggle (18); dependants dropped with their requirement on plan change (19). |
-| `server/src/controllers/` | `control-plane/server/src/controllers/catalogueController.js` | T | Refuses an incoherent plan / add-on composition (19). |
+| `server/src/domains/payments/utils/` | `control-plane/server/src/utils/gf.js` | T | Exposes `pluginGraph`. |
+| `server/src/domains/settings/controllers/` | `control-plane/server/src/controllers/customerModulesController.js` | T | `requires` / `usedBy` lines (17); `withRequirements` / `withDependents` on toggle (18); dependants dropped with their requirement on plan change (19). |
+| `server/src/domains/settings/controllers/` | `control-plane/server/src/controllers/catalogueController.js` | T | Refuses an incoherent plan / add-on composition (19). |
 | `client/src/components/` | `control-plane/client/src/components/ModulesSection.jsx` | T | Renders the two lines; confirmation texts from the payload; sends the flag. |
 
 ### 4.2 Client side (`client/src/`)

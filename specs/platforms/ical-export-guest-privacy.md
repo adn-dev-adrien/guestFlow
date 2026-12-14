@@ -72,10 +72,10 @@ The feed says when the property is taken, and nothing about who takes it.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | — | — | (none — `/api/ical/export/:token` unchanged) |
-| `server/src/controllers/` | — | — | (none — `icalController.exportIcal` returns what the model builds) |
-| `server/src/models/` | `server/src/models/icalModel.js` | T | The export query selects `id, startDate, endDate` only; `reservationEventLines(reservation)` builds the event (rules 1–3); `eventDateLines(start, end)` is the stamp and the two dates, shared with `closureEventLines`. |
-| `server/src/middleware/`, `server/src/utils/`, `server/src/scheduledTasks.js`, `server/src/database.js` | — | — | (none) |
+| `server/src/domains/calendar/routes/` | — | — | (none — `/api/ical/export/:token` unchanged) |
+| `server/src/domains/calendar/controllers/` | — | — | (none — `icalController.exportIcal` returns what the model builds) |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/icalModel.js` | T | The export query selects `id, startDate, endDate` only; `reservationEventLines(reservation)` builds the event (rules 1–3); `eventDateLines(start, end)` is the stamp and the two dates, shared with `closureEventLines`. |
+| `server/src/middleware/`, `server/src/domains/calendar/utils/`, `server/src/scheduledTasks.js`, `server/src/database.js` | — | — | (none) |
 
 ### 4.2 Client side (`client/src/`)
 

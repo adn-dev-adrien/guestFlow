@@ -82,17 +82,17 @@ except the delete confirmation now states the impact.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/resources.js` | T | Thin: parse → `resourcesController` → respond. |
-| `server/src/routes/` | ~~`server/src/routes/resourceBookings.js`~~ | T | Thin: parse → `resourceBookingsController` → respond. |
-| `server/src/controllers/` | `server/src/controllers/resourcesController.js` | C | list / availability / baby-bed-availability / get / create / update / delete(+force) / delete-impact; `400/404/409 RESOURCE_IN_USE`. |
-| `server/src/controllers/` | ~~`server/src/controllers/resourceBookingsController.js`~~ | C | planning-events / occupied-slots / list / get / create / update / delete; `400/404/409`. |
-| `server/src/models/` | `server/src/models/resourcesModel.js` | C | `resources` + `resource_properties` + `property_resource_prices` access; parse, applicability (pivot), price/freeMinutes resolution, availability, baby-bed availability, CRUD, delete-impact. Returns API-shaped objects (incl. `propertyIds` array). `create(db)` factory. |
-| `server/src/models/` | `server/src/plugins/hourly-resources/bookingsModel.js` | C | `resource_bookings` access: joined reads, slot-conflict count (turnover), `computeBookingTotalPrice`, CRUD. `create(db)` factory. |
-| `server/src/utils/` | `server/src/migrations/resourcePropertyMigration.js` | C | Pure, unit-tested: backfill `resource_properties` from the `propertyIds` JSON, then drop the column; idempotent. |
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | Resource applicability filter reads `resource_properties` instead of `resource.propertyIds` JSON. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Baby-bed availability reads applicability from the pivot. |
+| `server/src/domains/catalogue/routes/` | `server/src/domains/catalogue/routes/resources.js` | T | Thin: parse → `resourcesController` → respond. |
+| `server/src/domains/catalogue/routes/` | ~~`server/src/routes/resourceBookings.js`~~ | T | Thin: parse → `resourceBookingsController` → respond. |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/resourcesController.js` | C | list / availability / baby-bed-availability / get / create / update / delete(+force) / delete-impact; `400/404/409 RESOURCE_IN_USE`. |
+| `server/src/domains/catalogue/controllers/` | ~~`server/src/controllers/resourceBookingsController.js`~~ | C | planning-events / occupied-slots / list / get / create / update / delete; `400/404/409`. |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/resourcesModel.js` | C | `resources` + `resource_properties` + `property_resource_prices` access; parse, applicability (pivot), price/freeMinutes resolution, availability, baby-bed availability, CRUD, delete-impact. Returns API-shaped objects (incl. `propertyIds` array). `create(db)` factory. |
+| `server/src/domains/catalogue/models/` | `server/src/plugins/hourly-resources/bookingsModel.js` | C | `resource_bookings` access: joined reads, slot-conflict count (turnover), `computeBookingTotalPrice`, CRUD. `create(db)` factory. |
+| `server/src/domains/pricing/utils/` | `server/src/migrations/resourcePropertyMigration.js` | C | Pure, unit-tested: backfill `resource_properties` from the `propertyIds` JSON, then drop the column; idempotent. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Resource applicability filter reads `resource_properties` instead of `resource.propertyIds` JSON. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Baby-bed availability reads applicability from the pivot. |
 | `server/src/database.js` | `server/src/database.js` | T | Create `resource_properties` (+ index); call `migrateResourcePropertiesFromJson`; baby-bed seed/global check uses the pivot; drop `propertyIds` from the `resources` `CREATE TABLE`. |
-| `server/src/utils/` | `server/src/utils/textFormatters.js` | — | Reused (`sentenceCase`). |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/textFormatters.js` | — | Reused (`sentenceCase`). |
 
 **No new dependency.**
 

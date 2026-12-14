@@ -721,20 +721,20 @@ signed-off releases over HTTPS, when the operator asks for it.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/system.js` | C | Thin `/api/system` router: version, update status/check/start/dismiss |
+| `server/src/domains/settings/routes/` | `server/src/domains/settings/routes/system.js` | C | Thin `/api/system` router: version, update status/check/start/dismiss |
 | `server/src/index.js` (entry) | `server/src/index.js` | T | Mounts `/api/system`; calls `initOnBoot()` in the listen callback |
-| `server/src/controllers/` | `server/src/controllers/systemController.js` | C | Orchestrates: eligibility, check-now, start update (staging → spawn helper), status assembly, history, boot hook, and the **installed → target span** the dialog reads (rule 20d) |
-| `server/src/models/` | `server/src/models/updateStateModel.js` | C | Reads/writes the four state files (state, status, lock, runtime); history ring buffer |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/systemController.js` | C | Orchestrates: eligibility, check-now, start update (staging → spawn helper), status assembly, history, boot hook, and the **installed → target span** the dialog reads (rule 20d) |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/updateStateModel.js` | C | Reads/writes the four state files (state, status, lock, runtime); history ring buffer |
 | `server/src/middleware/` | `server/src/middleware/enforceRoleAccess.js` | — | **(none)** — `/api/system/*` inherits the deny-by-default guard, so the whole surface is admin-only without touching the security middleware |
-| `server/src/constants/` | `server/src/constants/updatePhases.js` | C | Phase → French label, terminal phases, helper error code → French message |
-| `server/src/utils/` | `server/src/utils/appVersion.js` | C | Reads the deployed root `package.json` once; memoised, `0.0.0-dev` fallback |
-| `server/src/utils/` | `server/src/utils/deploymentPaths.js` | C | Resolves the on-disk layout and answers whether this deployment can update itself, with a reason |
-| `server/src/utils/` | `server/src/utils/semver.js` | C | Pure `parseVersion` / `isNewerVersion` / `isValidVersion` — unit-tested |
-| `server/src/utils/` | `server/src/utils/releaseClient.js` | C | GitHub Releases API client: **release list** → target release + the notes of every other published version (rules 12b, 20d), asset lookup, `SHA256SUMS` parsing, changelog-body → structured sections keyed by canonical heading, and `splitSummary` — the operator digest on one side, the rest on the other (rule 20c). Injectable `fetch` for tests |
-| `server/src/utils/` | `server/src/utils/updateStaging.js` | C | Download (host allowlist on every redirect hop + size cap) → SHA-256 verify → hardened extract → persistent links → `npm ci` + native rebuild + smoke test → promote staging dir; release pruning |
-| `server/src/utils/` | `server/src/utils/releaseLinks.js` | C | Points a staged release at the secrets, uploads and certificates that must survive the swap (rule 25b) |
-| `server/src/utils/` | `server/src/utils/updateHelper.js` | C | Builds the helper command line and spawns it detached; pure builder exported for tests |
-| `server/src/utils/` | `server/src/utils/dbBackup.js` | C | WAL-safe `better-sqlite3` `.backup()` + rotation (keep 5) — reused by the pre-update backup |
+| `server/src/domains/settings/constants/` | `server/src/domains/settings/constants/updatePhases.js` | C | Phase → French label, terminal phases, helper error code → French message |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/appVersion.js` | C | Reads the deployed root `package.json` once; memoised, `0.0.0-dev` fallback |
+| `server/src/domains/settings/utils/` | `server/src/db/deploymentPaths.js` | C | Resolves the on-disk layout and answers whether this deployment can update itself, with a reason |
+| `server/src/domains/settings/utils/` | `server/src/shared/semver.js` | C | Pure `parseVersion` / `isNewerVersion` / `isValidVersion` — unit-tested |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/releaseClient.js` | C | GitHub Releases API client: **release list** → target release + the notes of every other published version (rules 12b, 20d), asset lookup, `SHA256SUMS` parsing, changelog-body → structured sections keyed by canonical heading, and `splitSummary` — the operator digest on one side, the rest on the other (rule 20c). Injectable `fetch` for tests |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/updateStaging.js` | C | Download (host allowlist on every redirect hop + size cap) → SHA-256 verify → hardened extract → persistent links → `npm ci` + native rebuild + smoke test → promote staging dir; release pruning |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/releaseLinks.js` | C | Points a staged release at the secrets, uploads and certificates that must survive the swap (rule 25b) |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/updateHelper.js` | C | Builds the helper command line and spawns it detached; pure builder exported for tests |
+| `server/src/domains/settings/utils/` | `server/src/db/dbBackup.js` | C | WAL-safe `better-sqlite3` `.backup()` + rotation (keep 5) — reused by the pre-update backup |
 | `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | Registers the update check (boot + 60 min) |
 | `server/src/database.js` | — | — | (none — no schema change, settings keys only) |
 | `scripts/` | `server/scripts/apply-update.sh` | C | The detached helper: symlink swap, PM2 restart, health verification, auto-rollback, logging |

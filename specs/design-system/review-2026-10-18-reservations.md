@@ -89,9 +89,9 @@ The reservation screens say what they mean, on a phone, a tablet and a desktop.
 
 | Layer | File | Change |
 |---|---|---|
-| utils | `server/src/utils/pricing.js` | `withQuantityUnit` tags breakfast lines counting mornings (rule 5). |
-| utils | `server/src/utils/devisPdf.js` | `showsStruckOriginal`: strike only above (rule 2); `forceOriginal` removed. |
-| utils | `server/src/utils/qonto/qontoSettingsController.js` | Message (rule 4). Core code since specs/plugins/plugins-phase-3a-online-payment.md rule 22, so no plugin bump. |
+| utils | `server/src/domains/pricing/utils/pricing.js` | `withQuantityUnit` tags breakfast lines counting mornings (rule 5). |
+| utils | `server/src/domains/devis/utils/devisPdf.js` | `showsStruckOriginal`: strike only above (rule 2); `forceOriginal` removed. |
+| utils | `server/src/domains/payments/utils/qonto/qontoSettingsController.js` | Message (rule 4). Core code since specs/plugins/plugins-phase-3a-online-payment.md rule 22, so no plugin bump. |
 
 ### 4.2 Client side (`client/src/`)
 

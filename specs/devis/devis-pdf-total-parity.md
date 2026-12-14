@@ -29,13 +29,13 @@ The 595 € matches nothing on the page it is printed on — not even the PDF's 
 - The **table rows** are drawn from the *persisted* devis (`full.nights`, `full.options`,
   `full.resources`), which is why the sub-totals are right.
 - The **tourist tax + TOTAL** come from a *live re-quote* built inline in
-  [`devisController.pdf`](../../server/src/controllers/devisController.js), then resolved by
-  `resolveLiveTaxTotals` in [`utils/devisPdf.js`](../../server/src/utils/devisPdf.js) per
+  [`devisController.pdf`](../../server/src/domains/devis/controllers/devisController.js), then resolved by
+  `resolveLiveTaxTotals` in [`utils/devisPdf.js`](../../server/src/domains/devis/utils/devisPdf.js) per
   [devis-pdf-and-tourist-tax-fixes.md](devis-pdf-and-tourist-tax-fixes.md) §3.4 rule 20.
 
 That inline re-quote does **not** replay the state the devis was sold under. Compared with what the
 fiche sends to `POST /api/reservations/calculate-price`
-([`reservationsController.calculatePrice`](../../server/src/controllers/reservationsController.js)) and
+([`reservationsController.calculatePrice`](../../server/src/domains/reservations/controllers/reservationsController.js)) and
 with what `devisModel.computeQuote` uses on save, it drops:
 
 | Missing input | Consequence on the PDF |
@@ -170,12 +170,12 @@ and the TOTAL TTC always agree with the lines printed just above them, for the l
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | — | — | (none — `GET /api/devis/:id/pdf` unchanged) |
-| `server/src/controllers/` | `server/src/controllers/devisController.js` | T | `pdf` delegates the re-quote to `model.recomputeQuote(id)`; drops the inline engine-input mapping and the `db` / `calculateReservationQuote` imports |
-| `server/src/models/` | `server/src/models/devisModel.js` | T | New `recomputeQuote(id)` + private `engineInputFromPersistedDevis(full)`; both reuse `computeQuote` / `resolveLockedPricing` (rules 1-4) |
+| `server/src/domains/devis/routes/` | — | — | (none — `GET /api/devis/:id/pdf` unchanged) |
+| `server/src/domains/devis/controllers/` | `server/src/domains/devis/controllers/devisController.js` | T | `pdf` delegates the re-quote to `model.recomputeQuote(id)`; drops the inline engine-input mapping and the `db` / `calculateReservationQuote` imports |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | New `recomputeQuote(id)` + private `engineInputFromPersistedDevis(full)`; both reuse `computeQuote` / `resolveLockedPricing` (rules 1-4) |
 | `server/src/middleware/` | — | — | (none) |
-| `server/src/utils/` | `server/src/utils/devisPdf.js` | T | `resolveLiveTaxTotals(full, quote, printedStayTtc)` implements rules 6-9; the totals block and the tax detail string consume it |
-| `server/src/utils/` | `server/src/utils/devisQuote.js` | T | Comment only: point `recomputeDevisQuote` at the new model replay and state why the payment path (which reads only `touristTaxCollectedOnArrival`) is unaffected |
+| `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisPdf.js` | T | `resolveLiveTaxTotals(full, quote, printedStayTtc)` implements rules 6-9; the totals block and the tax detail string consume it |
+| `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisQuote.js` | T | Comment only: point `recomputeDevisQuote` at the new model replay and state why the payment path (which reads only `touristTaxCollectedOnArrival`) is unaffected |
 | `server/src/scheduledTasks.js` | — | — | (none) |
 | `server/src/database.js` | — | — | (none — no schema change) |
 
@@ -197,7 +197,7 @@ None. The devis screen is already correct; this spec brings the PDF back in line
 |---|---|---|---|---|
 | GET | `/api/devis/:id/pdf` | — | `application/pdf` | Unchanged contract; the **content** of the totals block is corrected |
 
-**Audit 2026-10-27 (rule 13).** `server/src/utils/devisPdf.js` — `discountedGroupTotals`, exported under
+**Audit 2026-10-27 (rule 13).** `server/src/domains/devis/utils/devisPdf.js` — `discountedGroupTotals`, exported under
 `__test`.
 
 ---

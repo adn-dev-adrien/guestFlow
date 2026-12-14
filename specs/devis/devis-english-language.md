@@ -15,18 +15,18 @@
 ## 1. Context
 
 Adrien receives quote requests from foreign customers and currently can only generate the PDF
-in French. [`server/src/utils/devisPdf.js`](../../server/src/utils/devisPdf.js) hard-codes ~50
+in French. [`server/src/domains/devis/utils/devisPdf.js`](../../server/src/domains/devis/utils/devisPdf.js) hard-codes ~50
 French strings (`DEVIS`, `CLIENT`, `DÉTAIL DU SÉJOUR`, `Hébergement — N nuit(s)`, `RÉDUCTION
 LOGEMENT N%`, `OFFERT`, `Acompte`, `Solde`, `Caution`, `MODALITÉS DE RÈGLEMENT`,
 `COORDONNÉES BANCAIRES`, footer, …) plus French dates via `formatDateFR` from
-[`devisHelpers.js`](../../server/src/utils/devisHelpers.js#L10-L14). The line items themselves
+[`devisHelpers.js`](../../server/src/domains/devis/utils/devisHelpers.js#L10-L14). The line items themselves
 display the option's `title` and the resource's `name` — also French because the operator
 typed them in French.
 
 The PDF generation pipeline:
-- Route [`server/src/routes/devis.js:13`](../../server/src/routes/devis.js#L13) → controller
-  [`devisController.pdf()`](../../server/src/controllers/devisController.js#L75-L127) → renderer
-  [`generateDevisPdf(full, settings, quote)`](../../server/src/utils/devisPdf.js#L31) returning
+- Route [`server/src/domains/devis/routes/devis.js:13`](../../server/src/domains/devis/routes/devis.js#L13) → controller
+  [`devisController.pdf()`](../../server/src/domains/devis/controllers/devisController.js#L75-L127) → renderer
+  [`generateDevisPdf(full, settings, quote)`](../../server/src/domains/devis/utils/devisPdf.js#L31) returning
   a PDF Buffer.
 - No language parameter exists anywhere on this path today.
 
@@ -121,24 +121,24 @@ switched.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/devis.js` | — | Endpoint unchanged. |
-| `server/src/routes/` | `server/src/routes/options.js` | T | Accept `titleEn` / `descriptionEn` in POST/PUT body. |
-| `server/src/routes/` | `server/src/routes/resources.js` | T | Accept `nameEn` in POST/PUT body. |
-| `server/src/routes/` | `server/src/routes/settings.js` | T | Accept `quoteFooterTextEn` (alongside `quoteFooterText`). |
-| `server/src/controllers/` | `server/src/controllers/devisController.js` | T | Read `pdfLanguage` from the devis row + pass it to `generateDevisPdf`. Default to `'fr'` when null/unknown. |
-| `server/src/controllers/` | `server/src/controllers/optionsController.js` (if present, else inline route) | T | Write `titleEn`/`descriptionEn` on create/update. |
-| `server/src/controllers/` | `server/src/controllers/resourcesController.js` (if present, else inline) | T | Write `nameEn` on create/update. |
-| `server/src/models/` | — | — | (no new model; existing CRUD reads the new columns through `SELECT *` already). |
-| `server/src/utils/` | `server/src/utils/devisPdf.js` | T | Accept `language` arg; replace every hard-coded French literal with `labels(language).<key>`; route option/resource label through a small fallback helper. |
-| `server/src/utils/` | `server/src/utils/devisPdfLabels.js` | C | NEW. Exports `{ fr: {...}, en: {...} }` for every PDF string + a `labels(language)` accessor that throws on unknown language (fail-loud). |
-| `server/src/utils/` | `server/src/utils/devisHelpers.js` | T | Add `formatDateEN(isoDate)` (English month names). Keep `formatDateFR`. |
-| `server/src/utils/` | `server/src/utils/bedLinenSeed.js` | T | Seed/insert `titleEn = 'Bed linen'`. Promotion path also sets `titleEn` if currently empty. |
-| `server/src/utils/` | `server/src/utils/bathroomLinenSeed.js` | T | Same for `titleEn = 'Bath linen'`. |
-| `server/src/utils/` | `server/src/utils/breakfastSeed.js` | T | Same for `titleEn = 'Breakfast'`. |
+| `server/src/domains/devis/routes/` | `server/src/domains/devis/routes/devis.js` | — | Endpoint unchanged. |
+| `server/src/domains/catalogue/routes/` | `server/src/domains/catalogue/routes/options.js` | T | Accept `titleEn` / `descriptionEn` in POST/PUT body. |
+| `server/src/domains/catalogue/routes/` | `server/src/domains/catalogue/routes/resources.js` | T | Accept `nameEn` in POST/PUT body. |
+| `server/src/domains/settings/routes/` | `server/src/domains/settings/routes/settings.js` | T | Accept `quoteFooterTextEn` (alongside `quoteFooterText`). |
+| `server/src/domains/devis/controllers/` | `server/src/domains/devis/controllers/devisController.js` | T | Read `pdfLanguage` from the devis row + pass it to `generateDevisPdf`. Default to `'fr'` when null/unknown. |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/optionsController.js` (if present, else inline route) | T | Write `titleEn`/`descriptionEn` on create/update. |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/resourcesController.js` (if present, else inline) | T | Write `nameEn` on create/update. |
+| `server/src/domains/devis/models/` | — | — | (no new model; existing CRUD reads the new columns through `SELECT *` already). |
+| `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisPdf.js` | T | Accept `language` arg; replace every hard-coded French literal with `labels(language).<key>`; route option/resource label through a small fallback helper. |
+| `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisPdfLabels.js` | C | NEW. Exports `{ fr: {...}, en: {...} }` for every PDF string + a `labels(language)` accessor that throws on unknown language (fail-loud). |
+| `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisHelpers.js` | T | Add `formatDateEN(isoDate)` (English month names). Keep `formatDateFR`. |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/bedLinenSeed.js` | T | Seed/insert `titleEn = 'Bed linen'`. Promotion path also sets `titleEn` if currently empty. |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/bathroomLinenSeed.js` | T | Same for `titleEn = 'Bath linen'`. |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/breakfastSeed.js` | T | Same for `titleEn = 'Breakfast'`. |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: add `pdfLanguage TEXT NOT NULL DEFAULT 'fr'` to reservations; `titleEn TEXT DEFAULT ''` to options; `nameEn TEXT DEFAULT ''` to resources. Seed the "Lit bébé" default resource with `nameEn = 'Baby bed'`. The per-property `ensureDefaultTimedOptionsForProperty` seeds `Early check-in` / `Late check-out` + backfills existing rows. |
 
 **Notes:**
-- `server/src/utils/devisPdfLabels.js` is pure data + a tiny accessor — fully unit-testable.
+- `server/src/domains/devis/utils/devisPdfLabels.js` is pure data + a tiny accessor — fully unit-testable.
 - Reuse the existing `tryAddOptionColumn` helper pattern that already lives in
   `server/src/database.js` to add the new option columns idempotently.
 - The settings table is single-row key/value style — no migration needed beyond accepting

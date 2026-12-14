@@ -509,36 +509,36 @@ Decisions taken on 2026-10-06:
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/stayTextCatalogue.js` | C | The keys of rule 2, their tokens and flags, and their neutral defaults in French and English |
-| `server/src/utils/` | `server/src/utils/stayContentContext.js` | T | Chooses the texts and fills the tokens; no wording. Classification by mention instead of role |
-| `server/src/utils/` | `server/src/utils/emailTemplateRenderer.js` | T | Exposes `validateTokens(text, allowed)` for rule 4 |
-| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | Resource sentences instead of the « nordique » match (rule 11) |
-| `server/src/utils/` | `server/src/utils/guestEmailSequenceTemplates.js` | T | Neutral copy (rule 13) |
-| `server/src/utils/` | ~~`server/src/utils/cateringSeed.js`~~ | D | Rule 12 |
-| `server/src/utils/` | `server/src/utils/babyBedSupplementSeed.js` | T | 0 € (rule 15) |
-| `server/src/utils/` | `server/src/utils/platformNameFormat.js` | T | `isDirectChannel` reads the cached `countsAsDirect` set (rule 19) |
-| `server/src/utils/` | `server/src/utils/vapid.js` | T | Rule 18 |
-| `server/src/utils/` | `server/src/migrations/productisationMigration.js` | C | Rule 24: the only place that knows Solio's wording, seed keys and option names |
-| `server/src/models/` | `server/src/models/stayTextsModel.js` | C | `stay_texts`, global and per property |
-| `server/src/models/` | `server/src/models/emailMentionsModel.js` | C | `email_mentions` + `email_mention_options` |
-| `server/src/models/` | `server/src/models/stayFactsModel.js` | T | Loads texts, mentions and resource sentences for the context |
-| `server/src/models/` | `server/src/models/onboardingModel.js` | C | `onboardingCompletedAt`: open or completed |
-| `server/src/models/` | `server/src/models/resourcesModel.js`, `server/src/models/platformsModel.js`, `server/src/models/settingsModel.js`, `server/src/models/propertiesModel.js` | T | The resource sentence; `countsAsDirect`; `vapidSubject` and `onboardingCompletedAt`; the standard rule at the assistant's price |
-| `server/src/controllers/` | `server/src/controllers/resourcesController.js`, `server/src/controllers/platformsController.js`, `server/src/controllers/settingsController.js`, `server/src/controllers/authController.js` | T | `{{slots}}` validation; `countsAsDirect` and the refresh; the VAPID subject after a company save; `onboardingOpen` on `/me` |
-| `server/src/controllers/` | `server/src/controllers/pluginsController.js` + `server/src/plugins/sdk/createContext.js` | T | A declared setting may carry `afterSave(value)` (rule 16) |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/stayTextCatalogue.js` | C | The keys of rule 2, their tokens and flags, and their neutral defaults in French and English |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/stayContentContext.js` | T | Chooses the texts and fills the tokens; no wording. Classification by mention instead of role |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailTemplateRenderer.js` | T | Exposes `validateTokens(text, allowed)` for rule 4 |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | Resource sentences instead of the « nordique » match (rule 11) |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailSequenceTemplates.js` | T | Neutral copy (rule 13) |
+| `server/src/domains/emails/utils/` | ~~`server/src/utils/cateringSeed.js`~~ | D | Rule 12 |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/babyBedSupplementSeed.js` | T | 0 € (rule 15) |
+| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/platformNameFormat.js` | T | `isDirectChannel` reads the cached `countsAsDirect` set (rule 19) |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/vapid.js` | T | Rule 18 |
+| `server/src/domains/emails/utils/` | `server/src/migrations/productisationMigration.js` | C | Rule 24: the only place that knows Solio's wording, seed keys and option names |
+| `server/src/domains/emails/models/` | `server/src/domains/emails/models/stayTextsModel.js` | C | `stay_texts`, global and per property |
+| `server/src/domains/emails/models/` | `server/src/domains/emails/models/emailMentionsModel.js` | C | `email_mentions` + `email_mention_options` |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/stayFactsModel.js` | T | Loads texts, mentions and resource sentences for the context |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/onboardingModel.js` | C | `onboardingCompletedAt`: open or completed |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/resourcesModel.js`, `server/src/domains/calendar/models/platformsModel.js`, `server/src/domains/settings/models/settingsModel.js`, `server/src/domains/catalogue/models/propertiesModel.js` | T | The resource sentence; `countsAsDirect`; `vapidSubject` and `onboardingCompletedAt`; the standard rule at the assistant's price |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/resourcesController.js`, `server/src/domains/calendar/controllers/platformsController.js`, `server/src/domains/settings/controllers/settingsController.js`, `server/src/domains/settings/controllers/authController.js` | T | `{{slots}}` validation; `countsAsDirect` and the refresh; the VAPID subject after a company save; `onboardingOpen` on `/me` |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/pluginsController.js` + `server/src/plugins/sdk/createContext.js` | T | A declared setting may carry `afterSave(value)` (rule 16) |
 | `scripts/` | `server/scripts/seed-e2e.js` | T | Closes the assistant on the E2E database |
-| `server/src/controllers/` | `server/src/controllers/stayTextsController.js` | C | List, save with token validation, reset to default |
-| `server/src/controllers/` | `server/src/controllers/emailMentionsController.js` | C | CRUD, both orders, preview |
-| `server/src/utils/` | `server/src/utils/defaultCapacity.js` | C | Rule 21 (2026-10-23) — the capacity the beds propose, within 1–`MAX_CAPACITY` (50) |
-| `server/src/controllers/` | `server/src/controllers/onboardingController.js` (`defaultCapacity`, `saveProperty`) | T | Rule 21 (2026-10-23) — answers the proposal; fills a missing capacity on save |
-| `server/src/controllers/` | `server/src/controllers/onboardingController.js` | C | State, the 4 steps, « Plus tard »; the plugins one after the other with their reason and the active count (rules 37–38) |
-| `server/src/constants/` | `server/src/constants/plugins.js` | T | `PLUGIN_PAGES` / `pluginsOfPage(path)`: which plugin owns which page (rule 40) |
-| `server/src/controllers/` | `server/src/controllers/pluginsController.js` (`pageOwner`), `server/src/routes/plugins.js` | T | `GET /api/plugins/page` (rule 40); names nobody once one of the page's plugins is active (rule 42) |
-| `server/src/controllers/` | `server/src/controllers/onboardingController.js` (`savePlugins`) | T | Installs one after the other (rule 37); passes on an install's `reload` (rule 42) |
-| `server/src/constants/` | `server/src/constants/onboardingQuestions.js` | C | Rule 43 — the three questions, the plugins each « oui » turns on, the fresh-instance answer |
-| `server/src/controllers/` | `server/src/controllers/onboardingController.js` | T | Rule 43 — `questions` in `GET /api/onboarding`; `savePlugins` maps the answers to plugins; the `more` flag of rule 36 removed |
-| `server/src/controllers/public/` | `server/src/controllers/public/emailPreferencesController.js` | T | Company name, neutral copy (rule 17) |
-| `server/src/routes/` | `server/src/routes/stayTexts.js`, `server/src/routes/emailMentions.js`, `server/src/routes/onboarding.js` | C | Thin |
+| `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/stayTextsController.js` | C | List, save with token validation, reset to default |
+| `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailMentionsController.js` | C | CRUD, both orders, preview |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/defaultCapacity.js` | C | Rule 21 (2026-10-23) — the capacity the beds propose, within 1–`MAX_CAPACITY` (50) |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/onboardingController.js` (`defaultCapacity`, `saveProperty`) | T | Rule 21 (2026-10-23) — answers the proposal; fills a missing capacity on save |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/onboardingController.js` | C | State, the 4 steps, « Plus tard »; the plugins one after the other with their reason and the active count (rules 37–38) |
+| `server/src/domains/settings/constants/` | `server/src/plugins/hostSupport/plugins.js` | T | `PLUGIN_PAGES` / `pluginsOfPage(path)`: which plugin owns which page (rule 40) |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/pluginsController.js` (`pageOwner`), `server/src/domains/settings/routes/plugins.js` | T | `GET /api/plugins/page` (rule 40); names nobody once one of the page's plugins is active (rule 42) |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/onboardingController.js` (`savePlugins`) | T | Installs one after the other (rule 37); passes on an install's `reload` (rule 42) |
+| `server/src/domains/settings/constants/` | `server/src/domains/settings/constants/onboardingQuestions.js` | C | Rule 43 — the three questions, the plugins each « oui » turns on, the fresh-instance answer |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/onboardingController.js` | T | Rule 43 — `questions` in `GET /api/onboarding`; `savePlugins` maps the answers to plugins; the `more` flag of rule 36 removed |
+| `server/src/domains/emails/controllers/public/` | `server/src/domains/emails/controllers/public/emailPreferencesController.js` | T | Company name, neutral copy (rule 17) |
+| `server/src/domains/emails/routes/` | `server/src/domains/emails/routes/stayTexts.js`, `server/src/domains/emails/routes/emailMentions.js`, `server/src/domains/settings/routes/onboarding.js` | C | Thin |
 | `server/src/database.js`, `server/src/schema.sql` | — | T | New tables and columns; empty pool defaults; the migration call; catering seed and extinguisher rows removed |
 | `server/src/plugins/sas/` | `server/src/plugins/sas/index.js`, `server/src/plugins/sas/settings.js` (C), `server/src/plugins/sas/controller.js`, `server/src/plugins/sas/billablesController.js` | T | Extinguisher setting, its repair rows, the seal fields refused while off (rule 16) |
 | `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountPlan.js`, `server/src/plugins/accounting-export/settings.js`, `server/src/plugins/accounting-export/accountingExport.js`, `server/src/plugins/accounting-export/accountingModel.js`, `server/src/plugins/accounting-export/platformAccountsModel.js`, `server/src/plugins/accounting-export/controller.js` | T | Rules 27–29: `planMapper` turns the engine's default numbers into the plan's when the rows are produced |
@@ -602,11 +602,11 @@ Reused: `PageActionBar`, `FormDialog`, `ConfirmDialog`, `HelpedTextField`, `Stat
 **Integrated review of inte/plugins (2026-10-19)** — rule 44: `client/src/components/StepperPage.jsx` — the action stack
 is a bottom-sticky bar under `sm`, primary last.
 
-**Audit 2026-10-27 (rule 45).** New `server/src/utils/saleChannel.js` (`saleChannel`, `isNamedChannel`) —
-the one reading of a channel for money. Consumers: `server/src/utils/pricing.js` (extras routing, brut pin,
+**Audit 2026-10-27 (rule 45).** New `server/src/domains/catalogue/utils/saleChannel.js` (`saleChannel`, `isNamedChannel`) —
+the one reading of a channel for money. Consumers: `server/src/domains/pricing/utils/pricing.js` (extras routing, brut pin,
 tax on arrival, acompte branch, commissions, paid-solde rule, `platformSale` in the quote),
-`server/src/utils/reservationLedger.js` (acompte « Sans objet » only on a platform sale; the « Versement »
-row and the commissions stay on `namedChannel`), `server/src/models/reservationsModel.js`
+`server/src/domains/reservations/utils/reservationLedger.js` (acompte « Sans objet » only on a platform sale; the « Versement »
+row and the commissions stay on `namedChannel`), `server/src/domains/reservations/models/reservationsModel.js`
 (`touristTaxInComplementAmount` via `isNamedChannel`). Client: `client/src/pages/ReservationPage.jsx` exposes `isPlatformSale` (the quote's answer) in
 the form context; `PricingSummary`, `FinanceSection`, `ExtrasSection` and `OptionRow` read it.
 

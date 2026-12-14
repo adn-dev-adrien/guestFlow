@@ -14,7 +14,7 @@
 > [platform-per-echeance-commission.md](platform-per-echeance-commission.md) rule 2 made the acompte and
 > the solde store the **gross**, guest-facing amounts, with the commission tracked separately per échéance
 > (`acompteCommissionAmount` + `platformCommissionAmount`) and never subtracted from them. In
-> `server/src/utils/pricing.js` the non-direct platform branch splits the gross `preArrivalAmount`
+> `server/src/domains/pricing/utils/pricing.js` the non-direct platform branch splits the gross `preArrivalAmount`
 > (`resolvedBalanceAmount = preArrivalAmount − resolvedDepositAmount`), and the auto-gap baseline is
 > `ownerStayTotal = totalStayPrice` (no commission deducted). Only the displayed **net perçu**
 > (`platformNetReceivedAmount = preArrivalAmount − totalPlatformCommission`) is net. Rules 1–4 and 7
@@ -97,9 +97,9 @@ Both the commission and the net are **engine-authoritative** (`quote.platformCom
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `server/src/database.js` + `server/src/schema.sql` | — | T | New nullable column `reservations.platformCommissionAmount REAL` (idempotent `ADD COLUMN` + base schema). |
-| `server/src/utils/pricing.js` | `server/src/utils/pricing.js` | T | `calculateReservationQuote` accepts `platformCommissionAmount`; returns it clamped (≥ 0, 0 on direct) + `platformNetReceivedAmount = totalStayPrice − commission` (null when 0). The old `clientGrossAmount`-derived commission was removed from the engine. |
-| `server/src/models/reservationsModel.js` | `server/src/models/reservationsModel.js` | T | Persist `platformCommissionAmount` (clamped ≥ 0, NULL on direct) on insert/update; expose it from `getReservationById` (`''` when unset). |
-| `server/src/controllers/reservationsController.js` | `server/src/controllers/reservationsController.js` | T | Validate `platformCommissionAmount` (money) on create/update; forward it to the engine in `calculatePrice`. |
+| `server/src/domains/pricing/utils/pricing.js` | `server/src/domains/pricing/utils/pricing.js` | T | `calculateReservationQuote` accepts `platformCommissionAmount`; returns it clamped (≥ 0, 0 on direct) + `platformNetReceivedAmount = totalStayPrice − commission` (null when 0). The old `clientGrossAmount`-derived commission was removed from the engine. |
+| `server/src/domains/reservations/models/reservationsModel.js` | `server/src/domains/reservations/models/reservationsModel.js` | T | Persist `platformCommissionAmount` (clamped ≥ 0, NULL on direct) on insert/update; expose it from `getReservationById` (`''` when unset). |
+| `server/src/domains/reservations/controllers/reservationsController.js` | `server/src/domains/reservations/controllers/reservationsController.js` | T | Validate `platformCommissionAmount` (money) on create/update; forward it to the engine in `calculatePrice`. |
 
 ### 4.2 Client (`client/src/`)
 

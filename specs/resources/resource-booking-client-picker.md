@@ -110,10 +110,10 @@ about accents.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/clients.js` | T | `GET /clients/picker`, declared before `/:id`. |
-| `server/src/controllers/` | `server/src/controllers/clientsController.js` | T | `picker(req, res)` — hands `req.query.date` to the model and returns its payload (the model judges the day: `isRealIsoDay`, else today). |
-| `server/src/models/` | `server/src/models/clientsModel.js` | T | `picker({ date, today })` — two reads (clients, real stays), group + order + `detail` + `searchText`. Reuses `stayDatesLabel`, `addDays`, `compareNames` (French collator), `isRealIsoDay`. |
-| `server/src/utils/` | `server/src/utils/searchText.js` | C | Pure `normalizeSearchText(...parts)` — joins the non-empty parts, lower-case, NFD accent strip, collapse spaces. Shared by the model; mirrored by one tiny client helper (rule 7). |
+| `server/src/domains/clients/routes/` | `server/src/domains/clients/routes/clients.js` | T | `GET /clients/picker`, declared before `/:id`. |
+| `server/src/domains/clients/controllers/` | `server/src/domains/clients/controllers/clientsController.js` | T | `picker(req, res)` — hands `req.query.date` to the model and returns its payload (the model judges the day: `isRealIsoDay`, else today). |
+| `server/src/domains/clients/models/` | `server/src/domains/clients/models/clientsModel.js` | T | `picker({ date, today })` — two reads (clients, real stays), group + order + `detail` + `searchText`. Reuses `stayDatesLabel`, `addDays`, `compareNames` (French collator), `isRealIsoDay`. |
+| `server/src/domains/clients/utils/` | `server/src/shared/searchText.js` | C | Pure `normalizeSearchText(...parts)` — joins the non-empty parts, lower-case, NFD accent strip, collapse spaces. Shared by the model; mirrored by one tiny client helper (rule 7). |
 | `server/src/database.js` | — | — | (none) |
 
 ### 4.2 Client side (`client/src/`)

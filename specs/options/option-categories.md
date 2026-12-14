@@ -110,7 +110,7 @@ regular catalogue options, editable afterwards like any other.
     (rule 9 is what carries the meaningful state across reloads).
 13. The « Options personnalisées » and « Ressources » sub-sections are untouched and stay after the
     categories.
-14. An option hidden by `displayToClient = 0` ([optionVisibility.js](../../server/src/utils/optionVisibility.js),
+14. An option hidden by `displayToClient = 0` ([optionVisibility.js](../../server/src/domains/catalogue/utils/optionVisibility.js),
     per [laundry-bath-mat.md](../linen/laundry-bath-mat.md) §3 rule 11) is filtered out **before** grouping.
     A category left with zero visible options renders nothing at all.
 
@@ -147,8 +147,8 @@ regular catalogue options, editable afterwards like any other.
     price × operator-entered quantity), `displayToClient = 1`, linked to **both** properties,
     `category` = `Boissons` or `Restauration`.
 22. They are **structural boot-time seeds**, with the exact semantics of the linen and breakfast
-    seeds ([bedLinenSeed.js](../../server/src/utils/bedLinenSeed.js),
-    [breakfastSeed.js](../../server/src/utils/breakfastSeed.js)): idempotent, non-destructive, re-run on
+    seeds ([bedLinenSeed.js](../../server/src/domains/catalogue/utils/bedLinenSeed.js),
+    [breakfastSeed.js](../../server/src/domains/catalogue/utils/breakfastSeed.js)): idempotent, non-destructive, re-run on
     every server start, re-creating any row that has gone missing.
 23. Identity is carried by a new `options.seedKey` column, **not** by the title — so renaming,
     re-pricing, or rewriting the description of a seeded article sticks across restarts instead of
@@ -184,7 +184,7 @@ regular catalogue options, editable afterwards like any other.
 - A locked/past reservation ([reservation-option-immutability.md](../reservations/reservation-option-immutability.md))
   → sections still expand; pinned enabled options are visible as today, controls disabled as today.
 - An archived option (`archivedAt`) → excluded upstream by `ACTIVE_AND_O`
-  ([optionsModel.js:49-55](../../server/src/models/optionsModel.js#L49-L55)); it never reaches grouping.
+  ([optionsModel.js:49-55](../../server/src/domains/catalogue/models/optionsModel.js#L49-L55)); it never reaches grouping.
 - Every option of a category is pinned (enabled and/or `alwaysVisible`) → the toggle disappears
   (nothing left to reveal).
 - An `alwaysVisible` option on an **ungrouped** option → no visible effect; the admin only offers the
@@ -199,7 +199,7 @@ regular catalogue options, editable afterwards like any other.
 ## 4. Architecture
 
 > **Fat backend, thin frontend.** The `category` column, the label normalization, the group ordering
-> and the group membership all live on the server (`server/src/utils/optionGrouping.js`, unit-tested) and reach
+> and the group membership all live on the server (`server/src/domains/catalogue/utils/optionGrouping.js`, unit-tested) and reach
 > the client as a ready-to-render `{ ungrouped, groups }` structure — on the property detail payload
 > for the fiche, and on the public options endpoint for the widget.
 >
@@ -214,23 +214,23 @@ regular catalogue options, editable afterwards like any other.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/options.js` | T | Accepts `category` in the POST/PUT body |
-| `server/src/routes/` | ~~`server/src/routes/public/properties.js`~~ | — | (none — same endpoints, richer payload) |
-| `server/src/controllers/` | `server/src/controllers/optionsController.js` | — | (none — thin pass-through already) |
-| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicCatalogController.js` | T | `listOptions` returns the grouped shape instead of a flat array |
-| `server/src/models/` | `server/src/models/optionsModel.js` | T | `category` / `seedKey` / `alwaysVisible` in the projections, `create`, `update`; `persistCategory` + `persistAlwaysVisible` guarded writes; `ORDER BY category, title` |
-| `server/src/models/` | `server/src/models/propertiesModel.js` | T | `getByIdWithDetails` adds `property.optionGroups` (visibility-filtered, grouped). ~~+ lazy-links the catering catalogue to a property created after boot~~ _(removed by phase P, noted 2026-10-27)_ |
-| `server/src/utils/` | `server/src/utils/optionGrouping.js` | **C** | Pure: `normalizeCategory` + `isPinnedOption` + `groupOptionsByCategory(options, enabledIds)` → `{ ungrouped, groups: [{ category, options, pinned, foldable, enabledCount }] }` + `listCategories` (rules 2-3, 9, 9bis) |
-| `server/src/utils/` | ~~`cateringSeed.js`~~ | **D** | _Deleted by phase P rule 12 (#672), noted 2026-10-27._ Was: the §5.4 definitions (Boissons + Restauration) + the structural seeder (rules 21-26) |
-| `server/src/utils/` | `server/src/utils/optionCategoriesMigration.js` | **C** | The two one-shot backfills (rule 27 + §5.3bis), extracted so they are unit-testable — the house pattern of `server/src/migrations/zeroBedsWhenNoBedLinenMigration.js` |
-| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicOption` exposes `category` |
+| `server/src/domains/catalogue/routes/` | `server/src/domains/catalogue/routes/options.js` | T | Accepts `category` in the POST/PUT body |
+| `server/src/domains/catalogue/routes/` | ~~`server/src/routes/public/properties.js`~~ | — | (none — same endpoints, richer payload) |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/optionsController.js` | — | (none — thin pass-through already) |
+| `server/src/domains/catalogue/controllers/` | `server/src/plugins/website-booking/controllers/publicCatalogController.js` | T | `listOptions` returns the grouped shape instead of a flat array |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/optionsModel.js` | T | `category` / `seedKey` / `alwaysVisible` in the projections, `create`, `update`; `persistCategory` + `persistAlwaysVisible` guarded writes; `ORDER BY category, title` |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | T | `getByIdWithDetails` adds `property.optionGroups` (visibility-filtered, grouped). ~~+ lazy-links the catering catalogue to a property created after boot~~ _(removed by phase P, noted 2026-10-27)_ |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/optionGrouping.js` | **C** | Pure: `normalizeCategory` + `isPinnedOption` + `groupOptionsByCategory(options, enabledIds)` → `{ ungrouped, groups: [{ category, options, pinned, foldable, enabledCount }] }` + `listCategories` (rules 2-3, 9, 9bis) |
+| `server/src/domains/catalogue/utils/` | ~~`cateringSeed.js`~~ | **D** | _Deleted by phase P rule 12 (#672), noted 2026-10-27._ Was: the §5.4 definitions (Boissons + Restauration) + the structural seeder (rules 21-26) |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/models/optionCategoriesMigration.js` | **C** | The two one-shot backfills (rule 27 + §5.3bis), extracted so they are unit-testable — the house pattern of `server/src/migrations/zeroBedsWhenNoBedLinenMigration.js` |
+| `server/src/domains/catalogue/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicOption` exposes `category` |
 | `server/src/middleware/`, `server/src/scheduledTasks.js` | — | — | (none) |
 | `server/src/database.js` | `server/src/database.js` | T | `migrateOptionsColumns()` gains `category`, `seedKey`, `alwaysVisible`; ~~calls `ensureCateringOptions()` beside the other seeds~~ (removed by phase P, noted 2026-10-27); runs `option_categories_v1` and `option_breakfast_restauration_v1` behind the `migrations` flags |
 
-`server/src/models/reservationsModel.js` is **not** touched: the fiche reads its catalogue from `property.options`
+`server/src/domains/reservations/models/reservationsModel.js` is **not** touched: the fiche reads its catalogue from `property.options`
 (`optionsModel.listForProperty`, a `SELECT o.*`), so `category` flows through already.
 
-`server/src/utils/optionGrouping.js` is a pure module — no DB access — unit-testable in isolation and shared by the
+`server/src/domains/catalogue/utils/optionGrouping.js` is a pure module — no DB access — unit-testable in isolation and shared by the
 admin payload, the reservation payload and the public payload.
 
 ### 4.2 Client side (`client/src/`)
@@ -601,7 +601,7 @@ collapse behavior is the whole point of the feature and it depends on the server
 ## 8. Out of scope
 
 - **No category on resources** — resources keep their current flat placement (rule 17).
-- **No grouping in the devis PDF** ([devisPdf.js:411-437](../../server/src/utils/devisPdf.js#L411-L437))
+- **No grouping in the devis PDF** ([devisPdf.js:411-437](../../server/src/domains/devis/utils/devisPdf.js#L411-L437))
   nor in the pricing side panel — both stay flat lists, deliberately: a quote and a total read
   linearly.
 - **No sub-categories.** The price list's « Bières / Jus de fruits / Champagne » split is folded into

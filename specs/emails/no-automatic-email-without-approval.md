@@ -143,7 +143,7 @@ in one click.
 > _Superseded by settings-rationalization rule 17b: the switch, its column and its UI were removed on 2026-09-21._
 
 > **Fat backend, thin frontend.** The decision « may this email leave? » is a single server-side
-> predicate (`server/src/utils/autoSendPolicy.js`). The client only renders the flag's consequences: a switch, a
+> predicate (`server/src/domains/emails/utils/autoSendPolicy.js`). The client only renders the flag's consequences: a switch, a
 > banner, a chip. The `autoSendBlocked` badge shipped to the Emails page is computed on the server,
 > not recombined in React from two payloads.
 
@@ -151,19 +151,19 @@ in one click.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/emails.js` | — | (none — controller wiring already passes `settingsModel`) |
-| `server/src/controllers/` | `server/src/controllers/settingsController.js` | T | New `emails` group (`autoSendEnabled` → `emailAutoSendEnabled`); adds the column to `BOOLEAN_INT_COLUMNS`; re-syncs the scheduler whenever that column is written, so the switch needs no restart (rule 2b) |
-| `server/src/controllers/` | `server/src/controllers/emailsController.js` | T | `pending()` passes `includeAutoTemplates: !autoSendAllowed()` to the model and returns `autoSendEnabled` in the payload |
-| `server/src/controllers/` | `server/src/controllers/emailTemplatesController.js` | T | `list()` decorates each row with `autoSendBlocked` (enabled + `sendMode = 'auto'` + flag OFF) |
-| `server/src/models/` | `server/src/models/settingsModel.js` | T | New non-secret column + default `0` + `emailAutoSendEnabled()` accessor + `autoSendEnabled` in the `emails` group of `read()` |
-| `server/src/models/` | `server/src/models/emailLogModel.js` | T | `listPending({ includeAutoTemplates })` — the four UNION branches switch `t.sendMode = 'manual'` to `t.sendMode IN ('manual', 'auto')` |
+| `server/src/domains/emails/routes/` | `server/src/domains/emails/routes/emails.js` | — | (none — controller wiring already passes `settingsModel`) |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/settingsController.js` | T | New `emails` group (`autoSendEnabled` → `emailAutoSendEnabled`); adds the column to `BOOLEAN_INT_COLUMNS`; re-syncs the scheduler whenever that column is written, so the switch needs no restart (rule 2b) |
+| `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailsController.js` | T | `pending()` passes `includeAutoTemplates: !autoSendAllowed()` to the model and returns `autoSendEnabled` in the payload |
+| `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailTemplatesController.js` | T | `list()` decorates each row with `autoSendBlocked` (enabled + `sendMode = 'auto'` + flag OFF) |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/settingsModel.js` | T | New non-secret column + default `0` + `emailAutoSendEnabled()` accessor + `autoSendEnabled` in the `emails` group of `read()` |
+| `server/src/domains/emails/models/` | `server/src/domains/emails/models/emailLogModel.js` | T | `listPending({ includeAutoTemplates })` — the four UNION branches switch `t.sendMode = 'manual'` to `t.sendMode IN ('manual', 'auto')` |
 | `server/src/middleware/` | — | — | (none) |
-| `server/src/utils/` | `server/src/utils/autoSendPolicy.js` | C | Single source of truth: `autoSendAllowed(settingsModel)`. Pure, injectable, unit-tested |
-| `server/src/utils/` | `server/src/utils/settingsResponse.js` | T | New `emails: { autoSendEnabled }` block in the settings payload |
-| `server/src/utils/` | `server/src/utils/emailAutoSendRunner.js` | T | Guard at the top of `performAutoEmailPass` → `{ blocked: true, … }` when the flag is OFF |
-| `server/src/utils/` | `server/src/utils/emailAutoSendScheduler.js` | C | Owns the 08:00 timer and its whole lifecycle (`syncWithSettings` / `start` / `stop` / `tick` / `runPass`). The timer exists only while the flag is ON (rule 2b) |
-| `server/src/utils/` | `server/src/utils/reservationEmailSender.js` | T | New `buildGatedConfirmationSender` — sends or queues depending on the flag. Lives here, next to `buildConfirmationSender`, because this module injects every dependency and is therefore unit-testable |
-| `server/src/utils/` | `server/src/utils/paymentEffectDeps.js` | T | Wires the real models into the gated sender (no logic of its own) |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/autoSendPolicy.js` | C | Single source of truth: `autoSendAllowed(settingsModel)`. Pure, injectable, unit-tested |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/settingsResponse.js` | T | New `emails: { autoSendEnabled }` block in the settings payload |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailAutoSendRunner.js` | T | Guard at the top of `performAutoEmailPass` → `{ blocked: true, … }` when the flag is OFF |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailAutoSendScheduler.js` | C | Owns the 08:00 timer and its whole lifecycle (`syncWithSettings` / `start` / `stop` / `tick` / `runPass`). The timer exists only while the flag is ON (rule 2b) |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationEmailSender.js` | T | New `buildGatedConfirmationSender` — sends or queues depending on the flag. Lives here, next to `buildConfirmationSender`, because this module injects every dependency and is therefore unit-testable |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentEffectDeps.js` | T | Wires the real models into the gated sender (no logic of its own) |
 | `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | Hands the 08:00 pass to `emailAutoSendScheduler`: a single `syncWithSettings({ boot: true })` replaces the unconditional `setInterval`, and the pass, its day-guard and its in-progress lock move out with it |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent `tryAddAppSettingsCol('emailAutoSendEnabled', … NOT NULL DEFAULT 0)` |
 

@@ -101,9 +101,9 @@ Plateforme ». Accounting and HT/TVA figures are untouched.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | Compute + return `sejourNetTotal` per the §3 engine rules. Keep `totalStayPrice`, `platformNetReceivedAmount`, `complementAmount` as-is. |
-| `server/src/models/` | `server/src/models/financeModel.js` | T | Replace the displayed stay-total basis (`totalSejour(r)` and the operational/summary aggregates) with the net-of-commission rule, **mirroring the engine** (net perçu + non-cash complement). Add a shared helper so the engine and the model can't drift. |
-| `server/src/models/` | `server/src/plugins/accounting-export/accountingModel.js` | — | **Untouched** (decision: compta unchanged). A guard test pins that the accounting totals/commission lines do NOT move. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Compute + return `sejourNetTotal` per the §3 engine rules. Keep `totalStayPrice`, `platformNetReceivedAmount`, `complementAmount` as-is. |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | Replace the displayed stay-total basis (`totalSejour(r)` and the operational/summary aggregates) with the net-of-commission rule, **mirroring the engine** (net perçu + non-cash complement). Add a shared helper so the engine and the model can't drift. |
+| `server/src/domains/finance/models/` | `server/src/plugins/accounting-export/accountingModel.js` | — | **Untouched** (decision: compta unchanged). A guard test pins that the accounting totals/commission lines do NOT move. |
 
 ### 4.2 Client side
 
@@ -119,7 +119,7 @@ Plateforme ». Accounting and HT/TVA figures are untouched.
 `calculateReservationQuote` / `/finance/*` payloads gain `sejourNetTotal` (number). Existing fields
 keep their meaning. No breaking removal.
 
-**Audit 2026-10-27 (rule 11).** `server/src/utils/pricing.js` — `netReceivedForTotal` from the resolved
+**Audit 2026-10-27 (rule 11).** `server/src/domains/pricing/utils/pricing.js` — `netReceivedForTotal` from the resolved
 acompte, solde and plan; `keptOverCollected` removed.
 
 ## 5. Data model

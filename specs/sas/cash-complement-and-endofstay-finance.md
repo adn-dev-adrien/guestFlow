@@ -24,7 +24,7 @@ Two gaps:
 1. **The end-of-stay complement is financially isolated.** It is stored by `commitDepartureSas` and
    shown on the departure SAS/planning, but it is **not** in the accounting export
    ([accountingModel.js](../../server/src/plugins/accounting-export/accountingModel.js)), **not** in the financial tracking
-   ([financeModel.js](../../server/src/models/financeModel.js) `getSummary`), **not** on the reservation
+   ([financeModel.js](../../server/src/domains/finance/models/financeModel.js) `getSummary`), **not** on the reservation
    fiche with a « payé » toggle, and `endOfStayComplementPaid` is **never written**. The operator wants
    it handled **exactly like the arrival complement** financially.
 2. **No way to record a complement collected in the « caisse interne ».** Some complements are settled
@@ -107,12 +107,12 @@ but is **excluded from the accounting (compta) and the accounting export**.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: `complementPaidCash INTEGER NOT NULL DEFAULT 0`, `endOfStayComplementPaidCash INTEGER NOT NULL DEFAULT 0` (the `endOfStayComplementPaid/PaidDate` columns already exist). |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `updatePayment`: accept `endOfStayComplementPaid` + `endOfStayComplementPaidDate` (mirror complement) and the two cash flags (cash ON ⇒ also set paid + date; cash OFF ⇒ clear). Add these fields to the past-reservation payment allowlist. |
-| `server/src/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | `encaissementsByMonth`: (a) **exclude** cash complements from the existing `complement` entry (`AND complementPaidCash = 0`); (b) **add** the end-of-stay complement as a new `endOfStayComplement` entry when `endOfStayComplementPaid = 1 AND endOfStayComplementPaidCash = 0 AND endOfStayComplementPaidDate ∈ month`. Select the new columns. |
-| `server/src/utils/` | `server/src/plugins/accounting-export/accountingExport.js` | T | Map the new `endOfStayComplement` kind to journal rows (account codes + VAT per §9 Q1). |
-| `server/src/models/` | `server/src/models/financeModel.js` | T | `getSummary`: add the end-of-stay complement to collected/pending like the arrival complement. **Caisse-interne complements are NOT excluded here** — they count as collected (only the accounting export excludes them). |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | — | `getByIdWithDetails` already returns `r.*` (new columns flow to the fiche automatically). |
-| `server/src/models/` | `server/src/models/reservationsModel.js` (`list`) | — | Returns `r.*`, so the planning/finance reads see the new flags with no query change. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `updatePayment`: accept `endOfStayComplementPaid` + `endOfStayComplementPaidDate` (mirror complement) and the two cash flags (cash ON ⇒ also set paid + date; cash OFF ⇒ clear). Add these fields to the past-reservation payment allowlist. |
+| `server/src/domains/reservations/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | `encaissementsByMonth`: (a) **exclude** cash complements from the existing `complement` entry (`AND complementPaidCash = 0`); (b) **add** the end-of-stay complement as a new `endOfStayComplement` entry when `endOfStayComplementPaid = 1 AND endOfStayComplementPaidCash = 0 AND endOfStayComplementPaidDate ∈ month`. Select the new columns. |
+| `server/src/domains/reservations/utils/` | `server/src/plugins/accounting-export/accountingExport.js` | T | Map the new `endOfStayComplement` kind to journal rows (account codes + VAT per §9 Q1). |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | `getSummary`: add the end-of-stay complement to collected/pending like the arrival complement. **Caisse-interne complements are NOT excluded here** — they count as collected (only the accounting export excludes them). |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | — | `getByIdWithDetails` already returns `r.*` (new columns flow to the fiche automatically). |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` (`list`) | — | Returns `r.*`, so the planning/finance reads see the new flags with no query change. |
 
 **Notes:** routes stay thin. The cash exclusion is a single `AND …Cash = 0` per aggregation site; the
 end-of-stay inclusion mirrors the existing complement paths. The end-of-stay accounting entry is the

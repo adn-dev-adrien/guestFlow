@@ -268,19 +268,19 @@ is declared to the commune. The accommodation no longer pays for it.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | Rules 2–9: added tax, split of the routing, complement detail, quote fields `touristTaxAddedGuestsAmount`, `platformPaidAdults` |
-| `server/src/utils/` | `server/src/utils/platformPaidGuests.js` | T | `resolvePlatformPaidAdults`, `resolvePlatformPaidOccupants(stored, body)`, same lifecycle as the guests; the line's name (rule 23) |
-| `server/src/utils/` | `server/src/utils/reservationEngineInput.js` | T | Replay the paid adults and the stored added tax |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Capture the paid adults on quote, create and update |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Persist the two columns beside `persistExtraGuestComplement`; `touristTaxInComplementAmount` gains the added tax |
-| `server/src/models/` | `server/src/models/financeModel.js` | T | Rules 11–12, 20–22: gate, amount, own row of the declaration, its stamp, stored adults, 409 |
-| `server/src/utils/` | `server/src/utils/arrivalPaymentDetail.js` | T | Rule 23: the addition alone in a payment keeps its name |
-| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | Rule 23: the name in the J-2 email, French and English |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Rules 2–9: added tax, split of the routing, complement detail, quote fields `touristTaxAddedGuestsAmount`, `platformPaidAdults` |
+| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/platformPaidGuests.js` | T | `resolvePlatformPaidAdults`, `resolvePlatformPaidOccupants(stored, body)`, same lifecycle as the guests; the line's name (rule 23) |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationEngineInput.js` | T | Replay the paid adults and the stored added tax |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | Capture the paid adults on quote, create and update |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Persist the two columns beside `persistExtraGuestComplement`; `touristTaxInComplementAmount` gains the added tax |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | Rules 11–12, 20–22: gate, amount, own row of the declaration, its stamp, stored adults, 409 |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/arrivalPaymentDetail.js` | T | Rule 23: the addition alone in a payment keeps its name |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | Rule 23: the name in the J-2 email, French and English |
 | `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountingModel.js` | T | Rules 13, 17: split the tax between the balance and the complement entries |
-| `server/src/utils/` | `server/src/utils/cancelReservation.js` | T | Rule 18: a solde's booked tax leaves out the added tax |
-| `server/src/utils/` | `server/src/utils/storedSummary.js` | T | Rule 18: the stored summary names the added tax |
-| `server/src/utils/` | `server/src/utils/forceItemContribsCapture.js` | T | Rules 13, 16, 18: the solde's capture and stored split leave out the added tax and the added guests' supplement |
-| `server/src/controllers/` | `server/src/controllers/financeController.js` | T | Rule 12: forward `addedGuests` to the tick |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/cancelReservation.js` | T | Rule 18: a solde's booked tax leaves out the added tax |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/storedSummary.js` | T | Rule 18: the stored summary names the added tax |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/forceItemContribsCapture.js` | T | Rules 13, 16, 18: the solde's capture and stored split leave out the added tax and the added guests' supplement |
+| `server/src/domains/finance/controllers/` | `server/src/domains/finance/controllers/financeController.js` | T | Rule 12: forward `addedGuests` to the tick |
 | `server/src/database.js` | | T | Idempotent `ADD COLUMN` × 6, backfills and the trigger of rule 22 (§5) |
 
 ### 4.2 Client side (`client/src/`)

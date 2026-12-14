@@ -439,25 +439,25 @@ This phase moves the fixed behaviour into the plugin; it does not fix it again.
 
 | Layer | File | Status | Responsibility |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/priceLineContributors.js` | C | Rules 1–2, 18: the declared contributors, `contributorFor`, `offered` |
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | Contributed lines in the resource loop, through the lock (rules 2–4); sessions branch removed |
-| `server/src/utils/` | `server/src/utils/resourceOffer.js` | C | Rule 18: hide `per_hour` resources; keep a stored line as stored; 422 on an addition; `frozenResources` |
-| `server/src/utils/` | `server/src/utils/reservationEngineInput.js` | T | Sessions in replays (rule 5) |
-| `server/src/utils/` | `server/src/utils/sasCommitHooks.js` | C | Rules 6–8: validate, complement items, write inside the transaction |
-| `server/src/utils/` | ~~`server/src/utils/resourceHourlyPricing.js`~~, ~~`server/src/utils/resourceAvailability.js`~~ | M | → `server/src/plugins/hourly-resources/` |
-| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | Slots from the stay's `per_hour` lines, only while the plugin is live (rule 15) |
-| `server/src/models/` | ~~`server/src/models/resourceBookingsModel.js`~~, ~~`server/src/models/resourceOccupancyModel.js`~~, ~~`server/src/models/resourceSchedulingModel.js`~~, ~~`server/src/models/planningResourceCardsModel.js`~~ | M | → `server/src/plugins/hourly-resources/` |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `commitArrivalSas`: hooks in the transaction, `sasLineKey`, no `resourceBlocks` (rules 6–7, 12) |
-| `server/src/models/` | `server/src/models/resourcesModel.js` | T | `getDeleteImpact` guarded (rule 16) |
-| `server/src/models/` | `server/src/models/propertiesModel.js` | T | The property's resources without `per_hour` while off (rule 18) |
-| `server/src/models/` | `server/src/models/bookingLinesModel.js` | T | A fiche save carries `sasLineKey` over with `sasArrivalOrigin` (rule 7) |
-| `server/src/models/` | `server/src/models/stayFactsModel.js` | T | Free minutes of the `per_hour` resource on the planning, 0 while off (rule 15) |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js`, `server/src/controllers/devisController.js`, `server/src/models/devisModel.js` | T | `insertResourceLines` hours for `per_hour` only; stored line kept; `frozenResources` (rules 4, 18) |
-| `server/src/controllers/` | `server/src/controllers/resourcesController.js` | T | 404 and 400 while not offered; free slots moved out (rules 10, 18) |
-| `server/src/controllers/` | `server/src/controllers/planningController.js` | T | Resource cards moved out (rule 10) |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/priceLineContributors.js` | C | Rules 1–2, 18: the declared contributors, `contributorFor`, `offered` |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Contributed lines in the resource loop, through the lock (rules 2–4); sessions branch removed |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/resourceOffer.js` | C | Rule 18: hide `per_hour` resources; keep a stored line as stored; 422 on an addition; `frozenResources` |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationEngineInput.js` | T | Sessions in replays (rule 5) |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/sasCommitHooks.js` | C | Rules 6–8: validate, complement items, write inside the transaction |
+| `server/src/domains/pricing/utils/` | ~~`server/src/utils/resourceHourlyPricing.js`~~, ~~`server/src/utils/resourceAvailability.js`~~ | M | → `server/src/plugins/hourly-resources/` |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | Slots from the stay's `per_hour` lines, only while the plugin is live (rule 15) |
+| `server/src/domains/reservations/models/` | ~~`server/src/models/resourceBookingsModel.js`~~, ~~`server/src/models/resourceOccupancyModel.js`~~, ~~`server/src/models/resourceSchedulingModel.js`~~, ~~`server/src/models/planningResourceCardsModel.js`~~ | M | → `server/src/plugins/hourly-resources/` |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `commitArrivalSas`: hooks in the transaction, `sasLineKey`, no `resourceBlocks` (rules 6–7, 12) |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/resourcesModel.js` | T | `getDeleteImpact` guarded (rule 16) |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | T | The property's resources without `per_hour` while off (rule 18) |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/bookingLinesModel.js` | T | A fiche save carries `sasLineKey` over with `sasArrivalOrigin` (rule 7) |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/stayFactsModel.js` | T | Free minutes of the `per_hour` resource on the planning, 0 while off (rule 15) |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js`, `server/src/domains/devis/controllers/devisController.js`, `server/src/domains/devis/models/devisModel.js` | T | `insertResourceLines` hours for `per_hour` only; stored line kept; `frozenResources` (rules 4, 18) |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/resourcesController.js` | T | 404 and 400 while not offered; free slots moved out (rules 10, 18) |
+| `server/src/domains/calendar/controllers/` | `server/src/domains/calendar/controllers/planningController.js` | T | Resource cards moved out (rule 10) |
 | `server/src/middleware/` | `server/src/middleware/enforceRoleAccess.js` | T | The two reception entries move to the plugin (rule 10) |
-| `server/src/controllers/` | ~~`server/src/controllers/resourceBookingsController.js`~~ | M | → `server/src/plugins/hourly-resources/controller.js` |
-| `server/src/routes/` | ~~`server/src/routes/resourceBookings.js`~~, `server/src/routes/resources.js`, `server/src/routes/planning.js` | M/T | Hourly routes → the plugin (rule 10) |
+| `server/src/domains/reservations/controllers/` | ~~`server/src/controllers/resourceBookingsController.js`~~ | M | → `server/src/plugins/hourly-resources/controller.js` |
+| `server/src/domains/catalogue/routes/` | ~~`server/src/routes/resourceBookings.js`~~, `server/src/domains/catalogue/routes/resources.js`, `server/src/domains/calendar/routes/planning.js` | M/T | Hourly routes → the plugin (rule 10) |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js`, `server/src/plugins/sdk/index.js` | T | `ctx.priceLineContributor`, `ctx.sasCommit`; `CORE_MODULES`: `resourceSchedulingModel` out |
 | `server/src/plugins/sas/` | `server/src/plugins/sas/controller.js` | T | `pluginSteps`, `pluginLines`, the hooks; `resourceScheduling` and `resourceBlocks` removed (rules 6–8, 12) |
 | `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/controllers/publicCatalogController.js`, `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | `per_hour` hidden from the catalogue and refused on a quote or a request while off (rules 18–19) |

@@ -110,10 +110,10 @@ a separate button runs its SAS. A departure appears once its arrival is done. A 
 
 | Layer | File | Responsibility |
 |---|---|---|
-| controllers | `server/src/controllers/planningController.js` (`today`) | Drop stay departures whose `checkInDone` is not set (rule 1); add `sas` to each stay event when the SAS plugin is live, from `arrivalSasDoneAt` / `departureSasDoneAt` and the reception lock already in the reception projection (rule 5). |
-| utils | `server/src/utils/dayEvents.js` | Pure helpers extended: `staySasOf(reservation, side, { sasLive })` (the reception lock comes from the reception view already computed) → the `sas` field, and the departure filter, unit-tested. |
+| controllers | `server/src/domains/calendar/controllers/planningController.js` (`today`) | Drop stay departures whose `checkInDone` is not set (rule 1); add `sas` to each stay event when the SAS plugin is live, from `arrivalSasDoneAt` / `departureSasDoneAt` and the reception lock already in the reception projection (rule 5). |
+| utils | `server/src/domains/reservations/utils/dayEvents.js` | Pure helpers extended: `staySasOf(reservation, side, { sasLive })` (the reception lock comes from the reception view already computed) → the `sas` field, and the departure filter, unit-tested. |
 | plugins | `server/src/plugins/hourly-resources/dayEvents.js` | Emit a booking's departure only when `arrivedAt` is set (rule 1); add `sas` from `arrivalSasDone` / `departureSasDone` and the locks (rule 5). Plugin minor bump + changelog. |
-| plugins/sdk | `server/src/plugins/sdk/coreServices.js` (`dayEvents` collector) | Accept and pass through an optional `sas` object on a plugin day event (validated shape: `side` ∈ arrival / departure, `done` boolean, `lock` string or null). SDK 2.68.0 (the collector lives in `server/src/plugins/sdk/coreServices.js`, not `server/src/plugins/sdk/createContext.js`; the shape check is `validSas` in `server/src/utils/dayEvents.js`). Plugin `hourly-resources` 1.32.0. |
+| plugins/sdk | `server/src/plugins/sdk/coreServices.js` (`dayEvents` collector) | Accept and pass through an optional `sas` object on a plugin day event (validated shape: `side` ∈ arrival / departure, `done` boolean, `lock` string or null). SDK 2.68.0 (the collector lives in `server/src/plugins/sdk/coreServices.js`, not `server/src/plugins/sdk/createContext.js`; the shape check is `validSas` in `server/src/domains/reservations/utils/dayEvents.js`). Plugin `hourly-resources` 1.32.0. |
 
 No new route, no model change.
 

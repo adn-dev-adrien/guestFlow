@@ -15,7 +15,7 @@
 >   `Secure` flag are driven by **`HTTPS_ENABLED`**, not by `NODE_ENV`. `NODE_ENV=production` enables the
 >   CSP; `HTTPS_ENABLED=true` (TLS really at the edge) adds HSTS + `upgrade-insecure-requests` + Secure
 >   cookies. The CSP is written with `useDefaults: false`, so helmet's default upgrade is never emitted
->   implicitly (`server/src/utils/securityConfig.js` `buildHelmetOptions` / `buildSessionCookieOptions`,
+>   implicitly (`server/src/domains/settings/utils/securityConfig.js` `buildHelmetOptions` / `buildSessionCookieOptions`,
 >   wired in `server/src/index.js`). The split came from the first Raspberry Pi deploy, where
 >   `NODE_ENV=production` without TLS broke every asset in Safari.
 > - **Build (rule 3, §4.2).** The client is built by **Vite** (`client/package.json` `"build": "vite build"`),
@@ -140,12 +140,12 @@ uploads, and authoritative money validation at every write boundary.
 | `server/src/index.js` | `server/src/index.js` | T | Add `helmet()` + CSP; mount global + login `express-rate-limit`; remove the PR1 in-memory throttle; keep the credentialed CORS allowlist. |
 | `server/src/middleware/` | `server/src/middleware/rateLimiters.js` | C | Configured `apiLimiter` + `loginLimiter` (env-driven), exported for index.js. |
 | `server/src/middleware/` | `server/src/middleware/multerLogoUpload.js` | T | Whitelist the stored extension. |
-| `server/src/routes/` | `server/src/routes/properties.js` | T | Document upload: add `limits` + `fileFilter` (ext+MIME allowlist), sanitize filename; harden `removeUploadedFile` path containment. |
-| `server/src/routes/` | `server/src/routes/reservations.js` | T | Validate money/% in `POST /`, `PUT /:id`, `PATCH /:id/payment`. |
-| `server/src/routes/` | `server/src/routes/devis.js` | T | Validate money/% in `POST /`, `PUT /:id` (targeted; full MVC stays Bloc 4). |
-| `server/src/routes/` | ~~`server/src/routes/resourceBookings.js`~~ | T | Validate money/% in `POST /`, `PUT /:id`. |
-| `server/src/utils/` | `server/src/utils/financeValidation.js` | — | Reused as-is (created in PR 1). |
-| `server/src/utils/` | `server/src/utils/uploadSafety.js` | C | Pure helpers: `isAllowedUpload(ext, mime, kind)`, `safeUploadPath(uploadsDir, name)`. Unit-tested. |
+| `server/src/domains/catalogue/routes/` | `server/src/domains/catalogue/routes/properties.js` | T | Document upload: add `limits` + `fileFilter` (ext+MIME allowlist), sanitize filename; harden `removeUploadedFile` path containment. |
+| `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js` | T | Validate money/% in `POST /`, `PUT /:id`, `PATCH /:id/payment`. |
+| `server/src/domains/devis/routes/` | `server/src/domains/devis/routes/devis.js` | T | Validate money/% in `POST /`, `PUT /:id` (targeted; full MVC stays Bloc 4). |
+| `server/src/domains/catalogue/routes/` | ~~`server/src/routes/resourceBookings.js`~~ | T | Validate money/% in `POST /`, `PUT /:id`. |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/financeValidation.js` | — | Reused as-is (created in PR 1). |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/uploadSafety.js` | C | Pure helpers: `isAllowedUpload(ext, mime, kind)`, `safeUploadPath(uploadsDir, name)`. Unit-tested. |
 
 **New dependencies:** `helmet`, `express-rate-limit`.
 

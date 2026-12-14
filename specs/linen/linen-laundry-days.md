@@ -238,7 +238,7 @@ core is touched in four small, generic places: the SDK `api` of `client/src/api.
 `getLaundrySchedule` / `saveLaundrySchedule` / `previewLaundrySchedule` / `getLaundryPlanningDays` (the two old
 wrappers `getLaundryPlanningSummary` / `getLinenInventory` stay, thin, for a `linen` 1.1.x still installable from
 the registry); `client/src/plugins/hostModules.*` exports three more MUI components (`InputBase`,
-`ToggleButton`, `ToggleButtonGroup`); `server/src/utils/planningDateRange.js` rejects non-calendar dates
+`ToggleButton`, `ToggleButtonGroup`); `server/src/domains/calendar/utils/planningDateRange.js` rejects non-calendar dates
 (`9999-99-99` used to slip under the cap); and the manifest's `guestflow` range is `>=3.18.0 <4.0.0` (the core this repository is at) — the
 release that ships these host names and api methods.
 _(2026-11-09: the ceiling is gone; registry rule 62 (D24) has `guestflow` written as a floor only, `>=3.18.0`, and the `sdk` range judges compatibility.)_

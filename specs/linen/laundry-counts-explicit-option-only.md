@@ -31,7 +31,7 @@ puts a reservation in the linen contract**:
 | Layer | Rule applied today |
 |---|---|
 | [laundryModel.js](../../server/src/plugins/linen/laundryModel.js) — counting | reservation counts if it has an explicit `countsAsBedLinen` option **OR** its property declares one as a default (§3.7 of the weekly spec) |
-| [reservationsController.js](../../server/src/controllers/reservationsController.js) `hasBedLinenOption` — saving | looks at the **explicit** option list only → forces `singleBeds / doubleBeds` to `0` when the row is absent |
+| [reservationsController.js](../../server/src/domains/reservations/controllers/reservationsController.js) `hasBedLinenOption` — saving | looks at the **explicit** option list only → forces `singleBeds / doubleBeds` to `0` when the row is absent |
 | [ReservationPage.jsx](../../client/src/pages/ReservationPage.jsx) `bedLinenForcedOptionIds` — editing | empty in edit mode (reservation-option-immutability) → the bed inputs are not even rendered |
 
 Concretely, on **Aventura lodge** — the only property where « Linge de lit » is a *chargeable*
@@ -143,10 +143,10 @@ counted stay has **no quantity filled in yet**, instead of silently contributing
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/models/` | `server/src/plugins/linen/laundryModel.js` | T | `sumStmt` / `sumBathroomStmt`: the UNION ALL property-default source is narrowed to internal options (`o.displayToClient = 0`), guarded by a PRAGMA probe on the column. `sumBathMatStmt` unchanged. NEW `incompleteBedConfigForWindow(startExclusive, endInclusive)` → the rule-7 list. |
-| `server/src/utils/` | `server/src/plugins/linen/linenInventory.js` | T | `computeReservationContract` / `buildContractsByReservationId`: the bed + bathroom property-default fallback applies only to internal options. Bath-mat path unchanged. |
-| `server/src/models/` | `server/src/plugins/linen/linenInventoryModel.js` | T | Carries `displayToClient` on the options row set it feeds to the engine. |
-| `server/src/controllers/` | `server/src/plugins/linen/planningController.js` | T | `laundrySummary` adds `incomplete: [...]` to each non-skipped laundry day's drop-off. Skipped days emit `[]` like their zeroed blocks. |
+| `server/src/domains/reservations/models/` | `server/src/plugins/linen/laundryModel.js` | T | `sumStmt` / `sumBathroomStmt`: the UNION ALL property-default source is narrowed to internal options (`o.displayToClient = 0`), guarded by a PRAGMA probe on the column. `sumBathMatStmt` unchanged. NEW `incompleteBedConfigForWindow(startExclusive, endInclusive)` → the rule-7 list. |
+| `server/src/domains/reservations/utils/` | `server/src/plugins/linen/linenInventory.js` | T | `computeReservationContract` / `buildContractsByReservationId`: the bed + bathroom property-default fallback applies only to internal options. Bath-mat path unchanged. |
+| `server/src/domains/reservations/models/` | `server/src/plugins/linen/linenInventoryModel.js` | T | Carries `displayToClient` on the options row set it feeds to the engine. |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/linen/planningController.js` | T | `laundrySummary` adds `incomplete: [...]` to each non-skipped laundry day's drop-off. Skipped days emit `[]` like their zeroed blocks. |
 | `server/src/tests/` | `server/src/plugins/linen/tests/laundry-model.unit.test.js` | T | Property-default cases flip to "not counted" unless the option is internal; new cases for `incompleteBedConfigForWindow`. |
 | `server/src/tests/` | `server/src/plugins/linen/tests/laundry-end-to-end.regression.test.js` | T | Same flip on the end-to-end fallback cases. |
 | `server/src/tests/` | `server/src/plugins/linen/tests/linen-inventory.unit.test.js` + ~~`linen-inventory-model.unit.test.js`~~ | T | Same flip on the projection side. |

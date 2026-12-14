@@ -332,7 +332,7 @@ lets a voucher fill the form (§3.G).
 | plugin | `server/src/plugins/hourly-resources/index.js` | T | `ctx.paymentBasket({ source: 'outsideSession' })`, shared push channel `online-sales`, lapse job |
 | plugin | `server/src/plugins/hourly-resources/outsideOffer.js` | T | `bookOutside` stores `people`; history line names the channel |
 | plugin | `server/src/plugins/hourly-resources/ficheModel.js` | T | `people` on the fiche payload (the planning tooltip reads the booking rows, which carry it) |
-| utils | `server/src/utils/proofOfWorkGuard.js` / `server/src/utils/proofOfWorkStore.js` | C | The one proof-of-work judgment and its memory (spent challenges, request log), shared by every public form; `sdk.proofGuard` (SDK 2.35.0) |
+| utils | `server/src/domains/settings/utils/proofOfWorkGuard.js` / `server/src/domains/settings/utils/proofOfWorkStore.js` | C | The one proof-of-work judgment and its memory (spent challenges, request log), shared by every public form; `sdk.proofGuard` (SDK 2.35.0) |
 | plugin | `server/src/plugins/hourly-resources/outsideOffer.js` | T | `limits({ resourceId })`; `bookOutside` returns `announce()` when called inside a transaction (SDK 2.35.0) |
 | plugin | `server/src/plugins/gift-vouchers/useService.js` | T | `people`, first/last name, `dueCents` and `evening` per slot (the session is announced by the plugin that books it); « Paiement à rembourser » on a remainder it cannot honour |
 | plugin | `server/src/plugins/gift-vouchers/voucherNotices.js` / `server/src/plugins/gift-vouchers/orderPaid.js` | C / T | The texts of a voucher sold; the notification on a customer-paid voucher |
@@ -342,16 +342,16 @@ lets a voucher fill the form (§3.G).
 | plugin | `server/src/plugins/gift-vouchers/useService.js` | T | `open` answers `recipientFirstName`, `recipientLastName` (and `recipientName`, the first name); `contents` and the quote's `included` list every option and add-on held, with its quantity (rule 30) |
 | plugin | `server/src/plugins/gift-vouchers/controllers/adminController.js` / `server/src/plugins/gift-vouchers/controllers/publicOrdersController.js` | T | Refusals with their `field`; the list and detail carry both names and `recipientLabel` (« Prénom Nom »), the search reads both |
 | sdk | `server/src/plugins/sdk/createContext.js` | T | `pushChannel({ shared })` (rule 24); SDK 2.35.0 (`server/src/plugins/sdk/version.js`, `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/coreModuleHistory.json`: `notificationService.notifyOperator`) |
-| utils | `server/src/utils/pushChannels.js` | T | Lists a shared channel once |
-| utils | `server/src/utils/notificationService.js` | T | `notifyOperator({ channel, title, body, url, subject, lines })`: push + e-mail, one-line sanitising as today |
-| `server/src/database.js` / `server/src/schema.sql` / `server/src/models/resourcesModel.js` / `server/src/controllers/resourcesController.js` | T | `resources.sessionMaxPeople` (rule 25), validated 1-100 on its own field |
+| utils | `server/src/domains/emails/utils/pushChannels.js` | T | Lists a shared channel once |
+| utils | `server/src/domains/emails/utils/notificationService.js` | T | `notifyOperator({ channel, title, body, url, subject, lines })`: push + e-mail, one-line sanitising as today |
+| `server/src/database.js` / `server/src/schema.sql` / `server/src/domains/catalogue/models/resourcesModel.js` / `server/src/domains/catalogue/controllers/resourcesController.js` | T | `resources.sessionMaxPeople` (rule 25), validated 1-100 on its own field |
 | plugin migrations | `server/src/plugins/hourly-resources/migrations.js` | T | `resource_bookings.people` (rule 26), `resource_session_orders` |
-| utils | `server/src/utils/addOnPricing.js` | C | §3.H rule 37: `createAddOnPricing({ engine, priceTypeOf })` → `addOn(articleRef, maxQty)` / `priced(list)` → `unitLabel`, `linear`, `prices`, moved from `server/src/plugins/gift-vouchers/extrasPricing.js` (which keeps `extraTime` and builds on it); `priceTypeOf` defaults to the catalogue's own row. Exposed to plugins as the core module `addOnPricing` (SDK 2.36.0) |
+| utils | `server/src/domains/pricing/utils/addOnPricing.js` | C | §3.H rule 37: `createAddOnPricing({ engine, priceTypeOf })` → `addOn(articleRef, maxQty)` / `priced(list)` → `unitLabel`, `linear`, `prices`, moved from `server/src/plugins/gift-vouchers/extrasPricing.js` (which keeps `extraTime` and builds on it); `priceTypeOf` defaults to the catalogue's own row. Exposed to plugins as the core module `addOnPricing` (SDK 2.36.0) |
 | plugin | `server/src/plugins/hourly-resources/publicSessionService.js` | T | §3.H rule 37: `addOnsOffered` builds each entry through `addOnPricing` |
 | plugin | `server/src/plugins/hourly-resources/index.js` / `server/src/plugins/hourly-resources/sessionQuote.js` | T | §3.H rule 35: `shownOnSite(id)` on the `resource` suggestion context = `isOfferedOnline(resource)`, the one test `publicSessionService` also applies (rule 1) |
 | sdk | `server/src/plugins/sdk/createContext.js` / `server/src/plugins/sdk/index.js` / `server/src/plugins/sdk/version.js` / `server/src/plugins/sdk/coreModules.json` / `server/src/plugins/sdk/coreModuleHistory.json` | T | §3.H rule 35: `suggestionContexts` accepts the optional `shownOnSite` (a function, or refused); the `addOnPricing` core module; SDK 2.36.0 (manifests of `hourly-resources` 1.12.0 and `gift-vouchers` 1.9.0 ask `^2.36.0`) |
-| utils | `server/src/utils/suggestedArticles.js` | T | §3.H rules 35-36: `kinds()` contexts carry `shownOn`; `catalogue({ customerContext, q, all })` lists refused articles with `sellable: false` and `reason`; `save` refuses `ARTICLE_NEEDS_STAY` for an external-customer kind |
-| controller | `server/src/controllers/suggestedArticlesController.js` | T | §3.H: `context` and `all` on the catalogue read; the new refusal |
+| utils | `server/src/domains/emails/utils/suggestedArticles.js` | T | §3.H rules 35-36: `kinds()` contexts carry `shownOn`; `catalogue({ customerContext, q, all })` lists refused articles with `sellable: false` and `reason`; `save` refuses `ARTICLE_NEEDS_STAY` for an external-customer kind |
+| controller | `server/src/domains/emails/controllers/suggestedArticlesController.js` | T | §3.H: `context` and `all` on the catalogue read; the new refusal |
 
 ### 4.2 Client side (`client/src/`)
 

@@ -88,11 +88,11 @@ the gate; the owner edits the template (rule 1).
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js` | T | Seeds `guest_app_link` (FR/EN, manual, anchor `appLink`: no queue lists it) |
-| `server/src/utils/` | `server/src/utils/templateTokens.js` | T | Declares `appUrl`, `appOccasion` for `guest_app_link` only and restricts that template to the tokens both sends supply |
-| `server/src/utils/` | `server/src/utils/guestAppLinkMail.js` | C | Core module (SDK): `sendStayAppLink`, `stayOccasion`, `sessionOccasion` |
-| `server/src/controllers/` | `server/src/controllers/emailsController.js` | T | Generic send/preview of `guest_app_link`: the stay's real link (sample only in the Modèles preview), 409 without one |
-| `server/src/utils/` | `server/src/utils/emailTimeline.js` + `client/src/constants/emailNames.js` | T | Display name « Lien de l'application » (mirror kept by its test) |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | Seeds `guest_app_link` (FR/EN, manual, anchor `appLink`: no queue lists it) |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/templateTokens.js` | T | Declares `appUrl`, `appOccasion` for `guest_app_link` only and restricts that template to the tokens both sends supply |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestAppLinkMail.js` | C | Core module (SDK): `sendStayAppLink`, `stayOccasion`, `sessionOccasion` |
+| `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailsController.js` | T | Generic send/preview of `guest_app_link`: the stay's real link (sample only in the Modèles preview), 409 without one |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailTimeline.js` + `client/src/constants/emailNames.js` | T | Display name « Lien de l'application » (mirror kept by its test) |
 | `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/controllers/stayLinksController.js` | T | `send`: resolves the stay link, renders and sends `guest_app_link`, logs in `email_log` |
 | `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/controllers/bathAdminController.js` | T | `send` now sends `guest_app_link` with the session link (via the hourly-resources offer), logs in the outside mail log |
 | `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/publicSessionService.js` / `server/src/plugins/hourly-resources/index.js` | T | Offers `sendAppLink({ bookingId })` in place of `sendConfirmation` (removed); `onResend('guest-app-link')`; old `booking-<id>` rows re-send as the link mail; the service gets the session access's `sessionOf` |

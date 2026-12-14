@@ -35,7 +35,7 @@ Three consequences, all visible in daily operation:
    unpaid solde is noticed, the stay is 6 days away, the dates cannot be resold, and no cancellation
    is realistically possible.
 3. **Nothing is ever chased.** `computePaymentStatus`
-   ([paymentStatus.js:30-31](../../server/src/utils/paymentStatus.js#L30-L31)) already computes
+   ([paymentStatus.js:30-31](../../server/src/domains/payments/utils/paymentStatus.js#L30-L31)) already computes
    `depositOverdue` / `balanceOverdue`, but **no screen consumes them**: rule 3 of
    [dashboard-collection-alert.md](../planning/dashboard-collection-alert.md) deliberately excludes acompte and
    solde from the dashboard's red signal ("chasing a late direct-booking balance belongs to the
@@ -44,14 +44,14 @@ Three consequences, all visible in daily operation:
 
 What already exists and is reused rather than rebuilt:
 
-- **Payment links + request emails.** [`paymentRequestService`](../../server/src/utils/paymentRequestService.js)
+- **Payment links + request emails.** [`paymentRequestService`](../../server/src/domains/payments/utils/paymentRequestService.js)
   mints a Qonto link and sends `deposit_request` / `balance_request`
-  ([defaultEmailTemplatesRegistry.js:394-424](../../server/src/utils/defaultEmailTemplatesRegistry.js#L394-L424)).
+  ([defaultEmailTemplatesRegistry.js:394-424](../../server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js#L394-L424)).
 - **A daily solde pass.** [`balanceRequestRunner`](../server/src/utils/balanceRequestRunner.js) already
   emails the solde request at `balanceDueDate` — but **only** for reservations whose acompte was paid
   online (`payment_links.type = 'deposit' AND status = 'paid'`), i.e. only the public-website funnel.
 - **Two scheduling anchors for templates.** `email_templates.anchor` ∈ `start` | `validUntil`
-  ([emailLogModel.js:77-134](../../server/src/models/emailLogModel.js#L77-L134)).
+  ([emailLogModel.js:77-134](../../server/src/domains/emails/models/emailLogModel.js#L77-L134)).
 - **A cancellation-indemnity register.** [cancellation-compensation.md](cancellation-compensation.md)
   shipped `cancellation_compensations`, the `75880000` / VAT-0 % settings, the dashboard card and the
   accounting entry (`direction: 'compensation'`). It was built for the money a *platform* pays back —
@@ -99,7 +99,7 @@ acompte is kept as an indemnity, and the books say so correctly.
 ### 3.0 Scope
 
 1. Everything in this spec applies to **direct-channel reservations only**
-   (`isDirectChannel(platform)`, [platformNameFormat.js:62](../../server/src/utils/platformNameFormat.js#L62))
+   (`isDirectChannel(platform)`, [platformNameFormat.js:62](../../server/src/domains/calendar/utils/platformNameFormat.js#L62))
    with `kind = 'reservation'`. Platform bookings (Airbnb / Booking / Lodgify…) are settled by the
    platform after the stay and carry no acompte
    ([accounting-platform-commission-and-no-deposit.md](../accounting/accounting-platform-commission-and-no-deposit.md));
@@ -237,7 +237,7 @@ acompte is kept as an indemnity, and the books say so correctly.
     `tests/cancel-history-reason-french.unit.test.js`.
 24. **The dates are freed by construction.** Every operational query already filters
     `kind = 'reservation'` — availability check
-    ([reservationsModel.js:930](../../server/src/models/reservationsModel.js#L930)), calendar, planning,
+    ([reservationsModel.js:930](../../server/src/domains/reservations/models/reservationsModel.js#L930)), calendar, planning,
     laundry, linen, breakfast, resources, SAS, iCal export, Google Calendar, email queues. A row that
     leaves `kind = 'reservation'` therefore leaves all of them at once, with no query to hunt down and
     no risk of a forgotten one still blocking the dates. The Google Calendar event is deleted
@@ -343,7 +343,7 @@ acompte is kept as an indemnity, and the books say so correctly.
     reservation.
 43. New tokens for the bodies: `cancelOnDate` (the date the stay would be cancelled) and
     `retainedDepositAmount`. `depositDueDate`, `balanceDueDate`, `paymentLink` already
-    exist ([emailContextBuilder.js:360-364](../../server/src/utils/emailContextBuilder.js#L360-L364)).
+    exist ([emailContextBuilder.js:360-364](../../server/src/domains/emails/utils/emailContextBuilder.js#L360-L364)).
 
     > **Corrigé le 2026-09-01** (relevé en écrivant `payment-email-contract.unit.test.js`) : la règle
     > annonçait un troisième jeton, `daysLate`, qui n'a jamais été construit — et qu'aucun corps
@@ -787,49 +787,49 @@ acompte is kept as an indemnity, and the books say so correctly.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/dashboard.js` | T | `GET /payment-deadlines`, `POST /payment-deadlines/:id/snooze`, `POST /payment-deadlines/:id/remind` |
-| `server/src/routes/` | `server/src/routes/reservations.js` | T | `POST /:id/cancel` |
-| `server/src/routes/` | `server/src/routes/reservations.js` | T | Rule 60 — `GET /:id/cancel-preview` (`stayId`, `noWriteOnDuplicate`) |
-| `server/src/controllers/` | `server/src/controllers/dashboardController.js` | T | Thin handlers over `paymentDeadlines` + snooze/remind orchestration |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `cancel` handler; **the acompte request on `create` is removed**; 409 guard on `update` / `updatePayment` for cancelled rows |
-| `server/src/controllers/` | `server/src/controllers/reservationCancellationController.js` | C | Thin HTTP layer over `cancelReservation`, plus the two post-commit side effects (Google delete, notice email) |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `cancel()` write, `listPaymentDeadlines()` read — now also reporting, per reservation, whether a `deposit_request` / `balance_request` was ever sent (`email_log` × `email_templates.stableKey`) — `snoozePaymentAlert()`, cancelled-aware `getByIdWithDetails` / `search` |
-| `server/src/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | `kind IN ('reservation','cancelled')` on the encaissements + refunds month reads |
-| `server/src/models/` | `server/src/models/refundsModel.js` | T | Same widening; accepts the `retained` method |
-| `server/src/models/` | `server/src/models/cancellationCompensationsModel.js` | T | `origin` column, `createReceived()` for a card born already paid |
-| `server/src/models/` | `server/src/models/propertiesModel.js` | T | `depositDueDays` / `cancelAfterBalanceDueDays` read+write, `depositDaysBefore` removed |
-| `server/src/models/` | `server/src/models/emailLogModel.js` | T | Two new anchors in `listPending`, plus the rule-40bis guard (a reminder is only pending once its request was sent) and the rule-40ter own-channel filter on both payment anchors |
-| `server/src/models/` | `server/src/models/emailTemplatesModel.js` | T | Carries `anchor` on every row it returns (the cron picks its query from it) |
-| `server/src/models/` | `server/src/models/paymentLinksModel.js` | — | Consumed as-is to retire the open links of a cancelled stay |
-| `server/src/controllers/` | `server/src/controllers/paymentsController.js` | T | `sendDepositRequestFor(id)`, the acompte twin of `sendBalanceRequestFor` |
-| `server/src/utils/` | `server/src/utils/paymentSchedule.js` | C | **Pure**: `resolveDepositDueDate`, `resolveBalanceDueDate`, `resolveCancelOn` — the single source of truth for the three dates |
-| `server/src/utils/` | `server/src/utils/paymentDeadlines.js` | T | **Pure**: reservation rows + today → ready-to-render alert rows (state, amounts, days late, actions). Gains the two `*_to_request` states, the `requestSent` inputs and the `cancel_due` guard of rule 12bis |
-| `server/src/utils/` | `server/src/utils/cancellationRequalification.js` | C | **Pure**: paid-acompte row → the avoir lines + the compensation payload of §3.6 |
-| `server/src/utils/` | `server/src/utils/cancelReservation.js` | C | The cancellation transaction itself, every dependency injected — history → kind flip → requalification pair → payment-link cleanup |
-| `server/src/utils/`, `server/src/controllers/` | `server/src/utils/cancelReservation.js`, `server/src/controllers/reservationCancellationController.js`, `server/src/controllers/dashboardController.js` | T | Rule 60 — `cancellationRefusalOf` + `cancellationFiguresOf`, shared by `cancelReservation` and `cancellationPreview`; `preview` / `previewFor`; the `cancel_due` row's `retainedDepositAmount` comes from `previewFor` (`paymentDeadlines.js` no longer works it out) |
-| `server/src/utils/` | `server/src/utils/cancellationRequalification.js`, `server/src/utils/cancelReservation.js` | T | Rule 55 — `netOfEarlierRefunds`: the avoir keeps what the earlier book refunds left, the paid solde absorbing them as one sum; `givenBackByBucket`, `depositBucketsOf`, `saleCollectedOf`, `bookedStayBuckets` |
-| `server/src/utils/` | `server/src/utils/storedMoneySplit.js` | C | Rule 55 reading — the stored-money split of an encaissement (`buildPerLineData`, `splitByDestination`, `storedMoneyCollected`, `storedMoneyBucketTtcs`, `storedMoneyBuckets`), shared by the export and the cancellation |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Rule 55 reading — `soldeContribBuckets(id)`: what the paid solde collected per bucket, from its contribs |
+| `server/src/domains/dashboard/routes/` | `server/src/domains/dashboard/routes/dashboard.js` | T | `GET /payment-deadlines`, `POST /payment-deadlines/:id/snooze`, `POST /payment-deadlines/:id/remind` |
+| `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js` | T | `POST /:id/cancel` |
+| `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js` | T | Rule 60 — `GET /:id/cancel-preview` (`stayId`, `noWriteOnDuplicate`) |
+| `server/src/domains/dashboard/controllers/` | `server/src/domains/dashboard/controllers/dashboardController.js` | T | Thin handlers over `paymentDeadlines` + snooze/remind orchestration |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `cancel` handler; **the acompte request on `create` is removed**; 409 guard on `update` / `updatePayment` for cancelled rows |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationCancellationController.js` | C | Thin HTTP layer over `cancelReservation`, plus the two post-commit side effects (Google delete, notice email) |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `cancel()` write, `listPaymentDeadlines()` read — now also reporting, per reservation, whether a `deposit_request` / `balance_request` was ever sent (`email_log` × `email_templates.stableKey`) — `snoozePaymentAlert()`, cancelled-aware `getByIdWithDetails` / `search` |
+| `server/src/domains/reservations/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | `kind IN ('reservation','cancelled')` on the encaissements + refunds month reads |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/refundsModel.js` | T | Same widening; accepts the `retained` method |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/cancellationCompensationsModel.js` | T | `origin` column, `createReceived()` for a card born already paid |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | T | `depositDueDays` / `cancelAfterBalanceDueDays` read+write, `depositDaysBefore` removed |
+| `server/src/domains/emails/models/` | `server/src/domains/emails/models/emailLogModel.js` | T | Two new anchors in `listPending`, plus the rule-40bis guard (a reminder is only pending once its request was sent) and the rule-40ter own-channel filter on both payment anchors |
+| `server/src/domains/emails/models/` | `server/src/domains/emails/models/emailTemplatesModel.js` | T | Carries `anchor` on every row it returns (the cron picks its query from it) |
+| `server/src/domains/payments/models/` | `server/src/domains/payments/models/paymentLinksModel.js` | — | Consumed as-is to retire the open links of a cancelled stay |
+| `server/src/domains/payments/controllers/` | `server/src/domains/payments/controllers/paymentsController.js` | T | `sendDepositRequestFor(id)`, the acompte twin of `sendBalanceRequestFor` |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentSchedule.js` | C | **Pure**: `resolveDepositDueDate`, `resolveBalanceDueDate`, `resolveCancelOn` — the single source of truth for the three dates |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentDeadlines.js` | T | **Pure**: reservation rows + today → ready-to-render alert rows (state, amounts, days late, actions). Gains the two `*_to_request` states, the `requestSent` inputs and the `cancel_due` guard of rule 12bis |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/cancellationRequalification.js` | C | **Pure**: paid-acompte row → the avoir lines + the compensation payload of §3.6 |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/cancelReservation.js` | C | The cancellation transaction itself, every dependency injected — history → kind flip → requalification pair → payment-link cleanup |
+| `server/src/domains/reservations/utils/`, `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/utils/cancelReservation.js`, `server/src/domains/reservations/controllers/reservationCancellationController.js`, `server/src/domains/dashboard/controllers/dashboardController.js` | T | Rule 60 — `cancellationRefusalOf` + `cancellationFiguresOf`, shared by `cancelReservation` and `cancellationPreview`; `preview` / `previewFor`; the `cancel_due` row's `retainedDepositAmount` comes from `previewFor` (`paymentDeadlines.js` no longer works it out) |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/cancellationRequalification.js`, `server/src/domains/reservations/utils/cancelReservation.js` | T | Rule 55 — `netOfEarlierRefunds`: the avoir keeps what the earlier book refunds left, the paid solde absorbing them as one sum; `givenBackByBucket`, `depositBucketsOf`, `saleCollectedOf`, `bookedStayBuckets` |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/storedMoneySplit.js` | C | Rule 55 reading — the stored-money split of an encaissement (`buildPerLineData`, `splitByDestination`, `storedMoneyCollected`, `storedMoneyBucketTtcs`, `storedMoneyBuckets`), shared by the export and the cancellation |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Rule 55 reading — `soldeContribBuckets(id)`: what the paid solde collected per bucket, from its contribs |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/index.js`, `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/coreModuleHistory.json`, `server/src/plugins/sdk/version.js` | T | Rule 55 reading — `coreModule('storedMoneySplit')`, SDK 2.19.0 |
 | `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountingModel.js`, `server/src/plugins/accounting-export/accountingExport.js` | T | Rule 55 — an adjusted `retained` line mirrors the books (`adjustedBucketSplit`, the paid solde read through `bookedBucketSplit`); the stored-money split comes from `storedMoneySplit`. Second reading: `bookedSplitsOf(id, kind)` reads the acompte entry too, and `bookedSplit` mirrors an acompte line's HT |
-| `server/src/controllers/` | `server/src/controllers/refundsController.js` | T | Rule 55 second reading — `remove` refuses (409) a refund the cancellation deducted (`utils/refunds.nettedByCancellation`); reading of audit R16-L1: only one `cancelReservation.cancellationNettedRefundIds` names |
-| `server/src/utils/`, `server/src/controllers/` | `server/src/utils/cancelReservation.js`, `server/src/controllers/reservationsController.js` | T | Rule 55 reading (audit R16-L1) — `cancellationNettedRefundIds`: the earlier refunds whose removal would change the avoir, the requalification rebuilt without each (`requalificationOf`, shared with the cancellation); the ledger receives them as `nettedRefundIds` |
-| `server/src/utils/` | `server/src/utils/cancellationRequalification.js`, `server/src/utils/cancelReservation.js` | T | Rule 55 reading (R15-L1, residual A) — a caisse-interne acompte is not requalified, a caisse-interne solde absorbs no refund; `withCommissions` / `withheldCommissionsOf`: the commissions withheld on the paid acompte and solde, lines keyed `commission` |
-| `server/src/utils/` | `server/src/utils/reservationLedger.js` | T | Rule 55 reading — an avoir of a commission alone reads « Commission retenue », one adding the solde's commission « Acompte et commission conservés » (`retainedLabel`, review of PR #929); « Supprimer » on the refunds `refundDeletionRefusal` lets through |
-| `server/src/utils/` | `server/src/utils/cancellationRequalification.js` | T | Rule 55 reading (review of PR #929, F1) — `soldeHeldOf`: what the books still hold of the solde per bucket; `withCommissions` spreads the solde's commission over it |
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | Delegates the two due dates to `server/src/utils/paymentSchedule.js`; takes `bookingDate` + the stored `depositDueDate` as inputs |
-| `server/src/utils/` | `server/src/utils/refunds.js` | T | `retained` added to `REFUND_METHODS` (book money, never off-books) and kept out of `SELECTABLE_REFUND_METHODS`, so the manual refund API refuses it |
-| `server/src/utils/` | ~~`server/src/utils/balanceRequestRunner.js`~~ | **D** | **Deleted** (rule 38) — its eligibility query moves into `paymentDeadlines.js` as the `balance_to_request` state |
-| `server/src/utils/` | `server/src/utils/emailAutoSendRunner.js` | T | Anchor-aware reservation lookup |
-| `server/src/utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js` | T | `deposit_reminder` re-anchored + rewritten; `balance_reminder` and `cancellation_notice` added; the two reminders flipped to `sendMode: 'manual'` and `PAYMENT_STABLE_KEYS` exported (rule 44) |
-| `server/src/utils/` | `server/src/migrations/migrateDepositReminderAnchor.js` | C | One-shot force-sync of the already-seeded `deposit_reminder` row to its new anchor — without it the reminder would silently stop firing |
-| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | `cancelOnDate`, `retainedDepositAmount`, `daysLate` tokens |
-| `server/src/utils/` | `server/src/utils/cancellationKeptForEmail.js` | C | Rule 61 — `cancellationKeptForEmail(database, reservation)`: the stored `keptFromGuest` of a cancelled stay less what the refunds made since the cancel took from it (rule 62), the preview's of a live direct stay; handed to `emailContextBuilder` (`cancellationKept`) by `reservationEmailGraph`, `reservationEmailSender`, `emailAutoSendRunner` and `emailsController` |
-| `server/src/utils/`, `server/src/controllers/`, `server/src/database.js` | `server/src/utils/cancelReservation.js`, `server/src/controllers/reservationCancellationController.js`, `server/src/migrations/migrateCancellationNoticeKeptSum.js` | T / C | Rule 61 — `keptFromGuest` in `cancellationFiguresOf` (`cashDepositKeptOf`: the caisse acompte kept after every other caisse money absorbed the caisse refunds, `reservationSettlement.cashCollected`), the cancel entry and answer; the one-shot `cancellation_notice_kept_sum_v1` |
-| `server/src/utils/`, `server/src/database.js` | `server/src/migrations/migrateCancellationNoticeNeutralOpening.js`, `server/src/utils/defaultEmailTemplatesRegistry.js` | C / T | Rule 63 — the seeded notice opens without a reason; the one-shot rewrites that exact seeded sentence |
-| `server/src/utils/` | `server/src/utils/reservationAudit.js` | T | Rule 23 reading (R45) — the cancel entry's derived « Motif » key reads French |
-| `server/src/utils/` | ~~`server/src/utils/depositRequestOnBooking.js`~~ | **D** | **Deleted** (rule 36) — no reservation triggers its own acompte request any more |
-| `server/src/utils/` | `server/src/migrations/migratePaymentTemplatesToManual.js` | C | One-shot force-sync of the seeded `deposit_reminder` / `balance_reminder` rows to `sendMode = 'manual'` (rule 45) |
+| `server/src/domains/finance/controllers/` | `server/src/domains/finance/controllers/refundsController.js` | T | Rule 55 second reading — `remove` refuses (409) a refund the cancellation deducted (`utils/refunds.nettedByCancellation`); reading of audit R16-L1: only one `cancelReservation.cancellationNettedRefundIds` names |
+| `server/src/domains/reservations/utils/`, `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/utils/cancelReservation.js`, `server/src/domains/reservations/controllers/reservationsController.js` | T | Rule 55 reading (audit R16-L1) — `cancellationNettedRefundIds`: the earlier refunds whose removal would change the avoir, the requalification rebuilt without each (`requalificationOf`, shared with the cancellation); the ledger receives them as `nettedRefundIds` |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/cancellationRequalification.js`, `server/src/domains/reservations/utils/cancelReservation.js` | T | Rule 55 reading (R15-L1, residual A) — a caisse-interne acompte is not requalified, a caisse-interne solde absorbs no refund; `withCommissions` / `withheldCommissionsOf`: the commissions withheld on the paid acompte and solde, lines keyed `commission` |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationLedger.js` | T | Rule 55 reading — an avoir of a commission alone reads « Commission retenue », one adding the solde's commission « Acompte et commission conservés » (`retainedLabel`, review of PR #929); « Supprimer » on the refunds `refundDeletionRefusal` lets through |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/cancellationRequalification.js` | T | Rule 55 reading (review of PR #929, F1) — `soldeHeldOf`: what the books still hold of the solde per bucket; `withCommissions` spreads the solde's commission over it |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Delegates the two due dates to `server/src/domains/payments/utils/paymentSchedule.js`; takes `bookingDate` + the stored `depositDueDate` as inputs |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/refunds.js` | T | `retained` added to `REFUND_METHODS` (book money, never off-books) and kept out of `SELECTABLE_REFUND_METHODS`, so the manual refund API refuses it |
+| `server/src/domains/reservations/utils/` | ~~`server/src/utils/balanceRequestRunner.js`~~ | **D** | **Deleted** (rule 38) — its eligibility query moves into `paymentDeadlines.js` as the `balance_to_request` state |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailAutoSendRunner.js` | T | Anchor-aware reservation lookup |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | `deposit_reminder` re-anchored + rewritten; `balance_reminder` and `cancellation_notice` added; the two reminders flipped to `sendMode: 'manual'` and `PAYMENT_STABLE_KEYS` exported (rule 44) |
+| `server/src/domains/reservations/utils/` | `server/src/migrations/migrateDepositReminderAnchor.js` | C | One-shot force-sync of the already-seeded `deposit_reminder` row to its new anchor — without it the reminder would silently stop firing |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | `cancelOnDate`, `retainedDepositAmount`, `daysLate` tokens |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/cancellationKeptForEmail.js` | C | Rule 61 — `cancellationKeptForEmail(database, reservation)`: the stored `keptFromGuest` of a cancelled stay less what the refunds made since the cancel took from it (rule 62), the preview's of a live direct stay; handed to `emailContextBuilder` (`cancellationKept`) by `reservationEmailGraph`, `reservationEmailSender`, `emailAutoSendRunner` and `emailsController` |
+| `server/src/domains/reservations/utils/`, `server/src/domains/reservations/controllers/`, `server/src/database.js` | `server/src/domains/reservations/utils/cancelReservation.js`, `server/src/domains/reservations/controllers/reservationCancellationController.js`, `server/src/migrations/migrateCancellationNoticeKeptSum.js` | T / C | Rule 61 — `keptFromGuest` in `cancellationFiguresOf` (`cashDepositKeptOf`: the caisse acompte kept after every other caisse money absorbed the caisse refunds, `reservationSettlement.cashCollected`), the cancel entry and answer; the one-shot `cancellation_notice_kept_sum_v1` |
+| `server/src/domains/emails/utils/`, `server/src/database.js` | `server/src/migrations/migrateCancellationNoticeNeutralOpening.js`, `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | C / T | Rule 63 — the seeded notice opens without a reason; the one-shot rewrites that exact seeded sentence |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationAudit.js` | T | Rule 23 reading (R45) — the cancel entry's derived « Motif » key reads French |
+| `server/src/domains/reservations/utils/` | ~~`server/src/utils/depositRequestOnBooking.js`~~ | **D** | **Deleted** (rule 36) — no reservation triggers its own acompte request any more |
+| `server/src/domains/reservations/utils/` | `server/src/migrations/migratePaymentTemplatesToManual.js` | C | One-shot force-sync of the seeded `deposit_reminder` / `balance_reminder` rows to `sendMode = 'manual'` (rule 45) |
 | `server/src/middleware/` | `server/src/middleware/enforceRoleAccess.js` | — | Nothing to do: the reception allowlist is deny-by-default, so the new endpoints are already refused |
 | `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | `runBalanceRequestJob` + `tickBalanceRequest` **removed**; the remaining 08:00 auto-email pass carries stay emails only (rule 46) |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migrations of §5 |

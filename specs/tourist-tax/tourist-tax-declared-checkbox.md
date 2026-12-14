@@ -101,11 +101,11 @@ Two problems surface in real use:
 | Layer | File | Role |
 |---|---|---|
 | `server/src/database.js` | `server/src/database.js` | NEW idempotent migration: `reservations.touristTaxDeclaredAt TEXT` (nullable). |
-| `server/src/models/` | `server/src/models/financeModel.js` | `getTouristTaxExtraction` also SELECTs + returns `touristTaxDeclaredAt` per reservation. NEW `setTouristTaxDeclared({ reservationId, declared })` → sets the column to `datetime('now')` or `NULL`, returns the new value. |
-| `server/src/controllers/` | `server/src/controllers/financeController.js` | NEW thin handler `setTouristTaxDeclared` — parse `:reservationId` + `{ declared }`, call the model, respond `{ ok, declaredAt }`. |
-| `server/src/routes/` | `server/src/routes/finance.js` | NEW `PATCH /finance/tourist-tax/:reservationId/declared`. |
-| `server/src/utils/` | `server/src/utils/touristTaxFreeze.js` | Rule 8: `isTouristTaxDeclarable`, read by the tick and by each row's `declarable`. |
-| `server/src/controllers/` + `server/src/models/` | `server/src/controllers/financeController.js`, `server/src/models/financeModel.js` | Rule 9: the body's booleans, the platform's stay refused. |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | `getTouristTaxExtraction` also SELECTs + returns `touristTaxDeclaredAt` per reservation. NEW `setTouristTaxDeclared({ reservationId, declared })` → sets the column to `datetime('now')` or `NULL`, returns the new value. |
+| `server/src/domains/finance/controllers/` | `server/src/domains/finance/controllers/financeController.js` | NEW thin handler `setTouristTaxDeclared` — parse `:reservationId` + `{ declared }`, call the model, respond `{ ok, declaredAt }`. |
+| `server/src/domains/finance/routes/` | `server/src/domains/finance/routes/finance.js` | NEW `PATCH /finance/tourist-tax/:reservationId/declared`. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/touristTaxFreeze.js` | Rule 8: `isTouristTaxDeclarable`, read by the tick and by each row's `declarable`. |
+| `server/src/domains/finance/controllers/` + `server/src/domains/finance/models/` | `server/src/domains/finance/controllers/financeController.js`, `server/src/domains/finance/models/financeModel.js` | Rule 9: the body's booleans, the platform's stay refused. |
 
 ### 4.2 Client (`client/src/`)
 | Layer | File | Role |

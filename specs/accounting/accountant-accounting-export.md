@@ -360,7 +360,7 @@ standard).
 > (audit 2026-10-27).** The tables below are the map at implementation time. The code lives in
 > `server/src/plugins/accounting-export/`: `server/src/plugins/accounting-export/controller.js` (CSV export, commissions) · `server/src/plugins/accounting-export/accountingModel.js`
 > (read-only DB layer) · `server/src/plugins/accounting-export/accountingExport.js` (pure engine) · `server/src/plugins/accounting-export/accountPlan.js` (buckets → accounts) ·
-> `server/src/utils/accounting/latin1.js` (rule 31) · `server/src/plugins/accounting-export/platformAccountsController.js` / `server/src/plugins/accounting-export/platformAccountsModel.js`
+> `server/src/domains/finance/utils/accounting/latin1.js` (rule 31) · `server/src/plugins/accounting-export/platformAccountsController.js` / `server/src/plugins/accounting-export/platformAccountsModel.js`
 > (`/api/accounting/platform-accounts`) · `server/src/plugins/accounting-export/settings.js` (account and VAT settings in `plugin_settings`) ·
 > `server/src/plugins/accounting-export/index.js`. Client `client/src/plugins/accounting-export/`: `client/src/plugins/accounting-export/AccountingPage.jsx`,
 > `client/src/plugins/accounting-export/PlatformAccountsPage.jsx`, `client/src/plugins/accounting-export/PlatformAccountsLink.jsx`, `client/src/plugins/accounting-export/index.js`.
@@ -374,18 +374,18 @@ standard).
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Migrations: add `app_settings.vatRateAccommodation/vatRateStandard`; backfill from old per-property rates; add `reservations.depositPaidDate/balancePaidDate/clientGrossAmount`; backfill paid-dates from due-dates; ensure a `users.role` value set; (retire the 3 per-property VAT columns — keep but stop reading, or drop after backfill — §9). |
-| `server/src/utils/pricing.js` | `server/src/utils/pricing.js` | T | Read the **two global VAT rates** instead of three per-property ones; accommodation→accommodation rate, options/custom/resources→standard rate. Behaviour-preserving except the intended 3→2 change. |
+| `server/src/domains/pricing/utils/pricing.js` | `server/src/domains/pricing/utils/pricing.js` | T | Read the **two global VAT rates** instead of three per-property ones; accommodation→accommodation rate, options/custom/resources→standard rate. Behaviour-preserving except the intended 3→2 change. |
 | `server/src/plugins/accounting-export/accountingExport.js` | — | C | **Pure** engine: given a month's encaissements (already shaped by the model) → balanced journal lines (`buildRows` for the CSV, `buildStructuredEntries` for the JSON preview — same data, same line order, same rounding). Adds `accountLabel` per line for the visual preview. Unit-tested. |
-| `server/src/utils/csv.js` | — | C | Pure CSV serializer (`;`, BOM, comma decimals, escaping). Reusable. |
+| `server/src/shared/csv.js` | — | C | Pure CSV serializer (`;`, BOM, comma decimals, escaping). Reusable. |
 | `server/src/plugins/accounting-export/accountingModel.js` | — | C | Reads encaissements for a month: joins reservations (`kind='reservation'`) + clients + per-bucket HT/VAT from the quote, filtered by `depositPaidDate`/`balancePaidDate` in [month]. Returns rows for the export engine. No HTTP. |
-| `server/src/models/settingsModel.js` | `server/src/models/settingsModel.js` | T | Add the two VAT columns to `COLUMNS`/`DEFAULTS`. |
-| `server/src/models/reservationsModel.js` | `server/src/models/reservationsModel.js` | T | Persist/read `depositPaidDate`, `balancePaidDate`, `clientGrossAmount`; compute `commissionAmount` (gross−net) in the shaped payload; set paid-date when `markPayment` flips a paid flag. |
-| `server/src/models/usersModel.js` | `server/src/models/usersModel.js` | T | `createUser({email,password,role})`, `listUsers()`, `resetUserPassword()`; role-aware. |
+| `server/src/domains/settings/models/settingsModel.js` | `server/src/domains/settings/models/settingsModel.js` | T | Add the two VAT columns to `COLUMNS`/`DEFAULTS`. |
+| `server/src/domains/reservations/models/reservationsModel.js` | `server/src/domains/reservations/models/reservationsModel.js` | T | Persist/read `depositPaidDate`, `balancePaidDate`, `clientGrossAmount`; compute `commissionAmount` (gross−net) in the shaped payload; set paid-date when `markPayment` flips a paid flag. |
+| `server/src/domains/settings/models/usersModel.js` | `server/src/domains/settings/models/usersModel.js` | T | `createUser({email,password,role})`, `listUsers()`, `resetUserPassword()`; role-aware. |
 | `server/src/plugins/accounting-export/controller.js` | — | C | Thin: validate `?month=&year=`, call model+engine+csv, set `Content-Disposition` CSV. |
-| `server/src/controllers/settingsController.js` | `server/src/controllers/settingsController.js` | T | Accept/return the two VAT rates; validate 0–100. |
-| `server/src/controllers/usersController.js` | — | C | Admin-only create/reset/list accountant; validation. |
-| `server/src/routes/accounting.js` | — | C | `GET /api/accounting/sales.csv`, `GET /api/accounting/platforms` (preview/JSON). Thin. |
-| `server/src/routes/users.js` | — | C | Admin-only user management. Thin. |
+| `server/src/domains/settings/controllers/settingsController.js` | `server/src/domains/settings/controllers/settingsController.js` | T | Accept/return the two VAT rates; validate 0–100. |
+| `server/src/domains/settings/controllers/usersController.js` | — | C | Admin-only create/reset/list accountant; validation. |
+| `server/src/domains/finance/routes/accounting.js` | — | C | `GET /api/accounting/sales.csv`, `GET /api/accounting/platforms` (preview/JSON). Thin. |
+| `server/src/domains/settings/routes/users.js` | — | C | Admin-only user management. Thin. |
 | ~~`server/src/middleware/requireRole.js`~~ | — | C | `requireRole('admin')`; plus an accountant allow-list guard. |
 | `server/src/middleware/requireAuth.js` | `server/src/middleware/requireAuth.js` | T | Keep auth gate; expose `req.user.role` for the role guards mounted per-router in `server/src/index.js`. |
 | `server/src/index.js` | `server/src/index.js` | T | Mount accounting/self routes for any authenticated user; wrap all other business routers in `requireRole('admin')` (fail-closed for `accountant`). |

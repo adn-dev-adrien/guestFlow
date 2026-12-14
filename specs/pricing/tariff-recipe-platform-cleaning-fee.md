@@ -140,7 +140,7 @@ plateformes » grid stay in the core, inert without a recipe (an empty list, no 
 | `server/src/plugins/tariff-recipes/` | `server/src/plugins/tariff-recipes/controller.js`, `server/src/plugins/tariff-recipes/index.js` | T | Detach and purge empty the stored fees (rule 14). |
 | `server/src/plugins/tariff-recipes/` | `server/src/plugins/tariff-recipes/model.js` | T | Apply: resolves platforms, blocks on unknown or own channel (rules 6, 13), diffs stored fees and counts them as a change (rule 11), writes on both paths (rules 4, 7). |
 | `server/src/plugins/tariff-recipes/` | `server/src/plugins/tariff-recipes/model.js` | T | 2026-10-27 (rule 15) — an unknown channel is skipped with a non-blocking warning; rule 6's block is gone. |
-| `server/src/models/` | `server/src/models/propertiesModel.js` | T | `setPlatformCleaningFees`; `platformPrices` serves `cleaningFee` + detail (rules 8–9). |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | T | `setPlatformCleaningFees`; `platformPrices` serves `cleaningFee` + detail (rules 8–9). |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent `properties.platformCleaningFees TEXT DEFAULT '[]'`. |
 | `server/src/plugins/tariff-recipes/recipes/` | `server/src/plugins/tariff-recipes/recipes/gite-2027.json` | T | 3.6.0 (3.7.0 today) — `cleaning` { 80, 25, Airbnb charges cleaning, 55 min }. |
 | `server/src/plugins/tariff-recipes/recipes/` | `server/src/plugins/tariff-recipes/recipes/aventura-lodge-2026.json` | T | 1.2.0 — `cleaning` { 30, 25, Airbnb chores only, 25 min }. |

@@ -242,17 +242,17 @@ server.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/financeComparison.js` | C | Pure: `comparisonWindow` (the range of rules 17-20 + 33, its status, reason, notice, `comparableFrom`), `compare` (percent / points, reasons), `pointsChange` |
-| `server/src/models/` | `server/src/models/financeDashboardModel.js` | T | `figures()` reads its range from `comparisonWindow` (unchanged values); `getDashboard` adds `hero.revPar` / `openNights` / `occupiedNights`, `comparison`, `occupancyAll`; the stays read starts early enough for the range (rule 11); per-month occupancy factored into one helper shared by the per-logement and all-logements series |
-| `server/src/utils/` | `server/src/utils/yearOverYear.js`, `server/src/utils/financeOccupancy.js`, `server/src/utils/bookingPace.js` | — | Reused as is |
-| `server/src/models/` | `server/src/models/financeDashboardModel.js` | T | 2026-11-06: `nightsRevenue` (dashboard rule 53) — per-night figures on the revenue of the nights, read from one `getPaceStays({ withTax: true })` per request that also gives the tracking start; `collected` source `stays` (rule 54) |
-| `server/src/models/` | `server/src/models/financeModel.js` | T | 2026-11-06: `getPaceStays({ withTax })` adds `taxInTotal` (`withTouristTaxInTotal`, the stay profile's own reading, dashboard rule 56) when asked; the pace's own read is unchanged |
-| `server/src/utils/` | `server/src/utils/bookingPace.js` | T | 2026-11-06: `spreadOverNights` / `revenueOfNights`, the one night split (pace month values identical); `comparableFrom` via `snapshotKnownFrom`, notice dates via `formatDateLongFr` |
-| `server/src/utils/` | `server/src/utils/yearOverYear.js` | T | 2026-11-06: `snapshotKnownFrom` (rule 22) |
-| `server/src/utils/` | `server/src/utils/dateFr.js` | T | 2026-11-06: `formatDateLongFr` — « 1er janvier 2027 » (rule 23) |
-| `server/src/utils/` | `server/src/utils/financeComparison.js` | T | 2026-11-06: notices of rules 21-23 |
-| `server/src/utils/` | `server/src/utils/stayProfile.js` | — | `withoutTouristTax` reused (rule 53 of the dashboard) |
-| `server/src/routes/`, `server/src/controllers/` | — | — | None: the existing `GET /api/finance/dashboard` carries the new fields |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/financeComparison.js` | C | Pure: `comparisonWindow` (the range of rules 17-20 + 33, its status, reason, notice, `comparableFrom`), `compare` (percent / points, reasons), `pointsChange` |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeDashboardModel.js` | T | `figures()` reads its range from `comparisonWindow` (unchanged values); `getDashboard` adds `hero.revPar` / `openNights` / `occupiedNights`, `comparison`, `occupancyAll`; the stays read starts early enough for the range (rule 11); per-month occupancy factored into one helper shared by the per-logement and all-logements series |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/yearOverYear.js`, `server/src/domains/finance/utils/financeOccupancy.js`, `server/src/domains/finance/utils/bookingPace.js` | — | Reused as is |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeDashboardModel.js` | T | 2026-11-06: `nightsRevenue` (dashboard rule 53) — per-night figures on the revenue of the nights, read from one `getPaceStays({ withTax: true })` per request that also gives the tracking start; `collected` source `stays` (rule 54) |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | 2026-11-06: `getPaceStays({ withTax })` adds `taxInTotal` (`withTouristTaxInTotal`, the stay profile's own reading, dashboard rule 56) when asked; the pace's own read is unchanged |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/bookingPace.js` | T | 2026-11-06: `spreadOverNights` / `revenueOfNights`, the one night split (pace month values identical); `comparableFrom` via `snapshotKnownFrom`, notice dates via `formatDateLongFr` |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/yearOverYear.js` | T | 2026-11-06: `snapshotKnownFrom` (rule 22) |
+| `server/src/domains/finance/utils/` | `server/src/shared/dateFr.js` | T | 2026-11-06: `formatDateLongFr` — « 1er janvier 2027 » (rule 23) |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/financeComparison.js` | T | 2026-11-06: notices of rules 21-23 |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/stayProfile.js` | — | `withoutTouristTax` reused (rule 53 of the dashboard) |
+| `server/src/domains/finance/routes/`, `server/src/domains/finance/controllers/` | — | — | None: the existing `GET /api/finance/dashboard` carries the new fields |
 | `server/src/database.js` | — | — | None |
 
 ### 4.2 Client side (`client/src/`)

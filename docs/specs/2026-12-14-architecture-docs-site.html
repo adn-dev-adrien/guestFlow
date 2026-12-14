@@ -295,15 +295,15 @@ const VIEWS = {
     level: 4, title: 'Réservations', parent: 'api', focus: 'reservations', specs: RES_SPECS, specCount: 148,
     desc: 'Les modules du composant Réservations, ce qu’ils exposent et les tables qu’ils touchent.',
     nodes: [
-      {id:'r_route',kind:'module',name:'routes/reservations.js',tech:'93 lignes · 31 routes',path:'server/src/routes/reservations.js',
+      {id:'r_route',kind:'module',name:'routes/reservations.js',tech:'93 lignes · 31 routes',path:'server/src/domains/reservations/routes/reservations.js',
         rows:['GET  /api/reservations','GET  /search · /upcoming','GET  /:id · /:id/history','POST /calculate-price','POST / · PUT /:id','POST /:id/cancel','POST /:id/arrival-payment','+ 24 autres'],x:20,y:20,w:250,h:0},
-      {id:'r_ctrl',kind:'module',name:'reservationsController.js',tech:'3 249 lignes · 80 fonctions · 16 exportées',path:'server/src/controllers/reservationsController.js',
+      {id:'r_ctrl',kind:'module',name:'reservationsController.js',tech:'3 249 lignes · 80 fonctions · 16 exportées',path:'server/src/domains/reservations/controllers/reservationsController.js',
         rows:['list()  search()  getById()','calculatePrice()','create()  update()','updatePayment()','settleArrivalPayment()','remove()  restoreSuperseded()','─ internes ─','checkCapacity()  checkBabyBeds()','liveOverpayment()  ledgerFor()'],x:300,y:20,w:290,h:0},
-      {id:'r_cancel',kind:'module',name:'reservationCancellationController.js',tech:'4 fonctions',path:'server/src/controllers/reservationCancellationController.js',
+      {id:'r_cancel',kind:'module',name:'reservationCancellationController.js',tech:'4 fonctions',path:'server/src/domains/reservations/controllers/reservationCancellationController.js',
         rows:['preview()  cancel()'],x:300,y:330,w:290,h:0},
-      {id:'r_upc',kind:'module',name:'upcomingReservations*.js',tech:'2 + 2 fonctions',path:'server/src/controllers/upcomingReservationsController.js',
+      {id:'r_upc',kind:'module',name:'upcomingReservations*.js',tech:'2 + 2 fonctions',path:'server/src/domains/reservations/controllers/upcomingReservationsController.js',
         rows:['upcoming()'],x:20,y:330,w:250,h:0},
-      {id:'r_model',kind:'module',name:'reservationsModel.js',tech:'4 196 lignes · fabrique createReservationsModel()',path:'server/src/models/reservationsModel.js',
+      {id:'r_model',kind:'module',name:'reservationsModel.js',tech:'4 196 lignes · fabrique createReservationsModel()',path:'server/src/domains/reservations/models/reservationsModel.js',
         rows:['createReservationsModel(db)','arrivalComplementDetailFromReservation()','deriveCommissionAmount()','resolveEffectiveCaution()'],x:620,y:20,w:360,h:0},
       {id:'t_res',kind:'table',name:'reservations',tech:'table · ~90 colonnes',path:'server/src/schema.sql',
         rows:['id  PK','propertyId → properties','clientId → clients','startDate · endDate','platform · finalPrice','depositAmount · balanceAmount','+ ~80 colonnes'],x:620,y:240,w:230,h:0},
@@ -543,7 +543,7 @@ document.getElementById('simRun').onclick = () => {
   if (!inScope) errs.push(`✗ « ${esc(path) || '(vide)'} » est hors du périmètre analysé (server/src/**/*.js).\n  Rien à rattacher : corrige le chemin.`);
   else if (!comp) errs.push(`✗ ${esc(path)}\n  n'appartient à aucun composant.\n  → ajoute-le à un glob de docs/architecture/model.yaml\n    (ex. components.finance.paths)`);
   if (inScope && !document.getElementById('simSpec').checked) lines.push('<span class="d">! aucune spec ne cite ' + esc(path.split('/').pop()) + ' (avertissement, non bloquant)</span>');
-  if (document.getElementById('simDeleted').checked) errs.push('✗ specs/upcoming-reservations.md (Implemented) cite\n  server/src/models/upcomingReservationsModel.js, supprimé.\n  → mets à jour la §4 de la spec dans la même PR');
+  if (document.getElementById('simDeleted').checked) errs.push('✗ specs/upcoming-reservations.md (Implemented) cite\n  server/src/domains/reservations/models/upcomingReservationsModel.js, supprimé.\n  → mets à jour la §4 de la spec dans la même PR');
   if (!document.getElementById('simBuilt').checked) errs.push('✗ docs/architecture/index.html est périmé.\n  → npm run docs:build, puis committe le fichier');
   if (errs.length) { lines.push(...errs.map(e => `<span class="k">${e}</span>`)); lines.push(`<span class="k">docs:check a échoué (${errs.length} erreur${errs.length > 1 ? 's' : ''}) — verify et ci lite restent rouges</span>`); }
   else lines.push(`<span class="o">✓ ${esc(path.split('/').pop())} → ${esc(comp)}\n✓ 331 specs relues, aucun chemin mort\n✓ index.html à jour\ndocs:check OK</span>`);

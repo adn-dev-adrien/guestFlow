@@ -113,7 +113,7 @@ arrives.
      registration, as with the payment provider (3a rule 4).
    - A processor that throws, or a live call that fails, leaves the quote as computed (static tariff).
      The error is logged with the plugin id. Pricing never fails because of a plugin.
-2. **The core applies it.** `server/src/utils/quotePostProcessors.js` exposes:
+2. **The core applies it.** `server/src/domains/pricing/utils/quotePostProcessors.js` exposes:
    - `applySync({ engineInput, quote, calculate })` and `applyLive(...)`.
      - Each builds the snapshot from the first engine run (today's `prepareReprice` and
        `buildQuoteSnapshot`: the insurance option, its line excluded from `totalAmount`, the property
@@ -346,23 +346,23 @@ arrives.
 
 | Layer | File | Status | Responsibility |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/quotePostProcessors.js` | C | Rules 1–6: the declared processor, `applySync`, `applyLive`, `dynamicInsurance`, `insuranceOffered`, the snapshot |
-| `server/src/utils/` | `server/src/utils/insuranceOffer.js` | C | Rules 5, 21–22: hide the insurance from option lists; keep a stored line as stored; 422 on an addition; `frozenOptions` |
-| `server/src/utils/` | ~~`server/src/utils/neatGuestPricing.js`~~ | D | Split: snapshot → `quotePostProcessors`, the rest → `server/src/plugins/neat/pricing.js` |
-| `server/src/utils/` | ~~`server/src/utils/neatClient.js`~~, ~~`server/src/utils/neatFieldMapping.js`~~, ~~`server/src/utils/neatSubscriptionRunner.js`~~ | M | → `server/src/plugins/neat/` |
-| `server/src/utils/` | `server/src/utils/stayPaymentRecorder.js` | T | `afterPayment` removed (rule 9) |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/quotePostProcessors.js` | C | Rules 1–6: the declared processor, `applySync`, `applyLive`, `dynamicInsurance`, `insuranceOffered`, the snapshot |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/insuranceOffer.js` | C | Rules 5, 21–22: hide the insurance from option lists; keep a stored line as stored; 422 on an addition; `frozenOptions` |
+| `server/src/domains/reservations/utils/` | ~~`server/src/utils/neatGuestPricing.js`~~ | D | Split: snapshot → `quotePostProcessors`, the rest → `server/src/plugins/neat/pricing.js` |
+| `server/src/domains/reservations/utils/` | ~~`server/src/utils/neatClient.js`~~, ~~`server/src/utils/neatFieldMapping.js`~~, ~~`server/src/utils/neatSubscriptionRunner.js`~~ | M | → `server/src/plugins/neat/` |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/stayPaymentRecorder.js` | T | `afterPayment` removed (rule 9) |
 | — | `server/src/scheduledTasks.js` | T | Neat block removed |
-| `server/src/models/` | ~~`server/src/models/neatSubscriptionsModel.js`~~ | M | → `server/src/plugins/neat/`, built over `ctx.db` |
-| `server/src/models/` | `server/src/models/settingsModel.js` | T | `neatConfig` and the Neat columns removed |
-| `server/src/models/` | `server/src/models/devisModel.js` | T | `applySync` in place of `repriceQuoteWithNeatSync` |
-| `server/src/controllers/` | ~~`server/src/controllers/neatController.js`~~ | M | → `server/src/plugins/neat/controller.js`, over the plugin store |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `applyLive` / `applySync`; kicks removed; plugin blocks in `getById` (rule 12) |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js`, `server/src/controllers/devisController.js`, `server/src/models/devisModel.js` | T | Stored insurance line kept, addition refused, `frozenOptions` (rules 5, 22) |
-| `server/src/controllers/` | `server/src/controllers/optionsController.js`, `server/src/models/optionsModel.js` | T | Insurance hidden, 404, flag refused (rule 21) |
-| `server/src/models/` | `server/src/models/propertiesModel.js` | T | Property `options` / `optionGroups` without the insurance (rule 21) |
-| `server/src/controllers/` | `server/src/controllers/pushController.js` | T | `available` in the preferences answer (rule 13) |
-| `server/src/utils/` | `server/src/utils/pluginReservationBlocks.js` | C | Rule 12: the blocks of live plugins, a throwing one as `null` |
-| `server/src/routes/` | ~~`server/src/routes/neat.js`~~ | M | → `server/src/plugins/neat/routes.js` |
+| `server/src/domains/devis/models/` | ~~`server/src/models/neatSubscriptionsModel.js`~~ | M | → `server/src/plugins/neat/`, built over `ctx.db` |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/settingsModel.js` | T | `neatConfig` and the Neat columns removed |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | `applySync` in place of `repriceQuoteWithNeatSync` |
+| `server/src/domains/reservations/controllers/` | ~~`server/src/controllers/neatController.js`~~ | M | → `server/src/plugins/neat/controller.js`, over the plugin store |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `applyLive` / `applySync`; kicks removed; plugin blocks in `getById` (rule 12) |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js`, `server/src/domains/devis/controllers/devisController.js`, `server/src/domains/devis/models/devisModel.js` | T | Stored insurance line kept, addition refused, `frozenOptions` (rules 5, 22) |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/optionsController.js`, `server/src/domains/catalogue/models/optionsModel.js` | T | Insurance hidden, 404, flag refused (rule 21) |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | T | Property `options` / `optionGroups` without the insurance (rule 21) |
+| `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/pushController.js` | T | `available` in the preferences answer (rule 13) |
+| `server/src/domains/reservations/utils/` | `server/src/plugins/hostSupport/pluginReservationBlocks.js` | C | Rule 12: the blocks of live plugins, a throwing one as `null` |
+| `server/src/domains/reservations/routes/` | ~~`server/src/routes/neat.js`~~ | M | → `server/src/plugins/neat/routes.js` |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js`, `server/src/plugins/sdk/index.js` | T | `ctx.quotePostProcessor`, `ctx.reservationBlock`; `CORE_MODULES`: the three `neat*` out; `quotePostProcessors`, `insuranceOffer` (website-booking), `reservationEngineInput`, `pushService` (neat) in |
 | `server/src/plugins/` | `server/src/plugins/index.js` | T | Registers the module |
 | `server/src/plugins/neat/` | `server/src/plugins/neat/index.js`, `server/src/plugins/neat/pricing.js`, `server/src/plugins/neat/settingsStore.js`, `server/src/plugins/neat/controller.js`, `server/src/plugins/neat/routes.js`, `server/src/plugins/neat/client.js`, `server/src/plugins/neat/fieldMapping.js`, `server/src/plugins/neat/subscriptionRunner.js`, `server/src/plugins/neat/subscriptionsModel.js`, `server/src/plugins/neat/migrations.js`, `server/src/tests/` | C (mostly moved) | Rules 7–14 |

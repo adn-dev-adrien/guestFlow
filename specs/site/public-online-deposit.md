@@ -10,7 +10,7 @@
 | **Superseded in part** | [property-deposit-switch.md](../payments/property-deposit-switch.md) _(2026-09-20)_ — the toggle created here is renamed `depositEnabled` and now governs the acompte **everywhere**, not just on the website. Rules 1–2 and §5 below are amended accordingly; everything else (the deposit link, the balance cron, the plugin) stands. |
 | **Related** | [public-online-payment.md](public-online-payment.md) (UC2 full payment — this spec adds a per-property mode on top), [online-payments-qonto.md](../payments/online-payments-qonto.md) (links/poll/emails), [tourist-tax-on-solde.md](../tourist-tax/tourist-tax-on-solde.md) (deposit base excludes the tax), [payment-links-vat.md](../payments/payment-links-vat.md) (VAT items on the same links) |
 
-> **Reviewed 2026-11-26 (spec reorganization).** Rule 8 automatic balance send retired (no `balanceRequestRunner`; payment-request templates are never auto-sent — `server/src/utils/emailAutoSendRunner.js`, `specs/emails/no-automatic-email-without-approval.md` rule 11).
+> **Reviewed 2026-11-26 (spec reorganization).** Rule 8 automatic balance send retired (no `balanceRequestRunner`; payment-request templates are never auto-sent — `server/src/domains/emails/utils/emailAutoSendRunner.js`, `specs/emails/no-automatic-email-without-approval.md` rule 11).
 
 ---
 
@@ -31,7 +31,7 @@ What exists today:
 - The paid-link effect **already supports deposits**: a paid `deposit` link on a `kind='devis'` row
   converts it to a reservation, sets `depositPaid=1` (NOT `balancePaid`), re-checks availability
   (conflict flag + admin notify) and sends the confirmation email
-  ([paymentPollRunner.js](../../server/src/utils/paymentPollRunner.js) `applyPaidEffect`).
+  ([paymentPollRunner.js](../../server/src/domains/payments/utils/paymentPollRunner.js) `applyPaidEffect`).
 - A paid `balance` link on a reservation sets `balancePaid=1` silently (no email) — correct.
 - **Nothing exists to collect the balance by email**: no `balance_request` template
   (`REQUEST_TEMPLATES` has only `deposit`), and the « Relances » payment-timing settings
@@ -128,17 +128,17 @@ When the mode is « paiement unique », the site no longer displays Acompte/Sold
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent `ALTER TABLE properties ADD COLUMN publicDepositEnabled INTEGER NOT NULL DEFAULT 0` (pattern of `platformTakesDeposit`), + mirror in `server/src/schema.sql` baseline (line ~261). _Renamed `depositEnabled` on 2026-09-20 — the same block now carries a `RENAME COLUMN` path._ |
-| `server/src/models/` | `server/src/models/propertiesModel.js` | T | Add the column to the **positional** INSERT/UPDATE lists (4 synchronized edits — column list + values, create + update); coerce to 0/1 (multipart sends strings). |
-| `server/src/controllers/public/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Compute `payment.mode` (rule 2) and strip/include `deposit`/`balance` blocks accordingly. |
-| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicQuote` gains `payment.mode`; deposit/balance conditional. (Deliberate, documented exception to the "deposit config never leaves the building" note — the mode + amounts are needed by the checkout.) |
-| `server/src/controllers/public/` | `server/src/controllers/public/publicPaymentController.js` | T | `pay`: resolve mode at pay time → link type + amount resolver (`deposit` = raw stored `depositAmount`); `status`: link lookup by mode with `full` fallback; recap gains the `payment` block (rule 7). |
-| `server/src/utils/` | `server/src/utils/devisQuote.js` | T | New `depositPaymentCents(db, devisId)` — raw-column read (anti-drift + enrichDevis trap documented at the definition). |
-| `server/src/utils/` | `server/src/utils/paymentRequestService.js` | T | `REQUEST_TEMPLATES.balance = 'balance_request'`; reuse-check extended: open link of the wrong type for the requested type is cancelled + re-minted. |
-| `server/src/utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js` | T | Seed `balance_request` FR/EN (event-triggered set: excluded from the manual pending queue). |
-| `server/src/utils/` | ~~`server/src/utils/balanceRequestRunner.js`~~ | C | *(Removed — the automatic daily pass was retired, rule 8.)* |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | T | Add the column to the **positional** INSERT/UPDATE lists (4 synchronized edits — column list + values, create + update); coerce to 0/1 (multipart sends strings). |
+| `server/src/domains/payments/controllers/public/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Compute `payment.mode` (rule 2) and strip/include `deposit`/`balance` blocks accordingly. |
+| `server/src/domains/emails/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicQuote` gains `payment.mode`; deposit/balance conditional. (Deliberate, documented exception to the "deposit config never leaves the building" note — the mode + amounts are needed by the checkout.) |
+| `server/src/domains/payments/controllers/public/` | `server/src/domains/payments/controllers/public/publicPaymentController.js` | T | `pay`: resolve mode at pay time → link type + amount resolver (`deposit` = raw stored `depositAmount`); `status`: link lookup by mode with `full` fallback; recap gains the `payment` block (rule 7). |
+| `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisQuote.js` | T | New `depositPaymentCents(db, devisId)` — raw-column read (anti-drift + enrichDevis trap documented at the definition). |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentRequestService.js` | T | `REQUEST_TEMPLATES.balance = 'balance_request'`; reuse-check extended: open link of the wrong type for the requested type is cancelled + re-minted. |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | Seed `balance_request` FR/EN (event-triggered set: excluded from the manual pending queue). |
+| `server/src/domains/emails/utils/` | ~~`server/src/utils/balanceRequestRunner.js`~~ | C | *(Removed — the automatic daily pass was retired, rule 8.)* |
 | `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | Wire the daily balance pass (08:00-tick pattern, once per local day). |
-| `server/src/controllers/` | `server/src/controllers/paymentsController.js` | T | `sendPaymentRequestEmail` accepts type `balance` (route already generic); resolveAmountCents already handles `balance`. |
-| `server/src/routes/` | — | — | (none — existing routes are generic on type) |
+| `server/src/domains/payments/controllers/` | `server/src/domains/payments/controllers/paymentsController.js` | T | `sendPaymentRequestEmail` accepts type `balance` (route already generic); resolveAmountCents already handles `balance`. |
+| `server/src/domains/payments/routes/` | — | — | (none — existing routes are generic on type) |
 
 ### 4.2 Client side (`client/src/`)
 

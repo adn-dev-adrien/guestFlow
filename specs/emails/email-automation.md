@@ -15,9 +15,9 @@
 ## 1. Context
 
 GuestFlow already ships full SMTP infrastructure (settings UI in `/settings`,
-[`settingsModel.decryptedSmtpSettings()`](../../server/src/models/settingsModel.js),
-[`utils/emailService.js`](../../server/src/utils/emailService.js) wrapping `nodemailer`,
-plain-text body helpers in [`utils/emailTemplates.js`](../../server/src/utils/emailTemplates.js)).
+[`settingsModel.decryptedSmtpSettings()`](../../server/src/domains/settings/models/settingsModel.js),
+[`utils/emailService.js`](../../server/src/domains/emails/utils/emailService.js) wrapping `nodemailer`,
+plain-text body helpers in [`utils/emailTemplates.js`](../../server/src/domains/emails/utils/emailTemplates.js)).
 The only thing it sends today is the admin "welcome / password-reset" email — there is **no
 mechanism to communicate with future guests** at scheduled times (arrival reminders,
 deposit reminders, post-stay messages…).
@@ -277,19 +277,19 @@ The operator can:
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/emailTemplates.js` | C | NEW. Thin: CRUD endpoints on `/api/email-templates`. |
-| `server/src/routes/` | `server/src/routes/emails.js` | C | NEW. Thin: `/api/emails/{preview,send,pending,acknowledge,history}`. |
-| `server/src/controllers/` | `server/src/controllers/emailTemplatesController.js` | C | NEW. Validates payload (sendMode enum, dayOffset range -90..+90, subject/body required, name unique). Surfaces `400` / `404`. |
-| `server/src/controllers/` | `server/src/controllers/emailsController.js` | C | NEW. Orchestrates: preview (renderer), send (recipient resolution + render → emailService.send → emailLogModel.insert → backfill client email when typed), pending (model), acknowledge, history. Surfaces `409 EMAIL_NOT_CONFIGURED`, `404 RESERVATION_NOT_FOUND`, `404 CLIENT_NO_EMAIL`, `400 INVALID_EMAIL`. |
-| `server/src/models/` | `server/src/models/emailTemplatesModel.js` | C | NEW. CRUD on `email_templates` + a `listEnabled()` helper for the cron. |
-| `server/src/models/` | `server/src/models/emailLogModel.js` | C | NEW. Insert (sent/failed/acknowledged), `existsFor(templateId, reservationId, statuses[])`, pagination, joins for the history view (template + reservation summary). |
-| `server/src/utils/` | `server/src/utils/emailTemplateRenderer.js` | C | NEW. Pure functions: `renderTemplate(template, context)` (variables + conditionals → `{ subject, body }`). Fail-safe on missing variables; warn on malformed blocks. |
-| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | C | NEW. Pure functions: `buildContext({ reservation, client, property, options, settings })` → a flat context object the renderer consumes. Computes derived fields (`nights`, `bedConfig`, `optionsList`, `propertyWithArticle`, `hasBedLinenOption`, `cautionNotBanked`, …). |
-| `server/src/models/` | `server/src/models/propertiesModel.js` | T | _(rule 13)_ `create`/`update` persist `nameArticle` via `normalizeNameArticle` (off-list → `'au'`). |
+| `server/src/domains/emails/routes/` | `server/src/domains/emails/routes/emailTemplates.js` | C | NEW. Thin: CRUD endpoints on `/api/email-templates`. |
+| `server/src/domains/emails/routes/` | `server/src/domains/emails/routes/emails.js` | C | NEW. Thin: `/api/emails/{preview,send,pending,acknowledge,history}`. |
+| `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailTemplatesController.js` | C | NEW. Validates payload (sendMode enum, dayOffset range -90..+90, subject/body required, name unique). Surfaces `400` / `404`. |
+| `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailsController.js` | C | NEW. Orchestrates: preview (renderer), send (recipient resolution + render → emailService.send → emailLogModel.insert → backfill client email when typed), pending (model), acknowledge, history. Surfaces `409 EMAIL_NOT_CONFIGURED`, `404 RESERVATION_NOT_FOUND`, `404 CLIENT_NO_EMAIL`, `400 INVALID_EMAIL`. |
+| `server/src/domains/emails/models/` | `server/src/domains/emails/models/emailTemplatesModel.js` | C | NEW. CRUD on `email_templates` + a `listEnabled()` helper for the cron. |
+| `server/src/domains/emails/models/` | `server/src/domains/emails/models/emailLogModel.js` | C | NEW. Insert (sent/failed/acknowledged), `existsFor(templateId, reservationId, statuses[])`, pagination, joins for the history view (template + reservation summary). |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailTemplateRenderer.js` | C | NEW. Pure functions: `renderTemplate(template, context)` (variables + conditionals → `{ subject, body }`). Fail-safe on missing variables; warn on malformed blocks. |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | C | NEW. Pure functions: `buildContext({ reservation, client, property, options, settings })` → a flat context object the renderer consumes. Computes derived fields (`nights`, `bedConfig`, `optionsList`, `propertyWithArticle`, `hasBedLinenOption`, `cautionNotBanked`, …). |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | T | _(rule 13)_ `create`/`update` persist `nameArticle` via `normalizeNameArticle` (off-list → `'au'`). |
 | `server/src/database.js` | `server/src/database.js` | T | _(rule 13)_ adds the idempotent `ALTER TABLE properties ADD COLUMN nameArticle` migration + the CREATE TABLE column. |
-| `server/src/utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js` | C | NEW. Exports a `DEFAULT_TEMPLATES` array — each entry is the full self-contained shape (`stableKey`, `name`, `subject`, `body`, `dayOffset`, `sendMode`, `enabled`). Adding a default = appending one object here. |
-| `server/src/utils/` | `server/src/utils/defaultEmailTemplatesSeed.js` | C | NEW. Iterates the registry; for each entry, INSERTs into `email_templates` iff no row with that `stableKey` exists. Idempotent + non-destructive (operator edits survive). |
-| `server/src/utils/` | `server/src/utils/dateFr.js` | C | NEW. `formatDateLong(iso)` → `15 juin 2026`; `formatTimeShort(time)` → `HH:mm`. Tiny pure helpers, reused by the context builder. |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | C | NEW. Exports a `DEFAULT_TEMPLATES` array — each entry is the full self-contained shape (`stableKey`, `name`, `subject`, `body`, `dayOffset`, `sendMode`, `enabled`). Adding a default = appending one object here. |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesSeed.js` | C | NEW. Iterates the registry; for each entry, INSERTs into `email_templates` iff no row with that `stableKey` exists. Idempotent + non-destructive (operator edits survive). |
+| `server/src/domains/emails/utils/` | `server/src/shared/dateFr.js` | C | NEW. `formatDateLong(iso)` → `15 juin 2026`; `formatTimeShort(time)` → `HH:mm`. Tiny pure helpers, reused by the context builder. |
 | `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | Adds a daily-08:00 cron that runs the auto-send pass. Lives next to the existing iCal sync cron. |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent CREATE TABLE for `email_templates` + `email_log`. Calls `defaultEmailTemplatesSeed` at boot. |
 

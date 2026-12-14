@@ -16,7 +16,7 @@
 
 The deposit ("acompte") of a direct reservation is computed by the pricing engine as
 `acompte = preArrival × property.depositPercent%`, and the balance ("solde") as
-`solde = preArrival − acompte` ([pricing.js:1361](../../server/src/utils/pricing.js#L1361)).
+`solde = preArrival − acompte` ([pricing.js:1361](../../server/src/domains/pricing/utils/pricing.js#L1361)).
 Today the amount is **read-only** in the UI: [FinanceSection.jsx](../../client/src/components/reservation/FinanceSection.jsx)
 only lets the operator edit the due dates and the paid toggles, and [PricingSummary.jsx](../../client/src/components/PricingSummary.jsx)
 displays `quote.depositAmount` / `quote.balanceAmount` as plain text.
@@ -103,11 +103,11 @@ the automatic calculation.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/reservations.js` | — | No signature change (body field is additive). |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Read `depositAmountOverride` from body, validate it (money), pass to the engine on create + update. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Persist `depositAmountOverride` (insert + update); rehydrate it (coerced to `''`/number) in `getByIdWithDetails`. |
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | New `depositAmountOverride` param; frozen-deposit branch (direct + not disabled + not paid) with clamp to `[0, preArrival]`. |
-| `server/src/utils/` | `server/src/utils/financeValidation.js` | — | Reused as-is (`validateMoneyAmount` already treats empty/null as "not provided"). |
+| `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js` | — | No signature change (body field is additive). |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | Read `depositAmountOverride` from body, validate it (money), pass to the engine on create + update. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Persist `depositAmountOverride` (insert + update); rehydrate it (coerced to `''`/number) in `getByIdWithDetails`. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | New `depositAmountOverride` param; frozen-deposit branch (direct + not disabled + not paid) with clamp to `[0, preArrival]`. |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/financeValidation.js` | — | Reused as-is (`validateMoneyAmount` already treats empty/null as "not provided"). |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: `ALTER TABLE reservations ADD COLUMN depositAmountOverride REAL` (nullable, NULL = auto). |
 | `server/src/tests/` | ~~`pricing.deposit-override.test.js`~~ | C | Unit tests for rules 2–4 + edge cases. |
 

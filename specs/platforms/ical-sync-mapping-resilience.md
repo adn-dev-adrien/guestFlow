@@ -23,7 +23,7 @@ legacy content fallback, but the 11 reservations imported **before that column e
 sync (ids 22257–22267, since repaired manually: mappings re-pointed to the originals, summaries
 backfilled to `BOOKED`, duplicates deleted — pre-repair backup `manual-20260721-pre-dedup-gdf.db`).
 
-Two root causes in [propertyIcalModel.js](../../server/src/models/propertyIcalModel.js):
+Two root causes in [propertyIcalModel.js](../../server/src/domains/calendar/models/propertyIcalModel.js):
 
 1. **A single degenerate 200 response wipes the source's whole mapping memory.** The stale-mapping
    sweep has no notion of "the feed suddenly went from N to 0 events — suspicious".
@@ -100,8 +100,8 @@ rebuild its mappings from the UIDs already stored on the reservations themselves
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/models/` | `server/src/models/propertyIcalModel.js` | T | Step ①bis UID lookup; empty-feed guard + streak handling in `syncSource`; summary backfill on fallback matches |
-| `server/src/utils/` | `server/src/utils/icalParser.js` | T | `isWellFormedIcs(icsText)` pure helper (`BEGIN:VCALENDAR` presence) |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/propertyIcalModel.js` | T | Step ①bis UID lookup; empty-feed guard + streak handling in `syncSource`; summary backfill on fallback matches |
+| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/icalParser.js` | T | `isWellFormedIcs(icsText)` pure helper (`BEGIN:VCALENDAR` presence) |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: `ical_sources.emptyFeedStreak INTEGER NOT NULL DEFAULT 0` |
 | `server/src/tests/` | `server/src/tests/ical-sync-mapping-resilience.unit.test.js` | C | Covers rules 1–5 (see §7) |
 

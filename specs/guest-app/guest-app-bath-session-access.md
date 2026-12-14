@@ -227,7 +227,7 @@ items are delivered only during their session — plus one more hour when the ne
 | plugin | `server/src/plugins/guest-app/migrations.js` | M | Tables and columns of §5 |
 | plugin | `plugins/hourly-resources/…` (SDK `core.resourceBookingOffer`) | M | `extendQuote` / `extend` for an outside booking; `orderCommit` writing options lines into the « En fin de séance » bucket |
 | plugin | `server/src/plugins/gate-access/keysModel.js` / `server/src/plugins/gate-access/keys.js` | M | List outside bookings as `session-<id>` keys; store their results |
-| utils | `server/src/utils/stayWindow.js` | M | `windowOfSession(booking)` beside the stay window, same margins |
+| utils | `server/src/domains/reservations/utils/stayWindow.js` | M | `windowOfSession(booking)` beside the stay window, same margins |
 
 ### 4.2 Client side
 

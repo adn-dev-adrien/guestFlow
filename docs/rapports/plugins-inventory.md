@@ -48,7 +48,7 @@ arrival/departure dialog, planning. Plugins are managed from a dedicated page, a
 | Files requiring `../database` directly | 74 (51 models) |
 | Tables | ~98 (60 in `schema.sql`, ~38 added in `database.js`) |
 | `app_settings` | one row (`CHECK (id = 1)`), ~60 of its columns belong to optional features |
-| Pricing engine | `calculateReservationQuote`, `server/src/utils/pricing.js:1220`, ~1 440 lines, ~70 named parameters, 9 call sites |
+| Pricing engine | `calculateReservationQuote`, `server/src/domains/pricing/utils/pricing.js:1220`, ~1 440 lines, ~70 named parameters, 9 call sites |
 | Arrival/departure dialog | `client/src/components/sas/ReservationSasDialog.jsx`, 1 991 lines, two `switch (stepKey)` blocks |
 | Idle memory of one GuestFlow process (fresh DB, measured) | 117–133 MB RSS |
 | Existing plugin / feature-flag mechanism | **none**, on either side |
@@ -61,7 +61,7 @@ There is no registry. Features are wired in five ways, all hard-coded:
    `neatController.kickPass` from 4, `notificationService` from 3.
 2. **Branches on catalogue flags** — `options.isCancellationInsurance`, `autoOptionType`,
    `showsPlanningCard`, `countsAsBedLinen`, `resources.priceType === 'per_hour'`, and even title
-   substrings (`stayContentContext.roleOf`, `server/src/utils/stayContentContext.js:89-106`, matches
+   substrings (`stayContentContext.roleOf`, `server/src/domains/emails/utils/stayContentContext.js:89-106`, matches
    "trappeur", "animation", "lit bebe").
 3. **Feature columns on shared wide tables** — `app_settings` (qonto 23, neat 13, google 8, linen 8…),
    `reservations` (breakfast 10, SAS, extinguisher…), `options`, `resources`.
@@ -204,15 +204,15 @@ These must become generic whatever the plugin design, because they reach every i
 
 | Item | Where | Fix direction |
 |---|---|---|
-| Guest email sequence copy: "Domaine Solio", address, domainesolio.com, "13 hectares", bain nordique, seeded **enabled** | `server/src/utils/guestEmailSequenceTemplates.js` (18 hits), `defaultEmailTemplatesRegistry.js:26` | neutral defaults with `{{companyName}}` tokens; Solio copy moves to a Solio content pack |
+| Guest email sequence copy: "Domaine Solio", address, domainesolio.com, "13 hectares", bain nordique, seeded **enabled** | `server/src/domains/emails/utils/guestEmailSequenceTemplates.js` (18 hits), `defaultEmailTemplatesRegistry.js:26` | neutral defaults with `{{companyName}}` tokens; Solio copy moves to a Solio content pack |
 | Unsubscribe page titled "Vos nouvelles du Domaine Solio" | `controllers/public/emailPreferencesController.js:14,22` | use company name |
 | 14 catering options with Solio's price list (Brasserie du Pilat, Terroir Ardèche…) | `server/src/utils/cateringSeed.js:40-139` | out of core seeds |
 | Bundled tariff recipes `gite-2027.json`, `aventura-lodge-2026.json` | `server/src/recipes/` | move to Solio data dir (`GUESTFLOW_RECIPES_DIR`) |
 | Accounting accounts 706/70601/4457/4671/6226xx, journal `VT`, "SOLIO" CSV layout | `server/src/constants/accounting.js`, `utils/accountingExport.js` | account plan as data; export format selectable |
-| Lodgify treated as a direct channel | `server/src/utils/platformNameFormat.js:60` | platform attribute, not a constant |
-| Platform list and colours in client code | `client/src/constants/platforms.js:7`, `server/src/constants/platformColors.js` | read from the `platforms` table |
+| Lodgify treated as a direct channel | `server/src/domains/calendar/utils/platformNameFormat.js:60` | platform attribute, not a constant |
+| Platform list and colours in client code | `client/src/constants/platforms.js:7`, `server/src/domains/calendar/constants/platformColors.js` | read from the `platforms` table |
 | Default `websiteUrl: 'https://domainesolio.com'` | `client/src/pages/PaymentsSettingsPage.jsx:66` | empty |
-| VAPID subject fallback `mailto:contact@domainesolio.com` | `server/src/utils/vapid.js:20` | company email |
+| VAPID subject fallback `mailto:contact@domainesolio.com` | `server/src/domains/emails/utils/vapid.js:20` | company email |
 | "Piscine ouverte du/au", Instagram, Google review, "Cafetière familiale", extinguisher check | `SettingsEmailContentSection.jsx:37-63`, `PropertyStayTab.jsx:35,54`, `ReservationSasDialog.jsx:1525-1536` | configurable stay facts / checklist |
 | `Europe/Paris` hard-coded outside `serverTimezone` | 7 server files | one source |
 | EUR only, admin UI French only, French tourist-tax model | 38 server / 24 client files for "€" | **decided 2026-09-28: French market only.** Admin UI stays French, amounts stay EUR; English remains for guests (emails, website) |

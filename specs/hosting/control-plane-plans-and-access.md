@@ -9,7 +9,7 @@
 | **Related PR** | C1: https://github.com/adn-dev-adrien/guestFlow/pull/637; C2a: https://github.com/adn-dev-adrien/guestFlow/pull/641; C2b: https://github.com/adn-dev-adrien/guestFlow/pull/644; C3: https://github.com/adn-dev-adrien/guestFlow/pull/646 |
 | **Summary for review** | `docs/specs/2026-09-29-control-plane-plans-and-access.html`; C2a console screens: `docs/specs/2026-09-29-control-plane-c2a-console.html`; C2b billing screens: `docs/specs/2026-09-30-control-plane-c2b-billing.html`; C3 login and rename: `docs/specs/2026-09-30-control-plane-c3-login.html` |
 
-> **Reviewed 2026-11-26 (spec reorganization).** §4 file map: files moved with later plugin and Qonto refactors (`neatController.js` is now `server/src/plugins/neat/controller.js`; the Qonto utils live in `server/src/utils/qonto/`: `qontoClient.js`, `qontoService.js`, `qontoSettingsController.js`, `qontoWebhookSignature.js`; the webhook handler is under `server/src/plugins/online-payment/`). Rules unchanged.
+> **Reviewed 2026-11-26 (spec reorganization).** §4 file map: files moved with later plugin and Qonto refactors (`neatController.js` is now `server/src/plugins/neat/controller.js`; the Qonto utils live in `server/src/domains/payments/utils/qonto/`: `qontoClient.js`, `qontoService.js`, `qontoSettingsController.js`, `qontoWebhookSignature.js`; the webhook handler is under `server/src/plugins/online-payment/`). Rules unchanged.
 
 ---
 
@@ -550,7 +550,7 @@ The market for gîtes is 30–60 € per month for one or two units (`docs/rappo
       2026-10-04 (SHA-256) keep working until used.
     - An operator session expires after 12 hours, or after 30 minutes without a request.
     - Moved 2026-10-08 with H2 (specs/hosting/hosting-h2-account-security.md rule 11): the TOTP and
-      backup-code helpers live in `server/src/utils/totp.js`, shared with the instance's own second
+      backup-code helpers live in `server/src/domains/settings/utils/totp.js`, shared with the instance's own second
       step; the console requires them through `utils/gf.js`. Behaviour unchanged.
     - The code field (2026-10-19, UI/UX review proposal 23): the instance's `OneTimeCodeField`
       (specs/hosting/hosting-h2-account-security.md rules 32–34) — six cells, sent at the 6th digit or at a
@@ -766,7 +766,7 @@ Operators are created with `npm run create-operator -- --email … --name …` (
 | utils | `control-plane/server/src/utils/instances.js` | Where an instance lives; reads its `plugins` table read-only. |
 | utils | `control-plane/server/src/utils/firstAdmin.js` | Runs the instance's `server/scripts/create-first-admin.js` against its database (rule 7). |
 | utils | `control-plane/server/src/utils/exporter.js`, `control-plane/server/src/utils/eraser.js` | The deprovisioning export; the erasure that only ever removes `<root>/<slug>` (rule 20). |
-| utils | `server/src/utils/totp.js`, `control-plane/server/src/utils/secrets.js`, `control-plane/server/src/utils/mailer.js`, `control-plane/server/src/utils/slug.js`, `control-plane/server/src/utils/days.js`, `control-plane/server/src/utils/clock.js`, `control-plane/server/src/utils/gf.js` | RFC 6238; AES-256-GCM for the TOTP seeds; SMTP; rule 21; Paris days; `CP_NOW`; the GuestFlow modules shared by path. |
+| utils | `server/src/domains/settings/utils/totp.js`, `control-plane/server/src/utils/secrets.js`, `control-plane/server/src/utils/mailer.js`, `control-plane/server/src/utils/slug.js`, `control-plane/server/src/utils/days.js`, `control-plane/server/src/utils/clock.js`, `control-plane/server/src/utils/gf.js` | RFC 6238; AES-256-GCM for the TOTP seeds; SMTP; rule 21; Paris days; `CP_NOW`; the GuestFlow modules shared by path. |
 | models | `control-plane/server/src/models/qontoSettingsModel.js` (C2b) | The settings interface GuestFlow's Qonto module expects (`qontoCredentials`, `qontoTokens`, `recordQontoHealth`…), on the console's own table, secrets encrypted (rule 32). |
 | utils | `control-plane/server/src/utils/qontoBilling.js` (C2b) | The renewal in Qonto terms: the client, the invoice and its lines, the attached link, their payment state, cancel and deactivate — every call through GuestFlow's `withQonto`. |
 | utils | `control-plane/server/src/utils/templates.js` (C2b) | Placeholder rendering and validation (rule 33). |
@@ -782,23 +782,23 @@ Operators are created with `npm run create-operator -- --email … --name …` (
 
 | Layer | File | Responsibility |
 |---|---|---|
-| utils | `server/src/utils/licence.js` (new, C1) | Reads and verifies `<dataDir>/licence.jws`, caches it for one minute, falls back to read-only; `allowsPlugin`, `quota`, `planFor`, `banner` (rules 9–10, 29–30). |
-| utils | `server/src/utils/planQuota.js` (new, C1) | The `QUOTA_REACHED` refusal; counts only when the plan has a limit (rule 13). |
+| utils | `server/src/domains/settings/utils/licence.js` (new, C1) | Reads and verifies `<dataDir>/licence.jws`, caches it for one minute, falls back to read-only; `allowsPlugin`, `quota`, `planFor`, `banner` (rules 9–10, 29–30). |
+| utils | `server/src/domains/settings/utils/planQuota.js` (new, C1) | The `QUOTA_REACHED` refusal; counts only when the plan has a limit (rule 13). |
 | plugins/sdk | `server/src/plugins/sdk/registry.js` (C1) | `isLive` also asks the licence, so routes, public mounts, jobs and `requirePlugin` all drop a plugin outside the plan (rule 12). |
 | middleware | `server/src/middleware/enforceSubscription.js` (new, C1) | `enforceSubscription()`: read-only → 402 on writes except the allow-list of rule 14, mounted on `/api` after the role guard. `closedWhenReadOnly()`: the website booking 503. |
-| controllers | `server/src/controllers/pluginsController.js` (C1) | 402 `PLAN_REQUIRED` on install and activate; `outOfPlan`, `planChip`, `planHint` in the list payload (rules 11–12). |
-| controllers | `server/src/controllers/authController.js` (C1) | `enabledPlugins` leaves out the plugins outside the licence (rule 12). |
+| controllers | `server/src/domains/settings/controllers/pluginsController.js` (C1) | 402 `PLAN_REQUIRED` on install and activate; `outOfPlan`, `planChip`, `planHint` in the list payload (rules 11–12). |
+| controllers | `server/src/domains/settings/controllers/authController.js` (C1) | `enabledPlugins` leaves out the plugins outside the licence (rule 12). |
 | controllers | `server/src/plugins/neat/controller.js` (C1; now `server/src/plugins/neat/controller.js`) | Its job asks `isLive`, like every other plugin gate. |
-| controllers, models | `server/src/controllers/propertiesController.js` + `propertiesModel.count()`, `server/src/controllers/usersController.js` + `usersModel.countActive()` (C1) | 402 `QUOTA_REACHED` (rule 13), for users before the welcome email. |
+| controllers, models | `server/src/domains/catalogue/controllers/propertiesController.js` + `propertiesModel.count()`, `server/src/domains/settings/controllers/usersController.js` + `usersModel.countActive()` (C1) | 402 `QUOTA_REACHED` (rule 13), for users before the welcome email. |
 | routes | ~~`server/src/routes/public/bookingRequests.js`~~ (C1) | Booking endpoint closed in `read_only` (rule 14). |
-| routes | `server/src/routes/subscription.js` (new, C1) | `GET /api/subscription` gives the banner payload; admin-only through the role guard. |
+| routes | `server/src/domains/settings/routes/subscription.js` (new, C1) | `GET /api/subscription` gives the banner payload; admin-only through the role guard. |
 | index.js | | Session cookie stays host-only; a test pins it (rule 23). |
-| controllers | `server/src/utils/qonto/qontoSettingsController.js` (new, C2b) | `createQontoSettingsController({ settings, env, scopes, … })`: the Qonto settings handlers moved out of `server/src/controllers/paymentsController.js` unchanged, so the console mounts the same ones over its own settings (rule 32). |
-| controllers | `server/src/controllers/paymentsController.js`, ~~`server/src/controllers/qontoWebhookController.js`~~ (C2b) | Use the factory above and the shared signature check; behaviour unchanged. |
-| utils | `server/src/utils/qonto/qontoClient.js` (C2b) | Gains the invoicing calls: client, client invoice, invoice payment link, cancel, link deactivation; `getAuthorizeUrl` already takes the scopes. |
-| utils | `server/src/utils/qonto/qontoWebhookSignature.js` (new, C2b) | `verifySignature` and `extractPaymentLinkId`, out of the webhook controller. |
-| utils | `server/src/utils/qonto/qontoService.js`, `server/src/utils/qonto/qontoWebhookRegistrar.js` (C2b) | Load GuestFlow's settings model only when no `settings` is passed, so the console can require them without opening an instance database. |
-| utils, scripts | `server/src/utils/firstAdmin.js` + `server/scripts/create-first-admin.js` (new, C2a) | The first administrator of a hosted instance, created through the instance's own `usersModel`; prints the temporary password for the console's invitation; removes the unused bootstrap account (rule 7). |
+| controllers | `server/src/domains/payments/utils/qonto/qontoSettingsController.js` (new, C2b) | `createQontoSettingsController({ settings, env, scopes, … })`: the Qonto settings handlers moved out of `server/src/domains/payments/controllers/paymentsController.js` unchanged, so the console mounts the same ones over its own settings (rule 32). |
+| controllers | `server/src/domains/payments/controllers/paymentsController.js`, ~~`server/src/controllers/qontoWebhookController.js`~~ (C2b) | Use the factory above and the shared signature check; behaviour unchanged. |
+| utils | `server/src/domains/payments/utils/qonto/qontoClient.js` (C2b) | Gains the invoicing calls: client, client invoice, invoice payment link, cancel, link deactivation; `getAuthorizeUrl` already takes the scopes. |
+| utils | `server/src/domains/payments/utils/qonto/qontoWebhookSignature.js` (new, C2b) | `verifySignature` and `extractPaymentLinkId`, out of the webhook controller. |
+| utils | `server/src/domains/payments/utils/qonto/qontoService.js`, `server/src/domains/payments/utils/qonto/qontoWebhookRegistrar.js` (C2b) | Load GuestFlow's settings model only when no `settings` is passed, so the console can require them without opening an instance database. |
+| utils, scripts | `server/src/domains/settings/utils/firstAdmin.js` + `server/scripts/create-first-admin.js` (new, C2a) | The first administrator of a hosted instance, created through the instance's own `usersModel`; prints the temporary password for the console's invitation; removes the unused bootstrap account (rule 7). |
 
 ### 4.2 Client side
 

@@ -149,12 +149,12 @@ do not change.
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | domains | `routes/`, `controllers/`, `models/`, `utils/`, `constants/` | moved | Into `domains/<domain>/` and shared/ (rule 1) |
-| domains | `server/src/models/ports/` | moved | Into the owning domain's ports/; new ports where rule 3 needs them |
+| domains | `server/src/domains/reservations/ports/` | moved | Into the owning domain's ports/; new ports where rule 3 needs them |
 | db | `server/src/database.js` | T | Handle only (rule 8) |
 | db | `server/src/db/bootstrap.js` | C | Schema replay + migrations, once per handle, called by every entry point |
-| migrations | 65 `*Migration*` / `migrate*` / backfill / repair files of `server/src/utils/` | moved | Into `server/src/migrations/`, names unchanged; the five that runtime code also imports (`pricingLinesMigration`, `optionCategoriesMigration`, `translationCatalogueMigration`, `icalPlaceholderClientsMigration`, `createdComplementRepair`) stay in `server/src/utils/` |
+| migrations | 65 `*Migration*` / `migrate*` / backfill / repair files of `server/src/domains/reservations/utils/` | moved | Into `server/src/migrations/`, names unchanged; the five that runtime code also imports (`pricingLinesMigration`, `optionCategoriesMigration`, `translationCatalogueMigration`, `icalPlaceholderClientsMigration`, `createdComplementRepair`) stay in `server/src/domains/reservations/utils/` |
 | migrations | the inline blocks of `server/src/database.js` | C | 16 files of `server/src/migrations/steps/`, listed in order by `server/src/db/bootstrap.js` |
-| reservations | `server/src/models/reservationsModel.js`, `server/src/controllers/reservationsController.js` | split | By concern (rule 9) |
+| reservations | `server/src/domains/reservations/models/reservationsModel.js`, `server/src/domains/reservations/controllers/reservationsController.js` | split | By concern (rule 9) |
 | plugin host | `server/src/plugins/sdk/index.js` | T | `CORE_MODULES` paths follow the moves; names unchanged |
 | plugin host | `server/src/plugins/sdk/coreServices.js` | T | New write services (rule 7); SDK minor bump, `server/src/plugins/sdk/coreModuleHistory.json` |
 | plugins | `website-booking`, `domain-privatization`, `online-payment`, `guest-app`, `tariff-recipes` | T | Raw core writes → SDK services; version bump |

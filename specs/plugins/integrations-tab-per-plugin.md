@@ -51,7 +51,7 @@ own, from the page or from any link that points at that plugin.
    first tab and rewrites the URL with `replace`.
 6. **Old anchors keep working.** `/settings/integrations#plugin-<id>` opens that plugin's tab and
    rewrites the URL to `?tab=<id>`. The server's « Configurer » targets
-   (`server/src/constants/plugins.js`) move to `?tab=<id>`.
+   (`server/src/plugins/hostSupport/plugins.js`) move to `?tab=<id>`.
 7. **The Google OAuth return opens the Google tab.** `?google=connected|error|invalid_state` with no
    `tab` selects `google-calendar`; the section reads the parameter as today.
 8. **Settings search opens the tab.** A search keyword of the Intégrations page that belongs to one
@@ -81,9 +81,9 @@ own, from the page or from any link that points at that plugin.
 
 | Layer | File | Change |
 |---|---|---|
-| `server/src/constants/` | `server/src/constants/plugins.js` | « Configurer » targets become `/settings/integrations?tab=<id>` (rule 6) |
+| `server/src/domains/settings/constants/` | `server/src/plugins/hostSupport/plugins.js` | « Configurer » targets become `/settings/integrations?tab=<id>` (rule 6) |
 | `server/src/tests/` | `server/src/tests/plugins-setup-state.unit.test.js`, `server/src/tests/settings-summary.unit.test.js` | expectations follow the new target |
-| `server/src/controllers/` | `server/src/controllers/settingsSummaryController.js` | unchanged: it counts the plugins to set up by the `/settings/integrations` prefix, which `?tab=` keeps; the summary row opens the page, whose first tab then shows |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/settingsSummaryController.js` | unchanged: it counts the plugins to set up by the `/settings/integrations` prefix, which `?tab=` keeps; the summary row opens the page, whose first tab then shows |
 
 No route, model or schema change.
 

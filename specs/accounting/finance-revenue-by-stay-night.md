@@ -97,10 +97,10 @@ All of it on the server; the client renders a second, same-shaped month list.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `server/src/models/financeModel.js` | T | `getPaceStays` attaches each stay's night weights (`nightWeights: [{date, price}]`, null when none), one grouped read of `reservation_nights` (skipped where the table is absent) |
-| `utils/` | `server/src/utils/bookingPace.js` | T | `spreadOverNights` (now exported) splits by valid weights (rule 2), even split otherwise; `revenueOfNights` unchanged signature |
-| `utils/` | `server/src/utils/nightRevenueMonths.js` | C | Pure: stays + exercise months + today → per month `{ revenue, past, upcoming }` (rules 1-5, 8) |
-| `models/` | `server/src/models/financeDashboardModel.js` | T | Builds `revenueMonthsByNight` (current + last year, comparability rule 9), labelled by `labelRevenueMonths`; activity entries added on their date (rule 14) |
+| `models/` | `server/src/domains/finance/models/financeModel.js` | T | `getPaceStays` attaches each stay's night weights (`nightWeights: [{date, price}]`, null when none), one grouped read of `reservation_nights` (skipped where the table is absent) |
+| `utils/` | `server/src/domains/finance/utils/bookingPace.js` | T | `spreadOverNights` (now exported) splits by valid weights (rule 2), even split otherwise; `revenueOfNights` unchanged signature |
+| `utils/` | `server/src/domains/finance/utils/nightRevenueMonths.js` | C | Pure: stays + exercise months + today → per month `{ revenue, past, upcoming }` (rules 1-5, 8) |
+| `models/` | `server/src/domains/finance/models/financeDashboardModel.js` | T | Builds `revenueMonthsByNight` (current + last year, comparability rule 9), labelled by `labelRevenueMonths`; activity entries added on their date (rule 14) |
 | `routes/`, `controllers/` | — | — | (none — same endpoint) |
 | `server/src/database.js` | — | — | (none) |
 

@@ -133,7 +133,7 @@ booked are not touched**.
 | plugin validation | `server/src/plugins/hourly-resources/resourceRates.js` | Validates the window a save carries (rule 2), error pinned on `hourlyWeekendWindow`. |
 | plugin route | `server/src/plugins/hourly-resources/index.js` | `POST /api/resources/weekend-window` (read-only): the sentence and the refusal of a window, as the editor is typed in (rules 11–12). |
 | plugin vouchers | `server/src/plugins/gift-vouchers/offerService.js`, `server/src/plugins/gift-vouchers/useService.js`, `server/src/plugins/gift-vouchers/publicTextsEn.js` | Snapshot at sale; use with the voucher's window; hints from the offer's `weekendText` (FR in `hint`, EN riding non-enumerably on the period for `localize`) — rules 9, 12. |
-| model | `server/src/models/resourcesModel.js` | Reads/writes `hourlyWeekendWindow` (JSON ⇄ object) in its own guarded group. |
+| model | `server/src/domains/catalogue/models/resourcesModel.js` | Reads/writes `hourlyWeekendWindow` (JSON ⇄ object) in its own guarded group. |
 | manifest | `server/src/plugins/hourly-resources/manifest.json` (1.23.0), `server/src/plugins/gift-vouchers/manifest.json` (1.17.0) | Version bumps, French changelog, required SDK unchanged. |
 
 ### 4.2 Client side (`client/src/`)

@@ -16,12 +16,12 @@
 > (`client/src/components/reservation/FinanceSection.jsx`), hidden when an instalment plan replaces the
 > acompte and on a platform stay whose platform does not take a deposit. With the switch on, the acompte
 > row of the payment ledger reads « Sans objet · acompte désactivé »
-> (`server/src/utils/reservationLedger.js`).
+> (`server/src/domains/reservations/utils/reservationLedger.js`).
 
 > **Amended 2026-12-13 ([quote-full-or-installments.md](quote-full-or-installments.md) rule 2).** « Sans acompte » is **not drawn** while the establishment's general
 > « Acompte » switch is off (the server says so: `generalDepositOff` on the reservation payload and on the live quote): one switch, one place. A fiche whose
 > `depositDisabled = 1` keeps it, no data rewritten; its acompte is 0 either way. Code: `client/src/components/reservation/FinanceSection.jsx`,
-> `server/src/controllers/reservationsController.js`.
+> `server/src/domains/reservations/controllers/reservationsController.js`.
 
 ---
 
@@ -59,7 +59,7 @@ For each reservation, Adrien can flip a single switch in the reservation page to
 6. The flag is included in the existing 14-field allowlist of `pastReservationLocked` so that an admin who realises *after the fact* that a past reservation was a platform booking can still disable the deposit without needing the broader "unlock past reservations" toggle (the two features compose).
    _(Updated 2026-10-27: that global toggle is gone — the broader unlock is now the per-fiche, admin-only
    « Déverrouiller cette fiche » action, [settings-rationalization.md](../settings/settings-rationalization.md) rule 17a.
-   `depositDisabled` is still in the past-lock allowlist, `server/src/controllers/reservationsController.js`
+   `depositDisabled` is still in the past-lock allowlist, `server/src/domains/reservations/controllers/reservationsController.js`
    `allowedLockedFields`, so the rule holds without unlocking.)_
 7. The flag is captured in `reservationAudit.buildAuditSnapshotFromPayload` + diffed by `computeAuditChanges` so the reservation history surfaces the toggle changes.
 8. _(Superseded 2026-10-27 for the layout — see the note at the top: the ledger's acompte row reads
@@ -146,14 +146,14 @@ For each reservation, Adrien can flip a single switch in the reservation page to
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Add `tryAddReservationCol('depositDisabled', "ALTER TABLE reservations ADD COLUMN depositDisabled INTEGER NOT NULL DEFAULT 0")` near the other reservation column migrations. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Add `depositDisabled` to the `INSERT` + `UPDATE` field lists and the `SELECT` shapes. Include it in `getAuditSnapshotFromDb`. |
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | When `depositDisabled === 1`, short-circuit `resolvedDepositAmount = 0` + `resolvedBalanceAmount = preArrivalAmount` (still subject to the existing `depositPaid/balancePaid` lock semantics, but `depositPaid` is forced to `0` upstream by the controller). |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Read `req.body.depositDisabled`. When `1`, force `req.body.depositPaid = 0` + `req.body.depositPaidDate = null` + `req.body.depositDueDate = null` before pricing runs. Pass `depositDisabled` to `calculateReservationQuote`. Add `depositDisabled` to the 14-field allowlist (line ~338) so an admin can flip it on a past reservation even without the global unlock. |
-| `server/src/models/` | `server/src/models/financeModel.js` | T | `getProjection` propagates `depositDisabled` in the per-reservation detail object so the FinancePage projection table can render the disabled state. Other endpoints (`getSummary`, `getOperational`) already pass the column through via the existing `SELECT r.*` + spread. |
-| `server/src/utils/` | `server/src/utils/reservationAudit.js` | T | Add `depositDisabled` to `buildAuditSnapshotFromPayload` + the diff fields so the reservation history surfaces toggles. |
-| `server/src/models/` | `server/src/plugins/accounting-export/accountingModel.js` | — | No change — the existing `WHERE depositPaid = 1 AND depositPaidDate ...` filter is exactly what we need (no `depositPaid=1` → no journal entry). |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Add `depositDisabled` to the `INSERT` + `UPDATE` field lists and the `SELECT` shapes. Include it in `getAuditSnapshotFromDb`. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | When `depositDisabled === 1`, short-circuit `resolvedDepositAmount = 0` + `resolvedBalanceAmount = preArrivalAmount` (still subject to the existing `depositPaid/balancePaid` lock semantics, but `depositPaid` is forced to `0` upstream by the controller). |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | Read `req.body.depositDisabled`. When `1`, force `req.body.depositPaid = 0` + `req.body.depositPaidDate = null` + `req.body.depositDueDate = null` before pricing runs. Pass `depositDisabled` to `calculateReservationQuote`. Add `depositDisabled` to the 14-field allowlist (line ~338) so an admin can flip it on a past reservation even without the global unlock. |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | `getProjection` propagates `depositDisabled` in the per-reservation detail object so the FinancePage projection table can render the disabled state. Other endpoints (`getSummary`, `getOperational`) already pass the column through via the existing `SELECT r.*` + spread. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationAudit.js` | T | Add `depositDisabled` to `buildAuditSnapshotFromPayload` + the diff fields so the reservation history surfaces toggles. |
+| `server/src/domains/reservations/models/` | `server/src/plugins/accounting-export/accountingModel.js` | — | No change — the existing `WHERE depositPaid = 1 AND depositPaidDate ...` filter is exactly what we need (no `depositPaid=1` → no journal entry). |
 | `server/src/tests/` | `server/src/tests/pricing-deposit-disabled.unit.test.js` | C | New unit test file covering: `depositDisabled=0` (regression), `=1` (deposit collapses to 0, balance absorbs), the engine respects the flag across multiple recomputes (regression for the bug Variant A would have produced), the override doesn't break `complementAmount` math. |
-| `server/src/utils/` | `server/src/utils/zeroDepositDeadlineCleanup.js` | C | Rule 11 — one-shot cleanup of the deadline a 0 € unpaid acompte still stores (`zero_deposit_deadline_cleared_v1`, run from `server/src/database.js`). `reservationsModel.getAuditSnapshotFromDb` reads a 0 € acompte as « no deadline », like `buildAuditSnapshotFromPayload`. |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/zeroDepositDeadlineCleanup.js` | C | Rule 11 — one-shot cleanup of the deadline a 0 € unpaid acompte still stores (`zero_deposit_deadline_cleared_v1`, run from `server/src/database.js`). `reservationsModel.getAuditSnapshotFromDb` reads a 0 € acompte as « no deadline », like `buildAuditSnapshotFromPayload`. |
 | `server/src/tests/` | ~~`accounting-deposit-disabled.unit.test.js`~~ | C | New: insert a reservation with `depositDisabled=1` + `balancePaid=1`, run the month export, assert exactly one journal entry (the balance) and zero deposit entries. |
 
 ### 4.2 Client side (`client/src/`)

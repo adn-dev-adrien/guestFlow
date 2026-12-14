@@ -161,14 +161,14 @@ A visitor also has to remember the slot and find the place. Nothing in the mail 
 
 | Layer | File | Responsibility |
 |---|---|---|
-| utils | `server/src/utils/defaultEmailTemplatesRegistry.js` (edit) | New FR/EN subject and bodies of `session_booking_confirmation` and `voucher_use_confirmation`. |
+| utils | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` (edit) | New FR/EN subject and bodies of `session_booking_confirmation` and `voucher_use_confirmation`. |
 | utils | `server/src/migrations/migrateSessionConfirmationWarmText.js` (new) | Rule 7: replace the two templates' texts only where still the former default. Called from `database.js`. |
-| utils | `server/src/utils/sessionInvitation.js` (new) | Pure: facts → the ICS text (rules 8–12): timezone block, escaping, folding, alarm, Apple location, organizer/attendee. |
-| utils | `server/src/utils/geoPosition.js` (new) | Pure: parse « lat, lng » or a Google Maps link → `{ lat, lng }` or null; normalise; message. |
-| utils | `server/src/utils/emailService.js` (edit) | `send` accepts `icalEvent` (nodemailer's `{ method, filename, content }`); `mailOutbox` writes it too. |
-| utils | `server/src/utils/outsideMailTemplates.js` (edit) | Supplies `routeUrl`, `cgvUrl`/`hasCgvUrl` beside the house names. |
-| utils | `server/src/utils/templateTokens.js`, `server/src/utils/outsideMailSamples.js` (edit) | Chips and sample facts of the new variables (« Modèles » preview). |
-| models | `server/src/models/settingsModel.js` (edit) | `companyPosition` column: read, write, validation through `geoPosition`. |
+| utils | `server/src/domains/reservations/utils/sessionInvitation.js` (new) | Pure: facts → the ICS text (rules 8–12): timezone block, escaping, folding, alarm, Apple location, organizer/attendee. |
+| utils | `server/src/domains/catalogue/utils/geoPosition.js` (new) | Pure: parse « lat, lng » or a Google Maps link → `{ lat, lng }` or null; normalise; message. |
+| utils | `server/src/domains/emails/utils/emailService.js` (edit) | `send` accepts `icalEvent` (nodemailer's `{ method, filename, content }`); `mailOutbox` writes it too. |
+| utils | `server/src/domains/emails/utils/outsideMailTemplates.js` (edit) | Supplies `routeUrl`, `cgvUrl`/`hasCgvUrl` beside the house names. |
+| utils | `server/src/domains/emails/utils/templateTokens.js`, `server/src/domains/emails/utils/outsideMailSamples.js` (edit) | Chips and sample facts of the new variables (« Modèles » preview). |
+| models | `server/src/domains/settings/models/settingsModel.js` (edit) | `companyPosition` column: read, write, validation through `geoPosition`. |
 | database | `database.js` (edit) | `ALTER TABLE app_settings ADD COLUMN companyPosition TEXT NOT NULL DEFAULT ''`; call the migration. |
 | plugins/sdk | `server/src/plugins/sdk/createContext.js` (edit) | `sendTemplate({ …, invitation })`: the core builds the ICS with `sessionInvitation` from the plugin's facts + house settings, passes `icalEvent`. SDK MINOR bump. |
 | plugins | `server/src/plugins/hourly-resources/sessionFacts.js` (edit) | New facts of rule 5, provided-items rule 3 (equipment, towels). |

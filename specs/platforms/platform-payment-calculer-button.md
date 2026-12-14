@@ -12,8 +12,8 @@
 > no server change, no API change » no longer holds. The fiche's « Calculer la commission » now lives in
 > `client/src/components/reservation/PlatformStatementEditor.jsx` and asks the server through
 > `api.computePlatformCommission` → **`POST /api/reservations/platform-commission`**
-> (`server/src/routes/reservations.js` → `reservationsController.platformCommission` →
-> `server/src/utils/platformCommission.js` `computePlatformCommission`), shared with the Booking intake
+> (`server/src/domains/reservations/routes/reservations.js` → `reservationsController.platformCommission` →
+> `server/src/domains/finance/utils/platformCommission.js` `computePlatformCommission`), shared with the Booking intake
 > plugin so the two can never disagree ([booking-extranet-intake.md](booking-extranet-intake.md) §4.1).
 > The formula also gained the tourist tax withheld by the platform:
 > `commission = max(0, round2(gross − payout − touristTax − acompteCommission))` (rule 3 otherwise holds).

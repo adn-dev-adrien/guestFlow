@@ -104,7 +104,7 @@ leaves two hours after the arrival SAS. The site's contact page names the estate
 | plugins/guest-app | `server/src/plugins/guest-app/settings.js`, `server/src/plugins/guest-app/controllers/studioSettingsController.js` | T | The three settings and their checks |
 | plugins/guest-app | `server/src/plugins/guest-app/manifest.json` | T | Minor version bump, after the arrival-time one (then 1.12.0 for §3.E) |
 | plugins/guest-app | `server/src/plugins/guest-app/emailContext.js`, `server/src/plugins/guest-app/index.js` | T | `stayAppRouteUrl` / `hasStayAppRoute` (rule 14), fed by `estateHasDestination` |
-| utils | `server/src/utils/stayTextCatalogue.js`, `server/src/utils/stayContentContext.js`, `server/src/utils/templateTokens.js`, `server/src/utils/emailContextBuilder.js`, `server/src/utils/guestEmailSequenceTemplates.js` | T | `routeAppParagraph` and `hasRouteAppParagraph` (rule 15), default J-2 FR/EN |
+| utils | `server/src/domains/reservations/utils/stayTextCatalogue.js`, `server/src/domains/emails/utils/stayContentContext.js`, `server/src/domains/emails/utils/templateTokens.js`, `server/src/domains/emails/utils/emailContextBuilder.js`, `server/src/domains/emails/utils/guestEmailSequenceTemplates.js` | T | `routeAppParagraph` and `hasRouteAppParagraph` (rule 15), default J-2 FR/EN |
 | utils | `server/src/migrations/migrateJ2RouteLine.js` (C), `server/src/database.js` (T) | | `j2_route_line_v1` (rules 16-17) |
 
 ### 4.2 Client side

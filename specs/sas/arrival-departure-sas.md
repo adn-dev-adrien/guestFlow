@@ -357,15 +357,15 @@ confirmation — records the caution status and the complement(s) on the reserva
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Migrations: `linen_priced_items` table; `reservations.endOfStayComplementAmount` / `endOfStayComplementPaid` / `endOfStayComplementPaidDate` / `endOfStayComplementDetail` (idempotent ADD COLUMN). |
-| `server/src/models/` | `server/src/models/linenItemsModel.js` | C | CRUD for `linen_priced_items` (list / replace-all). |
-| `server/src/utils/` | `server/src/migrations/sasCustomLineQuantityMigration.js` | C | _(2026-10-27, rule 29)_ `reservation_custom_options.quantity` + the one-shot backfill of existing SAS lines, called from `server/src/database.js`. |
-| `server/src/models/` | `server/src/models/bookingLinesModel.js` | T | _(2026-10-27, rule 29)_ a fiche save carries a SAS line's count over with its marker. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Reuse `getByIdWithDetails`; add `commitArrivalSas` / `commitDepartureSas` (caution flags, insert custom options inComplement + re-price for arrival; set end-of-stay complement for departure). |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` (or new `server/src/plugins/sas/controller.js`) | C/T | `getSasData(id, mode)` assembles the SAS payload (applicable pages + data: caution, options list, bedLinenAlert, cleaning included? + property cleaning price, existing complement, linen elements). `commitArrivalSas` / `commitDepartureSas`. |
-| `server/src/utils/` | `server/src/utils/bedLinenAdequacy.js` | REUSE | Same `bedLinenAlert` already used by the planning card. |
-| `server/src/utils/` | `server/src/utils/pricing.js` | REUSE | Re-price on arrival commit so `complementAmount` reflects the added inComplement items. |
-| `server/src/controllers/` | `server/src/controllers/settingsController.js` + `server/src/models/settingsModel.js` | T | Add `portalCode` to the settings columns; wire the linen-items CRUD (dedicated route) for the Blanchisserie page. |
-| `server/src/routes/` | `server/src/routes/reservations.js`, `server/src/plugins/sas/index.js` (linen items, `ctx.route`; was `server/src/routes/settings.js`) | T | `GET /reservations/:id/sas?mode=arrival|departure`, `POST /reservations/:id/sas/arrival`, `POST /reservations/:id/sas/departure`; `GET/PUT /settings/linen-items`. |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/linenItemsModel.js` | C | CRUD for `linen_priced_items` (list / replace-all). |
+| `server/src/domains/catalogue/utils/` | `server/src/migrations/sasCustomLineQuantityMigration.js` | C | _(2026-10-27, rule 29)_ `reservation_custom_options.quantity` + the one-shot backfill of existing SAS lines, called from `server/src/database.js`. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/bookingLinesModel.js` | T | _(2026-10-27, rule 29)_ a fiche save carries a SAS line's count over with its marker. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Reuse `getByIdWithDetails`; add `commitArrivalSas` / `commitDepartureSas` (caution flags, insert custom options inComplement + re-price for arrival; set end-of-stay complement for departure). |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` (or new `server/src/plugins/sas/controller.js`) | C/T | `getSasData(id, mode)` assembles the SAS payload (applicable pages + data: caution, options list, bedLinenAlert, cleaning included? + property cleaning price, existing complement, linen elements). `commitArrivalSas` / `commitDepartureSas`. |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/bedLinenAdequacy.js` | REUSE | Same `bedLinenAlert` already used by the planning card. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | REUSE | Re-price on arrival commit so `complementAmount` reflects the added inComplement items. |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/settingsController.js` + `server/src/domains/settings/models/settingsModel.js` | T | Add `portalCode` to the settings columns; wire the linen-items CRUD (dedicated route) for the Blanchisserie page. |
+| `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js`, `server/src/plugins/sas/index.js` (linen items, `ctx.route`; was `server/src/domains/settings/routes/settings.js`) | T | `GET /reservations/:id/sas?mode=arrival|departure`, `POST /reservations/:id/sas/arrival`, `POST /reservations/:id/sas/departure`; `GET/PUT /settings/linen-items`. |
 
 ### 4.2 Client side (`client/src/`)
 

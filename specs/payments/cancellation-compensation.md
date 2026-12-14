@@ -20,8 +20,8 @@ une indemnité**, avec un décalage pouvant aller jusqu'à une semaine entre l'a
 virement effectif. Aujourd'hui l'application n'a nulle part où poser cet argent :
 
 - **Côté annulation.** La détection iCal fonctionne :
-  [`propertyIcalModel.syncSource`](server/src/models/propertyIcalModel.js) repère l'UID disparu du
-  flux, [`icalCancellationModel.recordPending`](server/src/models/icalCancellationModel.js) crée une
+  [`propertyIcalModel.syncSource`](server/src/domains/calendar/models/propertyIcalModel.js) repère l'UID disparu du
+  flux, [`icalCancellationModel.recordPending`](server/src/domains/calendar/models/icalCancellationModel.js) crée une
   alerte, et le dashboard l'affiche via
   [`IcalCancellationAlert.jsx`](client/src/components/IcalCancellationAlert.jsx)
   (spec [ical-cancellation-approval.md](../platforms/ical-cancellation-approval.md)). Mais
@@ -31,7 +31,7 @@ virement effectif. Aujourd'hui l'application n'a nulle part où poser cet argent
 - **Côté comptabilité.** [`accountingModel`](server/src/plugins/accounting-export/accountingModel.js) ne sait produire
   que deux natures d'écriture : les encaissements **rattachés à une réservation** (acompte, solde,
   complément, complément de fin de séjour) et les **avoirs** de
-  [`refundsModel`](server/src/models/refundsModel.js) (`direction: 'refund'`). Les deux passent par le
+  [`refundsModel`](server/src/domains/finance/models/refundsModel.js) (`direction: 'refund'`). Les deux passent par le
   même moteur pur [`accountingExport.js`](server/src/plugins/accounting-export/accountingExport.js), qui accepte déjà des
   entrées de nature différente — le pipeline est donc extensible sans le réécrire.
 - **Rien n'existe** sur le sujet : `grep -i "indemn|compensation|no-show|dédit"` ne remonte aucune
@@ -228,22 +228,22 @@ quoi elle apparaît dans l'aperçu du journal et dans le CSV des ventes du **moi
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/accounting.js` | T | Monte les 6 endpoints CRUD `/cancellation-compensations` (routes fines, zéro logique). |
-| `server/src/routes/` | `server/src/routes/dashboard.js` | T | `POST /ical-cancellation/:id/approve` accepte désormais un corps optionnel `{ compensation }`. |
-| `server/src/controllers/` | `server/src/controllers/cancellationCompensationsController.js` | C | Parse + valide les entrées (montants, dates, mois), délègue au modèle, mappe les erreurs métier en codes HTTP. |
-| `server/src/controllers/` | `server/src/controllers/dashboardController.js` | T | Passe le payload `compensation` validé à `icalCancellationModel.approve()` et renvoie `compensationId`. |
+| `server/src/domains/finance/routes/` | `server/src/domains/finance/routes/accounting.js` | T | Monte les 6 endpoints CRUD `/cancellation-compensations` (routes fines, zéro logique). |
+| `server/src/domains/dashboard/routes/` | `server/src/domains/dashboard/routes/dashboard.js` | T | `POST /ical-cancellation/:id/approve` accepte désormais un corps optionnel `{ compensation }`. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/cancellationCompensationsController.js` | C | Parse + valide les entrées (montants, dates, mois), délègue au modèle, mappe les erreurs métier en codes HTTP. |
+| `server/src/domains/dashboard/controllers/` | `server/src/domains/dashboard/controllers/dashboardController.js` | T | Passe le payload `compensation` validé à `icalCancellationModel.approve()` et renvoie `compensationId`. |
 | `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/controller.js` | T | Ajoute `compensationsByMonth` au flux `monthEntries` (CSV **et** JSON) — une seule ligne à changer, les deux sorties suivent. |
-| `server/src/models/` | `server/src/models/cancellationCompensationsModel.js` | C | Seul accès SQL à `cancellation_compensations` : `create`, `listPending`, `listReceivedByMonth`, `getById`, `update` (pending only), `receive`, `reopen`, `remove`. Factory `buildModel(db)` pour les tests. |
-| `server/src/models/` | `server/src/models/icalCancellationModel.js` | T | `approve(id, { compensation })` : lit l'instantané réservation **avant** le DELETE, crée la fiche dans la **même** transaction, renvoie `compensationId`. |
-| `server/src/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | `compensationsByMonth({month, year})` → entrées normalisées `direction: 'compensation'` (compte + taux lus dans `app_settings`). |
-| `server/src/models/` | `server/src/models/settingsModel.js` | T | Ajoute `cancellationCompensationAccount` + `vatRateCancellationCompensation` aux clés écrivables + defaults. |
-| `server/src/controllers/` | `server/src/controllers/settingsController.js` | T | Le taux rejoint `VAT_FIELDS` (même validateur que les deux autres taux). |
-| `server/src/utils/` | `server/src/utils/settingsResponse.js` | T | Expose `vat.rateCancellationCompensation` dans le GET /settings. |
-| `server/src/utils/` | `server/src/utils/cancellationCompensations.js` | C | Validateurs purs partagés par les deux surfaces d'écriture (approbation + CRUD) : montants, dates, versement non futur. |
-| `server/src/models/` | `platformAccountsModel`* | — | (pas de modèle dédié : la page Plan comptable lit/écrit ces 2 réglages via `platformAccountsController` → `settingsModel`). |
-| `server/src/controllers/` | `server/src/plugins/accounting-export/platformAccountsController.js` | T | Expose et enregistre les 2 nouveaux réglages avec le compte de commission par défaut. |
-| `server/src/utils/` | `server/src/plugins/accounting-export/accountingExport.js` | T | `compensationEntryToRows(entry)` (débit `C<NOM>` / crédit 75xx [+ TVA]) branché dans `entryToRows` sur `direction === 'compensation'` ; `classifyLine` reconnaît `75…` → `revenue` ; `entryToStructured` porte `direction: 'compensation'` + `kind: 'compensation'`. |
-| `server/src/constants/` | `server/src/routes/accounting.js` | T | `DEFAULT_CANCELLATION_COMPENSATION_ACCOUNT = '75880000'` + libellé « Indemnité d'annulation » dans `ACCOUNT_LABELS`. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/cancellationCompensationsModel.js` | C | Seul accès SQL à `cancellation_compensations` : `create`, `listPending`, `listReceivedByMonth`, `getById`, `update` (pending only), `receive`, `reopen`, `remove`. Factory `buildModel(db)` pour les tests. |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/icalCancellationModel.js` | T | `approve(id, { compensation })` : lit l'instantané réservation **avant** le DELETE, crée la fiche dans la **même** transaction, renvoie `compensationId`. |
+| `server/src/domains/calendar/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | `compensationsByMonth({month, year})` → entrées normalisées `direction: 'compensation'` (compte + taux lus dans `app_settings`). |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/settingsModel.js` | T | Ajoute `cancellationCompensationAccount` + `vatRateCancellationCompensation` aux clés écrivables + defaults. |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/settingsController.js` | T | Le taux rejoint `VAT_FIELDS` (même validateur que les deux autres taux). |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/settingsResponse.js` | T | Expose `vat.rateCancellationCompensation` dans le GET /settings. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/cancellationCompensations.js` | C | Validateurs purs partagés par les deux surfaces d'écriture (approbation + CRUD) : montants, dates, versement non futur. |
+| `server/src/domains/calendar/models/` | `platformAccountsModel`* | — | (pas de modèle dédié : la page Plan comptable lit/écrit ces 2 réglages via `platformAccountsController` → `settingsModel`). |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/accounting-export/platformAccountsController.js` | T | Expose et enregistre les 2 nouveaux réglages avec le compte de commission par défaut. |
+| `server/src/domains/settings/utils/` | `server/src/plugins/accounting-export/accountingExport.js` | T | `compensationEntryToRows(entry)` (débit `C<NOM>` / crédit 75xx [+ TVA]) branché dans `entryToRows` sur `direction === 'compensation'` ; `classifyLine` reconnaît `75…` → `revenue` ; `entryToStructured` porte `direction: 'compensation'` + `kind: 'compensation'`. |
+| `server/src/domains/settings/constants/` | `server/src/domains/finance/routes/accounting.js` | T | `DEFAULT_CANCELLATION_COMPENSATION_ACCOUNT = '75880000'` + libellé « Indemnité d'annulation » dans `ACCOUNT_LABELS`. |
 | `server/src/middleware/` | `server/src/middleware/enforceRoleAccess.js` | — | Aucun changement : les GET `/accounting/*` sont déjà ouverts au comptable, les écritures déjà refusées. Un test de dérive le vérifie. |
 | `server/src/database.js` | `server/src/database.js` | T | Bloc idempotent : table `cancellation_compensations` + index + 2 colonnes `app_settings`. |
 | — | `server/src/schema.sql` | T | Même table + index + colonnes dans la baseline de schéma (convention `migrations-baseline` : toute table nouvelle vit aux deux endroits). |

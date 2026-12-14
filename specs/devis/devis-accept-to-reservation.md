@@ -113,9 +113,9 @@ reservation editor.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/devis.js` | — | `POST /:id/convert-to-reservation` unchanged — already creates the reservation, marks the devis converted, returns `reservationId`. |
+| `server/src/domains/devis/routes/` | `server/src/domains/devis/routes/devis.js` | — | `POST /:id/convert-to-reservation` unchanged — already creates the reservation, marks the devis converted, returns `reservationId`. |
 
-No server change at the time of this spec. No new dependency. *Since 2026-10-28:* `server/src/models/devisModel.js` `convertToReservation` judges the dates (rule 9). *Since 2026-11-05:* it judges the stock through `server/src/models/reservationsModel.js` `heldStockRefusal` (rule 10).
+No server change at the time of this spec. No new dependency. *Since 2026-10-28:* `server/src/domains/devis/models/devisModel.js` `convertToReservation` judges the dates (rule 9). *Since 2026-11-05:* it judges the stock through `server/src/domains/reservations/models/reservationsModel.js` `heldStockRefusal` (rule 10).
 
 ### 4.2 Client side (`client/src/`)
 

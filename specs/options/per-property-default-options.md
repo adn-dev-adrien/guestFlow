@@ -106,9 +106,9 @@ per-property defaults table (`property_option_defaults`) backs it, so the proper
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/models/` | `server/src/models/optionsModel.js` | T | `get()` / `list()`: include a `propertyDefaults` map `{ [propertyId]: { default: true, offered: bool } }` (read `property_option_defaults` for the option). `create()` / `update()`: persist the `propertyDefaults` payload — upsert/delete `property_option_defaults` rows (offered flag), scoped to the option's applicable properties; clear rows for de-scoped properties (rule edge). Reuse `propertyOptionDefaultsModel` semantics (set implies `property_options`). |
-| `server/src/models/` | `server/src/models/propertyOptionDefaultsModel.js` | — | Reused (`set`/`unset`). Possibly a small `listForOption` already exists (read mirror). |
-| `server/src/controllers/` | `server/src/controllers/optionsController.js` | — | Passes the new payload field through (thin). |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/optionsModel.js` | T | `get()` / `list()`: include a `propertyDefaults` map `{ [propertyId]: { default: true, offered: bool } }` (read `property_option_defaults` for the option). `create()` / `update()`: persist the `propertyDefaults` payload — upsert/delete `property_option_defaults` rows (offered flag), scoped to the option's applicable properties; clear rows for de-scoped properties (rule edge). Reuse `propertyOptionDefaultsModel` semantics (set implies `property_options`). |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertyOptionDefaultsModel.js` | — | Reused (`set`/`unset`). Possibly a small `listForOption` already exists (read mirror). |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/optionsController.js` | — | Passes the new payload field through (thin). |
 | `server/src/database.js` | — | — | No schema change (`property_option_defaults` already exists). |
 
 ### 4.2 Client side (`client/src/`)

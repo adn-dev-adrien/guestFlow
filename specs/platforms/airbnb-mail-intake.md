@@ -406,7 +406,7 @@ Model: `gites-de-france-intake` (same mailbox, same banner states, same placehol
 | `server/src/plugins/airbnb-intake/intakeService.js` | C | Pass: read → parse → match → apply or propose; apply / ignore. |
 | `server/src/tests/*.unit.test.js` | C | §7. |
 | `server/src/plugins/gites-de-france-intake/index.js` | T | Calls `ctx.core.mailbox.readFrom` instead of its own reader (deleted). |
-| `server/src/constants/plugins.js`, `server/src/plugins/index.js` | T | Catalogue, seed ledger v3, registration. |
+| `server/src/plugins/hostSupport/plugins.js`, `server/src/plugins/index.js` | T | Catalogue, seed ledger v3, registration. |
 
 ### 4.3 The plugin — client (`client/src/plugins/airbnb-intake/`)
 

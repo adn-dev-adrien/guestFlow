@@ -84,7 +84,7 @@ sale outside a stay has none, and no row shows the reservation number the operat
 
 - `server/src/plugins/online-payment/reconciliation/mollieCardSources.js` — **modified**: a sale's source amount is its card
   tenders minus those recorded by a payment link (rules 1–3). Reads a new per-day field of the sale (below).
-- `server/src/utils/accounting/standaloneDocuments.js` — **modified**: each sale day also carries `linkCardCents` (the part of
+- `server/src/domains/finance/utils/accounting/standaloneDocuments.js` — **modified**: each sale day also carries `linkCardCents` (the part of
   `cardCents` whose payment `source` starts with `payment-link:`). `cardCents` keeps its meaning for every other reader.
 - `server/src/plugins/online-payment/reconciliation/expectedReceipts.js` — **modified**: `reservationBrief` and `saleBrief` add
   `opens` and `number` (rules 5–9), through a small resolver of a sale key / saleRef to its passage or voucher.

@@ -259,11 +259,11 @@ the same kind fails CI instead of reaching Adrien.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | — | — | (none) |
-| `server/src/controllers/` | — | — | (none — rule 5 measures them; a statement found per reservation is fixed in the controller it lives in) |
-| `server/src/models/` | — | — | (none) |
+| `server/src/domains/settings/routes/` | — | — | (none) |
+| `server/src/domains/settings/controllers/` | — | — | (none — rule 5 measures them; a statement found per reservation is fixed in the controller it lives in) |
+| `server/src/domains/settings/models/` | — | — | (none) |
 | `server/src/middleware/` | `server/src/middleware/hashedAssets.js` | C | Rule 7: static handler of the build's `server/src/assets/` folder, one-year immutable cache |
-| `server/src/utils/` | — | — | (none) |
+| `server/src/domains/settings/utils/` | — | — | (none) |
 | `server/src/scheduledTasks.js` | — | — | (none) |
 | `server/src/database.js` | — | — | (none) |
 | `server/src/index.js` | `server/src/index.js` | T | Mounts `hashedAssets` on `/assets` before the static client folder (rule 7) |

@@ -202,10 +202,10 @@ surcharge of an early arrival before accepting it, and pay it as they pay a shop
 | plugins/guest-app | `server/src/plugins/guest-app/controllers/sessionController.js` | T | `/me` answers `arrivalTime` |
 | plugins/guest-app | `server/src/plugins/guest-app/routes/public.js`, `server/src/plugins/guest-app/rateLimiters.js` | T | The routes and their limiter |
 | plugins/guest-app | `server/src/plugins/guest-app/emailContext.js`, `server/src/plugins/guest-app/index.js`, `server/src/plugins/guest-app/migrations.js`, `server/src/plugins/guest-app/manifest.json` | T | Push channel, table, minor version bump, SDK requirement |
-| utils | `server/src/utils/arrivalTimeChange.js` | C | Core: `options` / `quote` / `apply` of an hour change on a stored stay, on `performUpdate` and the sale pipeline |
+| utils | `server/src/domains/reservations/utils/arrivalTimeChange.js` | C | Core: `options` / `quote` / `apply` of an hour change on a stored stay, on `performUpdate` and the sale pipeline |
 | plugins/sdk | `server/src/plugins/sdk/createContext.js`, its version | T | Exposes it to a plugin |
-| utils | `server/src/utils/stayWindow.js` + its readers' selects | T | Rule 20 |
-| utils | `server/src/utils/guestEmailSequenceTemplates.js`, `server/src/utils/stayTextCatalogue.js`, `server/src/utils/stayContentContext.js`, `server/src/utils/templateTokens.js` | T | Rules 27-28 |
+| utils | `server/src/domains/reservations/utils/stayWindow.js` + its readers' selects | T | Rule 20 |
+| utils | `server/src/domains/emails/utils/guestEmailSequenceTemplates.js`, `server/src/domains/reservations/utils/stayTextCatalogue.js`, `server/src/domains/emails/utils/stayContentContext.js`, `server/src/domains/emails/utils/templateTokens.js` | T | Rules 27-28 |
 | utils | `server/src/migrations/migrateJ2ArrivalTimeLine.js` | C | Rule 29 |
 
 ### 4.2 Client side

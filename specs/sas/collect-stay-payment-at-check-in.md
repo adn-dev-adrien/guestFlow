@@ -15,14 +15,14 @@
 ## 1. Context
 
 A reservation is paid through four buckets — **acompte**, **solde**, **complément d'arrivée**,
-**complément de fin de séjour** ([reservationSettlement.js](../../server/src/utils/reservationSettlement.js)).
+**complément de fin de séjour** ([reservationSettlement.js](../../server/src/domains/reservations/utils/reservationSettlement.js)).
 The arrival SAS only ever talks about the last two, plus the caution: it lists what to collect **at the
 door** and settles it with the « CB / Chèque · Payé en liquide · En fin de séjour » buttons of
 [sas-recap-payment-buttons.md](sas-recap-payment-buttons.md).
 
 **Last-minute bookings break that assumption.** A stay booked inside the solde window gets
 `depositAmount = 0` and the **whole pre-arrival total in the solde**
-([pricing.js:2244](../../server/src/utils/pricing.js#L2244) via
+([pricing.js:2244](../../server/src/domains/pricing/utils/pricing.js#L2244) via
 `isLastMinuteStay`, [deposit-blocks-the-dates.md](../payments/deposit-blocks-the-dates.md) rules 4-6), with a
 `balanceDueDate` clamped to the booking day. The guest has not paid anything and arrives tomorrow: the
 money is collected **at the door, at check-in** — exactly where the SAS is — but the SAS has no idea the
@@ -51,7 +51,7 @@ wizard.
    `stayDue` is the whole solde.
 2. **`stayDue` is the GROSS amount** — what the guest physically hands over — **not** netted of the
    platform commission. `remainingToPay` in
-   [reservationSettlement.js](../../server/src/utils/reservationSettlement.js) deliberately nets it (it
+   [reservationSettlement.js](../../server/src/domains/reservations/utils/reservationSettlement.js) deliberately nets it (it
    answers « what will I actually receive? »); this step answers « how much do I ask the guest for? ».
    The commission stays owed to the platform and is unaffected.
 3. The **taxe de séjour** rides inside the solde for a direct booking, so it is collected with it and
@@ -256,17 +256,17 @@ wizard.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/reservations.js` | — | (none — the SAS endpoints already exist) |
-| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas` builds the `stayPayment` block (`buildStayPayment`: amounts, `collectible`, channel flavour), forced to `{ applicable: false }` for a reception-only user; `commitArrival` reads `stayPaid` / `stayPaidCash`, drops them for reception, and passes the tri-state down to the model. |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `updatePayment` + the full save clear `depositPaidAtArrival` / `balancePaidAtArrival` (and the cash flag when a bucket goes back to unpaid) whenever they write a stay bucket — rule 15. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `commitArrivalSas` gains the stay-settlement block, at the **end** of the existing transaction (after the complement lines are written): flip / revert the buckets, write the dates + cash + marker columns. New `captureStayContribs` (best-effort snapshot, rule 13) and `releaseStayBucket` (ownership release, rule 15, also called by `updateReservation` on a real flip). |
-| `server/src/utils/` | `server/src/utils/forceItemContribsCapture.js` | T | `captureBucketSplit` (engine split → stored-amount split when the reservation is already on the per-line path → none; savepoints, never throws) and `captureStoredSplit` — rule 26. `captureStayContribs` delegates to it. |
-| `server/src/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | `encaissementsByMonth`: exclude a cash-flagged acompte / solde, in the SQL `WHERE` **and** in the per-entry `inMonth(...)` guards — same shape as the two complements. |
-| `server/src/models/` | `server/src/models/financeModel.js` | T | `totalSejour` drops a cash-paid acompte / solde (rule 17); the summary SQL selects the two new cash columns. |
-| `server/src/utils/` | `server/src/utils/reservationSettlement.js` | T | `bucketStates` marks a cash-settled bucket `settled`; `remainingToPay` and `comptaCollected` exclude it; new pure `stayDueAtArrival(r)` returning `{ total, deposit, balance }` — the single source of truth shared by the SAS payload and the tests. |
-| `server/src/utils/` | `server/src/utils/stayPayment.js` | C | Pure `resolveStayPayment({ paidInput, cashInput, prev… , today })` → `{ paid, cash, date }` per bucket, mirroring `server/src/utils/complementPayment.js`. Unit-testable, no DB. |
-| `server/src/utils/` | `server/src/utils/receptionView.js` | T | New `toReceptionStayPayment()` (returns the `{ applicable: false }` shell) + `toReceptionSasCommit()` dropping `stayPaid` / `stayPaidCash`. |
-| `server/src/utils/` | `server/src/plugins/sas/sasAudit.js` | T | Two new labelled fields (« Acompte encaissé », « Solde encaissé ») in `SAS_FIELD_LABELS` + `buildSasSnapshot`, with the caisse-interne mention in the text. |
+| `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js` | — | (none — the SAS endpoints already exist) |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas` builds the `stayPayment` block (`buildStayPayment`: amounts, `collectible`, channel flavour), forced to `{ applicable: false }` for a reception-only user; `commitArrival` reads `stayPaid` / `stayPaidCash`, drops them for reception, and passes the tri-state down to the model. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `updatePayment` + the full save clear `depositPaidAtArrival` / `balancePaidAtArrival` (and the cash flag when a bucket goes back to unpaid) whenever they write a stay bucket — rule 15. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `commitArrivalSas` gains the stay-settlement block, at the **end** of the existing transaction (after the complement lines are written): flip / revert the buckets, write the dates + cash + marker columns. New `captureStayContribs` (best-effort snapshot, rule 13) and `releaseStayBucket` (ownership release, rule 15, also called by `updateReservation` on a real flip). |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/forceItemContribsCapture.js` | T | `captureBucketSplit` (engine split → stored-amount split when the reservation is already on the per-line path → none; savepoints, never throws) and `captureStoredSplit` — rule 26. `captureStayContribs` delegates to it. |
+| `server/src/domains/reservations/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | `encaissementsByMonth`: exclude a cash-flagged acompte / solde, in the SQL `WHERE` **and** in the per-entry `inMonth(...)` guards — same shape as the two complements. |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | `totalSejour` drops a cash-paid acompte / solde (rule 17); the summary SQL selects the two new cash columns. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationSettlement.js` | T | `bucketStates` marks a cash-settled bucket `settled`; `remainingToPay` and `comptaCollected` exclude it; new pure `stayDueAtArrival(r)` returning `{ total, deposit, balance }` — the single source of truth shared by the SAS payload and the tests. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/stayPayment.js` | C | Pure `resolveStayPayment({ paidInput, cashInput, prev… , today })` → `{ paid, cash, date }` per bucket, mirroring `server/src/domains/reservations/utils/complementPayment.js`. Unit-testable, no DB. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/receptionView.js` | T | New `toReceptionStayPayment()` (returns the `{ applicable: false }` shell) + `toReceptionSasCommit()` dropping `stayPaid` / `stayPaidCash`. |
+| `server/src/domains/reservations/utils/` | `server/src/plugins/sas/sasAudit.js` | T | Two new labelled fields (« Acompte encaissé », « Solde encaissé ») in `SAS_FIELD_LABELS` + `buildSasSnapshot`, with the caisse-interne mention in the text. |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migration block: 4 columns (§5). |
 | `server/src/schema.sql` | `server/src/schema.sql` | T | Same 4 columns on the baseline `reservations` table, so a fresh DB matches production. |
 | `server/src/middleware/` | — | — | (none) |
@@ -457,7 +457,7 @@ header (title + progress + ✕ = Quitter) and pinned footer actions are unchange
   turn a row red; this spec adds the *means to collect*, not a new alert.
 - **Collecting the stay at check-out.** The departure SAS keeps recalling the arrival *complement* only.
 - **The pre-existing reception leak**: `GET /reservations/:id/sas` returns the reservation row with
-  `SELECT r.*` ([reservationsModel.js:709](../../server/src/models/reservationsModel.js#L709)), so
+  `SELECT r.*` ([reservationsModel.js:709](../../server/src/domains/reservations/models/reservationsModel.js#L709)), so
   `depositAmount` / `balanceAmount` / `finalPrice` are already in the payload of a reception-only user,
   contrary to what [reception-role-checkin-only.md](reception-role-checkin-only.md) §3.5 claims. This
   spec does not widen it (its own `stayPayment` block is stripped, rule 24) and does not fix it —

@@ -132,10 +132,10 @@ rule); the spec keeps its file name so existing links still resolve.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/dashboard.js` | T | `GET /api/dashboard/new-reservations` → `dashboardController.newReservations` (replaces `/ical-new-today`). |
-| `server/src/controllers/` | `server/src/controllers/dashboardController.js` | T | Thin handler `newReservations` (renamed from `icalNewReservationsToday`): calls the model, returns `{ alerts }`. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `listNewReservations()` (renamed from `listNewIcalReservationsToday`) — the single SQL query + row shaping (joins clients / properties / ical_sources / the originating devis; computes `clientName`, `platformLabel` per rule 9). |
-| `server/src/utils/` | `server/src/utils/platformNameFormat.js`, `server/src/utils/attributionChannel.js` | REUSE | `formatPlatformName` for the iCal platform key, `platformDisplayName` for the channel set on the reservation. |
+| `server/src/domains/dashboard/routes/` | `server/src/domains/dashboard/routes/dashboard.js` | T | `GET /api/dashboard/new-reservations` → `dashboardController.newReservations` (replaces `/ical-new-today`). |
+| `server/src/domains/dashboard/controllers/` | `server/src/domains/dashboard/controllers/dashboardController.js` | T | Thin handler `newReservations` (renamed from `icalNewReservationsToday`): calls the model, returns `{ alerts }`. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `listNewReservations()` (renamed from `listNewIcalReservationsToday`) — the single SQL query + row shaping (joins clients / properties / ical_sources / the originating devis; computes `clientName`, `platformLabel` per rule 9). |
+| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/platformNameFormat.js`, `server/src/domains/reservations/utils/attributionChannel.js` | REUSE | `formatPlatformName` for the iCal platform key, `platformDisplayName` for the channel set on the reservation. |
 
 **Query (model):**
 ```sql
@@ -167,9 +167,9 @@ Row shaping: `clientName = "${firstName} ${lastName}".trim() || '#'+reservationI
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | plugin SDK | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js`, `server/src/plugins/sdk/version.js` | T | New entry point `ctx.newBookings(list)` — `list({ since })` returns the plugin's bookings made outside any stay since `since` (UTC `YYYY-MM-DD HH:MM:SS`), already shaped as `NewBookingRow` (§4.3). One per plugin. SDK **2.52.0** (MINOR: an added entry point). |
-| `server/src/utils/` | `server/src/utils/newBookings.js` | C | Reads the contributors of every **live** plugin (`registry.isLive`, as `server/src/utils/standaloneSales.js` does), catches and logs a throwing one (rule 15). |
-| `server/src/controllers/` | `server/src/controllers/dashboardController.js` | T | `newReservations` merges the stays (`reservationsModel.listNewReservations`) and the plugin rows, sorts them (rule 12), returns `{ alerts }`. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Each stay row gains `kind: 'stay'`, `key: 'reservation:<id>'`, `to: '/reservations/<id>'`. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/newBookings.js` | C | Reads the contributors of every **live** plugin (`registry.isLive`, as `server/src/domains/payments/utils/standaloneSales.js` does), catches and logs a throwing one (rule 15). |
+| `server/src/domains/dashboard/controllers/` | `server/src/domains/dashboard/controllers/dashboardController.js` | T | `newReservations` merges the stays (`reservationsModel.listNewReservations`) and the plugin rows, sorts them (rule 12), returns `{ alerts }`. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Each stay row gains `kind: 'stay'`, `key: 'reservation:<id>'`, `to: '/reservations/<id>'`. |
 | plugin | `server/src/plugins/hourly-resources/newBookings.js` | C | The query of rule 11 (joins `resources` for the name, `clients` / `clientName` for the client, `resource_session_orders` for `Site`), shaped as `NewBookingRow`. |
 | plugin | `server/src/plugins/hourly-resources/index.js`, `server/src/plugins/hourly-resources/manifest.json` | T | Declares `ctx.newBookings`; plugin **1.18.0**, `sdk: ^2.52.0`, French changelog line. |
 

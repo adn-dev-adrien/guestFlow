@@ -438,19 +438,19 @@ guessing; and the quote the guest receives looks like the house that sends it.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/quoteHeadline.js` | C | Pure `quoteHeadline(quote, { isPlatform })` → `{ label, amount, secondary }` (rule 10). |
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | `calculateReservationQuote` returns `headline` (rule 10). |
-| `server/src/utils/` | `server/src/utils/devisListRow.js` | C | Pure shaper of a quotes-list row: `totalTtc`, `originLabel` null when unknown, `expired`, `extendable` (rules 5, 9, 21). |
-| `server/src/utils/` | `server/src/utils/devisValidity.js` | T | `isDevisExtendable(row, today)`: expired and still draft/sent (rule 20). |
-| `server/src/models/` | `server/src/models/devisModel.js` | T | `list()` through `devisListRow`; `extendable` on the full quote; `previewExtension` / `extend` on the same payload; `update` refuses a converted quote (rules 5, 9, 20, 21). |
-| `server/src/controllers/` | `server/src/controllers/devisController.js` | T | `extensionPreview`, `extend` (rule 20). |
-| `server/src/routes/` | `server/src/routes/devis.js` | T | `GET /:id/extension`, `POST /:id/extend` (rule 20). |
-| `server/src/utils/` | `server/src/utils/platformDisplay.js` | C | A platform's display name (rule 15). |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `list` rows carry `platformDisplay` (rule 15). |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/quoteHeadline.js` | C | Pure `quoteHeadline(quote, { isPlatform })` → `{ label, amount, secondary }` (rule 10). |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | `calculateReservationQuote` returns `headline` (rule 10). |
+| `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisListRow.js` | C | Pure shaper of a quotes-list row: `totalTtc`, `originLabel` null when unknown, `expired`, `extendable` (rules 5, 9, 21). |
+| `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisValidity.js` | T | `isDevisExtendable(row, today)`: expired and still draft/sent (rule 20). |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | `list()` through `devisListRow`; `extendable` on the full quote; `previewExtension` / `extend` on the same payload; `update` refuses a converted quote (rules 5, 9, 20, 21). |
+| `server/src/domains/devis/controllers/` | `server/src/domains/devis/controllers/devisController.js` | T | `extensionPreview`, `extend` (rule 20). |
+| `server/src/domains/devis/routes/` | `server/src/domains/devis/routes/devis.js` | T | `GET /:id/extension`, `POST /:id/extend` (rule 20). |
+| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/platformDisplay.js` | C | A platform's display name (rule 15). |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `list` rows carry `platformDisplay` (rule 15). |
 | `server/src/plugins/sas/` | `server/src/plugins/sas/nothingToCollect.js` | C | Pure: was anything owed at the door before this run (rule 4). |
 | `server/src/plugins/sas/` | `server/src/plugins/sas/controller.js` | T | The SAS payload carries `nothingToCollect` (rule 4). |
-| `server/src/utils/` | `server/src/utils/devisPdf.js` | T | Maison palette + serif drawn run by run, rows built before drawing, offered lines grouped, page-1 summary, no expired suffix (rules 17-20). `FACES` / `registerFaces` embed the serif and the three sans faces for every text, the PDF standard fonts only for a missing file; `faceHasGlyph` reads coverage from the font files; `fitFontSize` / `nextLineY` keep long texts in their boxes (rules 27-30). `printableText` cleans every string before drawing (rule 46), `formatQuantity` prints the quantity column (rule 47), the bank block wraps through `textLine` (rule 48). |
-| `server/src/utils/` | `server/src/utils/devisPdfLabels.js` | T | `offeredGroup`, `offeredValue`, `summaryHeading`; `expiredSuffix` removed (rules 18-20). |
+| `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisPdf.js` | T | Maison palette + serif drawn run by run, rows built before drawing, offered lines grouped, page-1 summary, no expired suffix (rules 17-20). `FACES` / `registerFaces` embed the serif and the three sans faces for every text, the PDF standard fonts only for a missing file; `faceHasGlyph` reads coverage from the font files; `fitFontSize` / `nextLineY` keep long texts in their boxes (rules 27-30). `printableText` cleans every string before drawing (rule 46), `formatQuantity` prints the quantity column (rule 47), the bank block wraps through `textLine` (rule 48). |
+| `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisPdfLabels.js` | T | `offeredGroup`, `offeredValue`, `summaryHeading`; `expiredSuffix` removed (rules 18-20). |
 | `server/src/assets/fonts/` | `SourceSerif4-Semibold.otf.woff2`, `server/src/assets/fonts/SourceSerif4-OFL.txt` | C | Embedded serif of the PDF and its licence notice (SIL OFL, © Adobe; upstream release `adobe-fonts/source-serif` 4.005R, unmodified). Replaces the two `@fontsource` subsets (rules 17, 27). |
 | `server/src/assets/fonts/` | `SourceSans3-Regular.otf.woff2`, `SourceSans3-Semibold.otf.woff2`, `SourceSans3-It.otf.woff2`, `server/src/assets/fonts/SourceSans3-OFL.txt` | C | Embedded body of the PDF and its licence notice (SIL OFL, © Adobe; upstream release `adobe-fonts/source-sans` 3.052R, unmodified) (rule 27). |
 | — | `server/package.json` | T | `fontkit` declared (it was only reached through `pdfkit`): the coverage of rules 28-29 reads the font files with it. |
@@ -506,9 +506,9 @@ devis, options), `SegmentedSelect` (every short exclusive filter). Page-specific
 - Client `client/src/hooks/useDirtyFormGuard.js`, `client/src/pages/ReservationPage.jsx`, `client/src/pages/PropertyDetail.jsx`: the
   Back guard re-pushes the page's state; `PropertyDetail` falls back to `/properties` (rule 26).
 
-**Audit 2026-10-27 (rules 31-32).** `server/src/utils/quoteHeadline.js` — `stayGross` reads the stored-fact tax,
-new `storedNetTotal` and `summaryCascade`; `server/src/utils/pricing.js` sets `quote.summaryCascade`;
-`server/src/controllers/reservationsController.js` `storedHeadlineOf` uses `storedNetTotal`;
+**Audit 2026-10-27 (rules 31-32).** `server/src/domains/pricing/utils/quoteHeadline.js` — `stayGross` reads the stored-fact tax,
+new `storedNetTotal` and `summaryCascade`; `server/src/domains/pricing/utils/pricing.js` sets `quote.summaryCascade`;
+`server/src/domains/reservations/controllers/reservationsController.js` `storedHeadlineOf` uses `storedNetTotal`;
 `client/src/components/PricingSummary.jsx` renders `summaryCascade`.
 
 ## 5. Data model

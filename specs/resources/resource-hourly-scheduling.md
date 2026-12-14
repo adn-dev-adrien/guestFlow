@@ -157,14 +157,14 @@ guest + external rates, evening switch, opening hours, slot, min duration — is
 |---|---|---|
 | `server/src/database.js` | `server/src/database.js` | Idempotent migrations: `resources.showsPlanningCard INTEGER DEFAULT 0`, `resources.hourlyEveningStart TEXT`, `resources.hourlyEveningRate REAL DEFAULT 0`, `resources.hourlyExternalDayRate REAL DEFAULT 0`, `resources.hourlyExternalEveningRate REAL DEFAULT 0`; `reservation_resources.sessions TEXT` (JSON `[{date,start,end,done}]`). |
 | `server/src/schema.sql` | `server/src/schema.sql` | Same columns in the baseline. |
-| `server/src/utils/` | `server/src/plugins/hourly-resources/hourlyPricing.js` (new) | Pure functions: `priceRange(start, end, {dayRate, eveningRate, eveningStart, slotMinutes})`, `priceSessions(sessions, cfg, freeMinutes)` → `{ totalPrice, billedHours, unitPrice }`. Rate pair passed in, so the same code prices guest **and** external bookings. Unit-tested. |
-| `server/src/utils/` | `server/src/utils/pricing.js` | Resource line computation branches to `resourceHourlyPricing` (guest grid) when the resource is hourly-scheduled + has sessions; else unchanged. |
-| `server/src/models/` | `server/src/models/resourcesModel.js` | Persist/read the 5 new resource columns; `findById`/`list` expose them. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` (resource save) | Persist `reservation_resources.sessions` (validate + drop invalid); read it back on the fiche payload. |
-| `server/src/models/` | `server/src/plugins/hourly-resources/bookingsModel.js` | `computeBookingTotalPrice` uses `resourceHourlyPricing` for hourly-scheduled resources, picking the **external** grid when the booking has no `reservationId`, else the guest grid (§3.5). Non-hourly resources unchanged. |
-| `server/src/models/` | `server/src/plugins/hourly-resources/planningCardsModel.js` (new) | `cardsInRange({from,to})` from `reservation_resources.sessions` + `setSessionDone(...)` — mirror of `server/src/models/planningOptionCardsModel.js`. |
-| `server/src/controllers/`+`server/src/routes/` | `server/src/routes/planning.js` | `GET /api/planning/resource-cards`, `POST /api/planning/resource-cards/done`. |
-| `server/src/controllers/` | `server/src/controllers/resourcesController.js` | Accept + validate the 5 new fields. |
+| `server/src/domains/pricing/utils/` | `server/src/plugins/hourly-resources/hourlyPricing.js` (new) | Pure functions: `priceRange(start, end, {dayRate, eveningRate, eveningStart, slotMinutes})`, `priceSessions(sessions, cfg, freeMinutes)` → `{ totalPrice, billedHours, unitPrice }`. Rate pair passed in, so the same code prices guest **and** external bookings. Unit-tested. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | Resource line computation branches to `resourceHourlyPricing` (guest grid) when the resource is hourly-scheduled + has sessions; else unchanged. |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/resourcesModel.js` | Persist/read the 5 new resource columns; `findById`/`list` expose them. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` (resource save) | Persist `reservation_resources.sessions` (validate + drop invalid); read it back on the fiche payload. |
+| `server/src/domains/catalogue/models/` | `server/src/plugins/hourly-resources/bookingsModel.js` | `computeBookingTotalPrice` uses `resourceHourlyPricing` for hourly-scheduled resources, picking the **external** grid when the booking has no `reservationId`, else the guest grid (§3.5). Non-hourly resources unchanged. |
+| `server/src/domains/catalogue/models/` | `server/src/plugins/hourly-resources/planningCardsModel.js` (new) | `cardsInRange({from,to})` from `reservation_resources.sessions` + `setSessionDone(...)` — mirror of `server/src/domains/catalogue/models/planningOptionCardsModel.js`. |
+| `server/src/domains/catalogue/controllers/`+`server/src/domains/calendar/routes/` | `server/src/domains/calendar/routes/planning.js` | `GET /api/planning/resource-cards`, `POST /api/planning/resource-cards/done`. |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/resourcesController.js` | Accept + validate the 5 new fields. |
 
 ### 4.2 Client (`client/src/`)
 | Layer | File | Responsibility |

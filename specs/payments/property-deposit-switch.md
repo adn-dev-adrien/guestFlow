@@ -35,8 +35,8 @@
 to answer one narrow question: *when a guest books on the website, do we charge the whole stay or
 just the acompte?* It governs nothing else. A reservation or a devis created **in the admin** still
 splits 30 % / 70 % from `depositPercent`, whatever the toggle says
-([pricing.js:2290](../../server/src/utils/pricing.js#L2290),
-[devisModel.js:121](../../server/src/models/devisModel.js#L121)).
+([pricing.js:2290](../../server/src/domains/pricing/utils/pricing.js#L2290),
+[devisModel.js:121](../../server/src/domains/devis/models/devisModel.js#L121)).
 
 That split is a lie for Solio today: both logements have the toggle OFF and are paid in full at
 booking, yet every direct fiche still carries an acompte and a solde, and the property page still
@@ -92,11 +92,11 @@ website — and the property page stops asking for acompte settings that mean no
    order above, `depositEnabled = 0` is still above the override and the last-minute rule.)*
 6. Same in the platform branch: `!platformTakesDeposit || depositDisabled` still wins, then a paid
    acompte, then `depositEnabled = 0`, then the existing override / automatic split.
-7. The public payment mode ([publicPaymentMode.js](../../server/src/utils/publicPaymentMode.js)) keeps
+7. The public payment mode ([publicPaymentMode.js](../../server/src/domains/payments/utils/publicPaymentMode.js)) keeps
    its current shape — `deposit` only when the property is enabled **and** the stored deposit is
    > 0. With rule 2 the second condition can no longer fire on its own, but it stays: it is the
    defensive read that already covers a missing column or an unknown property.
-8. The legacy devis derivation ([devisModel.js:121](../../server/src/models/devisModel.js#L121)) — the
+8. The legacy devis derivation ([devisModel.js:121](../../server/src/domains/devis/models/devisModel.js#L121)) — the
    one that re-derives a split for an old row storing neither `depositAmount` nor `balanceAmount` —
    returns a zero acompte when the property is disabled.
 
@@ -151,12 +151,12 @@ website — and the property page stops asking for acompte settings that mean no
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent rename: when `publicDepositEnabled` is present and `depositEnabled` is not, `ALTER TABLE properties RENAME COLUMN publicDepositEnabled TO depositEnabled`; when neither exists, `ADD COLUMN depositEnabled INTEGER NOT NULL DEFAULT 0` (fresh DB path). |
 | `server/src/schema.sql` | `server/src/schema.sql` | T | Baseline column renamed in the `properties` definition (migrations-baseline convention). |
-| `server/src/utils/pricing.js` | `server/src/utils/pricing.js` | T | Reads `property.depositEnabled` and applies rules 5–6 — one new branch in each of the two deposit chains, placed after the paid branches. |
-| `server/src/utils/publicPaymentMode.js` | `server/src/utils/publicPaymentMode.js` | T | Same query, renamed column (rule 7). |
-| `server/src/models/devisModel.js` | `server/src/models/devisModel.js` | T | `resolvePaymentSchedule` zeroes the legacy derivation when the property is disabled (rule 8); its narrow `SELECT` gains the column. |
-| `server/src/models/propertiesModel.js` | `server/src/models/propertiesModel.js` | T | `create`/`update` read `body.depositEnabled` through the existing `toBit` coercion. |
-| `server/src/controllers/` | — | — | (none — the property routes pass the body through) |
-| `server/src/routes/` | — | — | (none) |
+| `server/src/domains/pricing/utils/pricing.js` | `server/src/domains/pricing/utils/pricing.js` | T | Reads `property.depositEnabled` and applies rules 5–6 — one new branch in each of the two deposit chains, placed after the paid branches. |
+| `server/src/domains/payments/utils/publicPaymentMode.js` | `server/src/domains/payments/utils/publicPaymentMode.js` | T | Same query, renamed column (rule 7). |
+| `server/src/domains/devis/models/devisModel.js` | `server/src/domains/devis/models/devisModel.js` | T | `resolvePaymentSchedule` zeroes the legacy derivation when the property is disabled (rule 8); its narrow `SELECT` gains the column. |
+| `server/src/domains/catalogue/models/propertiesModel.js` | `server/src/domains/catalogue/models/propertiesModel.js` | T | `create`/`update` read `body.depositEnabled` through the existing `toBit` coercion. |
+| `server/src/domains/devis/controllers/` | — | — | (none — the property routes pass the body through) |
+| `server/src/domains/devis/routes/` | — | — | (none) |
 | `server/src/middleware/` | — | — | (none) |
 | `server/src/scheduledTasks.js` | — | — | (none) |
 

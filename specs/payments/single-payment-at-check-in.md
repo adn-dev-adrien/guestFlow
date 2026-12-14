@@ -214,14 +214,14 @@ commission) stays exactly as correct as it is today.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `commitArrival` accepts the unified mode (`arrivalPaymentMode` + `arrivalPaymentSplit`), drops it for a reception-only user, and passes it down. |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `updatePayment` and the full save clear `arrivalPaymentGroup` when they un-settle a bucket the group names (rule 8). |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `commitArrivalSas`: settle the stay buckets and the complement in one pass when the mode is unified, write `arrivalPaymentGroup` + `complementPaidAtArrival`, revert them together on « Plus tard ». New `releaseArrivalPaymentGroup(reservationId, bucket)`. |
-| `server/src/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | `encaissementsByMonth` selects `arrivalPaymentGroup` (behind the usual column guard) and attaches `paymentGroup` to the entries the group names. **No change to which entries are emitted, nor to their content.** |
-| `server/src/utils/` | `server/src/plugins/accounting-export/accountingExport.js` | T | `entryToStructured` carries `paymentGroup` through. Found only in the browser: the page reads the **mapped** entry, which rebuilds the object from an explicit field list, so a field not listed there never reaches the UI. Covered by a test. |
-| `server/src/utils/` | `server/src/utils/arrivalPaymentGroup.js` | C | Pure: parse / build / validate the group JSON, and answer « does this bucket belong to the group? ». Unit-testable, no DB. |
-| `server/src/utils/` | `server/src/plugins/sas/sasAudit.js` | T | The « Encaissé à l'arrivée — paiement unique » history line (rule 10). |
-| `server/src/utils/` | `server/src/utils/receptionView.js` | T | Drop the unified-mode fields from a reception commit, fail-closed. |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/sas/controller.js` | T | `commitArrival` accepts the unified mode (`arrivalPaymentMode` + `arrivalPaymentSplit`), drops it for a reception-only user, and passes it down. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `updatePayment` and the full save clear `arrivalPaymentGroup` when they un-settle a bucket the group names (rule 8). |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `commitArrivalSas`: settle the stay buckets and the complement in one pass when the mode is unified, write `arrivalPaymentGroup` + `complementPaidAtArrival`, revert them together on « Plus tard ». New `releaseArrivalPaymentGroup(reservationId, bucket)`. |
+| `server/src/domains/reservations/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | `encaissementsByMonth` selects `arrivalPaymentGroup` (behind the usual column guard) and attaches `paymentGroup` to the entries the group names. **No change to which entries are emitted, nor to their content.** |
+| `server/src/domains/reservations/utils/` | `server/src/plugins/accounting-export/accountingExport.js` | T | `entryToStructured` carries `paymentGroup` through. Found only in the browser: the page reads the **mapped** entry, which rebuilds the object from an explicit field list, so a field not listed there never reaches the UI. Covered by a test. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/arrivalPaymentGroup.js` | C | Pure: parse / build / validate the group JSON, and answer « does this bucket belong to the group? ». Unit-testable, no DB. |
+| `server/src/domains/reservations/utils/` | `server/src/plugins/sas/sasAudit.js` | T | The « Encaissé à l'arrivée — paiement unique » history line (rule 10). |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/receptionView.js` | T | Drop the unified-mode fields from a reception commit, fail-closed. |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: `arrivalPaymentGroup` TEXT NULL, `complementPaidAtArrival` INTEGER NOT NULL DEFAULT 0. |
 | `server/src/schema.sql` | `server/src/schema.sql` | T | The same two columns on the baseline table. |
 

@@ -22,18 +22,18 @@ Three problems / gaps:
 1. **Options (and possibly resources) are dropped on the devis.** Root cause confirmed:
    `devisModel.computeQuote` pre-filters out **every** selected option that carries an
    `autoOptionType`, regardless of whether it is actually engine-managed
-   ([devisModel.js:238-241](../../server/src/models/devisModel.js#L238)):
+   ([devisModel.js:238-241](../../server/src/domains/devis/models/devisModel.js#L238)):
    ```js
    .filter((line) => !optionMetaById.get(Number(line.optionId))?.autoOptionType);
    ```
    Options such as **Petit-déjeuner** (`autoOptionType='breakfast'`), **Linge de lits**
    (`bed_linen`), **Linge de toilette** (`bathroom_linen`) have an `autoOptionType` **but**
    `autoEnabled=0`. The pricing engine only auto-adds options with `autoEnabled=1`
-   ([pricing.js:1104](../../server/src/utils/pricing.js#L1104)), so these manually-selected options are
+   ([pricing.js:1104](../../server/src/domains/pricing/utils/pricing.js#L1104)), so these manually-selected options are
    **neither kept nor re-added → they vanish from the devis**. The engine's normal option path
-   ([pricing.js:1002-1070](../../server/src/utils/pricing.js#L1002)) prices them correctly if they reach
+   ([pricing.js:1002-1070](../../server/src/domains/pricing/utils/pricing.js#L1002)) prices them correctly if they reach
    it; only the `devisModel` pre-filter is at fault. Resources are **not** filtered
-   ([devisModel.js:247-250](../../server/src/models/devisModel.js#L247)) and persist correctly; a
+   ([devisModel.js:247-250](../../server/src/domains/devis/models/devisModel.js#L247)) and persist correctly; a
    non-applicable resource is rejected up-front (422) rather than silently dropped.
 
 2. **No signal that a site request arrived.** A public-origin devis lands in the list with no
@@ -144,22 +144,22 @@ to the address configured in the SMTP settings.
 
 ### 4.1 Server side (`server/src/`)
 
-> **Current file map (2026-11-26).** The public-API files named below (`server/src/plugins/website-booking/routes/*`, `server/src/plugins/website-booking/controllers/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/publicInputValidation.js`) now live in `server/src/plugins/website-booking/` (`server/src/routes/`, `server/src/controllers/`, and the plugin root); `server/src/controllers/public/publicPaymentController.js` stays in the core.
+> **Current file map (2026-11-26).** The public-API files named below (`server/src/plugins/website-booking/routes/*`, `server/src/plugins/website-booking/controllers/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/publicInputValidation.js`) now live in `server/src/plugins/website-booking/` (`server/src/domains/dashboard/routes/`, `server/src/domains/payments/controllers/`, and the plugin root); `server/src/domains/payments/controllers/public/publicPaymentController.js` stays in the core.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/models/` | `server/src/models/devisModel.js` | T | Part 1 fix: filter out only **engine-managed** auto-options (`autoOptionType && autoEnabled=1`); keep manually-selected non-auto options. Add `autoEnabled` to `optionMetaById`. This also un-breaks **property option defaults** that carry an `autoOptionType` (merged in by `mergePropertyDefaultsIntoPayload` then previously dropped). Defaults mechanism itself (paid → priced, offered → 0 via `offeredOptionIds`) is unchanged. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Add `listPendingPublicDevis()` → public-origin draft devis for the dashboard alert. |
-| `server/src/models/` | `server/src/models/propertyIcalModel.js` | T | `syncSource` returns the list of `createdReservationIds`; `syncSourceAndRecord` fires the new-iCal notification for exactly those rows (best-effort, post-transaction). |
-| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | After the devis is created + marked `requestOrigin='public'`, fire the new-site-devis notification (best-effort). |
-| `server/src/controllers/` | `server/src/controllers/dashboardController.js` | T | Add `publicDevisPending` handler returning `listPendingPublicDevis()`. |
-| `server/src/routes/` | `server/src/routes/dashboard.js` | T | Add `GET /api/dashboard/public-devis-pending`. |
-| `server/src/utils/` | `server/src/utils/notificationService.js` | T | (existing) `notifyNewSiteDevis` / `notifyNewIcalReservation`. **2026-06-13:** `notifyNewIcalReservation` now also short-circuits (skip `'ical_disabled'`) when `notificationSettings().icalReservationEnabled` is false — before `resolveContext`/load, so a disabled platform email never even reads the row. `notifyNewSiteDevis` unchanged. **2026-10-27:** the platform name through `platformDisplay` (rule 17). |
-| `server/src/utils/` | `server/src/utils/emailService.js` | — | Reused as-is (`createEmailService`, `send`). |
-| `server/src/models/` | `server/src/models/settingsModel.js` | T | (existing) `notificationsEnabled`, `notificationRecipientEmail`. **2026-06-13:** add `notifyIcalReservationEnabled` to `COLUMNS` + `NUMERIC_DEFAULTS` (=1); `notificationSettings()` returns `icalReservationEnabled: Number(row.notifyIcalReservationEnabled) !== 0`. |
-| `server/src/controllers/` | `server/src/controllers/settingsController.js` | T | (existing) notif fields. **2026-06-13:** add `{ input: 'icalReservationEnabled', column: 'notifyIcalReservationEnabled' }` to `NOTIFICATIONS_FIELDS` and the column to `BOOLEAN_INT_COLUMNS`. |
-| `server/src/utils/` | `server/src/utils/settingsResponse.js` | T | **2026-06-13:** add `icalReservationEnabled: Number(row.notifyIcalReservationEnabled) !== 0` to the `notifications` block. |
-| `server/src/routes/` | `server/src/routes/settings.js` | T | Pass the 3 new fields through (thin). |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | Part 1 fix: filter out only **engine-managed** auto-options (`autoOptionType && autoEnabled=1`); keep manually-selected non-auto options. Add `autoEnabled` to `optionMetaById`. This also un-breaks **property option defaults** that carry an `autoOptionType` (merged in by `mergePropertyDefaultsIntoPayload` then previously dropped). Defaults mechanism itself (paid → priced, offered → 0 via `offeredOptionIds`) is unchanged. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Add `listPendingPublicDevis()` → public-origin draft devis for the dashboard alert. |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/propertyIcalModel.js` | T | `syncSource` returns the list of `createdReservationIds`; `syncSourceAndRecord` fires the new-iCal notification for exactly those rows (best-effort, post-transaction). |
+| `server/src/domains/payments/controllers/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | After the devis is created + marked `requestOrigin='public'`, fire the new-site-devis notification (best-effort). |
+| `server/src/domains/dashboard/controllers/` | `server/src/domains/dashboard/controllers/dashboardController.js` | T | Add `publicDevisPending` handler returning `listPendingPublicDevis()`. |
+| `server/src/domains/dashboard/routes/` | `server/src/domains/dashboard/routes/dashboard.js` | T | Add `GET /api/dashboard/public-devis-pending`. |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/notificationService.js` | T | (existing) `notifyNewSiteDevis` / `notifyNewIcalReservation`. **2026-06-13:** `notifyNewIcalReservation` now also short-circuits (skip `'ical_disabled'`) when `notificationSettings().icalReservationEnabled` is false — before `resolveContext`/load, so a disabled platform email never even reads the row. `notifyNewSiteDevis` unchanged. **2026-10-27:** the platform name through `platformDisplay` (rule 17). |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailService.js` | — | Reused as-is (`createEmailService`, `send`). |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/settingsModel.js` | T | (existing) `notificationsEnabled`, `notificationRecipientEmail`. **2026-06-13:** add `notifyIcalReservationEnabled` to `COLUMNS` + `NUMERIC_DEFAULTS` (=1); `notificationSettings()` returns `icalReservationEnabled: Number(row.notifyIcalReservationEnabled) !== 0`. |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/settingsController.js` | T | (existing) notif fields. **2026-06-13:** add `{ input: 'icalReservationEnabled', column: 'notifyIcalReservationEnabled' }` to `NOTIFICATIONS_FIELDS` and the column to `BOOLEAN_INT_COLUMNS`. |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/settingsResponse.js` | T | **2026-06-13:** add `icalReservationEnabled: Number(row.notifyIcalReservationEnabled) !== 0` to the `notifications` block. |
+| `server/src/domains/settings/routes/` | `server/src/domains/settings/routes/settings.js` | T | Pass the 3 new fields through (thin). |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: add the 3 settings columns with defaults. |
 
 **Notes:**

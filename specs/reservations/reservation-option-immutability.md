@@ -32,7 +32,7 @@ reservations.
 The audit found two behaviors that still let option/property-default config bleed into an existing
 reservation:
 
-- **Update re-merge** ([reservationsController.js:422-447](../../server/src/controllers/reservationsController.js#L422-L447),
+- **Update re-merge** ([reservationsController.js:422-447](../../server/src/domains/reservations/controllers/reservationsController.js#L422-L447),
   `bed-config-in-linen-card.md` rule 4.bis): editing an existing reservation re-injects
   `countsAsBedLinen = 1` property-default options it didn't carry — so a pre-default-era reservation
   *gains* an option on save.
@@ -81,8 +81,8 @@ defaults are still configured from the Options page.
    The server enforces the same bound (rule 3 below): an update restores a carried offered default the
    payload dropped, and adds nothing else.
 5. **Kept — new reservations still receive property defaults.** The create-time merge
-   ([reservationsController.js create path](../../server/src/controllers/reservationsController.js#L281-L294))
-   and the devis merge ([devisModel.js](../../server/src/models/devisModel.js#L30-L49)) are unchanged.
+   ([reservationsController.js create path](../../server/src/domains/reservations/controllers/reservationsController.js#L281-L294))
+   and the devis merge ([devisModel.js](../../server/src/domains/devis/models/devisModel.js#L30-L49)) are unchanged.
 6. **Kept — per-property defaults stay configurable from the Options page** (Settings → Options, the
    per-property grid on an option). Only the property-page card is removed.
 7. **Libellé live (explicit decision).** Option `title` / `description` remain read live via the
@@ -117,8 +117,8 @@ defaults are still configured from the Options page.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Remove the update re-merge block; `reservationOptions = rawUpdateOptions`; keep the rule-7 bed-count invariant operating on the submitted options. Update the comments. |
-| `server/src/models/` | — | — | No change (`reservationsModel`, `financeModel`, `accountingModel` already read snapshots). |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | Remove the update re-merge block; `reservationOptions = rawUpdateOptions`; keep the rule-7 bed-count invariant operating on the submitted options. Update the comments. |
+| `server/src/domains/devis/models/` | — | — | No change (`reservationsModel`, `financeModel`, `accountingModel` already read snapshots). |
 | `server/src/database.js` | — | — | No schema change. |
 
 ### 4.2 Client side (`client/src/`)

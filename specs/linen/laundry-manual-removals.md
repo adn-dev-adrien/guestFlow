@@ -87,9 +87,9 @@ clean stock.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/models/` | `server/src/plugins/linen/manualAdditionsModel.js` | T | Stores a **signed** integer per type (the ≥ 0 clamp becomes a round); all-zero still deletes the row. |
-| `server/src/controllers/` | `server/src/plugins/linen/planningController.js` | T | `buildBlock` clamps every type at 0 after folding the manual sum (rule 3). |
-| `server/src/utils/` | `server/src/plugins/linen/linenInventory.js` | T | A negative manual value is applied as `dirty → clean`, capped at the dirty pile of that type (rules 4-5). |
+| `server/src/domains/catalogue/models/` | `server/src/plugins/linen/manualAdditionsModel.js` | T | Stores a **signed** integer per type (the ≥ 0 clamp becomes a round); all-zero still deletes the row. |
+| `server/src/domains/catalogue/controllers/` | `server/src/plugins/linen/planningController.js` | T | `buildBlock` clamps every type at 0 after folding the manual sum (rule 3). |
+| `server/src/domains/catalogue/utils/` | `server/src/plugins/linen/linenInventory.js` | T | A negative manual value is applied as `dirty → clean`, capped at the dirty pile of that type (rules 4-5). |
 | `server/src/database.js` | — | — | (none — the columns already exist and hold integers) |
 
 ### 4.2 Client side (`client/src/`)

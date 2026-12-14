@@ -49,28 +49,28 @@ rule, not a list of dates — and a rule can be applied to 2027 without anyone d
 |---|---|
 | Seasons with date ranges, colours, progressive tiers | `pricing_rules` + [PropertyPricingSeasonsPage.jsx](../../client/src/pages/PropertyPricingSeasonsPage.jsx) |
 | Minimum nights **per season and per date range** | [pricing-min-nights-per-range.md](pricing-min-nights-per-range.md), enforced at save with a force-override |
-| French public holidays, computed | [frenchHolidays.js](../../server/src/utils/frenchHolidays.js) |
+| French public holidays, computed | [frenchHolidays.js](../../server/src/domains/calendar/utils/frenchHolidays.js) |
 | Per-property closures | [establishment-closures.md](establishment-closures.md) |
 | Net-target → channel price gross-up | [platform-price-from-commission.md](../platforms/platform-price-from-commission.md) |
-| « Comprise dans le tarif » option tagging | [pricing.js:1387](../../server/src/utils/pricing.js#L1387) |
+| « Comprise dans le tarif » option tagging | [pricing.js:1387](../../server/src/domains/pricing/utils/pricing.js#L1387) |
 
 **What is missing.** Five gaps, four of them in the pricing engine and one structural:
 
 1. **No way to declare a tariff model.** Seasons are painted, one year at a time, by hand.
-2. **The extra-guest supplement is a per-stay flat fee.** [pricing.js:1155](../../server/src/utils/pricing.js#L1155)
+2. **The extra-guest supplement is a per-stay flat fee.** [pricing.js:1155](../../server/src/domains/pricing/utils/pricing.js#L1155)
    computes `extraGuestCount × extraGuestPrice` — no nights multiplier, no length-of-stay discount.
 3. **The platform grid rounds to the cent and excludes the direct channel**, and has no extra-guest
    column. The target rounds **up to the whole euro** — a price to display, not an amount to bill.
 4. **Nothing deducts included services from the tourist-tax base.** With cleaning and linen folded into
    the nightly rate, the accommodation amount that
-   [feeds the percentage-mode tourist tax](../../server/src/utils/pricing.js#L1578) inflates, and so
+   [feeds the percentage-mode tourist tax](../../server/src/domains/pricing/utils/pricing.js#L1578) inflates, and so
    does what gets declared to the commune.
 5. **No changeover-day constraint.** Nothing anywhere restricts arrivals or departures to a given
    weekday. Minimum nights exist; "Saturday to Saturday" does not.
 
 A sixth, smaller gap: progressive tiers are editable up to **14 nights** in the UI; beyond that the
 engine silently falls back to an unrelated legacy weekly formula
-([`buildDefaultProgressiveTiers`](../../server/src/utils/pricing.js#L151)), so a 20-night stay is not
+([`buildDefaultProgressiveTiers`](../../server/src/domains/pricing/utils/pricing.js#L151)), so a 20-night stay is not
 priced by the configured curve.
 
 **Deliberate departure from the source document.** It asks to *delete* the linen and cleaning
@@ -211,7 +211,7 @@ all-inclusive pricing as the first such recipe.
     | Thursday (bridge Friday) | Thu · Fri · Sat · Sun | Thursday, Friday, Saturday |
     | Wednesday, Saturday, Sunday | — | none |
 
-    Holidays come from [frenchHolidays.js](../../server/src/utils/frenchHolidays.js) — no list is
+    Holidays come from [frenchHolidays.js](../../server/src/domains/calendar/utils/frenchHolidays.js) — no list is
     hardcoded, so Easter and the movable feasts follow automatically.
 16bis. **A holiday block also imposes a minimum stay: its own length.** A « pont » is a commercial
     unit and can't be sold as a single isolated night. The block length gives the minimum directly —
@@ -455,7 +455,7 @@ all-inclusive pricing as the first such recipe.
 
 47. **Cleaning and linen are included, not deleted.** They stay as options on the Lodge, configured as
     property defaults marked « offered », which the engine already tags `includedInRate` and the summary
-    already renders « Comprise » at 0 € ([pricing.js:1387](../../server/src/utils/pricing.js#L1387)).
+    already renders « Comprise » at 0 € ([pricing.js:1387](../../server/src/domains/pricing/utils/pricing.js#L1387)).
     They are never billed on top of the nightly rate, on any channel.
 48. ~~**Their reference value is deducted from the tourist-tax base.**~~ **Repealed 2026-08-20** by
     [tourist-tax-base-accommodation-only.md](../tourist-tax/tourist-tax-base-accommodation-only.md), then
@@ -501,7 +501,7 @@ all-inclusive pricing as the first such recipe.
     alone would deny the pack to most of the very bookings it exists for. Commissioned channels
     (Airbnb, Booking, Abracadaroom, Abritel, Greengo, GitesDeFrance) get nothing — the single
     deliberate difference between a direct and a platform booking. One helper,
-    [`isDirectChannel`](../../server/src/utils/platformNameFormat.js), owns the list.
+    [`isDirectChannel`](../../server/src/domains/calendar/utils/platformNameFormat.js), owns the list.
 
 ### 3.10 Reference totals
 
@@ -711,9 +711,9 @@ Part B stay in core.
   rules 8-12, 64), `server/src/plugins/tariff-recipes/controller.js` (thin), `server/src/plugins/tariff-recipes/horizon.js` (daily horizon pass, rule 12), `server/src/plugins/tariff-recipes/attention.js` (Dashboard
   alert), `server/src/plugins/tariff-recipes/labels.js`, `server/src/plugins/tariff-recipes/platformCleaningFee.js`, `server/src/plugins/tariff-recipes/index.js` (routes + the `tariff_recipe_runs` migration),
   `server/src/plugins/tariff-recipes/recipes/*.json` (the bundled recipes: data, no code).
-- `server/src/utils/changeover.js` — pure arrival/departure weekday check (rules 21-24).
-  `server/src/utils/pricing.js` and `server/src/utils/pricing/platformPrice.js` — extra-guest per night, tier carry-forward,
-  `grossFromNet`; `server/src/models/propertiesModel.js` `platformPrices`; `server/src/database.js` — the §5 columns, idempotent.
+- `server/src/domains/reservations/utils/changeover.js` — pure arrival/departure weekday check (rules 21-24).
+  `server/src/domains/pricing/utils/pricing.js` and `server/src/domains/pricing/utils/pricing/platformPrice.js` — extra-guest per night, tier carry-forward,
+  `grossFromNet`; `server/src/domains/catalogue/models/propertiesModel.js` `platformPrices`; `server/src/database.js` — the §5 columns, idempotent.
 - `client/src/plugins/tariff-recipes/` — `client/src/plugins/tariff-recipes/TariffRecipesPage.jsx` (browser), `client/src/plugins/tariff-recipes/TariffRecipeCard.jsx` (card + apply
   preview dialog), `client/src/plugins/tariff-recipes/TariffRecipeRunsAlert.jsx`; core `client/src/pages/PropertyPricingSeasonsPage.jsx` hosts the card, the calendar
   markers + legend and the widened platform grid; `client/src/components/PricingSummary.jsx` renders the extra-guest, tax-base
@@ -733,15 +733,15 @@ Original summary:
 
 - **Server** — a new `server/src/plugins/tariff-recipes/store.js` (load, validate, resolve sources) and `server/src/plugins/tariff-recipes/seasonPlan.js`
   (pure derivation of a year's ranges from a recipe), a new `server/src/plugins/tariff-recipes/model.js` (diff and
-  apply), changeover validation in `server/src/utils/pricing.js` alongside the existing minimum-nights logic, plus
-  the four engine changes of Part B in `server/src/utils/pricing.js` and `propertiesModel.platformPrices`;
+  apply), changeover validation in `server/src/domains/pricing/utils/pricing.js` alongside the existing minimum-nights logic, plus
+  the four engine changes of Part B in `server/src/domains/pricing/utils/pricing.js` and `propertiesModel.platformPrices`;
   `server/src/scheduledTasks.js` extends horizons monthly; `server/src/database.js` gains five columns.
 - **Client** — a recipe browser page, a recipe card on the property tariff page with the apply preview
   dialog, changeover and minimum-nights markers plus a legend on the tariff calendar, the widened
   platform grid, and the extra-guest and tax-base lines in `PricingSummary`.
 - **One new feature component** (`TariffRecipeCard`); everything else composes existing generics.
 
-**Audit 2026-10-27 (rules 56-59).** `server/src/utils/pricing.js` — `lockedLineGrossOfFreeUnits` (56),
+**Audit 2026-10-27 (rules 56-59).** `server/src/domains/pricing/utils/pricing.js` — `lockedLineGrossOfFreeUnits` (56),
 `mergeNightlyBreakdownWithLocked` gated on the arrival date and returning the locked dates (57),
 `extraGuestNightSeason` + `tariffSnapshot.extraGuestNights` (58), `unpricedNights` /
 `hasUnpricedNights` (59). `client/src/components/PricingSummary.jsx` renders the rule-59 warning.
@@ -753,14 +753,14 @@ Original summary:
   `server/src/plugins/tariff-recipes/store.js` refuses tiers on a per-stay unit; `server/src/plugins/tariff-recipes/seasonPlan.js` keeps a block
   night's period override when the block adds nothing (rule 65);
   `client/src/plugins/tariff-recipes/TariffRecipeCard.jsx` lists `extraGuestChanges` in the preview.
-- **Adversarial review of the 2026-10-27 fixes (rules 66-67):** `server/src/utils/pricing.js` —
+- **Adversarial review of the 2026-10-27 fixes (rules 66-67):** `server/src/domains/pricing/utils/pricing.js` —
   `grantedFreeUnitsFor` / `consumedFreeUnitsFor` and the snapshot's `grantedFreeUnitsByOption` (66), the
-  replayed tier table stored verbatim (67); `server/src/models/reservationsModel.js` — `refreshTariffSnapshot`
-  stores the engine's snapshot as is; `server/src/controllers/reservationsController.js` refreshes it whenever the
+  replayed tier table stored verbatim (67); `server/src/domains/reservations/models/reservationsModel.js` — `refreshTariffSnapshot`
+  stores the engine's snapshot as is; `server/src/domains/reservations/controllers/reservationsController.js` refreshes it whenever the
   save writes the extras (66).
-- **Audit R24-DB-1 (rule 69):** `server/src/models/optionsModel.js` — `freeUnitsFor`, `persistPropertyPrices` re-inserts each row with its
-  free units, `get` carries `propertyFreeUnits`; `server/src/utils/optionValidation.js` — the `freeUnitsNeedPrice` refusal;
-  `server/src/controllers/optionsController.js` hands `storedFreeUnits` to it; `client/src/pages/options/OptionPropertyTable.jsx` prints the 422
+- **Audit R24-DB-1 (rule 69):** `server/src/domains/catalogue/models/optionsModel.js` — `freeUnitsFor`, `persistPropertyPrices` re-inserts each row with its
+  free units, `get` carries `propertyFreeUnits`; `server/src/domains/catalogue/utils/optionValidation.js` — the `freeUnitsNeedPrice` refusal;
+  `server/src/domains/catalogue/controllers/optionsController.js` hands `storedFreeUnits` to it; `client/src/pages/options/OptionPropertyTable.jsx` prints the 422
   under the row's « Prix » field, or under the property's row when the price type has no « Prix » column (reading below).
 
 ## 5. Data model

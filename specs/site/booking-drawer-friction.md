@@ -195,12 +195,12 @@ can either pay now or send a request without paying.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicQuote` adds `perPersonPerNight` (rule 8); `toPublicAvailability` adds `arrivals` (rule 10) and `nightPrices` (rule 13) |
-| `server/src/utils/` | `server/src/plugins/website-booking/publicArrivalWindows.js` | C | Pure function: from blocked dates, the per-night effective minimums and the window, returns `{ date, minNights, earliestDeparture }` for each bookable arrival (rule 10 + first edge case) |
-| `server/src/controllers/public/` | `server/src/plugins/website-booking/controllers/publicCatalogController.js` | T | `getAvailability` gathers the per-night minimums and nightly prices from the pricing engine and passes them to the projection |
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | `matchNightRule` + `effectiveMinNightsOf` extracted from `calculateBaseStayPrice` (one rule, used by both); exports `effectiveMinNightsForDate` and the existing `getRuleNightBaseForDate` |
-| `server/src/models/` | `server/src/models/propertiesModel.js` | T | `listPricingRules(id)` — the rules in the order the engine reads them (read-only) |
-| `server/src/routes/`, `server/src/database.js` | — | — | (none) |
+| `server/src/domains/pricing/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicQuote` adds `perPersonPerNight` (rule 8); `toPublicAvailability` adds `arrivals` (rule 10) and `nightPrices` (rule 13) |
+| `server/src/domains/pricing/utils/` | `server/src/plugins/website-booking/publicArrivalWindows.js` | C | Pure function: from blocked dates, the per-night effective minimums and the window, returns `{ date, minNights, earliestDeparture }` for each bookable arrival (rule 10 + first edge case) |
+| `server/src/domains/payments/controllers/public/` | `server/src/plugins/website-booking/controllers/publicCatalogController.js` | T | `getAvailability` gathers the per-night minimums and nightly prices from the pricing engine and passes them to the projection |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | `matchNightRule` + `effectiveMinNightsOf` extracted from `calculateBaseStayPrice` (one rule, used by both); exports `effectiveMinNightsForDate` and the existing `getRuleNightBaseForDate` |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | T | `listPricingRules(id)` — the rules in the order the engine reads them (read-only) |
+| `server/src/domains/catalogue/routes/`, `server/src/database.js` | — | — | (none) |
 
 `getAvailability` reads blocked nights 31 days past `to`, so an arrival near the end of the window
 still gets its true earliest departure; only `[from, to)` is returned in `blockedDates`.

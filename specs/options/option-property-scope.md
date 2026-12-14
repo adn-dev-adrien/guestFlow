@@ -50,8 +50,8 @@ The old implicit rule « no rows = all » is **removed everywhere**.
 | Layer | File | Responsibility |
 |---|---|---|
 | database | `server/src/database.js` | One-time migration: add marker `options.scopeMigratedV2`; for every option with no `property_options` row, insert a row per current property. |
-| models | `server/src/models/optionsModel.js` | `listForProperty`: drop the `NOT EXISTS (…) = global` clause → only options **linked to this property**. (create/update already replace the links from `propertyIds`.) |
-| pricing | `server/src/utils/pricing.js` | `getApplicableOptions`: drop `propertyIds.length === 0 ||` → keep only `propertyIds.includes(pid)`. |
+| models | `server/src/domains/catalogue/models/optionsModel.js` | `listForProperty`: drop the `NOT EXISTS (…) = global` clause → only options **linked to this property**. (create/update already replace the links from `propertyIds`.) |
+| pricing | `server/src/domains/pricing/utils/pricing.js` | `getApplicableOptions`: drop `propertyIds.length === 0 ||` → keep only `propertyIds.includes(pid)`. |
 
 ### 4.2 Client (`client/src/`)
 | Layer | File | Responsibility |

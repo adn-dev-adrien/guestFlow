@@ -41,7 +41,7 @@ The cleaning has no laundry impact, but the same shape makes it detectable only 
 [defer-arrival-complement-to-checkout.md](defer-arrival-complement-to-checkout.md) §3.1 had to rely on.
 
 **Second finding (2026-08-03), load-bearing here:** `insertCustomOptions` — run on **every fiche save** —
-does not write `sasArrivalOrigin` ([reservationsModel.js](../../server/src/models/reservationsModel.js)),
+does not write `sasArrivalOrigin` ([reservationsModel.js](../../server/src/domains/reservations/models/reservationsModel.js)),
 so the marker is silently reset to 0. A SAS re-opened after a fiche save no longer recognises its own
 lines (they degrade to « preserved » lines). Any marker this spec introduces must survive the same path.
 
@@ -143,10 +143,10 @@ still being removable by re-opening the SAS.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `commitArrivalSas`: accept `cleaningAdded` / `bathLinenAdded`; resolve + insert/remove the catalogue rows (rules 1-2, 6); extend the complement delta (rule 10). `insertOptions` / `replaceOptions`: carry `sasArrivalOrigin` per optionId (rule 9). New `getSasUpsellOptions(reservationId)` → `{ cleaning: { optionId, unitPrice, billedUnits, totalPrice, present, sasOrigin }, bathLinen: {…} }`, shared by the commit and the payload. |
-| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas`: `cleaning.included` / `bathLinen.available` gain the « …unless it is our own SAS row » nuance (rule 7) + expose `sasOrigin` so the client pre-selects the step. `commitArrival`: forward the two booleans. |
-| `server/src/utils/` | `server/src/utils/cleaningOption.js` | REUSE | Still the single « is this the cleaning? » matcher, now used for the migration's name match only. |
-| `server/src/utils/` | `server/src/utils/pricing.js` | REUSE | `getTypeMultiplier` for the billed units — same call the SAS quote already makes. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `commitArrivalSas`: accept `cleaningAdded` / `bathLinenAdded`; resolve + insert/remove the catalogue rows (rules 1-2, 6); extend the complement delta (rule 10). `insertOptions` / `replaceOptions`: carry `sasArrivalOrigin` per optionId (rule 9). New `getSasUpsellOptions(reservationId)` → `{ cleaning: { optionId, unitPrice, billedUnits, totalPrice, present, sasOrigin }, bathLinen: {…} }`, shared by the commit and the payload. |
+| `server/src/domains/pricing/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas`: `cleaning.included` / `bathLinen.available` gain the « …unless it is our own SAS row » nuance (rule 7) + expose `sasOrigin` so the client pre-selects the step. `commitArrival`: forward the two booleans. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/cleaningOption.js` | REUSE | Still the single « is this the cleaning? » matcher, now used for the migration's name match only. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | REUSE | `getTypeMultiplier` for the billed units — same call the SAS quote already makes. |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent `ALTER TABLE reservation_options ADD COLUMN sasArrivalOrigin INTEGER NOT NULL DEFAULT 0` + the one-shot migration of §3.4 (guarded by the column creation, logged). |
 | `server/src/tests/` | `server/src/tests/sas-commit.unit.test.js`, ~~`server/src/tests/sas-upsell-migration.unit.test.js`~~ (C) | T/C | Rules 1-14 (see §7). |
 

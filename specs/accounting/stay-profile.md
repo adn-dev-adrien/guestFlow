@@ -219,15 +219,15 @@ and the average basket per stay for each month of the exercise against last year
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/finance.js` | T | `GET /api/finance/stay-profile` |
-| `server/src/controllers/` | `server/src/controllers/stayProfileController.js` | C | Picks the dashboard's query parameters, calls the model, maps `{ ok:false, status, error }` |
-| `server/src/models/` | `server/src/models/stayProfileModel.js` | C | Composes the dashboard's `context` (window, logement, refusals), `financeModel.getSummary` (stays, « total de séjour », attribution), the dashboard's coverage and tracking start; channel per stay; monthly basket against last year |
-| `server/src/models/` | `server/src/models/financeDashboardModel.js` | T | Exposes `context`, `coverage`, `trackingStart`; its month N-1 reading calls `yearOverYear.lastYearReading` (same behaviour) |
-| `server/src/utils/` | `server/src/utils/stayProfile.js` | C | Pure: bucketing, whole-percent shares adding to 100, bar lengths, ranking, lead days, basket, delta, tourist tax removal |
-| `server/src/utils/` | `server/src/utils/stayTouristTaxInTotal.js` | C | Rule 22: the tourist tax inside a stay's « total de séjour », bucket by bucket |
-| `server/src/utils/` | `server/src/utils/financeWindow.js` | T | Rule 25: `ISO_MONTH` reads months 01-12 only |
-| `server/src/utils/` | `server/src/utils/yearOverYear.js` | T | `lastYearReading(ym, { today, snapshotKnown })`: rule 33's reading, shared with the dashboard |
-| `server/src/constants/` | `server/src/constants/stayProfileBuckets.js` | C | Every bucket boundary and label of rules 5-8, in one place |
+| `server/src/domains/finance/routes/` | `server/src/domains/finance/routes/finance.js` | T | `GET /api/finance/stay-profile` |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/stayProfileController.js` | C | Picks the dashboard's query parameters, calls the model, maps `{ ok:false, status, error }` |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/stayProfileModel.js` | C | Composes the dashboard's `context` (window, logement, refusals), `financeModel.getSummary` (stays, « total de séjour », attribution), the dashboard's coverage and tracking start; channel per stay; monthly basket against last year |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeDashboardModel.js` | T | Exposes `context`, `coverage`, `trackingStart`; its month N-1 reading calls `yearOverYear.lastYearReading` (same behaviour) |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/stayProfile.js` | C | Pure: bucketing, whole-percent shares adding to 100, bar lengths, ranking, lead days, basket, delta, tourist tax removal |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/stayTouristTaxInTotal.js` | C | Rule 22: the tourist tax inside a stay's « total de séjour », bucket by bucket |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/financeWindow.js` | T | Rule 25: `ISO_MONTH` reads months 01-12 only |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/yearOverYear.js` | T | `lastYearReading(ym, { today, snapshotKnown })`: rule 33's reading, shared with the dashboard |
+| `server/src/domains/pricing/constants/` | `server/src/domains/pricing/constants/stayProfileBuckets.js` | C | Every bucket boundary and label of rules 5-8, in one place |
 | `server/src/database.js` | — | — | (none — no schema change) |
 
 ### 4.2 Client side (`client/src/`)

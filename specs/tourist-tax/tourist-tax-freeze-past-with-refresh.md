@@ -58,7 +58,7 @@ applies to future stays).
 
 ## 4. Architecture
 
-> **Fat backend.** *(Reviewed 2026-11-26: the freeze decision is the server's — `frozenTouristTaxInputs` in `server/src/utils/reservationQuoteContext.js` — and the client only sends `refreshTouristTax`; the table rows below describe the original design.)* The **frozen amount is sourced server-side** from the stored
+> **Fat backend.** *(Reviewed 2026-11-26: the freeze decision is the server's — `frozenTouristTaxInputs` in `server/src/domains/reservations/utils/reservationQuoteContext.js` — and the client only sends `refreshTouristTax`; the table rows below describe the original design.)* The **frozen amount is sourced server-side** from the stored
 > reservation, and the engine is the single place that returns either the frozen or the live tax — so
 > `PricingSummary` stays dumb (it always renders `quote`).
 
@@ -66,8 +66,8 @@ applies to future stays).
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/utils/pricing.js` | `server/src/utils/pricing.js` | T | `calculateReservationQuote` accepts `freezeTouristTax` + `frozenTouristTaxTotal` + `frozenTouristTaxRate`. When `freezeTouristTax` is true, `touristTaxTotal` / `touristTaxOriginalTotal` / `touristTaxRate` are taken from the frozen inputs (not `computeTouristTaxBreakdown`); the offered/arrival/balance routing still applies to that amount. |
-| `server/src/controllers/reservationsController.js` | `server/src/controllers/reservationsController.js` | T | `calculatePrice`: when `req.body.freezeTouristTax` is truthy and a `reservationId` is given, read the stored `touristTaxTotal` / `touristTaxRate` from the reservation and pass them as the frozen inputs. |
+| `server/src/domains/pricing/utils/pricing.js` | `server/src/domains/pricing/utils/pricing.js` | T | `calculateReservationQuote` accepts `freezeTouristTax` + `frozenTouristTaxTotal` + `frozenTouristTaxRate`. When `freezeTouristTax` is true, `touristTaxTotal` / `touristTaxOriginalTotal` / `touristTaxRate` are taken from the frozen inputs (not `computeTouristTaxBreakdown`); the offered/arrival/balance routing still applies to that amount. |
+| `server/src/domains/reservations/controllers/reservationsController.js` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `calculatePrice`: when `req.body.freezeTouristTax` is truthy and a `reservationId` is given, read the stored `touristTaxTotal` / `touristTaxRate` from the reservation and pass them as the frozen inputs. |
 
 ### 4.2 Client (`client/src/`)
 

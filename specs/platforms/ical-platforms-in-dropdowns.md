@@ -15,7 +15,7 @@
 When the operator adds an iCal source on a property with a custom platform (the "autre" option, e.g.
 `Vrbo`), the platform name **is** persisted into the `platforms` table — `propertyIcalModel.createSource`
 / `updateSource` call `platformsModel.upsertByName(platformLabel)`
-([propertyIcalModel.js:128](../../server/src/models/propertyIcalModel.js#L128)).
+([propertyIcalModel.js:128](../../server/src/domains/calendar/models/propertyIcalModel.js#L128)).
 
 But the platform **dropdowns never read that table**. Both the reservation-form platform `<Select>`
 ([ReservationPage.js](../client/src/pages/ReservationPage.js)) and the iCal-source platform `<Select>`
@@ -63,10 +63,10 @@ form's platform selector and the iCal-source form's platform selector — withou
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/platforms.js` | C | `GET /api/platforms` → controller. Thin. |
-| `server/src/controllers/` | `server/src/controllers/platformsController.js` | C | `listNames` → `{ platforms: model.listNames() }`. |
-| `server/src/models/` | `server/src/models/platformsModel.js` | T | New `listNames()`: union of built-in names + table names, deduped/sorted; built-in names derived from `KNOWN_PLATFORM_COLORS`. |
-| `server/src/constants/` | `server/src/constants/platformColors.js` | — | Reused (source of the built-in slugs). |
+| `server/src/domains/calendar/routes/` | `server/src/domains/calendar/routes/platforms.js` | C | `GET /api/platforms` → controller. Thin. |
+| `server/src/domains/calendar/controllers/` | `server/src/domains/calendar/controllers/platformsController.js` | C | `listNames` → `{ platforms: model.listNames() }`. |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/platformsModel.js` | T | New `listNames()`: union of built-in names + table names, deduped/sorted; built-in names derived from `KNOWN_PLATFORM_COLORS`. |
+| `server/src/domains/calendar/constants/` | `server/src/domains/calendar/constants/platformColors.js` | — | Reused (source of the built-in slugs). |
 | `server/src/index.js` | `server/src/index.js` | T | Mount `/api/platforms`. |
 | `server/src/tests/` | `server/src/tests/platforms-list-names.unit.test.js` | C | Unit tests for rules 2–3 + the iCal-added-platform regression. |
 

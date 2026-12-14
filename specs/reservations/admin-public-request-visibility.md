@@ -47,8 +47,8 @@ the operator immediately sees and can process requests that arrived from WordPre
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/models/` | `server/src/models/devisModel.js` | T | `list()` accepts a `requestOrigin` filter (`'public'` → `requestOrigin='public'`; `'internal'` → NULL or non-public). `requestOrigin` is already surfaced per row via `SELECT d.*`. |
-| `server/src/controllers/` | `server/src/controllers/devisController.js` | — | No change — `list` already passes `req.query` through to the model. |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | `list()` accepts a `requestOrigin` filter (`'public'` → `requestOrigin='public'`; `'internal'` → NULL or non-public). `requestOrigin` is already surfaced per row via `SELECT d.*`. |
+| `server/src/domains/devis/controllers/` | `server/src/domains/devis/controllers/devisController.js` | — | No change — `list` already passes `req.query` through to the model. |
 
 ### 4.2 Client side (`client/src/`)
 

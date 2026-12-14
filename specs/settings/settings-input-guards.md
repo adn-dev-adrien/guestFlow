@@ -39,30 +39,30 @@ What the code does today (`origin/inte/plugins` 714ed5e4):
 - [PropertyPaymentTab.jsx:13-26](../../client/src/components/property/PropertyPaymentTab.jsx#L13) renders
   the four numbers as raw `<TextField type="number">` with no `min`/`max` — the native field lets the
   operator type `-3`.
-- [propertyValidation.js](../../server/src/utils/propertyValidation.js) checks `depositPercent`, the tourist
+- [propertyValidation.js](../../server/src/domains/catalogue/utils/propertyValidation.js) checks `depositPercent`, the tourist
   tax and the caution, but **none of the three day counts**.
-- [propertiesModel.js:79-91](../../server/src/models/propertiesModel.js#L79) `dayCountOr()` (replaced by `delayOf`, rule 45) turns a negative
+- [propertiesModel.js:79-91](../../server/src/domains/catalogue/models/propertiesModel.js#L79) `dayCountOr()` (replaced by `delayOf`, rule 45) turns a negative
   or non-numeric value into the policy default (7 / 30 / 7). So `-3` is *saved as 7* with a success
   toast: the operator believes he stored something he did not. There is no upper bound at all — `400`
   days is stored as is.
-- [paymentSchedule.js:34-38](../../server/src/utils/paymentSchedule.js#L34) `positiveDays()` repeats the
+- [paymentSchedule.js:34-38](../../server/src/domains/payments/utils/paymentSchedule.js#L34) `positiveDays()` repeats the
   same silent fallback when the schedule is derived.
 - Shadow data (2026-10-22): both properties hold `depositDueDays 7`, `balanceDaysBefore 30`,
   `cancelAfterBalanceDueDays 7` — inside the new bounds.
 
 ### 1.2 `depositDueDays = 0` — what it means today
 
-`resolveDepositDueDate` ([paymentSchedule.js:58-80](../../server/src/utils/paymentSchedule.js#L58)) gives
+`resolveDepositDueDate` ([paymentSchedule.js:58-80](../../server/src/domains/payments/utils/paymentSchedule.js#L58)) gives
 `bookingDate + 0` = **the booking day**. Everything downstream already copes:
 
 | Path | Effect of 0 today |
 |---|---|
-| Devis (quote, website request) | No effect: a devis's acompte is due on its validity date (payment-schedule rule 5), and a devis **never holds the dates** — the paid link converts it ([paymentPollRunner.js:58-72](../../server/src/utils/paymentPollRunner.js#L58)). The website's « Envoyer une demande sans payer » is a devis too. |
+| Devis (quote, website request) | No effect: a devis's acompte is due on its validity date (payment-schedule rule 5), and a devis **never holds the dates** — the paid link converts it ([paymentPollRunner.js:58-72](../../server/src/domains/payments/utils/paymentPollRunner.js#L58)). The website's « Envoyer une demande sans payer » is a devis too. |
 | Website « Payer » | Pays the acompte → converts → dates held. Already « paid to count ». |
 | Reservation created by the operator (fiche « Nouvelle réservation ») | **Holds the dates at once**, acompte due the same day, unpaid. |
-| Devis accepted by the operator (status « Accepté », [devisController.js:114](../../server/src/controllers/devisController.js#L114)) | Converts **without payment**: dates held, acompte unpaid. |
-| Acompte request e-mail (`deposit_request`, anchor `depositDueDate`, [emailLogModel.js:265](../../server/src/models/emailLogModel.js#L265)) | Proposed on the booking day (manual send mode). |
-| Dashboard deadlines ([paymentDeadlines.js:194-196](../../server/src/utils/paymentDeadlines.js#L194)) | Acompte late from the next day. |
+| Devis accepted by the operator (status « Accepté », [devisController.js:114](../../server/src/domains/devis/controllers/devisController.js#L114)) | Converts **without payment**: dates held, acompte unpaid. |
+| Acompte request e-mail (`deposit_request`, anchor `depositDueDate`, [emailLogModel.js:265](../../server/src/domains/emails/models/emailLogModel.js#L265)) | Proposed on the booking day (manual send mode). |
+| Dashboard deadlines ([paymentDeadlines.js:194-196](../../server/src/domains/payments/utils/paymentDeadlines.js#L194)) | Acompte late from the next day. |
 | Rule 47 cap (acompte never after the solde) | Unchanged — a same-day acompte cannot fall after the solde. |
 | Platform reservations | Never concerned: `depositDueDate` is NULL off the own channels (rule 6). |
 
@@ -74,18 +74,18 @@ the booking day », with no blocking. §3.3 keeps only the label and the website
 ### 1.3 Pool season — no « all year », no order check
 
 [PropertyStayTab.jsx:52-116](../../client/src/components/property/PropertyStayTab.jsx#L52): a « Piscine »
-switch and two `MonthDayField`s. The server ([propertyValidation.js:77-86](../../server/src/utils/propertyValidation.js#L77))
+switch and two `MonthDayField`s. The server ([propertyValidation.js:77-86](../../server/src/domains/catalogue/utils/propertyValidation.js#L77))
 checks each bound's format and « both or none », **never the order**. The J-7 overlap test
-([stayContentContext.js:255-262](../../server/src/utils/stayContentContext.js#L255)) assumes `start ≤ end`
+([stayContentContext.js:255-262](../../server/src/domains/emails/utils/stayContentContext.js#L255)) assumes `start ≤ end`
 within one year, so `10-01 → 05-31` silently matches nothing. Also: switching « Piscine » on without
 dates saves *no pool* and the switch is off again after reload (`poolOpen` is client-only state).
 
 ### 1.4 Plateformes — the server refuses, the field does not say so
 
 [PlatformsSettingsPage.jsx:133-144](../../client/src/pages/settings/PlatformsSettingsPage.jsx#L133): a free
-text field. The bulk save ([platformsController.js:101-105](../../server/src/controllers/platformsController.js#L101))
+text field. The bulk save ([platformsController.js:101-105](../../server/src/domains/calendar/controllers/platformsController.js#L101))
 **does** refuse `< 0` (« Entre 0 et 99,99 %. »), but only after Enregistrer, and the typed text stays.
-The legacy `PUT /api/platforms/:id/commission` ([platformsModel.js:215-218](../../server/src/models/platformsModel.js#L215))
+The legacy `PUT /api/platforms/:id/commission` ([platformsModel.js:215-218](../../server/src/domains/calendar/models/platformsModel.js#L215))
 *clamps* silently (`-5` → `0`); no client calls it any more. The page's slowness is handled by the
 `inte-performance` spec, not here.
 
@@ -101,9 +101,9 @@ rule 27 added the new card above them instead of absorbing them. Same endpoint, 
 
 ### 1.6 Instagram link — one URL, one e-mail
 
-`app_settings.instagramUrl` (validated by `validatePublicUrl`, [settingsController.js:89](../../server/src/controllers/settingsController.js#L89))
+`app_settings.instagramUrl` (validated by `validatePublicUrl`, [settingsController.js:89](../../server/src/domains/settings/controllers/settingsController.js#L89))
 is read in **one place**: the J+1 thank-you e-mail, paragraph `instagram` of the stay-text catalogue
-([stayTextCatalogue.js:92](../../server/src/utils/stayTextCatalogue.js#L92)) — `{{#if hasInstagram}}{{instagramParagraph}}`
+([stayTextCatalogue.js:92](../../server/src/domains/reservations/utils/stayTextCatalogue.js#L92)) — `{{#if hasInstagram}}{{instagramParagraph}}`
 in the J+1 template, `{{link}}` inside the sentence. The website does not read it (the WordPress footer
 has its own links; the public API does not expose it).
 
@@ -381,21 +381,21 @@ were written then withdrawn the same day; their numbers stay reserved._
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/inputLimits.js` | C | The limits descriptors (`PROPERTY_LIMITS`, `PLATFORM_LIMITS`), `parseBoundedNumber(value, limits)` → `{ value }` or `{ error }`, and `limitMessage(limits)` (rules 1, 5, 6, 8). Pure. |
-| `server/src/utils/` | `server/src/utils/propertyValidation.js` | T | Rules 9–11 (day counts, changed-only), 24–26 (pool mode, order, missing bound), 45–47 (stored value completes a lone bound; the pair is judged on change). |
-| `server/src/utils/` | `server/src/utils/poolSeason.js` | C | `resolvePoolSeason(body)` → stored bounds; `poolSeasonModeOf(start, end)` (rules 23–24). Pure. |
-| `server/src/models/` | `server/src/models/propertiesModel.js` | T | Writes the bounds from `resolvePoolSeason`; `delayOf` writes the validated value within the same bounds and falls back to the stored one only for an absent or refused field (rules 12, 45, 48); exposes `poolSeasonMode` + `limits` on read. |
-| `server/src/controllers/` | `server/src/controllers/propertiesController.js` | T | New `limits` handler behind `GET /properties/limits` (rule 8). |
-| `server/src/routes/` | `server/src/routes/properties.js` | T | One line: `GET /limits`. |
-| `server/src/controllers/` | `server/src/controllers/platformsController.js` | T | Legacy `setCommission` refuses (rule 30); `planRow` reads `PLATFORM_LIMITS` (rules 28–29); `listSettings` adds `limits` (rule 31). |
-| `server/src/models/` | `server/src/models/platformsModel.js` | T | `setCommissionPercent` refuses (returns `null`) outside 0–99.99, never clamps (rule 48). |
-| `server/src/utils/` | `server/src/utils/socialLinks.js` | C | `SOCIAL_NETWORKS` catalogue, `validateSocialLinks(list)` (rules 36–37), `instagramUrlOf(list)` (rule 42), `mergeLegacyInstagram(list, url)` (rule 43), `renderSocialLinks(list, lang)` (rule 39). Pure. |
-| `server/src/controllers/` | `server/src/controllers/settingsController.js` | T | `EMAILS_FIELDS` gains `socialLinks` (JSON, validated); keeps writing `instagramUrl` (rule 42); legacy `instagramUrl` input mapped (rule 43). |
-| `server/src/models/` | `server/src/models/settingsModel.js` | T | `socialLinks` in the readable/writable columns. |
-| `server/src/utils/` | `server/src/utils/settingsResponse.js` | T | Returns `emails.socialLinks` (parsed) and `emails.socialNetworks` (catalogue). |
-| `server/src/utils/` | `server/src/utils/stayContentContext.js` | T | `instagramParagraph` built from `socialLinks` via `renderSocialLinks` (rule 39); falls back to `instagramUrl` when the column is absent (minimal test DB). |
-| `server/src/utils/` | `server/src/migrations/socialLinksMigration.js` | C | Rule 41, idempotent, guarded by a `migrations` row (`social_links_from_instagram_v1`), the pattern of `balance_days_before_30_v1`; called from `server/src/database.js` after `applyGuestEmailSequenceSchema`. |
-| `server/src/utils/` | `server/src/utils/guestEmailSequenceSchema.js` + `server/src/database.js` | T | `app_settings.socialLinks TEXT NOT NULL DEFAULT '[]'` is added next to `instagramUrl` (same idempotent `addColumns`); `server/src/database.js` calls the migration. |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/inputLimits.js` | C | The limits descriptors (`PROPERTY_LIMITS`, `PLATFORM_LIMITS`), `parseBoundedNumber(value, limits)` → `{ value }` or `{ error }`, and `limitMessage(limits)` (rules 1, 5, 6, 8). Pure. |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/propertyValidation.js` | T | Rules 9–11 (day counts, changed-only), 24–26 (pool mode, order, missing bound), 45–47 (stored value completes a lone bound; the pair is judged on change). |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/poolSeason.js` | C | `resolvePoolSeason(body)` → stored bounds; `poolSeasonModeOf(start, end)` (rules 23–24). Pure. |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | T | Writes the bounds from `resolvePoolSeason`; `delayOf` writes the validated value within the same bounds and falls back to the stored one only for an absent or refused field (rules 12, 45, 48); exposes `poolSeasonMode` + `limits` on read. |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/propertiesController.js` | T | New `limits` handler behind `GET /properties/limits` (rule 8). |
+| `server/src/domains/catalogue/routes/` | `server/src/domains/catalogue/routes/properties.js` | T | One line: `GET /limits`. |
+| `server/src/domains/calendar/controllers/` | `server/src/domains/calendar/controllers/platformsController.js` | T | Legacy `setCommission` refuses (rule 30); `planRow` reads `PLATFORM_LIMITS` (rules 28–29); `listSettings` adds `limits` (rule 31). |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/platformsModel.js` | T | `setCommissionPercent` refuses (returns `null`) outside 0–99.99, never clamps (rule 48). |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/socialLinks.js` | C | `SOCIAL_NETWORKS` catalogue, `validateSocialLinks(list)` (rules 36–37), `instagramUrlOf(list)` (rule 42), `mergeLegacyInstagram(list, url)` (rule 43), `renderSocialLinks(list, lang)` (rule 39). Pure. |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/settingsController.js` | T | `EMAILS_FIELDS` gains `socialLinks` (JSON, validated); keeps writing `instagramUrl` (rule 42); legacy `instagramUrl` input mapped (rule 43). |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/settingsModel.js` | T | `socialLinks` in the readable/writable columns. |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/settingsResponse.js` | T | Returns `emails.socialLinks` (parsed) and `emails.socialNetworks` (catalogue). |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/stayContentContext.js` | T | `instagramParagraph` built from `socialLinks` via `renderSocialLinks` (rule 39); falls back to `instagramUrl` when the column is absent (minimal test DB). |
+| `server/src/domains/emails/utils/` | `server/src/migrations/socialLinksMigration.js` | C | Rule 41, idempotent, guarded by a `migrations` row (`social_links_from_instagram_v1`), the pattern of `balance_days_before_30_v1`; called from `server/src/database.js` after `applyGuestEmailSequenceSchema`. |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailSequenceSchema.js` + `server/src/database.js` | T | `app_settings.socialLinks TEXT NOT NULL DEFAULT '[]'` is added next to `instagramUrl` (same idempotent `addColumns`); `server/src/database.js` calls the migration. |
 | `server/src/middleware/` | — | — | (none) |
 | `server/src/scheduledTasks.js` | — | — | (none) |
 | `server/src/plugins/accounting-export/` | — | — | (none — rule 33) |

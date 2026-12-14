@@ -166,12 +166,12 @@ the Complément — without the operator having to think about it.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | New one-shot migration block gated by `migrations.force_extras_complement_on_platform_v1`. Calls a small util that does the bulk UPDATE on the 3 extras tables. |
-| `server/src/utils/` | `server/src/migrations/forceExtrasComplementOnPlatformMigration.js` | C | Extracted migration logic (so it's unit-testable in isolation). Returns `{ affectedReservations, affectedLines }`. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | In `replaceOptions` / `replaceCustomOptions` / `replaceResources` (+ the `insert*` variants that wrap them): when the reservation's `platform != 'direct'`, override `inComplement = 1` + NULL contribs on every inserted row, regardless of payload. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` (auto-options path) | T | The auto-options write path (currently in `replaceOptions` via the `autoOptionsInComplement` set passed by the controller) must include every auto-option for the reservation in the "forced" set when the platform is non-direct. |
-| `server/src/controllers/` | — | — | (none — controllers already pass the platform through; only the model needs the logic) |
-| `server/src/utils/pricing.js` | `server/src/utils/pricing.js` | — | (no change — the engine already drops forced lines from acompte/solde and pushes them into the Complément entry) |
-| `server/src/routes/` | — | — | (none) |
+| `server/src/domains/pricing/utils/` | `server/src/migrations/forceExtrasComplementOnPlatformMigration.js` | C | Extracted migration logic (so it's unit-testable in isolation). Returns `{ affectedReservations, affectedLines }`. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | In `replaceOptions` / `replaceCustomOptions` / `replaceResources` (+ the `insert*` variants that wrap them): when the reservation's `platform != 'direct'`, override `inComplement = 1` + NULL contribs on every inserted row, regardless of payload. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` (auto-options path) | T | The auto-options write path (currently in `replaceOptions` via the `autoOptionsInComplement` set passed by the controller) must include every auto-option for the reservation in the "forced" set when the platform is non-direct. |
+| `server/src/domains/reservations/controllers/` | — | — | (none — controllers already pass the platform through; only the model needs the logic) |
+| `server/src/domains/pricing/utils/pricing.js` | `server/src/domains/pricing/utils/pricing.js` | — | (no change — the engine already drops forced lines from acompte/solde and pushes them into the Complément entry) |
+| `server/src/domains/reservations/routes/` | — | — | (none) |
 | `server/src/middleware/` | — | — | (none) |
 | `server/src/scheduledTasks.js` | — | — | (none) |
 

@@ -19,7 +19,7 @@
 The « Suivi financier » → « Suivi opérationnel » → **Paiements en attente** table
 ([FinancePage.js](../client/src/pages/FinancePage.js) ~L398-486) shows, per past-unsettled
 reservation: Acompte, Solde, **Reste à payer**, Total de séjour. The "Reste à payer" comes from
-`computePaymentStatus().remainingDue` ([paymentStatus.js](../../server/src/utils/paymentStatus.js)),
+`computePaymentStatus().remainingDue` ([paymentStatus.js](../../server/src/domains/payments/utils/paymentStatus.js)),
 which is `finalPrice − (depositPaid ? deposit) − (balancePaid ? balance)` — it **ignores the two
 complements** (complément d'arrivée + complément de fin de séjour). So the operational view
 disagrees with the reservation fiche ([FinanceSection.js](../client/src/components/reservation/FinanceSection.js)),
@@ -29,7 +29,7 @@ Concretely: a stay whose deposit + balance are paid but whose complement is stil
 "Reste à payer" that doesn't reflect the complement, and the table has no column for it.
 
 The finance model already has the right primitives:
-[financeModel.js](../../server/src/models/financeModel.js) `totalSejour(r)` (sum of the 4 buckets,
+[financeModel.js](../../server/src/domains/finance/models/financeModel.js) `totalSejour(r)` (sum of the 4 buckets,
 caisse-interne complements excluded), `comptaCollected(r)` (paid, off-books excluded), and
 `isSettled(r)` (every applicable bucket paid / cash / disabled / zero).
 
@@ -95,9 +95,9 @@ fiche.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/models/` | `server/src/models/financeModel.js` | T | Add a pure `remainingToPay(r)` helper (sum of still-owed buckets, §3 rule 3); include it on each enriched reservation; add `remainingToPay` + `complementAmount` + `endOfStayComplementAmount` to `pending.totals`. |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | Add a pure `remainingToPay(r)` helper (sum of still-owed buckets, §3 rule 3); include it on each enriched reservation; add `remainingToPay` + `complementAmount` + `endOfStayComplementAmount` to `pending.totals`. |
 
-No change to `server/src/utils/paymentStatus.js`, accounting, or the API route shape (additive fields).
+No change to `server/src/domains/payments/utils/paymentStatus.js`, accounting, or the API route shape (additive fields).
 
 ### 4.2 Client (`client/src/`)
 

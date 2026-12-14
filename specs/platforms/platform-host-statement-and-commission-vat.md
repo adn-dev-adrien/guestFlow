@@ -260,17 +260,17 @@ line. The fiche, *Suivi financier*, *Taxes de séjour* and *Comptabilité* show 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/pricing/` | `server/src/utils/pricing/platformPayment.js` | T | Commission formula (rule 8), tax gap (rule 7), rate check (rule 11) |
-| `server/src/utils/pricing/steps/` | `server/src/utils/pricing/steps/platformGross.js`, `server/src/utils/pricing/steps/touristTax.js` | T | Rent from the statement + tax gap (rules 3, 7) |
-| `server/src/utils/` | `server/src/utils/platformStatementCorrection.js`, `server/src/utils/financeValidation.js` | T | Option-line adjustment and refusals (rules 2, 12) |
-| `server/src/models/` | `server/src/models/platformStatementModel.js` | T | Preview lines and warnings (rules 10–11) |
-| `server/src/models/` | `server/src/models/platformsModel.js` | T | `commissionVatRegime`, account proposal (rules 13–14) |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `platformOptionsAmount` persisted |
+| `server/src/domains/pricing/utils/pricing/` | `server/src/domains/pricing/utils/pricing/platformPayment.js` | T | Commission formula (rule 8), tax gap (rule 7), rate check (rule 11) |
+| `server/src/domains/pricing/utils/pricing/steps/` | `server/src/domains/pricing/utils/pricing/steps/platformGross.js`, `server/src/domains/pricing/utils/pricing/steps/touristTax.js` | T | Rent from the statement + tax gap (rules 3, 7) |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/platformStatementCorrection.js`, `server/src/domains/finance/utils/financeValidation.js` | T | Option-line adjustment and refusals (rules 2, 12) |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/platformStatementModel.js` | T | Preview lines and warnings (rules 10–11) |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/platformsModel.js` | T | `commissionVatRegime`, account proposal (rules 13–14) |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `platformOptionsAmount` persisted |
 | `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountingModel.js` | T | Regime, self-assessment lines (rules 13, 15) |
 | `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountingExport.js` | T | « Code TVA » column, self-assessment rows (rules 15–16) |
 | `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountPlan.js`, `server/src/plugins/accounting-export/settings.js` | T | Plan roles, VAT codes, labels, Mollie fee default (rules 14–18) |
 | `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/platformAccountsModel.js`, `server/src/plugins/accounting-export/controller.js` | T | Regime in GET/PUT; journal preview |
-| `server/src/utils/accounting/exporters/` | `server/src/utils/accounting/exporters/synthesis.js` | T | Self-assessed VAT in *Synthèse* (rule 15) |
+| `server/src/domains/finance/utils/accounting/exporters/` | `server/src/domains/finance/utils/accounting/exporters/synthesis.js` | T | Self-assessed VAT in *Synthèse* (rule 15) |
 | `server/src/plugins/*-intake/` | GdF `server/src/plugins/*-intake/intakeService.js`, Airbnb `server/src/plugins/*-intake/paymentBlock.js`, Booking `server/src/plugins/*-intake/intakeService.js` | T | Statement from the source (rules 19–21) |
 | `server/src/database.js` / `server/src/schema.sql` | — | T | Two columns, brut migration (rule 4) |
 

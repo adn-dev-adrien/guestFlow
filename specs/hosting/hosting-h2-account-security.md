@@ -340,7 +340,7 @@ Three gaps block selling GuestFlow to customers we do not sit next to:
     half is committed (`e2e/fixtures/accountSecurity.js`): anyone can sign a licence, a registry index
     or a support link for its public half. With `GUESTFLOW_MANAGED=1`, an instance whose
     `GUESTFLOW_LICENCE_PUBLIC_KEY` or `GUESTFLOW_REGISTRY_PUBLIC_KEY` is that key refuses to start
-    (`server/src/utils/testOnlyKeys.js`, checked first thing in `index.js`). Unmanaged installs, the
+    (`server/src/db/testOnlyKeys.js`, checked first thing in `index.js`). Unmanaged installs, the
     E2E server included, are unaffected.
 37. **The login e-mail never changes implicitly** (audit 2026-10-27; amends rule 27). Saving the
     « Entreprise » step silently replaced the bootstrap login with the company e-mail, and an operator
@@ -648,40 +648,40 @@ every change still writes the journal, the secret still never leaves the server 
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/auth.js` | T | `forgot`, `reset`, `2fa/*` endpoints, thin |
-| `server/src/controllers/` | `server/src/controllers/passwordResetController.js` | C | Rules 1–5 |
-| `server/src/controllers/` | `server/src/controllers/twoFactorController.js` | C | Rules 6–10 |
-| `server/src/controllers/` | `server/src/controllers/supportAccessController.js` | C | Rules 12–17 |
-| `server/src/models/` | `server/src/models/passwordResetModel.js`, `server/src/models/twoFactorModel.js`, `server/src/models/supportAccessModel.js` | C | Tokens, secrets, accesses, log |
+| `server/src/domains/settings/routes/` | `server/src/domains/settings/routes/auth.js` | T | `forgot`, `reset`, `2fa/*` endpoints, thin |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/passwordResetController.js` | C | Rules 1–5 |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/twoFactorController.js` | C | Rules 6–10 |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/supportAccessController.js` | C | Rules 12–17 |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/passwordResetModel.js`, `server/src/domains/settings/models/twoFactorModel.js`, `server/src/domains/settings/models/supportAccessModel.js` | C | Tokens, secrets, accesses, log |
 | `server/src/middleware/` | `server/src/middleware/supportAudit.js` | C | Rules 15, 18, 19: the support session's guard (by its session marker) and trace |
-| `server/src/utils/` | `server/src/utils/supportSessionPolicy.js` | C | Rules 15, 18: what a support session may not do, on the normalised path |
-| `server/src/utils/` | `server/src/utils/supportLogLabels.js` | C | Rule 20: the log entries worded for the customer |
-| `server/src/utils/` | `server/src/utils/rateLimiter.js` | C | Rule 3: an in-memory sliding window, swept and capped (express-rate-limit answers 429; the forgotten password must answer the same). Rule 8 is counted in `user_two_factor` |
-| shared | `server/src/utils/totp.js` | T (moved) | Rule 11: TOTP + backup codes, moved from ~~`control-plane/server/src/utils/totp.js`~~; the console requires it through `control-plane/server/src/utils/gf.js`, its existing shared location |
-| shared | `server/src/utils/supportAccess.js` | C | Rules 12, 14: the signed request and sign-in link, signed by the console and verified by the instance (same JWS as the licence) |
-| `server/src/utils/` | `server/src/utils/accountMailer.js`, `server/src/utils/deviceTrust.js`, `server/src/utils/httpError.js`, `server/src/utils/accountSecurityServices.js`, `server/src/utils/accountSecuritySchema.js` | C | The mail transport + dev outbox (rule 5), the trusted-device cookie (rule 7), controller errors, the wiring, the tables (§5) |
-| `server/src/routes/` | `server/src/routes/supportAccess.js`, `server/src/routes/users.js` | C/T | Paramètres › Accès du support (`buildRouter` for tests; a support session is flagged by its marker); `DELETE /api/users/:id/two-factor` (rule 9) |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/supportSessionPolicy.js` | C | Rules 15, 18: what a support session may not do, on the normalised path |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/supportLogLabels.js` | C | Rule 20: the log entries worded for the customer |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/rateLimiter.js` | C | Rule 3: an in-memory sliding window, swept and capped (express-rate-limit answers 429; the forgotten password must answer the same). Rule 8 is counted in `user_two_factor` |
+| shared | `server/src/domains/settings/utils/totp.js` | T (moved) | Rule 11: TOTP + backup codes, moved from ~~`control-plane/server/src/utils/totp.js`~~; the console requires it through `control-plane/server/src/utils/gf.js`, its existing shared location |
+| shared | `server/src/domains/settings/utils/supportAccess.js` | C | Rules 12, 14: the signed request and sign-in link, signed by the console and verified by the instance (same JWS as the licence) |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/accountMailer.js`, `server/src/domains/settings/utils/deviceTrust.js`, `server/src/shared/httpError.js`, `server/src/domains/settings/utils/accountSecurityServices.js`, `server/src/domains/settings/utils/accountSecuritySchema.js` | C | The mail transport + dev outbox (rule 5), the trusted-device cookie (rule 7), controller errors, the wiring, the tables (§5) |
+| `server/src/domains/settings/routes/` | `server/src/domains/settings/routes/supportAccess.js`, `server/src/domains/settings/routes/users.js` | C/T | Paramètres › Accès du support (`buildRouter` for tests; a support session is flagged by its marker); `DELETE /api/users/:id/two-factor` (rule 9) |
 | `server/src/middleware/` | `server/src/middleware/enforceSubscription.js` | T | Support decisions and the admin's « turn off » stay allowed when read-only |
 | `scripts/` | `server/scripts/reset-admin.js` | T | `--disable-2fa`; never restores the support account (rule 21, through `usersModel.resetAdminToDefault`) |
-| `server/src/models/` | `server/src/models/usersModel.js` | T | Rule 21: `isSupport` from `isSupportAccount`, `findSupportAccount()`, every write refuses the support row. Rule 63: `voidResetLinks` runs in the transaction of an email change, a password change, an admin reset and the `reset-admin` recovery; `softDelete` and the role write also drop the user's push devices (pwa-push rule 13) |
-| `server/src/models/` | `server/src/models/supportAccessModel.js` | C | `revoke` also deletes the support account's push devices (pwa-push rule 13) |
-| `server/src/utils/` | `server/src/utils/licence.js` | T | Rule 22: `slug()`, the instance's slug as the verified licence names it |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/usersModel.js` | T | Rule 21: `isSupport` from `isSupportAccount`, `findSupportAccount()`, every write refuses the support row. Rule 63: `voidResetLinks` runs in the transaction of an email change, a password change, an admin reset and the `reset-admin` recovery; `softDelete` and the role write also drop the user's push devices (pwa-push rule 13) |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/supportAccessModel.js` | C | `revoke` also deletes the support account's push devices (pwa-push rule 13) |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/licence.js` | T | Rule 22: `slug()`, the instance's slug as the verified licence names it |
 
 **Rules 38–53 (2026-10-28), server:**
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/controllers/` | `server/src/controllers/twoFactorController.js` | T | Rules 41–50: `start` returns `otpauthUri`, `issuer`, `accountLabel`; the password-free switch of a first activation, held by the enrolment's token (44, 54); atomic mail slots, gap, cap, hour (44, 55); `confirm` with `attemptsLeft` + worded message (42) and expiry (43); `cancel`; `sendCode` (44, 47); password + code re-auth (47); replacement keeping the current method until confirmed (48); the re-auth lock through the shared `reauthGuard` (49); the separate re-auth code (55); new event labels (50); `status` gains `enabledLabel`, `backupCodesTotal`, `backupCodesLabel`, `backupCodesLow`, `backupCodesWarning`, `eventsCount`, `reauthNeedsCode` |
-| `server/src/models/` | `server/src/models/twoFactorModel.js` | T | `setPending` stamps `pendingStartedAt` and the token's hash; `switchPending` keeps both; `reserveMailSlot` (the atomic slot, rule 55), `setActionCode` / `clearActionCode`; `dropPending` clears the enrolment (and its email code only); `activatePending(…, { keepEnabledAt })` for rule 48 (one transaction: method, secret, codes) |
-| `server/src/utils/` | `server/src/utils/accountSecuritySchema.js` | T | Additive columns of §5 (idempotent `ADD COLUMN` checks, run from `server/src/database.js`) |
-| `server/src/utils/` | `server/src/utils/accountSecurityServices.js` | T | Wires the company name reader (settings model) into the controller |
-| `server/src/utils/` | `server/src/utils/reauthGuard.js` | C | Rule 49: the shared confirmation-password limit (one `createWindowCounter` + the lock map), used by the second step's routes and `changePassword` |
-| `server/src/utils/` | `server/src/utils/rateLimiter.js` | — | Reused unchanged (rule 49) |
-| `server/src/utils/` | `server/src/utils/totp.js` | — | Reused unchanged: `otpauthUri({ secret, account, issuer })` already takes the label |
-| `server/src/utils/` | `server/src/utils/dashboardAttention.js` | T | Rule 51: title « Validation en deux étapes », detail « Compte protégé par le seul mot de passe. » |
-| `server/src/controllers/` | `server/src/controllers/authController.js` | T | `twoFactorCancel`, `twoFactorCode` through the existing `self` gate (rule 6's 2026-10-23 gate); `self` answers 204 when the handler returns nothing; `changePassword` goes through the shared guard (rule 49) |
-| `server/src/routes/` | `server/src/routes/auth.js` | T | `POST /2fa/cancel`, `POST /2fa/code` (thin) |
-| `server/src/utils/` | `server/src/utils/supportSessionPolicy.js` | — | Unchanged; covers the new writes (rule 53) |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/twoFactorController.js` | T | Rules 41–50: `start` returns `otpauthUri`, `issuer`, `accountLabel`; the password-free switch of a first activation, held by the enrolment's token (44, 54); atomic mail slots, gap, cap, hour (44, 55); `confirm` with `attemptsLeft` + worded message (42) and expiry (43); `cancel`; `sendCode` (44, 47); password + code re-auth (47); replacement keeping the current method until confirmed (48); the re-auth lock through the shared `reauthGuard` (49); the separate re-auth code (55); new event labels (50); `status` gains `enabledLabel`, `backupCodesTotal`, `backupCodesLabel`, `backupCodesLow`, `backupCodesWarning`, `eventsCount`, `reauthNeedsCode` |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/twoFactorModel.js` | T | `setPending` stamps `pendingStartedAt` and the token's hash; `switchPending` keeps both; `reserveMailSlot` (the atomic slot, rule 55), `setActionCode` / `clearActionCode`; `dropPending` clears the enrolment (and its email code only); `activatePending(…, { keepEnabledAt })` for rule 48 (one transaction: method, secret, codes) |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/accountSecuritySchema.js` | T | Additive columns of §5 (idempotent `ADD COLUMN` checks, run from `server/src/database.js`) |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/accountSecurityServices.js` | T | Wires the company name reader (settings model) into the controller |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/reauthGuard.js` | C | Rule 49: the shared confirmation-password limit (one `createWindowCounter` + the lock map), used by the second step's routes and `changePassword` |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/rateLimiter.js` | — | Reused unchanged (rule 49) |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/totp.js` | — | Reused unchanged: `otpauthUri({ secret, account, issuer })` already takes the label |
+| `server/src/domains/dashboard/utils/` | `server/src/domains/dashboard/utils/dashboardAttention.js` | T | Rule 51: title « Validation en deux étapes », detail « Compte protégé par le seul mot de passe. » |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/authController.js` | T | `twoFactorCancel`, `twoFactorCode` through the existing `self` gate (rule 6's 2026-10-23 gate); `self` answers 204 when the handler returns nothing; `changePassword` goes through the shared guard (rule 49) |
+| `server/src/domains/settings/routes/` | `server/src/domains/settings/routes/auth.js` | T | `POST /2fa/cancel`, `POST /2fa/code` (thin) |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/supportSessionPolicy.js` | — | Unchanged; covers the new writes (rule 53) |
 | `server/src/middleware/`, `server/src/tasks/` | — | — | None |
 
 ### 4.2 Console (`control-plane/`)
@@ -690,7 +690,7 @@ every change still writes the journal, the secret still never leaves the server 
 - The « Accès du support » block of `CustomerPage` (`control-plane/client/src/components/SupportAccessSection.jsx`).
 - `control-plane/server/src/utils/instances.js` (`readSupportAccess`), `control-plane/server/src/utils/licenceIssuer.js` (`writeFile`, shared by the
   licence and the request), `control-plane/server/src/routes/console.js` (`GET /customers/:id/support`,
-  `POST …/support/request`, `POST …/support/link`), `server/src/controllers/authController.js` (uses the shared TOTP).
+  `POST …/support/request`, `POST …/support/link`), `server/src/domains/settings/controllers/authController.js` (uses the shared TOTP).
 - The console reads the access state from the instance through the existing directory/licence channel.
   If it has none, it uses an authenticated endpoint
   `GET /api/support-access/state` with a console-signed request.
@@ -744,7 +744,7 @@ every change still writes the journal, the secret still never leaves the server 
     `useMediaQuery('(pointer: coarse)')`, presentational.
 - Rule 37 (2026-10-27): `client/src/pages/OnboardingPage.jsx` shows the « Utiliser aussi cette adresse pour se
   connecter » box at step 1 when `GET /api/onboarding` returns `login.canAdopt`; server
-  `server/src/controllers/onboardingController.js` (`adoptLoginEmail` only on `useAsLogin: true`, `login` in `get`).
+  `server/src/domains/settings/controllers/onboardingController.js` (`adoptLoginEmail` only on `useAsLogin: true`, `login` in `get`).
 
 ### 4.4 API
 

@@ -15,9 +15,9 @@
 > code and carry an inline note below: the J-7 / J-2 no longer recall the number — the Confirmation email
 > does (rule 12); the search lives in the global header, not on Calendrier + Dashboard (§8, §9 — mounted in
 > `client/src/App.jsx`); results include cancelled stays and carry `cancelled` / `cancelledAt` instead of
-> `status` (rules 8–9, §4.3 — `server/src/models/reservationsModel.js` `search()`); the collision 400 body
+> `status` (rules 8–9, §4.3 — `server/src/domains/reservations/models/reservationsModel.js` `search()`); the collision 400 body
 > is `{ error: <French message>, code: 'RESERVATION_NUMBER_TAKEN' }` (§4.3 —
-> `server/src/controllers/reservationsController.js` `reservationNumberOverrideError`); the email example
+> `server/src/domains/reservations/controllers/reservationsController.js` `reservationNumberOverrideError`); the email example
 > uses the current `AAAAMM###` format (§6).
 
 ---
@@ -31,7 +31,7 @@ unique index `ux_reservations_devisNumber`. Reservations (`kind = 'reservation'`
 there is nothing to quote on the phone, write on a contract, or search by.
 
 There is also **no reservation search** anywhere in the app. The `GET /reservations` list endpoint filters
-only by `propertyId` / `clientId` / date range ([reservationsModel.js:88](../../server/src/models/reservationsModel.js#L88));
+only by `propertyId` / `clientId` / date range ([reservationsModel.js:88](../../server/src/domains/reservations/models/reservationsModel.js#L88));
 to open a fiche today the operator must scroll the calendar or the dashboard. A name/number lookup pattern
 already exists server-side for emails (`/emails/eligible-reservations?q=` matches `firstName || ' ' || lastName`),
 which we can mirror.
@@ -98,7 +98,7 @@ The number is also **recalled to the guest in the J-7 and J-2 reminder emails**.
 12. _(Updated 2026-10-27: the shipped J-7 / J-2 copy no longer carries the line. The guest-email
     sequence rewrite ([guest-email-sequence.md](../emails/guest-email-sequence.md) §6.1, neutral copy of
     plugins-phase-p rule 13) moved the recall to the **Confirmation** email
-    (`server/src/utils/guestEmailSequenceTemplates.js` `CONFIRMATION_BODY`); the deposit reminder also
+    (`server/src/domains/emails/utils/guestEmailSequenceTemplates.js` `CONFIRMATION_BODY`); the deposit reminder also
     carries it (`utils/defaultEmailTemplatesRegistry.js`), and
     `server/src/tests/default-email-templates-registry.unit.test.js` asserts the J-2 has **no** number
     recap. The 2026-06 content migration in `database.js` still injects the line into a stored J-7 / J-2
@@ -185,21 +185,21 @@ The number is also **recalled to the guest in the J-7 and J-2 reminder emails**.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/reservations.js` | T | Add `GET /reservations/search` → `controller.search`. Route stays thin. |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `search(req,res)` (reads `q`, delegates to model). In `create`/`update`: generate `reservationNumber` when missing, accept an override, validate uniqueness → 400 `RESERVATION_NUMBER_TAKEN` on collision. `create` writes the row and its lines in one transaction (rule 13). |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `search({ q })` (the 5-way LIKE query, shaped + capped). `insertReservation`/`updateReservation` persist `reservationNumber` (`persistReservationNumber`: override verbatim, else keep/generate). `isReservationNumberTaken(number, exceptId)` + `getReservationNumber(id)`. |
-| `server/src/models/` | `server/src/models/devisModel.js` | T | `convertToReservation` calls `assignReservationNumberIfMissing` so a converted devis gets a number (rule 5). |
-| `server/src/models/` | `server/src/models/propertyIcalModel.js` | T | Each iCal-imported reservation calls `assignReservationNumberIfMissing` so iCal bookings are numbered too. |
-| `server/src/utils/` | `server/src/utils/reservationNumber.js` | C | Pure helpers: `monthPrefix`, `nextNumberForPrefix` (every numbered row counts, numeric max — rule 13), `repairNumberlessReservations(db)` (rule 14), `generateReservationNumber(db,{now})`, `assignReservationNumberIfMissing(db,id)` (the shared "number any reservation that lacks one" used by the side insert paths), `backfillReservationNumbers(db)`, `dehyphenateReservationNumbers(db)` (the one-shot format reformat). Mirrors `generateDevisNumber` but scoped to `reservationNumber`. |
-| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | New `vars.reservationNumber` + `flags.hasReservationNumber` (from the reservation row — both email loaders `SELECT *`). |
-| `server/src/utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js` | T | J-7 + J-2 bodies gain the gated `{{#if hasReservationNumber}}- N° de réservation : {{reservationNumber}}{{/if}}` recap line. |
-| `server/src/controllers/` | `server/src/controllers/dashboardController.js` | T | Rule 15 — `repairedReservationNumbers` (list) and `acknowledgeRepairedReservationNumber` (« Vu », 404 when not listed). |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Rule 15 — `listRepairedNumbers()` (shaped rows, empty without the column) and `acknowledgeRepairedNumber(id)`. |
-| `server/src/routes/` | `server/src/routes/dashboard.js` | T | Rule 15 — `GET /repaired-reservation-numbers`, `POST /repaired-reservation-numbers/:id/acknowledge`. |
+| `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js` | T | Add `GET /reservations/search` → `controller.search`. Route stays thin. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `search(req,res)` (reads `q`, delegates to model). In `create`/`update`: generate `reservationNumber` when missing, accept an override, validate uniqueness → 400 `RESERVATION_NUMBER_TAKEN` on collision. `create` writes the row and its lines in one transaction (rule 13). |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `search({ q })` (the 5-way LIKE query, shaped + capped). `insertReservation`/`updateReservation` persist `reservationNumber` (`persistReservationNumber`: override verbatim, else keep/generate). `isReservationNumberTaken(number, exceptId)` + `getReservationNumber(id)`. |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | `convertToReservation` calls `assignReservationNumberIfMissing` so a converted devis gets a number (rule 5). |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/propertyIcalModel.js` | T | Each iCal-imported reservation calls `assignReservationNumberIfMissing` so iCal bookings are numbered too. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationNumber.js` | C | Pure helpers: `monthPrefix`, `nextNumberForPrefix` (every numbered row counts, numeric max — rule 13), `repairNumberlessReservations(db)` (rule 14), `generateReservationNumber(db,{now})`, `assignReservationNumberIfMissing(db,id)` (the shared "number any reservation that lacks one" used by the side insert paths), `backfillReservationNumbers(db)`, `dehyphenateReservationNumbers(db)` (the one-shot format reformat). Mirrors `generateDevisNumber` but scoped to `reservationNumber`. |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | New `vars.reservationNumber` + `flags.hasReservationNumber` (from the reservation row — both email loaders `SELECT *`). |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | J-7 + J-2 bodies gain the gated `{{#if hasReservationNumber}}- N° de réservation : {{reservationNumber}}{{/if}}` recap line. |
+| `server/src/domains/dashboard/controllers/` | `server/src/domains/dashboard/controllers/dashboardController.js` | T | Rule 15 — `repairedReservationNumbers` (list) and `acknowledgeRepairedReservationNumber` (« Vu », 404 when not listed). |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Rule 15 — `listRepairedNumbers()` (shaped rows, empty without the column) and `acknowledgeRepairedNumber(id)`. |
+| `server/src/domains/dashboard/routes/` | `server/src/domains/dashboard/routes/dashboard.js` | T | Rule 15 — `GET /repaired-reservation-numbers`, `POST /repaired-reservation-numbers/:id/acknowledge`. |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent `ALTER TABLE reservations ADD COLUMN reservationNumber TEXT`; partial unique index `ux_reservations_reservationNumber`; one-shot backfill migration (migrations-table guard, key `reservation_number_backfill_v1`); a one-shot **drop-hyphens** migration (`reservation_number_drop_hyphens_v1`) reformatting original-format numbers `AAAA-MM-###`→`AAAAMM###` (custom/non-conforming left as-is, collision-safe); idempotent content REPLACE injecting the number line into already-seeded J-7/J-2 bodies. |
 
 **Notes:**
-- `generateReservationNumber` lives in `server/src/utils/` (pure, takes `db` + an injectable `now`) so the backfill and
+- `generateReservationNumber` lives in `server/src/domains/emails/utils/` (pure, takes `db` + an injectable `now`) so the backfill and
   the create path share one implementation and it is unit-testable without a clock.
 - Routes stay thin; all logic in controller/model/util.
 - No new dependency.

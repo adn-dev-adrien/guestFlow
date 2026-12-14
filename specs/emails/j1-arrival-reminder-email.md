@@ -83,7 +83,7 @@ charge, and/or to bring their nordic-bath gear (with the scheduled slot when set
    « ménage » (accent- and case-insensitive), OR whose linked option carries `autoOptionType = 'cleaning'`
    (fallback). This is the bug fix — operator-created "Ménage" options carry no `autoOptionType`, so the
    name match is what makes the detection reliable. Since 2026-08-01 this rule lives in the shared
-   [`utils/cleaningOption.js`](../../server/src/utils/cleaningOption.js) helper (`isCleaningOption`), also
+   [`utils/cleaningOption.js`](../../server/src/domains/pricing/utils/cleaningOption.js) helper (`isCleaningOption`), also
    consumed by the arrival SAS (`sasController`) so the email and the SAS can never disagree.
 10. **Nordic-bath reminder** appears only when the *Bain nordique* resource was booked —
     `{{#if hasNordicBath}}{{nordicBathReminder}}{{/if}}`. `hasNordicBath` is matched by **resource NAME**
@@ -119,13 +119,13 @@ charge, and/or to bring their nordic-bath gear (with the scheduled slot when set
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/controllers/` | `server/src/controllers/emailsController.js` | T | `loadReservationGraph` also loads `reservation_resources` joined with `resources.name`; passes `resources` into `buildContext`. Shared by preview + send + cron, so all stay in sync. |
-| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | New `vars.resourcesList`; flags `hasResources`, `cautionNotReceived` (`cautionAmount>0 && cautionReceived!=1`). `hasCleaningOption` via the shared `isCleaningOption` helper (`server/src/utils/cleaningOption.js`, 2026-08-01): option **NAME** contains « menage » OR `autoOptionType==='cleaning'` fallback — same helper the arrival SAS uses. New `hasNordicBath` flag (resource name contains « nordique ») + `vars.nordicBathReminder` (composed gear + optional slot sentence) + `vars.nordicBathSchedule` (from `reservation_resources.sessions`). Accepts a `resources` input array (rows carry `name` + `sessions`). |
-| `server/src/utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js` | T | `arrival_reminder_1d` def reworked: name "Rappel arrivée — J-2", new subject, `dayOffset = -2`, body with the stay date, GPS line, nordic-bath block. |
-| `server/src/utils/` | `server/src/migrations/migrateArrivalReminderJ2.js` | C | One-shot **force-sync** of the `arrival_reminder_1d` row to the registry def: overwrites `name`/`subject`/`body`/`dayOffset`, **preserves** `sendMode`/`enabled`. Idempotent, schema-guarded. |
+| `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailsController.js` | T | `loadReservationGraph` also loads `reservation_resources` joined with `resources.name`; passes `resources` into `buildContext`. Shared by preview + send + cron, so all stay in sync. |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | New `vars.resourcesList`; flags `hasResources`, `cautionNotReceived` (`cautionAmount>0 && cautionReceived!=1`). `hasCleaningOption` via the shared `isCleaningOption` helper (`server/src/domains/pricing/utils/cleaningOption.js`, 2026-08-01): option **NAME** contains « menage » OR `autoOptionType==='cleaning'` fallback — same helper the arrival SAS uses. New `hasNordicBath` flag (resource name contains « nordique ») + `vars.nordicBathReminder` (composed gear + optional slot sentence) + `vars.nordicBathSchedule` (from `reservation_resources.sessions`). Accepts a `resources` input array (rows carry `name` + `sessions`). |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | `arrival_reminder_1d` def reworked: name "Rappel arrivée — J-2", new subject, `dayOffset = -2`, body with the stay date, GPS line, nordic-bath block. |
+| `server/src/domains/emails/utils/` | `server/src/migrations/migrateArrivalReminderJ2.js` | C | One-shot **force-sync** of the `arrival_reminder_1d` row to the registry def: overwrites `name`/`subject`/`body`/`dayOffset`, **preserves** `sendMode`/`enabled`. Idempotent, schema-guarded. |
 | `server/src/database.js` | `server/src/database.js` | T | Run `migrateArrivalReminderJ2` once at boot (guarded by the `migrations` table, key `arrival_reminder_j2_overwrite_v1`), AFTER the exact-match J-1 content-migration chain so it has the final say. |
-| `server/src/utils/` | `server/src/utils/emailTemplateRenderer.js` | REUSE | Generic; resolves any vars/flags. No change. |
-| `server/src/models/` | `server/src/models/emailTemplatesModel.js`, `server/src/models/emailLogModel.js` | REUSE | The new template is just another row; pending-queue + send + log paths are type-agnostic. No change. |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailTemplateRenderer.js` | REUSE | Generic; resolves any vars/flags. No change. |
+| `server/src/domains/emails/models/` | `server/src/domains/emails/models/emailTemplatesModel.js`, `server/src/domains/emails/models/emailLogModel.js` | REUSE | The new template is just another row; pending-queue + send + log paths are type-agnostic. No change. |
 | `server/src/scheduledTasks.js` | — | REUSE | The J-2 row participates in the existing manual-pending pipeline (`dayOffset` drives the send date). No change. |
 
 **Notes:**

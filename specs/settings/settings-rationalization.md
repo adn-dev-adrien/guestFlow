@@ -411,29 +411,29 @@ one place.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/database.js` + `server/src/schema.sql` | | T | Drop the dead columns and `payment_methods`; normalise SMTP overrides (rule 12) |
-| `server/src/models/` | `server/src/models/settingsModel.js` | T | Remove `paymentTimings()` and dead columns; expose effective email identity |
-| `server/src/utils/` | `server/src/utils/emailIdentity.js` | C | Resolves sending address, login, sender name, recipient from Établissement + overrides |
-| `server/src/utils/` | ~~`server/src/utils/paymentTimingsValidation.js`~~ | D | Deleted |
-| `server/src/utils/` | `server/src/utils/propertyValidation.js` | C | Property form validation (rule 23a) |
-| `server/src/utils/` | `server/src/migrations/settingsRationalizationMigration.js` | C | One-shot steps: identity normalisation, templates back to manual, column drops |
-| `server/src/controllers/` | `server/src/controllers/propertiesController.js` + `server/src/models/propertiesModel.js` | T | Validation on create / update; `GET/PUT /api/properties/email-hooks` |
-| `server/src/controllers/` | `server/src/controllers/optionsController.js` | T | the catalogue (`GET /api/options/catalogue-view`) leaves out the per-property auto-options (rule 15); the old `?view=catalogue` on the plain list was removed (specs/tech/inte-performance.md) |
-| `server/src/utils/` | `server/src/utils/settingsResponse.js` | T | Return `footerTextEn`; return `smtp.derived` and `notifications.derivedRecipient` next to the stored overrides |
-| `server/src/controllers/` | `server/src/controllers/paymentsController.js` | T | Remove the timings GET/PUT |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Replace the `allowEditPastReservations` read by the per-request `unlockPast` flag, admin only (rule 17a) |
-| `server/src/utils/` | `server/src/utils/savePriceGuards.js` | C | Rule 35 — `unlockedPriceRefusal` (D21) and `unclaimedRise` (mid-stay-extras rule 20 reading of 2026-11-06), read by `applyUpdate` |
-| `server/src/utils/` | `server/src/utils/ledgerAmountEdit.js` | T | Rule 35 — `priceFrozen`: the solde editor of an unlocked started fiche moves no price |
-| `server/src/utils/` | `server/src/utils/autoSendPolicy.js`, `server/src/utils/emailAutoSendScheduler.js`, `server/src/utils/emailAutoSendRunner.js`, `server/src/utils/reservationEmailSender.js`, `server/src/utils/guestEmailSequenceRunner.js` | T | Per-template decision, no master switch (rule 17b) |
-| `server/src/controllers/` | `server/src/controllers/emailTemplatesController.js`, `server/src/controllers/emailsController.js`, `server/src/controllers/settingsController.js` | T | Sequence start date set on the first sequence template switched to `auto`; queue shape no longer depends on a switch (rule 17b) |
-| `server/src/controllers/` | `server/src/controllers/settingsController.js` | T | Drop `smtpPort`; accept the override fields; move commission/indemnity VAT out |
-| `server/src/controllers/` | `server/src/plugins/accounting-export/platformAccountsController.js` (or model) | T | Accept `vatRateCommission` + `vatRateCancellationCompensation` (admin + accountant) |
-| `server/src/controllers/` + `server/src/models/` | `server/src/controllers/platformsController.js` / `server/src/models/platformsModel.js` | T | One endpoint listing and updating all per-platform commercial fields |
-| `services/` | `server/src/utils/emailService.js`, `server/src/utils/notificationService.js`, `server/src/utils/emailContextBuilder.js`, `server/src/controllers/usersController.js` | T | Read the identity through `emailIdentity` |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/settingsModel.js` | T | Remove `paymentTimings()` and dead columns; expose effective email identity |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailIdentity.js` | C | Resolves sending address, login, sender name, recipient from Établissement + overrides |
+| `server/src/domains/emails/utils/` | ~~`server/src/utils/paymentTimingsValidation.js`~~ | D | Deleted |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/propertyValidation.js` | C | Property form validation (rule 23a) |
+| `server/src/domains/emails/utils/` | `server/src/migrations/settingsRationalizationMigration.js` | C | One-shot steps: identity normalisation, templates back to manual, column drops |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/propertiesController.js` + `server/src/domains/catalogue/models/propertiesModel.js` | T | Validation on create / update; `GET/PUT /api/properties/email-hooks` |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/optionsController.js` | T | the catalogue (`GET /api/options/catalogue-view`) leaves out the per-property auto-options (rule 15); the old `?view=catalogue` on the plain list was removed (specs/tech/inte-performance.md) |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/settingsResponse.js` | T | Return `footerTextEn`; return `smtp.derived` and `notifications.derivedRecipient` next to the stored overrides |
+| `server/src/domains/payments/controllers/` | `server/src/domains/payments/controllers/paymentsController.js` | T | Remove the timings GET/PUT |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | Replace the `allowEditPastReservations` read by the per-request `unlockPast` flag, admin only (rule 17a) |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/savePriceGuards.js` | C | Rule 35 — `unlockedPriceRefusal` (D21) and `unclaimedRise` (mid-stay-extras rule 20 reading of 2026-11-06), read by `applyUpdate` |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/ledgerAmountEdit.js` | T | Rule 35 — `priceFrozen`: the solde editor of an unlocked started fiche moves no price |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/autoSendPolicy.js`, `server/src/domains/emails/utils/emailAutoSendScheduler.js`, `server/src/domains/emails/utils/emailAutoSendRunner.js`, `server/src/domains/reservations/utils/reservationEmailSender.js`, `server/src/domains/emails/utils/guestEmailSequenceRunner.js` | T | Per-template decision, no master switch (rule 17b) |
+| `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailTemplatesController.js`, `server/src/domains/emails/controllers/emailsController.js`, `server/src/domains/settings/controllers/settingsController.js` | T | Sequence start date set on the first sequence template switched to `auto`; queue shape no longer depends on a switch (rule 17b) |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/settingsController.js` | T | Drop `smtpPort`; accept the override fields; move commission/indemnity VAT out |
+| `server/src/domains/settings/controllers/` | `server/src/plugins/accounting-export/platformAccountsController.js` (or model) | T | Accept `vatRateCommission` + `vatRateCancellationCompensation` (admin + accountant) |
+| `server/src/domains/calendar/controllers/` + `server/src/domains/calendar/models/` | `server/src/domains/calendar/controllers/platformsController.js` / `server/src/domains/calendar/models/platformsModel.js` | T | One endpoint listing and updating all per-platform commercial fields |
+| `services/` | `server/src/domains/emails/utils/emailService.js`, `server/src/domains/emails/utils/notificationService.js`, `server/src/domains/emails/utils/emailContextBuilder.js`, `server/src/domains/settings/controllers/usersController.js` | T | Read the identity through `emailIdentity` |
 | `server/src/scheduledTasks.js` | | T | Constants for the school-holiday sync |
-| `server/src/routes/` | ~~`server/src/routes/schoolHolidays.js`~~ | T | Remove `sync-settings` |
-| `server/src/controllers/` | `server/src/controllers/settingsSummaryController.js` | C | Rule 25 — one state line per page, from the database, the settings row and the plugin views |
-| `server/src/utils/` | `server/src/utils/smtpPresets.js` | C | Rule 28 — providers, domain → provider, MX lookup with an injected resolver, timeout and cache, the French messages |
-| `server/src/controllers/` + `server/src/routes/` | `server/src/controllers/settingsController.js`, `server/src/routes/settings.js` | T | Rule 28 — `updateSettings` (now async) fills an empty host from the provider; `POST /smtp-detect`; `GET /summary` |
+| `server/src/domains/settings/routes/` | ~~`server/src/routes/schoolHolidays.js`~~ | T | Remove `sync-settings` |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/settingsSummaryController.js` | C | Rule 25 — one state line per page, from the database, the settings row and the plugin views |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/smtpPresets.js` | C | Rule 28 — providers, domain → provider, MX lookup with an injected resolver, timeout and cache, the French messages |
+| `server/src/domains/settings/controllers/` + `server/src/domains/settings/routes/` | `server/src/domains/settings/controllers/settingsController.js`, `server/src/domains/settings/routes/settings.js` | T | Rule 28 — `updateSettings` (now async) fills an empty host from the provider; `POST /smtp-detect`; `GET /summary` |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -495,7 +495,7 @@ one place.
 
 **Integrated review of inte/plugins (2026-10-19)** — rules 29–31:
 - Client `client/src/constants/emailNames.js` (new): mirror of the shipped emails' names of
-  `server/src/utils/emailTimeline.js`; `client/src/constants/settingsMenu.js` reads it for the keywords of
+  `server/src/domains/emails/utils/emailTimeline.js`; `client/src/constants/settingsMenu.js` reads it for the keywords of
   « Textes des emails ». `client/src/utils/settingsSearch.js` names the keyword holding every word typed.
 - Client `client/src/App.jsx`: the settings group rows are links; a `NavChevron` (now with `controls`) folds them.
 - Client `client/src/pages/settings/SettingsHomePage.jsx`: the shorter placeholder.

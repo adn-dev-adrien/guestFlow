@@ -219,11 +219,11 @@ the top bar says which page is open.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/dashboard.js` | T | `GET /attention`; wires the core sources (`coreAttentionSources`, exported for the key check) |
-| `server/src/routes/` | `server/src/routes/emails.js`, `server/src/routes/emailReadiness.js` | T | Export their controller so the attention read calls the same handler |
-| `server/src/controllers/` | `server/src/controllers/dashboardAttentionController.js` | C | Reads every core subject and every live plugin subject through their own handlers, builds the payload |
-| `server/src/utils/` | `server/src/utils/dashboardAttention.js` | C | Pure: severities, core subject summaries (titles, details, plurals), filter/sort/split/total |
-| `server/src/utils/` | `server/src/utils/handlerPayload.js` | C | Runs an Express handler in-process: `{ ok, body }` or `{ ok: false, reason }` (rule 20) |
+| `server/src/domains/dashboard/routes/` | `server/src/domains/dashboard/routes/dashboard.js` | T | `GET /attention`; wires the core sources (`coreAttentionSources`, exported for the key check) |
+| `server/src/domains/emails/routes/` | `server/src/domains/emails/routes/emails.js`, `server/src/domains/emails/routes/emailReadiness.js` | T | Export their controller so the attention read calls the same handler |
+| `server/src/domains/dashboard/controllers/` | `server/src/domains/dashboard/controllers/dashboardAttentionController.js` | C | Reads every core subject and every live plugin subject through their own handlers, builds the payload |
+| `server/src/domains/dashboard/utils/` | `server/src/domains/dashboard/utils/dashboardAttention.js` | C | Pure: severities, core subject summaries (titles, details, plurals), filter/sort/split/total |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/handlerPayload.js` | C | Runs an Express handler in-process: `{ ok, body }` or `{ ok: false, reason }` (rule 20) |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js`, `server/src/plugins/sdk/version.js` | T | `ctx.attention(...)`, record field `attention`, SDK 1.4.0 |
 | `server/src/plugins/gate-access/` | `server/src/plugins/gate-access/index.js`, `server/src/plugins/gate-access/attention.js`, `server/src/plugins/gate-access/manifest.json` | T | Subject `gate-keys` (pinned) |
 | `server/src/plugins/linen/` | `server/src/plugins/linen/index.js`, `server/src/plugins/linen/attention.js`, `server/src/plugins/linen/manifest.json` | T | Subject `linen-shortage` |

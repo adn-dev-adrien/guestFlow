@@ -20,7 +20,7 @@ amount currently configured on the property. It is a **frozen snapshot** copied 
 - Manual creation: `cautionAmount: prop.defaultCautionAmount ?? 500`
   ([ReservationPage.jsx:947](../../client/src/pages/ReservationPage.jsx#L947)).
 - iCal import: `property.defaultCautionAmount || 0`
-  ([propertyIcalModel.js:468](../../server/src/models/propertyIcalModel.js#L468)).
+  ([propertyIcalModel.js:468](../../server/src/domains/calendar/models/propertyIcalModel.js#L468)).
 
 Every read path then displays that stored snapshot:
 - SAS — `r.cautionAmount` ([ReservationSasDialog.jsx:527](../../client/src/plugins/sas/ReservationSasDialog.jsx#L527)),
@@ -28,7 +28,7 @@ Every read path then displays that stored snapshot:
 - Fiche pricing card — `form.cautionAmount` ([PricingSummary.jsx:775](../../client/src/components/PricingSummary.jsx#L775)),
   **display-only, no editable input exists**.
 - ReservationCard « Caution à percevoir » + Dashboard — `r.cautionAmount` from `reservationsModel.list`.
-- Reminder emails — `r.cautionAmount` ([emailContextBuilder.js:268](../../server/src/utils/emailContextBuilder.js#L268)).
+- Reminder emails — `r.cautionAmount` ([emailContextBuilder.js:268](../../server/src/domains/emails/utils/emailContextBuilder.js#L268)).
 
 **Symptom (confirmed by the user):** the operator changed the property's « Caution par défaut »
 in Settings **after** reservations already existed. Those reservations keep the old snapshot, so the
@@ -100,9 +100,9 @@ again, even if the property's default changes afterwards.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | **Read:** `getByIdWithDetails` + `list` select `p.defaultCautionAmount` and return the **effective** caution (received ? stored : property). **Write:** `commitArrivalSas` freezes `cautionAmount = property.defaultCautionAmount` when setting `cautionReceived = 1`. |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `markPayment`: when `cautionReceived` → 1, also freeze `cautionAmount` from the property (single UPDATE with a subselect). |
-| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | Compute `cautionAmountNum` as `cautionReceived ? r.cautionAmount : property.defaultCautionAmount`. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | **Read:** `getByIdWithDetails` + `list` select `p.defaultCautionAmount` and return the **effective** caution (received ? stored : property). **Write:** `commitArrivalSas` freezes `cautionAmount = property.defaultCautionAmount` when setting `cautionReceived = 1`. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `markPayment`: when `cautionReceived` → 1, also freeze `cautionAmount` from the property (single UPDATE with a subselect). |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | Compute `cautionAmountNum` as `cautionReceived ? r.cautionAmount : property.defaultCautionAmount`. |
 | `server/src/tests/` | `server/src/tests/reservations-caution-live.unit.test.js` | C | Not-received reservation returns property default; received reservation keeps frozen amount; freeze-on-receipt writes the property value; email context follows the same rule. |
 | `server/src/database.js` | — | — | (none — no schema change, no migration) |
 

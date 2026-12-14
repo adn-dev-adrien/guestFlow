@@ -305,14 +305,14 @@ fonctionnement que pour les logements pour les ajouts d'option ou service durant
 |---|---|---|---|
 | plugin controller | `server/src/plugins/hourly-resources/controller.js` | T (if needed) | `GET /resource-bookings/:id` answers the same shape as a row of the week list (`actions`, `cardState`, payment, invoice, frozen): the page has no week to read it from |
 | plugin controller / model | `server/src/plugins/hourly-resources/controller.js`, `server/src/plugins/hourly-resources/visitModel.js` | T | `arrivalSasDone` + reception-only `arrivalSasLock` on every booking payload (replaces `actions.arrive`); the commit window binds reception only |
-| core util | `server/src/utils/sasEditWindow.js` | — | Reused: `sasLockReason` |
+| core util | `server/src/domains/reservations/utils/sasEditWindow.js` | — | Reused: `sasLockReason` |
 | core controller | planning-today controller (`api.getPlanningToday`) | T | Asks plugin contributions for the day's arrivals, merges and orders them by time |
 | plugin server module | `plugins/hourly-resources/…` (contribution) | C | The day's outside visits as `arrivals[]` items, `kind: 'visit'`, reception projection without finance |
 | plugin model | `server/src/plugins/hourly-resources/ficheModel.js` | T | `pageOf(row)`: the fiche's whole payload (booking, resource summary, occupied slots, options, summary figures, ledger rows, payment link, version) |
 | plugin module | `server/src/plugins/hourly-resources/visitLedger.js` | C | The visit's payments as ledger rows in the reservation ledger's row contract (`formatEuros` / `shortDate` and the tender words of the core are reused) |
 | plugin module | `server/src/plugins/hourly-resources/summaryFigures.js`, `server/src/plugins/hourly-resources/draftSummary.js`, `server/src/plugins/hourly-resources/sessionAdjust.js` | C | The summary figures read off a sale document (stored or quoted); the same for a preview draft; the pure rules of the adjusted price / reduction / frozen amount |
 | plugin model | `server/src/plugins/hourly-resources/visitModel.js` | T | `writeSale` (options, typed prices, session re-priced), `syncOptions`, `applyPricing`, `amendPayment`; `pay` and `amendPayment` validate the payment's date |
-| core util | `server/src/utils/standaloneSale.js`, `server/src/models/standalonePaymentsModel.js` | T | `setLineTotal` (a stored line's total moved, its catalogue figure kept) and `amendPayment` (a counter payment re-validated and re-filed); `paymentsOf` rows carry the shortfall |
+| core util | `server/src/domains/payments/utils/standaloneSale.js`, `server/src/domains/payments/models/standalonePaymentsModel.js` | T | `setLineTotal` (a stored line's total moved, its catalogue figure kept) and `amendPayment` (a counter payment re-validated and re-filed); `paymentsOf` rows carry the shortfall |
 | plugin migration | `server/src/plugins/hourly-resources/migrations.js` | T | `resource_bookings_fiche_pricing_v18`: three nullable columns (§5) |
 | tests | `server/src/plugins/hourly-resources/tests/outside-booking-fiche-page.{sas-lock,payload,reconciliation}.unit.test.js` | C | Lock per role and day (`done`/`past`/`future`, admin never locked), reception commit refused outside the window and admin allowed; the payload; options as sale lines; adjusted price; mark paid / modify / adjusted amount; reconciliation (rule 28) |
 

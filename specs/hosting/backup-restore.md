@@ -60,7 +60,7 @@ command, and bring a crashed/replaced Raspberry Pi back to that exact state with
 10. Restore removes any stale `guestflow.db-wal` / `guestflow.db-shm` on the target — they belong
     to the *replaced* database file and would corrupt the restored one.
 11. Restore stops PM2 before writing, re-creates the `current/server/{guestflow.db,.env.local}`
-    symlinks a release expects (`server/src/utils/releaseLinks.js`, self-update rule 25b), and restarts PM2 afterwards.
+    symlinks a release expects (`server/src/domains/settings/utils/releaseLinks.js`, self-update rule 25b), and restarts PM2 afterwards.
 12. Restore refuses to run against a directory that does not contain both `guestflow.db` and
     `.env.local`, and asks for confirmation before overwriting production (`--yes` to skip).
 13. No host, IP or absolute path is hardcoded: the Pi is given by `--host` / `$GUESTFLOW_SSH_HOST`,

@@ -59,7 +59,7 @@ Prix total client           784,05 €   (dont 36,65 € de frais de dossier)
 The operator naturally types the owner-facing total **733** (= 653 + 80), which excludes the tax. The
 engine then subtracts its own estimate of the tax (6 adults × 2 nuits × 1,20 € = 14,40 €) twice over:
 
-- from the brut back-solve ([pricing.js:2062](../../server/src/utils/pricing.js#L2062)) → `finalPrice`
+- from the brut back-solve ([pricing.js:2062](../../server/src/domains/pricing/utils/pricing.js#L2062)) → `finalPrice`
   lands on 718,60 instead of 733, so the CA and the VAT collected are both under-stated;
 - from « Calculer la commission »
   ([FinanceSection.jsx:506](../../client/src/components/reservation/FinanceSection.jsx#L506)) → the stored
@@ -164,9 +164,9 @@ tourist-tax figure it estimated itself.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | Remove `offeredTouristTaxInBrut` from the pinned-accommodation back-solve (~L2058-2062); the `reversedTouristTaxInBrut` term stays. Quote fields (`touristTaxOriginalTotal`, `touristTaxOfferedByPlatform`) are unchanged — the cascade still consumes them. |
-| `server/src/models/` | `server/src/plugins/accounting-export/accountingModel.js` | — | (none — rule 9) |
-| `server/src/utils/` | `server/src/plugins/accounting-export/accountingExport.js` | — | (none — rule 9) |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Remove `offeredTouristTaxInBrut` from the pinned-accommodation back-solve (~L2058-2062); the `reversedTouristTaxInBrut` term stays. Quote fields (`touristTaxOriginalTotal`, `touristTaxOfferedByPlatform`) are unchanged — the cascade still consumes them. |
+| `server/src/domains/pricing/models/` | `server/src/plugins/accounting-export/accountingModel.js` | — | (none — rule 9) |
+| `server/src/domains/pricing/utils/` | `server/src/plugins/accounting-export/accountingExport.js` | — | (none — rule 9) |
 | `server/src/database.js` | — | — | (none — no schema change) |
 | `server/src/tests/` | `server/src/tests/pricing-platform-tourist-tax-reversed-brut.unit.test.js` | T | Invert the « offered tax is taken OUT of the brut » test into « the brut is already net of the offered tax → `finalPrice = brut` »; the reversed + owner guards stay as they are. **Also hosts the Victor regression** (GdF, 6 adultes + 2 enfants, 2 nuits, brut 733, ménage 80 → `finalPrice` 733, accommodation 653, net 668): this is the only pricing fixture with a `platforms` table + a tourist tax, which the case needs. |
 | `server/src/tests/` | `server/src/plugins/accounting-export/tests/accounting-offered-tax-platform-entry.unit.test.js` | C | End-to-end proof of the accountant's entry: the Victor reservation through `accountingModel` + `accountingExport` yields the six lines of §1, balanced at 733,00, with `hasVatOnCommission = 1`. |

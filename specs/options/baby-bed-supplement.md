@@ -21,7 +21,7 @@ is an independent physical resource, not a linen item (specs/linen/bed-config-in
 follow-up 2026-06-08).
 
 Today that counter is **purely operational**: it feeds the availability check
-([`getBabyBedAvailability`](../../server/src/models/resourcesModel.js#L168), stock held by the « Lit bébé »
+([`getBabyBedAvailability`](../../server/src/domains/catalogue/models/resourcesModel.js#L168), stock held by the « Lit bébé »
 row of the *resources* catalogue), the J-7 e-mail notice (specs/emails/j7-email-baby-beds.md) and the laundry
 aggregation. **It bills nothing.** The public widget even advertises the cot as
 « Gratuit, selon disponibilité »
@@ -32,8 +32,8 @@ Adrien now sells the cot: **5 € per cot for the whole stay**, whatever the num
 The engine already knows how to derive an option line by itself: an option flagged
 `autoOptionType` + `autoEnabled = 1` is built by the pricing engine from the reservation's own fields
 and never appears in `selectedOptions` — that is how « Arrivée anticipée » / « Départ tardif » are priced
-([pricing.js:452-518](../../server/src/utils/pricing.js#L452-L518),
-[pricing.js:1571-1612](../../server/src/utils/pricing.js#L1571-L1612)). The baby-bed supplement is the
+([pricing.js:452-518](../../server/src/domains/pricing/utils/pricing.js#L452-L518),
+[pricing.js:1571-1612](../../server/src/domains/pricing/utils/pricing.js#L1571-L1612)). The baby-bed supplement is the
 same shape, driven by `babyBeds` instead of the check-in/out hour.
 
 ## 2. Goal
@@ -156,7 +156,7 @@ saved keeps exactly the price it was sold at.
   count is 0); re-adding a cot afterwards bills it. Deliberate: at that point the operator is
   re-selling the cot.
 - Devis → réservation conversion: the line graph is copied verbatim
-  ([devisModel.js:704](../../server/src/models/devisModel.js#L704)), so a grandfathered devis becomes a
+  ([devisModel.js:704](../../server/src/domains/devis/models/devisModel.js#L704)), so a grandfathered devis becomes a
   grandfathered reservation (stored cots, no line) and a billed devis carries its 5 € across. No
   special case needed.
 - iCal import: the imported reservation has no cot (`babyBeds = 0`) → no line; adding one later bills
@@ -178,25 +178,25 @@ saved keeps exactly the price it was sold at.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | — | — | (none — no new endpoint) |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Passes `babyBeds` + `bookingId` to the engine in `calculatePrice` / `create` / `update` |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | 2026-10-27 (rule 19) — `create` writes the engine's option lines even when the payload ticked none. |
-| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Passes the already-validated `babyBeds` to the engine, and strips engine-managed auto-options from the visitor's `options` (rule 18bis) |
-| `server/src/controllers/` | `server/src/controllers/paymentsController.js` | T | `runDevisEngineQuote`: passes `babyBeds` + `bookingId` so a payment link never drops the line |
-| `server/src/models/` | `server/src/models/devisModel.js` | T | Passes `babyBeds` (`body ?? existing`) + `bookingId` (the devis on update) |
-| `server/src/models/` | `server/src/models/propertiesModel.js` | — | (none — the seed re-links on every boot, so a logement created later is covered without a hook) |
+| `server/src/domains/catalogue/routes/` | — | — | (none — no new endpoint) |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | Passes `babyBeds` + `bookingId` to the engine in `calculatePrice` / `create` / `update` |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | 2026-10-27 (rule 19) — `create` writes the engine's option lines even when the payload ticked none. |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Passes the already-validated `babyBeds` to the engine, and strips engine-managed auto-options from the visitor's `options` (rule 18bis) |
+| `server/src/domains/payments/controllers/` | `server/src/domains/payments/controllers/paymentsController.js` | T | `runDevisEngineQuote`: passes `babyBeds` + `bookingId` so a payment link never drops the line |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | Passes `babyBeds` (`body ?? existing`) + `bookingId` (the devis on update) |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | — | (none — the seed re-links on every boot, so a logement created later is covered without a hook) |
 | `server/src/middleware/` | — | — | (none) |
-| `server/src/utils/` | `server/src/utils/babyBedSupplement.js` | C | The whole rule, pure + testable: `findBabyBedOption` / `isBabyBedOption`, `normalizeBabyBedCount`, `buildBabyBedSupplementLine({ option, babyBeds, unitPrice })` (rules 3-5, 15), `isBabyBedSupplementGrandfathered(db, bookingId, optionId)` + `resolveBillableBabyBeds` (rules 10-14), `isBabyBedFreePlatform` + the `BABY_BED_FREE_PLATFORM` constant (rules 20-21: `resolveBillableBabyBeds` takes the engine's `platform` and returns 0 for Booking unless a cot line is already stored) |
-| `server/src/models/` | `server/src/models/pricingInputModel.js` | M | Passes the engine input's `platform` to `resolveBillableBabyBeds`, for the lead property and for each property of a composed stay — the same input feeds the preview and the save, so both give the same verdict (rule 20) |
-| `server/src/utils/` | `server/src/utils/babyBedSupplementSeed.js` | C | `ensureBabyBedSupplementOption(db)` — the idempotent boot seed (§5) |
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | Two new inputs (`babyBeds`, `bookingId`); resolves the billable cot count once, then builds the line **inside** the existing auto-option pipeline so it inherits offered / Complément / contribs / locked-snapshot handling with no new branch |
-| `server/src/utils/` | `server/src/utils/forceItemContribsCapture.js` | T | `buildEngineInput` forwards `babyBeds` + `bookingId` — a contrib capture must reprice identically or the conservation invariant breaks |
-| `server/src/models/` | `server/src/models/propertyIcalModel.js` | — | (none — an imported reservation has no cot) |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/babyBedSupplement.js` | C | The whole rule, pure + testable: `findBabyBedOption` / `isBabyBedOption`, `normalizeBabyBedCount`, `buildBabyBedSupplementLine({ option, babyBeds, unitPrice })` (rules 3-5, 15), `isBabyBedSupplementGrandfathered(db, bookingId, optionId)` + `resolveBillableBabyBeds` (rules 10-14), `isBabyBedFreePlatform` + the `BABY_BED_FREE_PLATFORM` constant (rules 20-21: `resolveBillableBabyBeds` takes the engine's `platform` and returns 0 for Booking unless a cot line is already stored) |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/pricingInputModel.js` | M | Passes the engine input's `platform` to `resolveBillableBabyBeds`, for the lead property and for each property of a composed stay — the same input feeds the preview and the save, so both give the same verdict (rule 20) |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/babyBedSupplementSeed.js` | C | `ensureBabyBedSupplementOption(db)` — the idempotent boot seed (§5) |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Two new inputs (`babyBeds`, `bookingId`); resolves the billable cot count once, then builds the line **inside** the existing auto-option pipeline so it inherits offered / Complément / contribs / locked-snapshot handling with no new branch |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/forceItemContribsCapture.js` | T | `buildEngineInput` forwards `babyBeds` + `bookingId` — a contrib capture must reprice identically or the conservation invariant breaks |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/propertyIcalModel.js` | — | (none — an imported reservation has no cot) |
 | `server/src/scheduledTasks.js` | — | — | (none) |
 | `server/src/database.js` | `server/src/database.js` | T | Runs the seed at boot + exposes it on `db`, beside the catering / insurance seeds |
 
 **Notes:**
-- `server/src/utils/babyBedSupplement.js` is a pure module except `isBabyBedSupplementGrandfathered`, which takes the `db` handle
+- `server/src/domains/catalogue/utils/babyBedSupplement.js` is a pure module except `isBabyBedSupplementGrandfathered`, which takes the `db` handle
   like the other engine lookups (`getApplicableOptions`, tourist-tax settings).
 - The engine builds the line **inside** the existing `autoOptionLines` pipeline, so `offeredOptionIds`,
   `autoOptionsInComplement`, `forceExtrasToComplement` and the locked-snapshot fallbacks apply with no

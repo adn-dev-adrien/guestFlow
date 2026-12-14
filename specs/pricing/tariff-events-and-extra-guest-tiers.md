@@ -182,17 +182,17 @@ decision to make, not a side effect to bury:
 
 | Layer | File | Responsibility |
 |---|---|---|
-| utils | `server/src/utils/pricing.js` | `computeExtraGuestSurcharge` gains the tier branch: when tiers are present, night N costs the tier price with no ratio applied. Everything else untouched. |
-| utils | `server/src/utils/pricing.js` (2026-10-27, rule 23) | The tiers are resolved even when no guest is billed, and the tariff snapshot stores them, or `[]` when the season has none. |
-| utils | `server/src/utils/extraGuestTiers.js` _(new)_ | Pure resolution of `(tiers, nightIndex) → price`, with carry-forward. Isolated so it is unit-testable without a database. |
+| utils | `server/src/domains/pricing/utils/pricing.js` | `computeExtraGuestSurcharge` gains the tier branch: when tiers are present, night N costs the tier price with no ratio applied. Everything else untouched. |
+| utils | `server/src/domains/pricing/utils/pricing.js` (2026-10-27, rule 23) | The tiers are resolved even when no guest is billed, and the tariff snapshot stores them, or `[]` when the season has none. |
+| utils | `server/src/domains/reservations/utils/extraGuestTiers.js` _(new)_ | Pure resolution of `(tiers, nightIndex) → price`, with carry-forward. Isolated so it is unit-testable without a database. |
 | plugins/tariff-recipes | `server/src/plugins/tariff-recipes/seasonPlan.js` | New step 3bis in `buildYearPlan`: after the holiday raise, repaint the event nights with the event's season and overrides. |
 | plugins/tariff-recipes | `server/src/plugins/tariff-recipes/store.js` | Validation: tier shape, `fromNight` strictly increasing and starting at 1, the `perNightTiers` × `followsDiscount` conflict, event shape, ISO dates, `from <= to`, a year key matching the dates it declares. |
 | plugins/tariff-recipes | `server/src/plugins/tariff-recipes/model.js` | `preview`/`apply` surface event ranges like period ranges; `missingEventYears(recipe, fromYear, toYear)` feeds rules 16-17. |
-| models | `server/src/models/propertiesModel.js` | Per-season extra-guest columns keep working; the platform grid grosses up each tier (`extraGuestTiersByPlatform`). |
+| models | `server/src/domains/catalogue/models/propertiesModel.js` | Per-season extra-guest columns keep working; the platform grid grosses up each tier (`extraGuestTiersByPlatform`). |
 | database | `server/src/database.js` | `pricing_rules.extraGuestTiers` (TEXT, JSON, nullable) so a range can carry its tiers, mirroring `progressiveTiers`. |
 
 **Design rationale (folded 2026-11-26 from the retired architecture companion).** The tiers and the events
-are independent: tiers sit on the money path (`server/src/utils/pricing.js`), events on the date path (`server/src/plugins/tariff-recipes/seasonPlan.js`); only
+are independent: tiers sit on the money path (`server/src/domains/pricing/utils/pricing.js`), events on the date path (`server/src/plugins/tariff-recipes/seasonPlan.js`); only
 the recipe file and its validator see both. The ratio must not compose with tiers (a tier of 8 € would be
 billed 4,16 €, the discount applied twice, invisibly), so the loader rejects the combination loudly instead of
 resolving it. Step 3bis sits AFTER the holiday raise on purpose: it is what lets « 1 night allowed » beat a

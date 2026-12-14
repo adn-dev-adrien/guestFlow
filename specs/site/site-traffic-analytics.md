@@ -330,15 +330,15 @@ measured requires it.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/attributionChannel.js` | C | Pure: `classifyAttribution(record) → { channel, label }` per rule 16, plus the channel display labels |
-| `server/src/utils/` | `server/src/plugins/website-booking/publicInputValidation.js` | T | `validateAttribution(raw)`: known keys, strings, 200-char caps, hostname/path shape. Returns a clean record or `null`, never throws (rule 15) |
-| `server/src/controllers/public/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | `create()` validates, classifies and writes the attribution in the `persist` transaction (rule 17) |
-| `server/src/models/` | `server/src/models/devisModel.js` | T | `carryOverColumns` copies the attribution columns on conversion. The devis detail payload exposes them |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | The reservation detail payload exposes the attribution columns and the ready-to-render `originLabel` / `originDetail` |
-| `server/src/utils/` | `server/src/utils/attributionChannel.js` | — | Also `bookingChannelOf` (a reservation's row in the card, rule 21) and `platformDisplayName` (« GitesDeFrance » → « Gîtes de France ») |
-| `server/src/models/` | `server/src/models/financeModel.js` | T | `revenueByChannel` / `yearToDateByChannel`: accumulated in the same loops and with the same per-row figures as `revenueByProperty`, grouped per rule 21, and shaped into `{ site: { rows, subtotal }, others, total }` |
-| `server/src/controllers/` | `server/src/controllers/financeController.js` | T | Passes the channel breakdown through `/api/finance/summary` |
-| `server/src/routes/` | `server/src/routes/finance.js` | — | Unchanged; the payload grows |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/attributionChannel.js` | C | Pure: `classifyAttribution(record) → { channel, label }` per rule 16, plus the channel display labels |
+| `server/src/domains/reservations/utils/` | `server/src/plugins/website-booking/publicInputValidation.js` | T | `validateAttribution(raw)`: known keys, strings, 200-char caps, hostname/path shape. Returns a clean record or `null`, never throws (rule 15) |
+| `server/src/domains/payments/controllers/public/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | `create()` validates, classifies and writes the attribution in the `persist` transaction (rule 17) |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | `carryOverColumns` copies the attribution columns on conversion. The devis detail payload exposes them |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | The reservation detail payload exposes the attribution columns and the ready-to-render `originLabel` / `originDetail` |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/attributionChannel.js` | — | Also `bookingChannelOf` (a reservation's row in the card, rule 21) and `platformDisplayName` (« GitesDeFrance » → « Gîtes de France ») |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | `revenueByChannel` / `yearToDateByChannel`: accumulated in the same loops and with the same per-row figures as `revenueByProperty`, grouped per rule 21, and shaped into `{ site: { rows, subtotal }, others, total }` |
+| `server/src/domains/finance/controllers/` | `server/src/domains/finance/controllers/financeController.js` | T | Passes the channel breakdown through `/api/finance/summary` |
+| `server/src/domains/finance/routes/` | `server/src/domains/finance/routes/finance.js` | — | Unchanged; the payload grows |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migration, §5 |
 | `server/src/schema.sql` | `server/src/schema.sql` | T | Baseline columns for fresh databases |
 

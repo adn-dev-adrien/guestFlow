@@ -105,136 +105,40 @@ export const relations = { context: contextRelations, containers: containerRelat
 /* ------------------------------------------------------------------ L3: components (file groups) */
 
 const SRC = 'server/src';
-const U = `${SRC}/utils`;
-const f = (dir, ...names) => names.map((n) => `${dir}/${n}`);
 
 /**
- * Groups of one container name the files they own by globs; some wildcards overlap on purpose (a baby-bed util is both
- * « reservations » and « catalogue »). Where they do, the `precedence` list exported below, one per container, says who
- * wins. It is the ONLY tie-break: two components in different containers, or in a container without a declared order, still
- * fail `docs:check` (specs/tech/architecture-docs-site.md rule 2).
+ * Components of one container name the files they own by globs; a file matched twice or not at all fails `docs:check`
+ * (specs/tech/architecture-docs-site.md rule 2). The management app keeps a `precedence` list below for the shared kit; the
+ * API does not need one: its business code sits in one folder per domain.
  */
-const groups = (defs) => Object.fromEntries(defs.map(([id, paths]) => [id, { paths }]));
+const groups = (defs) => Object.fromEntries(defs.map(([id, paths, except]) => [id, except ? { paths, except } : { paths }]));
 
-/* ---- API: business domains. Each list holds globs; a file matched twice or not at all fails `docs:check`. */
+/* ---- API: one folder per domain (specs/tech/architecture-boundaries.md rule 1). */
 
-const reservationsPaths = [
-  ...f(`${SRC}/routes`, 'reservations.js'),
-  ...f(`${SRC}/controllers`, 'reservationsController.js', 'reservationCancellationController.js', 'upcomingReservationsController.js', 'stayProfileController.js', 'cancellationCompensationsController.js', 'propertyArrivalFactsController.js'),
-  ...f(`${SRC}/models`, 'reservationsModel.js', 'reservationWritesModel.js', 'bookingLinesModel.js', 'bookingPaceModel.js', 'upcomingReservationsModel.js', 'stayClockModel.js', 'stayFactsModel.js', 'stayProfileModel.js', 'historyNamesModel.js', 'repairAmountsModel.js', 'cancellationCompensationsModel.js', 'propertyArrivalFactsModel.js', 'pricingInputModel.js', 'ports/**'),
-  ...f(`${SRC}/routes`, 'today.js'),
-  ...f(U, 'reservation*.js', 'stay*.js', 'arrival*.js', 'cancel*.js', 'capacity.js', 'defaultCapacity.js', 'bed*.js', 'babyBed*.js', 'changeover.js', 'checkout*.js', 'closedStayDates.js', 'closureConflicts.js', 'complement*.js', 'composed*.js', 'createdComplementRepair.js', 'departure*.js', 'endOfStay*.js', 'mid*.js', 'occupancy.js', 'heldOccupancyRows.js', 'supersededDuplicates.js', 'strictestMinNights.js', 'savePriceGuards.js', 'pendingStayItems.js', 'receptionView.js', 'sas*.js', 'newBookings.js', 'upcomingArrivals.js', 'attributionChannel.js', 'welcomePack.js', 'datesTaken*.js', 'blockedDates.js', 'cardOccurrences.js', 'dayEvents.js', 'ficheP*.js', 'lineRowTarget.js', 'manualPriceReview.js', 'removedLineContribs.js', 'storedCustomLines.js', 'storedLineContribs.js', 'storedLinkComponents.js', 'storedMoneySplit.js', 'storedReservationQuote.js', 'storedSummary.js', 'sessionMoveLock.js', 'sessionPlacement.js', 'sessionEquipment.js', 'sessionInvitation.js', 'sessionMailFacts.js', 'equipmentHandouts.js', 'insuranceOffer.js', 'extraGuestTiers.js', 'mealPortions.js', 'typedCounts.js', 'staleLinksOfStay.js'),
-];
+const domainPaths = (domain) => [`${SRC}/domains/${domain}/**`];
 
-const pricingPaths = [
-  `${U}/pricing/**`,
-  ...f(U, 'pricing*.js', 'addOnPricing.js', 'quote*.js', 'directQuote.js', 'lineInputBounds.js', 'priceLineContributors.js', 'poolSeason.js', 'touristTax*.js', 'fichePricingNotices.js', 'stayDiscount*.js', 'stayTouristTaxInTotal.js', 'platformPriceCheck.js', 'promoCodes.js', 'cleaningOption*.js', 'extraSale.js'),
-  ...f(`${SRC}/controllers`, 'touristTaxReportController.js'),
-  ...f(`${SRC}/models`, 'touristTaxReportModel.js', 'tariffChangeJournalModel.js'),
-  ...f(`${SRC}/constants`, 'stayProfileBuckets.js'),
-];
-
-const catalogueCodePaths = [
-  ...f(`${SRC}/routes`, 'options.js', 'properties.js', 'resources.js'),
-  ...f(`${SRC}/controllers`, 'optionsController.js', 'propertiesController.js', 'propertyIcalController.js', 'propertyOptionDefaultsController.js', 'resourcesController.js', 'extraSalesController.js'),
-  ...f(`${SRC}/models`, 'optionsModel.js', 'catalogueWritesModel.js', 'propertiesModel.js', 'propertyOptionDefaultsModel.js', 'resourcesModel.js', 'resourceOtherUsesModel.js', 'extraSalesModel.js', 'linenItemsModel.js', 'breakfastModel.js', 'planningOptionCardsModel.js'),
-  ...f(U, 'option*.js', 'property*.js', 'resource*.js', 'catalogueFormat.js', 'breakfast*.js', 'bathLinenGhostLine.js', 'bathMatSeed.js', 'bathroomLinenSeed.js', 'bedLinen*.js', 'babyBedResource.js', 'babyBedSupplement*.js', 'externalArticleFields.js', 'publicCatalogProjection.js', 'sale*.js', 'stockPeak.js', 'geoPosition.js', 'logoImage.js', 'cancellationInsuranceSeed.js', 'siteOptionLines.js', 'oneLineAddress.js', 'defaultOptions*.js', 'zeroBeds*.js'),
-];
-
-const clientsPaths = [
-  ...f(`${SRC}/routes`, 'clients.js'),
-  ...f(`${SRC}/controllers`, 'clientsController.js'),
-  ...f(`${SRC}/models`, 'clientsModel.js', 'clientsWritesModel.js'),
-  ...f(U, 'client*.js', 'draftClient.js', 'placeholderClient.js', 'contactParsing.js', 'deletionGuard.js', 'emailAddress.js'),
-];
-
-const financePaths = [
-  ...f(`${SRC}/routes`, 'accounting.js', 'finance.js'),
-  ...f(`${SRC}/controllers`, 'financeController.js', 'financeDataChecksController.js', 'platformMonthlyController.js', 'platformPenaltiesController.js', 'platformStatementController.js', 'vatRegimeController.js', 'refundObligationsController.js', 'refundsController.js'),
-  ...f(`${SRC}/models`, 'financeDashboardModel.js', 'financeDataChecksModel.js', 'financeModel.js', 'platformMonthlyModel.js', 'platformPenaltiesModel.js', 'platformStatementModel.js', 'vat*.js', 'refundObligationsModel.js', 'refundsModel.js', 'refundInputModel.js'),
-  `${U}/accounting/**`,
-  ...f(U, 'finance*.js', 'nightRevenueMonths.js', 'vat*.js', 'fiscalYear.js', 'exerciseOverview.js', 'revenueGoals.js', 'yearOverYear.js', 'commission*.js', 'cash*.js', 'internalCash.js', 'invoice*.js', 'overpayment.js', 'refund*.js', 'ledger*.js', 'platformCommission.js', 'platformStatement*.js', 'platformPayout.js', 'platformMonthly.js', 'solde*.js', 'prepaid*.js', 'receipt*.js', 'splitReceived.js', 'revenue*.js'),
-  ...f(`${SRC}/constants`, 'paymentLinks.js'),
-];
-
-const paymentsPaths = [
-  ...f(`${SRC}/routes`, 'payments.js'),
-  ...f(`${SRC}/controllers`, 'paymentSettlementsController.js', 'paymentsController.js', 'installmentsController.js', 'paymentDeactivationsAttentionController.js', 'standaloneSalesController.js', 'public/publicPaymentController.js'),
-  ...f(`${SRC}/routes`, 'standaloneSales.js'),
-  ...f(`${SRC}/models`, 'incomingPaymentsModel.js', 'installmentsModel.js', 'paymentLinksModel.js', 'paymentSettlementsModel.js', 'standalonePaymentsModel.js', 'standaloneSalesModel.js'),
-  `${U}/qonto/**`,
-  ...f(U, 'payment*.js', 'installment*.js', 'basketPayments.js', 'paid*.js', 'incomingPayments.js', 'expectedPayments.js', 'immediateTransactions.js', 'operationalCollection.js', 'standaloneSale*.js', 'directPaymentPolicy.js', 'transferReference.js', 'withdrawnPayments.js', 'retiredDevisLinks.js', 'publicDevisPaymentLink.js', 'publicPaymentMode.js', 'captureHandler.js', 'handlerPayload.js', 'forceItemContribsCapture.js', 'zeroDepositDeadlineCleanup.js', 'plugin{IncomingPayments,PaymentDeadlineDecorators,Reconciler,LedgerTranches,JournalEntries}.js', 'salePaymentReconciliation.js', 'resultRecorder.js', 'reauthGuard.js'),
-];
-
-const calendarPaths = [
-  ...f(`${SRC}/routes`, 'calendar.js', 'calendarNotes.js', 'ical.js', 'planning.js', 'platforms.js', 'publicHolidays.js', 'establishmentClosures.js'),
-  ...f(`${SRC}/controllers`, 'calendarController.js', 'calendarNotesController.js', 'icalController.js', 'planningController.js', 'platformsController.js', 'publicHolidaysController.js', 'establishmentClosuresController.js'),
-  ...f(`${SRC}/models`, 'calendarModel.js', 'calendarNotesModel.js', 'icalCancellationModel.js', 'icalDateDriftModel.js', 'icalExportRangesModel.js', 'icalModel.js', 'planningAlertsModel.js', 'planningDaysModel.js', 'establishmentClosuresModel.js', 'platformsModel.js', 'platformsWritesModel.js', 'propertyIcalModel.js'),
-  ...f(`${SRC}/constants`, 'platformColors.js'),
-  ...f(U, 'ical*.js', 'planning*.js', 'platform*.js', 'frenchHolidays.js', 'calendarInvitation.js', 'safeFeedFetch.js', 'bookingHorizon.js', 'dateDays.js', 'establishmentClosuresValidation.js', 'dates*.js', 'parisDateTime.js', 'localDate.js', 'serverTimezone.js', 'platformIntakePort.js', 'cleaning*.js'),
-];
-
-const devisPaths = [
-  ...f(`${SRC}/routes`, 'devis.js'),
-  ...f(`${SRC}/controllers`, 'devisController.js'),
-  ...f(`${SRC}/models`, 'devisModel.js', 'devisPaymentEventsModel.js'),
-  ...f(U, 'devis*.js', 'pdfFonts.js', 'public*Token.js', 'publicLabels.js'),
-];
-
-const emailsPaths = [
-  ...f(`${SRC}/routes`, 'emailMentions.js', 'emailPreferences.js', 'emailReadiness.js', 'emailSequence.js', 'emailTemplates.js', 'emailTexts.js', 'emails.js', 'push.js', 'stayTexts.js', 'translations.js', 'suggestedArticles.js'),
-  ...f(`${SRC}/controllers`, 'emailMentionsController.js', 'emailReadinessController.js', 'emailSequenceController.js', 'emailTemplatesController.js', 'emailTextsController.js', 'emailsController.js', 'pushController.js', 'stayTextsController.js', 'translationsController.js', 'suggestedArticlesController.js', 'public/emailPreferencesController.js'),
-  ...f(`${SRC}/models`, 'email*.js', 'guestEmailSendsModel.js', 'pushSubscriptionsModel.js', 'stayTextsModel.js', 'translationsModel.js', 'suggestedArticlesModel.js', 'outside*.js'),
-  ...f(U, 'email*.js', 'guestEmail*.js', 'guestAppLinkMail.js', 'push*.js', 'notification*.js', 'mail*.js', 'accountMailer.js', 'send*.js', 'translation*.js', 'defaultTranslations.js', 'defaultEmailTemplates*.js', 'template*.js', 'text*.js', 'social*.js', 'smtp*.js', 'autoSendPolicy.js', 'previewTags.js', 'sequenceRenderContext.js', 'outside*.js', 'invoiceMail.js', 'siteQuoteMail.js', 'bodyText.js', 'vapid.js', 'scheduledPushPass.js', 'arrivalDeparturePushRunner.js', 'breakfastPushRunner.js', 'cancellationKeptForEmail.js', 'suggestedArticles.js', 'sessionMailFacts.js', 'platformMail.js', 'stayContentContext.js', 'colorContrast.js', 'moneyExpression.js', 'migrate{ArrivalReminderJ2,CancellationNotice*,CgvLinkCondition,ConfirmationCgvLink,DatesUnavailableNoticeAnchor,DepositReminderAnchor,GuestEmailSequence,InstallmentTemplateAnchor,J2*,J7*,PaymentTemplatesToManual,Session*,ValidUntilSentence,MealPortionQuantities}.js'),
-];
-
-const settingsPaths = [
-  ...f(`${SRC}/routes`, 'auth.js', 'settings.js', 'system.js', 'users.js', 'onboarding.js', 'subscription.js', 'supportAccess.js', 'terms.js', 'plugins.js', 'dashboard.js'),
-  ...f(`${SRC}/controllers`, 'authController.js', 'settingsController.js', 'settingsSummaryController.js', 'systemController.js', 'usersController.js', 'onboardingController.js', 'passwordResetController.js', 'supportAccessController.js', 'termsController.js', 'twoFactorController.js', 'versionController.js', 'dashboardController.js', 'dashboardAttentionController.js', 'welcomePackController.js', 'pluginsController.js', 'pluginsAttentionController.js'),
-  ...f(`${SRC}/models`, 'settingsModel.js', 'settingsLegacyColumnsModel.js', 'usersModel.js', 'onboardingModel.js', 'passwordResetModel.js', 'sessionsModel.js', 'supportAccessModel.js', 'termsModel.js', 'twoFactorModel.js', 'updateStateModel.js', 'pluginsModel.js', 'pluginSettingsModel.js', 'pluginProvisioningModel.js'),
-  ...f(`${SRC}/constants`, 'authDefaults.js', 'onboardingQuestions.js', 'roles.js', 'updatePhases.js'),
-  ...f(U, 'accountSecurity*.js', 'appVersion.js', 'dashboardAttention.js', 'encryption.js', 'firstAdmin.js', 'licence.js', 'lockfileProvenance.js', 'passwordGenerator.js', 'passwordHash.js', 'planQuota.js', 'processRestart.js', 'release*.js', 'secur*.js', 'settings*.js', 'support*.js', 'terms*.js', 'totp.js', 'update*.js', 'localEnv.js', 'semver*.js', 'proofOfWork*.js', 'deviceTrust.js', 'rateLimiter.js', 'httpsBootstrap.js', 'proxySecret.js', 'bodyParserRefusal.js', 'inputLimits.js', 'uploadSafety.js', 'httpError.js'),
-];
-
-const dbPaths = [
-  `${SRC}/database.js`,
-  ...f(U, 'dbBackup.js', 'dbHygiene.js', 'migrationLedger.js', 'schemaFloor.js', 'instancePaths.js', 'deploymentPaths.js', 'testOnlyKeys.js', 'testProcessIsolation.js', '*Migration.js', 'migrate*.js', 'stale*.js', 'backfill*.js', '*Backfill.js', 'storedSaleFigures.js'),
-];
+/** The persistence layer: the handle `database.js` opens and the helpers beside it (backup, hygiene, paths, ledger). */
+const persistencePaths = [`${SRC}/database.js`, `${SRC}/db/*.js`];
 
 /** The composition root of the database: bootstrap and every boot migration (rule 8) may import any domain. */
-const bootPaths = [`${SRC}/db/**`, `${SRC}/migrations/**`];
+const bootPaths = [`${SRC}/db/bootstrap.js`, `${SRC}/migrations/**`];
 
 const pluginHostPaths = [
-  ...f(`${SRC}/plugins`, 'host.js', 'index.js', 'loader.js', 'manifest.js', 'packageStore.js', 'registryClient.js', 'sdk/**'),
-  ...f(`${SRC}/studio`, '**'),
-  ...f(U, 'plugin*.js'),
-  ...f(`${SRC}/constants`, 'plugins.js'),
-  ...f(`${SRC}/middleware`, 'requirePlugin.js', 'requireSelfManagedPlugins.js'),
+  ...['host', 'index', 'loader', 'manifest', 'packageStore', 'registryClient'].map((n) => `${SRC}/plugins/${n}.js`),
+  `${SRC}/plugins/sdk/**`,
+  `${SRC}/plugins/hostSupport/**`,
+  `${SRC}/studio/**`,
 ];
 
-const httpEntryPaths = [
-  `${SRC}/index.js`,
-  ...f(`${SRC}/middleware`, '*.js'),
-  ...f(`${SRC}/assets`, '**'),
-  ...f(`${SRC}/controllers`, 'public/publicHttp.js'),
-];
+const httpEntryPaths = [`${SRC}/index.js`, `${SRC}/middleware/**`, `${SRC}/assets/**`];
 
-/** Domain-specific utils are listed above; the cross-cutting remainder is the `shared-utils` component. */
 const api = groups([
-  ['persistence', dbPaths],
+  ['shared', [`${SRC}/shared/**`]],
+  ['persistence', persistencePaths, [`${SRC}/db/bootstrap.js`]],
   ['boot', bootPaths],
   ['http-entry', httpEntryPaths],
   ['plugin-host', pluginHostPaths],
-  ['settings-system', settingsPaths],
-  ['devis', devisPaths],
-  ['clients', clientsPaths],
-  ['calendar-ical', calendarPaths],
-  ['payments', paymentsPaths],
-  ['finance', financePaths],
-  ['pricing', pricingPaths],
-  ['emails', emailsPaths],
-  ['catalogue', catalogueCodePaths],
-  ['reservations', reservationsPaths],
+  ...['settings', 'clients', 'catalogue', 'pricing', 'reservations', 'payments', 'finance', 'emails', 'devis', 'calendar', 'dashboard'].map((d) => [d, domainPaths(d)]),
 ]);
 
 /* ---- Management app: page groups. */
@@ -361,22 +265,22 @@ const pluginComponents = pluginDefs.map(([id, name, description]) => ({
 
 export const components = [
   /* API */
-  { id: 'http-entry', container: 'api', name: 'HTTP entry & middleware', description: 'Express bootstrap, route mounting, authentication, roles, subscription gate, rate limits, static assets.', ...api['http-entry'] },
-  { id: 'reservations', container: 'api', name: 'Reservations', description: 'The reservation fiche: stay, prices snapshot, capacity, arrival SAS data, cancellation, history, upcoming stays.', ...api.reservations },
-  { id: 'pricing', container: 'api', name: 'Pricing & tourist tax', description: 'The pricing engine (pipeline of steps, articles, discounts, VAT, tourist tax) and stored price figures.', ...api.pricing },
-  { id: 'catalogue', container: 'api', name: 'Properties, options & resources', description: 'Properties, options, resources, seasons-related defaults, linen items and breakfast.', ...api.catalogue },
+  { id: 'shared', container: 'api', name: 'Shared helpers', description: 'Cross-domain helpers with no database and no domain knowledge: money, dates, text, CSV, versions, HTTP errors.', ...api.shared },
+  { id: 'persistence', container: 'api', name: 'Persistence', description: 'database.js (opens the handle) and its neighbours: backups, hygiene, instance and deployment paths, the migrations ledger.', ...api.persistence },
+  { id: 'settings', container: 'api', name: 'Settings, users & system', description: 'Settings (encrypted secrets), users, auth and two-factor, support access, plugin management, self-update.', ...api.settings },
   { id: 'clients', container: 'api', name: 'Clients', description: 'Client records, duplicate detection, contact parsing, deletion guards.', ...api.clients },
-  { id: 'finance', container: 'api', name: 'Finance & accounting', description: 'Finance dashboards, ledger, VAT regimes, platform statements, refunds, accounting books and exports.', ...api.finance },
+  { id: 'catalogue', container: 'api', name: 'Properties, options & resources', description: 'Properties, options, resources, seasons-related defaults, linen items and breakfast.', ...api.catalogue },
+  { id: 'pricing', container: 'api', name: 'Pricing & tourist tax', description: 'The pricing engine (pipeline of steps, articles, discounts, VAT, tourist tax) and stored price figures.', ...api.pricing },
+  { id: 'reservations', container: 'api', name: 'Reservations', description: 'The reservation fiche: stay, prices snapshot, capacity, arrival SAS data, cancellation, history, upcoming stays.', ...api.reservations },
   { id: 'payments', container: 'api', name: 'Payments', description: 'Payment links, incoming payments, installments, settlements, standalone sales, Qonto client.', ...api.payments },
-  { id: 'calendar-ical', container: 'api', name: 'Calendar, planning & iCal', description: 'Calendar and planning data, platforms, iCal import with the anti-overbooking guard and iCal export.', ...api['calendar-ical'] },
-  { id: 'devis', container: 'api', name: 'Devis', description: 'Quotes as reservation rows (kind devis), validity, PDF, public token.', ...api.devis },
+  { id: 'finance', container: 'api', name: 'Finance & accounting', description: 'Finance dashboards, ledger, VAT regimes, platform statements, refunds, accounting books and exports.', ...api.finance },
   { id: 'emails', container: 'api', name: 'E-mails & notifications', description: 'Templates, sequences, send log, SMTP, push notifications, translations.', ...api.emails },
-  { id: 'settings-system', container: 'api', name: 'Settings, users & system', description: 'Settings (encrypted secrets), users, auth and two-factor, support access, dashboard, self-update.', ...api['settings-system'] },
-  { id: 'persistence', container: 'api', name: 'Persistence & migrations', description: 'database.js (opens the handle), backups, hygiene, the migrations ledger.', ...api.persistence },
-  { id: 'boot', container: 'api', name: 'Database bootstrap & migrations', description: 'Composition root of the database: db/bootstrap.js replays schema.sql and runs the boot migrations of migrations/ (and its steps/) once per handle, called by every entry point.', ...api.boot },
+  { id: 'devis', container: 'api', name: 'Devis', description: 'Quotes as reservation rows (kind devis), validity, PDF, public token.', ...api.devis },
+  { id: 'calendar', container: 'api', name: 'Calendar, planning & iCal', description: 'Calendar and planning data, platforms, iCal import with the anti-overbooking guard and iCal export.', ...api.calendar },
   { id: 'plugin-host', container: 'api', name: 'Plugin host & SDK', description: 'Loads plugins, hands them the SDK (routes, events, core services), registry client, studio subjects.', ...api['plugin-host'] },
-  { id: 'shared-utils', container: 'api', name: 'Shared utilities', description: 'Cross-cutting helpers used by every domain: text, money, dates, CSV, formatting.', paths: f(U, 'bookingPace.js', 'csv.js', 'dateFr.js', 'searchText.js', 'statementCache.js') },
-
+  { id: 'dashboard', container: 'api', name: 'Dashboard', description: 'Composition root of the home aggregates: the attention inbox and the dashboard payloads, read from every domain.', ...api.dashboard },
+  { id: 'http-entry', container: 'api', name: 'HTTP entry & middleware', description: 'Express bootstrap, route mounting, authentication, roles, subscription gate, rate limits, static assets.', ...api['http-entry'] },
+  { id: 'boot', container: 'api', name: 'Database bootstrap & migrations', description: 'Composition root of the database: db/bootstrap.js replays schema.sql and runs the boot migrations of migrations/ (and its steps/) once per handle, called by every entry point.', ...api.boot },
   { id: 'cli-scripts', container: 'api', name: 'Operator scripts', description: 'One-off command-line scripts: first admin, password reset, seeds, plugin package switch, diagnostics.', paths: ['server/scripts/**'], except: ['server/scripts/run-scheduled-passes.js'] },
 
   /* Scheduled passes: a component of the API container (same process) */
@@ -433,9 +337,9 @@ export const components = [
 const pageGroups = ['dashboard-ui', 'devis-ui', 'auth-ui', 'settings-ui', 'clients-ui', 'planning-ui', 'catalogue-ui', 'finance-ui', 'emails-ui', 'reservation-ui'];
 export const layers = {
   server: [
-    { ids: ['api/shared-utils'] },
+    { ids: ['api/shared'] },
     { ids: ['api/persistence'] },
-    { ids: ['api/settings-system'] },
+    { ids: ['api/settings'] },
     { ids: ['api/clients'] },
     { ids: ['api/catalogue'] },
     { ids: ['api/pricing'] },
@@ -444,10 +348,10 @@ export const layers = {
     { ids: ['api/finance'] },
     { ids: ['api/emails'] },
     { ids: ['api/devis'] },
-    { ids: ['api/calendar-ical'] },
+    { ids: ['api/calendar'] },
     { ids: ['api/plugin-host'] },
     { ids: pluginDefs.map(([id]) => `plugins/${id}`) },
-    { ids: ['api/http-entry', 'api/passes', 'api/cli-scripts', 'api/boot'], roots: true },
+    { ids: ['api/dashboard', 'api/http-entry', 'api/passes', 'api/cli-scripts', 'api/boot'], roots: true },
   ],
   management: [
     { ids: ['management/ui-kit'] },
@@ -463,7 +367,7 @@ export const layers = {
  */
 const owners = (component, tables) => tables.map((t) => [t, `api/${component}`]);
 export const tableOwners = Object.fromEntries([
-  ...owners('settings-system', ['app_settings', 'users', 'sessions', 'user_roles', 'terms_draft', 'terms_versions', 'terms_acceptances']),
+  ...owners('settings', ['app_settings', 'users', 'sessions', 'user_roles', 'terms_draft', 'terms_versions', 'terms_acceptances']),
   ...owners('clients', ['clients']),
   ...owners('catalogue', ['properties', 'property_options', 'property_option_defaults', 'property_option_prices', 'property_option_bath_mats', 'property_resource_prices', 'options', 'resources', 'resource_properties', 'linen_priced_items', 'documents', 'pricing_rules']),
   ...owners('pricing', ['tourist_tax_fall_entries']),
@@ -471,16 +375,16 @@ export const tableOwners = Object.fromEntries([
   ...owners('payments', ['payment_links', 'payment_settlements', 'payment_tenders', 'reservation_installments']),
   ...owners('finance', ['reservation_refunds', 'reservation_refund_lines']),
   ...owners('emails', ['email_log', 'email_manual_queue', 'email_templates', 'translation_entries', 'translation_values', 'push_subscriptions', 'user_push_prefs']),
-  ...owners('calendar-ical', ['calendar_notes', 'establishment_closures', 'platforms', 'dates_taken_notices', 'ical_cancellation_alerts', 'ical_date_drift_alerts', 'ical_import_events', 'ical_export_ranges', 'ical_export_tombstones', 'ical_superseded_events', 'ical_sources', 'ical_tokens']),
+  ...owners('calendar', ['calendar_notes', 'establishment_closures', 'platforms', 'dates_taken_notices', 'ical_cancellation_alerts', 'ical_date_drift_alerts', 'ical_import_events', 'ical_export_ranges', 'ical_export_tombstones', 'ical_superseded_events', 'ical_sources', 'ical_tokens']),
   ...owners('persistence', ['migrations']),
 ]);
 
 /**
- * Tie-break between components of the same container that claim the same file by wildcard, winner first.
+ * Tie-break between components of the same container that claim the same file by wildcard, winner first (the management
+ * app's shared kit overlaps its page groups on purpose). The API needs none: its domains own disjoint folders.
  * Anything not listed here (or claimed across containers) must be disambiguated with `paths` / `except` instead.
  */
 export const precedence = {
-  api: ['payments', 'plugin-host', 'http-entry', 'clients', 'settings-system', 'devis', 'emails', 'finance', 'pricing', 'catalogue', 'reservations', 'calendar-ical', 'persistence', 'boot', 'shared-utils'],
   management: ['dashboard-ui', 'devis-ui', 'auth-ui', 'shell', 'settings-ui', 'clients-ui', 'planning-ui', 'catalogue-ui', 'finance-ui', 'emails-ui', 'reservation-ui', 'ui-kit'],
 };
 
@@ -531,7 +435,7 @@ export const sequences = [
     id: 'ical-import',
     title: 'iCal import with the anti-overbooking guard',
     description: 'Every active iCal source is fetched; an incoming booking that lands on nights GuestFlow already holds (stays, closures) is never dropped: it is imported and flagged in conflict.',
-    home: 'api/calendar-ical',
+    home: 'api/calendar',
     participants: ['server/src/scheduledTasks.js', 'server/src/domains/calendar/models/propertyIcalModel.js', 'server/src/domains/calendar/utils/safeFeedFetch.js', 'ota', 'server/src/domains/calendar/utils/icalParser.js', 'server/src/domains/reservations/utils/stayHolds.js', 'server/src/domains/calendar/utils/icalBookingEcho.js', 'server/src/domains/reservations/utils/datesTaken.js', 'database'],
     steps: [
       { from: 'server/src/scheduledTasks.js', to: 'server/src/domains/calendar/models/propertyIcalModel.js', text: 'Auto-sync pass over the active sources', fn: 'syncMany' },
@@ -549,7 +453,7 @@ export const sequences = [
     id: 'self-update',
     title: 'Self-update from a GitHub release',
     description: 'GuestFlow polls GitHub hourly and offers a version; on the operator\'s click it downloads, verifies the signed checksums, stages the release and restarts through a detached helper. It never installs by itself.',
-    home: 'api/settings-system',
+    home: 'api/settings',
     participants: ['operator', 'management', 'server/src/domains/settings/controllers/systemController.js', 'server/src/domains/settings/utils/releaseClient.js', 'github', 'server/src/domains/settings/utils/updateStaging.js', 'server/src/domains/settings/utils/releaseSignature.js', 'server/src/domains/settings/utils/updateHelper.js'],
     steps: [
       { from: 'operator', to: 'management', text: 'Clicks « Installer » in Réglages → Système et mises à jour' },

@@ -673,8 +673,8 @@ being on the preload's lists fails the run once the suite executes the read (rul
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/tests/setup/` | `server/src/tests/setup/isolateDefaultDb.js` | C | Preload: temp `DB_PATH` / `.env.local` / uploads per process + guard on the default path. |
-| `server/src/utils/` | `server/src/utils/testProcessIsolation.js` | T | Rule 4: same isolation for a process run without the preload. |
-| `server/src/database.js`, `server/src/utils/instancePaths.js` | | T | Call it before reading the environment. |
+| `server/src/domains/settings/utils/` | `server/src/db/testProcessIsolation.js` | T | Rule 4: same isolation for a process run without the preload. |
+| `server/src/database.js`, `server/src/db/instancePaths.js` | | T | Call it before reading the environment. |
 | `server/src/tests/` | `server/src/tests/server-test-isolation.unit.test.js` | C | Pins rules 1-2 in a child process. |
 | `server/src/tests/setup/` | `server/src/tests/setup/isolateDefaultDb.js` | T | Rule 12: deletes every `GUESTFLOW_*` variable but `GUESTFLOW_TEST_*` at start-up; since 2026-11-01 through `appEnvNames.stripAppEnv`, which also deletes the app's other variables. |
 | `server/src/tests/` | `server/src/tests/server-test-ambient-flags.unit.test.js` | C | Pins rule 12: flags dropped under the preload, an inline flag still read, the app modules strip nothing, no E2E launcher loads the preload; since rule 13, `GUESTFLOW_TEST_ENV_TRACE_DIR` is set by the runner, like the isolation paths, so it is left out of the flags compared. |

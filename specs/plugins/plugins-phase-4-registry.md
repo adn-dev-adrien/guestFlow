@@ -583,23 +583,23 @@ below are the recommended ones; each is reversible in a later spec.
 | `server/src/plugins/` | `server/src/plugins/loader.js` | T | Load from a package directory, resolve `guestflow/sdk`, live register on install, compatibility at boot |
 | `server/src/plugins/` | `server/src/plugins/packageStore.js` | C | Unpack, verify, `current` pointer, keep two versions, rollback window, `dataDir` |
 | `server/src/plugins/` | `server/src/plugins/registryClient.js` | C | Fetch + verify the signed index, merge with `plugins-dist`, 6 h poll |
-| `server/src/utils/` | `server/src/utils/semverRange.js` | C | Range checks (dependency `semver`) |
-| `server/src/utils/` | `server/src/utils/pluginsSchema.js` | T | `manifest`, `pinned_sha256` columns |
-| `server/src/models/` | `server/src/models/pluginsModel.js` | T | Version, source, manifest, hash |
-| `server/src/controllers/` | `server/src/controllers/pluginsController.js` | T | Offers, install, update, rollback, uninstall checks (rules 10–16); deactivation refused while an active plugin requires it (rule 36), activation refused while a requirement is inactive (rule 37) |
-| `server/src/routes/` | `server/src/routes/plugins.js` | T | `POST /api/plugins/:id/update`, `/rollback`, `POST /api/plugins/refresh` |
+| `server/src/domains/settings/utils/` | `server/src/shared/semverRange.js` | C | Range checks (dependency `semver`) |
+| `server/src/domains/settings/utils/` | `server/src/plugins/hostSupport/pluginsSchema.js` | T | `manifest`, `pinned_sha256` columns |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/pluginsModel.js` | T | Version, source, manifest, hash |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/pluginsController.js` | T | Offers, install, update, rollback, uninstall checks (rules 10–16); deactivation refused while an active plugin requires it (rule 36), activation refused while a requirement is inactive (rule 37) |
+| `server/src/domains/settings/routes/` | `server/src/domains/settings/routes/plugins.js` | T | `POST /api/plugins/:id/update`, `/rollback`, `POST /api/plugins/refresh` |
 | `server/src/index.js` | `server/src/index.js` | T | `/plugin-assets` static mount |
-| `server/src/constants/` | `server/src/constants/plugins.js` | T | Catalogue built from the manifests |
+| `server/src/domains/settings/constants/` | `server/src/plugins/hostSupport/plugins.js` | T | Catalogue built from the manifests |
 | `server/src/plugins/` | `server/src/plugins/manifest.js` | C | _(added 2026-10-08)_ Rule 2 validation, shared by the catalogue, the store, the registry client, the package build and the console |
 | `server/src/plugins/` | `server/src/plugins/host.js` | C | _(added 2026-10-08)_ The mode (rule 19), the boot of the packages (rules 14, 17, 25), the housekeeping (rule 16), `/plugin-assets` and its entries (rule 18) |
-| `server/src/utils/` | `server/src/utils/pluginOffers.js` | C | _(added 2026-10-08)_ Pure offer logic: best compatible version, refusals in French, requirement plan, changelog lines (rules 10, 12, 20, 22) |
-| `server/src/utils/` | `server/src/utils/processRestart.js` | C | _(added 2026-10-08)_ The clean exit a supervisor turns into a restart (rule 13) |
+| `server/src/domains/settings/utils/` | `server/src/plugins/hostSupport/pluginOffers.js` | C | _(added 2026-10-08)_ Pure offer logic: best compatible version, refusals in French, requirement plan, changelog lines (rules 10, 12, 20, 22) |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/processRestart.js` | C | _(added 2026-10-08)_ The clean exit a supervisor turns into a restart (rule 13) |
 | `server/src/middleware/` | `server/src/middleware/sameOriginWrites.js` | C | _(added 2026-10-17)_ Rule 31 |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js` | T | _(added 2026-10-08)_ `ctx.dataDir` (rule 15); a plugin with no record is not live in the package mode |
-| `server/src/models/` | `server/src/models/pluginsModel.js` | T | _(added 2026-10-08)_ `switchVersion`, `rollBack`, `expireRollback`, `syncBundled` |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/pluginsModel.js` | T | _(added 2026-10-08)_ `switchVersion`, `rollBack`, `expireRollback`, `syncBundled` |
 | `scripts/` | `server/scripts/seed-e2e.js` | T | _(added 2026-10-08)_ `E2E_SEED_PLUGINS` picks the installed plugins; rows are `bundled` |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/coreModules.json` | C | _(added 2026-10-18)_ The modules and names `coreModule()` exposes (rule 35) |
-| `server/src/utils/` | `server/src/utils/semverRange.js` | T | _(added 2026-10-18)_ `coreFloor`, `isFloorRange` (rule 62; `hasUpperBound` and `boundedRange` of rule 34 removed 2026-11-09) |
+| `server/src/domains/settings/utils/` | `server/src/shared/semverRange.js` | T | _(added 2026-10-18)_ `coreFloor`, `isFloorRange` (rule 62; `hasUpperBound` and `boundedRange` of rule 34 removed 2026-11-09) |
 
 ### 4.2 Client side (`client/src/`)
 

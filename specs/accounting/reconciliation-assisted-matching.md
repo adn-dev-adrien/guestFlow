@@ -51,7 +51,7 @@ payment can land on installment 2.
 (a recognised platform, one fiche, the amount to the cent). The home already has two alerts that speak about
 the same money without knowing each other: the core « Échéances » card
 ([PaymentDeadlinesAlert.jsx](../../client/src/components/PaymentDeadlinesAlert.jsx),
-[paymentDeadlines.js](../../server/src/utils/paymentDeadlines.js) — overdue from the **fiche's** flags) and the
+[paymentDeadlines.js](../../server/src/domains/payments/utils/paymentDeadlines.js) — overdue from the **fiche's** flags) and the
 plugin's « Écarts de règlement » ([attention.js](../../server/src/plugins/online-payment/reconciliation/attention.js)).
 Adrien asks for « une alerte quand un paiement n'a pas été reçu à l'échéance »: the core card already raises it,
 but it cannot say whether the money is in fact on the account.
@@ -66,7 +66,7 @@ rattachés ».
 **E — Platform penalties.** A platform sometimes withholds part of a payout (host cancellation, relocation
 costs, non-compliance). Nothing can express it. When the operator types the bank amount as the payout, the
 core computes `commission = gross − payout − tax − acompte commission`
-([platformCommission.js:14-21](../../server/src/utils/platformCommission.js#L14)): the penalty silently becomes
+([platformCommission.js:14-21](../../server/src/domains/finance/utils/platformCommission.js#L14)): the penalty silently becomes
 **commission**, booked on the commission account with deductible VAT
 ([accountingModel.js:740-760](../../server/src/plugins/accounting-export/accountingModel.js#L740)) — wrong in the
 books, and wrong in every « commissions » figure of the finance pages. When the operator types the statement
@@ -400,14 +400,14 @@ on the right account, on the fiche, in the finance pages and in the accounting e
 | 2 | `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/receiptStates.js` | T | `late` leaves the gap count used by « Écarts de règlement » (rule 22). |
 | 2 | `server/src/plugins/online-payment/` | `server/src/plugins/online-payment/settingsStore.js`, `server/src/plugins/online-payment/manifest.json` | T | Setting `reconciliationAutoConfirm` (`''`/`1` = on, the default; `0` = off); version 1.4.0 (lot 1: 1.3.1). |
 | 2 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js`, `server/src/plugins/sdk/version.js` | T | `ctx.paymentDeadlineDecorator(fn)` — generic, inert without a plugin; SDK 2.9.0 (one bump for all the bricks: `FilterChip`, `PlatformPenaltyDialog`, `paymentDeadlineDecorator`, `platformPenaltiesModel`, the event `platform-penalty.changed`). |
-| 2 | `server/src/utils/` | `server/src/utils/pluginPaymentDeadlineDecorators.js` | C | Applies the live plugins' decorators to the card's rows; a throwing one changes nothing. |
-| 2 | `server/src/controllers/` | `server/src/controllers/dashboardController.js` | T | `paymentDeadlines` passes its rows through `decorateDeadlineRows` (rule 22). |
+| 2 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/pluginPaymentDeadlineDecorators.js` | C | Applies the live plugins' decorators to the card's rows; a throwing one changes nothing. |
+| 2 | `server/src/domains/dashboard/controllers/` | `server/src/domains/dashboard/controllers/dashboardController.js` | T | `paymentDeadlines` passes its rows through `decorateDeadlineRows` (rule 22). |
 | 3 | `server/src/database.js` | `server/src/database.js` | T | Table `reservation_platform_penalties`, column `reservations.platformPenaltyAmount` (§5). |
-| 3 | `server/src/models/` | `server/src/models/platformPenaltiesModel.js` | C | CRUD of penalty lines; keeps `reservations.platformPenaltyAmount` = Σ lines in the same transaction. |
-| 3 | `server/src/controllers/` | `server/src/controllers/platformPenaltiesController.js` | C | Guards (rules 23, 26), preview (rule 25, 29), declare / remove with the payout adjustment and its undo condition (rules 25, 30), history entries (rule 27). |
-| 3 | `server/src/routes/` | `server/src/routes/reservations.js` | T | Thin routes `…/:id/platform-penalties` (§4.3). |
-| 3 | `server/src/utils/` | `server/src/utils/reservationLedger.js` | T | Penalty detail lines on the platform balance row, net figures net of penalties (rule 27). |
-| 3 | `server/src/models/`, `server/src/utils/` | `server/src/models/financeModel.js`, `server/src/models/financeDashboardModel.js`, `server/src/utils/reservationSettlement.js` (`platformPenalty`), `server/src/utils/paymentDeadlines.js`, `server/src/models/reservationsModel.js` (deadline candidates) | T | Net received − penalties (rule 27): « total de séjour », « encaissé », « reste à percevoir », a late payout, the cash-flow line. The fiche's headline « Vous percevez » (`sejourNetTotal`, `storedNetTotal`) is net of the penalties too — decision of the 2026-10-28 review (rule 35); the penalty also shows as its own line of the payout row. |
+| 3 | `server/src/domains/finance/models/` | `server/src/domains/finance/models/platformPenaltiesModel.js` | C | CRUD of penalty lines; keeps `reservations.platformPenaltyAmount` = Σ lines in the same transaction. |
+| 3 | `server/src/domains/finance/controllers/` | `server/src/domains/finance/controllers/platformPenaltiesController.js` | C | Guards (rules 23, 26), preview (rule 25, 29), declare / remove with the payout adjustment and its undo condition (rules 25, 30), history entries (rule 27). |
+| 3 | `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js` | T | Thin routes `…/:id/platform-penalties` (§4.3). |
+| 3 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationLedger.js` | T | Penalty detail lines on the platform balance row, net figures net of penalties (rule 27). |
+| 3 | `server/src/domains/finance/models/`, `server/src/domains/reservations/utils/` | `server/src/domains/finance/models/financeModel.js`, `server/src/domains/finance/models/financeDashboardModel.js`, `server/src/domains/reservations/utils/reservationSettlement.js` (`platformPenalty`), `server/src/domains/payments/utils/paymentDeadlines.js`, `server/src/domains/reservations/models/reservationsModel.js` (deadline candidates) | T | Net received − penalties (rule 27): « total de séjour », « encaissé », « reste à percevoir », a late payout, the cash-flow line. The fiche's headline « Vous percevez » (`sejourNetTotal`, `storedNetTotal`) is net of the penalties too — decision of the 2026-10-28 review (rule 35); the penalty also shows as its own line of the payout row. |
 | 3 | `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/expectedReceipts.js`, `server/src/plugins/online-payment/reconciliation/ficheWriter.js`, `server/src/plugins/online-payment/reconciliation/receiptStates.js` | T | Expected bank amount and written payout account for penalties (rules 25, 31); `amount_gap` below the payout carries the `declarePenalty` action with the gap (rule 24). |
 | 3 | `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountingModel.js`, `server/src/plugins/accounting-export/accountPlan.js`, `server/src/plugins/accounting-export/settings.js`, `server/src/plugins/accounting-export/manifest.json` | T | One penalty entry per line (rule 28); setting `platformPenaltyAccount` (default `658000`); Plan comptable row; version 1.0.15. |
 | 3 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/coreModuleHistory.json`, `server/src/plugins/sdk/version.js` | T | Expose `platformPenaltiesModel` to the accounting plugin; included in SDK 2.9.0 (client export of `PlatformPenaltyDialog`). The reconciliation reads `reservations.platformPenaltyAmount` only. |

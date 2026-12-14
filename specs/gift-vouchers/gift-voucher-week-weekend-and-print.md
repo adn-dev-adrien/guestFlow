@@ -358,7 +358,7 @@ to eight per sheet, two-sided or folded.
 - `server/src/plugins/hourly-resources/hourlyPricing.js` — `periodOf(date, start, eveningStart)`; slices pick
   the week or weekend grid; no fallback between fields.
 - `server/src/plugins/hourly-resources/bookingPricing.js` — `rateGridOf(resource, { external, period })`.
-- `server/src/utils/pricing/` (engine head, `server/src/utils/pricing/steps/externalExtras.js`) — passes the session's date/period and
+- `server/src/domains/pricing/utils/pricing/` (engine head, `server/src/domains/pricing/utils/pricing/steps/externalExtras.js`) — passes the session's date/period and
   the audience to the family; no rate logic added in the core.
 - `server/src/plugins/hourly-resources/hourlyFamily.js` — reads date/period/audience from the request; tags
   external amounts `external`.
@@ -368,7 +368,7 @@ to eight per sheet, two-sided or folded.
 - `server/src/plugins/hourly-resources/outsideOffer.js` — `quote` prices through `engine.quote` and returns `supplementCents`, `leftoverCents`,
   the supplement's cause, and whether the doubled session is free (rule 17).
 - `server/src/plugins/hourly-resources/catalogueLines.js` — week and weekend in the external line.
-- Resource validation (current save path, `server/src/controllers/resourcesController.js` → moved into the
+- Resource validation (current save path, `server/src/domains/catalogue/controllers/resourcesController.js` → moved into the
   plugin's field contribution where it is hourly-specific, §3.I) — required fields, rule 2.
 - `server/src/plugins/gift-vouchers/migrations.js` — `campaigns.periods`, `campaigns.frontPricePosition`,
   setting `leftoverDrinkArticleRef`; on-sale campaigns get both periods.

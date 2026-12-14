@@ -85,11 +85,11 @@ The operator sees when each devis was created, and opens a website request strai
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/parisDateTime.js` | T | Gains `parisLocalIso(utcTimestamp)` (local `YYYY-MM-DDTHH:MM`, Europe/Paris) beside the existing `parisDateTimeLabel`; both share one `toInstant` normalisation. |
-| `server/src/models/` | `server/src/models/devisModel.js` | T | `list` rows carry `createdAtParis` (rule 3), through `parisLocalIso`. |
+| `server/src/domains/devis/utils/` | `server/src/shared/parisDateTime.js` | T | Gains `parisLocalIso(utcTimestamp)` (local `YYYY-MM-DDTHH:MM`, Europe/Paris) beside the existing `parisDateTimeLabel`; both share one `toInstant` normalisation. |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | `list` rows carry `createdAtParis` (rule 3), through `parisLocalIso`. |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/version.js` | T | SDK 2.39.0: the plugin client reaches `displayDateShort`, `relativeFromNow` and `devisPath`. |
 | `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/manifest.json` | T | 1.10.0, `sdk ^2.39.0`, changelog lines. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | — | `listPendingPublicDevis` already returns `id`, `devisNumber`, `clientName`, `propertyName`, `startDate`, `endDate`, `createdAt`; unchanged unless a field is missing. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | — | `listPendingPublicDevis` already returns `id`, `devisNumber`, `clientName`, `propertyName`, `startDate`, `endDate`, `createdAt`; unchanged unless a field is missing. |
 | `server/src/tests/` | `server/src/tests/devis-created-date-and-home-rows.unit.test.js` | C | Rule 3 (Paris day across midnight UTC, DST), rule 4. |
 
 ### 4.2 Client side (`client/src/`)

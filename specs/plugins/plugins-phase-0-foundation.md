@@ -59,7 +59,7 @@ what is installed and active. A new customer starts with none; Solio keeps all t
 
    > **2026-11-26:** the table is the phase-0 set. Six plugins joined it: `gites-de-france-intake`,
    > `booking-intake`, `airbnb-intake`, `google-vacation-rentals`, `guest-app`, `gift-vouchers` (18 in
-   > `CATALOG_ORDER`, `server/src/constants/plugins.js`).
+   > `CATALOG_ORDER`, `server/src/plugins/hostSupport/plugins.js`).
 
 2. The catalogue is a server constant — since phase 4 only the **order** (`CATALOG_ORDER`); each
    plugin's id, French name, description, icon, surfaces and `requires` come from its `manifest.json`
@@ -323,23 +323,23 @@ rules bring it back as its own focused run, and record what that run found.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/constants/` | `server/src/constants/plugins.js` | C | The 12-plugin catalogue (rule 2) and the id constants; `PLUGIN_SETTINGS_PLACES` (rule 25) |
-| `server/src/controllers/` | `server/src/controllers/pluginsController.js` | T | Rule 25: `setup` in each view, `toConfigure` in the status, `views()` for the core's readers |
+| `server/src/domains/settings/constants/` | `server/src/plugins/hostSupport/plugins.js` | C | The 12-plugin catalogue (rule 2) and the id constants; `PLUGIN_SETTINGS_PLACES` (rule 25) |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/pluginsController.js` | T | Rule 25: `setup` in each view, `toConfigure` in the status, `views()` for the core's readers |
 | `server/src/plugins/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js`, `server/src/plugins/sdk/version.js` | T | Rule 25: `ctx.setupStatus(fn)`; SDK 1.5.0 |
 | `server/src/plugins/` | `google-calendar`, `neat`, `online-payment`, `weather-alerts` (`server/src/plugins/{google-calendar,neat,online-payment,weather-alerts}/index.js`, `server/src/plugins/{google-calendar,neat,online-payment,weather-alerts}/manifest.json`) | T | Rule 25: each declares its check; 1.1.0, `sdk ^1.5.0` and `guestflow >=3.10.0`, a French changelog line |
-| `server/src/models/` | `server/src/models/pluginsModel.js` | C | Reads/writes the `plugins` table; `isActive(id)`, `listActiveIds()` read the table each time (no cache: a write by another process, e.g. the E2E seed, is seen at once); blocker counts |
-| `server/src/controllers/` | `server/src/controllers/pluginsController.js` | C | List with states and blockers; install / activate / deactivate / uninstall; refusal rules (rule 8) |
-| `server/src/routes/` | `server/src/routes/plugins.js` | C | `GET /api/plugins`, `POST /:id/install`, `POST /:id/activate`, `POST /:id/deactivate`, `DELETE /:id` |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/pluginsModel.js` | C | Reads/writes the `plugins` table; `isActive(id)`, `listActiveIds()` read the table each time (no cache: a write by another process, e.g. the E2E seed, is seen at once); blocker counts |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/pluginsController.js` | C | List with states and blockers; install / activate / deactivate / uninstall; refusal rules (rule 8) |
+| `server/src/domains/settings/routes/` | `server/src/domains/settings/routes/plugins.js` | C | `GET /api/plugins`, `POST /:id/install`, `POST /:id/activate`, `POST /:id/deactivate`, `DELETE /:id` |
 | `server/src/middleware/` | `server/src/middleware/requirePlugin.js` | C | `requirePlugin(id)` → 404 `PLUGIN_INACTIVE` (rule 15) |
 | `server/src/index.js` | `server/src/index.js` | T | Mounts `/api/plugins`; wraps the plugin mounts: `/api/resource-bookings`, `/api/laundry`, `/api/neat`, `/api/payments` (webhook included), `/api/google-calendar`, `/api/tariff-recipes`, `/api/school-holidays`, `/public/v1`, `/public/v1/gate` |
-| `server/src/routes/` | `server/src/routes/accounting.js` | T | `requirePlugin` on the export routes only; the cancellation compensations stay core (rule 15) |
-| `server/src/routes/` | `server/src/routes/reservations.js`, `server/src/routes/settings.js`, `server/src/routes/planning.js`, `server/src/routes/properties.js`, `server/src/routes/resources.js`, ~~`server/src/routes/public/bookingRequests.js`~~ | T | Per-route `requirePlugin` on the plugin endpoints inside core routers (SAS, lost items, gate access, weather alerts, gate connector, laundry, linen inventory, resource cards, tariff recipe, free slots, public pay/status). The linen-items and repair-amounts settings stay readable: they are plain settings |
-| `server/src/controllers/` | `server/src/controllers/authController.js` | T | `me` and `login` add `enabledPlugins` |
+| `server/src/domains/finance/routes/` | `server/src/domains/finance/routes/accounting.js` | T | `requirePlugin` on the export routes only; the cancellation compensations stay core (rule 15) |
+| `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js`, `server/src/domains/settings/routes/settings.js`, `server/src/domains/calendar/routes/planning.js`, `server/src/domains/catalogue/routes/properties.js`, `server/src/domains/catalogue/routes/resources.js`, ~~`server/src/routes/public/bookingRequests.js`~~ | T | Per-route `requirePlugin` on the plugin endpoints inside core routers (SAS, lost items, gate access, weather alerts, gate connector, laundry, linen inventory, resource cards, tariff recipe, free slots, public pay/status). The linen-items and repair-amounts settings stay readable: they are plain settings |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/authController.js` | T | `me` and `login` add `enabledPlugins` |
 | `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | Each plugin pass (payment poll, Google sync, Neat, tariff horizon, school holidays sync, gate stale read) is wrapped in `whenPluginActive`, checked at every tick |
-| `server/src/utils/` | `server/src/utils/pluginScheduling.js` | C | `whenPluginActive(id, pass)` |
-| `server/src/utils/` | `server/src/utils/pluginsSchema.js` | C | `plugins` table DDL + `plugins_builtin_seed_v1` (rules 10–12), testable on an in-memory DB |
-| `server/src/utils/` | `server/src/plugins/google-calendar/sync.js` | T | `pluginActive` factory dep (default on; the production instance wires the plugin state) checked in `isActive` |
-| `server/src/controllers/` | `server/src/plugins/neat/controller.js` | T | Same `pluginActive` dep, checked in `runPass` (covers the kicks) |
+| `server/src/domains/settings/utils/` | `server/src/plugins/hostSupport/pluginScheduling.js` | C | `whenPluginActive(id, pass)` |
+| `server/src/domains/settings/utils/` | `server/src/plugins/hostSupport/pluginsSchema.js` | C | `plugins` table DDL + `plugins_builtin_seed_v1` (rules 10–12), testable on an in-memory DB |
+| `server/src/domains/settings/utils/` | `server/src/plugins/google-calendar/sync.js` | T | `pluginActive` factory dep (default on; the production instance wires the plugin state) checked in `isActive` |
+| `server/src/domains/settings/controllers/` | `server/src/plugins/neat/controller.js` | T | Same `pluginActive` dep, checked in `runPass` (covers the kicks) |
 | `server/src/database.js` | `server/src/database.js` | T | Calls `ensurePluginsTable` + `seedBuiltinPlugins` |
 | `scripts/` | `server/scripts/seed-e2e.js` | T | Installs the 12 plugins active for the Playwright suite (its DB starts empty = a new customer) |
 

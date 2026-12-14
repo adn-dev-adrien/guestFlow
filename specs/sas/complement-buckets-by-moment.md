@@ -85,7 +85,7 @@ the same way in the summary panel and in the Finance cards.
    >
    > Ce qui ne change pas : les alertes du jour (tableau de bord, réception) continuent de lire
    > « ce qui reste à encaisser aujourd'hui » depuis l'état réel des buckets
-   > ([operationalCollection.js](../../server/src/utils/operationalCollection.js)) — là, c'est bien un
+   > ([operationalCollection.js](../../server/src/domains/payments/utils/operationalCollection.js)) — là, c'est bien un
    > fait, pas une intention.
 5. _(retirée le 2026-08-22 — la définition de « le séjour a commencé » n'entre plus dans le split.)_
 6. **Invariant:** `arrival + duringStay + endOfStay` equals the total collected on site
@@ -122,10 +122,10 @@ the same way in the summary panel and in the Finance cards.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/complementBuckets.js` | C | Pure `splitComplementBuckets({ complementAmount, complementPaid, midStaySettledTotal, endOfStayComplementTotal, stayStarted })` → `{ arrival, duringStay, endOfStay }`. Unit-tested, invariant included. |
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | Accepts `stayStarted`; returns `complementSplit` next to the existing totals. No existing field changes value. |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `midStayQuoteInputs` also resolves `stayStarted` from the row's `startDate` vs `getTodayIsoDate()`, so preview and save agree. |
-| `server/src/models/` | — | — | (none) |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/complementBuckets.js` | C | Pure `splitComplementBuckets({ complementAmount, complementPaid, midStaySettledTotal, endOfStayComplementTotal, stayStarted })` → `{ arrival, duringStay, endOfStay }`. Unit-tested, invariant included. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Accepts `stayStarted`; returns `complementSplit` next to the existing totals. No existing field changes value. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `midStayQuoteInputs` also resolves `stayStarted` from the row's `startDate` vs `getTodayIsoDate()`, so preview and save agree. |
+| `server/src/domains/reservations/models/` | — | — | (none) |
 | `server/src/database.js` | — | — | No schema change. |
 
 `complementDeferredToCheckout` is **not** needed as an engine input: rule 4 keys off « started and not

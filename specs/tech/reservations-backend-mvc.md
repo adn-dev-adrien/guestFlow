@@ -13,7 +13,7 @@
 
 ## 1. Context
 
-`server/src/routes/reservations.js` is a 1317-LOC monolith: the Express routes, all DB access, the
+`server/src/domains/reservations/routes/reservations.js` is a 1317-LOC monolith: the Express routes, all DB access, the
 pricing-snapshot logic, occupancy/conflict rules, audit-history tracking and bed-distribution all live
 inline in one file. This is the recognized tech debt the MVC policy targets (`CLAUDE.md` §6.1): routes
 should be thin and delegate to controllers/models, with reusable, unit-tested helpers in `utils/`.
@@ -397,15 +397,15 @@ patch. No new edge behavior is introduced.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/reservations.js` | T | Thin wiring only: verb/path → controller method. Multer/JSON middleware stays. Target: ~60–90 LOC. |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | C | One handler per endpoint: parse → finance validation → pricing (`server/src/utils/pricing`) → occupancy (`server/src/utils/occupancy.js`) → model → response. Holds the orchestration currently inline in the routes. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | C | Factory `create(db)` (+ default bound to `../database`), mirroring `settingsModel`. Methods: `list({propertyId,clientId,from,to})`, `getById(id)` (with options/resources/nights), `getHistory(id)`, `create(payload)`, `update(id,payload)`, `updatePayment(id,payload)`, `remove(id)`, `getPricingSnapshot(id)`, `listForOccupancy(propertyId,from,to,excludeId)`, history insert. All SQL lives here. |
-| `server/src/utils/` | `server/src/utils/occupancy.js` | C | Pure: `timeToHour`, `addIsoDays`, `getNightBlocksFromTimes`, `buildOccupiedDatesFromReservations`, `validateAvailability({...})` (the current `validateReservation` rule, DB-free — takes the candidate + existing reservations/closures). Unit-tested. |
-| `server/src/utils/` | `server/src/utils/reservationAudit.js` | C | Pure: `normalizeHistoryValue`, `getOptionsSignature`, `getResourcesSignature`, `buildAuditSnapshotFromPayload`, `computeAuditChanges`. Snapshot-from-DB stays a model read that feeds these pure fns. Unit-tested. |
-| `server/src/utils/` | `server/src/utils/pricing.js` | — | Unchanged; controller calls `calculateReservationQuote` as today. |
-| `server/src/utils/` | `server/src/utils/financeValidation.js` | — | Unchanged; controller keeps the PR-S validation on writes. |
-| `server/src/utils/` | `server/src/utils/stayDates.js` | C | *(2026-11-02, rule 11)* `isRealIsoDay`, `stayDatesRefusal`, `stayDatesRefusalBody`: the one stay-dates guard, called by `reservationsController`, `devisModel` and `icalDateDriftModel`. `isRealIsoDay` is also the core's one real-day check: `planningDateRange.isIsoDate` and `cancellationCompensations.isValidIsoDate` are it. *(R19-L1)* `MAX_STAY_NIGHTS` (366), the length cap, also read by `icalParser`'s horizon check. *(rule 13)* `MAX_HORIZON_YEARS`, `HORIZON_MESSAGE`, `horizonEnd`, `dateBeyondHorizon` and the `stored` option of `stayDatesRefusal`: the date horizon, also read by `establishmentClosuresValidation` and `financeWindow`. *(rule 13, second reading)* `PAST_HORIZON_MESSAGE`, `horizonStart`, `dateBeforeHorizon`, `dateWindowMessage`, `entryDateMessage`, `rangesWindowMessage`: the window both ways, read by every swept write path, and by plugins as `coreModule('stayDates')` (SDK 2.20.0). `ITEM_OUTSIDE_STAY_MESSAGE`, `stayItemDatesRefusal`: the option occurrences and hourly sessions on the stay's days, read by `reservationsController` and `devisModel`; the stored dates come from `models/bookingLinesModel.getStoredItemDates`. |
-| `server/src/utils/` | `server/src/utils/stockPeak.js` | C | *(2026-11-05, rule 21)* `peakPerNight`, `peakCotsHeld`, `peakResourceHeld`: what a shared stock has out on a range; `cotsRefusal`, `resourceRefusal`: the words of its refusal. Read by `reservationsModel`, `resourcesModel`, `reservationsController`. |
+| `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js` | T | Thin wiring only: verb/path → controller method. Multer/JSON middleware stays. Target: ~60–90 LOC. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | C | One handler per endpoint: parse → finance validation → pricing (`server/src/domains/pricing/utils/pricing`) → occupancy (`server/src/domains/reservations/utils/occupancy.js`) → model → response. Holds the orchestration currently inline in the routes. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | C | Factory `create(db)` (+ default bound to `../database`), mirroring `settingsModel`. Methods: `list({propertyId,clientId,from,to})`, `getById(id)` (with options/resources/nights), `getHistory(id)`, `create(payload)`, `update(id,payload)`, `updatePayment(id,payload)`, `remove(id)`, `getPricingSnapshot(id)`, `listForOccupancy(propertyId,from,to,excludeId)`, history insert. All SQL lives here. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/occupancy.js` | C | Pure: `timeToHour`, `addIsoDays`, `getNightBlocksFromTimes`, `buildOccupiedDatesFromReservations`, `validateAvailability({...})` (the current `validateReservation` rule, DB-free — takes the candidate + existing reservations/closures). Unit-tested. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationAudit.js` | C | Pure: `normalizeHistoryValue`, `getOptionsSignature`, `getResourcesSignature`, `buildAuditSnapshotFromPayload`, `computeAuditChanges`. Snapshot-from-DB stays a model read that feeds these pure fns. Unit-tested. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | — | Unchanged; controller calls `calculateReservationQuote` as today. |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/financeValidation.js` | — | Unchanged; controller keeps the PR-S validation on writes. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/stayDates.js` | C | *(2026-11-02, rule 11)* `isRealIsoDay`, `stayDatesRefusal`, `stayDatesRefusalBody`: the one stay-dates guard, called by `reservationsController`, `devisModel` and `icalDateDriftModel`. `isRealIsoDay` is also the core's one real-day check: `planningDateRange.isIsoDate` and `cancellationCompensations.isValidIsoDate` are it. *(R19-L1)* `MAX_STAY_NIGHTS` (366), the length cap, also read by `icalParser`'s horizon check. *(rule 13)* `MAX_HORIZON_YEARS`, `HORIZON_MESSAGE`, `horizonEnd`, `dateBeyondHorizon` and the `stored` option of `stayDatesRefusal`: the date horizon, also read by `establishmentClosuresValidation` and `financeWindow`. *(rule 13, second reading)* `PAST_HORIZON_MESSAGE`, `horizonStart`, `dateBeforeHorizon`, `dateWindowMessage`, `entryDateMessage`, `rangesWindowMessage`: the window both ways, read by every swept write path, and by plugins as `coreModule('stayDates')` (SDK 2.20.0). `ITEM_OUTSIDE_STAY_MESSAGE`, `stayItemDatesRefusal`: the option occurrences and hourly sessions on the stay's days, read by `reservationsController` and `devisModel`; the stored dates come from `models/bookingLinesModel.getStoredItemDates`. |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/stockPeak.js` | C | *(2026-11-05, rule 21)* `peakPerNight`, `peakCotsHeld`, `peakResourceHeld`: what a shared stock has out on a range; `cotsRefusal`, `resourceRefusal`: the words of its refusal. Read by `reservationsModel`, `resourcesModel`, `reservationsController`. |
 | `server/src/database.js` | — | — | No schema change. |
 
 **Notes:**
@@ -414,7 +414,7 @@ patch. No new edge behavior is introduced.
   is unit-testable. Establishment-closure overlap (already consulted via `establishmentClosuresModel`)
   stays wired in the controller/model exactly as now.
 - Keep `calculate-price` and `suggest-beds` behavior identical (move their inline bodies into controller
-  methods; bed-distribution math → a pure helper, optionally in `server/src/utils/occupancy.js` or its own util).
+  methods; bed-distribution math → a pure helper, optionally in `server/src/domains/reservations/utils/occupancy.js` or its own util).
 - Model uses better-sqlite3 prepared statements (created once in the factory), like `settingsModel`.
 
 ### 4.2 Client side

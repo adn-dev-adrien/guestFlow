@@ -75,12 +75,12 @@ through the existing flow.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: create `email_manual_queue` (PK `(templateId, reservationId)`, `createdAt`, FK cascade to templates + reservations). |
-| `server/src/models/` | `server/src/models/emailManualQueueModel.js` | C | `add(templateId, reservationId)` (INSERT OR IGNORE), `remove(templateId, reservationId)`, `list()` / `listEnriched(...)` joining templates × reservations × clients × properties + the most recent `sent` `lastSentAt` per pair. |
-| `server/src/models/` | `server/src/models/emailLogModel.js` | T | Add `lastSentAt(templateId, reservationId)` (most recent `status='sent'` `sentAt`) for the already-sent guard + queue-row "déjà envoyé" note. `listPending` unchanged. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` (or a small query in the controller) | T | `listForEmailPicker({ q })` → compact rows `{ id, clientFullName, propertyName, startDate, endDate }`, `kind='reservation'`, ordered `startDate DESC`. |
-| `server/src/controllers/` | `server/src/controllers/emailsController.js` | T | `pending()` merges date-driven `listPending` + manual-queue (deduped by pair, manual flag wins, date-driven still filtered by sent/ack, manual shown unconditionally). New `queue()` (POST, with `force`), `eligibleReservations()` (GET). `send()` + `acknowledge()` also `emailManualQueueModel.remove(pair)` so a sent/skipped item leaves the queue. |
-| `server/src/routes/` | `server/src/routes/emails.js` | T | `GET /api/emails/eligible-reservations`, `POST /api/emails/queue`. Thin → controller. |
-| `server/src/utils/` | `emailContextBuilder`, `emailTemplateRenderer` | REUSE | Rendering unchanged; preview/send still re-render from the live pair. |
+| `server/src/domains/emails/models/` | `server/src/domains/emails/models/emailManualQueueModel.js` | C | `add(templateId, reservationId)` (INSERT OR IGNORE), `remove(templateId, reservationId)`, `list()` / `listEnriched(...)` joining templates × reservations × clients × properties + the most recent `sent` `lastSentAt` per pair. |
+| `server/src/domains/emails/models/` | `server/src/domains/emails/models/emailLogModel.js` | T | Add `lastSentAt(templateId, reservationId)` (most recent `status='sent'` `sentAt`) for the already-sent guard + queue-row "déjà envoyé" note. `listPending` unchanged. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` (or a small query in the controller) | T | `listForEmailPicker({ q })` → compact rows `{ id, clientFullName, propertyName, startDate, endDate }`, `kind='reservation'`, ordered `startDate DESC`. |
+| `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailsController.js` | T | `pending()` merges date-driven `listPending` + manual-queue (deduped by pair, manual flag wins, date-driven still filtered by sent/ack, manual shown unconditionally). New `queue()` (POST, with `force`), `eligibleReservations()` (GET). `send()` + `acknowledge()` also `emailManualQueueModel.remove(pair)` so a sent/skipped item leaves the queue. |
+| `server/src/domains/emails/routes/` | `server/src/domains/emails/routes/emails.js` | T | `GET /api/emails/eligible-reservations`, `POST /api/emails/queue`. Thin → controller. |
+| `server/src/domains/emails/utils/` | `emailContextBuilder`, `emailTemplateRenderer` | REUSE | Rendering unchanged; preview/send still re-render from the live pair. |
 | `server/src/scheduledTasks.js` | — | REUSE | Cron path untouched (it only handles `auto` templates; manual queue is operator-driven). |
 
 **Notes:**

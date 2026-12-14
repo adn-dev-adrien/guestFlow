@@ -18,12 +18,12 @@ The **arrival SAS** ([ReservationSasDialog.js](../../client/src/plugins/sas/Rese
 [plugins/sas/controller.js](../../server/src/plugins/sas/controller.js), spec
 [arrival-departure-sas.md](../sas/arrival-departure-sas.md)) already upsells **cleaning** when the reservation
 didn't include it: the « Ménage » page shows the property cleaning price and, on « Ajouter le ménage »,
-adds a line to the **arrival complement** ([reservationsModel.commitArrivalSas](../../server/src/models/reservationsModel.js#L1111)).
+adds a line to the **arrival complement** ([reservationsModel.commitArrivalSas](../../server/src/domains/reservations/models/reservationsModel.js#L1111)).
 
 **Bath linen** (« Linge de toilette ») is a catalogue option seeded with `autoOptionType = 'bathroom_linen'`
-([bathroomLinenSeed.js](../../server/src/utils/bathroomLinenSeed.js)); Adrien prices it **`per_person`**. When a
+([bathroomLinenSeed.js](../../server/src/domains/catalogue/utils/bathroomLinenSeed.js)); Adrien prices it **`per_person`**. When a
 guest books it, the reservation pricing engine bills `persons × unitPrice`
-([pricing.js](../../server/src/utils/pricing.js#L226) `getTypeMultiplier`, `per_person → persons`), with the
+([pricing.js](../../server/src/domains/pricing/utils/pricing.js#L226) `getTypeMultiplier`, `per_person → persons`), with the
 per-property price override applied ([property_option_prices](../options/per-property-option-prices.md)).
 
 Today, if the guest **did not** take bath linen, nothing in the SAS lets the operator propose it on the spot.
@@ -73,7 +73,7 @@ option step.
    `bathroom_linen` catalogue option, applies the **per-property price override** (`property_option_prices`,
    else `options.price`), and bills `unitPrice × getTypeMultiplier(option.priceType, persons, nights)` with
    `quantity = 1`, rounded to 2 decimals. `persons = adults + teens + children` (**babies excluded**), exactly
-   as [pricing.js](../../server/src/utils/pricing.js#L1062). For Adrien's `per_person` option this is
+   as [pricing.js](../../server/src/domains/pricing/utils/pricing.js#L1062). For Adrien's `per_person` option this is
    `persons × unitPrice`; the rule respects whatever `priceType` the option carries so it never diverges from
    the engine.
 3. The SAS payload exposes the resolved bath-linen offer as `bathLinen: { available, unitPrice, priceType,
@@ -162,10 +162,10 @@ option step.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | New `getBathLinenOfferForReservation(reservation)` — resolves the `bathroom_linen` option, per-property override, engine `priceType` multiplier, `persons`, returns `{ available, unitPrice, priceType, persons, nights, amount, label }`. `commitArrivalSas` gains an `endOfStayBathLinen` input: remove any `source='arrivalBathLinen'` line from `endOfStayComplementDetail`, optionally re-insert the current one, recompute `endOfStayComplementAmount`. |
-| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas` adds `bathLinen: model.getBathLinenOfferForReservation(reservation)` to the payload. `commitArrival` forwards the new `endOfStayBathLinen` field (label + amount or null). |
-| `server/src/utils/` | `server/src/utils/pricing.js` | REUSE | `getTypeMultiplier` reused by the offer resolver so the per-person math never diverges from the engine. |
-| `server/src/models/` | `server/src/models/optionsModel.js` / `property_option_prices` | REUSE | Same per-property override lookup pattern as `getCleaningPriceForProperty`. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | New `getBathLinenOfferForReservation(reservation)` — resolves the `bathroom_linen` option, per-property override, engine `priceType` multiplier, `persons`, returns `{ available, unitPrice, priceType, persons, nights, amount, label }`. `commitArrivalSas` gains an `endOfStayBathLinen` input: remove any `source='arrivalBathLinen'` line from `endOfStayComplementDetail`, optionally re-insert the current one, recompute `endOfStayComplementAmount`. |
+| `server/src/domains/pricing/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas` adds `bathLinen: model.getBathLinenOfferForReservation(reservation)` to the payload. `commitArrival` forwards the new `endOfStayBathLinen` field (label + amount or null). |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | REUSE | `getTypeMultiplier` reused by the offer resolver so the per-person math never diverges from the engine. |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/optionsModel.js` / `property_option_prices` | REUSE | Same per-property override lookup pattern as `getCleaningPriceForProperty`. |
 | `server/src/database.js` | `server/src/database.js` | — | **No migration** — reuses existing columns (`endOfStayComplementAmount/Detail`, `reservation_custom_options.inComplement/sasArrivalOrigin`). |
 
 **Notes:**

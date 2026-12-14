@@ -21,10 +21,10 @@ A reservation is collected through four buckets: **acompte**, **solde**, **compl
 
 Each bucket **freezes** once it is marked paid:
 
-- deposit / balance: [pricing.js:1723](../../server/src/utils/pricing.js#L1723) and
-  [pricing.js:1751](../../server/src/utils/pricing.js#L1751) — `depositPaid && balancePaid` → the two
+- deposit / balance: [pricing.js:1723](../../server/src/domains/pricing/utils/pricing.js#L1723) and
+  [pricing.js:1751](../../server/src/domains/pricing/utils/pricing.js#L1751) — `depositPaid && balancePaid` → the two
   amounts are re-emitted verbatim;
-- arrival complement: [pricing.js:1785](../../server/src/utils/pricing.js#L1785) — `complementPaid` →
+- arrival complement: [pricing.js:1785](../../server/src/domains/pricing/utils/pricing.js#L1785) — `complementPaid` →
   `resolvedComplementAmount = complementAmount` (stored value).
 
 Consequence: **a prestation sold while the guest is already in the property is billed nowhere.**
@@ -43,13 +43,13 @@ l'option disparaît même du total affiché sur la fiche.
 
 Trois conséquences en aval :
 
-1. **Encaissement** : `remainingToPay` ([reservationSettlement.js:69](../../server/src/utils/reservationSettlement.js#L69))
+1. **Encaissement** : `remainingToPay` ([reservationSettlement.js:69](../../server/src/domains/reservations/utils/reservationSettlement.js#L69))
    somme les quatre buckets → la réservation est « soldée » alors qu'il reste 24 € à percevoir.
 2. **Compta** : `sumComplementContribution` ([accountingModel.js:519](../../server/src/plugins/accounting-export/accountingModel.js#L519))
    attribue à l'écriture `complement` **la totalité** du TTC d'une ligne `inComplement`, alors que le
    débit client de cette écriture vaut le `complementAmount` **gelé**. L'écriture crédite donc plus de
    produit qu'elle ne débite : Σ crédits > débit.
-3. **Suivi financier** : `totalSejour` ([financeModel.js:49](../../server/src/models/financeModel.js#L49))
+3. **Suivi financier** : `totalSejour` ([financeModel.js:49](../../server/src/domains/finance/models/financeModel.js#L49))
    somme les mêmes buckets → le CA de la période ignore la prestation vendue.
 
 Deux mécanismes existants sont réutilisés tels quels :
@@ -60,7 +60,7 @@ Deux mécanismes existants sont réutilisés tels quels :
   c'est ce que fait déjà le linge de toilette différé ([sas-bath-linen-upsell.md](../linen/sas-bath-linen-upsell.md)) ;
 - le moteur sait déjà **extraire un sous-ensemble de lignes** du circuit pré-arrivée : c'est ce que
   fait `complementOptionsResourcesTotal` / `forcedItemsTotal`
-  ([pricing.js:1510](../../server/src/utils/pricing.js#L1510), [pricing.js:1661](../../server/src/utils/pricing.js#L1661))
+  ([pricing.js:1510](../../server/src/domains/pricing/utils/pricing.js#L1510), [pricing.js:1661](../../server/src/domains/pricing/utils/pricing.js#L1661))
   pour les lignes routées au complément.
 
 ## 2. Goal
@@ -320,17 +320,17 @@ ait été réglé ou non.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/midStayExtras.js` | **C** | Fonctions pures : `extraLineKey`, `buildExtrasBaseline`, `splitMidStayExtras(lines, baseline)` → `{ total, forced, unforced, byKey, lines[] }`, `splitFromStoredLines` (variante gelée §3.5), `resolveMidStaySplit` (la décision « base ou lignes stockées », partagée par le moteur et la compta), `mergeMidStayIntoDetail`, `sasDetailAmount`, `storedMidStayLines`. Seul endroit où vivent les règles §3.1–§3.2 et §3.4 rules 11-12. |
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | Nouvelles entrées `arrivalExtrasBaseline`, `endOfStaySasAmount`, `endOfStayComplementSettled`, `frozenMidStayLines`. Applique le routage §3.3 (retrait de `midStayUnforced` du pré-arrivée, de `midStayForced` du complément forcé, de `midStayTotal` de l'auto-gap) et expose `midStayExtrasTotal` / `midStayExtrasLines` / `endOfStayComplementTotal`. `sejourNetTotal` intègre `endOfStayComplementTotal` (§3.4 rule 15). |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `midStayQuoteInputs(reservationId)` : charge base + état du complément de fin de séjour et les passe au moteur (`calculate-price` en lecture seule, `update` après capture). `create`/`update` capturent la base (§3.1 rule 3) ; `update` appelle la resynchronisation après l'écriture des lignes. Routes inchangées. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `arrivalExtrasBaselineIsDue(row, today)` — le prédicat partagé « séjour commencé **ou** complément d'arrivée encaissé » (§3.1 rule 3bis) ; `readExtraLines`, `getArrivalExtrasBaseline`, `captureArrivalExtrasBaselineIfDue` (idempotente), `addKeysToArrivalExtrasBaseline`, `syncMidStayComplement` (fusion du détail + total, gelée quand le complément est encaissé). `commitArrivalSas` reporte ses propres lignes `sasArrivalOrigin` dans la base (§3.1 rule 4). Colonne gardée par `HAS_ARRIVAL_EXTRAS_BASELINE` (schémas de test minimaux). |
-| `server/src/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | `sumComplementContribution` retranche la part « en cours de séjour » de chaque ligne — déduction **consommée** par clé pour que deux lignes personnalisées de même libellé se la partagent (§3.4 rule 16). La requête sélectionne `arrivalExtrasBaseline` + `endOfStayComplementDetail`, colonnes gardées par un `PRAGMA table_info`. `buildEndOfStayEntry` inchangé. |
-| `server/src/models/` | `server/src/models/financeModel.js` | — | Aucun changement : `totalSejour` / `comptaCollected` somment déjà les quatre buckets. |
-| `server/src/utils/` | `server/src/utils/reservationSettlement.js` | — | Aucun changement : `remainingToPay` / `isSettled` idem. |
-| `server/src/utils/` | `server/src/utils/checkoutComplement.js` | — | Aucun changement : les lignes `midStayExtra` sont déjà agrégées par `parseDetail` avec `origin: 'endOfStay'`. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/midStayExtras.js` | **C** | Fonctions pures : `extraLineKey`, `buildExtrasBaseline`, `splitMidStayExtras(lines, baseline)` → `{ total, forced, unforced, byKey, lines[] }`, `splitFromStoredLines` (variante gelée §3.5), `resolveMidStaySplit` (la décision « base ou lignes stockées », partagée par le moteur et la compta), `mergeMidStayIntoDetail`, `sasDetailAmount`, `storedMidStayLines`. Seul endroit où vivent les règles §3.1–§3.2 et §3.4 rules 11-12. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Nouvelles entrées `arrivalExtrasBaseline`, `endOfStaySasAmount`, `endOfStayComplementSettled`, `frozenMidStayLines`. Applique le routage §3.3 (retrait de `midStayUnforced` du pré-arrivée, de `midStayForced` du complément forcé, de `midStayTotal` de l'auto-gap) et expose `midStayExtrasTotal` / `midStayExtrasLines` / `endOfStayComplementTotal`. `sejourNetTotal` intègre `endOfStayComplementTotal` (§3.4 rule 15). |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `midStayQuoteInputs(reservationId)` : charge base + état du complément de fin de séjour et les passe au moteur (`calculate-price` en lecture seule, `update` après capture). `create`/`update` capturent la base (§3.1 rule 3) ; `update` appelle la resynchronisation après l'écriture des lignes. Routes inchangées. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `arrivalExtrasBaselineIsDue(row, today)` — le prédicat partagé « séjour commencé **ou** complément d'arrivée encaissé » (§3.1 rule 3bis) ; `readExtraLines`, `getArrivalExtrasBaseline`, `captureArrivalExtrasBaselineIfDue` (idempotente), `addKeysToArrivalExtrasBaseline`, `syncMidStayComplement` (fusion du détail + total, gelée quand le complément est encaissé). `commitArrivalSas` reporte ses propres lignes `sasArrivalOrigin` dans la base (§3.1 rule 4). Colonne gardée par `HAS_ARRIVAL_EXTRAS_BASELINE` (schémas de test minimaux). |
+| `server/src/domains/finance/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | `sumComplementContribution` retranche la part « en cours de séjour » de chaque ligne — déduction **consommée** par clé pour que deux lignes personnalisées de même libellé se la partagent (§3.4 rule 16). La requête sélectionne `arrivalExtrasBaseline` + `endOfStayComplementDetail`, colonnes gardées par un `PRAGMA table_info`. `buildEndOfStayEntry` inchangé. |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | — | Aucun changement : `totalSejour` / `comptaCollected` somment déjà les quatre buckets. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationSettlement.js` | — | Aucun changement : `remainingToPay` / `isSettled` idem. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/checkoutComplement.js` | — | Aucun changement : les lignes `midStayExtra` sont déjà agrégées par `parseDetail` avec `origin: 'endOfStay'`. |
 | `server/src/database.js` | `server/src/database.js` | T | Migration idempotente : `arrivalExtrasBaseline TEXT DEFAULT NULL`. |
 
-**Notes :** les routes restent minces. `server/src/utils/midStayExtras.js` est le seul nouveau fichier et n'est composé
+**Notes :** les routes restent minces. `server/src/domains/reservations/utils/midStayExtras.js` est le seul nouveau fichier et n'est composé
 que de fonctions pures (aucun accès DB) — testables unitairement sans base.
 
 ### 4.2 Client side (`client/src/`)
@@ -362,8 +362,8 @@ que de fonctions pures (aucun accès DB) — testables unitairement sans base.
 
 Auth : inchangée (les endpoints existants gardent leurs contrôles de rôle).
 
-**Audit du 2026-10-27 (règle 20).** `server/src/utils/pricing.js` — `arrivalComplementExcess`, ajoutée aux
-lignes de fin de séjour et au total ; `server/src/utils/midStayExtras.js` — `ARRIVAL_COMPLEMENT_EXCESS_KEY` /
+**Audit du 2026-10-27 (règle 20).** `server/src/domains/pricing/utils/pricing.js` — `arrivalComplementExcess`, ajoutée aux
+lignes de fin de séjour et au total ; `server/src/domains/reservations/utils/midStayExtras.js` — `ARRIVAL_COMPLEMENT_EXCESS_KEY` /
 `_LABEL`, clé toujours « forcée » dans `splitFromStoredLines`.
 
 ---

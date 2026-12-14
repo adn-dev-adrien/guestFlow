@@ -19,7 +19,7 @@ temporary increase, and the measures Mollie may take in case of abusive use or f
 of that article was not yet published on `mollie.com/legal` on 2026-09-07 (the page still served the
 previous version plus the `v10` archive), so only Mollie's own summary of it is on record here.
 
-GuestFlow never calls the Mollie API. [`utils/qontoClient.js`](../../server/src/utils/qonto/qontoClient.js) talks
+GuestFlow never calls the Mollie API. [`utils/qontoClient.js`](../../server/src/domains/payments/utils/qonto/qontoClient.js) talks
 to the **Qonto Business API** (`thirdparty.qonto.com`) for payment links; Mollie is the PSP behind the
 hosted payment page, which is why connecting the provider required a Mollie onboarding/KYC
 (`specs/payments/online-payments-qonto.md` §4.1). The quota that actually binds our calls is therefore Qonto's —
@@ -31,11 +31,11 @@ either one matter.
 Three facts from the audit of 2026-09-07:
 
 - **Dead links are polled forever.**
-  [`paymentLinksModel.listOpen()`](../../server/src/models/paymentLinksModel.js) returns *every* row with
+  [`paymentLinksModel.listOpen()`](../../server/src/domains/payments/models/paymentLinksModel.js) returns *every* row with
   `status = 'open'`, unbounded, and the 15-minute cron in
   [`scheduledTasks.js`](../../server/src/scheduledTasks.js) spends **two Qonto calls on each of them, every
   pass, indefinitely**. `expiresAt` is written at creation
-  ([`paymentRequestService.js`](../../server/src/utils/paymentRequestService.js)) but never read back. On
+  ([`paymentRequestService.js`](../../server/src/domains/payments/utils/paymentRequestService.js)) but never read back. On
   the dev database, two links created on 2026-08-19 were past their `expiresAt` and still `open` on
   2026-09-07 — roughly 1 800 passes × 2 calls ≈ **3 600 pointless requests**, with no end condition.
   Every abandoned devis adds one link to that loop.
@@ -165,23 +165,23 @@ double-processing a payment.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | — | — | (none — no endpoint changes) |
-| `server/src/controllers/` | `server/src/controllers/paymentsController.js` | T | Manual poll passes `force: true` (rule 10) |
-| `server/src/controllers/` | `server/src/controllers/public/publicPaymentController.js` | T | `/status` reconciliation stamps `lastPolledAt` and is exempt from the cadence (rule 10) |
-| `server/src/controllers/` | `server/src/plugins/online-payment/webhookController.js` | T | Accepts an `expired` link as well as an `open` one before re-reading its payments, so rule 2 is reachable (the model alone was not enough: the controller filtered on `open`) |
-| `server/src/models/` | `server/src/models/paymentLinksModel.js` | T | `retireExpired({ now })` (rule 1), `listPollable({ now, force, cadence })` (rules 3–4), `touchPolled(id, at)` (rule 4), `hasKnownExpiry(link)` (rule 5, zero-date aware), `markPaid` widened to `expired` (rule 2); statics `resolvePollCadence(env)`, `isPollDue`, `knownExpiryMs` (rule 9) |
+| `server/src/domains/payments/routes/` | — | — | (none — no endpoint changes) |
+| `server/src/domains/payments/controllers/` | `server/src/domains/payments/controllers/paymentsController.js` | T | Manual poll passes `force: true` (rule 10) |
+| `server/src/domains/payments/controllers/` | `server/src/domains/payments/controllers/public/publicPaymentController.js` | T | `/status` reconciliation stamps `lastPolledAt` and is exempt from the cadence (rule 10) |
+| `server/src/domains/payments/controllers/` | `server/src/plugins/online-payment/webhookController.js` | T | Accepts an `expired` link as well as an `open` one before re-reading its payments, so rule 2 is reachable (the model alone was not enough: the controller filtered on `open`) |
+| `server/src/domains/payments/models/` | `server/src/domains/payments/models/paymentLinksModel.js` | T | `retireExpired({ now })` (rule 1), `listPollable({ now, force, cadence })` (rules 3–4), `touchPolled(id, at)` (rule 4), `hasKnownExpiry(link)` (rule 5, zero-date aware), `markPaid` widened to `expired` (rule 2); statics `resolvePollCadence(env)`, `isPollDue`, `knownExpiryMs` (rule 9) |
 | `server/src/middleware/` | — | — | (none) |
-| `server/src/utils/` | `server/src/utils/qonto/httpRetry.js` | C | Pure `withRetry(fn, opts)` — exponential back-off, `Retry-After`, caps, retryable-status predicate — plus `resolveRetryOptions(env)` (rules 6, 9). No network, no timers of its own beyond an injectable `sleep` |
-| `server/src/utils/` | `server/src/utils/qonto/qontoClient.js` | T | Wraps every request in `withRetry`; sends `X-Qonto-Idempotency-Key` on link creation (rule 8); rethrows a surviving `429` with `code: 'RATE_LIMITED'` for rule 7; `config.retry` overrides the env options |
-| `server/src/utils/` | `server/src/utils/paymentPollRunner.js` | T | Calls `retireExpired()`, iterates `listPollable()`, stamps `touchPolled()`, skips the second call per rule 5, aborts the pass on `RATE_LIMITED` (rule 7); summary gains `retired` and `stoppedBy` |
-| `server/src/utils/` | `server/src/utils/paymentRequestService.js` | — | (none — it already stores `expiresAt`; the zero date is interpreted on read, so existing rows are covered too) |
-| `server/src/utils/` | `server/src/plugins/online-payment/paymentPollSchedule.js` | C | `resolvePaymentPollTickMs(env)` — the 8-hour tick of rule 11 and its env override, pure and unit-tested |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/qonto/httpRetry.js` | C | Pure `withRetry(fn, opts)` — exponential back-off, `Retry-After`, caps, retryable-status predicate — plus `resolveRetryOptions(env)` (rules 6, 9). No network, no timers of its own beyond an injectable `sleep` |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/qonto/qontoClient.js` | T | Wraps every request in `withRetry`; sends `X-Qonto-Idempotency-Key` on link creation (rule 8); rethrows a surviving `429` with `code: 'RATE_LIMITED'` for rule 7; `config.retry` overrides the env options |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentPollRunner.js` | T | Calls `retireExpired()`, iterates `listPollable()`, stamps `touchPolled()`, skips the second call per rule 5, aborts the pass on `RATE_LIMITED` (rule 7); summary gains `retired` and `stoppedBy` |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentRequestService.js` | — | (none — it already stores `expiresAt`; the zero date is interpreted on read, so existing rows are covered too) |
+| `server/src/domains/payments/utils/` | `server/src/plugins/online-payment/paymentPollSchedule.js` | C | `resolvePaymentPollTickMs(env)` — the 8-hour tick of rule 11 and its env override, pure and unit-tested |
 | `server/src/scheduledTasks.js` | — | T | Takes its tick from `paymentPollSchedule` (rule 11); logs the retired count and warns when a pass was stopped by a rate limit |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent `ALTER TABLE payment_links ADD COLUMN lastPolledAt TEXT` (column-presence check) |
 | `server/src/schema.sql` | `server/src/schema.sql` | T | Test fixture schema gains `lastPolledAt` |
 
 **Notes:**
-- `server/src/utils/qonto/httpRetry.js` is a pure function taking an injectable `sleep`, so its tests run instantly with
+- `server/src/domains/payments/utils/qonto/httpRetry.js` is a pure function taking an injectable `sleep`, so its tests run instantly with
   no real waiting.
 - No new dependency: `crypto.randomUUID()` (Node built-in) generates the idempotency key.
 - The retry wrapper sits in `qontoClient` rather than in the poll runner, so link creation, the manual

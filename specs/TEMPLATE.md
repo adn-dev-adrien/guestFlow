@@ -53,9 +53,9 @@ For each layer, list files **touched** (T) or **created** (C) and one-line respo
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | e.g. `server/src/routes/clients.js` | T | Adds POST/PUT validation for new field |
-| `controllers/` | e.g. `server/src/controllers/clientsController.js` | T | Orchestrates create/update flow |
-| `models/` | e.g. `server/src/models/clientsModel.js` | T | Reads/writes new column |
+| `routes/` | e.g. `server/src/domains/clients/routes/clients.js` | T | Adds POST/PUT validation for new field |
+| `controllers/` | e.g. `server/src/domains/clients/controllers/clientsController.js` | T | Orchestrates create/update flow |
+| `models/` | e.g. `server/src/domains/clients/models/clientsModel.js` | T | Reads/writes new column |
 | `middleware/` | — | — | (none) |
 | `utils/` | e.g. `server/src/utils/dateUtils.js` | C | New helper for ISO date validation |
 | `scheduledTasks.js` | — | — | (none) |

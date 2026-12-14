@@ -205,14 +205,14 @@ nothing, and the platforms tab says in one short line what the last sync did.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | — | — | (none — `/api/properties/:id/ical-sources/:sourceId/sync` and `/platforms` unchanged) |
-| `server/src/controllers/` | — | — | (none) |
-| `server/src/models/` | `server/src/models/propertyIcalModel.js` | T | `fetchFeed(source)` (rules 4–5); `syncSource(source, { prefetched })`; `syncMany(sources)` (rule 4); per-stay placeholder in `getOrCreateIcalClient` (rule 1); overlap stamp on create and on a date move for every feed (rule 3), cleared when the move leaves every taken night (rule 13); a repeated UID's former mapping kept by the event on its date (rule 12); orphan placeholders deleted after each sync (rule 14); `repeatedUidCount` (rule 6); `syncOne` refuses an inactive source (rule 2); cross-source de-dup only on a named summary (rule 15). |
-| `server/src/models/` | `server/src/models/platformsModel.js` | T | `listForProperty` rows carry `isActive`, `syncStatus`, boolean `disabled` (rules 2, 9, 10). |
-| `server/src/utils/` | `server/src/utils/icalParser.js` | T | `isCompleteIcs` (rule 5), repeated-UID keys with their `baseUid` (rules 6, 12), UTC instant in the server zone (rule 7), placeholder words (rules 8, 11); trailing blanks on the event markers, `DURATION`, description-only unavailability (rule 16). |
-| `server/src/utils/` | `server/src/utils/icalSyncStatus.js` | C | Pure `describeIcalSync(row, { now, timeZone })` → `{ tone, text, detail }` (rule 9). |
-| `server/src/utils/` | `server/src/utils/icalPlaceholderClientsMigration.js` | C | `splitSharedIcalPlaceholderClients(db)` (rule 1, data side); `removeOrphanIcalPlaceholders(db)` (rule 14). |
-| `server/src/utils/` | `server/src/utils/notificationService.js` | T | The `ical` conflict copy names the platform (rule 3). |
+| `server/src/domains/calendar/routes/` | — | — | (none — `/api/properties/:id/ical-sources/:sourceId/sync` and `/platforms` unchanged) |
+| `server/src/domains/calendar/controllers/` | — | — | (none) |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/propertyIcalModel.js` | T | `fetchFeed(source)` (rules 4–5); `syncSource(source, { prefetched })`; `syncMany(sources)` (rule 4); per-stay placeholder in `getOrCreateIcalClient` (rule 1); overlap stamp on create and on a date move for every feed (rule 3), cleared when the move leaves every taken night (rule 13); a repeated UID's former mapping kept by the event on its date (rule 12); orphan placeholders deleted after each sync (rule 14); `repeatedUidCount` (rule 6); `syncOne` refuses an inactive source (rule 2); cross-source de-dup only on a named summary (rule 15). |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/platformsModel.js` | T | `listForProperty` rows carry `isActive`, `syncStatus`, boolean `disabled` (rules 2, 9, 10). |
+| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/icalParser.js` | T | `isCompleteIcs` (rule 5), repeated-UID keys with their `baseUid` (rules 6, 12), UTC instant in the server zone (rule 7), placeholder words (rules 8, 11); trailing blanks on the event markers, `DURATION`, description-only unavailability (rule 16). |
+| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/icalSyncStatus.js` | C | Pure `describeIcalSync(row, { now, timeZone })` → `{ tone, text, detail }` (rule 9). |
+| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/models/icalPlaceholderClientsMigration.js` | C | `splitSharedIcalPlaceholderClients(db)` (rule 1, data side); `removeOrphanIcalPlaceholders(db)` (rule 14). |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/notificationService.js` | T | The `ical` conflict copy names the platform (rule 3). |
 | `server/src/scheduledTasks.js` | — | T | `performAutoSync` goes through `syncMany` (rule 4). |
 | `server/src/database.js` | — | T | Runs the placeholder split at boot (rule 1). |
 | `server/src/middleware/` | — | — | (none) |

@@ -80,8 +80,8 @@ Auto-timed option config (per option, in the `options` catalog):
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/pricing.js` | C | `computeAutoTimedOptionContext` computes the proportional/full-night amount from the times + reference night (unchanged). In `calculateReservationQuote`, the auto-option mapping **no longer merges the line with the locked option snapshot** — it uses the freshly-computed `totalPrice` (rule 6) and only reads routing flags from the locked snapshot. |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | — | Unchanged. Still reuses the locked snapshot on update (`canReuseLockedPricing`) — which now correctly only freezes the night rate, not the time surcharge. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | C | `computeAutoTimedOptionContext` computes the proportional/full-night amount from the times + reference night (unchanged). In `calculateReservationQuote`, the auto-option mapping **no longer merges the line with the locked option snapshot** — it uses the freshly-computed `totalPrice` (rule 6) and only reads routing flags from the locked snapshot. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | — | Unchanged. Still reuses the locked snapshot on update (`canReuseLockedPricing`) — which now correctly only freezes the night rate, not the time surcharge. |
 
 ### 4.2 Client (`client/src/`)
 

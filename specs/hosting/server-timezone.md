@@ -20,10 +20,10 @@ process's **local** time:
 
 | Trigger | Compares | File |
 |---|---|---|
-| Arrival push | `checkInTime` (e.g. `16:00`) ≤ `hhmm(now)` | [arrivalDeparturePushRunner.js](server/src/utils/arrivalDeparturePushRunner.js) |
+| Arrival push | `checkInTime` (e.g. `16:00`) ≤ `hhmm(now)` | [arrivalDeparturePushRunner.js](server/src/domains/emails/utils/arrivalDeparturePushRunner.js) |
 | Departure push | `checkOutTime` (e.g. `10:00`) ≤ `hhmm(now)` | same |
-| Breakfast push | same shape | [breakfastPushRunner.js](server/src/utils/breakfastPushRunner.js) |
-| Daily guest e-mail pass | `now.getHours() < 8` | [emailAutoSendScheduler.js:94](server/src/utils/emailAutoSendScheduler.js#L94) |
+| Breakfast push | same shape | [breakfastPushRunner.js](server/src/domains/emails/utils/breakfastPushRunner.js) |
+| Daily guest e-mail pass | `now.getHours() < 8` | [emailAutoSendScheduler.js:94](server/src/domains/emails/utils/emailAutoSendScheduler.js#L94) |
 
 All four read `Date#getHours`, and they all share `isoToday(now)` for "which local day is it".
 
@@ -78,11 +78,11 @@ winter — without each scheduler having to know about time zones.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/serverTimezone.js` | C | Resolves the zone (`GUESTFLOW_TZ` → default → fallback) and writes `process.env.TZ`. Pure + injectable. |
+| `server/src/domains/emails/utils/` | `server/src/shared/serverTimezone.js` | C | Resolves the zone (`GUESTFLOW_TZ` → default → fallback) and writes `process.env.TZ`. Pure + injectable. |
 | `server/src/index.js` | `server/src/index.js` | T | Calls `applyServerTimezone()` as its first statement; boot marker reports the zone. |
-| `server/src/routes/` | — | — | (none) |
-| `server/src/controllers/` | — | — | (none) |
-| `server/src/models/` | — | — | (none) |
+| `server/src/domains/emails/routes/` | — | — | (none) |
+| `server/src/domains/emails/controllers/` | — | — | (none) |
+| `server/src/domains/emails/models/` | — | — | (none) |
 | `server/src/middleware/` | — | — | (none) |
 | `server/src/scheduledTasks.js` | — | — | (none — the runners are deliberately left untouched) |
 | `server/src/database.js` | — | — | (none) |

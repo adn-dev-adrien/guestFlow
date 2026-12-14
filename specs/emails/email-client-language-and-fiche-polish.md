@@ -90,11 +90,11 @@ number on one row** on wide screens (the now-redundant email-language selector i
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent `ALTER TABLE clients ADD COLUMN emailLanguage TEXT NOT NULL DEFAULT 'fr'`. |
-| `server/src/models/` | `server/src/models/clientsModel.js` | T | Persist + return `emailLanguage` (whitelist + INSERT/UPDATE), normalised to `fr`/`en`. |
-| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | `optionsList` / `reservedOptionsList` pick `titleEn` (EN, fallback `title`); `resourcesList` picks `nameEn` (EN, fallback `name`). FR unchanged. |
-| `server/src/controllers/` | `server/src/controllers/emailsController.js` | T | `buildPreview`: resolve `useLang` from `graph.client?.emailLanguage` first (then reservation, then fr). `loadReservationGraph`: select `o.titleEn`, `res.nameEn`. The acknowledge/markSent snapshots use the same client-language resolution. |
-| `server/src/utils/` | `server/src/utils/emailAutoSendRunner.js` | T | Resolve `lang` from `client?.emailLanguage` (fallback reservation, fr). Option/resource SELECTs add `titleEn` / `nameEn`. |
-| `server/src/controllers/` | `server/src/controllers/clientsController.js` | — | No change (the model owns persisted fields; validation already passes the payload). |
+| `server/src/domains/clients/models/` | `server/src/domains/clients/models/clientsModel.js` | T | Persist + return `emailLanguage` (whitelist + INSERT/UPDATE), normalised to `fr`/`en`. |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | `optionsList` / `reservedOptionsList` pick `titleEn` (EN, fallback `title`); `resourcesList` picks `nameEn` (EN, fallback `name`). FR unchanged. |
+| `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailsController.js` | T | `buildPreview`: resolve `useLang` from `graph.client?.emailLanguage` first (then reservation, then fr). `loadReservationGraph`: select `o.titleEn`, `res.nameEn`. The acknowledge/markSent snapshots use the same client-language resolution. |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailAutoSendRunner.js` | T | Resolve `lang` from `client?.emailLanguage` (fallback reservation, fr). Option/resource SELECTs add `titleEn` / `nameEn`. |
+| `server/src/domains/clients/controllers/` | `server/src/domains/clients/controllers/clientsController.js` | — | No change (the model owns persisted fields; validation already passes the payload). |
 
 ### 4.2 Client side (`client/src/`)
 

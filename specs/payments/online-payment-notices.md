@@ -105,17 +105,17 @@ for the balance; a devis converted by hand confirms the stay like one converted 
 
 | Layer | File | New/Touched | Responsibility |
 |---|---|---|---|
-| utils | `server/src/utils/paymentNotices.js` | New | Pure: the words of a payment notice (title, body, url, subject, lines) and of one home line, from the stay and the bucket; amounts by `emailMoney.emailAmount` |
-| utils | `server/src/utils/paymentsReceived.js` | New | Reads: the stay of a paid link (a devis link follows its devis), the operator's notice, the last 24 hours' lines, « does this link close the balance » (a balance link, or the last échéance) |
-| utils | `server/src/utils/paymentPollRunner.js` | T | `processPaidLink`, after an ordinary effect (`converted`, `already-converted`, `deposit-marked`, `balance-marked`, `installment-marked`, no amount mismatch, not closed, not a withdrawn link): `notifyPaymentReceived(link)` (rules 1-2, 4) and `sendBalanceReceived(stayId)` when the link closes the balance (rule 7). Only the caller that flips the link runs it, so a replay announces nothing |
-| utils | `server/src/utils/paymentEffectDeps.js` | T | Wires `notifyPaymentReceived` (→ `notificationService.notifyOperator`) and `sendBalanceReceived` (gated sender) into the deps the poll, the webhook and the on-demand status read share |
-| utils | `server/src/utils/reservationEmailSender.js` | T | `buildGatedStayMailSender`: the confirmation's gate for any event e-mail of a stay (template `auto` → sent at once, otherwise queued, idempotent) |
-| utils | `server/src/utils/dashboardAttention.js` | T | Subject `payments-received` (info, rank 12, never pinned) (rule 5) |
-| controllers | `server/src/controllers/dashboardController.js` | T | `paymentsReceived` → `{ alerts }` (read by the subject and `GET /api/dashboard/payments-received`) |
-| routes | `server/src/routes/dashboard.js` | T | The endpoint and the attention source |
-| utils | `server/src/utils/defaultEmailTemplatesRegistry.js`, `server/src/utils/templateWhen.js`, `server/src/utils/emailTimeline.js` | T | Template `balance_received` (`auto`, anchor `balanceReceived`, event-triggered); its « Quand » sentence and its place on the Emails page |
+| utils | `server/src/domains/payments/utils/paymentNotices.js` | New | Pure: the words of a payment notice (title, body, url, subject, lines) and of one home line, from the stay and the bucket; amounts by `emailMoney.emailAmount` |
+| utils | `server/src/domains/payments/utils/paymentsReceived.js` | New | Reads: the stay of a paid link (a devis link follows its devis), the operator's notice, the last 24 hours' lines, « does this link close the balance » (a balance link, or the last échéance) |
+| utils | `server/src/domains/payments/utils/paymentPollRunner.js` | T | `processPaidLink`, after an ordinary effect (`converted`, `already-converted`, `deposit-marked`, `balance-marked`, `installment-marked`, no amount mismatch, not closed, not a withdrawn link): `notifyPaymentReceived(link)` (rules 1-2, 4) and `sendBalanceReceived(stayId)` when the link closes the balance (rule 7). Only the caller that flips the link runs it, so a replay announces nothing |
+| utils | `server/src/domains/payments/utils/paymentEffectDeps.js` | T | Wires `notifyPaymentReceived` (→ `notificationService.notifyOperator`) and `sendBalanceReceived` (gated sender) into the deps the poll, the webhook and the on-demand status read share |
+| utils | `server/src/domains/reservations/utils/reservationEmailSender.js` | T | `buildGatedStayMailSender`: the confirmation's gate for any event e-mail of a stay (template `auto` → sent at once, otherwise queued, idempotent) |
+| utils | `server/src/domains/dashboard/utils/dashboardAttention.js` | T | Subject `payments-received` (info, rank 12, never pinned) (rule 5) |
+| controllers | `server/src/domains/dashboard/controllers/dashboardController.js` | T | `paymentsReceived` → `{ alerts }` (read by the subject and `GET /api/dashboard/payments-received`) |
+| routes | `server/src/domains/dashboard/routes/dashboard.js` | T | The endpoint and the attention source |
+| utils | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js`, `server/src/domains/emails/utils/templateWhen.js`, `server/src/domains/emails/utils/emailTimeline.js` | T | Template `balance_received` (`auto`, anchor `balanceReceived`, event-triggered); its « Quand » sentence and its place on the Emails page |
 | specs | `specs/emails/no-automatic-email-without-approval.md` | T | Rule 11 names `balance_received` as its third exception |
-| controllers | `server/src/controllers/devisController.js` | T | After a successful manual conversion, the stay goes to the gated confirmation sender (rule 8) |
+| controllers | `server/src/domains/devis/controllers/devisController.js` | T | After a successful manual conversion, the stay goes to the gated confirmation sender (rule 8) |
 | plugin | `server/src/plugins/online-payment/index.js`, `server/src/plugins/online-payment/manifest.json` | T | `ctx.pushChannel({ key: 'stay-payments', label: 'Paiements en ligne reçus' })`; version 1.10.0 |
 
 | utils | `server/src/migrations/migrateBalanceReceivedAmount.js` | New | Idempotent boot migration (rules 9-10): the stored `balance_received` template still on the first words is moved to the ones that name the amount received; an operator's own wording is never touched |

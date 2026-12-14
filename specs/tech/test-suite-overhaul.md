@@ -287,8 +287,8 @@ reach `master` before it has proven it is stable.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/clock.js` (planned) | C | Only reader of the wall clock in `server/src/`: `now()`, `todayParis()`, `nowParis()`; honours `GUESTFLOW_TEST_NOW` under test only |
-| `server/src/utils/` | 219 files reading `new Date()`/`Date.now()` | T (ratchet) | Move to `server/src/utils/clock.js` (planned), family by family as they are touched; guard keeps the count falling |
+| `server/src/domains/settings/utils/` | `server/src/utils/clock.js` (planned) | C | Only reader of the wall clock in `server/src/`: `now()`, `todayParis()`, `nowParis()`; honours `GUESTFLOW_TEST_NOW` under test only |
+| `server/src/domains/settings/utils/` | 219 files reading `new Date()`/`Date.now()` | T (ratchet) | Move to `server/src/utils/clock.js` (planned), family by family as they are touched; guard keeps the count falling |
 | `server/src/database.js` | `server/src/database.js` | T | Test-only branch: open template copy, skip migrations (rule 7); refused in production |
 | `server/src/tests/world/` (planned) | `server/src/tests/world/index.js` (planned) | C | `world()` factory: clock, rand, env, db, outbound, builders, `call`, `http` |
 | `server/src/tests/world/` (planned) | `server/src/tests/world/clock.js` (planned), `server/src/tests/world/rand.js` (planned), `server/src/tests/world/env.js` (planned) | C | Frozen clock (mock.timers), seeded PRNG + `wrongNonce`, env set/restore |

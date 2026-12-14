@@ -48,7 +48,7 @@ fallbacks verbatim in PR A.
 Legend: **P** = pure (no DB, no clock). **DB** = reads the database (or `require`s a model that does). **W** = writes.
 « Dup » names the copy it duplicates.
 
-### 1.A Refund register — the core pure unit (`server/src/utils/refunds.js`, 1 048 LOC)
+### 1.A Refund register — the core pure unit (`server/src/domains/finance/utils/refunds.js`, 1 048 LOC)
 
 | Function (line) | Computes | Inputs | Dup / notes | P/DB |
 |---|---|---|---|---|
@@ -215,7 +215,7 @@ matched against the bank.
 
 ### 2.1 Placement
 
-- Owner component 4 (« Encaissement »), beside SETTLEMENT and PLATFORM PAYMENT. Folder `server/src/utils/pricing/refunds/`, with small
+- Owner component 4 (« Encaissement »), beside SETTLEMENT and PLATFORM PAYMENT. Folder `server/src/domains/pricing/utils/pricing/refunds/`, with small
   units (rule 1, rule 43: one test file each). SETTLEMENT's spec contract already names `refunds` as an input and `refundsOwed` as an
   output (rule 1 table). **REFUNDS owns `refundsOwed`. SETTLEMENT re-exports it.** No pricing unit (NIGHTS … TOTALS) imports
   REFUNDS (rule 2; the static import-graph test gains the edge).

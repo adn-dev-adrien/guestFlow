@@ -17,7 +17,7 @@ platform sold. Afterwards the guest often announces more people (a friend joins,
 declared). When the new party exceeds the property's free guests (`basePriceIncludedGuests`), the
 extra-guest supplement must be collected from the guest on arrival: the platform never charged it.
 
-Today the engine computes the supplement (`computeExtraGuestSurcharge`, `server/src/utils/pricing.js`)
+Today the engine computes the supplement (`computeExtraGuestSurcharge`, `server/src/domains/pricing/utils/pricing.js`)
 but on a platform reservation with a brut it is **taken out of the brut**
 (`pinnedAccommodation = brut − extraGuestSurcharge − …`, `pricing.js` ≈ l. 2243). Adding a guest only
 shrinks the accommodation share: the total does not move, nothing lands in the complement, and the
@@ -123,14 +123,14 @@ still be offered. The operator keeps a single way of working: the usual composit
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | Rule 1 (no supplement before the brut); `splitExtraGuestCount` + split of the amounts (rules 7–10, 13); `extraGuests` complement line; quote fields `extraGuestInBrut*`, `extraGuestComplement*`, `platformPaidGuests` |
-| `server/src/utils/` | `server/src/utils/platformPaidGuests.js` | C | `resolvePlatformPaidGuests(stored, body)` — capture / keep / clear (rules 4–6); `isBrutPinned` shared with the engine |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Capture / keep / clear `platformPaidGuests` on save (rules 4–6); pass it to the quote |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `persistExtraGuestComplement` writes the three columns from the quote (a collected complement keeps its amount, rule 12); SAS commits accept the `extraGuests` offered ref |
-| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `extraGuests` joins `OFFERABLE_KINDS`; line included in the recap payload |
-| `server/src/models/` | `server/src/models/reservationsModel.js` — `arrivalComplementDetailFromReservation` | T | Itemise a stored `extraGuests` line (amount, count, offered) instead of letting it fall into the « Complément d'arrivée » remainder; `applyOfferedComplementExtras` gets an `extraGuests` branch |
-| `server/src/utils/` | `server/src/utils/complementAllocation.js` | T | `POSTE_BY_KIND.extraGuests` → accommodation revenue account |
-| `server/src/utils/` | `server/src/utils/reservationEngineInput.js` | T | Replay `platformPaidGuests` when the quote is rebuilt from the stored row (finance, Neat, contribs capture) |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Rule 1 (no supplement before the brut); `splitExtraGuestCount` + split of the amounts (rules 7–10, 13); `extraGuests` complement line; quote fields `extraGuestInBrut*`, `extraGuestComplement*`, `platformPaidGuests` |
+| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/platformPaidGuests.js` | C | `resolvePlatformPaidGuests(stored, body)` — capture / keep / clear (rules 4–6); `isBrutPinned` shared with the engine |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | Capture / keep / clear `platformPaidGuests` on save (rules 4–6); pass it to the quote |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `persistExtraGuestComplement` writes the three columns from the quote (a collected complement keeps its amount, rule 12); SAS commits accept the `extraGuests` offered ref |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/sas/controller.js` | T | `extraGuests` joins `OFFERABLE_KINDS`; line included in the recap payload |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` — `arrivalComplementDetailFromReservation` | T | Itemise a stored `extraGuests` line (amount, count, offered) instead of letting it fall into the « Complément d'arrivée » remainder; `applyOfferedComplementExtras` gets an `extraGuests` branch |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/complementAllocation.js` | T | `POSTE_BY_KIND.extraGuests` → accommodation revenue account |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationEngineInput.js` | T | Replay `platformPaidGuests` when the quote is rebuilt from the stored row (finance, Neat, contribs capture) |
 | `server/src/database.js` | | T | Idempotent `ADD COLUMN` × 3 + backfill (§5). `server/src/schema.sql` is the frozen baseline and is not touched, like every column added since. |
 
 The iCal import is not touched: an imported reservation has no brut, so rule 1 covers it.

@@ -87,15 +87,15 @@ Worked examples (from the prod-copy DB and probable future inputs):
 
 ### 3.2 Write-site hooks
 
-8. **`server/src/models/propertyIcalModel.js`**: in `createSource` and
+8. **`server/src/domains/calendar/models/propertyIcalModel.js`**: in `createSource` and
    `updateSource`, format `body.platformLabel` before persisting to
    `ical_sources.platformLabel`. The existing
    `platformsModel.upsertByName(input.platformLabel)` hook downstream sees
    the already-normalized value.
-9. **`server/src/models/reservationsModel.js`**: in `insertReservation` and
+9. **`server/src/domains/reservations/models/reservationsModel.js`**: in `insertReservation` and
    `updateReservation`, format `payload.platform` before persisting to
    `reservations.platform`. Direct bookings stay as `'direct'` (rule 1).
-10. **`server/src/models/platformsModel.js`** `upsertByName` formats its
+10. **`server/src/domains/calendar/models/platformsModel.js`** `upsertByName` formats its
     input. Belt-and-suspenders: even if a caller passes a raw value, the
     inserted row carries the canonical name.
 
@@ -177,10 +177,10 @@ Worked examples (from the prod-copy DB and probable future inputs):
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/platformNameFormat.js` | C | NEW — `formatPlatformName(input)` implementing rules 1–7. Pure function. |
-| `server/src/models/` | `server/src/models/propertyIcalModel.js` | T | Format `platformLabel` before INSERT / UPDATE. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Format `platform` before INSERT / UPDATE. |
-| `server/src/models/` | `server/src/models/platformsModel.js` | T | `upsertByName` formats input. |
+| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/platformNameFormat.js` | C | NEW — `formatPlatformName(input)` implementing rules 1–7. Pure function. |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/propertyIcalModel.js` | T | Format `platformLabel` before INSERT / UPDATE. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Format `platform` before INSERT / UPDATE. |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/platformsModel.js` | T | `upsertByName` formats input. |
 | `server/src/database.js` | `server/src/database.js` | T | One-shot `platform_names_normalized_v1` migration (rules 11–17). |
 | `server/src/tests/` | `server/src/tests/platform-name-format.unit.test.js` | C | 12-ish cases on the formatter (every row of the §3.1 table + a few edge cases). |
 | `server/src/tests/` | `server/src/tests/platforms-model-normalization.unit.test.js` | C | Migration: conflict merge with non-NULL account winning, all 3 tables updated in lockstep, idempotency. |

@@ -21,8 +21,8 @@ match how the business is actually run:
 
 1. **The year is the calendar year.** `financeModel.getSummary()` and `getBreakdown()` hard-code
    `new Date().getFullYear()` → `YYYY-01-01` … `YYYY-12-31`
-   ([financeModel.js:151-153](../../server/src/models/financeModel.js#L151-L153),
-   [financeModel.js:306-310](../../server/src/models/financeModel.js#L306-L310)). The company closes its
+   ([financeModel.js:151-153](../../server/src/domains/finance/models/financeModel.js#L151-L153),
+   [financeModel.js:306-310](../../server/src/domains/finance/models/financeModel.js#L306-L310)). The company closes its
    books at the **end of September**, so the two annual KPI cards, the annual tab of the
    « Revenu par logement » chart and their breakdown dialogs all report a period that has no
    accounting meaning.
@@ -34,7 +34,7 @@ match how the business is actually run:
 On top of that, the page reports **money only**. There is no way to answer « combien de nuits ai-je
 vendues au gîte cette année ? » — a figure needed both to steer pricing and to sanity-check the
 turnover at closing time. The nights already computed in `getOperational()`
-([financeModel.js:431](../../server/src/models/financeModel.js#L431)) never reach the overview cards.
+([financeModel.js:431](../../server/src/domains/finance/models/financeModel.js#L431)) never reach the overview cards.
 
 The rest of the financial area is unaffected by the year question: `/comptabilite` and
 `/finance/tourist-tax` both work month by month.
@@ -161,25 +161,25 @@ The operator can declare their **accounting closing month** once in the settings
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | — | — | (none — `server/src/routes/finance.js` already forwards the whole query string; the new param needed no route change) |
-| `server/src/controllers/` | `server/src/controllers/financeController.js` | T | Reads `fiscalYear` from the query, forwards to the model, keeps error shaping |
-| `server/src/controllers/` | `server/src/controllers/settingsController.js` | T | New `accounting` group (`fiscalYearEndMonth`) in the per-field upsert map |
-| `server/src/models/` | `server/src/models/financeModel.js` | T | Attribution-date SQL + JS, fiscal windows, per-property nights, exercise list in the payload |
-| `server/src/models/` | `server/src/models/settingsModel.js` | T | `fiscalYearEndMonth` added to `COLUMNS` (plain integer, not encrypted) |
-| `server/src/utils/` | `server/src/utils/fiscalYear.js` | **C** | Pure fiscal-year arithmetic: bounds, key, label, « which exercise contains this date », option list |
-| `server/src/utils/` | `server/src/utils/reservationSettlement.js` | T | New pure `attributionDate(r)` — the shared authority for rule 6 (JS side) |
-| `server/src/utils/` | `server/src/utils/settingsValidation.js` | T | `validateFiscalYearEndMonth` (integer 1–12) |
-| `server/src/utils/` | `server/src/utils/settingsResponse.js` | T | New `accounting: { fiscalYearEndMonth }` block in the GET payload |
+| `server/src/domains/finance/routes/` | — | — | (none — `server/src/domains/finance/routes/finance.js` already forwards the whole query string; the new param needed no route change) |
+| `server/src/domains/finance/controllers/` | `server/src/domains/finance/controllers/financeController.js` | T | Reads `fiscalYear` from the query, forwards to the model, keeps error shaping |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/settingsController.js` | T | New `accounting` group (`fiscalYearEndMonth`) in the per-field upsert map |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | Attribution-date SQL + JS, fiscal windows, per-property nights, exercise list in the payload |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/settingsModel.js` | T | `fiscalYearEndMonth` added to `COLUMNS` (plain integer, not encrypted) |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/fiscalYear.js` | **C** | Pure fiscal-year arithmetic: bounds, key, label, « which exercise contains this date », option list |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationSettlement.js` | T | New pure `attributionDate(r)` — the shared authority for rule 6 (JS side) |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/settingsValidation.js` | T | `validateFiscalYearEndMonth` (integer 1–12) |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/settingsResponse.js` | T | New `accounting: { fiscalYearEndMonth }` block in the GET payload |
 | `server/src/middleware/` | — | — | (none) |
 | `server/src/scheduledTasks.js` | — | — | (none) |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent `ALTER TABLE app_settings ADD COLUMN fiscalYearEndMonth INTEGER NOT NULL DEFAULT 12` |
 
 **Notes:**
-- `server/src/utils/fiscalYear.js` is pure (no DB, no `Date.now()` inside the computations — the reference date
+- `server/src/domains/finance/utils/fiscalYear.js` is pure (no DB, no `Date.now()` inside the computations — the reference date
   is always a parameter) so it is fully unit-testable.
 - The attribution rule exists twice, on purpose and side by side: a `ATTRIBUTION_DATE_SQL` constant in
   `financeModel` (so the windows stay a SQL `WHERE`, no full-table scan in JS) and
-  `attributionDate(r)` in `server/src/utils/reservationSettlement.js` for the row-level code. Same pattern as the
+  `attributionDate(r)` in `server/src/domains/reservations/utils/reservationSettlement.js` for the row-level code. Same pattern as the
   existing `TAX_ON_ARRIVAL_SQL`. A unit test pins that both agree on the same fixture rows.
 - No new dependency.
 

@@ -44,7 +44,7 @@ React** today:
 
 The commit then trusts most of those amounts. `controller.commitDeparture`
 (`server/src/plugins/sas/controller.js:535`) passes `endOfStayComplementDetail` through, and
-`reservationsModel.commitDepartureSas` (`server/src/models/reservationsModel.js:3321`) stores each
+`reservationsModel.commitDepartureSas` (`server/src/domains/reservations/models/reservationsModel.js:3321`) stores each
 line's `amount` as sent (`offerLine`, `:3374-3381`), re-prices **only** the extinguisher charges
 (`:3388-3405`), then re-sums through `writeEndOfStayDetail` (`:540`).
 
@@ -57,7 +57,7 @@ line's `amount` as sent (`offerLine`, `:3374-3381`), re-prices **only** the exti
    price changed in « Facturables » between the dialog load and « Valider » is not seen; a crafted body
    can store any amount.
 2. **The operator's end-of-stay adjustment is shown as an offerable line, then ignored.** The
-   « Ajustement » line (`{ source: 'adjustment' }`, `server/src/utils/endOfStayAdjustment.js`) matches
+   « Ajustement » line (`{ source: 'adjustment' }`, `server/src/domains/reservations/utils/endOfStayAdjustment.js`) matches
    the `source` filter of `carriedEndOfStayLines`, so the recap lists it, counts it and offers an
    « Offrir » toggle on it. The commit drops it (`writeEndOfStayDetail` filters adjustment lines,
    `reservationsModel.js:546`) and recomputes it so the stored total stays the announced amount. When
@@ -291,9 +291,9 @@ the commit runs, so that what the operator collects at the door is what the book
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | New `planDepartureSas(id, input)` (pure read: lines, before/after, totals, recall, adjusted) and `resolveSasDepartureItems(id, { missingItems, cleaningCharged, cleaningOffered, storedLines })` (intent → priced detail lines; the extinguisher intent is priced by the planner itself); `buildDepartureSeed(id)` (rule 12); `commitDepartureSas` executes the plan instead of pricing; `writeEndOfStayDetail` shares `keepRealLines` with the planner. |
-| `server/src/utils/` | `server/src/utils/departureSasPlan.js` | C | Pure arithmetic: stored-line keys and fingerprints, the carried / preserved / rebuilt classification, how an offered line is stored, recalled amount with the arrival override, `isRecalled`. |
-| `server/src/utils/` | `server/src/utils/arrivalSasPlan.js` | T | None in behaviour; `round2` / `totalDiffered` imported by the new module. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | New `planDepartureSas(id, input)` (pure read: lines, before/after, totals, recall, adjusted) and `resolveSasDepartureItems(id, { missingItems, cleaningCharged, cleaningOffered, storedLines })` (intent → priced detail lines; the extinguisher intent is priced by the planner itself); `buildDepartureSeed(id)` (rule 12); `commitDepartureSas` executes the plan instead of pricing; `writeEndOfStayDetail` shares `keepRealLines` with the planner. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/departureSasPlan.js` | C | Pure arithmetic: stored-line keys and fingerprints, the carried / preserved / rebuilt classification, how an offered line is stored, recalled amount with the arrival override, `isRecalled`. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/arrivalSasPlan.js` | T | None in behaviour; `round2` / `totalDiffered` imported by the new module. |
 | `server/src/plugins/sas/` | `server/src/plugins/sas/controller.js` | T | New `previewDeparture`; shared `normaliseDepartureDraft(req)` (extinguisher setting, reception guard) used by preview and commit; `displayedDepartureTotal` → `warning` + history line (rules 22-23); `getSas` serves `departureSeed`. |
 | `server/src/plugins/sas/` | `server/src/plugins/sas/departureRecap.js` | C | Shapes a plan into the `DepartureRecap` payload (pure). |
 | `server/src/plugins/sas/` | `server/src/plugins/sas/index.js` | T | Route `POST /api/reservations/:id/sas/departure/preview` + reception allowlist entry. |

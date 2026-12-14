@@ -128,7 +128,7 @@ flags follow the checkbox faithfully. A SAS never reverts to "not done".
 | Layer | File | C(reate)/T(ouch) | Responsibility |
 |---|---|---|---|
 | database | `server/src/database.js` | T | Idempotent migration: `ALTER TABLE reservation_custom_options ADD COLUMN sasArrivalOrigin INTEGER NOT NULL DEFAULT 0` (PRAGMA-guarded). Existing rows default 0 → never touched by the SAS replace pass. |
-| models | `server/src/models/reservationsModel.js` | T | `commitArrivalSas`: replace-semantics for the complement (sum+delete tagged rows → recompute `complementAmount` unless paid → insert new tagged rows); faithful caution (set **or** clear flag+date). `commitDepartureSas`: faithful caution (set **or** clear). `getByIdWithDetails`: surface `sasArrivalOrigin` on each custom-option line so the client can pick SAS-origin complement lines. |
+| models | `server/src/domains/reservations/models/reservationsModel.js` | T | `commitArrivalSas`: replace-semantics for the complement (sum+delete tagged rows → recompute `complementAmount` unless paid → insert new tagged rows); faithful caution (set **or** clear flag+date). `commitDepartureSas`: faithful caution (set **or** clear). `getByIdWithDetails`: surface `sasArrivalOrigin` on each custom-option line so the client can pick SAS-origin complement lines. |
 | controllers | `server/src/plugins/sas/controller.js` | (no change) | `getSas` already returns `reservation` (incl. custom options), `breakfast`, `cleaning`, `linenItems`, `repairAmounts`. Commit handlers already forward the needed fields. |
 
 ### 4.2 Client side (`client/src/`)

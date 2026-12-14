@@ -14,7 +14,7 @@
 
 Today, the iCal sync engine **auto-deletes** any reservation whose source UID is no longer
 present in the incoming feed. The logic sits in `syncSource()` (see
-[propertyIcalModel.syncSource](server/src/models/propertyIcalModel.js#L360-L374)):
+[propertyIcalModel.syncSource](server/src/domains/calendar/models/propertyIcalModel.js#L360-L374)):
 
 ```js
 const staleMappings = listMappings.all(source.id).filter((row) => !seenUids.has(row.eventUid));
@@ -30,7 +30,7 @@ staleMappings.forEach((row) => {
 A few observations on the live behavior:
 
 1. **The parser already filters `STATUS:CANCELLED` events at parse time**
-   ([icalParser.js:213](server/src/utils/icalParser.js#L213)), so a cancelled booking falls
+   ([icalParser.js:213](server/src/domains/calendar/utils/icalParser.js#L213)), so a cancelled booking falls
    out of `seenUids` even when the platform leaves it in the feed under a CANCELLED status.
 2. **The auto-delete path does NOT honour `icalSyncLocked`** — it deletes regardless of
    whether the user has manually edited the reservation. That is the safety problem Adrien
@@ -129,7 +129,7 @@ dropped the UID.
      6. Mark the cancellation row `acknowledgedAt = datetime('now')`,
         `outcome = 'approved'`.
    - Cleanup orphan client rows happens through the existing
-     [propertyIcalModel cleanup pass](server/src/models/propertyIcalModel.js#L378) on the
+     [propertyIcalModel cleanup pass](server/src/domains/calendar/models/propertyIcalModel.js#L378) on the
      next sync — no separate cleanup here.
 6. **Reject action** (`POST /api/dashboard/ical-cancellation/:id/reject`):
    - Load the row. 404 if missing, 409 if already acknowledged.
@@ -200,7 +200,7 @@ dropped the UID.
 **Edge cases:**
 - **The same UID disappears AND a new UID at the same dates/name appears in the same
   source** → today's per-source fallback path
-  ([listSourceReservationsByDates](server/src/models/propertyIcalModel.js#L168))
+  ([listSourceReservationsByDates](server/src/domains/calendar/models/propertyIcalModel.js#L168))
   catches the new UID + same dates and remaps it to the existing reservation. No
   cancellation alert is raised in that case because the per-event loop runs BEFORE the
   stale cleanup; by the time the stale cleanup looks at the old UID, the mapping has
@@ -238,10 +238,10 @@ dropped the UID.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/routes/` | [routes/dashboard.js](server/src/routes/dashboard.js) | T | Mounts 3 new routes: `GET /ical-cancellation`, `POST /ical-cancellation/:id/approve`, `POST /ical-cancellation/:id/reject`. |
-| `server/src/controllers/` | [controllers/dashboardController.js](server/src/controllers/dashboardController.js) | T | Adds `icalCancellation(req,res)`, `approveIcalCancellation(req,res)`, `rejectIcalCancellation(req,res)`. Same shape pattern as the date-drift trio. |
-| `server/src/models/` | `server/src/models/icalCancellationModel.js` | C | `recordPending({reservationId, sourceId, eventUid})` (UPSERT per reservation), `resolveOnReappearance(sourceId, eventUid)` (auto-cancel pending rows), `listPending()` (joined payload), `approve(id)` (atomic delete + history + ack; keeps an already-cancelled stay, rule 13), `reject(id)` (ack only). All write paths inside SQL transactions. |
-| `server/src/models/` | [models/propertyIcalModel.js](server/src/models/propertyIcalModel.js) | T | `syncSource()` extended at two points: (a) before the per-event loop, call `cancellationModel.resolveOnReappearance` for each `(sourceId, eventUid)` in the incoming feed; (b) replace the auto-delete branch with a `recordPending` call when the reservation has no remaining mappings. |
+| `server/src/domains/dashboard/routes/` | [routes/dashboard.js](server/src/domains/dashboard/routes/dashboard.js) | T | Mounts 3 new routes: `GET /ical-cancellation`, `POST /ical-cancellation/:id/approve`, `POST /ical-cancellation/:id/reject`. |
+| `server/src/domains/dashboard/controllers/` | [controllers/dashboardController.js](server/src/domains/dashboard/controllers/dashboardController.js) | T | Adds `icalCancellation(req,res)`, `approveIcalCancellation(req,res)`, `rejectIcalCancellation(req,res)`. Same shape pattern as the date-drift trio. |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/icalCancellationModel.js` | C | `recordPending({reservationId, sourceId, eventUid})` (UPSERT per reservation), `resolveOnReappearance(sourceId, eventUid)` (auto-cancel pending rows), `listPending()` (joined payload), `approve(id)` (atomic delete + history + ack; keeps an already-cancelled stay, rule 13), `reject(id)` (ack only). All write paths inside SQL transactions. |
+| `server/src/domains/calendar/models/` | [models/propertyIcalModel.js](server/src/domains/calendar/models/propertyIcalModel.js) | T | `syncSource()` extended at two points: (a) before the per-event loop, call `cancellationModel.resolveOnReappearance` for each `(sourceId, eventUid)` in the incoming feed; (b) replace the auto-delete branch with a `recordPending` call when the reservation has no remaining mappings. |
 | `server/src/database.js` | [database.js](server/src/database.js) | T | New idempotent block: `CREATE TABLE IF NOT EXISTS ical_cancellation_alerts(...)` + partial index on `(acknowledgedAt) WHERE acknowledgedAt IS NULL`. |
 
 **Notes:**

@@ -16,7 +16,7 @@ GuestFlow has an orphan "Establishment Closures" feature: code was written but n
 
 | Endroit | État actuel |
 |---|---|
-| [server/src/routes/establishmentClosures.js](server/src/routes/establishmentClosures.js) (121 LOC) | ✅ Exists — full CRUD with overlap detection logic |
+| [server/src/domains/calendar/routes/establishmentClosures.js](server/src/domains/calendar/routes/establishmentClosures.js) (121 LOC) | ✅ Exists — full CRUD with overlap detection logic |
 | [client/src/pages/EstablishmentClosuresPage.js](client/src/pages/EstablishmentClosuresPage.js) (159 LOC) | ✅ Exists — `DataPageScaffold` + `FormDialog` UI |
 | Mount in `server/src/index.js` | ❌ **Not mounted** — endpoints return 404 |
 | Route in `client/src/App.js` | ❌ **Not routed** — page is unreachable |
@@ -136,24 +136,24 @@ UI redesign: replace `DataPageScaffold` with the shared `PageActionBar` (sticky 
 
 | Layer | File | T/C | Current responsibility |
 |---|---|---|---|
-| `server/src/routes/establishmentClosures.js` (121 LOC) | T | T | Full inline CRUD with overlap detection. Not mounted in `server/src/index.js`. |
-| `server/src/controllers/` | — | — | (none) |
-| `server/src/models/` | — | — | (none) |
-| `server/src/utils/` | — | — | (none — `textFormatters.sentenceCase` already used inline) |
-| `server/src/database.js` | T | T | **Table `establishment_closures` not created**. Referenced only from `server/src/routes/establishmentClosures.js`. |
-| `server/src/routes/reservations.js` | T | T | Does not check for closures — a reservation can be created on a closed date. |
+| `server/src/domains/calendar/routes/establishmentClosures.js` (121 LOC) | T | T | Full inline CRUD with overlap detection. Not mounted in `server/src/index.js`. |
+| `server/src/domains/calendar/controllers/` | — | — | (none) |
+| `server/src/domains/calendar/models/` | — | — | (none) |
+| `server/src/domains/calendar/utils/` | — | — | (none — `textFormatters.sentenceCase` already used inline) |
+| `server/src/database.js` | T | T | **Table `establishment_closures` not created**. Referenced only from `server/src/domains/calendar/routes/establishmentClosures.js`. |
+| `server/src/domains/reservations/routes/reservations.js` | T | T | Does not check for closures — a reservation can be created on a closed date. |
 | `server/src/index.js` | T | T | Router not mounted. |
 
 #### Target state
 
 | Layer | File | T/C | Target responsibility |
 |---|---|---|---|
-| `server/src/routes/establishmentClosures.js` | T | T | **Thin** — 4 routes wired to controller. |
-| `server/src/controllers/establishmentClosuresController.js` | C | C | `list`, `create`, `update`, `delete`. Orchestrates validation + model. |
-| `server/src/models/establishmentClosuresModel.js` | C | C | Sole DB access: `list()`, `findById(id)`, `insert(payload)`, `update(id, payload)`, `delete(id)`, `findReservationOverlap(propertyId, startDate, endDate)`, `findClosureOverlap(propertyId, startDate, endDate, excludeId?)`, `findCoveringClosure(propertyId, date)` (helper used by reservation validation). Factory `(db) => {...}` for testability. |
-| `server/src/utils/establishmentClosuresValidation.js` | C | C | Pure helper `validateRange(startDate, endDate, { stored })` — *2026-11-02:* real days, two years at most (rule 18), not past the date horizon unless the date is the stored closure's (rule 18, reading of 2026-11-02). (Overlap detection involves DB queries, so stays in the model layer.) |
-| `server/src/database.js` | T | T | Add `CREATE TABLE IF NOT EXISTS establishment_closures` with FK to `properties(id) ON DELETE CASCADE` (nullable). Add index on `(propertyId, startDate, endDate)` (added to `server/src/utils/dbHygiene.js` `FK_INDEXES` catalog). |
-| `server/src/routes/reservations.js` | T | T | (a) On POST and PUT, after the existing validation, call `establishmentClosuresModel.findCoveringClosure(propertyId, startDate, endDate)` — reject with `409 CLOSURE_COVERS_DATE` if a global or per-property closure covers any night of the requested range. (b) `getOccupiedDates` endpoint (the `GET /occupied-dates/:propertyId` handler at line 344) appends closure-covered date strings to its returned array via a new model helper. |
+| `server/src/domains/calendar/routes/establishmentClosures.js` | T | T | **Thin** — 4 routes wired to controller. |
+| `server/src/domains/calendar/controllers/establishmentClosuresController.js` | C | C | `list`, `create`, `update`, `delete`. Orchestrates validation + model. |
+| `server/src/domains/calendar/models/establishmentClosuresModel.js` | C | C | Sole DB access: `list()`, `findById(id)`, `insert(payload)`, `update(id, payload)`, `delete(id)`, `findReservationOverlap(propertyId, startDate, endDate)`, `findClosureOverlap(propertyId, startDate, endDate, excludeId?)`, `findCoveringClosure(propertyId, date)` (helper used by reservation validation). Factory `(db) => {...}` for testability. |
+| `server/src/domains/calendar/utils/establishmentClosuresValidation.js` | C | C | Pure helper `validateRange(startDate, endDate, { stored })` — *2026-11-02:* real days, two years at most (rule 18), not past the date horizon unless the date is the stored closure's (rule 18, reading of 2026-11-02). (Overlap detection involves DB queries, so stays in the model layer.) |
+| `server/src/database.js` | T | T | Add `CREATE TABLE IF NOT EXISTS establishment_closures` with FK to `properties(id) ON DELETE CASCADE` (nullable). Add index on `(propertyId, startDate, endDate)` (added to `server/src/db/dbHygiene.js` `FK_INDEXES` catalog). |
+| `server/src/domains/reservations/routes/reservations.js` | T | T | (a) On POST and PUT, after the existing validation, call `establishmentClosuresModel.findCoveringClosure(propertyId, startDate, endDate)` — reject with `409 CLOSURE_COVERS_DATE` if a global or per-property closure covers any night of the requested range. (b) `getOccupiedDates` endpoint (the `GET /occupied-dates/:propertyId` handler at line 344) appends closure-covered date strings to its returned array via a new model helper. |
 | `server/src/index.js` | T | T | Add `app.use('/api/establishment-closures', require('./routes/establishmentClosures'));`. |
 
 ### 4.2 Client side (`client/src/`)

@@ -19,7 +19,7 @@ mode (fixed / progressive), one or more **date ranges** (`dateRanges` JSON = `[{
 and — already today — a **season-level `minNights`** (`pricing_rules.minNights`, default 1).
 
 That minimum is already **enforced end-to-end**: the pricing engine
-(`server/src/utils/pricing.js` → `calculateBaseStayPrice`) computes `requiredMinNights` as the **max
+(`server/src/domains/pricing/utils/pricing.js` → `calculateBaseStayPrice`) computes `requiredMinNights` as the **max
 of the `minNights` of every season a stay touches`, and both the admin reservation flow
 (`reservationsController` create/update) and the public booking flow (`publicBookingRequestController`)
 reject a too-short stay with `409 MIN_NIGHTS` (admins can override with `forceMinNights`).
@@ -135,10 +135,10 @@ the price or the minimum of the rest of the season.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | `normalizeDateRanges` preserves per-range `minNights`; `calculateBaseStayPrice` resolves the effective min **per matched range** (not per rule label) and keeps the max over touched nights. |
-| `server/src/models/` | `server/src/models/propertiesModel.js` | T | New `assignDateRangeToSeason(propertyId, body)` — carve/split/merge/attach/delete-empty/recompute-bounds in a transaction. Existing `addPricingRule`/`updatePricingRule`/`applyPricingTo` gain per-range min for free via `normalizeDateRanges`. |
-| `server/src/controllers/` | `server/src/controllers/propertiesController.js` | T | Thin `assignPricingDateRange` handler → `respond()`. |
-| `server/src/routes/` | `server/src/routes/properties.js` | T | `POST /:id/pricing/assign-dates`. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | `normalizeDateRanges` preserves per-range `minNights`; `calculateBaseStayPrice` resolves the effective min **per matched range** (not per rule label) and keeps the max over touched nights. |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | T | New `assignDateRangeToSeason(propertyId, body)` — carve/split/merge/attach/delete-empty/recompute-bounds in a transaction. Existing `addPricingRule`/`updatePricingRule`/`applyPricingTo` gain per-range min for free via `normalizeDateRanges`. |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/propertiesController.js` | T | Thin `assignPricingDateRange` handler → `respond()`. |
+| `server/src/domains/catalogue/routes/` | `server/src/domains/catalogue/routes/properties.js` | T | `POST /:id/pricing/assign-dates`. |
 | `server/src/middleware/` | — | — | (none) |
 | `server/src/database.js` | — | — | **No migration** — per-range min lives in the existing `dateRanges` JSON; `pricing_rules.minNights` already exists. |
 | `server/src/tests/` | `server/src/tests/pricing-min-nights-per-range.unit.test.js` | C | Engine: per-range override, max-over-touched-nights, pont example, backward-compat, output shapes. |

@@ -28,11 +28,11 @@ signature, the property's own web page):
 2. **Dragging a contact link from a web page inserts the raw href.** Dropping an email link into the
    **Email** field writes `mailto:jean.dupont@example.com?subject=Contact`, and a phone link writes
    `tel:+33600000001`. Both then fail (or dirty) the format validation of
-   [`clientValidation.js`](../../server/src/utils/clientValidation.js) / [`validation.js`](../../client/src/utils/validation.js),
+   [`clientValidation.js`](../../server/src/domains/clients/utils/clientValidation.js) / [`validation.js`](../../client/src/utils/validation.js),
    and have to be cleaned by hand.
 
 Normalization of client fields is already server-side (`sentenceCase` on street/city/notes in
-[`clientsModel.js:43`](../../server/src/models/clientsModel.js#L43)), so parsing belongs on the same side.
+[`clientsModel.js:43`](../../server/src/domains/clients/models/clientsModel.js#L43)), so parsing belongs on the same side.
 
 ## 2. Goal
 
@@ -134,11 +134,11 @@ form and get **only** the cleaned value (`jean.dupont@example.com`, `0600000001`
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/clients.js` | T | Adds the thin `POST /clients/parse-contact` route → controller. |
-| `server/src/controllers/` | `server/src/controllers/clientsController.js` | T | Adds `parseContact`: validates the body has at least one of `address` / `email` / `phone`, delegates to the util, returns only the requested keys. `400 INVALID_PAYLOAD` otherwise. |
-| `server/src/models/` | — | — | (none — parsing is stateless, nothing is read or written) |
-| `server/src/utils/` | `server/src/utils/contactParsing.js` | C | **NEW.** Pure, unit-tested: `parseAddressBlock(raw)` → `{ streetNumber, street, postalCode, city }`, `extractEmail(raw)` → string, `extractPhone(raw)` → string. Reuses `sentenceCase` from `textFormatters`. |
-| `server/src/utils/` | `server/src/utils/textFormatters.js` | — | Reused (`sentenceCase`), unchanged. |
+| `server/src/domains/clients/routes/` | `server/src/domains/clients/routes/clients.js` | T | Adds the thin `POST /clients/parse-contact` route → controller. |
+| `server/src/domains/clients/controllers/` | `server/src/domains/clients/controllers/clientsController.js` | T | Adds `parseContact`: validates the body has at least one of `address` / `email` / `phone`, delegates to the util, returns only the requested keys. `400 INVALID_PAYLOAD` otherwise. |
+| `server/src/domains/clients/models/` | — | — | (none — parsing is stateless, nothing is read or written) |
+| `server/src/domains/clients/utils/` | `server/src/domains/clients/utils/contactParsing.js` | C | **NEW.** Pure, unit-tested: `parseAddressBlock(raw)` → `{ streetNumber, street, postalCode, city }`, `extractEmail(raw)` → string, `extractPhone(raw)` → string. Reuses `sentenceCase` from `textFormatters`. |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/textFormatters.js` | — | Reused (`sentenceCase`), unchanged. |
 | `server/src/database.js` | — | — | (none — no schema change) |
 
 **Notes:** no new dependency (no `libphonenumber`; the `+33 → 0` rule is the only country-specific one

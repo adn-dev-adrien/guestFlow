@@ -359,17 +359,17 @@ These are the recommended options, taken under the owner's instruction to run th
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/controllers/` | `server/src/controllers/systemController.js` | T | 403 on a managed instance; status says « gérées par l'hébergeur » (rule 9) |
-| `server/src/utils/` | `server/src/utils/emailService.js` | T | Platform transport fallback, From/Reply-To, daily counter (rules 18, 20) |
-| `server/src/utils/` | `server/src/utils/platformMail.js` | C | The platform sender's settings, the day's counter file `<data>/platform-mail.json`, the local outbox |
-| `server/src/utils/` | `server/src/utils/instancePaths.js` | C | `GUESTFLOW_UPLOADS_DIR`, `GUESTFLOW_LOCAL_ENV`: an instance's own files live outside the shared release (H-D4) |
-| `server/src/utils/` | `server/src/utils/settingsResponse.js`, `server/src/models/settingsModel.js` | T | The `smtp.platform` block (rule 19); `smtpConfigured()` true when the platform sends |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/systemController.js` | T | 403 on a managed instance; status says « gérées par l'hébergeur » (rule 9) |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailService.js` | T | Platform transport fallback, From/Reply-To, daily counter (rules 18, 20) |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/platformMail.js` | C | The platform sender's settings, the day's counter file `<data>/platform-mail.json`, the local outbox |
+| `server/src/domains/settings/utils/` | `server/src/db/instancePaths.js` | C | `GUESTFLOW_UPLOADS_DIR`, `GUESTFLOW_LOCAL_ENV`: an instance's own files live outside the shared release (H-D4) |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/settingsResponse.js`, `server/src/domains/settings/models/settingsModel.js` | T | The `smtp.platform` block (rule 19); `smtpConfigured()` true when the platform sends |
 | `server/src/index.js` | — | T | `GUESTFLOW_TLS_UPSTREAM`, `GUESTFLOW_LISTEN_HOST` behind Caddy; mounts `/api/version` |
-| `server/src/controllers/` | `server/src/controllers/versionController.js` (C) | C | `/api/version` carries `version` (rule 10's check); `?plugin=<id>` adds that plugin's loaded version (rule 11), only for the console (rule 33) |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/versionController.js` (C) | C | `/api/version` carries `version` (rule 10's check); `?plugin=<id>` adds that plugin's loaded version (rule 11), only for the console (rule 33) |
 | `scripts/` | `server/scripts/create-first-admin.js`, `server/scripts/switch-plugin-package.js` (C) | T | `--company`, `--establishment`, `--reissue` (rules 24–25), sessions revoked on a reissue (rule 32); the pushed package switched, never downgraded (rule 30), or `current` synced (rule 11) |
-| `server/src/utils/` | `server/src/utils/firstAdmin.js` | T | `reissue` and `seedEstablishment` (rules 24–25) |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/firstAdmin.js` | T | `reissue` and `seedEstablishment` (rules 24–25) |
 | `server/src/plugins/` | `server/src/plugins/packageStore.js`, `server/src/plugins/host.js` | T | `installFile` (a package handed over on disk), `pluginHealth` (rule 11) |
-| `server/src/models/` | `server/src/models/settingsModel.js`; `server/src/utils/settingsResponse.js` | T | `publicUrl()` falls back to `GUESTFLOW_PUBLIC_URL`; `smtp.derived.publicUrl` (rule 25) |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/settingsModel.js`; `server/src/domains/settings/utils/settingsResponse.js` | T | `publicUrl()` falls back to `GUESTFLOW_PUBLIC_URL`; `smtp.derived.publicUrl` (rule 25) |
 
 ### 4.3 Client
 

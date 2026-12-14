@@ -222,7 +222,7 @@ a key could not be made or when Sowel stopped asking.
 > (audit 2026-10-27).** The tables below are the map at implementation time; the core files they name
 > no longer exist. The code lives in `server/src/plugins/gate-access/`:
 > `server/src/plugins/gate-access/keys.js` (the key list the house reads, and its wording) · `server/src/plugins/gate-access/results.js` (the house's outcomes, admin
-> alerts) · core `server/src/utils/stayWindow.js` (validity window, rule 4 — moved out of the plugin by `specs/guest-app/guest-app.md`) · `server/src/plugins/gate-access/invitationView.js` (what the fiche shows of a key) ·
+> alerts) · core `server/src/domains/reservations/utils/stayWindow.js` (validity window, rule 4 — moved out of the plugin by `specs/guest-app/guest-app.md`) · `server/src/plugins/gate-access/invitationView.js` (what the fiche shows of a key) ·
 > `server/src/plugins/gate-access/keysModel.js` (storage, §5) · `server/src/plugins/gate-access/requireConnector.js` (the connector's key + request signature, rules 19–22) · `server/src/plugins/gate-access/signResponse.js`
 > (signed answers to the house) · `server/src/plugins/gate-access/controller.js` (admin side) · `server/src/plugins/gate-access/publicRoutes.js` (`/public/v1/gate`) ·
 > `server/src/plugins/gate-access/emailContext.js` (the key in the guest emails, rule 23) · `server/src/plugins/gate-access/attention.js` (home subject) · `server/src/plugins/gate-access/index.js`
@@ -233,22 +233,22 @@ a key could not be made or when Sowel stopped asking.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/stayWindow.js` | C (from #563) | A stay's window, Paris wall clock, DST-safe; `toParisIso` writes an instant with its Paris offset (rule 4b) |
-| `server/src/utils/` | `server/src/plugins/gate-access/keys.js` | C | The list of keys (rules 2-7), the `stay` block (rule 4b), the label, the French reasons, « is Sowel late » |
-| `server/src/utils/` | `server/src/plugins/gate-access/results.js` | C | Files the results, pushes the admins once per error, the stale-read pass, the dashboard payload |
-| `server/src/utils/` | `server/src/plugins/gate-access/invitationView.js` | C (from #563, rewritten) | What the email, the SAS and the fiche show of the stored result |
-| `server/src/models/` | `server/src/plugins/gate-access/keysModel.js` | C | `gate_key_results`, `gate_connector_state`, the stays around now, the admins; `migratePropertyId` (rule 4b) |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/stayWindow.js` | C (from #563) | A stay's window, Paris wall clock, DST-safe; `toParisIso` writes an instant with its Paris offset (rule 4b) |
+| `server/src/domains/emails/utils/` | `server/src/plugins/gate-access/keys.js` | C | The list of keys (rules 2-7), the `stay` block (rule 4b), the label, the French reasons, « is Sowel late » |
+| `server/src/domains/emails/utils/` | `server/src/plugins/gate-access/results.js` | C | Files the results, pushes the admins once per error, the stale-read pass, the dashboard payload |
+| `server/src/domains/emails/utils/` | `server/src/plugins/gate-access/invitationView.js` | C (from #563, rewritten) | What the email, the SAS and the fiche show of the stored result |
+| `server/src/domains/emails/models/` | `server/src/plugins/gate-access/keysModel.js` | C | `gate_key_results`, `gate_connector_state`, the stays around now, the admins; `migratePropertyId` (rule 4b) |
 | `server/src/plugins/gate-access/index.js` | — | T | Runs `migratePropertyId` once, as the plugin migration `stay_property_v1` (the tables live in the plugin since phase 2) |
 | `server/src/middleware/` | `server/src/plugins/gate-access/requireConnector.js` | C (from #563) | Key + signature + freshness, failing closed |
 | `server/src/middleware/` | `server/src/plugins/gate-access/signResponse.js` | C | Signs every 2xx answer of the gate router over the exact bytes sent |
-| `server/src/controllers/` | `server/src/plugins/gate-access/controller.js` | C | `keys`, `results`, `ping`, the dashboard and settings reads, the secrets for the plugin |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/gate-access/controller.js` | C | `keys`, `results`, `ping`, the dashboard and settings reads, the secrets for the plugin |
 | `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/gate.js` | C | The `/public/v1/gate` tree, **beside** the public tree |
-| `server/src/routes/` | `server/src/routes/dashboard.js`, `server/src/plugins/gate-access/index.js` (`ctx.route`) | T | `GET /api/dashboard/gate-keys`, `GET /api/settings/gate-connector` |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `GET /reservations/:id/gate-access` (card + SAS step) |
-| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `gateAccess.available` in the SAS payload |
-| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | `gateAccessCode`, `gateAccessUrl`, `hasGateAccess` |
-| `server/src/utils/` | `server/src/utils/emailAutoSendRunner.js`, `server/src/utils/reservationEmailSender.js`, `server/src/utils/guestEmailSequenceRunner.js` | T | Pass the stored key into the context |
-| `server/src/controllers/` | `server/src/controllers/emailsController.js` | T | Same, on its three compositions |
+| `server/src/domains/dashboard/routes/` | `server/src/domains/dashboard/routes/dashboard.js`, `server/src/plugins/gate-access/index.js` (`ctx.route`) | T | `GET /api/dashboard/gate-keys`, `GET /api/settings/gate-connector` |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `GET /reservations/:id/gate-access` (card + SAS step) |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/sas/controller.js` | T | `gateAccess.available` in the SAS payload |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | `gateAccessCode`, `gateAccessUrl`, `hasGateAccess` |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailAutoSendRunner.js`, `server/src/domains/reservations/utils/reservationEmailSender.js`, `server/src/domains/emails/utils/guestEmailSequenceRunner.js` | T | Pass the stored key into the context |
+| `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailsController.js` | T | Same, on its three compositions |
 | `server/src/middleware/` | `server/src/middleware/enforceRoleAccess.js` | T | Reception reads `/reservations/:id/gate-access` |
 | `server/src/scheduledTasks.js` | — | T | The hourly stale-read pass |
 | `server/src/schema.sql` | — | T | `gate_key_results`, `gate_connector_state` |

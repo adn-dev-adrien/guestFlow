@@ -144,11 +144,11 @@ label + the client + the property. Clicking the card opens the reservation fiche
 |---|---|---|---|
 | database | `server/src/database.js` | T | Idempotent migrations: `options` += `showsPlanningCard INTEGER DEFAULT 0`, `cardRepeat TEXT DEFAULT 'once'`, `planningCardDate TEXT`, `planningCardTimes TEXT`; `reservation_options` += `cardOccurrences TEXT`. (The `cardRepeat` default is harmless — new options always write `once_per_day`/`multiple_per_day`.) |
 | models | options model (where options are read/written) | T | Round-trip the new option columns; normalize `cardRepeat` to the two day-modes, clamp `once_per_day` to 1 slot, parse/serialise `planningCardTimes` JSON. |
-| models | `server/src/models/reservationsModel.js` | T | On save, persist each card-option's `cardOccurrences` (JSON, incl. `done`). Return it parsed with the reservation's options. |
-| pricing | `server/src/utils/pricing.js` (where `billedUnits` is derived) | T | For a card-option, **derive `billedUnits` from `cardOccurrences`** (§3.4): `count × (guests if per-person else 1)`, replacing nights/days. `normalizeCardOccurrences` preserves `{date,time,done}`. Authoritative server-side. |
-| models | `server/src/models/planningOptionCardsModel.js` | C | `cardsInRange(from,to)` → emit one card per stored occurrence (with family + `done`) whose `date` ∈ [from,to]; `'reservation'` only. **`setOccurrenceDone({reservationId,optionId,date,time,done})`** flips one occurrence's `done`. Factory `buildModel(db)`. |
-| controllers | `server/src/controllers/planningController.js` | T | `optionCards` → `GET /api/planning/option-cards?from&to` (removed 2026-10-28: each day's `optionCards` ride in `GET /api/planning/days`, dashboard-planning-scroll.md rule 10); **`setOptionCardDone` → `POST /api/planning/option-cards/done`** (validates + toggles). |
-| routes | `server/src/routes/planning.js` | T | Wire both routes. |
+| models | `server/src/domains/reservations/models/reservationsModel.js` | T | On save, persist each card-option's `cardOccurrences` (JSON, incl. `done`). Return it parsed with the reservation's options. |
+| pricing | `server/src/domains/pricing/utils/pricing.js` (where `billedUnits` is derived) | T | For a card-option, **derive `billedUnits` from `cardOccurrences`** (§3.4): `count × (guests if per-person else 1)`, replacing nights/days. `normalizeCardOccurrences` preserves `{date,time,done}`. Authoritative server-side. |
+| models | `server/src/domains/catalogue/models/planningOptionCardsModel.js` | C | `cardsInRange(from,to)` → emit one card per stored occurrence (with family + `done`) whose `date` ∈ [from,to]; `'reservation'` only. **`setOccurrenceDone({reservationId,optionId,date,time,done})`** flips one occurrence's `done`. Factory `buildModel(db)`. |
+| controllers | `server/src/domains/calendar/controllers/planningController.js` | T | `optionCards` → `GET /api/planning/option-cards?from&to` (removed 2026-10-28: each day's `optionCards` ride in `GET /api/planning/days`, dashboard-planning-scroll.md rule 10); **`setOptionCardDone` → `POST /api/planning/option-cards/done`** (validates + toggles). |
+| routes | `server/src/domains/calendar/routes/planning.js` | T | Wire both routes. |
 
 No change to accounting (the flag + occurrences drive only this option's `billedUnits`; `done` is metadata).
 

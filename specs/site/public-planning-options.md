@@ -19,11 +19,11 @@ Some options are **planning-card options** (`options.showsPlanningCard=1`) — a
 **time slot**, not a quantity: « Petit déjeuner » (8 €/pers), « Le repas des trappeurs » (25 €/pers),
 etc. In the back office the operator schedules concrete **occurrences** (dates/times) via the option
 planning card; the pricing engine bills `occurrences × (per-person ? persons : 1) × unitPrice`
-([pricing.js:1138-1158](../../server/src/utils/pricing.js#L1138)).
+([pricing.js:1138-1158](../../server/src/domains/pricing/utils/pricing.js#L1138)).
 
 The **public site can't schedule slots**, so the plugin sends only a *quantity*. The engine's
 planning-card branch requires `cardOccurrences` and returns **null** when there are none
-([pricing.js:1140](../../server/src/utils/pricing.js#L1140)) — so a planning-card option selected on the
+([pricing.js:1140](../../server/src/domains/pricing/utils/pricing.js#L1140)) — so a planning-card option selected on the
 site is **silently dropped**: not priced, not recorded, not charged. Found in the 2026-07-02 prod E2E
 (the guest ticks « Petit déjeuner » but it never reaches the devis). These options are already visible
 and selectable on the site (they are not in the plugin's `HIDDEN_AUTO` set).
@@ -95,13 +95,13 @@ option vanishing silently.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | `calculateReservationQuote` accepts `planningCardAsQuantity`; when set, the `showsPlanningCard` branch bills `quantity × (perPerson ? persons : 1) × unitPrice` (occurrence-count semantics) instead of requiring `cardOccurrences`; `cardOccurrences` left empty. |
-| `server/src/controllers/public/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Pass `planningCardAsQuantity: true` to the engine (live quote). |
-| `server/src/controllers/public/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | Ensure the created devis is priced with the flag (forward through `devisModel.create`). |
-| `server/src/models/` | `server/src/models/devisModel.js` | T | `create`/recompute accept + forward `planningCardAsQuantity` (only the public path sets it) so the stored `finalPrice` includes the option. |
-| `server/src/utils/` | `server/src/utils/devisQuote.js` | T | `recomputeDevisQuote` (used for `collectedOnArrival` + components) sets the flag for a public devis so the pay amount matches the quote. |
-| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicOption` exposes `showsPlanningCard` + computes **`priceUnitLabel`** and **`quantityLabel`** (server-owned display strings from `priceType` + `showsPlanningCard`) so the site renders any option — new ones included — with no plugin change; `description` already exposed. |
-| `server/src/utils/` | `server/src/utils/notificationService.js` | T | `notifyNewSiteDevis` lists planning-card options « à planifier » (title + quantity). |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | `calculateReservationQuote` accepts `planningCardAsQuantity`; when set, the `showsPlanningCard` branch bills `quantity × (perPerson ? persons : 1) × unitPrice` (occurrence-count semantics) instead of requiring `cardOccurrences`; `cardOccurrences` left empty. |
+| `server/src/domains/emails/controllers/public/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Pass `planningCardAsQuantity: true` to the engine (live quote). |
+| `server/src/domains/emails/controllers/public/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | Ensure the created devis is priced with the flag (forward through `devisModel.create`). |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | `create`/recompute accept + forward `planningCardAsQuantity` (only the public path sets it) so the stored `finalPrice` includes the option. |
+| `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisQuote.js` | T | `recomputeDevisQuote` (used for `collectedOnArrival` + components) sets the flag for a public devis so the pay amount matches the quote. |
+| `server/src/domains/pricing/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicOption` exposes `showsPlanningCard` + computes **`priceUnitLabel`** and **`quantityLabel`** (server-owned display strings from `priceType` + `showsPlanningCard`) so the site renders any option — new ones included — with no plugin change; `description` already exposed. |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/notificationService.js` | T | `notifyNewSiteDevis` lists planning-card options « à planifier » (title + quantity). |
 
 ### 4.2 Client side (`client/src/`)
 

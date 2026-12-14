@@ -54,12 +54,12 @@ The breakfast step pre-fills sensible quantities (viennoiseries = persons, bread
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` (+ `server/src/schema.sql`) | T | `reservations.breakfastBread` REAL NOT NULL DEFAULT 0 + `reservations.breakfastNotifiedDate` TEXT; `options.breakfastNotifyLeadMinutes` INTEGER NOT NULL DEFAULT 30 in the `NEEDED` options array — **and backfill the missing `breakfastTime` entry there** (schema.sql-only today, gap found 2026-07-19); `user_push_prefs.breakfast` INTEGER NOT NULL DEFAULT 1 |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `commitArrivalSas` writes `breakfastBread` (clamp ≥ 0 to 0.5 multiples); `stampBreakfastNotified(id, dateIso)` |
-| `server/src/models/` | `server/src/models/breakfastModel.js` | T | SELECTs + items + `getForReservation` gain `bread`; `getForReservation` gains the smart defaults (needs `arrivalSasDoneAt` in its SELECT); `notifyLeadMinutes()` helper reading the breakfast option (default 30) |
-| `server/src/models/` | `server/src/models/optionsModel.js` | T | `persistBreakfastNotifyLeadMinutes` (guarded persist, clamp int 0–240, default 30) wired in create/update |
-| `server/src/models/` | `server/src/models/pushSubscriptionsModel.js` | T | `breakfast` joins `PREF_KEYS`/`DEFAULT_PREFS` |
-| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | Forward `breakfastBread` |
-| `server/src/utils/` | `server/src/utils/breakfastPushRunner.js` | C | The pass: today's items (`breakfastByDate`), due when `now ≥ time − lead`, per-(reservation, day) guard, firstRun stamping, payload building, `pushService.sendToPref('breakfast', …)` |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `commitArrivalSas` writes `breakfastBread` (clamp ≥ 0 to 0.5 multiples); `stampBreakfastNotified(id, dateIso)` |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/breakfastModel.js` | T | SELECTs + items + `getForReservation` gain `bread`; `getForReservation` gains the smart defaults (needs `arrivalSasDoneAt` in its SELECT); `notifyLeadMinutes()` helper reading the breakfast option (default 30) |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/optionsModel.js` | T | `persistBreakfastNotifyLeadMinutes` (guarded persist, clamp int 0–240, default 30) wired in create/update |
+| `server/src/domains/emails/models/` | `server/src/domains/emails/models/pushSubscriptionsModel.js` | T | `breakfast` joins `PREF_KEYS`/`DEFAULT_PREFS` |
+| `server/src/domains/catalogue/controllers/` | `server/src/plugins/sas/controller.js` | T | Forward `breakfastBread` |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/breakfastPushRunner.js` | C | The pass: today's items (`breakfastByDate`), due when `now ≥ time − lead`, per-(reservation, day) guard, firstRun stamping, payload building, `pushService.sendToPref('breakfast', …)` |
 | `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | Per-minute tick + boot pass (105 s stagger), in-progress guard, exported |
 
 ### 4.2 Client side (`client/src/`)

@@ -16,7 +16,7 @@
 
 From its check-in date, a reservation fiche is **locked**: only the client, the platform, price
 adjustments and payment/caution statuses stay editable
-([reservationsController.js](../../server/src/controllers/reservationsController.js) — `pastReservationLocked`
+([reservationsController.js](../../server/src/domains/reservations/controllers/reservationsController.js) — `pastReservationLocked`
 and its 14-field allowlist). The whole « Options et ressources » card is greyed out
 (`lockedSectionSx`, `opacity: 0.55; pointer-events: none`) and, server side, the option, custom-line
 and resource lines are not even written (`if (!pastReservationLocked) model.replaceOptions(…)`).
@@ -177,10 +177,10 @@ arrival stays frozen, and everything else on the fiche stays locked.
 
 | Layer | File | New/Touched | Responsibility |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/midStayExtrasWindow.js` | New | Pure rules: `midStayExtrasWindow(row, today)` / `isMidStayExtrasWindowOpen` (rule 1), `arrivalLineFloors(baseline, lines)` → `{ key: { minQuantity, frozen } }` (rules 6, 13), `arrivalExtrasViolations(baseline, beforeLines, afterLines)` (rule 6), `buildEditLock` (rule 13). |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | Touched | `getEditLock(reservationId, { today })` assembles the `editLock` payload from the row, the baseline and the current extra lines; `readExtraLinesWithQuantity` (lines with their units) and `getStoredRouting` (stored « Forcer en complément » flags) feed the controller. |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | Touched | `applyUpdate`: window check, extended allowlist (rule 9), the two new error codes, extras lines written when the window is open. `getOne`: adds `editLock`. |
-| `server/src/routes/` | — | — | No change. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/midStayExtrasWindow.js` | New | Pure rules: `midStayExtrasWindow(row, today)` / `isMidStayExtrasWindowOpen` (rule 1), `arrivalLineFloors(baseline, lines)` → `{ key: { minQuantity, frozen } }` (rules 6, 13), `arrivalExtrasViolations(baseline, beforeLines, afterLines)` (rule 6), `buildEditLock` (rule 13). |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | Touched | `getEditLock(reservationId, { today })` assembles the `editLock` payload from the row, the baseline and the current extra lines; `readExtraLinesWithQuantity` (lines with their units) and `getStoredRouting` (stored « Forcer en complément » flags) feed the controller. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | Touched | `applyUpdate`: window check, extended allowlist (rule 9), the two new error codes, extras lines written when the window is open. `getOne`: adds `editLock`. |
+| `server/src/domains/reservations/routes/` | — | — | No change. |
 | `server/src/database.js` | — | — | No schema change. |
 | `server/src/tests/` | `server/src/tests/mid-stay-extras-on-locked-fiche.unit.test.js` | New | Window, floors, violations, controller paths (see §7). |
 

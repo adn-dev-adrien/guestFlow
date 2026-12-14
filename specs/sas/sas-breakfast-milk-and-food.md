@@ -53,10 +53,10 @@ During check-in, the guest can also ask for milk, and state how many viennoiseri
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` (+ `server/src/schema.sql`) | T | 3 guarded columns on `reservations`: `breakfastMilk`, `breakfastPastries`, `breakfastCereals` (INTEGER NOT NULL DEFAULT 0) |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `commitArrivalSas` writes the 3 new columns (clamped ≥ 0 ints, default 0 when omitted) |
-| `server/src/models/` | `server/src/models/breakfastModel.js` | T | SELECTs + `getForReservation` + planning items gain `milk, pastries, cereals` |
-| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas` breakfast block + `commitArrival` forwarding gain the 3 fields |
-| `server/src/routes/` | — | — | (none — existing endpoints, additive payloads) |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `commitArrivalSas` writes the 3 new columns (clamped ≥ 0 ints, default 0 when omitted) |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/breakfastModel.js` | T | SELECTs + `getForReservation` + planning items gain `milk, pastries, cereals` |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas` breakfast block + `commitArrival` forwarding gain the 3 fields |
+| `server/src/domains/reservations/routes/` | — | — | (none — existing endpoints, additive payloads) |
 
 ### 4.2 Client side (`client/src/`)
 

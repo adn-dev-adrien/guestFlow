@@ -284,16 +284,16 @@ organised by topic — on a laptop and on a phone. No pricing or catalogue rule 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/options.js` | T | `GET /catalogue-view` (before `/:id`), `POST /:id/restore`. |
-| `server/src/routes/` | `server/src/routes/resources.js` | T | `GET /catalogue-view` (before `/:id`). |
-| `server/src/controllers/` | `server/src/controllers/optionsController.js` | T | `catalogueView` (property filter, 404, archived list), `restore`; `validateOptionPayload` (in `server/src/utils/optionValidation.js`) replaces the scattered checks (title, prices, overrides, percent) and answers 422 `details[]` (rule 16). |
-| `server/src/controllers/` | `server/src/controllers/resourcesController.js` | T | `catalogueView`; 422 validation of rule 21. |
-| `server/src/models/` | `server/src/models/optionsModel.js` | T | `persistPropertyPrices` no longer skips invalid values silently (validated upstream); scope clean-up of overrides / defaults / bath mats on save (rule 15); `listArchived()`, `restore(id)`; `scopePayload` (`server/src/utils/optionPayloadScope.js`). |
-| `server/src/models/` | `server/src/models/resourcesModel.js` | — | Read as today. |
-| `server/src/utils/` | `server/src/utils/optionCatalogueView.js` | C | Pure: `(options, properties, { propertyId, insuranceDynamic }) → { groups, chips, total }` — price summary (rule 3), traits (rule 5), archivability (rule 6); `buildArchivedItems` (rule 26). |
-| `server/src/utils/` | `server/src/utils/catalogueFormat.js`, `server/src/utils/optionValidation.js`, `server/src/utils/optionPayloadScope.js`, `server/src/utils/resourceCatalogueContributors.js` | C | French amounts / durations / property phrases; rule-16 validation; rule-15 payload clean-up; the live plugins' resource-card builders. |
-| `server/src/utils/` | `server/src/utils/resourceCatalogueView.js` | C | Pure: `(resources, properties, contributors) → items` (rules 18-19). |
-| `server/src/utils/` | `server/src/utils/optionArchiveGuard.js` | C | One function shared by `optionsModel.remove` and the view: `archiveBlockedReason(option)`. |
+| `server/src/domains/catalogue/routes/` | `server/src/domains/catalogue/routes/options.js` | T | `GET /catalogue-view` (before `/:id`), `POST /:id/restore`. |
+| `server/src/domains/catalogue/routes/` | `server/src/domains/catalogue/routes/resources.js` | T | `GET /catalogue-view` (before `/:id`). |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/optionsController.js` | T | `catalogueView` (property filter, 404, archived list), `restore`; `validateOptionPayload` (in `server/src/domains/catalogue/utils/optionValidation.js`) replaces the scattered checks (title, prices, overrides, percent) and answers 422 `details[]` (rule 16). |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/resourcesController.js` | T | `catalogueView`; 422 validation of rule 21. |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/optionsModel.js` | T | `persistPropertyPrices` no longer skips invalid values silently (validated upstream); scope clean-up of overrides / defaults / bath mats on save (rule 15); `listArchived()`, `restore(id)`; `scopePayload` (`server/src/domains/catalogue/utils/optionPayloadScope.js`). |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/resourcesModel.js` | — | Read as today. |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/optionCatalogueView.js` | C | Pure: `(options, properties, { propertyId, insuranceDynamic }) → { groups, chips, total }` — price summary (rule 3), traits (rule 5), archivability (rule 6); `buildArchivedItems` (rule 26). |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/catalogueFormat.js`, `server/src/domains/catalogue/utils/optionValidation.js`, `server/src/domains/catalogue/utils/optionPayloadScope.js`, `server/src/domains/catalogue/utils/resourceCatalogueContributors.js` | C | French amounts / durations / property phrases; rule-16 validation; rule-15 payload clean-up; the live plugins' resource-card builders. |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/resourceCatalogueView.js` | C | Pure: `(resources, properties, contributors) → items` (rules 18-19). |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/optionArchiveGuard.js` | C | One function shared by `optionsModel.remove` and the view: `archiveBlockedReason(option)`. |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js`, `server/src/plugins/sdk/version.js` | T | Inert brick `resourceCatalogueLines(build)` (SDK 2.8.0); the record holds the builder, `resourceCatalogueContributors()` lists the live ones. |
 | `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/index.js`, `server/src/plugins/hourly-resources/catalogueLines.js` (C), `server/src/plugins/hourly-resources/manifest.json` | T/C | Contributes the hourly lines and footer of rule 19 (plugin 1.3.0, SDK ^2.8.0). Its own small formatters: a plugin never imports the core outside the SDK. |
 | `server/src/middleware/` | — | — | (none — existing auth/admin guard) |

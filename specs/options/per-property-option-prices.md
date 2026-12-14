@@ -19,8 +19,8 @@ itself is global**.
 
 **Resources already solved this exact problem**: `property_resource_prices (propertyId, resourceId,
 price, freeMinutes)` is an override pivot; the pricing engine `LEFT JOIN`s it and uses the override
-when present, else the resource's base price ([pricing.js getApplicableResources](server/src/utils/pricing.js#L662),
-[resourcesModel.js](server/src/models/resourcesModel.js)). Resources expose a `propertyPrices` map and
+when present, else the resource's base price ([pricing.js getApplicableResources](server/src/domains/pricing/utils/pricing.js#L662),
+[resourcesModel.js](server/src/domains/catalogue/models/resourcesModel.js)). Resources expose a `propertyPrices` map and
 it's edited on the resource's own page.
 
 Adrien needs the same for **options**: the same option (incl. a global one) should be able to cost a
@@ -106,14 +106,14 @@ option's base price is used, exactly as today.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent `CREATE TABLE IF NOT EXISTS property_option_prices` + indices (mirrors `property_resource_prices`). |
-| `server/src/models/` | `server/src/models/optionsModel.js` | T | Read a `propertyPrices` map (`getById`/`list`); `create`/`update` replace override rows; `listForProperty(propertyId)` returns the **effective** price (LEFT JOIN). |
-| `server/src/models/` | `server/src/models/propertiesModel.js` | T | **2026-06-20:** `getByIdWithDetails` now returns `property.options = optionsModel.listForProperty(id)` (effective per-property price) so the reservation fiche displays the correct unit price (defensive: `[]` on minimal schemas without the `options` table). |
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | `getApplicableOptions` LEFT JOINs `property_option_prices` and sets each option's effective `price` for the requested property. |
-| `server/src/controllers/` | `server/src/controllers/optionsController.js` | T | Accept/forward `propertyPrices` on create/update. |
-| `server/src/routes/` | `server/src/routes/options.js` | T | Thin: pass `propertyPrices` through (validation in controller/model). |
-| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T (verify) | `toPublicOption` already emits `price`; confirm it carries the effective value (no shape change). |
-| `server/src/models/` | `server/src/models/devisModel.js` | T (verify) | Devis create reruns the engine → inherits effective price; verify locked option lines store the effective unit price. |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T (verify) | Reservation create/update path → same engine resolution; verify no base-price leak. |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/optionsModel.js` | T | Read a `propertyPrices` map (`getById`/`list`); `create`/`update` replace override rows; `listForProperty(propertyId)` returns the **effective** price (LEFT JOIN). |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | T | **2026-06-20:** `getByIdWithDetails` now returns `property.options = optionsModel.listForProperty(id)` (effective per-property price) so the reservation fiche displays the correct unit price (defensive: `[]` on minimal schemas without the `options` table). |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | `getApplicableOptions` LEFT JOINs `property_option_prices` and sets each option's effective `price` for the requested property. |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/optionsController.js` | T | Accept/forward `propertyPrices` on create/update. |
+| `server/src/domains/catalogue/routes/` | `server/src/domains/catalogue/routes/options.js` | T | Thin: pass `propertyPrices` through (validation in controller/model). |
+| `server/src/domains/pricing/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T (verify) | `toPublicOption` already emits `price`; confirm it carries the effective value (no shape change). |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T (verify) | Devis create reruns the engine → inherits effective price; verify locked option lines store the effective unit price. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T (verify) | Reservation create/update path → same engine resolution; verify no base-price leak. |
 
 **Notes:** keep routes thin; the price resolution is a pure SQL/COALESCE in the model + engine. New
 override persistence mirrors `resourcesModel` (delete-then-insert in a transaction).

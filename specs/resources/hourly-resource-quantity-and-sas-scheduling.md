@@ -20,7 +20,7 @@ on shows the resource card with « Total: 0,00 € », but the **Résumé tarifa
 « Bain nordique » line and the total ignores it**. Reproduced live (browser + API).
 
 The platform is **not** involved: `isDirectChannel()` is consulted only for option free-units
-([pricing.js:1301](../../server/src/utils/pricing.js#L1301), `applyFreeUnitsToLine`); resources never read
+([pricing.js:1301](../../server/src/domains/pricing/utils/pricing.js#L1301), `applyFreeUnitsToLine`); resources never read
 it, and `platformGrossPin` is explicitly non-direct only. Four independent defects are in play.
 
 **Defect 1 — an enabled hourly-scheduled resource with no session is silently erased.**
@@ -28,7 +28,7 @@ it, and `platformGrossPin` is explicitly non-direct only. Four independent defec
 branch of the engine:
 
 ```js
-// server/src/utils/pricing.js:1642-1656
+// server/src/domains/pricing/utils/pricing.js:1642-1656
 if (hourlyScheduled && !(planningCardAsQuantity && sessions.length === 0)) {
   const priced = priceSessions(sessions, {...}, resourceForFlags.freeMinutes);
   if (priced.validSessions.length === 0) return null;   // ← the line disappears
@@ -37,7 +37,7 @@ if (hourlyScheduled && !(planningCardAsQuantity && sessions.length === 0)) {
 Flipping the fiche Switch only sets `quantity: 1`
 ([ReservationPage.jsx:1480-1487](../../client/src/pages/ReservationPage.jsx#L1480-L1487)); it seeds no
 session. `planningCardAsQuantity` is the **public/WordPress** escape hatch only
-([devisModel.js:349](../../server/src/models/devisModel.js#L349)), so on an admin fiche the engine returns
+([devisModel.js:349](../../server/src/domains/devis/models/devisModel.js#L349)), so on an admin fiche the engine returns
 `null`. The summary renders exclusively `quote.resourceLines`
 ([PricingSummary.jsx:467](../../client/src/components/PricingSummary.jsx#L467)) — no line, no money, no
 warning. Measured on `POST /api/reservations/calculate-price` (Lodge, 11→14/09/2026, direct):
@@ -62,8 +62,8 @@ request fired. This contradicts
 `Implemented`.
 
 **Defect 3 — `recomputeDevisQuote` drops sessions.**
-[devisQuote.js:36](../../server/src/utils/devisQuote.js#L36) rebuilds `selectedResources` **without**
-`sessions`, unlike the PDF path ([devisController.js:119](../../server/src/controllers/devisController.js#L119)).
+[devisQuote.js:36](../../server/src/domains/devis/utils/devisQuote.js#L36) rebuilds `selectedResources` **without**
+`sessions`, unlike the PDF path ([devisController.js:119](../../server/src/domains/devis/controllers/devisController.js#L119)).
 Any hourly-scheduled resource is erased again on that recompute.
 
 **Defect 4 — the slot-conflict check ignores reservation sessions.**
@@ -114,7 +114,7 @@ offers **only slots that are genuinely bookable** — open, free, not in the pas
 3. **`planningCardAsQuantity` becomes a no-op for resources.** The public/WordPress callers
    (`publicQuoteController`, `publicBookingRequestController`, `devisModel.computeQuote`) keep passing
    it harmlessly; the engine no longer branches on it for resources. Its option-side behaviour
-   ([pricing.js:1429](../../server/src/utils/pricing.js#L1429)) is untouched.
+   ([pricing.js:1429](../../server/src/domains/pricing/utils/pricing.js#L1429)) is untouched.
 4. **The fiche shows an « Heures » field again for these resources.** `ExtrasSection` currently replaces
    it with an empty spacer when `isHourlyScheduled`
    ([ExtrasSection.jsx:327-342](../../client/src/components/reservation/ExtrasSection.jsx#L327-L342)). The
@@ -142,7 +142,7 @@ offers **only slots that are genuinely bookable** — open, free, not in the pas
    `(selectedProp, form.startDate, form.endDate)` re-runs `loadResourcesAvailability` as soon as both
    dates are set, so « déjà réservée » and the remaining quantity are correct without touching the
    Logement select. Until then the catalogue from rule 8 is shown with its nominal quantity.
-10. **`recomputeDevisQuote` passes `sessions`** ([devisQuote.js:36](../../server/src/utils/devisQuote.js#L36)),
+10. **`recomputeDevisQuote` passes `sessions`** ([devisQuote.js:36](../../server/src/domains/devis/utils/devisQuote.js#L36)),
     aligning it with the PDF path.
 
 ### 3.3 Thermal readiness model (new)
@@ -472,23 +472,23 @@ a placed block can be removed or moved. The dialog also clears its blocks when i
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | Rules 1-3, 6-7: hourly-scheduled resources fall back to quantity pricing when no valid session; `planningCardAsQuantity` no longer gates it. |
-| `server/src/utils/` | `server/src/plugins/hourly-resources/hourlyPricing.js` | T | Rule 22: `eveningSupplement(blocks, cfg)` — pure, pro-rata over the evening band, never negative. |
-| `server/src/utils/` | `server/src/plugins/hourly-resources/availability.js` | C | Rules 12-16, 20-21, 25: **the** slot algebra. Pure, no DB, no `Date.now()` (the clock is injected). Builds each day's grid, classifies every slot `free`/`taken`/`heating`/`past`/`closed`, flags `warm`, and validates an arbitrary block. |
-| `server/src/utils/` | `server/src/utils/devisQuote.js` | T | Rule 10: pass `sessions` through `selectedResources`. |
-| `server/src/models/` | `server/src/plugins/hourly-resources/occupancyModel.js` | C | Rules 12, 15, 19, 28-29: the single « what occupies this resource » reader — unions `resource_bookings` and `reservation_resources.sessions` over a date range, tagged by kind, with the look-back day needed for retention. |
-| `server/src/models/` | `server/src/plugins/hourly-resources/bookingsModel.js` | T | Rule 28: `countConflicts` delegates to `resourceOccupancyModel`; `listForResource` returns the unified occupancy. |
-| `server/src/models/` | `server/src/models/resourcesModel.js` | T | Rule 11: read/write `heatUpMinutes` + `heatRetentionMinutes` (joins the existing `HOURLY_COLUMNS` guarded-column pattern). |
-| `server/src/models/` | `server/src/models/propertiesModel.js` | T | Rule 8: `getByIdWithDetails` returns `resources` (applicable catalogue + resolved `price` / `freeMinutes`). |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Rule 24: `commitArrivalSas` persists the placed blocks into `reservation_resources.sessions` and folds the evening supplement into the arrival complement. |
-| `server/src/models/` | `server/src/models/bookingLinesModel.js` | T | Rule 7: keep `quantity` (hours sold) alongside `billedUnits` on the scheduled path — today the scheduled branch overwrites `quantity` with the session count. |
-| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | Rules 17-19, 23, 27: assemble the new page payload (per-resource remaining hours + per-day classified slots + occupancy strip); accept, re-validate and commit the placed blocks. |
-| `server/src/controllers/` | `server/src/controllers/resourcesController.js` | T | Rule 25: availability endpoint for the picker's live refresh. |
-| `server/src/routes/` | `server/src/routes/resources.js` | T | `GET /api/resources/:id/free-slots`. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Rules 1-3, 6-7: hourly-scheduled resources fall back to quantity pricing when no valid session; `planningCardAsQuantity` no longer gates it. |
+| `server/src/domains/pricing/utils/` | `server/src/plugins/hourly-resources/hourlyPricing.js` | T | Rule 22: `eveningSupplement(blocks, cfg)` — pure, pro-rata over the evening band, never negative. |
+| `server/src/domains/pricing/utils/` | `server/src/plugins/hourly-resources/availability.js` | C | Rules 12-16, 20-21, 25: **the** slot algebra. Pure, no DB, no `Date.now()` (the clock is injected). Builds each day's grid, classifies every slot `free`/`taken`/`heating`/`past`/`closed`, flags `warm`, and validates an arbitrary block. |
+| `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisQuote.js` | T | Rule 10: pass `sessions` through `selectedResources`. |
+| `server/src/domains/catalogue/models/` | `server/src/plugins/hourly-resources/occupancyModel.js` | C | Rules 12, 15, 19, 28-29: the single « what occupies this resource » reader — unions `resource_bookings` and `reservation_resources.sessions` over a date range, tagged by kind, with the look-back day needed for retention. |
+| `server/src/domains/catalogue/models/` | `server/src/plugins/hourly-resources/bookingsModel.js` | T | Rule 28: `countConflicts` delegates to `resourceOccupancyModel`; `listForResource` returns the unified occupancy. |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/resourcesModel.js` | T | Rule 11: read/write `heatUpMinutes` + `heatRetentionMinutes` (joins the existing `HOURLY_COLUMNS` guarded-column pattern). |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | T | Rule 8: `getByIdWithDetails` returns `resources` (applicable catalogue + resolved `price` / `freeMinutes`). |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Rule 24: `commitArrivalSas` persists the placed blocks into `reservation_resources.sessions` and folds the evening supplement into the arrival complement. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/bookingLinesModel.js` | T | Rule 7: keep `quantity` (hours sold) alongside `billedUnits` on the scheduled path — today the scheduled branch overwrites `quantity` with the session count. |
+| `server/src/domains/catalogue/controllers/` | `server/src/plugins/sas/controller.js` | T | Rules 17-19, 23, 27: assemble the new page payload (per-resource remaining hours + per-day classified slots + occupancy strip); accept, re-validate and commit the placed blocks. |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/resourcesController.js` | T | Rule 25: availability endpoint for the picker's live refresh. |
+| `server/src/domains/catalogue/routes/` | `server/src/domains/catalogue/routes/resources.js` | T | `GET /api/resources/:id/free-slots`. |
 | `server/src/database.js` | `server/src/database.js` | T | Rule 11: idempotent `ADD COLUMN` for `resources.heatUpMinutes` + `resources.heatRetentionMinutes` (both `INTEGER NOT NULL DEFAULT 0`). |
-| `server/src/utils/` | `server/src/utils/resourceSessionConflicts.js` | T | (2026-10-27) Rule 34: `firstSessionConflict` also counts what `occupiedOn(resourceId, date)` returns, turnover-aware, skipping the sessions already stored unchanged; `conflictError` answers `RESOURCE_SLOT_TAKEN` for those. Rule 35: the peak of simultaneous uses (`peakConcurrency`), never their count. |
-| `server/src/models/` | `server/src/models/resourceOtherUsesModel.js` | C | (2026-10-27) Rule 34, core side: external bookings + other stays' sessions of a resource on a date, `turnoverOf`, the stay's stored sessions. Guarded: `resource_bookings` and `turnoverMinutes` exist only once the plugin is installed. |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | (2026-10-27) Rule 34: `refuseSessionConflict(res, resources, reservationId)` on create and update. |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/resourceSessionConflicts.js` | T | (2026-10-27) Rule 34: `firstSessionConflict` also counts what `occupiedOn(resourceId, date)` returns, turnover-aware, skipping the sessions already stored unchanged; `conflictError` answers `RESOURCE_SLOT_TAKEN` for those. Rule 35: the peak of simultaneous uses (`peakConcurrency`), never their count. |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/resourceOtherUsesModel.js` | C | (2026-10-27) Rule 34, core side: external bookings + other stays' sessions of a resource on a date, `turnoverOf`, the stay's stored sessions. Guarded: `resource_bookings` and `turnoverMinutes` exist only once the plugin is installed. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | (2026-10-27) Rule 34: `refuseSessionConflict(res, resources, reservationId)` on create and update. |
 
 **Notes:**
 - `server/src/plugins/hourly-resources/availability.js` is the only place time arithmetic lives; it takes `{ now }` as an argument

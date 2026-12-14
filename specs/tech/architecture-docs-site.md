@@ -47,7 +47,7 @@ refuses a change that leaves the hand-written part wrong.
    and the fix to make. Analysed files: `server/src/**/*.js`, `client/src/**/*.{js,jsx}`, the guest
    and studio apps' sources, `control-plane/{server,client}/src/**`, `integrations/wordpress/**/*.php`,
    excluding tests, `node_modules`, build output and vendored code. **No catch-all**: no component
-   claims a whole source tree (`server/src/utils/**`, `client/src/pages/**`, `control-plane/server/src/**`);
+   claims a whole source tree (`server/src/domains/settings/utils/**`, `client/src/pages/**`, `control-plane/server/src/**`);
    a new util, route, page, plugin folder or control-plane file is unmapped until someone places it.
    The shared-UI kit holds the generic `components`, `hooks`, `utils` and `constants` folders of the
    management app (never `pages` or `plugins`); the server's shared utilities and the control plane's

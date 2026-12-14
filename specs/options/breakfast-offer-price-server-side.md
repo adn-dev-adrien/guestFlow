@@ -42,7 +42,7 @@ these places:
 The amounts that sit **next to** C2 and C5 already come from the server (`saleAmount(optionId)` reads
 `recap.sales`, `:793-798`), so today the page can show « **6** petits déjeuners — 48,00 € » where `6`
 was counted by React and `48,00 €` was priced by the server. C3 has no ceiling where the server's
-`resolveServedPersons` (`server/src/utils/pricing.js:350`) clamps to `max(1, party, maxGuests)`: the
+`resolveServedPersons` (`server/src/domains/pricing/utils/pricing.js:350`) clamps to `max(1, party, maxGuests)`: the
 stepper's `max` hides the gap, the arithmetic does not.
 
 What is **not** money and stays as is: the breakfast composition pre-fill (`breakfastFoodFor`,
@@ -54,7 +54,7 @@ public website (`integrations/wordpress/…/view.js`), which renders the server 
 
 ### 1.2 Where the server already prices it
 
-- `server/src/utils/sasOptionSale.js` — `priceOptionSale` (`:53`) is the one function that prices a
+- `server/src/domains/reservations/utils/sasOptionSale.js` — `priceOptionSale` (`:53`) is the one function that prices a
   SAS sale, with the engine's arithmetic: a card option bills `moments × served` units when it is
   per-person (`:71`, same rule as the `showsPlanningCard` branch of `pricing.js`), `round2` on the
   unit price and on the total (`:22`, `:57`, `:79`). `buildOptionOffer` (`:107`) shapes the offer
@@ -172,8 +172,8 @@ that what the operator announces at the door is what the commit bills.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/sasOptionSale.js` | T | `buildSasSaleOffers` adds `perMorning` to the breakfast block, priced by `priceOptionSale` on one candidate morning (rules 1-3). No new export. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `planArrivalSas` keeps `cardOccurrences.length` and `servedPersons` on each planned sold line (today only `qty`/`unitPrice`/`total`, `:2408-2409`). |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/sasOptionSale.js` | T | `buildSasSaleOffers` adds `perMorning` to the breakfast block, priced by `priceOptionSale` on one candidate morning (rules 1-3). No new export. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `planArrivalSas` keeps `cardOccurrences.length` and `servedPersons` on each planned sold line (today only `qty`/`unitPrice`/`total`, `:2408-2409`). |
 | `server/src/plugins/sas/` | `server/src/plugins/sas/arrivalRecap.js` | T | `salesBlock` answers `{ optionId, moments, servedPersons, units, unitPrice, amount }` for the breakfast (rule 5); unsold → `moments` 0 and `servedPersons` null (the draft carries no covers to answer for). |
 | `server/src/plugins/sas/` | `server/src/plugins/sas/controller.js` | — | Unchanged: `saleOffersFor` already serves `buildSasSaleOffers`. |
 | `server/src/plugins/sas/` | `server/src/plugins/sas/manifest.json` | T | `1.3.0 → 1.4.0`, changelog line « Le prix du petit déjeuner proposé à l'arrivée vient du serveur. » |

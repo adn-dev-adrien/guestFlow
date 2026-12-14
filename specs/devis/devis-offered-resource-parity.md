@@ -18,7 +18,7 @@ amount is **deducted from the accommodation row**: a 3-night stay at 300 € wit
 offered prints « Hébergement : 250,00 € » plus « Bain nordique : 50,00 € ».
 
 Root cause, one character wide, in
-[bookingLinesModel.js](../../server/src/models/bookingLinesModel.js) `insertResourceLine`:
+[bookingLinesModel.js](../../server/src/domains/reservations/models/bookingLinesModel.js) `insertResourceLine`:
 
 ```js
 totalPrice: rr.totalPrice || unitPrice * qty,
@@ -29,7 +29,7 @@ The pricing engine prices an offered line at **`totalPrice = 0`** and keeps its 
 legitimate zero as « no total supplied » and re-bills the resource at its catalogue price. The row is
 therefore persisted as `offered = 1` **with the full price**, and everything downstream believes it:
 
-- the PDF's offered detector ([devisHelpers.js](../../server/src/utils/devisHelpers.js) `isLineOffered`)
+- the PDF's offered detector ([devisHelpers.js](../../server/src/domains/devis/utils/devisHelpers.js) `isLineOffered`)
   infers the gesture from `totalPrice === 0` only, so it does not see the flag → no « Offert » badge and
   the line prints at its price;
 - the PDF's flat accommodation row is `finalPrice − Σ options − Σ resources`, so the phantom 50 € is
@@ -83,10 +83,10 @@ A resource marked « offert » is billed 0 € everywhere it is stored or printe
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/models/` | `server/src/models/bookingLinesModel.js` | T | `insertResourceLine` stores 0 for an offered line and only falls back to `unitPrice × qty` when no total was supplied. |
-| `server/src/utils/` | `server/src/utils/devisHelpers.js` | T | `isLineOffered` trusts an explicit `offered` flag, keeps the heuristic as a fallback. |
-| `server/src/utils/` | `server/src/utils/devisPdf.js` | T | One `lineAmounts()` helper resolves `{ offered, billed, real }` per line; options + resources rows print the billed amount with the real price struck through; the options/resources subtotals used by the accommodation and extra-guest rows count billed amounts. |
-| `server/src/utils/` | `server/src/migrations/offeredResourceTotalRepair.js` | C | Pure, idempotent repair: zero `totalPrice` on `reservation_resources` rows flagged offered. Returns the row count. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/bookingLinesModel.js` | T | `insertResourceLine` stores 0 for an offered line and only falls back to `unitPrice × qty` when no total was supplied. |
+| `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisHelpers.js` | T | `isLineOffered` trusts an explicit `offered` flag, keeps the heuristic as a fallback. |
+| `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisPdf.js` | T | One `lineAmounts()` helper resolves `{ offered, billed, real }` per line; options + resources rows print the billed amount with the real price struck through; the options/resources subtotals used by the accommodation and extra-guest rows count billed amounts. |
+| `server/src/domains/devis/utils/` | `server/src/migrations/offeredResourceTotalRepair.js` | C | Pure, idempotent repair: zero `totalPrice` on `reservation_resources` rows flagged offered. Returns the row count. |
 | `server/src/database.js` | `server/src/database.js` | T | Runs the repair once, guarded by `migrations.offered_resource_totals_zeroed_v1`. |
 
 ### 4.2 Client side

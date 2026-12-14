@@ -26,7 +26,7 @@ The user has no audit trail, no Dashboard date-drift card, and (worse) any manua
 made on the old reservation — options offered, custom prices, payment flags — are lost
 when they approve the cancellation alert.
 
-The fallback cascade in [propertyIcalModel.syncSource()](server/src/models/propertyIcalModel.js)
+The fallback cascade in [propertyIcalModel.syncSource()](server/src/domains/calendar/models/propertyIcalModel.js)
 has four steps; every one searches by the **new** dates from the incoming event:
 
 | Step | Lookup keys | Why it fails on this case |
@@ -167,7 +167,7 @@ that ship generic summaries.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/models/` | [models/propertyIcalModel.js](server/src/models/propertyIcalModel.js) | T | Adds one prepared statement (`listSameSourceMappingsBySummary`) + step 3.5 in `syncSource`'s per-event loop. ~15 lines of code. Rule 7: skipped when the summary names nobody (`parseGuestName` from `server/src/utils/icalParser.js`). |
+| `server/src/domains/calendar/models/` | [models/propertyIcalModel.js](server/src/domains/calendar/models/propertyIcalModel.js) | T | Adds one prepared statement (`listSameSourceMappingsBySummary`) + step 3.5 in `syncSource`'s per-event loop. ~15 lines of code. Rule 7: skipped when the summary names nobody (`parseGuestName` from `server/src/domains/calendar/utils/icalParser.js`). |
 
 No model rename / signature change; no new dependencies; no schema change; no client-side
 work; no controller / route additions; no migration.

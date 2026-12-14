@@ -166,19 +166,19 @@ when it is broken.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/payments.js` | T | Adds `GET/PUT /qonto/credentials` and `POST /qonto/test` |
-| `server/src/controllers/` | `server/src/controllers/paymentsController.js` | T | Serves the credential payload, saves it, runs the connection test, builds the status from the verified state |
-| `server/src/models/` | `server/src/models/settingsModel.js` | T | New columns: credentials (secrets encrypted), environment, public site origin, and the verified-health record |
-| `server/src/utils/` | `server/src/utils/qonto/qontoConfig.js` | C | Single source of the effective Qonto configuration: database over environment, derived hosts, redirect URI |
-| `server/src/utils/` | `server/src/utils/qonto/qontoHealth.js` | C | Pure classification of a Qonto outcome into a state + French explanation + repair action |
-| `server/src/utils/` | `server/src/utils/qonto/qontoService.js` | C | Builds the client from `qontoConfig` and records every outcome through `settingsModel` (the choke point for rules 12-13) |
-| `server/src/utils/` | `server/src/utils/qonto/qontoAuth.js` | T | Takes its configuration from `qontoConfig` instead of `process.env` |
-| `server/src/utils/` | `server/src/utils/paymentRequestService.js` | T | Builds its client through `qontoService` so its failures are recorded |
-| `server/src/utils/` | `server/src/utils/paymentPollRunner.js` | T | Same, for the scheduled poll |
-| `server/src/controllers/public/` | `server/src/controllers/public/publicPaymentController.js` | T | Keeps its generic visitor message while the failure is recorded (rule 14) |
+| `server/src/domains/payments/routes/` | `server/src/domains/payments/routes/payments.js` | T | Adds `GET/PUT /qonto/credentials` and `POST /qonto/test` |
+| `server/src/domains/payments/controllers/` | `server/src/domains/payments/controllers/paymentsController.js` | T | Serves the credential payload, saves it, runs the connection test, builds the status from the verified state |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/settingsModel.js` | T | New columns: credentials (secrets encrypted), environment, public site origin, and the verified-health record |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/qonto/qontoConfig.js` | C | Single source of the effective Qonto configuration: database over environment, derived hosts, redirect URI |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/qonto/qontoHealth.js` | C | Pure classification of a Qonto outcome into a state + French explanation + repair action |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/qonto/qontoService.js` | C | Builds the client from `qontoConfig` and records every outcome through `settingsModel` (the choke point for rules 12-13) |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/qonto/qontoAuth.js` | T | Takes its configuration from `qontoConfig` instead of `process.env` |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentRequestService.js` | T | Builds its client through `qontoService` so its failures are recorded |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentPollRunner.js` | T | Same, for the scheduled poll |
+| `server/src/domains/payments/controllers/public/` | `server/src/domains/payments/controllers/public/publicPaymentController.js` | T | Keeps its generic visitor message while the failure is recorded (rule 14) |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migration adding the new `app_settings` columns |
 
-`server/src/utils/qonto/qontoClient.js` is **not** touched: it already accepts a full config object, which is exactly the
+`server/src/domains/payments/utils/qonto/qontoClient.js` is **not** touched: it already accepts a full config object, which is exactly the
 seam `qontoConfig` plugs into. That is why the change stays small.
 
 ### 4.2 Client side (`client/src/`)

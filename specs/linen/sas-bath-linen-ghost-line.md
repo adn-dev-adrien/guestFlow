@@ -26,7 +26,7 @@ Timeline reconstructed from `reservation_history`:
 | 03/08 07:12 | option « Linge de toilette » (40 €, `compl.`) added on the fiche | `reservation_options` row with `inComplement = 1` → arrival complement, `complementAmount = 40` |
 
 The two buckets are independent by design (specs/sas/defer-arrival-complement-to-checkout.md §3.2 rule 9)
-and [`buildCheckoutComplement`](server/src/utils/checkoutComplement.js) concatenates them without
+and [`buildCheckoutComplement`](server/src/domains/reservations/utils/checkoutComplement.js) concatenates them without
 deduplication, so the merged card shows **2 × 40 € = 80 €** for a single 40 € service. Nothing is
 collected yet (check-out 15/08), so no money has actually moved.
 
@@ -113,12 +113,12 @@ same service twice — starting with #10, repaired on deploy without a manual wr
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/bathLinenGhostLine.js` | C | Pure `dropBathLinenGhost(endOfStayComplementDetail)` → `null` when clean, else `{ detail, amount }` to persist. Unit-tested. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Deletes the `endOfStayBathLinen` branch of `commitArrivalSas`; the commit now calls `dropBathLinenGhostLine(id)` unconditionally (rule 2). |
-| `server/src/utils/` | `server/src/migrations/complementDataRepairs.js` | C | `repairBathLinenGhosts(db)` for the boot cleanup. **A util, not a model method:** `server/src/database.js` cannot require `reservationsModel` (it binds itself to `require('../database')` at load, so a mid-file require would hand it a half-built module). Shared with [frozen-complement-trusts-client.md](../sas/frozen-complement-trusts-client.md). |
-| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | Drops `endOfStayBathLinen` from the accepted commit payload. |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/bathLinenGhostLine.js` | C | Pure `dropBathLinenGhost(endOfStayComplementDetail)` → `null` when clean, else `{ detail, amount }` to persist. Unit-tested. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Deletes the `endOfStayBathLinen` branch of `commitArrivalSas`; the commit now calls `dropBathLinenGhostLine(id)` unconditionally (rule 2). |
+| `server/src/domains/catalogue/utils/` | `server/src/migrations/complementDataRepairs.js` | C | `repairBathLinenGhosts(db)` for the boot cleanup. **A util, not a model method:** `server/src/database.js` cannot require `reservationsModel` (it binds itself to `require('../database')` at load, so a mid-file require would hand it a half-built module). Shared with [frozen-complement-trusts-client.md](../sas/frozen-complement-trusts-client.md). |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/sas/controller.js` | T | Drops `endOfStayBathLinen` from the accepted commit payload. |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent boot cleanup block (rule 3), logging how many rows it repaired. |
-| `server/src/routes/` | — | — | (none) |
+| `server/src/domains/reservations/routes/` | — | — | (none) |
 
 Net effect on the codebase: one parameter and ~25 lines of branching **removed**, one 20-line pure
 helper added.
@@ -200,8 +200,8 @@ Responsive behavior unchanged. `PageActionBar` untouched.
   guest is not over-charged at the door (24 + 6,50 = the right total) but the arrival complement is
   over-reported by 6,50 € in the accounts. Root cause to confirm: the frozen branch of the engine
   re-stores the amount **sent by the client** (`complementAmount: req.body.complementAmount` →
-  [reservationsController.js:596](server/src/controllers/reservationsController.js#L596), then
-  [pricing.js:1836-1838](server/src/utils/pricing.js#L1836-L1838)), so a client-side value computed
+  [reservationsController.js:596](server/src/domains/reservations/controllers/reservationsController.js#L596), then
+  [pricing.js:1836-1838](server/src/domains/pricing/utils/pricing.js#L1836-L1838)), so a client-side value computed
   without the mid-stay split can overwrite a frozen bucket. Needs its own spec.
 - **Applying the same invariant to the departure SAS.** Its end-of-stay lines have no fiche counterpart
   and are collected on the spot, so nothing can accumulate against them. Revisit if that changes.

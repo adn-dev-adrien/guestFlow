@@ -220,15 +220,15 @@ towel sets, global across all properties) in a dedicated Settings sub-menu. The 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | 6 idempotent ALTER TABLE adding the stock columns to `app_settings`. |
-| `server/src/models/settingsModel.js` | `server/src/models/settingsModel.js` | T | Adds the 6 stock columns to `COLUMNS` + their numeric defaults to `NUMERIC_DEFAULTS`. |
-| `server/src/controllers/settingsController.js` | `server/src/controllers/settingsController.js` | T | New `LINEN_STOCK_FIELDS` group + handler in `updateSettings`. Validation: each value coerced to a non-negative integer (`Math.max(0, Math.floor(Number(...)))`). |
-| `server/src/utils/settingsResponse.js` | `server/src/utils/settingsResponse.js` | T | Adds the `linenStock` block to the response shape. |
+| `server/src/domains/settings/models/settingsModel.js` | `server/src/domains/settings/models/settingsModel.js` | T | Adds the 6 stock columns to `COLUMNS` + their numeric defaults to `NUMERIC_DEFAULTS`. |
+| `server/src/domains/settings/controllers/settingsController.js` | `server/src/domains/settings/controllers/settingsController.js` | T | New `LINEN_STOCK_FIELDS` group + handler in `updateSettings`. Validation: each value coerced to a non-negative integer (`Math.max(0, Math.floor(Number(...)))`). |
+| `server/src/domains/settings/utils/settingsResponse.js` | `server/src/domains/settings/utils/settingsResponse.js` | T | Adds the `linenStock` block to the response shape. |
 | `server/src/plugins/linen/linenInventory.js` | `server/src/plugins/linen/linenInventory.js` | C | **Core simulation engine.** Pure function `simulateInventory({ stock, reservations, options, propertyDefaults, laundryWeekday, from, to })` returns `{ days: [{ date, clean, inCirculation, dirty, atLaundry, shortages: [{ type, missing, impactedReservationIds }] }], shortagesByType: { single: { firstDate, maxMissing, impactedReservationIds }, ... } }`. No DB access — caller assembles the inputs. |
 | `server/src/plugins/linen/linenInventoryModel.js` | `server/src/plugins/linen/linenInventoryModel.js` | C | Thin DB-access wrapper that gathers the inputs (reservations + options + defaults + settings) and delegates to `server/src/plugins/linen/linenInventory.js`. |
 | `server/src/plugins/linen/planningController.js` | `server/src/plugins/linen/planningController.js` | T | New action `linenInventory(req, res)` — wraps the model + returns the per-day series. Reused by the Planning card. |
-| `server/src/controllers/dashboardController.js` (new) | `server/src/controllers/dashboardController.js` | C | New thin controller with `linenShortage(req, res)` returning the grouped-by-type shortage payload. |
-| `server/src/routes/planning.js` | `server/src/routes/planning.js` | T | Adds `GET /api/planning/linen-inventory`. |
-| `server/src/routes/dashboard.js` (new) | `server/src/routes/dashboard.js` | C | Adds `GET /api/dashboard/linen-shortage`. Mounted under `/api/dashboard`. |
+| `server/src/domains/dashboard/controllers/dashboardController.js` (new) | `server/src/domains/dashboard/controllers/dashboardController.js` | C | New thin controller with `linenShortage(req, res)` returning the grouped-by-type shortage payload. |
+| `server/src/domains/calendar/routes/planning.js` | `server/src/domains/calendar/routes/planning.js` | T | Adds `GET /api/planning/linen-inventory`. |
+| `server/src/domains/dashboard/routes/dashboard.js` (new) | `server/src/domains/dashboard/routes/dashboard.js` | C | Adds `GET /api/dashboard/linen-shortage`. Mounted under `/api/dashboard`. |
 | `server/src/index.js` | `server/src/index.js` | T | Wires the new dashboard router. |
 | `server/src/tests/` | `server/src/plugins/linen/tests/linen-inventory.unit.test.js` | C | Pure-function tests on the engine. ≥ 15 cases: conservation invariant on every day; multi-property aggregation; property-default fallback; per-type stock = 0 = silent; shortage detection + impacted reservations; arrivals on a laundry day come from same-day pick-up; bathroom qty sub-occupation factor honoured; devis excluded. |
 | `server/src/tests/` | ~~`linen-inventory-model.unit.test.js`~~ | C | In-memory DB integration: model gathers inputs correctly + delegates. |
