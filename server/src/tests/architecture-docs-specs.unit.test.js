@@ -42,13 +42,13 @@ test('rule 4 — a dead root path in an Implemented or Approved spec fails the c
   const { checkSpecs } = await load('scripts/architecture/check.mjs');
   const tree = buildTree(['server/src/routes/clients.js']);
   for (const status of ['Implemented', 'Approved']) {
-    const r = checkSpecs([parseSpec('specs/x/dead.md', spec(status, '`server/src/routes/gone.js`'))], tree);
+    const r = checkSpecs([parseSpec('fixture/x/dead.md', spec(status, '`server/src/routes/gone.js`'))], tree);
     assert.equal(r.errors.length, 1, status);
-    assert.match(r.errors[0], /specs\/x\/dead\.md/);
+    assert.match(r.errors[0], /fixture\/x\/dead\.md/);
     assert.match(r.errors[0], /server\/src\/routes\/gone\.js/);
     assert.match(r.errors[0], /current path/);
   }
-  assert.deepEqual(checkSpecs([parseSpec('specs/x/ok.md', spec('Implemented', '`server/src/routes/clients.js`'))], tree).errors, []);
+  assert.deepEqual(checkSpecs([parseSpec('fixture/x/ok.md', spec('Implemented', '`server/src/routes/clients.js`'))], tree).errors, []);
 });
 
 test('rule 4 — Draft and Superseded specs only warn; a file said to be gone, another repository and runtime output are not citations', async () => {
@@ -56,18 +56,18 @@ test('rule 4 — Draft and Superseded specs only warn; a file said to be gone, a
   const { checkSpecs } = await load('scripts/architecture/check.mjs');
   const tree = buildTree(['server/src/routes/clients.js']);
   for (const status of ['Draft', 'Superseded']) {
-    const r = checkSpecs([parseSpec('specs/x/d.md', spec(status, '`server/src/routes/gone.js`'))], tree);
+    const r = checkSpecs([parseSpec('fixture/x/d.md', spec(status, '`server/src/routes/gone.js`'))], tree);
     assert.deepEqual(r.errors, [], status);
     assert.equal(r.warnings.length, 1, status);
   }
-  const quiet = checkSpecs([parseSpec('specs/x/q.md', spec('Implemented', 'The old `server/src/routes/gone.js` was removed.\n| solio-site | `scripts/audience-report/report.py` | New | x |\n`e2e/.auth/admin.json`'))], tree);
+  const quiet = checkSpecs([parseSpec('fixture/x/q.md', spec('Implemented', 'The old `server/src/routes/gone.js` was removed.\n| solio-site | `scripts/audience-report/report.py` | New | x |\n`e2e/.auth/admin.json`'))], tree);
   assert.deepEqual([quiet.errors, quiet.warnings], [[], []]);
 });
 
 test('rule 4 — an abbreviated path (routes/x.js) that matches nothing warns instead of blocking', async () => {
   const { parseSpec, buildTree } = await load('scripts/architecture/specs.mjs');
   const { checkSpecs } = await load('scripts/architecture/check.mjs');
-  const r = checkSpecs([parseSpec('specs/x/a.md', spec('Implemented', '`routes/gone.js`'))], buildTree(['server/src/routes/clients.js']));
+  const r = checkSpecs([parseSpec('fixture/x/a.md', spec('Implemented', '`routes/gone.js`'))], buildTree(['server/src/routes/clients.js']));
   assert.deepEqual(r.errors, []);
   assert.equal(r.warnings.length, 1);
 });
