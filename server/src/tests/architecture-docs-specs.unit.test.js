@@ -71,3 +71,46 @@ test('rule 4 — an abbreviated path (routes/x.js) that matches nothing warns in
   assert.deepEqual(r.errors, []);
   assert.equal(r.warnings.length, 1);
 });
+
+test('rule 4 — a changelog.d fragment is never a citation (the release deletes it), but a file merely named build.* or dist.* still is', async () => {
+  const { parseSpec, buildTree } = await load('scripts/architecture/specs.mjs');
+  const { checkSpecs } = await load('scripts/architecture/check.mjs');
+  const tree = buildTree(['server/src/routes/clients.js']);
+  const fragment = checkSpecs([parseSpec('fixture/x/f.md', spec('Implemented', '`changelog.d/changed--ci-lite-local-proof.md`'))], tree);
+  assert.deepEqual([fragment.errors, fragment.warnings], [[], []]);
+  for (const token of ['scripts/architecture/build.mjs', 'scripts/build.sh', 'scripts/dist.mjs']) {
+    const r = checkSpecs([parseSpec('fixture/x/b.md', spec('Implemented', `\`${token}\``))], tree);
+    assert.equal(r.errors.length, 1, token);
+  }
+  const output = checkSpecs([parseSpec('fixture/x/o.md', spec('Implemented', '`client/build/index.html` and `server/node_modules/x/y.js`'))], tree);
+  assert.deepEqual(output.errors, []);
+});
+
+test('rule 4 — a dead root path stays dead even when another layer holds a file with the same tail', async () => {
+  const { parseSpec, buildTree, resolveCited } = await load('scripts/architecture/specs.mjs');
+  const { checkSpecs } = await load('scripts/architecture/check.mjs');
+  const tree = buildTree(['control-plane/server/src/routes/fleet.js']);
+  assert.equal(resolveCited('server/src/routes/fleet.js', tree).length, 1, 'abbreviated resolution still uses the suffix');
+  const r = checkSpecs([parseSpec('fixture/x/t.md', spec('Implemented', '`server/src/routes/fleet.js`'))], tree);
+  assert.equal(r.errors.length, 1);
+  assert.match(r.errors[0], /server\/src\/routes\/fleet\.js/);
+  const ok = checkSpecs([parseSpec('fixture/x/t2.md', spec('Implemented', '`control-plane/server/src/routes/fleet.js` and `control-plane/server/src/routes/`'))], tree);
+  assert.deepEqual(ok.errors, []);
+  const glob = checkSpecs([parseSpec('fixture/x/t3.md', spec('Implemented', '`control-plane/server/src/**/fleet.js` and `server/src/**/fleet.js`'))], tree);
+  assert.equal(glob.errors.length, 1);
+});
+
+test('rule 4 — a gone-marker only silences the tokens of its own clause: « migrated », « replaces », « was » are not markers', async () => {
+  const { parseSpec, buildTree } = await load('scripts/architecture/specs.mjs');
+  const { checkSpecs } = await load('scripts/architecture/check.mjs');
+  const tree = buildTree(['server/src/routes/clients.js']);
+  const dead = (text) => checkSpecs([parseSpec('fixture/x/g.md', spec('Implemented', text))], tree).errors.length;
+  assert.equal(dead('`server/src/old/migrate.js` was migrated to the new layout.'), 1);
+  assert.equal(dead('`server/src/old/a.js` replaces the previous one.'), 1);
+  assert.equal(dead('The file `server/src/old/b.js` was written first.'), 1);
+  assert.equal(dead('`server/src/old/c.js` is the entry point; `server/src/old/d.js` was removed.'), 1, 'the marker of the second clause does not cover the first');
+  assert.equal(dead('| `server/src/old/e.js` | T | the new entry | and `server/src/old/f.js` removed |'), 1, 'another table cell');
+  assert.equal(dead('`server/src/old/g.js` (removed)'), 0);
+  assert.equal(dead('Removed: `server/src/old/h.js`'), 0);
+  assert.equal(dead('~~`server/src/old/i.js`~~'), 0);
+});

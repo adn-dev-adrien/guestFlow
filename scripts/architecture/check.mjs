@@ -2,13 +2,17 @@
  * The blocking part of `npm run docs:check` (specs/tech/architecture-docs-site.md rules 2–5).
  * Pure functions: they take the model, the analysis and the specs, and return actionable messages.
  */
-import { globToRegExp, resolveCited } from './specs.mjs';
+import { globToRegExp, resolveCited, resolveExact } from './specs.mjs';
 
 /** Statuses for which a dead §4 path blocks (rule 4); every other status only warns. */
 export const BLOCKING_STATUSES = new Set(['Approved', 'Implemented']);
 
-/** Cited tokens that never name a tracked file: runtime output, build output, folders outside the repository. */
-const NOT_TRACKED = /(?:^|\/)(?:solio-site|node_modules|dist|build|\.build|\.auth|\.last-run\.json|test-results|playwright-report)(?:\/|$|\.)/;
+/**
+ * Cited tokens that never name a tracked file: runtime output, build output, folders outside the repository, and
+ * `changelog.d/` fragments (the release folds and deletes them, so a spec that cites one is dead at the next release).
+ * A segment is exempt only when it is the whole name (`build/`, not `build.mjs`).
+ */
+const NOT_TRACKED = /^changelog\.d\/|(?:^|\/)(?:solio-site|node_modules|dist|build|\.build|\.auth|test-results|playwright-report)(?:\/|$)|(?:^|\/)\.last-run\.json$/;
 
 /** The first segments that anchor a token to the repository root: those paths are unambiguous, so a dead one is a fact. */
 const ANCHORS = new Set(['server', 'client', 'scripts', 'specs', 'docs', 'e2e', 'integrations', 'control-plane', 'deploy', 'changelog.d', '.github', '.claude']);
@@ -89,11 +93,12 @@ export function checkSpecs(specs, tree) {
   for (const s of specs) {
     for (const c of s.cited) {
       if (c.gone || NOT_TRACKED.test(c.token)) continue;
-      if (resolveCited(c.token, tree).length) continue;
-      const blocking = BLOCKING_STATUSES.has(s.status) && isAnchored(c.token);
+      const anchored = isAnchored(c.token);
+      if ((anchored ? resolveExact(c.token, tree) : resolveCited(c.token, tree)).length) continue;
+      const blocking = BLOCKING_STATUSES.has(s.status) && anchored;
       dead.push({ spec: s.id, status: s.status, token: c.token, blocking });
       if (blocking) errors.push(`✗ ${s.path} (${s.status}) cites \`${c.token}\` in §4, which matches no file and no directory.\n  → write the current path in §4 of the spec, in the same PR`);
-      else if (isAnchored(c.token) || BLOCKING_STATUSES.has(s.status)) warnings.push(`! ${s.path} (${s.status || 'no status'}) cites \`${c.token}\`, not found`);
+      else if (anchored || BLOCKING_STATUSES.has(s.status)) warnings.push(`! ${s.path} (${s.status || 'no status'}) cites \`${c.token}\`, not found`);
     }
   }
   return { errors, warnings, dead };

@@ -11,8 +11,10 @@ const SOURCE_EXT = '(?:js|jsx|mjs|cjs|json|md|php|sql|yml|yaml|html|css|sh|txt|t
 const REPO_ROOTS = new Set(['server', 'client', 'scripts', 'specs', 'docs', 'e2e', 'integrations', 'control-plane', 'deploy', 'changelog.d', '.github', '.claude', 'src']);
 /** Folders a spec may cite relative to a layer (`routes/clients.js` means `server/src/routes/clients.js`). */
 const RELATIVE_BASES = ['', 'server/src/', 'client/src/', 'server/', 'client/', 'control-plane/server/src/', 'control-plane/client/src/', 'server/src/plugins/', 'server/src/plugins/guest-app/apps/', 'integrations/wordpress/guestflow-booking/', 'e2e/', 'e2e/specs/'];
-/** A line that mentions a file only to say it is gone is not a citation of live code. */
-const GONE_LINE = /\b(?:delet|remov|retir|dropp|renam|replac|former|legacy|no longer|used to|was\b|were\b|obsolete|supersed|migrat|moved)/i;
+/** A clause that mentions a file only to say it is gone is not a citation of live code. Bare « was », « replaces » or « migrated » say nothing of the sort. */
+const GONE_CLAUSE = /\b(?:delet|remov|retir|dropp|renam|former|legacy|no longer|used to|obsolete|supersed|moved)/i;
+/** Clauses of a line: table cells and sentences; a gone-marker only affects the tokens of its own clause. */
+const CLAUSE_SPLIT = /\||;|\.\s/;
 
 /** A table row whose first cell names another repository (`| solio-site | scripts/… |`): its paths are not in this tree. */
 const EXTERNAL_REPO_ROW = /^\|\s*(?:solio-site|sowel)\b/i;
@@ -69,10 +71,12 @@ export function pathTokens(lines) {
   const out = [];
   for (const line of lines) {
     if (EXTERNAL_REPO_ROW.test(line)) continue;
-    const gone = GONE_LINE.test(line);
-    for (const m of line.matchAll(/`([^`\n]+)`/g)) {
-      const token = m[1].trim().replace(/[.,;]+$/, '').replace(/#L?\d+.*$/, '').replace(/:\d+(?:-\d+)?$/, '');
-      if (looksLikePath(token)) out.push({ token, gone });
+    for (const clause of line.split(CLAUSE_SPLIT)) {
+      const gone = GONE_CLAUSE.test(clause);
+      for (const m of clause.matchAll(/(~~)?`([^`\n]+)`(~~)?/g)) {
+        const token = m[2].trim().replace(/[.,;]+$/, '').replace(/#L?\d+.*$/, '').replace(/:\d+(?:-\d+)?$/, '');
+        if (looksLikePath(token)) out.push({ token, gone: gone || Boolean(m[1] && m[3]) });
+      }
     }
   }
   return out;
@@ -205,4 +209,17 @@ export function resolveCited(token, tree) {
   if (isGlob) return [];
   const hit = tree.all.filter((f) => f.endsWith(`/${tail}`) || f.includes(`/${tail}/`));
   return hit;
+}
+
+/**
+ * Files a root-anchored token (`server/src/…`) designates, written exactly as is: a file, a directory or a glob from the
+ * repository root. No layer folder is prepended and no suffix is tried, so a dead path stays dead even when another
+ * layer holds a file with the same tail (`control-plane/server/src/routes/fleet.js`).
+ */
+export function resolveExact(token, tree) {
+  const clean = token.replace(/^\.\//, '');
+  if (/[*?{]/.test(clean)) { const re = globToRegExp(clean); return tree.all.filter((f) => re.test(f)); }
+  const dir = clean.replace(/\/+$/, '');
+  if (tree.fileSet.has(dir)) return [dir];
+  return tree.dirs.get(dir) || [];
 }
