@@ -1,6 +1,6 @@
 // « Revenu par mois » by the month of the stay's nights (specs/accounting/finance-revenue-by-stay-night.md rules 1-5, 8).
 // Pure: each live stay's amount is split over its nights by the booking pace's one night split
-// (`spreadOverNights`: the engine's price of each night, even when it is unknown) and added to the months its nights fall in.
+// (`spreadOverNights`: the engine's price of each night, split evenly when it is unknown) and added to the months its nights fall in.
 
 const { spreadOverNights } = require('./bookingPace');
 const { round2 } = require('./paymentStatus');

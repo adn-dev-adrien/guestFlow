@@ -117,6 +117,26 @@ test('rule 9 — the months of the exercise and the cumulative curve add the ent
   assert.equal(last(d) - last(before), 180);
 });
 
+test('finance-revenue-by-stay-night rule 14 — an entry has no night: it counts on its own date in the « Date de séjour » view too', () => {
+  const { dashboard } = pinnedDashboard();
+  const before = dashboard.getDashboard({ fiscalYear: Y }).data;
+  withBath();
+  const d = dashboard.getDashboard({ fiscalYear: Y }).data;
+  const month = (data, m) => data.revenueMonthsByNight.find((x) => x.month === m);
+  assert.equal(Math.round((month(d, '2024-08').revenue - month(before, '2024-08').revenue) * 100) / 100, 180);
+  assert.equal(month(d, '2024-08').internalCash, 0, 'no caisse segment in the nights view');
+  assert.equal(Math.round((month(d, '2024-08').previous - month(before, '2024-08').previous) * 100) / 100, 90);
+});
+
+test('finance-revenue-by-stay-night rule 14 — an activity card alone: its nights view is its entries, never a row of zeros', () => {
+  const { dashboard } = pinnedDashboard();
+  withBath();
+  const d = dashboard.getDashboard({ fiscalYear: Y, propertyId: CARD_ID }).data;
+  const sum = (list) => Math.round(list.reduce((n, m) => n + m.revenue, 0) * 100) / 100;
+  assert.equal(sum(d.revenueMonthsByNight), sum(d.revenueMonths));
+  assert.equal(sum(d.revenueMonthsByNight), 180);
+});
+
 test('rule 9 — N-1 is the plugin\'s final value: the revenue pill, the caisse tile and the months\' previous year add its entries', () => {
   const { dashboard } = pinnedDashboard();
   const before = dashboard.getDashboard({ fiscalYear: Y }).data;

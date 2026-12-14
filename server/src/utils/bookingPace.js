@@ -47,7 +47,7 @@ function validWeights(stay, total) {
 }
 
 // Rule 3 — the « CA des nuits »: `amount` spread over the stay's nights in proportion to the engine's price of
-// each night (even when the stored prices do not describe the stay's nights), the share of those in
+// each night (split evenly when the stored prices do not describe the stay's nights), the share of those in
 // [fromMs, toExclusiveMs); a stay without a night counts whole where it starts. The one night split of
 // the app: the dashboard's revenue of the nights reads it too (specs/accounting/finance-dashboard-redesign.md rule 53).
 function spreadOverNights(stay, fromMs, toExclusiveMs, amount) {

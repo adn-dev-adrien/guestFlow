@@ -599,6 +599,18 @@ function createDashboardModel(database, finance) {
           previous: m.previous == null ? null : round2(keep(m.previous) + before),
         };
       }));
+      // specs/accounting/finance-revenue-by-stay-night.md rule 14 — an entry has no night: it counts on its own date in both views.
+      out.revenueMonthsByNight = labelRevenueMonths(data.revenueMonthsByNight.map((m) => {
+        const own = monthsNow.get(m.month) || zero;
+        const before = (monthsPrev.get(yoy.shiftMonth(m.month, -1)) || zero).revenue;
+        return {
+          ...m,
+          past: round2(keep(m.past) + own.past),
+          upcoming: round2(keep(m.upcoming) + own.upcoming),
+          revenue: round2(keep(m.revenue) + own.revenue),
+          previous: m.previous == null ? null : round2(keep(m.previous) + before),
+        };
+      }));
 
       const collectedAmount = round2(keep(summary.totalCollected) + plugin.collected);
       const toCollectOwn = staysIn ? data.tiles.toCollect : toCollectTile([], today);

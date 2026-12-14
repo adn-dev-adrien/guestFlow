@@ -73,6 +73,11 @@ gives each month the revenue of its own nights, at the price the engine gave eac
     night, RevPAR (dashboard rule 53) and the booking pace « CA des nuits » (pace rule 3) read the same
     weighted split — one night split in the app, as its comment already promises (Q5). Their
     definitions' wording « chaque séjour réparti sur ses nuits » gains « au prix de chaque nuit ».
+14. **Activity entries have no night** (review 2026-12-14): the plugins' activity cards (bath sessions,
+    gift vouchers…, `finance-internal-cash-and-plugin-activity.md` rule 11) count on their own date in
+    « Date de séjour » as in « Date de paiement » — added to « Tout le domaine » and alone on an
+    activity card's scope, last year's line included. *Why:* without them, « Tout le domaine » showed
+    two different totals depending on the view, and an activity card's nights view read 0 € every month.
 
 **Edge cases:**
 - Stay 29 Jan → 3 Feb, nights 120 / 120 / 180 (Fri) / 180 (Sat) / 120 → January gets 3 nights' share
@@ -95,7 +100,7 @@ All of it on the server; the client renders a second, same-shaped month list.
 | `models/` | `financeModel.js` | T | `getPaceStays` attaches each stay's night weights (`nightWeights: [{date, price}]`, null when none), one grouped read of `reservation_nights` (skipped where the table is absent) |
 | `utils/` | `bookingPace.js` | T | `spreadOverNights` (now exported) splits by valid weights (rule 2), even split otherwise; `revenueOfNights` unchanged signature |
 | `utils/` | `nightRevenueMonths.js` | C | Pure: stays + exercise months + today → per month `{ revenue, past, upcoming }` (rules 1-5, 8) |
-| `models/` | `financeDashboardModel.js` | T | Builds `revenueMonthsByNight` (current + last year, comparability rule 9), labelled by `labelRevenueMonths`; empty (zeros) in a plugin-activity scope |
+| `models/` | `financeDashboardModel.js` | T | Builds `revenueMonthsByNight` (current + last year, comparability rule 9), labelled by `labelRevenueMonths`; activity entries added on their date (rule 14) |
 | `routes/`, `controllers/` | — | — | (none — same endpoint) |
 | `database.js` | — | — | (none) |
 
@@ -146,6 +151,7 @@ None. `reservation_nights` (date, price per reservation) already exists and is w
 - [x] `tests/finance-revenue-by-stay-night.unit.test.js` (10 tests) — rules 1-5, 8: weighted split across two months,
       invalid weights → even split, same-day stay, cancelled stay excluded, months sum to the stays.
 - [x] Same file — rule 9: last year's line, comparable and non-comparable months.
+- [x] `tests/finance-plugin-activity.unit.test.js` (+2 tests) — rule 14: entries in « Tout le domaine » and an activity card alone.
 - [x] Rule 13: covered in the same file (weighted `revenueOfNights`); existing nights/pace tests needed no change (their fixtures store no nights, so they keep the even split).
 
 ### Client tests
