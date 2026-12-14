@@ -90,6 +90,18 @@ test('rules 7, 8: a percentage-mode logement orders Hébergement HT · Nuit HT /
     .toEqual(['Majeurs', 'Mineurs', 'Hébergement HT', 'Nuit HT / occupant', 'Base taxée HT', 'Taxe']);
 });
 
+test('rule 7: the percentage columns are the logement\'s own — the per-person logement beside it never shows them', async () => {
+  api.getTouristTaxReport.mockResolvedValue(reportOf([
+    ROWS[0],
+    { ...ROWS[1], propertyId: 2, propertyName: 'Lodge', nightPricePerOccupantHt: 45.43, accommodationAmount: 180 },
+  ]));
+  renderTaxPage();
+  await screen.findByText('Alice Un');
+  const [gite, lodge] = screen.getAllByRole('table');
+  expect(within(gite).getAllByRole('columnheader').map((h) => h.textContent)).not.toContain('Base taxée HT');
+  expect(within(lodge).getAllByRole('columnheader').map((h) => h.textContent)).toContain('Base taxée HT');
+});
+
 test('rule 10: the nuitée hint stays on the logement card tile, not in the table', async () => {
   renderTaxPage();
   await screen.findByText('Alice Un');

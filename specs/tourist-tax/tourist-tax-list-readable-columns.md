@@ -50,13 +50,19 @@ accommodation cost and the tax it owes — with every column header standing on 
    (the figure the commune's per-person form asks for).
 5. **« Hébergement HT » column, for every logement.** After « Mineurs », a column « Hébergement HT » shows the
    accommodation the guest paid for the stay, **HT, without options and without the extra-guest supplement** — the
-   engine's `touristTaxBaseBeforeDeduction` taken net of the accommodation VAT (`netFirst(…, vatPercentageAccommodation)`,
-   as the current non-percentage `accommodationAmount` already does), pro-rated on the declared nights like the row's other
+   engine's `stayAccommodationPaid` (the nights after discounts; on a brut-pinned stay, the brut less the extras, the
+   extra-guest supplement and the tax a reversing platform paid — which `touristTaxBaseBeforeDeduction`, the percentage
+   base, keeps) taken net of the accommodation VAT (`netFirst(…, vatPercentageAccommodation)`), pro-rated on the declared nights like the row's other
    figures. Its hint: « Prix des nuits payé, HT, hors options et suppléments. ». A row of added guests (`addedOnly`) and a row « Écart de taxe, aucun
-   voyageur ajouté » show « — ». A platform-remitted stay shows its amount too (greyed like the rest of the row).
-6. **The « Total {logement} » row** carries the sum of « Hébergement » (server-computed `stayAmount` in `byProperty`),
-   the majeurs, the mineurs and the nights; React adds nothing.
-7. **Percentage-mode logement.** « Nuit HT / occupant » stays; « Montant du séjour HT » is renamed « Base taxée HT »
+   voyageur ajouté » show « — ». A platform-remitted stay shows its amount too (greyed like the rest of the row); a stay
+   that cannot be priced shows « — » and never fails the report. A declared row kept whole (report v2 rule 26) keeps the
+   amount it was declared with (`stayAmount` joins the kept snapshot; a snapshot from before keeps the live figure).
+6. **The « Total {logement} » row** carries the sum of « Hébergement HT » (server-computed `stayAmount` in `byProperty`),
+   the majeurs, the mineurs and the nights — **our stays only**, like every figure of that row: a platform-remitted stay
+   counts for nothing (review 2026-12-14). React adds nothing.
+7. **Percentage-mode logement.** The percentage columns are the logement's own (`byProperty[].percentageBase`, a row of
+   ours taxed on a percentage there): a per-person logement's table never shows them, even beside a percentage one on
+   the same page (`columns.percentageBase` stays for the page as a whole). « Nuit HT / occupant » stays; « Montant du séjour HT » is renamed « Base taxée HT »
    (it is the tax base: accommodation HT net of the services included in the rate — `tourist-tax-included-services-deduction.md`
    rule 15). Order: … Mineurs · Hébergement HT · Nuit HT / occupant · Base taxée HT · Taxe.
 8. **The tax column** is headed « Taxe » (was « Montant »: two amounts now sit in the row).
@@ -79,9 +85,11 @@ accommodation cost and the tax it owes — with every column header standing on 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `server/src/models/financeModel.js` | T | Each extraction row (ours and platform-remitted) carries `stayAmount` = `touristTaxBaseBeforeDeduction` of its quote, pro-rated on the declared nights; 0 on an `addedOnly` row |
-| `models/` | `server/src/models/touristTaxReportModel.js` | T | Platform-remitted rows get `stayAmount` from the stay's stored quote (`quoteStoredReservation`), null when it cannot be priced |
-| `utils/` | `server/src/utils/touristTaxReport.js` | T | Passes `stayAmount` to each row (null on added-guests / no-guest-added rows), splits it on shared stays like `accommodationAmount`, sums it in `byProperty` |
+| `models/` | `server/src/models/financeModel.js` | T | Each extraction row (ours and platform-remitted) carries `stayAmount` = `stayAccommodationPaid` of its quote net of VAT, pro-rated on the declared nights; null on an `addedOnly` row; kept in the declared-row snapshot. The monthly extraction drops it (its payload is unchanged) |
+| `models/` | `server/src/models/touristTaxReportModel.js` | T | Platform-remitted rows get `stayAmount` from the stay's stored quote (`quoteStoredReservation`), null when it cannot be priced or the pricing throws |
+| `utils/` | `server/src/utils/pricing/compose.js` | T | Quote field `stayAccommodationPaid` (rule 5) |
+| `utils/` | `server/src/utils/pricing/steps/touristTax.js` | T | Provides `reversedTaxInBase` to the quote shape |
+| `utils/` | `server/src/utils/touristTaxReport.js` | T | Passes `stayAmount` to each row (null on added-guests / no-guest-added rows), splits it on shared stays like `accommodationAmount`, sums it in `byProperty` over our rows only, and gives each logement its `percentageBase` |
 | tests | `server/src/tests/tourist-tax-list-stay-amount.unit.test.js` | C | Stay amount excludes options and supplement, pro-rated on refunded nights, null on added-guests rows, summed per logement |
 
 No route, controller, schema or migration change. The CSV is unchanged.
@@ -91,7 +99,7 @@ No route, controller, schema or migration change. The CSV is unchanged.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `pages/` | `client/src/pages/TouristTaxPage.jsx` | T | One header row; dates-first « Séjour » cell; Majeurs / Mineurs / Nuits / Hébergement / Taxe; total row and below-`lg` list line follow |
-| `constants/` | `client/src/constants/touristTaxReport.js` | T | New labels and hints (`TAX_COLUMNS`, `PERSON_HINTS`); `PERSON_NIGHT_HINTS` keeps only the card/banner hint, `COLUMN_HINTS` carries the three header hints |
+| `constants/` | `client/src/constants/touristTaxReport.js` | T | New labels (`TAX_COLUMNS`); `PERSON_NIGHT_HINTS` keeps only the card/banner hint, `COLUMN_HINTS` carries the three header hints |
 | tests | `client/src/pages/__tests__/TouristTaxPage.readable-columns.test.jsx` | C | Headers, dates-first cell, no nuitée column, Hébergement « — » on an added-guests row, total row |
 
 Components consumed unchanged: `TouristTaxPropertyCard`, `TouristTaxDock`. No file added to the architecture map
@@ -100,7 +108,7 @@ beyond the two test files (tests are not mapped).
 ### 4.3 API contract
 
 `GET /api/finance/tourist-tax-report` — each `stays[]` row gains `stayAmount: number | null`; each `byProperty[]`
-entry gains `stayAmount: number`. Nothing removed.
+entry gains `stayAmount: number` and `percentageBase: boolean`. Nothing removed. The engine quote gains `stayAccommodationPaid`.
 
 ## 5. Data model
 
@@ -113,8 +121,8 @@ See the interactive summary (desktop and phone, gîte and lodge, before / after)
 
 ## 7. Test plan
 
-- Server: `tourist-tax-list-stay-amount.unit.test.js` — 5 cases (rules 5-6: engine base on our row, platform-remitted row, null on added-guests rows, shared-stay split, per-logement sum).
-- Client: `TouristTaxPage.readable-columns.test.jsx` — 7 cases (rules 1-10); existing `TouristTaxPage.*` tests
+- Server: `tourist-tax-list-stay-amount.unit.test.js` — 9 cases (rules 5-7: engine figure on our row, platform-remitted row, null on added-guests rows, shared-stay split, per-logement sum of our rows only, option left out, reversed platform tax left out, refunded night pro-rata, per-logement percentage columns).
+- Client: `TouristTaxPage.readable-columns.test.jsx` — 8 cases (rules 1-10); existing `TouristTaxPage.*` tests
   updated for the removed group header and renamed headers.
 - Manual: the page at 375, 900 and 1280 px, a gîte month and a lodge month, a stay with an added-guests row.
 

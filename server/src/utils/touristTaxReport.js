@@ -306,8 +306,11 @@ function propertyTotals(ours, platform) {
       propertyId,
       propertyName,
       ...reportTotals(ours.filter((r) => r.propertyId === propertyId), platform.filter((r) => r.propertyId === propertyId)),
-      // specs/tourist-tax/tourist-tax-list-readable-columns.md rule 6 — « Hébergement HT » of the logement's total row, summed here so the page adds nothing.
-      stayAmount: euros([...ours, ...platform].filter((r) => r.propertyId === propertyId).reduce((total, r) => total + cents(r.stayAmount || 0), 0)),
+      // specs/tourist-tax/tourist-tax-list-readable-columns.md rule 6 — « Hébergement HT » of the logement's total row, summed here so the
+      // page adds nothing: our stays only, like every other figure of that row (a platform-remitted stay counts for nothing).
+      stayAmount: euros(ours.filter((r) => r.propertyId === propertyId).reduce((total, r) => total + cents(r.stayAmount || 0), 0)),
+      // Rule 7 — the percentage columns belong to the logement taxed on a percentage, not to every table of the page.
+      percentageBase: ours.some((r) => r.propertyId === propertyId && r.nightPricePerOccupantHt != null),
       // What « Marquer {logement} déclaré » would tick: the rows of ours not declared yet that can be (the button's state).
       declarableRowsCount: ours.filter((r) => r.propertyId === propertyId && !r.declared && r.declarable).length,
     }));

@@ -1352,7 +1352,7 @@ function createFinanceModel(database) {
             // specs/tourist-tax/tourist-tax-list-readable-columns.md rule 5 — what the stay's nights cost the guest, HT, without options nor
             // extra-guest supplement: the tax base before its deductions, net of the accommodation VAT, pro-rated on the declared nights.
             stayAmount: addedOnly ? null : round2(
-              netFirst(Number(quote.touristTaxBaseBeforeDeduction || 0), Number(quote.vatPercentageAccommodation || 0)).net
+              netFirst(Number(quote.stayAccommodationPaid || 0), Number(quote.vatPercentageAccommodation || 0)).net
                 * (nightsCount > 0 ? declaredNights / nightsCount : 1),
             ),
             // What the rate covered and therefore left the BASE. Zero outside percentage mode, where
@@ -1583,11 +1583,11 @@ function createFinanceModel(database) {
           const main = model.getTouristTaxRows({ start: '0000-01-01', endExclusive: '9999-12-31', onlyReservationId: id }).find((r) => !r.addedGuestsRow);
           if (main) {
             const { adults, children, nightsCount, adultNights, taxRate, taxAmount, accommodationAmount, includedServicesDeduction,
-              nightPricePerOccupantHt, refundedTaxNights, refundedTaxAmount } = main;
+              nightPricePerOccupantHt, refundedTaxNights, refundedTaxAmount, stayAmount } = main;
             const gross = round2(Number(quoteStoredReservation(database, stored).touristTaxTotal || 0));
             database.prepare('UPDATE reservations SET touristTaxDeclaredRow = ? WHERE id = ?').run(JSON.stringify({
               gross, told: 0,
-              row: { adults, children, nightsCount, adultNights, taxRate, taxAmount, accommodationAmount, includedServicesDeduction, nightPricePerOccupantHt, refundedTaxNights, refundedTaxAmount },
+              row: { adults, children, nightsCount, adultNights, taxRate, taxAmount, accommodationAmount, includedServicesDeduction, nightPricePerOccupantHt, refundedTaxNights, refundedTaxAmount, stayAmount },
             }), id);
           }
         }

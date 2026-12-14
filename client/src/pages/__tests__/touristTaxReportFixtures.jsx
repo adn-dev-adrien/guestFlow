@@ -47,7 +47,9 @@ export const TOTALS = {
 export function byPropertyOf(stays, totals) {
   const seen = new Map();
   stays.forEach((r) => { if (!seen.has(r.propertyId)) seen.set(r.propertyId, r.propertyName); });
-  return [...seen.entries()].map(([propertyId, propertyName]) => ({ propertyId, propertyName, declarableRowsCount: 1, ...totals }));
+  // Rule 7 of tourist-tax-list-readable-columns — the percentage columns are each logement's own, as the server sends them.
+  const percentageBase = (propertyId) => stays.some((r) => r.propertyId === propertyId && r.remittedBy !== 'platform' && r.nightPricePerOccupantHt != null);
+  return [...seen.entries()].map(([propertyId, propertyName]) => ({ propertyId, propertyName, declarableRowsCount: 1, percentageBase: percentageBase(propertyId), ...totals }));
 }
 
 export function reportOf(rows, over = {}) {

@@ -31,7 +31,7 @@ const step = {
   ],
   provides: [
     'isTouristTaxCollectedOnArrival', 'isTouristTaxOfferedByPlatform', 'isTouristTaxRemittedByOwnerFlag',
-    'resolvedPlatformPaidOccupants', 'reversedTouristTaxInBrut', 'taxAccommodationPaid', 'taxBaseAccommodation',
+    'resolvedPlatformPaidOccupants', 'reversedTaxInBase', 'reversedTouristTaxInBrut', 'taxAccommodationPaid', 'taxBaseAccommodation',
     'taxBaseBeforeDeduction', 'touristTaxAddedGuestsAdults', 'touristTaxAddedGuestsAmount', 'touristTaxBreakdown',
     'touristTaxBrutInconsistent', 'touristTaxGap', 'touristTaxIncludedInRateDeduction', 'touristTaxReversedByPlatform',
     'touristTaxSoldParty', 'touristTaxTotal', 'withheldTouristTaxEntered', 'withheldTouristTaxInBrut',
@@ -372,7 +372,7 @@ const step = {
     return {
       ...ctx,
       composedTax, touristTaxSoldPartyTotal, touristTaxSoldParty, isTouristTaxCollectedOnArrival, isTouristTaxOfferedByPlatform, isTouristTaxRemittedByOwnerFlag,
-      resolvedPlatformPaidOccupants, reversedTouristTaxInBrut, taxAccommodationPaid,
+      resolvedPlatformPaidOccupants, reversedTaxInBase, reversedTouristTaxInBrut, taxAccommodationPaid,
       taxBaseAccommodation, taxBaseBeforeDeduction, touristTaxAddedGuestsAdults,
       touristTaxAddedGuestsAmount, touristTaxBreakdown, touristTaxBrutInconsistent, touristTaxGap,
       touristTaxIncludedInRateDeduction, touristTaxReversedByPlatform, touristTaxTotal,

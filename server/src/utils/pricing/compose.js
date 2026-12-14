@@ -53,7 +53,7 @@ function shape(ctx) {
     platformIsNonDirect, platformNetReceivedAmount, platformPaidAdults, platformTakesDeposit, preArrivalAmount,
     priceOverridden, property, rawComplement, requiredMaxNights, requiredMinNights, resolvedArrivalReduction,
     resolvedArrivalTip, resolvedBalanceAmount, resolvedComplementAmount, resolvedDepositAmount,
-    resolvedPlatformPaidGuests, resolvedPlatformPaidOccupants, resolvedRefundsTotal, resourceLines,
+    resolvedPlatformPaidGuests, resolvedPlatformPaidOccupants, resolvedRefundsTotal, resourceLines, reversedTaxInBase,
     resourcesNetPrice, resourcesTotal, resourcesVatAmount, rules, sejourNetTotal, settings, soldGrantMap, subtotal,
     taxAccommodationPaid, taxBaseAccommodation, taxBaseBeforeDeduction, totalNetPrice, totalPlatformCommission,
     totalPrice, totalStayPrice, totalVatAmount, touristTaxAddedGuestsAdults, touristTaxAddedGuestsAmount,
@@ -197,6 +197,11 @@ function shape(ctx) {
       ? roundMoney(Math.max(0, taxAccommodationPaid - extraGuestInBrutSurcharge))
       : taxBaseBeforeDeduction,
     touristTaxIncludedInRateDeduction,
+    // specs/tourist-tax/tourist-tax-list-readable-columns.md rule 5 — the nights the guest paid, TTC, without options, the
+    // extra-guest supplement nor the tax a reversing platform paid (which the percentage base keeps, the stay amount does not).
+    stayAccommodationPaid: platformGrossPin != null
+      ? roundMoney(Math.max(0, taxAccommodationPaid - extraGuestInBrutSurcharge - Number(reversedTaxInBase || 0)))
+      : taxBaseBeforeDeduction,
     // specs/tourist-tax/tourist-tax-matches-the-office-calculation.md — the accommodation the guest paid before
     // the two deductions (rules 2-3), whether the fiche is frozen (rule 12), and the inconsistent-brut
     // flag (rule 16). The fiche and the declaration render them; neither recomputes anything.

@@ -329,7 +329,6 @@ export default function TouristTaxPage() {
   );
 
   const openStay = (row) => navigate(withFrom(`/reservations/${row.reservationId}`, `${location.pathname}${location.search}`));
-  const base = Boolean(data?.columns?.percentageBase);
   // While a selection loads, the pickers keep the options of the last report read (their values stay offered).
   const known = data || (lastGood.current && lastGood.current.data);
 
@@ -337,7 +336,8 @@ export default function TouristTaxPage() {
   const hinted = (hint, label) => (
     <Tooltip title={hint}><TableCell sx={{ ...HEAD, cursor: 'help' }} align="right">{label}</TableCell></Tooltip>
   );
-  const stayHead = (name) => (
+  // specs/tourist-tax/tourist-tax-list-readable-columns.md rule 7 — the percentage columns are the logement's own (`byProperty[].percentageBase`).
+  const stayHead = (name, base) => (
     <TableRow>
       <TableCell sx={HEAD} align="center" padding="checkbox">{TAX_COLUMNS.declared}</TableCell>
       <TableCell sx={HEAD}>{TAX_PROPERTY.stay(name)}</TableCell>
@@ -352,7 +352,7 @@ export default function TouristTaxPage() {
     </TableRow>
   );
 
-  const stayRowOf = (row) => (
+  const stayRowOf = (base) => (row) => (
     <TableRow
       key={row.key}
       hover
@@ -382,7 +382,7 @@ export default function TouristTaxPage() {
     </TableRow>
   );
 
-  const totalRowOf = (p) => (
+  const totalRowOf = (p, base = Boolean(p.percentageBase)) => (
     <TableRow key="total" data-property-total={p.propertyId} sx={{ bgcolor: 'background.default', '& td': { fontWeight: 700 } }}>
       <TableCell />
       <TableCell>{TAX_PROPERTY.total(p.propertyName)}</TableCell>
@@ -429,6 +429,7 @@ export default function TouristTaxPage() {
 
   const propertySection = (p, index) => {
     const rows = data.stays.filter((r) => String(r.propertyId) === String(p.propertyId));
+    const base = Boolean(p.percentageBase);
     return (
       <Box component="section" key={p.propertyId} sx={{ mb: 2.75 }}>
         <TouristTaxPropertyCard
@@ -450,8 +451,8 @@ export default function TouristTaxPage() {
           ) : (
             <TableContainer>
               <Table size="small" sx={{ minWidth: base ? 860 : 700, ...DENSE }}>
-                <TableHead>{stayHead(p.propertyName)}</TableHead>
-                <TableBody>{rows.map(stayRowOf)}{totalRowOf(p)}</TableBody>
+                <TableHead>{stayHead(p.propertyName, base)}</TableHead>
+                <TableBody>{rows.map(stayRowOf(base))}{totalRowOf(p)}</TableBody>
               </Table>
             </TableContainer>
           )}

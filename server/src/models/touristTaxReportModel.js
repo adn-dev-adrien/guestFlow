@@ -136,9 +136,10 @@ function createTouristTaxReportModel(database, finance) {
 
   // specs/tourist-tax/tourist-tax-list-readable-columns.md rule 5 — the accommodation a platform-remitted stay cost, HT, as the extraction rows read it; null when the stay cannot be priced.
   const stayAmountOf = (stay) => {
-    const quote = quoteStoredReservation(database, stay);
+    let quote;
+    try { quote = quoteStoredReservation(database, stay); } catch { return null; }
     if (!quote || quote.error) return null;
-    return round2(netFirst(Number(quote.touristTaxBaseBeforeDeduction || 0), Number(quote.vatPercentageAccommodation || 0)).net);
+    return round2(netFirst(Number(quote.stayAccommodationPaid || 0), Number(quote.vatPercentageAccommodation || 0)).net);
   };
 
   // Rule 6 — attributed at the last night: no payment of ours gates a tax we never collect.
