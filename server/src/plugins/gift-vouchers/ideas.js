@@ -23,7 +23,7 @@ function seasonOf(quote) {
   return labels.size === 1 ? [...labels][0] : null;
 }
 
-/** → `{ label, amounts: [{ label, amountCents }] }` or null when no stay of the next 12 months can be priced. */
+/** → `{ label, propertyId, nights, amounts: [{ label, amountCents }], fromCents }` or null when no stay of the next 12 months can be priced. */
 async function priceIdea(idea, { quote, today, bounds }) {
   const lowest = new Map();
   for (let offset = 1; offset <= HORIZON_DAYS; offset += 1) {
@@ -48,7 +48,14 @@ async function priceIdea(idea, { quote, today, bounds }) {
     ? named.map(([label, amountCents]) => ({ label, amountCents })).sort((a, b) => a.amountCents - b.amountCents)
     : (lowest.size ? [{ label: FROM_LABEL, amountCents: Math.min(...lowest.values()) }] : []);
   const amounts = rows.filter((r) => r.amountCents >= bounds.minAmountCents && r.amountCents <= bounds.maxAmountCents);
-  return amounts.length ? { label: idea.label, amounts } : null;
+  if (!amounts.length) return null;
+  return {
+    label: idea.label,
+    propertyId: idea.propertyId,
+    nights: idea.nights,
+    amounts,
+    fromCents: Math.min(...amounts.map((a) => a.amountCents)),
+  };
 }
 
 /** `read()` → the priced ideas; `invalidate()` on `pricing.changed`. */

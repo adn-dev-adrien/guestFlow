@@ -63,7 +63,7 @@ test('the lodging campaign keeps the shape the site’s block reads: its bounds,
   const offer = await api.offerService.offer();
   assert.deepEqual([offer.minAmountCents, offer.maxAmountCents, offer.validityMonths, offer.ideas], [2000, 200000, 18, []]);
   assert.deepEqual(offer.campaigns[0], {
-    slug: 'sejour', kind: 'lodging', title: 'Bon cadeau', validityMonths: 18, minAmountCents: 2000, maxAmountCents: 200000, ideas: [],
+    slug: 'sejour', kind: 'lodging', title: 'Bon cadeau', validityMonths: 18, minAmountCents: 2000, maxAmountCents: 200000, fromCents: null, ideas: [],
   });
   assert.equal(offer.omitted, undefined, 'the omitted campaigns are the operator’s to read');
 });

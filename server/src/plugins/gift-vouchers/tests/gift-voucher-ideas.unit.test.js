@@ -81,7 +81,10 @@ test('rule 14: one lowest amount per tariff season the stay falls in, from the q
   });
   assert.deepEqual(priced, {
     label: 'Un week-end',
+    propertyId: 1,
+    nights: 2,
     amounts: [{ label: 'Basse', amountCents: 18000 }, { label: 'Haute', amountCents: 40000 }, { label: 'Fêtes', amountCents: 65000 }],
+    fromCents: 18000,
   });
   assert.equal(calls[0].startDate, '2026-11-16'); // date-literal-ok: the suite runs on its own clock, never the real today
   assert.equal(calls[calls.length - 1].startDate, '2027-11-15'); // date-literal-ok: the suite runs on its own clock, never the real today
@@ -91,7 +94,9 @@ test('rule 14: one lowest amount per tariff season the stay falls in, from the q
 test('rule 14: a property with no named season gets a single « À partir de » amount', () => withIdeas({}, async ({ api }) => {
   const flat = () => ({ totalStayPrice: 220, nightlyBreakdown: [{ seasonLabel: 'Standard' }, { seasonLabel: 'Standard' }], unpricedNights: [] });
   const priced = await require('../ideas').priceIdea(stay, { quote: flat, today: '2026-11-15', bounds: boundsOf(api) }); // date-literal-ok: the suite runs on its own clock, never the real today
-  assert.deepEqual(priced, { label: 'Un week-end', amounts: [{ label: 'À partir de', amountCents: 22000 }] });
+  assert.deepEqual(priced, {
+    label: 'Un week-end', propertyId: 1, nights: 2, amounts: [{ label: 'À partir de', amountCents: 22000 }], fromCents: 22000,
+  });
 }));
 
 test('rule 14: a stay that straddles two seasons, an unpriced night, a breached rule or a thrown quote prices nothing', () => withIdeas({}, async ({ api }) => {
@@ -118,7 +123,10 @@ test('rule 14: an amount the form could not accept (below the minimum, above the
 
 const IDEAS = [{
   label: 'Un week-end',
+  propertyId: 1,
+  nights: 2,
   amounts: [{ label: 'Basse', amountCents: 18000 }, { label: 'Haute', amountCents: 40000 }, { label: 'Fêtes', amountCents: 65000 }],
+  fromCents: 18000,
 }];
 
 test('rule 14: GET /offer answers the bounds, the validity, the priced ideas and the terms version — the brand is the company name, and with no online payment configured available is false', () => withIdeas({
@@ -140,7 +148,7 @@ test('rule 14: GET /offer answers the bounds, the validity, the priced ideas and
     validityMonths: 12,
     ideas: IDEAS,
     campaigns: [{
-      slug: 'sejour', kind: 'lodging', title: 'Bon cadeau', validityMonths: 12, minAmountCents: 3000, maxAmountCents: 200000, ideas: IDEAS, termsVersionId: 4, termsVersion: 1, visual: null,
+      slug: 'sejour', kind: 'lodging', title: 'Bon cadeau', validityMonths: 12, minAmountCents: 3000, maxAmountCents: 200000, fromCents: 18000, ideas: IDEAS, termsVersionId: 4, termsVersion: 1, visual: null,
     }],
     termsVersionId: 4,
     termsVersion: 1,
