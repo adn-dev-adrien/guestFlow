@@ -284,7 +284,7 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
 | plugin `guest-app` | `server/src/plugins/guest-app/controllers/arrivalOrdersController.js` | T | Hide 0 € orders and offered lines; one-line item summary (rules 9-10) |
 | plugin `guest-app` | `server/src/plugins/guest-app/controllers/ordersAdminController.js` + `server/src/plugins/guest-app/models/ordersModel.js` | T | `POST /api/guest-app/orders/:id/cancel` for any status; card → no refund; note → amount leaves its complement; `cancelReason 'operator'` |
 | plugin `guest-app` | `server/src/plugins/guest-app/controllers/stayLinksController.js` | T | Purpose line in the payload; validity label no longer used by the SAS |
-| plugin `guest-app` | `server/src/plugins/guest-app/emailContext.js` + `server/src/migrations/migrateJ7StayAppLine.js` | T/C | New J-7 paragraph; one-shot migration of the seeded wording |
+| plugin `guest-app` | `server/src/plugins/guest-app/emailContext.js` +  | T/C | New J-7 paragraph; one-shot migration of the seeded wording |
 | plugin `hourly-resources` | `server/src/plugins/hourly-resources/sasStep.js` / `server/src/plugins/hourly-resources/index.js` | T | `data` serves the page (sessions with their day, hours left, `persons`); the scheduler provider now exposes `eveningNeed` / `eveningLines` (a moved session was priced at nothing without them); the commit hook is untouched and no longer fed by the arrival SAS |
 | plugin `gate-access` | `server/src/plugins/gate-access/index.js` | T | No more `reservation.cards` contribution |
 | plugin `guest-app` | `server/src/plugins/guest-app/controllers/ordersController.js` + `server/src/plugins/guest-app/sellable.js` | T | Breakfast composition validated (rule 26) and written on sale (rule 27) |

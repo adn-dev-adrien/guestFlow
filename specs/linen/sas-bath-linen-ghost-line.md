@@ -115,7 +115,6 @@ same service twice — starting with #10, repaired on deploy without a manual wr
 |---|---|---|---|
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/bathLinenGhostLine.js` | C | Pure `dropBathLinenGhost(endOfStayComplementDetail)` → `null` when clean, else `{ detail, amount }` to persist. Unit-tested. |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Deletes the `endOfStayBathLinen` branch of `commitArrivalSas`; the commit now calls `dropBathLinenGhostLine(id)` unconditionally (rule 2). |
-| `server/src/domains/catalogue/utils/` | `server/src/migrations/complementDataRepairs.js` | C | `repairBathLinenGhosts(db)` for the boot cleanup. **A util, not a model method:** `server/src/database.js` cannot require `reservationsModel` (it binds itself to `require('../database')` at load, so a mid-file require would hand it a half-built module). Shared with [frozen-complement-trusts-client.md](../sas/frozen-complement-trusts-client.md). |
 | `server/src/domains/reservations/controllers/` | `server/src/plugins/sas/controller.js` | T | Drops `endOfStayBathLinen` from the accepted commit payload. |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent boot cleanup block (rule 3), logging how many rows it repaired. |
 | `server/src/domains/reservations/routes/` | — | — | (none) |

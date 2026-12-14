@@ -509,7 +509,6 @@ Other facts the design rests on:
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/stayPaymentRecorder.js` | C | Rules 1, 3: the one transaction that records a paid bucket; `reservation.paid` |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentProviders.js` | C | Rules 4–5: the declared provider, `active()`, `summary()`, `NO_PROVIDER` |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentLinkDeactivation.js` | C | Rule 7: deactivate abandoned links, mark the ones the provider refused |
-| `server/src/domains/payments/utils/` | `server/src/migrations/paymentLinksProviderMigration.js` | C | Rules 6, 20: neutral columns, `provider`, `remoteCancelPendingAt` |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentPollRunner.js` | T | Provider-neutral; records through the recorder; retries owed deactivations (rule 8); 2026-10-18 `settleRetiredPaidLink`: a retired link found paid (rule 24) |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentRequestService.js` | T | Link from `provider.createLink`; stale link deactivated (rule 7) |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/cancelReservation.js` | T | Returns the links it cancelled |

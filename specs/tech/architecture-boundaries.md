@@ -82,8 +82,14 @@ do not change.
 8. `server/src/database.js` opens the handle (pragmas, immediate transactions, test isolation) and nothing else.
    `server/src/db/bootstrap.js` replays `schema.sql` and runs `server/src/migrations/` in the current order, once;
    `index.js`, the scheduled-passes runner, every `server/scripts/` entry and the test template builder call it before
-   any other work. Migration identities (names recorded in `migrations`, and every guard) do not change: a database
-   already at v4.30.0 runs no migration when it boots on this code.
+   any other work. Decision of 2026-12-14: the only GuestFlow database is production, at v4.30.0, so the boot migrations of
+   every release up to v4.30.0 are deleted (the files of `server/src/migrations/`, the inline blocks of `database.js`, the
+   backfills of `index.js`) and `schema.sql` is the full schema; what stays is the seeds a fresh install needs
+   (`server/src/migrations/steps/baselineSeeds.js`) and the migrations of the changes made since v4.30.0
+   (`server/src/migrations/steps/sinceV4300.js`), pruned once production has run them. A database that has core tables
+   but no `balance_received_amount_v1` in `migrations` (the last migration v4.30.0 records, which a database born here
+   records too) is refused before anything runs: « Database older than v4.30.0: install v4.30.0 first, then this version. »
+   A database already at v4.30.0 runs none of the old migrations when it boots on this code.
 
 ### Size
 
@@ -155,8 +161,8 @@ do not change.
 | domains | `server/src/domains/reservations/ports/` | moved | Into the owning domain's ports/; new ports where rule 3 needs them |
 | db | `server/src/database.js` | T | Handle only (rule 8) |
 | db | `server/src/db/bootstrap.js` | C | Schema replay + migrations, once per handle, called by every entry point |
-| migrations | 65 `*Migration*` / `migrate*` / backfill / repair files of `server/src/domains/reservations/utils/` | moved | Into `server/src/migrations/`, names unchanged; the five that runtime code also imports (`pricingLinesMigration`, `optionCategoriesMigration`, `translationCatalogueMigration`, `icalPlaceholderClientsMigration`, `createdComplementRepair`) stay in `server/src/domains/reservations/utils/` |
-| migrations | the inline blocks of `server/src/database.js` | C | 16 files of `server/src/migrations/steps/`, listed in order by `server/src/db/bootstrap.js` |
+| migrations | 65 `*Migration*` / `migrate*` / backfill / repair files of `server/src/domains/reservations/utils/` | deleted | Production has run them (decision of rule 8, 2026-12-14); the three of the changes made since v4.30.0 stay in `server/src/migrations/` (`server/src/migrations/devisPaymentsMigration.js`, `server/src/migrations/directPaymentMigration.js`, `server/src/migrations/migrateTransferBlocks.js`); the runtime part of `pricingLinesMigration` is `server/src/domains/pricing/models/pricingStayLines.js` |
+| migrations | the inline blocks of `server/src/database.js` | C | Two files of `server/src/migrations/steps/`, listed in order by `server/src/db/bootstrap.js`: the seeds (`server/src/migrations/steps/baselineSeeds.js`) and the changes since v4.30.0 (`server/src/migrations/steps/sinceV4300.js`) |
 | reservations | `server/src/domains/reservations/models/reservationsModel.js` | split | Façade over 4 helper builders (`server/src/domains/reservations/models/reservationsModelContext.js`, `server/src/domains/reservations/models/reservationsModelPersisters.js`, `server/src/domains/reservations/models/reservationsModelOfferedExtras.js`, `server/src/domains/reservations/models/reservationsModelSasLines.js`) and 9 concern files (`server/src/domains/reservations/models/reservationsListsModel.js`, `server/src/domains/reservations/models/reservationsDetailsModel.js`, `server/src/domains/reservations/models/reservationsAvailabilityModel.js`, `server/src/domains/reservations/models/reservationsSaveModel.js`, `server/src/domains/reservations/models/reservationsSettlementModel.js`, `server/src/domains/reservations/models/reservationsSasOffersModel.js`, `server/src/domains/reservations/models/reservationsSasPlanModel.js`, `server/src/domains/reservations/models/reservationsSasCommitModel.js`, `server/src/domains/reservations/models/reservationsExtrasModel.js`) in `server/src/domains/reservations/models/`; shared pure helpers in `server/src/domains/reservations/models/reservationsModelShared.js` (rule 9) |
 | reservations | `server/src/domains/reservations/models/reservationsSdkSurface.js` | C | What `coreModule('reservationsModel')` returns: exactly the `server/src/plugins/sdk/coreModules.json` names, read live from the façade |
 | reservations | `server/src/domains/reservations/controllers/reservationsController.js` | split | Façade re-exporting the endpoints of 7 files (`server/src/domains/reservations/controllers/reservationsReadController.js`, `server/src/domains/reservations/controllers/reservationsQuoteController.js`, `server/src/domains/reservations/controllers/reservationsCreateController.js`, `server/src/domains/reservations/controllers/reservationsUpdateController.js`, `server/src/domains/reservations/controllers/reservationsPaymentController.js`, `server/src/domains/reservations/controllers/reservationsArrivalPaymentController.js`, `server/src/domains/reservations/controllers/reservationsLifecycleController.js`) and 3 helper modules (`server/src/domains/reservations/controllers/reservationsSupport.js`, `server/src/domains/reservations/controllers/reservationsOverpayment.js`, `server/src/domains/reservations/controllers/reservationsMidStayWindow.js`); the routes import the right file (rule 9) |
@@ -177,7 +183,7 @@ do not change.
 
 ## 5. Data model
 
-None. No table, column or index changes; migration identities unchanged (rule 8).
+None. No table, column or index changes (rule 8): `schema.sql` holds the end state of the schema the boot migrations used to build.
 
 ## 6. UI / UX
 

@@ -118,7 +118,6 @@ for the balance; a devis converted by hand confirms the stay like one converted 
 | controllers | `server/src/domains/devis/controllers/devisController.js` | T | After a successful manual conversion, the stay goes to the gated confirmation sender (rule 8) |
 | plugin | `server/src/plugins/online-payment/index.js`, `server/src/plugins/online-payment/manifest.json` | T | `ctx.pushChannel({ key: 'stay-payments', label: 'Paiements en ligne reçus' })`; version 1.10.0 |
 
-| utils | `server/src/migrations/migrateBalanceReceivedAmount.js` | New | Idempotent boot migration (rules 9-10): the stored `balance_received` template still on the first words is moved to the ones that name the amount received; an operator's own wording is never touched |
 
 No schema migration: `ensureDefaultEmailTemplates` inserts a missing default at every boot, so existing databases get `balance_received` (`auto`) idempotently, and never overwrite an operator's choice of mode.
 

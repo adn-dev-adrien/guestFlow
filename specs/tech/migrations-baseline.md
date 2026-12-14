@@ -63,16 +63,38 @@ Done against a **read-only copy of the live production DB** pulled to dev:
 
 ## 5. Maintenance rule going forward
 
-- A **new column / table** → add it to `schema.sql` (and to the relevant model/queries).
-- If **existing rows** must be transformed, add a **guarded** migration in `server/src/migrations/` (a file of its own, or a step of `server/src/migrations/steps/`, listed in `server/src/db/bootstrap.js`; idempotent;
-  e.g. a `migrations`-table entry or a column-existence check) **in addition** to the schema.sql change.
+- `schema.sql` is the **full schema** of the code that ships it: every table, index and trigger, plus the rows the schema itself needs
+  (`app_settings` row 1, the `line_id_sequence` rows, the initial `vat_periods` period). A fresh database is born from it alone, then
+  receives the seeds of `server/src/migrations/steps/baselineSeeds.js` (default admin and support account, default options and
+  e-mail templates, the `direct` channel…).
+- A **new column / table** → add it to `schema.sql` (and to the relevant model/queries). If **existing rows** must be transformed, add a
+  **guarded** boot migration in `server/src/migrations/` (a file of its own, called from `server/src/migrations/steps/sinceV4300.js` or a
+  later step file, listed in `server/src/db/bootstrap.js`; idempotent) **in addition** to the schema.sql change.
+- **Boot migrations are pruned once production has run them** (decision 2026-12-14: the only GuestFlow database that exists is the
+  one installed at the owner's). When a release is installed and verified, the migrations of the changes it carried are deleted (file, entry in
+  `bootstrap.js`, tests), `schema.sql` stays the full schema, and the guard below moves up to that release.
+- **Guard**: `server/src/db/bootstrap.js` refuses a database that has core tables (`reservations`) but whose `migrations` ledger lacks
+  `balance_received_amount_v1` — the last migration v4.30.0 records, which a database born on a later version records too: « Database
+  older than v4.30.0: install v4.30.0 first, then this version. ». An empty file takes the normal path.
 - Never rely on "no link / empty = …" implicit schema; `schema.sql` is the contract.
 
 ## 6. Out of scope
 
-- Trimming the remaining scattered tail migrations / dead migration util files (harmless no-ops; a later
-  pass can remove them, re-verifying fresh == prod).
+- The plugin migration machinery (`server/src/plugins/sdk/pluginMigrations.js`, each plugin's `migrations.js`) and the `migrations` ledger
+  table, which the plugins still use.
 
 ## 7. Where it lives since 2026-12-14
 
-`specs/tech/architecture-boundaries.md` rule 8: `server/src/database.js` only opens the handle; `server/src/db/bootstrap.js` replays `schema.sql` and runs the boot migrations once per handle, in the order the inline blocks of `database.js` ran. The inline blocks are the 16 files of `server/src/migrations/steps/`; the boot-migration helpers of `server/src/domains/settings/utils/` are in `server/src/migrations/`. Names recorded in `migrations` and every guard are unchanged. Test: `server/src/tests/architecture-boundaries-bootstrap.unit.test.js` (fresh schema equals a dump of v4.30.0, a second boot runs nothing).
+`specs/tech/architecture-boundaries.md` rule 8: `server/src/database.js` only opens the handle; `server/src/db/bootstrap.js` replays
+`schema.sql`, then the two steps of `server/src/migrations/steps/` once per handle: `baselineSeeds.js` (seeds, helpers on the handle) and
+`sinceV4300.js` (the changes made after v4.30.0: `reservations.quoteOfferSnapshot`, `app_settings.directDepositEnabled` and
+`quoteInstallmentsEnabled`, the `installment-deposit` link type and `devis_payment_events`, the bank-transfer blocks of the money templates).
+Test: `server/src/tests/architecture-boundaries-bootstrap.unit.test.js` (a fresh schema equals a dump of v4.30.0 plus the changes since,
+a database at v4.30.0 boots with no old migration, a database older than v4.30.0 is refused).
+
+## 8. History
+
+- 2026-06-17: `schema.sql` generated from the production DDL, ~212 `ALTER ADD COLUMN` removed; the tail migrations kept as no-ops.
+- 2026-11-11: a clean upgrade replays the baseline whole (`payment_links.provider` added before it).
+- 2026-12-14: `schema.sql` made complete (the 114 objects and 18 tables that only the boot migrations built are in it), every boot
+  migration of the releases up to v4.30.0 deleted, the guard added; the partial-baseline tolerance and its replay are gone with them.

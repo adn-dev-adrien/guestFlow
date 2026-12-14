@@ -550,7 +550,6 @@ read the settlements themselves (`utils/paymentTenders.settlementFigures`).
 |---|---|---|---|
 | `server/src/database.js` / `server/src/schema.sql` | both | T | `payment_settlements` + `payment_tenders` tables + indexes (§5) |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentTenders.js` | C | Method list + labels; `validateSettlement` (rules 4-9, 15); `settlementFigures` / `targetFigures` / `reservationAggregates` (rules 16-18, 26-28); history wording (rules 14, 24). Pure, unit-tested |
-| `server/src/domains/payments/utils/` | `server/src/migrations/paymentSettlementsMigration.js` | C | The two tables and the four `reservations` aggregates, idempotent |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentSettlementService.js` | C | The one writer: `prepare` (before the gesture), `flippedParts` + `record` (after it), caisse-interne flag (rule 11), `collectRemainder` (rule 17), `modify` (rules 20-25), history |
 | `server/src/domains/payments/models/` | `server/src/domains/payments/models/paymentSettlementsModel.js` | C | Settlements and their lines; `sync(reservationId)` drops the settlements whose target is no longer paid and refreshes the aggregates |
 | `server/src/domains/payments/controllers/` | `server/src/domains/payments/controllers/paymentSettlementsController.js` | C | Thin HTTP for the remainder and the modification |

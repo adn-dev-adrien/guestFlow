@@ -115,15 +115,12 @@ display name, so a GreenGo guest's J+1 reads « GreenGo » (the brand's spelling
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/domains/emails/utils/` | `server/src/migrations/platformGuestContactMigration.js` | C | Columns + one-shot `platform_guest_contact_v1` (rule 6) |
 | `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/platformNameFormat.js` | T | `isRelayChannel`, `platformReviewWhere`, their setters, `refreshGuestContactChannels` (rules 2, 4) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailSequence.js` | T | Reads `isRelayChannel`; neutral reason label (rule 2) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/stayContentContext.js` | T | J+1 wording from the platform setting, display name fallback (rule 4) |
-| `server/src/domains/emails/utils/` | `server/src/migrations/platformSlugDedupMigration.js` | T | Merges the three new columns (rule 6) |
 | `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/platformsModel.js` | T | Serves and writes the two settings; refresh after save (rules 1, 3, 5) |
 | `server/src/domains/calendar/controllers/` | `server/src/domains/calendar/controllers/platformsController.js` | T | Validates and saves them; never on an own channel (rule 5) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/pushChannels.js` | C | Core channels + live plugin channels with labels (rule 8) |
-| `server/src/domains/emails/utils/` | `server/src/migrations/pushChannelPrefsMigration.js` | C | `user_push_channel_prefs` + `push_channel_prefs_v1` (rule 8) |
 | `server/src/domains/emails/models/` | `server/src/domains/emails/models/pushSubscriptionsModel.js` | T | Plugin channel toggles in their own table; sends only to declared channels (rule 8) |
 | `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/pushController.js` | T | Serves `channels` / `available` without naming a plugin (rule 8) |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js`, `server/src/plugins/sdk/version.js`, `server/src/plugins/sdk/coreModules.json` | T | `ctx.pushChannel`, SDK 2.6.0, new core exports (rule 8) |

@@ -415,7 +415,6 @@ one place.
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailIdentity.js` | C | Resolves sending address, login, sender name, recipient from Établissement + overrides |
 | `server/src/domains/emails/utils/` | ~~`server/src/utils/paymentTimingsValidation.js`~~ | D | Deleted |
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/propertyValidation.js` | C | Property form validation (rule 23a) |
-| `server/src/domains/emails/utils/` | `server/src/migrations/settingsRationalizationMigration.js` | C | One-shot steps: identity normalisation, templates back to manual, column drops |
 | `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/propertiesController.js` + `server/src/domains/catalogue/models/propertiesModel.js` | T | Validation on create / update; `GET/PUT /api/properties/email-hooks` |
 | `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/optionsController.js` | T | the catalogue (`GET /api/options/catalogue-view`) leaves out the per-property auto-options (rule 15); the old `?view=catalogue` on the plain list was removed (specs/tech/inte-performance.md) |
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/settingsResponse.js` | T | Return `footerTextEn`; return `smtp.derived` and `notifications.derivedRecipient` next to the stored overrides |

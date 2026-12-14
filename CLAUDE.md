@@ -286,7 +286,7 @@ Full detail: [docs/agent/page-action-bar.md](docs/agent/page-action-bar.md).
 
 ### Migrations
 
-- All schema changes run on startup from `server/src/db/bootstrap.js` (a file or step of `server/src/migrations/`; idempotent `ALTER TABLE … ADD COLUMN IF NOT EXISTS` style).
+- `server/src/schema.sql` is the full schema; a change to it comes with a boot migration for the existing rows, run on startup from `server/src/db/bootstrap.js` (a file or step of `server/src/migrations/`; idempotent). Boot migrations are pruned once the only instance (production) has run them; `schema.sql` is the full schema.
 - **Before** any schema change, verify:
   - No existing data is lost or silently corrupted.
   - Default values are sensible for existing rows.

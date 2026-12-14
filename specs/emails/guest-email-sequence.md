@@ -283,8 +283,6 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Applies the sequence schema; one-shot `guest_email_sequence_v1` |
-| `server/src/domains/emails/utils/` | `server/src/migrations/steps/guestEmailSequenceSchema.js` | C | The ledger table + the new columns (clients, reservations, properties, app_settings) — shared by boot and test fixtures |
-| `server/src/domains/emails/utils/` | `server/src/migrations/migrateGuestEmailSequence.js` | C | One-shot: force-sync mails 1–3, copy past sends from `email_log` into the ledger, start the sequence today if automatic sending is already on |
 | `server/src/domains/emails/models/` | `server/src/domains/emails/models/guestEmailSendsModel.js` | C | Ledger: `claim`, `markSent`, `markFailed`, `recordOutsideSend`, `findByKey(s)`, `nextResendKey`, `countPostStayContacts`, `listStaleClaims` |
 | `server/src/domains/emails/models/` | `server/src/domains/emails/models/emailPreferencesModel.js` | C | Unsubscribe token (minted lazily), `findByToken`, `unsubscribe`, `unsubscribeUrl` |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/stayFactsModel.js` | C | Read-only property facts: default options, available options at the property price, bath `freeMinutes`, lowest nightly price per property |
@@ -296,7 +294,6 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/sequenceRenderContext.js` | C | Last-minute flag, season send date, gift deadline, unsubscribe link |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationEmailGraph.js` | C | The reservation graph every guest email renders from (moved out of `emailsController`, + stay facts) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailSequenceTemplates.js` | C | The six templates, FR + EN |
-| `server/src/domains/emails/utils/` | `server/src/migrations/removeLostItemsMigration.js` | C | Rule 33 removal: strips `{{lostItemsParagraph}}` from stored templates, drops `reservations.lostItems` (both idempotent) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | Mails 1–3 rewired on the new copy, mails 4–6 added, anchors `created` / `start` / `end` / `season` |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | Merges the stay content into `{ vars, flags }` |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationEmailSender.js` | T | The payment confirmation goes through the sequence plan and the ledger |

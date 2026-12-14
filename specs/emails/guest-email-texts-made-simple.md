@@ -685,8 +685,6 @@ operator came from. Interactive summary:
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailTemplateRenderer.js` | T | `structureError`: what the renderer cannot read, refused by the shared validator (rule 27, 2026-10-18) |
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/propertyFacts.js` | C | The facts left unsaid by the assistant and their answers (rule 28, 2026-10-18) |
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/propertyArticle.js` | C | The article derived from the name, its contraction, the chips worth offering (rule 30, 2026-10-18) |
-| `server/src/domains/emails/utils/` | `server/src/migrations/propertyOwnArticleRepair.js` | C | Rule 47: the one-shot repair of a stored article its name contradicts |
-| `server/src/domains/emails/utils/` | `server/src/migrations/migrateCgvLinkCondition.js` | C | One-shot wrap of a hand-written CGV sentence in its condition (rule 36, 2026-10-18) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailHtml.js` | C | The HTML part derived from the rendered text, `guestEmailMessage` (rules 37–39, 2026-10-19) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailService.js` | T | Sends `html` beside `text` when given (rule 37) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/mailOutbox.js`, `server/src/domains/emails/utils/accountMailer.js` | T | The catcher keeps `html` and the raw `mime`; the test send carries the HTML (rule 37) |
@@ -702,7 +700,6 @@ operator came from. Interactive summary:
 | `server/src/domains/emails/routes/` | `server/src/domains/emails/routes/emailTexts.js`, `server/src/domains/emails/routes/emails.js`, `server/src/domains/catalogue/routes/properties.js` | C/T | Thin endpoints |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailSequenceTemplates.js` | T | The neutral J-2 places the paragraphs (fresh databases only) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | Phone sentences under `hasCompanyPhone` (rule 8, fresh databases only) |
-| `server/src/domains/emails/utils/` | `server/src/migrations/steps/guestEmailSequenceSchema.js` | T | `property_arrival_facts`, `stay_text_flags`, `properties.nameArticleConfirmed` |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailTemplateRenderer.js` | T | `unknownToken` refuses malformed `{{…}}` too (rule 11) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailDraftPreview.js` | C | The draft written in a rolled-back transaction, the candidate stays, « Exemple » (rules 13–15) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/translationCsv.js` | T | Exposes `cell`, `splitRows`, `detectSeparator` (rule 18); formula-safe cells, encoding check (rules 22–23) |

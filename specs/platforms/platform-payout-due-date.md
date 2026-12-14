@@ -265,7 +265,7 @@ that deadline passes with the money still not in.
   departure.
 - **`payoutDueDays = 0`** → the payout is due on the departure day itself; the row can appear the day
   after. Legitimate configuration, not an error.
-- **Platform renamed / deduped** ([platformSlugDedupMigration.js](../../server/src/migrations/platformSlugDedupMigration.js))
+- **Platform renamed / deduped** ()
   → `payoutDueDays` is carried over with the other per-platform columns, or the setting would silently
   reset to 10 on a dedup.
 - **Snoozed platform row whose payout arrives** → the row disappears on its own (the condition no
@@ -299,7 +299,6 @@ that deadline passes with the money still not in.
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentDeadlines.js` | T | The `platform_payout_overdue` and `platform_amount_missing` branches, their actions, the per-channel visibility windows |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | New `platformPayoutDueDays` input, forwarded with `endDate` + `platform` to `resolveBalanceDueDate` |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailAutoSendRunner.js` | T | Direct-channel filter on the two payment anchors (rule 33) |
-| `server/src/domains/payments/utils/` | `server/src/migrations/platformSlugDedupMigration.js` | T | Carries `payoutDueDays` through a dedup (its default is 10, not 0, so `isCustomScalar` needs its own branch) |
 | `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/platformPayout.js` | C | **Pure**: the default (10), the max (365), `normalizePayoutDueDays` (storage-side, falls back) and `parsePayoutDueDaysInput` (API-side, rejects) |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/forceItemContribsCapture.js` | — | (none — it recomputes for the contrib buckets and never persists a due date) |
 | `server/src/scheduledTasks.js` | — | — | (none — no new job) |

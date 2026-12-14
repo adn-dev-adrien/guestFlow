@@ -183,7 +183,6 @@ Worked examples (from the prod-copy DB and probable future inputs):
 | `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/platformsModel.js` | T | `upsertByName` formats input. |
 | `server/src/database.js` | `server/src/database.js` | T | One-shot `platform_names_normalized_v1` migration (rules 11–17). |
 | `server/src/tests/` | `server/src/tests/platform-name-format.unit.test.js` | C | 12-ish cases on the formatter (every row of the §3.1 table + a few edge cases). |
-| `server/src/tests/` | `server/src/tests/platforms-model-normalization.unit.test.js` | C | Migration: conflict merge with non-NULL account winning, all 3 tables updated in lockstep, idempotency. |
 
 ### 4.2 Client side
 

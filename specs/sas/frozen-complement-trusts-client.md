@@ -95,8 +95,6 @@ and no value coming from the browser, can change it. The beer is credited once.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `update` passes the **stored** `complementAmount` when the complement is frozen, instead of `req.body.complementAmount`. |
-| `server/src/domains/pricing/utils/` | `server/src/migrations/frozenComplementRepair.js` | C | Pure `repairFrozenComplement({ complementAmount, complementPaid, midStayForced })` → `null` when clean, else the corrected amount. Unit-tested. |
-| `server/src/domains/pricing/utils/` | `server/src/migrations/complementDataRepairs.js` | C | `repairFrozenComplements(db)` — finds the frozen complements carrying mid-stay lines and applies the pure helper. **A util, not a model method:** `server/src/database.js` cannot require `reservationsModel` (it binds itself to `require('../database')` at load, so a mid-file require would hand it a half-built module). Shared with the ghost-line repair. |
 | `server/src/database.js` | `server/src/database.js` | T | One-shot boot repair (rule 3) behind a `migrations` guard, logging the rows it corrected. |
 | `server/src/domains/pricing/utils/pricing.js` | — | — | Unchanged: the freeze contract stays « return the input ». |
 

@@ -394,8 +394,7 @@ were written then withdrawn the same day; their numbers stay reserved._
 | `server/src/domains/settings/models/` | `server/src/domains/settings/models/settingsModel.js` | T | `socialLinks` in the readable/writable columns. |
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/settingsResponse.js` | T | Returns `emails.socialLinks` (parsed) and `emails.socialNetworks` (catalogue). |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/stayContentContext.js` | T | `instagramParagraph` built from `socialLinks` via `renderSocialLinks` (rule 39); falls back to `instagramUrl` when the column is absent (minimal test DB). |
-| `server/src/domains/emails/utils/` | `server/src/migrations/socialLinksMigration.js` | C | Rule 41, idempotent, guarded by a `migrations` row (`social_links_from_instagram_v1`), the pattern of `balance_days_before_30_v1`; called from `server/src/database.js` after `applyGuestEmailSequenceSchema`. |
-| `server/src/domains/emails/utils/` | `server/src/migrations/steps/guestEmailSequenceSchema.js` + `server/src/database.js` | T | `app_settings.socialLinks TEXT NOT NULL DEFAULT '[]'` is added next to `instagramUrl` (same idempotent `addColumns`); `server/src/database.js` calls the migration. |
+| `server/src/domains/emails/utils/` | `server/src/database.js` | T | `app_settings.socialLinks TEXT NOT NULL DEFAULT '[]'` is added next to `instagramUrl` (same idempotent `addColumns`); `server/src/database.js` calls the migration. |
 | `server/src/middleware/` | — | — | (none) |
 | `server/src/scheduledTasks.js` | — | — | (none) |
 | `server/src/plugins/accounting-export/` | — | — | (none — rule 33) |
