@@ -69,6 +69,15 @@ test('rule 10 — a click on « Confirmer » confirms and never opens the fiche'
   expect(navigate).not.toHaveBeenCalled();
 });
 
+test('rule 10 — a click that lands on the actions zone (a disabled button lets it through) never opens the fiche', async () => {
+  const proposal = proposed({ key: 'prop', clientHeading: 'Luca Rossi', reservation: reservation({ opens: '/reservations/7', number: '1234567890' }) });
+  api.getReconciliation.mockResolvedValue(payload([proposal]));
+  renderPage();
+  const row = await screen.findByRole('link', { name: 'Ouvrir Luca Rossi' });
+  fireEvent.click(row.querySelector('[data-row-actions]'));
+  expect(navigate).not.toHaveBeenCalled();
+});
+
 test('rule 10 — a row with no target is not a link and does not navigate', async () => {
   renderPage();
   await screen.findAllByText('Vente isolée');

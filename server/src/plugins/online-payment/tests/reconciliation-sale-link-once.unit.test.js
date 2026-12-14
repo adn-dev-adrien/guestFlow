@@ -71,6 +71,10 @@ test('rule 3 — a stored estimate of a link-only day with a bank line on a tran
   db.prepare('INSERT INTO bank_reconciliation_lines (transactionId, reservationId, ledgerKey, amountCents, auto, createdAt) VALUES (?, 0, ?, 4000, 0, ?)').run('c1', `${key}#immediat`, new Date().toISOString());
   controller.syncSplits();
   assert.equal(splits().length, 1);
+  // Review 2026-12-14 — the receipt the line rests on stays listed (reconciled, undoable), never an orphan line.
+  const done = controller.list({ view: 'done' }).body.items.filter((i) => i.key === `0|${key}#immediat`);
+  assert.equal(done.length, 1);
+  assert.equal(done[0].canUndo, true);
 });
 
 test('rule 4 — the day\'s card batch counts the on-site card payments only, never the link money', () => {

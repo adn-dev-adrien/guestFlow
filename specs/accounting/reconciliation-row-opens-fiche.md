@@ -46,10 +46,11 @@ sale outside a stay has none, and no row shows the reservation number the operat
 3. **A day paid only by link leaves no source.** Its estimate split (`tender`/`invoice`, no Mollie payment attached)
    is dropped by the existing `dropVanished` pass at the next computation, unless a bank line already rests on one of its
    tranches (rule 1 of the Mollie spec, unchanged). On production this clears the two false expectations of links 28
-   and 30 by itself — no data migration, no manual write.
-4. **Scope.** Only what the reconciliation expects changes. The accounting journal, the export, the card-batch reading
-   of the matcher for Tap to Pay batches and `cardCents` itself as other readers see it are unchanged (out of scope §8),
-   unless a reader is shown to double-count the same link payment — then it is fixed by the same rule, with a test.
+   and 30 by itself — no data migration, no manual write. A kept estimate keeps its receipt too: the tranche a bank line
+   rests on stays listed in « Rapprochés » and can be undone, never an orphan line counted but shown nowhere.
+4. **Scope.** Only what the reconciliation expects changes. The accounting journal, the export and `cardCents` itself
+   as other readers see it are unchanged (out of scope §8). The card-batch reading of the matcher (Tap to Pay batches)
+   **does** change: it counted the link money of a sale day, the same double count — it now reads the same net amount.
 
 ### 3.2 Every row opens its fiche and shows its number
 
@@ -131,7 +132,7 @@ Interactive summary: [`docs/specs/2026-12-14-reconciliation-row-opens-fiche.html
 
 ### Server unit tests
 
-- `server/src/plugins/online-payment/tests/reconciliation-sale-link-once.unit.test.js` (5 tests): a sale day paid by link only → no `tender`/`invoice` source and no `sale:<key>#immediat` receipt, the link's
+- `server/src/plugins/online-payment/tests/reconciliation-sale-link-once.unit.test.js` (5 tests, rule 3 also asserts the kept receipt in « Rapprochés »): a sale day paid by link only → no `tender`/`invoice` source and no `sale:<key>#immediat` receipt, the link's
   receipt alone; a mixed day (link 50 € + Tap to Pay 30 €) → a source of 30 €; a stored estimate split of a link-only
   day is dropped, one with a bank line is kept.
 - `…/reconciliation-row-target.unit.test.js` (6 tests): stay → `/reservations/<id>` + reservationNumber (null when empty);
@@ -140,7 +141,7 @@ Interactive summary: [`docs/specs/2026-12-14-reconciliation-row-opens-fiche.html
 
 ### Client tests
 
-- `client/src/plugins/online-payment/__tests__/ReconciliationPage.row-opens.test.jsx` (7 tests) and `ReconciliationAlert.opens.test.jsx` (1 test; the home card): a row click navigates to
+- `client/src/plugins/online-payment/__tests__/ReconciliationPage.row-opens.test.jsx` (8 tests) and `ReconciliationAlert.opens.test.jsx` (1 test; the home card): a row click navigates to
   `opens`; Enter on a focused row navigates; a click on « Confirmer » does not navigate; a row with `opens: null` is
   not a link; « N° » column shows `number` or `—`; no « Ouvrir la fiche ».
 
@@ -172,8 +173,14 @@ a sale shows its date (as the passage fiche does in place of a reservation numbe
 - **Row target keys.** `rowTarget.js` resolves `standalone:<id>:<day>` through `standalone_sales.originRef`, `outsideSession:<ref>:<day>`
   through `resource_session_orders`, `giftVoucher:<id>[:<day>]` and `resource-booking:<id>` directly; the passage `number` is the
   booking's date (the order's date when the booking row is unreadable). The sale date reaches it as `saleDate` on the sale brief.
-- **Click guard.** A click inside the row on a `button`, `a`, `summary` or `input` never navigates (checked from the event target in
-  `openRowProps`, rather than a `stopPropagation` on each button): one rule for every control, present or future.
+- **Click guard.** A click inside the row on a `button`, `a`, `summary` or `input`, or anywhere in the row's actions zone
+  (`data-row-actions`: the action cell of the table, the button stack of a card), never navigates (checked from the event target in
+  `openRowProps`, rather than a `stopPropagation` on each button). The zone matters because a disabled MUI button (« Confirmer » while
+  the confirmation is in flight) has `pointer-events: none` and lets the click through to the cell under it (review 2026-12-14).
+- **Kept estimate stays listed (rule 3, review 2026-12-14).** `saleReceipts` keeps the tranches of a sale-day split a bank line rests on
+  even when its on-site card amount is now 0, so the line is shown and undoable.
+- **Table width.** The « N° » column raises the table's minimum width to 980 px (it scrolls inside its card below that) and the
+  expected amount never wraps.
 - **Plugin version.** `online-payment` 1.16.0 (improvement), changelog in French in the manifest.
 
 ## 10. Implementation progress
@@ -181,4 +188,4 @@ a sale shows its date (as the passage fiche does in place of a reservation numbe
 - [x] Server: sale paid by link expected once (rules 1–4) + tests
 - [x] Server: `opens` / `number` (rules 5–9) + tests
 - [x] Client: clickable rows, « N° », button removed, home card (rules 10–12) + tests
-- [ ] Manual verification at three widths (the reviewer's UI check)
+- [x] Manual verification at 390, 900 and 1280 px on the dev server with the production list (stay, passage, gift voucher rows; Enter; inner copy button; no page scroll on xs)

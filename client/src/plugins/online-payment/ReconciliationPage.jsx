@@ -225,7 +225,7 @@ export default function ReconciliationPage() {
               ))}
             </Box>
           ) : (
-            <TableCard minWidth={860}>
+            <TableCard minWidth={980}>
               <TableHead>
                 <TableRow>
                   <TableCell>N°</TableCell><TableCell>Fiche</TableCell><TableCell>Échéance</TableCell><TableCell align="right">Attendu</TableCell>
@@ -247,14 +247,14 @@ export default function ReconciliationPage() {
                         <Typography variant="caption" color="text.secondary" component="div">{item.reservation.propertyName}</Typography>
                       </TableCell>
                       <TableCell>{item.label}</TableCell>
-                      <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{money(item.expectedCents)}</TableCell>
+                      <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{money(item.expectedCents)}</TableCell>
                       <TableCell><BankCell item={item} /></TableCell>
                       <TableCell>
                         <StatusBadge status={item.tone} label={item.stateLabel} />
                         {item.proposal && <Typography variant="caption" color="text.secondary" component="div">{item.proposal.confidenceLabel}</Typography>}
                         {item.fixText && <Typography variant="caption" color="text.secondary" component="div" sx={{ maxWidth: 260 }}>{item.fixText}</Typography>}
                       </TableCell>
-                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }} data-row-actions>
                         {item.proposal && <Button size="small" variant="contained" disabled={busy} onClick={() => (item.proposal.needsShares ? setSharesItem(item) : actions.confirm(item))} sx={{ mr: 0.5, textTransform: 'none' }}>{item.proposal.needsShares ? 'Répartir et confirmer' : 'Confirmer'}</Button>}
                         {item.proposal && <Button size="small" color="inherit" disabled={busy} onClick={() => actions.discard(item)} sx={{ textTransform: 'none' }}>Écarter</Button>}
                         {item.canUndo && <Button size="small" color="inherit" disabled={busy} onClick={() => actions.undo(item)} sx={{ textTransform: 'none' }}>Défaire</Button>}

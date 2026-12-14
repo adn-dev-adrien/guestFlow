@@ -214,7 +214,7 @@ export default function ReconciliationLine({ item, busy = false, blocked = '', o
         </Box>
       )}
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} sx={{ mt: 1.25 }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} sx={{ mt: 1.25 }} data-row-actions>
         {proposal && (
           <>
             <Button variant="contained" disabled={disabled} onClick={() => (proposal.needsShares ? onShares(item) : onConfirm(item))} sx={buttonSx}>

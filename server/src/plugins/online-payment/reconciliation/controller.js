@@ -263,7 +263,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
     // Rule 32 (loop t10 D10-2) — the paid links of sales outside a stay (no stay to list them under), from the reconciliation start.
     const saleLinks = splits ? paidSaleLinks(startDate) : [];
     const periodReceipts = expectedReceipts({
-      db, startDate, today, buildLedger: core.buildLedger, parseGroup: core.parseGroup, listLinks: core.listLinks, listInstallments: core.listInstallments, splitFor, sourceSplit, sales, saleLinks,
+      db, startDate, today, buildLedger: core.buildLedger, parseGroup: core.parseGroup, listLinks: core.listLinks, listInstallments: core.listInstallments, splitFor, sourceSplit, sales, saleLinks, lines: lineRows,
     });
     // Rule 9 of link-any-fiche — a fiche row that carries a bank line or a Mollie payment attached by hand is a receipt, out of the period too.
     const linked = linkedRowReceipts({
