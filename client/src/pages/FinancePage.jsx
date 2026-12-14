@@ -429,8 +429,9 @@ export default function FinancePage() {
               <Grid size={{ xs: 12, lg: logementOnly ? 6 : 12 }}>
                 <Card sx={{ height: '100%' }}>
                   <CardContent>
-                    <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', gap: 1 }}>
-                      <Typography variant="sectionHeader">Revenu par mois</Typography>
+                    {/* The title never breaks: on a half-width card the switch wraps under it instead. */}
+                    <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, flexWrap: 'wrap', alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', gap: 1 }}>
+                      <Typography variant="sectionHeader" sx={{ whiteSpace: 'nowrap' }}>Revenu par mois</Typography>
                       <SegmentedSelect label="Mois de rattachement du revenu" options={REVENUE_BY_OPTIONS} value={revenueBy} onChange={setRevenueBy} />
                     </Box>
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>

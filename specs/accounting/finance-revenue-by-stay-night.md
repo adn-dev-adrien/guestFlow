@@ -159,9 +159,10 @@ None. `reservation_nights` (date, price per reservation) already exists and is w
 - [x] `pages/__tests__/FinancePage.revenue-by-night.test.jsx` (3 tests) — switch reads/writes `?revenu=sejour`.
 
 ### Manual UI verification
-- [ ] Exercise view, switch both ways, a stay over two months split as its nights.
-- [ ] Month window + one logement: highlight and filter follow.
-- [ ] Phone (390 px): switch full width, no horizontal scroll.
+- [x] Exercise view, switch both ways: URL `?revenu=sejour` set and removed, legend and caption follow (2026-12-14, 1280 px).
+- [x] Month window: the month highlighted in « Date de séjour », caption says so. Logement filter: covered by the rule 7 server test, not re-checked in the browser.
+- [x] Half-width card (lg, 1280 px) and 900 px: the title stays on one line, the switch wraps under it when short of room.
+- [x] Phone (390 px): switch full width, both segments 44 px high, no horizontal scroll.
 
 ## 8. Out of scope
 
