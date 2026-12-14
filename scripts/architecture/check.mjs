@@ -2,17 +2,24 @@
  * The blocking part of `npm run docs:check` (specs/tech/architecture-docs-site.md rules 2–5).
  * Pure functions: they take the model, the analysis and the specs, and return actionable messages.
  */
-import { globToRegExp, RELATIVE_BASES, resolveExact } from './specs.mjs';
+import { CODE_EXT, globToRegExp, RELATIVE_BASES, resolveExact } from './specs.mjs';
 
 /** Statuses for which a dead §4 path blocks (rule 4); every other status only warns. */
 export const BLOCKING_STATUSES = new Set(['Approved', 'Implemented']);
 
 /**
- * Cited tokens that never name a tracked file: runtime output, build output, folders outside the repository, and
+ * Cited tokens that never name a tracked file: runtime output, build output, the private `solio-site` theme, and
  * `changelog.d/` fragments (the release folds and deletes them, so a spec that cites one is dead at the next release).
- * A segment is exempt only when it is the whole name (`build/`, not `build.mjs`).
+ * A segment is exempt only when it is the whole name (`build/`, not `build.mjs`); `build/` and `dist/` only under the
+ * folders that produce them (the clients and the guest/studio apps).
  */
-const NOT_TRACKED = /^changelog\.d\/|(?:^|\/)(?:solio-site|node_modules|dist|build|\.build|\.auth|test-results|playwright-report)(?:\/|$)|(?:^|\/)\.last-run\.json$/;
+const NOT_TRACKED = new RegExp(
+  '^changelog\\.d\\/'
+  + '|^integrations\\/wordpress\\/solio-site\\/'
+  + '|(?:^|\\/)(?:node_modules|\\.build|\\.auth|test-results|playwright-report(?:-[\\w-]+)?)(?:\\/|$)'
+  + '|^(?:client|control-plane\\/client|server\\/src\\/plugins\\/guest-app\\/apps\\/[\\w-]+)\\/(?:build|dist)(?:\\/|$)'
+  + '|(?:^|\\/)\\.last-run\\.json$',
+);
 
 /** The first segments that anchor a token to the repository root: those paths are unambiguous, so a dead one is a fact. */
 const ANCHORS = new Set(['server', 'client', 'scripts', 'specs', 'docs', 'e2e', 'integrations', 'control-plane', 'deploy', 'changelog.d', '.github', '.claude']);
@@ -104,10 +111,20 @@ const LAYER_LABELS = new Set(['pages', 'components', 'hooks', 'services', 'utils
  * Deploy and runtime paths of the production host (`~/guestflow/…`, the PM2 and Prometheus configuration): they exist on a
  * server, never in this tree.
  */
-const DEPLOY_RUNTIME = /^(?:current|releases|data|uploads|logs|backups|sites|plugins-dist)\/|^(?:ecosystem\.config\.js|prometheus\.yml|manifest\.txt|seed\.json|rules\/adn-rules\.yml)$/;
+const DEPLOY_RUNTIME = /^(?:~\/guestflow\/|\/home\/[\w.-]+\/(?:guestflow\/)?)(?:current|releases|data|uploads|logs|backups|sites)(?:\/|$)|^(?:current|releases|data|uploads|logs|backups|sites|plugins-dist)\/?$|^(?:ecosystem\.config\.js|prometheus\.yml|manifest\.txt|seed\.json|rules\/adn-rules\.yml)$/;
 
-/** The folders other repositories own: the private `solio-site` theme (covered by `NOT_TRACKED`) and the Sowel server. */
-const EXTERNAL_PREFIX = /^(?:sowel[\w-]*|solio-site)\//;
+/** The Sowel repository's folders, by explicit prefix (the private `solio-site` theme is covered by `NOT_TRACKED`). */
+const EXTERNAL_PREFIX = /^sowel-(?:core|plugin-[\w-]+|recipe-[\w-]+)\//;
+
+const MEMBER = /^((?:[\w.@-]+\/)*[\w-]+)\.[A-Za-z_]\w*$/;
+const MEMBER_FILE_EXT = ['js', 'jsx', 'mjs'];
+
+/** `utils/occupancy.validateAvailability`: a function of a module, so only when `<prefix>.js` (`.jsx`, `.mjs`) is a tracked file or has a layer-relative candidate. */
+function isMember(clean, tree) {
+  const m = clean.match(MEMBER);
+  if (!m || new RegExp(`\\.${CODE_EXT}$`).test(clean)) return false;
+  return MEMBER_FILE_EXT.some((e) => tree.fileSet.has(`${m[1]}.${e}`) || (!isAnchored(clean) && candidatePaths(`${m[1]}.${e}`, tree).size > 0));
+}
 
 /** Why a token is not an abbreviated repository path, or '' when it is one. */
 export function exemption(token, tree) {
@@ -117,7 +134,7 @@ export function exemption(token, tree) {
   if (DEPLOY_RUNTIME.test(clean) || EXTERNAL_PREFIX.test(clean)) return 'external';
   if (!clean.includes('/') && tree.fileSet.has(clean)) return 'root-file';
   if (LAYER_LABELS.has(clean.replace(/\/$/, '')) && !clean.slice(0, -1).includes('/')) return 'layer-label';
-  if (/^(?:[\w.@-]+\/)*[\w-]+\.[A-Za-z_]\w*$/.test(clean) && !/\.(?:js|jsx|mjs|cjs|json|md|php|sql|yml|yaml|html|css|sh|txt|toml|py|env|local|lock)$/.test(clean)) return 'member';
+  if (isMember(clean, tree)) return 'member';
   return '';
 }
 
@@ -168,16 +185,26 @@ export function checkSpecs(specs, tree, indexCited = {}) {
   const dead = [];
   const statusOf = new Map(specs.map((s) => [s.id, s]));
   const judge = (spec, where, c) => {
-    if (c.gone || NOT_TRACKED.test(c.token) || exemption(c.token, tree)) return;
+    if (c.gone || NOT_TRACKED.test(c.token)) return;
     const strict = BLOCKING_STATUSES.has(spec.status);
     const anchored = isAnchored(c.token);
     if (anchored) {
-      if (resolveExact(c.token, tree).length) return;
+      const found = resolveExact(c.token, tree).length > 0;
+      if (c.planned) {
+        if (!found) return;
+        dead.push({ spec: spec.id, status: spec.status, token: c.token, blocking: strict });
+        const msg = `cites \`${c.token}\` in ${where} as (planned), but the file exists — created: drop the (planned) marker`;
+        if (strict) errors.push(`✗ ${spec.path} (${spec.status}) ${msg}`);
+        else warnings.push(`! ${spec.path} (${spec.status || 'no status'}) ${msg}`);
+        return;
+      }
+      if (found || isMember(c.token, tree)) return;
       dead.push({ spec: spec.id, status: spec.status, token: c.token, blocking: strict });
       if (strict) errors.push(`✗ ${spec.path} (${spec.status}) cites \`${c.token}\` in ${where}, which matches no file and no directory.\n  → write the current path in ${where} of the spec, in the same PR`);
       else warnings.push(`! ${spec.path} (${spec.status || 'no status'}) cites \`${c.token}\`, not found`);
       return;
     }
+    if (exemption(c.token, tree)) return;
     const hits = [...candidatePaths(c.token, tree)];
     const bareGlob = !c.token.includes('/') && /[*?{]/.test(c.token);
     if (bareGlob && hits.length) return;
@@ -193,9 +220,9 @@ export function checkSpecs(specs, tree, indexCited = {}) {
   };
   for (const s of specs) for (const c of s.cited) judge(s, '§4', c);
   for (const [id, list] of Object.entries(indexCited)) {
-    const s = statusOf.get(id);
-    if (!s) continue;
     const domain = id.split('/')[0];
+    const s = statusOf.get(id);
+    if (!s) { errors.push(`✗ specs/${domain}/INDEX.md: the \`Code:\` line of \`${id.slice(domain.length + 1)}\` matches no spec (${id}).\n  → fix the id of the line, or add the spec file ${domain}/${id.slice(domain.length + 1)}.md`); continue; }
     for (const c of list) judge({ ...s, path: `specs/${domain}/INDEX.md (${id})` }, 'its `Code:` line', c);
   }
   return { errors, warnings, dead };

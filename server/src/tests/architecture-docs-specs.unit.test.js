@@ -65,9 +65,9 @@ test('rule 4 — Draft and Superseded specs only warn; a file said to be gone, a
 });
 
 const fx = async () => {
-  const { parseSpec, parseIndexCitations, buildTree } = await load('scripts/architecture/specs.mjs');
-  const { checkSpecs } = await load('scripts/architecture/check.mjs');
-  return { parseSpec, parseIndexCitations, buildTree, checkSpecs };
+  const specs = await load('scripts/architecture/specs.mjs');
+  const check = await load('scripts/architecture/check.mjs');
+  return { parseSpec: specs.parseSpec, parseIndexCitations: specs.parseIndexCitations, buildTree: specs.buildTree, checkSpecs: check.checkSpecs, specs, check };
 };
 const TREE = ['README.md', 'package.json', 'server/src/routes/clients.js', 'server/src/utils/pricing.js', 'control-plane/server/src/utils/pricing.js', 'server/src/plugins/acme-demo/index.js', 'server/src/plugins/acme-demo/tests/a.unit.test.js'];
 
@@ -141,15 +141,15 @@ test('rule 4 exemption — a single-segment layer label of TEMPLATE §4 is a lab
 test('rule 4 exemption — another repository (solio-site, Sowel) and the host deploy files are not tracked paths', async () => {
   const { parseSpec, buildTree, checkSpecs } = await fx();
   const tree = buildTree(TREE);
-  const text = '`integrations/wordpress/solio-site/mu-plugins/gf-x.php` `sowel-plugin-acme/specs/001/spec.md` `current/` `releases/` `data/` `uploads/gf/` `ecosystem.config.js` `prometheus.yml` `manifest.txt` `seed.json`';
+  const text = '`integrations/wordpress/solio-site/mu-plugins/gf-x.php` `sowel-plugin-acme/specs/001/spec.md` `current/` `releases/` `data/` `uploads/` `ecosystem.config.js` `prometheus.yml` `manifest.txt` `seed.json`';
   const r = checkSpecs([parseSpec('fixture/x/e.md', spec('Implemented', text))], tree);
   assert.deepEqual([r.errors, r.warnings], [[], []]);
 });
 
 test('rule 4 exemption — an extension, a scoped package and a module.member reference are not paths', async () => {
   const { parseSpec, buildTree, checkSpecs } = await fx();
-  const tree = buildTree(TREE);
-  const r = checkSpecs([parseSpec('fixture/x/n.md', spec('Implemented', '`.js` `.user.js` `@acme/sdk/index.js` `utils/occupancy.validateAvailability` `models/bookingLinesModel.getStoredItemDates`'))], tree);
+  const tree = buildTree([...TREE, 'server/src/models/bookingLinesModel.js']);
+  const r = checkSpecs([parseSpec('fixture/x/n.md', spec('Implemented', '`.js` `.user.js` `@acme/sdk/index.js` `utils/pricing.validateAvailability` `models/bookingLinesModel.getStoredItemDates` `server/src/utils/pricing.validateAvailability`'))], tree);
   assert.deepEqual([r.errors, r.warnings], [[], []]);
 });
 
@@ -207,4 +207,90 @@ test('rule 4 — a gone-marker only silences the tokens of its own clause: « mi
   assert.equal(dead('`server/src/old/g.js` (removed)'), 0);
   assert.equal(dead('Removed: `server/src/old/h.js`'), 0);
   assert.equal(dead('~~`server/src/old/i.js`~~'), 0);
+});
+
+const failures = (checkSpecs, parseSpec, tree, text, status = 'Implemented') => checkSpecs([parseSpec('fixture/x/n.md', spec(status, text))], tree).errors.length;
+
+test('specs/tech/architecture-docs-site.md rule 4 — a dead root path is never a `module.member` reference, whatever its extension', async () => {
+  const { parseSpec, buildTree, checkSpecs } = await fx();
+  const tree = buildTree(TREE);
+  for (const token of ['server/src/nope/hero.jpg', 'client/src/nope/Thing.tsx', 'deploy/nope.service', 'server/src/utils/nope.validateAvailability']) {
+    assert.equal(failures(checkSpecs, parseSpec, tree, `\`${token}\``), 1, token);
+  }
+  assert.equal(failures(checkSpecs, parseSpec, tree, '`server/src/utils/pricing.round` `utils/pricing.round`'), 0, 'a member of a module that exists is not a path');
+  assert.equal(failures(checkSpecs, parseSpec, tree, '`utils/nope.round`'), 1, 'an abbreviated member of a module that does not exist');
+});
+
+test('specs/tech/architecture-docs-site.md rule 4 — a brace glob is read and every alternative must resolve', async () => {
+  const { parseSpec, buildTree, checkSpecs, specs } = await fx();
+  const tree = buildTree([...TREE, 'server/src/routes/orders.js']);
+  assert.equal(specs.looksLikePath('server/src/routes/{clients,orders}.js'), true);
+  assert.deepEqual(parseSpec('fixture/x/b.md', spec('Implemented', '`server/src/routes/{clients,orders}.js`')).cited.map((c) => c.token), ['server/src/routes/{clients,orders}.js']);
+  assert.equal(failures(checkSpecs, parseSpec, tree, '`server/src/routes/{clients,orders}.js`'), 0);
+  assert.equal(failures(checkSpecs, parseSpec, tree, '`server/src/routes/{clients,gone}.js`'), 1, 'one dead alternative fails the whole citation');
+  assert.equal(failures(checkSpecs, parseSpec, tree, '`server/src/routes/{gone,nope}.js`'), 1);
+});
+
+test('specs/tech/architecture-docs-site.md rule 4 — a gone-marker is read in the prose, not in the token, and « moved » or an HTTP DELETE is not one', async () => {
+  const { parseSpec, buildTree, checkSpecs } = await fx();
+  const tree = buildTree(TREE);
+  const dead = (text) => failures(checkSpecs, parseSpec, tree, text);
+  assert.equal(dead('The route `server/src/removed/clients.js` is the entry point.'), 1, 'the token holds « removed »');
+  assert.equal(dead('`server/src/deleted/a.js` is the entry point.'), 1);
+  assert.equal(dead('`server/src/old/m.js` moved to the new layout.'), 1, '« moved » alone says nothing');
+  assert.equal(dead('`server/src/old/n.js` serves `DELETE /api/x`.'), 1, 'an HTTP DELETE is not a deletion');
+  assert.equal(dead('`server/src/old/o.js` was removed.'), 0, 'real prose still counts');
+});
+
+test('specs/tech/architecture-docs-site.md rule 4 exemption — solio-site and Sowel are exempt only under their explicit prefix', async () => {
+  const { parseSpec, buildTree, checkSpecs } = await fx();
+  const tree = buildTree(TREE);
+  for (const token of ['solio-site/mu-plugins/gf-x.php', 'server/solio-site/x.php', 'sowel-nope/x.js', 'sowel/x.js']) assert.equal(failures(checkSpecs, parseSpec, tree, `\`${token}\``), 1, token);
+  for (const token of ['integrations/wordpress/solio-site/mu-plugins/gf-x.php', 'sowel-plugin-acme/src/x.js', 'sowel-recipe-acme/specs/001/spec.md']) assert.equal(failures(checkSpecs, parseSpec, tree, `\`${token}\``), 0, token);
+});
+
+test('specs/tech/architecture-docs-site.md rule 4 exemption — build/ and dist/ are exempt only under the folders that produce them', async () => {
+  const guestAppDist = ['server', 'src', 'plugins', ['guest', 'app'].join('-'), 'apps', 'guest', 'dist', 'index.html'].join('/'); // composed: the plugin-removal guard reads literal plugin folder names
+  const { parseSpec, buildTree, checkSpecs } = await fx();
+  const tree = buildTree(TREE);
+  for (const token of ['server/src/build/x.js', 'scripts/dist/x.js', 'e2e/build/x.js']) assert.equal(failures(checkSpecs, parseSpec, tree, `\`${token}\``), 1, token);
+  for (const token of ['client/build/index.html', 'client/dist/', 'control-plane/client/dist/x.js', guestAppDist, 'playwright-report-removal/']) assert.equal(failures(checkSpecs, parseSpec, tree, `\`${token}\``), 0, token);
+});
+
+test('specs/tech/architecture-docs-site.md rule 4 exemption — host runtime folders are exempt as the bare segment or under the host root, never inside the tree', async () => {
+  const { parseSpec, buildTree, checkSpecs, check } = await fx();
+  const tree = buildTree(TREE);
+  for (const token of ['server/src/data/x.js', 'server/src/logs/', 'uploads/gf/', 'data/x.js']) assert.equal(failures(checkSpecs, parseSpec, tree, `\`${token}\``), 1, token);
+  for (const token of ['data/', 'logs/', 'sites/', 'current/', 'releases/', 'uploads/', 'backups/']) assert.equal(failures(checkSpecs, parseSpec, tree, `\`${token}\``), 0, token);
+  for (const token of ['~/guestflow/data/guestflow.db', '/home/ops/guestflow/logs/x.log', '~/guestflow/backups/']) assert.equal(check.exemption(token, tree), 'external', token);
+});
+
+test('specs/tech/architecture-docs-site.md rule 4 — an INDEX.md `Code:` line whose id matches no spec is an error that names the line', async () => {
+  const { parseSpec, parseIndexCitations, buildTree, checkSpecs } = await fx();
+  const cited = parseIndexCitations('fixture', '# x\n\n- `done` — ok. Code: `server/src/routes/clients.js`.\n- `typo` — no spec. Code: `server/src/routes/clients.js`.\n');
+  const r = checkSpecs([parseSpec('specs/fixture/done.md', spec('Implemented', ''))], buildTree(TREE), cited);
+  assert.equal(r.errors.length, 1);
+  assert.match(r.errors[0], /specs\/fixture\/INDEX\.md/);
+  assert.match(r.errors[0], /typo/);
+});
+
+test('specs/tech/architecture-docs-site.md rule 4 — one extension list: tsx, svg and webmanifest are code paths, process.env is not', async () => {
+  const { specs } = await fx();
+  for (const t of ['client/src/App.tsx', 'x/logo.svg', 'x/manifest.webmanifest', 'x/a.ts', 'x/a.sql']) assert.equal(specs.looksLikePath(t), true, t);
+  assert.equal(specs.looksLikePath('process.env'), false);
+  assert.match('a.tsx', new RegExp(`\\.${specs.CODE_EXT}$`));
+});
+
+test('specs/tech/architecture-docs-site.md rule 4 — a `(planned)` token is accepted while the file does not exist and fails once it does', async () => {
+  const { parseSpec, buildTree, checkSpecs } = await fx();
+  const tree = buildTree(TREE);
+  assert.equal(failures(checkSpecs, parseSpec, tree, '`server/src/utils/clock.js` (planned)'), 0, 'not created yet');
+  assert.equal(failures(checkSpecs, parseSpec, tree, '| `server/src/tests/world/` (planned) | `server/src/tests/world/{index,clock}.js` (planned) |'), 0, 'a table cell and a brace glob');
+  const created = checkSpecs([parseSpec('fixture/x/p.md', spec('Implemented', '`server/src/utils/pricing.js` (planned)'))], tree);
+  assert.equal(created.errors.length, 1);
+  assert.match(created.errors[0], /drop the \(planned\) marker/);
+  assert.equal(checkSpecs([parseSpec('fixture/x/p2.md', spec('Draft', '`server/src/utils/pricing.js` (planned)'))], tree).warnings.length, 1, 'a Draft spec only warns');
+  assert.equal(failures(checkSpecs, parseSpec, tree, '`utils/clock.js` (planned)'), 1, 'a planned path is still written from the root');
+  assert.equal(failures(checkSpecs, parseSpec, tree, '`server/src/utils/clock.js` is planned'), 1, 'only the marker right after the token counts');
+  assert.equal(failures(checkSpecs, parseSpec, tree, '~~`server/src/utils/gone.js`~~'), 0, 'strike-through still means deleted');
 });

@@ -6,13 +6,21 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const SOURCE_EXT = '(?:js|jsx|mjs|cjs|json|md|php|sql|yml|yaml|html|css|sh|txt|toml)';
+/**
+ * One list of what a repository file ends with, shared with `check.mjs` (member exemption): the code and config extensions
+ * specs cite plus `svg` and `webmanifest` (client assets); `env`, `local` and images are left out so `process.env` or a `.webp` glob is not a path.
+ */
+export const CODE_EXT = '(?:js|jsx|mjs|cjs|ts|tsx|json|md|php|sql|yml|yaml|html|css|svg|webmanifest|sh|txt|toml|py)';
 /** First path segments that make a backticked token with a slash a repository path. */
 const REPO_ROOTS = new Set(['server', 'client', 'scripts', 'specs', 'docs', 'e2e', 'integrations', 'control-plane', 'deploy', 'changelog.d', '.github', '.claude', 'src']);
 /** Folders a spec may cite relative to a layer (`routes/clients.js` means `server/src/routes/clients.js`). */
 export const RELATIVE_BASES = ['', 'server/src/', 'client/src/', 'server/', 'client/', 'control-plane/server/src/', 'control-plane/client/src/', 'server/src/plugins/', 'server/src/plugins/guest-app/apps/', 'integrations/wordpress/guestflow-booking/', 'e2e/', 'e2e/specs/'];
 /** A clause that mentions a file only to say it is gone is not a citation of live code. Bare « was », « replaces » or « migrated » say nothing of the sort. */
-const GONE_CLAUSE = /\b(?:delet|remov|retir|dropp|renam|former|legacy|no longer|used to|obsolete|supersed|moved)/i;
+const GONE_CLAUSE = /\b(?:delet|remov|retir|dropp|renam|former|legacy|no longer|used to|obsolete|supersed)/i;
+/** HTTP verbs written in capitals (`DELETE /api/x`) are not a deletion. */
+const HTTP_VERB = /\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b/g;
+/** A token followed by `(planned)` cites a file a later phase will create. */
+const PLANNED_MARK = /^\s?\(planned\)/i;
 /** Clauses of a line: table cells and sentences; a gone-marker only affects the tokens of its own clause. */
 const CLAUSE_SPLIT = /\||;|\.\s/;
 
@@ -57,10 +65,11 @@ export function parseRuleTexts(markdown) {
 
 /** True when a backticked token looks like a repository path. */
 export function looksLikePath(token) {
+  if (token && token.includes('{')) { const forms = expandBraces(token); return forms.length > 0 && forms.every((f) => !f.includes('{') && looksLikePath(f)); }
   if (!token || /[\s<>()=,;:$|'"\\]|\.\.\.|…/.test(token)) return false;
   if (token.startsWith('/') || token.startsWith('~') || /^https?:/.test(token) || token.includes('//')) return false;
   if (/^[\w.-]+@/.test(token) || /^\d/.test(token)) return false;
-  const hasExt = new RegExp(`\\.${SOURCE_EXT}$`).test(token);
+  const hasExt = new RegExp(`\\.${CODE_EXT}$`).test(token);
   const first = token.split('/')[0];
   if (token.includes('/')) return hasExt || token.endsWith('/') || REPO_ROOTS.has(first) || /^(?:routes|controllers|models|utils|middleware|components|pages|hooks|constants|services|plugins)\//.test(token);
   return hasExt && !/^v?\d/.test(token);
@@ -72,10 +81,10 @@ export function pathTokens(lines) {
   for (const line of lines) {
     if (EXTERNAL_REPO_ROW.test(line)) continue;
     for (const clause of line.split(CLAUSE_SPLIT)) {
-      const gone = GONE_CLAUSE.test(clause);
+      const gone = GONE_CLAUSE.test(clause.replace(/`[^`\n]*`/g, ' ').replace(HTTP_VERB, ' '));
       for (const m of clause.matchAll(/(~~)?`([^`\n]+)`(~~)?/g)) {
         const token = m[2].trim().replace(/[.,;]+$/, '').replace(/#L?\d+.*$/, '').replace(/:\d+(?:-\d+)?$/, '');
-        if (looksLikePath(token)) out.push({ token, gone: gone || Boolean(m[1] && m[3]) });
+        if (looksLikePath(token)) out.push({ token, gone: gone || Boolean(m[1] && m[3]), planned: PLANNED_MARK.test(clause.slice(m.index + m[0].length)) });
       }
     }
   }
@@ -224,6 +233,10 @@ export function resolveCited(token, tree) {
  */
 export function resolveExact(token, tree) {
   const clean = token.replace(/^\.\//, '');
+  if (clean.includes('{')) {
+    const parts = expandBraces(clean).map((alt) => resolveExact(alt, tree));
+    return parts.every((p) => p.length) ? parts.flat() : [];
+  }
   if (/[*?{]/.test(clean)) {
     const re = globToRegExp(clean.replace(/\/+$/, ''));
     const files = tree.all.filter((f) => re.test(f));
