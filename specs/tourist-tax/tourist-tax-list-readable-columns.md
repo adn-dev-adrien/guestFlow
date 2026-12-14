@@ -114,7 +114,7 @@ See the interactive summary (desktop and phone, gîte and lodge, before / after)
 ## 7. Test plan
 
 - Server: `tourist-tax-list-stay-amount.unit.test.js` — 5 cases (rules 5-6: engine base on our row, platform-remitted row, null on added-guests rows, shared-stay split, per-logement sum).
-- Client: `TouristTaxPage.readable-columns.test.jsx` — 5 cases (rules 1-4, 5, 6, 9); existing `TouristTaxPage.*` tests
+- Client: `TouristTaxPage.readable-columns.test.jsx` — 7 cases (rules 1-10); existing `TouristTaxPage.*` tests
   updated for the removed group header and renamed headers.
 - Manual: the page at 375, 900 and 1280 px, a gîte month and a lodge month, a stay with an added-guests row.
 

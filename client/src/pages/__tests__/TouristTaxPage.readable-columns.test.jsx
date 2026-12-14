@@ -81,3 +81,19 @@ test('rule 9: below lg, dates and tax on line one, name, then « n majeurs · n 
   const bob = screen.getAllByText('Bob Deux')[0].closest('[role="button"]');
   expect(bob).toHaveTextContent('1 majeur · 0 mineur · 1 nuit · 80,00 €');
 });
+
+test('rules 7, 8: a percentage-mode logement orders Hébergement HT · Nuit HT / occupant · Base taxée HT · Taxe', async () => {
+  api.getTouristTaxReport.mockResolvedValue(reportOf([{ ...ROWS[0], nightPricePerOccupantHt: 45.43, accommodationAmount: 180 }]));
+  renderTaxPage();
+  await screen.findByText('Alice Un');
+  expect(screen.getAllByRole('columnheader').map((h) => h.textContent).slice(3))
+    .toEqual(['Majeurs', 'Mineurs', 'Hébergement HT', 'Nuit HT / occupant', 'Base taxée HT', 'Taxe']);
+});
+
+test('rule 10: the nuitée hint stays on the logement card tile, not in the table', async () => {
+  renderTaxPage();
+  await screen.findByText('Alice Un');
+  const table = screen.getByRole('table');
+  expect(within(table).queryByLabelText(/1 nuitée = 1 personne/)).toBeNull();
+  expect(screen.getByLabelText(/1 nuitée = 1 personne/)).toBeInTheDocument();
+});
