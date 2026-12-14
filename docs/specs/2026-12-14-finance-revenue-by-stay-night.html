@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivi financier : le revenu par mois des nuits du séjour</title>
+<meta name="claude:search" content="Maquette interactive d'un graphique de revenu mensuel d'un tableau de bord financier de location saisonnière. On bascule entre une vue par date d'encaissement et une vue où chaque séjour est réparti sur ses nuits au prix de chaque nuit, on change la période et le logement, et on simule un séjour à cheval sur deux mois. Des questions à choix multiple produisent un résumé à copier.">
+
+
+<style>
+/* VOICE work: a decision page for one operator, calm and exact
+   IDEA the real « Revenu par mois » card, drawn with the app's tokens, switching live with each answer
+   COLOUR GuestFlow tokens: paper #F8F5EF, fir #2F5D46, honey #B07F2E, sand #D9CFBA / #8E8470
+   LAYOUT summary on top, mock-ups below, questions beside on desktop, stacked on a phone */
+:root{color-scheme:light;--bg:#F8F5EF;--paper:#fff;--ink:#27251F;--muted:#6E6A5E;--fir:#2F5D46;--honey:#B07F2E;--sand:#D9CFBA;--edge:#8E8470;--grid:#EFEBE3;--band:#F3EFE6;--div:#E4DED2;--err:#A8433A;--soft:#EAF1EC;--blue:#2F6690}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Iowan Old Style",Charter,Georgia,serif;font-weight:600;line-height:1.15;margin:0}
+h1{font-size:clamp(26px,4vw,38px);letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:1.25rem}
+h3{font-size:1.05rem;margin-bottom:.4rem}
+#simTitle,.out h2{margin-bottom:.4rem}
+.wrap{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+.lede{max-width:72ch;color:var(--muted);margin:.6rem 0 1.4rem}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-bottom:28px}
+.fact{background:var(--paper);border:1px solid var(--div);border-radius:14px;padding:14px 16px;font-size:14.5px}
+.fact b{display:block;font-size:13px;color:var(--fir);margin-bottom:2px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:24px;align-items:start}
+@media(max-width:1000px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{display:flex;flex-direction:column;gap:16px;margin-inline:auto;width:100%;transition:max-width .25s ease}
+.stage.phone{max-width:390px}
+@media(prefers-reduced-motion:reduce){.stage{transition:none}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+.seg{display:inline-flex;border:1px solid var(--div);border-radius:10px;overflow:hidden;background:var(--paper)}
+.seg button{font:inherit;font-size:13.5px;border:0;background:none;padding:0 12px;min-height:40px;cursor:pointer;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--div)}
+.seg button[aria-pressed=true]{background:var(--fir);color:#fff}
+.seg button:focus-visible,.opt:focus-within,.btn:focus-visible,input:focus-visible,select:focus-visible,.strip button:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.mocklabel{font-size:12px;color:var(--muted);text-transform:none;margin:4px 0 -8px}
+.strip{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 6px}
+.strip button{flex:0 0 auto;font:inherit;text-align:left;background:var(--paper);border:1px solid var(--div);border-radius:14px;padding:10px 14px;cursor:pointer;min-width:150px;box-shadow:0 2px 10px rgba(60,54,36,.07)}
+.strip button[aria-pressed=true]{border-color:var(--fir);box-shadow:inset 0 0 0 1px var(--fir)}
+.strip b{display:block;font-variant-numeric:tabular-nums;font-size:1.05rem}
+.strip small{color:var(--muted);font-size:12px}
+.strip i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
+.card{background:var(--paper);border-radius:14px;padding:16px 18px;box-shadow:0 3px 16px rgba(60,54,36,.09)}
+.cardhead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.phone .cardhead .seg{width:100%}
+.phone .cardhead .seg button{flex:1;min-height:44px}
+.caption{font-size:12.5px;color:var(--muted);margin-top:2px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:10px 0 4px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend i.dash{width:18px;height:0;border-top:2px dashed var(--edge);border-radius:0;vertical-align:3px}
+.legend i.hatch{background:repeating-linear-gradient(45deg,#F6EDD7 0 3px,var(--honey) 3px 4px);outline:1px solid var(--honey)}
+.fig{position:relative;height:250px;touch-action:pan-y}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:6px;padding:6px 10px;font-size:12px;line-height:1.6;white-space:nowrap;font-variant-numeric:tabular-nums;display:none;z-index:2}
+.note{font-size:12.5px;color:var(--muted);margin-top:6px}
+.note.warn{color:#6F5112;background:#F6EDD7;border-radius:10px;padding:6px 10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px}
+.tile{background:var(--paper);border-radius:14px;padding:12px 14px;box-shadow:0 3px 16px rgba(60,54,36,.09);font-size:12.5px;color:var(--muted)}
+.tile b{display:block;color:var(--ink);font-size:1.2rem;font-variant-numeric:tabular-nums;white-space:nowrap;margin:2px 0}
+.tile .l{font-weight:600;font-size:11.5px}
+.sim{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-top:10px;font-size:13.5px}
+.sim label{display:flex;flex-direction:column;gap:4px;color:var(--muted)}
+.sim input,.sim select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--div);border-radius:10px;background:var(--paper);color:var(--ink)}
+.sim input[aria-invalid=true]{border-color:var(--err)}
+.err{color:var(--err);font-size:13px;min-height:1.2em;margin-top:6px}
+.nights{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.night{border:1px solid var(--div);border-radius:10px;padding:8px 12px;font-size:12px;font-variant-numeric:tabular-nums;text-align:center;min-width:62px}
+.night b{display:block;font-size:13px}
+.night.m0{border-color:var(--fir);background:var(--soft)}
+.night.m1{border-color:var(--honey);background:#F6EDD7}
+.split{margin-top:10px;font-size:14px}
+.split table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.split td,.split th{padding:6px 4px;border-bottom:1px solid var(--div);text-align:right}
+.split td:first-child,.split th:first-child{text-align:left}
+.split th{font-weight:600;font-size:12.5px;color:var(--muted)}
+.btn{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--div);background:var(--paper);cursor:pointer;color:var(--ink)}
+.btn.primary{background:var(--fir);border-color:var(--fir);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+aside{position:sticky;top:16px;display:flex;flex-direction:column;gap:14px}
+@media(max-width:1000px){aside{position:static}}
+fieldset{border:1px solid var(--div);border-radius:14px;background:var(--paper);padding:14px 16px;margin:0}
+legend{font-weight:600;font-size:14.5px;padding:0 4px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-radius:10px;cursor:pointer;font-size:14px}
+.opt:hover{background:var(--bg)}
+.opt input{margin-top:4px;accent-color:var(--fir);width:18px;height:18px;flex:none}
+.opt small{display:block;color:var(--muted);font-size:12.5px}
+.rec{color:var(--fir);font-weight:600}
+textarea{width:100%;font:13px/1.5 ui-monospace,Menlo,monospace;border:1px solid var(--div);border-radius:10px;padding:10px;min-height:170px;resize:vertical;background:var(--paper);color:var(--ink)}
+.copyrow{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--fir);margin-top:8px}
+.out ul{margin:.3rem 0 .6rem;padding-left:1.1rem;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Suivi financier : le revenu de chaque mois selon les nuits du séjour</h1>
+  <p class="lede">Un séjour du 29 janvier au 3 février doit compter ses 3 nuits de janvier en janvier et ses 2 nuits de février en février, chacune au prix calculé par le moteur. Les maquettes suivent vos réponses à droite ; les séjours et les montants sont des exemples.</p>
+
+  <div class="facts">
+    <div class="fact"><b>Constat</b>« Revenu par mois » range tout le séjour dans le mois où le solde a été encaissé (sinon le mois du départ) : un séjour d'août payé en juin compte en juin. Le revenu par nuit et le RevPAR découpent déjà par nuit, mais à parts égales, sans le prix propre de chaque nuit.</div>
+    <div class="fact"><b>Ce qu'on propose</b>Le même graphique, avec un choix « Date de paiement / Date de séjour ». En « Date de séjour », chaque séjour est réparti sur ses nuits au prorata du prix de chaque nuit calculé par le moteur. Exercice, période surlignée, logement et ligne N-1 : comme le reste de la page.</div>
+    <div class="fact"><b>Ce qu'on ne fait pas</b>Le grand chiffre, les tuiles et « Déjà payé » restent à l'encaissement. Pas d'indemnités d'annulation ni de caisse interne dans la vue par nuit (elles n'ont pas de nuit). Aucun calcul dans l'écran : le serveur envoie les mois prêts.</div>
+    <div class="fact"><b>Risque</b>Faible, en lecture seule. Certaines fiches n'ont pas le détail des nuits (imports iCal, anciennes fiches) : il faut choisir quoi en faire (question 3).</div>
+  </div>
+
+  <div class="main">
+    <div class="stage" id="stage">
+      <div class="bar">
+        <span class="seg" role="group" aria-label="Période"><button data-k="win" data-v="fy" aria-pressed="true">Exercice 2026</button><button data-k="win" data-v="aug" aria-pressed="false">Août</button><button data-k="win" data-v="custom" aria-pressed="false">Du 15 janv. au 15 mars</button></span>
+        <span class="seg" role="group" aria-label="Largeur"><button data-k="phone" data-v="0" aria-pressed="true">Ordinateur</button><button data-k="phone" data-v="1" aria-pressed="false">Téléphone</button></span>
+      </div>
+
+      <p class="mocklabel">Bandeau des logements (filtre toute la page)</p>
+      <div class="strip" id="strip" role="group" aria-label="Logement"></div>
+
+      <div id="charts"></div>
+
+      <div class="tiles" id="tiles"></div>
+
+      <section class="card" aria-labelledby="simTitle">
+        <h2 id="simTitle">Un séjour à cheval sur deux mois</h2>
+        <p class="caption">Changez les dates : chaque nuit prend le prix du moteur (week-end plus cher), puis le séjour se répartit selon la réponse 2.</p>
+        <div class="sim">
+          <label>Arrivée<input type="date" id="sIn" value="2026-01-29" min="2026-01-01" max="2026-12-31"></label>
+          <label>Départ<input type="date" id="sOut" value="2026-02-03" min="2026-01-02" max="2027-01-31"></label>
+          <label>Logement<select id="sProp"></select></label>
+          <label>Canal<select id="sChan"><option value="direct">Direct</option><option value="booking">Booking (17 %)</option></select></label>
+          <label>Options (€)<input type="text" inputmode="decimal" id="sOpt" value="60"></label>
+        </div>
+        <div class="err" id="sErr" role="alert" aria-live="polite"></div>
+        <div class="nights" id="sNights"></div>
+        <div class="split" id="sSplit"></div>
+        <div class="row"><button class="btn primary" id="sAdd" type="button">Ajouter au graphique</button><button class="btn" id="sReset" type="button">Retirer</button><span class="caption" id="sState" aria-live="polite"></span></div>
+      </section>
+    </div>
+
+    <aside>
+      <fieldset><legend>1. Où voir le revenu des nuits</legend>
+        <label class="opt"><input type="radio" name="q1" value="switch" checked><span><span class="rec">Un choix sur « Revenu par mois » (recommandé)</span><small>« Date de paiement / Date de séjour » en haut de la carte : un seul graphique, la page ne s'allonge pas.</small></span></label>
+        <label class="opt"><input type="radio" name="q1" value="own"><span>Un graphique dédié en dessous<small>« Revenu des nuits par mois » toujours visible, à côté de l'encaissement : comparaison directe, page plus longue.</small></span></label>
+      </fieldset>
+      <fieldset><legend>2. Quel montant répartir sur les nuits</legend>
+        <label class="opt"><input type="radio" name="q2" value="prop" checked><span><span class="rec">Le CA du séjour, au prorata du prix de chaque nuit (recommandé)</span><small>Net de commission, options comprises, hors taxe de séjour. Une nuit à 180 € prend 1,5 fois la part d'une nuit à 120 €. Les mois s'additionnent au CA de la page.</small></span></label>
+        <label class="opt"><input type="radio" name="q2" value="raw"><span>Le prix des nuits du moteur, tel quel<small>Hébergement seul, prix avant commission, sans options : ne retombe pas sur le CA de la page.</small></span></label>
+      </fieldset>
+      <fieldset><legend>3. Fiches sans le détail des nuits</legend>
+        <label class="opt"><input type="radio" name="q3" value="even" checked><span><span class="rec">Réparties à parts égales sur leurs nuits (recommandé)</span><small>Comme aujourd'hui pour le revenu par nuit : aucun séjour ne manque.</small></span></label>
+        <label class="opt"><input type="radio" name="q3" value="skip"><span>Laissées de côté, avec leur nombre affiché<small>Seulement des prix du moteur, mais des mois incomplets.</small></span></label>
+      </fieldset>
+      <fieldset><legend>4. Vue à l'ouverture de la page</legend>
+        <label class="opt"><input type="radio" name="q4" value="cash" checked><span><span class="rec">Date de paiement (recommandé)</span><small>Cohérente avec le grand chiffre et les tuiles du haut ; le choix reste dans l'adresse de la page.</small></span></label>
+        <label class="opt"><input type="radio" name="q4" value="nights"><span>Date de séjour<small>La saisonnalité d'abord.</small></span></label>
+      </fieldset>
+      <fieldset><legend>5. Revenu par nuit, RevPAR et rythme de réservation</legend>
+        <label class="opt"><input type="radio" name="q5" value="all" checked><span><span class="rec">Même répartition au prix de chaque nuit (recommandé)</span><small>Une seule façon de découper un séjour dans l'appli : les tuiles et ce graphique disent la même chose.</small></span></label>
+        <label class="opt"><input type="radio" name="q5" value="chart"><span>Inchangés (parts égales)<small>Seul ce graphique utilise le prix de chaque nuit.</small></span></label>
+      </fieldset>
+      <div class="out card">
+        <h2>Résumé des choix</h2>
+        <ul id="sumList"></ul>
+        <textarea id="sumText" readonly aria-label="Résumé à copier"></textarea>
+        <div class="copyrow"><button class="btn primary" id="copy" type="button">Copier</button><span id="copied" aria-live="polite"></span></div>
+      </div>
+    </aside>
+  </div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const TODAY = '2026-12-14';
+const DAY = 86400000;
+const ms = (d) => Date.parse(d + 'T00:00:00Z');
+const iso = (t) => new Date(t).toISOString().slice(0, 10);
+const add = (d, n) => iso(ms(d) + n * DAY);
+const eur = (n) => Math.round(n).toLocaleString('fr-FR').replace(/ | /g, ' ') + ' €';
+const keur = (n) => (n >= 1000 ? (Math.round(n / 100) / 10).toLocaleString('fr-FR') + ' k€' : eur(n));
+const MONTHS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const SHORT = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const PROPS = [
+  { id: 1, name: 'Le Gîte', color: '#2F5D46', k: 1 },
+  { id: 2, name: "L'Estiva", color: '#B07F2E', k: 0.62 },
+  { id: 3, name: 'La Granja', color: '#2F6690', k: 0.85 },
+];
+const BASE = [110, 110, 120, 130, 140, 165, 215, 235, 160, 130, 110, 150];
+const enginePrice = (prop, date) => {
+  const d = new Date(ms(date));
+  const wk = d.getUTCDay() === 5 || d.getUTCDay() === 6 ? 1.5 : 1;
+  return Math.round(BASE[d.getUTCMonth()] * prop.k * wk);
+};
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+function makeStay(prop, start, nights, channel, options, hasWeights, r) {
+  const end = add(start, nights);
+  const nightList = [];
+  for (let i = 0; i < nights; i++) { const d = add(start, i); nightList.push({ date: d, price: enginePrice(prop, d) }); }
+  const gross = nightList.reduce((n, x) => n + x.price, 0) + options;
+  const commission = channel === 'direct' ? 0 : 0.17;
+  const amount = Math.round(gross * (1 - commission) * 100) / 100;
+  let paid;
+  if (channel === 'direct') paid = add(start, -Math.round(10 + r() * 110));
+  else paid = add(end, 5);
+  const attribution = paid <= TODAY ? paid : end;
+  return { prop: prop.id, start, end, nights: nightList, options, channel, amount, attribution, paidPast: paid <= TODAY || end <= TODAY, hasWeights };
+}
+
+function generate(year, seed) {
+  const r = rng(seed);
+  const out = [];
+  for (const p of PROPS) {
+    let d = `${year - 1}-12-${20 + Math.floor(r() * 8)}`;
+    while (d < `${year}-12-31`) {
+      const m = new Date(ms(d)).getUTCMonth();
+      const summer = m >= 5 && m <= 8;
+      const gap = summer ? Math.floor(r() * 3) : Math.floor(r() * 9) + (m <= 2 || m >= 10 ? 3 : 0);
+      d = add(d, gap);
+      const nights = summer ? 5 + Math.floor(r() * 3) : 2 + Math.floor(r() * 4);
+      const channel = r() < 0.45 ? 'direct' : 'booking';
+      const options = r() < 0.5 ? 0 : Math.round(30 + r() * 120);
+      const hasWeights = channel === 'direct' ? true : r() < 0.7;
+      out.push(makeStay(p, d, nights, channel, options, hasWeights, r));
+      d = add(d, nights);
+    }
+  }
+  return out;
+}
+const STAYS = { 2026: generate(2026, 7), 2025: generate(2025, 3) };
+let extra = null;
+
+const state = { win: 'fy', phone: false, prop: null, view: 'cash', q1: 'switch', q2: 'prop', q3: 'even', q4: 'cash', q5: 'all' };
+
+// Share of a stay in each month (nights view) — the server's job in the real feature.
+function nightShares(s) {
+  const w = s.nights.map((n) => n.price);
+  const useWeights = s.hasWeights && w.reduce((a, b) => a + b, 0) > 0;
+  if (!useWeights && state.q3 === 'skip') return null;
+  const total = state.q2 === 'raw' ? null : s.amount;
+  const sumW = w.reduce((a, b) => a + b, 0);
+  return s.nights.map((n, i) => ({
+    date: n.date,
+    value: state.q2 === 'raw'
+      ? (useWeights ? n.price : sumW / s.nights.length)
+      : useWeights ? total * w[i] / sumW : total / s.nights.length,
+  }));
+}
+
+function monthsOf(year, view) {
+  const stays = STAYS[year].concat(year === 2026 && extra ? [extra] : []).filter((s) => !state.prop || s.prop === state.prop);
+  const months = MONTHS.map((_, i) => ({ i, past: 0, upcoming: 0, skipped: 0 }));
+  let skipped = 0;
+  for (const s of stays) {
+    if (view === 'cash') {
+      if (!s.attribution.startsWith(String(year))) continue;
+      const m = months[Number(s.attribution.slice(5, 7)) - 1];
+      if (s.paidPast) m.past += s.amount; else m.upcoming += s.amount;
+    } else {
+      const shares = nightShares(s);
+      if (!shares) { if (s.end > `${year}-01-01` && s.start <= `${year}-12-31`) skipped++; continue; }
+      for (const n of shares) {
+        if (!n.date.startsWith(String(year))) continue;
+        const m = months[Number(n.date.slice(5, 7)) - 1];
+        if (n.date < TODAY) m.past += n.value; else m.upcoming += n.value;
+      }
+    }
+  }
+  months.forEach((m) => { m.total = m.past + m.upcoming; });
+  months.skipped = skipped;
+  return months;
+}
+
+const WINDOWS = { fy: [0, 11], aug: [7, 7], custom: [0, 2] };
+
+function chartSvg(fig, view) {
+  const cur = monthsOf(2026, view);
+  const prev = monthsOf(2025, view);
+  const W = fig.clientWidth || 600, H = 250, top = 22, bottom = 26;
+  const max = Math.max(...cur.map((m) => m.total), ...prev.map((m) => m.total)) * 1.1 || 1;
+  const col = W / 12, bw = Math.min(34, col * 0.56);
+  const y = (v) => top + (H - top - bottom) * (1 - v / max);
+  const [a, b] = WINDOWS[state.win];
+  let s = '';
+  for (let g = 1; g <= 3; g++) { const gy = top + (H - top - bottom) * g / 4; s += `<line x1="0" x2="${W}" y1="${gy}" y2="${gy}" stroke="#EFEBE3"/>`; }
+  if (state.win !== 'fy') s += `<rect x="${a * col}" y="0" width="${(b - a + 1) * col}" height="${H - bottom + 4}" fill="#F3EFE6" rx="8"/>`;
+  cur.forEach((m, i) => {
+    const x = i * col + (col - bw) / 2;
+    const yp = y(m.past), yu = y(m.past + m.upcoming);
+    s += `<rect x="${x}" y="${yp}" width="${bw}" height="${Math.max(0, H - bottom - yp)}" fill="#2F5D46" rx="2"/>`;
+    if (m.upcoming > 0) s += `<rect x="${x}" y="${yu}" width="${bw}" height="${Math.max(0, yp - yu)}" fill="#B07F2E" rx="2"/>`;
+    if (!state.phone && m.total > 0 && (i % 2 === 0 || W > 700)) s += `<text x="${x + bw / 2}" y="${yu - 5}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#27251F" style="font-variant-numeric:tabular-nums">${keur(m.total).replace(' k€', 'k')}</text>`;
+    const isCur = i === 11;
+    s += `<text x="${i * col + col / 2}" y="${H - 8}" text-anchor="middle" font-size="11" font-weight="${isCur ? 700 : 400}" fill="${isCur ? '#2F5D46' : '#6E6A5E'}">${state.phone ? MONTHS[i][0].toUpperCase() : SHORT[i]}</text>`;
+    s += `<rect class="hit" data-i="${i}" x="${i * col}" y="0" width="${col}" height="${H}" fill="transparent"/>`;
+  });
+  const pts = prev.map((m, i) => [i * col + col / 2, y(m.total)]);
+  s += `<polyline points="${pts.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#8E8470" stroke-width="1.5" stroke-dasharray="4 3" pointer-events="none"/>`;
+  pts.forEach((p) => { s += `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#fff" stroke="#8E8470" stroke-width="1.5" pointer-events="none"/>`; });
+  fig.querySelector('svg').innerHTML = s;
+  const tip = fig.querySelector('.tip');
+  const show = (i) => {
+    const m = cur[i], p = prev[i];
+    const cap = MONTHS[i][0].toUpperCase() + MONTHS[i].slice(1);
+    tip.innerHTML = `<b>${cap} 2026 : ${eur(m.total)}</b>${m.upcoming > 0 ? ` (dont ${eur(m.upcoming)} à venir)` : ''}<br>${cap} 2025 : ${eur(p.total)}`;
+    tip.style.display = 'block';
+    const left = Math.min(Math.max(0, i * col + col / 2 - tip.offsetWidth / 2), W - tip.offsetWidth);
+    tip.style.left = left + 'px'; tip.style.top = '-8px';
+  };
+  fig.querySelectorAll('.hit').forEach((h) => {
+    h.addEventListener('mouseenter', () => show(Number(h.dataset.i)));
+    h.addEventListener('click', () => show(Number(h.dataset.i)));
+  });
+  fig.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+  return cur;
+}
+
+function card(view, { withSwitch, title }) {
+  const el = document.createElement('section');
+  el.className = 'card';
+  const winNote = state.win !== 'fy' ? ' · la période choisie est surlignée' : '';
+  const capText = view === 'cash'
+    ? `Exercice 2026 · chaque séjour dans le mois de son paiement (ou de son départ s'il n'est pas payé)${winNote}`
+    : `Exercice 2026 · chaque séjour réparti sur ses nuits, au prix de chaque nuit${winNote}`;
+  el.innerHTML = `
+    <div class="cardhead"><h2>${title}</h2>${withSwitch ? `<span class="seg" role="group" aria-label="Revenu par mois"><button data-view="cash" aria-pressed="${view === 'cash'}">Date de paiement</button><button data-view="nights" aria-pressed="${view === 'nights'}">Date de séjour</button></span>` : ''}</div>
+    <div class="caption">${capText}</div>
+    <div class="legend">${view === 'cash'
+      ? '<span><i style="background:#2F5D46"></i>Payé ou passé</span><span><i style="background:#B07F2E"></i>À venir</span><span><i class="hatch"></i>Caisse interne</span>'
+      : '<span><i style="background:#2F5D46"></i>Nuits passées</span><span><i style="background:#B07F2E"></i>Nuits à venir</span>'}<span><i class="dash"></i>2025</span></div>
+    <div class="fig"><svg role="img" aria-label="${title}"></svg><div class="tip"></div></div>
+    <div class="note-slot"></div>`;
+  el.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { state.view = b.dataset.view; render(); }));
+  return el;
+}
+
+function renderStrip() {
+  const all = monthsOf(2026, 'cash');
+  const items = [{ id: null, name: 'Tous les logements', color: null }].concat(PROPS);
+  $('strip').innerHTML = items.map((p) => {
+    const saved = state.prop; state.prop = p.id;
+    const sum = monthsOf(2026, 'cash').reduce((n, m) => n + m.total, 0);
+    state.prop = saved;
+    return `<button type="button" data-p="${p.id ?? ''}" aria-pressed="${state.prop === p.id}">${p.color ? `<i style="background:${p.color}"></i>` : ''}${p.name}<b>${eur(sum)}</b><small>exercice 2026</small></button>`;
+  }).join('');
+  $('strip').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { state.prop = b.dataset.p ? Number(b.dataset.p) : null; render(); }));
+  return all;
+}
+
+function renderTiles() {
+  // Revenue per night over the window: weighted (q5 = all) or even split.
+  const [a, b] = WINDOWS[state.win];
+  const from = `2026-${String(a + 1).padStart(2, '0')}-01`;
+  const to = iso(Date.UTC(2026, b + 1, 1));
+  let rev = 0; const nights = new Set();
+  const stays = STAYS[2026].concat(extra ? [extra] : []).filter((s) => !state.prop || s.prop === state.prop);
+  for (const s of stays) {
+    const sumW = s.nights.reduce((n, x) => n + x.price, 0);
+    const weighted = state.q5 === 'all' && s.hasWeights;
+    s.nights.forEach((n) => {
+      if (n.date < from || n.date >= to) return;
+      rev += weighted ? s.amount * n.price / sumW : s.amount / s.nights.length;
+      nights.add(s.prop + n.date);
+    });
+  }
+  const open = ((ms(to) - ms(from)) / DAY) * (state.prop ? 1 : PROPS.length);
+  $('tiles').innerHTML = `
+    <div class="tile"><span class="l">Revenu moyen par nuit</span><b>${nights.size ? eur(rev / nights.size) : '—'}</b>${state.q5 === 'all' ? 'au prix de chaque nuit' : 'parts égales'}</div>
+    <div class="tile"><span class="l">RevPAR</span><b>${eur(rev / open)}</b>${state.q5 === 'all' ? 'au prix de chaque nuit' : 'parts égales'}</div>`;
+}
+
+function render() {
+  $('stage').classList.toggle('phone', state.phone);
+  document.querySelectorAll('[data-k]').forEach((b) => b.setAttribute('aria-pressed', String(state[b.dataset.k] === (b.dataset.k === 'phone' ? b.dataset.v === '1' : b.dataset.v))));
+  renderStrip();
+  const host = $('charts'); host.innerHTML = '';
+  const list = state.q1 === 'switch'
+    ? [[state.view, { withSwitch: true, title: 'Revenu par mois' }]]
+    : [['cash', { withSwitch: false, title: 'Revenu par mois' }], ['nights', { withSwitch: false, title: 'Revenu des nuits par mois' }]];
+  for (const [view, opts] of list) {
+    const el = card(view, opts); host.appendChild(el);
+    const months = chartSvg(el.querySelector('.fig'), view);
+    const slot = el.querySelector('.note-slot');
+    if (view === 'nights' && state.q3 === 'skip' && months.skipped) slot.innerHTML = `<p class="note warn">${months.skipped} séjour${months.skipped > 1 ? 's' : ''} sans le détail des nuits, non compté${months.skipped > 1 ? 's' : ''}.</p>`;
+    if (view === 'nights' && state.q2 === 'raw') slot.innerHTML += '<p class="note">Prix des nuits avant commission, hors options.</p>';
+  }
+  renderTiles();
+  renderSim();
+  renderSummary();
+}
+
+// The simulator — a stay across two months.
+let simStay = null;
+function renderSim() {
+  const sel = $('sProp');
+  if (!sel.options.length) sel.innerHTML = PROPS.map((p) => `<option value="${p.id}">${p.name}</option>`).join('');
+  const inV = $('sIn').value, outV = $('sOut').value, optRaw = $('sOpt').value.trim().replace(',', '.');
+  let err = '';
+  $('sIn').setAttribute('aria-invalid', 'false'); $('sOut').setAttribute('aria-invalid', 'false'); $('sOpt').setAttribute('aria-invalid', 'false');
+  if (!inV || !outV) { err = 'Choisissez deux dates.'; $(inV ? 'sOut' : 'sIn').setAttribute('aria-invalid', 'true'); }
+  else if (outV <= inV) { err = "Le départ doit suivre l'arrivée."; $('sOut').setAttribute('aria-invalid', 'true'); }
+  else if ((ms(outV) - ms(inV)) / DAY > 30) { err = '30 nuits au plus dans cet exemple.'; $('sOut').setAttribute('aria-invalid', 'true'); }
+  else if (!/^\d+(\.\d{1,2})?$/.test(optRaw || '0')) { err = 'Un montant ≥ 0 €.'; $('sOpt').setAttribute('aria-invalid', 'true'); }
+  $('sErr').textContent = err;
+  $('sAdd').disabled = Boolean(err);
+  if (err) { $('sNights').innerHTML = ''; $('sSplit').innerHTML = ''; simStay = null; return; }
+  const prop = PROPS.find((p) => p.id === Number(sel.value));
+  simStay = makeStay(prop, inV, (ms(outV) - ms(inV)) / DAY, $('sChan').value, Number(optRaw || 0), true, () => 0.5);
+  const firstMonth = simStay.nights[0].date.slice(0, 7);
+  $('sNights').innerHTML = simStay.nights.map((n) => {
+    const d = new Date(ms(n.date));
+    return `<div class="night ${n.date.slice(0, 7) === firstMonth ? 'm0' : 'm1'}">${['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'][d.getUTCDay()]} ${d.getUTCDate()} ${SHORT[d.getUTCMonth()]}<b>${eur(n.price)}</b></div>`;
+  }).join('');
+  const shares = nightShares({ ...simStay, hasWeights: true });
+  const evenShares = simStay.nights.map((n) => ({ date: n.date, value: simStay.amount / simStay.nights.length }));
+  const byMonth = (list) => list.reduce((m, n) => { const k = n.date.slice(0, 7); m[k] = (m[k] || 0) + n.value; return m; }, {});
+  const w = byMonth(shares), e = byMonth(evenShares);
+  const rows = Object.keys(w).map((k) => `<tr><td>${MONTHS[Number(k.slice(5)) - 1]} ${k.slice(0, 4)}</td><td>${simStay.nights.filter((n) => n.date.startsWith(k)).length}</td><td><b>${eur(w[k])}</b></td><td>${eur(e[k])}</td></tr>`).join('');
+  const tot = Object.values(w).reduce((a, b) => a + b, 0);
+  $('sSplit').innerHTML = `<p class="caption">${state.q2 === 'raw'
+    ? `Prix des nuits du moteur : ${eur(tot)} (avant commission, sans les ${eur(simStay.options)} d'options). CA du séjour : ${eur(simStay.amount)}.`
+    : `CA du séjour : ${eur(simStay.amount)} (${simStay.channel === 'direct' ? 'direct' : 'net de 17 % de commission'}, options comprises).`}</p>
+    <table><thead><tr><th>Mois</th><th>Nuits</th><th>Proposé</th><th>Parts égales</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+['sIn', 'sOut', 'sOpt'].forEach((id) => $(id).addEventListener('input', renderSim));
+['sProp', 'sChan'].forEach((id) => $(id).addEventListener('change', renderSim));
+$('sAdd').addEventListener('click', () => { if (!simStay) return; extra = simStay; if (state.q1 === 'switch') state.view = 'nights'; render(); $('sState').textContent = 'Séjour ajouté : regardez ses mois.'; });
+$('sReset').addEventListener('click', () => { extra = null; render(); $('sState').textContent = 'Séjour retiré.'; });
+
+document.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => {
+  state[b.dataset.k] = b.dataset.k === 'phone' ? b.dataset.v === '1' : b.dataset.v; render();
+}));
+document.querySelectorAll('aside input[type=radio]').forEach((r) => r.addEventListener('change', () => {
+  state[r.name] = r.value;
+  if (r.name === 'q4') state.view = r.value;
+  render();
+}));
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 120); });
+
+const LABELS = {
+  q1: ['Où', { switch: 'un choix « Date de paiement / Date de séjour » sur « Revenu par mois »', own: 'un graphique dédié « Revenu des nuits par mois »' }],
+  q2: ['Montant réparti', { prop: 'CA du séjour (net de commission, options comprises, hors taxe de séjour) au prorata du prix de chaque nuit', raw: 'prix des nuits du moteur tel quel (avant commission, sans options)' }],
+  q3: ['Fiches sans détail des nuits', { even: 'réparties à parts égales', skip: 'laissées de côté, nombre affiché' }],
+  q4: ['Vue à l\'ouverture', { cash: 'Date de paiement', nights: 'Date de séjour' }],
+  q5: ['Revenu par nuit, RevPAR, rythme', { all: 'même répartition au prix de chaque nuit', chart: 'inchangés (parts égales)' }],
+};
+function renderSummary() {
+  const lines = Object.entries(LABELS).map(([k, [label, map]], i) => `${i + 1}. ${label} : ${map[state[k]]}`);
+  $('sumList').innerHTML = lines.map((l) => `<li>${l}</li>`).join('');
+  $('sumText').value = 'Spec finance-revenue-by-stay-night — mes choix :\n' + lines.join('\n');
+}
+$('copy').addEventListener('click', async () => {
+  const t = $('sumText');
+  try { await navigator.clipboard.writeText(t.value); $('copied').textContent = 'Copié'; }
+  catch { t.select(); try { document.execCommand('copy'); $('copied').textContent = 'Copié'; } catch { $('copied').textContent = 'Sélectionné : ⌘C pour copier'; } }
+});
+render();
+</script>
+</body>
+</html>
