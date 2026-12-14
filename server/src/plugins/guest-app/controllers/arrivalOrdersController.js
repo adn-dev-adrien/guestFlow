@@ -317,9 +317,7 @@ function buildArrivalOrdersController({
         }
         const total = round2(kept.reduce((sum, l) => sum + Number(l.total || 0), 0));
         const text = `Commande client #${order.id} modifiée à l’arrivée : ${changed.changes.join(', ') || 'sans changement'}${who(req) ? ` (${who(req)})` : ''}`;
-        db().prepare('INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, ?, ?)').run(
-          order.reservationId, 'update', JSON.stringify([{ field: 'guestOrderAmended', label: 'Commande client modifiée', from: null, to: text }]),
-        );
+        sdk.core.reservations.addHistory(db(), order.reservationId, 'update', [{ field: 'guestOrderAmended', label: 'Commande client modifiée', from: null, to: text }]);
         written = orders().amend(order.id, {
           lines: kept, total, entry: { at: at.toISOString(), by: who(req) || null, changes: changed.changes }, now: at,
         });
@@ -396,9 +394,7 @@ function buildArrivalOrdersController({
           }
         }
         const text = `Commande client #${order.id} annulée${card ? ' (payée par carte, sans remboursement)' : ''}${who(req) ? ` (${who(req)})` : ''}`;
-        db().prepare('INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, ?, ?)').run(
-          order.reservationId, 'update', JSON.stringify([{ field: 'guestOrderCancelled', label: 'Commande client annulée', from: null, to: text }]),
-        );
+        sdk.core.reservations.addHistory(db(), order.reservationId, 'update', [{ field: 'guestOrderCancelled', label: 'Commande client annulée', from: null, to: text }]);
         cancelled = orders().cancelByOperator(order.id, { now: at });
         if (!cancelled) throw new Error('guest order not cancellable');
       })();

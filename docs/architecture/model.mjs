@@ -121,7 +121,7 @@ const groups = (defs) => Object.fromEntries(defs.map(([id, paths]) => [id, { pat
 const reservationsPaths = [
   ...f(`${SRC}/routes`, 'reservations.js'),
   ...f(`${SRC}/controllers`, 'reservationsController.js', 'reservationCancellationController.js', 'upcomingReservationsController.js', 'stayProfileController.js', 'cancellationCompensationsController.js', 'propertyArrivalFactsController.js'),
-  ...f(`${SRC}/models`, 'reservationsModel.js', 'bookingLinesModel.js', 'bookingPaceModel.js', 'upcomingReservationsModel.js', 'stayClockModel.js', 'stayFactsModel.js', 'stayProfileModel.js', 'historyNamesModel.js', 'repairAmountsModel.js', 'cancellationCompensationsModel.js', 'propertyArrivalFactsModel.js', 'pricingInputModel.js', 'ports/**'),
+  ...f(`${SRC}/models`, 'reservationsModel.js', 'reservationWritesModel.js', 'bookingLinesModel.js', 'bookingPaceModel.js', 'upcomingReservationsModel.js', 'stayClockModel.js', 'stayFactsModel.js', 'stayProfileModel.js', 'historyNamesModel.js', 'repairAmountsModel.js', 'cancellationCompensationsModel.js', 'propertyArrivalFactsModel.js', 'pricingInputModel.js', 'ports/**'),
   ...f(`${SRC}/routes`, 'today.js'),
   ...f(U, 'reservation*.js', 'stay*.js', 'arrival*.js', 'cancel*.js', 'capacity.js', 'defaultCapacity.js', 'bed*.js', 'babyBed*.js', 'changeover.js', 'checkout*.js', 'closedStayDates.js', 'closureConflicts.js', 'complement*.js', 'composed*.js', 'createdComplementRepair.js', 'departure*.js', 'endOfStay*.js', 'frozenComplementRepair.js', 'mid*.js', 'occupancy.js', 'heldOccupancyRows.js', 'supersededDuplicates.js', 'strictestMinNights.js', 'savePriceGuards.js', 'pendingStayItems.js', 'receptionView.js', 'sas*.js', 'newBookings.js', 'upcomingArrivals.js', 'attributionChannel.js', 'welcomePack.js', 'datesTaken*.js', 'blockedDates.js', 'cardOccurrences.js', 'dayEvents.js', 'ficheP*.js', 'lineRowTarget.js', 'manualPriceReview.js', 'offeredResourceTotalRepair.js', 'removedLineContribs.js', 'storedCustomLines.js', 'storedLineContribs.js', 'storedLinkComponents.js', 'storedMoneySplit.js', 'storedReservationQuote.js', 'storedSummary.js', 'sessionMoveLock.js', 'sessionPlacement.js', 'sessionEquipment.js', 'sessionInvitation.js', 'sessionMailFacts.js', 'equipmentHandouts.js', 'insuranceOffer.js', 'extraGuestTiers.js', 'mealPortions.js', 'typedCounts.js', 'staleLinksOfStay.js'),
 ];
@@ -137,14 +137,14 @@ const pricingPaths = [
 const catalogueCodePaths = [
   ...f(`${SRC}/routes`, 'options.js', 'properties.js', 'resources.js'),
   ...f(`${SRC}/controllers`, 'optionsController.js', 'propertiesController.js', 'propertyIcalController.js', 'propertyOptionDefaultsController.js', 'resourcesController.js', 'extraSalesController.js'),
-  ...f(`${SRC}/models`, 'optionsModel.js', 'propertiesModel.js', 'propertyOptionDefaultsModel.js', 'resourcesModel.js', 'resourceOtherUsesModel.js', 'extraSalesModel.js', 'linenItemsModel.js', 'breakfastModel.js', 'planningOptionCardsModel.js'),
+  ...f(`${SRC}/models`, 'optionsModel.js', 'catalogueWritesModel.js', 'propertiesModel.js', 'propertyOptionDefaultsModel.js', 'resourcesModel.js', 'resourceOtherUsesModel.js', 'extraSalesModel.js', 'linenItemsModel.js', 'breakfastModel.js', 'planningOptionCardsModel.js'),
   ...f(U, 'option*.js', 'property*.js', 'resource*.js', 'catalogueFormat.js', 'breakfast*.js', 'bathLinenGhostLine.js', 'bathMatSeed.js', 'bathroomLinenSeed.js', 'bedLinen*.js', 'babyBedResource.js', 'babyBedSupplement*.js', 'externalArticleFields.js', 'publicCatalogProjection.js', 'sale*.js', 'stockPeak.js', 'geoPosition.js', 'logoImage.js', 'cancellationInsuranceSeed.js', 'siteOptionLines.js', 'oneLineAddress.js', 'defaultOptions*.js', 'zeroBeds*.js', 'servedPersonsOptionMigration.js'),
 ];
 
 const clientsPaths = [
   ...f(`${SRC}/routes`, 'clients.js'),
   ...f(`${SRC}/controllers`, 'clientsController.js'),
-  ...f(`${SRC}/models`, 'clientsModel.js'),
+  ...f(`${SRC}/models`, 'clientsModel.js', 'clientsWritesModel.js'),
   ...f(U, 'client*.js', 'draftClient.js', 'placeholderClient.js', 'contactParsing.js', 'deletionGuard.js', 'emailAddress.js'),
 ];
 
@@ -169,7 +169,7 @@ const paymentsPaths = [
 const calendarPaths = [
   ...f(`${SRC}/routes`, 'calendar.js', 'calendarNotes.js', 'ical.js', 'planning.js', 'platforms.js', 'publicHolidays.js', 'establishmentClosures.js'),
   ...f(`${SRC}/controllers`, 'calendarController.js', 'calendarNotesController.js', 'icalController.js', 'planningController.js', 'platformsController.js', 'publicHolidaysController.js', 'establishmentClosuresController.js'),
-  ...f(`${SRC}/models`, 'calendarModel.js', 'calendarNotesModel.js', 'icalCancellationModel.js', 'icalDateDriftModel.js', 'icalExportRangesModel.js', 'icalModel.js', 'planningAlertsModel.js', 'planningDaysModel.js', 'establishmentClosuresModel.js', 'platformsModel.js', 'propertyIcalModel.js'),
+  ...f(`${SRC}/models`, 'calendarModel.js', 'calendarNotesModel.js', 'icalCancellationModel.js', 'icalDateDriftModel.js', 'icalExportRangesModel.js', 'icalModel.js', 'planningAlertsModel.js', 'planningDaysModel.js', 'establishmentClosuresModel.js', 'platformsModel.js', 'platformsWritesModel.js', 'propertyIcalModel.js'),
   ...f(`${SRC}/constants`, 'platformColors.js'),
   ...f(U, 'ical*.js', 'planning*.js', 'platform*.js', 'frenchHolidays.js', 'calendarInvitation.js', 'safeFeedFetch.js', 'bookingHorizon.js', 'dateDays.js', 'establishmentClosuresValidation.js', 'dates*.js', 'parisDateTime.js', 'localDate.js', 'serverTimezone.js', 'platformIntakePort.js', 'choreFreeChannelsMigration.js', 'cleaning*.js'),
 ];
@@ -191,14 +191,14 @@ const emailsPaths = [
 const settingsPaths = [
   ...f(`${SRC}/routes`, 'auth.js', 'settings.js', 'system.js', 'users.js', 'onboarding.js', 'subscription.js', 'supportAccess.js', 'terms.js', 'plugins.js', 'dashboard.js'),
   ...f(`${SRC}/controllers`, 'authController.js', 'settingsController.js', 'settingsSummaryController.js', 'systemController.js', 'usersController.js', 'onboardingController.js', 'passwordResetController.js', 'supportAccessController.js', 'termsController.js', 'twoFactorController.js', 'versionController.js', 'dashboardController.js', 'dashboardAttentionController.js', 'welcomePackController.js', 'pluginsController.js', 'pluginsAttentionController.js'),
-  ...f(`${SRC}/models`, 'settingsModel.js', 'usersModel.js', 'onboardingModel.js', 'passwordResetModel.js', 'sessionsModel.js', 'supportAccessModel.js', 'termsModel.js', 'twoFactorModel.js', 'updateStateModel.js', 'pluginsModel.js', 'pluginSettingsModel.js', 'pluginProvisioningModel.js'),
+  ...f(`${SRC}/models`, 'settingsModel.js', 'settingsLegacyColumnsModel.js', 'usersModel.js', 'onboardingModel.js', 'passwordResetModel.js', 'sessionsModel.js', 'supportAccessModel.js', 'termsModel.js', 'twoFactorModel.js', 'updateStateModel.js', 'pluginsModel.js', 'pluginSettingsModel.js', 'pluginProvisioningModel.js'),
   ...f(`${SRC}/constants`, 'authDefaults.js', 'onboardingQuestions.js', 'roles.js', 'updatePhases.js'),
   ...f(U, 'accountSecurity*.js', 'appVersion.js', 'dashboardAttention.js', 'encryption.js', 'firstAdmin.js', 'licence.js', 'lockfileProvenance.js', 'passwordGenerator.js', 'passwordHash.js', 'planQuota.js', 'processRestart.js', 'release*.js', 'secur*.js', 'settings*.js', 'support*.js', 'terms*.js', 'totp.js', 'update*.js', 'localEnv.js', 'productisationMigration.js', 'semver*.js', 'proofOfWork*.js', 'deviceTrust.js', 'rateLimiter.js', 'httpsBootstrap.js', 'proxySecret.js', 'bodyParserRefusal.js', 'inputLimits.js', 'uploadSafety.js', 'httpError.js'),
 ];
 
 const dbPaths = [
   `${SRC}/database.js`,
-  ...f(U, 'dbBackup.js', 'dbHygiene.js', 'schemaFloor.js', 'instancePaths.js', 'deploymentPaths.js', 'testOnlyKeys.js', 'testProcessIsolation.js', '*Migration.js', 'migrate*.js', 'stale*.js', 'backfill*.js', '*Backfill.js', 'removeLostItemsMigration.js', 'storedSaleFigures.js'),
+  ...f(U, 'dbBackup.js', 'dbHygiene.js', 'migrationLedger.js', 'schemaFloor.js', 'instancePaths.js', 'deploymentPaths.js', 'testOnlyKeys.js', 'testProcessIsolation.js', '*Migration.js', 'migrate*.js', 'stale*.js', 'backfill*.js', '*Backfill.js', 'removeLostItemsMigration.js', 'storedSaleFigures.js'),
 ];
 
 const pluginHostPaths = [

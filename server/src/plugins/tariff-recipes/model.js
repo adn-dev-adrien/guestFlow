@@ -199,18 +199,9 @@ function createTariffRecipeModel(database, recipeStore) {
     return changes;
   }
 
-  // Rule 62 — recipe-owned, like the welcome pack: only the fields the recipe declares are written.
-  // Direct SQL on purpose, as for the range reset above: the plugin must not need a core method newer
-  // than the GuestFlow versions its manifest accepts.
-  function writeExtraGuestConfig(propertyId, { unit, includedGuests }) {
-    if (unit !== undefined) {
-      database.prepare("UPDATE properties SET extraGuestPriceUnit = ?, updatedAt = datetime('now') WHERE id = ?")
-        .run(unit === 'per_night' ? 'per_night' : 'per_stay', propertyId);
-    }
-    if (includedGuests !== undefined) {
-      database.prepare("UPDATE properties SET basePriceIncludedGuests = ?, updatedAt = datetime('now') WHERE id = ?")
-        .run(Math.max(0, Math.trunc(Number(includedGuests) || 0)), propertyId);
-    }
+  // Rule 62 — recipe-owned, like the welcome pack: only the fields the recipe declares are written, by the catalogue's owner.
+  function writeExtraGuestConfig(propertyId, config) {
+    sdk.core.catalogue.setExtraGuestConfig(database, propertyId, config);
   }
 
   function preview(propertyId, recipeId) {
@@ -441,11 +432,10 @@ function createTariffRecipeModel(database, recipeStore) {
         propertiesModel.deletePricingRule(Number(propertyId), season.ruleId);
       }
       // 2. Clear the recipe-owned targets' ranges so the rewrite can't transiently overlap itself
-      //    (old MID holding July while LOW takes its new ranges). Direct write on purpose — the
+      //    (old MID holding July while LOW takes its new ranges). Cleared directly on purpose — the
       //    final per-season writes below go through the model and its overlap validation.
       for (const season of diff.seasons.filter((s) => s.action === 'update')) {
-        database.prepare("UPDATE pricing_rules SET dateRanges = '[]', startDate = NULL, endDate = NULL WHERE id = ? AND propertyId = ?")
-          .run(season.ruleId, Number(propertyId));
+        sdk.core.catalogue.clearSeasonRanges(database, propertyId, season.ruleId);
       }
       // 3. Final writes through the model (overlap validation runs against manual seasons).
       for (const season of diff.seasons) {

@@ -105,10 +105,8 @@ function register(ctx) {
       return lines;
     },
     purge: (db) => {
-      db.prepare("UPDATE properties SET tariffRecipeId = '', tariffRecipeVersion = ''").run();
-      // specs/tariff-recipe-platform-cleaning-fee.md rule 14 — recipe-owned, edited by nothing else.
-      db.prepare("UPDATE properties SET platformCleaningFees = '[]'").run();
-      db.prepare('UPDATE pricing_rules SET seasonKey = NULL').run();
+      // specs/tariff-recipe-platform-cleaning-fee.md rule 14 — the cleaning fees are recipe-owned, edited by nothing else.
+      sdk.core.catalogue.resetTariffRecipeLinks(db);
       model = null;
     },
   });

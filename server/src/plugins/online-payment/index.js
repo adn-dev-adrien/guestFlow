@@ -8,7 +8,8 @@
 
 const express = require('express');
 const sdk = require('../sdk');
-const { DECLARED, reconciliationDeclared, mollieDeclared, KEYS, createSettingsStore, bind } = require('./settingsStore');
+const { DECLARED, reconciliationDeclared, mollieDeclared, createSettingsStore, bind } = require('./settingsStore');
+const { MIGRATIONS, copySettingsFromAppSettings, resetLegacyColumns } = require('./migrations');
 const { mountReconciliation } = require('./reconciliation');
 const { buildReceiptsConnector } = require('./reconciliation/connectorRoutes');
 const { createQontoProvider } = require('./provider');
@@ -26,42 +27,13 @@ const { DEFAULT_SCOPES, INVOICING_SCOPES } = sdk.coreModule('qonto').qontoClient
 
 const id = 'online-payment';
 
-const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
-const tableColumns = (db, name) => new Set(db.prepare(`PRAGMA table_info(${name})`).all().map((c) => c.name));
-
-// Rule 13 — copied once, as stored: the five secrets keep their AES-256-GCM blobs (same key). Empty
-// values are skipped; the old columns stay in place, unread.
-function copySettingsFromAppSettings(db) {
-  if (!hasTable(db, 'app_settings') || !hasTable(db, 'plugin_settings')) return;
-  const cols = tableColumns(db, 'app_settings');
-  const keys = KEYS.filter((key) => cols.has(key));
-  if (keys.length === 0) return;
-  const row = db.prepare(`SELECT ${keys.join(', ')} FROM app_settings WHERE id = 1`).get();
-  if (!row) return;
-  const insert = db.prepare('INSERT OR IGNORE INTO plugin_settings (plugin_id, key, value) VALUES (?, ?, ?)');
-  keys.forEach((key) => {
-    const value = row[key];
-    if (value === null || value === undefined || String(value) === '') return;
-    insert.run(id, key, String(value));
-  });
-}
-
-// Rule 16 — the erasure forgets the copy migration, which reruns at the next install: the old columns
-// must not hand the erased connection back.
-function resetLegacyColumns(db) {
-  if (!hasTable(db, 'app_settings')) return;
-  const cols = tableColumns(db, 'app_settings');
-  const keys = KEYS.filter((key) => cols.has(key));
-  if (keys.length > 0) db.prepare(`UPDATE app_settings SET ${keys.map((key) => `${key} = ''`).join(', ')} WHERE id = 1`).run();
-}
-
 function register(ctx) {
   // specs/payments/online-payment-notices.md rule 2 — the push toggle of « Paiement reçu en ligne ».
   ctx.pushChannel({ key: 'stay-payments', label: 'Paiements en ligne reçus' });
   ctx.settings.declare(DECLARED);
   ctx.settings.declare(reconciliationDeclared(ctx.settings));
   ctx.settings.declare(mollieDeclared());
-  ctx.migrations([{ name: 'settings_from_app_settings_v1', up: copySettingsFromAppSettings }]);
+  ctx.migrations(MIGRATIONS);
 
   // The core settings of the plugin's own database (the app's in production, a test's in a suite).
   let core = null;

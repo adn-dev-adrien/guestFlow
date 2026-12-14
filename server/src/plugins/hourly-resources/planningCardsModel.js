@@ -64,8 +64,7 @@ function buildModel(database) {
         return s;
       });
       if (!matched) continue;
-      database.prepare(`UPDATE reservation_resources SET sessions = ? WHERE ${row.lineId != null ? 'lineId = ?' : 'reservationId = ? AND resourceId = ?'}`)
-        .run(JSON.stringify(next), ...(row.lineId != null ? [row.lineId] : [Number(reservationId), Number(resourceId)]));
+      sdk.core.reservations.setSessionsOfLine(database, { lineId: row.lineId, reservationId, resourceId }, JSON.stringify(next));
       return { ok: true, done: Boolean(done) };
     }
     return { error: 'SESSION_NOT_FOUND' };

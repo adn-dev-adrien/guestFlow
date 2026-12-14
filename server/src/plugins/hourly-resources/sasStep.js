@@ -137,13 +137,6 @@ function createSasStep({ db, scheduling, reservations, now = () => new Date() })
       }
       // Rule 85: the picker shows the resource's sessions whatever the number of lines that sold it, and replaces them as a whole: the
       // resource's first line takes the new set, a later line of it is emptied (its hours live in the set now), never written twice.
-      const hasLineId = db.prepare('PRAGMA table_info(reservation_resources)').all().some((c) => c.name === 'lineId');
-      const writeFirst = db.prepare(hasLineId
-        ? 'UPDATE reservation_resources SET sessions = ? WHERE lineId = (SELECT MIN(lineId) FROM reservation_resources WHERE reservationId = ? AND resourceId = ?)'
-        : 'UPDATE reservation_resources SET sessions = ? WHERE reservationId = ? AND resourceId = ?');
-      const emptyOthers = hasLineId
-        ? db.prepare(`UPDATE reservation_resources SET sessions = '[]' WHERE reservationId = ? AND resourceId = ? AND sessions IS NOT NULL AND TRIM(sessions) NOT IN ('', '[]')
-            AND lineId <> (SELECT MIN(lineId) FROM reservation_resources WHERE reservationId = ? AND resourceId = ?)`) : null;
       // Loop r3 R3-2 — a block placed where a stored session of a continued bath lay keeps that session's rank origin; the picker never sends it back.
       // Rule 9 of the ignition task — an unchanged session keeps its ticks too: a re-saved SAS must not lift the lock a « Démarrer » put on it.
       const storedRanks = new Map();
@@ -189,8 +182,7 @@ function createSasStep({ db, scheduling, reservations, now = () => new Date() })
           .flatMap((row) => { try { const list = JSON.parse(row.sessions || '[]'); return Array.isArray(list) ? list.filter((s) => s && s.date) : []; } catch { return []; } }),
       });
       for (const [resourceId, sessions] of byResource) {
-        writeFirst.run(JSON.stringify(sessions), Number(reservation.id), resourceId);
-        if (emptyOthers) emptyOthers.run(Number(reservation.id), resourceId, Number(reservation.id), resourceId);
+        sdk.core.reservations.replaceSessionsOfResource(db, Number(reservation.id), resourceId, JSON.stringify(sessions));
       }
     },
   };

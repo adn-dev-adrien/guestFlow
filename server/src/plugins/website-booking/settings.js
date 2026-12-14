@@ -12,8 +12,6 @@ const DECLARED = [
   { key: 'proofEnforcedSince', internal: true },
 ];
 
-// The app_settings columns the values lived in until v3.8; they stay in place, unread.
-const LEGACY_COLUMNS = ['requireTermsAcceptance', 'lastSeenPluginVersion'];
 const PLUGIN_ID = 'website-booking';
 
 let store = null;
@@ -49,42 +47,13 @@ function markProofEnforced() {
   if (store) store.set('proofEnforcedSince', new Date().toISOString());
 }
 
-const legacyColumns = (db) => new Set(db.prepare('PRAGMA table_info(app_settings)').all().map((c) => c.name));
-
-/**
- * The plugin's own copy of its two app_settings columns (rule 28). Runs once per install: a value
- * already in plugin_settings wins, an empty one is not copied.
- */
-function copyFromAppSettings(db) {
-  const cols = legacyColumns(db);
-  const row = db.prepare('SELECT * FROM app_settings WHERE id = 1').get() || {};
-  const insert = db.prepare('INSERT OR IGNORE INTO plugin_settings (plugin_id, key, value) VALUES (?, ?, ?)');
-  LEGACY_COLUMNS.forEach((col) => {
-    if (!cols.has(col)) return;
-    const value = row[col];
-    if (value === null || value === undefined || value === '') return;
-    insert.run(PLUGIN_ID, col, String(value));
-  });
-}
-
-/**
- * The erasure also resets the legacy columns: the purge forgets the plugin's migrations, so a
- * reinstall runs the copy again and would otherwise bring the erased values back.
- */
-function resetLegacyColumns(db) {
-  const cols = legacyColumns(db);
-  if (cols.has('requireTermsAcceptance')) db.prepare('UPDATE app_settings SET requireTermsAcceptance = 1 WHERE id = 1').run();
-  if (cols.has('lastSeenPluginVersion')) db.prepare("UPDATE app_settings SET lastSeenPluginVersion = '' WHERE id = 1").run();
-}
-
 module.exports = {
   DECLARED,
+  PLUGIN_ID,
   bindStore,
   termsSettings,
   setRequireTermsAcceptance,
   recordPluginVersion,
   proofEnforcedSince,
   markProofEnforced,
-  copyFromAppSettings,
-  resetLegacyColumns,
 };

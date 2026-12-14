@@ -25,6 +25,16 @@ const platformIntakePort = lazy('../../utils/platformIntakePort');
 const extraSalesModel = lazy('../../models/extraSalesModel');
 const platformTaxMode = lazy('../../utils/platformTaxMode');
 
+// SDK 2.81.0 (specs/tech/architecture-boundaries.md rule 7) — the writes a plugin asks of the core, each implemented by the owner of the
+// table and bound to the handle the plugin passes first (its transaction, a test's database, a transient demo copy). No service opens
+// a transaction of its own: it runs inside the caller's.
+// A caller that holds no handle of its own writes on the core's.
+const reservationWrites = (db) => require('../../models/reservationWritesModel').create(db || database());
+const clientWrites = (db) => require('../../models/clientsWritesModel').create(db || database());
+const catalogueWrites = (db) => require('../../models/catalogueWritesModel').create(db || database());
+const platformWrites = (db) => require('../../models/platformsWritesModel').create(db || database());
+const legacySettingsWrites = (db) => require('../../models/settingsLegacyColumnsModel').create(db || database());
+
 // specs/platforms/gites-de-france-mail-intake.md §4.1 — a plugin changes a reservation the way the operator's
 // « Enregistrer » does: the stored state rebuilt as the fiche's PUT body, the patch on top, then the very
 // same update path (validation, pricing, history, `reservation.updated`). Only for a stay that has not
@@ -244,12 +254,39 @@ module.exports = Object.freeze({
     touristTaxMode: (propertyId, platformKey) => platformTaxMode().touristTaxModeOf(database(), platformKey),
     platformWithholdsTouristTax: (propertyId, platformKey) => pricing().isPlatformCollectingTouristTax(database(), propertyId, platformKey)
       && !pricing().isTouristTaxRemittedByOwner(database(), propertyId, platformKey),
+    // SDK 2.81.0 — `(db, ...)`: website-booking marks a quote as a public request and records where the guest came from.
+    setPublicOrigin: (db, reservationId, publicToken) => reservationWrites(db).setPublicOrigin(reservationId, publicToken),
+    setAttribution: (db, reservationId, attribution) => reservationWrites(db).setAttribution(reservationId, attribution),
+    // domain-privatization: the fiche's own bed counts, summed over the included properties.
+    setBedCounts: (db, reservationId, counts) => reservationWrites(db).setBedCounts(reservationId, counts),
+    // guest-app: one history line (`changes` = `[{ field, label, from, to }]`).
+    // online-payment: the platform payout and commission of a stay, set or put back by the bank reconciliation.
+    setPlatformPayout: (db, reservationId, payout, commission) => reservationWrites(db).setPlatformPayout(reservationId, payout, commission),
+    addHistory: (db, reservationId, eventType, changes) => reservationWrites(db).addHistory(reservationId, eventType, changes),
+    // hourly-resources: the sessions (JSON text) of a resource line, or of a resource's lines as a whole.
+    setSessionsOfLine: (db, target, sessions) => reservationWrites(db).setSessionsOfLine(target, sessions),
+    replaceSessionsOfResource: (db, reservationId, resourceId, sessions) => reservationWrites(db).replaceSessionsOfResource(reservationId, resourceId, sessions),
+    // guest-app demo: the fictitious stay and its nights, written in the caller's transaction (always rolled back by it).
+    insertDemoStay: (db, stay) => reservationWrites(db).insertDemoStay(stay),
   }),
   clients: Object.freeze({
     findOrCreate: findOrCreateClient,
     update: updateClient,
+    insertDemoClient: (db, client) => clientWrites(db).insertDemoClient(client),
+  }),
+  // SDK 2.81.0 — `(db, ...)`: what a plugin that owns a catalogue column or a tagged option asks of the catalogue's owner.
+  catalogue: Object.freeze({
+    insertTaggedOption: (db, option) => catalogueWrites(db).insertTaggedOption(option),
+    resetTariffRecipeLinks: (db) => catalogueWrites(db).resetTariffRecipeLinks(),
+    setExtraGuestConfig: (db, propertyId, config) => catalogueWrites(db).setExtraGuestConfig(propertyId, config),
+    clearSeasonRanges: (db, propertyId, ruleId) => catalogueWrites(db).clearSeasonRanges(propertyId, ruleId),
+  }),
+  platforms: Object.freeze({
+    clearCommissionAccounting: (db) => platformWrites(db).clearCommissionAccounting(),
   }),
   settings: Object.freeze({
+    // SDK 2.81.0 — the legacy `app_settings` columns of a plugin's former settings, put back to `{ column: value }` at its erasure.
+    resetLegacyColumns: (db, values) => legacySettingsWrites(db).resetLegacyColumns(values),
     companyAddress: () => String(settings().read().companyAddress || ''),
     publicUrl: () => settings().publicUrl(),
     // The mailbox GuestFlow sends from, for a plugin that reads it (same account, IMAP side).

@@ -5,18 +5,17 @@
  * first run only records the ledger row.
  */
 
+const ledger = require('../../utils/migrationLedger');
+
 const ledgerName = (pluginId, name) => `plugin:${pluginId}:${name}`;
 
 function runPluginMigrations(db, pluginId, migrations) {
-  const has = db.prepare('SELECT 1 FROM migrations WHERE name = ?');
-  const record = db.prepare('INSERT INTO migrations (name) VALUES (?)');
   let ran = 0;
   migrations.forEach(({ name, up }) => {
-    const ledger = ledgerName(pluginId, name);
-    if (has.get(ledger)) return;
+    if (ledger.isRecorded(db, ledgerName(pluginId, name))) return;
     db.transaction(() => {
       up(db);
-      record.run(ledger);
+      ledger.record(db, ledgerName(pluginId, name));
     })();
     ran += 1;
   });
@@ -24,7 +23,7 @@ function runPluginMigrations(db, pluginId, migrations) {
 }
 
 function forgetPluginMigrations(db, pluginId) {
-  return db.prepare('DELETE FROM migrations WHERE name LIKE ?').run(`${ledgerName(pluginId, '')}%`).changes;
+  return ledger.forgetPrefix(db, ledgerName(pluginId, ''));
 }
 
 module.exports = { runPluginMigrations, forgetPluginMigrations, ledgerName };
