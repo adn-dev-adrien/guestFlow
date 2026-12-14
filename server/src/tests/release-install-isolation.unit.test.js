@@ -7,8 +7,8 @@ const { execFileSync } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 
-const { installDependencies, pruneNpmCache } = require('../utils/updateStaging');
-const { lockfileViolations, assertLockfileProvenance } = require('../utils/lockfileProvenance');
+const { installDependencies, pruneNpmCache } = require('../domains/settings/utils/updateStaging');
+const { lockfileViolations, assertLockfileProvenance } = require('../domains/settings/utils/lockfileProvenance');
 
 // specs/hosting/self-update-and-releases.md rule 40: before an install, the release's lockfile must resolve every
 // package from the npm registry with an integrity hash; the install then runs with --ignore-scripts and a

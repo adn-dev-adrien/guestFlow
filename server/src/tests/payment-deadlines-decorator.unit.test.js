@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const { decorateDeadlineRows } = require('../utils/pluginPaymentDeadlineDecorators');
+const { decorateDeadlineRows } = require('../domains/payments/utils/pluginPaymentDeadlineDecorators');
 
 const rows = [{ reservationId: 1, state: 'balance_overdue' }, { reservationId: 2, state: 'deposit_overdue' }];
 

@@ -7,14 +7,14 @@ const assert = require('node:assert/strict');
 
 const { freshDb, seedProperty, seedClient, seedReservation, settingsStub, mailer } = require('./guestEmailSequenceFixtures');
 const { call } = require('./emailTextsFixture');
-const { buildController: buildEmails } = require('../controllers/emailsController');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const emailLogModel = require('../models/emailLogModel');
-const emailPreferencesModel = require('../models/emailPreferencesModel');
-const guestEmailSendsModel = require('../models/guestEmailSendsModel');
-const { sendFailureMessage, MESSAGES } = require('../utils/sendFailure');
-const { templateWhenLabel } = require('../utils/templateWhen');
-const { parisDateTimeLabel } = require('../utils/parisDateTime');
+const { buildController: buildEmails } = require('../domains/emails/controllers/emailsController');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const emailLogModel = require('../domains/emails/models/emailLogModel');
+const emailPreferencesModel = require('../domains/emails/models/emailPreferencesModel');
+const guestEmailSendsModel = require('../domains/emails/models/guestEmailSendsModel');
+const { sendFailureMessage, MESSAGES } = require('../domains/emails/utils/sendFailure');
+const { templateWhenLabel } = require('../domains/emails/utils/templateWhen');
+const { parisDateTimeLabel } = require('../shared/parisDateTime');
 
 function emailsWith(failWith) {
   const db = freshDb();
@@ -74,7 +74,7 @@ test('rule 16: « Quand » follows the anchor, not only the day offset', () => {
 
 test('rule 16: the templates list carries the label', async () => {
   const db = freshDb();
-  const { buildController } = require('../controllers/emailTemplatesController');
+  const { buildController } = require('../domains/emails/controllers/emailTemplatesController');
   const res = await call(buildController(emailTemplatesModel.buildModel(db), { read: () => ({}) }).list, {});
   const byKey = Object.fromEntries(res.body.map((t) => [t.stableKey, t.whenLabel]));
   assert.equal(byKey.reservation_confirmation, 'À la réservation');

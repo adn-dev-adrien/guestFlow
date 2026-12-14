@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 
 // specs/options/option-planning-card.md §3.4 — for a `showsPlanningCard` option the SELECTED occurrences
 // REPLACE the automatic nights/days path: billedUnits = occurrences × (persons if per-person else 1).

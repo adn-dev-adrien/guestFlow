@@ -10,23 +10,13 @@ import theme from '../../theme';
 import { vi } from 'vitest';
 
 // Mock the API + auth before importing the page so the imports pick up the mocks.
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    listUsers: vi.fn(),
-    updateSelf: vi.fn(),
-    // `getMyEmailStatus` drives the red bootstrap-admin warning in SelfProfileSection. The page
-    // fires it on mount + after every successful profile save — the mock returns a benign payload
-    // by default so tests don't have to worry about unhandled promises.
-    getMyEmailStatus: vi.fn(),
-  },
-}));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { listUsers: vi.fn(), updateSelf: vi.fn(), getMyEmailStatus: vi.fn() } }));
 vi.mock('../../hooks/useAuth', () => ({
   __esModule: true,
   useAuth: vi.fn(),
 }));
 
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 import { useAuth } from '../../hooks/useAuth';
 import AccountPage from '../AccountPage';
 
@@ -49,11 +39,11 @@ function renderPage() {
 }
 
 beforeEach(() => {
-  api.listUsers.mockReset();
-  api.updateSelf.mockReset();
-  api.getMyEmailStatus.mockReset();
+  settingsApi.listUsers.mockReset();
+  settingsApi.updateSelf.mockReset();
+  settingsApi.getMyEmailStatus.mockReset();
   // Default: the seed is gone — no red warning, no test interference.
-  api.getMyEmailStatus.mockResolvedValue({ myEmail: null, defaultStillUsed: false });
+  settingsApi.getMyEmailStatus.mockResolvedValue({ myEmail: null, defaultStillUsed: false });
 });
 
 describe('AccountPage — what every role sees', () => {
@@ -66,7 +56,7 @@ describe('AccountPage — what every role sees', () => {
     renderPage();
     expect(screen.getByRole('heading', { name: /Mon mot de passe/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Ajouter un compte/i })).not.toBeInTheDocument();
-    expect(api.listUsers).not.toHaveBeenCalled();
+    expect(settingsApi.listUsers).not.toHaveBeenCalled();
   });
 });
 
@@ -96,15 +86,15 @@ describe('AccountPage — "Mes informations" section', () => {
       changePassword: vi.fn().mockResolvedValue(undefined),
       refresh: refreshAuth,
     });
-    api.updateSelf.mockResolvedValueOnce({ user: { id: 7, firstName: 'Marie', lastName: 'B', email: 'compta@example.org', roles: ['accountant'] } });
+    settingsApi.updateSelf.mockResolvedValueOnce({ user: { id: 7, firstName: 'Marie', lastName: 'B', email: 'compta@example.org', roles: ['accountant'] } });
 
     renderPage();
     await user.clear(screen.getByLabelText(/Prénom/));
     await user.type(screen.getByLabelText(/Prénom/), 'Marie');
     await user.click(screen.getByRole('button', { name: /Enregistrer/i }));
 
-    await waitFor(() => expect(api.updateSelf).toHaveBeenCalledTimes(1));
-    expect(api.updateSelf).toHaveBeenCalledWith({
+    await waitFor(() => expect(settingsApi.updateSelf).toHaveBeenCalledTimes(1));
+    expect(settingsApi.updateSelf).toHaveBeenCalledWith({
       firstName: 'Marie',
       lastName: 'B',
       // Email is editable since 2026-06-02 — the form always forwards the current value so
@@ -120,7 +110,7 @@ describe('AccountPage — "Mes informations" section', () => {
   test('submit failure with a field error lands under the right input (no snackbar)', async () => {
     const user = userEvent.setup();
     setAuth({ id: 7, email: 'a@b.c', firstName: 'A', lastName: 'B', companyName: '', notes: '', roles: ['accountant'] });
-    api.updateSelf.mockRejectedValueOnce({ error: 'FIRSTNAME_REQUIRED', field: 'firstName', detail: 'Le prénom est requis.' });
+    settingsApi.updateSelf.mockRejectedValueOnce({ error: 'FIRSTNAME_REQUIRED', field: 'firstName', detail: 'Le prénom est requis.' });
 
     renderPage();
     await user.type(screen.getByLabelText(/Note/), 'just to dirty the form');
@@ -132,7 +122,7 @@ describe('AccountPage — "Mes informations" section', () => {
   test('submit failure with a generic error surfaces as a snackbar', async () => {
     const user = userEvent.setup();
     setAuth({ id: 7, email: 'a@b.c', firstName: 'A', lastName: 'B', companyName: '', notes: '', roles: ['accountant'] });
-    api.updateSelf.mockRejectedValueOnce({ message: 'NETWORK_DOWN' });
+    settingsApi.updateSelf.mockRejectedValueOnce({ message: 'NETWORK_DOWN' });
 
     renderPage();
     await user.type(screen.getByLabelText(/Note/), 'just to dirty the form');
@@ -143,9 +133,9 @@ describe('AccountPage — "Mes informations" section', () => {
 });
 
 test('rule 20 of admin-account-management: a refusal under a field reads French, never the code', async () => {
-  api.getMyEmailStatus.mockResolvedValue({ mustVerifyNewEmail: false });
+  settingsApi.getMyEmailStatus.mockResolvedValue({ mustVerifyNewEmail: false });
   setAuth({ id: 1, firstName: 'Jeanne', lastName: 'Martin', email: 'j@b.test', roles: ['admin'] });
-  api.updateSelf.mockRejectedValue(Object.assign(new Error('FIRSTNAME_REQUIRED'), { error: 'FIRSTNAME_REQUIRED', field: 'firstName' }));
+  settingsApi.updateSelf.mockRejectedValue(Object.assign(new Error('FIRSTNAME_REQUIRED'), { error: 'FIRSTNAME_REQUIRED', field: 'firstName' }));
   renderPage();
   const user = userEvent.setup();
   const first = await screen.findByLabelText(/Prénom/);

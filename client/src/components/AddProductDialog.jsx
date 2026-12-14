@@ -10,7 +10,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import FormDialog from './FormDialog';
 import FocusKeeper from './FocusKeeper';
-import api from '../api';
+import { reservationsApi } from '../services/reservationsApi';
 import useLatestPreview from '../hooks/useLatestPreview';
 import useMoneyCommit, { PreviewFailure } from '../hooks/useMoneyCommit';
 import { formatCurrency } from '../utils/formatters';
@@ -31,7 +31,7 @@ export default function AddProductDialog({ open, onClose, reservationId, article
   const valid = requests.length > 0 && Number(quantity) > 0;
   // The money-dialog contract (specs/plugins/plugins-phase-1-sdk.md rule 58, loop t26): the price through the shared preview hook (latest request
   // only, a failure with its way out), « Ajouter » only on the answer for the product and quantity on screen.
-  const fetcher = useCallback((body, options) => api.quoteExtraSale(reservationId, body, options), [reservationId]);
+  const fetcher = useCallback((body, options) => reservationsApi.quoteExtraSale(reservationId, body, options), [reservationId]);
   const preview = useLatestPreview({
     fetcher, draft: { requests, payment: 'later' }, enabled: open && valid, scope: reservationId, resetKey: open ? 'open' : 'closed',
   });
@@ -43,7 +43,7 @@ export default function AddProductDialog({ open, onClose, reservationId, article
     setBusy(true);
     setError('');
     try {
-      const result = await api.sellExtra(reservationId, { requests, payment: 'later', acceptedTotalCents: quote.totalCents });
+      const result = await reservationsApi.sellExtra(reservationId, { requests, payment: 'later', acceptedTotalCents: quote.totalCents });
       onSold(result.saleDetail);
       onClose();
     } catch (err) {

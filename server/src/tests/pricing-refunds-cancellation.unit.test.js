@@ -4,9 +4,9 @@
 // the requalification avoir with its indemnity. Old paths re-export. No DB, plain objects.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const cancellation = require('../utils/pricing/refunds/cancellation');
-const cancelReservation = require('../utils/cancelReservation');
-const legacy = require('../utils/cancellationRequalification');
+const cancellation = require('../domains/pricing/utils/pricing/refunds/cancellation');
+const cancelReservation = require('../domains/reservations/utils/cancelReservation');
+const legacy = require('../domains/reservations/utils/cancellationRequalification');
 
 const {
   buildCancellationRequalification, resolveCancellationReason, givenBackByBucket, keptSignature, cashDepositKeptOf, givenBackSinceCancelOf,

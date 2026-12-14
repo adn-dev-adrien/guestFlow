@@ -250,11 +250,11 @@ test('rule 20: the invoice-style recap — date, number, each line with quantity
     `dont TVA 10 % : ${require('../voucherRules').formatEuros(JSON.parse(voucher.vatLines).find((l) => l.ratePercent === 10).vatCents)}`,
     `dont TVA 20 % : ${require('../voucherRules').formatEuros(JSON.parse(voucher.vatLines).find((l) => l.ratePercent === 20).vatCents)}`,
   ]);
-  require('../../../models/standaloneSalesModel').setExternalRate('resources', 5.5);
+  require('../../../domains/payments/models/standaloneSalesModel').setExternalRate('resources', 5.5);
   try {
     assert.equal((await write()).text.split('\n').filter((l) => l.startsWith('- 1 × Bain nordique'))[0], '- 1 × Bain nordique · journée · semaine · 95,00 € TTC l’unité · TVA 20 % · 95,00 €', 'a rate that moved since changes nothing');
   } finally {
-    require('../../../models/standaloneSalesModel').setExternalRate('resources', 20);
+    require('../../../domains/payments/models/standaloneSalesModel').setExternalRate('resources', 20);
   }
 });
 

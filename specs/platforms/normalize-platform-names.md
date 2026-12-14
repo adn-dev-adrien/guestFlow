@@ -87,15 +87,15 @@ Worked examples (from the prod-copy DB and probable future inputs):
 
 ### 3.2 Write-site hooks
 
-8. **`server/src/models/propertyIcalModel.js`**: in `createSource` and
+8. **`server/src/domains/calendar/models/propertyIcalModel.js`**: in `createSource` and
    `updateSource`, format `body.platformLabel` before persisting to
    `ical_sources.platformLabel`. The existing
    `platformsModel.upsertByName(input.platformLabel)` hook downstream sees
    the already-normalized value.
-9. **`server/src/models/reservationsModel.js`**: in `insertReservation` and
+9. **`server/src/domains/reservations/models/reservationsModel.js`**: in `insertReservation` and
    `updateReservation`, format `payload.platform` before persisting to
    `reservations.platform`. Direct bookings stay as `'direct'` (rule 1).
-10. **`server/src/models/platformsModel.js`** `upsertByName` formats its
+10. **`server/src/domains/calendar/models/platformsModel.js`** `upsertByName` formats its
     input. Belt-and-suspenders: even if a caller passes a raw value, the
     inserted row carries the canonical name.
 
@@ -177,13 +177,12 @@ Worked examples (from the prod-copy DB and probable future inputs):
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/platformNameFormat.js` | C | NEW — `formatPlatformName(input)` implementing rules 1–7. Pure function. |
-| `server/src/models/` | `server/src/models/propertyIcalModel.js` | T | Format `platformLabel` before INSERT / UPDATE. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Format `platform` before INSERT / UPDATE. |
-| `server/src/models/` | `server/src/models/platformsModel.js` | T | `upsertByName` formats input. |
+| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/platformNameFormat.js` | C | NEW — `formatPlatformName(input)` implementing rules 1–7. Pure function. |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/propertyIcalModel.js` | T | Format `platformLabel` before INSERT / UPDATE. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Format `platform` before INSERT / UPDATE. |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/platformsModel.js` | T | `upsertByName` formats input. |
 | `server/src/database.js` | `server/src/database.js` | T | One-shot `platform_names_normalized_v1` migration (rules 11–17). |
 | `server/src/tests/` | `server/src/tests/platform-name-format.unit.test.js` | C | 12-ish cases on the formatter (every row of the §3.1 table + a few edge cases). |
-| `server/src/tests/` | `server/src/tests/platforms-model-normalization.unit.test.js` | C | Migration: conflict merge with non-NULL account winning, all 3 tables updated in lockstep, idempotency. |
 
 ### 4.2 Client side
 
@@ -365,7 +364,7 @@ the per-platform tourist-tax write (`setTouristTaxCollection`) updates one row w
 read (`listForProperty`, last-wins map) reflects the other → the operator's mode change **silently
 doesn't apply**.
 
-**Fix.** A new util `utils/platformSlugDedupMigration.runPlatformSlugDedup(db)` runs on **every boot**
+**Fix.** A new util `migrations/platformSlugDedupMigration.runPlatformSlugDedup(db)` runs on **every boot**
 (idempotent — a no-op once clean), called from `database.js` after the one-shot normalization:
 - groups `platforms` rows by canonical name (`formatPlatformName`);
 - keeps the canonical-named row (else the lowest id) as the survivor;
@@ -436,7 +435,7 @@ Two structural holes made it survivable:
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `models/` | `models/propertyIcalModel.js` | T | Derives `platformName` once per source; the 2 INSERT branches + the drift UPDATE write it (rule 18). |
-| `utils/` | `utils/platformSlugDedupMigration.js` | T | Second pass normalising name-based references, catalogue spelling preferred (rule 19). |
+| `utils/` | `migrations/platformSlugDedupMigration.js` | T | Second pass normalising name-based references, catalogue spelling preferred (rule 19). |
 | `database.js` | `database.js` | T | Boot log carries the new `normalisedRefs` counter. |
 | `constants/` | `client/src/constants/platforms.js` | T | `formatPlatformLabel` capitalises; NEW `mergePlatformVariants` (rule 20). |
 | `components/` | `client/src/components/CumulativeMonthCalendar.jsx` | T | The legend consumes `mergePlatformVariants` instead of a raw-string `Map`. |
@@ -513,7 +512,7 @@ two slugs.
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `models/` | `models/propertyIcalModel.js` | T | `resolveSourceInput` drops the sentence-case pass (rule 22). |
-| `utils/` | `utils/platformSlugDedupMigration.js` | T | Groups by compact slug; the most-referenced row survives (segments only between unreferenced rows); compensations re-pointed too (rule 23). |
+| `utils/` | `migrations/platformSlugDedupMigration.js` | T | Groups by compact slug; the most-referenced row survives (segments only between unreferenced rows); compensations re-pointed too (rule 23). |
 
 ### Test plan
 

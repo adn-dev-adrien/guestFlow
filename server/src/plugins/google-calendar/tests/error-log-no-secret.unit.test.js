@@ -16,7 +16,7 @@ const { create } = require('../sync');
 const { buildController } = require('../controller');
 
 const SECRET = 'REFRESH_XYZ';
-const { localIsoDate } = require('../../../utils/localDate');
+const { localIsoDate } = require('../../../shared/localDate');
 
 const dayFromToday = (n) => localIsoDate(new Date(Date.now() + n * 86400000));
 

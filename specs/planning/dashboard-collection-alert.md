@@ -18,7 +18,7 @@ column red as soon as `paymentComplete` is false, on both the arrivals table
 and the departures table ([:311](../client/src/pages/Dashboard.js#L311), [:337](../client/src/pages/Dashboard.js#L337)).
 
 `paymentComplete` / `remainingDue` come from
-[computePaymentStatus](../../server/src/utils/paymentStatus.js#L19-L49), which nets **only** the deposit
+[computePaymentStatus](../../server/src/domains/payments/utils/paymentStatus.js#L19-L49), which nets **only** the deposit
 and the balance out of `finalPrice`:
 
 ```js
@@ -30,7 +30,7 @@ Two consequences make the red signal useless in daily operation:
 1. **Platform bookings are red by construction.** Airbnb / Booking / Lodgify pay the rental **after
    the stay** — a single transfer, no deposit
    ([accounting-platform-commission-and-no-deposit.md](../accounting/accounting-platform-commission-and-no-deposit.md) §1.2,
-   [pricing.js:1715-1741](../../server/src/utils/pricing.js#L1715-L1741) forces `depositAmount = 0` and
+   [pricing.js:1715-1741](../../server/src/domains/pricing/utils/pricing.js#L1715-L1741) forces `depositAmount = 0` and
    routes everything to the balance). So on the arrival day the balance is legitimately unpaid, and
    the dashboard screams red for a perfectly normal situation. Every platform arrival is red, every
    day → the operator has learned to ignore the column entirely.
@@ -39,7 +39,7 @@ Two consequences make the red signal useless in daily operation:
    rule 1bis: `finalPrice = brut + complement`). A reservation carrying a complement therefore stays
    red « Manquant X € » **even after the complement has been collected** — `complementPaid`,
    `complementPaidCash` and `endOfStayComplementPaid` are never read. The correct 4-bucket arithmetic
-   already exists in [financeModel.js:73-88](../../server/src/models/financeModel.js#L73-L88)
+   already exists in [financeModel.js:73-88](../../server/src/domains/finance/models/financeModel.js#L73-L88)
    (`remainingToPay` / `isSettled`, [finance-operational-remaining-to-pay.md](../accounting/finance-operational-remaining-to-pay.md)),
    but only the Finances page consumes it — §8 of that spec explicitly left the dashboard out.
 
@@ -110,17 +110,17 @@ are shown as plain information, never as an alert.
 
 14. Unchanged: the « Paiements » column stays hidden for a reception-only user
     ([reception-role-checkin-only.md](../sas/reception-role-checkin-only.md) §3.3), and the new payload
-    block is **not** whitelisted in [receptionView.js](../../server/src/utils/receptionView.js) — it
+    block is **not** whitelisted in [receptionView.js](../../server/src/domains/reservations/utils/receptionView.js) — it
     carries deposit/balance states, which reception must never receive. The client must therefore
     tolerate the block being absent.
 
 **Edge cases:**
 - Complement paid in caisse interne (`complementPaidCash = 1`) → settled, no alert (rule 1). The cash
   flag already implies `complementPaid = 1` at persistence time
-  ([complementPayment.js:24](../../server/src/utils/complementPayment.js#L24)), but the rule reads both
+  ([complementPayment.js:24](../../server/src/domains/reservations/utils/complementPayment.js#L24)), but the rule reads both
   so a hand-edited row can't produce a false alert.
 - Complement deferred **and** already paid → `buildCheckoutComplement` drops `deferred`
-  ([checkoutComplement.js:43-45](../../server/src/utils/checkoutComplement.js#L43-L45)); nothing to
+  ([checkoutComplement.js:43-45](../../server/src/domains/reservations/utils/checkoutComplement.js#L43-L45)); nothing to
   collect, no alert on either list.
   *Reading 2026-11-08 (audit R30-M-L1):* since defer rule 24 the block keeps `deferred` over a
   complement collected at a 0 € end of stay (the merged paid card), so `buildOperationalCollection`
@@ -146,18 +146,18 @@ are shown as plain information, never as an alert.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/reservationSettlement.js` | C | Extracted from `server/src/models/financeModel.js`: the single source of truth for per-bucket settlement (`bucketStates`, `isSettled`, `remainingToPay`, `platformCommission`). Pure. |
-| `server/src/utils/` | `server/src/utils/operationalCollection.js` | C | Builds the day-of-operations collection block: `{ arrival, departure, platformSettled }` from a detailed reservation + its `checkoutComplement`. Pure. |
-| `server/src/models/` | `server/src/models/financeModel.js` | T | Drops its private `isSettled` / `remainingToPay` / `platformCommission` copies and consumes `server/src/utils/reservationSettlement.js` — behavior identical (the 38-test finance suite is untouched and green), one implementation. `totalSejour` / `comptaCollected` stay local: they are finance-specific shaping, not settlement rules. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `getByIdWithDetails` attaches `reservation.operationalCollection` right after `checkoutComplement`. |
-| `server/src/utils/` | `server/src/utils/receptionView.js` | — | **No change** — the whitelist drops `operationalCollection` automatically (rule 14). |
-| `server/src/utils/` | `server/src/utils/paymentStatus.js` | — | **No change** — `remainingDue` / `paymentComplete` keep their current semantics for their other consumers (list payload, planning, emails). |
-| `server/src/routes/`, `server/src/controllers/`, `server/src/middleware/`, `server/src/database.js` | — | — | (none) |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationSettlement.js` | C | Extracted from `server/src/domains/finance/models/financeModel.js`: the single source of truth for per-bucket settlement (`bucketStates`, `isSettled`, `remainingToPay`, `platformCommission`). Pure. |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/operationalCollection.js` | C | Builds the day-of-operations collection block: `{ arrival, departure, platformSettled }` from a detailed reservation + its `checkoutComplement`. Pure. |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | Drops its private `isSettled` / `remainingToPay` / `platformCommission` copies and consumes `server/src/domains/reservations/utils/reservationSettlement.js` — behavior identical (the 38-test finance suite is untouched and green), one implementation. `totalSejour` / `comptaCollected` stay local: they are finance-specific shaping, not settlement rules. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `getByIdWithDetails` attaches `reservation.operationalCollection` right after `checkoutComplement`. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/receptionView.js` | — | **No change** — the whitelist drops `operationalCollection` automatically (rule 14). |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentStatus.js` | — | **No change** — `remainingDue` / `paymentComplete` keep their current semantics for their other consumers (list payload, planning, emails). |
+| `server/src/domains/reservations/routes/`, `server/src/domains/reservations/controllers/`, `server/src/middleware/`, `server/src/database.js` | — | — | (none) |
 
 **Notes:**
-- `server/src/utils/operationalCollection.js` never re-derives amounts: it reads `complementAmount`,
+- `server/src/domains/payments/utils/operationalCollection.js` never re-derives amounts: it reads `complementAmount`,
   `endOfStayComplementAmount` and the already-built `checkoutComplement`. No pricing logic moves.
-- Extracting `server/src/utils/reservationSettlement.js` is required by the "touch it, extract it" policy (CLAUDE.md
+- Extracting `server/src/domains/reservations/utils/reservationSettlement.js` is required by the "touch it, extract it" policy (CLAUDE.md
   §6.1) and prevents a second divergent copy of the settlement rules.
 - `remainingToPay` deliberately keeps the **raw-flag** arithmetic of the original rather than gating
   on `bucketStates().applicable`: the commission of a zero-amount échéance must still be subtracted,
@@ -173,7 +173,7 @@ are shown as plain information, never as an alert.
 | `client/src/pages/` | `client/src/pages/Dashboard.jsx` | T | Renders `operationalCollection` in the 4 payment cells (arrival row/card, departure row/card); the local `arrivalPaymentText` helper is replaced by a shared renderer. |
 | `client/src/components/` | `client/src/components/CollectionStatusCell.jsx` | C | Generic « what's left to collect » cell: alert line + neutral bucket detail + optional platform chip. Used 4× here (table cell / mobile card × arrivals / departures). |
 | `client/src/components/` | `client/src/components/StatusBadge.jsx` | — | Consumed as-is for the « Réglé par la plateforme » chip. |
-| `client/src/hooks/`, `services/`, `client/src/utils/`, `client/src/constants/`, `styles/`, `client/src/api.js` | — | — | (none — the field rides on the existing `GET /reservations/:id`) |
+| `client/src/hooks/`, `services/`, `client/src/utils/`, `client/src/constants/`, `styles/`, `client/src/services/calendarApi.js` | — | — | (none — the field rides on the existing `GET /reservations/:id`) |
 
 **Component reuse declaration:**
 

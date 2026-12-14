@@ -2,10 +2,10 @@
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const db = require('../database');
-const { buildReservationEngineInput } = require('../utils/reservationEngineInput');
-const { calculateReservationQuote } = require('../utils/pricing');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
-const { todayIso } = require('../utils/localDate');
+const { buildReservationEngineInput } = require('../domains/reservations/utils/reservationEngineInput');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
 
 db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled) VALUES (9301, 'Doublons', 8, 0)").run();
 db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (9301, 'Camille', 'Doublon')").run();

@@ -4,9 +4,9 @@ import { vi } from 'vitest';
 import { render, screen, act, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../api', () => ({ __esModule: true, default: { getEmailSequenceSimulation: vi.fn() } }));
+vi.mock('../../services/emailsApi', () => ({ __esModule: true, emailsApi: { getEmailSequenceSimulation: vi.fn() } }));
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import EmailSequenceSimulation from '../EmailSequenceSimulation';
 
 const result = (name) => ({
@@ -17,7 +17,7 @@ const result = (name) => ({
 test('the late simulation of the range left is dropped', async () => {
   let finishFirst;
   let calls = 0;
-  api.getEmailSequenceSimulation.mockImplementation(() => {
+  emailsApi.getEmailSequenceSimulation.mockImplementation(() => {
     calls += 1;
     return calls === 1 ? new Promise((resolve) => { finishFirst = resolve; }) : Promise.resolve(result('Nouvelle plage'));
   });

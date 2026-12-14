@@ -2,7 +2,7 @@
 // `refunds/owed.js`: the same keys, in the same order, as the literals the poller wrote inline.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const owed = require('../utils/pricing/refunds/owed');
+const owed = require('../domains/pricing/utils/pricing/refunds/owed');
 
 test('rule 72 — a second paid link: the part to give back, null for the whole link', () => {
   assert.deepEqual(owed.duplicatePayment(), { duplicateCents: null });

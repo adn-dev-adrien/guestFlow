@@ -6,9 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { setup, call } = require('./emailTextsFixture');
-const { buildController } = require('../controllers/emailTextsController');
-const emailTextsCsv = require('../utils/emailTextsCsv');
-const arrivalFactsModel = require('../models/propertyArrivalFactsModel');
+const { buildController } = require('../domains/emails/controllers/emailTextsController');
+const emailTextsCsv = require('../domains/emails/utils/emailTextsCsv');
+const arrivalFactsModel = require('../domains/reservations/models/propertyArrivalFactsModel');
 
 const translator = { isAvailable: () => false };
 const HEADER = '﻿email;clé;description;français;english;texte par défaut (FR)\r\n';

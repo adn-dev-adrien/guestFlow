@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const settingsModel = require('../models/settingsModel');
-const { shapeResponse } = require('../utils/settingsResponse');
+const settingsModel = require('../domains/settings/models/settingsModel');
+const { shapeResponse } = require('../domains/settings/utils/settingsResponse');
 
 /**
  * Booking-notification settings (specs/site/site-booking-notifications.md §5). Non-secret columns

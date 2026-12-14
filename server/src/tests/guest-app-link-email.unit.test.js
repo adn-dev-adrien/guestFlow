@@ -6,15 +6,15 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, freshProperty, addStay, inDays } = require('./datesTakenFixture');
-const templatesModel = require('../models/emailTemplatesModel');
-const logModel = require('../models/emailLogModel');
+const templatesModel = require('../domains/emails/models/emailTemplatesModel');
+const logModel = require('../domains/emails/models/emailLogModel');
 const { requirePlugins } = require('../plugins/sdk/testing');
 
 if (!requirePlugins(['guest-app', 'hourly-resources'])) return;
 
-const { sendStayAppLink } = require('../utils/guestAppLinkMail');
-const { DEFAULT_TEMPLATES, EVENT_TRIGGERED_STABLE_KEYS, pluginsOfTemplate } = require('../utils/defaultEmailTemplatesRegistry');
-const { VARIABLES, templateAllowed } = require('../utils/templateTokens');
+const { sendStayAppLink } = require('../domains/emails/utils/guestAppLinkMail');
+const { DEFAULT_TEMPLATES, EVENT_TRIGGERED_STABLE_KEYS, pluginsOfTemplate } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { VARIABLES, templateAllowed } = require('../domains/emails/utils/templateTokens');
 const { renderLikeCore } = require('./outsideMailFixtures');
 const { buildStayLinksController } = require('../plugins/guest-app/controllers/stayLinksController');
 const { buildBathAdminController } = require('../plugins/guest-app/controllers/bathAdminController');
@@ -255,7 +255,7 @@ test('rule 6 — the bath route refuses a booking with no address and sends noth
 });
 
 // ── Rule 2bis — `{{appOccasion}}`: what the link is for, with its date, in the mail's language.
-const { stayOccasion, sessionOccasion } = require('../utils/guestAppLinkMail');
+const { stayOccasion, sessionOccasion } = require('../domains/emails/utils/guestAppLinkMail');
 
 test('rule 2bis — the token is declared for this template only and both seeded sides open with it', () => {
   assert.deepEqual(VARIABLES.filter((v) => v.name === 'appOccasion').map((v) => v.templates), [[KEY]]);
@@ -326,7 +326,7 @@ test('rule 7 — an old row `session-booking:booking-<id>` is sent again as the 
 
 // ── Rule 2 — the names this template reads are the ones both sends supply.
 test('rule 2 — « Lien de l’application » offers and accepts only what the stay send and the bath send both supply', () => {
-  const { chipsForTemplate } = require('../utils/templateTokens');
+  const { chipsForTemplate } = require('../domains/emails/utils/templateTokens');
   const allowed = templateAllowed(KEY);
   ['clientFirstName', 'companyName', 'appUrl', 'appOccasion', 'companyPhone', 'senderName'].forEach((name) => assert.ok(allowed.tokens.includes(name), name));
   ['propertyName', 'clientLastName', 'stayAppUrl', 'sessionAppUrl', 'paymentLink', 'startDate'].forEach((name) => assert.equal(allowed.tokens.includes(name), false, name));
@@ -337,7 +337,7 @@ test('rule 2 — « Lien de l’application » offers and accepts only what the 
 
 test('rule 2 — every name the template may use is supplied by the bath send too', async () => {
   const { createPublicSessionService } = require('../plugins/hourly-resources/publicSessionService');
-  const { renderOutsideMail } = require('../utils/outsideMailTemplates');
+  const { renderOutsideMail } = require('../domains/emails/utils/outsideMailTemplates');
   const sent = [];
   const service = createPublicSessionService({
     db: { prepare: () => ({ get: () => ({ saleRef: 'standalone:41' }) }) },
@@ -397,7 +397,7 @@ test('rule 5 — the bath send refuses when the template has no English version,
   });
   await service.sendAppLink({ bookingId: 9, to: 'lea@example.test' });
   assert.equal(asked, 'refuse');
-  const core = require('../utils/outsideMailTemplates');
+  const core = require('../domains/emails/utils/outsideMailTemplates');
   const noEnglish = { ...DEFAULT_TEMPLATES.find((t) => t.stableKey === KEY), subjectEn: '', bodyEn: '' };
   assert.equal(core.renderOutsideMail(noEnglish, { lang: 'en', onEnglishMissing: 'refuse' }).englishMissing, true, 'the core reports it, and `sendTemplate` throws ENGLISH_VERSION_MISSING on « refuse »');
 });

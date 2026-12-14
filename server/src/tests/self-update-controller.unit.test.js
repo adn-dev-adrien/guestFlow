@@ -4,11 +4,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const controller = require('../controllers/systemController');
-const { createUpdateStateModel } = require('../models/updateStateModel');
-const { resolvePaths } = require('../utils/deploymentPaths');
-const { getAppVersion } = require('../utils/appVersion');
-const { phaseLabel, errorMessage } = require('../constants/updatePhases');
+const controller = require('../domains/settings/controllers/systemController');
+const { createUpdateStateModel } = require('../domains/settings/models/updateStateModel');
+const { resolvePaths } = require('../db/deploymentPaths');
+const { getAppVersion } = require('../domains/settings/utils/appVersion');
+const { phaseLabel, errorMessage } = require('../domains/settings/constants/updatePhases');
 
 const { buildVersionInfo, buildStatus, healthUrl, stagingErrorMessage } = controller.__test;
 

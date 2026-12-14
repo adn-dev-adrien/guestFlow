@@ -7,9 +7,9 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 
 const { freshSettings } = require('./qontoSettingsFixture');
-const { applyQontoCredentials } = require('../../../utils/qonto/qontoService');
-const { ensureWebhookSubscription, forgetWebhookSubscription } = require('../../../utils/qonto/qontoWebhookRegistrar');
-const { createQontoSettingsController } = require('../../../utils/qonto/qontoSettingsController');
+const { applyQontoCredentials } = require('../../../domains/payments/utils/qonto/qontoService');
+const { ensureWebhookSubscription, forgetWebhookSubscription } = require('../../../domains/payments/utils/qonto/qontoWebhookRegistrar');
+const { createQontoSettingsController } = require('../../../domains/payments/utils/qonto/qontoSettingsController');
 
 const PUBLIC_URL = 'https://gf.example';
 const CALLBACK_URL = `${PUBLIC_URL}/api/payments/qonto/webhook`;

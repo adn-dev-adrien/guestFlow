@@ -6,8 +6,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { setup, call } = require('./emailTextsFixture');
-const { tagText, split, strip, hasTag } = require('../utils/previewTags');
-const { tokenError, templateAllowed } = require('../utils/templateTokens');
+const { tagText, split, strip, hasTag } = require('../domains/emails/utils/previewTags');
+const { tokenError, templateAllowed } = require('../domains/emails/utils/templateTokens');
 
 const TAG = /[\uE000-\uE002]/;
 

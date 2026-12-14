@@ -7,18 +7,18 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const f = require('./ledgerFixture');
-const devisModel = require('../models/devisModel');
-const installmentsModel = require('../models/installmentsModel');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const emailLogModel = require('../models/emailLogModel');
-const emailManualQueueModel = require('../models/emailManualQueueModel');
-const guestEmailSendsModel = require('../models/guestEmailSendsModel');
-const settingsModel = require('../models/settingsModel');
-const { confirmDevisPayment } = require('../utils/devisPaymentConfirmation');
-const { planNotices, runInstallmentNotices, syncQueue, defaultSendNotice } = require('../utils/installmentNoticeRunner');
-const { templateAutoSends, anyTemplateAutoSends } = require('../utils/autoSendPolicy');
-const { PAYMENT_STABLE_KEYS, EVENT_TRIGGERED_STABLE_KEYS, DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const devisModel = require('../domains/devis/models/devisModel');
+const installmentsModel = require('../domains/payments/models/installmentsModel');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const emailLogModel = require('../domains/emails/models/emailLogModel');
+const emailManualQueueModel = require('../domains/emails/models/emailManualQueueModel');
+const guestEmailSendsModel = require('../domains/emails/models/guestEmailSendsModel');
+const settingsModel = require('../domains/settings/models/settingsModel');
+const { confirmDevisPayment } = require('../domains/devis/utils/devisPaymentConfirmation');
+const { planNotices, runInstallmentNotices, syncQueue, defaultSendNotice } = require('../domains/payments/utils/installmentNoticeRunner');
+const { templateAutoSends, anyTemplateAutoSends } = require('../domains/emails/utils/autoSendPolicy');
+const { PAYMENT_STABLE_KEYS, EVENT_TRIGGERED_STABLE_KEYS, DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const { db, inDays } = f;
 f.seed();
@@ -96,7 +96,7 @@ test('rule 27 — sent once per installment: a second pass the same day, or the 
 test('rule 27 — not sent when the installment is paid, the stay cancelled, the guest arrived or the plan removed', () => {
   const dueFor = (stay) => planNotices({ database: db, today: addDaysToIsoDate(stay.plan[1].dueDate, -7) }).filter((e) => e.reservationId === stay.stayId && e.number === 2);
   const exclusions = {
-    paid: (s) => require('../utils/installmentPayment').recordInstallmentPayment({ db, emit() {} }, { installmentId: s.plan[1].id, paidDate: s.plan[1].dueDate, method: 'transfer' }),
+    paid: (s) => require('../domains/payments/utils/installmentPayment').recordInstallmentPayment({ db, emit() {} }, { installmentId: s.plan[1].id, paidDate: s.plan[1].dueDate, method: 'transfer' }),
     cancelled: (s) => db.prepare("UPDATE reservations SET kind = 'cancelled', cancelledAt = datetime('now') WHERE id = ?").run(s.stayId),
     arrived: (s) => db.prepare('UPDATE reservations SET startDate = ? WHERE id = ?').run(addDaysToIsoDate(s.plan[1].dueDate, -7), s.stayId),
     removed: (s) => installmentsModel.deletePlan(s.stayId),
@@ -132,7 +132,7 @@ test('rule 26 — « Manuel »: the entries wait in « à valider », leave it o
   assert.ok(emailManualQueueModel.has(template.id, stayId, `installment:${plan[1].id}`));
   assert.equal(sender.sent.filter((e) => e.stableKey === 'installment_upcoming' && e.reservationId === stayId).length, 0, 'nothing leaves by itself');
   assert.ok(run.queued >= 1);
-  require('../utils/installmentPayment').recordInstallmentPayment({ db, emit() {} }, { installmentId: plan[1].id, paidDate: today, method: 'transfer' });
+  require('../domains/payments/utils/installmentPayment').recordInstallmentPayment({ db, emit() {} }, { installmentId: plan[1].id, paidDate: today, method: 'transfer' });
   syncQueue(depsWith(null), { today });
   assert.equal(emailManualQueueModel.has(template.id, stayId, `installment:${plan[1].id}`), false, 'paid: it leaves the queue');
   db.prepare("UPDATE reservation_installments SET paid = 0, paidDate = NULL WHERE id = ?").run(plan[1].id);

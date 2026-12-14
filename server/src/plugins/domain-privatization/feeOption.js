@@ -3,6 +3,8 @@
  * created by the plugin's install and found afterwards by its tag. It is linked to no property — a stay-level article that only a privatization carries.
  */
 
+const sdk = require('../sdk');
+
 const FEE_TAG = 'privatization_fee';
 const FEE_TITLE = 'Forfait privatisation';
 
@@ -13,8 +15,7 @@ const FEE_TITLE = 'Forfait privatisation';
 function ensureFeeOption(db) {
   const found = db.prepare('SELECT id FROM options WHERE autoOptionType = ? ORDER BY id LIMIT 1').get(FEE_TAG);
   if (found) return Number(found.id);
-  const created = db.prepare('INSERT INTO options (title, priceType, price, autoOptionType) VALUES (?, ?, 0, ?)').run(FEE_TITLE, 'per_night', FEE_TAG);
-  return Number(created.lastInsertRowid);
+  return sdk.core.catalogue.insertTaggedOption(db, { title: FEE_TITLE, priceType: 'per_night', autoOptionType: FEE_TAG });
 }
 
 /** The live fee option (not archived), or null: archived or untagged, a new privatization carries no forfait line (rule 13). */

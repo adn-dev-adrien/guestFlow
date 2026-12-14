@@ -10,7 +10,7 @@ const { buildRows, CSV_HEADERS } = require('../accountingExport');
 const { PLAN_DEFAULTS } = require('../accountPlan');
 const { createAccountSettings, declaredSettings, VAT_CODE_KEYS } = require('../settings');
 const { create: createPlatformAccountsModel } = require('../platformAccountsModel');
-const pluginSettings = require('../../../models/pluginSettingsModel');
+const pluginSettings = require('../../../domains/settings/models/pluginSettingsModel');
 
 function fresh() {
   const db = new Database(':memory:');

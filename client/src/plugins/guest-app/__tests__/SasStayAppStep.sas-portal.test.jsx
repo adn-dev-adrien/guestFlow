@@ -5,11 +5,13 @@
 import { screen, waitFor, fireEvent, configure } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import guestAppApi from '../guestAppApi';
 import { sasPayload, renderDialog, clickBtn } from '../../sas/__tests__/sasFixtures';
 import { previewLikeTheServer } from '../../sas/__tests__/sasPreviewFake';
 import { lacksPlugins } from '../../sdk/testing';
+
+const api = { ...reservationsApi };
 
 // The step's components load lazily (the SAS dialog, then the plugin's step): under the full suite's load that can
 // take longer than the default second.
@@ -18,8 +20,8 @@ configure({ asyncUtilTimeout: 5000 });
 const enabled = new Set();
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: (id) => enabled.has(id) }));
 
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getReservationSas: vi.fn(),
     previewArrivalSas: vi.fn(),
     commitArrivalSas: vi.fn().mockResolvedValue({ ok: true }),

@@ -8,12 +8,20 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router';
 
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getEmailTemplates: vi.fn(), getEmailTemplatesTimeline: vi.fn(), getEmailTemplate: vi.fn(), describeTemplateWhen: vi.fn(), getEmailTemplateVariables: vi.fn(), createEmailTemplate: vi.fn(),
-    updateEmailTemplate: vi.fn(), deleteEmailTemplate: vi.fn(), getPendingEmails: vi.fn(),
-    acknowledgePendingEmail: vi.fn(), previewEmail: vi.fn(), sendEmail: vi.fn(),
+vi.mock('../../services/emailsApi', () => ({
+  __esModule: true, emailsApi: {
+    getEmailTemplates: vi.fn(),
+    getEmailTemplatesTimeline: vi.fn(),
+    getEmailTemplate: vi.fn(),
+    describeTemplateWhen: vi.fn(),
+    getEmailTemplateVariables: vi.fn(),
+    createEmailTemplate: vi.fn(),
+    updateEmailTemplate: vi.fn(),
+    deleteEmailTemplate: vi.fn(),
+    getPendingEmails: vi.fn(),
+    acknowledgePendingEmail: vi.fn(),
+    previewEmail: vi.fn(),
+    sendEmail: vi.fn(),
   },
 }));
 vi.mock('../../components/DialogProvider', () => {
@@ -23,7 +31,7 @@ vi.mock('../../components/DialogProvider', () => {
 });
 vi.mock('react-router', async (importOriginal) => ({ ...(await importOriginal()), useNavigate: () => vi.fn() }));
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import EmailTemplatesPage from '../EmailTemplatesPage';
 
 const J2 = {
@@ -40,11 +48,11 @@ const CHIPS = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getEmailTemplates.mockResolvedValue([J2, CONFIRMATION]);
-  api.getEmailTemplatesTimeline.mockResolvedValue({ groups: [{ id: 'booking', label: 'À la réservation', templates: [CONFIRMATION] }, { id: 'before', label: 'Avant l’arrivée', templates: [J2] }] });
-  api.getEmailTemplate.mockImplementation(async (id) => [J2, CONFIRMATION].find((t) => t.id === id));
-  api.getEmailTemplateVariables.mockResolvedValue(CHIPS);
-  api.getPendingEmails.mockResolvedValue([]);
+  emailsApi.getEmailTemplates.mockResolvedValue([J2, CONFIRMATION]);
+  emailsApi.getEmailTemplatesTimeline.mockResolvedValue({ groups: [{ id: 'booking', label: 'À la réservation', templates: [CONFIRMATION] }, { id: 'before', label: 'Avant l’arrivée', templates: [J2] }] });
+  emailsApi.getEmailTemplate.mockImplementation(async (id) => [J2, CONFIRMATION].find((t) => t.id === id));
+  emailsApi.getEmailTemplateVariables.mockResolvedValue(CHIPS);
+  emailsApi.getPendingEmails.mockResolvedValue([]);
 });
 
 const renderPage = () => render(<MemoryRouter><EmailTemplatesPage /></MemoryRouter>);
@@ -56,7 +64,7 @@ test('rule 16: « Quand » reads the server label — « À la réservation », 
 });
 
 test('rule 17: the body shows labels, no {{#if}}; a typed edit is saved as tokens', async () => {
-  api.updateEmailTemplate.mockResolvedValue({});
+  emailsApi.updateEmailTemplate.mockResolvedValue({});
   renderPage();
   fireEvent.click(await screen.findByRole('button', { name: 'Plus d’actions : Accès et arrivée' }));
   fireEvent.click(screen.getByRole('menuitem', { name: 'Modifier le modèle' }));
@@ -65,11 +73,11 @@ test('rule 17: the body shows labels, no {{#if}}; a typed edit is saved as token
   expect(document.body.textContent).not.toMatch(/\{\{#if/);
   fireEvent.change(body, { target: { value: 'Salut ⟦Prénom du voyageur⟧' } });
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.updateEmailTemplate).toHaveBeenCalledWith(1, expect.objectContaining({ body: 'Salut {{clientFirstName}}', subject: 'À {{arrivalWeekday}}' })));
+  await waitFor(() => expect(emailsApi.updateEmailTemplate).toHaveBeenCalledWith(1, expect.objectContaining({ body: 'Salut {{clientFirstName}}', subject: 'À {{arrivalWeekday}}' })));
 });
 
 test('rule 17: a refusal lands under its field, in labels', async () => {
-  api.updateEmailTemplate.mockRejectedValue(Object.assign(new Error('x'), { field: 'body', message: 'Variable inconnue : {{prenom}}' }));
+  emailsApi.updateEmailTemplate.mockRejectedValue(Object.assign(new Error('x'), { field: 'body', message: 'Variable inconnue : {{prenom}}' }));
   renderPage();
   fireEvent.click(await screen.findByRole('button', { name: 'Plus d’actions : Accès et arrivée' }));
   fireEvent.click(screen.getByRole('menuitem', { name: 'Modifier le modèle' }));
@@ -79,8 +87,8 @@ test('rule 17: a refusal lands under its field, in labels', async () => {
 });
 
 test('rule 18: a pending email has its own « Envoyer » button', async () => {
-  api.getPendingEmails.mockResolvedValue([{ templateId: 1, reservationId: 100, templateName: 'Séquence — J-2', clientFullName: 'Jane S.', clientEmail: 'jane@s.com', propertyName: 'Villa A', startDate: '2026-07-10' }]);
-  api.previewEmail.mockResolvedValue({ to: 'jane@s.com', subject: 'Sujet', body: 'Corps', missingVariables: [] });
+  emailsApi.getPendingEmails.mockResolvedValue([{ templateId: 1, reservationId: 100, templateName: 'Séquence — J-2', clientFullName: 'Jane S.', clientEmail: 'jane@s.com', propertyName: 'Villa A', startDate: '2026-07-10' }]);
+  emailsApi.previewEmail.mockResolvedValue({ to: 'jane@s.com', subject: 'Sujet', body: 'Corps', missingVariables: [] });
   renderPage();
   const card = (await screen.findByText('Emails à envoyer')).closest('.MuiCard-root');
   fireEvent.click(within(card).getByRole('button', { name: 'Envoyer' }));

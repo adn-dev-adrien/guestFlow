@@ -8,7 +8,7 @@ const {
   buildRefundableLines,
   validateRefundPayload,
   refundedByKey,
-} = require('../utils/refunds');
+} = require('../domains/finance/utils/refunds');
 
 // A stay at 480 € = 380 € accommodation + 72 € breakfasts (6 × 12) + 28 € vélos, plus 13,20 € of tax.
 const STAY = {

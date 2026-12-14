@@ -13,7 +13,7 @@ const silent = console.log;
 console.log = () => {};
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const { availablePushChannels, isDeclaredPushChannel } = require('../utils/pushChannels');
+const { availablePushChannels, isDeclaredPushChannel } = require('../domains/emails/utils/pushChannels');
 console.log = silent;
 
 let live = new Set();

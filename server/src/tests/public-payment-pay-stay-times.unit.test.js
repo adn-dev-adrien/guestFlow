@@ -6,8 +6,8 @@
 const { db, inDays, freshProperty, addStay } = require('./datesTakenFixture');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const paymentProviders = require('../utils/paymentProviders');
-const { pay } = require('../controllers/public/publicPaymentController');
+const paymentProviders = require('../domains/payments/utils/paymentProviders');
+const { pay } = require('../domains/payments/controllers/public/publicPaymentController');
 
 function propertyWithSeason() {
   const propertyId = freshProperty();

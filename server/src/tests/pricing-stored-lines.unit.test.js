@@ -1,13 +1,13 @@
-// specs/pricing/pricing-components.md §3 rules 2 and 72 — the stored-format parsers live in `utils/pricing/storedLines.js`: SETTLEMENT
+// specs/pricing/pricing-components.md §3 rules 2 and 72 — the stored-format parsers live in `domains/pricing/utils/pricing/storedLines.js`: SETTLEMENT
 // re-exports them (so `midStayExtras` and every caller are unchanged) and REFUNDS reads them there, never through SETTLEMENT.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const storedLines = require('../utils/pricing/storedLines');
-const settlement = require('../utils/pricing/settlement');
-const midStayExtras = require('../utils/midStayExtras');
+const storedLines = require('../domains/pricing/utils/pricing/storedLines');
+const settlement = require('../domains/pricing/utils/pricing/settlement');
+const midStayExtras = require('../domains/reservations/utils/midStayExtras');
 
 test('rule 72 — extraLineKey keys an option, a resource, a custom line by its normalised label, and nothing else', () => {
   const { extraLineKey } = storedLines;
@@ -48,7 +48,7 @@ test('rule 72 — SETTLEMENT and midStayExtras re-export the very same functions
 });
 
 test('rule 72 — no file of refunds/ reaches SETTLEMENT, directly or through the midStayExtras shim', () => {
-  const dir = path.join(__dirname, '..', 'utils', 'pricing', 'refunds');
+  const dir = path.join(__dirname, '..', 'domains', 'pricing', 'utils', 'pricing', 'refunds');
   for (const file of fs.readdirSync(dir).filter((name) => name.endsWith('.js'))) {
     const code = fs.readFileSync(path.join(dir, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     for (const [, target] of code.matchAll(/require\('([^']+)'\)/g)) {

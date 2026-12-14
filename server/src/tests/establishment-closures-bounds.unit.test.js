@@ -10,14 +10,14 @@ const path = require('path');
 
 process.env.DB_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gf-closure-bounds-')), 'g.db');
 const db = require('../database');
-const { validateRange, MAX_CLOSURE_DAYS, MESSAGES } = require('../utils/establishmentClosuresValidation');
-const establishmentClosuresModel = require('../models/establishmentClosuresModel');
-const { computeBlockedDates } = require('../utils/blockedDates');
-const reservationsController = require('../controllers/reservationsController');
+const { validateRange, MAX_CLOSURE_DAYS, MESSAGES } = require('../domains/calendar/utils/establishmentClosuresValidation');
+const establishmentClosuresModel = require('../domains/calendar/models/establishmentClosuresModel');
+const { computeBlockedDates } = require('../domains/reservations/utils/blockedDates');
+const reservationsController = require('../domains/reservations/controllers/reservationsController');
 const { seedClosures, call } = require('./closureConflictsFixture');
 
 const plusDays = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
-const TODAY = require('../utils/localDate').todayIso();
+const TODAY = require('../shared/localDate').todayIso();
 const START = plusDays(TODAY, 400);
 const FAR = '9999-12-31';
 

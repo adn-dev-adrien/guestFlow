@@ -1,16 +1,15 @@
 // specs/reservations/terms-acceptance-record.md §3.7 — `{{cgvUrl}}` in guest emails (pinned to the version the
-// guest accepted, else the current one) and the one-shot migration of the stored confirmation template.
+// guest accepted, else the current one) and the confirmation template that carries it.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const { buildContext } = require('../utils/emailContextBuilder');
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
-const { loadTermsVersion } = require('../utils/reservationEmailGraph');
-const { runConfirmationCgvLinkMigration, insertCgvParagraph } = require('../utils/migrateConfirmationCgvLink');
-const { CONFIRMATION_BODY, CGV_SENTENCE_FR } = require('../utils/guestEmailSequenceTemplates');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { loadTermsVersion } = require('../domains/reservations/utils/reservationEmailGraph');
+const { CONFIRMATION_BODY } = require('../domains/emails/utils/guestEmailSequenceTemplates');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
@@ -59,27 +58,4 @@ test('rule 26 — loadTermsVersion: the accepted version wins over the current o
 test('loadTermsVersion — a schema without the CGV tables yields no link', () => {
   const db = new Database(':memory:');
   assert.equal(loadTermsVersion(db, 1), null);
-});
-
-test('rule 27 — migration inserted before « Une question », once; EN handled; idempotent', () => {
-  const db = new Database(':memory:');
-  db.exec('CREATE TABLE email_templates (id INTEGER PRIMARY KEY, stableKey TEXT, body TEXT, bodyEn TEXT, updatedAt TEXT)');
-  db.prepare("INSERT INTO email_templates (id, stableKey, body, bodyEn) VALUES (1, 'reservation_confirmation', ?, ?)")
-    .run('Bonjour,\n\nUne question ? Appelez-nous.\n\nÀ bientôt', 'Hello,\n\nAny question? Call us.');
-  assert.equal(runConfirmationCgvLinkMigration(db), 2);
-  const row = db.prepare('SELECT body, bodyEn FROM email_templates').get();
-  assert.equal(row.body, `Bonjour,\n\n{{#if hasCgvUrl}}${CGV_SENTENCE_FR}\n\n{{/if}}Une question ? Appelez-nous.\n\nÀ bientôt`);
-  assert.match(row.bodyEn, /\{\{cgvUrl\}\}/);
-  assert.equal(runConfirmationCgvLinkMigration(db), 0);
-});
-
-test('migration — an operator who removed « Une question » gets the paragraph at the end', () => {
-  const out = insertCgvParagraph('Bonjour,\n\nÀ bientôt\n', CGV_SENTENCE_FR, 'Une question');
-  assert.equal(out, `Bonjour,\n\nÀ bientôt\n\n{{#if hasCgvUrl}}${CGV_SENTENCE_FR}{{/if}}`);
-});
-
-test('migration — no confirmation template → nothing to do', () => {
-  const db = new Database(':memory:');
-  db.exec('CREATE TABLE email_templates (id INTEGER PRIMARY KEY, stableKey TEXT, body TEXT, bodyEn TEXT, updatedAt TEXT)');
-  assert.equal(runConfirmationCgvLinkMigration(db), 0);
 });

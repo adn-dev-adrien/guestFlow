@@ -234,11 +234,11 @@ and the stock forecast knows the linen is unavailable until it actually comes ba
 
 Everything functional lives in the `linen` plugin; the `planning.days` slot and its per-day
 `load({ from, to })` contract already exist and the reception matchers already cover the new paths. The
-core is touched in four small, generic places: the SDK `api` of `client/src/api.js` gains
+core is touched in four small, generic places: the SDK `api` of `client/src/services/pluginsApi.js` gains
 `getLaundrySchedule` / `saveLaundrySchedule` / `previewLaundrySchedule` / `getLaundryPlanningDays` (the two old
 wrappers `getLaundryPlanningSummary` / `getLinenInventory` stay, thin, for a `linen` 1.1.x still installable from
 the registry); `client/src/plugins/hostModules.*` exports three more MUI components (`InputBase`,
-`ToggleButton`, `ToggleButtonGroup`); `server/src/utils/planningDateRange.js` rejects non-calendar dates
+`ToggleButton`, `ToggleButtonGroup`); `server/src/domains/calendar/utils/planningDateRange.js` rejects non-calendar dates
 (`9999-99-99` used to slip under the cap); and the manifest's `guestflow` range is `>=3.18.0 <4.0.0` (the core this repository is at) — the
 release that ships these host names and api methods.
 _(2026-11-09: the ceiling is gone; registry rule 62 (D24) has `guestflow` written as a floor only, `>=3.18.0`, and the `sdk` range judges compatibility.)_
@@ -275,7 +275,7 @@ _(2026-11-09: the ceiling is gone; registry rule 62 (D24) has `guestflow` writte
 | component | `client/src/plugins/linen/LaundryDayCard.jsx` | T | Renders `pickUp.fromTrips` and `stillAtLaundry`; drops its own « hide when empty » computation (the server decides). |
 | component | `client/src/plugins/linen/LinenShortageAlert.jsx` | T | « du … au … » from `firstShortageDate` / `lastShortageDate`, « puis d'autres périodes ». |
 | loader | `client/src/plugins/linen/planningDays.js` | T | One call to `/api/planning/laundry/days`; no `sum`, no `isShown`. |
-| services | `client/src/api.js` | T | `getLaundrySchedule`, `saveLaundrySchedule`, `previewLaundrySchedule`, `getLaundryPlanningDays`; removes `getLaundryPlanningSummary` / `getLinenInventory` (no consumer left). |
+| services | `client/src/services/calendarApi.js`, `client/src/services/pluginsApi.js` | T | `getLaundrySchedule`, `saveLaundrySchedule`, `previewLaundrySchedule`, `getLaundryPlanningDays`; removes `getLaundryPlanningSummary` / `getLinenInventory` (no consumer left). |
 | core pages / hooks / constants | — | — | None. |
 
 **Component reuse declaration:**

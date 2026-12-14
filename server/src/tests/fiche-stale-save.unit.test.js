@@ -1,6 +1,7 @@
 // specs/reservations/reservation-fiche-concurrency.md rules 1-3 — the fiche save is refused (409 STALE_FICHE) when the
 // stored stay changed since the version the form was built on, instead of rewriting every column from a
 // stale form and erasing what a plugin, the iCal sync or another tab wrote meanwhile (audit 2026-10-28).
+const { isControllerPart, forgetControllerParts } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -8,7 +9,7 @@ const path = require('path');
 const Module = require('module');
 const Database = require('better-sqlite3');
 
-const reservationsModel = require('../models/reservationsModel');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
@@ -22,14 +23,15 @@ function setup() {
   const model = reservationsModel.create(db);
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(request) {
+    if (!isControllerPart(this.filename)) return origRequire.call(this, request);
     if (request === '../models/reservationsModel') return model;
-    if (request === '../plugins/sdk/eventBus') return { emit() {} };
+    if (request === '../../../plugins/sdk/eventBus') return { emit() {} };
     return origRequire.call(this, request);
   };
   let controller;
   try {
-    delete require.cache[require.resolve('../controllers/reservationsController')];
-    controller = require('../controllers/reservationsController');
+    forgetControllerParts();
+    controller = require('../domains/reservations/controllers/reservationsController');
   } finally {
     Module.prototype.require = origRequire;
   }

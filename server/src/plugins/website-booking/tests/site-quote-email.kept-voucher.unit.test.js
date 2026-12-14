@@ -5,8 +5,8 @@ require('./isolatedDb');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./siteQuoteFixtures');
-const prepaid = require('../../../utils/prepaidSources');
-const devisModel = require('../../../models/devisModel');
+const prepaid = require('../../../domains/finance/utils/prepaidSources');
+const devisModel = require('../../../domains/devis/models/devisModel');
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 const openMailLinks = (id) => f.db.prepare("SELECT * FROM payment_links WHERE reservationId = ? AND status = 'open' AND origin = 'site-quote-mail'").all(id);

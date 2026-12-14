@@ -5,8 +5,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildVatItems, lineTotalCents, rateToBasis } = require('../utils/paymentLinkItems');
-const { storedLinkComponents } = require('../utils/storedLinkComponents');
+const { buildVatItems, lineTotalCents, rateToBasis } = require('../domains/payments/utils/paymentLinkItems');
+const { storedLinkComponents } = require('../domains/reservations/utils/storedLinkComponents');
 
 const qontoCharge = (items) => items.reduce((s, it) => s + lineTotalCents(Math.round(it.amountCents), rateToBasis(it.vatRate)), 0);
 const titles = { deposit: 'Acompte séjour', balance: 'Séjour Gite', full: 'Séjour' };

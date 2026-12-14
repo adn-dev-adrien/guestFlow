@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const { vatOf } = optionalPlugin(() => require('../plugins/hourly-resources/bookingPricing'));
-const { splitTtc } = require('../utils/pricing/vat');
+const { splitTtc } = require('../domains/pricing/utils/pricing/vat');
 
 const former = (total, rate) => { const net = Math.round((total / (1 + rate / 100)) * 100) / 100; return { amount: Math.round((total - net) * 100) / 100, net }; };
 

@@ -4,7 +4,7 @@
 // itemised on the fiche as an anonymous « Complément d'arrivée » line the total did not include.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calculateReservationQuote } = require('../utils/pricing');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { pricingAuditDb, STAY } = require('./pricingAuditFixture');
 
 // Solde 600 paid, stay raised to 700 and the 100 € complement collected; the stay is then lowered.

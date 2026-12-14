@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { connectionOptions, resolveImapHost, testConnection, readMailsFrom } = require('../plugins/sdk/mailboxReader');
-const { forbiddenReason } = require('../utils/supportSessionPolicy');
+const { forbiddenReason } = require('../domains/settings/utils/supportSessionPolicy');
 const registry = require('../plugins/sdk/registry');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
@@ -87,7 +87,7 @@ test('a support session cannot roll a plugin back, nor update it to a chosen ver
 function assertSupportLocked(plugin, fullForm) {
   registry.reset();
   plugin.register(createContext(plugin.id, { db: new Database(':memory:'), settingsModel: { get: () => '', set() {}, raw: () => '' } }));
-  const pluginSettingsModel = require('../models/pluginSettingsModel');
+  const pluginSettingsModel = require('../domains/settings/models/pluginSettingsModel');
   const originalRaw = pluginSettingsModel.raw;
   const stored = { senderAddress: fullForm.senderAddress, imapHost: '', imapPort: '', senderDomains: '', trustedAuthservId: '' };
   pluginSettingsModel.raw = (id, key) => (id === plugin.id && key in stored ? stored[key] : '');
@@ -120,7 +120,7 @@ function imapHostValidator(plugin) {
 }
 
 function assertImapHostValidation(plugin) {
-  const settingsModel = require('../models/settingsModel');
+  const settingsModel = require('../domains/settings/models/settingsModel');
   const MESSAGE = 'Un serveur du même domaine que le serveur d’envoi.';
   const withSmtp = (host, run) => {
     const original = settingsModel.decryptedSmtpSettings;

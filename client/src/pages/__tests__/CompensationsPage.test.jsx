@@ -12,9 +12,8 @@ import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/financeApi', () => ({
+  __esModule: true, financeApi: {
     getCancellationCompensations: vi.fn(),
     receiveCancellationCompensation: vi.fn(),
     updateCancellationCompensation: vi.fn(),
@@ -25,7 +24,7 @@ vi.mock('../../api', () => ({
 }));
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: vi.fn() }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import { useAuth } from '../../hooks/useAuth';
 import CompensationsPage from '../CompensationsPage';
 
@@ -45,8 +44,8 @@ const PAYLOAD = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getCancellationCompensations.mockResolvedValue(PAYLOAD);
-  api.deleteCancellationCompensation.mockResolvedValue({ ok: true });
+  financeApi.getCancellationCompensations.mockResolvedValue(PAYLOAD);
+  financeApi.deleteCancellationCompensation.mockResolvedValue({ ok: true });
 });
 
 function renderPage(roles) {
@@ -63,18 +62,18 @@ function renderPage(roles) {
 test('specs/plugins/plugins-phase-2-hosts.md rule 21 — the month picker drives the banked list; the pending list ignores it', async () => {
   const user = userEvent.setup();
   renderPage(['admin']);
-  await waitFor(() => expect(api.getCancellationCompensations).toHaveBeenCalledWith(9, 2026));
+  await waitFor(() => expect(financeApi.getCancellationCompensations).toHaveBeenCalledWith(9, 2026));
   expect(await screen.findByText('Encaissées en septembre 2026')).toBeInTheDocument();
   expect(screen.getAllByText('Septembre 2026').length).toBeGreaterThan(0);
 
   // The control exists twice in the DOM — centred in the bar on sm+, on its own strip on xs.
   await user.click(screen.getAllByRole('button', { name: 'Mois suivant' })[0]);
-  await waitFor(() => expect(api.getCancellationCompensations).toHaveBeenLastCalledWith(10, 2026));
+  await waitFor(() => expect(financeApi.getCancellationCompensations).toHaveBeenLastCalledWith(10, 2026));
   expect(await screen.findByText('Encaissées en octobre 2026')).toBeInTheDocument();
 
   await user.click(screen.getAllByRole('button', { name: 'Mois précédent' })[0]);
   await user.click(screen.getAllByRole('button', { name: 'Mois précédent' })[0]);
-  await waitFor(() => expect(api.getCancellationCompensations).toHaveBeenLastCalledWith(8, 2026));
+  await waitFor(() => expect(financeApi.getCancellationCompensations).toHaveBeenLastCalledWith(8, 2026));
   expect(await screen.findByText('Encaissées en août 2026')).toBeInTheDocument();
   expect(screen.getByText(/Claire Notin/)).toBeInTheDocument();
 });
@@ -91,7 +90,7 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 21 — the admin adds from the
   await user.click(screen.getAllByRole('button', { name: /supprimer/i })[0]);
   const confirm = await screen.findByRole('dialog', { name: /supprimer cette indemnité/i });
   await user.click(within(confirm).getByRole('button', { name: 'Supprimer' }));
-  await waitFor(() => expect(api.deleteCancellationCompensation).toHaveBeenCalledWith(1));
+  await waitFor(() => expect(financeApi.deleteCancellationCompensation).toHaveBeenCalledWith(1));
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
   await user.click(screen.getByRole('button', { name: 'Ajouter' }));

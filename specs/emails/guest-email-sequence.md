@@ -10,7 +10,7 @@
 | **Decision record** | `docs/specs/2026-09-18-guest-email-sequence.html` — the interactive review (rendered mails on real cases, the decisions below) |
 | **Related** | `specs/emails/email-automation.md`, `specs/emails/no-automatic-email-without-approval.md`, `specs/emails/email-history-rolling-window.md`, `guest-gate-access` (PR #547, closed unmerged; the shipped gate is `specs/guest-app/gate-access-sowel-connector.md`) (PR #547, see rule 34) |
 
-> **Reviewed 2026-11-26 (spec reorganization).** Rules 15, 16, 18, 19 and the Goal described the removed `emailAutoSendEnabled` master switch; they now state the per-template mode (`specs/settings/settings-rationalization.md` rule 17b; `server/src/utils/autoSendPolicy.js`, `emailTemplatesController.js:113`).
+> **Reviewed 2026-11-26 (spec reorganization).** Rules 15, 16, 18, 19 and the Goal described the removed `emailAutoSendEnabled` master switch; they now state the per-template mode (`specs/settings/settings-rationalization.md` rule 17b; `server/src/domains/emails/utils/autoSendPolicy.js`, `emailTemplatesController.js:113`).
 
 ---
 
@@ -238,7 +238,7 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
     and the eligibility (§3.2; not sent to a stay booked within the week) do not move; a template stays manual unless the operator
     chose otherwise. Plugin inactive → the paragraph renders nothing.
     - *Amended 2026-11-28 (loop R2, RR2-18):* the bath is never « offerte » / « complimentary » in the J-7 (the shipped default and the script already say « votre séance de bain nordique, »). A startup migration
-      (`utils/migrateJ7BathLine.js`, idempotent, those two exact phrases only, in `arrival_reminder_7d` alone) brings a stored template that still carries the old phrase to the same wording. Test: `j7-bath-line-migration.unit.test.js`.
+      (`migrations/migrateJ7BathLine.js`, idempotent, those two exact phrases only, in `arrival_reminder_7d` alone) brings a stored template that still carries the old phrase to the same wording. Test: `j7-bath-line-migration.unit.test.js`.
 39. **Solio's J-7 presents the stay app instead of three paragraphs** (2026-11-27, Adrien). The stored `arrival_reminder_7d`
     (FR `body`, EN `bodyEn`; subject, send mode and eligibility untouched) loses « Pour alléger les courses » (`localProductsParagraph`),
     « Vous fêtez un événement… » and « Pour commencer à rêver votre séjour… » with its map link. In their place, under `hasStayApp`, one
@@ -283,30 +283,27 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Applies the sequence schema; one-shot `guest_email_sequence_v1` |
-| `server/src/utils/` | `server/src/utils/guestEmailSequenceSchema.js` | C | The ledger table + the new columns (clients, reservations, properties, app_settings) — shared by boot and test fixtures |
-| `server/src/utils/` | `server/src/utils/migrateGuestEmailSequence.js` | C | One-shot: force-sync mails 1–3, copy past sends from `email_log` into the ledger, start the sequence today if automatic sending is already on |
-| `server/src/models/` | `server/src/models/guestEmailSendsModel.js` | C | Ledger: `claim`, `markSent`, `markFailed`, `recordOutsideSend`, `findByKey(s)`, `nextResendKey`, `countPostStayContacts`, `listStaleClaims` |
-| `server/src/models/` | `server/src/models/emailPreferencesModel.js` | C | Unsubscribe token (minted lazily), `findByToken`, `unsubscribe`, `unsubscribeUrl` |
-| `server/src/models/` | `server/src/models/stayFactsModel.js` | C | Read-only property facts: default options, available options at the property price, bath `freeMinutes`, lowest nightly price per property |
-| `server/src/models/` | `server/src/models/clientsModel.js` | T | Writes `postStayEmailsDisabled` when the payload carries it |
-| `server/src/models/` | `server/src/models/propertiesModel.js` | T | Email facts (`emailHook(En)`, `parkingDistanceMeters`, `hasWifi`, `hasFilterCoffeeMaker`); names kept as typed (no sentence-casing); article « à » |
-| `server/src/utils/` | `server/src/utils/guestEmailSequence.js` | C | **Pure** calendar: every date and exclusion of §3.2/§3.4, dedup keys, gift deadlines, French reasons |
-| `server/src/utils/` | `server/src/utils/guestEmailSequenceRunner.js` | C | `planWindow` (single eligibility path + ledger + cap), `sendSequenceMail` (claim → render → send → mark), `runSequencePass`, `simulate` |
-| `server/src/utils/` | `server/src/utils/stayContentContext.js` | C | **Pure**: included / booked / proposable per reservation (rule 20) and every composed FR/EN paragraph |
-| `server/src/utils/` | `server/src/utils/sequenceRenderContext.js` | C | Last-minute flag, season send date, gift deadline, unsubscribe link |
-| `server/src/utils/` | `server/src/utils/reservationEmailGraph.js` | C | The reservation graph every guest email renders from (moved out of `emailsController`, + stay facts) |
-| `server/src/utils/` | `server/src/utils/guestEmailSequenceTemplates.js` | C | The six templates, FR + EN |
-| `server/src/utils/` | `server/src/utils/removeLostItemsMigration.js` | C | Rule 33 removal: strips `{{lostItemsParagraph}}` from stored templates, drops `reservations.lostItems` (both idempotent) |
-| `server/src/utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js` | T | Mails 1–3 rewired on the new copy, mails 4–6 added, anchors `created` / `start` / `end` / `season` |
-| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | Merges the stay content into `{ vars, flags }` |
-| `server/src/utils/` | `server/src/utils/reservationEmailSender.js` | T | The payment confirmation goes through the sequence plan and the ledger |
-| `server/src/utils/` | `server/src/utils/emailAutoSendScheduler.js` / `server/src/utils/emailAutoSendRunner.js` | T | The 08:00 pass also runs the sequence; the legacy pass skips the sequence keys (rule 19) |
-| `server/src/utils/` | `server/src/utils/settingsValidation.js` | T | `validateMonthDay` (pool season) |
-| `server/src/controllers/` | `server/src/controllers/emailsController.js` | T | Preview renders the stay content; « Envoyer » / « Ignorer » / « Marquer envoyé » go through the ledger; `confirmResend` |
-| `server/src/controllers/` | `server/src/controllers/emailSequenceController.js` | C | `GET /api/email-sequence/simulation` |
-| `server/src/controllers/public/` | `server/src/controllers/public/emailPreferencesController.js` | C | The unsubscribe page (GET shows, POST confirms) |
-| `server/src/controllers/` | `server/src/controllers/settingsController.js` | T | New email fields; sets `guestSequenceStartDate` on the first activation |
-| `server/src/routes/` | `server/src/routes/emailSequence.js`, `server/src/routes/emailPreferences.js`, `server/src/routes/emails.js`, `server/src/index.js` | C/T | Mounting; `/preferences` lives outside `/api` and `/public/v1`, with its own rate limiter |
+| `server/src/domains/emails/models/` | `server/src/domains/emails/models/guestEmailSendsModel.js` | C | Ledger: `claim`, `markSent`, `markFailed`, `recordOutsideSend`, `findByKey(s)`, `nextResendKey`, `countPostStayContacts`, `listStaleClaims` |
+| `server/src/domains/emails/models/` | `server/src/domains/emails/models/emailPreferencesModel.js` | C | Unsubscribe token (minted lazily), `findByToken`, `unsubscribe`, `unsubscribeUrl` |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/stayFactsModel.js` | C | Read-only property facts: default options, available options at the property price, bath `freeMinutes`, lowest nightly price per property |
+| `server/src/domains/clients/models/` | `server/src/domains/clients/models/clientsModel.js` | T | Writes `postStayEmailsDisabled` when the payload carries it |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | T | Email facts (`emailHook(En)`, `parkingDistanceMeters`, `hasWifi`, `hasFilterCoffeeMaker`); names kept as typed (no sentence-casing); article « à » |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailSequence.js` | C | **Pure** calendar: every date and exclusion of §3.2/§3.4, dedup keys, gift deadlines, French reasons |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailSequenceRunner.js` | C | `planWindow` (single eligibility path + ledger + cap), `sendSequenceMail` (claim → render → send → mark), `runSequencePass`, `simulate` |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/stayContentContext.js` | C | **Pure**: included / booked / proposable per reservation (rule 20) and every composed FR/EN paragraph |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/sequenceRenderContext.js` | C | Last-minute flag, season send date, gift deadline, unsubscribe link |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationEmailGraph.js` | C | The reservation graph every guest email renders from (moved out of `emailsController`, + stay facts) |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailSequenceTemplates.js` | C | The six templates, FR + EN |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | Mails 1–3 rewired on the new copy, mails 4–6 added, anchors `created` / `start` / `end` / `season` |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | Merges the stay content into `{ vars, flags }` |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationEmailSender.js` | T | The payment confirmation goes through the sequence plan and the ledger |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailAutoSendScheduler.js` / `server/src/domains/emails/utils/emailAutoSendRunner.js` | T | The 08:00 pass also runs the sequence; the legacy pass skips the sequence keys (rule 19) |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/settingsValidation.js` | T | `validateMonthDay` (pool season) |
+| `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailsController.js` | T | Preview renders the stay content; « Envoyer » / « Ignorer » / « Marquer envoyé » go through the ledger; `confirmResend` |
+| `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailSequenceController.js` | C | `GET /api/email-sequence/simulation` |
+| `server/src/domains/emails/controllers/public/` | `server/src/domains/emails/controllers/public/emailPreferencesController.js` | C | The unsubscribe page (GET shows, POST confirms) |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/settingsController.js` | T | New email fields; sets `guestSequenceStartDate` on the first activation |
+| `server/src/domains/emails/routes/` | `server/src/domains/emails/routes/emailSequence.js`, `server/src/domains/emails/routes/emailPreferences.js`, `server/src/domains/emails/routes/emails.js`, `server/src/index.js` | C/T | Mounting; `/preferences` lives outside `/api` and `/public/v1`, with its own rate limiter |
 | scripts | `scripts/simulate-guest-email-sequence.mjs` | C | Read-only CLI simulation |
 
 ### 4.2 Client side (`client/src/`)
@@ -321,7 +318,7 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
 | `client/src/components/` | `client/src/components/ClientFormFields.jsx` | T | « Ne pas envoyer les mails après séjour » switch; « Désinscrit des nouvelles le … » badge |
 | `client/src/components/` | ~~`client/src/components/SettingsEmailAutomationSection.jsx`~~ | T | Start date, Google review URL, Instagram URL, pool season |
 | `client/src/components/` | `client/src/components/EmailManualSendDialog.jsx` | T | 409 `ALREADY_SENT` → confirmation → resend with `confirmResend` |
-| `client/src/api.js` | `client/src/api.js` | T | `getEmailSequenceSimulation`, `sendEmail({ confirmResend })` |
+| `client/src/services/emailsApi.js` | `client/src/services/emailsApi.js` | T | `getEmailSequenceSimulation`, `sendEmail({ confirmResend })` |
 
 **Component reuse declaration:**
 
@@ -677,4 +674,4 @@ Granja / L'Estiva; J-7 hooks kept; local product prices confirmed (shop prices);
 planche du terroir; January gift = first-morning breakfast; « à partir de » prices confirmed; lost
 items kept for v1 — then removed on 2026-09-28, rule 33 (gate code awaits PR #547; EV charging, weather, yearly news dropped).
 
-> _Amended 2026-12-04 (arrival SAS rework):_ Rules 38-39 amended (rule 18 of `specs/sas/arrival-sas-rework.md`): the J-7 presents the stay app in three short lines under `hasStayApp` — « Petit déjeuner, repas, bain nordique, portail et domotique : tout se règle depuis votre téléphone. », the link, « Partagez-la avec tout votre groupe. ». The stored long paragraph is rewritten once (`utils/migrateJ7StayAppLine.js`, migration `j7_stay_app_line_v1`) only when it still carries the seeded markers; an operator's own wording is never touched.
+> _Amended 2026-12-04 (arrival SAS rework):_ Rules 38-39 amended (rule 18 of `specs/sas/arrival-sas-rework.md`): the J-7 presents the stay app in three short lines under `hasStayApp` — « Petit déjeuner, repas, bain nordique, portail et domotique : tout se règle depuis votre téléphone. », the link, « Partagez-la avec tout votre groupe. ». The stored long paragraph is rewritten once (`migrations/migrateJ7StayAppLine.js`, migration `j7_stay_app_line_v1`) only when it still carries the seeded markers; an operator's own wording is never touched.

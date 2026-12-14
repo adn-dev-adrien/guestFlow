@@ -2,7 +2,7 @@
 // what the stay stores today (`inComplement`, `arrivalExtrasBaseline`, the platform's mode).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { legacyCollectAt, keysAboveBaseline } = require('../utils/pricing/legacyCollectAt');
+const { legacyCollectAt, keysAboveBaseline } = require('../domains/pricing/utils/pricing/legacyCollectAt');
 
 const option = (optionId, totalPrice, inComplement = 0, extra = {}) => ({ optionId, totalPrice, inComplement, offered: 0, ...extra });
 

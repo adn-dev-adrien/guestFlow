@@ -162,7 +162,7 @@ the same kind fails CI instead of reaching Adrien.
    browser revalidated each of the 29 files of a page at every load, and the ~60 files rule 2 adds to
    a first load would have been 60 more conditional requests.
 8. **Identical reads in flight are one request.** (Added 2026-10-28, widening decision below.) In
-   `client/src/api.js`, GET requests for the same path started while one is in flight share it: the
+   `client/src/services/settingsApi.js`, GET requests for the same path started while one is in flight share it: the
    first caller gets the parsed body, each other a `structuredClone` of it (all copies made before any
    caller continues, so one mutating its list cannot change another's). Any write empties the table when it starts and again when it settles, so
    a read started after a write never joins a read started before it commits. A failed read rejects every
@@ -259,11 +259,11 @@ the same kind fails CI instead of reaching Adrien.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | — | — | (none) |
-| `server/src/controllers/` | — | — | (none — rule 5 measures them; a statement found per reservation is fixed in the controller it lives in) |
-| `server/src/models/` | — | — | (none) |
+| `server/src/domains/settings/routes/` | — | — | (none) |
+| `server/src/domains/settings/controllers/` | — | — | (none — rule 5 measures them; a statement found per reservation is fixed in the controller it lives in) |
+| `server/src/domains/settings/models/` | — | — | (none) |
 | `server/src/middleware/` | `server/src/middleware/hashedAssets.js` | C | Rule 7: static handler of the build's `server/src/assets/` folder, one-year immutable cache |
-| `server/src/utils/` | — | — | (none) |
+| `server/src/domains/settings/utils/` | — | — | (none) |
 | `server/src/scheduledTasks.js` | — | — | (none) |
 | `server/src/database.js` | — | — | (none) |
 | `server/src/index.js` | `server/src/index.js` | T | Mounts `hashedAssets` on `/assets` before the static client folder (rule 7) |
@@ -280,7 +280,7 @@ the same kind fails CI instead of reaching Adrien.
 | `client/src/components/` | `client/src/components/LazyPage.jsx` | C | `lazyPage(loader)` + its `Suspense`/error boundary: `LoadingState` while loading, one reload then `ErrorAlert` on a failed chunk (rule 2) |
 | `client/src/App.jsx` | `client/src/App.jsx` | T | Page imports become `lazyPage(...)` (rule 2); plugin routes go through the same boundary (rule 3) |
 | `client/src/hooks/` | — | — | (none) |
-| `services/` / `client/src/api.js` | — | — | (none) |
+| `services/` / `client/src/services/settingsApi.js` | — | — | (none) |
 | `client/src/utils/` | — | — | (none) |
 | `client/src/constants/` | — | — | (none) |
 

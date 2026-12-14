@@ -110,7 +110,7 @@ guestFlow/
 │   └── src/
 │       ├── index.js
 │       ├── App.js             # Layout + router
-│       ├── api.js             # HTTP client for the API
+│       ├── services/          # HTTP client (http.js) + one API service per domain
 │       ├── theme.js           # Material UI theme
 │       └── pages/
 │           ├── Dashboard.js
@@ -246,7 +246,7 @@ To start with a fresh database, simply delete the file:
 rm server/guestflow.db
 ```
 
-Migrations (adding new columns) run automatically on startup in `server/src/database.js`.
+Migrations (adding new columns) run automatically on startup from `server/src/db/bootstrap.js` (files of `server/src/migrations/`).
 
 ### Authentication
 

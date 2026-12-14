@@ -1,7 +1,7 @@
 // specs/pricing/pricing-components.md §3 rules 47 and 57 — article family `perPersonPerNight`: one price per person and per night
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { family } = require('../utils/pricing/articles/families/perPersonPerNight');
+const { family } = require('../domains/pricing/utils/pricing/articles/families/perPersonPerNight');
 const {
   STAY, optionRow, article, priceWith, NO_VAT_KEYS, taggedShape,
 } = require('./articlesFixtures');

@@ -13,7 +13,7 @@ const fx = require('./campaignFixtures');
 const sale = require('./giftVoucherFixtures');
 const campaignRules = require('../campaignRules');
 const { campaignTitleKey, KIND } = require('../translationKeys');
-const translationsModel = require('../../../models/translationsModel');
+const translationsModel = require('../../../domains/emails/models/translationsModel');
 
 const ids = fx.seedCatalogue();
 const shop = fx.openShop();

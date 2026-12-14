@@ -8,10 +8,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const clientsModel = require('../models/clientsModel');
-const reservationsController = require('../controllers/reservationsController');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const clientsModel = require('../domains/clients/models/clientsModel');
+const reservationsController = require('../domains/reservations/controllers/reservationsController');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const fakeRes = () => ({ statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } });
 

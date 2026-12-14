@@ -10,21 +10,16 @@ import { vi } from 'vitest';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getPlugins: vi.fn(),
-    getPluginsStatus: vi.fn(),
-    getRuntimeVersion: vi.fn(),
-    updateAllPlugins: vi.fn(),
-    refreshPlugins: vi.fn(),
-  },
-}));
+vi.mock('../../services/pluginsApi', () => ({ __esModule: true, pluginsApi: { getPlugins: vi.fn(), getPluginsStatus: vi.fn(), updateAllPlugins: vi.fn(), refreshPlugins: vi.fn() } }));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getRuntimeVersion: vi.fn() } }));
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: vi.fn() }));
 
-import api from '../../api';
+import { pluginsApi } from '../../services/pluginsApi';
+import { settingsApi } from '../../services/settingsApi';
 import { useAuth } from '../../hooks/useAuth';
 import PluginsPage from '../PluginsPage';
+
+const api = { ...pluginsApi, ...settingsApi };
 
 const LINEN = {
   id: 'linen', name: 'Linge et blanchisserie', description: 'Linge', icon: 'laundry', surfaces: [], requires: [],

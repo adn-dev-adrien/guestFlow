@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { SAS_WINDOW_END_HOUR, isWithinSasWindow, sasLockReason } = require('../utils/sasEditWindow');
+const { SAS_WINDOW_END_HOUR, isWithinSasWindow, sasLockReason } = require('../domains/reservations/utils/sasEditWindow');
 
 // Local-time Date builder so the tests don't depend on the runner's timezone.
 const at = (y, m, d, h = 0, min = 0) => new Date(y, m - 1, d, h, min);

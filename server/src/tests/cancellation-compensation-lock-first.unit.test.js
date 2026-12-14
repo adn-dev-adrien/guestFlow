@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { createController } = require('../controllers/cancellationCompensationsController');
+const { createController } = require('../domains/reservations/controllers/cancellationCompensationsController');
 
 function fakeRes() {
   return {

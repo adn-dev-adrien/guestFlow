@@ -8,7 +8,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay, addLink, linkOf, bookingFeed } = require('./datesTakenFixture');
-const lifecycle = require('../utils/paymentLinkLifecycle');
+const lifecycle = require('../domains/payments/utils/paymentLinkLifecycle');
 const { retireLapsedAndWithdrawn } = lifecycle;
 
 function breakWithdrawal(t) {
@@ -37,7 +37,7 @@ test('rule 32: a failing withdrawal after a manual creation still answers the cr
   const propertyId = freshProperty();
   db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight) VALUES (?, 'Standard', 100)").run(propertyId);
   breakWithdrawal(t);
-  const controller = require('../controllers/reservationsController');
+  const controller = require('../domains/reservations/controllers/reservationsController');
   const created = await new Promise((resolve) => {
     controller.create({ body: {
       propertyId, clientId: 1, startDate: inDays(60), endDate: inDays(62), checkInTime: '16:00', checkOutTime: '10:00', platform: 'Booking',
@@ -58,7 +58,7 @@ test('rule 16: the lifecycle pass is the safety net for a withdrawal that never 
 
 test('rule 32 (N1): an error that aborted the caller transaction propagates; the caller writes nothing, before or after', (t) => {
   const { seedDb, addStay: addFixtureStay } = require('./paymentLinkLifecycleFixture');
-  const { withdrawForStay } = require('../utils/datesTaken');
+  const { withdrawForStay } = require('../domains/reservations/utils/datesTaken');
   const { db: own } = seedDb();
   const stay = addFixtureStay(own, { startDate: inDays(90), endDate: inDays(92) });
   own.exec('CREATE TABLE probe (x)');

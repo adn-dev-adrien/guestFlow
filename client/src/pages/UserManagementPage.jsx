@@ -23,7 +23,7 @@ import ToggleOffIcon from '@mui/icons-material/ToggleOff';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import PersonAddAlt1Icon from '@mui/icons-material/PersonAddAlt1';
 import PhonelinkEraseIcon from '@mui/icons-material/PhonelinkErase';
-import api from '../api';
+import { settingsApi } from '../services/settingsApi';
 import fieldRefusalText from '../utils/fieldRefusalText';
 import PageActionBar from '../components/PageActionBar';
 import { useToast } from '../components/DialogProvider';
@@ -84,7 +84,7 @@ export default function UserManagementPage() {
     setLoading(true);
     setLoadError(null);
     try {
-      const data = await api.listUsers();
+      const data = await settingsApi.listUsers();
       setUsers(Array.isArray(data) ? data : (data && data.users) || []);
     } catch (err) {
       setLoadError(err && (err.message || err.error) || 'Impossible de charger les comptes.');
@@ -120,10 +120,10 @@ export default function UserManagementPage() {
     setFormErrors({});
     try {
       if (formDialog.mode === 'create') {
-        await api.createUser(payload);
+        await settingsApi.createUser(payload);
         showSuccess(`Compte créé. Un mot de passe provisoire a été envoyé à ${payload.email}.`);
       } else {
-        await api.updateUser(formDialog.user.id, {
+        await settingsApi.updateUser(formDialog.user.id, {
           firstName: payload.firstName,
           lastName: payload.lastName,
           companyName: payload.companyName,
@@ -156,7 +156,7 @@ export default function UserManagementPage() {
     if (!resetDialog.user) return;
     setBusy(true);
     try {
-      await api.resetUserPassword(resetDialog.user.id);
+      await settingsApi.resetUserPassword(resetDialog.user.id);
       const verb = resetDialog.reactivate ? 'réactivé' : 'réinitialisé';
       showSuccess(`Compte ${verb}. Un nouveau mot de passe a été envoyé à ${resetDialog.user.email}.`);
       closeReset();
@@ -177,7 +177,7 @@ export default function UserManagementPage() {
     if (user.isActive) {
       setBusy(true);
       try {
-        await api.deleteUser(user.id);
+        await settingsApi.deleteUser(user.id);
         showSuccess(`${fullName(user)} désactivé.`);
         await refresh();
       } catch (err) {
@@ -200,7 +200,7 @@ export default function UserManagementPage() {
     if (!user) return;
     setBusy(true);
     try {
-      await api.deleteUser(user.id, { hard });
+      await settingsApi.deleteUser(user.id, { hard });
       showSuccess(hard ? `${fullName(user)} supprimé définitivement.` : `${fullName(user)} désactivé.`);
       closeDelete();
       await refresh();
@@ -216,7 +216,7 @@ export default function UserManagementPage() {
     setTwoFactorDialog(null);
     setBusy(true);
     try {
-      await api.disableUserTwoFactor(target.id);
+      await settingsApi.disableUserTwoFactor(target.id);
       showSuccess(`Validation en deux étapes de ${fullName(target)} désactivée.`);
       await refresh();
     } catch (err) {

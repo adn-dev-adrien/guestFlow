@@ -21,16 +21,16 @@ db.prepare("UPDATE reservations SET vatPeriodId = 2 WHERE startDate >= '2027-08-
 const OLD = 101;
 const NEW = 104;
 
-const { calculateReservationQuote } = require('../utils/pricing');
-const { buildReservationEngineInput } = require('../utils/reservationEngineInput');
-const reservationsController = require('../controllers/reservationsController');
-const refundsController = require('../controllers/refundsController');
-const payments = require('../controllers/paymentsController').__test;
-const devisQuote = require('../utils/devisQuote');
-const publicPayment = require('../utils/publicPaymentMode');
-const devisModel = require('../models/devisModel');
-const finance = require('../models/financeModel');
-const vatRegimeModel = require('../models/vatRegimeModel');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { buildReservationEngineInput } = require('../domains/reservations/utils/reservationEngineInput');
+const reservationsController = require('../domains/reservations/controllers/reservationsController');
+const refundsController = require('../domains/finance/controllers/refundsController');
+const payments = require('../domains/payments/controllers/paymentsController').__test;
+const devisQuote = require('../domains/devis/utils/devisQuote');
+const publicPayment = require('../domains/payments/utils/publicPaymentMode');
+const devisModel = require('../domains/devis/models/devisModel');
+const finance = require('../domains/finance/models/financeModel');
+const vatRegimeModel = require('../domains/finance/models/vatRegimeModel');
 const { create: createAccountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
 
 const row = (id) => db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
@@ -38,7 +38,7 @@ const quoteOf = (id) => calculateReservationQuote(buildReservationEngineInput(db
 
 test('rule 8: no code outside vatRegimeModel reads the VAT rate from the settings', () => {
   const root = path.join(__dirname, '..');
-  const allowed = new Set(['models/vatRegimeModel.js', 'utils/vatRegimeMigration.js', 'database.js', 'models/settingsModel.js']);
+  const allowed = new Set(['domains/finance/models/vatRegimeModel.js', 'migrations/steps/baselineSeeds.js', 'database.js', 'domains/settings/models/settingsModel.js']);
   const offenders = [];
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).forEach((e) => {
     const full = path.join(dir, e.name);
@@ -87,7 +87,7 @@ test('rule 8: the refund register offers lines at the rate of the stay', () => {
 });
 
 test('rule 8: the cancellation requalifies the acompte at the rate of the stay', async () => {
-  const { cancel } = require('../controllers/reservationCancellationController');
+  const { cancel } = require('../domains/reservations/controllers/reservationCancellationController');
   db.prepare("UPDATE reservations SET depositPaid = 1, depositPaidDate = '2027-06-01', depositAmount = 300 WHERE id = 108").run();
   db.exec('BEGIN');
   try {
@@ -105,7 +105,7 @@ test('rule 8: the payment-link baskets of a stay and of an installment carry the
   assert.equal(payments.storedReservationComponents(OLD, 'balance').vatRatePercent, 10);
   assert.equal(payments.storedReservationComponents(NEW, 'balance').vatRatePercent, 20);
   db.prepare('UPDATE reservations SET vatPeriodId = 2 WHERE id = 106').run();
-  const installments = require('../models/installmentsModel');
+  const installments = require('../domains/payments/models/installmentsModel');
   const plan = installments.listFor(106);
   assert.equal(payments.resolveInstallmentComponents(106, plan[0], plan).vatRatePercent, 20);
   db.prepare('UPDATE reservations SET vatPeriodId = 1 WHERE id = 106').run();
@@ -132,13 +132,13 @@ test('rule 8: the finance HT figures use the rate of each stay', () => {
 });
 
 test('rule 8: the devis PDF prints the rate of the regime the devis is quoted under', async () => {
-  const { generateDevisPdf } = require('../utils/devisPdf');
+  const { generateDevisPdf } = require('../domains/devis/utils/devisPdf');
   const PDFDocument = require('pdfkit');
   const realText = PDFDocument.prototype.text;
   const printed = [];
   PDFDocument.prototype.text = function patched(text, ...rest) { printed.push(String(text)); return realText.call(this, text, ...rest); };
   try {
-    await generateDevisPdf(devisModel.findById(202), require('../models/settingsModel').read(), devisModel.recomputeQuote(202));
+    await generateDevisPdf(devisModel.findById(202), require('../domains/settings/models/settingsModel').read(), devisModel.recomputeQuote(202));
   } finally {
     PDFDocument.prototype.text = realText;
   }

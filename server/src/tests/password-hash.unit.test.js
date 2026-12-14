@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { hashPassword, verifyPassword } = require('../utils/passwordHash');
+const { hashPassword, verifyPassword } = require('../domains/settings/utils/passwordHash');
 
 test('hash differs from plaintext and is tagged', () => {
   const h = hashPassword('Sup3rSecret!');

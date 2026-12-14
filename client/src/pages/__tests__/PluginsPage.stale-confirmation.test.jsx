@@ -9,12 +9,10 @@ import { vi } from 'vitest';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/pluginsApi', () => ({
+  __esModule: true, pluginsApi: {
     getPlugins: vi.fn(),
     getPluginsStatus: vi.fn(),
-    getRuntimeVersion: vi.fn(),
     installPlugin: vi.fn(),
     activatePlugin: vi.fn(),
     deactivatePlugin: vi.fn(),
@@ -25,12 +23,16 @@ vi.mock('../../api', () => ({
     refreshPlugins: vi.fn(),
   },
 }));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getRuntimeVersion: vi.fn() } }));
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: vi.fn() }));
 
-import api from '../../api';
+import { pluginsApi } from '../../services/pluginsApi';
+import { settingsApi } from '../../services/settingsApi';
 import { useAuth } from '../../hooks/useAuth';
 import { BUNDLE_FAILURES } from '../../plugins/runtimeModules';
 import PluginsPage from '../PluginsPage';
+
+const api = { ...pluginsApi, ...settingsApi };
 
 const plugin = (id, name, state, extra = {}) => ({
   id, name, description: `${name} — description`, icon: 'laundry', surfaces: [`Surface de ${name}`],

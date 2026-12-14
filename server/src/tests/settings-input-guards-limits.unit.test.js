@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 
 const {
   PROPERTY_LIMITS, PLATFORM_LIMITS, parseBoundedNumber, limitMessage,
-} = require('../utils/inputLimits');
+} = require('../domains/settings/utils/inputLimits');
 
 const DAYS = PROPERTY_LIMITS.depositDueDays;
 const RATE = PLATFORM_LIMITS.commissionPercent;
@@ -66,5 +66,5 @@ test('rule 5: more decimals than the field holds are refused, never rounded; -0 
 });
 
 test('rule 8: the payout bound is the one of the payout module', () => {
-  assert.equal(PLATFORM_LIMITS.payoutDueDays.max, require('../utils/platformPayout').MAX_PAYOUT_DUE_DAYS);
+  assert.equal(PLATFORM_LIMITS.payoutDueDays.max, require('../domains/finance/utils/platformPayout').MAX_PAYOUT_DUE_DAYS);
 });

@@ -5,9 +5,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildOperationalCollection } = require('../utils/operationalCollection');
-const { buildCheckoutComplement } = require('../utils/checkoutComplement');
-const { todayIso } = require('../utils/localDate');
+const { buildOperationalCollection } = require('../domains/payments/utils/operationalCollection');
+const { buildCheckoutComplement } = require('../domains/reservations/utils/checkoutComplement');
+const { todayIso } = require('../shared/localDate');
 
 const build = (r) => buildOperationalCollection(r, buildCheckoutComplement(r, { amount: Number(r.complementAmount || 0), detail: [] }));
 const complementPart = (side) => side.parts.find((p) => p.key === 'complement');

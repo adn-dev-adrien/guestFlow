@@ -8,8 +8,8 @@ const fs = require('fs');
 const path = require('path');
 const sharp = require('sharp');
 
-const { buildController } = require('../controllers/emailsController');
-const { uploadsDir } = require('../utils/instancePaths');
+const { buildController } = require('../domains/emails/controllers/emailsController');
+const { uploadsDir } = require('../db/instancePaths');
 
 function res() {
   return { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(p) { this.body = p; return this; } };

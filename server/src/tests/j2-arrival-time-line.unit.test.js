@@ -1,16 +1,14 @@
 // specs/guest-app/guest-app-arrival-time.md rules 27-30 — the J-2 line: the app's sentence when the stay has a link of the app, the reply sentence otherwise; both editable
-// paragraphs; a stored template holding the former sentence exactly is rewritten once, FR and EN, and nothing else is touched.
+// paragraphs, the shipped defaults carry them.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
-const sequence = require('../utils/guestEmailSequenceTemplates');
-const { buildStayContent } = require('../utils/stayContentContext');
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
-const { runJ2ArrivalTimeLineMigration, BLOCK } = require('../utils/migrateJ2ArrivalTimeLine');
-const { variableOfStayText } = require('../utils/templateTokens');
-const { wordingOf } = require('../utils/stayTextCatalogue');
+const sequence = require('../domains/emails/utils/guestEmailSequenceTemplates');
+const { buildStayContent } = require('../domains/emails/utils/stayContentContext');
+const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { variableOfStayText } = require('../domains/emails/utils/templateTokens');
+const { wordingOf } = require('../domains/reservations/utils/stayTextCatalogue');
 
 const render = (body, content) => renderTemplate({ subject: '', body }, { vars: content.vars, flags: content.flags }).body;
 const content = (lang, stayAppUrl) => buildStayContent({
@@ -43,29 +41,9 @@ test('both sentences are paragraphs of the texts page, each reaching the mail th
   assert.equal(custom.vars.arrivalTimeAppParagraph, '- Dites-nous quand vous arrivez : https://x.test/s');
 });
 
-const store = (body, bodyEn) => {
-  const db = new Database(':memory:');
-  db.exec('CREATE TABLE email_templates (id INTEGER PRIMARY KEY, stableKey TEXT, body TEXT, bodyEn TEXT, updatedAt TEXT)');
-  db.prepare("INSERT INTO email_templates (stableKey, body, bodyEn, updatedAt) VALUES ('arrival_reminder_1d', ?, ?, '2000-01-01 00:00:00')").run(body, bodyEn);
-  return db;
-};
+const BLOCK = '{{#if hasArrivalTimeAppParagraph}}{{arrivalTimeAppParagraph}}{{/if}}{{#if hasArrivalTimeParagraph}}{{arrivalTimeParagraph}}{{/if}}';
 const FORMER_FR = '- Pouvez-vous nous dire vers quelle heure vous pensez arriver ? Un simple mot en réponse à ce mail suffit.';
 const FORMER_EN = '- Could you tell us roughly when you expect to arrive? A simple reply to this email is enough.';
-
-test('a stored J-2 with the former sentence exactly gets the new block in its place, FR and EN, everything else untouched', () => {
-  const db = store(`Avant\n${FORMER_FR}\nAprès {{x}}`, `Before\n${FORMER_EN}\nAfter`);
-  assert.equal(runJ2ArrivalTimeLineMigration(db), 1);
-  const row = db.prepare('SELECT body, bodyEn FROM email_templates').get();
-  assert.equal(row.body, `Avant\n${BLOCK}\nAprès {{x}}`);
-  assert.equal(row.bodyEn, `Before\n${BLOCK}\nAfter`);
-  assert.equal(runJ2ArrivalTimeLineMigration(db), 0, 'a second run finds nothing to replace');
-});
-
-test('a template whose sentence was rewritten by hand, or without English, is left alone', () => {
-  const db = store('Dites-nous quand vous arrivez, merci.', null);
-  assert.equal(runJ2ArrivalTimeLineMigration(db), 0);
-  assert.equal(db.prepare('SELECT updatedAt FROM email_templates').get().updatedAt, '2000-01-01 00:00:00');
-});
 
 test('the shipped J-2 defaults carry the block where the former sentence was', () => {
   assert.ok(sequence.J2_BODY.includes(BLOCK) && sequence.J2_BODY_EN.includes(BLOCK));
@@ -73,7 +51,7 @@ test('the shipped J-2 defaults carry the block where the former sentence was', (
 });
 
 test('the e-mail context hands the app’s own link only: the gate key’s link of a stay without the app keeps the reply sentence', () => {
-  const { buildContext } = require('../utils/emailContextBuilder');
+  const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
   const ctx = (pluginContext) => buildContext({
     reservation: { id: 1, startDate: '2099-01-10', endDate: '2099-01-12' }, client: { firstName: 'Claire' }, property: { name: 'La Granja' }, settings: {}, lang: 'fr', pluginContext,
   });

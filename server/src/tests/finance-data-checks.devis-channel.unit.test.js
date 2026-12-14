@@ -4,8 +4,8 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./ledgerFixture');
-const devisModel = require('../models/devisModel');
-const dataChecks = require('../models/financeDataChecksModel');
+const devisModel = require('../domains/devis/models/devisModel');
+const dataChecks = require('../domains/finance/models/financeDataChecksModel');
 
 const { db, inDays } = f;
 f.seed();

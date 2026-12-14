@@ -85,11 +85,11 @@ The operator sees when each devis was created, and opens a website request strai
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/parisDateTime.js` | T | Gains `parisLocalIso(utcTimestamp)` (local `YYYY-MM-DDTHH:MM`, Europe/Paris) beside the existing `parisDateTimeLabel`; both share one `toInstant` normalisation. |
-| `server/src/models/` | `server/src/models/devisModel.js` | T | `list` rows carry `createdAtParis` (rule 3), through `parisLocalIso`. |
+| `server/src/domains/devis/utils/` | `server/src/shared/parisDateTime.js` | T | Gains `parisLocalIso(utcTimestamp)` (local `YYYY-MM-DDTHH:MM`, Europe/Paris) beside the existing `parisDateTimeLabel`; both share one `toInstant` normalisation. |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | `list` rows carry `createdAtParis` (rule 3), through `parisLocalIso`. |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/version.js` | T | SDK 2.39.0: the plugin client reaches `displayDateShort`, `relativeFromNow` and `devisPath`. |
 | `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/manifest.json` | T | 1.10.0, `sdk ^2.39.0`, changelog lines. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | — | `listPendingPublicDevis` already returns `id`, `devisNumber`, `clientName`, `propertyName`, `startDate`, `endDate`, `createdAt`; unchanged unless a field is missing. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | — | `listPendingPublicDevis` already returns `id`, `devisNumber`, `clientName`, `propertyName`, `startDate`, `endDate`, `createdAt`; unchanged unless a field is missing. |
 | `server/src/tests/` | `server/src/tests/devis-created-date-and-home-rows.unit.test.js` | C | Rule 3 (Paris day across midnight UTC, DST), rule 4. |
 
 ### 4.2 Client side (`client/src/`)
@@ -103,7 +103,7 @@ The operator sees when each devis was created, and opens a website request strai
 | `client/src/utils/` | `client/src/utils/formatters.js` | T | `displayLocalDate` / `displayLocalTime` (split the server's local ISO, rule 3); `relativeFromNow` extracted from the three alert cards that copy it (`NewReservationsAlert`, `IcalCancellationAlert`, `IcalDateDriftAlert`), now shared. |
 | `client/src/utils/` | `client/src/utils/devisPath.js` | C | `devisPath(devis)` shared by `DevisPage` and the alert (was `editPathOf` inside `DevisPage`); exported by the client SDK. |
 | `client/src/plugins/sdk/` | `client/src/plugins/sdk/index.js` | T | Exports `displayDateShort`, `relativeFromNow`, `devisPath`. |
-| `client/src/api.js` | — | T | `getPublicDevisPending` (the endpoint already existed, no client function did). |
+| `client/src/services/dashboardApi.js` | — | T | `getPublicDevisPending` (the endpoint already existed, no client function did). |
 | tests | `client/src/plugins/website-booking/__tests__/DevisPublicRequestAlert.rows.test.jsx`, `client/src/pages/__tests__/DevisPage.created-date.test.jsx`, `client/src/utils/__tests__/formatters.relative-from-now.test.js` | C | Rows, click target, empty, filter pre-selection; column and card line; the shared formatter. |
 
 **Component reuse:** consumes `AttentionCard`, `ReservationLinkLine`, `DataPageScaffold`; no new

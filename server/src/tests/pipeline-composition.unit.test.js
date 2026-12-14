@@ -5,10 +5,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { buildPipeline } = require('../utils/pricing/pipeline');
-const { stayQuote } = require('../utils/pricing/pipelines');
+const { buildPipeline } = require('../domains/pricing/utils/pricing/pipeline');
+const { stayQuote } = require('../domains/pricing/utils/pricing/pipelines');
 
-const STEPS_DIR = path.join(__dirname, '..', 'utils', 'pricing', 'steps');
+const STEPS_DIR = path.join(__dirname, '..', 'domains', 'pricing', 'utils', 'pricing', 'steps');
 const steps = stayQuote.steps.map((id) => require(path.join(STEPS_DIR, id)));
 
 test('rule 52: the real stayQuote steps build as listed', () => {
@@ -35,7 +35,7 @@ test('rule 52: a step that provides a key an earlier one already provided throws
 });
 
 test('rules 52, 54: ficheSale, sasSale and shopSale are the staySale steps, and externalSale never calls nights, tax, clock or schedule', () => {
-  const pipelines = require('../utils/pricing/pipelines');
+  const pipelines = require('../domains/pricing/utils/pricing/pipelines');
   for (const name of ['ficheSale', 'sasSale', 'shopSale']) assert.deepEqual([...pipelines[name].steps], [...pipelines.staySale.steps], name);
-  assert.deepEqual([...require('../utils/pricing/pipelines').externalSale.steps].filter((id) => /nights|touristTax|clock|schedule|midStay/i.test(id)), []);
+  assert.deepEqual([...require('../domains/pricing/utils/pricing/pipelines').externalSale.steps].filter((id) => /nights|touristTax|clock|schedule|midStay/i.test(id)), []);
 });

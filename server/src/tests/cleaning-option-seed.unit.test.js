@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { ensureCleaningOptionTagged } = require('../utils/cleaningOptionSeed');
+const { ensureCleaningOptionTagged } = require('../domains/catalogue/models/cleaningOptionSeed');
 
 const SILENT = { log() {} };
 

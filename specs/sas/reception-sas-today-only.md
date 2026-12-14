@@ -163,13 +163,13 @@ operational status toggles. Admins are unaffected — they keep the full re-edit
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/sasEditWindow.js` | C | Pure window arithmetic: `SAS_WINDOW_END_HOUR`, `isWithinSasWindow(dateIso, now)` and `sasLockReason({ dateIso, doneAt, now })` → `null \| 'done' \| 'future' \| 'past'` (rules 1–3). Unit-tested. |
-| `server/src/utils/` | `server/src/utils/receptionView.js` | T | `toReceptionReservationView(reservation, now)` also emits `arrivalSasLock`, `departureSasLock`, `checkInStatusEditable`, `checkOutStatusEditable` (rule 9). |
-| `server/src/constants/` | `server/src/constants/roles.js` | T | Shared pure predicate `isReceptionOnly(user)` — was duplicated inline in `reservationsController`, `PlanningPage` and `Dashboard`. |
-| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `commitArrival` / `commitDeparture`: 403 `SAS_LOCKED` + reason before any model call (rule 5). `getSas`: emit `receptionLock` (rule 9). |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `list` / `getById` keep calling the reception serializer (which defaults `now` to the server clock). `updatePayment`: 403 `STATUS_LOCKED` + reason on an out-of-window status write (rule 6). Uses the shared `isReceptionOnly`. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/sasEditWindow.js` | C | Pure window arithmetic: `SAS_WINDOW_END_HOUR`, `isWithinSasWindow(dateIso, now)` and `sasLockReason({ dateIso, doneAt, now })` → `null \| 'done' \| 'future' \| 'past'` (rules 1–3). Unit-tested. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/receptionView.js` | T | `toReceptionReservationView(reservation, now)` also emits `arrivalSasLock`, `departureSasLock`, `checkInStatusEditable`, `checkOutStatusEditable` (rule 9). |
+| `server/src/domains/settings/constants/` | `server/src/domains/settings/constants/roles.js` | T | Shared pure predicate `isReceptionOnly(user)` — was duplicated inline in `reservationsController`, `PlanningPage` and `Dashboard`. |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/sas/controller.js` | T | `commitArrival` / `commitDeparture`: 403 `SAS_LOCKED` + reason before any model call (rule 5). `getSas`: emit `receptionLock` (rule 9). |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `list` / `getById` keep calling the reception serializer (which defaults `now` to the server clock). `updatePayment`: 403 `STATUS_LOCKED` + reason on an out-of-window status write (rule 6). Uses the shared `isReceptionOnly`. |
 | `server/src/middleware/` | `server/src/middleware/enforceRoleAccess.js` | T | No allowlist change — doc comment pointing at the controller guards (a state/date rule cannot live in a path allowlist). |
-| `server/src/models/` | — | — | (none) — `startDate` / `endDate` / the two `…SasDoneAt` markers already ship with every read. |
+| `server/src/domains/reservations/models/` | — | — | (none) — `startDate` / `endDate` / the two `…SasDoneAt` markers already ship with every read. |
 | `server/src/database.js` | — | — | (none) — no schema change. |
 
 ### 4.2 Client side (`client/src/`)
@@ -183,7 +183,7 @@ operational status toggles. Admins are unaffected — they keep the full re-edit
 | `client/src/components/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Renders the locked panel from `data.receptionLock[mode]`; maps a `SAS_LOCKED` / `STATUS_LOCKED` 403 to its French sentence. |
 | `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | Uses the shared role helper; no lock prop to pass any more (the payload carries it). |
 | `client/src/pages/` | `client/src/pages/Dashboard.jsx` | T | Uses the shared role helper; disables the three status checkboxes per the payload flags. |
-| `services/` / `client/src/api.js` | — | — | (none) — no new endpoint, no new parameter. |
+| `services/` / `client/src/services/reservationsApi.js` | — | — | (none) — no new endpoint, no new parameter. |
 
 **Component reuse declaration:**
 

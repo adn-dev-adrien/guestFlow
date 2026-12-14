@@ -7,9 +7,9 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 
 const { freshSettings } = require('./qontoSettingsFixture');
-const { resolveQontoConfig } = require('../../../utils/qonto/qontoConfig');
-const { withQonto, qontoCredentialsPayload } = require('../../../utils/qonto/qontoService');
-const { SANDBOX_HOSTS, PROD_HOSTS } = require('../../../utils/qonto/qontoClient');
+const { resolveQontoConfig } = require('../../../domains/payments/utils/qonto/qontoConfig');
+const { withQonto, qontoCredentialsPayload } = require('../../../domains/payments/utils/qonto/qontoService');
+const { SANDBOX_HOSTS, PROD_HOSTS } = require('../../../domains/payments/utils/qonto/qontoClient');
 
 const FAKE = 'http://127.0.0.1:9';
 

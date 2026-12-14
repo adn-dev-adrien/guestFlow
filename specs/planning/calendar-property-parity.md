@@ -21,7 +21,7 @@ traced to its cause.
 **1. The logement calendar misses stays the general calendar shows.** On the shadow, for La Granja and
 the range 2026-01-01 → 2027-12-31, `GET /api/reservations?from&to` returns **33** Granja stays and
 `GET /api/reservations?propertyId=1&from&to` returns **4**. Cause:
-[reservationsModel.js:727-736](../../server/src/models/reservationsModel.js#L727) — when `propertyId` is
+[reservationsModel.js:727-736](../../server/src/domains/reservations/models/reservationsModel.js#L727) — when `propertyId` is
 given, `list()` adds a display filter that drops every stay whose platform has an `ical_sources` row
 with `disabled = 1` for that logement (`platforms-and-ical-rework.md` rule 10). The general calendar
 passes no `propertyId`, so it never applies it: the two calendars read two different sets.
@@ -43,10 +43,10 @@ At 14 % the eight platform colours collapse into near-identical pastels. The pal
 collisions that a stronger fill would expose: `direct #c9a227` vs `GitesDeFrance #e6c832` (two golds),
 `booking #003580` vs `abritel #1565c0` (two blues). And the pre-10-19 solid bars printed white text on
 colours where white reaches only 1.7:1 (Gîtes de France), 2.3:1 (Abracadaroom), 2.4:1 (direct) — that
-is why the tint was introduced. [server/src/constants/platformColors.js](../../server/src/constants/platformColors.js),
+is why the tint was introduced. [server/src/domains/calendar/constants/platformColors.js](../../server/src/domains/calendar/constants/platformColors.js),
 mirrored in [client/src/constants/platforms.js](../../client/src/constants/platforms.js#L20). A custom colour
 (`platforms.color`, Paramètres → Plateformes) is stored without any validation
-([platformsModel.js `setColor`](../../server/src/models/platformsModel.js#L236)) — prod has one: Lodgify `#fec700`.
+([platformsModel.js `setColor`](../../server/src/domains/calendar/models/platformsModel.js#L236)) — prod has one: Lodgify `#fec700`.
 
 **3. The logement calendar does not scroll like the general one.** Both use `useInfiniteMonthScroll`,
 and the wheel does extend the logement grid both ways (measured: 4 → 31 months loaded). What differs:
@@ -388,24 +388,23 @@ name is always readable or truncated cleanly with the full name on hover.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/calendar.js` | C | `GET /api/calendar` → `calendarController.range`. Auth as `/reservations`. |
+| `server/src/domains/calendar/routes/` | `server/src/domains/calendar/routes/calendar.js` | C | `GET /api/calendar` → `calendarController.range`. Auth as `/reservations`. |
 | — | `server/src/index.js` | T | Mounts `/api/calendar` next to `/api/reservations`. |
-| `server/src/controllers/` | `server/src/controllers/calendarController.js` | C | Validates `from`, `to`, `propertyId` (rule edge cases), calls the model, applies the reception-only shaping of `GET /reservations`. |
-| `server/src/models/` | `server/src/models/calendarModel.js` | C | `listRange({ from, to, propertyId })` → `{ stays, closures }`: one SQL for stays (`kind = 'reservation'`, no platform filter), closures via `establishmentClosuresModel.list`; shapes `label`, `platformDisplay`, `color`, `textColor`, `past` (rules 1-3). |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `list()` loses the `ical_sources.disabled` NOT EXISTS clause (rule 2). `restoreSuperseded` (rules 22, 24); `getByIdWithDetails` opens a superseded stay with its keeper's number; `search` flags `superseded` like `cancelled`. The set-aside itself lives only in `server/src/utils/supersededDuplicates.js`: it runs at boot, before `server/src/database.js` finishes loading, where a model cannot be required. |
-| `server/src/models/` | `server/src/models/propertyIcalModel.js` | T | The UID lookup of `syncSource` skips a `superseded` row: no update, no insert, counted unchanged (rule 22). |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `restoreSuperseded` (admin): availability check, 409 on taken dates, history event (rules 22, 24); `getById` returns the superseded fields for the banner. |
-| `server/src/routes/` | `server/src/routes/reservations.js` | T | `POST /api/reservations/:id/restore` (admin). |
-| `server/src/utils/` | `server/src/utils/supersededDuplicates.js` | C | Pure-SQL helper of the migration: finds the candidates of rule 23 (hidden ∧ overlapping a visible stay ∧ no money), returns `{ superseded: [ids], skippedPaid: [ids], keptVisible: [ids] }`. Unit-tested on its own. |
-| `server/src/models/` | `server/src/models/platformsModel.js` | T | `resolveColor` unchanged; `colorMap` / the platform-colour listing add `textColors` (rule 5). |
-| `server/src/controllers/` | `server/src/controllers/platformsController.js` | T | Both colour writers — `setColor` (`PUT /api/platforms/:key/color`) and the bulk `planRow` of `PUT /api/platforms/settings` (today: `HEX_COLOR` only) — call `validateCalendarColor`; a refusal is `400 { error }` / `errors.color` and writes nothing (rule 7). |
-| `server/src/utils/` | `server/src/utils/reservationReadOnly.js` | C | The one 409 guard of a read-only stay (`RESERVATION_SUPERSEDED` / `RESERVATION_CANCELLED`): `readOnlyRefusal`, route middleware `guardReadOnly`; applied in `server/src/routes/reservations.js`; the SAS plugin applies the same answer in its own controller, `server/src/routes/payments.js` and `emailsController` (rule 25). |
-| `server/src/utils/` | `server/src/utils/platformColorBackfill.js` | C | The boot backfill of `platforms.color`, extracted from `server/src/database.js`; an old built-in colour is not custom (rule 27). |
-| `server/src/utils/` | `server/src/utils/colorContrast.js` | C | Pure: `contrastRatio(a, b)`, `textColorFor(hex)`, `validateCalendarColor(hex)` (rules 5, 7). |
-| `server/src/constants/` | `server/src/constants/platformColors.js` | T | New built-in palette (rule 6). |
+| `server/src/domains/calendar/controllers/` | `server/src/domains/calendar/controllers/calendarController.js` | C | Validates `from`, `to`, `propertyId` (rule edge cases), calls the model, applies the reception-only shaping of `GET /reservations`. |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/calendarModel.js` | C | `listRange({ from, to, propertyId })` → `{ stays, closures }`: one SQL for stays (`kind = 'reservation'`, no platform filter), closures via `establishmentClosuresModel.list`; shapes `label`, `platformDisplay`, `color`, `textColor`, `past` (rules 1-3). |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `list()` loses the `ical_sources.disabled` NOT EXISTS clause (rule 2). `restoreSuperseded` (rules 22, 24); `getByIdWithDetails` opens a superseded stay with its keeper's number; `search` flags `superseded` like `cancelled`. The set-aside itself lives only in `server/src/domains/reservations/utils/supersededDuplicates.js`: it runs at boot, before `server/src/database.js` finishes loading, where a model cannot be required. |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/propertyIcalModel.js` | T | The UID lookup of `syncSource` skips a `superseded` row: no update, no insert, counted unchanged (rule 22). |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `restoreSuperseded` (admin): availability check, 409 on taken dates, history event (rules 22, 24); `getById` returns the superseded fields for the banner. |
+| `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js` | T | `POST /api/reservations/:id/restore` (admin). |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/supersededDuplicates.js` | C | Pure-SQL helper of the migration: finds the candidates of rule 23 (hidden ∧ overlapping a visible stay ∧ no money), returns `{ superseded: [ids], skippedPaid: [ids], keptVisible: [ids] }`. Unit-tested on its own. |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/platformsModel.js` | T | `resolveColor` unchanged; `colorMap` / the platform-colour listing add `textColors` (rule 5). |
+| `server/src/domains/calendar/controllers/` | `server/src/domains/calendar/controllers/platformsController.js` | T | Both colour writers — `setColor` (`PUT /api/platforms/:key/color`) and the bulk `planRow` of `PUT /api/platforms/settings` (today: `HEX_COLOR` only) — call `validateCalendarColor`; a refusal is `400 { error }` / `errors.color` and writes nothing (rule 7). |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationReadOnly.js` | C | The one 409 guard of a read-only stay (`RESERVATION_SUPERSEDED` / `RESERVATION_CANCELLED`): `readOnlyRefusal`, route middleware `guardReadOnly`; applied in `server/src/domains/reservations/routes/reservations.js`; the SAS plugin applies the same answer in its own controller, `server/src/domains/payments/routes/payments.js` and `emailsController` (rule 25). |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/colorContrast.js` | C | Pure: `contrastRatio(a, b)`, `textColorFor(hex)`, `validateCalendarColor(hex)` (rules 5, 7). |
+| `server/src/domains/calendar/constants/` | `server/src/domains/calendar/constants/platformColors.js` | T | New built-in palette (rule 6). |
 | `server/src/middleware/` | — | — | (none) |
 | `server/src/scheduledTasks.js` | — | — | (none) |
-| `server/src/database.js` | `server/src/database.js` + `server/src/schema.sql` | T | `ADD COLUMN supersededAt`, `supersededByReservationId`, `supersededReason` (guarded); the one-shot migration of rule 23 run through `server/src/utils/supersededDuplicates.js`, guarded by the `migrations` table, **before** any read uses the new `list()` (rule 23). |
+| `server/src/database.js` | `server/src/database.js` + `server/src/schema.sql` | T | `ADD COLUMN supersededAt`, `supersededByReservationId`, `supersededReason` (guarded); the one-shot migration of rule 23 run through `server/src/domains/reservations/utils/supersededDuplicates.js`, guarded by the `migrations` table, **before** any read uses the new `list()` (rule 23). |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -428,7 +427,7 @@ name is always readable or truncated cleanly with the full name on hover.
 | `client/src/components/` | `ReservationSearch` (header search) | T | « Doublon écarté » chip, as « Annulée » (rule 22). |
 | `client/src/pages/` | `client/src/pages/Dashboard.jsx` | — | (none — same component) |
 | `client/src/constants/` | `client/src/constants/platforms.js` | T | Mirror of the palette; `PLATFORM_TEXT_COLORS` filled from the platform-colour listing (no client contrast math). |
-| `client/src/api.js` | `client/src/api.js` | T | `getCalendar({ from, to, propertyId })`. |
+| `client/src/services/calendarApi.js` | `client/src/services/calendarApi.js` | T | `getCalendar({ from, to, propertyId })`. |
 
 **Component reuse declaration:**
 

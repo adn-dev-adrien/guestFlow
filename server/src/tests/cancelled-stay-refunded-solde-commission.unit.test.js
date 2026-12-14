@@ -10,7 +10,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { setDirectChannels } = require('../utils/platformNameFormat');
+const { setDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
 const {
   TODAY, round2, accounting, seedWithContribs, seedLegacy, call, cancel, registerOf, giveBackAll, netByAccount, sumOf,
 } = require('./cancelledStayCommissionFixtures');

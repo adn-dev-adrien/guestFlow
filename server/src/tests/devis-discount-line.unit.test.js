@@ -6,16 +6,16 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const { calculateReservationQuote } = require('../utils/pricing');
-const { validateStayDiscount } = require('../utils/pricing/discounts');
-const { validateStayFinance, financeErrorBody } = require('../utils/financeValidation');
-const { stayDiscountOf, stayDiscountFields, stayDiscountRefusal, stayDiscountHistoryText } = require('../utils/stayDiscountInput');
-const { buildAuditSnapshotFromPayload } = require('../utils/reservationAudit');
-const devisModel = require('../models/devisModel');
-const { generateDevisPdf } = require('../utils/devisPdf');
-const { labels } = require('../utils/devisPdfLabels');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { validateStayDiscount } = require('../domains/pricing/utils/pricing/discounts');
+const { validateStayFinance, financeErrorBody } = require('../domains/finance/utils/financeValidation');
+const { stayDiscountOf, stayDiscountFields, stayDiscountRefusal, stayDiscountHistoryText } = require('../domains/pricing/utils/stayDiscountInput');
+const { buildAuditSnapshotFromPayload } = require('../domains/reservations/utils/reservationAudit');
+const devisModel = require('../domains/devis/models/devisModel');
+const { generateDevisPdf } = require('../domains/devis/utils/devisPdf');
+const { labels } = require('../domains/devis/utils/devisPdfLabels');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const START = addDaysToIsoDate(todayIso(), 150);
 const END = addDaysToIsoDate(START, 2);
@@ -130,7 +130,7 @@ test('rule 7 — the discount is shared over accommodation, options and resource
   assert.ok(q.accommodationNetPrice < plain.accommodationNetPrice && q.optionsNetPrice < plain.optionsNetPrice, 'each family drops');
   const ratio = (plain.accommodationNetPrice - q.accommodationNetPrice) / (plain.optionsNetPrice - q.optionsNetPrice);
   assert.ok(Math.abs(ratio - 2) < 0.05, 'in proportion to the amounts (200 vs 100)');
-  const { allocateDiscount } = require('../utils/pricing/discounts');
+  const { allocateDiscount } = require('../domains/pricing/utils/pricing/discounts');
   const split = allocateDiscount({ discount: { target: 'all', amount: 100.01 }, accommodation: 200, lines: [{ ref: 'o0', totalCents: 4000 }, { ref: 'o1', totalCents: 6000 }] });
   assert.equal(split.discountCents, 10001);
   assert.equal((20000 - Math.round(split.accommodation * 100)) + split.lines.reduce((sum, l) => sum + l.shareCents, 0), 10001, 'shares sum to the cent');
@@ -235,7 +235,7 @@ test('rule 12 — the three columns are written, read back and carried by the de
   const stored = stayDiscountFields({ stayDiscountMode: 'amount', stayDiscountValue: '150', stayDiscountLabel: ' Geste ' });
   assert.deepEqual(stored, { stayDiscountMode: 'amount', stayDiscountValue: 150, stayDiscountLabel: 'Geste' });
   assert.deepEqual(stayDiscountOf({ ...stored }), { mode: 'amount', value: 150, label: 'Geste' });
-  const source = require('fs').readFileSync(require('path').join(__dirname, '..', 'models', 'devisModel.js'), 'utf8');
+  const source = require('fs').readFileSync(require('path').join(__dirname, '..', 'domains', 'devis', 'models', 'devisModel.js'), 'utf8');
   assert.match(source, /stayDiscountMode: sourceRow\.stayDiscountMode/, 'the conversion carries the discount to the reservation (and back)');
 });
 
@@ -265,7 +265,7 @@ test('rule 15 — setting, changing or removing the discount is a line of the hi
   const snapshot = (q) => buildAuditSnapshotFromPayload({ propertyId, clientId: 1 }, q);
   assert.equal(snapshot(quote(discount('percent', 10))).stayDiscount, '10 %');
   assert.equal(snapshot(quote()).stayDiscount, null);
-  const { HISTORY_FIELD_LABELS } = require('../utils/reservationAudit');
+  const { HISTORY_FIELD_LABELS } = require('../domains/reservations/utils/reservationAudit');
   assert.equal(HISTORY_FIELD_LABELS.stayDiscount, 'Réduction sur le séjour');
 });
 
@@ -326,11 +326,11 @@ test('rule 12 — accepting the devis carries the discount to the reservation, w
 });
 
 // ---- Review fixes (2026-12-09): the base keeps what was paid, the discount and its shares are stored, the PDF never prints a gross total, a platform stay sheds it ----
-const controller = require('../controllers/reservationsController');
-const { storedStayDiscount } = require('../utils/stayDiscountStored');
-const extraSale = require('../utils/extraSale');
-const { buildStoredSummary } = require('../utils/storedSummary');
-const vatRegimeModel = require('../models/vatRegimeModel');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const { storedStayDiscount } = require('../domains/pricing/utils/stayDiscountStored');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const { buildStoredSummary } = require('../domains/reservations/utils/storedSummary');
+const vatRegimeModel = require('../domains/finance/models/vatRegimeModel');
 
 const respond = () => ({ statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } });
 const ADMIN = { role: 'admin' };
@@ -363,7 +363,7 @@ test('rule 2 — money received on a line never shrinks the base: the percent ke
   const before = rowOf(withDiscount.id);
   assert.equal(before.stayDiscountAmount, 30);
   assert.equal(mark(withDiscount.id, { balancePaid: true, balancePaidDate: todayIso() }).statusCode, 200);
-  const facts = require('../models/ports/stayRepository').create(db).lineFacts(withDiscount.id);
+  const facts = require('../domains/reservations/ports/stayRepository').create(db).lineFacts(withDiscount.id);
   assert.ok(Object.values(facts).some((fact) => fact.settledCents > 0), 'the payment reached the option lines');
   const resave = save(withDiscount, { notes: 'Arrivée tardive' });
   assert.equal(resave.statusCode, 200, JSON.stringify(resave.body));

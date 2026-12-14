@@ -9,15 +9,10 @@ import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 import { STATUS_OFF } from '../../components/__tests__/twoFactorFixtures';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    listUsers: vi.fn(), updateSelf: vi.fn(), getMyEmailStatus: vi.fn(), getTwoFactorStatus: vi.fn(),
-  },
-}));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { listUsers: vi.fn(), updateSelf: vi.fn(), getMyEmailStatus: vi.fn(), getTwoFactorStatus: vi.fn() } }));
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: vi.fn() }));
 
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 import { useAuth } from '../../hooks/useAuth';
 import AccountPage from '../AccountPage';
 
@@ -27,8 +22,8 @@ function Where() {
 }
 
 test('rule 51: the query opens step 1 of the activation and is dropped from the address', async () => {
-  api.getMyEmailStatus.mockResolvedValue({ myEmail: null, defaultStillUsed: false });
-  api.getTwoFactorStatus.mockResolvedValue(STATUS_OFF);
+  settingsApi.getMyEmailStatus.mockResolvedValue({ myEmail: null, defaultStillUsed: false });
+  settingsApi.getTwoFactorStatus.mockResolvedValue(STATUS_OFF);
   useAuth.mockReturnValue({ user: { id: 1, email: 'marie@x.fr', roles: ['admin'] }, changePassword: vi.fn(), refresh: vi.fn() });
   render(
     <MemoryRouter initialEntries={['/mon-compte?activer=deux-etapes']}>

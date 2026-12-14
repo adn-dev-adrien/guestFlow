@@ -6,8 +6,8 @@ const assert = require('node:assert/strict');
 // financeModel.withTouristTaxInTotal places inside each stay's total (utils/stayTouristTaxInTotal.js).
 // Integration of 2026-11-06: the two lots had each kept their own reading.
 const { freshDb, insert, TODAY } = require('./financeDashboardFixture');
-const stayProfileModel = require('../models/stayProfileModel');
-const { addDays } = require('../utils/financeOccupancy');
+const stayProfileModel = require('../domains/reservations/models/stayProfileModel');
+const { addDays } = require('../domains/finance/utils/financeOccupancy');
 
 const at = (n) => addDays(TODAY, n);
 const stamp = (n) => `${at(n)} 12:00:00`;

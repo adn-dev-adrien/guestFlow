@@ -4,8 +4,8 @@ const assert = require('node:assert/strict');
 // specs/accounting/platform-monthly-nights-and-revenue.md rules 1, 2, 13, 20 — the dashboard's refusals and messages, the stays
 // that never count, the admin-only route and the empty exercise.
 const { setup, insert, Y } = require('./platformMonthlyFixture');
-const controller = require('../controllers/platformMonthlyController');
-const modelModule = require('../models/platformMonthlyModel');
+const controller = require('../domains/finance/controllers/platformMonthlyController');
+const modelModule = require('../domains/finance/models/platformMonthlyModel');
 const enforceRoleAccess = require('../middleware/enforceRoleAccess');
 
 require('../plugins/loader').registerAll({ db: null, isInstalled: () => false });

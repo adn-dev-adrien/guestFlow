@@ -9,9 +9,9 @@ import { vi, beforeEach, test, expect } from 'vitest';
 import SasBathPage from '../SasBathPage';
 import plugin from '../index';
 import { isShown, recapNotes } from '../sasBath';
-import api from '../../../api';
+import { pluginsApi } from '../../../services/pluginsApi';
 
-vi.mock('../../../api', () => ({ default: { pluginRequest: vi.fn() } }));
+vi.mock('../../../services/pluginsApi', () => ({ pluginsApi: { pluginRequest: vi.fn() } }));
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
 
 const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
@@ -49,7 +49,7 @@ const BOOKED = {
 };
 const NOT_BOOKED = { persons: 2, resources: [{ resourceId: 3, name: 'Bain nordique', hoursRemaining: 1, sessions: [] }] };
 
-const answers = (map) => api.pluginRequest.mockImplementation((path, options) => {
+const answers = (map) => pluginsApi.pluginRequest.mockImplementation((path, options) => {
   const key = Object.keys(map).find((k) => path.includes(k));
   const value = map[key];
   return typeof value === 'function' ? value(path, options) : Promise.resolve(value);
@@ -58,7 +58,7 @@ const quote = (extra = {}) => ({
   total: 10, totalLabel: '10 €', supplementNotice: 'Supplément soirée : 10 €, ajouté au complément d’arrivée.', bathNotice: null, ...extra,
 });
 
-beforeEach(() => { api.pluginRequest.mockReset(); });
+beforeEach(() => { pluginsApi.pluginRequest.mockReset(); });
 
 test('rule 22 — booked: the day and time in large type, the party and the length, and « Changer »', () => {
   render(<SasBathPage reservationId={9} data={BOOKED} onRefresh={vi.fn()} />);
@@ -74,7 +74,7 @@ test('rule 22 — not booked: the reminder with « Planifier » and « Plus tard
   expect(screen.getByRole('button', { name: 'Planifier' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Plus tard' }));
   expect(screen.getByText('À planifier plus tard.')).toBeInTheDocument();
-  expect(api.pluginRequest).not.toHaveBeenCalled();
+  expect(pluginsApi.pluginRequest).not.toHaveBeenCalled();
 });
 
 test('rule 22 — the page is hidden when the stay has no bath, shown when it has one; the recap names an unplanned bath', () => {
@@ -98,14 +98,14 @@ test('rule 23 — « Changer » opens the planning inside the page: days, slots 
   render(<SasBathPage reservationId={9} data={BOOKED} onRefresh={vi.fn()} />);
   fireEvent.click(screen.getByRole('button', { name: 'Changer' }));
   await screen.findByRole('button', { name: /lun\. 7 déc\./ });
-  expect(api.pluginRequest).toHaveBeenCalledWith(`/guest-app/reservations/9/bath/shifts?resourceId=3&date=${DAY_1}&start=18:00`);
+  expect(pluginsApi.pluginRequest).toHaveBeenCalledWith(`/guest-app/reservations/9/bath/shifts?resourceId=3&date=${DAY_1}&start=18:00`);
   expect(screen.getByRole('button', { name: /^20 h\s*Soirée · \+10 €$/ })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /^17 h\s*Inclus$/ })).toBeInTheDocument();
   const off = screen.getByRole('button', { name: /^16 h\s*Réservé$/ });
   expect(off).toHaveAttribute('aria-disabled', 'true');
   fireEvent.click(off);
   expect(screen.getByText('16 h indisponible : réservé.')).toBeInTheDocument();
-  expect(api.pluginRequest.mock.calls.some(([path]) => path.includes('move/quote'))).toBe(false);
+  expect(pluginsApi.pluginRequest.mock.calls.some(([path]) => path.includes('move/quote'))).toBe(false);
   expect(screen.getByRole('button', { name: /^Confirmer/ })).toBeDisabled();
 });
 
@@ -116,12 +116,12 @@ test('rule 23 — a dearer slot says its supplement before the confirmation; con
   fireEvent.click(screen.getByRole('button', { name: 'Changer' }));
   fireEvent.click(await screen.findByRole('button', { name: /^20 h/ }));
   await screen.findByText(/ajouté au complément d’arrivée/);
-  expect(api.pluginRequest).toHaveBeenCalledWith('/guest-app/reservations/9/bath/move/quote', {
+  expect(pluginsApi.pluginRequest).toHaveBeenCalledWith('/guest-app/reservations/9/bath/move/quote', {
     method: 'POST', body: { resourceId: 3, date: DAY_1, start: '18:00', to: '20:00', toDate: DAY_1 },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Confirmer lun. 7 déc. · 20 h' }));
   await waitFor(() => expect(onRefresh).toHaveBeenCalled());
-  expect(api.pluginRequest).toHaveBeenCalledWith('/guest-app/reservations/9/bath/move', {
+  expect(pluginsApi.pluginRequest).toHaveBeenCalledWith('/guest-app/reservations/9/bath/move', {
     method: 'POST', body: { resourceId: 3, date: DAY_1, start: '18:00', to: '20:00', toDate: DAY_1, acceptedTotal: 10 },
   });
   rerender(<SasBathPage reservationId={9} data={{ ...BOOKED, resources: [{ ...BOOKED.resources[0], sessions: [{
@@ -192,8 +192,8 @@ test('rule 23 — not booked: « Planifier » plans a first session through the 
   render(<SasBathPage reservationId={9} data={NOT_BOOKED} onRefresh={onRefresh} />);
   fireEvent.click(screen.getByRole('button', { name: 'Planifier' }));
   fireEvent.click(await screen.findByRole('button', { name: /^17 h/ }));
-  await waitFor(() => expect(api.pluginRequest).toHaveBeenCalledWith('/guest-app/reservations/9/bath/move/quote', { method: 'POST', body: { resourceId: 3, to: '17:00', toDate: DAY_1 } }));
-  expect(api.pluginRequest).toHaveBeenCalledWith('/guest-app/reservations/9/bath/shifts?resourceId=3');
+  await waitFor(() => expect(pluginsApi.pluginRequest).toHaveBeenCalledWith('/guest-app/reservations/9/bath/move/quote', { method: 'POST', body: { resourceId: 3, to: '17:00', toDate: DAY_1 } }));
+  expect(pluginsApi.pluginRequest).toHaveBeenCalledWith('/guest-app/reservations/9/bath/shifts?resourceId=3');
   const confirm = await screen.findByRole('button', { name: 'Confirmer lun. 7 déc. · 17 h' });
   await waitFor(() => expect(confirm).toBeEnabled());
   fireEvent.click(confirm);
@@ -232,7 +232,7 @@ test('rule 23 — a session that heats: the server’s warning first, « Déplac
   expect(screen.queryByRole('button', { name: 'Déplacer quand même' })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: /^Confirmer/ }));
   await waitFor(() => expect(onRefresh).toHaveBeenCalled());
-  expect(api.pluginRequest).toHaveBeenCalledWith('/guest-app/reservations/9/bath/move', {
+  expect(pluginsApi.pluginRequest).toHaveBeenCalledWith('/guest-app/reservations/9/bath/move', {
     method: 'POST', body: { resourceId: 3, date: DAY_1, start: '18:00', to: '20:00', toDate: DAY_1, acceptedTotal: 10, force: true },
   });
 });

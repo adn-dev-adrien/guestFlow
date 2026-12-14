@@ -1,0 +1,18 @@
+/**
+ * SQL moved out of server/src/domains/payments/utils/installmentSummary.js (specs/tech/architecture-boundaries.md rule 6): one function per statement, same text.
+ */
+
+function countReservationInstallmentsByReservationId(db, floating, pinned, reservationId) {
+  return db.prepare(`
+    SELECT COUNT(*) AS count,
+           COALESCE(SUM(amountCents), 0) AS scheduledCents,
+           COALESCE(SUM(CASE WHEN paid = 1 THEN amountCents ELSE 0 END), 0) AS paidCents,
+           COALESCE(SUM(CASE WHEN paid = 0 THEN 1 ELSE 0 END), 0) AS unpaidCount,
+           ${floating} AS floatingCount,
+           ${pinned} AS lastPinned
+      FROM reservation_installments WHERE reservationId = ?`).get(reservationId);
+}
+
+module.exports = {
+  countReservationInstallmentsByReservationId,
+};

@@ -6,8 +6,8 @@ const assert = require('node:assert/strict');
 const registry = require('../plugins/sdk/registry');
 const coreServices = require('../plugins/sdk/coreServices');
 const { createContext } = require('../plugins/sdk/createContext');
-const { arrangeDayEvents } = require('../utils/dayEvents');
-const { buildController } = require('../controllers/planningController');
+const { arrangeDayEvents } = require('../domains/reservations/utils/dayEvents');
+const { buildController } = require('../domains/calendar/controllers/planningController');
 const { farDay } = require('./farYearFixture');
 
 const TODAY = farDay();

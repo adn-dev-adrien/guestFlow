@@ -10,7 +10,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const settingsModel = require('../../../models/settingsModel');
+const settingsModel = require('../../../domains/settings/models/settingsModel');
 const { freshDb } = require('./guestAppFixtures');
 
 function registered(stored = {}) {

@@ -58,19 +58,19 @@ test('rule 20: weather-alerts requires sas ^1.7.0, in 1.3.0, with its French cha
   const weather = read('weather-alerts');
   assert.deepEqual(weather.requires, [{ id: 'sas', range: '^1.7.0' }]);
   assert.equal(weather.changelog['1.3.0'][0], 'Nécessite Arrivée et départ guidés.');
-  const { satisfies } = require('../utils/semverRange');
+  const { satisfies } = require('../shared/semverRange');
   assert.ok(satisfies(read('sas').version, '^1.7.0'), 'the shipped sas satisfies the range');
 });
 
 test('rule 20: the other implicit links stay undeclared — the only edges shipped are the two arbitrated', { skip: skipWithout(['weather-alerts', 'sas', 'google-vacation-rentals', 'website-booking']) }, () => {
-  const { PLUGIN_CATALOG } = require('../constants/plugins');
+  const { PLUGIN_CATALOG } = require('../plugins/hostSupport/plugins');
   const edges = PLUGIN_CATALOG.flatMap((p) => (p.requires || []).map((r) => `${p.id}>${r.id}`)).sort();
   assert.deepEqual(edges, ['google-vacation-rentals>website-booking', 'weather-alerts>sas']);
 });
 
 test('rule 16: the check reads ranges without a dependency, and agrees with semver on the forms manifests use', async () => {
   const { satisfiesSimple } = await load();
-  const { satisfies } = require('../utils/semverRange');
+  const { satisfies } = require('../shared/semverRange');
   const cases = [
     ['1.8.3', '^1.7.1'], ['1.7.1', '^1.7.1'], ['1.7.0', '^1.7.1'], ['2.0.0', '^1.7.1'], ['1.99.9', '^1.0.0'],
     ['0.3.5', '^0.3.1'], ['0.4.0', '^0.3.1'], ['0.0.3', '^0.0.3'], ['0.0.4', '^0.0.3'],
@@ -94,7 +94,8 @@ test('rule 16: the script runs where no node_modules is installed', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-nodeps-'));
   fs.mkdirSync(path.join(tmp, 'scripts'));
   fs.copyFileSync(path.join(ROOT, 'scripts', 'check-plugin-versions.mjs'), path.join(tmp, 'scripts', 'check-plugin-versions.mjs'));
-  fs.cpSync(path.join(ROOT, 'server', 'src', 'utils'), path.join(tmp, 'server', 'src', 'utils'), { recursive: true });
+  fs.cpSync(path.join(ROOT, 'server', 'src', 'shared'), path.join(tmp, 'server', 'src', 'shared'), { recursive: true });
+  fs.cpSync(path.join(ROOT, 'server', 'src', 'plugins', 'hostSupport'), path.join(tmp, 'server', 'src', 'plugins', 'hostSupport'), { recursive: true });
   fs.mkdirSync(path.join(tmp, 'server', 'src', 'plugins', 'aa'), { recursive: true });
   fs.writeFileSync(path.join(tmp, 'server', 'src', 'plugins', 'aa', 'manifest.json'), JSON.stringify(m('aa', '1.0.0', [need('aa', '^1.0.0')])));
   execFileSync('git', ['init', '-q'], { cwd: tmp });

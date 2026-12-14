@@ -125,7 +125,7 @@ with its guest and reservation. An installation with Mollie but without Qonto se
 | plugin index / jobs | `server/src/plugins/online-payment/index.js` | Runs the statements job after the hourly Mollie read (rule 8). |
 | plugin routes | `server/src/plugins/online-payment/reconciliation/routes.js` | `GET …/mollie-statements/:transactionId.pdf`, `POST …/mollie-statements/:transactionId/retry`, status in the Mollie connection payload. |
 | plugin reconciliation reader | `server/src/plugins/online-payment/reconciliation/controller.js` | Adds `statement: { state, error, attachedAt }` to a Mollie credit's line. |
-| core | `server/src/utils/qonto/qontoClient.js` | Reused as is (`uploadTransactionAttachment`). |
+| core | `server/src/domains/payments/utils/qonto/qontoClient.js` | Reused as is (`uploadTransactionAttachment`). |
 | tests | `server/src/plugins/online-payment/tests/mollie-settlement-statements.unit.test.js` _(new)_ | Rules 1–13. |
 
 ### 4.2 Client side (`client/src/`)

@@ -7,8 +7,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { create: createReservationsModel, __test: { resolveEffectiveCaution } } = require('../models/reservationsModel');
-const { buildLedger } = require('../utils/reservationLedger');
+const { create: createReservationsModel, __test: { resolveEffectiveCaution } } = require('../domains/reservations/models/reservationsModel');
+const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
 
 function makeDb() {
   const db = new Database(':memory:');

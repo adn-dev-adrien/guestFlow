@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { loadTlsMaterial, buildServer, DEFAULT_CERT_PATH, DEFAULT_KEY_PATH } = require('../utils/httpsBootstrap');
+const { loadTlsMaterial, buildServer, DEFAULT_CERT_PATH, DEFAULT_KEY_PATH } = require('../domains/settings/utils/httpsBootstrap');
 
 // Stub fs / http / https so we never read the disk or open a socket. The point of these tests is
 // to pin the boot-time decision: which kind of server gets built, and what happens when the TLS

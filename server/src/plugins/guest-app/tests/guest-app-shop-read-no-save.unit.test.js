@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const {
   addBath, addOption, db, hasHourly, isoPlus, openOrdering, seedStay, sell,
 } = fx;
-const controller = require('../../../controllers/reservationsController');
+const controller = require('../../../domains/reservations/controllers/reservationsController');
 
 const CIDER = addOption({ id: 3901, title: 'Cidre lecture', price: 6 });
 sell('option', CIDER);

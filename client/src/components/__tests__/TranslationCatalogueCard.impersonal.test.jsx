@@ -4,15 +4,13 @@ import React from 'react';
 import { vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
-vi.mock('../../api', () => ({
-  default: { getTranslationSummary: vi.fn(), importTranslations: vi.fn(), downloadTranslations: vi.fn() },
-}));
+vi.mock('../../services/emailsApi', () => ({ emailsApi: { getTranslationSummary: vi.fn(), importTranslations: vi.fn(), downloadTranslations: vi.fn() } }));
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import TranslationCatalogueCard from '../TranslationCatalogueCard';
 
 test('rule 20: the explanation speaks to no one', async () => {
-  api.getTranslationSummary.mockResolvedValue({ languages: ['fr', 'en'], total: 60, untranslated: { en: 12 }, needsReview: 3 });
+  emailsApi.getTranslationSummary.mockResolvedValue({ languages: ['fr', 'en'], total: 60, untranslated: { en: 12 }, needsReview: 3 });
   render(<TranslationCatalogueCard />);
   expect(await screen.findByText(/Traductions : télécharger le fichier/)).toBeInTheDocument();
   expect(document.body.textContent).not.toMatch(/télécharge-le|remplis|ajoute simplement/);

@@ -7,9 +7,9 @@ process.env.NODE_ENV = 'test';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, inDays, seed, createStay, mark, rowOf } = require('./ledgerFixture');
-const financeModel = require('../models/financeModel');
-const dataChecks = require('../models/financeDataChecksModel');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const financeModel = require('../domains/finance/models/financeModel');
+const dataChecks = require('../domains/finance/models/financeDataChecksModel');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 seed();
 const finance = financeModel.buildModel(db);

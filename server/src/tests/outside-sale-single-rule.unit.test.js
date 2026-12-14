@@ -6,12 +6,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const articles = require('../utils/pricing/articles');
-const standaloneSale = require('../utils/standaloneSale');
-const suggested = require('../utils/suggestedArticles');
-const externalArticleFields = require('../utils/externalArticleFields');
-const controller = require('../controllers/standaloneSalesController');
-const sales = require('../models/standaloneSalesModel');
+const articles = require('../domains/pricing/utils/pricing/articles');
+const standaloneSale = require('../domains/payments/utils/standaloneSale');
+const suggested = require('../domains/emails/utils/suggestedArticles');
+const externalArticleFields = require('../domains/catalogue/utils/externalArticleFields');
+const controller = require('../domains/payments/controllers/standaloneSalesController');
+const sales = require('../domains/payments/models/standaloneSalesModel');
 
 sales.setExternalRate('options', 10);
 sales.setExternalRate('resources', 20);
@@ -110,12 +110,12 @@ test('pricing-components rule 124 — GET /standalone-sales/sellability judges t
 });
 
 test('pricing-components rule 124 — the route is mounted beside vat-rates', () => {
-  const paths = require('../routes/standaloneSales').stack.filter((l) => l.route && l.route.methods.get).map((l) => l.route.path);
+  const paths = require('../domains/payments/routes/standaloneSales').stack.filter((l) => l.route && l.route.methods.get).map((l) => l.route.path);
   assert.ok(paths.includes('/sellability') && paths.includes('/vat-rates'));
 });
 
 test('pricing-components rule 124 — the fiche’s 422 NEEDS_STAY carries the reason outsideSale returns, and an insurance is refused too', () => {
-  const optionsController = require('../controllers/optionsController');
+  const optionsController = require('../domains/catalogue/controllers/optionsController');
   const out = res();
   optionsController.create({ body: { title: 'Peignoir', priceType: 'per_person', price: 5, sellableExternally: true, vatClass: 'options', externalVatRate: 10 } }, out);
   assert.equal(out.statusCode, 422);

@@ -6,16 +6,16 @@ const assert = require('node:assert/strict');
 // breakdowns and their bucket edges, shares adding up to 100, the monthly average basket against last
 // year (tourist tax excluded) and the source of every panel.
 const { freshDb, insert, TODAY } = require('./financeDashboardFixture');
-const stayProfileModel = require('../models/stayProfileModel');
+const stayProfileModel = require('../domains/reservations/models/stayProfileModel');
 const {
   bucketOf, percentShares, leadDays, basketDelta, withoutTouristTax,
-} = require('../utils/stayProfile');
+} = require('../domains/reservations/utils/stayProfile');
 const {
   LENGTH_BUCKETS, LEAD_BUCKETS, PRICE_BUCKETS,
-} = require('../constants/stayProfileBuckets');
-const { addDays } = require('../utils/financeOccupancy');
-const yoy = require('../utils/yearOverYear');
-const { MAX_CUSTOM_WINDOW_DAYS } = require('../utils/financeWindow');
+} = require('../domains/pricing/constants/stayProfileBuckets');
+const { addDays } = require('../domains/finance/utils/financeOccupancy');
+const yoy = require('../domains/finance/utils/yearOverYear');
+const { MAX_CUSTOM_WINDOW_DAYS } = require('../domains/finance/utils/financeWindow');
 
 const at = (n) => addDays(TODAY, n);
 const stamp = (n) => `${at(n)} 12:00:00`;

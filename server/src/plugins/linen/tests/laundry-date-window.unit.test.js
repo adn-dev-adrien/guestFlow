@@ -12,8 +12,8 @@ const manualAdditionsModelFactory = require('../manualAdditionsModel');
 const dropOffControllerFactory = require('../dropOffController');
 const extraTripsControllerFactory = require('../extraTripsController');
 const { fakeScheduleModel } = require('./laundry-schedule-fixtures');
-const { horizonStart, horizonEnd, PAST_HORIZON_MESSAGE, HORIZON_MESSAGE } = require('../../../utils/stayDates');
-const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
+const { horizonStart, horizonEnd, PAST_HORIZON_MESSAGE, HORIZON_MESSAGE } = require('../../../domains/reservations/utils/stayDates');
+const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
 
 const DDL = `
   CREATE TABLE IF NOT EXISTS laundry_extra_trips (

@@ -3,8 +3,8 @@
 // describe matches the quote.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const registry = require('../utils/pricing/articles/registry');
-const articles = require('../utils/pricing/articles');
+const registry = require('../domains/pricing/utils/pricing/articles/registry');
+const articles = require('../domains/pricing/utils/pricing/articles');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const {
   STAY, optionRow, resourceRow, article, NO_VAT_KEYS,

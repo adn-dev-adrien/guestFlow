@@ -65,7 +65,7 @@ test('rule 20: the pre-run wipe clears the support access request beside the dat
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-wipe-'));
   const db = path.join(dir, 'e2e.db');
   ['', '-wal', '-shm'].forEach((suffix) => fs.writeFileSync(`${db}${suffix}`, ''));
-  const request = path.join(dir, require('../utils/supportAccess').REQUEST_FILE);
+  const request = path.join(dir, require('../domains/settings/utils/supportAccess').REQUEST_FILE);
   fs.writeFileSync(request, 'token');
   try {
     execFileSync(process.execPath, [path.join(__dirname, '..', '..', '..', 'e2e', 'wipe-db.js')], { env: { ...process.env, GUESTFLOW_E2E_DB_PATH: db }, stdio: 'pipe' });

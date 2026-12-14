@@ -7,10 +7,10 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const { __test: { ledgerAmountRefusal } } = require('../controllers/reservationsController');
+const { __test: { ledgerAmountRefusal } } = require('../domains/reservations/controllers/reservationsController');
 const database = require('../database');
-const reservationsModelModule = require('../models/reservationsModel');
-const { recordStayPayment } = require('../utils/stayPaymentRecorder');
+const reservationsModelModule = require('../domains/reservations/models/reservationsModel');
+const { recordStayPayment } = require('../domains/reservations/utils/stayPaymentRecorder');
 
 database.prepare('UPDATE app_settings SET directDepositEnabled = 1 WHERE id = 1').run();
 database.prepare("INSERT INTO properties (id, name, depositEnabled) VALUES (901, 'Sans acompte', 0)").run();
@@ -47,7 +47,7 @@ test('rule 11 — a paid full link on a stay with no acompte ticks the solde onl
 });
 
 // Second pass — the POST path, the 0 € mark, and what the full link leaves for the Neat reader.
-const ctrl = require('../controllers/reservationsController');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
 const fixtures = require('./saleRound1Fixtures');
 
 const fakeRes = () => ({ statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } });

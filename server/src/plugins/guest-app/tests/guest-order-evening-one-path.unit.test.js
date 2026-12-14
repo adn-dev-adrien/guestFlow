@@ -27,7 +27,7 @@ test('rule 81 — the offered hour in the evening: 10 € of supplement as a lin
     assert.deepEqual([supplement.description, supplement.amount, supplement.orderRef.startsWith('order:')], ['Bain nordique — supplément soirée', 10, true], 'the supplement is a line of the stay tagged with its order');
     assert.equal(db.prepare('SELECT complementAmount FROM reservations WHERE id = ?').get(stayId).complementAmount, 10);
     const model = optionalPlugin(() => require('../../hourly-resources/schedulingModel')).create(db);
-    const reservation = require('../../../models/reservationsModel').getByIdWithDetails(stayId);
+    const reservation = require('../../../domains/reservations/models/reservationsModel').getByIdWithDetails(stayId);
     assert.deepEqual(model.storedSupplements(reservation), [], 'the SAS has nothing more to bill for that evening');
   } finally { await ctx.close(); }
 });

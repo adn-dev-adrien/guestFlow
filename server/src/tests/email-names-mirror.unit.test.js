@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { NAMES } = require('../utils/emailTimeline');
+const { NAMES } = require('../domains/emails/utils/emailTimeline');
 
 test('rule 29: the client mirror holds exactly the server names of the shipped emails', async () => {
   const file = path.join(__dirname, '../../../client/src/constants/emailNames.js');

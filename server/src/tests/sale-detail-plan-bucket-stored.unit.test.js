@@ -5,7 +5,7 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, row, addDaysToIsoDate } = require('./saleRound1Fixtures');
-const extraSale = require('../utils/extraSale');
+const extraSale = require('../domains/pricing/utils/extraSale');
 
 test('T3-5 — the plan bucket is the stored deposit + balance, never a live re-quote', () => {
   const id = stay(20);

@@ -9,8 +9,8 @@ import { shareLabels } from '../reconciliationShared';
 import { vi } from 'vitest';
 import { proposed, item } from './reconciliationFixtures';
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { getReconciliation: vi.fn() } }));
-import api from '../../../api';
+vi.mock('../../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { getReconciliation: vi.fn() } }));
+import { paymentsApi } from '../../../services/paymentsApi';
 
 const SALE = { reservationId: null, ledgerKey: 'sale', label: 'Vente hors séjour (lien 42) · Versement immédiat', clientName: 'Vente hors séjour', clientHeading: '' };
 const STAY = { reservationId: 8, ledgerKey: 'balance', label: 'Versement Booking', clientName: 'Anna Verdi', clientHeading: 'Anna Verdi' };
@@ -32,7 +32,7 @@ test('the shares dialog labels follow the same heading rule', () => {
 
 test('the home alert prints an anonymous sale without a doubled label', async () => {
   const sale = item({ reservation: { id: null, clientName: 'Vente hors séjour' }, label: 'Vente hors séjour (lien 42) · Retenue Mollie', clientHeading: '', isGap: true, state: 'late', stateLabel: 'En retard' });
-  api.getReconciliation.mockResolvedValue({ items: [sale] });
+  paymentsApi.getReconciliation.mockResolvedValue({ items: [sale] });
   render(<MemoryRouter><ReconciliationAlert attention={{ title: 'Écarts de règlement', count: 1, severity: 'warning' }} /></MemoryRouter>);
   await waitFor(() => expect(screen.getAllByText(/Vente hors séjour/).length).toBeGreaterThan(0));
   expect(screen.getByText('Vente hors séjour (lien 42) · Retenue Mollie')).toBeTruthy();

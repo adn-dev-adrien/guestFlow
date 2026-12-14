@@ -6,8 +6,8 @@ const assert = require('node:assert/strict');
 
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const invoiceIssuers = require('../utils/invoiceIssuers');
-const standaloneSales = require('../utils/standaloneSales');
+const invoiceIssuers = require('../domains/finance/utils/invoiceIssuers');
+const standaloneSales = require('../domains/payments/utils/standaloneSales');
 const { FAR_YEAR: Y } = require('./farYearFixture');
 
 const issuer = (over = {}) => ({

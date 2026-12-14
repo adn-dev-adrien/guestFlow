@@ -6,6 +6,7 @@
 // Dates come from the real clock (the controller reads `new Date()`), with a 2-day margin so a run at
 // 02:00 — still inside yesterday's 04:00 tail — can't flip a « past » case.
 
+const { isControllerPart, forgetControllerParts } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -14,6 +15,7 @@ const Module = require('module');
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
+    if (!isControllerPart(this.filename)) return origRequire.call(this, id);
     if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
     return origRequire.call(this, id);
   };
@@ -46,22 +48,22 @@ function buildController({ captures, row }) {
     return () => null;
   } });
 
-  const controllerModule = '../controllers/reservationsController';
+  const controllerModule = '../domains/reservations/controllers/reservationsController';
   return withMocks({
     // utils/sasEditWindow + constants/roles stay real — this test guards the actual wiring.
-    '../utils/pricing': { calculateReservationQuote: () => ({}) },
+    '../../pricing/utils/pricing': { calculateReservationQuote: () => ({}) },
     '../utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
     '../utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => TODAY },
     '../utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
     '../utils/bedDistribution': { suggestBedDistribution: () => null },
-    '../utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
-    '../models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
+    '../../payments/utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
+    '../../calendar/models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
     '../models/reservationsModel': reservationsModelMock,
-    '../models/settingsModel': { read: () => ({}) },
-    '../models/propertyOptionDefaultsModel': { listForProperty: () => [] },
-    '../database': dbMock,
+    '../../settings/models/settingsModel': { read: () => ({}) },
+    '../../catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
+    '../../../database': dbMock,
   }, () => {
-    delete require.cache[require.resolve(controllerModule)];
+    forgetControllerParts();
     return require(controllerModule);
   });
 }

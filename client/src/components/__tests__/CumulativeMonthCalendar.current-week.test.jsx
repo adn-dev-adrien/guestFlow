@@ -12,10 +12,10 @@ vi.mock('@mui/material', async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, useMediaQuery: () => media.mobile };
 });
-vi.mock('../../api', () => ({ default: { getCalendar: vi.fn() } }));
+vi.mock('../../services/calendarApi', () => ({ calendarApi: { getCalendar: vi.fn() } }));
 vi.mock('../../plugins/sdk/useSlot', () => ({ useSlot: () => [] }));
 vi.mock('../../hooks/useServerToday', () => ({ default: () => media.today }));
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
 import CumulativeMonthCalendar from '../CumulativeMonthCalendar';
 
 const stay = (id, startDate, endDate, extra = {}) => ({
@@ -43,7 +43,7 @@ describe('CumulativeMonthCalendar — current week', () => {
   );
 
   it('rule 13 — only the week holding today is marked, and it holds today', async () => {
-    api.getCalendar.mockResolvedValue({ stays: [], closures: [] });
+    calendarApi.getCalendar.mockResolvedValue({ stays: [], closures: [] });
     const { container } = renderCal({ openOnCurrentWeek: true });
     await waitFor(() => expect(container.querySelector('[data-month-anchor="2026-6"]')).not.toBeNull());
     const marked = container.querySelectorAll("[data-current-week='true']");
@@ -54,7 +54,7 @@ describe('CumulativeMonthCalendar — current week', () => {
 
   it('rule 13 — on the 1st of a month, the week drawn at the end of the month before is not the one marked', async () => {
     setToday('2026-12-01');
-    api.getCalendar.mockResolvedValue({ stays: [], closures: [] });
+    calendarApi.getCalendar.mockResolvedValue({ stays: [], closures: [] });
     const { container } = renderCal({ openOnCurrentWeek: true });
     await waitFor(() => expect(container.querySelector('[data-month-anchor="2026-11"]')).not.toBeNull());
     expect(container.querySelector('[data-month-anchor="2026-10"] [data-date="2026-12-01"]')).not.toBeNull();
@@ -65,7 +65,7 @@ describe('CumulativeMonthCalendar — current week', () => {
 
   it('rule 13 — on a phone, a closure ending today is over: its endDate is the first open day', async () => {
     media.mobile = true;
-    api.getCalendar.mockResolvedValue({
+    calendarApi.getCalendar.mockResolvedValue({
       stays: [stay(5, '2026-07-20', '2026-07-22')],
       closures: [{ id: 9, propertyId: 1, propertyName: 'Gite', global: false, label: 'Travaux', startDate: '2026-07-01', endDate: '2026-07-16' }],
     });
@@ -77,7 +77,7 @@ describe('CumulativeMonthCalendar — current week', () => {
   });
 
   it('rule 14 — the day names sit inside each month\'s sticky title, once per month', async () => {
-    api.getCalendar.mockResolvedValue({ stays: [], closures: [] });
+    calendarApi.getCalendar.mockResolvedValue({ stays: [], closures: [] });
     const { container } = renderCal();
     await waitFor(() => expect(container.querySelector('[data-month-anchor="2026-6"]')).not.toBeNull());
     const blocks = container.querySelectorAll('[data-month-anchor]');
@@ -89,7 +89,7 @@ describe('CumulativeMonthCalendar — current week', () => {
 
   it('rule 13 — on a phone, today\'s month marks its first stay not yet over; the month before marks nothing', async () => {
     media.mobile = true;
-    api.getCalendar.mockResolvedValue({
+    calendarApi.getCalendar.mockResolvedValue({
       stays: [
         stay(1, '2026-07-02', '2026-07-05', { past: true }),
         stay(2, '2026-06-28', '2026-07-20'),

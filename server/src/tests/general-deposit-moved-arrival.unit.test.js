@@ -2,7 +2,7 @@
 // a stay whose arrival moved falls back to the rule (the booking day). Fictional dates.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { planSchedule } = require('../utils/pricing/schedule');
+const { planSchedule } = require('../domains/pricing/utils/pricing/schedule');
 
 // date-literal-ok: fixed dates of a pure schedule computation, nothing compares with today
 const BOOKING = '2027-01-04';

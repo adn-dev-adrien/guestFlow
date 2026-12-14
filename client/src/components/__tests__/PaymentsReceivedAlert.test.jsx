@@ -7,18 +7,15 @@ import React from 'react';
 import { vi } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getPaymentsReceived: vi.fn() },
-}));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getPaymentsReceived: vi.fn() } }));
 
-import api from '../../api';
+import { dashboardApi } from '../../services/dashboardApi';
 import PaymentsReceivedAlert from '../PaymentsReceivedAlert';
 
 const ATTENTION = { key: 'payments-received', severity: 'info', count: 2, title: 'Paiements reçus', detail: 'Sur les dernières 24 h' };
 
 beforeEach(() => {
-  api.getPaymentsReceived.mockReset();
+  dashboardApi.getPaymentsReceived.mockReset();
 });
 
 const line = (over = {}) => ({
@@ -28,26 +25,26 @@ const line = (over = {}) => ({
 
 // specs/payments/online-payment-notices.md rule 5
 test('renders nothing while the call is pending, when empty, and on error', async () => {
-  api.getPaymentsReceived.mockReturnValue(new Promise(() => {}));
+  dashboardApi.getPaymentsReceived.mockReturnValue(new Promise(() => {}));
   const pending = render(<PaymentsReceivedAlert attention={ATTENTION} />);
   expect(pending.container.firstChild).toBeNull();
   pending.unmount();
 
-  api.getPaymentsReceived.mockResolvedValue({ alerts: [] });
+  dashboardApi.getPaymentsReceived.mockResolvedValue({ alerts: [] });
   const empty = render(<PaymentsReceivedAlert attention={ATTENTION} />);
-  await act(() => api.getPaymentsReceived.mock.results.at(-1).value);
+  await act(() => dashboardApi.getPaymentsReceived.mock.results.at(-1).value);
   expect(empty.container.firstChild).toBeNull();
   empty.unmount();
 
-  api.getPaymentsReceived.mockRejectedValue(new Error('boom'));
+  dashboardApi.getPaymentsReceived.mockRejectedValue(new Error('boom'));
   const failed = render(<PaymentsReceivedAlert attention={ATTENTION} />);
-  await act(() => api.getPaymentsReceived.mock.results.at(-1).value.catch(() => {}));
+  await act(() => dashboardApi.getPaymentsReceived.mock.results.at(-1).value.catch(() => {}));
   expect(failed.container.firstChild).toBeNull();
 });
 
 // specs/payments/online-payment-notices.md rule 5
 test('renders the server lines — guest, bucket, amount, time — each opening its fiche', async () => {
-  api.getPaymentsReceived.mockResolvedValue({
+  dashboardApi.getPaymentsReceived.mockResolvedValue({
     alerts: [line(), line({ reservationId: 813, clientName: 'Marie Durand', bucketLabel: 'Solde', amountLabel: '1 200 €' })],
   });
   render(<PaymentsReceivedAlert attention={ATTENTION} />);

@@ -9,15 +9,15 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { createHarness, call, TODAY } = require('./directInstallmentsFixtures');
-const { buildLedger } = require('../utils/reservationLedger');
-const { settleWithdrawnPayment } = require('../utils/withdrawnPayments');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
-const { buildController } = require('../controllers/installmentsController');
-const { bookWithdrawnPaid } = require('../utils/paymentPollRunner');
-const devisModel = require('../models/devisModel');
+const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
+const { settleWithdrawnPayment } = require('../domains/payments/utils/withdrawnPayments');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { buildController } = require('../domains/payments/controllers/installmentsController');
+const { bookWithdrawnPaid } = require('../domains/payments/utils/paymentPollRunner');
+const devisModel = require('../domains/devis/models/devisModel');
 const { spies, fakeProvider } = require('./paymentLinkLifecycleFixture');
-const { deactivateAbandonedLinks, assertNotPaid } = require('../utils/paymentLinkDeactivation');
-const { ensurePaymentLink } = require('../utils/paymentRequestService');
+const { deactivateAbandonedLinks, assertNotPaid } = require('../domains/payments/utils/paymentLinkDeactivation');
+const { ensurePaymentLink } = require('../domains/payments/utils/paymentRequestService');
 
 const MESSAGE = 'Paiement reçu sur un lien retiré : à traiter avant toute nouvelle demande.';
 const PAID_AT = '2026-10-26T09:15:00Z';

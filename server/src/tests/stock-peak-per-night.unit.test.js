@@ -5,10 +5,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay } = require('./datesTakenFixture');
-const reservationsModel = require('../models/reservationsModel');
-const resourcesModel = require('../models/resourcesModel');
-const controller = require('../controllers/reservationsController');
-const { peakPerNight } = require('../utils/stockPeak');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const resourcesModel = require('../domains/catalogue/models/resourcesModel');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const { peakPerNight } = require('../domains/catalogue/utils/stockPeak');
 
 const day = (n) => inDays(60 + n);
 

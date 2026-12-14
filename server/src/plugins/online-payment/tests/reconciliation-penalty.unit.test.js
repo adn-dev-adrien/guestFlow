@@ -5,11 +5,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, USER, addReservation, credit, build, reset, row, dayAt } = require('./reconciliationFixture');
-const { buildController } = require('../../../controllers/platformPenaltiesController');
+const { buildController } = require('../../../domains/finance/controllers/platformPenaltiesController');
 
 const penalties = buildController({
-  database: db, penaltiesModel: require('../../../models/platformPenaltiesModel'),
-  reservationsModel: require('../../../models/reservationsModel'), todayOf: () => dayAt(0),
+  database: db, penaltiesModel: require('../../../domains/finance/models/platformPenaltiesModel'),
+  reservationsModel: require('../../../domains/reservations/models/reservationsModel'), todayOf: () => dayAt(0),
 });
 
 test.beforeEach(() => { reset(); db.prepare('DELETE FROM reservation_platform_penalties').run(); });

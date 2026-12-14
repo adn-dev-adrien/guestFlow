@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { phaseOf } = require('../utils/pricing/stayClock');
+const { phaseOf } = require('../domains/pricing/utils/pricing/stayClock');
 
 const SUMMER = { arrivalDate: '2027-06-10', departureDate: '2027-06-12', checkInTime: '15:00', checkOutTime: '10:00' }; // date-literal-ok: pure function input, nothing compares with today
 const at = (iso) => new Date(iso);
@@ -88,7 +88,7 @@ test('rule 44 — DST, last Sunday of October: a check-out at 02:30 is reached a
 test('rule 44 — now is injected: a Date, or milliseconds; the process time zone changes nothing', () => {
   const instant = at('2027-06-10T15:00:00+02:00'); // date-literal-ok: pure function input
   assert.equal(phaseOf(SUMMER, instant.getTime()).phase, 'during');
-  const script = `const { phaseOf } = require(${JSON.stringify(path.join(__dirname, '..', 'utils', 'pricing', 'stayClock'))});`
+  const script = `const { phaseOf } = require(${JSON.stringify(path.join(__dirname, '..', 'domains', 'pricing', 'utils', 'pricing', 'stayClock'))});`
     + `const s = ${JSON.stringify(SUMMER)};`
     + `process.stdout.write([ '2027-06-10T14:59:00+02:00', '2027-06-10T15:00:00+02:00' ].map((t) => phaseOf(s, new Date(t)).phase).join());`; // date-literal-ok: pure function input
   for (const TZ of ['Pacific/Auckland', 'America/Los_Angeles', 'UTC']) {
@@ -131,7 +131,7 @@ test('rule 44 — a malformed day or a malformed now is refused', () => {
 });
 
 test('rule 44 — the unit file reads no clock: no Date.now(), no new Date() without an argument', () => {
-  const source = fs.readFileSync(path.join(__dirname, '..', 'utils', 'pricing', 'stayClock.js'), 'utf8')
+  const source = fs.readFileSync(path.join(__dirname, '..', 'domains', 'pricing', 'utils', 'pricing', 'stayClock.js'), 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   assert.doesNotMatch(source, /\bDate\.now\s*\(/);
   assert.doesNotMatch(source, /new Date\(\s*\)/);
@@ -196,7 +196,7 @@ test('rule 44 — an oracle over random stays and instants, the two DST days inc
 
 // specs/pricing/pricing-components.md §3 rule 45 (pass 4): the calendar answers and the SAS window of the call sites moved here.
 test('dayReached and dayPassed answer about a calendar day, with the semantics of the comparisons they replace', () => {
-  const { dayReached, dayPassed } = require('../utils/pricing/stayClock');
+  const { dayReached, dayPassed } = require('../domains/pricing/utils/pricing/stayClock');
   assert.equal(dayReached('2026-08-04', '2026-08-04'), true); // date-literal-ok — the clock is handed to the pure stay-clock functions
   assert.equal(dayReached('2026-08-04', '2026-08-03'), false); // date-literal-ok — the clock is handed to the pure stay-clock functions
   assert.equal(dayPassed('2026-08-04', '2026-08-04'), false, 'the arrival day itself is not in the past'); // date-literal-ok — the clock is handed to the pure stay-clock functions
@@ -205,7 +205,7 @@ test('dayReached and dayPassed answer about a calendar day, with the semantics o
 });
 
 test('sasWindowState: future before D 00:00, open until D+1 04:00, past after, unusable for a date nobody can read', () => {
-  const { sasWindowState } = require('../utils/pricing/stayClock');
+  const { sasWindowState } = require('../domains/pricing/utils/pricing/stayClock');
   assert.equal(sasWindowState('2026-08-04', new Date(2026, 7, 3, 23, 59)), 'future'); // date-literal-ok — the clock is handed to the pure stay-clock functions
   assert.equal(sasWindowState('2026-08-04', new Date(2026, 7, 4, 0, 0)), 'open'); // date-literal-ok — the clock is handed to the pure stay-clock functions
   assert.equal(sasWindowState('2026-08-04', new Date(2026, 7, 5, 3, 59)), 'open'); // date-literal-ok — the clock is handed to the pure stay-clock functions
@@ -214,7 +214,7 @@ test('sasWindowState: future before D 00:00, open until D+1 04:00, past after, u
 });
 
 test('readableTime: H:MM and HH:MM:SS become HH:MM, a non-time is null', () => {
-  const { readableTime } = require('../utils/pricing/stayClock');
+  const { readableTime } = require('../domains/pricing/utils/pricing/stayClock');
   assert.equal(readableTime('9:00'), '09:00');
   assert.equal(readableTime('09:00:30'), '09:00');
   assert.equal(readableTime('24:00'), null);

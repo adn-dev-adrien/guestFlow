@@ -16,7 +16,7 @@
 
 Today **every platform reservation is forced to a single payment**: the pricing engine sets
 `depositAmount = 0` and puts the whole pre-arrival total in the `balanceAmount` (solde), for any
-`platform !== 'direct'` (see [pricing.js](../../server/src/utils/pricing.js) `if (platformIsNonDirect)`).
+`platform !== 'direct'` (see [pricing.js](../../server/src/domains/pricing/utils/pricing.js) `if (platformIsNonDirect)`).
 This was correct for Airbnb/Booking (one net transfer), but the operator is now treating their own
 channel (**Lodgify**) as a platform, and there the guest pays an **acompte then a solde** — so the
 all-in-solde rule is wrong for it.
@@ -90,12 +90,12 @@ property's deposit %), like a direct booking.
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent `ALTER TABLE platforms ADD COLUMN platformTakesDeposit INTEGER NOT NULL DEFAULT 0`. |
 | `server/src/schema.sql` | `server/src/schema.sql` | T | Same column in the baseline. |
-| `server/src/models/` | `server/src/models/platformsModel.js` | T | Read `platformTakesDeposit` in `listForProperty`; `getDepositMode(name)` + `setDepositMode(name, takes)`; include it in the dedup-preserved settings. |
-| `server/src/controllers/` | `server/src/controllers/platformsController.js` | T | `setDepositMode` handler. |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Resolve the platform's `platformTakesDeposit` (by name) and pass it to the engine at the 3 quote call sites. |
-| `server/src/routes/` | `server/src/routes/platforms.js` | T | `PUT /platforms/:key/deposit-mode`. |
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | Accept `platformTakesDeposit`; gate the deposit-forcing branch on it; deduct the commission from the balance after the split (net invariant). |
-| `server/src/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | Allocate the platform commission **pro rata** across kinds (replaces balance-only). |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/platformsModel.js` | T | Read `platformTakesDeposit` in `listForProperty`; `getDepositMode(name)` + `setDepositMode(name, takes)`; include it in the dedup-preserved settings. |
+| `server/src/domains/calendar/controllers/` | `server/src/domains/calendar/controllers/platformsController.js` | T | `setDepositMode` handler. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | Resolve the platform's `platformTakesDeposit` (by name) and pass it to the engine at the 3 quote call sites. |
+| `server/src/domains/calendar/routes/` | `server/src/domains/calendar/routes/platforms.js` | T | `PUT /platforms/:key/deposit-mode`. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Accept `platformTakesDeposit`; gate the deposit-forcing branch on it; deduct the commission from the balance after the split (net invariant). |
+| `server/src/domains/calendar/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | Allocate the platform commission **pro rata** across kinds (replaces balance-only). |
 | `server/src/tests/` | `server/src/tests/platform-deposit-toggle.unit.test.js` | C | Engine: net split + commission; accounting: proportional commission, net cash per kind, CA = finalPrice, backward-compat with no-acompte. |
 
 ### 4.2 Client side (`client/src/`)
@@ -103,7 +103,7 @@ property's deposit %), like a direct booking.
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `client/src/pages/` | `client/src/pages/PropertyDetail.jsx` | T | New « Acompte » control (Oui/Non) per platform row, wired like `renderTaxControl` (live in read mode, draft in edit). |
-| `client/src/api.js` | `client/src/api.js` | T | `setPlatformDepositMode(platformKey, takesDeposit)`. |
+| `client/src/services/calendarApi.js` | `client/src/services/calendarApi.js` | T | `setPlatformDepositMode(platformKey, takesDeposit)`. |
 
 **Component reuse:** no new component — reuses the existing platforms-table row + a small MUI `Select`
 mirroring `renderTaxControl`.

@@ -5,32 +5,30 @@
 import React from 'react';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import api from '../../../api';
+import { catalogueApi } from '../../../services/catalogueApi';
 import { renderEditor, storedOption } from './optionEditorFixtures';
 
 const enabled = new Set(['linen']);
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: (id) => enabled.has(id) }));
-vi.mock('../../../api', () => ({
-  default: { getOption: vi.fn(), createOption: vi.fn(), updateOption: vi.fn(), getOptionPropertyDefaults: vi.fn() },
-}));
+vi.mock('../../../services/catalogueApi', () => ({ catalogueApi: { getOption: vi.fn(), createOption: vi.fn(), updateOption: vi.fn(), getOptionPropertyDefaults: vi.fn() } }));
 
 beforeEach(() => {
   vi.clearAllMocks();
   enabled.clear();
   enabled.add('linen');
-  api.updateOption.mockResolvedValue({ ok: true });
-  api.getOptionPropertyDefaults.mockResolvedValue([{ propertyId: 1, propertyName: 'Granja', offered: true }]);
+  catalogueApi.updateOption.mockResolvedValue({ ok: true });
+  catalogueApi.getOptionPropertyDefaults.mockResolvedValue([{ propertyId: 1, propertyName: 'Granja', offered: true }]);
 });
 
 const open = async (over = {}, user = userEvent.setup()) => {
-  api.getOption.mockResolvedValue(storedOption(over));
+  catalogueApi.getOption.mockResolvedValue(storedOption(over));
   renderEditor();
   await screen.findByRole('heading', { name: over.title || 'Ménage', level: 2 });
   return user;
 };
 const sent = async (user) => {
   await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  return api.updateOption.mock.calls[0][1];
+  return catalogueApi.updateOption.mock.calls[0][1];
 };
 const chips = () => screen.getByRole('navigation', { name: 'Sections' }).textContent;
 
@@ -75,7 +73,7 @@ test('bed linen: the bed types that travel to the laundry, only with the linen p
 test('bed linen: the read-only mirror of the properties that include it by default', async () => {
   await open({ title: 'Linge de lit', countsAsBedLinen: 1 });
   expect(await screen.findByText('Logements par défaut')).toBeInTheDocument();
-  expect(api.getOptionPropertyDefaults).toHaveBeenCalledWith(7);
+  expect(catalogueApi.getOptionPropertyDefaults).toHaveBeenCalledWith(7);
 });
 
 test('towels: the per-person counts', async () => {
@@ -140,7 +138,7 @@ test('category: typing a brand-new label is how a category is created', async ()
 
 test('category: a 90-character label is cut on its suggestion with the whole label as title', async () => {
   const long = 'Catégorie au nom démesurément long '.repeat(3).trim();
-  api.getOption.mockResolvedValue(storedOption());
+  catalogueApi.getOption.mockResolvedValue(storedOption());
   renderEditor({ props: { categories: [long] } });
   await screen.findByRole('heading', { name: 'Ménage' });
   expect(screen.getByTitle(long).textContent.endsWith('…')).toBe(true);

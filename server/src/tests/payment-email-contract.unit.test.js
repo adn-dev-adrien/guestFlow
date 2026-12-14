@@ -12,8 +12,8 @@ const {
   DEFAULT_TEMPLATES,
   EVENT_TRIGGERED_STABLE_KEYS,
   PAYMENT_STABLE_KEYS,
-} = require('../utils/defaultEmailTemplatesRegistry');
-const { buildContext } = require('../utils/emailContextBuilder');
+} = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
 
 const byKey = (k) => DEFAULT_TEMPLATES.find((t) => t.stableKey === k);
 
@@ -39,7 +39,7 @@ test('rule 37 — la relance d’acompte tombe sur la deadline de l’acompte, e
 // les mêmes réservations sont désormais *montrées* sur le tableau de bord au lieu d'être *postées*.
 test('rule 38 — plus aucune passe quotidienne ne demande le solde', () => {
   assert.throws(
-    () => require.resolve('../utils/balanceRequestRunner'),
+    () => require.resolve('../domains/payments/utils/balanceRequestRunner'),
     'le runner de 08:00 doit rester supprimé',
   );
   const t = byKey('balance_request');

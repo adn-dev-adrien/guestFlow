@@ -7,7 +7,7 @@ import React from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import api from '../../api';
+import { reservationsApi } from '../../services/reservationsApi';
 import ResourceArrivalDialog from '../../plugins/hourly-resources/ResourceArrivalDialog';
 import { visitPayload, fakeQuote } from '../../plugins/hourly-resources/__tests__/arrivalVisitFixtures';
 import ResourceDepartureDialog from '../../plugins/hourly-resources/ResourceDepartureDialog';
@@ -31,8 +31,8 @@ vi.mock('../LazySaleComponents', async (importOriginal) => {
 });
 vi.mock('../../hooks/usePostalCodeCities', () => ({ default: () => [] }));
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../api', () => ({
-  default: {
+vi.mock('../../services/reservationsApi', () => ({
+  reservationsApi: {
     getResourceVisit: vi.fn(),
     getResourceDeparture: vi.fn(),
     quoteResourceDeparture: vi.fn(),
@@ -70,26 +70,26 @@ const consumers = sourcesOf(SRC)
 const CONSUMERS = {
   'plugins/hourly-resources/ResourceArrivalDialog.jsx': {
     arrange: () => {
-      api.getResourceVisit.mockResolvedValue(visitPayload());
-      api.quoteResourceVisit.mockImplementation(fakeQuote());
+      reservationsApi.getResourceVisit.mockResolvedValue(visitPayload());
+      reservationsApi.quoteResourceVisit.mockImplementation(fakeQuote());
     },
     mount: (open) => render(<ResourceArrivalDialog open={open} bookingId={5} onClose={() => {}} onDone={() => {}} />),
     content: () => screen.queryByText('Claire Martin'),
-    loaded: () => expect(api.getResourceVisit).toHaveBeenCalled(),
+    loaded: () => expect(reservationsApi.getResourceVisit).toHaveBeenCalled(),
   },
   'plugins/hourly-resources/ResourceDepartureDialog.jsx': {
     arrange: () => {
-      api.getResourceDeparture.mockResolvedValue({ departure: departurePayload() });
-      api.quoteResourceDeparture.mockImplementation(fakeDepartureQuote());
+      reservationsApi.getResourceDeparture.mockResolvedValue({ departure: departurePayload() });
+      reservationsApi.quoteResourceDeparture.mockImplementation(fakeDepartureQuote());
     },
     mount: (open) => render(<ResourceDepartureDialog open={open} bookingId={5} onClose={() => {}} onDone={() => {}} />),
     content: () => screen.queryByText('Claire Martin'),
-    loaded: () => expect(api.getResourceDeparture).toHaveBeenCalled(),
+    loaded: () => expect(reservationsApi.getResourceDeparture).toHaveBeenCalled(),
   },
   'plugins/sas/ReservationSasDialog.jsx': {
     arrange: () => {
-      api.getReservationSas.mockResolvedValue(sasPayload());
-      api.previewDepartureSas.mockImplementation((id, draft) => Promise.resolve(departureRecapFor(sasPayload(), draft)));
+      reservationsApi.getReservationSas.mockResolvedValue(sasPayload());
+      reservationsApi.previewDepartureSas.mockImplementation((id, draft) => Promise.resolve(departureRecapFor(sasPayload(), draft)));
     },
     mount: (open) => renderDialog({ open, mode: 'departure' }),
     // The wizard's first page: the dialog body drawn, no loading state left in it.
@@ -97,7 +97,7 @@ const CONSUMERS = {
       const body = document.querySelector('.MuiDialogContent-root');
       return body && !body.querySelector('[aria-busy="true"]') && body.textContent.trim() ? body : null;
     },
-    loaded: () => expect(api.getReservationSas).toHaveBeenCalled(),
+    loaded: () => expect(reservationsApi.getReservationSas).toHaveBeenCalled(),
   },
 };
 

@@ -5,9 +5,9 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, respond, rowOf, mark, ADMIN, WITH_ACOMPTE, D, fiche, refund } = require('./moneyLedgerFixture');
-const cancellationController = require('../controllers/reservationCancellationController');
-const refundsController = require('../controllers/refundsController');
-const { cancellationKeptForEmail } = require('../utils/cancellationKeptForEmail');
+const cancellationController = require('../domains/reservations/controllers/reservationCancellationController');
+const refundsController = require('../domains/finance/controllers/refundsController');
+const { cancellationKeptForEmail } = require('../domains/emails/utils/cancellationKeptForEmail');
 
 const cents = (euros) => Math.round(Number(euros) * 100);
 async function cancel(id) {

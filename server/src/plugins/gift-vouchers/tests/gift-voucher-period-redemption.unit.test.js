@@ -172,7 +172,7 @@ test('rule 16 — a cheaper slot gives one drink whatever the gap, traced as « 
   assert.equal(recap.data.dueCents, 0);
   const booked = await confirm(v, TUESDAY, '10:00');
   assert.equal(booked.ok, true, JSON.stringify(booked));
-  const sale = require('../../../utils/standaloneSale').documentOf(Number(db.prepare('SELECT saleRef FROM resource_bookings WHERE id = ?').get(booked.data.bookingId).saleRef.split(':')[1]));
+  const sale = require('../../../domains/payments/utils/standaloneSale').documentOf(Number(db.prepare('SELECT saleRef FROM resource_bookings WHERE id = ?').get(booked.data.bookingId).saleRef.split(':')[1]));
   const drink = sale.lines.find((l) => l.articleKey === `option:${ids.drink}`);
   assert.deepEqual([drink.totalCents, drink.offered], [0, true], 'a 0 € line on the booking');
   assert.deepEqual(api.unused.listByVoucher(v.id).map((r) => [r.label, r.valueCents]), [['Écart de créneau', 2000]]);
@@ -201,7 +201,7 @@ test('rule 17 — an evening-weekend voucher on a free day-week slot gives 2 h a
   assert.equal(booked.ok, true, JSON.stringify(booked));
   const row = db.prepare('SELECT startTime, endTime FROM resource_bookings WHERE id = ?').get(booked.data.bookingId);
   assert.deepEqual([row.startTime, row.endTime], ['14:00', '16:00']);
-  const sale = require('../../../utils/standaloneSale').documentOf(Number(db.prepare('SELECT saleRef FROM resource_bookings WHERE id = ?').get(booked.data.bookingId).saleRef.split(':')[1]));
+  const sale = require('../../../domains/payments/utils/standaloneSale').documentOf(Number(db.prepare('SELECT saleRef FROM resource_bookings WHERE id = ?').get(booked.data.bookingId).saleRef.split(':')[1]));
   const hourLine = sale.lines.find((l) => l.label === 'Heure offerte');
   assert.deepEqual([hourLine.totalCents, hourLine.offered], [0, true]);
   assert.deepEqual(api.unused.listByVoucher(v.id).map((r) => [r.label, r.valueCents]), [['Écart de créneau', 4000]], '90 € of reference against the 50 € day hour');

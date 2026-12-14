@@ -34,7 +34,8 @@ import CheckIcon from '@mui/icons-material/Check';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import SendIcon from '@mui/icons-material/SendOutlined';
 import RemoveIcon from '@mui/icons-material/Remove';
-import api from '../../api';
+import { paymentsApi } from '../../services/paymentsApi';
+import { reservationsApi } from '../../services/reservationsApi';
 import DateField from '../DateField';
 import StatusBadge from '../StatusBadge';
 import PaymentMarkForm from './PaymentMarkForm';
@@ -346,7 +347,7 @@ export default function InstallmentPlanCard({ reservationId, plan, today, disabl
     lastSent.current = count;
     inFlight.current = true;
     try {
-      const answer = await api.putInstallments(reservationId, { count });
+      const answer = await reservationsApi.putInstallments(reservationId, { count });
       if (mine !== sequence.current || timer.current !== null) return;
       setErrors({});
       accept(answer);
@@ -381,7 +382,7 @@ export default function InstallmentPlanCard({ reservationId, plan, today, disabl
     abandonCount();
     setBusy(true);
     try {
-      accept(await api.putInstallments(reservationId, { count: DEFAULT_COUNT }));
+      accept(await reservationsApi.putInstallments(reservationId, { count: DEFAULT_COUNT }));
     } catch (error) { refused(error); } finally { setBusy(false); }
   };
 
@@ -389,7 +390,7 @@ export default function InstallmentPlanCard({ reservationId, plan, today, disabl
     abandonCount();
     setBusy(true);
     try {
-      accept(await api.deleteInstallments(reservationId));
+      accept(await reservationsApi.deleteInstallments(reservationId));
       setErrors({});
     } catch (error) { fail(error); } finally { setBusy(false); }
   };
@@ -400,7 +401,7 @@ export default function InstallmentPlanCard({ reservationId, plan, today, disabl
   const onDate = async (installment, dueDate) => {
     setBusy(true);
     try {
-      accept(await api.putInstallments(reservationId, { dates: [{ id: installment.id, dueDate }] }));
+      accept(await reservationsApi.putInstallments(reservationId, { dates: [{ id: installment.id, dueDate }] }));
       clearError(installment.id, 'date');
     } catch (error) {
       setError(installment.id, 'date', { message: error.message, value: dueDate });
@@ -410,7 +411,7 @@ export default function InstallmentPlanCard({ reservationId, plan, today, disabl
   const onAmount = async (installment, amount) => {
     setBusy(true);
     try {
-      accept(await api.putInstallments(reservationId, { amounts: [{ id: installment.id, amount }] }));
+      accept(await reservationsApi.putInstallments(reservationId, { amounts: [{ id: installment.id, amount }] }));
       clearError(installment.id, 'amount');
     } catch (error) {
       setError(installment.id, 'amount', { message: error.message, value: amount });
@@ -421,7 +422,7 @@ export default function InstallmentPlanCard({ reservationId, plan, today, disabl
   const onRelease = async (installment) => {
     setBusy(true);
     try {
-      accept(await api.putInstallments(reservationId, { installmentId: installment.id, releaseAmount: true }));
+      accept(await reservationsApi.putInstallments(reservationId, { installmentId: installment.id, releaseAmount: true }));
       clearError(installment.id, 'amount');
     } catch (error) {
       setError(installment.id, 'amount', { message: error.message, value: null });
@@ -431,7 +432,7 @@ export default function InstallmentPlanCard({ reservationId, plan, today, disabl
   const onSend = async (installment) => {
     setBusy(true);
     try {
-      const answer = await api.sendInstallmentRequest(reservationId, installment.id);
+      const answer = await paymentsApi.sendInstallmentRequest(reservationId, installment.id);
       showSuccess(t.REQUEST_SENT(answer && answer.recipientEmail));
       if (onMoneyChanged) await onMoneyChanged();
     } catch (error) {
@@ -452,7 +453,7 @@ export default function InstallmentPlanCard({ reservationId, plan, today, disabl
   const markPaid = async ({ date, method, tenders, shortfall }) => {
     try {
       const body = tenders ? { paidDate: date, tenders, ...(shortfall ? { shortfall } : {}) } : { paidDate: date, method };
-      accept(await api.markInstallmentPaid(reservationId, markingId, body));
+      accept(await reservationsApi.markInstallmentPaid(reservationId, markingId, body));
       setMarkingId(null);
       return { ok: true };
     } catch (error) {

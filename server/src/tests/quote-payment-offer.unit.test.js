@@ -6,9 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const f = require('./ledgerFixture');
-const devisModel = require('../models/devisModel');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const devisModel = require('../domains/devis/models/devisModel');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const { db, inDays } = f;
 const TODAY = todayIso();

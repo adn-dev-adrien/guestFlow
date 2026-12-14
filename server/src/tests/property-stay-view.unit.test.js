@@ -10,8 +10,8 @@ const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'property-stay-view-'));
 process.env.DB_PATH = path.join(DIR, 'guestflow.db');
 process.env.GUESTFLOW_LOCAL_ENV = path.join(DIR, '.env.local');
 
-const model = require('../models/propertiesModel');
-const { getOne } = require('../controllers/propertiesController');
+const model = require('../domains/catalogue/models/propertiesModel');
+const { getOne } = require('../domains/catalogue/controllers/propertiesController');
 
 const DETAIL = {
   id: 1, name: 'Le Gîte', singleBeds: 2, doubleBeds: 3, maxGuests: 10, defaultCheckIn: '15:00', cleaningHours: 3,

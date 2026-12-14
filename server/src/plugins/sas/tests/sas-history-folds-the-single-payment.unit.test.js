@@ -12,7 +12,7 @@ const Module = require('module');
 function loadWithGroup(group) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (id === '../../models/reservationsModel') {
+    if (id === '../../domains/reservations/models/reservationsModel') {
       return new Proxy({}, { get: (_, k) => (k === 'getRow' ? () => ({ arrivalPaymentGroup: group }) : () => null) });
     }
     return origRequire.call(this, id);

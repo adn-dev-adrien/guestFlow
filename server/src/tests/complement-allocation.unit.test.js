@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 
 const {
   splitComplementByPoste, allocateComplementAdjustment, parseComplementAllocation,
-} = require('../utils/complementAllocation');
+} = require('../domains/reservations/utils/complementAllocation');
 
 const round2 = (n) => Math.round(n * 100) / 100;
 const sum = (a) => round2(a.accommodation + a.options + a.resources + a.tax);

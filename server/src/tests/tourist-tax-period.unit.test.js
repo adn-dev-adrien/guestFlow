@@ -4,9 +4,9 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { resolveTaxPeriod, MESSAGES } = require('../utils/touristTaxPeriod');
-const { MESSAGES: WINDOW_MESSAGES } = require('../utils/financeWindow');
-const { addDays } = require('../utils/dateDays');
+const { resolveTaxPeriod, MESSAGES } = require('../domains/pricing/utils/touristTaxPeriod');
+const { MESSAGES: WINDOW_MESSAGES } = require('../domains/finance/utils/financeWindow');
+const { addDays } = require('../shared/dateDays');
 
 const Y = new Date().getFullYear() + 1;
 const TODAY = `${Y}-11-05`;

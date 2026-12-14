@@ -11,11 +11,11 @@ eventBus.emailContext = () => plugin;
 
 const { freshDb, seedProperty, seedClient, seedReservation, settingsStub, mailer } = require('./guestEmailSequenceFixtures');
 const { call } = require('./emailTextsFixture');
-const { buildController: buildEmails } = require('../controllers/emailsController');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const emailLogModel = require('../models/emailLogModel');
-const emailPreferencesModel = require('../models/emailPreferencesModel');
-const guestEmailSendsModel = require('../models/guestEmailSendsModel');
+const { buildController: buildEmails } = require('../domains/emails/controllers/emailsController');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const emailLogModel = require('../domains/emails/models/emailLogModel');
+const emailPreferencesModel = require('../domains/emails/models/emailPreferencesModel');
+const guestEmailSendsModel = require('../domains/emails/models/guestEmailSendsModel');
 
 function setup() {
   const db = freshDb();

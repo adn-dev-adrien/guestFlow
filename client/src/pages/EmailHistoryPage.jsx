@@ -21,7 +21,7 @@ import EmailManualSendDialog from '../components/EmailManualSendDialog';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { useToast } from '../components/DialogProvider';
 import EmailSequenceSimulation from '../components/EmailSequenceSimulation';
-import api from '../api';
+import { emailsApi } from '../services/emailsApi';
 import { displayDateTime } from '../utils/formatters';
 
 const PAGE_SIZE = 50;
@@ -98,7 +98,7 @@ export default function EmailHistoryPage() {
       if (statusFilter) params.status = statusFilter;
       if (templateFilter) params.templateId = templateFilter;
       if (reservationIdFilter) params.reservationId = reservationIdFilter;
-      const res = await api.getEmailHistory(params);
+      const res = await emailsApi.getEmailHistory(params);
       if (mine !== latestRequest.current) return;
       setRows(res.rows || []);
       setTotal(res.total || 0);
@@ -112,7 +112,7 @@ export default function EmailHistoryPage() {
   }, [page, statusFilter, templateFilter, reservationIdFilter]);
 
   useEffect(() => {
-    api.getEmailTemplates('picker').then(setTemplates).catch(() => setTemplates([]));
+    emailsApi.getEmailTemplates('picker').then(setTemplates).catch(() => setTemplates([]));
   }, []);
   useEffect(() => { reload(); }, [reload]);
 
@@ -123,7 +123,7 @@ export default function EmailHistoryPage() {
     const row = confirming;
     setConfirming(null);
     try {
-      const done = await api.resendHistoryEmail(row.id);
+      const done = await emailsApi.resendHistoryEmail(row.id);
       showSuccess(`Email renvoyé à ${done.recipientEmail}.`);
     } catch (error) {
       showError(error.message);

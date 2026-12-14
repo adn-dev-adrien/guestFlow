@@ -1,15 +1,13 @@
 // specs/emails/guest-email-texts-made-simple.md rules 30 + 47, fixed at the 2026-10-27 spec review: a property
 // created or renamed from the property page whose name holds its own article (« La Bergerie »)
-// takes that article, confirmed — never « au La Bergerie »; the page offers that one only; and the
-// one-shot repair corrects the rows already stored with the wrong article.
+// takes that article, confirmed — never « au La Bergerie »; the page offers that one only.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { freshDb } = require('./guestEmailSequenceFixtures');
-const propertiesModelModule = require('../models/propertiesModel');
-const ctrl = require('../controllers/propertiesController');
-const { repairPropertyOwnArticles } = require('../utils/propertyOwnArticleRepair');
+const propertiesModelModule = require('../domains/catalogue/models/propertiesModel');
+const ctrl = require('../domains/catalogue/controllers/propertiesController');
 
 const articleOf = (db, id) => ({ ...db.prepare('SELECT nameArticle, nameArticleConfirmed FROM properties WHERE id = ?').get(id) });
 
@@ -41,14 +39,4 @@ test('the property page offers « La Bergerie » its own article only — no « 
   let body;
   ctrl.articleLabels({ query: { name: 'La Bergerie' } }, { json: (b) => { body = b; } });
   assert.deepEqual(body.labels, [{ value: 'à la', label: 'à la Bergerie' }]);
-});
-
-test('the one-shot repair corrects a stored « au La Bergerie » and leaves other names alone', () => {
-  const db = freshDb();
-  db.prepare("INSERT INTO properties (id, name, nameArticle, nameArticleConfirmed) VALUES (1, 'La Bergerie', 'au', 0), (2, 'Gîte du lac', 'à', 1), (3, 'L''Oustal', 'au', 0)").run();
-  assert.equal(repairPropertyOwnArticles(db), 2);
-  assert.deepEqual(articleOf(db, 1), { nameArticle: 'à la', nameArticleConfirmed: 1 });
-  assert.deepEqual(articleOf(db, 2), { nameArticle: 'à', nameArticleConfirmed: 1 });
-  assert.deepEqual(articleOf(db, 3), { nameArticle: "à l'", nameArticleConfirmed: 1 });
-  assert.equal(repairPropertyOwnArticles(db), 0);
 });

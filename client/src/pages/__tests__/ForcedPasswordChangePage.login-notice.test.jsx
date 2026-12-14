@@ -10,10 +10,7 @@ vi.mock('../../hooks/useAuth', () => ({
   __esModule: true,
   useAuth: () => ({ user: { email: 'admin@guestflow.local', mustChangePassword: true }, changePassword, login: vi.fn() }),
 }));
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getAuthOptions: () => Promise.resolve({}) },
-}));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getAuthOptions: () => Promise.resolve({}) } }));
 
 import ForcedPasswordChangePage from '../ForcedPasswordChangePage';
 import LoginPage from '../LoginPage';

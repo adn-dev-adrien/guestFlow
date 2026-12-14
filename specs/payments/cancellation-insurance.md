@@ -36,7 +36,7 @@ What already exists and is reused rather than rebuilt:
   (`property_option_prices`, [per-property-option-prices.md](../options/per-property-option-prices.md)), a
   per-property « offert » default, a free-text `category`
   ([option-categories.md](../options/option-categories.md)) and a `seedKey` identity for seeded articles.
-- **One pricing engine.** [`calculateReservationQuote`](../../server/src/utils/pricing.js) prices every
+- **One pricing engine.** [`calculateReservationQuote`](../../server/src/domains/pricing/utils/pricing.js) prices every
   option line, freezes sold lines against a locked snapshot
   ([devis-extras-parity-and-price-lock.md](../devis/devis-extras-parity-and-price-lock.md)) and is the single
   source of truth for the admin fiche, the devis PDF, the public `/quote` and the booking request.
@@ -46,7 +46,7 @@ What already exists and is reused rather than rebuilt:
   ([wp-booking-widget-redesign.md](../site/wp-booking-widget-redesign.md)) renders whatever it receives —
   option labels and unit texts are **computed server-side** in
   [`publicProjections.js`](../../server/src/plugins/website-booking/publicProjections.js).
-- **Boot-time seeds.** [`breakfastSeed.js`](../../server/src/utils/breakfastSeed.js) is the reference
+- **Boot-time seeds.** [`breakfastSeed.js`](../../server/src/domains/catalogue/models/breakfastSeed.js) is the reference
   pattern for an idempotent, non-destructive catalogue seed with a title-alias promotion path.
 
 What is missing is (a) a **price type expressed as a percentage of the stay** — the market standard
@@ -303,17 +303,17 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Adds `isCancellationInsurance` to the idempotent `migrateOptionsColumns()` list; calls the new seed at boot beside `ensureDefaultBreakfastOption`. |
-| `server/src/utils/` | `server/src/utils/cancellationInsuranceSeed.js` | C | Idempotent, non-destructive boot seed (`per_night`, price 0) + title-alias promotion + exclusivity repair (rule 12) + the guarded retype of an unpriced `percent_of_stay` row (rule 13bis). Returns an `{ action, linked, deduped, retyped }` tag. |
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | `percent_of_stay` branch in the option-line loop (quantity clamp, amount from the shared helper); the same clamp + planning-card bypass for the flagged insurance whatever its price type (rule 5bis); exports `computePercentOfStayAmount(percent, base)` and `computeStayInsuranceBase(...)` as pure functions; returns `cancellationInsuranceBase` in the quote result. |
-| `server/src/models/` | `server/src/models/optionsModel.js` | T | Reads/writes `isCancellationInsurance` (guarded-write pattern, like `category` / `alwaysVisible`); enforces exclusivity in a transaction; `getCancellationInsurance(propertyId)` → the flagged option with its **effective** per-property price, or `null`; `list()` applies the display-order pin (rule 17bis) so Réglages → Options reads like the fiche. |
-| `server/src/utils/` | `server/src/utils/optionGrouping.js` | T | New pure `pinCancellationInsurance(options)` — moves the flagged option right after the last `late_check_out` option of the **same** category block (rule 17bis). Applied to the `ungrouped` list and to each group, so the fiche payload arrives already ordered. |
-| `server/src/controllers/` | `server/src/controllers/optionsController.js` | T | Validates `percent_of_stay` (0 ≤ price ≤ 100) and passes `isCancellationInsurance` through create/update. |
-| `server/src/routes/` | `server/src/routes/options.js` | — | Stays thin — nothing to add. |
-| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `optionPriceLabels` gains `percent_of_stay` → « du montant du séjour »; `toPublicOption` emits `isCancellationInsurance`; new `toPublicCancellationInsurance(option, { amount, selected })`; `toPublicQuote` emits the `cancellationInsurance` block. |
-| `server/src/controllers/public/` | `server/src/plugins/website-booking/controllers/publicCatalogController.js` | T | Pulls the flagged option out of `ungrouped` / `groups` and returns it under `cancellationInsurance` (null when unconfigured or not applicable). |
-| `server/src/controllers/public/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Computes the **preview** amount from the engine's `cancellationInsuranceBase` + the option's effective percentage (shared helper) and feeds the projection. |
-| `server/src/controllers/public/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T (verify) | No change expected: the insurance is a normal applicable option. Covered by a test. |
-| `server/src/utils/` | `server/src/utils/sasOptionSale.js` | T | One guard in `sellable`: a flagged insurance is never offered at check-in (rule 17). `server/src/plugins/sas/controller.js` itself is untouched. |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/models/cancellationInsuranceSeed.js` | C | Idempotent, non-destructive boot seed (`per_night`, price 0) + title-alias promotion + exclusivity repair (rule 12) + the guarded retype of an unpriced `percent_of_stay` row (rule 13bis). Returns an `{ action, linked, deduped, retyped }` tag. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | `percent_of_stay` branch in the option-line loop (quantity clamp, amount from the shared helper); the same clamp + planning-card bypass for the flagged insurance whatever its price type (rule 5bis); exports `computePercentOfStayAmount(percent, base)` and `computeStayInsuranceBase(...)` as pure functions; returns `cancellationInsuranceBase` in the quote result. |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/optionsModel.js` | T | Reads/writes `isCancellationInsurance` (guarded-write pattern, like `category` / `alwaysVisible`); enforces exclusivity in a transaction; `getCancellationInsurance(propertyId)` → the flagged option with its **effective** per-property price, or `null`; `list()` applies the display-order pin (rule 17bis) so Réglages → Options reads like the fiche. |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/optionGrouping.js` | T | New pure `pinCancellationInsurance(options)` — moves the flagged option right after the last `late_check_out` option of the **same** category block (rule 17bis). Applied to the `ungrouped` list and to each group, so the fiche payload arrives already ordered. |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/optionsController.js` | T | Validates `percent_of_stay` (0 ≤ price ≤ 100) and passes `isCancellationInsurance` through create/update. |
+| `server/src/domains/catalogue/routes/` | `server/src/domains/catalogue/routes/options.js` | — | Stays thin — nothing to add. |
+| `server/src/domains/catalogue/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `optionPriceLabels` gains `percent_of_stay` → « du montant du séjour »; `toPublicOption` emits `isCancellationInsurance`; new `toPublicCancellationInsurance(option, { amount, selected })`; `toPublicQuote` emits the `cancellationInsurance` block. |
+| `server/src/domains/payments/controllers/public/` | `server/src/plugins/website-booking/controllers/publicCatalogController.js` | T | Pulls the flagged option out of `ungrouped` / `groups` and returns it under `cancellationInsurance` (null when unconfigured or not applicable). |
+| `server/src/domains/payments/controllers/public/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Computes the **preview** amount from the engine's `cancellationInsuranceBase` + the option's effective percentage (shared helper) and feeds the projection. |
+| `server/src/domains/payments/controllers/public/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T (verify) | No change expected: the insurance is a normal applicable option. Covered by a test. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/sasOptionSale.js` | T | One guard in `sellable`: a flagged insurance is never offered at check-in (rule 17). `server/src/plugins/sas/controller.js` itself is untouched. |
 
 **Notes:** the amount formula lives in **one** pure function used by both the billed line and the
 public preview — that is what makes rule 19's "can never diverge" true. No new dependency.
@@ -327,7 +327,7 @@ public preview — that is what makes rule 19's "can never diverge" true. No new
 | `client/src/components/reservation/` | `client/src/components/reservation/extrasLabels.js` | T | `percent_of_stay` → « du séjour » in the extras unit labels. |
 | `client/src/components/reservation/` | `client/src/components/reservation/OptionRow.jsx` | T | Hides the quantity field for a `percent_of_stay` option (the engine forces 1), and prints its catalogue rate as `4 % du séjour • du montant hébergement` instead of a euro amount. |
 | `client/src/components/reservation/` | `client/src/components/reservation/MidStayNoteDialog.jsx` | T | Drops the insurance from the « Ajouter une prestation » catalogue (rule 17). |
-| `services/` `client/src/api.js` | — | — | Generic passthrough — nothing to change. |
+| `services/` `client/src/services/paymentsApi.js` | — | — | Generic passthrough — nothing to change. |
 
 **Component reuse declaration (mandatory):**
 

@@ -116,7 +116,7 @@ test('rule 12 — the trail is mounted before the e-mail routes as well as the p
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.js'), 'utf8');
   for (const base of ['/api/payments', '/api/emails']) {
     const trail = src.search(new RegExp(`app\\.use\\('${base}',\\s*require\\('\\./middleware/stayVersionsTrail'\\)\\.stayVersionsTrail\\(\\)\\)`));
-    const routes = src.search(new RegExp(`app\\.use\\('${base}',\\s*require\\('\\./routes/`));
+    const routes = src.search(new RegExp(`app\\.use\\('${base}',\\s*require\\('\\./domains/[a-z]+/routes/`));
     assert.ok(trail > 0 && trail < routes, `${base}: trail before its routes`);
   }
 });

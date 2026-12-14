@@ -7,12 +7,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const model = require('../models/reservationsModel');
-const extraSale = require('../utils/extraSale');
-const { buildSaleDetail, arrivalComplementLines } = require('../utils/saleDetail');
-const { ADDED_GUESTS_TAX_LABEL } = require('../utils/platformPaidGuests');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const model = require('../domains/reservations/models/reservationsModel');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const { buildSaleDetail, arrivalComplementLines } = require('../domains/catalogue/utils/saleDetail');
+const { ADDED_GUESTS_TAX_LABEL } = require('../domains/calendar/utils/platformPaidGuests');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const quote = (over = {}) => ({
   nights: 4, finalPrice: 450, touristTaxTotal: 12, vatRegime: { regime: 'subject', rate: 10 }, preArrivalAmount: 412, complementAmount: 0, endOfStayComplementTotal: 0,

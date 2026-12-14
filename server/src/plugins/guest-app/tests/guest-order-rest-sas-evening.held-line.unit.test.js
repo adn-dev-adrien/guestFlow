@@ -40,7 +40,7 @@ for (const variant of ['fiche re-save', 'second app order']) {
       if (variant === 'fiche re-save') {
         const replay = db.prepare('SELECT * FROM reservation_resources WHERE reservationId = ? ORDER BY lineId').all(stayId)
           .map((r) => ({ ...r, sessions: r.sessions ? JSON.parse(r.sessions) : [] }));
-        require('../../../models/bookingLinesModel').replaceResources(stayId, replay);
+        require('../../../domains/reservations/models/bookingLinesModel').replaceResources(stayId, replay);
       } else {
         const lines2 = [{ kind: 'resource', id: BATH, sessions: [{ date: isoPlus(day + 1), start: '10:00', end: '11:00' }] }];
         assert.equal((await ctx.call('POST', '/public/v1/guest/orders', { lines: lines2, payment: 'note' })).status, 200);

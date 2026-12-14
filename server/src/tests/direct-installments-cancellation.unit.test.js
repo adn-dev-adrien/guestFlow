@@ -9,12 +9,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Database = require('better-sqlite3');
 
-const { cancelReservation } = require('../utils/cancelReservation');
-const reservationsModelFactory = require('../models/reservationsModel');
-const refundsModelFactory = require('../models/refundsModel');
-const compensationsModelFactory = require('../models/cancellationCompensationsModel');
-const paymentLinksModelFactory = require('../models/paymentLinksModel');
-const { buildModel: buildInstallmentsModel } = require('../models/installmentsModel');
+const { cancelReservation } = require('../domains/reservations/utils/cancelReservation');
+const reservationsModelFactory = require('../domains/reservations/models/reservationsModel');
+const refundsModelFactory = require('../domains/finance/models/refundsModel');
+const compensationsModelFactory = require('../domains/reservations/models/cancellationCompensationsModel');
+const paymentLinksModelFactory = require('../domains/payments/models/paymentLinksModel');
+const { buildModel: buildInstallmentsModel } = require('../domains/payments/models/installmentsModel');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const TODAY = '2026-08-19';
@@ -23,12 +23,6 @@ const TODAY = '2026-08-19';
 function seed({ paid = 2 } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
-  db.exec(`
-    ALTER TABLE reservations ADD COLUMN installmentsPaidAmount REAL NOT NULL DEFAULT 0;
-    ALTER TABLE reservations ADD COLUMN installmentsUnpaidAmount REAL NOT NULL DEFAULT 0;
-    ALTER TABLE reservations ADD COLUMN installmentsTarget REAL NOT NULL DEFAULT 0;
-    ALTER TABLE reservations ADD COLUMN installmentsLastPaidDate TEXT;
-  `);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Le Lodge')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Marie', 'Dupont', 'marie@example.com')").run();
   db.prepare(`

@@ -11,9 +11,9 @@ const {
   addBath, addOption, db, endOfStayDetail, hasHourly, isoPlus, openOrdering, optionLine, seedStay, sell,
 } = fx;
 const { sellabilityOf } = require('../sellable');
-const controller = require('../../../controllers/reservationsController');
-const reservationsModel = require('../../../models/reservationsModel');
-const { toUpdateBody } = require('../../../utils/reservationUpdateBody');
+const controller = require('../../../domains/reservations/controllers/reservationsController');
+const reservationsModel = require('../../../domains/reservations/models/reservationsModel');
+const { toUpdateBody } = require('../../../domains/reservations/utils/reservationUpdateBody');
 
 const CIDER = addOption({ id: 501, title: 'Cidre', price: 6.5 });
 const WOOD = addOption({ id: 502, title: 'Panier de bois', price: 15, category: 'Autres' });

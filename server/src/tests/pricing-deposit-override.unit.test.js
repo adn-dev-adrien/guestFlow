@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 
 // Manual deposit override (specs/payments/editable-deposit-amount.md).
 // When `depositAmountOverride` is a number, the engine must:

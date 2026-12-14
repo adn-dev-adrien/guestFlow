@@ -12,7 +12,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { setDirectChannels } = require('../utils/platformNameFormat');
+const { setDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
 const {
   TODAY, round2, accounting, seedWithContribs, seedLegacy, cancel, registerOf, giveBackAll, netByAccount, sumOf,
 } = require('./cancelledStayCommissionFixtures');
@@ -110,7 +110,7 @@ test('reservation-refunds rule 48 reading — an acompte only: the avoir stays t
 });
 
 test('payment-schedule-and-cancellation rule 55 reading — the ledger names an avoir of a commission alone « Commission retenue »', () => {
-  const { buildLedger } = require('../utils/reservationLedger');
+  const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
   const { db, deps } = seedWithContribs();
   db.prepare('UPDATE reservations SET depositPaid = 0, depositPaidDate = NULL WHERE id = 10').run();
   cancel(deps);
@@ -122,7 +122,7 @@ test('payment-schedule-and-cancellation rule 55 reading — the ledger names an 
 });
 
 test('payment-schedule-and-cancellation rule 55 reading (review of PR #929, F3) — an avoir that adds the solde commission names it in its label', () => {
-  const { buildLedger } = require('../utils/reservationLedger');
+  const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
   const labelOf = ({ balancePaid }) => {
     const { deps } = seedWithContribs({ balancePaid });
     cancel(deps);

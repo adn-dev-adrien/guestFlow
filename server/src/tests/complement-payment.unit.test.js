@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { resolveComplementPayment } = require('../utils/complementPayment');
+const { resolveComplementPayment } = require('../domains/reservations/utils/complementPayment');
 
 // specs/sas/cash-complement-and-endofstay-finance.md §3.2 — « caisse interne » payment resolver.
 const TODAY = '2026-06-14';

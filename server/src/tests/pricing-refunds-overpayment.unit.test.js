@@ -3,8 +3,8 @@
 // poste. The legacy module re-exports the unit. Plain objects, no DB.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const overpaymentUnit = require('../utils/pricing/refunds/overpayment');
-const legacy = require('../utils/overpayment');
+const overpaymentUnit = require('../domains/pricing/utils/pricing/refunds/overpayment');
+const legacy = require('../domains/finance/utils/overpayment');
 
 const { overpayment, overpaymentLinesOf, currentByPoste } = overpaymentUnit;
 

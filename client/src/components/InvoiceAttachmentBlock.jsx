@@ -29,7 +29,7 @@ import {
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
-import api from '../api';
+import { pluginsApi } from '../services/pluginsApi';
 import { useToast } from './DialogProvider';
 import InvoicePdfDialog from './InvoicePdfDialog';
 import InvoiceMailDialog from './InvoiceMailDialog';
@@ -84,7 +84,7 @@ function InvoiceActions({ number, path, mailable }) {
   async function openInQonto() {
     const tab = window.open('', '_blank');
     try {
-      const { url } = await api.pluginRequest(`${path}/app-url`);
+      const { url } = await pluginsApi.pluginRequest(`${path}/app-url`);
       if (tab) tab.location.href = url;
     } catch (err) {
       if (tab) tab.close();
@@ -105,8 +105,8 @@ function InvoiceActions({ number, path, mailable }) {
         open={mailing}
         onClose={() => setMailing(false)}
         number={number}
-        loadPreview={(body) => api.pluginRequest(`${path}/mail/preview`, { method: 'POST', body, readOnly: true })}
-        send={(body) => api.pluginRequest(`${path}/mail`, { method: 'POST', body })}
+        loadPreview={(body) => pluginsApi.pluginRequest(`${path}/mail/preview`, { method: 'POST', body, readOnly: true })}
+        send={(body) => pluginsApi.pluginRequest(`${path}/mail`, { method: 'POST', body })}
         onSent={(to) => { setMailing(false); showSuccess(`Facture envoyée à ${to}`); }}
       />
     </>

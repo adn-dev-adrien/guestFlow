@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const {
   db, fiche, pay, S, NO_ACOMPTE, TODAY, refund, PLATFORM,
 } = require('./moneyLedgerFixture');
-const reservations = require('../controllers/reservationsController');
+const reservations = require('../domains/reservations/controllers/reservationsController');
 
 const stored = (id) => (reservations.storedOverpayment(id) || { overpaymentTtc: 0 }).overpaymentTtc;
 const lower = (id, euros) => db.prepare('UPDATE reservations SET finalPrice = finalPrice - ? WHERE id = ?').run(euros, id);
@@ -19,7 +19,7 @@ test('rule 76 — a legacy stay (flags and amounts, no allocation written by the
   db.prepare("UPDATE reservations SET balancePaid = 1, balancePaidDate = ? WHERE id = ?").run(TODAY, id);
   db.prepare('DELETE FROM payment_allocations WHERE documentRef = ?').run(`reservation:${id}`);
   db.prepare('DELETE FROM payment_allocations_dirty').run();
-  require('../utils/pricingLinesMigration').backfillStayLevelAllocations(db);
+  require('./helpers/storedOverpayment').backfillStayLevelAllocations(db);
   assert.equal(stored(id), 0);
   lower(id, 20);
   assert.equal(stored(id), 20, 'the stay now costs 20 € less than the guest paid');

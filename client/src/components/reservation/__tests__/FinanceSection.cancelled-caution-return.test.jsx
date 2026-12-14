@@ -4,10 +4,10 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { renderFinance, ledgerOf } from './ledgerFixtures';
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { markPayment: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
 const rowEl = (key) => document.querySelector(`[data-row="${key}"]`);
 const received = {
@@ -24,7 +24,7 @@ const toReturn = {
 let host;
 beforeEach(() => {
   vi.clearAllMocks();
-  api.markPayment.mockResolvedValue({ ok: true });
+  reservationsApi.markPayment.mockResolvedValue({ ok: true });
   host = document.createElement('div');
   document.body.append(host);
 });
@@ -39,7 +39,7 @@ test('rule 59: « Restituer » of a held caution is drawn outside the fieldset a
   const button = within(host).getByRole('button', { name: 'Restituer : Caution restituée 300,00 €' });
   await user.click(button);
   await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Restituer' }));
-  expect(api.markPayment).toHaveBeenCalledWith(22335, { cautionReturned: true });
+  expect(reservationsApi.markPayment).toHaveBeenCalledWith(22335, { cautionReturned: true });
   expect(ctx.reloadReservationFinance).toHaveBeenCalled();
 });
 
@@ -48,7 +48,7 @@ test('rule 59: « Garder » sends nothing', async () => {
   renderFinance({ editingReservationId: 22335, closedActionsHost: host, refundHost: host, ledger: ledgerOf([received, toReturn], { label: 'Tout est perçu', amount: null }) });
   await user.click(within(host).getByRole('button', { name: /Restituer/ }));
   await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Garder' }));
-  expect(api.markPayment).not.toHaveBeenCalled();
+  expect(reservationsApi.markPayment).not.toHaveBeenCalled();
 });
 
 test('rule 59: a duplicate set aside (no refund host) draws no return outside the fieldset', () => {

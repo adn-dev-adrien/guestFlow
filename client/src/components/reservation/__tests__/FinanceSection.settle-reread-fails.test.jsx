@@ -5,10 +5,10 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi, test, expect, beforeEach, afterEach } from 'vitest';
 import { renderFinance, ledgerOf } from './ledgerFixtures';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { addIsoDays, localIsoToday } from '../../../utils/isoDay';
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { markPayment: vi.fn(), previewMidStayNote: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn(), previewMidStayNote: vi.fn() } }));
 
 const TODAY = localIsoToday();
 const LINE = { label: 'Petit-déjeuner', amount: 24, key: 'opt:9', source: 'midStayExtra' };
@@ -19,7 +19,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   unhandled.length = 0;
   process.on('unhandledRejection', onUnhandled);
-  api.previewMidStayNote.mockResolvedValue({ items: [{ key: LINE.key, amount: 24 }], total: 24 });
+  reservationsApi.previewMidStayNote.mockResolvedValue({ items: [{ key: LINE.key, amount: 24 }], total: 24 });
 });
 afterEach(() => { process.off('unhandledRejection', onUnhandled); });
 
@@ -39,7 +39,7 @@ async function settleWithFailingReread() {
 }
 
 test('R32-C-L2 — refused, then the re-read fails: the refusal shows and the dialog is usable again', async () => {
-  api.markPayment.mockRejectedValueOnce(new Error('Note déjà encaissée.'));
+  reservationsApi.markPayment.mockRejectedValueOnce(new Error('Note déjà encaissée.'));
   const { ctx } = await settleWithFailingReread();
   expect(await screen.findByText('Note déjà encaissée.')).toBeInTheDocument();
   await waitFor(() => expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeEnabled());
@@ -50,10 +50,10 @@ test('R32-C-L2 — refused, then the re-read fails: the refusal shows and the di
 });
 
 test('R32-C-L2 — stored, then the re-read fails: the dialog closes and no refusal is shown', async () => {
-  api.markPayment.mockResolvedValueOnce({ ok: true });
+  reservationsApi.markPayment.mockResolvedValueOnce({ ok: true });
   const { ctx } = await settleWithFailingReread();
   await waitFor(() => expect(ctx.setMidStayNoteOpen).toHaveBeenCalledWith(false));
   expect(screen.queryByText('Encaissement impossible.')).not.toBeInTheDocument();
-  expect(api.markPayment).toHaveBeenCalledTimes(1);
+  expect(reservationsApi.markPayment).toHaveBeenCalledTimes(1);
   expect(unhandled).toEqual([]);
 });

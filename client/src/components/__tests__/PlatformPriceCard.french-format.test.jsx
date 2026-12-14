@@ -4,13 +4,13 @@ import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 
 import PlatformPriceCard from '../PlatformPriceCard';
-import api from '../../api';
+import { pricingApi } from '../../services/pricingApi';
 
 // specs/platforms/platform-price-from-commission.md rule 7 (2026-10-27 audit) — the grid printed « 1075 € » split on
 // two lines, « 15.5 % », and the stored lowercase « direct »: French whole-euro grouping, a comma
 // decimal, the display label, and money cells that never wrap.
 
-vi.mock('../../api', () => ({ __esModule: true, default: { getPlatformPrices: vi.fn() } }));
+vi.mock('../../services/pricingApi', () => ({ __esModule: true, pricingApi: { getPlatformPrices: vi.fn() } }));
 
 const GRID = {
   platforms: [
@@ -24,7 +24,7 @@ const GRID = {
 };
 
 test('French formats, display label, no wrapping money', async () => {
-  api.getPlatformPrices.mockResolvedValue(GRID);
+  pricingApi.getPlatformPrices.mockResolvedValue(GRID);
   render(<MemoryRouter><PlatformPriceCard propertyId={1} /></MemoryRouter>);
   const cell = await screen.findByText('1 075 €');
   expect(cell).toHaveStyle({ whiteSpace: 'nowrap' });

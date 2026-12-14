@@ -5,8 +5,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { setup, call } = require('./emailTextsFixture');
-const { closestVariable, templateAllowed, tokenError } = require('../utils/templateTokens');
-const { buildController } = require('../controllers/emailTextsController');
+const { closestVariable, templateAllowed, tokenError } = require('../domains/emails/utils/templateTokens');
+const { buildController } = require('../domains/emails/controllers/emailTextsController');
 
 test('rule 41: the closest variable, by name or by label, within a few letters', () => {
   const allowed = templateAllowed();

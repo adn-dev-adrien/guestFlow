@@ -25,7 +25,7 @@ Operator feedback (2026-12-14):
 - the two group headers float above their columns: one cannot tell which columns « PERSONNES » and « NUITÉES » cover,
   and « Taxées / Exonérées » appears twice;
 - what is wanted is the number of **majeurs** and **mineurs** (that is what « taxées / exonérées » are: the report
-  counts adults as taxed, children, teens and babies as exempt — `server/src/utils/touristTaxReport.js` rule 7);
+  counts adults as taxed, children, teens and babies as exempt — `server/src/domains/pricing/utils/touristTaxReport.js` rule 7);
 - the « Nuitées » columns repeat the persons × nights the row already shows;
 - the stay amount, without options and extra costs, is missing (shown only for a percentage-mode logement, and there
   it is the tax base net of included services, not the stay amount).
@@ -85,10 +85,10 @@ accommodation cost and the tax it owes — with every column header standing on 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `server/src/models/financeModel.js` | T | Each extraction row (ours and platform-remitted) carries `stayAmount` = `stayAccommodationPaid` of its quote net of VAT, pro-rated on the declared nights; null on an `addedOnly` row; kept in the declared-row snapshot. The monthly extraction drops it (its payload is unchanged) |
-| `models/` | `server/src/models/touristTaxReportModel.js` | T | Platform-remitted rows get `stayAmount` from the stay's stored quote (`quoteStoredReservation`), null when it cannot be priced or the pricing throws |
-| `utils/` | `server/src/utils/pricing/compose.js` | T | Additive quote key `stayAccommodationPaid` (rule 5): brut − platform-billed extras − extra-guest supplement on a pinned brut, else the nights after discounts. The price-gate `server/src/tests/fixtures/price-gate/quotes.json` is re-hashed for it, each quote proven unchanged without the key |
-| `utils/` | `server/src/utils/touristTaxReport.js` | T | Passes `stayAmount` to each row (null on added-guests / no-guest-added rows), splits it on shared stays like `accommodationAmount`, sums it in `byProperty` over our rows only, and gives each logement its `percentageBase` |
+| `models/` | `server/src/domains/finance/models/financeModel.js` | T | Each extraction row (ours and platform-remitted) carries `stayAmount` = `stayAccommodationPaid` of its quote net of VAT, pro-rated on the declared nights; null on an `addedOnly` row; kept in the declared-row snapshot. The monthly extraction drops it (its payload is unchanged) |
+| `models/` | `server/src/domains/pricing/models/touristTaxReportModel.js` | T | Platform-remitted rows get `stayAmount` from the stay's stored quote (`quoteStoredReservation`), null when it cannot be priced or the pricing throws |
+| `utils/` | `server/src/domains/pricing/utils/pricing/compose.js` | T | Additive quote key `stayAccommodationPaid` (rule 5): brut − platform-billed extras − extra-guest supplement on a pinned brut, else the nights after discounts. The price-gate `server/src/tests/fixtures/price-gate/quotes.json` is re-hashed for it, each quote proven unchanged without the key |
+| `utils/` | `server/src/domains/pricing/utils/touristTaxReport.js` | T | Passes `stayAmount` to each row (null on added-guests / no-guest-added rows), splits it on shared stays like `accommodationAmount`, sums it in `byProperty` over our rows only, and gives each logement its `percentageBase` |
 | tests | `server/src/tests/tourist-tax-list-stay-amount.unit.test.js` | C | Stay amount excludes options and supplement, pro-rated on refunded nights, null on added-guests rows, summed per logement |
 
 No route, controller, schema or migration change. The CSV is unchanged.

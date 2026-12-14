@@ -2,8 +2,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const accountPlan = require('../accountPlan');
-const { create } = require('../../../utils/accounting/journalLines');
-const csvJournal = require('../../../utils/accounting/exporters/csvJournal').create({ accountPlan });
+const { create } = require('../../../domains/finance/utils/accounting/journalLines');
+const csvJournal = require('../../../domains/finance/utils/accounting/exporters/csvJournal').create({ accountPlan });
 
 const { entryLines, accountOf } = create({ accountPlan });
 

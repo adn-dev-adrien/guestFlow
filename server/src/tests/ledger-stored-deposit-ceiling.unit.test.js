@@ -7,14 +7,14 @@ process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 // The stays hang on today: a literal date becomes a stay in the past.
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 
 const db = require('../database');
-const controller = require('../controllers/reservationsController');
+const controller = require('../domains/reservations/controllers/reservationsController');
 
 function fakeRes() {
   return { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };

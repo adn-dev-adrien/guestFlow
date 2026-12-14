@@ -1,6 +1,6 @@
 const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
-const { langOf } = require('../controllers/public/publicHttp');
-const { errorMessage } = require('../utils/publicLabels');
+const { langOf } = require('./publicHttp');
+const { errorMessage } = require('../domains/devis/utils/publicLabels');
 
 /**
  * Rate limiters (per IP). Windows/maxes are env-configurable.

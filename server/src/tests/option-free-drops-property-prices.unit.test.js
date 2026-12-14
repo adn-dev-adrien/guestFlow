@@ -5,9 +5,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startApp } = require('./inputShapeApp');
-const { scopePayload } = require('../utils/optionPayloadScope');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { scopePayload } = require('../domains/catalogue/utils/optionPayloadScope');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const dayAt = (n) => addDaysToIsoDate(todayIso(), n);
 const writeDb = (sql, ...params) => {

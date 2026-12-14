@@ -72,21 +72,20 @@ function loadInputs(db, inputs) {
     }
   })();
   // `isDirectChannel` reads a set cached at boot, when this database still held the seeded platforms.
-  app('utils/platformNameFormat.js').refreshDirectChannels(db);
-  // specs/platforms/platform-host-statement-and-commission-vat.md rule 4 — the brut of every platform stay becomes the host amount, as the boot of a
-  // real database does it: this is what keeps the stays of the copy at their price.
-  const brut = app('utils/hostStatementBrutMigration.js');
+  app('domains/calendar/utils/platformNameFormat.js').refreshDirectChannels(db);
+  // The boot of v4.30.0 migrated an EMPTY database: the backfills it ran on a real one run again on the rows just loaded
+  // (specs/platforms/platform-host-statement-and-commission-vat.md rule 4, specs/pricing/pricing-components.md rule 36) — kept
+  // under `legacyBackfills/`, because the captured copies are older than v4.30.0 and the pruned migrations no longer ship.
+  const brut = require('./legacyBackfills/hostStatementBrutMigration');
   brut.runHostStatementBrutMigration(db, { reversedTaxOf: brut.reversedTaxOfStoredStay(db) });
-  // The boot migrated an EMPTY database: the backfills of the stored columns run again on the rows just loaded, as the
-  // boot of a real database runs them (specs/pricing/pricing-components.md rule 36).
-  const lines = app('utils/pricingLinesMigration.js');
+  const lines = require('./legacyBackfills/pricingLinesMigration');
   lines.runPricingLinesMigration(db);
   lines.backfillRefundNettings(db, { force: true });
   lines.backfillStayLevelAllocations(db);
-  const sales = app('utils/pricingSalesMigration.js');
+  const sales = require('./legacyBackfills/pricingSalesMigration');
   sales.runPricingSalesMigration(db);
   sales.backfillOrderRefsOnce(db);
-  const figures = app('utils/pricingStoredFiguresMigration.js');
+  const figures = require('./legacyBackfills/pricingStoredFiguresMigration');
   figures.runPricingStoredFiguresMigration(db);
   figures.backfillSaleFiguresOnce(db, { force: true });
   // The hourly plugin's own migration that makes every price of its resources explicit (the weekend grid copies the week grid where it is empty, a per-lodging price on a planning bath is
@@ -97,7 +96,7 @@ function loadInputs(db, inputs) {
 
 function ficheOf(id) {
   const res = fakeRes();
-  app('controllers/reservationsController.js').getById({ params: { id }, user: { id: 1, roles: ['admin'], role: 'admin' } }, res);
+  app('domains/reservations/controllers/reservationsController.js').getById({ params: { id }, user: { id: 1, roles: ['admin'], role: 'admin' } }, res);
   if (res.statusCode !== 200 || !res.body) return null;
   const { remainingDue, paymentComplete, collectedTtc, refundTotals, operationalCollection } = res.body;
   return { remainingDue, paymentComplete, collectedTtc, refundTotals, operationalCollection };
@@ -110,21 +109,21 @@ function ficheOf(id) {
  * Only entry points the baseline exports: `cancelReservation` and the refund model.
  */
 function withheldOf(db, id) {
-  const { cancelReservation } = app('utils/cancelReservation.js');
-  const { COMMISSION_KEY } = app('utils/refunds.js');
-  const refundsModel = app('models/refundsModel.js');
+  const { cancelReservation } = app('domains/reservations/utils/cancelReservation.js');
+  const { COMMISSION_KEY } = app('domains/finance/utils/refunds.js');
+  const refundsModel = app('domains/finance/models/refundsModel.js');
   const deps = {
     database: db,
-    reservationsModel: app('models/reservationsModel.js'),
+    reservationsModel: app('domains/reservations/models/reservationsModel.js'),
     refundsModel,
-    compensationsModel: app('models/cancellationCompensationsModel.js'),
-    paymentLinksModel: app('models/paymentLinksModel.js'),
-    installmentsModel: app('models/installmentsModel.js'),
+    compensationsModel: app('domains/reservations/models/cancellationCompensationsModel.js'),
+    paymentLinksModel: app('domains/payments/models/paymentLinksModel.js'),
+    installmentsModel: app('domains/payments/models/installmentsModel.js'),
   };
   let withheld = null;
   try {
     db.transaction(() => {
-      const done = cancelReservation(deps, id, { today: app('utils/reservationHelpers.js').getTodayIsoDate(), vatRate: app('models/vatRegimeModel.js').rateForRow(db, { id }) });
+      const done = cancelReservation(deps, id, { today: app('domains/reservations/utils/reservationHelpers.js').getTodayIsoDate(), vatRate: app('domains/finance/models/vatRegimeModel.js').rateForRow(db, { id }) });
       if (done.error) throw ROLLBACK;
       const buckets = {};
       let total = 0;
@@ -148,31 +147,31 @@ function withheldOf(db, id) {
  * What the refund side of the application says about a stay (rule 72, PR A bullet): the register (refundable lines,
  * collected TTC, refunds made), the trop-perçu stored on the fiche and the live one read on the stored stay's quote,
  * and the accounting-export entries of its refunds. Through the original module paths only (`controllers/`,
- * `utils/overpayment`, the accounting-export plugin), so the capture on the baseline code and the run on a branch
+ * `domains/finance/utils/overpayment`, the accounting-export plugin), so the capture on the baseline code and the run on a branch
  * read the same entry points.
  */
 function refundInputsOf(db, id, row, quote) {
   const out = { register: null, stored: null, live: null, journal: [] };
   const res = fakeRes();
-  app('controllers/refundsController.js').list({ params: { id } }, res);
+  app('domains/finance/controllers/refundsController.js').list({ params: { id } }, res);
   if (res.statusCode === 200 && res.body) out.register = res.body;
   if (row.kind === 'reservation') {
-    out.stored = app('controllers/reservationsController.js').storedOverpayment(id);
+    out.stored = app('domains/reservations/controllers/reservationsController.js').storedOverpayment(id);
     if (quote && !quote.error) {
-      const model = app('models/reservationsModel.js');
-      const overpaymentModule = app('utils/overpayment.js');
-      const { readSplitReceived } = app('utils/splitReceived.js');
+      const model = app('domains/reservations/models/reservationsModel.js');
+      const overpaymentModule = app('domains/finance/utils/overpayment.js');
+      const { readSplitReceived } = app('domains/finance/utils/splitReceived.js');
       const received = readSplitReceived(db, id);
       // The one formula of rule 76 on the branch (the stored stay re-priced is its own posted fiche: no drift); the three-argument
       // reader of the baseline when the gate runs on the tag.
       const overpaymentTtc = overpaymentModule.overpayment
-        ? overpaymentModule.overpayment(app('models/refundInputModel.js').overpaymentContext(db, id, {
+        ? overpaymentModule.overpayment(app('domains/finance/models/refundInputModel.js').overpaymentContext(db, id, {
           autoComplementCents: Math.round(Number(quote.complementRoutedAmount || 0) * 100),
         }), { basis: 'asSaved' }).cents / 100
         : overpaymentModule.overpaymentOf({
           row,
           captured: model.capturedScheduleContribs(id),
-          refundedTtc: app('models/refundsModel.js').totalsByReservation(id).withCash,
+          refundedTtc: app('domains/finance/models/refundsModel.js').totalsByReservation(id).withCash,
           depositAmount: quote.depositAmount,
           balanceAmount: quote.balanceAmount,
           engineOverTtc: quote.overCollectedTtc,
@@ -206,9 +205,9 @@ function refundInputsOf(db, id, row, quote) {
 
 /** The collected splits the accounting reads (complement split, per-line data, stored-money buckets of the acompte and the solde). */
 function splitsOf(db, id, row) {
-  const { computeComplementPaidSplit } = app('utils/complementPaidSplit.js');
-  const { buildPerLineData, storedMoneyBuckets } = app('utils/storedMoneySplit.js');
-  const vatRate = app('models/vatRegimeModel.js').rateForRow(db, { id });
+  const { computeComplementPaidSplit } = app('domains/reservations/utils/complementPaidSplit.js');
+  const { buildPerLineData, storedMoneyBuckets } = app('domains/reservations/utils/storedMoneySplit.js');
+  const vatRate = app('domains/finance/models/vatRegimeModel.js').rateForRow(db, { id });
   return {
     complementSplit: computeComplementPaidSplit(db, id),
     perLine: buildPerLineData(db, row),
@@ -219,9 +218,9 @@ function splitsOf(db, id, row) {
 
 /** The figures of one stored stay through the current code path. */
 function figuresOfStay(db, id) {
-  const { quoteStoredReservation } = app('utils/storedReservationQuote.js');
-  const { previewFor } = app('controllers/reservationCancellationController.js');
-  const installments = app('models/installmentsModel.js');
+  const { quoteStoredReservation } = app('domains/reservations/utils/storedReservationQuote.js');
+  const { previewFor } = app('domains/reservations/controllers/reservationCancellationController.js');
+  const installments = app('domains/payments/models/installmentsModel.js');
   const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
   try {
     const quote = quoteStoredReservation(db, row);
@@ -233,7 +232,7 @@ function figuresOfStay(db, id) {
       cancellation: row.kind === 'devis' ? null : previewFor(id),
       withheld: row.kind === 'reservation' ? withheldOf(db, id) : null,
       splits: row.kind === 'devis' ? null : splitsOf(db, id, row),
-      paymentStatus: row.kind === 'devis' ? null : app('utils/paymentStatus.js').computePaymentStatus(row, app('utils/localDate.js').todayIso()),
+      paymentStatus: row.kind === 'devis' ? null : app('domains/payments/utils/paymentStatus.js').computePaymentStatus(row, app('shared/localDate.js').todayIso()),
       installments: installments.listFor(id),
     });
   } catch (err) {
@@ -255,7 +254,7 @@ const canonical = (value) => JSON.stringify(value, (key, inner) => (
  * for key; the hash is captured on the baseline code, so the quote itself (lines, descriptions) never enters the fixture.
  */
 function quoteHashesOf(db) {
-  const { quoteStoredReservation } = app('utils/storedReservationQuote.js');
+  const { quoteStoredReservation } = app('domains/reservations/utils/storedReservationQuote.js');
   const out = {};
   for (const row of db.prepare('SELECT * FROM reservations ORDER BY id').all()) {
     let quote;
@@ -267,7 +266,7 @@ function quoteHashesOf(db) {
 
 /** { [propertyId]: figures } — the platform price grid (commission grossing-up) of every property. */
 function recomputePropertyGrids(db) {
-  const model = app('models/propertiesModel.js');
+  const model = app('domains/catalogue/models/propertiesModel.js');
   const out = {};
   for (const { id } of db.prepare('SELECT id FROM properties ORDER BY id').all()) out[id] = figuresOfPropertyGrid(model.platformPrices(id));
   return out;
@@ -406,7 +405,7 @@ function bookingService(db, intake, stay, today, clock) {
     intakes: model,
     hotelIds: () => ({}),
     findReservations: () => [],
-    getReservation: (rid) => app('models/reservationsModel.js').getByIdWithDetails(rid),
+    getReservation: (rid) => app('domains/reservations/models/reservationsModel.js').getByIdWithDetails(rid),
     clientShared: () => true,
     core: { ...core, updateClient: () => {}, platformAmountsChecked: () => {}, touristTaxMode: (propertyId) => reservations.touristTaxMode(propertyId, 'booking') },
     today: () => today,
@@ -432,8 +431,8 @@ function airbnbService(db, intake, stay, today, clock) {
     findReservations: ({ propertyIds, startDate, endDate }) => db.prepare(
       `SELECT * FROM reservations WHERE propertyId IN (${propertyIds.map(() => '?').join(',')}) AND startDate = ? AND endDate = ?`,
     ).all(...propertyIds, startDate, endDate),
-    propertyOptions: (propertyId) => app('models/optionsModel.js').listForProperty(propertyId),
-    getReservation: (rid) => app('models/reservationsModel.js').getByIdWithDetails(rid),
+    propertyOptions: (propertyId) => app('domains/catalogue/models/optionsModel.js').listForProperty(propertyId),
+    getReservation: (rid) => app('domains/reservations/models/reservationsModel.js').getByIdWithDetails(rid),
     core: { ...core, touristTaxMode: (propertyId, platform) => reservations.touristTaxMode(propertyId, platform) },
     today: () => today,
     now: () => new Date(clock()),
@@ -494,7 +493,7 @@ function replayGdfFixtures(db, pinClock) {
   const results = [];
   if (!stay) return results;
   const { reservations } = app('plugins/sdk/coreServices.js');
-  const platforms = app('models/platformsModel.js');
+  const platforms = app('domains/calendar/models/platformsModel.js');
   mails.forEach((mail, index) => {
     const parsed = { ...parseGitesDeFranceMail(mail).booking, startDate: stay.startDate, endDate: stay.endDate, dossierNumber: `PG-${index + 1}` };
     const today = addDays(stay.startDate, -1);
@@ -515,8 +514,8 @@ function replayGdfFixtures(db, pinClock) {
             `SELECT * FROM reservations WHERE propertyId IN (${propertyIds.map(() => '?').join(',')}) AND startDate = ? AND endDate = ?`,
           ).all(...propertyIds, startDate, endDate),
           commissionPercent: (platform) => Number((platforms.findByName(platform) || {}).commissionPercent || 0),
-          propertyOptions: (propertyId) => app('models/optionsModel.js').listForProperty(propertyId),
-          getReservation: (rid) => app('models/reservationsModel.js').getByIdWithDetails(rid),
+          propertyOptions: (propertyId) => app('domains/catalogue/models/optionsModel.js').listForProperty(propertyId),
+          getReservation: (rid) => app('domains/reservations/models/reservationsModel.js').getByIdWithDetails(rid),
           core: intakeCore(),
           today: () => today,
           now: () => new Date(instant),

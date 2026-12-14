@@ -4,8 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const resourcesModel = require('../models/resourcesModel');
-const { makeResourcePriceNullable, priceIsNotNull } = require('../utils/resourcePriceNullableMigration');
+const resourcesModel = require('../domains/catalogue/models/resourcesModel');
 
 const BASE_DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
@@ -19,7 +18,7 @@ const BASE_DDL = `
   );
   CREATE TABLE resource_properties (resourceId INTEGER NOT NULL, propertyId INTEGER NOT NULL, PRIMARY KEY (resourceId, propertyId));
   CREATE TABLE property_resource_prices (
-    propertyId INTEGER NOT NULL, resourceId INTEGER NOT NULL, price REAL NOT NULL DEFAULT 0, freeMinutes INTEGER NOT NULL DEFAULT 0,
+    propertyId INTEGER NOT NULL, resourceId INTEGER NOT NULL, price REAL, freeMinutes INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (propertyId, resourceId),
     FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE,
     FOREIGN KEY (resourceId) REFERENCES resources(id) ON DELETE CASCADE
@@ -39,7 +38,6 @@ function legacyDb() {
 
 function freshModel() {
   const db = legacyDb();
-  makeResourcePriceNullable(db);
   return { db, model: resourcesModel.create(db) };
 }
 
@@ -47,34 +45,8 @@ const bath = (over = {}) => ({
   name: 'Bain', quantity: 1, price: 30, priceType: 'per_hour', propertyIds: [1, 2], ...over,
 });
 
-test('rule 28: the migration relaxes NOT NULL and keeps every row and value exactly as stored', () => {
-  const db = legacyDb();
-  db.exec("INSERT INTO resources (name, price) VALUES ('Bain', 30), ('Vélo', 5)");
-  db.exec("INSERT INTO property_resource_prices VALUES (1, 1, 30, 60), (2, 1, 0, 60), (1, 2, 7.5, 0)");
-  const before = db.prepare('SELECT * FROM property_resource_prices ORDER BY propertyId, resourceId').all();
-  assert.equal(priceIsNotNull(db), true);
-  assert.equal(makeResourcePriceNullable(db), 3);
-  assert.equal(priceIsNotNull(db), false);
-  assert.deepEqual(db.prepare('SELECT * FROM property_resource_prices ORDER BY propertyId, resourceId').all(), before);
-  db.prepare('INSERT INTO property_resource_prices (propertyId, resourceId, price, freeMinutes) VALUES (2, 2, NULL, 60)').run();
-});
 
-test('rule 28: the migration keeps the baseline index, so the schema does not change on the next boot', () => {
-  const db = legacyDb();
-  makeResourcePriceNullable(db);
-  const index = db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_property_resource_prices_resource'").get();
-  assert.ok(index);
-});
 
-test('rule 28: the migration is idempotent and keeps the cascades', () => {
-  const db = legacyDb();
-  db.exec("INSERT INTO resources (name, price) VALUES ('Bain', 30)");
-  db.exec('INSERT INTO property_resource_prices VALUES (1, 1, 30, 60)');
-  makeResourcePriceNullable(db);
-  assert.equal(makeResourcePriceNullable(db), null);
-  db.prepare('DELETE FROM resources WHERE id = 1').run();
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM property_resource_prices').get().n, 0);
-});
 
 test('rule 28: a blank price with a free hour is stored NULL, and a reload reads it back as no price', () => {
   const { db, model } = freshModel();

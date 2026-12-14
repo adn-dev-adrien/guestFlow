@@ -12,7 +12,7 @@
  * What belongs here: what more than one subject needs. A fixture used by a single suite stays in that
  * suite, next to the tests that read it.
  *
- * `vi.mock('../../../api')` is NOT here on purpose: the call is hoisted per test file by Vitest, so
+ * `vi.mock of the domain services (services/<domain>Api)` is NOT here on purpose: the call is hoisted per test file by Vitest, so
  * each suite declares it (the mock still reaches the component rendered through `renderDialog`,
  * because both resolve the same module path).
  */

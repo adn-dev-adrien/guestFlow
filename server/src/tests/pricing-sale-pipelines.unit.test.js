@@ -7,13 +7,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const extraSale = require('../utils/extraSale');
-const controller = require('../controllers/reservationsController');
-const pipelines = require('../utils/pricing/pipelines');
-const { compose } = require('../utils/pricing/compose');
-const pricingInputModel = require('../models/pricingInputModel');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const pipelines = require('../domains/pricing/utils/pricing/pipelines');
+const { compose } = require('../domains/pricing/utils/pricing/compose');
+const pricingInputModel = require('../domains/reservations/models/pricingInputModel');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled) VALUES (9641, 'Vendeurs', 8, 0)").run();
 db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (9641, 'Camille', 'Vente')").run();
@@ -76,6 +76,6 @@ test('rule 54 — extraSale names its seller\'s pipeline for every save it plays
 
 test('rule 54 — a stay edit is no sale: the fiche\'s own save runs stayQuote', () => {
   const id = stay();
-  const seen = salesSeen(() => controller.performUpdate(id, { ...require('../utils/stayOrderLines').storedBody(id) }, { dryRun: true }));
+  const seen = salesSeen(() => controller.performUpdate(id, { ...require('../domains/reservations/utils/stayOrderLines').storedBody(id) }, { dryRun: true }));
   assert.deepEqual(seen, [undefined]);
 });

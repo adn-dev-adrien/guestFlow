@@ -8,9 +8,9 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const paymentLinksModel = require('../models/paymentLinksModel');
-const devisModel = require('../models/devisModel');
-const { processPaidLink, retryPendingCancellations } = require('../utils/paymentPollRunner');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const devisModel = require('../domains/devis/models/devisModel');
+const { processPaidLink, retryPendingCancellations } = require('../domains/payments/utils/paymentPollRunner');
 const { storedOverpaymentTtc } = require('./helpers/storedOverpayment');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
@@ -111,7 +111,7 @@ test('rule 45: a paid acompte link behind the tick keeps the acompte a second pa
 });
 
 test('rule 46: the alert of an amount equal to what the stay asks does not wait for a difference', () => {
-  const { buildPaidAfterCancelEmail } = require('../utils/notificationService').__test;
+  const { buildPaidAfterCancelEmail } = require('../domains/emails/utils/notificationService').__test;
   const link = { id: 1, amountCents: 45536 };
   const equal = buildPaidAfterCancelEmail({ id: 1 }, link, '', { amountMismatch: { expectedCents: 45536, receivedCents: 45536 } }).text;
   assert.match(equal, /Le montant reçu couvre ce que le séjour demande/);

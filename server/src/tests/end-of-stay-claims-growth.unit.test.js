@@ -9,8 +9,8 @@ const {
   db, respond, ADMIN, TODAY, rowOf, NO_ACOMPTE, WITH_ACOMPTE, PLATFORM, S, C, D, forced, free, fiche, put, pay, ficheView, unclaimed, inDays,
 } = require('./moneyLedgerFixture');
 
-const { quoteStoredReservation } = require('../utils/storedReservationQuote');
-const installmentsController = require('../controllers/installmentsController');
+const { quoteStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
+const installmentsController = require('../domains/payments/controllers/installmentsController');
 
 const EXCESS_KEY = 'arrivalComplementExcess';
 const excessOf = (id) => (ficheView(id).ledger.rows || []).length && (JSON.parse(rowOf(id).endOfStayComplementDetail || '[]').find((line) => line.key === EXCESS_KEY) || {}).amount;

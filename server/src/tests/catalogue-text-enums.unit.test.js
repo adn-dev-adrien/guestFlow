@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startApp } = require('./inputShapeApp');
-const { validateOptionPayload } = require('../utils/optionValidation');
+const { validateOptionPayload } = require('../domains/catalogue/utils/optionValidation');
 const { skipWithout } = require('../plugins/sdk/testing');
 
 const T = JSON.parse('{"toString":1}');

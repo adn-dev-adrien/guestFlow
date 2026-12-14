@@ -8,7 +8,7 @@
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
 
-> **Reviewed 2026-11-26 (spec reorganization).** Verified current (`server/src/utils/capacity.js`, `maxGuests` migration in `server/src/database.js`). The public booking controller now lives at `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` (the `controllers/public/` path in §4 is the pre-plugin one).
+> **Reviewed 2026-11-26 (spec reorganization).** Verified current (`server/src/domains/reservations/utils/capacity.js`, `maxGuests` migration in `server/src/database.js`). The public booking controller now lives at `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` (the `controllers/public/` path in §4 is the pre-plugin one).
 
 ---
 
@@ -18,7 +18,7 @@ A property declares its capacity as **three independent maxima** — `maxAdults`
 (2–18 years), `maxBabies` (0–2 years) — and every guard treats them as separate buckets **whose sum
 is the total capacity**:
 
-- `server/src/controllers/reservationsController.js:158` (`checkCapacity`) — one check per bucket,
+- `server/src/domains/reservations/controllers/reservationsController.js:158` (`checkCapacity`) — one check per bucket,
   `totalMax = maxAdults + maxChildren + maxBabies`.
 - `client/src/pages/ReservationPage.jsx:1246-1278` — the same formula, mirrored client-side.
 - `server/src/controllers/public/publicBookingRequestController.js:20` — same buckets, hard 409.
@@ -59,7 +59,7 @@ site, WordPress widget) without a forced override.
    There is no per-age sub-limit and no additive total any more.
 3. `adults ≥ 1` on every reservation (unchanged).
 4. Babies are excluded from the guest total because the pricing engine already counts
-   `persons = adults + children + teens` (`server/src/utils/pricing.js:1276`) and bills babies at
+   `persons = adults + children + teens` (`server/src/domains/pricing/utils/pricing.js:1276`) and bills babies at
    zero. Capacity and price now agree on who counts as a guest.
 5. A child sleeping in a baby bed **still consumes a `maxGuests` slot**. The former relief
    (`childrenSleepingInBabyBeds` subtracted from the children bucket, `ReservationPage.jsx:1273` /
@@ -75,7 +75,7 @@ site, WordPress widget) without a forced override.
    mechanics, single message).
 7. **Public API (`POST /public/v1/booking-requests`)** — exceeding capacity stays a hard
    `409 OVER_CAPACITY`, no override.
-8. **Both sides run the same pure function** (`server/src/utils/capacity.js`). The client mirrors it
+8. **Both sides run the same pure function** (`server/src/domains/reservations/utils/capacity.js`). The client mirrors it
    only to render the inline warning; the server decision is authoritative.
 
 **Existing data**
@@ -106,7 +106,7 @@ site, WordPress widget) without a forced override.
   - `maxGuests = 0` (never set) → "capacity not configured": the guest guard is off and the section
     shows no capacity caption, so a half-configured property is never unbookable — precisely the
     failure mode this spec exists to kill.
-    _(Updated 2026-10-27, spec review: the branch exists in `server/src/utils/capacity.js`
+    _(Updated 2026-10-27, spec review: the branch exists in `server/src/domains/reservations/utils/capacity.js`
     `checkGuestCapacity` (`maxGuests > 0 && …`), but a property cannot reach `maxGuests = 0` through
     the product. The column defaults to `2` (`server/src/schema.sql`, and the `ALTER TABLE … DEFAULT 2`
     + `COALESCE(NULLIF(maxAdults, 0), 2)` backfill in `server/src/database.js`); `propertiesModel`
@@ -133,15 +133,15 @@ site, WordPress widget) without a forced override.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/capacity.js` | C | Pure `checkGuestCapacity({ maxGuests, maxBabies }, { adults, children, teens, babies })` → `null \| { parts, message }`. Single source of the rule + of the French message. |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `checkCapacity` drops the three-bucket logic and delegates to `server/src/utils/capacity.js`; keeps the bed-count checks and the `forceCapacity` escape hatch. |
-| `server/src/controllers/public/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | Local `checkCapacity` replaced by the shared util; still answers `409 OVER_CAPACITY`. |
-| `server/src/models/` | `server/src/models/propertiesModel.js` | T | INSERT/UPDATE column lists: `maxAdults, maxChildren` → `maxGuests`. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `getPropertyCapacity` selects `maxGuests, maxBabies` (+ beds). |
-| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicProperty` exposes `maxGuests`, keeps `maxAdults` as deprecated alias, drops `maxChildren`. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/capacity.js` | C | Pure `checkGuestCapacity({ maxGuests, maxBabies }, { adults, children, teens, babies })` → `null \| { parts, message }`. Single source of the rule + of the French message. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `checkCapacity` drops the three-bucket logic and delegates to `server/src/domains/reservations/utils/capacity.js`; keeps the bed-count checks and the `forceCapacity` escape hatch. |
+| `server/src/domains/payments/controllers/public/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | Local `checkCapacity` replaced by the shared util; still answers `409 OVER_CAPACITY`. |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | T | INSERT/UPDATE column lists: `maxAdults, maxChildren` → `maxGuests`. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `getPropertyCapacity` selects `maxGuests, maxBabies` (+ beds). |
+| `server/src/domains/reservations/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicProperty` exposes `maxGuests`, keeps `maxAdults` as deprecated alias, drops `maxChildren`. |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migration block: add `maxGuests`, backfill, drop `maxAdults`/`maxChildren`. |
 | `server/src/schema.sql` | `server/src/schema.sql` | T | Fresh-install definition of the `properties` table. |
-| `server/src/routes/` | — | — | (none — no per-field validation there) |
+| `server/src/domains/reservations/routes/` | — | — | (none — no per-field validation there) |
 
 ### 4.2 Client side (`client/src/`)
 

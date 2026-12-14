@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 
 // specs/platforms/platform-payout-due-date.md §3.1 — end-to-end through the engine: on a NON-direct booking the
 // solde is the platform's payout and falls `payoutDueDays` AFTER the departure, instead of the
@@ -43,7 +43,7 @@ const BASE = {
 // specs/platforms/platform-payout-due-date.md rules 4 + 5 — le solde bascule après le départ ; l'ACOMPTE, lui,
 // n'est pas touché par cette règle et garde son propre calendrier (ici : une plateforme n'en prend pas).
 // Lodgify counted as a direct sale, as productisation_v1 sets it on Solio (specs/plugins/plugins-phase-p-productisation.md rule 19).
-require('../utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 test('a platform booking owes its solde after the departure, not a month before the arrival', () => {
   const db = createDb();

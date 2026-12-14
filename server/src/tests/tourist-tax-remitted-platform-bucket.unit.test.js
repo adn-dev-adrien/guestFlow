@@ -9,9 +9,9 @@ const assert = require('node:assert/strict');
 const {
   db, controller, respond, ADMIN, NO_ACOMPTE, WITH_ACOMPTE, PLATFORM, S, C, fiche, put, pay, unclaimed,
 } = require('./moneyLedgerFixture');
-const reportModel = require('../models/touristTaxReportModel');
-const financeModel = require('../models/financeModel');
-const { touristTaxFigureOfStoredReservation } = require('../utils/storedReservationQuote');
+const reportModel = require('../domains/pricing/models/touristTaxReportModel');
+const financeModel = require('../domains/finance/models/financeModel');
+const { touristTaxFigureOfStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
 
 const PCT = 9;
 db.prepare(`INSERT INTO properties (id, name, maxGuests, touristTaxMode, touristTaxPercentage, touristTaxDepartmentPercentage, touristTaxPerDayPerPerson, depositEnabled, depositPercent, defaultCautionAmount, balanceDaysBefore, basePriceIncludedGuests, extraGuestPrice, extraGuestPriceUnit)

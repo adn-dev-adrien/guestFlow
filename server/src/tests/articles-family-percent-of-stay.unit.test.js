@@ -1,7 +1,7 @@
 // specs/pricing/pricing-components.md §3 rules 47 and 57 — article family `percentOfStay`: a percentage of the accommodation actually charged
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { family } = require('../utils/pricing/articles/families/percentOfStay');
+const { family } = require('../domains/pricing/utils/pricing/articles/families/percentOfStay');
 const {
   STAY, optionRow, article, priceWith, NO_VAT_KEYS, taggedShape,
 } = require('./articlesFixtures');
@@ -62,7 +62,7 @@ test('rule 47 — percentOfStay: the config schema accepts a percentage only', (
 });
 
 test('rule 47 — percentOfStay: computePercentOfStayAmount is the single formula the public preview reads', () => {
-  const { computePercentOfStayAmount } = require('../utils/pricing/articles/families/percentOfStay');
+  const { computePercentOfStayAmount } = require('../domains/pricing/utils/pricing/articles/families/percentOfStay');
   assert.equal(computePercentOfStayAmount(4, 500), 20);
-  assert.equal(require('../utils/pricing').computePercentOfStayAmount, computePercentOfStayAmount);
+  assert.equal(require('../domains/pricing/utils/pricing').computePercentOfStayAmount, computePercentOfStayAmount);
 });

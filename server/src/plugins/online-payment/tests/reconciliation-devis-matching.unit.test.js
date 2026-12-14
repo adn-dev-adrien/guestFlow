@@ -5,9 +5,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, USER, credit, build, reset, row, dayAt } = require('./reconciliationFixture');
-const devisModel = require('../../../models/devisModel');
-const installmentsModel = require('../../../models/installmentsModel');
-const { todayIso } = require('../../../utils/localDate');
+const devisModel = require('../../../domains/devis/models/devisModel');
+const installmentsModel = require('../../../domains/payments/models/installmentsModel');
+const { todayIso } = require('../../../shared/localDate');
 
 db.prepare("INSERT OR IGNORE INTO pricing_rules (propertyId, label, pricePerNight) VALUES (1, 'Standard', 100)").run();
 db.prepare('UPDATE app_settings SET directDepositEnabled = 0, quoteInstallmentsEnabled = 1, quoteValidityDays = 30 WHERE id = 1').run();

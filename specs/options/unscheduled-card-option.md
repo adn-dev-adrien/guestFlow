@@ -20,7 +20,7 @@ A booking made on the website can carry a **planning-card option** — « Petit 
 des trappeurs ». The visitor cannot choose the mornings, so the engine bills the **quantity** and
 leaves the line **unscheduled**: `reservation_options.cardOccurrences` stays `NULL` and the line
 carries `toBeScheduled: true` ([public-planning-options.md](../site/public-planning-options.md) rule 1,
-[pricing.js:1586-1626](../../server/src/utils/pricing.js#L1586)). That mode exists only under the engine
+[pricing.js:1586-1626](../../server/src/domains/pricing/utils/pricing.js#L1586)). That mode exists only under the engine
 flag `planningCardAsQuantity`, which only the public flow sets.
 
 **The line then disappears from the reservation, and nobody is told.** Reproduced end to end on
@@ -40,11 +40,11 @@ when it is opened in the back-office — verified on devis 22291, saved down fro
 **Three independent defects produce it.**
 
 1. **The engine drops a taken option.** The card branch returns `null` when the selection is empty and
-   the flag is absent ([pricing.js:1628](../../server/src/utils/pricing.js#L1628)). A line billed on a
+   the flag is absent ([pricing.js:1628](../../server/src/domains/pricing/utils/pricing.js#L1628)). A line billed on a
    quantity therefore cannot survive a replay by any caller that does not set the flag.
 2. **Nothing carries the public origin.** `convertToReservation` does not copy `requestOrigin`
-   ([devisModel.js:837](../../server/src/models/devisModel.js#L837)), and `devisModel.update` reads the
-   flag from the request body ([devisModel.js:406](../../server/src/models/devisModel.js#L406)), which the
+   ([devisModel.js:837](../../server/src/domains/devis/models/devisModel.js#L837)), and `devisModel.update` reads the
+   flag from the request body ([devisModel.js:406](../../server/src/domains/devis/models/devisModel.js#L406)), which the
    fiche never sends — so no replay after the booking request ever has it.
 3. **The client rebuilds an empty grid.** `buildGridFromStored` turns a `NULL` selection into an
    all-unchecked grid ([cardOccurrences.js:125](../../client/src/utils/cardOccurrences.js#L125)),
@@ -68,7 +68,7 @@ ordinary save deletes a line the guest has paid.
 ### 1.1 A fourth defect, this one already live in production
 
 `buildReservationEngineInput` never passes `cardOccurrences`
-([reservationEngineInput.js:64-68](../../server/src/utils/reservationEngineInput.js#L64)). Every replay
+([reservationEngineInput.js:64-68](../../server/src/domains/reservations/utils/reservationEngineInput.js#L64)). Every replay
 built from it therefore hits the same `return null` — so **every** card-option line vanishes from it,
 scheduled or not. The callers are `financeModel` (the « Suivi taxe de séjour » declaration),
 `forceItemContribsCapture` (the per-bucket contribution capture at a payment flip) and
@@ -83,7 +83,7 @@ over the 13 bookings carrying a card option:
 
   The mechanism is worth naming, because it decides which stays are hit: a platform booking pins
   `finalPrice` on the gross the guest paid, so the **accommodation absorbs** whatever the lines do
-  not account for ([pricing.js:2160](../../server/src/utils/pricing.js#L2160)). A card option that
+  not account for ([pricing.js:2160](../../server/src/domains/pricing/utils/pricing.js#L2160)). A card option that
   falls out of the replay does not lower the total — it enlarges the accommodation, and L'Estiva's
   tax is a percentage of it. Every stay that moves is in `percentage_accommodation` mode **and**
   carries a `platformGrossAmount`; the direct stays and the per-night-per-person ones declare the
@@ -192,7 +192,7 @@ the operator to place those moments with the guest if it has not already been do
 
 - Option switched off (`quantity = 0`) → no line, unchanged. That is the only way to remove it.
 - Stay with **no night** → the engine returns before any option line is built
-  ([pricing.js](../../server/src/utils/pricing.js), the `nights <= 0` branch), so the fallback needs no
+  ([pricing.js](../../server/src/domains/pricing/utils/pricing.js), the `nights <= 0` branch), so the fallback needs no
   guard of its own and none was added.
 - No dates yet → no quote at all, unchanged.
 - Offered line / free units → applied to `billedUnits` on the fallback path exactly as on the
@@ -211,18 +211,18 @@ the operator to place those moments with the guest if it has not already been do
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | Card branch: the quantity fallback no longer depends on `planningCardAsQuantity` (rules 1, 3, 4); `soldUnits` on a line whose planning differs from its snapshot (rule 9); the no-candidate-day guard |
-| `server/src/utils/` | `server/src/utils/reservationEngineInput.js` | T | `selectedOptions` carries `cardOccurrences` + `cardPersons` (rule 10) |
-| `server/src/utils/` | `server/src/utils/sasOptionSale.js` | T | _(rule 8, deferred)_ A booked-but-unscheduled card option becomes a **planning** offer instead of being filtered out |
-| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | _(rule 8, deferred)_ Relays the planning intent of the new step to the model |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | _(rule 8, deferred)_ `commitArrivalSas` writes the placed moments on the existing line **and re-prices it** |
-| `server/src/routes/`, `server/src/middleware/`, `server/src/scheduledTasks.js`, `server/src/database.js` | — | — | (none — no schema change, no migration) |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Card branch: the quantity fallback no longer depends on `planningCardAsQuantity` (rules 1, 3, 4); `soldUnits` on a line whose planning differs from its snapshot (rule 9); the no-candidate-day guard |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationEngineInput.js` | T | `selectedOptions` carries `cardOccurrences` + `cardPersons` (rule 10) |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/sasOptionSale.js` | T | _(rule 8, deferred)_ A booked-but-unscheduled card option becomes a **planning** offer instead of being filtered out |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/sas/controller.js` | T | _(rule 8, deferred)_ Relays the planning intent of the new step to the model |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | _(rule 8, deferred)_ `commitArrivalSas` writes the placed moments on the existing line **and re-prices it** |
+| `server/src/domains/reservations/routes/`, `server/src/middleware/`, `server/src/scheduledTasks.js`, `server/src/database.js` | — | — | (none — no schema change, no migration) |
 
 The two lines actually shipped are `pricing.js` (a single `return null` removed, the fallback anchored
-on the line's own snapshot, `soldUnits` reported) and `server/src/utils/reservationEngineInput.js` (two columns added to
+on the line's own snapshot, `soldUnits` reported) and `server/src/domains/reservations/utils/reservationEngineInput.js` (two columns added to
 a SELECT). Everything else in this spec is a consequence of those.
 
-**Notes:** `server/src/utils/pricing.js` keeps reading `planningCardAsQuantity` for the public cap only (rule 4); the
+**Notes:** `server/src/domains/pricing/utils/pricing.js` keeps reading `planningCardAsQuantity` for the public cap only (rule 4); the
 flag is not removed from any caller's payload.
 
 ### 4.2 Client side (`client/src/`)
@@ -369,7 +369,7 @@ says « à planifier » on the fiche, which is what stops the loss before the we
   different cause, unrelated to card options, and is left for its own investigation.
 - **Letting the website visitor choose the mornings** — still « à planifier avec l'hôte »
   ([site-meal-portions.md](../site/site-meal-portions.md) §8).
-- **The breakfast prep count** ([breakfastModel.js:136](../../server/src/models/breakfastModel.js#L136))
+- **The breakfast prep count** ([breakfastModel.js:136](../../server/src/domains/catalogue/models/breakfastModel.js#L136))
   still assumes the whole party until the line is scheduled.
 
 ## 9. Open questions

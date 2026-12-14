@@ -1,4 +1,4 @@
-// Client mirror of server/src/constants/plugins.js (ids only — the server owns the catalogue and the
+// Client mirror of server/src/plugins/hostSupport/plugins.js (ids only — the server owns the catalogue and the
 // states; the client only hides what `user.enabledPlugins` does not list).
 // specs/plugins/plugins-phase-0-foundation.md rules 14 and 16; specs/plugins/plugins-phase-1-sdk.md rule 15.
 import PLUGIN_MODULES from '../plugins';

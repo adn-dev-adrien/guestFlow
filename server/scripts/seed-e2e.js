@@ -26,26 +26,26 @@ const DEFAULT_PASSWORD = process.env.E2E_ADMIN_PASSWORD || 'e2e-secret-1234';
 const RECEPTION_EMAIL = process.env.E2E_RECEPTION_EMAIL || 'e2e-reception@guestflow.test';
 const RECEPTION_PASSWORD = process.env.E2E_RECEPTION_PASSWORD || 'e2e-reception-1234';
 
-const db = require('../src/database');
-const usersModel = require('../src/models/usersModel');
-const { hashPassword } = require('../src/utils/passwordHash');
-const { PLUGIN_IDS } = require('../src/constants/plugins');
+const db = require('../src/db/bootstrap').bootstrap(require('../src/database'));
+const usersModel = require('../src/domains/settings/models/usersModel');
+const { hashPassword } = require('../src/domains/settings/utils/passwordHash');
+const { PLUGIN_IDS } = require('../src/plugins/hostSupport/plugins');
 const { applyPluginSchema } = require('../src/plugins/sdk/testing');
+const seedE2eModel = require('../src/domains/settings/models/seedE2eModel');
+const seedE2eWritesModel = require('../src/domains/settings/models/seedE2eWritesModel');
 
 // Create the user if missing, then replay the password hash + drop the must-change flag — the same
 // operation `setPassword` does at the end of the change-password flow. We can't call
 // setPassword(id, currentPw, newPw) here because it requires the current password; a direct UPDATE
 // is equivalent and avoids the extra hash + check round-trip.
 function seedUser({ email, password, firstName, lastName, roles }) {
-  const existing = db.prepare('SELECT id FROM users WHERE lower(email) = lower(?)').get(email);
+  const existing = seedE2eModel.findUsers(db, email);
   if (existing) {
     console.log(`[seed-e2e] ${roles.join('+')} ${email} already exists (id=${existing.id}) — no-op.`);
     return existing.id;
   }
   const created = usersModel.createUser({ email, password, firstName, lastName, roles });
-  db.prepare(
-    "UPDATE users SET passwordHash = ?, mustChangePassword = 0, updatedAt = datetime('now') WHERE id = ?",
-  ).run(hashPassword(password), created.id);
+  seedE2eWritesModel.updateUsersPasswordHash(db, hashPassword(password), created.id);
   console.log(`[seed-e2e] ${roles.join('+')} created: id=${created.id}, email=${email}, password set, mustChangePassword=0.`);
   return created.id;
 }
@@ -66,7 +66,7 @@ function run() {
   // new customer of the bare-install suite (specs/plugins/plugins-phase-0-foundation.md rule 28). Default: all.
   const wanted = process.env.E2E_SEED_PLUGINS ? process.env.E2E_SEED_PLUGINS.split(',').map((s) => s.trim()) : PLUGIN_IDS;
   const ids = PLUGIN_IDS.filter((id) => wanted.includes(id));
-  const install = db.prepare("INSERT INTO plugins (id, enabled, source) VALUES (?, 1, 'bundled') ON CONFLICT(id) DO UPDATE SET enabled = 1");
+  const install = seedE2eModel.prepareInsertPlugins(db);
   ids.forEach((id) => install.run(id));
   // The tables of the plugin modules exist once a plugin is installed (specs/plugins/plugins-phase-1-sdk.md
   // rule 6); the server may have booted before this seed, so create them here, as an install does.
@@ -74,7 +74,7 @@ function run() {
   console.log(`[seed-e2e] ${ids.length} built-in plugin(s) installed and active.`);
   // The start assistant is done (specs/plugins/plugins-phase-p-productisation.md rule 20): the suite tests the
   // app, and e2e/specs/onboarding opens the assistant on its own.
-  db.prepare("UPDATE app_settings SET onboardingCompletedAt = datetime('now') WHERE onboardingCompletedAt IS NULL").run();
+  seedE2eWritesModel.updateAppSettingsOnboardingCompletedAt(db);
   return 0;
 }
 

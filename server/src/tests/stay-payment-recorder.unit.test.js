@@ -8,9 +8,9 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const reservationsModelModule = require('../models/reservationsModel');
-const { recordStayPayment, paidDayOf } = require('../utils/stayPaymentRecorder');
-const { applyPaidEffect } = require('../utils/paymentPollRunner');
+const reservationsModelModule = require('../domains/reservations/models/reservationsModel');
+const { recordStayPayment, paidDayOf } = require('../domains/reservations/utils/stayPaymentRecorder');
+const { applyPaidEffect } = require('../domains/payments/utils/paymentPollRunner');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 

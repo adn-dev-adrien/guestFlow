@@ -7,8 +7,8 @@ const { listenLocal } = require('./listenLocal');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate: addDaysIso } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate: addDaysIso } = require('../domains/devis/utils/devisHelpers');
 
 const db = require('../database');
 
@@ -25,7 +25,7 @@ row(3, 'reservation', null);
 const app = express();
 app.use(express.json());
 app.use((req, _res, next) => { req.user = { id: 1, roles: ['admin'] }; next(); });
-app.use('/api/reservations', require('../routes/reservations'));
+app.use('/api/reservations', require('../domains/reservations/routes/reservations'));
 let server;
 let base;
 test.before(async () => {

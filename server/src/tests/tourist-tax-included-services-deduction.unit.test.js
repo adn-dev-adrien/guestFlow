@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 
 // specs/tourist-tax/tourist-tax-included-services-deduction.md — in percentage mode the tax base is the DRY
 // NIGHT: the accommodation charged, minus the reference value of the services sold inside the rate

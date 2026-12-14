@@ -4,11 +4,11 @@
 // all said nothing was owed. A live plan still counts them; a cancelled stay without a plan keeps its rows' reading.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildLedger } = require('../utils/reservationLedger');
-const { remainingToPay } = require('../utils/reservationSettlement');
-const { computePaymentStatus } = require('../utils/paymentStatus');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
+const { remainingToPay } = require('../domains/reservations/utils/reservationSettlement');
+const { computePaymentStatus } = require('../domains/payments/utils/paymentStatus');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const inDays = (n) => addDaysToIsoDate(todayIso(), n);
 const TODAY = inDays(0);

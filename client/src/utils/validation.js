@@ -1,4 +1,4 @@
-// Mirrors server/src/utils/emailAddress.js (the server stays the authority): the length first, then
+// Mirrors server/src/domains/clients/utils/emailAddress.js (the server stays the authority): the length first, then
 // no overlapping quantifiers — a long dotted string must never stall the tab.
 const MAX_EMAIL_LENGTH = 254;
 const FORBIDDEN_EMAIL_CHARS = /[\s@,;<>"]/;
@@ -28,7 +28,7 @@ export function isValidPhone(value) {
   return /^[0-9]{10,15}$/.test(normalized);
 }
 // specs/accounting/finance-dashboard-redesign.md rule 27 — immediate feedback on an annual revenue goal, mirroring
-// server/src/utils/revenueGoals.js (the server stays the authority and re-validates on save).
+// server/src/domains/finance/utils/revenueGoals.js (the server stays the authority and re-validates on save).
 // Returns the message to show under the field, or '' when the input is acceptable (empty = no goal).
 export function revenueGoalInputError(value) {
   if (value == null || typeof value === 'number') return '';
@@ -42,7 +42,7 @@ export function revenueGoalInputError(value) {
 }
 
 // specs/accounting/vat-optional-mode.md rule 36 — immediate feedback on the franchise threshold, mirroring
-// server/src/utils/vatFranchise.js (the server re-validates). '' when acceptable (empty = no threshold).
+// server/src/domains/finance/utils/vatFranchise.js (the server re-validates). '' when acceptable (empty = no threshold).
 export function vatThresholdInputError(value) {
   if (value == null || typeof value === 'number') return '';
   const text = String(value).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.');

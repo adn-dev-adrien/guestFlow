@@ -6,9 +6,9 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
-const { renderTemplate } = require('../../../utils/emailTemplateRenderer');
+const { renderTemplate } = require('../../../domains/emails/utils/emailTemplateRenderer');
 const { FLAGS, TOKENS, stayAppEmailContext } = require('../emailContext');
-const sequence = require('../../../utils/guestEmailSequenceTemplates');
+const sequence = require('../../../domains/emails/utils/guestEmailSequenceTemplates');
 
 const SCRIPT = pathToFileURL(path.join(__dirname, '..', '..', '..', '..', '..', 'scripts', 'guest-app-livret', 'import.mjs')).href;
 const URL_OF_STAY = 'https://sejour.example.test/s/abc';

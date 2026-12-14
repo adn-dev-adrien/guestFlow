@@ -19,9 +19,9 @@ function guard(user, method, path) {
 
 test('rule 2 — a plugin reaches only the core modules of the reviewed list', () => {
   assert.ok(sdk.CORE_MODULE_NAMES.includes('database'));
-  assert.equal(sdk.coreModule('settingsModel'), require('../models/settingsModel'));
+  assert.equal(sdk.coreModule('settingsModel'), require('../domains/settings/models/settingsModel'));
   assert.throws(() => sdk.coreModule('usersModel'), /not exposed to plugins/);
-  assert.throws(() => sdk.coreModule('../../models/usersModel'), /not exposed to plugins/);
+  assert.throws(() => sdk.coreModule('../../domains/settings/models/usersModel'), /not exposed to plugins/);
 });
 
 test('rule 3 — roleAccess entries join the guard of their role only; reception() is its shorthand', () => {

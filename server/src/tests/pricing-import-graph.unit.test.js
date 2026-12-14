@@ -16,7 +16,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { keyOf, violationsOf, RANK } = require('./helpers/pricingImportGraph');
 
-const ROOT = path.join(__dirname, '..', 'utils', 'pricing');
+const ROOT = path.join(__dirname, '..', 'domains', 'pricing', 'utils', 'pricing');
 const ALLOWED_VIOLATIONS = [];
 
 const readFile = (file) => { try { return fs.readFileSync(file, 'utf8'); } catch { return undefined; } };
@@ -61,7 +61,7 @@ test('rule 2 — nothing under utils/pricing reads process.env, steps included',
 
 test('rule 2 — the rank table has no unit without a file (a removed unit leaves no stale rank)', () => {
   const names = new Set(unitFiles().map(unitName));
-  const stale = Object.keys(RANK).filter((key) => !names.has(key) && !['articles', 'vat', 'refunds'].includes(key));
+  const stale = Object.keys(RANK).filter((key) => !names.has(key) && !['articles', 'vat', 'refunds', 'money'].includes(key));
   assert.deepEqual(stale, []);
 });
 

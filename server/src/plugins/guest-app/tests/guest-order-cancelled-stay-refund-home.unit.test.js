@@ -8,11 +8,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { addOption, db, fakeProvider, openOrdering, seedStay, sell } = fx;
-const { processPaidLink } = require('../../../utils/paymentPollRunner');
-const { buildPaymentEffectDeps } = require('../../../utils/paymentEffectDeps');
-const paymentLinksModel = require('../../../models/paymentLinksModel');
-const refundsController = require('../../../controllers/refundsController');
-const { localIsoDate } = require('../../../utils/localDate');
+const { processPaidLink } = require('../../../domains/payments/utils/paymentPollRunner');
+const { buildPaymentEffectDeps } = require('../../../domains/payments/utils/paymentEffectDeps');
+const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
+const refundsController = require('../../../domains/finance/controllers/refundsController');
+const { localIsoDate } = require('../../../shared/localDate');
 
 const MEAD = addOption({ id: 812, title: 'Hydromel', price: 6 });
 sell('option', MEAD);

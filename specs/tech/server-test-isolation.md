@@ -664,6 +664,8 @@ being on the preload's lists fails the run once the suite executes the read (rul
    > **Tests** — `test-http-listens-on-loopback.unit.test.js`.
 
 32. **A client test reads the card only once it is drawn** (added 2026-12-10, loop 2 round 4 suites-ci-e6; reads rule 23). `OutsideBookingPage.client-record.test.jsx` `opened()` waited for the heading « Modifier la séance » and the tests then read « Changer le client » synchronously: red once in a loaded shard, the dump showing the heading and a `progressbar`. `opened()` now also waits for that button.
+
+33. **A line rewritten around dates the file already held is not named** (added 2026-12-14, architecture refactor; reads rule 9). Moving a test file, or rewriting its `require` paths and service names, makes every touched line « added » although no date is: the refactor named 130 known dates. `check-test-dates.mjs` now also sets aside an added line when each of its dates appears in the head file no more often than in that file's version on a known ref, or in the file it was renamed from (`git diff -M`). Dates are counted like rule 9 counts lines: a test that copies a known date once more is still named. Test: `test-dates-rewritten-lines.unit.test.js`.
    > **Tests** — `suites-ci-e5-e6-outside-booking-checks.unit.test.js`, `OutsideBookingPage.client-record.test.jsx`.
 
 ## 4. Architecture
@@ -673,8 +675,8 @@ being on the preload's lists fails the run once the suite executes the read (rul
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/tests/setup/` | `server/src/tests/setup/isolateDefaultDb.js` | C | Preload: temp `DB_PATH` / `.env.local` / uploads per process + guard on the default path. |
-| `server/src/utils/` | `server/src/utils/testProcessIsolation.js` | T | Rule 4: same isolation for a process run without the preload. |
-| `server/src/database.js`, `server/src/utils/instancePaths.js` | | T | Call it before reading the environment. |
+| `server/src/domains/settings/utils/` | `server/src/db/testProcessIsolation.js` | T | Rule 4: same isolation for a process run without the preload. |
+| `server/src/database.js`, `server/src/db/instancePaths.js` | | T | Call it before reading the environment. |
 | `server/src/tests/` | `server/src/tests/server-test-isolation.unit.test.js` | C | Pins rules 1-2 in a child process. |
 | `server/src/tests/setup/` | `server/src/tests/setup/isolateDefaultDb.js` | T | Rule 12: deletes every `GUESTFLOW_*` variable but `GUESTFLOW_TEST_*` at start-up; since 2026-11-01 through `appEnvNames.stripAppEnv`, which also deletes the app's other variables. |
 | `server/src/tests/` | `server/src/tests/server-test-ambient-flags.unit.test.js` | C | Pins rule 12: flags dropped under the preload, an inline flag still read, the app modules strip nothing, no E2E launcher loads the preload; since rule 13, `GUESTFLOW_TEST_ENV_TRACE_DIR` is set by the runner, like the isolation paths, so it is left out of the flags compared. |

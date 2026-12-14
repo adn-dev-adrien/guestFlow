@@ -13,7 +13,7 @@ const {
   db, controller, respond, inDays, rowOf, mark, ADMIN, NO_ACOMPTE, S, forced, fiche, pay, ficheView,
 } = require('./moneyLedgerFixture');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
-const { buildLedger } = require('../utils/reservationLedger');
+const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
 
 const sas = optionalPlugin(() => require('../plugins/sas/controller'));
 const SAS = { skip: skipWithout(['sas']) };

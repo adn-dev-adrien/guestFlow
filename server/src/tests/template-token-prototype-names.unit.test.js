@@ -3,7 +3,7 @@
 // the text of a native function; a chip of such a name is labelled by the name itself.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { tokenError, templateAllowed, chipsForText, STAY_TOKEN_LABELS } = require('../utils/templateTokens');
+const { tokenError, templateAllowed, chipsForText, STAY_TOKEN_LABELS } = require('../domains/emails/utils/templateTokens');
 
 const PROTOTYPE_NAMES = ['constructor', 'toString', 'valueOf', 'hasOwnProperty', 'isPrototypeOf', '__proto__', 'propertyIsEnumerable', 'toLocaleString'];
 

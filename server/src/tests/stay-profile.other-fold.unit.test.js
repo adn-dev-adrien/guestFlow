@@ -5,10 +5,10 @@ const assert = require('node:assert/strict');
 // folds into one « Autres » row, shares still add up to 100; the exercise served is always one of the
 // selector's options.
 const { freshDb, insert, TODAY } = require('./financeDashboardFixture');
-const stayProfileModel = require('../models/stayProfileModel');
-const { foldTail } = require('../utils/stayProfile');
-const fiscalYearUtil = require('../utils/fiscalYear');
-const { addDays } = require('../utils/financeOccupancy');
+const stayProfileModel = require('../domains/reservations/models/stayProfileModel');
+const { foldTail } = require('../domains/reservations/utils/stayProfile');
+const fiscalYearUtil = require('../domains/finance/utils/fiscalYear');
+const { addDays } = require('../domains/finance/utils/financeOccupancy');
 
 const at = (n) => addDays(TODAY, n);
 const WINDOW = { period: 'custom', from: at(-60), to: at(10) };

@@ -1,4 +1,4 @@
-const { todayIso: localTodayIso } = require('../utils/localDate');
+const { todayIso: localTodayIso } = require('../shared/localDate');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 
 let stored = {};
 let upserted = null;
-require.cache[require.resolve('../models/settingsModel')] = {
+require.cache[require.resolve('../domains/settings/models/settingsModel')] = {
   exports: {
     upsert(payload) { upserted = payload; stored = { ...stored, ...payload }; },
     read() { return stored; },
@@ -18,9 +18,9 @@ require.cache[require.resolve('../models/settingsModel')] = {
   },
 };
 
-const { updateSettings } = require('../controllers/settingsController');
-const { shapeResponse } = require('../utils/settingsResponse');
-const { parseGoalAmount, validateRevenueGoals, readRevenueGoals, mergeRevenueGoals, MESSAGES } = require('../utils/revenueGoals');
+const { updateSettings } = require('../domains/settings/controllers/settingsController');
+const { shapeResponse } = require('../domains/settings/utils/settingsResponse');
+const { parseGoalAmount, validateRevenueGoals, readRevenueGoals, mergeRevenueGoals, MESSAGES } = require('../domains/finance/utils/revenueGoals');
 
 function call(accounting) {
   upserted = null;
@@ -76,7 +76,7 @@ test('rule 26 — the controller merges valid goals and the response exposes the
 
 test('rules 26 + 28 — the goal context names the current and next exercise and carries the current revenue', () => {
   const Database = require('better-sqlite3');
-  const financeModel = require('../models/financeModel');
+  const financeModel = require('../domains/finance/models/financeModel');
   const db = new Database(':memory:');
   db.exec(`
     CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL DEFAULT 10, fiscalYearEndMonth INTEGER NOT NULL DEFAULT 9);

@@ -7,11 +7,11 @@ const { requirePlugins } = require('../../sdk/testing');
 
 if (requirePlugins(['domain-privatization'])) {
   const fx = require('./saveFixture');
-  const devisModel = require('../../../models/devisModel');
-  const optionsModel = require('../../../models/optionsModel');
-  const { seedStayWideOptions, stayWideCategoriesOf } = require('../../../utils/stayWideOptions');
-  const { carriedIncludedServicesToRestore } = require('../../../utils/composedIncludedServices');
-  const { lineInputRefusal } = require('../../../utils/lineInputBounds');
+  const devisModel = require('../../../domains/devis/models/devisModel');
+  const optionsModel = require('../../../domains/catalogue/models/optionsModel');
+  const { seedStayWideOptions, stayWideCategoriesOf } = require('../../../domains/reservations/utils/stayWideOptions');
+  const { carriedIncludedServicesToRestore } = require('../../../domains/reservations/utils/composedIncludedServices');
+  const { lineInputRefusal } = require('../../../domains/pricing/utils/lineInputBounds');
 
   const { db } = fx;
   fx.install();
@@ -38,10 +38,6 @@ if (requirePlugins(['domain-privatization'])) {
     seedStayWideOptions(db);
     const flag = (id) => Number(db.prepare('SELECT stayWide FROM options WHERE id = ?').get(id).stayWide);
     assert.deepEqual(['drink', 'activity', 'food', 'early', 'late', 'insurance', 'plain', 'accent'].map((k) => flag(ids[k])), [1, 1, 1, 1, 1, 1, 0, 0]);
-  });
-
-  test('rule 2 — recorded once at boot, so an option the operator unticks stays unticked', () => {
-    assert.ok(db.prepare("SELECT 1 FROM migrations WHERE name = 'option_stay_wide_v1'").get());
   });
 
   test('rules 1, 2 — the flag is written and read by the options model; the categories holding a stay-wide option are the server\'s', () => {

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { captureContribsOnFlip, clearContribsOnUnflip } = require('../utils/forceItemContribsCapture');
+const { captureContribsOnFlip, clearContribsOnUnflip } = require('../domains/payments/utils/forceItemContribsCapture');
 
 // Per-line per-bucket contribution capture (spec force-item-to-complement.md).
 // Drives `captureContribsOnFlip` directly with a minimal in-memory schema; verifies the

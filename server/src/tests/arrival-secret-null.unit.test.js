@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startApp } = require('./inputShapeApp');
-const { forbiddenReason } = require('../utils/supportSessionPolicy');
+const { forbiddenReason } = require('../domains/settings/utils/supportSessionPolicy');
 
 const deps = { isSecretSetting: () => false, isSecretRoute: () => false };
 let app;

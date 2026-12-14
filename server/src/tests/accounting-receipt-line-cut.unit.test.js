@@ -5,10 +5,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { cutReceipt, cutRefund } = require('../utils/accounting/receiptLineCut');
+const { cutReceipt, cutRefund } = require('../domains/finance/utils/accounting/receiptLineCut');
 const { skipWithout } = require('../plugins/sdk/testing');
-const { create } = require('../utils/accounting/accountingOutput');
-const { create: createJournalLines } = require('../utils/accounting/journalLines');
+const { create } = require('../domains/finance/utils/accounting/accountingOutput');
+const { create: createJournalLines } = require('../domains/finance/utils/accounting/journalLines');
 
 // The account plan is the accounting-export plugin's: the tests that write journal lines need it.
 const NEEDS_PLAN = { skip: skipWithout(['accounting-export']) };

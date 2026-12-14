@@ -8,12 +8,12 @@ const { requirePlugins } = require('../../sdk/testing');
 
 if (requirePlugins(['domain-privatization'])) {
   const fx = require('./saveFixture');
-  const rc = require('../../../controllers/reservationsController');
+  const rc = require('../../../domains/reservations/controllers/reservationsController');
   const { db } = fx;
   fx.install();
-  const { buildModel: buildInstallmentsModel } = require('../../../models/installmentsModel');
-  const { recordInstallmentPayment } = require('../../../utils/installmentPayment');
-  const { syncStay } = require('../../../utils/paymentAllocationsSync');
+  const { buildModel: buildInstallmentsModel } = require('../../../domains/payments/models/installmentsModel');
+  const { recordInstallmentPayment } = require('../../../domains/payments/utils/installmentPayment');
+  const { syncStay } = require('../../../domains/payments/utils/paymentAllocationsSync');
 
   const RUNS = Number(process.env.COVERAGE_RUNS) || 60;
   const BASE_SEED = process.env.COVERAGE_SEED ? Number(process.env.COVERAGE_SEED) : 20261210;

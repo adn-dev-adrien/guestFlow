@@ -6,8 +6,8 @@ const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 
 const registry = require('../plugins/sdk/registry');
-const resourceOffer = require('../utils/resourceOffer');
-const resourcesController = require('../controllers/resourcesController');
+const resourceOffer = require('../domains/catalogue/utils/resourceOffer');
+const resourcesController = require('../domains/catalogue/controllers/resourcesController');
 const { liveHourlyResources, withdrawHourlyResources } = require('./hourlyResourcesFixture');
 const { seed } = optionalPlugin(() => require('../plugins/hourly-resources/tests/hourlySchedulingFixture'));
 

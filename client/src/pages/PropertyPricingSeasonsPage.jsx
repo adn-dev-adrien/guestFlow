@@ -3,10 +3,8 @@ import { useNavigate, useParams } from 'react-router';
 import dayjs from 'dayjs';
 import 'dayjs/locale/fr';
 import {
-  Box, Typography, Card, CardContent, Button, Grid, TextField, Table, TableHead, TableRow,
-  TableCell, TableBody, TableContainer, FormControl, InputLabel, Select,
-  MenuItem, Chip, Alert, InputAdornment, FormControlLabel, Switch, RadioGroup, Radio, FormLabel,
-  IconButton, useMediaQuery, useTheme
+  Box, Typography, Card, CardContent, Button, Grid, TextField, Table, TableHead, TableRow, TableCell, TableBody, TableContainer, FormControl,
+  InputLabel, Select, MenuItem, Chip, Alert, InputAdornment, FormControlLabel, Switch, RadioGroup, Radio, FormLabel, IconButton, useMediaQuery, useTheme
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -30,7 +28,9 @@ import ErrorAlert from '../components/ErrorAlert';
 import PlatformPriceCard from '../components/PlatformPriceCard';
 import Slot from '../plugins/sdk/Slot';
 import { useToast } from '../components/DialogProvider';
-import api from '../api';
+import { calendarApi } from '../services/calendarApi';
+import { catalogueApi } from '../services/catalogueApi';
+import { pricingApi } from '../services/pricingApi';
 import { usePlugin } from '../hooks/usePlugins';
 import { TARIFF_RECIPES } from '../constants/plugins';
 import useDayMarkers from '../hooks/useDayMarkers';
@@ -288,8 +288,8 @@ export default function PropertyPricingSeasonsPage() {
     let p; let props;
     try {
       [p, props] = await Promise.all([
-        api.getProperty(id),
-        api.getProperties(),
+        catalogueApi.getProperty(id),
+        catalogueApi.getProperties(),
       ]);
     } catch (e) {
       setLoadError(true);
@@ -344,7 +344,7 @@ export default function PropertyPricingSeasonsPage() {
 
   const refreshProgressivePreview = useCallback(async (pricePerNight, progressiveTiers) => {
     const requestId = ++progressivePreviewRequestRef.current;
-    const preview = await api.previewProgressivePricing(id, {
+    const preview = await pricingApi.previewProgressivePricing(id, {
       pricePerNight: Number(pricePerNight || 0),
       progressiveTiers: Array.isArray(progressiveTiers) ? progressiveTiers : [],
       maxNights: 14,
@@ -409,7 +409,7 @@ export default function PropertyPricingSeasonsPage() {
     let cancelled = false;
     const years = yearsKey.split(',').filter(Boolean).map(Number);
     if (years.length === 0) return undefined;
-    api.getPublicHolidays(years)
+    calendarApi.getPublicHolidays(years)
       .then((list) => { if (!cancelled) setPublicHolidays(new Set((list || []).map((h) => h.date))); })
       .catch(() => { if (!cancelled) setPublicHolidays(new Set()); });
     return () => { cancelled = true; };
@@ -454,7 +454,7 @@ export default function PropertyPricingSeasonsPage() {
       : { mode: 'new', label: newLabel, color: newColor, pricePerNight: Number(newPrice || 0), pricingMode: newMode };
     try {
       setAssignError('');
-      const result = await api.assignPricingDateRange(id, {
+      const result = await pricingApi.assignPricingDateRange(id, {
         startDate, endDate, minNights: Number(minNights || 1), target,
       });
       setAssignDialogOpen(false);
@@ -711,9 +711,9 @@ export default function PropertyPricingSeasonsPage() {
     try {
       setSeasonSaveError('');
       if (editingSeasonId) {
-        await api.updatePricingRule(id, editingSeasonId, payload);
+        await pricingApi.updatePricingRule(id, editingSeasonId, payload);
       } else {
-        await api.addPricingRule(id, payload);
+        await pricingApi.addPricingRule(id, payload);
       }
       setSeasonDialogOpen(false);
       setEditingSeasonId(null);
@@ -726,7 +726,7 @@ export default function PropertyPricingSeasonsPage() {
 
   const handleDeleteSeason = async () => {
     if (!deleteTarget) return;
-    await api.deletePricingRule(id, deleteTarget.id);
+    await pricingApi.deletePricingRule(id, deleteTarget.id);
     setDeleteTarget(null);
     await loadData();
     setPlatformRefresh((n) => n + 1);
@@ -741,7 +741,7 @@ export default function PropertyPricingSeasonsPage() {
   const handleApplyToProperty = async () => {
     if (!applyTargetPropertyId) return;
     try {
-      const result = await api.applyPricingRulesToProperty(id, {
+      const result = await pricingApi.applyPricingRulesToProperty(id, {
         targetPropertyId: Number(applyTargetPropertyId),
         replaceExisting: applyReplaceExisting,
       });

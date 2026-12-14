@@ -7,20 +7,13 @@ import { vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getSystemVersion: vi.fn(),
-    startUpdate: vi.fn(),
-    acknowledgeUpdateFailure: vi.fn(),
-  },
-}));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSystemVersion: vi.fn(), startUpdate: vi.fn(), acknowledgeUpdateFailure: vi.fn() } }));
 vi.mock('../../hooks/useAuth', () => ({
   __esModule: true,
   useAuth: () => ({ user: { id: 1, roles: ['admin'] } }),
 }));
 
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 import UpdateFailedAlert from '../UpdateFailedAlert';
 
 const ATTENTION = {
@@ -41,8 +34,8 @@ function versionInfo(overrides = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getSystemVersion.mockResolvedValue(versionInfo());
-  api.acknowledgeUpdateFailure.mockResolvedValue({ acknowledged: true });
+  settingsApi.getSystemVersion.mockResolvedValue(versionInfo());
+  settingsApi.acknowledgeUpdateFailure.mockResolvedValue({ acknowledged: true });
 });
 
 test('renders the server wording and the three actions', async () => {
@@ -64,6 +57,6 @@ test('« Voir le journal » unfolds the log tail inline and folds it back', asyn
 test('« J’ai compris » acknowledges the failure then refreshes', async () => {
   render(<UpdateFailedAlert attention={ATTENTION} />);
   await userEvent.click(await screen.findByRole('button', { name: 'J’ai compris' }));
-  await waitFor(() => expect(api.acknowledgeUpdateFailure).toHaveBeenCalledTimes(1));
-  await waitFor(() => expect(api.getSystemVersion).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(settingsApi.acknowledgeUpdateFailure).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(settingsApi.getSystemVersion).toHaveBeenCalledTimes(2));
 });

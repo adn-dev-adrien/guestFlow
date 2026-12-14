@@ -9,9 +9,8 @@ import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/reservationsApi', () => ({
+  __esModule: true, reservationsApi: {
     getUpcomingReservations: vi.fn(),
     markPayment: vi.fn(),
     getReservationWeatherAlerts: vi.fn().mockResolvedValue({ alerts: [] }),
@@ -19,7 +18,7 @@ vi.mock('../../api', () => ({
 }));
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false }));
 
-import api from '../../api';
+import { reservationsApi } from '../../services/reservationsApi';
 import ReservationsUpcomingPage from '../ReservationsUpcomingPage';
 
 const stay = (id, startDate, over = {}) => ({
@@ -48,13 +47,13 @@ const boxOf = (name) => within(screen.getByText(name, { exact: false }).closest(
 beforeEach(() => { vi.clearAllMocks(); });
 
 test('rule 8 — the box is ticked before the server answers; only its day is asked again', async () => {
-  api.getUpcomingReservations.mockResolvedValueOnce({ today: '2026-10-18', days: [
+  reservationsApi.getUpcomingReservations.mockResolvedValueOnce({ today: '2026-10-18', days: [
     day('2026-11-02', 'lundi 2 novembre', [stay(1, '2026-11-02')]),
     day('2026-11-05', 'jeudi 5 novembre', [stay(2, '2026-11-05')]),
   ] });
   const save = deferred();
-  api.markPayment.mockReturnValue(save.promise);
-  api.getUpcomingReservations.mockResolvedValueOnce({ today: '2026-10-18', days: [day('2026-11-02', 'lundi 2 novembre', [stay(1, '2026-11-02', { checkInReady: 1 })])] });
+  reservationsApi.markPayment.mockReturnValue(save.promise);
+  reservationsApi.getUpcomingReservations.mockResolvedValueOnce({ today: '2026-10-18', days: [day('2026-11-02', 'lundi 2 novembre', [stay(1, '2026-11-02', { checkInReady: 1 })])] });
   renderPage();
   await screen.findByText('N1', { exact: false });
   fireEvent.click(boxOf('N1'));
@@ -62,34 +61,34 @@ test('rule 8 — the box is ticked before the server answers; only its day is as
   expect(screen.getAllByText('0/1')).toHaveLength(2);
   save.resolve({});
   expect(await screen.findByText('1/1')).toBeInTheDocument();
-  expect(api.getUpcomingReservations).toHaveBeenLastCalledWith('2026-11-02');
+  expect(reservationsApi.getUpcomingReservations).toHaveBeenLastCalledWith('2026-11-02');
   expect(screen.getByText('jeudi 5 novembre', { exact: false })).toBeInTheDocument();
   expect(screen.queryByText('Chargement des réservations…')).not.toBeInTheDocument();
 });
 
 test('rule 8 — a refused save puts the box back and says so', async () => {
-  api.getUpcomingReservations.mockResolvedValueOnce({ today: '2026-10-18', days: [day('2026-11-02', 'lundi 2 novembre', [stay(1, '2026-11-02')])] });
-  api.markPayment.mockRejectedValue(new Error('Réservation introuvable.'));
+  reservationsApi.getUpcomingReservations.mockResolvedValueOnce({ today: '2026-10-18', days: [day('2026-11-02', 'lundi 2 novembre', [stay(1, '2026-11-02')])] });
+  reservationsApi.markPayment.mockRejectedValue(new Error('Réservation introuvable.'));
   renderPage();
   await screen.findByText('N1', { exact: false });
   fireEvent.click(boxOf('N1'));
   expect(await screen.findByText('Réservation introuvable.')).toBeInTheDocument();
   expect(boxOf('N1')).not.toBeChecked();
-  expect(api.getUpcomingReservations).toHaveBeenCalledTimes(1);
+  expect(reservationsApi.getUpcomingReservations).toHaveBeenCalledTimes(1);
 });
 
 test('rule 8 — a late recount of a day never overwrites a newer one', async () => {
-  api.getUpcomingReservations.mockResolvedValueOnce({ today: '2026-10-18', days: [day('2026-11-02', 'lundi 2 novembre', [stay(1, '2026-11-02'), stay(2, '2026-11-02')])] });
-  api.markPayment.mockResolvedValue({});
+  reservationsApi.getUpcomingReservations.mockResolvedValueOnce({ today: '2026-10-18', days: [day('2026-11-02', 'lundi 2 novembre', [stay(1, '2026-11-02'), stay(2, '2026-11-02')])] });
+  reservationsApi.markPayment.mockResolvedValue({});
   const first = deferred();
   const second = deferred();
-  api.getUpcomingReservations.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+  reservationsApi.getUpcomingReservations.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
   renderPage();
   await screen.findByText('0/2');
   fireEvent.click(boxOf('N1'));
-  await waitFor(() => expect(api.getUpcomingReservations).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(reservationsApi.getUpcomingReservations).toHaveBeenCalledTimes(2));
   fireEvent.click(boxOf('N2'));
-  await waitFor(() => expect(api.getUpcomingReservations).toHaveBeenCalledTimes(3));
+  await waitFor(() => expect(reservationsApi.getUpcomingReservations).toHaveBeenCalledTimes(3));
   second.resolve({ today: '2026-10-18', days: [day('2026-11-02', 'lundi 2 novembre', [stay(1, '2026-11-02', { checkInReady: 1 }), stay(2, '2026-11-02', { checkInReady: 1 })])] });
   expect(await screen.findByText('2/2')).toBeInTheDocument();
   first.resolve({ today: '2026-10-18', days: [day('2026-11-02', 'lundi 2 novembre', [stay(1, '2026-11-02', { checkInReady: 1 }), stay(2, '2026-11-02')])] });

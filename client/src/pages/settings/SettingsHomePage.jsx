@@ -24,7 +24,7 @@ import { visibleSettingsGroups, INTEGRATIONS_PATH } from '../../constants/settin
 import { settingsKeywordsOf } from '../../constants/settingsKeywords';
 import { useSlot } from '../../plugins/sdk/useSlot';
 import { matchSettingsRow } from '../../utils/settingsSearch';
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 
 // Short enough for a 390 px phone (specs/settings/settings-rationalization.md rule 31).
 const SEARCH_PLACEHOLDER = 'Chercher : wifi, iban, smtp…';
@@ -41,7 +41,7 @@ export default function SettingsHomePage() {
   useEffect(() => {
     let live = true;
     // The rows stand without their state lines: a failed read only leaves them out.
-    api.getSettingsSummary().then((data) => { if (live) setLines((data && data.lines) || {}); }).catch(() => {});
+    settingsApi.getSettingsSummary().then((data) => { if (live) setLines((data && data.lines) || {}); }).catch(() => {});
     return () => { live = false; };
   }, []);
 

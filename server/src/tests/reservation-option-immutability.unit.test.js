@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const reservationsModel = require('../models/reservationsModel');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
 
 // specs/reservations/reservation-option-immutability.md — an existing reservation is frozen against later
 // changes to the `options` catalog. `reservation_options` snapshots the unit/total price, billed

@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildController } = require('../controllers/planningController');
+const { buildController } = require('../domains/calendar/controllers/planningController');
 
 // specs/options/breakfast-option-and-planning-card.md §4.3 + §7.1. Pins the controller-level
 // shape of the GET /api/planning/breakfast endpoint: from/to validation, 400 codes, and

@@ -13,12 +13,9 @@ vi.mock('react-router', async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, useNavigate: () => navigate };
 });
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { getTariffRecipeRuns: vi.fn(), dismissTariffRecipeRun: vi.fn().mockResolvedValue({ ok: true }) },
-}));
+vi.mock('../../../services/pricingApi', () => ({ __esModule: true, pricingApi: { getTariffRecipeRuns: vi.fn(), dismissTariffRecipeRun: vi.fn().mockResolvedValue({ ok: true }) } }));
 
-import api from '../../../api';
+import { pricingApi } from '../../../services/pricingApi';
 import TariffRecipeRunsAlert from '../TariffRecipeRunsAlert';
 
 // The home's subject this card draws (specs/planning/shell-and-home-day-first.md rule 6 — server-made).
@@ -27,14 +24,14 @@ const ATTENTION = { key: 'recipe-runs', severity: 'todo', count: 1, title: 'Cale
 beforeEach(() => { vi.clearAllMocks(); });
 
 test('renders nothing when there is neither a run nor a missing event year', async () => {
-  api.getTariffRecipeRuns.mockResolvedValue({ runs: [], missingEvents: [] });
+  pricingApi.getTariffRecipeRuns.mockResolvedValue({ runs: [], missingEvents: [] });
   const { container } = render(<TariffRecipeRunsAlert attention={ATTENTION} />);
-  await act(() => api.getTariffRecipeRuns.mock.results.at(-1).value);
+  await act(() => pricingApi.getTariffRecipeRuns.mock.results.at(-1).value);
   expect(container).toBeEmptyDOMElement();
 });
 
 test('a missing event year renders a warning row that opens the tariff page — not dismissible', async () => {
-  api.getTariffRecipeRuns.mockResolvedValue({
+  pricingApi.getTariffRecipeRuns.mockResolvedValue({
     runs: [],
     missingEvents: [{
       propertyId: 2, propertyName: 'Aventura Lodge',
@@ -52,7 +49,7 @@ test('a missing event year renders a warning row that opens the tariff page — 
 });
 
 test('runs and missing years live in the same card, runs keeping their dismiss', async () => {
-  api.getTariffRecipeRuns.mockResolvedValue({
+  pricingApi.getTariffRecipeRuns.mockResolvedValue({
     runs: [{ id: 7, propertyId: 2, propertyName: 'Aventura Lodge', generatedYear: 2028, blocking: 0, note: 'Saisons générées jusqu\'à fin 2028 — à relire.' }],
     missingEvents: [{ propertyId: 2, propertyName: 'Aventura Lodge', key: 'ardechoise', label: "L'Ardéchoise", year: 2028, sourceUrl: null }],
   });

@@ -17,8 +17,8 @@ const challenge = require('../challenge');
 const store = require('../requestStore');
 const settings = require('../settings');
 const contact = require('../contactMessages');
-const licence = require('../../../utils/licence');
-const notificationModule = require('../../../utils/notificationService');
+const licence = require('../../../domains/settings/utils/licence');
+const notificationModule = require('../../../domains/emails/utils/notificationService');
 const { buildNotificationService } = notificationModule;
 
 let lastSeen = '';

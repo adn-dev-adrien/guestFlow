@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const clientsController = require('../controllers/clientsController');
+const clientsController = require('../domains/clients/controllers/clientsController');
 
 // In-memory fake model capturing the controller's orchestration.
 function fakeModel(overrides = {}) {

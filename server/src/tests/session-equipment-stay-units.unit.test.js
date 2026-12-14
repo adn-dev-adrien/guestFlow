@@ -10,13 +10,13 @@ const { requirePlugins } = require('../plugins/sdk/testing');
 if (!requirePlugins(['hourly-resources', 'linen'])) return;
 
 const fx = require('../plugins/hourly-resources/tests/outsideBookingFixture');
-const extraSale = require('../utils/extraSale');
-const sasCommitHooks = require('../utils/sasCommitHooks');
-const reservationsModel = require('../models/reservationsModel');
-const sessionEquipment = require('../utils/sessionEquipment');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const sasCommitHooks = require('../domains/reservations/utils/sasCommitHooks');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const sessionEquipment = require('../domains/reservations/utils/sessionEquipment');
 const { createBathrobeUnits } = require('../plugins/linen/bathrobeUnits');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const { db } = fx;
 db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled) VALUES (9281, 'Bain', 8, 0)").run();

@@ -3,8 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const plan = require('../utils/installmentPlan');
-const { offerInstallments, countAtConversion } = require('../utils/quoteInstallmentOffer');
+const plan = require('../domains/payments/utils/installmentPlan');
+const { offerInstallments, countAtConversion } = require('../domains/pricing/utils/quoteInstallmentOffer');
 const { createHarness, call } = require('./directInstallmentsFixtures');
 
 // date-literal-ok: fixed dates of a pure date computation, the clock is injected

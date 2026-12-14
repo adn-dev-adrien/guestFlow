@@ -12,7 +12,7 @@ const assert = require('node:assert/strict');
 const silent = console.log;
 console.log = () => {};
 const db = require('../database');
-const platformsController = require('../controllers/platformsController');
+const platformsController = require('../domains/calendar/controllers/platformsController');
 console.log = silent;
 
 db.prepare('INSERT OR IGNORE INTO platforms (name) VALUES (?)').run('Vrbo');
@@ -85,7 +85,7 @@ test('rule 31: GET /platforms/settings sends the limits', () => {
 });
 
 test('rule 48: the model refuses a rate outside the bounds too — plugins reach it without the controller', () => {
-  const platformsModel = require('../models/platformsModel');
+  const platformsModel = require('../domains/calendar/models/platformsModel');
   db.prepare("UPDATE platforms SET commissionPercent = 15 WHERE name = 'Vrbo'").run();
   for (const bad of [-5, 250, 'abc', 12.345, NaN, null]) {
     assert.equal(platformsModel.setCommissionPercent(idOf('Vrbo'), bad), null, String(bad));

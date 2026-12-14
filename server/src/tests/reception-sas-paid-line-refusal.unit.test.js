@@ -9,12 +9,12 @@ const assert = require('node:assert/strict');
 const {
   db, stay, row, beer, todayIso, addDaysToIsoDate,
 } = require('./saleRound1Fixtures');
-const reservations = require('../models/reservationsModel');
-const { withNow } = require('../utils/localDate');
-const extraSale = require('../utils/extraSale');
-const ctrl = require('../controllers/reservationsController');
-const { storedBody } = require('../utils/stayOrderLines');
-const { toReceptionSasCommit } = require('../utils/receptionView');
+const reservations = require('../domains/reservations/models/reservationsModel');
+const { withNow } = require('../shared/localDate');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
+const { toReceptionSasCommit } = require('../domains/reservations/utils/receptionView');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
 const sasController = optionalPlugin(() => require('../plugins/sas/controller'));

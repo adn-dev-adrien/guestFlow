@@ -8,7 +8,7 @@
 | **Author** | Adrien |
 | **Related PR** | https://github.com/adn-dev-adrien/guestFlow/pull/422 |
 
-> **Reviewed 2026-11-26 (spec reorganization).** §4.1 server map is now in the `tariff-recipes` plugin: routes `/api/tariff-recipes/journal` (`server/src/plugins/tariff-recipes/index.js`, `controller.js`, `model.js`); the core model stays `server/src/models/tariffChangeJournalModel.js`.
+> **Reviewed 2026-11-26 (spec reorganization).** §4.1 server map is now in the `tariff-recipes` plugin: routes `/api/tariff-recipes/journal` (`server/src/plugins/tariff-recipes/index.js`, `controller.js`, `model.js`); the core model stays `server/src/domains/pricing/models/tariffChangeJournalModel.js`.
 
 ---
 
@@ -94,12 +94,12 @@ changement de grille sur les réservations.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | ~~`server/src/routes/tariffRecipes.js`~~ | T | Expose le journal : liste, création, suppression |
-| `server/src/controllers/` | ~~`server/src/controllers/tariffRecipesController.js`~~ | T | Valide l'entrée, délègue au modèle, met en forme |
-| `server/src/models/` | `server/src/models/tariffChangeJournalModel.js` | C | Seul accès à `tariff_change_events` (lecture, écriture, suppression) |
-| `server/src/models/` | `server/src/plugins/tariff-recipes/model.js` | T | Écrit l'événement `recipe` quand l'application a modifié quelque chose |
+| `server/src/domains/settings/routes/` | ~~`server/src/routes/tariffRecipes.js`~~ | T | Expose le journal : liste, création, suppression |
+| `server/src/domains/pricing/controllers/` | ~~`server/src/controllers/tariffRecipesController.js`~~ | T | Valide l'entrée, délègue au modèle, met en forme |
+| `server/src/domains/pricing/models/` | `server/src/domains/pricing/models/tariffChangeJournalModel.js` | C | Seul accès à `tariff_change_events` (lecture, écriture, suppression) |
+| `server/src/domains/pricing/models/` | `server/src/plugins/tariff-recipes/model.js` | T | Écrit l'événement `recipe` quand l'application a modifié quelque chose |
 | `server/src/middleware/` | — | — | (aucun) |
-| `server/src/utils/` | — | — | (aucun) |
+| `server/src/domains/pricing/utils/` | — | — | (aucun) |
 | `server/src/scheduledTasks.js` | — | — | (aucun — la tâche de fond garde son propre journal d'alertes) |
 | `server/src/database.js` | `server/src/database.js` | T | Création idempotente de la table, index, et rattrapage |
 | `server/src/tests/` | `server/src/tests/tariff-change-journal.unit.test.js` | C | Règles 2–11 sur une base en mémoire |
@@ -122,7 +122,7 @@ changement de grille sur les réservations.
 | `services/` | — | — | (aucun) |
 | `client/src/utils/` | — | — | (aucun) |
 | `client/src/constants/` | — | — | (aucun) |
-| `client/src/api.js` | `client/src/api.js` | T | Trois appels : liste, création, suppression |
+| `client/src/services/pricingApi.js` | `client/src/services/pricingApi.js` | T | Trois appels : liste, création, suppression |
 
 **Component reuse declaration :**
 

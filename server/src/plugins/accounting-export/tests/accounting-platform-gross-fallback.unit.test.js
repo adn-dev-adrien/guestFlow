@@ -57,7 +57,7 @@ test('rule 12 — a stored gross above the price still wins (legacy gross-up era
 });
 
 test('rule 12 — the own-channel test reads the platform\'s mode, not its name: a platform counted as a direct sale keeps no gross, any other carries it', () => {
-  const { setDirectChannels } = require('../../../utils/platformNameFormat');
+  const { setDirectChannels } = require('../../../domains/calendar/utils/platformNameFormat');
   const row = baseRow({ platform: 'Lodgify', balanceAmount: 259.13, finalPrice: 259.13, totalPrice: 259.13, platformCommissionAmount: null });
   const lines = { optionLines: [], customOptionLines: [], resourceLines: [], hasContribs: false, accommodationTtcCurrent: 259.13, optionsTtc: 0, resourcesTtc: 0, destinations: NO_DESTINATION };
   try {
@@ -106,7 +106,7 @@ test('rule 12 — nothing recorded: the stay price without the complements paid 
 });
 
 test('rule 12 — the gross is read through the platform mode: a platform counted as a direct sale with nothing recorded shows none', () => {
-  const { setDirectChannels } = require('../../../utils/platformNameFormat');
+  const { setDirectChannels } = require('../../../domains/calendar/utils/platformNameFormat');
   const row = baseRow({ platform: 'Lodgify', finalPrice: 300, balanceAmount: 300, platformGrossAmount: '', clientGrossAmount: null, platformCommissionAmount: null, accommodationSoldeContribTtc: 0 });
   try {
     setDirectChannels(['Lodgify']);
@@ -136,7 +136,7 @@ test('rule 12 — nothing recorded: the tourist tax a complement carries is not 
 });
 
 test('rule 12 — an own-channel stay shows its recorded gross first, and none only when nothing is recorded', () => {
-  const { setDirectChannels } = require('../../../utils/platformNameFormat');
+  const { setDirectChannels } = require('../../../domains/calendar/utils/platformNameFormat');
   const row = baseRow({ platform: 'Lodgify', finalPrice: 300, balanceAmount: 300, platformGrossAmount: 310, clientGrossAmount: null, platformCommissionAmount: null, accommodationSoldeContribTtc: 0 });
   try {
     setDirectChannels(['Lodgify']);

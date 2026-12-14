@@ -7,8 +7,8 @@ const fx = require('./saveFixture');
 const { requirePlugins } = require('../../sdk/testing');
 
 if (requirePlugins(['domain-privatization'])) {
-  const devisModel = require('../../../models/devisModel');
-  const { generateDevisPdf } = require('../../../utils/devisPdf');
+  const devisModel = require('../../../domains/devis/models/devisModel');
+  const { generateDevisPdf } = require('../../../domains/devis/utils/devisPdf');
   test.before(() => fx.install());
 
   async function summaryOf(id) {
@@ -70,7 +70,7 @@ if (requirePlugins(['domain-privatization'])) {
         layer.route.stack[0].handle({ body: { ...fx.body({ ...form, ...dates }), kind: 'reservation', stayComposition: composition } }, { status() { return this; }, json: resolve });
       });
       const res = fx.fakeRes();
-      await require('../../../controllers/reservationsController').create({ user: { email: 'a@e.test' }, query: {}, body: fx.body({ ...form, ...dates }) }, res);
+      await require('../../../domains/reservations/controllers/reservationsController').create({ user: { email: 'a@e.test' }, query: {}, body: fx.body({ ...form, ...dates }) }, res);
       const stored = fx.db.prepare('SELECT finalPrice, touristTaxTotal FROM reservations WHERE id = ?').get(res.body.id || res.body.data.id);
       assert.equal(asked.accommodationTotal, stored.finalPrice);
       assert.equal(asked.total, Math.round((stored.finalPrice + Number(stored.touristTaxTotal)) * 100) / 100);

@@ -5,8 +5,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildController } = require('../controllers/dashboardController');
-require('../utils/platformNameFormat').setDirectChannels([]);
+const { buildController } = require('../domains/dashboard/controllers/dashboardController');
+require('../domains/calendar/utils/platformNameFormat').setDirectChannels([]);
 
 const PAID_BOOKED = { httpStatus: 409, error: 'LINK_ALREADY_PAID', message: 'Le lien en cours vient d’être payé : paiement enregistré, aucun nouveau lien créé.' };
 

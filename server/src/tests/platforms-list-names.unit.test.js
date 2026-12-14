@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const platformsModel = require('../models/platformsModel');
+const platformsModel = require('../domains/calendar/models/platformsModel');
 
 // specs/platforms/ical-platforms-in-dropdowns.md — `listNames()` is the single source the UI dropdowns read.
 // It must:

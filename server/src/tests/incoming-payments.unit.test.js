@@ -1,18 +1,18 @@
 // specs/payments/mollie-rolling-reserve-and-incoming-payments.md rules 21-27 — « Versements à venir »: every sum still to arrive on the
-// bank, grouped by client, with its state in words. The grouping is pure (`utils/incomingPayments`); the model gathers the
+// bank, grouped by client, with its state in words. The grouping is pure (`domains/payments/utils/incomingPayments`); the model gathers the
 // core's kinds (instalments, platform payouts) and whatever a live plugin expects. Fictional data only.
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../database');
-const { buildIncoming, stateOf } = require('../utils/incomingPayments');
-const { buildModel } = require('../models/incomingPaymentsModel');
-const dashboard = require('../models/financeDashboardModel');
+const { buildIncoming, stateOf } = require('../domains/payments/utils/incomingPayments');
+const { buildModel } = require('../domains/payments/models/incomingPaymentsModel');
+const dashboard = require('../domains/finance/models/financeDashboardModel');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 const { isAccountantAllowed } = require('../middleware/enforceRoleAccess').__test;
 
 const TODAY = todayIso();
@@ -217,7 +217,7 @@ test('rules 21, 26 — the detail table is the same payload as GET /api/finance/
   assert.deepEqual(detail.data, buildModel(db).get({ today: TODAY }));
   const recent = dashboard.getDashboardDetail('incoming', { recent: '1' });
   assert.deepEqual(recent.data.clients[0].stays[0].items.map((i) => i.state), ['received']);
-  const finance = require('../controllers/financeController');
+  const finance = require('../domains/finance/controllers/financeController');
   const res = { body: null, status() { return this; }, json(b) { this.body = b; return this; } };
   finance.getIncoming({ query: { recent: '1' } }, res);
   assert.deepEqual(res.body, recent.data);

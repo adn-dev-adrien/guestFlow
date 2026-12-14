@@ -7,12 +7,12 @@ import { ThemeProvider } from '@mui/material/styles';
 import { MemoryRouter } from 'react-router';
 import theme from '../../../theme';
 import DialogProvider from '../../../components/DialogProvider';
-import api from '../../../api';
+import { catalogueApi } from '../../../services/catalogueApi';
 import ResourceEditorPanel from '../ResourceEditorPanel';
 
 const slots = vi.hoisted(() => ({ list: [] }));
 vi.mock('../../../plugins/sdk/useSlot', () => ({ useSlot: (name) => (name === 'resources.fields' ? slots.list : []) }));
-vi.mock('../../../api', () => ({ default: { getResource: vi.fn(), createResource: vi.fn(), updateResource: vi.fn() } }));
+vi.mock('../../../services/catalogueApi', () => ({ catalogueApi: { getResource: vi.fn(), createResource: vi.fn(), updateResource: vi.fn() } }));
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
 
 const pluginSave = vi.fn();
@@ -44,8 +44,8 @@ const chips = () => within(screen.getByRole('navigation', { name: 'Sections' }))
 beforeEach(() => {
   vi.clearAllMocks();
   pluginSave.mockResolvedValue(undefined);
-  api.getResource.mockResolvedValue(STORED);
-  api.updateResource.mockResolvedValue({ ok: true });
+  catalogueApi.getResource.mockResolvedValue(STORED);
+  catalogueApi.updateResource.mockResolvedValue({ ok: true });
 });
 
 test('an inline contribution stays under « Horaires », a section one comes last with its own title', async () => {
@@ -65,6 +65,6 @@ test('a section change alone saves the plugin, not the resource', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Modifier resource 4' }));
   await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
   await waitFor(() => expect(pluginSave).toHaveBeenCalledWith({ itemId: 4 }));
-  expect(api.updateResource).not.toHaveBeenCalled();
+  expect(catalogueApi.updateResource).not.toHaveBeenCalled();
   expect(onSaved).toHaveBeenCalledWith({ id: 4, isNew: false });
 });

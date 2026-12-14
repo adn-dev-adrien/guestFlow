@@ -115,12 +115,12 @@ guest-billable amounts live in one place.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/models/` | `server/src/models/repairAmountsModel.js` | C | `list()` + `replaceAll(items)` on `repair_amounts`, **preserving keyed rows** + re-seeding `extinguisher_seal`. `buildModel(db)` factory (mirror of `linenItemsModel`). |
-| `server/src/controllers/` | `server/src/plugins/sas/billablesController.js` | T | `getRepairAmounts` / `updateRepairAmounts` (mirror of the linen-items handlers). *Moved with the SAS into its plugin; was `server/src/controllers/settingsController.js`.* |
-| `server/src/routes/` | `server/src/plugins/sas/index.js` | T | `GET /settings/repair-amounts`, `PUT /settings/repair-amounts`, declared by the SAS plugin (`ctx.route`). *Was `server/src/routes/settings.js`.* |
-| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas` payload gains `repairAmounts` (the list); `commitDeparture` passes `extinguisherSealOkAtDeparture` + `extinguisherCharges` through. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `commitDepartureSas` **prices** `extinguisherCharges` from `repair_amounts`, appends the lines to the end-of-stay detail, and recomputes `endOfStayComplementAmount` as the authoritative sum (2026-06-17). `getByIdWithDetails` returns the seal fields via `r.*`. |
-| `server/src/models/` | `server/src/models/repairAmountsModel.js` | C | `PROTECTED_REPAIRS` (extinguisher_seal + extinguisher_use) re-seeded on `replaceAll`. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/repairAmountsModel.js` | C | `list()` + `replaceAll(items)` on `repair_amounts`, **preserving keyed rows** + re-seeding `extinguisher_seal`. `buildModel(db)` factory (mirror of `linenItemsModel`). |
+| `server/src/domains/settings/controllers/` | `server/src/plugins/sas/billablesController.js` | T | `getRepairAmounts` / `updateRepairAmounts` (mirror of the linen-items handlers). *Moved with the SAS into its plugin; was `server/src/domains/settings/controllers/settingsController.js`.* |
+| `server/src/domains/settings/routes/` | `server/src/plugins/sas/index.js` | T | `GET /settings/repair-amounts`, `PUT /settings/repair-amounts`, declared by the SAS plugin (`ctx.route`). *Was `server/src/domains/settings/routes/settings.js`.* |
+| `server/src/domains/settings/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas` payload gains `repairAmounts` (the list); `commitDeparture` passes `extinguisherSealOkAtDeparture` + `extinguisherCharges` through. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `commitDepartureSas` **prices** `extinguisherCharges` from `repair_amounts`, appends the lines to the end-of-stay detail, and recomputes `endOfStayComplementAmount` as the authoritative sum (2026-06-17). `getByIdWithDetails` returns the seal fields via `r.*`. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/repairAmountsModel.js` | C | `PROTECTED_REPAIRS` (extinguisher_seal + extinguisher_use) re-seeded on `replaceAll`. |
 | `server/src/database.js` | `server/src/database.js` | T | Seed both extinguisher tariffs; relabel the legacy `extinguisher_seal` row in place. The `repair_amounts` table + the `extinguisherSealOk*` columns live in `server/src/schema.sql` (baseline #225). |
 
 ### 4.2 Client side (`client/src/`)
@@ -131,7 +131,7 @@ guest-billable amounts live in one place.
 | `client/src/components/` | `client/src/plugins/sas/SettingsBillableAmountsSection.jsx` | C | New **« Tarifs facturables »** card holding **both** sub-lists: « Prix du linge » (priced-linen items, via the existing `linen-items` API) + « Montants de réparation » (new `repair-amounts` API; keyed rows price-only + non-deletable). |
 | `client/src/components/` | ~~`client/src/plugins/linen/SettingsLaundrySection.jsx`~~ | T | **Remove** the priced-linen-items block (it moves to `SettingsBillableAmountsSection`); keep the laundry weekday + linen stock. |
 | `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | T | Mount `SettingsBillableAmountsSection`. |
-| `client/src/api.js` | `client/src/api.js` | T | `getRepairAmounts` / `updateRepairAmounts`; the SAS commit functions already exist (the new fields ride their bodies). |
+| `client/src/services/settingsApi.js` | `client/src/services/settingsApi.js` | T | `getRepairAmounts` / `updateRepairAmounts`; the SAS commit functions already exist (the new fields ride their bodies). |
 
 **Component reuse declaration:**
 

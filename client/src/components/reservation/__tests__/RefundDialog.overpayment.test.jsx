@@ -11,7 +11,7 @@ import { makeMockContext } from './mockReservationForm';
 // specs/payments/reservation-refunds.md rule 34 — le trop-perçu calculé par le serveur : alerte sur la fiche
 // avec « Rembourser », et la fenêtre de remboursement pré-remplie sur ce montant.
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { markPayment: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
 function renderFinance(overrides = {}) {
   const ctx = makeMockContext({

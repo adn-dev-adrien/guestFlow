@@ -86,9 +86,9 @@ host.
 |---|---|---|---|
 | `server/src/plugins/website-booking/routes/` | `server/src/plugins/website-booking/routes/pluginUpdate.js` | C | `GET /public/v1/plugin-update` — the manifest |
 | `server/src/plugins/website-booking/routes/` | `server/src/plugins/website-booking/index.js` | T | Mounts it inside the existing key-authenticated public tree |
-| `server/src/controllers/public/` | `server/src/plugins/website-booking/controllers/pluginUpdateController.js` | C | Builds the manifest from the release state the hourly check already stored; refuses an asset hosted off-GitHub; escapes the changelog HTML |
-| `server/src/models/` | `server/src/models/updateStateModel.js` | T | Stores `latestPlugin` (name, url, version) alongside the release |
-| `server/src/utils/` | `server/src/utils/releaseClient.js` | — | Already extracts the plugin asset (parent spec) |
+| `server/src/domains/payments/controllers/public/` | `server/src/plugins/website-booking/controllers/pluginUpdateController.js` | C | Builds the manifest from the release state the hourly check already stored; refuses an asset hosted off-GitHub; escapes the changelog HTML |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/updateStateModel.js` | T | Stores `latestPlugin` (name, url, version) alongside the release |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/releaseClient.js` | — | Already extracts the plugin asset (parent spec) |
 
 ### 4.2 WordPress plugin (`integrations/wordpress/guestflow-booking/`)
 

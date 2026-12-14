@@ -7,8 +7,8 @@ const Database = require('better-sqlite3');
 // « À payer avant : 08/10 » while the PDF said 02/11); a devis printed after its validity says
 // « (expiré) » — amended 2026-10-19: never on the guest's document (specs/design-system/ui-review-2026-10-19-operations.md
 // rule 20); the HT column of the PDF holds the line total (mega review #5, m2 and m3).
-const devisModel = require('../models/devisModel');
-const { FR, EN } = require('../utils/devisPdfLabels');
+const devisModel = require('../domains/devis/models/devisModel');
+const { FR, EN } = require('../domains/devis/utils/devisPdfLabels');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 

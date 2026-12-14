@@ -6,17 +6,22 @@ import { vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getOnboarding: vi.fn(), saveOnboardingCompany: vi.fn(), saveOnboardingProperty: vi.fn(), saveOnboardingPlugins: vi.fn(),
-    saveOnboardingEmails: vi.fn(), completeOnboarding: vi.fn(), previewEmailDraft: vi.fn(), getEmailReadiness: vi.fn(),
+vi.mock('../../services/emailsApi', () => ({ __esModule: true, emailsApi: { previewEmailDraft: vi.fn(), getEmailReadiness: vi.fn() } }));
+vi.mock('../../services/settingsApi', () => ({
+  __esModule: true, settingsApi: {
+    getOnboarding: vi.fn(),
+    saveOnboardingCompany: vi.fn(),
+    saveOnboardingProperty: vi.fn(),
+    saveOnboardingPlugins: vi.fn(),
+    saveOnboardingEmails: vi.fn(),
+    completeOnboarding: vi.fn(),
   },
 }));
 const refresh = vi.fn().mockResolvedValue();
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ refresh }) }));
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
+import { settingsApi } from '../../services/settingsApi';
 import OnboardingPage from '../OnboardingPage';
 
 const PLUGINS = [
@@ -26,16 +31,16 @@ const PLUGINS = [
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getOnboarding.mockResolvedValue({
+  settingsApi.getOnboarding.mockResolvedValue({
     open: true, company: { name: 'Les Prés', email: 'a@b.fr' }, plugins: PLUGINS, pluginsSummary: 'Aucun plugin actif',
     emails: { phone: '', senderName: '', properties: [], previewStableKey: 'arrival_reminder_1d' },
   });
-  api.saveOnboardingCompany.mockResolvedValue({});
-  api.saveOnboardingProperty.mockResolvedValue({ id: 1 });
-  api.saveOnboardingEmails.mockResolvedValue({});
-  api.previewEmailDraft.mockResolvedValue({ subject: '', body: '', sample: true });
-  api.getEmailReadiness.mockResolvedValue({ items: [], soonCount: 0 });
-  api.completeOnboarding.mockResolvedValue({ open: false });
+  settingsApi.saveOnboardingCompany.mockResolvedValue({});
+  settingsApi.saveOnboardingProperty.mockResolvedValue({ id: 1 });
+  settingsApi.saveOnboardingEmails.mockResolvedValue({});
+  emailsApi.previewEmailDraft.mockResolvedValue({ subject: '', body: '', sample: true });
+  emailsApi.getEmailReadiness.mockResolvedValue({ items: [], soonCount: 0 });
+  settingsApi.completeOnboarding.mockResolvedValue({ open: false });
 });
 
 const renderPage = () => render(<MemoryRouter initialEntries={['/demarrage']}><OnboardingPage /></MemoryRouter>);
@@ -50,7 +55,7 @@ test('rule 38: the price per night is marked required', async () => {
 });
 
 test('rule 37: a plugin left out is named with its reason, and the step stays open', async () => {
-  api.saveOnboardingPlugins.mockResolvedValue({
+  settingsApi.saveOnboardingPlugins.mockResolvedValue({
     results: [{ id: 'website-booking', ok: true }, { id: 'sas', ok: false, error: 'UPDATE_IN_PROGRESS', reason: 'activation en cours, réessayer dans un instant' }],
     pluginsSummary: '1 plugin actif',
   });
@@ -64,7 +69,7 @@ test('rule 37: a plugin left out is named with its reason, and the step stays op
 });
 
 test('rule 38: step 4 is « Emails », and the last step prints the server’s plural', async () => {
-  api.saveOnboardingPlugins.mockResolvedValue({ results: [{ id: 'website-booking', ok: true }, { id: 'sas', ok: true }], pluginsSummary: '2 plugins actifs' });
+  settingsApi.saveOnboardingPlugins.mockResolvedValue({ results: [{ id: 'website-booking', ok: true }, { id: 'sas', ok: true }], pluginsSummary: '2 plugins actifs' });
   renderPage();
   await screen.findByText('Étape 1 sur 5');
   next(); await screen.findByText('Étape 2 sur 5');

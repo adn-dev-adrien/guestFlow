@@ -123,7 +123,7 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
 
 18. The app paragraph becomes three short lines: what it does (« Petit déjeuner, repas, bain nordique, portail et
     domotique : tout se règle depuis votre téléphone. »), the link, and « Partagez-la avec tout votre groupe. » The stored
-    wording is migrated like `utils/migrateJ7BathLine.js` (only when it still matches the seeded text, never an operator
+    wording is migrated like `migrations/migrateJ7BathLine.js` (only when it still matches the seeded text, never an operator
     edit); `specs/emails/guest-email-sequence.md` rules 38-39 are updated.
 
 ### J. Reservation fiche
@@ -278,26 +278,26 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
 |---|---|---|---|
 | plugin `sas` | `server/src/plugins/sas/controller.js` | T | Drop `sasSales.breakfast/catering` from `getSas` and their commit branches; accept settlement `'pending'` |
 | plugin `sas` | `server/src/plugins/sas/arrivalRecap.js` | T | « En attente » settlement in the recap plan (complement unpaid, not deferred) |
-| `server/src/utils/` | `server/src/utils/pendingStayItems.js` | C | Derives pending caution and pending arrival complement (rules 4, 7) + complement detail lines; unit-tested |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/pendingStayItems.js` | C | Derives pending caution and pending arrival complement (rules 4, 7) + complement detail lines; unit-tested |
 | plugin `guest-app` | ~~`server/src/controllers/meController.js`~~ (or where `/me` lives) | T | Adds `notices` (rule 13) |
 | plugin `guest-app` | `server/src/plugins/guest-app/controllers/noteController.js` | C | `GET /public/v1/guest/note`: « À régler » / « Déjà réglé » sections, totals (rule 14) |
 | plugin `guest-app` | `server/src/plugins/guest-app/controllers/arrivalOrdersController.js` | T | Hide 0 € orders and offered lines; one-line item summary (rules 9-10) |
 | plugin `guest-app` | `server/src/plugins/guest-app/controllers/ordersAdminController.js` + `server/src/plugins/guest-app/models/ordersModel.js` | T | `POST /api/guest-app/orders/:id/cancel` for any status; card → no refund; note → amount leaves its complement; `cancelReason 'operator'` |
 | plugin `guest-app` | `server/src/plugins/guest-app/controllers/stayLinksController.js` | T | Purpose line in the payload; validity label no longer used by the SAS |
-| plugin `guest-app` | `server/src/plugins/guest-app/emailContext.js` + `server/src/utils/migrateJ7StayAppLine.js` | T/C | New J-7 paragraph; one-shot migration of the seeded wording |
+| plugin `guest-app` | `server/src/plugins/guest-app/emailContext.js` +  | T/C | New J-7 paragraph; one-shot migration of the seeded wording |
 | plugin `hourly-resources` | `server/src/plugins/hourly-resources/sasStep.js` / `server/src/plugins/hourly-resources/index.js` | T | `data` serves the page (sessions with their day, hours left, `persons`); the scheduler provider now exposes `eveningNeed` / `eveningLines` (a moved session was priced at nothing without them); the commit hook is untouched and no longer fed by the arrival SAS |
 | plugin `gate-access` | `server/src/plugins/gate-access/index.js` | T | No more `reservation.cards` contribution |
 | plugin `guest-app` | `server/src/plugins/guest-app/controllers/ordersController.js` + `server/src/plugins/guest-app/sellable.js` | T | Breakfast composition validated (rule 26) and written on sale (rule 27) |
-| `server/src/utils/` | `server/src/utils/breakfastComposition.js` | C | Limits per person, bread from persons, write like `commitArrivalSas` — shared by the SAS commit and the app; unit-tested |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/breakfastComposition.js` | C | Limits per person, bread from persons, write like `commitArrivalSas` — shared by the SAS commit and the app; unit-tested |
 | plugin `guest-app` | `server/src/plugins/guest-app/orderLabels.js` | T | Push names mornings, hour, persons (rule 29) |
 | plugin `guest-app` | `server/src/plugins/guest-app/controllers/noteController.js` + `server/src/plugins/guest-app/index.js` `paymentBasket` | T | « Régler ma note » link and its paid effect (rules 30-34) |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Arrival-complement card settlement + settled mid-stay note from a paid link |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Arrival-complement card settlement + settled mid-stay note from a paid link |
 | `server/src/database.js` | `server/src/database.js` | T | `reservations.breakfastComposedAt TEXT` |
-| `server/src/utils/` | `server/src/utils/dashboardAttention.js` (+ `ctx.attention` of plugin `sas`) | T | « En attente » subject and its actions (rule 38) |
+| `server/src/domains/dashboard/utils/` | `server/src/domains/dashboard/utils/dashboardAttention.js` (+ `ctx.attention` of plugin `sas`) | T | « En attente » subject and its actions (rule 38) |
 | plugin `online-payment` | reconciliation expected receipts | T | A mid-stay note settled through a link is one receipt (rule 37) |
-| `server/src/utils/` | `server/src/utils/notificationService.js` | T | « Note réglée en ligne » on `stay-payments` (rule 36) |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/notificationService.js` | T | « Note réglée en ligne » on `stay-payments` (rule 36) |
 | plugin `guest-app` | `server/src/plugins/guest-app/controllers/arrivalTimeController.js` + `server/src/plugins/guest-app/routes/admin.js` | T | `slotDays` (the free-regime slots, shared by the guest's `shiftsOf` and the operator's reads), `adminShifts` / `adminQuote` / `adminMove` (rules 22-25); the reception is judged on its arrival-day window |
-| `server/src/utils/` | `server/src/utils/arrivalTimeChange.js` | T | `sessionAdds` (a first session) and `author` (the history says « SAS d'arrivée ») on `quote` / `apply` |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/arrivalTimeChange.js` | T | `sessionAdds` (a first session) and `author` (the history says « SAS d'arrivée ») on `quote` / `apply` |
 
 ### 4.2 Client side (`client/src/`)
 

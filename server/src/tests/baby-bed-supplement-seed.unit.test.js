@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { ensureBabyBedSupplementOption, SEED_KEY, DEFAULT_PRICE } = require('../utils/babyBedSupplementSeed');
+const { ensureBabyBedSupplementOption, SEED_KEY, DEFAULT_PRICE } = require('../domains/catalogue/models/babyBedSupplementSeed');
 
 // specs/options/baby-bed-supplement.md §5 — an idempotent, non-destructive boot seed keyed on `seedKey`,
 // linked to every property, carrying the engine contract (`autoOptionType = 'baby_bed'` +

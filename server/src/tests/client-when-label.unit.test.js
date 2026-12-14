@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { clientWhenLabel, stayDatesLabel } = require('../utils/clientWhenLabel');
+const { clientWhenLabel, stayDatesLabel } = require('../domains/clients/utils/clientWhenLabel');
 
 const TODAY = '2026-10-28';
 const shift = (days) => {

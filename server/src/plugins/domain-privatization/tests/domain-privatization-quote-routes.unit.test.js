@@ -12,8 +12,8 @@ const { requirePlugins, applyPluginSchema } = require('../../sdk/testing');
 if (requirePlugins(['domain-privatization'])) {
   const registry = require('../../sdk/registry');
   const { createContext } = require('../../sdk/createContext');
-  const { todayIso } = require('../../../utils/localDate');
-  const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
+  const { todayIso } = require('../../../shared/localDate');
+  const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
   const plugin = require('../index');
 
   const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');

@@ -10,14 +10,9 @@ import { makeMockContext } from '../../../components/reservation/__tests__/mockR
 import DialogProvider from '../../../components/DialogProvider';
 
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../../api', () => ({
-  default: {
-    retryNeatSubscription: vi.fn(),
-    voidNeatSubscription: vi.fn(),
-  },
-}));
+vi.mock('../../../services/pluginsApi', () => ({ pluginsApi: { retryNeatSubscription: vi.fn(), voidNeatSubscription: vi.fn() } }));
 
-import api from '../../../api';
+import { pluginsApi } from '../../../services/pluginsApi';
 
 const INSURANCE = {
   id: 42, title: 'Assurance annulation', price: 3, priceType: 'per_night', isCancellationInsurance: 1,
@@ -51,7 +46,7 @@ test('no Neat block → nothing under the line (plugin off, or nothing to show y
 });
 
 test('active → « Neat : souscrite » + the premium derivation; voiding asks first, then hands the answer back', async () => {
-  api.voidNeatSubscription.mockResolvedValue({ neat: { status: 'voided' } });
+  pluginsApi.voidNeatSubscription.mockResolvedValue({ neat: { status: 'voided' } });
   const context = renderExtras({
     neat: { status: 'active', neatId: 'sub-1', premiumAmount: 17.5, billedAmount: 23, marginPercent: 30, lastError: null },
   });
@@ -60,7 +55,7 @@ test('active → « Neat : souscrite » + the premium derivation; voiding asks f
   fireEvent.click(screen.getByRole('button', { name: 'Résilier chez Neat' }));
   expect(await screen.findByText(/Résilier la souscription Neat de Jean Dupont/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Résilier' }));
-  await waitFor(() => expect(api.voidNeatSubscription).toHaveBeenCalledWith(71));
+  await waitFor(() => expect(pluginsApi.voidNeatSubscription).toHaveBeenCalledWith(71));
   await waitFor(() => expect(context.setPluginBlock).toHaveBeenCalledWith('neat', { status: 'voided' }));
 });
 
@@ -71,13 +66,13 @@ test('pending → « Neat : en attente », no action button', async () => {
 });
 
 test('failed → « Neat : en échec » + « Réessayer maintenant » calls the plugin endpoint', async () => {
-  api.retryNeatSubscription.mockResolvedValue({ neat: { status: 'active' } });
+  pluginsApi.retryNeatSubscription.mockResolvedValue({ neat: { status: 'active' } });
   const context = renderExtras({
     neat: { status: 'failed', premiumAmount: null, lastError: 'Neat indisponible', errorKind: 'unavailable' },
   });
   expect(await screen.findByText('Neat : en échec')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Réessayer maintenant' }));
-  await waitFor(() => expect(api.retryNeatSubscription).toHaveBeenCalledWith(71));
+  await waitFor(() => expect(pluginsApi.retryNeatSubscription).toHaveBeenCalledWith(71));
   await waitFor(() => expect(context.setPluginBlock).toHaveBeenCalledWith('neat', { status: 'active' }));
 });
 

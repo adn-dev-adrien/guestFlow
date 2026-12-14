@@ -4,7 +4,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { forbiddenReason } = require('../utils/supportSessionPolicy');
+const { forbiddenReason } = require('../domains/settings/utils/supportSessionPolicy');
 const { listenLocal } = require('./listenLocal');
 
 const stored = { portalCode: '4821', companyIban: 'FR7612345678901234567890123', companyBic: 'BNPAFRPP', notificationRecipientEmail: 'resa@domaine-ombre.fr' };

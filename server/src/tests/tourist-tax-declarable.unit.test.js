@@ -8,9 +8,9 @@ const assert = require('node:assert/strict');
 const {
   db, respond, rowOf, ADMIN, TODAY, NO_ACOMPTE, PLATFORM, S, C, fiche, put, pay,
 } = require('./moneyLedgerFixture');
-const installmentsController = require('../controllers/installmentsController');
-const financeController = require('../controllers/financeController');
-const { isTouristTaxDeclarable } = require('../utils/touristTaxFreeze');
+const installmentsController = require('../domains/payments/controllers/installmentsController');
+const financeController = require('../domains/finance/controllers/financeController');
+const { isTouristTaxDeclarable } = require('../domains/pricing/utils/touristTaxFreeze');
 
 const REFUSAL = 'Déclarable une fois le séjour payé et terminé.';
 const monthAhead = (offset) => {

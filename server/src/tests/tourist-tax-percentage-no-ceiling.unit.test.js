@@ -3,7 +3,7 @@
 // however high that price is. Accepted rule, not a defect.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { computeTouristTaxBreakdown } = require('../utils/pricing/touristTax');
+const { computeTouristTaxBreakdown } = require('../domains/pricing/utils/pricing/touristTax');
 
 test('rule 20 — a high nightly price per occupant is taxed at the rate, with no ceiling per person and night', () => {
   const out = computeTouristTaxBreakdown({

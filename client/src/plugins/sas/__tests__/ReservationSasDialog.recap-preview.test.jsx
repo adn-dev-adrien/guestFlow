@@ -6,13 +6,13 @@
 import { screen, waitFor, act } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { sasPayload, renderDialog, clickBtn } from './sasFixtures';
 import { recapFor } from './sasPreviewFake';
 
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getReservationSas: vi.fn(),
     previewArrivalSas: vi.fn(),
     commitArrivalSas: vi.fn(),
@@ -39,9 +39,9 @@ const answer = (draft, delay = 0) => wait(delay).then(() => recapFor(PAYLOAD, dr
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getReservationSas.mockResolvedValue(PAYLOAD);
-  api.previewArrivalSas.mockImplementation((id, draft) => answer(draft));
-  api.commitArrivalSas.mockResolvedValue({ ok: true, complementAmount: 20, warning: null });
+  reservationsApi.getReservationSas.mockResolvedValue(PAYLOAD);
+  reservationsApi.previewArrivalSas.mockImplementation((id, draft) => answer(draft));
+  reservationsApi.commitArrivalSas.mockResolvedValue({ ok: true, complementAmount: 20, warning: null });
 });
 
 async function openRecap() {
@@ -56,7 +56,7 @@ async function openRecap() {
 // rule 15
 test('the recap shows the server’s figures, and the draft it sends carries no amount', async () => {
   await openRecap();
-  const [, draft] = api.previewArrivalSas.mock.calls[0];
+  const [, draft] = reservationsApi.previewArrivalSas.mock.calls[0];
   expect(JSON.stringify(draft)).not.toMatch(/amount|total|price/i);
   expect(draft.offered).toEqual([]);
 });
@@ -64,15 +64,15 @@ test('the recap shows the server’s figures, and the draft it sends carries no 
 // rules 17-18
 test('three quick gestures make one request, and only the latest answer is shown', async () => {
   await openRecap();
-  const before = api.previewArrivalSas.mock.calls.length;
+  const before = reservationsApi.previewArrivalSas.mock.calls.length;
   clickBtn('Offrir');
   clickBtn('✓ Offert');
   clickBtn('Offrir');
   await screen.findByText(/Total : 0,00 €/);
-  expect(api.previewArrivalSas.mock.calls.length - before).toBe(1);
+  expect(reservationsApi.previewArrivalSas.mock.calls.length - before).toBe(1);
 
   // A slow answer overtaken by a newer one is ignored.
-  api.previewArrivalSas
+  reservationsApi.previewArrivalSas
     .mockImplementationOnce((id, draft) => answer(draft, 600))
     .mockImplementationOnce((id, draft) => answer(draft, 0));
   clickBtn('✓ Offert');                                  // → 20 €, slow
@@ -87,7 +87,7 @@ test('three quick gestures make one request, and only the latest answer is shown
 // rules 19-20
 test('while the server computes, « Valider » waits and says so', async () => {
   await openRecap();
-  api.previewArrivalSas.mockImplementationOnce((id, draft) => answer(draft, 400));
+  reservationsApi.previewArrivalSas.mockImplementationOnce((id, draft) => answer(draft, 400));
   clickBtn('Offrir');
   expect(screen.getByRole('button', { name: '✓ Offert' })).toBeInTheDocument(); // the gesture answers at once
   expect(screen.getByRole('button', { name: 'Calcul du total…' })).toBeDisabled();
@@ -98,7 +98,7 @@ test('while the server computes, « Valider » waits and says so', async () => {
 
 // rule 21
 test('no answer from the server: « Total indisponible », nothing can be validated, « Réessayer » recovers', async () => {
-  api.previewArrivalSas.mockRejectedValueOnce(Object.assign(new Error('Failed to fetch'), { status: undefined }));
+  reservationsApi.previewArrivalSas.mockRejectedValueOnce(Object.assign(new Error('Failed to fetch'), { status: undefined }));
   renderDialog({ mode: 'arrival' });
   await screen.findByText('Commencer');
   clickBtn('Commencer');
@@ -114,7 +114,7 @@ test('no answer from the server: « Total indisponible », nothing can be valida
 // rules 12, 21
 test('a plugin refusing the draft is said on the recap, before « Valider »', async () => {
   await openRecap();
-  api.previewArrivalSas.mockRejectedValueOnce(Object.assign(new Error('SLOT_CONFLICT'), { status: 409, error: 'SLOT_CONFLICT' }));
+  reservationsApi.previewArrivalSas.mockRejectedValueOnce(Object.assign(new Error('SLOT_CONFLICT'), { status: 409, error: 'SLOT_CONFLICT' }));
   clickBtn('Offrir');
   expect(await screen.findByText('Ce créneau n’est plus libre.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Revenir à l’étape' })).toBeInTheDocument();
@@ -124,7 +124,7 @@ test('a plugin refusing the draft is said on the recap, before « Valider »', a
 // rule 22
 test('a commit recorded on another total says so instead of closing, and sends the total it showed', async () => {
   const onClose = vi.fn();
-  api.commitArrivalSas.mockResolvedValue({
+  reservationsApi.commitArrivalSas.mockResolvedValue({
     ok: true, complementAmount: 25, warning: { code: 'ARRIVAL_TOTAL_DIFFERED', displayed: 20, stored: 25 },
   });
   renderDialog({ mode: 'arrival', onClose });
@@ -134,8 +134,8 @@ test('a commit recorded on another total says so instead of closing, and sends t
   clickBtn('Suivant');
   await screen.findByText(/Total : 20,00 €/);
   clickBtn('Valider et terminer');
-  await waitFor(() => expect(api.commitArrivalSas).toHaveBeenCalledTimes(1));
-  expect(api.commitArrivalSas.mock.calls[0][1].displayedArrivalTotal).toBe(20);
+  await waitFor(() => expect(reservationsApi.commitArrivalSas).toHaveBeenCalledTimes(1));
+  expect(reservationsApi.commitArrivalSas.mock.calls[0][1].displayedArrivalTotal).toBe(20);
   expect(await screen.findByText('Enregistré à 25,00 € — le récap affichait 20,00 €.')).toBeInTheDocument();
   expect(onClose).not.toHaveBeenCalled();
   clickBtn('Fermer');

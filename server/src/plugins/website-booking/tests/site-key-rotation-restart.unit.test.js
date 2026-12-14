@@ -9,8 +9,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-const LOCAL_ENV = path.resolve(__dirname, '../../../utils/localEnv.js');
-const UPDATE_HELPER = path.resolve(__dirname, '../../../utils/updateHelper.js');
+const LOCAL_ENV = path.resolve(__dirname, '../../../domains/settings/utils/localEnv.js');
+const UPDATE_HELPER = path.resolve(__dirname, '../../../domains/settings/utils/updateHelper.js');
 
 function tmpEnvFile(content) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-key-rotation-'));

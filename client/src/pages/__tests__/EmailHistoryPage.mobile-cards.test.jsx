@@ -7,9 +7,9 @@ import { MemoryRouter } from 'react-router';
 import DialogProvider from '../../components/DialogProvider';
 import { setViewport, resetViewport } from '../../components/__tests__/viewportFixture';
 
-vi.mock('../../api', () => ({ __esModule: true, default: { getEmailHistory: vi.fn(), getEmailTemplates: vi.fn(), previewEmail: vi.fn(), sendEmail: vi.fn() } }));
+vi.mock('../../services/emailsApi', () => ({ __esModule: true, emailsApi: { getEmailHistory: vi.fn(), getEmailTemplates: vi.fn(), previewEmail: vi.fn(), sendEmail: vi.fn() } }));
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import EmailHistoryPage from '../EmailHistoryPage';
 
 const ROW = {
@@ -20,8 +20,8 @@ const ROW = {
 };
 
 beforeEach(() => {
-  api.getEmailTemplates.mockResolvedValue([{ id: 10, name: 'Séquence — J+1 merci et avis', displayName: 'Merci et avis' }]);
-  api.getEmailHistory.mockResolvedValue({ rows: [ROW], total: 1 });
+  emailsApi.getEmailTemplates.mockResolvedValue([{ id: 10, name: 'Séquence — J+1 merci et avis', displayName: 'Merci et avis' }]);
+  emailsApi.getEmailHistory.mockResolvedValue({ rows: [ROW], total: 1 });
 });
 afterEach(resetViewport);
 

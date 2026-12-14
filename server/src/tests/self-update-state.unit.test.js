@@ -4,8 +4,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { createUpdateStateModel, concludeAbandonedSwap, notesForVersion } = require('../models/updateStateModel');
-const { resolvePaths } = require('../utils/deploymentPaths');
+const { createUpdateStateModel, concludeAbandonedSwap, notesForVersion } = require('../domains/settings/models/updateStateModel');
+const { resolvePaths } = require('../db/deploymentPaths');
 
 // specs/hosting/self-update-and-releases.md §3.F + §5. This state is the only thing that survives the
 // process being replaced mid-update, so it is also the only way the new instance can tell the user
@@ -262,7 +262,7 @@ test('the data directory follows the database symlink out of the release', () =>
   const linked = path.join(serverDir, 'guestflow.db');
   fs.symlinkSync(path.join(dataDir, 'guestflow.db'), linked);
 
-  const { resolvePaths: resolve } = require('../utils/deploymentPaths');
+  const { resolvePaths: resolve } = require('../db/deploymentPaths');
   const paths = resolve({ DB_PATH: linked });
 
   assert.equal(fs.realpathSync(paths.dataDir), fs.realpathSync(dataDir), 'data/ must be outside the release');
@@ -275,7 +275,7 @@ test('a plain database file keeps its own directory as the data directory', () =
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-layout-'));
   const dbPath = path.join(root, 'guestflow.db');
   fs.writeFileSync(dbPath, 'SQLite format 3');
-  const { resolvePaths: resolve } = require('../utils/deploymentPaths');
+  const { resolvePaths: resolve } = require('../db/deploymentPaths');
   assert.equal(fs.realpathSync(resolve({ DB_PATH: dbPath }).dataDir), fs.realpathSync(root));
   fs.rmSync(root, { recursive: true, force: true });
 });

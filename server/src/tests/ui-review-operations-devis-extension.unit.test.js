@@ -5,9 +5,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const devisModel = require('../models/devisModel');
-const { isDevisExtendable } = require('../utils/devisValidity');
-const { devisListRow } = require('../utils/devisListRow');
+const devisModel = require('../domains/devis/models/devisModel');
+const { isDevisExtendable } = require('../domains/devis/utils/devisValidity');
+const { devisListRow } = require('../domains/devis/utils/devisListRow');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 

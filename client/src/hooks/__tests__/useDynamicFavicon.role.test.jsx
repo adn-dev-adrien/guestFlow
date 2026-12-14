@@ -5,16 +5,13 @@ import React from 'react';
 import { render, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getSettings: vi.fn() },
-}));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSettings: vi.fn() } }));
 vi.mock('../../utils/setFavicon', () => ({
   __esModule: true,
   setFavicon: vi.fn(),
 }));
 
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 import { useDynamicFavicon } from '../useDynamicFavicon';
 
 function Probe({ enabled }) {
@@ -23,17 +20,17 @@ function Probe({ enabled }) {
 }
 
 beforeEach(() => {
-  api.getSettings.mockReset();
-  api.getSettings.mockResolvedValue({ company: { logoPath: '' }, updatedAt: 'x' });
+  settingsApi.getSettings.mockReset();
+  settingsApi.getSettings.mockResolvedValue({ company: { logoPath: '' }, updatedAt: 'x' });
 });
 
 test('a non-admin user never requests the settings', async () => {
   render(<Probe enabled={false} />);
   await new Promise((resolve) => { setTimeout(resolve, 20); });
-  expect(api.getSettings).not.toHaveBeenCalled();
+  expect(settingsApi.getSettings).not.toHaveBeenCalled();
 });
 
 test('an admin still gets the logo favicon', async () => {
   render(<Probe enabled />);
-  await waitFor(() => expect(api.getSettings).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(settingsApi.getSettings).toHaveBeenCalledTimes(1));
 });

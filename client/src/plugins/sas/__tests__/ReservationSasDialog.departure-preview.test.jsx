@@ -6,13 +6,13 @@
 import { screen, waitFor, act, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { sasPayload, renderDialog, clickBtn } from './sasFixtures';
 import { departureRecapFor } from './sasPreviewFake';
 
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getReservationSas: vi.fn(),
     previewArrivalSas: vi.fn(),
     previewDepartureSas: vi.fn(),
@@ -34,9 +34,9 @@ const answer = (draft, delay = 0) => wait(delay).then(() => departureRecapFor(PA
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getReservationSas.mockResolvedValue(PAYLOAD);
-  api.previewDepartureSas.mockImplementation((id, draft) => answer(draft));
-  api.commitDepartureSas.mockResolvedValue({ ok: true, recap: null, warning: null });
+  reservationsApi.getReservationSas.mockResolvedValue(PAYLOAD);
+  reservationsApi.previewDepartureSas.mockImplementation((id, draft) => answer(draft));
+  reservationsApi.commitDepartureSas.mockResolvedValue({ ok: true, recap: null, warning: null });
 });
 
 // ménage « Pas OK », nothing missing, keys back, extinguisher in good condition → the recap.
@@ -58,7 +58,7 @@ async function openRecap(props = {}) {
 // rules 13, 4
 test('the recap shows the server’s figures, and the draft it sends carries no amount', async () => {
   await openRecap();
-  const [, draft] = api.previewDepartureSas.mock.calls[0];
+  const [, draft] = reservationsApi.previewDepartureSas.mock.calls[0];
   expect(JSON.stringify(draft)).not.toMatch(/amount|total|price/i);
   expect(draft.cleaningCharged).toBe(true);
   expect(draft.missingItems).toEqual([]);
@@ -67,15 +67,15 @@ test('the recap shows the server’s figures, and the draft it sends carries no 
 // rules 16-17
 test('three quick gestures make one request, and only the latest answer is shown', async () => {
   await openRecap();
-  const before = api.previewDepartureSas.mock.calls.length;
+  const before = reservationsApi.previewDepartureSas.mock.calls.length;
   clickBtn('Offrir');
   clickBtn('✓ Offert');
   clickBtn('Offrir');
   await waitFor(() => expect(screen.queryByText(/Total à percevoir/)).toBeNull());
-  expect(api.previewDepartureSas.mock.calls.length - before).toBe(1);
+  expect(reservationsApi.previewDepartureSas.mock.calls.length - before).toBe(1);
 
   // A slow answer overtaken by a newer one is ignored.
-  api.previewDepartureSas
+  reservationsApi.previewDepartureSas
     .mockImplementationOnce((id, draft) => answer(draft, 600))
     .mockImplementationOnce((id, draft) => answer(draft, 0));
   clickBtn('✓ Offert');                                  // → 80 €, slow
@@ -84,7 +84,7 @@ test('three quick gestures make one request, and only the latest answer is shown
   await act(() => wait(300));
   // plugins-phase-1-sdk rule 58 (loop t26): a draft back to the latest accepted answer makes that answer current again — the slow
   // request is dropped and no third request is sent.
-  expect(api.previewDepartureSas.mock.calls.length - before).toBe(2);
+  expect(reservationsApi.previewDepartureSas.mock.calls.length - before).toBe(2);
   expect(screen.queryByText(/Total à percevoir/)).toBeNull();
   await act(() => wait(700));
   expect(screen.queryByText(/Total à percevoir/)).toBeNull();
@@ -93,7 +93,7 @@ test('three quick gestures make one request, and only the latest answer is shown
 // rules 18-19
 test('while the server computes, the toggle answers at once, the figures stay dimmed, « Valider » waits and says so', async () => {
   await openRecap();
-  api.previewDepartureSas.mockImplementationOnce((id, draft) => answer(draft, 400));
+  reservationsApi.previewDepartureSas.mockImplementationOnce((id, draft) => answer(draft, 400));
   clickBtn('Offrir');
   expect(screen.getByRole('button', { name: '✓ Offert' })).toBeInTheDocument(); // the gesture answers at once
   expect(screen.getByText(/Total à percevoir : 80,00 €/)).toBeInTheDocument(); // the last server figure stays — no estimate of ours
@@ -106,7 +106,7 @@ test('while the server computes, the toggle answers at once, the figures stay di
 // rule 20
 test('no answer from the server: « Total indisponible », amounts « — », nothing can be validated, « Réessayer » recovers', async () => {
   await openRecap();
-  api.previewDepartureSas.mockRejectedValueOnce(Object.assign(new Error('Failed to fetch'), { status: undefined }));
+  reservationsApi.previewDepartureSas.mockRejectedValueOnce(Object.assign(new Error('Failed to fetch'), { status: undefined }));
   clickBtn('Offrir');
   expect(await screen.findByText('Total indisponible : pas de réponse du serveur.')).toBeInTheDocument();
   expect(screen.getByText(/Ménage de fin de séjour : —/)).toBeInTheDocument();
@@ -118,7 +118,7 @@ test('no answer from the server: « Total indisponible », amounts « — », no
 });
 
 test('before any answer, a failing server replaces the list with the same panel', async () => {
-  api.previewDepartureSas.mockRejectedValue(Object.assign(new Error('Failed to fetch'), { status: undefined }));
+  reservationsApi.previewDepartureSas.mockRejectedValue(Object.assign(new Error('Failed to fetch'), { status: undefined }));
   renderDialog({ mode: 'departure' });
   await screen.findByText('Commencer');
   clickBtn('Commencer');
@@ -148,7 +148,7 @@ test('the extinguisher page shows the server’s subtotal, « — » until it an
   await screen.findByText(/bon état/i);
   clickBtn('Non');
   await screen.findByText('Frais extincteur à facturer');
-  api.previewDepartureSas.mockImplementation((id, draft) => answer(draft, 300));
+  reservationsApi.previewDepartureSas.mockImplementation((id, draft) => answer(draft, 300));
   fireEvent.click(screen.getAllByRole('button', { name: '+' })[0]);
   expect(await screen.findByText('Sous-total : —')).toBeInTheDocument();
   expect(await screen.findByText('Sous-total : 30,00 €')).toBeInTheDocument();
@@ -157,13 +157,13 @@ test('the extinguisher page shows the server’s subtotal, « — » until it an
 // rule 22
 test('a commit recorded on another total says so instead of closing, and sends the total it showed', async () => {
   const onClose = vi.fn();
-  api.commitDepartureSas.mockResolvedValue({
+  reservationsApi.commitDepartureSas.mockResolvedValue({
     ok: true, recap: null, warning: { code: 'DEPARTURE_TOTAL_DIFFERED', displayed: 80, stored: 85 },
   });
   await openRecap({ onClose });
   clickBtn('Valider et terminer');
-  await waitFor(() => expect(api.commitDepartureSas).toHaveBeenCalledTimes(1));
-  expect(api.commitDepartureSas.mock.calls[0][1].displayedDepartureTotal).toBe(80);
+  await waitFor(() => expect(reservationsApi.commitDepartureSas).toHaveBeenCalledTimes(1));
+  expect(reservationsApi.commitDepartureSas.mock.calls[0][1].displayedDepartureTotal).toBe(80);
   expect(await screen.findByText('Enregistré à 85,00 € — le récap affichait 80,00 €.')).toBeInTheDocument();
   expect(onClose).not.toHaveBeenCalled();
   clickBtn('Fermer');
@@ -172,7 +172,7 @@ test('a commit recorded on another total says so instead of closing, and sends t
 
 // rule 24
 test('an adjusted end-of-stay total says so under the total, and the Ajustement line is not offered as a line', async () => {
-  api.previewDepartureSas.mockImplementation((id, draft) => answer(draft).then((recap) => ({
+  reservationsApi.previewDepartureSas.mockImplementation((id, draft) => answer(draft).then((recap) => ({
     ...recap, endOfStayTotal: 50, grandTotal: 50, adjusted: { endOfStay: { amount: 50, engineAmount: 80 }, arrival: null },
   })));
   renderDialog({ mode: 'departure' });
@@ -200,9 +200,9 @@ test('a stored line’s key follows the last answer: « Offrir » still reaches 
     },
     cleaning: { included: true, price: null },
   });
-  api.getReservationSas.mockResolvedValue(payload);
+  reservationsApi.getReservationSas.mockResolvedValue(payload);
   // A mid-stay sync rewrote the detail between the load and the recap: the server now names the line otherwise.
-  api.previewDepartureSas.mockImplementation((id, draft) => wait(0).then(() => {
+  reservationsApi.previewDepartureSas.mockImplementation((id, draft) => wait(0).then(() => {
     const back = { ...draft, storedLines: (draft.storedLines || []).map((x) => ({ ...x, key: 'stored:0:test' })) };
     const recap = departureRecapFor(payload, back);
     return { ...recap, lines: recap.lines.map((l) => (l.key === 'stored:0:test' ? { ...l, key: 'stored:0:fresh' } : l)) };
@@ -218,18 +218,18 @@ test('a stored line’s key follows the last answer: « Offrir » still reaches 
   clickBtn('Oui');
   await screen.findByText(/Linge de toilette : 3 × 8,00 € = 24,00 €/);
   await waitFor(() => {
-    const last = api.previewDepartureSas.mock.calls.at(-1)[1];
+    const last = reservationsApi.previewDepartureSas.mock.calls.at(-1)[1];
     expect(last.storedLines).toEqual([{ key: 'stored:0:fresh', offered: false }]);
   });
   clickBtn('Offrir');
   await waitFor(() => expect(screen.queryByText(/Total à percevoir/)).toBeNull());
-  const last = api.previewDepartureSas.mock.calls.at(-1)[1];
+  const last = reservationsApi.previewDepartureSas.mock.calls.at(-1)[1];
   expect(last.storedLines).toEqual([{ key: 'stored:0:fresh', offered: true }]);
 });
 
 // rule 12 — a row stored before the SAS marker existed is pre-filled, not dropped
 test('lines the server seeds on a never-committed departure come back in the draft', async () => {
-  api.getReservationSas.mockResolvedValue({
+  reservationsApi.getReservationSas.mockResolvedValue({
     ...PAYLOAD,
     departureSeed: {
       missingItems: { 4: 2 }, cleaningCharged: false, extinguisherQty: {}, storedKeys: [], offeredKeys: [],
@@ -249,5 +249,5 @@ test('lines the server seeds on a never-committed departure come back in the dra
   await screen.findByText(/bon état/i);
   clickBtn('Oui');
   await screen.findByText('Récapitulatif fin de séjour');
-  expect(api.previewDepartureSas.mock.calls[0][1].missingItems).toEqual([{ itemId: 4, qty: 2, offered: false }]);
+  expect(reservationsApi.previewDepartureSas.mock.calls[0][1].missingItems).toEqual([{ itemId: 4, qty: 2, offered: false }]);
 });

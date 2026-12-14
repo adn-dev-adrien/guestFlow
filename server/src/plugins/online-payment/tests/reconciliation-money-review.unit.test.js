@@ -8,13 +8,13 @@ const assert = require('node:assert/strict');
 const { db, USER, addReservation, credit, build, reset, row, dayAt, frShort } = require('./reconciliationFixture');
 const { buildProposals, DEFAULT_PATTERNS } = require('../reconciliation/matcher');
 const { eligible } = require('../reconciliation/autoConfirm');
-const { buildController } = require('../../../controllers/platformPenaltiesController');
-const { storedNetTotal } = require('../../../utils/quoteHeadline');
+const { buildController } = require('../../../domains/finance/controllers/platformPenaltiesController');
+const { storedNetTotal } = require('../../../domains/pricing/utils/quoteHeadline');
 const sdk = require('../../sdk');
 
 const penalties = buildController({
-  database: db, penaltiesModel: require('../../../models/platformPenaltiesModel'),
-  reservationsModel: require('../../../models/reservationsModel'), todayOf: () => dayAt(0),
+  database: db, penaltiesModel: require('../../../domains/finance/models/platformPenaltiesModel'),
+  reservationsModel: require('../../../domains/reservations/models/reservationsModel'), todayOf: () => dayAt(0),
 });
 
 test.beforeEach(() => { reset(); db.prepare('DELETE FROM reservation_platform_penalties').run(); db.prepare('DELETE FROM reservation_installments WHERE reservationId >= 100').run(); });
@@ -300,9 +300,9 @@ test('rules 33, 46 — « Défaire » on an installment warns that its payment l
 });
 
 test('rule 40 — the ledger penalty line carries its date', () => {
-  const { buildLedger } = require('../../../utils/reservationLedger');
+  const { buildLedger } = require('../../../domains/reservations/utils/reservationLedger');
   const id = stay({ balancePaid: 1, balancePaidDate: dayAt(-11) });
   penalties.declare(id, { amount: 40, reason: 'Frais de relogement', date: dayAt(-11), source: 'reconciliation' }, USER);
-  const ledger = buildLedger({ row: row(id), penalties: require('../../../models/platformPenaltiesModel').listFor(id), today: dayAt(0) });
+  const ledger = buildLedger({ row: row(id), penalties: require('../../../domains/finance/models/platformPenaltiesModel').listFor(id), today: dayAt(0) });
   assert.match(ledger.rows.find((r) => r.key === 'balance').detail.penalties[0].label.replace(/ | /g, ' '), new RegExp(`Frais de relogement · ${frShort(dayAt(-11))}$`));
 });

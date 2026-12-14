@@ -8,7 +8,7 @@ import { renderFinance as renderLedger, ledgerOf } from './ledgerFixtures';
 // shaped by the server), the trop-perçu a row with « Rembourser », and « + Nouveau remboursement »
 // sits under the ledger. Deleting still asks for confirmation.
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { markPayment: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
 const NONE = { editable: false, mode: 'none', min: null, max: null, reason: null };
 const refundRow = (id, amount, stateLabel, lines, note) => ({

@@ -5,13 +5,13 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { BOOKING, visitPayload, sessionLine, goToStep } from './arrivalVisitFixtures';
 
 // The arrival dialog reads the plugins' arrival steps (`useSlot`); with no AuthProvider here, no plugin contributes.
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => false }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getResourceVisit: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
@@ -35,8 +35,8 @@ const paidBefore = (payment, arrived = false) => visitPayload({
 beforeEach(() => { vi.clearAllMocks(); });
 
 test.each([['cheque', CHEQUE], ['card', CARD]])('rule 45 — paid by %s before, Qonto ready: « Valider l\'arrivée » sends invoice false', async (_, payment) => {
-  api.getResourceVisit.mockResolvedValue(paidBefore(payment));
-  api.commitResourceVisit.mockResolvedValue({ visit: paidBefore(payment, true), invoice: null });
+  reservationsApi.getResourceVisit.mockResolvedValue(paidBefore(payment));
+  reservationsApi.commitResourceVisit.mockResolvedValue({ visit: paidBefore(payment, true), invoice: null });
   const onDone = vi.fn();
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={onDone} />);
   await goToStep('Récapitulatif');
@@ -45,20 +45,20 @@ test.each([['cheque', CHEQUE], ['card', CARD]])('rule 45 — paid by %s before, 
   await waitFor(() => expect(validate).toBeEnabled());
   fireEvent.click(validate);
   await waitFor(() => expect(onDone).toHaveBeenCalled());
-  const body = api.commitResourceVisit.mock.calls[0][1];
+  const body = reservationsApi.commitResourceVisit.mock.calls[0][1];
   expect(body.invoice).toBe(false);
   expect(body.payment).toBeNull();
-  expect(api.issueResourceBookingInvoice).not.toHaveBeenCalled();
+  expect(reservationsApi.issueResourceBookingInvoice).not.toHaveBeenCalled();
 });
 
 test('rule 45 — « Créer la facture » is the explicit choice: the commit goes with invoice true', async () => {
-  api.getResourceVisit.mockResolvedValue(paidBefore(CHEQUE));
-  api.commitResourceVisit.mockResolvedValue({ visit: paidBefore(CHEQUE, true), invoice: { ok: true, number: 'F-1' } });
+  reservationsApi.getResourceVisit.mockResolvedValue(paidBefore(CHEQUE));
+  reservationsApi.commitResourceVisit.mockResolvedValue({ visit: paidBefore(CHEQUE, true), invoice: { ok: true, number: 'F-1' } });
   const onDone = vi.fn();
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={onDone} />);
   await goToStep('Récapitulatif');
   fireEvent.click(await screen.findByRole('button', { name: 'Créer la facture' }));
   await waitFor(() => expect(onDone).toHaveBeenCalled());
-  expect(api.commitResourceVisit).toHaveBeenCalledTimes(1);
-  expect(api.commitResourceVisit.mock.calls[0][1].invoice).toBe(true);
+  expect(reservationsApi.commitResourceVisit).toHaveBeenCalledTimes(1);
+  expect(reservationsApi.commitResourceVisit.mock.calls[0][1].invoice).toBe(true);
 });

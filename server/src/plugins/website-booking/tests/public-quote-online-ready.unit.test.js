@@ -6,7 +6,7 @@ require('./isolatedDb');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Module = require('module');
-const { localIsoDate } = require('../../../utils/localDate');
+const { localIsoDate } = require('../../../shared/localDate');
 
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
@@ -34,11 +34,11 @@ const ENGINE = {
 function controller(provider) {
   return withMocks({
     '../../database': { prepare: () => ({ get: () => ({ maxBabies: 2 }) }) },
-    '../../utils/pricing': { calculateReservationQuote: () => ENGINE },
-    '../../models/optionsModel': { listForProperty: () => [], getCancellationInsurance: () => null },
-    '../../models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available: 5 }) },
-    '../../models/propertyOptionDefaultsModel': { listForProperty: () => [] },
-    '../../utils/paymentProviders': { active: () => provider },
+    '../../domains/pricing/utils/pricing': { calculateReservationQuote: () => ENGINE },
+    '../../domains/catalogue/models/optionsModel': { listForProperty: () => [], getCancellationInsurance: () => null },
+    '../../domains/catalogue/models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available: 5 }) },
+    '../../domains/catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
+    '../../domains/payments/utils/paymentProviders': { active: () => provider },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
   }, () => {
     const m = '../controllers/publicQuoteController';

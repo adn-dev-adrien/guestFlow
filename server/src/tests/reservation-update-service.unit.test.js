@@ -1,18 +1,26 @@
 // specs/platforms/gites-de-france-mail-intake.md §4.1 — the fiche's save as a server-callable service:
 // `performUpdate` (the HTTP handler minus Express), `toUpdateBody` (stored reservation → the PUT body),
 // and `ctx.core.reservations.update` (both, for a plugin, refused on a started stay).
+const { forgetControllerParts, CONTROLLER_PARTS } = require('./reservationsControllerParts');
 const test = require('node:test');
 const { FAR_YEAR } = require('./farYearFixture');
 const assert = require('node:assert/strict');
 const Module = require('module');
 
-const { createResultRecorder } = require('../utils/resultRecorder');
-const { toUpdateBody } = require('../utils/reservationUpdateBody');
+const { createResultRecorder } = require('../domains/payments/utils/resultRecorder');
+const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
+
+// The modules whose requires the mocks answer: the controller and the plugin SDK, never the util a mocked module happens to load.
+const OWNERS = [...CONTROLLER_PARTS, ...['../plugins/sdk/coreServices', '../plugins/sdk/index'].map((m) => require.resolve(m))];
 
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
+    if (id.startsWith('.') && OWNERS.includes(this.filename)) {
+      const file = Module._resolveFilename(id, this);
+      const key = Object.keys(modules).find((k) => require.resolve(k) === file);
+      if (key !== undefined) return modules[key];
+    }
     return origRequire.call(this, id);
   };
   try { return fn(); } finally { Module.prototype.require = origRequire; }
@@ -31,11 +39,11 @@ test('result recorder: status + json, and json alone, are recorded as { status, 
 function buildController({ availabilityError = null, captures }) {
   const PLACEMENT = { propertyId: 1, startDate: `${FAR_YEAR}-09-10`, endDate: `${FAR_YEAR}-09-12`, adults: 2, children: 0, teens: 0, babies: 0 };
   return withMocks({
-    '../utils/pricing': { calculateReservationQuote: () => ({ totalPrice: 0, finalPrice: 100, depositAmount: 0, balanceAmount: 100, optionLines: [], resourceLines: [], nightlyBreakdown: [], nights: 2, error: null }) },
-    '../utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
-    '../utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-06-04' },
-    '../utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
-    '../models/reservationsModel': new Proxy({}, { get: (_, k) => {
+    '../domains/pricing/utils/pricing': { calculateReservationQuote: () => ({ totalPrice: 0, finalPrice: 100, depositAmount: 0, balanceAmount: 100, optionLines: [], resourceLines: [], nightlyBreakdown: [], nights: 2, error: null }) },
+    '../domains/reservations/utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
+    '../domains/reservations/utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-06-04' },
+    '../domains/reservations/utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
+    '../domains/reservations/models/reservationsModel': new Proxy({}, { get: (_, k) => {
       // The stay exists: an unknown id is refused 404 first (reservations-backend-mvc rule 26, audit R44-C-L3).
       if (k === 'getRow') return (id) => ({ id: Number(id), kind: 'reservation', platform: 'Airbnb' });
       if (k === 'getPropertyCapacity') return () => ({ maxGuests: 99, maxBabies: 99, singleBeds: 99, doubleBeds: 99, babyBeds: 99 });
@@ -48,12 +56,12 @@ function buildController({ availabilityError = null, captures }) {
       if (k === 'getPricingSnapshot') return () => ({ lockedNightlyBreakdown: [], lockedOptionLines: [], lockedResourceLines: [] });
       return () => null;
     } }),
-    '../models/settingsModel': { read: () => ({}) },
-    '../models/propertyOptionDefaultsModel': { listForProperty: () => [] },
+    '../domains/settings/models/settingsModel': { read: () => ({}) },
+    '../domains/catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
     '../database': { prepare() { return { get: () => ({}), run: () => ({ changes: 0 }), all: () => [] }; } },
   }, () => {
-    delete require.cache[require.resolve('../controllers/reservationsController')];
-    return require('../controllers/reservationsController');
+    forgetControllerParts();
+    return require('../domains/reservations/controllers/reservationsController');
   });
 }
 
@@ -115,14 +123,14 @@ test('ctx.core.reservations.update: stored state + patch through the save path, 
   const captures = {};
   const core = freshCore();
   const result = withMocks({
-    '../../models/reservationsModel': {
+    '../domains/reservations/models/reservationsModel': {
       getByIdWithDetails: () => ({ id: 5, kind: 'reservation', startDate: '2026-11-13', propertyId: 1, adults: 1, options: [], resources: [] }),
       addHistoryEntry: (id, type, changes) => { captures.history = { id, type, changes }; },
     },
-    '../../controllers/reservationsController': { performUpdate: (id, body) => { captures.body = body; return { status: 200, body: { ok: true } }; } },
-    '../../utils/reservationHelpers': { getTodayIsoDate: () => '2026-10-15' },
-    '../../utils/reservationUpdateBody': require('../utils/reservationUpdateBody'),
-    '../../database': { prepare: () => ({ all: () => [] }) },
+    '../domains/reservations/controllers/reservationsController': { performUpdate: (id, body) => { captures.body = body; return { status: 200, body: { ok: true } }; } },
+    '../domains/reservations/utils/reservationHelpers': { getTodayIsoDate: () => '2026-10-15' },
+    '../domains/reservations/utils/reservationUpdateBody': require('../domains/reservations/utils/reservationUpdateBody'),
+    '../database': { prepare: () => ({ all: () => [] }) },
   }, () => core.reservations.update(5, { adults: 8 }, { label: 'Mail Gîtes de France du 14/10' }));
   assert.equal(result.status, 200);
   assert.equal(captures.body.adults, 8);
@@ -134,8 +142,8 @@ test('rule 17: ctx.core.reservations.update — a started or past stay stays the
   const captures = {};
   const core = freshCore();
   const result = withMocks({
-    '../../models/reservationsModel': { getByIdWithDetails: () => ({ id: 5, kind: 'reservation', startDate: '2026-10-15', options: [] }) },
-    '../../utils/reservationHelpers': { getTodayIsoDate: () => '2026-10-15' },
+    '../domains/reservations/models/reservationsModel': { getByIdWithDetails: () => ({ id: 5, kind: 'reservation', startDate: '2026-10-15', options: [] }) },
+    '../domains/reservations/utils/reservationHelpers': { getTodayIsoDate: () => '2026-10-15' },
   }, () => core.reservations.update(5, { adults: 8 }));
   assert.equal(result.status, 409);
   assert.equal(result.body.code, 'PAST_RESERVATION');

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 
 // specs/accounting/finance-dashboard-redesign.md rule 51 — a custom window is at most MAX_CUSTOM_WINDOW_DAYS
 // wide (two exercises fit), refused fast past it, and the cumulative curve always ends on its last day.
-const { resolveWindow, MESSAGES, MAX_CUSTOM_WINDOW_DAYS } = require('../utils/financeWindow');
+const { resolveWindow, MESSAGES, MAX_CUSTOM_WINDOW_DAYS } = require('../domains/finance/utils/financeWindow');
 const { freshDb, insert, THIS_YEAR } = require('./financeDashboardFixture');
 
 const EXERCISE = { key: THIS_YEAR, label: `${THIS_YEAR}`, from: `${THIS_YEAR}-01-01`, to: `${THIS_YEAR}-12-31` };

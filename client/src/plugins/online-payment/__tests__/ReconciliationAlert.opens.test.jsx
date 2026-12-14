@@ -5,8 +5,8 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { getReconciliation: vi.fn() } }));
-import api from '../../../api';
+vi.mock('../../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { getReconciliation: vi.fn() } }));
+import { paymentsApi } from '../../../services/paymentsApi';
 import ReconciliationAlert from '../ReconciliationAlert';
 import { gap } from './reconciliationFixtures';
 
@@ -14,7 +14,7 @@ const ATTENTION = { key: 'reconciliation-gaps', severity: 'todo', count: 3, titl
 const line = (key, clientHeading, opens) => gap({ key, clientHeading, reservation: { id: null, clientName: clientHeading, platform: 'direct', opens, number: null } });
 
 test('a gap opens its stay or its passage; a gap with no target is drawn without a link', async () => {
-  api.getReconciliation.mockResolvedValue({ items: [line('a', 'Luca Rossi', '/reservations/7'), line('b', 'Charlotte Kieffer', '/passages/7'), line('c', 'Vente isolée', null)] });
+  paymentsApi.getReconciliation.mockResolvedValue({ items: [line('a', 'Luca Rossi', '/reservations/7'), line('b', 'Charlotte Kieffer', '/passages/7'), line('c', 'Vente isolée', null)] });
   render(<MemoryRouter><ReconciliationAlert attention={ATTENTION} /></MemoryRouter>);
   expect(await screen.findByRole('link', { name: 'Ouvrir la fiche de Luca Rossi' })).toHaveAttribute('href', expect.stringContaining('/reservations/7'));
   expect(screen.getByRole('link', { name: 'Ouvrir la fiche de Charlotte Kieffer' })).toHaveAttribute('href', expect.stringContaining('/passages/7'));

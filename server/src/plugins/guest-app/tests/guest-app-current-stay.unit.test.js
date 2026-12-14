@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const {
   deriveSession, openingToday, preArrivalOpensAt, resolveLink, resolveLookup,
 } = require('../currentStay');
-const { computeWindow } = require('../../../utils/stayWindow');
+const { computeWindow } = require('../../../domains/reservations/utils/stayWindow');
 
 const stay = (over = {}) => ({
   id: 1, kind: 'reservation', propertyId: 1, startDate: '2099-07-06', endDate: '2099-07-09', checkInTime: '16:00', checkOutTime: '10:00', ...over,

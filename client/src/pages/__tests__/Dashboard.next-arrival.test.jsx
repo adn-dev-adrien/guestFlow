@@ -8,17 +8,9 @@ import { vi } from 'vitest';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getToday: vi.fn(),
-    getPlanningToday: vi.fn(),
-    getReservations: vi.fn(),
-    getReservation: vi.fn(),
-    getAttention: vi.fn(),
-    markPayment: vi.fn(),
-  },
-}));
+vi.mock('../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getPlanningToday: vi.fn() } }));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getToday: vi.fn(), getAttention: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { getReservations: vi.fn(), getReservation: vi.fn(), markPayment: vi.fn() } }));
 const { mockAuth, navigateSpy } = vi.hoisted(() => ({
   mockAuth: { user: { roles: ['admin'], enabledPlugins: [] } },
   navigateSpy: vi.fn(),
@@ -27,7 +19,9 @@ vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => mockAut
 vi.mock('react-router', async (importOriginal) => ({ ...(await importOriginal()), useNavigate: () => navigateSpy }));
 vi.mock('../../components/CumulativeMonthCalendar', () => ({ __esModule: true, default: () => null }));
 
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
+import { dashboardApi } from '../../services/dashboardApi';
+import { reservationsApi } from '../../services/reservationsApi';
 import Dashboard from '../Dashboard';
 import { dayLists } from './dashboardFixtures';
 
@@ -46,21 +40,21 @@ const renderPage = () => render(
 beforeEach(() => {
   vi.clearAllMocks();
   mockAuth.user = { roles: ['admin'], enabledPlugins: [] };
-  api.getToday.mockResolvedValue({ today: '2026-10-28' });
-  api.getAttention.mockResolvedValue({ pinned: [], items: [], total: 0 });
+  dashboardApi.getToday.mockResolvedValue({ today: '2026-10-28' });
+  dashboardApi.getAttention.mockResolvedValue({ pinned: [], items: [], total: 0 });
 });
 
 test('rule 1 — the lists come from one getPlanningToday, no reservation request at all', async () => {
-  api.getPlanningToday.mockResolvedValue(lists());
+  calendarApi.getPlanningToday.mockResolvedValue(lists());
   renderPage();
   await screen.findByText('Événements à venir');
-  expect(api.getPlanningToday).toHaveBeenCalledTimes(1);
-  expect(api.getReservations).not.toHaveBeenCalled();
-  expect(api.getReservation).not.toHaveBeenCalled();
+  expect(calendarApi.getPlanningToday).toHaveBeenCalledTimes(1);
+  expect(reservationsApi.getReservations).not.toHaveBeenCalled();
+  expect(reservationsApi.getReservation).not.toHaveBeenCalled();
 });
 
 test('rule 12 — an empty day folds to the title and one muted line, with no tile', async () => {
-  api.getPlanningToday.mockResolvedValue(lists());
+  calendarApi.getPlanningToday.mockResolvedValue(lists());
   renderPage();
   await screen.findByText("Aucun événement aujourd'hui");
   const folded = screen.getAllByTestId('folded-day-list');
@@ -71,7 +65,7 @@ test('rule 12 — an empty day folds to the title and one muted line, with no ti
 });
 
 test('rule 12 — a day with an event shows its tile, not the folded line, and the next arrival under it when nobody arrives', async () => {
-  api.getPlanningToday.mockResolvedValue(lists({
+  calendarApi.getPlanningToday.mockResolvedValue(lists({
     // date-literal-ok: the day is the mocked server `today`, not the clock
     departures: [stay(1, { endDate: '2026-10-28', checkOutTime: '10:00' })],
     nextArrival: NEXT([stay(5)]),
@@ -85,7 +79,7 @@ test('rule 12 — a day with an event shows its tile, not the folded line, and t
 });
 
 test('rule 5 — the next arrival shows its date large, its distance in a chip and one compact row per stay', async () => {
-  api.getPlanningToday.mockResolvedValue(lists({
+  calendarApi.getPlanningToday.mockResolvedValue(lists({
     nextArrival: NEXT([stay(1, { checkInTime: '15:00' }), stay(2, { checkInTime: null, doubleBeds: 0 })]),
   }));
   renderPage();
@@ -106,7 +100,7 @@ test('rule 5 — the next arrival shows its date large, its distance in a chip a
 });
 
 test('rule 5 — no « Prêt » / « Arrivé » check box on the next-arrival rows; an admin row opens the fiche', async () => {
-  api.getPlanningToday.mockResolvedValue(lists({ nextArrival: NEXT([stay(7)]) }));
+  calendarApi.getPlanningToday.mockResolvedValue(lists({ nextArrival: NEXT([stay(7)]) }));
   renderPage();
   const block = await screen.findByTestId('next-arrival');
   expect(within(block).queryByRole('checkbox')).not.toBeInTheDocument();
@@ -117,7 +111,7 @@ test('rule 5 — no « Prêt » / « Arrivé » check box on the next-arrival ro
 
 test('rule 5 — for a reception account the next-arrival rows are inert', async () => {
   mockAuth.user = { roles: ['reception'], enabledPlugins: ['sas'] };
-  api.getPlanningToday.mockResolvedValue(lists({ nextArrival: NEXT([stay(7)]) }));
+  calendarApi.getPlanningToday.mockResolvedValue(lists({ nextArrival: NEXT([stay(7)]) }));
   renderPage();
   const row = await screen.findByTestId('next-arrival-row');
   expect(row).not.toHaveAttribute('role', 'button');
@@ -126,14 +120,14 @@ test('rule 5 — for a reception account the next-arrival rows are inert', async
 });
 
 test('rule 5 — nothing arrives today nor later: the folded line alone, no next-arrival block', async () => {
-  api.getPlanningToday.mockResolvedValue(lists());
+  calendarApi.getPlanningToday.mockResolvedValue(lists());
   renderPage();
   expect(await screen.findByText("Aucun événement aujourd'hui")).toBeInTheDocument();
   expect(screen.queryByTestId('next-arrival')).not.toBeInTheDocument();
 });
 
 test('rule 6 — no date in the page bar: no input, no arrows, no « Aujourd\'hui », no « — date » in the titles', async () => {
-  api.getPlanningToday.mockResolvedValue(lists());
+  calendarApi.getPlanningToday.mockResolvedValue(lists());
   renderPage();
   await screen.findByText('Événements à venir');
   expect(screen.queryByLabelText('Date affichée')).not.toBeInTheDocument();
@@ -145,10 +139,10 @@ test('rule 6 — no date in the page bar: no input, no arrows, no « Aujourd\'hu
 });
 
 test('rule 7 — the lists load again when the server\'s day moves on', async () => {
-  api.getPlanningToday.mockResolvedValue(lists());
-  api.getToday.mockResolvedValueOnce({ today: '2026-10-28' }).mockResolvedValue({ today: '2026-10-29' });
+  calendarApi.getPlanningToday.mockResolvedValue(lists());
+  dashboardApi.getToday.mockResolvedValueOnce({ today: '2026-10-28' }).mockResolvedValue({ today: '2026-10-29' });
   renderPage();
   await screen.findByText('Événements à venir');
   window.dispatchEvent(new Event('focus'));
-  await vi.waitFor(() => expect(api.getPlanningToday).toHaveBeenCalledTimes(2));
+  await vi.waitFor(() => expect(calendarApi.getPlanningToday).toHaveBeenCalledTimes(2));
 });

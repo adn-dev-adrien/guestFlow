@@ -5,7 +5,7 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Divider, Stack, Typography } from '@mui/material';
-import api from '../api';
+import { dashboardApi } from '../services/dashboardApi';
 import AttentionCard from './AttentionCard';
 import ReservationLinkLine from './ReservationLinkLine';
 
@@ -16,7 +16,7 @@ export default function DevisConfirmedAlert({ attention }) {
 
   const refresh = useCallback(async () => {
     try {
-      const payload = await api.getDevisConfirmed();
+      const payload = await dashboardApi.getDevisConfirmed();
       setAlerts(Array.isArray(payload?.alerts) ? payload.alerts : []);
     } catch {
       setAlerts([]);

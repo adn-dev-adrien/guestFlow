@@ -1,22 +1,15 @@
-// specs/tourist-tax/tourist-tax-matches-the-office-calculation.md rules 13-14 — the migration that draws the
-// line between what the guest has already paid and what is still to be collected, and the inversion
-// that recovers the base behind an amount computed under an older rule.
+// specs/tourist-tax/tourist-tax-matches-the-office-calculation.md rules 13-14 — the inversion that recovers the
+// base behind an amount computed under an older rule.
 //
 // The inversion has to round-trip: feed the reconstructed base back into the engine's forward
-// arithmetic and the stored amount must come out unchanged. If it did not, the migration would hand
+// arithmetic and the stored amount must come out unchanged. If it did not, the reconstruction would hand
 // the operator a « Montant du séjour HT » that produces a different tax in the commune's form — the
 // exact defect this spec removes, reintroduced by the fix itself.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
-const path = require('path');
-const Database = require('better-sqlite3');
 
-const { reconstructFrozenBase } = require('../utils/touristTaxFreeze');
-const { runTouristTaxFreezeBackfill } = require('../utils/touristTaxFreezeBackfill');
-
-const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
+const { reconstructFrozenBase } = require('../domains/pricing/utils/touristTaxFreeze');
 
 const LODGE = { touristTaxPercentage: 5, touristTaxDepartmentPercentage: 10 };
 
@@ -78,69 +71,4 @@ test('the inversion declines what it cannot rebuild', () => {
   for (const [label, input] of Object.entries(cases)) {
     assert.equal(reconstructFrozenBase(input), null, `${label} should not rebuild a base`);
   }
-});
-
-function seedDb() {
-  const db = new Database(':memory:');
-  db.exec(SCHEMA);
-  db.prepare(`INSERT INTO properties (id, name, touristTaxMode, touristTaxPercentage, touristTaxDepartmentPercentage)
-    VALUES (1, 'Aventura lodge', 'percentage_accommodation', 5, 10)`).run();
-  db.prepare(`INSERT INTO properties (id, name, touristTaxMode, touristTaxPerDayPerPerson)
-    VALUES (2, 'Gite', 'per_day_per_person', 1.2)`).run();
-  db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
-  db.prepare("INSERT INTO platforms (id, name, collectsTouristTax, touristTaxRemittedByPlatform) VALUES (2, 'Abracadaroom', 0, 0)").run();
-  return db;
-}
-
-function insertStay(db, { id, propertyId = 1, platform = 'direct', total = 21, balancePaid = 0, complementPaid = 0, declaredAt = null }) {
-  db.prepare(`INSERT INTO reservations
-      (id, kind, clientId, propertyId, startDate, endDate, platform, adults,
-       touristTaxRate, touristTaxTotal, finalPrice, totalPrice, balanceAmount,
-       balancePaid, complementPaid, touristTaxDeclaredAt)
-    VALUES (?, 'reservation', 1, ?, '2026-05-10', '2026-05-13', ?, 5, 5, ?, 500, 500, 500, ?, ?, ?)`)
-    .run(id, propertyId, platform, total, balancePaid, complementPaid, declaredAt);
-}
-
-test('the migration freezes the collected and the declared, and leaves the rest live', () => {
-  const db = seedDb();
-  insertStay(db, { id: 1, balancePaid: 1 });                          // collected → frozen
-  insertStay(db, { id: 2 });                                          // nothing paid → live
-  insertStay(db, { id: 3, declaredAt: '2026-06-01 09:00:00' });       // declared → frozen
-  insertStay(db, { id: 4, platform: 'Abracadaroom', balancePaid: 1 }); // wrong instalment → live
-  insertStay(db, { id: 5, platform: 'Abracadaroom', complementPaid: 1 }); // right one → frozen
-
-  const { frozen, leftLive } = runTouristTaxFreezeBackfill(db, { frozenAt: '2026-09-01 12:00:00' });
-  assert.deepEqual(frozen.sort(), [1, 3, 5]);
-  assert.deepEqual(leftLive.sort(), [2, 4]);
-
-  const row = db.prepare('SELECT * FROM reservations WHERE id = 1').get();
-  assert.equal(row.touristTaxFrozenAt, '2026-09-01 12:00:00');
-  assert.equal(row.touristTaxFrozenBaseHt, 381.82);
-  assert.equal(row.touristTaxFrozenOccupants, 5);
-  assert.equal(db.prepare('SELECT touristTaxFrozenAt FROM reservations WHERE id = 2').get().touristTaxFrozenAt, null);
-  db.close();
-});
-
-test('a per-night property is frozen without a base — no price ever entered its tax', () => {
-  const db = seedDb();
-  insertStay(db, { id: 1, propertyId: 2, total: 7.2, balancePaid: 1 });
-  runTouristTaxFreezeBackfill(db, { frozenAt: '2026-09-01 12:00:00' });
-
-  const row = db.prepare('SELECT * FROM reservations WHERE id = 1').get();
-  assert.ok(row.touristTaxFrozenAt);
-  assert.equal(row.touristTaxFrozenBaseHt, null);
-  db.close();
-});
-
-test('the migration is idempotent — a second run freezes nothing more', () => {
-  const db = seedDb();
-  insertStay(db, { id: 1, balancePaid: 1 });
-  insertStay(db, { id: 2 });
-  runTouristTaxFreezeBackfill(db, { frozenAt: '2026-09-01 12:00:00' });
-
-  const second = runTouristTaxFreezeBackfill(db, { frozenAt: '2026-09-02 12:00:00' });
-  assert.deepEqual(second.frozen, []);
-  assert.equal(db.prepare('SELECT touristTaxFrozenAt FROM reservations WHERE id = 1').get().touristTaxFrozenAt,
-    '2026-09-01 12:00:00', 'an already-frozen stamp is never moved');
-  db.close();
 });

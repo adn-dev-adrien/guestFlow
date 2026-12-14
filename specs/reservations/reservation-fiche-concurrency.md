@@ -128,12 +128,12 @@ silently reverting what an import, a mail or another tab wrote meanwhile.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `staleFicheRefusal` — compares `loadedUpdatedAt` with the stored row, before `update` does anything |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | — | unchanged (`getRow`, `getByIdWithDetails` already return `updatedAt`) |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `staleFicheRefusal` — compares `loadedUpdatedAt` with the stored row, before `update` does anything |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | — | unchanged (`getRow`, `getByIdWithDetails` already return `updatedAt`) |
 | `server/src/middleware/` | `server/src/middleware/ficheVersionHeaders.js` | C | The two version headers on every write to `/api/reservations/:id/...`, from the request's own trail (rule 10) |
 | `server/src/middleware/` | `server/src/middleware/stayVersionsTrail.js` | C | `X-Stay-Versions` on every write under `/api/payments` (rule 8) |
-| `server/src/utils/` | `server/src/utils/stayWriteTrail.js` | C | The TEMP trigger + request-scoped collector of the stays a request wrote |
-| `server/src/routes/` | `server/src/routes/reservations.js` | T | Mounts the middleware on `/:id` |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/stayWriteTrail.js` | C | The TEMP trigger + request-scoped collector of the stays a request wrote |
+| `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js` | T | Mounts the middleware on `/:id` |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -141,7 +141,7 @@ silently reverting what an import, a mail or another tab wrote meanwhile.
 |---|---|---|---|
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Keeps the loaded `updatedAt` in a ref (set on load, advanced by its own writes), sends it, shows the three-way dialog on `STALE_FICHE` |
 | `client/src/utils/` | `client/src/utils/ficheVersion.js` | C | `versionAfterOwnWrite`: adopt a new version only for the fiche's own writes |
-| `client/src/api.js` | `client/src/api.js` | T | Puts the stay and its versions (from the response headers) on the data-changed event |
+| `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | T | Puts the stay and its versions (from the response headers) on the data-changed event |
 
 **Component reuse declaration:** the existing `confirm` dialog with its `secondaryLabel` third action; no new component.
 

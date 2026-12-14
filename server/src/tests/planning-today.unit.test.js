@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const planningDaysModel = require('../models/planningDaysModel');
-const { buildController } = require('../controllers/planningController');
+const planningDaysModel = require('../domains/calendar/models/planningDaysModel');
+const { buildController } = require('../domains/calendar/controllers/planningController');
 const enforceRoleAccess = require('../middleware/enforceRoleAccess');
 
 // specs/planning/dashboard-planning-scroll.md rules 1–3 and specs/planning/dashboard-upcoming-events.md rules 1–2 — GET /api/planning/today:

@@ -6,10 +6,10 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../database');
-const extraSale = require('../utils/extraSale');
-const { quoteStoredReservation } = require('../utils/storedReservationQuote');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const { quoteStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled) VALUES (9601, 'Vente', 8, 0)").run();
 db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (9601, 'Camille', 'Vente')").run();

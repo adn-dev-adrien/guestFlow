@@ -7,8 +7,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   vatOf, resolveRate, splitTtc, netFirst, htOfPortion, rateToBasis, lineTotalCents, htFromTtc, settingsSchema,
-} = require('../utils/pricing/vat');
-const { rateKey } = require('../utils/pricing/vat/settingsSchema');
+} = require('../domains/pricing/utils/pricing/vat');
+const { rateKey } = require('../domains/pricing/utils/pricing/vat/settingsSchema');
 
 const SUBJECT = { regime: 'subject', rate: 10 };
 const FRANCHISE = { regime: 'not_subject', rate: 0 };
@@ -162,7 +162,7 @@ test('rule 50 — settingsSchema declares a rate per (vatClass, customerContext)
 });
 
 test('rule 51 — the VAT step prints the rate each group was taxed at, not the regime rate', () => {
-  const step = require('../utils/pricing/steps/vat');
+  const step = require('../domains/pricing/utils/pricing/steps/vat');
   const ctx = {
     accommodationAdjustedPrice: 100, extraGuestSurcharge: 0, optionsTotal: 50, resourcesTotal: 20, vatRegime: SUBJECT,
     stayDiscountShares: { totalCents: 0, accommodationCents: 0, optionsCents: 0, resourcesCents: 0 },
@@ -173,7 +173,7 @@ test('rule 51 — the VAT step prints the rate each group was taxed at, not the 
 });
 
 test('rule 65 — the gross of a net amount equals the former divisor product on a sweep (the tourist-tax nightly price)', () => {
-  const { ttcFromNet } = require('../utils/pricing/vat');
+  const { ttcFromNet } = require('../domains/pricing/utils/pricing/vat');
   for (const rate of [0, 2.1, 5.5, 8.5, 10, 20]) {
     for (let cents = 0; cents <= 20000; cents += 137) {
       const net = cents / 100;

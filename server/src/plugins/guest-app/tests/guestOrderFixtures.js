@@ -139,7 +139,7 @@ async function openOrdering(reservationId, {
 } = {}) {
   const pushes = [];
   const ctx = await startApi(db, {
-    commit: require('../../../utils/extraSale'),
+    commit: require('../../../domains/pricing/utils/extraSale'),
     push: () => ({ sendToPref: async (key, payload) => { pushes.push({ key, payload }); return { sent: 1 }; } }),
     ...options,
   });

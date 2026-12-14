@@ -2,9 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { buildModel: buildBreakfastModel } = require('../models/breakfastModel');
-const { buildModel: buildOptionCardsModel } = require('../models/planningOptionCardsModel');
-const { buildController } = require('../controllers/planningController');
+const { buildModel: buildBreakfastModel } = require('../domains/catalogue/models/breakfastModel');
+const { buildModel: buildOptionCardsModel } = require('../domains/catalogue/models/planningOptionCardsModel');
+const { buildController } = require('../domains/calendar/controllers/planningController');
 
 // specs/options/breakfast-option-planning-card.md rule 8 — added at the 2026-10-27 spec review (F5): a breakfast
 // sold without chosen mornings shows a card every morning (fallback) and its « préparé » toggle must

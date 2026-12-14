@@ -46,15 +46,15 @@ const money = require(path.join(serverSrc, 'tests', 'moneyLedgerFixture.js'));
 const { anonymise, ALLOW_LIST, INTAKE_TABLES } = require('./anonymise.js');
 const { recomputeStays, recomputeResourceBookings, recomputePropertyGrids } = require('./recompute.js');
 const { mock } = require('node:test');
-const installmentsModel = require(path.join(serverSrc, 'models', 'installmentsModel.js'));
-const { recordInstallmentPayment } = require(path.join(serverSrc, 'utils', 'installmentPayment.js'));
+const installmentsModel = require(path.join(serverSrc, 'domains', 'payments', 'models', 'installmentsModel.js'));
+const { recordInstallmentPayment } = require(path.join(serverSrc, 'domains', 'payments', 'utils', 'installmentPayment.js'));
 
 const {
   db, TODAY, NO_ACOMPTE, WITH_ACOMPTE, PLATFORM, S, C, D, forced, fiche, put, pay, cancel, register, refund, giveAll, rowOf, inDays, mark,
 } = money;
 const { applyPluginSchema } = require(path.join(serverSrc, 'plugins', 'sdk', 'testing.js'));
-const reservationsModel = require(path.join(serverSrc, 'models', 'reservationsModel.js'));
-const { MID_STAY_SOURCE } = require(path.join(serverSrc, 'utils', 'midStayExtras.js'));
+const reservationsModel = require(path.join(serverSrc, 'domains', 'reservations', 'models', 'reservationsModel.js'));
+const { MID_STAY_SOURCE } = require(path.join(serverSrc, 'domains', 'reservations', 'utils', 'midStayExtras.js'));
 
 const cents = (euros) => Math.round(Number(euros) * 100);
 const cashIn = (amountCents) => ({ method: 'cash', amountCents, internal: true });
@@ -348,7 +348,7 @@ function playHourlyBookings() {
 function playIntakeStays() {
   db.prepare("INSERT INTO platforms (name, collectsTouristTax, touristTaxRemittedByPlatform, platformTakesDeposit, countsAsDirect, commissionPercent) VALUES ('Booking', 1, 0, 0, 0, 15)").run();
   db.prepare("INSERT INTO platforms (name, collectsTouristTax, touristTaxRemittedByPlatform, platformTakesDeposit, countsAsDirect, commissionPercent) VALUES ('Airbnb', 1, 1, 0, 0, 15.5)").run();
-  require(path.join(serverSrc, 'utils', 'platformNameFormat.js')).refreshDirectChannels(db);
+  require(path.join(serverSrc, 'domains', 'calendar', 'utils', 'platformNameFormat.js')).refreshDirectChannels(db);
   const lines = [{ optionId: 107, quantity: 1, inComplement: 0 }];
   const withLines = { options: lines, selectedOptions: lines, customOptions: [{ ...forced(41.2, 'Intake complement'), inComplement: 1 }] };
   let n = 0;

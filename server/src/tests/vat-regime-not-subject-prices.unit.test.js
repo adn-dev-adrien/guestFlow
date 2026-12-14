@@ -10,9 +10,9 @@ const assert = require('node:assert/strict');
 const { buildVatGoldenDb } = require('./vatRegimeGoldenFixture');
 
 const db = buildVatGoldenDb();
-const { calculateReservationQuote } = require('../utils/pricing');
-const { buildReservationEngineInput } = require('../utils/reservationEngineInput');
-const finance = require('../models/financeModel');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { buildReservationEngineInput } = require('../domains/reservations/utils/reservationEngineInput');
+const finance = require('../domains/finance/models/financeModel');
 
 db.prepare("UPDATE reservations SET discountPercent = 10 WHERE id = 105").run();
 db.prepare("UPDATE reservations SET balancePaid = 1, balancePaidDate = '2027-05-16' WHERE id = 103").run();

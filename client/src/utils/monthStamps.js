@@ -1,4 +1,4 @@
-import api from '../api';
+import { calendarApi } from '../services/calendarApi';
 import { monthGridRange } from './calendarLayout';
 
 /**
@@ -7,6 +7,6 @@ import { monthGridRange } from './calendarLayout';
  */
 export async function loadMonthStamps(months, { propertyId, signal } = {}) {
   const ranges = months.map(({ year, month }) => ({ key: `${year}-${month}`, ...monthGridRange(year, month) }));
-  const { stamps } = await api.getCalendarStamps({ ranges, propertyId, signal });
+  const { stamps } = await calendarApi.getCalendarStamps({ ranges, propertyId, signal });
   return Object.fromEntries(ranges.map(({ key, from, to }) => [key, stamps[`${from}:${to}`]]));
 }

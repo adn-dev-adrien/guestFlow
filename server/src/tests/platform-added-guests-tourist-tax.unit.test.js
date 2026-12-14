@@ -5,8 +5,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote, resolveAddedGuestsTouristTax } = require('../utils/pricing').__test;
-const { resolvePlatformPaidAdults, resolvePlatformPaidOccupants } = require('../utils/platformPaidGuests');
+const { calculateReservationQuote, resolveAddedGuestsTouristTax } = require('../domains/pricing/utils/pricing').__test;
+const { resolvePlatformPaidAdults, resolvePlatformPaidOccupants } = require('../domains/calendar/utils/platformPaidGuests');
 
 const MODES = { reversed: [1, 0], remits: [1, 1], owner: [0, 0] };
 
@@ -169,7 +169,7 @@ test('rule 10: offering the supplement leaves the tax line in place', () => {
 });
 
 test('rule 16: the solde\'s accommodation leaves out what the complement collects', () => {
-  const { computeAccommodationTtc } = require('../utils/forceItemContribsCapture');
+  const { computeAccommodationTtc } = require('../domains/payments/utils/forceItemContribsCapture');
   const q = quote({ adults: 3 });
   assert.equal(computeAccommodationTtc(q), 595.2);
   assert.equal(computeAccommodationTtc(q) + (q.touristTaxTotal - q.touristTaxAddedGuestsAmount), q.balanceAmount);

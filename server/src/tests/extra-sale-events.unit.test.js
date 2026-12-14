@@ -9,13 +9,13 @@ const assert = require('node:assert/strict');
 const db = require('../database');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const extraSale = require('../utils/extraSale');
-const controller = require('../controllers/reservationsController');
-const model = require('../models/reservationsModel');
-const { toUpdateBody } = require('../utils/reservationUpdateBody');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const model = require('../domains/reservations/models/reservationsModel');
+const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
 const { EVENTS } = require('../plugins/sdk/eventBus');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled) VALUES (9261, 'Evenements', 8, 0)").run();
 db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (9261, 'Camille', 'Evenement')").run();
@@ -99,7 +99,7 @@ test('rule 55 — lowering a paid line, once confirmed, publishes extraSale.refu
     VALUES (9261, 9261, ?, ?, 'direct', 2, 300, 340, 'reservation', '15:00', 340, 1, '2026-11-01', 300)`).run(start, addDaysToIsoDate(start, 3)).lastInsertRowid);
   db.prepare(`INSERT INTO reservation_options (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered, inComplement, soldeContribTtc)
     VALUES (?, ?, 1, 40, 1, 'per_stay', 40, 0, 0, 40)`).run(id, bath);
-  require('../utils/paymentAllocationsSync').syncStay(db, id);
+  require('../domains/payments/utils/paymentAllocationsSync').syncStay(db, id);
   const ref = `option:${db.prepare('SELECT lineId FROM reservation_options WHERE reservationId = ?').get(id).lineId}`;
   seen.length = 0;
   assert.equal(extraSale.changeLine(id, ref, { discount: { amount: 10 } }).body.code, 'OVERPAID');

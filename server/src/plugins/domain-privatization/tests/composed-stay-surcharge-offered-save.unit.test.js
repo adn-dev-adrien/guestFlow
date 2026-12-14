@@ -7,8 +7,8 @@ const { requirePlugins } = require('../../sdk/testing');
 
 if (requirePlugins(['domain-privatization'])) {
   const fx = require('./saveFixture');
-  const devisModel = require('../../../models/devisModel');
-  const { reservationBlocks } = require('../../../utils/pluginReservationBlocks');
+  const devisModel = require('../../../domains/devis/models/devisModel');
+  const { reservationBlocks } = require('../../hostSupport/pluginReservationBlocks');
   const { db } = fx;
   fx.install();
 
@@ -32,7 +32,7 @@ if (requirePlugins(['domain-privatization'])) {
   });
 
   test('rule 5 — a locked saved fiche replays its stored nights; the surcharge follows the people placed at the time of the quote', () => {
-    const { calculateReservationQuote } = require('../../../utils/pricing');
+    const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing');
     db.prepare('UPDATE properties SET basePriceIncludedGuests = 2, extraGuestPrice = 20, extraGuestPriceUnit = ? WHERE id = 1').run('per_night');
     const created = devisModel.create(fx.body({ startDate: fx.inDays(230), endDate: fx.inDays(232) }));
     const id = created.data.id;

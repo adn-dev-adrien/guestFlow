@@ -8,10 +8,10 @@ const { requirePlugins } = require('../../sdk/testing');
 
 if (requirePlugins(['domain-privatization'])) {
   const fx = require('./saveFixture');
-  const devisModel = require('../../../models/devisModel');
-  const reservationsController = require('../../../controllers/reservationsController');
-  const { stayScheduleSettings } = require('../../../utils/stayComposers');
-  const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
+  const devisModel = require('../../../domains/devis/models/devisModel');
+  const reservationsController = require('../../../domains/reservations/controllers/reservationsController');
+  const { stayScheduleSettings } = require('../../../domains/reservations/utils/stayComposers');
+  const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
   const { SETTING_KEYS, scheduleSettings } = require('../settings');
 
   const { db } = fx;

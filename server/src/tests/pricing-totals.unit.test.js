@@ -5,10 +5,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { aggregateTotals } = require('../utils/pricing/totals');
-const { vatOf } = require('../utils/pricing/vat');
-const { roundMoney, sumMoney } = require('../utils/pricing/money');
-const { discountAmountOf } = require('../utils/pricing/discounts');
+const { aggregateTotals } = require('../domains/pricing/utils/pricing/totals');
+const { vatOf } = require('../domains/pricing/utils/pricing/vat');
+const { roundMoney, sumMoney } = require('../shared/money');
+const { discountAmountOf } = require('../domains/pricing/utils/pricing/discounts');
 
 const PARTS = {
   accommodation: 380, extraGuestSurcharge: 20, optionsTotal: 72.1, resourcesTotal: 28, touristTaxTotal: 13.2, subtotal: 520.1,
@@ -62,7 +62,7 @@ test('rule 15 — sumMoney adds left to right and rounds once', () => {
 });
 
 test('rule 15 — totals.js holds no formula: no multiplication, division, percent or rounding of its own', () => {
-  const source = fs.readFileSync(path.join(__dirname, '..', 'utils', 'pricing', 'totals.js'), 'utf8')
+  const source = fs.readFileSync(path.join(__dirname, '..', 'domains', 'pricing', 'utils', 'pricing', 'totals.js'), 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
     .replace(/^.*\brequire\(.*$/gm, '').replace(/module\.exports.*$/m, '');
   assert.doesNotMatch(source, /[*/%]/, 'no * / % operator');

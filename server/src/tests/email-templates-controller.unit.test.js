@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildController } = require('../controllers/emailTemplatesController');
+const { buildController } = require('../domains/emails/controllers/emailTemplatesController');
 
 function res() {
   return {

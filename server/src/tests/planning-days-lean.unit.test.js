@@ -2,9 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const planningDaysModel = require('../models/planningDaysModel');
-const { buildController } = require('../controllers/planningController');
-const { toArrivalCard, toDepartureRow, toOccupancyRow, CARD_FIELDS, DEPARTURE_FIELDS, OCCUPANCY_FIELDS } = require('../utils/upcomingArrivals');
+const planningDaysModel = require('../domains/calendar/models/planningDaysModel');
+const { buildController } = require('../domains/calendar/controllers/planningController');
+const { toArrivalCard, toDepartureRow, toOccupancyRow, CARD_FIELDS, DEPARTURE_FIELDS, OCCUPANCY_FIELDS } = require('../domains/reservations/utils/upcomingArrivals');
 
 // specs/tech/inte-performance.md rules 20 and 22 — what the Planning page and the fiche read of a stay, not
 // the whole fiche (about 5.8 kB per stay, 60 columns and three joined lists).
@@ -71,8 +71,8 @@ test('rule 20: GET /reservations?view=occupancy answers occupancy rows; the plai
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'occupancy-'));
   process.env.DB_PATH = path.join(dir, 'g.db');
   process.env.GUESTFLOW_LOCAL_ENV = path.join(dir, '.env.local');
-  const model = require('../models/reservationsModel');
-  const controller = require('../controllers/reservationsController');
+  const model = require('../domains/reservations/models/reservationsModel');
+  const controller = require('../domains/reservations/controllers/reservationsController');
   const original = model.list;
   model.list = () => [{ ...FICHE }];
   const ask = (query, user) => { let body; controller.list({ query, user }, { json: (b) => { body = b; return b; } }); return body; };

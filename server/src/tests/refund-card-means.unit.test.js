@@ -7,8 +7,8 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, fiche, pay, S, NO_ACOMPTE, register, refund } = require('./moneyLedgerFixture');
-const { judge, validateRefundPayload } = require('../utils/pricing/refunds/judge');
-const { classify, SELECTABLE_REFUND_METHODS, totals } = require('../utils/pricing/refunds/register');
+const { judge, validateRefundPayload } = require('../domains/pricing/utils/pricing/refunds/judge');
+const { classify, SELECTABLE_REFUND_METHODS, totals } = require('../domains/pricing/utils/pricing/refunds/register');
 
 test('rule 72 (O-3) — card is selectable, book money, and not off the books', () => {
   assert.ok(SELECTABLE_REFUND_METHODS.includes('card'));

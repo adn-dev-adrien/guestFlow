@@ -11,13 +11,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Database = require('better-sqlite3');
 
-const propertyIcalModel = require('../models/propertyIcalModel');
+const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const { globalFetch } = require('./icalFetchFixture');
-const platformsModel = require('../models/platformsModel');
-const notificationService = require('../utils/notificationService');
-const { parseIcsEvents, parseIcalDate, parseGuestName, resolveIcalClientIdentity, isCompleteIcs } = require('../utils/icalParser');
-const { describeIcalSync } = require('../utils/icalSyncStatus');
-const { splitSharedIcalPlaceholderClients } = require('../utils/icalPlaceholderClientsMigration');
+const platformsModel = require('../domains/calendar/models/platformsModel');
+const notificationService = require('../domains/emails/utils/notificationService');
+const { parseIcsEvents, parseIcalDate, parseGuestName, resolveIcalClientIdentity, isCompleteIcs } = require('../domains/calendar/utils/icalParser');
+const { describeIcalSync } = require('../domains/calendar/utils/icalSyncStatus');
+const { splitSharedIcalPlaceholderClients } = require('../domains/calendar/models/icalPlaceholderClientsMigration');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, defaultCheckIn TEXT, defaultCheckOut TEXT, defaultCautionAmount REAL);

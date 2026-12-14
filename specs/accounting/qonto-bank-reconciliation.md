@@ -420,10 +420,10 @@ a short list of the gaps to fix on the fiches.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/reservationPaymentMark.js` | C | `applyPaymentMark({ reservationId, body, user })` → `{ status, body }`: calls `updatePayment` with a request-shaped object and returns its answer, so the fiche and the plugin share one implementation (rule 34); re-exports `computePlatformCommission`. `server/src/controllers/reservationsController.js` is untouched. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationPaymentMark.js` | C | `applyPaymentMark({ reservationId, body, user })` → `{ status, body }`: calls `updatePayment` with a request-shaped object and returns its answer, so the fiche and the plugin share one implementation (rule 34); re-exports `computePlatformCommission`. `server/src/domains/reservations/controllers/reservationsController.js` is untouched. |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/index.js`, `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/version.js` | T | Allow `reservationLedger`, `reservationPaymentMark` and `platformDisplay` in `CORE_MODULES` (reviewed allowlist); SDK 1.6.0 (new entry points); the plugin requires `^1.6.0`. |
-| `server/src/constants/` | `server/src/constants/plugins.js` | T | `PLUGIN_PAGES`: `/finance/rapprochement` belongs to `online-payment`. |
-| `server/src/utils/qonto/` | `server/src/utils/qonto/qontoClient.js` | T | `listTransactions` (paginated by `meta.next_page`, completed credits, newest first). |
+| `server/src/domains/finance/constants/` | `server/src/plugins/hostSupport/plugins.js` | T | `PLUGIN_PAGES`: `/finance/rapprochement` belongs to `online-payment`. |
+| `server/src/domains/payments/utils/qonto/` | `server/src/domains/payments/utils/qonto/qontoClient.js` | T | `listTransactions` (paginated by `meta.next_page`, completed credits, newest first). |
 | `server/src/plugins/online-payment/` | `server/src/plugins/online-payment/index.js` | T | Migrations, the 8-hour read job, the attention item, mounts the reconciliation routes, `ctx.data` tables, `ctx.reservationBlock('reconciliation', …)` for the fiche (rule 27). |
 | `server/src/plugins/online-payment/` | `server/src/plugins/online-payment/settingsStore.js` | T | New settings: `reconciliationBankAccountId`, `reconciliationStartDate`, `reconciliationPlatformPatterns` (JSON), `reconciliationAcquiringFee` (JSON), `reconciliationCardFeePercent`, `reconciliationLastReadAt`, `reconciliationLastError`. |
 | `server/src/plugins/online-payment/` | `server/src/plugins/online-payment/manifest.json` | T | Version bump + French changelog line. |

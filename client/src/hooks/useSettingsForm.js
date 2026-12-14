@@ -22,7 +22,7 @@
  *   smtp.passwordDraft → smtp.password.
  */
 import { useCallback, useEffect, useState } from 'react';
-import api from '../api';
+import { settingsApi } from '../services/settingsApi';
 import { useToast } from '../components/DialogProvider';
 import useDirtyFormGuard from './useDirtyFormGuard';
 
@@ -107,7 +107,7 @@ export default function useSettingsForm({ groups, navigate }) {
   const groupsKey = groups.join(',');
   useEffect(() => {
     let mounted = true;
-    api.getSettings()
+    settingsApi.getSettings()
       .then((data) => {
         if (!mounted) return;
         const shaped = pickGroups(data, groupsKey.split(','));
@@ -147,7 +147,7 @@ export default function useSettingsForm({ groups, navigate }) {
     const payload = buildPayload(draft, saved, groups);
     try {
       if (Object.keys(payload).length > 0) {
-        const updated = await api.updateSettings(payload);
+        const updated = await settingsApi.updateSettings(payload);
         // Rule 27 — stays whose tourist tax the new rate would also have moved the price of keep their figures.
         if (updated && updated.vatNotRepriced && updated.vatNotRepriced.length) {
           const n = updated.vatNotRepriced.length;

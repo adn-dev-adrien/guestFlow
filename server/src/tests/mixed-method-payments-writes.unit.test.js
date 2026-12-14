@@ -8,11 +8,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const controller = require('../controllers/reservationsController');
-const settlementsController = require('../controllers/paymentSettlementsController');
-const settlementsModel = require('../models/paymentSettlementsModel');
-const { comptaCollected, cashCollected, remainingToPay, isSettled } = require('../utils/reservationSettlement');
-const { getTodayIsoDate } = require('../utils/reservationHelpers');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const settlementsController = require('../domains/payments/controllers/paymentSettlementsController');
+const settlementsModel = require('../domains/payments/models/paymentSettlementsModel');
+const { comptaCollected, cashCollected, remainingToPay, isSettled } = require('../domains/reservations/utils/reservationSettlement');
+const { getTodayIsoDate } = require('../domains/reservations/utils/reservationHelpers');
 
 const TODAY = getTodayIsoDate();
 const addDays = (iso, n) => {
@@ -246,7 +246,7 @@ test('rules 1, 10 — the single arrival payment with several methods records on
 });
 
 test('rules 13, 38 — taking a mark back drops only its own settlement from the refund guard', () => {
-  const { untickRefusal } = require('../utils/refundUntickGuard');
+  const { untickRefusal } = require('../domains/finance/utils/refundUntickGuard');
   const id = departedStay();
   payEndOfStay(id, [cashIn(5000), card(7200)]);
   const r = row(id);

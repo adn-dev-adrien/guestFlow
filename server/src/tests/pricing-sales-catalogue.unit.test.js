@@ -5,8 +5,8 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const { makeArticle } = require('../utils/pricing/articles');
-const settingsProvider = require('../models/ports/settingsProvider');
+const { makeArticle } = require('../domains/pricing/utils/pricing/articles');
+const settingsProvider = require('../domains/reservations/ports/settingsProvider');
 
 test('rule 53: an article is sellable outside a stay only when its catalogue row says so', () => {
   assert.equal(makeArticle({ id: 1, title: 'Cidre', price: 5 }, { kind: 'option' }).config.sellableExternally, false);

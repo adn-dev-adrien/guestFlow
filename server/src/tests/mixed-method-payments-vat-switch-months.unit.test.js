@@ -7,10 +7,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const settlementsModel = require('../models/paymentSettlementsModel');
-const { __test: { monthsOfPayments } } = require('../models/vatRegimeSwitchModel');
-const { getTodayIsoDate } = require('../utils/reservationHelpers');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const settlementsModel = require('../domains/payments/models/paymentSettlementsModel');
+const { __test: { monthsOfPayments } } = require('../domains/finance/models/vatRegimeSwitchModel');
+const { getTodayIsoDate } = require('../domains/reservations/utils/reservationHelpers');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const TODAY = getTodayIsoDate();
 const FIRST = addDaysToIsoDate(TODAY, -40);

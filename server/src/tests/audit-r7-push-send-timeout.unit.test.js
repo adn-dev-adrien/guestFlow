@@ -8,7 +8,7 @@ const net = require('node:net');
 const crypto = require('node:crypto');
 const webpush = require('web-push');
 
-const { buildPushService, SEND_TIMEOUT_MS } = require('../utils/pushService');
+const { buildPushService, SEND_TIMEOUT_MS } = require('../domains/emails/utils/pushService');
 
 const vapid = { isConfigured: () => true };
 const quiet = { warn() {} };

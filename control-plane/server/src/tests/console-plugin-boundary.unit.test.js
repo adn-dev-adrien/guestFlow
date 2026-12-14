@@ -1,5 +1,5 @@
 // specs/plugins/plugins-phase-3a-online-payment.md rule 22 — the console never reaches inside a GuestFlow
-// plugin: the Qonto library it shares with the instance is core code (`server/src/utils/qonto`). Moving
+// plugin: the Qonto library it shares with the instance is core code (`server/src/domains/payments/utils/qonto`). Moving
 // or renaming a file of the online-payment plugin cannot break the console's billing.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -32,7 +32,7 @@ test('rule 22 — no console file names a plugin folder of the instance', () => 
 
 test('rule 22 — the shared Qonto modules are the core ones', () => {
   const gf = require('../utils/gf');
-  const core = require(path.join(GF_PLUGINS, '..', 'utils', 'qonto'));
+  const core = require(path.join(GF_PLUGINS, '..', 'domains', 'payments', 'utils', 'qonto'));
   assert.equal(gf.qontoService, core.qontoService);
   assert.equal(gf.qontoSettingsController, core.qontoSettingsController);
 });

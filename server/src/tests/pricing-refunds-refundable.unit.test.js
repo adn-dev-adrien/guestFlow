@@ -3,9 +3,9 @@
 // lines in the order given, `spreadBucketRefund` spreads in proportion with the leftover cent on the earlier line.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const refundableUnit = require('../utils/pricing/refunds/refundable');
-const legacy = require('../utils/refunds');
-const money = require('../utils/pricing/money');
+const refundableUnit = require('../domains/pricing/utils/pricing/refunds/refundable');
+const legacy = require('../domains/finance/utils/refunds');
+const money = require('../shared/money');
 
 const { budget, refundable, capInOrder, spreadBucketRefund } = refundableUnit;
 

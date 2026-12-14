@@ -169,8 +169,8 @@ One single, professional booking widget on each lodging page: pick the dates on 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicResource`: add `priceUnitLabel`, `quantityLabel`, `showsSchedulingNote` (true for `per_hour` resources). **2026-09-23**: `freeLabel` on the catalogue, `billedQuantity` + `offeredNote` on the quote line, worded by `hoursLabel` / `resourceFreeLabel` / `resourceOfferedNote` / `offeredAgreement` (rules 21-23) |
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | Hourly-scheduled resources: under `planningCardAsQuantity` with no sessions, bill the bare quantity as hours (rule 10) |
+| `server/src/domains/pricing/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicResource`: add `priceUnitLabel`, `quantityLabel`, `showsSchedulingNote` (true for `per_hour` resources). **2026-09-23**: `freeLabel` on the catalogue, `billedQuantity` + `offeredNote` on the quote line, worded by `hoursLabel` / `resourceFreeLabel` / `resourceOfferedNote` / `offeredAgreement` (rules 21-23) |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Hourly-scheduled resources: under `planningCardAsQuantity` with no sessions, bill the bare quantity as hours (rule 10) |
 | `server/src/tests/` | `server/src/plugins/website-booking/tests/public-projections.unit.test.js` | T | Resource projection fields (labels + scheduling-note flag, 3 new cases) |
 | `server/src/tests/` | `server/src/tests/planning-card-public-pricing.unit.test.js` | T | Hourly-resource public pricing (4 new cases: quantity billed, qty 0, sessions precedence, admin unchanged) |
 | `server/src/tests/` | `server/src/plugins/website-booking/tests/public-resource-free-allowance.unit.test.js` | C | **2026-09-23** — the wording of the free allowance and its agreement (9 cases) |

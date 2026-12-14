@@ -17,13 +17,11 @@ import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../../theme';
 import DialogProvider from '../../../components/DialogProvider';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../../services/financeApi', () => ({
+  __esModule: true, financeApi: {
     getAccountingPlatforms: vi.fn(),
     getAccountingSales: vi.fn(),
     downloadAccountingSalesCsv: vi.fn(),
-    // specs/payments/cancellation-compensation.md §6.3 — the page now mounts the compensations card.
     getCancellationCompensations: vi.fn(() => Promise.resolve({ pending: [], received: [], totals: { pendingExpected: 0, receivedInMonth: 0 } })),
   },
 }));
@@ -32,7 +30,7 @@ vi.mock('../../../hooks/useAuth', () => ({
   useAuth: vi.fn(),
 }));
 
-import api from '../../../api';
+import { financeApi } from '../../../services/financeApi';
 import { useAuth } from '../../../hooks/useAuth';
 import AccountingPage from '../AccountingPage';
 
@@ -80,11 +78,11 @@ function renderPage() {
 }
 
 beforeEach(() => {
-  api.getAccountingPlatforms.mockReset();
-  api.getAccountingSales.mockReset();
-  api.downloadAccountingSalesCsv.mockReset();
-  api.getAccountingPlatforms.mockResolvedValue(SAMPLE_PLATFORMS);
-  api.getAccountingSales.mockResolvedValue(SAMPLE_SALES);
+  financeApi.getAccountingPlatforms.mockReset();
+  financeApi.getAccountingSales.mockReset();
+  financeApi.downloadAccountingSalesCsv.mockReset();
+  financeApi.getAccountingPlatforms.mockResolvedValue(SAMPLE_PLATFORMS);
+  financeApi.getAccountingSales.mockResolvedValue(SAMPLE_SALES);
 });
 
 describe('AccountingPage — platforms commission table', () => {
@@ -100,7 +98,7 @@ describe('AccountingPage — platforms commission table', () => {
     // acompte / solde / complément without eating a full column. Adrien's preference.
     // The header legend (top-right of the table) also renders the same three letters, so
     // we assert ≥ 2 occurrences per kind: 1 in the legend + 1+ in the body rows.
-    api.getAccountingPlatforms.mockResolvedValue({
+    financeApi.getAccountingPlatforms.mockResolvedValue({
       rows: [
         { ...SAMPLE_PLATFORMS.rows[0], kind: 'deposit', client: 'Acompte Client' },
         { ...SAMPLE_PLATFORMS.rows[0], reservationId: 78, kind: 'balance', client: 'Solde Client' },
@@ -160,7 +158,7 @@ describe('AccountingPage — platforms commission table', () => {
   test('row with no reservationId stays non-clickable even for admins', async () => {
     // Defensive guard — if the server payload ever omits `reservationId` we don't want a
     // dangling click that navigates to `/reservations/undefined`.
-    api.getAccountingPlatforms.mockResolvedValue({
+    financeApi.getAccountingPlatforms.mockResolvedValue({
       rows: [{ ...SAMPLE_PLATFORMS.rows[0], reservationId: null }],
       totalCommission: 20,
     });
@@ -173,7 +171,7 @@ describe('AccountingPage — platforms commission table', () => {
   });
 
   test('missing propertyName renders as "—" placeholder, not blank', async () => {
-    api.getAccountingPlatforms.mockResolvedValue({
+    financeApi.getAccountingPlatforms.mockResolvedValue({
       rows: [{ ...SAMPLE_PLATFORMS.rows[0], propertyName: '' }],
       totalCommission: 20,
     });
@@ -188,7 +186,7 @@ describe('AccountingPage — platforms commission table', () => {
     // the table only ever showed non-direct rows — making it diverge from the journal cards
     // below (which always show ALL encaissements). The table now lists every encaissement;
     // direct rows show `—` for the platform-specific columns (gross + commission).
-    api.getAccountingPlatforms.mockResolvedValue({
+    financeApi.getAccountingPlatforms.mockResolvedValue({
       rows: [
         {
           reservationId: 51,

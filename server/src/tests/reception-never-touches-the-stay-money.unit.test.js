@@ -11,7 +11,7 @@ const test = require('node:test');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 
-const { toReceptionSasCommit, toReceptionReservationView } = require('../utils/receptionView');
+const { toReceptionSasCommit, toReceptionReservationView } = require('../domains/reservations/utils/receptionView');
 // `buildStayPayment` répond « cette étape est-elle applicable ? » : elle vit dans le contrôleur du
 // SAS, exposée pour être épinglée sans monter tout le harnais HTTP.
 const sasController = optionalPlugin(() => require('../plugins/sas/controller'));

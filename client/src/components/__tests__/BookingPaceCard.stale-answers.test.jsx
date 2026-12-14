@@ -5,12 +5,9 @@ import { vi } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getFinancePace: vi.fn(), getFinancePaceMonth: vi.fn() },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinancePace: vi.fn(), getFinancePaceMonth: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import BookingPaceCard from '../BookingPaceCard';
 import { paceFixture, answerFixture } from './bookingPaceFixtures';
 
@@ -30,7 +27,7 @@ const card = () => <BookingPaceCard propertyId="" refreshKey={0} horizon="year" 
 
 test('switching the measure shows the loading state, never the old figures in the new unit', async () => {
   const revenue = deferred();
-  api.getFinancePace.mockImplementation(({ metric }) => (metric === 'revenue' ? revenue.promise : Promise.resolve(payload(metric, 1))));
+  financeApi.getFinancePace.mockImplementation(({ metric }) => (metric === 'revenue' ? revenue.promise : Promise.resolve(payload(metric, 1))));
   render(card());
   expect(await screen.findAllByText('+1 nuit')).toHaveLength(2);
   await userEvent.click(screen.getByRole('button', { name: 'CA des nuits' }));
@@ -42,7 +39,7 @@ test('switching the measure shows the loading state, never the old figures in th
 
 test('a late answer for a measure already left is dropped', async () => {
   const revenue = deferred();
-  api.getFinancePace.mockImplementation(({ metric }) => (metric === 'revenue' ? revenue.promise : Promise.resolve(payload(metric, metric === 'reservations' ? 2 : 1))));
+  financeApi.getFinancePace.mockImplementation(({ metric }) => (metric === 'revenue' ? revenue.promise : Promise.resolve(payload(metric, metric === 'reservations' ? 2 : 1))));
   render(card());
   await screen.findAllByText('+1 nuit');
   await userEvent.click(screen.getByRole('button', { name: 'CA des nuits' }));

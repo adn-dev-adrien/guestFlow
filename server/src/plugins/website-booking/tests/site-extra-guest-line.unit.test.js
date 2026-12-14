@@ -3,10 +3,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 // The public boundary refuses a stay starting before today (specs/site/public-api.md rule 8) and these
 // fixtures' dates are fixed: today is pinned before all of them.
-require('../../../utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
+require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
 const Module = require('module');
 
-const { publicGuestCap, checkGuestCapacity } = require('../../../utils/capacity');
+const { publicGuestCap, checkGuestCapacity } = require('../../../domains/reservations/utils/capacity');
 const { toPublicQuote, toPublicProperty, toPublicPropertyDetail } = require('../publicProjections');
 
 // specs/site/site-extra-guest-line.md — the site shows the extra-guest supplement as its own line, and the
@@ -130,8 +130,8 @@ function buildController(property, captures) {
   const controllerModule = '../controllers/publicBookingRequestController';
   return withMocks({
     '../../database': dbMock,
-    '../../models/clientsModel': { findByEmail: () => undefined, insert: () => ({ id: 7 }) },
-    '../../models/devisModel': {
+    '../../domains/clients/models/clientsModel': { findByEmail: () => undefined, insert: () => ({ id: 7 }) },
+    '../../domains/devis/models/devisModel': {
       create: (payload) => { captures.devisCreate = payload; return { ok: true, status: 201, data: { id: 99, devisNumber: '2026-06-00042', finalPrice: 300 } }; },
     },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
@@ -142,7 +142,7 @@ function buildController(property, captures) {
       checkResourceApplicability: () => null,
     },
     '../settings': { termsSettings: () => ({ requireTermsAcceptance: true }), recordPluginVersion: () => {} },
-    '../../models/termsModel': { getCurrent: () => ({ id: 1, version: 1 }), insertAcceptance: () => {} },
+    '../../domains/settings/models/termsModel': { getCurrent: () => ({ id: 1, version: 1 }), insertAcceptance: () => {} },
   }, () => {
     delete require.cache[require.resolve(controllerModule)];
     return require(controllerModule);

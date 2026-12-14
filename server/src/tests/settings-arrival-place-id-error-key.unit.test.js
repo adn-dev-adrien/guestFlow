@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 // keys its refusals by COLUMN (`arrivalGooglePlaceId` for the input `googlePlaceId`); the form maps that key back to its field (useSettingsForm ERROR_KEYS,
 // SettingsArrivalSection `errors.arrivalGooglePlaceId`), so the refusal shows under the field. This pins the server half of that contract.
 
-require.cache[require.resolve('../models/settingsModel')] = {
+require.cache[require.resolve('../domains/settings/models/settingsModel')] = {
   exports: {
     upsert() { throw new Error('nothing may be written on a refusal'); },
     read() { return {}; },
@@ -15,8 +15,8 @@ require.cache[require.resolve('../models/settingsModel')] = {
     publicUrl() { return ''; },
   },
 };
-require.cache[require.resolve('../utils/settingsResponse')] = { exports: { shapeResponse: (row) => row } };
-const { updateSettings } = require('../controllers/settingsController');
+require.cache[require.resolve('../domains/settings/utils/settingsResponse')] = { exports: { shapeResponse: (row) => row } };
+const { updateSettings } = require('../domains/settings/controllers/settingsController');
 
 test('a refused Google place id is answered under `arrivalGooglePlaceId`, the key the form reads, and nothing is written', async () => {
   const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(p) { this.body = p; return this; } };

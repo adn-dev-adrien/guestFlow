@@ -2,7 +2,7 @@
 // fallback of the payment mark and the Airbnb intake's payment block ask the unit instead of carrying the formulas.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const unit = require('../utils/pricing/platformPayment');
+const unit = require('../domains/pricing/utils/pricing/platformPayment');
 
 test('rule 70 — statementRemainder is the commission before its floor; statementPayout is the payout a statement implies', () => {
   // Amended 2026-11-26 (specs/platforms/platform-host-statement-and-commission-vat.md rules 1, 8): the gross is the host amount, the tax paid with the transfer adds to it.
@@ -26,7 +26,7 @@ test('rule 70 — grossOf keeps the deposit + balance fallback, acompteNet the c
 });
 
 test('rule 3 — SETTLEMENT.linkAllowed: a link is allowed on the operator\'s own channel only, a converted devis answering for both', () => {
-  const { linkAllowed } = require('../utils/pricing/settlement');
+  const { linkAllowed } = require('../domains/pricing/utils/pricing/settlement');
   assert.equal(linkAllowed({ ownChannel: true }), null);
   assert.equal(linkAllowed({ ownChannel: true, convertedOwnChannel: true }), null);
   assert.deepEqual(linkAllowed({ ownChannel: false }), { httpStatus: 409, error: 'PLATFORM_RESERVATION', message: 'Réservation plateforme : aucun lien de paiement.' });
@@ -36,6 +36,6 @@ test('rule 3 — SETTLEMENT.linkAllowed: a link is allowed on the operator\'s ow
 test('rule 70 — netOfCommission: an échéance\'s amount less the commission and the penalty, in the order the settlement always did', () => {
   assert.equal(unit.netOfCommission({ amount: 600, commission: 90, penalty: 10 }), 500);
   assert.equal(unit.netOfCommission({ amount: '', commission: null }), 0);
-  const { remainingToPay } = require('../utils/reservationSettlement');
+  const { remainingToPay } = require('../domains/reservations/utils/reservationSettlement');
   assert.equal(remainingToPay({ depositAmount: 100, acompteCommissionAmount: 15, balanceAmount: 300, platformCommissionAmount: 45 }), 340);
 });

@@ -7,24 +7,21 @@ import { vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getEmailTemplates: vi.fn(), previewEmail: vi.fn(), sendEmail: vi.fn() },
-}));
+vi.mock('../../services/emailsApi', () => ({ __esModule: true, emailsApi: { getEmailTemplates: vi.fn(), previewEmail: vi.fn(), sendEmail: vi.fn() } }));
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import EmailManualSendDialog from '../EmailManualSendDialog';
 
 const PAID_BOOKED = 'Le lien en cours vient d’être payé : paiement enregistré, aucun nouveau lien créé.';
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getEmailTemplates.mockResolvedValue([{ id: 30, name: 'Demande de solde', enabled: 1 }]);
-  api.previewEmail.mockResolvedValue({ to: 'guest@example.test', subject: 'Votre solde', body: 'Bonjour', missingVariables: [] });
+  emailsApi.getEmailTemplates.mockResolvedValue([{ id: 30, name: 'Demande de solde', enabled: 1 }]);
+  emailsApi.previewEmail.mockResolvedValue({ to: 'guest@example.test', subject: 'Votre solde', body: 'Bonjour', missingVariables: [] });
 });
 
 async function sendRefused(error) {
-  api.sendEmail.mockRejectedValue(error);
+  emailsApi.sendEmail.mockRejectedValue(error);
   const onMoneyChanged = vi.fn();
   const onSent = vi.fn();
   render(<EmailManualSendDialog open reservationId={5} defaultTemplateId={30} onClose={() => {}} onSent={onSent} onMoneyChanged={onMoneyChanged} />);

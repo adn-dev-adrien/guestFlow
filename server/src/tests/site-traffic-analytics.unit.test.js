@@ -6,13 +6,13 @@ const assert = require('node:assert/strict');
 // never refuses (rule 15), the channel classification (rule 16), the ready-to-render origin (rule 19)
 // and the row of the « Canaux de réservation » card a reservation belongs to (rule 21).
 const { validateAttribution } = optionalPlugin(() => require('../plugins/website-booking/publicInputValidation'));
-const { classifyAttribution, originDisplay, bookingChannelOf, platformDisplayName } = require('../utils/attributionChannel');
-const { isDirectChannel } = require('../utils/platformNameFormat');
+const { classifyAttribution, originDisplay, bookingChannelOf, platformDisplayName } = require('../domains/reservations/utils/attributionChannel');
+const { isDirectChannel } = require('../domains/calendar/utils/platformNameFormat');
 
 // ── rule 15 — validateAttribution ─────────────────────────────────────────────────────────
 
 // Lodgify counted as a direct sale, as productisation_v1 sets it on Solio (specs/plugins/plugins-phase-p-productisation.md rule 19).
-require('../utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 test('validateAttribution keeps the known keys, trimmed', { skip: skipWithout(['website-booking']) }, () => {
   assert.deepEqual(validateAttribution({

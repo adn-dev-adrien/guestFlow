@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { freshDb, seedProperty, seedClient, seedReservation } = require('./guestEmailSequenceFixtures');
-const { loadStayFacts } = require('../models/stayFactsModel');
+const { loadStayFacts } = require('../domains/reservations/models/stayFactsModel');
 
 function stay(sessionCount) {
   const db = freshDb();

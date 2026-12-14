@@ -14,7 +14,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box, Checkbox, FormControl, FormControlLabel, FormHelperText, InputLabel, MenuItem, Select, TextField, Typography,
 } from '@mui/material';
-import api from '../../api';
+import { catalogueApi } from '../../services/catalogueApi';
 import SidePanel, { SidePanelSection } from '../../components/SidePanel';
 import LoadingState from '../../components/LoadingState';
 import ErrorAlert from '../../components/ErrorAlert';
@@ -29,7 +29,7 @@ import { usePlugin } from '../../hooks/usePlugins';
 import { HOURLY_RESOURCES } from '../../constants/plugins';
 import { RESOURCE_PRICE_TYPES, TEXTS, UNIT_BY_PRICE_TYPE } from '../../constants/optionsResourcesTexts';
 import { Contribution } from '../../plugins/sdk/Slot';
-import { useSlot } from '../../plugins/sdk';
+import { useSlot } from '../../plugins/sdk/useSlot';
 import usePluginFields from './usePluginFields';
 import {
   emptyResourceFor, formFromResource, toResourcePayload, validateResourceForm, withScope,
@@ -132,7 +132,7 @@ export default function ResourceEditorPanel({ open, resourceId, properties, onCl
       return undefined;
     }
     setFormState(null);
-    api.getResource(resourceId)
+    catalogueApi.getResource(resourceId)
       .then((item) => {
         if (cancelled) return;
         const loaded = formFromResource(item, priceFormsRef.current);
@@ -162,12 +162,12 @@ export default function ResourceEditorPanel({ open, resourceId, properties, onCl
     try {
       const payload = toResourcePayload(form, priceForms);
       if (resourceId == null) {
-        const created = await api.createResource(payload);
+        const created = await catalogueApi.createResource(payload);
         onSaved({ id: created.id, isNew: true });
         return true;
       }
       if (coreDirty) {
-        await api.updateResource(resourceId, payload);
+        await catalogueApi.updateResource(resourceId, payload);
         setSaved(JSON.stringify(form));
       }
       await plugins.saveAll(resourceId);

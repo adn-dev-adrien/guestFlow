@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const { parseReleaseNotes, splitSummary } = require('../utils/releaseClient');
+const { parseReleaseNotes, splitSummary } = require('../domains/settings/utils/releaseClient');
 
 // specs/hosting/self-update-and-releases.md §6.2 (20c) — a release carries a short operator digest, and
 // that block alone is what the update dialog shows. Everything else is published but folded.

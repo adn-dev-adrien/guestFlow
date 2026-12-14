@@ -4,8 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { buildModel } = require('../models/optionsModel');
-const { validateOptionPayload } = require('../utils/optionValidation');
+const { buildModel } = require('../domains/catalogue/models/optionsModel');
+const { validateOptionPayload } = require('../domains/catalogue/utils/optionValidation');
 
 function freshModel() {
   const db = new Database(':memory:');

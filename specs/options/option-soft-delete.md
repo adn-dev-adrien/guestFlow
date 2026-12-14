@@ -82,10 +82,10 @@ such a reservation is edited and saved again.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: `options.archivedAt TEXT` (NULL = active). |
-| `server/src/models/` | `server/src/models/optionsModel.js` | T | `remove(id)`: guard auto-options; else `UPDATE options SET archivedAt = datetime('now')` + `DELETE FROM property_option_defaults WHERE optionId = ?` (keep `property_options` + `options` + `reservation_options`). `list()` + `listForProperty()`: add `archivedAt IS NULL`. |
-| `server/src/controllers/` | `server/src/controllers/optionsController.js` | T | `remove`: surface the auto-option guard error (409/400). |
-| `server/src/utils/` | `server/src/utils/pricing.js` | — | `getApplicableOptions` **unchanged** (must still price an archived option already on a reservation — rule 7). |
-| `server/src/models/` | `server/src/models/reservationsModel.js`, `server/src/plugins/accounting-export/accountingModel.js` | — | **Unchanged** — their `reservation_options → options` JOINs keep resolving the archived row (rule 6). |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/optionsModel.js` | T | `remove(id)`: guard auto-options; else `UPDATE options SET archivedAt = datetime('now')` + `DELETE FROM property_option_defaults WHERE optionId = ?` (keep `property_options` + `options` + `reservation_options`). `list()` + `listForProperty()`: add `archivedAt IS NULL`. |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/optionsController.js` | T | `remove`: surface the auto-option guard error (409/400). |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | — | `getApplicableOptions` **unchanged** (must still price an archived option already on a reservation — rule 7). |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js`, `server/src/plugins/accounting-export/accountingModel.js` | — | **Unchanged** — their `reservation_options → options` JOINs keep resolving the archived row (rule 6). |
 
 ### 4.2 Client side (`client/src/`)
 

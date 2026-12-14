@@ -5,9 +5,9 @@
 // Requires `process.env.DB_PATH = ':memory:'` to be set by the test file BEFORE requiring this module.
 
 const db = require('../database');
-const controller = require('../controllers/reservationsController');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 function respond() {
   return { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };

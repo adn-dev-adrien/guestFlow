@@ -22,7 +22,7 @@ real, and the engine has exactly **two** ways of doing it. Both were reproduced 
 production database (3 nights, 2 adults, accommodation 359,79 €):
 
 **A — the platform brut back-solves the accommodation.**
-[pricing.js:1960](../../server/src/utils/pricing.js#L1960) — when `platformGrossAmount` is filled in,
+[pricing.js:1960](../../server/src/domains/pricing/utils/pricing.js#L1960) — when `platformGrossAmount` is filled in,
 the accommodation is *deduced* from the brut (`brut − extra-guest surcharge − pre-arrival
 options/resources`) and that deduced amount is what the tax is computed on. Every extra kept out of
 « Complément » therefore eats into the tax base, and flipping the Complément chip on a line moves
@@ -35,7 +35,7 @@ the tax:
 | Ménage 30 € **inside** Complément | 150,00 € | 22,50 € |
 
 **B — the « services included in the rate » deduction.**
-[pricing.js:1967](../../server/src/utils/pricing.js#L1967), rule 48 of
+[pricing.js:1967](../../server/src/domains/pricing/utils/pricing.js#L1967), rule 48 of
 [tariff-recipes/spec.md](../pricing/tariff-recipes.md) — a property-default option configured « offered »
 (`property_option_defaults.offered = 1`) is tagged `includedInRate` and its catalogue value is
 subtracted from the tax base. On the Lodge those defaults are Ménage (30 €/séjour), Linge de lit
@@ -116,16 +116,16 @@ to the end-of-stay complement, or nowhere — never changes the tax by a cent.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | — | — | (none) |
-| `server/src/controllers/` | — | — | (none) |
-| `server/src/models/` | — | — | (none) |
+| `server/src/domains/settings/routes/` | — | — | (none) |
+| `server/src/domains/pricing/controllers/` | — | — | (none) |
+| `server/src/domains/pricing/models/` | — | — | (none) |
 | `server/src/middleware/` | — | — | (none) |
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | Collapses `pinnedAccommodationInclTax` + `taxBaseBeforeDeduction` + `touristTaxIncludedInRateDeduction` into a single `taxBaseAccommodation`; drops the two now-meaningless quote fields |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Collapses `pinnedAccommodationInclTax` + `taxBaseBeforeDeduction` + `touristTaxIncludedInRateDeduction` into a single `taxBaseAccommodation`; drops the two now-meaningless quote fields |
 | `server/src/scheduledTasks.js` | — | — | (none) |
 | `server/src/database.js` | — | — | (none) |
 
 **Notes:**
-- The change is confined to [pricing.js:1955-1985](../../server/src/utils/pricing.js#L1955). The block
+- The change is confined to [pricing.js:1955-1985](../../server/src/domains/pricing/utils/pricing.js#L1955). The block
   that pre-computed `pinnedAccommodationInclTax` « so the tax stays byte-identical » is deleted; the
   real `pinnedAccommodation` used for `finalPrice` (line ~2038) stays exactly as it is.
 - Quote payload: `touristTaxBaseAccommodation` stays — it is the one honest name for the new base and
@@ -144,7 +144,7 @@ to the end-of-stay complement, or nowhere — never changes the tax by a cent.
 | `client/src/utils/` | — | — | (none) |
 | `client/src/constants/` | — | — | (none) |
 | `styles/` | — | — | (none) |
-| `client/src/api.js` | — | — | (none) |
+| `client/src/services/financeApi.js` | — | — | (none) |
 
 **Component reuse declaration:**
 

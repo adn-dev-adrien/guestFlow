@@ -8,12 +8,9 @@ import { render, screen, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { getPublicDevisPending: vi.fn() },
-}));
+vi.mock('../../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getPublicDevisPending: vi.fn() } }));
 
-import api from '../../../api';
+import { dashboardApi } from '../../../services/dashboardApi';
 import DevisPublicRequestAlert from '../DevisPublicRequestAlert';
 
 const ATTENTION = { key: 'site-requests', severity: 'todo', count: 2, title: 'Demandes de devis depuis le site', detail: '2 devis en attente' };
@@ -40,7 +37,7 @@ const renderCard = () => render(
 );
 
 beforeEach(() => {
-  api.getPublicDevisPending.mockReset();
+  dashboardApi.getPublicDevisPending.mockReset();
 });
 
 test('rule 9 — while pending, when the list is empty and when the fetch fails, the subject keeps its words and « Voir les devis », with no rows', async () => {
@@ -49,25 +46,25 @@ test('rule 9 — while pending, when the list is empty and when the fetch fails,
     expect(screen.getByRole('button', { name: 'Voir les devis' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Ouvrir le devis/ })).not.toBeInTheDocument();
   };
-  api.getPublicDevisPending.mockReturnValue(new Promise(() => {}));
+  dashboardApi.getPublicDevisPending.mockReturnValue(new Promise(() => {}));
   const pending = renderCard();
   expectBare();
   pending.unmount();
 
-  api.getPublicDevisPending.mockResolvedValue({ alerts: [] });
+  dashboardApi.getPublicDevisPending.mockResolvedValue({ alerts: [] });
   const empty = renderCard();
-  await act(() => api.getPublicDevisPending.mock.results.at(-1).value);
+  await act(() => dashboardApi.getPublicDevisPending.mock.results.at(-1).value);
   expectBare();
   empty.unmount();
 
-  api.getPublicDevisPending.mockRejectedValue(new Error('boom'));
+  dashboardApi.getPublicDevisPending.mockRejectedValue(new Error('boom'));
   renderCard();
-  await act(() => api.getPublicDevisPending.mock.results.at(-1).value.catch(() => {}));
+  await act(() => dashboardApi.getPublicDevisPending.mock.results.at(-1).value.catch(() => {}));
   expectBare();
 });
 
 test('rules 5-6 — one row per request, in the server order, with name · lodging, the stay dates and « Reçue il y a … »', async () => {
-  api.getPublicDevisPending.mockResolvedValue({
+  dashboardApi.getPublicDevisPending.mockResolvedValue({
     alerts: [request(), request({ id: 42, devisNumber: 'D-2026-042', clientName: 'Marie Durand', propertyName: '', createdAt: hoursAgo(26) })],
   });
   renderCard();
@@ -84,7 +81,7 @@ test('rules 5-6 — one row per request, in the server order, with name · lodgi
 });
 
 test('rule 7 — a row is a link named for the devis, opening it with « Retour » to the home', async () => {
-  api.getPublicDevisPending.mockResolvedValue({ alerts: [request()] });
+  dashboardApi.getPublicDevisPending.mockResolvedValue({ alerts: [request()] });
   renderCard();
   const link = await screen.findByRole('link', { name: 'Ouvrir le devis D-2026-041 de Jean Dupont' });
   expect(link).toHaveAttribute('href', '/reservations/new?mode=devis&devisId=41&from=%2F');
@@ -93,27 +90,27 @@ test('rule 7 — a row is a link named for the devis, opening it with « Retour 
 });
 
 test('rule 6 — a request with no creation time has no « Reçue » line', async () => {
-  api.getPublicDevisPending.mockResolvedValue({ alerts: [request({ createdAt: '' })] });
+  dashboardApi.getPublicDevisPending.mockResolvedValue({ alerts: [request({ createdAt: '' })] });
   renderCard();
   const link = await screen.findByRole('link', { name: /^Ouvrir le devis / });
   expect(link).not.toHaveTextContent('Reçue');
 });
 
 test('rule 5 — thirty requests are thirty rows, no cap', async () => {
-  api.getPublicDevisPending.mockResolvedValue({ alerts: Array.from({ length: 30 }, (_, i) => request({ id: 100 + i, devisNumber: `D-${i}` })) });
+  dashboardApi.getPublicDevisPending.mockResolvedValue({ alerts: Array.from({ length: 30 }, (_, i) => request({ id: 100 + i, devisNumber: `D-${i}` })) });
   renderCard();
   expect(await screen.findAllByRole('link', { name: /^Ouvrir le devis / })).toHaveLength(30);
 });
 
 test('rule 8 — « Voir les devis » opens the list filtered on website requests', async () => {
-  api.getPublicDevisPending.mockResolvedValue({ alerts: [request()] });
+  dashboardApi.getPublicDevisPending.mockResolvedValue({ alerts: [request()] });
   renderCard();
   await userEvent.click(await screen.findByRole('button', { name: 'Voir les devis' }));
   expect(screen.getByTestId('where')).toHaveTextContent('/devis?origin=public');
 });
 
 test('rule 7 — a request with no devis number is still named: « Ouvrir le devis de X », no double space', async () => {
-  api.getPublicDevisPending.mockResolvedValue({ alerts: [request({ devisNumber: '' })] });
+  dashboardApi.getPublicDevisPending.mockResolvedValue({ alerts: [request({ devisNumber: '' })] });
   renderCard();
   expect(await screen.findByRole('link', { name: 'Ouvrir le devis de Jean Dupont' })).toBeInTheDocument();
 });
@@ -121,12 +118,12 @@ test('rule 7 — a request with no devis number is still named: « Ouvrir le dev
 test('rule 9 — refetches every 5 minutes: a request handled elsewhere leaves its row, the card stays', async () => {
   vi.useFakeTimers();
   try {
-    api.getPublicDevisPending.mockResolvedValueOnce({ alerts: [request()] }).mockResolvedValueOnce({ alerts: [] });
+    dashboardApi.getPublicDevisPending.mockResolvedValueOnce({ alerts: [request()] }).mockResolvedValueOnce({ alerts: [] });
     renderCard();
     await act(async () => { await Promise.resolve(); });
     expect(screen.getByText('Jean Dupont · La Granja')).toBeInTheDocument();
     await act(async () => { await vi.advanceTimersByTimeAsync(5 * 60 * 1000); });
-    expect(api.getPublicDevisPending).toHaveBeenCalledTimes(2);
+    expect(dashboardApi.getPublicDevisPending).toHaveBeenCalledTimes(2);
     expect(screen.queryByText('Jean Dupont · La Granja')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Voir les devis' })).toBeInTheDocument();
   } finally {

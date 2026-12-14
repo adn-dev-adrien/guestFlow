@@ -5,6 +5,7 @@
 
 process.env.DB_PATH = ':memory:';
 
+const { isControllerPart } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -13,14 +14,14 @@ const Module = require('node:module');
 const Database = require('better-sqlite3');
 
 const {
-  monthPrefix, nextNumberForPrefix, repairNumberlessReservations,
-} = require('../utils/reservationNumber');
-const reservationsModelFactory = require('../models/reservationsModel');
-const devisModelFactory = require('../models/devisModel');
-const propertyIcalModel = require('../models/propertyIcalModel');
+  monthPrefix, nextNumberForPrefix,
+} = require('../domains/reservations/utils/reservationNumber');
+const reservationsModelFactory = require('../domains/reservations/models/reservationsModel');
+const devisModelFactory = require('../domains/devis/models/devisModel');
+const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const { globalFetch } = require('./icalFetchFixture');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const PREFIX = monthPrefix(new Date());
@@ -30,8 +31,6 @@ const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 function realSchemaDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
-  db.exec('ALTER TABLE reservations ADD COLUMN reservationNumber TEXT');
-  db.exec('CREATE UNIQUE INDEX ux_reservations_reservationNumber ON reservations(reservationNumber) WHERE reservationNumber IS NOT NULL');
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
   return db;
@@ -140,6 +139,7 @@ test('rule 13 — an iCal booking imported after a cancellation is created and n
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
+    if (!isControllerPart(this.filename)) return origRequire.call(this, id);
     if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
     return origRequire.call(this, id);
   };
@@ -161,9 +161,9 @@ function loadController() {
     ...QUOTE, nights: 3, optionLines: [], resourceLines: [], nightlyBreakdown: [], midStayExtrasLines: [], error: null,
   };
   return withMocks({
-    '../utils/pricing': { calculateReservationQuote: () => ({ ...quote }) },
+    '../../pricing/utils/pricing': { calculateReservationQuote: () => ({ ...quote }) },
   }, () => {
-    const p = '../controllers/reservationsController';
+    const p = '../domains/reservations/controllers/reservationsController';
     delete require.cache[require.resolve(p)];
     return require(p);
   });
@@ -197,7 +197,7 @@ test('rule 13 — create after a cancellation answers 200 with the next number (
 test('rule 13 — a creation that fails half-way leaves no stay behind', () => {
   const controller = loadController();
   const db = bootDb();
-  const reservationsModel = require('../models/reservationsModel');
+  const reservationsModel = require('../domains/reservations/models/reservationsModel');
   const before = db.prepare('SELECT COUNT(*) AS n FROM reservations').get().n;
   const original = reservationsModel.insertNights;
   reservationsModel.insertNights = () => { throw new Error('disk full'); };
@@ -211,27 +211,3 @@ test('rule 13 — a creation that fails half-way leaves no stay behind', () => {
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM reservations').get().n, before, 'the insert was rolled back');
 });
 
-// ── rule 14: the one-shot repair ─────────────────────────────────────────────
-
-test('rule 14 — numberless stays get a number, a history line, and are reported; devis and cancelled untouched', () => {
-  const db = realSchemaDb();
-  seedCancelledMax(db);
-  // The repair reads the month from the stored string, and PREFIX is the local month: a UTC stamp would miss it in
-  // the first hour of a month (audit R21-S3).
-  const [arrival, departure, devisStart, devisEnd] = [inDays(120), inDays(122), inDays(127), inDays(129)];
-  const ghost = db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, createdAt)
-                            VALUES ('reservation', 1, 1, ?, ?, datetime('now', 'localtime'))`).run(arrival, departure).lastInsertRowid;
-  db.prepare(`INSERT INTO reservations (kind, devisNumber, propertyId, clientId, startDate, endDate, createdAt)
-              VALUES ('devis', '2026-10-004', 1, 1, ?, ?, datetime('now', 'localtime'))`).run(devisStart, devisEnd);
-
-  const repaired = repairNumberlessReservations(db);
-  assert.deepEqual(repaired, [{
-    id: Number(ghost), reservationNumber: `${PREFIX}003`, propertyId: 1, startDate: arrival, endDate: departure,
-  }]);
-  const history = db.prepare('SELECT eventType, changedFields FROM reservation_history WHERE reservationId = ?').get(ghost);
-  assert.equal(history.eventType, 'update');
-  assert.match(JSON.parse(history.changedFields)[0].to, new RegExp(`^${PREFIX}003`));
-  assert.equal(db.prepare("SELECT reservationNumber FROM reservations WHERE kind = 'devis'").get().reservationNumber, null);
-
-  assert.deepEqual(repairNumberlessReservations(db), [], 'idempotent');
-});

@@ -48,8 +48,8 @@ test('rule 2 — a doubly mapped file fails with its path and both components', 
 
 test('rule 2 — the analysed set: sources only, no tests, node_modules, build output or vendored code', async () => {
   const { isAnalysed } = await load('scripts/architecture/extract.mjs');
-  for (const f of ['server/src/routes/clients.js', 'client/src/App.jsx', 'control-plane/server/src/app.js', 'integrations/wordpress/guestflow-booking/includes/class-gf-cache.php',
-    'server/src/plugins/example-plugin/apps/web/src/App.jsx', 'server/src/controllers/public/publicHttp.js']) assert.ok(isAnalysed(f), f);
+  for (const f of ['server/src/domains/clients/routes/clients.js', 'client/src/App.jsx', 'control-plane/server/src/app.js', 'integrations/wordpress/guestflow-booking/includes/class-gf-cache.php',
+    'server/src/plugins/example-plugin/apps/web/src/App.jsx', 'server/src/middleware/publicHttp.js']) assert.ok(isAnalysed(f), f);
   for (const f of ['server/src/tests/x.unit.test.js', 'client/src/__tests__/A.test.jsx', 'server/src/plugins/example-plugin/tests/a.test.js', 'client/dist/a.js', 'integrations/wordpress/guestflow-booking/vendor/a.php',
     'client/vite.config.js', 'scripts/prepush.mjs', 'e2e/specs/a.spec.js', 'server/node_modules/x/index.js']) assert.ok(!isAnalysed(f), f);
 });
@@ -114,27 +114,28 @@ test('rule 2 — a brand-new file under a known folder is unmapped on the real m
   assert.ok(!model.components.some((c) => c.paths.some((p) => /\*\*$/.test(p) && /^(?:server\/src\/utils|control-plane\/server\/src|client\/src)\/\*\*$/.test(p))), 'no component claims a whole source tree');
 });
 
-test('rule 2 — files land in their true domain on the real model: mailers in e-mails, a plugin guard in the plugin host, a migration in its domain', async () => {
+test('rule 2 — files land in their true domain on the real model: mailers in e-mails, a plugin guard in the plugin host, a boot migration in the boot root', async () => {
   const { mapFiles } = await load('scripts/architecture/check.mjs');
   const model = await load('docs/architecture/model.mjs');
   const expected = {
-    'server/src/utils/invoiceMail.js': 'api/emails',
-    'server/src/utils/accountMailer.js': 'api/emails',
-    'server/src/middleware/requirePlugin.js': 'api/plugin-host',
-    'server/src/middleware/requireSelfManagedPlugins.js': 'api/plugin-host',
-    'server/src/utils/servedPersonsOptionMigration.js': 'api/catalogue',
-    'server/src/utils/vatRegimeMigration.js': 'api/finance',
-    'server/src/utils/migrateJ7BathLine.js': 'api/emails',
-    'server/src/utils/pluginReconciler.js': 'api/payments',
-    'server/src/utils/cardOccurrences.js': 'api/reservations',
-    'server/src/utils/platformStatementReadout.js': 'api/finance',
-    'server/src/utils/termsRenderer.js': 'api/settings-system',
-    'server/src/utils/welcomePack.js': 'api/reservations',
-    'server/src/utils/catalogueFormat.js': 'api/catalogue',
+    'server/src/domains/emails/utils/invoiceMail.js': 'api/emails',
+    'server/src/domains/emails/utils/accountMailer.js': 'api/emails',
+    'server/src/plugins/hostSupport/pluginGovernance.js': 'api/plugin-host',
+    'server/src/middleware/requireSelfManagedPlugins.js': 'api/http-entry',
+    'server/src/migrations/directPaymentMigration.js': 'api/boot',
+    'server/src/migrations/steps/baselineSeeds.js': 'api/boot',
+    'server/src/domains/payments/utils/pluginReconciler.js': 'api/payments',
+    'server/src/domains/reservations/utils/cardOccurrences.js': 'api/reservations',
+    'server/src/domains/finance/utils/platformStatementReadout.js': 'api/finance',
+    'server/src/domains/settings/utils/termsRenderer.js': 'api/settings',
+    'server/src/domains/reservations/utils/welcomePack.js': 'api/reservations',
+    'server/src/domains/catalogue/utils/catalogueFormat.js': 'api/catalogue',
     'server/src/database.js': 'api/persistence',
+    'server/src/db/bootstrap.js': 'api/boot',
+    'server/src/migrations/steps/sinceV4300.js': 'api/boot',
     'client/src/components/UpdateAvailableAlert.jsx': 'management/dashboard-ui',
     'client/src/components/MonthlyRevenueChart.jsx': 'management/finance-ui',
-    'client/src/components/PlatformChip.jsx': 'management/catalogue-ui',
+    'client/src/components/PlatformChip.jsx': 'management/ui-kit',
     'client/src/components/ConfirmDialog.jsx': 'management/ui-kit',
   };
   const r = mapFiles(Object.keys(expected), model.components, model.precedence);

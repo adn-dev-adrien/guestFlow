@@ -8,11 +8,9 @@ import SasGateAccessStep from '../SasGateAccessStep';
 // specs/guest-app/gate-access-sowel-connector.md §3.5 rule 24b — « Partager » hands the gate link to the
 // phone's native share sheet; « Copier le lien » stands in where there is none.
 
-vi.mock('../../../api', () => ({
-  default: { getReservationGateAccess: vi.fn() },
-}));
+vi.mock('../../../services/reservationsApi', () => ({ reservationsApi: { getReservationGateAccess: vi.fn() } }));
 
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 
 const URL = 'https://acces.domainesolio.com/#i=4K7M9QT2';
 
@@ -32,7 +30,7 @@ const setNavigator = (key, value) =>
   Object.defineProperty(navigator, key, { value, configurable: true, writable: true });
 
 beforeEach(() => {
-  vi.mocked(api.getReservationGateAccess).mockReset();
+  vi.mocked(reservationsApi.getReservationGateAccess).mockReset();
 });
 
 afterEach(() => {
@@ -43,7 +41,7 @@ afterEach(() => {
 test('shares the link that carries the key through the native share sheet', async () => {
   const share = vi.fn().mockResolvedValue(undefined);
   setNavigator('share', share);
-  api.getReservationGateAccess.mockResolvedValue({ sas: sas() });
+  reservationsApi.getReservationGateAccess.mockResolvedValue({ sas: sas() });
   render(<SasGateAccessStep reservationId={42} available portalCode="" />);
 
   // The QR stays beside the button.
@@ -57,7 +55,7 @@ test('shares the link that carries the key through the native share sheet', asyn
 
 test('a dismissed share sheet leaves the step as it was', async () => {
   setNavigator('share', vi.fn().mockRejectedValue(Object.assign(new Error('abort'), { name: 'AbortError' })));
-  api.getReservationGateAccess.mockResolvedValue({ sas: sas() });
+  reservationsApi.getReservationGateAccess.mockResolvedValue({ sas: sas() });
   render(<SasGateAccessStep reservationId={42} available portalCode="" />);
 
   await userEvent.click(await screen.findByRole('button', { name: 'Partager' }));
@@ -69,7 +67,7 @@ test('without a share sheet, the link is copied instead', async () => {
   setNavigator('share', undefined);
   const writeText = vi.fn().mockResolvedValue(undefined);
   setNavigator('clipboard', { writeText });
-  api.getReservationGateAccess.mockResolvedValue({ sas: sas() });
+  reservationsApi.getReservationGateAccess.mockResolvedValue({ sas: sas() });
   render(<SasGateAccessStep reservationId={42} available portalCode="" />);
 
   await userEvent.click(await screen.findByRole('button', { name: 'Copier le lien' }));
@@ -79,7 +77,7 @@ test('without a share sheet, the link is copied instead', async () => {
 
 test('no link, no share button: the code alone is dictated', async () => {
   setNavigator('share', vi.fn());
-  api.getReservationGateAccess.mockResolvedValue({ sas: sas({ url: null, qrDataUri: null }) });
+  reservationsApi.getReservationGateAccess.mockResolvedValue({ sas: sas({ url: null, qrDataUri: null }) });
   render(<SasGateAccessStep reservationId={42} available portalCode="" />);
 
   expect(await screen.findByText('4K7M-9QT2')).toBeTruthy();

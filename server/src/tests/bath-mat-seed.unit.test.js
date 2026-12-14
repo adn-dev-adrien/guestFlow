@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { ensureDefaultBathMatOption, SEED_DEFINITION } = require('../utils/bathMatSeed');
+const { ensureDefaultBathMatOption, SEED_DEFINITION } = require('../domains/catalogue/models/bathMatSeed');
 
 // Strict mirror of bathroom-linen-seed.unit.test.js, swapping the flag column + autoOptionType.
 // specs/linen/laundry-bath-mat.md §3 rule 1.

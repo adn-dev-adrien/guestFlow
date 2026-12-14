@@ -3,9 +3,9 @@ const assert = require('node:assert/strict');
 
 // specs/accounting/finance-dashboard-redesign.md rules 1-2 — the window of the Suivi financier: the exercise, one
 // of its months, or a custom du / au; an invalid custom window is refused with the page's message.
-const { resolveWindow, MESSAGES } = require('../utils/financeWindow');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { resolveWindow, MESSAGES } = require('../domains/finance/utils/financeWindow');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 /** `YYYY-MM-DD`, `days` after today: a custom window lies within five years of today (rule 13 of reservations-backend-mvc). */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);

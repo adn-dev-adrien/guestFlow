@@ -30,14 +30,14 @@ const { parisIso, parisMonthOf, parisMonthBounds } = require('../plugins/online-
 const { createBankTransactionsModel } = require('../plugins/online-payment/reconciliation/bankTransactionsModel');
 const { createReconciliationModel } = require('../plugins/online-payment/reconciliation/reconciliationModel');
 const { setAcquiringSinceForTests } = require('../plugins/online-payment/reconciliation/qontoAcquiring');
-const { buildLedger } = require('../utils/reservationLedger');
-const { parseGroup } = require('../utils/arrivalPaymentGroup');
-const paymentLinks = require('../models/paymentLinksModel');
-const installmentsModel = require('../models/installmentsModel');
+const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
+const { parseGroup } = require('../domains/reservations/utils/arrivalPaymentGroup');
+const paymentLinks = require('../domains/payments/models/paymentLinksModel');
+const installmentsModel = require('../domains/payments/models/installmentsModel');
 const registry = require('../plugins/sdk/registry');
 const loader = require('../plugins/loader');
 const { createContext } = require('../plugins/sdk/createContext');
-const { publicTreeNotFound } = require('../controllers/public/publicHttp');
+const { publicTreeNotFound } = require('../middleware/publicHttp');
 
 const CONTRACT = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'accounting-receipts-contract-v1.json'), 'utf8'));
 

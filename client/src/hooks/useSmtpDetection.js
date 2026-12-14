@@ -9,7 +9,7 @@
  * turned off, or a request refused (a read-only instance), says nothing: 'idle'.
  */
 import { useEffect, useState } from 'react';
-import api from '../api';
+import { settingsApi } from '../services/settingsApi';
 
 const IDLE = { status: 'idle', provider: null, message: '' };
 
@@ -24,7 +24,7 @@ export default function useSmtpDetection(address, enabled, { delayMs = 500 } = {
     const ask = async () => {
       let r = null;
       try {
-        r = await api.detectSmtp(target);
+        r = await settingsApi.detectSmtp(target);
       } catch {
         r = null;
       }

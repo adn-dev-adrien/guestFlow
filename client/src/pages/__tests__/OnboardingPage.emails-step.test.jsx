@@ -6,17 +6,22 @@ import { vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getOnboarding: vi.fn(), saveOnboardingCompany: vi.fn(), saveOnboardingProperty: vi.fn(), saveOnboardingPlugins: vi.fn(),
-    saveOnboardingEmails: vi.fn(), completeOnboarding: vi.fn(), previewEmailDraft: vi.fn(), getEmailReadiness: vi.fn(),
+vi.mock('../../services/emailsApi', () => ({ __esModule: true, emailsApi: { previewEmailDraft: vi.fn(), getEmailReadiness: vi.fn() } }));
+vi.mock('../../services/settingsApi', () => ({
+  __esModule: true, settingsApi: {
+    getOnboarding: vi.fn(),
+    saveOnboardingCompany: vi.fn(),
+    saveOnboardingProperty: vi.fn(),
+    saveOnboardingPlugins: vi.fn(),
+    saveOnboardingEmails: vi.fn(),
+    completeOnboarding: vi.fn(),
   },
 }));
 const refresh = vi.fn().mockResolvedValue();
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ refresh }) }));
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
+import { settingsApi } from '../../services/settingsApi';
 import OnboardingPage from '../OnboardingPage';
 
 const EMAILS = {
@@ -31,14 +36,14 @@ const EMAILS = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getOnboarding.mockResolvedValue({ open: true, company: { name: 'Les Prés', email: 'a@b.fr' }, emails: EMAILS, plugins: [] });
-  api.saveOnboardingCompany.mockResolvedValue({});
-  api.saveOnboardingProperty.mockResolvedValue({ id: 1 });
-  api.saveOnboardingPlugins.mockResolvedValue({ results: [] });
-  api.saveOnboardingEmails.mockResolvedValue({});
-  api.previewEmailDraft.mockResolvedValue({ subject: 'À vendredi, au Gîte des Prés', body: 'Bonjour Camille,', sample: true });
-  api.getEmailReadiness.mockResolvedValue({ items: [{ id: 'company.phone', label: 'Téléphone de l’entreprise', target: { path: '/settings/etablissement' } }], soonCount: 0 });
-  api.completeOnboarding.mockResolvedValue({ open: false });
+  settingsApi.getOnboarding.mockResolvedValue({ open: true, company: { name: 'Les Prés', email: 'a@b.fr' }, emails: EMAILS, plugins: [] });
+  settingsApi.saveOnboardingCompany.mockResolvedValue({});
+  settingsApi.saveOnboardingProperty.mockResolvedValue({ id: 1 });
+  settingsApi.saveOnboardingPlugins.mockResolvedValue({ results: [] });
+  settingsApi.saveOnboardingEmails.mockResolvedValue({});
+  emailsApi.previewEmailDraft.mockResolvedValue({ subject: 'À vendredi, au Gîte des Prés', body: 'Bonjour Camille,', sample: true });
+  emailsApi.getEmailReadiness.mockResolvedValue({ items: [{ id: 'company.phone', label: 'Téléphone de l’entreprise', target: { path: '/settings/etablissement' } }], soonCount: 0 });
+  settingsApi.completeOnboarding.mockResolvedValue({ open: false });
 });
 
 const next = () => fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
@@ -64,7 +69,7 @@ test('rule 21: « Emails » is pre-filled and previews the J-2 of a sample stay 
   const gite = within(screen.getByRole('region', { name: 'Gîte des Prés' }));
   fireEvent.click(gite.getByRole('radio', { name: 'à la Gîte des Prés' }));
   fireEvent.change(gite.getByLabelText('Adresse'), { target: { value: '12 chemin des Prés' } });
-  await waitFor(() => expect(api.previewEmailDraft).toHaveBeenLastCalledWith({
+  await waitFor(() => expect(emailsApi.previewEmailDraft).toHaveBeenLastCalledWith({
     stableKey: 'arrival_reminder_1d', reservationId: 'sample', propertyId: 1,
     draft: {
       settings: { companyPhone: '06 12 34 56 78', smtpFromName: 'Les Prés' },
@@ -74,7 +79,7 @@ test('rule 21: « Emails » is pre-filled and previews the J-2 of a sample stay 
   }));
   next();
   await screen.findByText('Étape 5 sur 5');
-  expect(api.saveOnboardingEmails).toHaveBeenCalledWith(expect.objectContaining({
+  expect(settingsApi.saveOnboardingEmails).toHaveBeenCalledWith(expect.objectContaining({
     properties: [
       expect.objectContaining({ id: 1, nameArticle: 'à la', address: '12 chemin des Prés' }),
       expect.objectContaining({ id: 2, address: '1 place du Village' }),
@@ -89,5 +94,5 @@ test('rule 21: every field can be skipped', async () => {
   fireEvent.change(screen.getByLabelText('Téléphone'), { target: { value: '' } });
   next();
   expect(await screen.findByText('Étape 5 sur 5')).toBeInTheDocument();
-  expect(api.saveOnboardingEmails).toHaveBeenCalledWith(expect.objectContaining({ phone: '' }));
+  expect(settingsApi.saveOnboardingEmails).toHaveBeenCalledWith(expect.objectContaining({ phone: '' }));
 });

@@ -8,10 +8,10 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, row, beer, todayIso, addDaysToIsoDate } = require('./saleRound1Fixtures');
-const extraSale = require('../utils/extraSale');
-const ctrl = require('../controllers/reservationsController');
-const { storedBody } = require('../utils/stayOrderLines');
-const { stayOpenCents } = require('../utils/saleDetail');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
+const { stayOpenCents } = require('../domains/catalogue/utils/saleDetail');
 
 const at = (id, time, offset = 0) => new Date(`${addDaysToIsoDate(row(id).startDate, offset)}T${time}:00`);
 const respond = () => ({ status() { return this; }, json() { return this; } });

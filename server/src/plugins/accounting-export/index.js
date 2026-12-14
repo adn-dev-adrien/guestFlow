@@ -16,8 +16,9 @@ const { create: createSynthesisModel } = require('./synthesisModel');
 const { create: createSynthesisController } = require('./synthesisController');
 const sdk = require('../sdk');
 const { csvJournal } = require('./accountingExport');
+const { copySettingsFromAppSettings } = require('./migrations');
 const {
-  PLUGIN_ID, KEYS, DEFAULTS, declaredSettings, createAccountSettings, readTtcSplitFrom, storeTtcSplitFrom, storeLastCsvExport,
+  PLUGIN_ID, DEFAULTS, declaredSettings, createAccountSettings, readTtcSplitFrom, storeTtcSplitFrom, storeLastCsvExport,
   storeStayClosingFrom,
 } = require('./settings');
 
@@ -39,23 +40,6 @@ const { journalEntries } = sdk.coreModule('accountingOutput');
 
 const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
 const tableColumns = (db, name) => new Set(db.prepare(`PRAGMA table_info(${name})`).all().map((c) => c.name));
-
-// Rules 19, 28 — the four settings used to be `app_settings` columns. Copied once, when the plugin
-// key is still empty; empty values are skipped. The old columns stay in place, unread.
-function copySettingsFromAppSettings(db) {
-  if (!hasTable(db, 'app_settings') || !hasTable(db, 'plugin_settings')) return;
-  const cols = tableColumns(db, 'app_settings');
-  const keys = KEYS.filter((key) => cols.has(key));
-  if (keys.length === 0) return;
-  const row = db.prepare(`SELECT ${keys.join(', ')} FROM app_settings WHERE id = 1`).get();
-  if (!row) return;
-  const insert = db.prepare('INSERT OR IGNORE INTO plugin_settings (plugin_id, key, value) VALUES (?, ?, ?)');
-  keys.forEach((key) => {
-    const value = row[key];
-    if (value === null || value === undefined || String(value) === '') return;
-    insert.run(id, key, String(value));
-  });
-}
 
 // Rule 22 — the platform rows that carry a commission account or a « TVA déductible » box.
 function configuredPlatformCount(db) {
@@ -172,16 +156,8 @@ function register(ctx) {
     // columns go back to their defaults too: the copy migration is forgotten with the erasure and
     // reruns at the next install, so it must not find the erased values there.
     purge: (db) => {
-      db.prepare('UPDATE platforms SET commissionAccountNumber = NULL, hasVatOnCommission = 0').run();
-      if (tableColumns(db, 'platforms').has('commissionVatRegime')) db.prepare("UPDATE platforms SET commissionVatRegime = 'no_vat'").run();
-      if (hasTable(db, 'app_settings')) {
-        const cols = tableColumns(db, 'app_settings');
-        const keys = KEYS.filter((key) => cols.has(key));
-        if (keys.length > 0) {
-          db.prepare(`UPDATE app_settings SET ${keys.map((key) => `${key} = ?`).join(', ')} WHERE id = 1`)
-            .run(...keys.map((key) => DEFAULTS[key]));
-        }
-      }
+      sdk.core.platforms.clearCommissionAccounting(db);
+      sdk.core.settings.resetLegacyColumns(db, DEFAULTS);
     },
   });
 }

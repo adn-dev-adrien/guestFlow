@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const localEnv = require('../../../utils/localEnv');
+const localEnv = require('../../../domains/settings/utils/localEnv');
 const { register } = require('..');
 
 test('rule 24: the key is created at boot and the log line does not claim server/.env.local', () => {

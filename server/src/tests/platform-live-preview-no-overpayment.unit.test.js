@@ -12,7 +12,7 @@ const call = (fn, req) => new Promise((resolve) => fn(req, { status() { return t
 ['Airbnb', 'Gîtes de France'].forEach((platform, index) => {
   test(`rule 16 — ${platform}: the solde paid, the price lowered, the live preview holds no trop-perçu`, async () => {
     const db = require('../database');
-    const controller = require('../controllers/reservationsController');
+    const controller = require('../domains/reservations/controllers/reservationsController');
     db.prepare(`INSERT OR IGNORE INTO properties (id, name, maxGuests, touristTaxMode, touristTaxPerDayPerPerson, depositEnabled)
                 VALUES (1, 'Gîte', 8, 'per_day_per_person', 1, 0)`).run();
     if (!index) db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight) VALUES (1, 'Standard', 100)").run();

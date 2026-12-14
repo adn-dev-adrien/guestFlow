@@ -6,9 +6,9 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { stay, row, beer, addDaysToIsoDate } = require('./saleRound1Fixtures');
-const extraSale = require('../utils/extraSale');
-const controller = require('../controllers/reservationsController');
-const { withNow } = require('../utils/localDate');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const { withNow } = require('../shared/localDate');
 
 const at = (id, time, offset = 0) => new Date(`${addDaysToIsoDate(row(id).startDate, offset)}T${time}:00`);
 const c = (v) => Math.round(Number(v || 0) * 100);

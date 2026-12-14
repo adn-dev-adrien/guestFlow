@@ -7,8 +7,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { freshDb } = require('./guestEmailSequenceFixtures');
-const { applyProductisationSchema } = require('../utils/productisationMigration');
-const { buildController, activeSummary, failureReason } = require('../controllers/onboardingController');
+const { applyProductisationSchema } = require('./helpers/solioProductisation');
+const { buildController, activeSummary, failureReason } = require('../domains/settings/controllers/onboardingController');
 
 function call(handler, req) {
   return new Promise((resolve) => {

@@ -11,8 +11,8 @@ if (requirePlugins(['domain-privatization'])) {
   const registry = require('../../sdk/registry');
   const { createContext } = require('../../sdk/createContext');
   const plugin = require('../index');
-  const { buildContext } = require('../../../utils/emailContextBuilder');
-  const { renderTemplate } = require('../../../utils/emailTemplateRenderer');
+  const { buildContext } = require('../../../domains/emails/utils/emailContextBuilder');
+  const { renderTemplate } = require('../../../domains/emails/utils/emailTemplateRenderer');
 
   const ID = 'domain-privatization';
   let stay;

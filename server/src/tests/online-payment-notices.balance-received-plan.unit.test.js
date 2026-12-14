@@ -6,14 +6,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const f = require('./ledgerFixture');
-const { buildController } = require('../controllers/emailsController');
-const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
-const { buildContext } = require('../utils/emailContextBuilder');
-const { loadReservationGraph } = require('../utils/reservationEmailGraph');
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
-const { runBalanceReceivedAmountMigration } = require('../utils/migrateBalanceReceivedAmount');
-const { buildModel: buildInstallmentsModel } = require('../models/installmentsModel');
-const { balanceReceivedRefusal } = require('../utils/paymentsReceived');
+const { buildController } = require('../domains/emails/controllers/emailsController');
+const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+const { loadReservationGraph } = require('../domains/reservations/utils/reservationEmailGraph');
+const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { buildModel: buildInstallmentsModel } = require('../domains/payments/models/installmentsModel');
+const { balanceReceivedRefusal } = require('../domains/payments/utils/paymentsReceived');
 
 const { db } = f;
 f.seed();
@@ -49,7 +48,7 @@ test('rule 9 — the receipt of a plan whose last échéance is paid names the p
 });
 
 test('rule 9 — the AUTOMATIC receipt of a plan whose last échéance is paid leaves with the plan\'s amount, and the manual guard does not touch it', async () => {
-  const { buildGatedStayMailSender } = require('../utils/reservationEmailSender');
+  const { buildGatedStayMailSender } = require('../domains/reservations/utils/reservationEmailSender');
   const id = planStay({ paid: 2 });
   db.prepare("UPDATE clients SET email = 'camille@example.test' WHERE id = 1").run();
   assert.equal(balanceReceivedRefusal(db, planStay({ paid: 1 })).error, 'BALANCE_NOT_PAID', 'the manual guard refuses an open plan…');
@@ -78,20 +77,6 @@ test('rule 9 — a plain balance still names its balance', () => {
   assert.match(render(id, 'fr'), /187/);
 });
 
-test('rule 9 — the migration rewrites the previous shipped default only, once', () => {
-  const t = shipped();
-  const row = db.prepare("SELECT id FROM email_templates WHERE stableKey = 'balance_received'").get();
-  const before = t.body.split('{{balanceReceivedAmount}}').join('{{balanceAmount}}');
-  const beforeEn = t.bodyEn.split('{{balanceReceivedAmount}}').join('{{balanceAmount}}');
-  db.prepare('UPDATE email_templates SET body = ?, bodyEn = ? WHERE id = ?').run(before, beforeEn, row.id);
-  assert.equal(runBalanceReceivedAmountMigration(db), 2);
-  assert.equal(db.prepare('SELECT body FROM email_templates WHERE id = ?').get(row.id).body, t.body);
-  assert.equal(runBalanceReceivedAmountMigration(db), 0, 'idempotent');
-  db.prepare('UPDATE email_templates SET body = ? WHERE id = ?').run(`${before}\nMon mot.`, row.id);
-  assert.equal(runBalanceReceivedAmountMigration(db), 0, 'a reworded body is left alone');
-  db.prepare('UPDATE email_templates SET body = ? WHERE id = ?').run(t.body, row.id);
-});
-
 test('rule 10 — a manual « Solde reçu » is refused while the balance is open, allowed once paid or the plan complete', () => {
   assert.equal(balanceReceivedRefusal(db, f.createStay()).error, 'BALANCE_NOT_PAID');
   const paid = f.createStay();
@@ -102,9 +87,9 @@ test('rule 10 — a manual « Solde reçu » is refused while the balance is ope
 });
 
 test('rule 10 — the preview carries the refusal and the send answers 409; a paid stay is not refused', async () => {
-  const templatesModel = require('../models/emailTemplatesModel');
-  const logModel = require('../models/emailLogModel');
-  const settingsModel = require('../models/settingsModel');
+  const templatesModel = require('../domains/emails/models/emailTemplatesModel');
+  const logModel = require('../domains/emails/models/emailLogModel');
+  const settingsModel = require('../domains/settings/models/settingsModel');
   const controller = buildController({
     database: db, templatesModel, logModel, settingsModel,
     emailServiceFactory: () => ({ isConfigured: true, send: async () => ({ accepted: ['x'] }), sendTest: async () => ({}) }),

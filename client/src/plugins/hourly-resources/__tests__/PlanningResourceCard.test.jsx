@@ -8,18 +8,14 @@ import { MemoryRouter } from 'react-router';
 import PlanningResourceCard from '../PlanningResourceCard';
 import { countResourceTasks } from '../planningTasks';
 import { loadResourceDays } from '../planningDays';
-import api from '../../../api';
+import { calendarApi } from '../../../services/calendarApi';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { localIsoDate } from '../localDate';
 
 // The plugins' slots need the auth context: this card renders none of them here.
 vi.mock('../../sdk/Slot', () => ({ default: () => null, Contribution: ({ children }) => children }));
-vi.mock('../../../api', () => ({
-  default: {
-    setPlanningResourceCardDone: vi.fn().mockResolvedValue({ ok: true }),
-    getPlanningResourceCards: vi.fn(),
-    getResourceBookingPlanningEvents: vi.fn(),
-  },
-}));
+vi.mock('../../../services/calendarApi', () => ({ calendarApi: { setPlanningResourceCardDone: vi.fn().mockResolvedValue({ ok: true }), getPlanningResourceCards: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ reservationsApi: { getResourceBookingPlanningEvents: vi.fn() } }));
 vi.mock('../../../components/DialogProvider', () => ({ useToast: () => ({ showError: vi.fn() }) }));
 
 const SESSION = {
@@ -33,7 +29,7 @@ test('ticking a session saves it, then reloads the cards for the day counter', a
   expect(screen.getByText('15:00–16:00')).toBeInTheDocument();
   fireEvent.click(screen.getAllByRole('checkbox')[0]);
   await waitFor(() => expect(reload).toHaveBeenCalled());
-  expect(api.setPlanningResourceCardDone).toHaveBeenCalledWith({
+  expect(calendarApi.setPlanningResourceCardDone).toHaveBeenCalledWith({
     reservationId: 7, resourceId: 2, date: '2026-10-10', start: '15:00', done: true, kind: 'session',
   });
 });
@@ -62,10 +58,10 @@ test('the day counts the ignitions and the sessions, not the bookings', () => {
 });
 
 test('the cards of a window are keyed by day, each with its time', async () => {
-  api.getPlanningResourceCards.mockResolvedValue({ resourceCardsByDate: {
+  calendarApi.getPlanningResourceCards.mockResolvedValue({ resourceCardsByDate: {
     '2026-10-10': { items: [{ ...SESSION }, { ...SESSION, kind: 'ignition', time: '11:00', sessionStart: '15:00' }] },
   } });
-  api.getResourceBookingPlanningEvents.mockResolvedValue([{ id: 4, date: '2026-10-11', startTime: '18:00' }]);
+  reservationsApi.getResourceBookingPlanningEvents.mockResolvedValue([{ id: 4, date: '2026-10-11', startTime: '18:00' }]);
   const days = await loadResourceDays({ from: '2026-10-10', to: '2026-10-11' });
   expect(days['2026-10-10'].map((e) => [e.kind, e.time])).toEqual([['session', '15:00'], ['ignition', '11:00']]);
   expect(days['2026-10-11'].map((e) => [e.kind, e.time])).toEqual([['booking', '18:00']]);

@@ -8,12 +8,12 @@ const assert = require('node:assert/strict');
 
 const { freshDb, seedProperty, seedClient, seedReservation, settingsStub, mailer } = require('./guestEmailSequenceFixtures');
 const { call } = require('./emailTextsFixture');
-const { buildController: buildEmails } = require('../controllers/emailsController');
-const { buildController: buildTemplates } = require('../controllers/emailTemplatesController');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const emailLogModel = require('../models/emailLogModel');
-const emailPreferencesModel = require('../models/emailPreferencesModel');
-const guestEmailSendsModel = require('../models/guestEmailSendsModel');
+const { buildController: buildEmails } = require('../domains/emails/controllers/emailsController');
+const { buildController: buildTemplates } = require('../domains/emails/controllers/emailTemplatesController');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const emailLogModel = require('../domains/emails/models/emailLogModel');
+const emailPreferencesModel = require('../domains/emails/models/emailPreferencesModel');
+const guestEmailSendsModel = require('../domains/emails/models/guestEmailSendsModel');
 const { FAR_YEAR } = require('./farYearFixture');
 
 function setup() {
@@ -45,12 +45,6 @@ test('the history names the J+1 « Merci et avis »', async () => {
 
 test('the pending list names the J-7 « Préparation du séjour »', async () => {
   const { db, emails } = setup();
-  db.exec(`
-    ALTER TABLE reservations ADD COLUMN installmentsPaidAmount REAL NOT NULL DEFAULT 0;
-    ALTER TABLE reservations ADD COLUMN installmentsUnpaidAmount REAL NOT NULL DEFAULT 0;
-    ALTER TABLE reservations ADD COLUMN installmentsTarget REAL NOT NULL DEFAULT 0;
-    ALTER TABLE reservations ADD COLUMN installmentsLastPaidDate TEXT;
-  `);
   const res = await call(emails.pending, { query: { today: `${FAR_YEAR}-07-03` } });
   const row = res.body.find((r) => r.stableKey === 'arrival_reminder_7d' || /Préparation/.test(r.templateName));
   assert.ok(row, 'the J-7 is pending');

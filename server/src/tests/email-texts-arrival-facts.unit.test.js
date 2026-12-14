@@ -6,10 +6,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { setup } = require('./emailTextsFixture');
-const arrivalFactsModel = require('../models/propertyArrivalFactsModel');
-const { buildStayContent } = require('../utils/stayContentContext');
-const { buildContext } = require('../utils/emailContextBuilder');
-const { loadReservationGraph } = require('../utils/reservationEmailGraph');
+const arrivalFactsModel = require('../domains/reservations/models/propertyArrivalFactsModel');
+const { buildStayContent } = require('../domains/emails/utils/stayContentContext');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+const { loadReservationGraph } = require('../domains/reservations/utils/reservationEmailGraph');
 
 const FACTS = {
   address: '12 chemin des Prés, 42410 Pélussin',
@@ -73,7 +73,7 @@ test('rule 4: the neutral J-2 places the paragraphs; a template that does not na
     const graph = loadReservationGraph(db, reservationId);
     const ctx = buildContext({ ...graph, settings: { companyPhone: '06 12 34 56 78' }, lang: 'fr' });
     const t = db.prepare('SELECT * FROM email_templates WHERE stableKey = ?').get(key);
-    return require('../utils/emailTemplateRenderer').renderTemplate(t, ctx).body;
+    return require('../domains/emails/utils/emailTemplateRenderer').renderTemplate(t, ctx).body;
   };
   const before = render('arrival_reminder_1d');
   assert.doesNotMatch(before, /Adresse|Wi-Fi|\n\n\n/);

@@ -1,7 +1,7 @@
 // specs/pricing/pricing-components.md §3 rules 2 and 43 — TIMED OPTIONS (early check-in, late check-out): the unit's own tests.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { timeToDecimalHour, computeAutoTimedOptionContext, getLateCheckoutNextNightReferencePrice } = require('../utils/pricing/timedOptions');
+const { timeToDecimalHour, computeAutoTimedOptionContext, getLateCheckoutNextNightReferencePrice } = require('../domains/pricing/utils/pricing/timedOptions');
 
 test('timeToDecimalHour converts half-hour values', () => {
   assert.equal(timeToDecimalHour('15:30'), 15.5);
@@ -101,5 +101,5 @@ test('timeToDecimalHour reads H:MM and HH:MM:SS like the stay clock resolver', (
 });
 
 test('the devis helpers share the one timeToDecimalHour (rule 65)', () => {
-  assert.equal(require('../utils/devisHelpers').timeToDecimalHour, timeToDecimalHour);
+  assert.equal(require('../domains/devis/utils/devisHelpers').timeToDecimalHour, timeToDecimalHour);
 });

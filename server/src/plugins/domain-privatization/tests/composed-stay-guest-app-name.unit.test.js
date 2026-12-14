@@ -9,7 +9,7 @@ if (requirePlugins(['domain-privatization', 'guest-app'])) {
   const {
     LEAD, seedStay, addOption, sell, privatization, withOrdering,
   } = require('./composedStayGuestFixture');
-  const arrivalTimeChange = require('../../../utils/arrivalTimeChange');
+  const arrivalTimeChange = require('../../../domains/reservations/utils/arrivalTimeChange');
   const orderLabels = require('../../guest-app/orderLabels');
 
   const FAGOT = addOption({ id: 911, title: 'Fagot de bois', priceType: 'per_stay', price: 12 });

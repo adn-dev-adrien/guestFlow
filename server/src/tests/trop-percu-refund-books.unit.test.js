@@ -10,8 +10,8 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const { skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 // The stays hang on today: a literal date becomes a stay in the past.
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
@@ -24,10 +24,10 @@ function respond() {
 
 test('rule 36 — 465,60 € paid, reduced, 110,40 € refunded: every surface reads 355,20 €', { skip: skipWithout(['accounting-export']) }, async () => {
   const db = require('../database');
-  const controller = require('../controllers/reservationsController');
-  const refunds = require('../controllers/refundsController');
-  const financeModel = require('../models/financeModel');
-  const { recordStayPayment, depsFor } = require('../utils/stayPaymentRecorder');
+  const controller = require('../domains/reservations/controllers/reservationsController');
+  const refunds = require('../domains/finance/controllers/refundsController');
+  const financeModel = require('../domains/finance/models/financeModel');
+  const { recordStayPayment, depsFor } = require('../domains/reservations/utils/stayPaymentRecorder');
   const { create: createAccountingModel } = require('../plugins/accounting-export/accountingModel');
   const { entryToStructured } = require('../plugins/accounting-export/accountingExport');
 

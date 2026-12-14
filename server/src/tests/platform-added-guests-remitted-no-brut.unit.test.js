@@ -6,7 +6,7 @@ process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { runModeSnapshotMigration } = require('../utils/touristTaxModeSnapshot');
+const { catchUpTouristTaxSnapshots } = require('../domains/reservations/models/touristTaxSnapshotRepairModel');
 const { PLATFORM, PCT, NO_ACOMPTE, S, C, fiche, put, pay, rowOf, preview, ficheOf, reportOf, db } = require('./touristTaxLoopFixture');
 
 test('P3 — remitting platform, no brut, solde paid, 2 → 3 adults: 2,40 in the complement, platform row stays 4,80', async () => {
@@ -63,21 +63,22 @@ test('P3 — a stay not paid yet has no sold party: nothing is stamped', async (
   assert.equal(rowOf(stay.id).touristTaxTotal, 0);
 });
 
-test('P3 — the migration gives a platform stay already paid the party of today, once', async () => {
-  const stay = fiche(NO_ACOMPTE, PLATFORM.remitted, { adults: 2 });
-  pay(stay.id, S);
-  db.prepare('UPDATE reservations SET touristTaxSoldAdults = NULL, touristTaxSoldOccupants = NULL WHERE id = ?').run(stay.id);
-  runModeSnapshotMigration(db);
-  const held = () => ({ ...db.prepare('SELECT touristTaxSoldAdults, touristTaxSoldOccupants FROM reservations WHERE id = ?').get(stay.id) });
-  assert.deepEqual(held(), { touristTaxSoldAdults: 2, touristTaxSoldOccupants: 2 });
-  db.prepare('UPDATE reservations SET adults = 3 WHERE id = ?').run(stay.id);
-  runModeSnapshotMigration(db);
-  assert.deepEqual(held(), { touristTaxSoldAdults: 2, touristTaxSoldOccupants: 2 }, 'a party held is never rewritten');
-});
 
 test('P3 — a direct stay holds no sold party', async () => {
   const stay = fiche(NO_ACOMPTE, 'direct', { adults: 2 });
   pay(stay.id, S);
   const row = db.prepare('SELECT touristTaxSoldAdults FROM reservations WHERE id = ?').get(stay.id);
   assert.equal(row.touristTaxSoldAdults, null);
+});
+
+test('P3 — the every-boot catch-up gives a platform stay already paid the party of today, once', async () => {
+  const stay = fiche(NO_ACOMPTE, PLATFORM.remitted, { adults: 2 });
+  pay(stay.id, S);
+  db.prepare('UPDATE reservations SET touristTaxSoldAdults = NULL, touristTaxSoldOccupants = NULL WHERE id = ?').run(stay.id);
+  catchUpTouristTaxSnapshots(db);
+  const held = () => ({ ...db.prepare('SELECT touristTaxSoldAdults, touristTaxSoldOccupants FROM reservations WHERE id = ?').get(stay.id) });
+  assert.deepEqual(held(), { touristTaxSoldAdults: 2, touristTaxSoldOccupants: 2 });
+  db.prepare('UPDATE reservations SET adults = 3 WHERE id = ?').run(stay.id);
+  catchUpTouristTaxSnapshots(db);
+  assert.deepEqual(held(), { touristTaxSoldAdults: 2, touristTaxSoldOccupants: 2 }, 'a party held is never rewritten');
 });

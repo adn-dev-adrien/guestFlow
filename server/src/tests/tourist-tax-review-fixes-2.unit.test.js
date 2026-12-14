@@ -7,10 +7,10 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, respond, NO_ACOMPTE, WITH_ACOMPTE, PLATFORM, S, fiche, pay } = require('./moneyLedgerFixture');
-const financeController = require('../controllers/financeController');
-const reportController = require('../controllers/touristTaxReportController');
-const { touristTaxReportCsv } = require('../utils/touristTaxReportCsv');
-const { buildTouristTaxReport, ourStayRow, platformStayRow } = require('../utils/touristTaxReport');
+const financeController = require('../domains/finance/controllers/financeController');
+const reportController = require('../domains/pricing/controllers/touristTaxReportController');
+const { touristTaxReportCsv } = require('../domains/pricing/utils/touristTaxReportCsv');
+const { buildTouristTaxReport, ourStayRow, platformStayRow } = require('../domains/pricing/utils/touristTaxReport');
 
 const pad2 = (n) => String(n).padStart(2, '0');
 let quarterSlot = 1;

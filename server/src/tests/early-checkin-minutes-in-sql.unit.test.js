@@ -5,9 +5,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay } = require('./datesTakenFixture');
-const reservationsModel = require('../models/reservationsModel');
-const closures = require('../models/establishmentClosuresModel');
-const { getNightBlocksFromTimes } = require('../utils/occupancy');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const closures = require('../domains/calendar/models/establishmentClosuresModel');
+const { getNightBlocksFromTimes } = require('../domains/reservations/utils/occupancy');
 
 const ARRIVAL = inDays(60);
 const THREE_BEFORE = inDays(57);

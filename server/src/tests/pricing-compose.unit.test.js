@@ -18,11 +18,11 @@ const present = ['inputs.json', 'quotes.json'].every((name) => fs.existsSync(pat
 const SKIP = skipWithout(['hourly-resources', 'school-holidays']) || (present ? false : 'price-gate fixture absent (captured on the price-gate-baseline tag: node scripts/price-gate/buildFixture.mjs)');
 
 const db = require('../database');
-const { calculateReservationQuote } = require('../utils/pricing');
-const { compose, shape } = require('../utils/pricing/compose');
-const pricingInputModel = require('../models/pricingInputModel');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { compose, shape } = require('../domains/pricing/utils/pricing/compose');
+const pricingInputModel = require('../domains/reservations/models/pricingInputModel');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const START = addDaysToIsoDate(todayIso(), 120);
 const END = addDaysToIsoDate(START, 3);
@@ -72,7 +72,7 @@ test('rule 4: calculateReservationQuote is the loader, COMPOSE and nothing else'
   const direct = compose(pricingInputModel.load(input));
   assert.deepEqual(calculateReservationQuote(input), direct);
   assert.ok(direct.nights === 3 && direct.totalPrice === 300);
-  const source = fs.readFileSync(path.join(__dirname, '..', 'utils', 'pricing.js'), 'utf8');
+  const source = fs.readFileSync(path.join(__dirname, '..', 'domains', 'pricing', 'utils', 'pricing.js'), 'utf8');
   const wrapper = source.slice(source.indexOf('function calculateReservationQuote'));
   // Rules 8, 9, 54: a sale on the stored stay is the seller's sale pipeline, named by the caller's input, on the stay's stored records.
   assert.match(wrapper.slice(0, wrapper.indexOf('\n}\n')), /return compose\(stay, \{ sale: \(input && input\.storedStaySale\) \|\| null, stored: \(input && input\.storedSaleFigures\) \|\| null \}\)/);

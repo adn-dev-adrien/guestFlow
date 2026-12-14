@@ -16,7 +16,7 @@
 > mechanics stay: `complementNotice` still exists for a template of the operator's own. Read the rules below as
 > history for the copy.
 
-> **Reviewed 2026-11-26 (spec reorganization).** Added rule 8, folding the trigger and the sale-detail source of the breakdown from the two deleted J-1 / J-2 complement specs (`server/src/utils/reservationEmailGraph.js:20`, `emailContextBuilder.js:254,340`).
+> **Reviewed 2026-11-26 (spec reorganization).** Added rule 8, folding the trigger and the sale-detail source of the breakdown from the two deleted J-1 / J-2 complement specs (`server/src/domains/reservations/utils/reservationEmailGraph.js:20`, `emailContextBuilder.js:254,340`).
 
 ---
 
@@ -129,10 +129,9 @@ Decisions taken with Adrien on 2026-07-16 (AskUserQuestion):
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js` | T | Add the coffee line to `ARRIVAL_REMINDER_1D_BODY` (FR) + `ARRIVAL_REMINDER_1D_BODY_EN` (EN), after the GPS line. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `arrivalComplementDetailFromReservation`: add `qty`, `unitPrice`, `kind` to each detail line (additive — existing `label`/`amount` untouched). |
-| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | Rebuild `complementNotice` as the multi-line list (§3.2–3.5): per-line SAS format, `kind`-based FR/EN label localisation, `Total` line. Both the SAS-detail path and the inline fallback render the list. |
-| `server/src/utils/` | `server/src/utils/migrateArrivalReminderJ2.js` | T | Also force-sync `subjectEn`/`bodyEn` from the registry (rule 7); EN columns guarded for pre-bilingual schemas. |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | Add the coffee line to `ARRIVAL_REMINDER_1D_BODY` (FR) + `ARRIVAL_REMINDER_1D_BODY_EN` (EN), after the GPS line. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `arrivalComplementDetailFromReservation`: add `qty`, `unitPrice`, `kind` to each detail line (additive — existing `label`/`amount` untouched). |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | Rebuild `complementNotice` as the multi-line list (§3.2–3.5): per-line SAS format, `kind`-based FR/EN label localisation, `Total` line. Both the SAS-detail path and the inline fallback render the list. |
 | `server/src/database.js` | `server/src/database.js` | T | Bump the run-once guard `arrival_reminder_j2_overwrite_v1` → `_v2` so the force-sync re-runs once and re-propagates the new copy (coffee line + EN) to already-seeded rows. No schema change. |
 
 ### 4.2 Client (`client/src/`)

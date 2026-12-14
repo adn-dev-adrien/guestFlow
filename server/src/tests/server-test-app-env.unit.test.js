@@ -74,7 +74,7 @@ test('rule 12 (2026-11-01): a NODE_ENV other than test is dropped, so a shell in
 
 test('rule 12 (2026-11-01): under the preload the readers of the audit no longer follow the shell', () => {
   const out = inChild({}, `
-    const { resolveQontoConfig } = require('./src/utils/qonto/qontoConfig');
+    const { resolveQontoConfig } = require('./src/domains/payments/utils/qonto/qontoConfig');
     const before = resolveQontoConfig({ settings: {} });
     process.env.PUBLIC_SITE_ORIGIN = 'https://inline.example';
     const inline = resolveQontoConfig({ settings: {} });
@@ -162,31 +162,31 @@ const BOUND_TO_ENV = /(?<![\w$.])env\s*=\s*(?:[^;=\n]*\|\|\s*)?$/;
 // is read by name or added here with the reason the names it reaches are covered.
 const INDIRECT_READERS = {
   // `process.env` passed to a parameter named `env`: `shapeResponse`, `assertNoTestOnlyKey`, `shouldEnforceHttps`, `listenerUsesTls`, `init`.
-  'src/controllers/settingsController.js': 2,
+  'src/domains/settings/controllers/settingsController.js': 2,
   'src/index.js': 3,
-  'src/utils/accountSecurityServices.js': 1,
+  'src/domains/settings/utils/accountSecurityServices.js': 1,
   'src/plugins/host.js': 1,
   // `readSecrets(env)`: the signed-connector guard hands its `env` to the binding of each connector, which reads its two variables by name
   // (`env.GATE_API_KEY`, `env.ACCOUNTING_API_KEY`…): every name it reaches is listed in `PLUGIN_ENV_NAMES`.
   'src/middleware/requireSignedConnector.js': 1,
   // `env: vars = env`, handed on to `runQontoConnectionTest` and `ensureWebhookSubscription` as `env`.
-  'src/utils/qonto/qontoSettingsController.js': 4,
+  'src/domains/payments/utils/qonto/qontoSettingsController.js': 4,
   // `process.env[name]` for the secrets read back by name (`getOrCreateSecret('X')` above) and the file's keys;
   // `{ ...env }`, the copy `environmentWithoutLocalFile` hands to the self-update child.
-  'src/utils/localEnv.js': 12,
+  'src/domains/settings/utils/localEnv.js': 12,
   // An `env` that is no process environment (audit R14 L-1): the `{ coreVersion, sdkVersion, hostExports }`
   // a plugin range is checked against, and the Neat environment (`'production'` or `'staging'`).
   'src/plugins/loader.js': 1,
-  'src/utils/pluginOffers.js': 2,
+  'src/plugins/hostSupport/pluginOffers.js': 2,
   ...(missingPlugins(['neat']).length ? {} : {
     'src/plugins/neat/controller.js': 1,
     'src/plugins/neat/subscriptionRunner.js': 5,
   }),
   // `env[name]` over two `GUESTFLOW_*` names.
-  'src/utils/testOnlyKeys.js': 1,
+  'src/db/testOnlyKeys.js': 1,
   // `process.env[name]` over `PASS_THROUGH_ENV`, the proxy settings (`HTTPS_PROXY`, `NO_PROXY`…) left to npm;
   // `return env`, the child's own `npm_config_*` object those names are copied into.
-  'src/utils/updateStaging.js': 4,
+  'src/domains/settings/utils/updateStaging.js': 4,
 };
 
 // Comments blanked, line breaks kept: a JSDoc naming `process.env` is not an access.
@@ -571,7 +571,7 @@ test('rule 12 (2026-11-01, review of #920; 2026-11-02, audit R14 L-1, review of 
 
 test('rule 12 (2026-11-01, review of #920): a suite started under pm2 does not see itself supervised', () => {
   const out = inChild({ pm_id: '0' }, `
-    const { createRestarter } = require('./src/utils/processRestart');
+    const { createRestarter } = require('./src/domains/settings/utils/processRestart');
     console.log(JSON.stringify({ pmId: process.env.pm_id ?? null, supervised: createRestarter().supervised }));
   `);
   assert.deepEqual(out, { pmId: null, supervised: false });

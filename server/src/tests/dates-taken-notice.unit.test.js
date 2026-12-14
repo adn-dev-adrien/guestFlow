@@ -8,10 +8,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay, addLink, linkOf, bookingFeed, providerReads: readsWith } = require('./datesTakenFixture');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const templatesModel = require('../models/emailTemplatesModel');
-const { buildDatesTakenNotice } = require('../utils/datesTakenNotice');
-const { runDatesTakenUpgradeMigration } = require('../utils/datesTakenUpgradeMigration');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const templatesModel = require('../domains/emails/models/emailTemplatesModel');
+const { buildDatesTakenNotice } = require('../domains/reservations/utils/datesTakenNotice');
 const { fakeProvider } = require('./paymentLinkLifecycleFixture');
 
 const settingsModel = { read: () => ({ companyName: 'Demo' }), decryptedSmtpSettings: () => ({}) };
@@ -132,20 +131,6 @@ test('rule 43 — never for a lapse, a started stay or « Retirer le lien »', a
   assert.equal(db.prepare('SELECT COUNT(*) n FROM dates_taken_notices WHERE reservationId IN (SELECT id FROM reservations WHERE propertyId = ?)').get(propertyId).n, 0);
 });
 
-test('rules 43, 61 — the stays withdrawn at the upgrade are never mailed; the card says « client non prévenu »', async () => {
-  const h = harness();
-  const propertyId = freshProperty();
-  const devisId = addStay({ propertyId, kind: 'devis', start: inDays(90), end: inDays(93) });
-  const linkId = addLink(devisId);
-  addStay({ propertyId, platform: 'Booking', start: inDays(91), end: inDays(92) });
-  db.prepare("DELETE FROM migrations WHERE name = 'dates_taken_links_withdrawn_v1'").run();
-  runDatesTakenUpgradeMigration(db, { logger: { log: () => {} } });
-  await providerReads(linkId);
-  await h.notice.runDueNotices();
-  assert.equal(h.mails.length, 0);
-  assert.equal(h.pushes.length, 0);
-  assert.deepEqual({ ...noticeRow(devisId) }.noticeReason, 'upgrade');
-});
 
 test('rule 43 — re-checked before sending: a stay already begun, paid since, or whose dates were freed is not told', async () => {
   const h = harness();
@@ -170,7 +155,7 @@ test('rule 44 — fails closed: template off, no address, no English, no SMTP; t
   const cases = [
     { name: 'template off', setup: () => templatesModel.update(templatesModel.findByStableKey('dates_unavailable_notice').id, { enabled: false }), undo: () => templatesModel.update(templatesModel.findByStableKey('dates_unavailable_notice').id, { enabled: true }), reason: 'modèle désactivé' },
     { name: 'no address', stay: { email: '' }, reason: 'pas d’adresse e-mail' },
-    { name: 'no English', stay: { lang: 'en' }, setup: () => db.prepare("UPDATE email_templates SET bodyEn = '' WHERE stableKey = 'dates_unavailable_notice'").run(), undo: () => require('../utils/defaultEmailTemplatesRegistry').DEFAULT_TEMPLATES.filter((t) => t.stableKey === 'dates_unavailable_notice').forEach((t) => db.prepare("UPDATE email_templates SET bodyEn = ? WHERE stableKey = 'dates_unavailable_notice'").run(t.bodyEn)), reason: 'version anglaise manquante' },
+    { name: 'no English', stay: { lang: 'en' }, setup: () => db.prepare("UPDATE email_templates SET bodyEn = '' WHERE stableKey = 'dates_unavailable_notice'").run(), undo: () => require('../domains/emails/utils/defaultEmailTemplatesRegistry').DEFAULT_TEMPLATES.filter((t) => t.stableKey === 'dates_unavailable_notice').forEach((t) => db.prepare("UPDATE email_templates SET bodyEn = ? WHERE stableKey = 'dates_unavailable_notice'").run(t.bodyEn)), reason: 'version anglaise manquante' },
     { name: 'no SMTP', harness: { smtp: false }, reason: 'SMTP non configuré' },
   ];
   let start = 130;

@@ -11,9 +11,9 @@ const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const Database = require('better-sqlite3');
-const { hashPassword } = require('../../server/src/utils/passwordHash');
-const totp = require('../../server/src/utils/totp');
-const supportAccess = require('../../server/src/utils/supportAccess');
+const { hashPassword } = require('../../server/src/domains/settings/utils/passwordHash');
+const totp = require('../../server/src/domains/settings/utils/totp');
+const supportAccess = require('../../server/src/domains/settings/utils/supportAccess');
 
 const DB_PATH = process.env.GUESTFLOW_E2E_DB_PATH || '/tmp/guestflow-e2e.db';
 const OUTBOX = path.join(os.tmpdir(), 'guestflow-e2e-outbox');

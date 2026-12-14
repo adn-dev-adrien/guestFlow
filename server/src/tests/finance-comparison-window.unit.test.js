@@ -6,8 +6,8 @@ const assert = require('node:assert/strict');
 // The clock is pinned for the whole file (the server test-isolation spec: no literal date the calendar
 // will pass), on the day these figures were written against.
 require('node:test').mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 10, 5, 11) });
-const { comparisonWindow, compare, pointsChange } = require('../utils/financeComparison');
-const yoy = require('../utils/yearOverYear');
+const { comparisonWindow, compare, pointsChange, firstDayAfter } = require('../domains/finance/utils/financeComparison');
+const yoy = require('../domains/finance/utils/yearOverYear');
 
 const FY = { from: '2026-01-01', to: '2026-12-31' };
 

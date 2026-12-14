@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { computeBedLinenAlert } = require('../utils/bedLinenAdequacy');
+const { computeBedLinenAlert } = require('../domains/catalogue/utils/bedLinenAdequacy');
 
 const LINEN = { autoOptionType: 'bed_linen', title: 'Linge de lit' };
 const OTHER = { autoOptionType: 'cleaning', title: 'Ménage' };

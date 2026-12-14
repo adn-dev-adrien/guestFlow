@@ -184,7 +184,7 @@ test('rule 7: the marker, a pinned clock, a comment, the far future and non-test
       asAdded('server/src/tests/a.unit.test.js', marked),
       asAdded('client/src/pages/__tests__/B.test.jsx', pinned),
       asAdded('server/src/plugins/x/tests/c.unit.test.js', nodePinned),
-      asAdded('server/src/utils/pricing.js', "const d = '2027-01-01';"), // date-literal-ok: input or output of the guard under test
+      asAdded('server/src/domains/pricing/utils/pricing.js', "const d = '2027-01-01';"), // date-literal-ok: input or output of the guard under test
       asAdded('server/src/tests/fixtures/stays.json', '{ "startDate": "2027-01-01" }'), // date-literal-ok: input or output of the guard under test
     ],
   }), []);
@@ -274,7 +274,7 @@ test('rule 7, reading of 2026-11-03 (audit R20-S2): a past date the five-year wi
   ]);
   // date-literal-ok: the window's start on a 29 February, input and output of the pure function under test
   assert.deepEqual(datesInReach("'2023-02-28' '2023-02-27' '2038-02-28' '2038-03-01'", '2028-02-29').map((d) => d.date), ['2023-02-28', '2038-02-28']);
-  const { horizonStart } = require('../utils/stayDates');
+  const { horizonStart } = require('../domains/reservations/utils/stayDates');
   for (const today of ['2026-11-03', '2028-02-29', '2027-01-01']) { // date-literal-ok: input of the pure function under test
     const start = horizonStart(today);
     const before = new Date(Date.parse(`${start}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);

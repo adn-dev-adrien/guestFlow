@@ -11,11 +11,11 @@ const assert = require('node:assert/strict');
 
 const { createHarness, call, addStay, TODAY, ARRIVAL } = require('./directInstallmentsFixtures');
 const { fakeProvider } = require('./paymentLinkLifecycleFixture');
-const { runLastLooks, retryPendingCancellations, bookLateWithdrawnPaid } = require('../utils/paymentPollRunner');
-const { settleWithdrawnPayment, unsettledWithdrawnRefusal } = require('../utils/withdrawnPayments');
-const { buildLedger } = require('../utils/reservationLedger');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
-const devisModel = require('../models/devisModel');
+const { runLastLooks, retryPendingCancellations, bookLateWithdrawnPaid } = require('../domains/payments/utils/paymentPollRunner');
+const { settleWithdrawnPayment, unsettledWithdrawnRefusal } = require('../domains/payments/utils/withdrawnPayments');
+const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const devisModel = require('../domains/devis/models/devisModel');
 
 const MINUTE = 60 * 1000;
 const put = (h, body) => call(h.controller.put, { params: { id: h.reservationId }, body });

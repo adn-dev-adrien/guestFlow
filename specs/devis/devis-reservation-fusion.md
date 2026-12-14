@@ -99,11 +99,11 @@ in §9.
 | Layer | File | Responsibility |
 |---|---|---|
 | `server/src/database.js` | new columns + the guarded one-time devis→reservations data migration + drop `devis_*`. |
-| `server/src/models/devisModel.js` | repoint all SQL to `reservations`/`reservation_*` with `kind='devis'`; convert = status flip; numbering kept. |
-| `server/src/models/reservationsModel.js` + `occupancyValidator` | add `kind='reservation'` to every availability/occupancy/list query (§4.4). |
-| `server/src/models/financeModel.js` | `kind='reservation'` on summary/projection/operational/tourist-tax. |
-| `server/src/models/propertyIcalModel.js` | iCal sync only ever touches `kind='reservation'` rows. |
-| `server/src/controllers/*`, `server/src/routes/devis.js`, `server/src/utils/devisPdf.js` | unchanged contracts; consume the repointed model. |
+| `server/src/domains/devis/models/devisModel.js` | repoint all SQL to `reservations`/`reservation_*` with `kind='devis'`; convert = status flip; numbering kept. |
+| `server/src/domains/reservations/models/reservationsModel.js` + `occupancyValidator` | add `kind='reservation'` to every availability/occupancy/list query (§4.4). |
+| `server/src/domains/finance/models/financeModel.js` | `kind='reservation'` on summary/projection/operational/tourist-tax. |
+| `server/src/domains/calendar/models/propertyIcalModel.js` | iCal sync only ever touches `kind='reservation'` rows. |
+| `server/src/domains/devis/controllers/*`, `server/src/domains/devis/routes/devis.js`, `server/src/domains/devis/utils/devisPdf.js` | unchanged contracts; consume the repointed model. |
 
 ### 4.3 Client
 

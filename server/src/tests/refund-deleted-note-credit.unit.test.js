@@ -10,10 +10,10 @@ const { db, stay, row, beer, todayIso, addDaysToIsoDate } = require('./saleRound
 
 const plank = Number(db.prepare("INSERT INTO options (title, price, priceType) VALUES ('Planche ronde', 20, 'per_stay')").run().lastInsertRowid);
 db.prepare('INSERT INTO property_options (propertyId, optionId) SELECT propertyId, ? FROM property_options WHERE optionId = ? LIMIT 1').run(plank, beer);
-const extraSale = require('../utils/extraSale');
-const ctrl = require('../controllers/reservationsController');
-const refunds = require('../controllers/refundsController');
-const { storedBody } = require('../utils/stayOrderLines');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const refunds = require('../domains/finance/controllers/refundsController');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 
 const respond = () => ({ statusCode: 200, body: null, status(s) { this.statusCode = s; return this; }, json(b) { this.body = b; return this; } });
 const call = (handler, params, body) => { const res = respond(); handler({ params, body, query: {}, user: { id: 1, role: 'admin' } }, res); return res; };

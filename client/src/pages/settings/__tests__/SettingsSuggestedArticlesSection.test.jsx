@@ -7,19 +7,12 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
-    getSuggestedArticlesSettings: vi.fn(),
-    saveSuggestedArticles: vi.fn(),
-    getSuggestedArticlesCatalogue: vi.fn(),
-  },
-}));
+vi.mock('../../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSuggestedArticlesSettings: vi.fn(), saveSuggestedArticles: vi.fn(), getSuggestedArticlesCatalogue: vi.fn() } }));
 const showError = vi.fn();
 const showSuccess = vi.fn();
 vi.mock('../../../components/DialogProvider', () => ({ useToast: () => ({ showError, showSuccess }) }));
 
-import api from '../../../api';
+import { settingsApi } from '../../../services/settingsApi';
 import SettingsSuggestedArticlesSection from '../SettingsSuggestedArticlesSection';
 
 const art = (n, label) => ({ articleRef: `option:${n}`, label, unitCents: 600, unitLabel: 'l’unité', reason: null });
@@ -42,9 +35,9 @@ const card = (name) => screen.findByRole('region', { name });
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getSuggestedArticlesSettings.mockResolvedValue(settings());
-  api.saveSuggestedArticles.mockResolvedValue({ context: {} });
-  api.getSuggestedArticlesCatalogue.mockResolvedValue(catalogue([art(1, 'Bière locale'), art(2, 'Limonade'), art(3, 'Miel du domaine')]));
+  settingsApi.getSuggestedArticlesSettings.mockResolvedValue(settings());
+  settingsApi.saveSuggestedArticles.mockResolvedValue({ context: {} });
+  settingsApi.getSuggestedArticlesCatalogue.mockResolvedValue(catalogue([art(1, 'Bière locale'), art(2, 'Limonade'), art(3, 'Miel du domaine')]));
 });
 
 test('rule 37 — one card per context, grouped by its kind; a kind with no context is not drawn', async () => {
@@ -65,8 +58,8 @@ test('rule 37 — ↑ / ↓ reorder, « Retirer » drops; the order is saved as 
   expect(within(bath).getAllByRole('listitem').map((li) => li.querySelector('p').textContent.trim())).toEqual(['Limonade', 'Bière locale']);
   expect(within(bath).getByRole('button', { name: 'Monter Limonade' })).toBeDisabled();
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.saveSuggestedArticles).toHaveBeenCalledTimes(1));
-  expect(api.saveSuggestedArticles).toHaveBeenCalledWith('resource', '3', ['option:2', 'option:1']);
+  await waitFor(() => expect(settingsApi.saveSuggestedArticles).toHaveBeenCalledTimes(1));
+  expect(settingsApi.saveSuggestedArticles).toHaveBeenCalledWith('resource', '3', ['option:2', 'option:1']);
   await waitFor(() => expect(showSuccess).toHaveBeenCalledWith('Listes enregistrées.'));
   expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
 });
@@ -78,7 +71,7 @@ test('rule 37 — « Annuler » puts the saved lists back, nothing is sent', asy
   expect(within(bath).getAllByRole('listitem')).toHaveLength(1);
   fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
   expect(within(bath).getAllByRole('listitem')).toHaveLength(2);
-  expect(api.saveSuggestedArticles).not.toHaveBeenCalled();
+  expect(settingsApi.saveSuggestedArticles).not.toHaveBeenCalled();
 });
 
 test('rule 37 — « Ajouter des articles » searches the catalogue; the ticked article joins the end of the list and is saved with the bar', async () => {
@@ -88,7 +81,7 @@ test('rule 37 — « Ajouter des articles » searches the catalogue; the ticked 
   fireEvent.click(await within(sauna).findByRole('checkbox', { name: /Miel du domaine/ }));
   expect(within(sauna).getAllByRole('listitem').map((li) => li.querySelector('p').textContent.trim())).toEqual(['Miel du domaine']);
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.saveSuggestedArticles).toHaveBeenCalledWith('resource', '4', ['option:3']));
+  await waitFor(() => expect(settingsApi.saveSuggestedArticles).toHaveBeenCalledWith('resource', '4', ['option:3']));
   const bathAgain = await card('Ressources à l’heure · Bain nordique');
   fireEvent.click(within(bathAgain).getByRole('button', { name: 'Ajouter des articles' }));
   expect(await within(bathAgain).findByRole('checkbox', { name: /Limonade/ })).toBeChecked();
@@ -97,7 +90,7 @@ test('rule 37 — « Ajouter des articles » searches the catalogue; the ticked 
 
 test('rule 37 — twelve articles is the limit: the thirteenth tick is refused with « 12 articles au plus. » (the server refuses a thirteenth too)', async () => {
   const twelve = Array.from({ length: 12 }, (_, i) => art(i + 10, `Article ${i + 1}`));
-  api.getSuggestedArticlesSettings.mockResolvedValue(settings({ kinds: [{ kind: 'resource', label: 'Ressources à l’heure', contexts: [{ id: '3', label: 'Bain nordique', shownOn: ['arrival'], articleRefs: twelve.map((a) => a.articleRef), articles: twelve }] }] }));
+  settingsApi.getSuggestedArticlesSettings.mockResolvedValue(settings({ kinds: [{ kind: 'resource', label: 'Ressources à l’heure', contexts: [{ id: '3', label: 'Bain nordique', shownOn: ['arrival'], articleRefs: twelve.map((a) => a.articleRef), articles: twelve }] }] }));
   renderIt();
   const bath = await screen.findByRole('region', { name: 'Ressources à l’heure · Bain nordique' });
   fireEvent.click(await within(bath).findByRole('button', { name: 'Ajouter des articles' }));
@@ -107,7 +100,7 @@ test('rule 37 — twelve articles is the limit: the thirteenth tick is refused w
 });
 
 test('a refused save is told with the server\'s words and keeps the draft', async () => {
-  api.saveSuggestedArticles.mockRejectedValue(new Error('Article inconnu : option:1.'));
+  settingsApi.saveSuggestedArticles.mockRejectedValue(new Error('Article inconnu : option:1.'));
   renderIt();
   const bath = await card('Ressources à l’heure · Bain nordique');
   fireEvent.click(await within(bath).findByRole('button', { name: 'Retirer de la liste : Limonade' }));
@@ -118,11 +111,11 @@ test('a refused save is told with the server\'s words and keeps the draft', asyn
 });
 
 test('with no list to set, the page says so; a load failure offers a retry', async () => {
-  api.getSuggestedArticlesSettings.mockResolvedValueOnce({ kinds: [{ kind: 'property', label: 'Logements', contexts: [] }] });
+  settingsApi.getSuggestedArticlesSettings.mockResolvedValueOnce({ kinds: [{ kind: 'property', label: 'Logements', contexts: [] }] });
   const { unmount } = renderIt();
   expect(await screen.findByText('Aucune liste à régler.')).toBeInTheDocument();
   unmount();
-  api.getSuggestedArticlesSettings.mockRejectedValueOnce(new Error('x')).mockResolvedValueOnce(settings());
+  settingsApi.getSuggestedArticlesSettings.mockRejectedValueOnce(new Error('x')).mockResolvedValueOnce(settings());
   renderIt();
   fireEvent.click(await screen.findByRole('button', { name: /Réessayer/ }));
   expect(await screen.findByText('Ressources à l’heure')).toBeInTheDocument();

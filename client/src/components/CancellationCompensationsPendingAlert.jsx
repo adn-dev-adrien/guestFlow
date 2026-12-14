@@ -17,7 +17,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import EditIcon from '@mui/icons-material/Edit';
 import PaymentsIcon from '@mui/icons-material/Payments';
 import { useNavigate } from 'react-router';
-import api from '../api';
+import { financeApi } from '../services/financeApi';
 import AttentionCard from './AttentionCard';
 import StatusBadge from './StatusBadge';
 import ReservationLinkLine from './ReservationLinkLine';
@@ -48,7 +48,7 @@ export default function CancellationCompensationsPendingAlert({ attention }) {
   const refresh = useCallback(async () => {
     try {
       const { month, year } = currentMonthParams();
-      const payload = await api.getCancellationCompensations(month, year);
+      const payload = await financeApi.getCancellationCompensations(month, year);
       setPending(Array.isArray(payload?.pending) ? payload.pending : []);
     } catch {
       setPending([]);
@@ -69,10 +69,10 @@ export default function CancellationCompensationsPendingAlert({ attention }) {
     setBusyId(compensation.id);
     try {
       if (mode === 'receive') {
-        await api.receiveCancellationCompensation(compensation.id, payload);
+        await financeApi.receiveCancellationCompensation(compensation.id, payload);
         showSuccess('Indemnité encaissée — elle apparaît dans la comptabilité du mois du versement.');
       } else {
-        await api.updateCancellationCompensation(compensation.id, { ...compensation, ...payload });
+        await financeApi.updateCancellationCompensation(compensation.id, { ...compensation, ...payload });
         showSuccess('Indemnité mise à jour.');
       }
       setDialog(null);
@@ -93,7 +93,7 @@ export default function CancellationCompensationsPendingAlert({ attention }) {
     if (!ok) return;
     setBusyId(compensation.id);
     try {
-      await api.deleteCancellationCompensation(compensation.id);
+      await financeApi.deleteCancellationCompensation(compensation.id);
       await refresh();
     } catch (err) {
       showError(err.message || 'Suppression impossible.');

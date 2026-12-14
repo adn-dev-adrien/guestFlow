@@ -7,11 +7,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const installmentsController = require('../controllers/installmentsController');
-const installmentsModel = require('../models/installmentsModel');
-const settlements = require('../models/paymentSettlementsModel');
-const { buildLedger } = require('../utils/reservationLedger');
-const { getTodayIsoDate } = require('../utils/reservationHelpers');
+const installmentsController = require('../domains/payments/controllers/installmentsController');
+const installmentsModel = require('../domains/payments/models/installmentsModel');
+const settlements = require('../domains/payments/models/paymentSettlementsModel');
+const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
+const { getTodayIsoDate } = require('../domains/reservations/utils/reservationHelpers');
 
 const TODAY = getTodayIsoDate();
 // The app writes a non-breaking space before « € ».
@@ -100,7 +100,7 @@ test('specs/payments/mixed-method-payments.md rules 2, 34 — a platform sale of
 });
 
 test('specs/payments/mixed-method-payments.md rules 20, 35 — a note paid with several methods is not edited in place', () => {
-  const controller = require('../controllers/reservationsController');
+  const controller = require('../domains/reservations/controllers/reservationsController');
   const note = { id: 7, total: 30, paidDate: TODAY, paidCash: 0, items: [] };
   const id = Number(db.prepare(`INSERT INTO reservations (propertyId, clientId, startDate, endDate, platform, adults, finalPrice, midStaySettledNotes)
     VALUES (1, 1, ?, ?, 'direct', 2, 600, ?)`).run(TODAY, TODAY, JSON.stringify([note])).lastInsertRowid);

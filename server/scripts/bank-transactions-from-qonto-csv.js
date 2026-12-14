@@ -13,6 +13,7 @@ const fs = require('fs');
 const Database = require('better-sqlite3');
 const { up, upV3, upV8 } = require('../src/plugins/online-payment/reconciliation/schema');
 const { createBankTransactionsModel } = require('../src/plugins/online-payment/reconciliation/bankTransactionsModel');
+const bankTransactionsFromQontoCsvModel = require('../src/domains/finance/models/bankTransactionsFromQontoCsvModel');
 
 const ACCOUNT_ID = 'csv-account';
 
@@ -80,10 +81,10 @@ function load({ dbPath, csvPath, startDate }) {
   up(db);
   upV3(db);
   upV8(db);
-  db.exec(`CREATE TABLE IF NOT EXISTS plugin_settings (plugin_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL DEFAULT '', PRIMARY KEY (plugin_id, key))`);
+  bankTransactionsFromQontoCsvModel.createTablePluginSettings(db);
   const credits = creditsFromCsv(fs.readFileSync(csvPath, 'utf8'));
   createBankTransactionsModel(db).upsertMany(credits, { bankAccountId: ACCOUNT_ID, source: 'csv' });
-  const set = db.prepare('INSERT INTO plugin_settings (plugin_id, key, value) VALUES (\'online-payment\', ?, ?) ON CONFLICT(plugin_id, key) DO UPDATE SET value = excluded.value');
+  const set = bankTransactionsFromQontoCsvModel.prepareInsertPluginSettings(db);
   set.run('reconciliationBankAccountId', ACCOUNT_ID);
   set.run('reconciliationLastReadAt', new Date().toISOString());
   if (startDate) set.run('reconciliationStartDate', startDate);

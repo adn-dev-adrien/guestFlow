@@ -5,7 +5,7 @@
 // report of the fixer, not in the fiche).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calculateReservationQuote } = require('../utils/pricing');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { engineDb, STAY } = require('./directInstallmentsEngineFixtures');
 
 function platformQuote(extra) {

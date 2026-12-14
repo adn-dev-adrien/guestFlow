@@ -3,7 +3,7 @@
 // stay that opens the history: the earliest stay of the scope, so `Y - 1` and `Y` are comparable.
 
 const { freshDb, insert, TODAY, THIS_YEAR } = require('./financeDashboardFixture');
-const platformMonthlyModel = require('../models/platformMonthlyModel');
+const platformMonthlyModel = require('../domains/finance/models/platformMonthlyModel');
 
 const Y = THIS_YEAR - 1;
 

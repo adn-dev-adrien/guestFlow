@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 // Réglages › Établissement: the validators, the settings boundary (path-keyed refusals, nothing written on a refusal) and the response.
 
 let upserted = null;
-require.cache[require.resolve('../models/settingsModel')] = {
+require.cache[require.resolve('../domains/settings/models/settingsModel')] = {
   exports: {
     upsert(payload) { upserted = payload; },
     read() { return {}; },
@@ -15,14 +15,14 @@ require.cache[require.resolve('../models/settingsModel')] = {
     publicUrl() { return ''; },
   },
 };
-require.cache[require.resolve('../utils/settingsResponse')] = { exports: { shapeResponse: (row) => row } };
+require.cache[require.resolve('../domains/settings/utils/settingsResponse')] = { exports: { shapeResponse: (row) => row } };
 
-const validation = require('../utils/settingsValidation');
-const { updateSettings } = require('../controllers/settingsController');
+const validation = require('../domains/settings/utils/settingsValidation');
+const { updateSettings } = require('../domains/settings/controllers/settingsController');
 
 const realResponse = (() => {
-  delete require.cache[require.resolve('../utils/settingsResponse')];
-  return require('../utils/settingsResponse');
+  delete require.cache[require.resolve('../domains/settings/utils/settingsResponse')];
+  return require('../domains/settings/utils/settingsResponse');
 })();
 
 const fakeRes = () => ({

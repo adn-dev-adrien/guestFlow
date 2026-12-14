@@ -2,8 +2,8 @@
 // `scheduleExcess`: the arithmetic SCHEDULE wrote inline, moved unchanged, on a grid of amounts.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { scheduleExcess } = require('../utils/pricing/settlement');
-const { roundMoney } = require('../utils/pricing/money');
+const { scheduleExcess } = require('../domains/pricing/utils/pricing/settlement');
+const { roundMoney } = require('../shared/money');
 
 // The inline arithmetic of schedule.js before PR C, verbatim.
 function inline({ paidOnSchedule, scheduleTotal, complementPaid, complementOverridden, platformSale, complementAmount, rawComplement, splitUnreceived }) {

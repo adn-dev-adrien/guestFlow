@@ -2,7 +2,7 @@
 // `payment_allocations` existed. Per-line truth only; the rest is the stay-level backfill of the next commit.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { legacyAllocations } = require('../utils/pricing/legacyAllocations');
+const { legacyAllocations } = require('../domains/pricing/utils/pricing/legacyAllocations');
 
 const L1 = { ref: 'line:reservation_options:1', key: 'opt:1', acompteContribTtc: 30, soldeContribTtc: 10 };
 const L2 = { ref: 'line:reservation_resources:2', key: 'res:2', acompteContribTtc: 0, soldeContribTtc: 20 };

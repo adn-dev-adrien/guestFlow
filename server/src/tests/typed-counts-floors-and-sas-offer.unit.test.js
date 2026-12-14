@@ -4,10 +4,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { arrivalLineFloors } = require('../utils/midStayExtrasWindow');
-const { buildSasSaleOffers, priceOptionSale } = require('../utils/sasOptionSale');
-const { todayIso } = require('../utils/localDate');
-const { addDays } = require('../utils/dateDays');
+const { arrivalLineFloors } = require('../domains/reservations/utils/midStayExtrasWindow');
+const { buildSasSaleOffers, priceOptionSale } = require('../domains/reservations/utils/sasOptionSale');
+const { todayIso } = require('../shared/localDate');
+const { addDays } = require('../shared/dateDays');
 
 const dayIn = (n) => addDays(todayIso(), n);
 

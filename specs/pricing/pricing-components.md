@@ -12,7 +12,7 @@
 | **Supersedes (on completion)** | the pricing/collection half of `guest-app.md` §4.4 (rules 85, 93-101, and the code-only 104-106), `utils/midStayOrderCommit.js`; `arrival-moment-is-the-check-in.md` for the routing of new sales (rule 20) |
 | **Builds on** | `pricing-engine-thin-client.md`, `reservation-price-arithmetic.md`, `force-extras-complement-on-platform.md`, `mid-stay-extras-to-end-of-stay-complement.md`, `platform-payment-entry.md`, `direct-installments.md`, `mixed-method-payments.md`, `single-vat-rate.md`, `vat-optional-mode.md` (golden fixture and prod-copy proof), `tourist-tax-included-services-deduction.md` |
 
-> **Reviewed 2026-11-26 (spec reorganization).** Status moved from In progress to Implemented: PRs A, B, C are on `master` (#1054, 4.2.0; `server/src/utils/pricing/`, `models/ports/` exist); the open « Pending » notes of rules 25, 32, 89, 90 are optional follow-ups, not blockers.
+> **Reviewed 2026-11-26 (spec reorganization).** Status moved from In progress to Implemented: PRs A, B, C are on `master` (#1054, 4.2.0; `server/src/domains/pricing/utils/pricing/`, `models/ports/` exist); the open « Pending » notes of rules 25, 32, 89, 90 are optional follow-ups, not blockers.
 
 > Code references point at `feature/guest-app-from-j7` @ `38c2732a` (= `inte/plugins` `e27229aa` plus the
 > unfinished J-7 branch). Line numbers drift; function names are the anchors. Rule numbers are identities:
@@ -50,7 +50,7 @@ recommendation (§9).
 
 ### 1.2 What the code does today: one engine does every job
 
-`server/src/utils/pricing.js` → `calculateReservationQuote` (l. 1400-3370, ~1 970 lines, ~120 inputs, 137
+`server/src/domains/pricing/utils/pricing.js` → `calculateReservationQuote` (l. 1400-3370, ~1 970 lines, ~120 inputs, 137
 output keys) is the only price engine. In one synchronous pass it:
 
 | Order | Lines | Job | Target component (§3.A) |
@@ -153,7 +153,7 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
    inside**; `now` is an input. A loader (`models/pricingInputModel.js`) reads the DB once and builds the
    inputs. The owner's four components map to these units:
 
-   | Owner component | Unit | File (`server/src/utils/pricing/`) | One-line contract |
+   | Owner component | Unit | File (`server/src/domains/pricing/utils/pricing/`) | One-line contract |
    |---|---|---|---|
    | 1 Séjour | **NIGHTS** | `nights.js` | PR A moves the engine's own names: `calculateBaseStayPrice(rules, startDate, endDate)` → the nightly breakdown, `calculateStayPrice`, `mergeNightlyBreakdownWithLocked`, `matchNightRule`, `effectiveMinNightsOf`, the date helpers (`parseIsoDateParts`, `addDaysToIsoDate`, `diffIsoDatesInDays`) and the progressive-tier helpers |
    | 1 Séjour | **EXTRA GUESTS** | `extraGuests.js` | `computeExtraGuestSurcharge`, `splitExtraGuestCount` (platform brut vs complement), `extraGuestNightSeason` |
@@ -263,7 +263,7 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
    > stating another tax than the row is priced by the unit, as before. The quote carries its records under a symbol (no key of the quote moves).
    > _Amended 2026-11-15 (rule 93):_ what the units give on such a stay is the base of the sale's difference, never written — the stay keeps its
    > stored tax and price and moves by its line only.
-   > Backfill (`utils/pricingStoredFiguresMigration.js`, once after boot): each live stay's records are what a sale on it computes today (the
+   > Backfill (`migrations/pricingStoredFiguresMigration.js`, once after boot): each live stay's records are what a sale on it computes today (the
    > very dry run `extraSale` prices a sale on), nothing else of the row is written. _Measured on a fresh copy of the prod database of
    > 2026-11-11:_ 55 of 62 stays recorded; the 7 others (3, 4, 8, 14, 22208, 22275, 22280) refuse a sale today (`ARRIVAL_EXTRAS_FROZEN`,
    > `MID_STAY_EXTRAS_CLOSED`) and keep no record. A sale reads the extra-guest record on 55 and the tax record on 50: on 22270, 22279, 22282,
@@ -1770,7 +1770,7 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     already **paid** line becomes a NEW line (rule 13, Q-C7); on an unpaid line the evening component grows. The readers keyed by
     `optionId` move to line keys. **Rollback:** the previous release upserts with `ON CONFLICT(reservationId, optionId)` and would throw on
     the rebuilt tables; this is blocked by the schema floor of `self-update-and-releases.md` (its last rule), not by a shim.
-    > **Delivered by PR C** (C1, schema): the rebuild of `reservation_options` / `reservation_resources` without the article key (`utils/pricingSalesMigration.js`, `pricing_sales_true_lines_v1`), the schema floor `4.2.0` raised in the same transaction; proof `pricing-sales-migration` (rows, rowids and order identical, twice = 0) and `pricing-sales-migration-rollback`. The writers that append a second line and the readers keyed by `optionId`: delivered by slice d (below).
+    > **Delivered by PR C** (C1, schema): the rebuild of `reservation_options` / `reservation_resources` without the article key (`migrations/pricingSalesMigration.js`, `pricing_sales_true_lines_v1`), the schema floor `4.2.0` raised in the same transaction; proof `pricing-sales-migration` (rows, rowids and order identical, twice = 0) and `pricing-sales-migration-rollback`. The writers that append a second line and the readers keyed by `optionId`: delivered by slice d (below).
     > _Amended 2026-11-15 (end review R1-1, R1-2):_ the floor guards future installs only. The rebuild waits for the update's verification (a
     > boot whose update helper has not written `done` leaves it to the running process — the boot's own `done` of self-update rule 30b does not
     > count, end-review V-3), so the helper's automatic rollback lands on a database
@@ -2867,11 +2867,11 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
 |---|---|---|
 | **Strategy + registry** | `articleFamilies`, `articleFulfilment` (rules 47, 49) | one generic formula per pricing family, and plugins add a family without touching the core |
 | **Factory** | `makeArticle(catalogueRow)` (rule 47) | an article is configuration, not code: a new article is a catalogue row, never a new module |
-| **Façade (head component)** | `server/src/utils/pricing/articles/index.js` (rule 47) | the rest of GuestFlow sees one Articles interface, so families can change without touching any caller |
+| **Façade (head component)** | `server/src/domains/pricing/utils/pricing/articles/index.js` (rule 47) | the rest of GuestFlow sees one Articles interface, so families can change without touching any caller |
 | **Tagged amounts** | `TaggedAmount` → VAT component (rules 61-62) | producers say what an amount is; one component decides its VAT, so VAT exists once |
 | **Adapters for outputs** | `AccountingOutput` exporters (rule 63) | one neutral journal, one adapter per file format, no exporter recomputes money |
-| **Ports & adapters / repository** | `server/src/models/ports/*`, plugin adapters (rule 48) | components stay pure and testable; the DB, Qonto and plugins sit behind a few plain functions |
-| **Pipeline** (steps with `requires` / `provides`) | `server/src/utils/pricing/pipeline.js`, `server/src/utils/pricing/pipelines.js` (rules 52-54) | a use case runs only the steps it needs, and a missing input fails when the pipeline is built, not on a guest's request |
+| **Ports & adapters / repository** | `server/src/domains/reservations/ports/*`, plugin adapters (rule 48) | components stay pure and testable; the DB, Qonto and plugins sit behind a few plain functions |
+| **Pipeline** (steps with `requires` / `provides`) | `server/src/domains/pricing/utils/pricing/pipeline.js`, `server/src/domains/pricing/utils/pricing/pipelines.js` (rules 52-54) | a use case runs only the steps it needs, and a missing input fails when the pipeline is built, not on a guest's request |
 | **Observer / domain events** | `eventBus` events of rule 55 | e-mail, calendar and push react to a sale without the sale depending on them |
 | **Settings provider** | `SettingsProvider.for(componentId, scope)` (rule 50) | one way to parameterise every component, with its own schema and validation, instead of reading property rows |
 
@@ -2881,46 +2881,46 @@ All of it is plain CommonJS functions and objects (rule 56).
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/utils/pricing/` | `nights.js`, `extraGuests.js`, `touristTax.js` | C | owner component 1, split in three (rules 3, 7-9) — moved from `pricing.js` l. 186-1400, 1736-1784, 2427-2539, 1354-1393 |
-| `server/src/utils/pricing/` | `server/src/utils/pricing/steps/extras.js`, `server/src/utils/pricing/allowances.js` | C | owner component 2 (rules 10-14, 26, 41) — moved from l. 315-480, 625-1180, 1838-2299 |
-| `server/src/utils/pricing/` | `platformPrice.js`, `discounts.js`, `server/src/utils/pricing/steps/vat.js`, `totals.js` | C | owner component 3 (rules 15-17, 39-40) — moved from l. 2300-2606 plus `grossFromNet` |
-| `server/src/utils/pricing/` | `server/src/utils/pricing/stayClock.js` | C | STAY CLOCK `phaseOf` (rules 20, 44-46), consulted by every other component through the resolver |
-| `server/src/utils/pricing/` | `schedule.js`, `settlement.js` | C | owner component 4 (rules 18-23, 37) — moved from l. 2615-3139 plus `complementBuckets`, `checkoutComplement`, `arrivalSasPlan`, `departureSasPlan`, `midStayExtras` routing |
-| `server/src/utils/pricing/` | `server/src/utils/pricing/compose.js`, `money.js` | C | rule 4 composition (= `stayQuote` + `shape`); rule 38 helpers |
-| `server/src/utils/pricing/articles/` | `index.js` (head), `registry.js`, `server/src/utils/pricing/articles/makeArticle.js`, `families/{fixed,perUnit,perNight,perPerson,perPersonPerNight,percentOfStay,perParticipantProgressive}.js` | C | Articles head, family registry, instance factory, core families (rule 47) |
-| `server/src/utils/pricing/vat/` | `index.js` (`vatOf`, `resolveRate`), `server/src/utils/pricing/vat/settingsSchema.js` | C | the VAT component (rules 61-62); replaces the five VAT copies |
-| `server/src/utils/accounting/` | `accountingOutput.js`, `legacyBucketSplit.js`, `exporters/{csvJournal,salesJson,synthesis}.js` | C (PR B) | rule 63; `plugins/accounting-export` keeps its routes, account plan and settings and calls these |
-| `server/src/utils/pricing/` | `server/src/utils/pricing/articleFulfilment.js` | C | fulfilment registry (rule 49) |
-| `server/src/utils/pricing/` | `server/src/utils/pricing/pipeline.js`, `server/src/utils/pricing/pipelines.js`, `steps/*.js` | C | `buildPipeline`, the five use cases, one step per component (rules 52-54) |
-| `server/src/models/ports/` | `server/src/models/ports/stayRepository.js`, `server/src/models/ports/catalogueProvider.js`, `server/src/models/ports/paymentLedger.js`, `server/src/models/ports/settingsProvider.js` | C | the core adapters of rule 48; `settingsProvider` maps today's columns (rule 50) |
-| `utils/` | `server/src/utils/standaloneSale.js`; `server/src/models/standaloneSalesModel.js`; `server/src/controllers/standaloneSalesController.js` | C (PR C) | the external sale (rule 53) |
+| `server/src/domains/pricing/utils/pricing/` | `nights.js`, `extraGuests.js`, `touristTax.js` | C | owner component 1, split in three (rules 3, 7-9) — moved from `pricing.js` l. 186-1400, 1736-1784, 2427-2539, 1354-1393 |
+| `server/src/domains/pricing/utils/pricing/` | `server/src/domains/pricing/utils/pricing/steps/extras.js`, `server/src/domains/pricing/utils/pricing/allowances.js` | C | owner component 2 (rules 10-14, 26, 41) — moved from l. 315-480, 625-1180, 1838-2299 |
+| `server/src/domains/pricing/utils/pricing/` | `platformPrice.js`, `discounts.js`, `server/src/domains/pricing/utils/pricing/steps/vat.js`, `totals.js` | C | owner component 3 (rules 15-17, 39-40) — moved from l. 2300-2606 plus `grossFromNet` |
+| `server/src/domains/pricing/utils/pricing/` | `server/src/domains/pricing/utils/pricing/stayClock.js` | C | STAY CLOCK `phaseOf` (rules 20, 44-46), consulted by every other component through the resolver |
+| `server/src/domains/pricing/utils/pricing/` | `schedule.js`, `settlement.js` | C | owner component 4 (rules 18-23, 37) — moved from l. 2615-3139 plus `complementBuckets`, `checkoutComplement`, `arrivalSasPlan`, `departureSasPlan`, `midStayExtras` routing |
+| `server/src/domains/pricing/utils/pricing/` | `server/src/domains/pricing/utils/pricing/compose.js`, `money.js` | C | rule 4 composition (= `stayQuote` + `shape`); rule 38 helpers |
+| `server/src/domains/pricing/utils/pricing/articles/` | `index.js` (head), `registry.js`, `server/src/domains/pricing/utils/pricing/articles/makeArticle.js`, `families/{fixed,perUnit,perNight,perPerson,perPersonPerNight,percentOfStay,perParticipantProgressive}.js` | C | Articles head, family registry, instance factory, core families (rule 47) |
+| `server/src/domains/pricing/utils/pricing/vat/` | `index.js` (`vatOf`, `resolveRate`), `server/src/domains/pricing/utils/pricing/vat/settingsSchema.js` | C | the VAT component (rules 61-62); replaces the five VAT copies |
+| `server/src/domains/finance/utils/accounting/` | `accountingOutput.js`, `legacyBucketSplit.js`, `exporters/{csvJournal,salesJson,synthesis}.js` | C (PR B) | rule 63; `plugins/accounting-export` keeps its routes, account plan and settings and calls these |
+| `server/src/domains/pricing/utils/pricing/` | `server/src/domains/pricing/utils/pricing/articleFulfilment.js` | C | fulfilment registry (rule 49) |
+| `server/src/domains/pricing/utils/pricing/` | `server/src/domains/pricing/utils/pricing/pipeline.js`, `server/src/domains/pricing/utils/pricing/pipelines.js`, `steps/*.js` | C | `buildPipeline`, the five use cases, one step per component (rules 52-54) |
+| `server/src/domains/reservations/ports/` | `server/src/domains/reservations/ports/stayRepository.js`, `server/src/domains/reservations/ports/catalogueProvider.js`, `server/src/domains/reservations/ports/paymentLedger.js`, `server/src/domains/reservations/ports/settingsProvider.js` | C | the core adapters of rule 48; `settingsProvider` maps today's columns (rule 50) |
+| `utils/` | `server/src/domains/payments/utils/standaloneSale.js`; `server/src/domains/payments/models/standaloneSalesModel.js`; `server/src/domains/payments/controllers/standaloneSalesController.js` | C (PR C) | the external sale (rule 53) |
 | `utils/` | `pricing.js` | T | becomes the wrapper + re-exports (callers unchanged until they migrate) |
-| `models/` | `server/src/models/pricingInputModel.js` | C | the loader: property, rules, VAT regime, catalogue, platform tax rows, installments, split receipts, stored lines; takes the phase from `stayClockModel` |
-| `models/` | `server/src/models/stayClockModel.js` | C | `phaseForReservation(id, now)` — the only resolver of the stay phase (rule 44) |
-| `models/` | `server/src/models/extraSalesModel.js` | C | writes appended lines with moment/status/source/discount, bucket columns, history |
+| `models/` | `server/src/domains/reservations/models/pricingInputModel.js` | C | the loader: property, rules, VAT regime, catalogue, platform tax rows, installments, split receipts, stored lines; takes the phase from `stayClockModel` |
+| `models/` | `server/src/domains/reservations/models/stayClockModel.js` | C | `phaseForReservation(id, now)` — the only resolver of the stay phase (rule 44) |
+| `models/` | `server/src/domains/catalogue/models/extraSalesModel.js` | C | writes appended lines with moment/status/source/discount, bucket columns, history |
 | `utils/` | `extraSale.js` | C | `quote` / `sell` orchestration (rules 27-30); `unmarkArrival` undoes a false start (rule 103 b) |
-| `models/` | `server/src/models/reservationsModel.js` | C | `extrasCarvedOut(id)` — the one judge of where a sold line is collected (rule 103 a) |
-| `utils/` | `server/src/utils/saleDetail.js` | C | the read model of rule 31 |
-| `server/src/utils/pricing/` | `server/src/utils/pricing/storedSaleFigures.js`, `server/src/utils/pricing/steps/storedExtraGuests.js`, `server/src/utils/pricing/steps/storedTouristTax.js` | C (PR C) | rule 8: the records a sale reads EXTRA GUESTS and TOURIST TAX from (their keys, their basis, the row check) and the two `staySale` steps that read them |
-| `utils/` | `server/src/utils/pricingStoredFiguresMigration.js` | C (PR C) | rule 8: the two record columns and their backfill (once after boot: `index.js`, the replay, the gate's recompute) |
-| `utils/` | `server/src/utils/receiptLineSplits.js` | C (loop t1 B-4) | rule 99: freezes, per payment day of a stay the readers serve, the sale lines its receipts are cut over (`freezeStay`, called by `paymentAllocationsSync.syncStay`); the journal reads the rows through `accountingModel.frozenSplitsOf` → `receiptCutOf` |
-| `utils/` | `server/src/utils/departureChargeLines.js` | C (PR C) | rule 90.2: the departure charges as custom lines — their single writer (`syncDepartureChargeLines`, called by `writeEndOfStayDetail`) and the clause every reader of the custom lines appends (`notDepartureCharge`) |
-| `controllers/` | `server/src/controllers/reservationsController.js` | T | `calculatePrice`/`createStay`/`applyUpdate` call the loader + COMPOSE; a sold stay's product addition goes to `extraSale`; `beforeArrival`, `orderGrowth`, `exactMergedTotals` removed (PR C) |
-| `controllers/` | `server/src/controllers/extraSalesController.js` | C | the endpoints of §4.3 |
-| `models/` | `server/src/models/reservationsModel.js` | T | `planArrivalSas`/`planDepartureSas`/`commit*Sas` delegate pricing to `extraSale` and buckets to SETTLEMENT; `settleOrderNoteBeforeArrival`, `keepStay` removed |
-| `utils/` | `server/src/utils/storedReservationQuote.js` | T | `pinOrderGrowth` removed; `storedStayPrice` added |
-| `server/src/utils/pricing/` | `server/src/utils/pricing/storedLines.js` | T (loop t15 S15-3, S15-4; t16 S16-3; t17 O-V17-1: `isPricedCustomLine`, the one rule of a priced free line — engine, numbering, matcher, writer, devis) | `numberRepeatedCustomLines`: the one numbering of repeated free labels (rule 94 reading 2026-11-17, loop t15) — the fiche's save and preview, the creation and the devis writes; a line the engine drops (blank label, no amount) is left as it is and takes no label |
-| `models/` | `server/src/models/devisModel.js` | T (loop t15 S15-3) | `computeQuote` numbers a devis's repeated free labels with `numberRepeatedCustomLines`, so its conversion copies numbered lines |
-| `controllers/` | `server/src/controllers/reservationsController.js` | T (loop t15 S15-2) | `midStayWindowBaselines`: the window's arrival floors and engine baseline, shared by the save (`enterMidStayExtrasWindow`) and the preview (`previewRoutedLines`) — rule 102 reading 2026-11-17 |
-| `utils/` | `server/src/utils/storedCustomLines.js` | T (loop t13 S13-1) | `renamedCustomLineFacts`: a renamed free line's engine facts (discount, moment, sale date) move to its new text, on the save and on its preview (rule 79 reading 2026-11-17); `customOptionTexts` returns the row's `lineId` |
-| `utils/` | `server/src/utils/storedCustomLines.js` | T (loop t16 S16-3) | `matchStoredCustomLines`: a line the caller appends (`newLine`) is never a stored row; `withoutRemovedLineFacts`: a new line never reads a removed row's facts under its key (save and preview) (rule 94 reading 2026-11-17, loop t16); `pricedCustomLinesNamingRows`: the save's writer takes the row the judges' matcher chose for each posted line (rule 79 reading 2026-11-18, loop t17 D17-1) |
-| `server/src/utils/pricing/steps/` | `server/src/utils/pricing/steps/extras.js` | T (loop t16 S16-1) | a unit override is read under an article id or a line key only; a line without a line key reads its article's (rule 94 reading 2026-11-17, loop t16); priced free lines are `storedLines.isPricedCustomLine` (loop t17 D17-1, O-V17-1) |
-| `models/` | `server/src/models/bookingLinesModel.js` | T (loop t17 D17-1) | `insertCustomOptions` takes each line's row from `matchStoredCustomLines` (no text comparison of its own); the SAS marker rides its row id (`sasOriginCustomLabels` carries it); `deleteCustomOptions` returns every row (rule 79 reading 2026-11-18, loop t17) |
+| `models/` | `server/src/domains/reservations/models/reservationsModel.js` | C | `extrasCarvedOut(id)` — the one judge of where a sold line is collected (rule 103 a) |
+| `utils/` | `server/src/domains/catalogue/utils/saleDetail.js` | C | the read model of rule 31 |
+| `server/src/domains/pricing/utils/pricing/` | `server/src/domains/pricing/utils/pricing/storedSaleFigures.js`, `server/src/domains/pricing/utils/pricing/steps/storedExtraGuests.js`, `server/src/domains/pricing/utils/pricing/steps/storedTouristTax.js` | C (PR C) | rule 8: the records a sale reads EXTRA GUESTS and TOURIST TAX from (their keys, their basis, the row check) and the two `staySale` steps that read them |
+| `utils/` | `server/src/migrations/pricingStoredFiguresMigration.js` | C (PR C) | rule 8: the two record columns and their backfill (once after boot: `index.js`, the replay, the gate's recompute) |
+| `utils/` | `server/src/domains/finance/utils/receiptLineSplits.js` | C (loop t1 B-4) | rule 99: freezes, per payment day of a stay the readers serve, the sale lines its receipts are cut over (`freezeStay`, called by `paymentAllocationsSync.syncStay`); the journal reads the rows through `accountingModel.frozenSplitsOf` → `receiptCutOf` |
+| `utils/` | `server/src/domains/reservations/utils/departureChargeLines.js` | C (PR C) | rule 90.2: the departure charges as custom lines — their single writer (`syncDepartureChargeLines`, called by `writeEndOfStayDetail`) and the clause every reader of the custom lines appends (`notDepartureCharge`) |
+| `controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `calculatePrice`/`createStay`/`applyUpdate` call the loader + COMPOSE; a sold stay's product addition goes to `extraSale`; `beforeArrival`, `orderGrowth`, `exactMergedTotals` removed (PR C) |
+| `controllers/` | `server/src/domains/catalogue/controllers/extraSalesController.js` | C | the endpoints of §4.3 |
+| `models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `planArrivalSas`/`planDepartureSas`/`commit*Sas` delegate pricing to `extraSale` and buckets to SETTLEMENT; `settleOrderNoteBeforeArrival`, `keepStay` removed |
+| `utils/` | `server/src/domains/reservations/utils/storedReservationQuote.js` | T | `pinOrderGrowth` removed; `storedStayPrice` added |
+| `server/src/domains/pricing/utils/pricing/` | `server/src/domains/pricing/utils/pricing/storedLines.js` | T (loop t15 S15-3, S15-4; t16 S16-3; t17 O-V17-1: `isPricedCustomLine`, the one rule of a priced free line — engine, numbering, matcher, writer, devis) | `numberRepeatedCustomLines`: the one numbering of repeated free labels (rule 94 reading 2026-11-17, loop t15) — the fiche's save and preview, the creation and the devis writes; a line the engine drops (blank label, no amount) is left as it is and takes no label |
+| `models/` | `server/src/domains/devis/models/devisModel.js` | T (loop t15 S15-3) | `computeQuote` numbers a devis's repeated free labels with `numberRepeatedCustomLines`, so its conversion copies numbered lines |
+| `controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T (loop t15 S15-2) | `midStayWindowBaselines`: the window's arrival floors and engine baseline, shared by the save (`enterMidStayExtrasWindow`) and the preview (`previewRoutedLines`) — rule 102 reading 2026-11-17 |
+| `utils/` | `server/src/domains/reservations/utils/storedCustomLines.js` | T (loop t13 S13-1) | `renamedCustomLineFacts`: a renamed free line's engine facts (discount, moment, sale date) move to its new text, on the save and on its preview (rule 79 reading 2026-11-17); `customOptionTexts` returns the row's `lineId` |
+| `utils/` | `server/src/domains/reservations/utils/storedCustomLines.js` | T (loop t16 S16-3) | `matchStoredCustomLines`: a line the caller appends (`newLine`) is never a stored row; `withoutRemovedLineFacts`: a new line never reads a removed row's facts under its key (save and preview) (rule 94 reading 2026-11-17, loop t16); `pricedCustomLinesNamingRows`: the save's writer takes the row the judges' matcher chose for each posted line (rule 79 reading 2026-11-18, loop t17 D17-1) |
+| `server/src/domains/pricing/utils/pricing/steps/` | `server/src/domains/pricing/utils/pricing/steps/extras.js` | T (loop t16 S16-1) | a unit override is read under an article id or a line key only; a line without a line key reads its article's (rule 94 reading 2026-11-17, loop t16); priced free lines are `storedLines.isPricedCustomLine` (loop t17 D17-1, O-V17-1) |
+| `models/` | `server/src/domains/reservations/models/bookingLinesModel.js` | T (loop t17 D17-1) | `insertCustomOptions` takes each line's row from `matchStoredCustomLines` (no text comparison of its own); the SAS marker rides its row id (`sasOriginCustomLabels` carries it); `deleteCustomOptions` returns every row (rule 79 reading 2026-11-18, loop t17) |
 | `utils/` | `server/src/plugins/sdk/midStayOrderCommit.js` | **removed** (PR C, C30 done 2026-11-13) | replaced by `extraSale`; the line merge, persons ceiling and remainder delta moved to `utils/stayOrderLines.js`; `coreModule('midStayOrderCommit')` is a thin alias (`server/src/plugins/sdk/midStayOrderCommit.js`: `priceOrder` → `extraSale.quote`, `commitOrder` → `extraSale.sell`, `mergeOrderLines`; Q-C10) |
-| `utils/` | `server/src/utils/sasOptionSale.js`, `server/src/utils/complementPaidSplit.js` (`prepaidNetter`), `server/src/utils/arrivalPaymentDetail.js`, `server/src/utils/paymentLinkItems.js` | T → removed / thinned (PR B) | read `saleDetail`, SETTLEMENT and VAT instead of re-deriving |
-| `utils/` | `server/src/utils/financeCalcs.js`, `touristTaxReportModel` | T (PR B) | call TOURIST TAX directly |
+| `utils/` | `server/src/domains/reservations/utils/sasOptionSale.js`, `server/src/domains/reservations/utils/complementPaidSplit.js` (`prepaidNetter`), `server/src/domains/reservations/utils/arrivalPaymentDetail.js`, `server/src/domains/payments/utils/paymentLinkItems.js` | T → removed / thinned (PR B) | read `saleDetail`, SETTLEMENT and VAT instead of re-deriving |
+| `utils/` | `server/src/domains/finance/utils/financeCalcs.js`, `touristTaxReportModel` | T (PR B) | call TOURIST TAX directly |
 | `plugins/accounting-export/` | `server/src/plugins/accounting-export/accountingModel.js`, `server/src/plugins/accounting-export/accountingExport.js`, `synthesis.js`, `controller.js` | T (PR B) | entry builders replaced by `AccountingOutput`; the plugin keeps routes, account plan, platform accounts and settings (delivered: `server/src/plugins/accounting-export/accountingModel.js` is the read model, the other three bind the core exporters to the account plan) |
-| `server/src/utils/pricing/refunds/` | `server/src/utils/pricing/refunds/journal.js` | C (PR B) | the avoir, requalification, indemnity-share and closing entries of a refund (rules 63-64) |
+| `server/src/domains/pricing/utils/pricing/refunds/` | `server/src/domains/pricing/utils/pricing/refunds/journal.js` | C (PR B) | the avoir, requalification, indemnity-share and closing entries of a refund (rules 63-64) |
 | `plugins/sdk/` | `server/src/plugins/sdk/createContext.js`, `registry.js`, `server/src/plugins/sdk/coreModules.json` | T | `ctx.articleFamily`, `ctx.articleFulfilment`, `ctx.slotAvailability`; SDK exposes `extraSale`, `saleDetail`, `stayClock` instead of `midStayOrderCommit` |
 | `plugins/hourly-resources/` | `pricing.js`, `server/src/plugins/hourly-resources/hourlyPricing.js`, `scheduler.js`, `server/src/plugins/hourly-resources/schedulingModel.js`, `server/src/plugins/hourly-resources/sasStep.js`, `server/src/plugins/hourly-resources/bookingPricing.js` | T | one HOURLY TARIFF registered as the `hourly` family; `scheduler`/`schedulingModel` read it; `sasStep.complementItems` → requests; `bookingPricing` VAT → VAT unit |
 | `plugins/hourly-resources/` | `server/src/plugins/hourly-resources/slotAvailability.js`, `server/src/plugins/hourly-resources/bathFulfilment.js` | C (PR B) | `SlotAvailabilityProvider` and the `hourly-slot` FULFILMENT adapter (rules 48-49) |
@@ -2928,10 +2928,10 @@ All of it is plain CommonJS functions and objects (rule 56).
 | `plugins/guest-app/` | `server/src/plugins/guest-app/controllers/ordersController.js`, `server/src/plugins/guest-app/controllers/arrivalOrdersController.js`, `server/src/plugins/guest-app/controllers/shopController.js`, `server/src/plugins/guest-app/sellable.js`, `index.js` | T (PR C) | judge = `extraSale.quote`; commit = `extraSale.sell`; order lines keep `reservationLineId` |
 | `plugins/sas/` | `controller.js`, `server/src/plugins/sas/arrivalRecap.js`, `server/src/plugins/sas/departureRecap.js` | T (PR B) | recap = `saleDetail` + SETTLEMENT |
 | `database.js` | `database.js` | T | idempotent migration of §5 |
-| `utils/` | `server/src/utils/statementCache.js` | C | one compiled statement per SQL text and handle, emptied on a schema change, bounded (rule 48, reading of 2026-11-18); `database.js` installs it last |
-| `server/src/utils/pricing/articles/` | `index.js` (`outsideSale`), `server/src/utils/pricing/articles/familyKit.js` (`refusalsOf` reads `readsStay`), `families/*.js` (`readsStay`), `server/src/utils/pricing/articles/priceTypeLabels.js` (new) | C/T | rule 124: the one answer to « can this article sell with no stay »; the French price-type labels moved here from the gift-voucher plugin |
-| `utils/` | `server/src/utils/externalArticleFields.js`, `server/src/utils/standaloneSale.js` (`requestsOf`), `suggestedArticles.js` | T | rule 124: the three copies of the families list replaced by `outsideSale`; `requestsOf` loses its `families` option (no caller passed it) |
-| `controllers/`, `routes/` | `server/src/controllers/standaloneSalesController.js` (`sellability`), `standaloneSales.js` | T | rule 124: `GET /api/standalone-sales/sellability`, beside `vat-rates` |
+| `utils/` | `server/src/shared/statementCache.js` | C | one compiled statement per SQL text and handle, emptied on a schema change, bounded (rule 48, reading of 2026-11-18); `database.js` installs it last |
+| `server/src/domains/pricing/utils/pricing/articles/` | `index.js` (`outsideSale`), `server/src/domains/pricing/utils/pricing/articles/familyKit.js` (`refusalsOf` reads `readsStay`), `families/*.js` (`readsStay`), `server/src/domains/pricing/utils/pricing/articles/priceTypeLabels.js` (new) | C/T | rule 124: the one answer to « can this article sell with no stay »; the French price-type labels moved here from the gift-voucher plugin |
+| `utils/` | `server/src/domains/catalogue/utils/externalArticleFields.js`, `server/src/domains/payments/utils/standaloneSale.js` (`requestsOf`), `suggestedArticles.js` | T | rule 124: the three copies of the families list replaced by `outsideSale`; `requestsOf` loses its `families` option (no caller passed it) |
+| `controllers/`, `routes/` | `server/src/domains/payments/controllers/standaloneSalesController.js` (`sellability`), `standaloneSales.js` | T | rule 124: `GET /api/standalone-sales/sellability`, beside `vat-rates` |
 | `tests/` | `server/src/tests/outside-sale-single-rule.unit.test.js` | C | rule 124: every price type × planning card × insurance, the four callers agree, the endpoint |
 | `scripts/` | `scripts/pricing-replay.mjs` | C | rule 34 |
 | `scripts/price-gate/` | `scripts/price-gate/anonymise.js`, `scripts/price-gate/figuresOf.js`, `scripts/price-gate/recompute.js`, `scripts/price-gate/buildFixture.mjs`, `scripts/price-gate/moveProof.js`, `scripts/price-gate/move-proof.mjs` | C (PR A) | rule 68 fixture builder and shared recompute; rule 73 move proof |
@@ -3336,7 +3336,7 @@ _Rewritten 2026-11-15 (stabilisation loop t1, UI-3) to what shipped._
 - **Q2. More of an article already on the fiche: append or merge?** — **Resolved 2026-11-11 (owner: follows
   the recommendation):** append a new line; display groups them (rule 13).
 - **Q3. Where the components live.** — **Resolved 2026-11-11 (owner, widened):** core
-  `server/src/utils/pricing/`, one file per unit (rule 1); loader in `models/`; plugin articles through
+  `server/src/domains/pricing/utils/pricing/`, one file per unit (rule 1); loader in `models/`; plugin articles through
   `ctx.articleFamily` (rule 47; amended 2026-11-11).
 - **Q4. May the operator change an unpaid line's moment?** — **Resolved 2026-11-11 (owner):** yes, journaled;
   a paid line is frozen (rule 37).

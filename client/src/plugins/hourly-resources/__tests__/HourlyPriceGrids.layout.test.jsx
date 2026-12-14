@@ -6,9 +6,9 @@ import { render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 
 import HourlyPriceGrids from '../HourlyPriceGrids';
-import api from '../../../api';
+import { catalogueApi } from '../../../services/catalogueApi';
 
-vi.mock('../../../api', () => ({ default: { describeResourceWeekendWindow: vi.fn(() => Promise.resolve({ window: null, text: '', error: null })) } }));
+vi.mock('../../../services/catalogueApi', () => ({ catalogueApi: { describeResourceWeekendWindow: vi.fn(() => Promise.resolve({ window: null, text: '', error: null })) } }));
 
 const DRAFT = {
   priceType: 'per_hour', price: '50', showsPlanningCard: true, hourlyEveningStart: '20:00', sellableExternally: true,
@@ -40,7 +40,7 @@ test('the week-end line is the server\'s sentence for the draft\'s evening switc
     '20:00': { window: { startDay: 5, startTime: '20:00', endDay: 0, endTime: '24:00', holidays: true }, text: 'Week-end : du vendredi 20:00 au dimanche soir, et les jours fériés (dès 20:00 la veille).', error: null },
     '': { window: { startDay: 6, startTime: '00:00', endDay: 0, endTime: '24:00', holidays: true }, text: 'Week-end : du samedi au dimanche soir, et les jours fériés.', error: null },
   };
-  api.describeResourceWeekendWindow.mockImplementation(async ({ hourlyEveningStart }) => bySwitch[hourlyEveningStart || '']);
+  catalogueApi.describeResourceWeekendWindow.mockImplementation(async ({ hourlyEveningStart }) => bySwitch[hourlyEveningStart || '']);
   const { unmount } = show();
   expect(await screen.findByText(bySwitch['20:00'].text)).toBeInTheDocument();
   unmount();

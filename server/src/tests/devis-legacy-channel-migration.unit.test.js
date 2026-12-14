@@ -6,8 +6,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const f = require('./ledgerFixture');
-const devisModel = require('../models/devisModel');
-const { refreshDirectChannels } = require('../utils/platformNameFormat');
+const devisModel = require('../domains/devis/models/devisModel');
+const { refreshDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
 
 const { db, inDays } = f;
 f.seed();

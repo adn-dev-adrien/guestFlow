@@ -4,13 +4,13 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { BOOKING, visitPayload, fakeQuote, goToStep, stepTitle } from './arrivalVisitFixtures';
 
 // The arrival dialog reads the plugins' arrival steps (`useSlot`); with no AuthProvider here, no plugin contributes.
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => false }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getResourceVisit: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
@@ -27,8 +27,8 @@ const renderDialog = (props = {}) => render(<ResourceArrivalDialog open bookingI
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getResourceVisit.mockResolvedValue(visitPayload());
-  api.quoteResourceVisit.mockImplementation(fakeQuote());
+  reservationsApi.getResourceVisit.mockResolvedValue(visitPayload());
+  reservationsApi.quoteResourceVisit.mockImplementation(fakeQuote());
 });
 
 test('rule 31 — the steps in order, the band titled by step, « n sur N » counting the four', async () => {
@@ -47,7 +47,7 @@ test('rule 31 — the steps in order, the band titled by step, « n sur N » cou
 });
 
 test('rule 31 — the intro: the resource, the client, « Hors séjour », the date and the start–end chips, the participants', async () => {
-  api.getResourceVisit.mockResolvedValue(visitPayload({ booking: { ...BOOKING, people: 3 } }));
+  reservationsApi.getResourceVisit.mockResolvedValue(visitPayload({ booking: { ...BOOKING, people: 3 } }));
   renderDialog();
   await screen.findByRole('button', { name: 'Commencer' });
   expect(screen.getByText('Bain nordique')).toBeInTheDocument();
@@ -58,7 +58,7 @@ test('rule 31 — the intro: the resource, the client, « Hors séjour », the d
 });
 
 test('rule 31 (one summary) — a visit paid in full: four steps, the recap says nothing is due', async () => {
-  api.getResourceVisit.mockResolvedValue(visitPayload({ totals: PAID, lines: [visitPayload().lines[0]].map((l) => ({ ...l, status: 'paid', statusLabel: 'Payée', settledCents: 12000 })) }));
+  reservationsApi.getResourceVisit.mockResolvedValue(visitPayload({ totals: PAID, lines: [visitPayload().lines[0]].map((l) => ({ ...l, status: 'paid', statusLabel: 'Payée', settledCents: 12000 })) }));
   renderDialog();
   await goToStep('Prestations');
   expect(screen.getByText('2 sur 4')).toBeInTheDocument();
@@ -67,7 +67,7 @@ test('rule 31 (one summary) — a visit paid in full: four steps, the recap says
 });
 
 test('rule 32 — a payment found at opening: « Paiement en ligne reçu : … » on the intro, nothing to settle on the recap', async () => {
-  api.getResourceVisit.mockResolvedValue(visitPayload({ totals: PAID, onlineCheck: { checked: true, found: true, failed: false } }));
+  reservationsApi.getResourceVisit.mockResolvedValue(visitPayload({ totals: PAID, onlineCheck: { checked: true, found: true, failed: false } }));
   renderDialog();
   expect(await screen.findByText('Paiement en ligne reçu : 120,00 €')).toBeInTheDocument();
   await goToStep('Récapitulatif');
@@ -75,7 +75,7 @@ test('rule 32 — a payment found at opening: « Paiement en ligne reçu : … �
 });
 
 test('rule 32 — a check that failed never blocks: « Paiement en ligne non vérifié » on the intro, the stored state owed on the recap', async () => {
-  api.getResourceVisit.mockResolvedValue(visitPayload({ onlineCheck: { checked: true, found: false, failed: true } }));
+  reservationsApi.getResourceVisit.mockResolvedValue(visitPayload({ onlineCheck: { checked: true, found: false, failed: true } }));
   renderDialog();
   expect(await screen.findByText('Paiement en ligne non vérifié')).toBeInTheDocument();
   await goToStep('Récapitulatif');
@@ -84,7 +84,7 @@ test('rule 32 — a check that failed never blocks: « Paiement en ligne non vé
 
 test('rule 32 — while the visit is read the intro says the online payment is being checked', async () => {
   let release;
-  api.getResourceVisit.mockImplementation(() => new Promise((resolve) => { release = () => resolve(visitPayload()); }));
+  reservationsApi.getResourceVisit.mockImplementation(() => new Promise((resolve) => { release = () => resolve(visitPayload()); }));
   renderDialog();
   expect(await screen.findByText('Vérification du paiement en ligne…')).toBeInTheDocument();
   release();
@@ -110,19 +110,19 @@ test('rule 31 (one summary) — no « Séance » page: the recap settles the owe
 });
 
 test('rule 35 — « Note (optionnel) » on the recap is saved with the arrival, only when it changed', async () => {
-  api.commitResourceVisit.mockResolvedValue({ visit: visitPayload({ booking: { ...BOOKING, arrived: true } }), invoice: null });
-  api.updateResourceBooking.mockResolvedValue({ ok: true });
+  reservationsApi.commitResourceVisit.mockResolvedValue({ visit: visitPayload({ booking: { ...BOOKING, arrived: true } }), invoice: null });
+  reservationsApi.updateResourceBooking.mockResolvedValue({ ok: true });
   renderDialog();
   await goToStep('Récapitulatif');
   fireEvent.change(screen.getByLabelText('Note (optionnel)'), { target: { value: 'Client allergique' } });
   await waitFor(() => expect(screen.getByRole('button', { name: 'Valider et terminer' })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: 'Valider et terminer' }));
-  await waitFor(() => expect(api.commitResourceVisit).toHaveBeenCalled());
-  expect(api.updateResourceBooking).toHaveBeenCalledWith(5, { notes: 'Client allergique' });
+  await waitFor(() => expect(reservationsApi.commitResourceVisit).toHaveBeenCalled());
+  expect(reservationsApi.updateResourceBooking).toHaveBeenCalledWith(5, { notes: 'Client allergique' });
 });
 
 test('rule 33 — the reception has no note field', async () => {
-  api.getResourceVisit.mockResolvedValue(visitPayload({ access: { writable: true, reason: null, reception: true } }));
+  reservationsApi.getResourceVisit.mockResolvedValue(visitPayload({ access: { writable: true, reason: null, reception: true } }));
   renderDialog();
   await goToStep('Récapitulatif');
   expect(screen.queryByLabelText('Note (optionnel)')).toBeNull();

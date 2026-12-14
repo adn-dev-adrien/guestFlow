@@ -6,8 +6,8 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const platformAccountsModel = require('../platformAccountsModel');
-const platformsModel = require('../../../models/platformsModel');
-const { ensurePluginSettingsTable } = require('../../../utils/pluginsSchema');
+const platformsModel = require('../../../domains/calendar/models/platformsModel');
+const { ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema');
 
 // accounting-platform-commission-and-no-deposit.md §7.1 — model + endpoint behaviour. The four
 // account and VAT settings live in plugin_settings (specs/plugins/plugins-phase-2-hosts.md rule 19).

@@ -9,7 +9,7 @@ const { requirePlugins } = require('../../sdk/testing');
 if (!requirePlugins(['hourly-resources'])) return;
 
 const f = require('./periodFixtures');
-const standaloneSale = require('../../../utils/standaloneSale');
+const standaloneSale = require('../../../domains/payments/utils/standaloneSale');
 
 const s = f.setup();
 s.db.prepare('UPDATE resources SET slotDuration = 30, bookingHorizonMonths = 6 WHERE id = ?').run(s.ids.bath);

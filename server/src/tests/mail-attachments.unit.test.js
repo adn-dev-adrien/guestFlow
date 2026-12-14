@@ -7,7 +7,7 @@ const os = require('os');
 const path = require('path');
 
 const { createContext } = require('../plugins/sdk/createContext');
-const { createEmailService } = require('../utils/emailService');
+const { createEmailService } = require('../domains/emails/utils/emailService');
 
 const PDF = { filename: 'bon-cadeau.pdf', content: Buffer.from('%PDF-1.4 test'), contentType: 'application/pdf' };
 

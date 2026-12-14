@@ -5,7 +5,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, createStay } = require('./ledgerFixture');
-const { commissionBookingSentence } = require('../utils/commissionBooking');
+const { commissionBookingSentence } = require('../domains/finance/utils/commissionBooking');
 
 const eu = { commissionVatRegime: 'eu_reverse_charge', commissionAccountNumber: '62260300' };
 const fr = { commissionVatRegime: 'fr_vat', commissionAccountNumber: '62260500' };

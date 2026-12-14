@@ -7,9 +7,9 @@ const assert = require('node:assert/strict');
 // The clock is pinned for the whole file on a day in the middle of exercise 2026, so that months to come exist.
 require('node:test').mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 9, 18, 11) });
 const { freshDb, insert } = require('./financeDashboardFixture');
-const stayProfileModel = require('../models/stayProfileModel');
-const platformMonthlyModel = require('../models/platformMonthlyModel');
-const { comparisonWindow } = require('../utils/financeComparison');
+const stayProfileModel = require('../domains/reservations/models/stayProfileModel');
+const platformMonthlyModel = require('../domains/finance/models/platformMonthlyModel');
+const { comparisonWindow } = require('../domains/finance/utils/financeComparison');
 
 const IMPORT_DAY = '2024-12-02 10:00:00'; // date-literal-ok: rows written straight to the table, clock pinned
 const MONTH_OVER = 'décembre 2024';

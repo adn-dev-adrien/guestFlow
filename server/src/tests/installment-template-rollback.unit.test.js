@@ -3,12 +3,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { runInstallmentTemplateAnchorMigration } = require('../utils/migrateInstallmentTemplateAnchor');
-const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
-const { templateWhen } = require('../utils/templateWhen');
+const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { templateWhen } = require('../domains/emails/utils/templateWhen');
 const { freshDb, seedProperty } = require('./guestEmailSequenceFixtures');
 
-const SENTINEL = '2000-01-01 00:00:00';
 
 // The "start" branch of v3.18.0's emailLogModel.listPending, verbatim (its EVENT_TRIGGERED_STABLE_KEYS has
 // five keys, without installment_request).
@@ -54,40 +52,6 @@ test('rule 43 - control: the same v3.18.0 queue logic does list the row when it 
   const db = dbWithArrival();
   db.prepare("UPDATE email_templates SET anchor = 'start' WHERE stableKey = 'installment_request'").run();
   assert.ok(v318Queue(db, '2026-11-06').includes('installment_request'));
-});
-
-test('rule 43 - the migration moves an existing row off start, once, and a second run writes nothing', () => {
-  const db = dbWithArrival();
-  db.prepare("UPDATE email_templates SET anchor = 'start', updatedAt = ? WHERE stableKey = 'installment_request'").run(SENTINEL);
-  assert.ok(v318Queue(db, '2026-11-06').includes('installment_request'));
-
-  assert.deepEqual(runInstallmentTemplateAnchorMigration(db), { action: 'updated', changed: 1 });
-  assert.ok(!v318Queue(db, '2026-11-06').includes('installment_request'));
-
-  db.prepare("UPDATE email_templates SET updatedAt = ? WHERE stableKey = 'installment_request'").run(SENTINEL);
-  const before = db.prepare('SELECT * FROM email_templates ORDER BY id').all();
-  const changes = db.total_changes;
-  assert.deepEqual(runInstallmentTemplateAnchorMigration(db), { action: 'unchanged', changed: 0 });
-  assert.equal(db.total_changes, changes);
-  assert.deepEqual(db.prepare('SELECT * FROM email_templates ORDER BY id').all(), before);
-});
-
-test('rule 43 - the migration leaves every other template and the operator edits of this one alone', () => {
-  const db = freshDb();
-  db.prepare("UPDATE email_templates SET enabled = 0, subject = 'Mine', dayOffset = 0 WHERE stableKey = 'installment_request'").run();
-  const others = db.prepare("SELECT * FROM email_templates WHERE stableKey != 'installment_request' ORDER BY id").all();
-  db.prepare("UPDATE email_templates SET anchor = 'start' WHERE stableKey = 'installment_request'").run();
-  runInstallmentTemplateAnchorMigration(db);
-  const row = db.prepare("SELECT enabled, subject, anchor FROM email_templates WHERE stableKey = 'installment_request'").get();
-  assert.deepEqual(row, { enabled: 0, subject: 'Mine', anchor: 'installmentDueDate' });
-  assert.deepEqual(db.prepare("SELECT * FROM email_templates WHERE stableKey != 'installment_request' ORDER BY id").all(), others);
-});
-
-test('rule 43 - a schema without the anchor column is skipped', () => {
-  const Database = require('better-sqlite3');
-  const db = new Database(':memory:');
-  db.exec('CREATE TABLE email_templates (id INTEGER PRIMARY KEY, stableKey TEXT)');
-  assert.equal(runInstallmentTemplateAnchorMigration(db).action, 'skipped-schema');
 });
 
 test('rule 43 - the operator sees the fixed sentence and a label for the new anchor', () => {

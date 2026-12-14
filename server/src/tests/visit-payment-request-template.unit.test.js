@@ -4,8 +4,8 @@
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const registry = require('../utils/defaultEmailTemplatesRegistry');
-const { templateAutoSends, AUTO_SEND_EXCEPTIONS } = require('../utils/autoSendPolicy');
+const registry = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { templateAutoSends, AUTO_SEND_EXCEPTIONS } = require('../domains/emails/utils/autoSendPolicy');
 
 const template = registry.DEFAULT_TEMPLATES.find((t) => t.stableKey === 'visit_payment_request');
 
@@ -27,10 +27,10 @@ test('rule 42: it is event-triggered and a money template, so no cron and no que
 const db = require('../database');
 const registry2 = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const standaloneSale = require('../utils/standaloneSale');
-const links = require('../utils/standaloneSaleLinks');
-const sales = require('../models/standaloneSalesModel');
-const emailLogModel = require('../models/emailLogModel');
+const standaloneSale = require('../domains/payments/utils/standaloneSale');
+const links = require('../domains/payments/utils/standaloneSaleLinks');
+const sales = require('../domains/payments/models/standaloneSalesModel');
+const emailLogModel = require('../domains/emails/models/emailLogModel');
 
 const beer = Number(db.prepare("INSERT INTO options (title, price, priceType, sellableExternally, vatClass) VALUES ('Bière', 6.5, 'per_stay', 1, 'drinks')").run().lastInsertRowid);
 sales.setExternalRate('drinks', 20);

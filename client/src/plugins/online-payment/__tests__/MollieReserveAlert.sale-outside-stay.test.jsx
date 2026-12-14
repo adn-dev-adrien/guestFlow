@@ -6,8 +6,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { getMollieReserveAttention: vi.fn() } }));
-import api from '../../../api';
+vi.mock('../../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { getMollieReserveAttention: vi.fn() } }));
+import { paymentsApi } from '../../../services/paymentsApi';
 import MollieReserveAlert from '../MollieReserveAlert';
 
 const ATTENTION = { key: 'mollie-reserve-late', severity: 'todo', count: 1, title: 'Retenue Mollie non reçue', detail: '1 retenue attendue' };
@@ -15,7 +15,7 @@ const ATTENTION = { key: 'mollie-reserve-late', severity: 'todo', count: 1, titl
 const SALE = { reservationId: null, saleKey: 'resource-booking:41', saleLabel: 'Bain nordique du 05/11', clientName: 'Bain nordique du 05/11', amountCents: 280, expectedDate: '2026-11-10', expectedDateLabel: '10/11', line: 'Bain nordique du 05/11 · 2,80 € · attendue le 10/11' };
 
 test('a late reserve of a sale outside a stay is listed by its label and is not a link', async () => {
-  api.getMollieReserveAttention.mockResolvedValue({ count: 1, items: [SALE] });
+  paymentsApi.getMollieReserveAttention.mockResolvedValue({ count: 1, items: [SALE] });
   render(
     <MemoryRouter initialEntries={['/']}>
       <Routes>

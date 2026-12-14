@@ -11,8 +11,8 @@ const Database = require('better-sqlite3');
 
 const { createContext } = require('../plugins/sdk/createContext');
 const { SDK_VERSION } = require('../plugins/sdk/version');
-const { satisfies } = require('../utils/semverRange');
-const { uploadsDir } = require('../utils/instancePaths');
+const { satisfies } = require('../shared/semverRange');
+const { uploadsDir } = require('../db/instancePaths');
 
 fs.mkdirSync(uploadsDir(), { recursive: true });
 async function writeLogo(name, color) {

@@ -9,7 +9,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { overpaymentLinesOf, currentByPoste } = require('../utils/overpayment');
+const { overpaymentLinesOf, currentByPoste } = require('../domains/finance/utils/overpayment');
 
 const PAID_BALANCE = { depositPaid: 0, balancePaid: 1 };
 const amounts = (lines) => Object.fromEntries(lines.map((l) => [l.bucket, l.amountTtc]));
@@ -69,10 +69,10 @@ function respond() {
 
 test('rule 35 — paid, then 2 → 1 adult: the refusal, the live fiche and the refund all point at the tourist tax', async () => {
   const db = require('../database');
-  const controller = require('../controllers/reservationsController');
-  const { recordStayPayment, depsFor } = require('../utils/stayPaymentRecorder');
-  const { todayIso } = require('../utils/localDate');
-  const { addDaysToIsoDate } = require('../utils/devisHelpers');
+  const controller = require('../domains/reservations/controllers/reservationsController');
+  const { recordStayPayment, depsFor } = require('../domains/reservations/utils/stayPaymentRecorder');
+  const { todayIso } = require('../shared/localDate');
+  const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
   const start = addDaysToIsoDate(todayIso(), 145);
   db.prepare("INSERT INTO properties (id, name, maxGuests, touristTaxMode, touristTaxPerDayPerPerson) VALUES (7, 'Lodge', 8, 'per_day_per_person', 1.2)").run();
   db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight) VALUES (7, 'Standard', 100)").run();

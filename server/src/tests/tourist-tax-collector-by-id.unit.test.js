@@ -3,7 +3,7 @@
 // the legacy default (the platform collects, the operator does not remit): no figure moves (Q-B18).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { platformCollectsTouristTax, touristTaxRemittedByOwner } = require('../utils/pricing/touristTax');
+const { platformCollectsTouristTax, touristTaxRemittedByOwner } = require('../domains/pricing/utils/pricing/touristTax');
 
 const OWNER_COLLECTS = { c: 0, r: 0 };
 const PLATFORM_COLLECTS_AND_REMITS = { c: 1, r: 1 };
@@ -26,7 +26,7 @@ test('rule 3 (D1) — a named platform reads its stored mode; an unmatched one k
 
 test('rule 70 — the stored platform mode is resolved only for a named channel', () => {
   const Database = require('better-sqlite3');
-  const { resolveGlobalPlatformTaxRow } = require('../models/pricingInputModel');
+  const { resolveGlobalPlatformTaxRow } = require('../domains/reservations/models/pricingInputModel');
   const db = new Database(':memory:');
   db.exec("CREATE TABLE platforms (name TEXT, collectsTouristTax INTEGER, touristTaxRemittedByPlatform INTEGER); INSERT INTO platforms VALUES ('direct', 1, 1), ('Booking.com', 1, 0);");
   assert.equal(resolveGlobalPlatformTaxRow(db, 'direct'), null);

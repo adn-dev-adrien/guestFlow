@@ -73,7 +73,7 @@ function mountReconciliation(ctx, {
     const transactions = createBankTransactionsModel(ctx.db);
     const model = createReconciliationModel(ctx.db);
     const qonto = (fn) => withQonto({ settings: store, origin: 'reconciliation' }, fn);
-    const writer = createFicheWriter({ model, applyPaymentMark, computePlatformCommission: statementCommission, reservations, installments, takeBackRefusal });
+    const writer = createFicheWriter({ model, applyPaymentMark, computePlatformCommission: statementCommission, reservations, installments, takeBackRefusal, db: ctx.db });
     const links = paymentLinks.buildModel(ctx.db);
     const settlements = createSettlementsModel(ctx.db);
     const mollie = createMollieConnection({

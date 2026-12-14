@@ -9,8 +9,8 @@ const path = require('path');
 const { spawn } = require('child_process');
 const Database = require('better-sqlite3');
 
-const reservationsModelModule = require('../models/reservationsModel');
-const { recordStayPayment } = require('../utils/stayPaymentRecorder');
+const reservationsModelModule = require('../domains/reservations/models/reservationsModel');
+const { recordStayPayment } = require('../domains/reservations/utils/stayPaymentRecorder');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const HOLD_MS = 400;

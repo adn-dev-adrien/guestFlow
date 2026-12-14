@@ -7,9 +7,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const { calculateReservationQuote } = require('../utils/pricing');
-const { resolveBathrobeCount, bathrobeDefault } = require('../utils/pricing/bathrobeCount');
-const { typedCountAlerts } = require('../utils/typedCounts');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { resolveBathrobeCount, bathrobeDefault } = require('../domains/pricing/utils/pricing/bathrobeCount');
+const { typedCountAlerts } = require('../domains/reservations/utils/typedCounts');
 
 const BATHROBE = 8801;
 const BATH = 8801;
@@ -87,9 +87,9 @@ test('a typed count the party left behind is flagged like any typed count; an un
 });
 
 // The stored line: the follow flag is written and read back, and a party change moves an untouched count only.
-const model = require('../models/reservationsModel');
-const controller = require('../controllers/reservationsController');
-const { toUpdateBody } = require('../utils/reservationUpdateBody');
+const model = require('../domains/reservations/models/reservationsModel');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
 
 test('the follow flag is stored, replayed, and moves an untouched count with the party only', () => {
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (8801, 'Test', 'Robe')").run();

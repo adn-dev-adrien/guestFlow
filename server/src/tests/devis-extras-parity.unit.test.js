@@ -15,12 +15,12 @@ const { skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const devisModel = require('../models/devisModel');
+const devisModel = require('../domains/devis/models/devisModel');
 const { liveHourlyResources } = require('./hourlyResourcesFixture');
 
 // `per_hour` lines are priced by the `hourly-resources` plugin (specs/plugins/plugins-phase-3c-hourly-resources.md rule 11).
 liveHourlyResources();
-const { calculateReservationQuote } = require('../utils/pricing');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 

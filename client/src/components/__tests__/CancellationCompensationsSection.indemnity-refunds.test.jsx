@@ -11,15 +11,9 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import DialogProvider from '../DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getCancellationCompensations: vi.fn(),
-    reopenCancellationCompensation: vi.fn(),
-  },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getCancellationCompensations: vi.fn(), reopenCancellationCompensation: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import CancellationCompensationsSection from '../CancellationCompensationsSection';
 
 const card = (extra) => ({
@@ -37,12 +31,12 @@ const renderSection = () => render(
 );
 
 beforeEach(() => {
-  api.getCancellationCompensations.mockReset();
-  api.reopenCancellationCompensation.mockReset();
+  financeApi.getCancellationCompensations.mockReset();
+  financeApi.reopenCancellationCompensation.mockReset();
 });
 
 test('reopening a card whose indemnity refunds already reduced says to re-receive it at the same amount', async () => {
-  api.getCancellationCompensations.mockResolvedValue(payload(card({ indemnityRefundedTtc: 500 })));
+  financeApi.getCancellationCompensations.mockResolvedValue(payload(card({ indemnityRefundedTtc: 500 })));
   const user = userEvent.setup();
   renderSection();
   await user.click((await screen.findAllByRole('button', { name: /rouvrir/i }))[0]);
@@ -50,7 +44,7 @@ test('reopening a card whose indemnity refunds already reduced says to re-receiv
 });
 
 test('a card no refund touched keeps the plain reopen message', async () => {
-  api.getCancellationCompensations.mockResolvedValue(payload(card({ indemnityRefundedTtc: 0 })));
+  financeApi.getCancellationCompensations.mockResolvedValue(payload(card({ indemnityRefundedTtc: 0 })));
   const user = userEvent.setup();
   renderSection();
   await user.click((await screen.findAllByRole('button', { name: /rouvrir/i }))[0]);

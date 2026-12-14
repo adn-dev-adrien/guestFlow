@@ -9,18 +9,18 @@ import { MemoryRouter } from 'react-router';
 import dayjs from 'dayjs';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/calendarApi', () => ({
+  __esModule: true, calendarApi: {
     getEstablishmentClosures: vi.fn(),
-    getProperties: vi.fn(),
     getClosureConflicts: vi.fn(),
     updateEstablishmentClosure: vi.fn(),
     createEstablishmentClosure: vi.fn(),
   },
 }));
+vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: { getProperties: vi.fn() } }));
 
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
+import { catalogueApi } from '../../services/catalogueApi';
 import EstablishmentClosuresPage from '../EstablishmentClosuresPage';
 import { CLOSURE, NONE, media } from './establishmentClosuresFixtures';
 
@@ -40,18 +40,18 @@ beforeEach(() => {
   vi.clearAllMocks();
   orig = window.matchMedia;
   window.matchMedia = media(false);
-  api.getEstablishmentClosures.mockResolvedValue([CLOSURE]);
-  api.getProperties.mockResolvedValue([{ id: 1, name: 'Gîte' }]);
+  calendarApi.getEstablishmentClosures.mockResolvedValue([CLOSURE]);
+  catalogueApi.getProperties.mockResolvedValue([{ id: 1, name: 'Gîte' }]);
 });
 afterEach(() => { window.matchMedia = orig; });
 
 async function openClosurePending() {
   const late = deferred();
-  api.getClosureConflicts.mockReturnValueOnce(late.promise).mockResolvedValue(NONE);
+  calendarApi.getClosureConflicts.mockReturnValueOnce(late.promise).mockResolvedValue(NONE);
   render(<MemoryRouter><DialogProvider><EstablishmentClosuresPage /></DialogProvider></MemoryRouter>);
   fireEvent.click(await screen.findByText('Travaux'));
   const dialog = await screen.findByRole('dialog');
-  await waitFor(() => expect(api.getClosureConflicts).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(calendarApi.getClosureConflicts).toHaveBeenCalledTimes(1));
   return { dialog, late };
 }
 
@@ -79,5 +79,5 @@ test('rule 62: the range made invalid while the look is in flight, the late answ
   await act(async () => { late.resolve(LATE); await late.promise; });
   expect(within(dialog).queryByRole('alert')).toBeNull();
   expect(within(dialog).queryByRole('status')).toBeNull();
-  expect(api.getClosureConflicts).toHaveBeenCalledTimes(1);
+  expect(calendarApi.getClosureConflicts).toHaveBeenCalledTimes(1);
 });

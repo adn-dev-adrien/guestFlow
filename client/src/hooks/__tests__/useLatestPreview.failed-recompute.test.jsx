@@ -10,7 +10,12 @@ import React from 'react';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import api from '../../api';
+import { catalogueApi } from '../../services/catalogueApi';
+import { clientsApi } from '../../services/clientsApi';
+import { dashboardApi } from '../../services/dashboardApi';
+import { paymentsApi } from '../../services/paymentsApi';
+import { reservationsApi } from '../../services/reservationsApi';
+import { settingsApi } from '../../services/settingsApi';
 import useLatestPreview from '../useLatestPreview';
 import StandaloneSaleDialog from '../../components/StandaloneSaleDialog';
 import DialogProvider from '../../components/DialogProvider';
@@ -37,15 +42,24 @@ import {
   campaign as giftCampaign, CATALOGUE as GIFT_CATALOGUE, OFFER as GIFT_OFFER, PRICE as GIFT_PRICE, renderWithShell, visual as giftVisual,
 } from '../../plugins/gift-vouchers/__tests__/giftVoucherFixtures';
 
+const api = { ...catalogueApi, ...clientsApi, ...dashboardApi, ...paymentsApi, ...reservationsApi, ...settingsApi };
+
 // The arrival dialog reads the plugins' arrival steps (`useSlot`); with no AuthProvider here, no plugin contributes.
 vi.mock('../usePlugins', () => ({ usePlugin: () => false }));
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getSuggestedArticlesCatalogue: vi.fn(),
-    getResources: vi.fn(),
+vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: { getResources: vi.fn(), getProperties: vi.fn(() => Promise.resolve([])) } }));
+vi.mock('../../services/clientsApi', () => ({ __esModule: true, clientsApi: { getClientPicker: vi.fn(() => Promise.resolve({ options: [] })) } }));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getToday: vi.fn(() => Promise.resolve({ today: '2026-11-15' })) } }));
+vi.mock('../../services/paymentsApi', () => ({
+  __esModule: true, paymentsApi: {
     quoteStandaloneSale: vi.fn(),
     sellStandaloneSale: vi.fn(),
+    previewReconciliationAllocation: vi.fn(),
+    getReconciliationFicheCredits: vi.fn(),
+    getReconciliationCandidates: vi.fn(),
+  },
+}));
+vi.mock('../../services/reservationsApi', () => ({
+  __esModule: true, reservationsApi: {
     getResourceDeparture: vi.fn(),
     quoteResourceDeparture: vi.fn(),
     commitResourceDeparture: vi.fn(),
@@ -56,8 +70,6 @@ vi.mock('../../api', () => ({
     issueResourceBookingInvoice: vi.fn(),
     attachResourceBookingInvoice: vi.fn(),
     getOccupiedSlots: vi.fn(() => Promise.resolve({ occupiedSlots: [] })),
-    getClientPicker: vi.fn(() => Promise.resolve({ options: [] })),
-    getProperties: vi.fn(() => Promise.resolve([])),
     previewResourceBooking: vi.fn(),
     getReservationSas: vi.fn(),
     previewArrivalSas: vi.fn(),
@@ -68,15 +80,12 @@ vi.mock('../../api', () => ({
     listPlatformPenalties: vi.fn(() => Promise.resolve({ items: [], suggestions: [] })),
     previewPlatformPenalty: vi.fn(),
     declarePlatformPenalty: vi.fn(),
-    previewReconciliationAllocation: vi.fn(),
-    getReconciliationFicheCredits: vi.fn(),
-    getReconciliationCandidates: vi.fn(),
     previewMidStayNote: vi.fn(),
     quoteExtraSale: vi.fn(),
     sellExtra: vi.fn(),
-    getToday: vi.fn(() => Promise.resolve({ today: '2026-11-15' })), // date-literal-ok: the server's today the voucher page shows, never compared here
   },
 }));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSuggestedArticlesCatalogue: vi.fn() } }));
 vi.mock('../../plugins/gift-vouchers/giftVouchersApi', () => ({
   default: {
     getCampaign: vi.fn(), listVisuals: vi.fn(), catalogue: vi.fn(), previewPrice: vi.fn(), getOffer: vi.fn(), offerPrice: vi.fn(), create: vi.fn(),

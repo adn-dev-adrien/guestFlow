@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./visitFixture');
-const suggestedArticles = require('../../../utils/suggestedArticles');
+const suggestedArticles = require('../../../domains/emails/utils/suggestedArticles');
 
 test('rule 10 — the session line comes first, priced by the hourly family, with its parts as the screen shows them', async () => {
   const id = f.bookEvening();

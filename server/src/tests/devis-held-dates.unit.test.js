@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, dayLabel, freshProperty, addStay } = require('./datesTakenFixture');
-const devisModel = require('../models/devisModel');
+const devisModel = require('../domains/devis/models/devisModel');
 
 const payload = (propertyId, start, end, extra = {}) => ({ propertyId, clientId: 1, startDate: start, endDate: end, adults: 2, ...extra });
 const MESSAGE = 'Dates déjà réservées : devis non enregistré.';
@@ -57,7 +57,7 @@ test('rule 46: moving it to another logement whose nights are held is refused', 
 test('rule 46: the controller answers the refusal with its code and its stays', () => {
   const propertyId = freshProperty();
   addStay({ propertyId, platform: 'Booking', start: inDays(90), end: inDays(93) });
-  const controller = require('../controllers/devisController').buildController(devisModel);
+  const controller = require('../domains/devis/controllers/devisController').buildController(devisModel);
   const res = { statusCode: 200, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
   controller.create({ body: payload(propertyId, inDays(90), inDays(92)) }, res);
   assert.equal(res.statusCode, 409);
@@ -84,14 +84,14 @@ test('rule 48: an unpaid reservation on taken nights carries the marker; a paid 
   const unpaid = addStay({ propertyId, start: inDays(110), end: inDays(113) });
   const paid = addStay({ propertyId, start: inDays(110), end: inDays(113), depositPaid: 1 });
   addStay({ propertyId, platform: 'Booking', start: inDays(111), end: inDays(112) });
-  const { datesTakenMarker } = require('../utils/datesTaken');
+  const { datesTakenMarker } = require('../domains/reservations/utils/datesTaken');
   const row = (id) => db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
   assert.equal(datesTakenMarker(db, row(unpaid)).label, 'Dates prises');
   assert.equal(datesTakenMarker(db, row(paid)), null);
 });
 
 test('rule 48 (review of #907, n1): no marker on a devis no longer open, nor on a stay already over', () => {
-  const { datesTakenMarker } = require('../utils/datesTaken');
+  const { datesTakenMarker } = require('../domains/reservations/utils/datesTaken');
   const propertyId = freshProperty();
   addStay({ propertyId, platform: 'Booking', start: inDays(140), end: inDays(150) });
   const row = (id) => db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);

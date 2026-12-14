@@ -6,9 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { freshDb } = require('./guestEmailSequenceFixtures');
-const { applyProductisationSchema } = require('../utils/productisationMigration');
-const propertiesModelModule = require('../models/propertiesModel');
-const { validatePropertyInput } = require('../utils/propertyValidation');
+const { applyProductisationSchema } = require('./helpers/solioProductisation');
+const propertiesModelModule = require('../domains/catalogue/models/propertiesModel');
+const { validatePropertyInput } = require('../domains/catalogue/utils/propertyValidation');
 
 function setup() {
   const db = freshDb();

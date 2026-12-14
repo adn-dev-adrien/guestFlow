@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, fakeRes, fakeSession } = require('./accountSecurityFixture');
-const authController = require('../controllers/authController');
+const authController = require('../domains/settings/controllers/authController');
 
 const EVIL = JSON.parse('{"toString":1}');
 const NOT_STRINGS = [EVIL, {}, [], ['a@b.fr'], true, 1];

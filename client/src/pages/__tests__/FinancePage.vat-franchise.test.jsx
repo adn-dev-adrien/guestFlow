@@ -6,12 +6,10 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn(), markPayment: vi.fn() },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import FinancePage from '../FinancePage';
 import { DASHBOARD } from './financePageFixtures';
 
@@ -33,9 +31,9 @@ const renderPage = () => render(
 );
 
 beforeEach(() => {
-  api.getFinanceDashboard.mockReset().mockResolvedValue(DASHBOARD);
-  api.getFinanceDashboardDetail.mockReset().mockResolvedValue({});
-  api.getVatFranchise.mockReset().mockResolvedValue(CARD);
+  financeApi.getFinanceDashboard.mockReset().mockResolvedValue(DASHBOARD);
+  financeApi.getFinanceDashboardDetail.mockReset().mockResolvedValue({});
+  financeApi.getVatFranchise.mockReset().mockResolvedValue(CARD);
   window.matchMedia = window.matchMedia || (() => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }));
 });
 
@@ -46,25 +44,25 @@ test('the card sits between the hero and the insights, and reloads with « Actua
   const insights = screen.getByTestId('finance-insights');
   expect(hero.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(card.compareDocumentPosition(insights) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(api.getVatFranchise).toHaveBeenCalledTimes(1);
+  expect(financeApi.getVatFranchise).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByRole('button', { name: 'Actualiser' }));
-  await waitFor(() => expect(api.getVatFranchise).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(financeApi.getVatFranchise).toHaveBeenCalledTimes(2));
 });
 
 test('outside the franchise, or when the read fails, there is no card', async () => {
-  api.getVatFranchise.mockResolvedValue({ applies: false });
+  financeApi.getVatFranchise.mockResolvedValue({ applies: false });
   const { unmount } = renderPage();
   await screen.findByRole('region', { name: "Chiffre d'affaires" });
   expect(screen.queryByRole('region', { name: 'Seuil de franchise' })).not.toBeInTheDocument();
   unmount();
-  api.getVatFranchise.mockRejectedValue(new Error('boom'));
+  financeApi.getVatFranchise.mockRejectedValue(new Error('boom'));
   renderPage();
   await screen.findByRole('region', { name: "Chiffre d'affaires" });
   expect(screen.queryByRole('region', { name: 'Seuil de franchise' })).not.toBeInTheDocument();
 });
 
 test('« Saisir le seuil » opens Paramètres › TVA & exercice', async () => {
-  api.getVatFranchise.mockResolvedValue({ ...CARD, threshold: null, level: null, title: null, text: null, ratio: null, projectedRatio: null });
+  financeApi.getVatFranchise.mockResolvedValue({ ...CARD, threshold: null, level: null, title: null, text: null, ratio: null, projectedRatio: null });
   renderPage();
   fireEvent.click(await screen.findByRole('button', { name: 'Saisir le seuil' }));
   await waitFor(() => expect(location.pathname).toBe('/settings/tva-exercice'));

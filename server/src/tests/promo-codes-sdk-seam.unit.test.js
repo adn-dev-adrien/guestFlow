@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const promoCodes = require('../utils/promoCodes');
+const promoCodes = require('../domains/pricing/utils/promoCodes');
 const { SDK_VERSION } = require('../plugins/sdk/version');
 
 const reset = () => {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import api from '../api';
+import { catalogueApi } from '../services/catalogueApi';
 import { dateWindowMessage } from '../utils/dateHorizon';
 import { isRealIsoDay, localIsoToday } from '../utils/isoDay';
 
@@ -33,7 +33,7 @@ export default function useWelcomePack({ enabled = false, propertyId, today = lo
     let active = true;
     (async () => {
       try {
-        const res = await api.getWelcomePack(propertyId, {
+        const res = await catalogueApi.getWelcomePack(propertyId, {
           platform, startDate, endDate, checkInTime, checkOutTime, adults, children, teens,
         });
         if (!active) return;

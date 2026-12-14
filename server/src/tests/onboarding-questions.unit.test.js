@@ -7,10 +7,10 @@ const { skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 
 const { freshDb } = require('./guestEmailSequenceFixtures');
-const { applyProductisationSchema } = require('../utils/productisationMigration');
-const { buildController } = require('../controllers/onboardingController');
-const { ONBOARDING_QUESTIONS } = require('../constants/onboardingQuestions');
-const { PLUGIN_IDS } = require('../constants/plugins');
+const { applyProductisationSchema } = require('./helpers/solioProductisation');
+const { buildController } = require('../domains/settings/controllers/onboardingController');
+const { ONBOARDING_QUESTIONS } = require('../domains/settings/constants/onboardingQuestions');
+const { PLUGIN_IDS } = require('../plugins/hostSupport/plugins');
 
 function call(handler, req) {
   return new Promise((resolve) => {

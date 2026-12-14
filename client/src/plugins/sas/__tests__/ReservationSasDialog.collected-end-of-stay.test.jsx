@@ -6,13 +6,13 @@
 import { screen } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { sasPayload, renderDialog, clickBtn } from './sasFixtures';
 import { departureRecapFor } from './sasPreviewFake';
 
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getReservationSas: vi.fn(),
     previewArrivalSas: vi.fn(),
     previewDepartureSas: vi.fn(),
@@ -32,8 +32,8 @@ const PAYLOAD = sasPayload({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getReservationSas.mockResolvedValue(PAYLOAD);
-  api.previewDepartureSas.mockImplementation(async (id, draft) => {
+  reservationsApi.getReservationSas.mockResolvedValue(PAYLOAD);
+  reservationsApi.previewDepartureSas.mockImplementation(async (id, draft) => {
     if (draft.cleaningCharged) throw refused();
     return departureRecapFor(PAYLOAD, draft);
   });
@@ -55,7 +55,7 @@ test('a charge on a collected end of stay: the server’s reason, no retry, « V
   expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
   expect(screen.queryByText('Le récapitulatif est refusé.')).toBeNull();
   expect(screen.getByRole('button', { name: 'Valider et terminer' })).toBeDisabled();
-  expect(api.commitDepartureSas).not.toHaveBeenCalled();
+  expect(reservationsApi.commitDepartureSas).not.toHaveBeenCalled();
 });
 
 test('no charge: the recap prices as before and « Valider » opens', async () => {

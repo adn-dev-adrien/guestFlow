@@ -10,13 +10,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../../../database');
-const controller = require('../../../controllers/reservationsController');
-const reservationsModel = require('../../../models/reservationsModel');
+const controller = require('../../../domains/reservations/controllers/reservationsController');
+const reservationsModel = require('../../../domains/reservations/models/reservationsModel');
 const { create: createAccountingModel } = require('../accountingModel');
 const { create: createAccountingController } = require('../controller');
-const { captureBucketSplit } = require('../../../utils/forceItemContribsCapture');
-const { getTodayIsoDate } = require('../../../utils/reservationHelpers');
-const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
+const { captureBucketSplit } = require('../../../domains/payments/utils/forceItemContribsCapture');
+const { getTodayIsoDate } = require('../../../domains/reservations/utils/reservationHelpers');
+const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
 
 const TODAY = getTodayIsoDate();
 const ADMIN = { role: 'admin' };

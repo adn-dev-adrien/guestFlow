@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 test.mock.timers.enable({ apis: ['Date'], now: new Date('2026-06-15T12:00:00') });
 
 // specs/planning/mobile-dashboard-exercise-cash.md rule 18 — the series behind « Trésorerie de l'exercice ».
-const { buildCashProjection } = require('../utils/cashProjection');
+const { buildCashProjection } = require('../domains/finance/utils/cashProjection');
 
 const exercise = { from: '2026-01-01', to: '2026-12-31' };
 const build = (over = {}) => buildCashProjection({

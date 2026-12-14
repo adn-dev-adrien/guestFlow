@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
-const { setDirectChannels } = require('../utils/platformNameFormat');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
+const { setDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
 
 // specs/tourist-tax/platform-tourist-tax-out-of-the-commission.md rule 26 — spec review 2026-10-27 (agent 4 #5).
 // A platform that withheld NO tourist tax (« 0 » typed in the box) is an answer; the engine served it

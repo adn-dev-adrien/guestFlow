@@ -1,4 +1,4 @@
-// Verbatim copy of server/src/utils/releaseClient.js at tag v3.21.0 (the parser the 3.21.0 update dialog runs on a 4.0.0 release),
+// Verbatim copy of server/src/domains/settings/utils/releaseClient.js at tag v3.21.0 (the parser the 3.21.0 update dialog runs on a 4.0.0 release),
 // the require of ./semver is repointed and the spec citations in comments are reworded (the spec-rule gate reads this folder).
 // The code is untouched. Do not edit: specs/hosting/self-update-and-releases.md rule 56.
 /**
@@ -13,7 +13,7 @@
  * updater somewhere else, whatever it contains.
  */
 
-const { isValidVersion, stripLeadingV, compareVersions } = require('../../utils/semver');
+const { isValidVersion, stripLeadingV, compareVersions } = require('../../shared/semver');
 
 const GITHUB_REPO = 'adn-dev-adrien/guestFlow';
 const GITHUB_API_ORIGIN = 'https://api.github.com';

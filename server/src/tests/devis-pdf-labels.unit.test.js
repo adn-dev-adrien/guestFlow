@@ -6,7 +6,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { labels, supportedLanguages, FR, EN } = require('../utils/devisPdfLabels');
+const { labels, supportedLanguages, FR, EN } = require('../domains/devis/utils/devisPdfLabels');
 
 test('supportedLanguages exposes fr + en', () => {
   assert.deepEqual(supportedLanguages().sort(), ['en', 'fr']);

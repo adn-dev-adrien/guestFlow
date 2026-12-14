@@ -6,11 +6,17 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getEmailTemplates: vi.fn(), getEmailTemplatesTimeline: vi.fn(), getEmailTemplate: vi.fn(), describeTemplateWhen: vi.fn(), getEmailTemplateVariables: vi.fn(),
-    getPendingEmails: vi.fn(), createEmailTemplate: vi.fn(), updateEmailTemplate: vi.fn(), deleteEmailTemplate: vi.fn(),
+vi.mock('../../services/emailsApi', () => ({
+  __esModule: true, emailsApi: {
+    getEmailTemplates: vi.fn(),
+    getEmailTemplatesTimeline: vi.fn(),
+    getEmailTemplate: vi.fn(),
+    describeTemplateWhen: vi.fn(),
+    getEmailTemplateVariables: vi.fn(),
+    getPendingEmails: vi.fn(),
+    createEmailTemplate: vi.fn(),
+    updateEmailTemplate: vi.fn(),
+    deleteEmailTemplate: vi.fn(),
   },
 }));
 vi.mock('../../components/DialogProvider', () => {
@@ -19,7 +25,7 @@ vi.mock('../../components/DialogProvider', () => {
   return { __esModule: true, useAppDialogs: () => stableDialogs, useToast: () => stableToast };
 });
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import { useAppDialogs } from '../../components/DialogProvider';
 import EmailTemplatesPage from '../EmailTemplatesPage';
 
@@ -32,11 +38,11 @@ const BALANCE = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getEmailTemplatesTimeline.mockResolvedValue({ groups: [{ id: 'during', label: 'Pendant', templates: [BALANCE] }] });
-  api.getEmailTemplate.mockResolvedValue(BALANCE);
-  api.getEmailTemplateVariables.mockResolvedValue({ variables: [], conditions: [] });
-  api.getPendingEmails.mockResolvedValue([]);
-  api.updateEmailTemplate.mockResolvedValue({});
+  emailsApi.getEmailTemplatesTimeline.mockResolvedValue({ groups: [{ id: 'during', label: 'Pendant', templates: [BALANCE] }] });
+  emailsApi.getEmailTemplate.mockResolvedValue(BALANCE);
+  emailsApi.getEmailTemplateVariables.mockResolvedValue({ variables: [], conditions: [] });
+  emailsApi.getPendingEmails.mockResolvedValue([]);
+  emailsApi.updateEmailTemplate.mockResolvedValue({});
 });
 
 const renderPage = () => render(<MemoryRouter><EmailTemplatesPage /></MemoryRouter>);

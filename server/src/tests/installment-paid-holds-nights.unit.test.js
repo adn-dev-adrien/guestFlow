@@ -8,7 +8,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay, addLink, linkOf } = require('./datesTakenFixture');
-const { recordInstallmentPayment } = require('../utils/installmentPayment');
+const { recordInstallmentPayment } = require('../domains/payments/utils/installmentPayment');
 
 function addInstallment(reservationId, { number = 1, amountCents = 13300, dueDays = 10 } = {}) {
   const info = db.prepare('INSERT INTO reservation_installments (reservationId, number, dueDate, amountCents) VALUES (?, ?, ?, ?)')

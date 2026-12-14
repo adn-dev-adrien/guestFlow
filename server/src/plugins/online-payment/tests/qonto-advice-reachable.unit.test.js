@@ -8,10 +8,10 @@ const http = require('node:http');
 const path = require('node:path');
 
 const { freshSettings } = require('./qontoSettingsFixture');
-const { qontoStatusPayload, recordQontoFailure } = require('../../../utils/qonto/qontoService');
-const { STATES } = require('../../../utils/qonto/qontoHealth');
-const { ensureWebhookSubscription } = require('../../../utils/qonto/qontoWebhookRegistrar');
-const { createQontoSettingsController } = require('../../../utils/qonto/qontoSettingsController');
+const { qontoStatusPayload, recordQontoFailure } = require('../../../domains/payments/utils/qonto/qontoService');
+const { STATES } = require('../../../domains/payments/utils/qonto/qontoHealth');
+const { ensureWebhookSubscription } = require('../../../domains/payments/utils/qonto/qontoWebhookRegistrar');
+const { createQontoSettingsController } = require('../../../domains/payments/utils/qonto/qontoSettingsController');
 
 const PUBLIC_URL = 'https://gf.example';
 const later = () => new Date(Date.now() + 3600_000).toISOString();
@@ -69,7 +69,7 @@ test('rule 16 — the missing-address advice names the Système page and « Test
 test('rule 16 — no Qonto message sends the operator to a menu that does not exist', () => {
   const root = path.join(__dirname, '..', '..', '..');
   const files = [
-    'utils/qonto/qontoHealth.js', 'utils/qonto/qontoWebhookRegistrar.js', 'utils/qonto/qontoSettingsController.js',
+    'domains/payments/utils/qonto/qontoHealth.js', 'domains/payments/utils/qonto/qontoWebhookRegistrar.js', 'domains/payments/utils/qonto/qontoSettingsController.js',
   ];
   for (const file of files) {
     const source = fs.readFileSync(path.join(root, file), 'utf8');

@@ -8,7 +8,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { createSmtpDetector: createDetector, detectionMessage, domainOf } = require('../utils/smtpPresets');
+const { createSmtpDetector: createDetector, detectionMessage, domainOf } = require('../domains/emails/utils/smtpPresets');
 
 // The suite never reads the process environment: an E2E or development shell exporting
 // GUESTFLOW_SMTP_DETECT=off would otherwise turn every MX case below into « off ».
@@ -127,7 +127,7 @@ test('rule 28: an answer is remembered for an hour, a failure is not', async () 
 
 let stored = {};
 let upserted = null;
-require.cache[require.resolve('../models/settingsModel')] = {
+require.cache[require.resolve('../domains/settings/models/settingsModel')] = {
   exports: {
     upsert(payload) { upserted = payload; stored = { ...stored, ...payload }; },
     read() { return { ...stored, smtpPasswordSet: Boolean(stored.smtpPasswordEncrypted) }; },
@@ -137,10 +137,10 @@ require.cache[require.resolve('../models/settingsModel')] = {
     publicUrl() { return ''; },
   },
 };
-require.cache[require.resolve('../utils/settingsResponse')] = { exports: { shapeResponse: (row) => row } };
-require.cache[require.resolve('../utils/vapid')] = { exports: { ensureVapid() {} } };
+require.cache[require.resolve('../domains/settings/utils/settingsResponse')] = { exports: { shapeResponse: (row) => row } };
+require.cache[require.resolve('../domains/emails/utils/vapid')] = { exports: { ensureVapid() {} } };
 
-const controller = require('../controllers/settingsController');
+const controller = require('../domains/settings/controllers/settingsController');
 
 const lookups = [];
 controller.__test.setSmtpDetector(createSmtpDetector({

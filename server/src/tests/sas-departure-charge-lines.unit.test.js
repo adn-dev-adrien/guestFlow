@@ -10,11 +10,11 @@ const assert = require('node:assert/strict');
 const {
   db, createStay: createAt, rowOf, getFiche, save, seed, inDays,
 } = require('./reservationSaveFixture');
-const model = require('../models/reservationsModel');
-const extraSales = require('../models/extraSalesModel');
-const { departureChargeRows, syncDepartureChargeLines } = require('../utils/departureChargeLines');
-const { endOfStayChargesOf, sasDetailAmountAuto } = require('../utils/pricing/settlement');
-const { midStayQuoteInputs } = require('../utils/reservationQuoteContext');
+const model = require('../domains/reservations/models/reservationsModel');
+const extraSales = require('../domains/catalogue/models/extraSalesModel');
+const { departureChargeRows, syncDepartureChargeLines } = require('../domains/reservations/utils/departureChargeLines');
+const { endOfStayChargesOf, sasDetailAmountAuto } = require('../domains/pricing/utils/pricing/settlement');
+const { midStayQuoteInputs } = require('../domains/reservations/utils/reservationQuoteContext');
 
 seed();
 db.prepare("INSERT INTO options (id, title, priceType, price, autoOptionType) VALUES (60, 'Ménage fin de séjour', 'per_stay', 70, 'cleaning')").run();

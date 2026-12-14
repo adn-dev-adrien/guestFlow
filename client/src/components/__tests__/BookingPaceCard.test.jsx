@@ -8,12 +8,9 @@ import { vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getFinancePace: vi.fn(), getFinancePaceMonth: vi.fn() },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinancePace: vi.fn(), getFinancePaceMonth: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import BookingPaceCard, { paceFormatters } from '../BookingPaceCard';
 import { paceFixture, answerFixture } from './bookingPaceFixtures';
 
@@ -22,18 +19,18 @@ const card = (props = {}) => <BookingPaceCard propertyId="" refreshKey={0} horiz
 beforeEach(() => { vi.clearAllMocks(); });
 
 test('rule 11 — the answer, its badge and the pickup chips come from the server', async () => {
-  api.getFinancePace.mockResolvedValue(paceFixture({ pickup: { last7: { current: 1, lastYear: 0 }, last30: { current: 2, lastYear: 3 } } }));
+  financeApi.getFinancePace.mockResolvedValue(paceFixture({ pickup: { last7: { current: 1, lastYear: 0 }, last30: { current: 2, lastYear: 3 } } }));
   render(card());
   expect(await screen.findByText("En avance sur l'an dernier à la même date")).toBeInTheDocument();
   expect(screen.getByText(/contre 6 l'an dernier à la même date\./)).toBeInTheDocument();
   expect(screen.getByText('▲ +16,7 % vs N-1')).toBeInTheDocument();
   expect(screen.getByText('+1 nuit')).toBeInTheDocument();
   expect(screen.getByText(/l'an dernier \+3 nuits/)).toBeInTheDocument();
-  expect(api.getFinancePace).toHaveBeenCalledWith({ propertyId: '', metric: 'nights', horizon: 'year' });
+  expect(financeApi.getFinancePace).toHaveBeenCalledWith({ propertyId: '', metric: 'nights', horizon: 'year' });
 });
 
 test('rule 10 — before a year of history the notice replaces the badge', async () => {
-  api.getFinancePace.mockResolvedValue(paceFixture({
+  financeApi.getFinancePace.mockResolvedValue(paceFixture({
     comparable: false,
     answer: answerFixture({ title: '6 nuits réservées au 7 déc.', change: null, text: "L'an dernier a fini à 2 nuits.", notice: "La comparaison à la même date s'affichera à partir du 13 avril 2027 : il faut un an de dates de réservation." }),
     pickup: { last7: { current: 1, lastYear: null }, last30: { current: 2, lastYear: null } },
@@ -45,17 +42,17 @@ test('rule 10 — before a year of history the notice replaces the badge', async
 });
 
 test('the measure switch asks the server again, nights first', async () => {
-  api.getFinancePace.mockResolvedValue(paceFixture());
+  financeApi.getFinancePace.mockResolvedValue(paceFixture());
   render(card());
   await screen.findByText(/contre 6 l'an dernier/);
   expect(screen.getByRole('button', { name: 'Nuits' })).toHaveAttribute('aria-pressed', 'true');
   await userEvent.click(screen.getByRole('button', { name: 'Réservations' }));
-  await waitFor(() => expect(api.getFinancePace).toHaveBeenLastCalledWith({ propertyId: '', metric: 'reservations', horizon: 'year' }));
+  await waitFor(() => expect(financeApi.getFinancePace).toHaveBeenLastCalledWith({ propertyId: '', metric: 'reservations', horizon: 'year' }));
   expect(screen.getByText("Une réservation compte dans son mois d'arrivée.")).toBeInTheDocument();
 });
 
 test('a failed load shows an error with retry', async () => {
-  api.getFinancePace.mockRejectedValue({ error: 'Mesure inconnue.' });
+  financeApi.getFinancePace.mockRejectedValue({ error: 'Mesure inconnue.' });
   render(card());
   expect(await screen.findByText('Mesure inconnue.')).toBeInTheDocument();
 });

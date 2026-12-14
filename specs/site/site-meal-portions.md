@@ -18,7 +18,7 @@
 
 On the website booking drawer, « Petit déjeuner » (8 €, per person per night, planning-card option)
 asks for a **number of séances**: the engine bills `quantity × persons × 8 €`
-([pricing.js:1594-1596](../../server/src/utils/pricing.js#L1594)) — decision 2026-07-03 of
+([pricing.js:1594-1596](../../server/src/domains/pricing/utils/pricing.js#L1594)) — decision 2026-07-03 of
 [public-planning-options.md](public-planning-options.md) rule 1. The same applies to « Le repas des
 trappeurs » (25 €, per person).
 
@@ -106,7 +106,7 @@ named correctly, and pays exactly that count.
 **Existing devis (data)**
 
 11. Public devis already stored under the séance meaning must keep their total when replayed (PDF,
-    payment link — [paymentsController.js:234-250](../../server/src/controllers/paymentsController.js#L234)
+    payment link — [paymentsController.js:234-250](../../server/src/domains/payments/controllers/paymentsController.js#L234)
     replays the engine with the flag, and the snapshot only locks the unit price). A one-shot,
     idempotent migration rewrites, on devis with `requestOrigin = 'public'`, every per-person card
     line with `cardOccurrences IS NULL`: `quantity := billedUnits`. After it, a replay yields the same
@@ -128,18 +128,18 @@ named correctly, and pays exactly that count.
 
 ### 4.1 Server side (`server/src/`)
 
-> **Current file map (2026-11-26).** The public-API files named below (`server/src/plugins/website-booking/routes/*`, `server/src/plugins/website-booking/controllers/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/publicInputValidation.js`) now live in `server/src/plugins/website-booking/` (`server/src/routes/`, `server/src/controllers/`, and the plugin root); `server/src/controllers/public/publicPaymentController.js` stays in the core.
+> **Current file map (2026-11-26).** The public-API files named below (`server/src/plugins/website-booking/routes/*`, `server/src/plugins/website-booking/controllers/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/publicInputValidation.js`) now live in `server/src/plugins/website-booking/` (`server/src/domains/payments/routes/`, `server/src/domains/payments/controllers/`, and the plugin root); `server/src/domains/payments/controllers/public/publicPaymentController.js` stays in the core.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | Flagged card branch: per-person → `billedUnits = qty`, clamp at `persons × servings` (via `mealPortions`), report `clampedFrom` on the line |
-| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | New labels (rule 6); `toPublicQuote` exposes `optionLimits` (rule 7) |
-| `server/src/utils/` | `server/src/utils/mealPortions.js` | C | Pure helpers: `isPerPersonCardOption`, `servingsFor({option, nights, checkInTime, checkOutTime, property})`, `portionCap`, `portionWording(option)` (labels + French refusal/hint strings) |
-| `server/src/utils/` | `server/src/utils/propertyDefaultOptions.js` | T | Default quantity = persons for a per-person card option on the public flow (rule 5) |
-| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Passes the caps into the projection |
-| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | Refuses over-cap quantities with 422 (rule 3) before persisting |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Flagged card branch: per-person → `billedUnits = qty`, clamp at `persons × servings` (via `mealPortions`), report `clampedFrom` on the line |
+| `server/src/domains/pricing/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | New labels (rule 6); `toPublicQuote` exposes `optionLimits` (rule 7) |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/mealPortions.js` | C | Pure helpers: `isPerPersonCardOption`, `servingsFor({option, nights, checkInTime, checkOutTime, property})`, `portionCap`, `portionWording(option)` (labels + French refusal/hint strings) |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/propertyDefaultOptions.js` | T | Default quantity = persons for a per-person card option on the public flow (rule 5) |
+| `server/src/domains/payments/controllers/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Passes the caps into the projection |
+| `server/src/domains/payments/controllers/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | Refuses over-cap quantities with 422 (rule 3) before persisting |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migration `quantity := billedUnits` on stored public per-person card lines (rule 11) |
-| `server/src/routes/`, `server/src/models/`, `server/src/middleware/`, `server/src/scheduledTasks.js` | — | — | (none) |
+| `server/src/domains/payments/routes/`, `server/src/domains/catalogue/models/`, `server/src/middleware/`, `server/src/scheduledTasks.js` | — | — | (none) |
 
 ### 4.2 Client side
 
@@ -225,11 +225,11 @@ No GuestFlow back-office page changes, no `PageActionBar` impact.
 
 - **Existing bug, separate fix:** a site devis converted into a reservation carries its breakfast as
   an unscheduled card line; the first save of the fiche (or an admin edit of the devis) sends no
-  occurrences and **drops the line** ([pricing.js:1615-1616](../../server/src/utils/pricing.js#L1615),
+  occurrences and **drops the line** ([pricing.js:1615-1616](../../server/src/domains/pricing/utils/pricing.js#L1615),
   [bookingFormHydration.js:27](../../client/src/utils/bookingFormHydration.js#L27)). Not caused by this
   change; to be specified on its own.
 - Letting the visitor pick which mornings (still « à planifier avec l'hôte »).
-- The breakfast prep count per morning ([breakfastModel.js:136](../../server/src/models/breakfastModel.js#L136))
+- The breakfast prep count per morning ([breakfastModel.js:136](../../server/src/domains/catalogue/models/breakfastModel.js#L136))
   still assumes the whole party until the operator schedules the line.
 
 ## 9. Open questions

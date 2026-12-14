@@ -8,18 +8,18 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/calendarApi', () => ({
+  __esModule: true, calendarApi: {
     getEstablishmentClosures: vi.fn(),
-    getProperties: vi.fn(),
     getClosureConflicts: vi.fn(),
     updateEstablishmentClosure: vi.fn(),
     createEstablishmentClosure: vi.fn(),
   },
 }));
+vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: { getProperties: vi.fn() } }));
 
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
+import { catalogueApi } from '../../services/catalogueApi';
 import EstablishmentClosuresPage from '../EstablishmentClosuresPage';
 import { CLOSURE, NONE, media } from './establishmentClosuresFixtures';
 
@@ -32,8 +32,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   orig = window.matchMedia;
   window.matchMedia = media(false);
-  api.getEstablishmentClosures.mockResolvedValue([CLOSURE]);
-  api.getProperties.mockResolvedValue([{ id: 1, name: 'Gîte' }]);
+  calendarApi.getEstablishmentClosures.mockResolvedValue([CLOSURE]);
+  catalogueApi.getProperties.mockResolvedValue([{ id: 1, name: 'Gîte' }]);
 });
 afterEach(() => { window.matchMedia = orig; });
 
@@ -44,9 +44,9 @@ async function openClosure() {
 }
 
 test('rules 41, 49: logement and dates set → the server is asked; amber lines with « Ouvrir », Save enabled', async () => {
-  api.getClosureConflicts.mockResolvedValue({ ...NONE, requests: [REQUEST], devis: [DEVIS] });
+  calendarApi.getClosureConflicts.mockResolvedValue({ ...NONE, requests: [REQUEST], devis: [DEVIS] });
   const dialog = await openClosure();
-  await waitFor(() => expect(api.getClosureConflicts).toHaveBeenCalledWith({ propertyId: 1, startDate: CLOSURE.startDate, endDate: CLOSURE.endDate }));
+  await waitFor(() => expect(calendarApi.getClosureConflicts).toHaveBeenCalledWith({ propertyId: 1, startDate: CLOSURE.startDate, endDate: CLOSURE.endDate }));
   const amber = await within(dialog).findByRole('status');
   expect(within(amber).getByText('Demande de paiement en cours sur ces dates.')).toBeInTheDocument();
   expect(within(amber).getByText('Devis en cours sur ces dates.')).toBeInTheDocument();
@@ -59,7 +59,7 @@ test('rules 41, 49: logement and dates set → the server is asked; amber lines 
 });
 
 test('rule 40: a reservation on the dates is a red line, each stay linked', async () => {
-  api.getClosureConflicts.mockResolvedValue({ ...NONE, reservations: [RESA] });
+  calendarApi.getClosureConflicts.mockResolvedValue({ ...NONE, reservations: [RESA] });
   const dialog = await openClosure();
   const red = await within(dialog).findByRole('alert');
   expect(within(red).getByText('Réservation sur ces dates : fermeture impossible.')).toBeInTheDocument();
@@ -67,14 +67,14 @@ test('rule 40: a reservation on the dates is a red line, each stay linked', asyn
 });
 
 test('rule 41: a save refused for open requests shows the refusal on their line, and the dialog stays open', async () => {
-  api.getClosureConflicts.mockResolvedValue(NONE);
-  api.updateEstablishmentClosure.mockRejectedValue(Object.assign(new Error('x'), {
+  calendarApi.getClosureConflicts.mockResolvedValue(NONE);
+  calendarApi.updateEstablishmentClosure.mockRejectedValue(Object.assign(new Error('x'), {
     code: 'OPEN_PAYMENT_REQUEST',
     error: 'Demande de paiement en cours sur ces dates : la retirer avant d’enregistrer la fermeture.',
     requests: [REQUEST],
   }));
   const dialog = await openClosure();
-  await waitFor(() => expect(api.getClosureConflicts).toHaveBeenCalled());
+  await waitFor(() => expect(calendarApi.getClosureConflicts).toHaveBeenCalled());
   await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
   const amber = await within(dialog).findByRole('status');
   expect(within(amber).getByText('Demande de paiement en cours sur ces dates : la retirer avant d’enregistrer la fermeture.')).toBeInTheDocument();
@@ -83,12 +83,12 @@ test('rule 41: a save refused for open requests shows the refusal on their line,
 });
 
 test('rule 40: a save refused over a reservation renders its list', async () => {
-  api.getClosureConflicts.mockResolvedValue(NONE);
-  api.updateEstablishmentClosure.mockRejectedValue(Object.assign(new Error('x'), {
+  calendarApi.getClosureConflicts.mockResolvedValue(NONE);
+  calendarApi.updateEstablishmentClosure.mockRejectedValue(Object.assign(new Error('x'), {
     code: 'RESERVATION_OVERLAP', error: 'Réservation sur ces dates : fermeture impossible.', reservations: [RESA],
   }));
   const dialog = await openClosure();
-  await waitFor(() => expect(api.getClosureConflicts).toHaveBeenCalled());
+  await waitFor(() => expect(calendarApi.getClosureConflicts).toHaveBeenCalled());
   await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
   const red = await within(dialog).findByRole('alert');
   expect(within(red).getAllByText('Réservation sur ces dates : fermeture impossible.')).toHaveLength(1);
@@ -96,17 +96,17 @@ test('rule 40: a save refused over a reservation renders its list', async () => 
 });
 
 test('rule 41: back on the tab the lines are asked again (a request withdrawn meanwhile disappears)', async () => {
-  api.getClosureConflicts.mockResolvedValueOnce({ ...NONE, requests: [REQUEST] }).mockResolvedValue(NONE);
+  calendarApi.getClosureConflicts.mockResolvedValueOnce({ ...NONE, requests: [REQUEST] }).mockResolvedValue(NONE);
   const dialog = await openClosure();
   await within(dialog).findByRole('status');
   fireEvent(window, new Event('focus'));
   await waitFor(() => expect(within(dialog).queryByRole('status')).toBeNull());
-  expect(api.getClosureConflicts).toHaveBeenCalledTimes(2);
+  expect(calendarApi.getClosureConflicts).toHaveBeenCalledTimes(2);
 });
 
 test('phone: « Ouvrir » stays in the same tab', async () => {
   window.matchMedia = media(true);
-  api.getClosureConflicts.mockResolvedValue({ ...NONE, devis: [DEVIS] });
+  calendarApi.getClosureConflicts.mockResolvedValue({ ...NONE, devis: [DEVIS] });
   const dialog = await openClosure();
   const link = await within(dialog).findByRole('link', { name: `Ouvrir : ${DEVIS.label}` });
   expect(link).not.toHaveAttribute('target');

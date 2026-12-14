@@ -12,18 +12,29 @@ vi.mock('react-router', async (importOriginal) => {
   return { ...actual, useParams: () => ({ id: '5' }), useNavigate: () => () => {} };
 });
 vi.mock('../../components/IcalExportCard', () => ({ default: () => null }));
-vi.mock('../../api', () => ({
-  default: {
-    getArticleLabels: vi.fn(), getProperty: vi.fn(), getPropertyLimits: vi.fn(), getOptions: vi.fn(), getPropertyArrivalFacts: vi.fn(),
-    savePropertyArrivalFacts: vi.fn(), updateProperty: vi.fn(), createProperty: vi.fn(), deleteProperty: vi.fn(),
-    getPropertyPlatforms: vi.fn(), getPlatformSettings: vi.fn(), createOption: vi.fn(), updateOption: vi.fn(),
+vi.mock('../../services/calendarApi', () => ({ calendarApi: { getPlatformSettings: vi.fn() } }));
+vi.mock('../../services/catalogueApi', () => ({
+  catalogueApi: {
+    getArticleLabels: vi.fn(),
+    getProperty: vi.fn(),
+    getPropertyLimits: vi.fn(),
+    getOptions: vi.fn(),
+    getPropertyArrivalFacts: vi.fn(),
+    savePropertyArrivalFacts: vi.fn(),
+    updateProperty: vi.fn(),
+    createProperty: vi.fn(),
+    deleteProperty: vi.fn(),
+    getPropertyPlatforms: vi.fn(),
+    createOption: vi.fn(),
+    updateOption: vi.fn(),
   },
 }));
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
 
 import DialogProvider from '../../components/DialogProvider';
 import PropertyDetail from '../PropertyDetail';
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
+import { catalogueApi } from '../../services/catalogueApi';
 import { LIMITS } from '../../components/property/__tests__/propertyLimitsFixtures';
 
 const PROPERTY = {
@@ -43,15 +54,15 @@ const renderAt = (url) => render(
 );
 
 beforeEach(() => {
-  api.getPropertyLimits.mockResolvedValue(LIMITS);
+  catalogueApi.getPropertyLimits.mockResolvedValue(LIMITS);
   vi.clearAllMocks();
-  api.getArticleLabels.mockResolvedValue({ labels: LABELS });
-  api.getOptions.mockResolvedValue([]);
-  api.getProperty.mockResolvedValue({ ...PROPERTY });
-  api.getPropertyArrivalFacts.mockResolvedValue({ address: '', mapUrl: '', accessFr: '', accessEn: '', wifiName: '', hasAccessCode: false, hasWifiPassword: false });
-  api.updateProperty.mockResolvedValue({});
-  api.getPropertyPlatforms.mockResolvedValue({ platforms: [] });
-  api.getPlatformSettings.mockResolvedValue({ platforms: [] });
+  catalogueApi.getArticleLabels.mockResolvedValue({ labels: LABELS });
+  catalogueApi.getOptions.mockResolvedValue([]);
+  catalogueApi.getProperty.mockResolvedValue({ ...PROPERTY });
+  catalogueApi.getPropertyArrivalFacts.mockResolvedValue({ address: '', mapUrl: '', accessFr: '', accessEn: '', wifiName: '', hasAccessCode: false, hasWifiPassword: false });
+  catalogueApi.updateProperty.mockResolvedValue({});
+  catalogueApi.getPropertyPlatforms.mockResolvedValue({ platforms: [] });
+  calendarApi.getPlatformSettings.mockResolvedValue({ platforms: [] });
 });
 
 test('rule 30: an unconfirmed article is not sent by an unrelated save', async () => {
@@ -59,30 +70,30 @@ test('rule 30: an unconfirmed article is not sent by an unrelated save', async (
   expect(await screen.findByText('À choisir pour les emails clients.')).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Max voyageurs'), { target: { value: '4' } });
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.updateProperty).toHaveBeenCalled());
-  expect(api.updateProperty.mock.calls[0][1].has('nameArticle')).toBe(false);
+  await waitFor(() => expect(catalogueApi.updateProperty).toHaveBeenCalled());
+  expect(catalogueApi.updateProperty.mock.calls[0][1].has('nameArticle')).toBe(false);
 });
 
 test('rule 30: the article choices and the preview are the server labels', async () => {
   renderAt('/properties/5?tab=general');
-  await waitFor(() => expect(api.getArticleLabels).toHaveBeenCalledWith('Le Fournil'));
+  await waitFor(() => expect(catalogueApi.getArticleLabels).toHaveBeenCalledWith('Le Fournil'));
   fireEvent.mouseDown(await screen.findByLabelText('Article du nom (emails clients)'));
   fireEvent.click(within(await screen.findByRole('listbox')).getByText('au Fournil'));
   expect(await screen.findByText('Aperçu : « votre séjour au Fournil »')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.updateProperty).toHaveBeenCalled());
-  expect(api.updateProperty.mock.calls[0][1].get('nameArticle')).toBe('au');
+  await waitFor(() => expect(catalogueApi.updateProperty).toHaveBeenCalled());
+  expect(catalogueApi.updateProperty.mock.calls[0][1].get('nameArticle')).toBe('au');
 });
 
 test('rule 28: an emptied deposit is not sent — the stored amount stays', async () => {
-  api.getProperty.mockResolvedValue({ ...PROPERTY, nameArticleConfirmed: 1, pendingFacts: '', defaultCautionAmount: 400 });
+  catalogueApi.getProperty.mockResolvedValue({ ...PROPERTY, nameArticleConfirmed: 1, pendingFacts: '', defaultCautionAmount: 400 });
   renderAt('/properties/5?tab=paiement');
   const caution = await screen.findByLabelText('Caution par défaut (€)');
   fireEvent.change(caution, { target: { value: '' } });
   expect(screen.getByText('Vide : rien n’est changé. 0 : pas de caution.')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.updateProperty).toHaveBeenCalled());
-  expect(api.updateProperty.mock.calls[0][1].has('defaultCautionAmount')).toBe(false);
+  await waitFor(() => expect(catalogueApi.updateProperty).toHaveBeenCalled());
+  expect(catalogueApi.updateProperty.mock.calls[0][1].has('defaultCautionAmount')).toBe(false);
 });
 
 test('rule 28: the bed linen left unanswered is not sent; chosen, it is', async () => {
@@ -90,8 +101,8 @@ test('rule 28: the bed linen left unanswered is not sent; chosen, it is', async 
   fireEvent.mouseDown(await screen.findByLabelText('Linge de lit'));
   fireEvent.click(within(await screen.findByRole('listbox')).getByText('À apporter'));
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.updateProperty).toHaveBeenCalled());
-  const fd = api.updateProperty.mock.calls[0][1];
+  await waitFor(() => expect(catalogueApi.updateProperty).toHaveBeenCalled());
+  const fd = catalogueApi.updateProperty.mock.calls[0][1];
   expect(fd.get('bedLinenProvided')).toBe('0');
   expect(fd.has('towelsProvided')).toBe(false);
 });

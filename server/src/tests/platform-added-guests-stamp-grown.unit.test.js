@@ -6,9 +6,9 @@ process.env.NODE_ENV = 'test';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, rowOf, save, seed, createStay, mark } = require('./ledgerFixture');
-const financeModel = require('../models/financeModel');
-const { todayIso, localIsoDate } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const financeModel = require('../domains/finance/models/financeModel');
+const { todayIso, localIsoDate } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const TODAY = todayIso();
 // Every stay sits inside one month, from the 5th of the month after next, so the page read is the month of all its nights

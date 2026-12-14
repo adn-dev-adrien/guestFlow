@@ -4,11 +4,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { validatePropertyInput } = require('../utils/propertyValidation');
-const { poolSeasonModeOf, resolvePoolSeason } = require('../utils/poolSeason');
+const { validatePropertyInput } = require('../domains/catalogue/utils/propertyValidation');
+const { poolSeasonModeOf, resolvePoolSeason } = require('../domains/pricing/utils/poolSeason');
 const { freshDb, seedProperty } = require('./guestEmailSequenceFixtures');
-const propertiesModelModule = require('../models/propertiesModel');
-const { buildStayContent } = require('../utils/stayContentContext');
+const propertiesModelModule = require('../domains/catalogue/models/propertiesModel');
+const { buildStayContent } = require('../domains/emails/utils/stayContentContext');
 
 const poolOf = (db) => ({ ...db.prepare('SELECT poolSeasonStart AS s, poolSeasonEnd AS e FROM properties WHERE id = 1').get() });
 

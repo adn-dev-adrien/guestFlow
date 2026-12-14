@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const Module = require('module');
 
 require('../../sdk/registry').configure({ isActive: () => true, allows: () => true });
-const { setChoreFreeChannels } = require('../../../utils/platformNameFormat');
+const { setChoreFreeChannels } = require('../../../domains/calendar/utils/platformNameFormat');
 
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
@@ -34,11 +34,11 @@ function readSas({ platform, sold, mode }) {
     return () => null;
   } });
   const controller = withMocks({
-    '../../models/reservationsModel': reservationsModelMock,
-    '../../models/linenItemsModel': { list: () => [] },
-    '../../models/settingsModel': { read: () => ({ portalCode: '' }) },
-    '../../models/breakfastModel': { getForReservation: () => ({ applicable: false }) },
-    '../../models/repairAmountsModel': { list: () => [] },
+    '../../domains/reservations/models/reservationsModel': reservationsModelMock,
+    '../../domains/catalogue/models/linenItemsModel': { list: () => [] },
+    '../../domains/settings/models/settingsModel': { read: () => ({ portalCode: '' }) },
+    '../../domains/catalogue/models/breakfastModel': { getForReservation: () => ({ applicable: false }) },
+    '../../domains/reservations/models/repairAmountsModel': { list: () => [] },
   }, () => {
     delete require.cache[require.resolve('../controller')];
     return require('../controller');

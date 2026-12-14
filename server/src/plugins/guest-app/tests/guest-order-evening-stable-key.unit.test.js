@@ -28,7 +28,7 @@ test('N-6 — the order\'s supplement carries its bath\'s key; the recompute sum
     db.prepare(`INSERT INTO reservation_custom_options (reservationId, description, amount, offered, sortOrder, inComplement, orderRef, fulfilmentRef)
       VALUES (?, 'Bain nordique — supplément soirée (2)', 10, 0, 9, 1, 'order:99:1', ?)`).run(stayId, `evening:resource:${BATH}`);
     const model = optionalPlugin(() => require('../../hourly-resources/schedulingModel')).create(db);
-    const reservation = require('../../../models/reservationsModel').getByIdWithDetails(stayId);
+    const reservation = require('../../../domains/reservations/models/reservationsModel').getByIdWithDetails(stayId);
     const entry = model.soldSchedulableResources(reservation).find((e) => Number(e.resource.id) === BATH);
     assert.equal(entry.orderCharged, 20, 'both supplements of the bath are read, the numbered one included');
   } finally { await ctx.close(); }

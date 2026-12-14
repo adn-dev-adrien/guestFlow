@@ -5,7 +5,7 @@ const { skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 
 const { space } = require('./pluginOperatorFixture');
-const { planSteps, BLOCKED_RETRY_MS } = require('../utils/pluginReconciler');
+const { planSteps, BLOCKED_RETRY_MS } = require('../domains/payments/utils/pluginReconciler');
 
 const ids = (steps) => steps.map((s) => `${s.op}:${s.id}`);
 const enabled = (s) => s.model.list().filter((r) => r.enabled).map((r) => r.id).sort();

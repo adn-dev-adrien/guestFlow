@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const optionsModel = require('../models/optionsModel');
+const optionsModel = require('../domains/catalogue/models/optionsModel');
 
 const DDL = `
   CREATE TABLE options (

@@ -11,8 +11,8 @@ const assert = require('node:assert/strict');
 
 const { __test: { buildEntry }, create: createAccountingModel } = require('../accountingModel');
 const { entryToRows } = require('../accountingExport');
-const { todayIso } = require('../../../utils/localDate');
-const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
+const { todayIso } = require('../../../shared/localDate');
+const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
 
 /** `YYYY-MM-DD`, `days` after today: the dates of this suite hang on it (specs/tech/server-test-isolation.md rule 6). */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
@@ -74,7 +74,7 @@ test('rule 12 — contribs keep driving an entry that is not grossed up', () => 
 // contribs), then the month's journal.
 test('rule 12 — ticking the solde of a clientGrossAmount-era stay keeps the journal at 10 % VAT', () => {
   const db = require('../../../database');
-  const controller = require('../../../controllers/reservationsController');
+  const controller = require('../../../domains/reservations/controllers/reservationsController');
 
   db.prepare(`INSERT INTO properties (id, name, maxGuests, touristTaxMode, touristTaxPerDayPerPerson, depositEnabled)
               VALUES (1, 'Gîte', 12, 'per_day_per_person', 0, 0)`).run();

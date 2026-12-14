@@ -7,8 +7,8 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const reservationsModel = require('../models/reservationsModel');
-const closures = require('../models/establishmentClosuresModel');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const closures = require('../domains/calendar/models/establishmentClosuresModel');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 

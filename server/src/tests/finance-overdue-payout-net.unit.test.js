@@ -6,8 +6,8 @@ const assert = require('node:assert/strict');
 // 2026-10-18, N2: « En retard » showed GdF 11 at 1 933,52 € and Abracadaroom 22275 at 720,82 € while
 // their fiches recorded payouts of 1 545 € and 573,77 €.
 const { freshDb, insert, TODAY } = require('./financeDashboardFixture');
-const { refreshDirectChannels } = require('../utils/platformNameFormat');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { refreshDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const daysAgo = (n) => addDaysToIsoDate(TODAY, -n);
 
@@ -58,7 +58,7 @@ test('rule 41 — without a commission the payout is the solde', () => {
 });
 
 test('rule 41 — the home dashboard card claims the same payout', () => {
-  const { buildPaymentDeadlineRow } = require('../utils/paymentDeadlines');
+  const { buildPaymentDeadlineRow } = require('../domains/payments/utils/paymentDeadlines');
   const out = buildPaymentDeadlineRow({
     id: 11, platform: 'GitesDeFrance', startDate: '2026-08-17', endDate: '2026-08-24', finalPrice: 1954.52,
     depositAmount: 0, depositPaid: 0, balanceAmount: 1933.52, balancePaid: 0, platformCommissionAmount: 388.52,

@@ -315,14 +315,14 @@ any more.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/planning.js` | T | `GET /today`, `GET /days`; `GET /alerts` and `GET /option-cards` removed (rule 10) |
-| `server/src/controllers/` | `server/src/controllers/planningController.js` | T | `today` and `days` handlers: validate the window (rule 9), assemble the payload, apply the reception view; `alerts` / `optionCards` methods removed |
-| `server/src/models/` | `server/src/models/planningDaysModel.js` | C | Ids of the stays starting / ending in `[from, to]` and the first arrival day after a date (`kind = 'reservation'`, order of rule 1), one prepared statement each |
-| `server/src/models/` | `server/src/models/breakfastModel.js`, `server/src/models/planningOptionCardsModel.js`, `server/src/models/planningAlertsModel.js` | — | Reused as is (range reads) |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | — | `getByIdWithDetails` reused for the stay shape |
-| `server/src/utils/` | `server/src/utils/planningDays.js` | C | Pure: the window's day list (every date, labels, `isToday` / `isPast`), grouping of stays by day, `relativeLabel`, the 31-day bound; French labels via `frenchDayLabel` |
-| `server/src/utils/` | `server/src/utils/upcomingArrivals.js` | T | `frenchDayLabel` gains the year outside the current year (used by both) — `/reservations/upcoming` keeps its current labels for this year's days |
-| `server/src/utils/` | `server/src/utils/receptionView.js` | — | `toReceptionReservationView` reused |
+| `server/src/domains/calendar/routes/` | `server/src/domains/calendar/routes/planning.js` | T | `GET /today`, `GET /days`; `GET /alerts` and `GET /option-cards` removed (rule 10) |
+| `server/src/domains/calendar/controllers/` | `server/src/domains/calendar/controllers/planningController.js` | T | `today` and `days` handlers: validate the window (rule 9), assemble the payload, apply the reception view; `alerts` / `optionCards` methods removed |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/planningDaysModel.js` | C | Ids of the stays starting / ending in `[from, to]` and the first arrival day after a date (`kind = 'reservation'`, order of rule 1), one prepared statement each |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/breakfastModel.js`, `server/src/domains/catalogue/models/planningOptionCardsModel.js`, `server/src/domains/calendar/models/planningAlertsModel.js` | — | Reused as is (range reads) |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | — | `getByIdWithDetails` reused for the stay shape |
+| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/planningDays.js` | C | Pure: the window's day list (every date, labels, `isToday` / `isPast`), grouping of stays by day, `relativeLabel`, the 31-day bound; French labels via `frenchDayLabel` |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/upcomingArrivals.js` | T | `frenchDayLabel` gains the year outside the current year (used by both) — `/reservations/upcoming` keeps its current labels for this year's days |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/receptionView.js` | — | `toReceptionReservationView` reused |
 | `server/src/middleware/` | `server/src/middleware/enforceRoleAccess.js` | — | No change: `GET /planning/*` already open to reception (drift test updated for the two removed paths only if it lists them) |
 | `server/src/scheduledTasks.js`, `server/src/database.js` | — | — | None |
 
@@ -342,7 +342,7 @@ any more.
 | `client/src/utils/` | `client/src/utils/planningTimeline.js` | C | Pure: merges windows + plugin dates into the drawn sequence of days and « Rien de prévu » runs (rule 15) |
 | `client/src/utils/` | `client/src/utils/planningDayTasks.js`, `client/src/utils/planningDayOrder.js` | — | Reused unchanged |
 | `client/src/constants/` | `client/src/constants/planningCopy.js` | C | French strings of both pages (« Rien de prévu », « Aucun départ aujourd'hui », « Prochaine arrivée », edge error) |
-| `client/src/api.js` | `client/src/api.js` | T | `getPlanningToday()`, `getPlanningDays({ from, to })`; `getPlanningAlerts`, `getPlanningOptionCards` removed |
+| `client/src/services/calendarApi.js` | `client/src/services/calendarApi.js` | T | `getPlanningToday()`, `getPlanningDays({ from, to })`; `getPlanningAlerts`, `getPlanningOptionCards` removed |
 
 **Shared scroll hook — coordination with `calendar-property-parity`.** The general calendar's
 `useInfiniteMonthScroll` is the behaviour reference; it is month-shaped and bound to an inner scroller,

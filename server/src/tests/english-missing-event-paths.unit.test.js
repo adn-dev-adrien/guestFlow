@@ -13,9 +13,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const { sendPaymentRequest, sendInstallmentRequest } = require('../utils/paymentRequestService');
-const { __test } = require('../controllers/paymentsController');
-const { cancel } = require('../controllers/reservationCancellationController');
+const { sendPaymentRequest, sendInstallmentRequest } = require('../domains/payments/utils/paymentRequestService');
+const { __test } = require('../domains/payments/controllers/paymentsController');
+const { cancel } = require('../domains/reservations/controllers/reservationCancellationController');
 
 const PAYMENT_MESSAGE = 'Version anglaise manquante pour ce modèle : la rédiger dans Emails › Modèles, ou passer la langue de la fiche en français.';
 

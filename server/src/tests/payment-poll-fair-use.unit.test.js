@@ -9,9 +9,9 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const paymentLinksModel = require('../models/paymentLinksModel');
-const devisModel = require('../models/devisModel');
-const { runPaymentPoll, processPaidLink } = require('../utils/paymentPollRunner');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const devisModel = require('../domains/devis/models/devisModel');
+const { runPaymentPoll, processPaidLink } = require('../domains/payments/utils/paymentPollRunner');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const QONTO_ZERO_DATE = '0001-01-01T00:00:00Z';

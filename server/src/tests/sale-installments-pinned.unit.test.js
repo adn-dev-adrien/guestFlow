@@ -5,7 +5,7 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, beer, todayIso, addDaysToIsoDate } = require('./saleRound1Fixtures');
-const extraSale = require('../utils/extraSale');
+const extraSale = require('../domains/pricing/utils/extraSale');
 
 const plan = (id) => db.prepare('SELECT number, amountCents FROM reservation_installments WHERE reservationId = ? ORDER BY number').all(id).map((r) => r.amountCents);
 

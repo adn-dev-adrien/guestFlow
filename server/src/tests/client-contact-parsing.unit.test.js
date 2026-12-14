@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { parseAddressBlock, extractEmail, extractPhone } = require('../utils/contactParsing');
-const clientsController = require('../controllers/clientsController');
+const { parseAddressBlock, extractEmail, extractPhone } = require('../domains/clients/utils/contactParsing');
+const clientsController = require('../domains/clients/controllers/clientsController');
 
 // ---------------------------------------------------------------------------------------------
 // parseAddressBlock — positional split: <numéro> <rue> <code postal> <ville>

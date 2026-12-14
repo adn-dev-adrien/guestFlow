@@ -1,5 +1,5 @@
 /**
- * The name of every shipped guest email — client mirror of NAMES in server/src/utils/emailTimeline.js
+ * The name of every shipped guest email — client mirror of NAMES in server/src/domains/emails/utils/emailTimeline.js
  * (specs/emails/guest-email-texts-made-simple.md rule 44). The server stays the authority on what each page
  * shows; this copy only lets the settings search understand the names an owner types
  * (specs/settings/settings-rationalization.md rule 29). server/src/tests/email-names-mirror.unit.test.js

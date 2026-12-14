@@ -6,11 +6,11 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const { capitalizeFirst, sentenceCase } = require('../utils/textFormatters');
-const reservationsModel = require('../models/reservationsModel');
-const clientsModel = require('../models/clientsModel');
-const calendarNotesModel = require('../models/calendarNotesModel');
-const { buildAuditSnapshotFromPayload, computeAuditChanges } = require('../utils/reservationAudit');
+const { capitalizeFirst, sentenceCase } = require('../domains/emails/utils/textFormatters');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const clientsModel = require('../domains/clients/models/clientsModel');
+const calendarNotesModel = require('../domains/calendar/models/calendarNotesModel');
+const { buildAuditSnapshotFromPayload, computeAuditChanges } = require('../domains/reservations/utils/reservationAudit');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const TYPED = "Arrivée annoncée entre 20:00 et 21:00 (acceptée sur Booking).\nDemande 2 lits d'appoint — voir le SAS.";

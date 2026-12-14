@@ -9,7 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { seedDb, addStay, fakeProvider } = require('./paymentLinkLifecycleFixture');
-const { ensurePaymentLink } = require('../utils/paymentRequestService');
+const { ensurePaymentLink } = require('../domains/payments/utils/paymentRequestService');
 
 const NOW = new Date('2026-11-02T08:00:00Z');
 const tick = () => new Promise((resolve) => setImmediate(resolve));

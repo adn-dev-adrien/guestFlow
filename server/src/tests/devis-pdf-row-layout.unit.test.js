@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 
 const PDFDocument = require('pdfkit');
 
-const { generateDevisPdf, __test } = require('../utils/devisPdf');
+const { generateDevisPdf, __test } = require('../domains/devis/utils/devisPdf');
 const { resolveRowGeometry } = __test;
 
 // specs/devis/devis-pdf-row-layout.md — a pricing-table row is as tall as what it prints. PDFKit encodes

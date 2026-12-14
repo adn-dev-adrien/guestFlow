@@ -8,7 +8,7 @@
 import React, { useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router';
 import { Link, Typography } from '@mui/material';
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 import useSettingsForm from '../../hooks/useSettingsForm';
 import SettingsFormPage from '../../components/SettingsFormPage';
 import SettingsSmtpSection from '../../components/SettingsSmtpSection';
@@ -42,7 +42,7 @@ export default function EmailSettingsPage() {
     setTesting(true);
     setTestResult(null);
     try {
-      const out = await api.sendSmtpTest();
+      const out = await settingsApi.sendSmtpTest();
       setTestResult({
         severity: 'success',
         message: `Email de test envoyé à ${out.recipient || 'l’adresse du compte'}.`,

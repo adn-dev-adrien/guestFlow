@@ -10,8 +10,8 @@ const { requirePlugins } = require('../../sdk/testing');
 if (!requirePlugins(['hourly-resources'])) return;
 
 const db = require('../../../database');
-const standaloneSale = require('../../../utils/standaloneSale');
-const sales = require('../../../models/standaloneSalesModel');
+const standaloneSale = require('../../../domains/payments/utils/standaloneSale');
+const sales = require('../../../domains/payments/models/standaloneSalesModel');
 const { liveHourlyResources, withdrawHourlyResources } = require('../../../tests/hourlyResourcesFixture');
 
 const resource = (over = {}) => {

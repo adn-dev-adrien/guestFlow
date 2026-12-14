@@ -3,13 +3,15 @@
 import React from 'react';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { expect, test, vi, beforeEach } from 'vitest';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { renderDialog, sasPayload, clickBtn } from './sasFixtures';
 import { previewLikeTheServer } from './sasPreviewFake';
 
+const api = { ...reservationsApi };
+
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getReservationSas: vi.fn(),
     previewArrivalSas: vi.fn(),
     previewDepartureSas: vi.fn(),

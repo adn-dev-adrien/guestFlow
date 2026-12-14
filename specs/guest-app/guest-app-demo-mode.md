@@ -207,20 +207,20 @@ heating joins that pattern.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/models/` | `server/src/plugins/guest-app/models/demoLinkModel.js` | C | The demo link: create on first need, read back for the Studio, regenerate (revoke + new), `isLive`, find by token hash |
-| `server/src/models/` | `server/src/plugins/guest-app/models/lodgingsModel.js` | T | `listEnabled` (the Studio's order), `checkTimes` (the lodging's own check-in / check-out) |
-| `server/src/models/` | `server/src/plugins/guest-app/models/sessionsModel.js` | T | `create` accepts `origin: 'demo'`, `demoLinkId`, `demoMoment`; `switchDemo(id, { propertyId, moment })`; `endDemoSessions(linkId)` |
+| `server/src/domains/reservations/models/` | `server/src/plugins/guest-app/models/demoLinkModel.js` | C | The demo link: create on first need, read back for the Studio, regenerate (revoke + new), `isLive`, find by token hash |
+| `server/src/domains/reservations/models/` | `server/src/plugins/guest-app/models/lodgingsModel.js` | T | `listEnabled` (the Studio's order), `checkTimes` (the lodging's own check-in / check-out) |
+| `server/src/domains/reservations/models/` | `server/src/plugins/guest-app/models/sessionsModel.js` | T | `create` accepts `origin: 'demo'`, `demoLinkId`, `demoMoment`; `switchDemo(id, { propertyId, moment })`; `endDemoSessions(linkId)` |
 | — | `server/src/plugins/guest-app/demoStay.js` | C | Pure: `demoStay(lodging, moment, now, lang)` → the fictitious stay (rule 5) |
 | — | `server/src/plugins/guest-app/demoOrders.js` | C | Bounded in-memory store of simulated orders per session (rule 11) |
 | — | `server/src/plugins/guest-app/demoCommands.js` | C | Bounded in-memory store of the simulated light commands per session (rule 13) |
 | — | `server/src/plugins/guest-app/demoPricing.js` | C | Prices a demo cart with the core's own sale service: the fictitious stay is written inside a transaction that is always rolled back, the quote (or `collectionOf`) is asked of it there (rules 9, 10) |
 | `server/src/middleware/` | `server/src/plugins/guest-app/middleware/guestSession.js` | T | `load` recognises a demo session (live demo link, enabled lodging, else fallback), attaches `demo: true` and the fictitious stay |
-| `server/src/controllers/` | `server/src/plugins/guest-app/controllers/sessionController.js` | T | `createDemoSession`, `switchDemo`, `/me` `demo` block (rule 8) |
-| `server/src/controllers/` | `server/src/plugins/guest-app/controllers/ordersController.js` | T | Demo branch after validation: answer from `demoOrders`, never commit (rule 10); `list` / `read` / `abandon` from the store |
-| `server/src/controllers/` | `server/src/plugins/guest-app/controllers/shopController.js` | T | Reads keep working with a stay of `id: null`: no stored lines, no own orders, the collection moment read on the transient stay |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/guest-app/controllers/sessionController.js` | T | `createDemoSession`, `switchDemo`, `/me` `demo` block (rule 8) |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/guest-app/controllers/ordersController.js` | T | Demo branch after validation: answer from `demoOrders`, never commit (rule 10); `list` / `read` / `abandon` from the store |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/guest-app/controllers/shopController.js` | T | Reads keep working with a stay of `id: null`: no stored lines, no own orders, the collection moment read on the transient stay |
 | — | `server/src/plugins/guest-app/gate.js` | T | `gateState` returns `{ state: 'demo', code }` for a demo stay session (rule 12) |
-| `server/src/controllers/` | home controller (`server/src/plugins/guest-app/homeView.js` caller) | T | Simulated light commands for a demo session (rule 13) |
-| `server/src/controllers/` | `server/src/plugins/guest-app/controllers/studioSettingsController.js` | T | `GET /studio/demo-link`, `POST /studio/demo-link/regenerate` |
+| `server/src/domains/reservations/controllers/` | home controller (`server/src/plugins/guest-app/homeView.js` caller) | T | Simulated light commands for a demo session (rule 13) |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/guest-app/controllers/studioSettingsController.js` | T | `GET /studio/demo-link`, `POST /studio/demo-link/regenerate` |
 | `server/src/plugins/guest-app/routes/` | `server/src/plugins/guest-app/routes/public.js`, `server/src/plugins/guest-app/routes/admin.js` | T | The new routes; push subscription refuses a demo session (rule 14) |
 | — | `server/src/plugins/guest-app/refusals.js` | T | `NO_LODGING`, `NOT_A_DEMO`, `INVALID_INPUT` (`invalidDemoChoice`) copies FR / EN |
 | — | `server/src/plugins/guest-app/rateLimiters.js` | T | The per-stay budgets key a demo session on its own session id (`stay.id` is null) |
@@ -230,11 +230,11 @@ heating joins that pattern.
 | — | `server/src/plugins/guest-app/demoStay.js` | T | _(2026-12-08)_ `demoVisit(space, moment, now)` → the fictitious outside session (rule 25) |
 | — | `server/src/plugins/guest-app/demoCommands.js` | T | _(2026-12-08)_ Heating commands `{ kind: 'heating', payload }` beside the lights; `settledHeating(sessionId)` → the demo mode / setpoint of each room (rules 22-23); a demo session's extended end (rule 30) |
 | — | `server/src/plugins/guest-app/homeView.js` | T | _(2026-12-08)_ `demoHeating` input: in a demo `stay`, the rooms with a heating are pilotable with the demo's state, the chip read from the real temperature (rules 21-22) |
-| `server/src/controllers/` | `server/src/plugins/guest-app/controllers/homeController.js` | T | _(2026-12-08)_ `read` builds the heating for a demo session; `switchHeating` judges then simulates (rule 23) |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/guest-app/controllers/homeController.js` | T | _(2026-12-08)_ `read` builds the heating for a demo session; `switchHeating` judges then simulates (rule 23) |
 | `server/src/middleware/` | `server/src/plugins/guest-app/middleware/guestSession.js` | T | _(2026-12-08)_ `loadDemo` builds a session guest when `demoResourceId` is set (rule 26) |
-| `server/src/controllers/` | `server/src/plugins/guest-app/controllers/sessionController.js` | T | _(2026-12-08)_ switch with `resourceId`; `/me` `demo.bathSpaces`, `demo.target` (rule 27) |
-| `server/src/controllers/` | `server/src/plugins/guest-app/controllers/bathSessionController.js` | T | _(2026-12-08)_ Demo branches: orders and abandon from `demoOrders`, extension simulated on the real quote, gate sheet (rules 28-32) |
-| `server/src/models/` | `server/src/plugins/guest-app/models/sessionsModel.js`, `server/src/plugins/guest-app/models/bathSpacesModel.js` | T | _(2026-12-08)_ `switchDemo` with a resource; `listEnabled` of the bath spaces in the Studio's order |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/guest-app/controllers/sessionController.js` | T | _(2026-12-08)_ switch with `resourceId`; `/me` `demo.bathSpaces`, `demo.target` (rule 27) |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/guest-app/controllers/bathSessionController.js` | T | _(2026-12-08)_ Demo branches: orders and abandon from `demoOrders`, extension simulated on the real quote, gate sheet (rules 28-32) |
+| `server/src/domains/reservations/models/` | `server/src/plugins/guest-app/models/sessionsModel.js`, `server/src/plugins/guest-app/models/bathSpacesModel.js` | T | _(2026-12-08)_ `switchDemo` with a resource; `listEnabled` of the bath spaces in the Studio's order |
 | — | `server/src/plugins/guest-app/migrations.js` | T | _(2026-12-08)_ `guest_sessions.demoResourceId INTEGER NULL` (ADD COLUMN, idempotent) |
 | `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/sessionAccess.js` | T | _(2026-12-08)_ `extendQuote({ session, now })` accepts a fictitious session (no booking id, nothing excluded) — SDK optional member widened |
 

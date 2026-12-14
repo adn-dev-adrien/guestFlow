@@ -141,9 +141,9 @@ maths exist once and feed both the planning and the pushes.
 
 | Layer | File | New / Touched | Responsibility |
 |---|---|---|---|
-| utils | `server/src/utils/scheduledPushPass.js` | N | The generic pass extracted from `arrivalDeparturePushRunner`: for each due event `{ pref, payload, stamp }` send through `pushService.sendToPref` unless `firstRun`, then `stamp()`; one bad event never aborts the pass; returns `{ sent, stamped }`. |
-| utils | `server/src/utils/arrivalDeparturePushRunner.js` | T | Builds its arrival / departure events and calls the pass. Behaviour unchanged (its tests stay green). |
-| utils | `server/src/utils/breakfastPushRunner.js` | T | Same: events + pass. Its private `hhmm` goes; `localHourMinute` of `server/src/utils/localDate.js` serves all three. |
+| utils | `server/src/domains/emails/utils/scheduledPushPass.js` | N | The generic pass extracted from `arrivalDeparturePushRunner`: for each due event `{ pref, payload, stamp }` send through `pushService.sendToPref` unless `firstRun`, then `stamp()`; one bad event never aborts the pass; returns `{ sent, stamped }`. |
+| utils | `server/src/domains/emails/utils/arrivalDeparturePushRunner.js` | T | Builds its arrival / departure events and calls the pass. Behaviour unchanged (its tests stay green). |
+| utils | `server/src/domains/emails/utils/breakfastPushRunner.js` | T | Same: events + pass. Its private `hhmm` goes; `localHourMinute` of `server/src/shared/localDate.js` serves all three. |
 | plugin sdk | `server/src/plugins/sdk/coreModules.json` + `server/src/plugins/sdk/coreModuleHistory.json` + `server/src/plugins/sdk/version.js` | T | Exposes `scheduledPushPass` to plugins (`sdk.coreModule('scheduledPushPass')`) and `localDate` (`localIsoDate`, `localHourMinute` — a plugin may not import the core's utils directly), SDK MINOR bump 2.76.0. |
 | plugin | `server/src/plugins/hourly-resources/sessionList.js` | N | Pure: the single session list of rule 2 — stay sessions (today's `planningCardsModel` query, moved here) + outside-stay bookings → `{ source: 'stay'\|'outside', sourceId, resourceId, resourceName, date, start, end, ignitionDone, client, place, reservationId?, bookingId? }`. |
 | plugin | `server/src/plugins/hourly-resources/ignition.js` | N | Pure: `ignitionMoment` + `stillHot` moved out of `planningCardsModel` (no behaviour change) + `ignitionPushAt(session, resource, reminderTime)` (rule 5). |

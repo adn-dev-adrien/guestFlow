@@ -4,13 +4,13 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { BOOKING, visitPayload, sessionLine, goToStep } from './arrivalVisitFixtures';
 
 // The arrival dialog reads the plugins' arrival steps (`useSlot`); with no AuthProvider here, no plugin contributes.
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => false }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getResourceVisit: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
@@ -38,7 +38,7 @@ const covered = (notTaken = false) => visitPayload({
 beforeEach(() => { vi.clearAllMocks(); });
 
 test('rule 36 — the section is titled by the server, each line carries the server\'s mark, and the recap counts it paid', async () => {
-  api.getResourceVisit.mockResolvedValue(covered());
+  reservationsApi.getResourceVisit.mockResolvedValue(covered());
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Prestations');
   const list = await screen.findByRole('list', { name: 'Compris dans le bon cadeau' });
@@ -50,21 +50,21 @@ test('rule 36 — the section is titled by the server, each line carries the ser
 });
 
 test('rules 15, 36 — « Non pris » asks first, then calls the server and shows the visit it answers', async () => {
-  api.getResourceVisit.mockResolvedValue(covered());
-  api.markResourceVisitLineNotTaken.mockResolvedValue({ visit: covered(true) });
+  reservationsApi.getResourceVisit.mockResolvedValue(covered());
+  reservationsApi.markResourceVisitLineNotTaken.mockResolvedValue({ visit: covered(true) });
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Prestations');
   const list = await screen.findByRole('list', { name: 'Compris dans le bon cadeau' });
   fireEvent.click(within(list).getByRole('button', { name: 'Non pris' }));
-  expect(api.markResourceVisitLineNotTaken).not.toHaveBeenCalled();
+  expect(reservationsApi.markResourceVisitLineNotTaken).not.toHaveBeenCalled();
   fireEvent.click(await screen.findByRole('button', { name: 'Confirmer' }));
-  await waitFor(() => expect(api.markResourceVisitLineNotTaken).toHaveBeenCalledWith(5, 41));
+  await waitFor(() => expect(reservationsApi.markResourceVisitLineNotTaken).toHaveBeenCalledWith(5, 41));
   await waitFor(() => expect(within(screen.getByRole('list', { name: 'Compris dans le bon cadeau' })).getByRole('button', { name: 'Non pris' })).toBeDisabled());
 });
 
 test('a refused mark is said on screen', async () => {
-  api.getResourceVisit.mockResolvedValue(covered());
-  api.markResourceVisitLineNotTaken.mockRejectedValue(new Error('Ligne déjà marquée « non pris ».'));
+  reservationsApi.getResourceVisit.mockResolvedValue(covered());
+  reservationsApi.markResourceVisitLineNotTaken.mockRejectedValue(new Error('Ligne déjà marquée « non pris ».'));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Prestations');
   const list = await screen.findByRole('list', { name: 'Compris dans le bon cadeau' });
@@ -74,7 +74,7 @@ test('a refused mark is said on screen', async () => {
 });
 
 test('a prepaid line is not listed twice under « Prestations »', async () => {
-  api.getResourceVisit.mockResolvedValue(covered());
+  reservationsApi.getResourceVisit.mockResolvedValue(covered());
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Prestations');
   await screen.findByRole('list', { name: 'Compris dans le bon cadeau' });
@@ -82,7 +82,7 @@ test('a prepaid line is not listed twice under « Prestations »', async () => {
 });
 
 test('« Ouvrir la fiche » is offered with the page\'s way to open it', async () => {
-  api.getResourceVisit.mockResolvedValue(covered());
+  reservationsApi.getResourceVisit.mockResolvedValue(covered());
   const onOpenFiche = vi.fn();
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} onOpenFiche={onOpenFiche} />);
   await goToStep('Prestations');

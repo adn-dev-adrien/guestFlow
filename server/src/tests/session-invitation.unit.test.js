@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 
 const {
   buildSessionInvitation, foldLine, escapeText, parisToUtc,
-} = require('../utils/sessionInvitation');
+} = require('../domains/reservations/utils/sessionInvitation');
 
 const SETTINGS = {
   companyName: 'Domaine Solio',
@@ -154,7 +154,7 @@ test('rule 8 — no usable date or time says nothing (null)', () => {
 // ── the SDK carries it: `ctx.mail.sendTemplate({ invitation })` ──
 
 const { createContext } = require('../plugins/sdk/createContext');
-const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
+const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 
 const shipped = (key) => ({ ...DEFAULT_TEMPLATES.find((t) => t.stableKey === key), id: 5, enabled: 1 });
 function harness(template = shipped('session_booking_confirmation')) {
@@ -234,7 +234,7 @@ test('rule 8 — the voucher template carries one too, under its own UID', async
 // ── the transport and the development outbox ──
 
 test('rule 8 — emailService hands `icalEvent` to the transport; the outbox writes it and the raw message', async () => {
-  const { createEmailService } = require('../utils/emailService');
+  const { createEmailService } = require('../domains/emails/utils/emailService');
   const handed = [];
   const service = createEmailService(
     {
@@ -253,7 +253,7 @@ test('rule 8 — emailService hands `icalEvent` to the transport; the outbox wri
   const fs = require('fs');
   const os = require('os');
   const path = require('path');
-  const { writeMessageToOutbox } = require('../utils/mailOutbox');
+  const { writeMessageToOutbox } = require('../domains/emails/utils/mailOutbox');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-outbox-'));
   try {
     const file = await writeMessageToOutbox(dir, {

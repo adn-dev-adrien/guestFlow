@@ -11,7 +11,6 @@ const registry = require('../../sdk/registry');
 test('the bath\'s equipment unit label is asked for the stay\'s property', async () => {
   const teardown = livePlugins({});
   const db = freshDb();
-  db.exec('ALTER TABLE resources ADD COLUMN equipmentArticleRef TEXT');
   const { api, call, close } = await startApi(db);
   const asked = [];
   registry.ensure('hourly-resources').resourceBookingOffer = {

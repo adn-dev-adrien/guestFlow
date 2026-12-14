@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 // The module exports a model bound to the app database, with the factory hung off `.create`.
-const clientsModel = require('../models/clientsModel');
+const clientsModel = require('../domains/clients/models/clientsModel');
 
 function freshDb() {
   const db = new Database(':memory:');
@@ -83,7 +83,7 @@ test('an empty language on an update is still an explicit value, and means Frenc
 
 // ── Rule 13 — what survives the conversion to a reservation ──────────────────
 
-const devisModel = require('../models/devisModel');
+const devisModel = require('../domains/devis/models/devisModel');
 
 const CONVERSION_DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, cleaningHours REAL DEFAULT 3);

@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const model = require('../models/reservationsModel');
+const model = require('../domains/reservations/models/reservationsModel');
 
 const PROPERTY = 8803;
 const ROBE = 8803;

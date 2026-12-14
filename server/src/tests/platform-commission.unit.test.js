@@ -4,11 +4,12 @@
 // Amended 2026-11-26 by platform-host-statement-and-commission-vat.md rules 1 and 8: the gross is the HOST amount of the statement
 // (tourist tax never inside it) and `touristTax` is the tax paid WITH the transfer, which adds to it — the box of a mode
 // `platform_reversed` stay, resolved by `taxPaidOf`. The figures below are the same stays, their brut taken out of the tax.
+const { forgetControllerParts } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Module = require('module');
 
-const { computePlatformCommission } = require('../utils/platformCommission');
+const { computePlatformCommission } = require('../domains/finance/utils/platformCommission');
 
 test('specs/platforms/platform-host-statement-and-commission-vat.md rule 8 — Victor (Gîtes de France): host amount 733, transfer 668 → 65,00', () => {
   assert.equal(computePlatformCommission({ gross: 733, payout: 668 }), 65);
@@ -54,7 +55,11 @@ test('specs/platforms/booking-extranet-intake.md §4.1 — strings from a form a
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
+    if (id.startsWith('.')) {
+      const file = Module._resolveFilename(id, this);
+      const key = Object.keys(modules).find((k) => require.resolve(k) === file);
+      if (key !== undefined) return modules[key];
+    }
     return origRequire.call(this, id);
   };
   try { return fn(); } finally { Module.prototype.require = origRequire; }
@@ -62,11 +67,11 @@ function withMocks(modules, fn) {
 
 test('specs/platforms/booking-extranet-intake.md §4.1 — POST /api/reservations/platform-commission answers the figure, 400 without the two amounts', () => {
   const controller = withMocks({
-    '../models/reservationsModel': new Proxy({}, { get: () => () => null }),
+    '../domains/reservations/models/reservationsModel': new Proxy({}, { get: () => () => null }),
     '../database': { prepare() { return { get: () => ({}), run: () => ({ changes: 0 }), all: () => [] }; } },
   }, () => {
-    delete require.cache[require.resolve('../controllers/reservationsController')];
-    return require('../controllers/reservationsController');
+    forgetControllerParts();
+    return require('../domains/reservations/controllers/reservationsController');
   });
   const call = (body) => {
     const out = {};
@@ -82,7 +87,7 @@ test('specs/platforms/booking-extranet-intake.md §4.1 — POST /api/reservation
 test('specs/platforms/booking-extranet-intake.md §4.1 — ctx.core.clients.update merges the patch over the stored client, so a patch never blanks a field', () => {
   const updates = [];
   withMocks({
-    '../../models/clientsModel': {
+    '../domains/clients/models/clientsModel': {
       findById: (id) => (id === 7 ? { id: 7, firstName: 'C', lastName: 'G', email: null, phone: '', city: 'Satillieu', emailLanguage: 'fr' } : undefined),
       update: (id, payload) => { updates.push({ id, payload }); return { id, ...payload }; },
     },

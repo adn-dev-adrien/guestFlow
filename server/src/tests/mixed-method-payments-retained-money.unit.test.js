@@ -9,11 +9,11 @@ const assert = require('node:assert/strict');
 const {
   db, ADMIN, TODAY, rowOf, mark, NO_ACOMPTE, WITH_ACOMPTE, D, fiche, pay, cancel, register, refund, respond,
 } = require('./moneyLedgerFixture');
-const controller = require('../controllers/reservationsController');
-const settlementsController = require('../controllers/paymentSettlementsController');
-const installmentsController = require('../controllers/installmentsController');
-const installmentsModel = require('../models/installmentsModel');
-const settlementsModel = require('../models/paymentSettlementsModel');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const settlementsController = require('../domains/payments/controllers/paymentSettlementsController');
+const installmentsController = require('../domains/payments/controllers/installmentsController');
+const installmentsModel = require('../domains/payments/models/installmentsModel');
+const settlementsModel = require('../domains/payments/models/paymentSettlementsModel');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
 const { create: createAccountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));

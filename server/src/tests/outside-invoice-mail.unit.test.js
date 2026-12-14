@@ -6,10 +6,10 @@ const assert = require('node:assert/strict');
 
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const invoiceMail = require('../utils/invoiceMail');
-const { AUTOMATIC_KEYS, OUTSIDE_STAY_TEMPLATE_KEYS } = require('../utils/outsideMailTemplates');
-const { DEFAULT_TEMPLATES, EVENT_TRIGGERED_STABLE_KEYS, pluginsOfTemplate } = require('../utils/defaultEmailTemplatesRegistry');
-const mailLog = require('../utils/outsideStayMailLog');
+const invoiceMail = require('../domains/emails/utils/invoiceMail');
+const { AUTOMATIC_KEYS, OUTSIDE_STAY_TEMPLATE_KEYS } = require('../domains/emails/utils/outsideMailTemplates');
+const { DEFAULT_TEMPLATES, EVENT_TRIGGERED_STABLE_KEYS, pluginsOfTemplate } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const mailLog = require('../domains/emails/utils/outsideStayMailLog');
 const { renderLikeCore } = require('./outsideMailFixtures');
 
 registry.configure({ isActive: () => true, allows: () => true });
@@ -81,7 +81,7 @@ test('rule 27 — an English side missing is refused, as for every click of the 
     kind: 'bath-invoice',
     label: 'Facture',
     sendTemplate: async (mail) => {
-      const rendered = require('../utils/outsideMailTemplates').renderOutsideMail({ ...template, subjectEn: '', bodyEn: '' }, {
+      const rendered = require('../domains/emails/utils/outsideMailTemplates').renderOutsideMail({ ...template, subjectEn: '', bodyEn: '' }, {
         lang: mail.lang, vars: mail.vars, onEnglishMissing: mail.onEnglishMissing,
       });
       if (rendered.englishMissing) throw Object.assign(new Error('ENGLISH_VERSION_MISSING'), { code: 'ENGLISH_VERSION_MISSING' });

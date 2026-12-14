@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vat = require('../utils/pricing/vat');
+const vat = require('../domains/pricing/utils/pricing/vat');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
 const issuer = optionalPlugin(() => require('../plugins/online-payment/invoiceIssuer'));

@@ -86,10 +86,10 @@ Two findings on reservation **11773** (id 22308, Gîtes de France, 13→15/11/20
 
 ### 4.1 Server side (`server/src/`)
 
-- `server/src/utils/pricing/stayClock.js` — `hasStayStarted(row, today, nowTime)`: the rule 1 definition. It shipped first in ~~`server/src/utils/arrivalMoment.js`~~, its interim home; reading of 2026-11-15 (sync of the pricing refonte, `specs/pricing/pricing-components.md` rules 44-46): PR C moved it into the STAY CLOCK, the only home of « started », and `arrivalMoment.js` stays deleted. Same answer, same tests (`server/src/tests/stay-started-at-arrival-time.unit.test.js` requires it from the clock).
-- `server/src/utils/midStayExtrasWindow.js` — `midStayExtrasWindow` / `buildEditLock` call it instead of `startDate <= today`.
-- `server/src/controllers/reservationsController.js` — `pastReservationLocked`, `started`, ledger-edit `startedStay` call it; `getById` adds `arrivalComplementLines` and passes `nowTime`.
-- `server/src/models/reservationsModel.js` — `getEditLock` takes `nowTime`.
+- `server/src/domains/pricing/utils/pricing/stayClock.js` — `hasStayStarted(row, today, nowTime)`: the rule 1 definition. It shipped first in ~~`server/src/utils/arrivalMoment.js`~~, its interim home; reading of 2026-11-15 (sync of the pricing refonte, `specs/pricing/pricing-components.md` rules 44-46): PR C moved it into the STAY CLOCK, the only home of « started », and `arrivalMoment.js` stays deleted. Same answer, same tests (`server/src/tests/stay-started-at-arrival-time.unit.test.js` requires it from the clock).
+- `server/src/domains/reservations/utils/midStayExtrasWindow.js` — `midStayExtrasWindow` / `buildEditLock` call it instead of `startDate <= today`.
+- `server/src/domains/reservations/controllers/reservationsController.js` — `pastReservationLocked`, `started`, ledger-edit `startedStay` call it; `getById` adds `arrivalComplementLines` and passes `nowTime`.
+- `server/src/domains/reservations/models/reservationsModel.js` — `getEditLock` takes `nowTime`.
 
 ### 4.2 Client side (`client/src/`)
 

@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const db = require('../database');
-const { countOrphanPaidLinks } = require('../utils/paidPaymentLinks');
+const { countOrphanPaidLinks } = require('../domains/payments/utils/paidPaymentLinks');
 
 const link = (reservationId, status, paidAt = null) => db.prepare(
   "INSERT INTO payment_links (reservationId, type, status, paidAt, amountCents) VALUES (?, 'deposit', ?, ?, 100)",

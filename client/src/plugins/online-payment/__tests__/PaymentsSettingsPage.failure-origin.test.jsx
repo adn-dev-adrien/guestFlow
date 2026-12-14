@@ -8,13 +8,10 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import DialogProvider from '../../../components/DialogProvider';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { getPaymentSettings: vi.fn(), getQontoBankAccounts: vi.fn() },
-}));
+vi.mock('../../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { getPaymentSettings: vi.fn(), getQontoBankAccounts: vi.fn() } }));
 vi.mock('../ReconciliationSettingsCard', () => ({ __esModule: true, default: () => null }));
 
-import api from '../../../api';
+import { paymentsApi } from '../../../services/paymentsApi';
 import PaymentsSettingsPage from '../PaymentsSettingsPage';
 
 const withFailure = (lastError) => ({
@@ -23,14 +20,14 @@ const withFailure = (lastError) => ({
 });
 
 beforeEach(() => {
-  api.getPaymentSettings.mockReset();
-  api.getQontoBankAccounts?.mockResolvedValue?.([]);
+  paymentsApi.getPaymentSettings.mockReset();
+  paymentsApi.getQontoBankAccounts?.mockResolvedValue?.([]);
 });
 
 const renderPage = () => render(<MemoryRouter><DialogProvider><PaymentsSettingsPage /></DialogProvider></MemoryRouter>);
 
 test('rule 21 — the failure carries the label the server sent', async () => {
-  api.getPaymentSettings.mockResolvedValue(withFailure({
+  paymentsApi.getPaymentSettings.mockResolvedValue(withFailure({
     at: new Date().toISOString(), code: 'insufficient_scope', message: '', origin: 'reconciliation', originLabel: 'rapprochement bancaire',
   }));
   renderPage();
@@ -40,7 +37,7 @@ test('rule 21 — the failure carries the label the server sent', async () => {
 });
 
 test('rule 21 — an origin without a label shows only the date', async () => {
-  api.getPaymentSettings.mockResolvedValue(withFailure({
+  paymentsApi.getPaymentSettings.mockResolvedValue(withFailure({
     at: new Date().toISOString(), code: 'boom', message: '', origin: 'something-new', originLabel: '',
   }));
   renderPage();

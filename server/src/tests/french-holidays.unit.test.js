@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { getFrenchPublicHolidays } = require('../utils/frenchHolidays');
+const { getFrenchPublicHolidays } = require('../domains/calendar/utils/frenchHolidays');
 
 test('returns the 11 French public holidays for a year, sorted ascending', () => {
   const h = getFrenchPublicHolidays(2025);

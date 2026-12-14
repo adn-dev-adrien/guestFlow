@@ -8,9 +8,8 @@ import { vi } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../../services/settingsApi', () => ({
+  __esModule: true, settingsApi: {
     getTermsActivities: vi.fn(),
     getTerms: vi.fn(),
     saveTermsDraft: vi.fn(),
@@ -24,8 +23,10 @@ vi.mock('../../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ u
 const toast = { showSuccess: vi.fn(), showError: vi.fn() };
 vi.mock('../../../components/DialogProvider', () => ({ __esModule: true, useToast: () => toast }));
 
-import api from '../../../api';
+import { settingsApi } from '../../../services/settingsApi';
 import TermsSettingsPage from '../TermsSettingsPage';
+
+const api = { ...settingsApi };
 
 const overview = (activity, over = {}) => ({
   activity,

@@ -11,9 +11,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import DialogProvider from '../DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/financeApi', () => ({
+  __esModule: true, financeApi: {
     getCancellationCompensations: vi.fn(),
     receiveCancellationCompensation: vi.fn(),
     updateCancellationCompensation: vi.fn(),
@@ -22,7 +21,7 @@ vi.mock('../../api', () => ({
   },
 }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import CancellationCompensationsSection from '../CancellationCompensationsSection';
 
 const PAYLOAD = {
@@ -40,10 +39,10 @@ const PAYLOAD = {
 };
 
 beforeEach(() => {
-  api.getCancellationCompensations.mockReset();
-  api.receiveCancellationCompensation.mockReset();
-  api.getCancellationCompensations.mockResolvedValue(PAYLOAD);
-  api.receiveCancellationCompensation.mockResolvedValue({ compensation: { id: 1, status: 'received' } });
+  financeApi.getCancellationCompensations.mockReset();
+  financeApi.receiveCancellationCompensation.mockReset();
+  financeApi.getCancellationCompensations.mockResolvedValue(PAYLOAD);
+  financeApi.receiveCancellationCompensation.mockResolvedValue({ compensation: { id: 1, status: 'received' } });
 });
 
 const renderSection = (props = {}) => render(
@@ -59,7 +58,7 @@ test('lists what was banked this month and what is still expected, with both tot
   // Each amount shows twice with this fixture — once on its row, once in the section total.
   expect(screen.getAllByText('47,50 €')).toHaveLength(2);
   expect(screen.getAllByText('84,00 €')).toHaveLength(2);
-  await waitFor(() => expect(api.getCancellationCompensations).toHaveBeenCalledWith(8, 2026));
+  await waitFor(() => expect(financeApi.getCancellationCompensations).toHaveBeenCalledWith(8, 2026));
 });
 
 test('a late payment is flagged « En retard »', async () => {
@@ -85,16 +84,16 @@ test('« Encaisser » posts the real amount and date, then reloads', async () =>
   expect(within(dialog).getByLabelText(/Montant versé/i)).toHaveValue('84,00');
   await user.click(within(dialog).getByRole('button', { name: 'Encaisser' }));
 
-  await waitFor(() => expect(api.receiveCancellationCompensation).toHaveBeenCalled());
-  const [id, payload] = api.receiveCancellationCompensation.mock.calls[0];
+  await waitFor(() => expect(financeApi.receiveCancellationCompensation).toHaveBeenCalled());
+  const [id, payload] = financeApi.receiveCancellationCompensation.mock.calls[0];
   expect(id).toBe(1);
   expect(payload.receivedAmount).toBe(84);
   expect(payload.receivedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-  await waitFor(() => expect(api.getCancellationCompensations).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(financeApi.getCancellationCompensations).toHaveBeenCalledTimes(2));
 });
 
 test('an empty month says so instead of rendering empty tables', async () => {
-  api.getCancellationCompensations.mockResolvedValue({ pending: [], received: [], totals: { pendingExpected: 0, receivedInMonth: 0 } });
+  financeApi.getCancellationCompensations.mockResolvedValue({ pending: [], received: [], totals: { pendingExpected: 0, receivedInMonth: 0 } });
   renderSection();
   expect(await screen.findByText(/Aucune indemnité encaissée ce mois-ci/i)).toBeInTheDocument();
   expect(screen.getByText(/Aucune indemnité en attente/i)).toBeInTheDocument();
@@ -103,7 +102,7 @@ test('an empty month says so instead of rendering empty tables', async () => {
 // specs/payments/payment-schedule-and-cancellation.md §3.6 rule 33 — a retained acompte is the same accounting
 // object as a platform indemnity, but not the same story: the card says so and points at the stay.
 test('an indemnity born of a retained acompte is labelled and linked to its stay', async () => {
-  api.getCancellationCompensations.mockResolvedValue({
+  financeApi.getCancellationCompensations.mockResolvedValue({
     ...PAYLOAD,
     received: [{
       ...PAYLOAD.received[0], id: 3, origin: 'retained_deposit', reservationId: 77,

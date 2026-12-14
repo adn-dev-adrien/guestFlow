@@ -16,9 +16,9 @@ const sdk = require('../plugins/sdk');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
 const { applyPluginSchema } = require('../plugins/sdk/testing');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const { processPaidLink, applyPaidEffect, retryPendingCancellations } = require('../utils/paymentPollRunner');
-const { retireLapsedAndWithdrawn } = require('../utils/paymentLinkLifecycle');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const { processPaidLink, applyPaidEffect, retryPendingCancellations } = require('../domains/payments/utils/paymentPollRunner');
+const { retireLapsedAndWithdrawn } = require('../domains/payments/utils/paymentLinkLifecycle');
 const { buildGiftVouchersApi, memorySettings } = require('../plugins/gift-vouchers');
 const { SOURCE } = require('../plugins/gift-vouchers/orderPaid');
 
@@ -315,7 +315,7 @@ test('SDK 2.33.0: a sale of the standalone-sale family still settles on its own 
 test('SDK 2.33.0: nothing the core gained for a sale with no stay names the plugin that uses it', () => {
   const fs = require('fs');
   const path = require('path');
-  ['utils/basketPayments.js', 'utils/paymentRequestService.js', 'controllers/paymentsController.js', 'plugins/sdk/coreServices.js', 'plugins/sdk/createContext.js'].forEach((file) => {
+  ['domains/payments/utils/basketPayments.js', 'domains/payments/utils/paymentRequestService.js', 'domains/payments/controllers/paymentsController.js', 'plugins/sdk/coreServices.js', 'plugins/sdk/createContext.js'].forEach((file) => {
     assert.equal(/voucher|bon cadeau/i.test(fs.readFileSync(path.join(__dirname, '..', file), 'utf8')), false, file);
   });
 });

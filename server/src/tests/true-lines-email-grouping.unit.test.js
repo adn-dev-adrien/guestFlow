@@ -2,7 +2,7 @@
 // resource lists, one itemised complement line (« 3 × 6,50 € », or « 1 × 6,50 € + 2 × 7 € » when the lines were sold at different prices).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildContext } = require('../utils/emailContextBuilder');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
 
 const input = (over = {}) => ({
   reservation: { startDate: '2026-07-10', endDate: '2026-07-13', checkInTime: '15:00', checkOutTime: '10:00', adults: 2, teens: 0, children: 0, babies: 0, ...(over.reservation || {}) }, // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today

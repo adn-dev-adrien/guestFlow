@@ -8,7 +8,7 @@ const { requirePlugins } = require('../../sdk/testing');
 if (!requirePlugins(['hourly-resources'])) return;
 
 const fx = require('./outsideBookingFixture');
-const { toReceptionPlanningEvent } = require('../../../utils/receptionView');
+const { toReceptionPlanningEvent } = require('../../../domains/reservations/utils/receptionView');
 
 const bath = fx.newResource();
 const board = fx.newOption();

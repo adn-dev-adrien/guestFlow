@@ -4,10 +4,13 @@
 import { vi } from 'vitest';
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
-    getEmailTexts: vi.fn(), saveEmailTexts: vi.fn(), getEmailReadiness: vi.fn(), previewEmailDraft: vi.fn(), sendTestEmail: vi.fn(),
+vi.mock('../../../services/emailsApi', () => ({
+  __esModule: true, emailsApi: {
+    getEmailTexts: vi.fn(),
+    saveEmailTexts: vi.fn(),
+    getEmailReadiness: vi.fn(),
+    previewEmailDraft: vi.fn(),
+    sendTestEmail: vi.fn(),
   },
 }));
 vi.mock('../../../components/DialogProvider', () => {
@@ -15,7 +18,7 @@ vi.mock('../../../components/DialogProvider', () => {
   return { __esModule: true, useToast: () => stableToast };
 });
 
-import api from '../../../api';
+import { emailsApi } from '../../../services/emailsApi';
 import EmailTextsSettingsPage from '../EmailTextsSettingsPage';
 import { TEXTS, PREVIEW, renderAt } from './emailTextsFixtures';
 
@@ -39,9 +42,9 @@ function asDesktop(on) {
 beforeEach(() => {
   vi.clearAllMocks();
   Element.prototype.scrollIntoView = vi.fn();
-  api.getEmailTexts.mockResolvedValue(TEXTS);
-  api.getEmailReadiness.mockResolvedValue({ items: [], soonCount: 0 });
-  api.previewEmailDraft.mockResolvedValue(TAGGED);
+  emailsApi.getEmailTexts.mockResolvedValue(TEXTS);
+  emailsApi.getEmailReadiness.mockResolvedValue({ items: [], soonCount: 0 });
+  emailsApi.previewEmailDraft.mockResolvedValue(TAGGED);
 });
 afterEach(() => asDesktop(false));
 
@@ -77,7 +80,7 @@ test('rule 41: a refused variable is said under its field with the fix; the emai
   asDesktop(true);
   renderAt(EmailTextsSettingsPage);
   await screen.findByRole('button', { name: 'Modifier : Café offert.' }, SLOW);
-  api.previewEmailDraft.mockRejectedValue(Object.assign(new Error('Variable inconnue : {{prenon}}'), {
+  emailsApi.previewEmailDraft.mockRejectedValue(Object.assign(new Error('Variable inconnue : {{prenon}}'), {
     key: 'text:house', field: 'fr', message: 'Variable inconnue : {{prenon}}', unknown: 'prenon',
     suggestion: { name: 'clientFirstName', label: 'Prénom du voyageur' },
   }));
@@ -86,7 +89,7 @@ test('rule 41: a refused variable is said under its field with the fix; the emai
   expect(screen.getByText('Prénom du voyageur ?')).toBeInTheDocument();
   expect(screen.getByText('Texte à corriger : l’aperçu montre le dernier texte valide.')).toBeInTheDocument();
   expect(screen.getByTestId('email-preview')).toHaveTextContent('Café offert.');
-  api.previewEmailDraft.mockResolvedValue(TAGGED);
+  emailsApi.previewEmailDraft.mockResolvedValue(TAGGED);
   fireEvent.click(screen.getByRole('button', { name: 'Remplacer' }));
   await waitFor(() => expect(screen.getByLabelText('Dans le logement — français')).toHaveValue('Café {{clientFirstName}}'));
 });
@@ -96,8 +99,8 @@ test('review of PR #723 (L5): a sentence whose field is folded away unfolds it f
   const sections = TEXTS.sections.map((s) => (s.id !== 'j2' ? s : {
     ...s, items: s.items.map((i) => (i.key === 'access:1' ? { ...i, fr: 'Portail vert.', used: false } : { ...i, used: true })),
   }));
-  api.getEmailTexts.mockResolvedValue({ ...TEXTS, sections });
-  api.previewEmailDraft.mockResolvedValue({ ...TAGGED, segments: [...TAGGED.segments, { text: '\n\nPortail vert.', key: 'access:1' }] });
+  emailsApi.getEmailTexts.mockResolvedValue({ ...TEXTS, sections });
+  emailsApi.previewEmailDraft.mockResolvedValue({ ...TAGGED, segments: [...TAGGED.segments, { text: '\n\nPortail vert.', key: 'access:1' }] });
   renderAt(EmailTextsSettingsPage);
   fireEvent.click(await screen.findByRole('button', { name: 'Modifier : Portail vert.' }, SLOW));
   await waitFor(() => expect(screen.getByRole('button', { name: /Phrases non utilisées/ })).toHaveAttribute('aria-expanded', 'true'));
@@ -106,7 +109,7 @@ test('review of PR #723 (L5): a sentence whose field is folded away unfolds it f
 
 test('rule 45 with rule 37: the sentences are clickable in « Texte » only, never in the HTML frame', async () => {
   asDesktop(true);
-  api.previewEmailDraft.mockResolvedValue({ ...TAGGED, html: '<!doctype html><p>Café offert.</p>' });
+  emailsApi.previewEmailDraft.mockResolvedValue({ ...TAGGED, html: '<!doctype html><p>Café offert.</p>' });
   renderAt(EmailTextsSettingsPage);
   await screen.findByRole('button', { name: 'Modifier : Café offert.' }, SLOW);
   fireEvent.click(screen.getByRole('button', { name: 'HTML' }));

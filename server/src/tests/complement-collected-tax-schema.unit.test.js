@@ -38,21 +38,3 @@ test('an insert already collected is stamped with its tax, and an explicit value
   assert.equal(insertStay({}), 5);
   assert.equal(insertStay({ complementCollectedTax: 3.3 }), 3.3);
 });
-
-test('an upgraded database ends up with the same column and the same triggers, none duplicated', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cct-'));
-  const file = path.join(dir, 'old.db');
-  // The baseline as it was before this change: no column, no trigger.
-  const schema = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8')
-    .replace(' complementCollectedTax REAL,', '')
-    .replace(/CREATE TRIGGER IF NOT EXISTS reservations_(stamp|clear)_complement_collected_tax[\s\S]*?END;\n/g, '');
-  assert.ok(!schema.includes('complementCollectedTax'));
-  const old = new Database(file);
-  old.exec(schema);
-  old.close();
-  const probe = "const db = require('./src/database'); console.log(JSON.stringify({ column: db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'complementCollectedTax'), triggers: db.prepare(\"SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'reservations_%complement_collected_tax%' ORDER BY name\").all().map((r) => r.name) })); process.exit(0);";
-  const run = () => JSON.parse(spawnSync(process.execPath, ['-e', probe], { cwd: path.join(__dirname, '..', '..'), env: { ...process.env, DB_PATH: file }, encoding: 'utf8' }).stdout.trim().split('\n').pop());
-  const first = run();
-  assert.deepEqual(first, { column: true, triggers: TRIGGERS });
-  assert.deepEqual(run(), first, 'a second boot adds nothing');
-});

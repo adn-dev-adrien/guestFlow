@@ -10,8 +10,8 @@ const { skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { buildReservationEngineInput } = require('../utils/reservationEngineInput');
-const { calculateReservationQuote } = require('../utils/pricing');
+const { buildReservationEngineInput } = require('../domains/reservations/utils/reservationEngineInput');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { liveHourlyResources } = require('./hourlyResourcesFixture');
 
 liveHourlyResources();

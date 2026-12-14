@@ -125,13 +125,13 @@ followed at the laundry and in the stock.
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js`, `server/src/schema.sql` | T | `options.countsAsBathrobe`, `reservation_options.countFollowsParty` |
-| `server/src/utils/` | `server/src/utils/pricing/steps/extras.js`, `server/src/utils/sessionEquipment.js`, `server/src/utils/lineInputBounds.js`, `server/src/utils/reservationEngineInput.js` | T | Default count, follow rule, stay part vs sessions part |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing/steps/extras.js`, `server/src/domains/reservations/utils/sessionEquipment.js`, `server/src/domains/pricing/utils/lineInputBounds.js`, `server/src/domains/reservations/utils/reservationEngineInput.js` | T | Default count, follow rule, stay part vs sessions part |
 | `server/src/plugins/website-booking/`, `server/src/plugins/guest-app/` | input validation, projections, shop, order | T | Count of bathrobes and of bath-linen persons |
-| `server/src/utils/` | `server/src/utils/stayContentContext.js`, `server/src/utils/stayTextCatalogue.js` | T | Role `bathrobes`, the J-2 text |
-| `server/src/models/` | `server/src/models/optionsModel.js` | T | CRUD of the two columns |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Upsells generalised from two names to one list (`cleaning`, `bathLinen`, `bathrobe`) |
-| `server/src/models/` | `server/src/models/bookingLinesModel.js`, `server/src/models/propertyIcalModel.js` | T | The flag joins the linen option columns |
-| `server/src/models/`, `server/src/controllers/` | `server/src/models/emailMentionsModel.js`, `server/src/controllers/emailMentionsController.js` | T | `bathrobes` in the confirmation order and preview |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/stayContentContext.js`, `server/src/domains/reservations/utils/stayTextCatalogue.js` | T | Role `bathrobes`, the J-2 text |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/optionsModel.js` | T | CRUD of the two columns |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Upsells generalised from two names to one list (`cleaning`, `bathLinen`, `bathrobe`) |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/bookingLinesModel.js`, `server/src/domains/calendar/models/propertyIcalModel.js` | T | The flag joins the linen option columns |
+| `server/src/domains/emails/models/`, `server/src/domains/emails/controllers/` | `server/src/domains/emails/models/emailMentionsModel.js`, `server/src/domains/emails/controllers/emailMentionsController.js` | T | `bathrobes` in the confirmation order and preview |
 | `server/src/plugins/sas/` | `server/src/plugins/sas/controller.js`, `server/src/plugins/sas/sasFlags.js`, `server/src/plugins/sas/sasAudit.js` | T | Offer, flag, offered reference, history |
 | `server/src/plugins/linen/` | `server/src/plugins/linen/laundryModel.js`, `server/src/plugins/linen/laundryTripLedger.js`, `server/src/plugins/linen/linenInventory.js`, `server/src/plugins/linen/linenInventoryModel.js`, `server/src/plugins/linen/manualAdditionsModel.js`, `server/src/plugins/linen/extraTripsModel.js`, `server/src/plugins/linen/settings.js`, `server/src/plugins/linen/migrations.js`, `server/src/plugins/linen/shortageController.js`, `server/src/plugins/linen/planningController.js` | T | Eighth type, session source |
 | `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/index.js`, `server/src/plugins/hourly-resources/equipment.js` | T | Hook « bathrobes handed out per day » |

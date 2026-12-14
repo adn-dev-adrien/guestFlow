@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const reservationsModel = require('../models/reservationsModel');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
 
 // Anti-overbooking regression guard for the devis↔reservation fusion: a devis (kind='devis') must NEVER
 // be seen by the reservation-side reads — list, occupancy, resource-reserved, baby-bed availability —

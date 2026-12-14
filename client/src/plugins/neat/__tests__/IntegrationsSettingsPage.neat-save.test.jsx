@@ -13,16 +13,8 @@ import { vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
-    getSettings: vi.fn(),
-    updateSettings: vi.fn(),
-    sendSmtpTest: vi.fn(),
-    uploadCompanyLogo: vi.fn(),
-    deleteCompanyLogo: vi.fn(),
-    getSystemVersion: vi.fn(),
-    getPushStatus: vi.fn(),
+vi.mock('../../../services/pluginsApi', () => ({
+  __esModule: true, pluginsApi: {
     getNeatSettings: vi.fn(),
     updateNeatSettings: vi.fn(),
     testNeatConnection: vi.fn(),
@@ -32,6 +24,16 @@ vi.mock('../../../api', () => ({
     getPluginSettings: vi.fn(),
     savePluginSettings: vi.fn(),
     getPlugins: vi.fn(),
+  },
+}));
+vi.mock('../../../services/settingsApi', () => ({
+  __esModule: true, settingsApi: {
+    getSettings: vi.fn(),
+    updateSettings: vi.fn(),
+    sendSmtpTest: vi.fn(),
+    uploadCompanyLogo: vi.fn(),
+    deleteCompanyLogo: vi.fn(),
+    getSystemVersion: vi.fn(),
   },
 }));
 
@@ -50,9 +52,12 @@ vi.mock('../../../plugins/gate-access/SettingsGateAccessSection', () => ({ __esM
 vi.mock('../../../plugins/gites-de-france-intake/SettingsSection', () => ({ __esModule: true, default: () => null }));
 vi.mock('../../../plugins/booking-intake/SettingsSection', () => ({ __esModule: true, default: () => null }));
 
-import api from '../../../api';
+import { pluginsApi } from '../../../services/pluginsApi';
+import { settingsApi } from '../../../services/settingsApi';
 import IntegrationsSettingsPage from '../../../pages/settings/IntegrationsSettingsPage';
 import { CONFIGURED_SETTINGS } from './neatSectionFixtures';
+
+const api = { ...pluginsApi, ...settingsApi };
 
 // Every plugin active — the Solio configuration these tests describe (specs/plugins/plugins-phase-0-foundation.md).
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));

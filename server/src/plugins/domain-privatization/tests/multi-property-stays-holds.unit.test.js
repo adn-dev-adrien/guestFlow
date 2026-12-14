@@ -8,9 +8,9 @@ const { requirePlugins } = require('../../sdk/testing');
 
 if (requirePlugins(['domain-privatization'])) {
   const fx = require('./saveFixture');
-  const devisModel = require('../../../models/devisModel');
-  const reservationsController = require('../../../controllers/reservationsController');
-  const stayHolds = require('../../../utils/stayHolds');
+  const devisModel = require('../../../domains/devis/models/devisModel');
+  const reservationsController = require('../../../domains/reservations/controllers/reservationsController');
+  const stayHolds = require('../../../domains/reservations/utils/stayHolds');
 
   const { db } = fx;
   fx.install();
@@ -54,7 +54,7 @@ if (requirePlugins(['domain-privatization'])) {
     const created = devisModel.create(body({ startDate: fx.inDays(70), endDate: fx.inDays(74) }));
     db.prepare(`INSERT INTO reservations (propertyId, clientId, startDate, endDate, kind, checkInTime, checkOutTime, platform)
       VALUES (2, 1, ?, ?, 'reservation', '15:00', '10:00', 'direct')`).run(fx.inDays(71), fx.inDays(73));
-    const refusal = require('../../../utils/staySeams').conversionRefusal(db.prepare('SELECT * FROM reservations WHERE id = ?').get(created.data.id));
+    const refusal = require('../../../domains/reservations/utils/staySeams').conversionRefusal(db.prepare('SELECT * FROM reservations WHERE id = ?').get(created.data.id));
     assert.equal(refusal.status, 409);
     assert.equal(refusal.code, 'PRIVATIZATION_CONFLICTS');
     assert.deepEqual(refusal.details.properties.map((p) => p.propertyId), [2]);
@@ -65,7 +65,7 @@ if (requirePlugins(['domain-privatization'])) {
     const created = devisModel.create(body({ startDate: fx.inDays(90), endDate: fx.inDays(94) }));
     db.prepare(`INSERT INTO reservations (propertyId, clientId, startDate, endDate, kind, checkInTime, checkOutTime, platform)
       VALUES (3, 1, ?, ?, 'reservation', '15:00', '10:00', 'direct')`).run(fx.inDays(91), fx.inDays(93));
-    const refusal = require('../../../utils/staySeams').conversionRefusal(db.prepare('SELECT * FROM reservations WHERE id = ?').get(created.data.id));
+    const refusal = require('../../../domains/reservations/utils/staySeams').conversionRefusal(db.prepare('SELECT * FROM reservations WHERE id = ?').get(created.data.id));
     assert.equal(refusal, null);
   });
 

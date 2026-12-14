@@ -44,7 +44,7 @@ test('extra time continues the ranks of the included minutes: the 3rd hour is a 
   assert.equal(withExtra.totalCents, 15400);
   const twoHours = price({ extraMinutes: 120 });
   assert.equal(twoHours.lines[1].totalCents, 9000, 'the 3rd and the 4th hour both at the following-hours rate');
-  const whole = fx.db.prepare('SELECT 1').get() && require('../../../utils/standaloneSale').quote({
+  const whole = fx.db.prepare('SELECT 1').get() && require('../../../domains/payments/utils/standaloneSale').quote({
     lines: [{ articleRef: `resource:${ids.bath}`, session: { band: 'day', minutes: 180 } }],
   });
   assert.equal(whole.document.totals.totalCents, 9500 + 4500, 'priced as one 3 h session by the same engine');

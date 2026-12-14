@@ -9,7 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, controller, respond, inDays, seed, stayBody, ADMIN } = require('./ledgerFixture');
-const devisModel = require('../models/devisModel');
+const devisModel = require('../domains/devis/models/devisModel');
 
 seed();
 db.prepare('UPDATE app_settings SET quoteValidityDays = 15 WHERE id = 1').run();

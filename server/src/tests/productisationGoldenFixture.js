@@ -174,16 +174,16 @@ function buildSolioDb() {
 
   // The upgrade: the fixture booted as a new database, Solio's is an existing one.
   db.prepare("DELETE FROM migrations WHERE name = 'productisation_v1'").run();
-  require('../utils/productisationMigration').runProductisationMigration(db, { env: {} });
-  require('../utils/platformNameFormat').refreshDirectChannels(db);
+  require('./helpers/solioProductisation').runProductisationMigration(db, { env: {} });
+  require('../domains/calendar/utils/platformNameFormat').refreshDirectChannels(db);
   // specs/platforms/platform-settings-relay-and-review.md rule 6 — Solio's platforms carry the review wordings the
   // code used to know by name: the same upgrade, on the platforms its stays name.
   const addPlatform = db.prepare('INSERT OR IGNORE INTO platforms (name) VALUES (?)');
   db.prepare("SELECT DISTINCT platform FROM reservations WHERE platform IS NOT NULL AND platform != ''").all()
     .forEach((r) => addPlatform.run(r.platform));
   db.prepare("DELETE FROM migrations WHERE name = 'platform_guest_contact_v1'").run();
-  require('../utils/platformGuestContactMigration').runPlatformGuestContactMigration(db);
-  require('../utils/platformNameFormat').refreshGuestContactChannels(db);
+  require('./helpers/solioPlatformGuestContact').runPlatformGuestContactMigration(db);
+  require('../domains/calendar/utils/platformNameFormat').refreshGuestContactChannels(db);
 
   return db;
 }

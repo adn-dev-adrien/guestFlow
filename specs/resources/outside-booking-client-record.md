@@ -206,12 +206,12 @@ data already stored.
 | plugin readers | `server/src/plugins/hourly-resources/ficheModel.js`, `server/src/plugins/hourly-resources/calendarItemsModel.js`, `server/src/plugins/hourly-resources/planningCardsModel.js`, `server/src/plugins/hourly-resources/newBookings.js`, `server/src/plugins/hourly-resources/sessionAccess.js`, `server/src/plugins/hourly-resources/invoiceMail.js`, `server/src/plugins/hourly-resources/dayEvents.js` | T | Rule 20: name, phone and e-mail from the client |
 | plugin migration | `server/src/plugins/hourly-resources/migrations.js` | T | Rule 14: the one-time visitor → client migration |
 | SDK | `server/src/plugins/sdk/coreServices.js` | T | Rule 12: `clients.findOrCreate(payload, { reuseByEmail, fillEmpty: true, rename, source })` completes empty fields of a reused record, replaces its name when `rename` and another is typed (SDK 2.72.0) |
-| `server/src/models/` | `server/src/models/clientsModel.js` | T | `fillEmpty(id, fields)` — writes only the columns that are empty |
-| `server/src/utils/` | `server/src/utils/clientValidation.js` | — | Unchanged (e-mail format) |
-| `server/src/utils/` | `server/src/utils/clientAudit.js` | C | Rule 17: the rows `{ field, label, kind, fromText, toText }` between two states of a client, and the `source` labels |
+| `server/src/domains/clients/models/` | `server/src/domains/clients/models/clientsModel.js` | T | `fillEmpty(id, fields)` — writes only the columns that are empty |
+| `server/src/domains/clients/utils/` | `server/src/domains/clients/utils/clientValidation.js` | — | Unchanged (e-mail format) |
+| `server/src/domains/clients/utils/` | `server/src/domains/clients/utils/clientAudit.js` | C | Rule 17: the rows `{ field, label, kind, fromText, toText }` between two states of a client, and the `source` labels |
 | `server/src/database.js` | `server/src/database.js` | T | Rule 17: `client_history` table (idempotent `CREATE TABLE IF NOT EXISTS`) |
-| `server/src/models/` | `server/src/models/clientsModel.js` (bis) | T | Rule 17: insert / update / fillEmpty / merge write their history entry in the same transaction; `historyOf(id)` |
-| `server/src/routes/` + `server/src/controllers/` | `server/src/routes/clients.js`, `server/src/controllers/clientsController.js` | T | Rule 18: `GET /api/clients/:id/history`; the dialog's PUT passes the acting user for `source` |
+| `server/src/domains/clients/models/` | `server/src/domains/clients/models/clientsModel.js` (bis) | T | Rule 17: insert / update / fillEmpty / merge write their history entry in the same transaction; `historyOf(id)` |
+| `server/src/domains/clients/routes/` + `server/src/domains/clients/controllers/` | `server/src/domains/clients/routes/clients.js`, `server/src/domains/clients/controllers/clientsController.js` | T | Rule 18: `GET /api/clients/:id/history`; the dialog's PUT passes the acting user for `source` |
 
 The SDK minor bumps to 2.72.0 (`fillEmpty`, `rename`, `source` options); `hourly-resources` 1.35.0 declares the new floor. `website-booking` 1.13.1: its request purge no longer counts `client_history` as a document naming the client. `server/src/plugins/hourly-resources/clientNames.js` splits a typed `name` (a single word is the first name, rule 23).
 
@@ -228,7 +228,7 @@ The SDK minor bumps to 2.72.0 (`fillEmpty`, `rename`, `source` options); `hourly
 | `client/src/components/` | `client/src/components/HistoryPanel.jsx` (moved from `client/src/components/fiche/`) | T | Rule 19: generic — `title`, `emptyText`, `variant`, entry `title` / `source`; reservation and session fiches keep their look |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Import path of `HistoryPanel` only |
 | `client/src/components/` | `client/src/components/ClientFormFields.jsx` | T | `emailRequired` → required label + helper |
-| `client/src/api.js` | `client/src/api.js` | T | `issueResourceBookingInvoice` without `billing` |
+| `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | T | `issueResourceBookingInvoice` without `billing` |
 
 **Components.** Consumed (existing generic): `ClientSectionCard`, `ClientDialog`, `ClientFormFields`,
 `ClientPickerField`, `LanguageBadge`, `OriginBadge` (both now exported by the client SDK), `StatusBadge`. Created: `ClientHistorySection` (fetches and folds the history, used by `ClientDialog` and by the Clients page's own dialog, which does not use `ClientDialog`); `HistoryPanel` is promoted to a generic component (rule 19), still lazy-loaded through `ficheBundle`. `SalePaymentLink` gains `emailTypable` (false on a session: the e-mail is the client's). Removed: the visitor

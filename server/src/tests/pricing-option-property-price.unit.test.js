@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 
 // specs/options/per-property-option-prices.md — the pricing engine must price a selected option at its
 // EFFECTIVE per-property price: the property_option_prices override when present, else the base

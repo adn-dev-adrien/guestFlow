@@ -69,12 +69,12 @@ breakfasts **sorted by time**.
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migrations: `ALTER TABLE options ADD COLUMN breakfastTime TEXT DEFAULT '09:00'`; `ALTER TABLE reservations ADD COLUMN breakfastTime TEXT`. |
-| `server/src/utils/` | `server/src/utils/breakfastSeed.js` | — | No change needed: the `options.breakfastTime` column `DEFAULT '09:00'` covers existing rows (ALTER) and the seed's INSERT (which omits the column → default applies). |
-| `server/src/models/` | `server/src/models/optionsModel.js` | T | Persist `breakfastTime` on create/update of the breakfast option (normalised via `formatTimeShort`; ignored for non-breakfast options or stored harmlessly). |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Persist `reservations.breakfastTime` on insert/update (normalised); expose it on reads used by the form. |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Pass `breakfastTime` from the request body through to the model (normalise/validate at the boundary). |
-| `server/src/models/` | `server/src/models/breakfastModel.js` | T | SELECT the effective time (`COALESCE(r.breakfastTime, o.breakfastTime, '09:00')`), attach `breakfastTime` to each planning item, and **sort each day's items** by `(breakfastTime, clientName, reservationId)`. |
-| `server/src/utils/` | `server/src/utils/dateFr.js` | REUSE | `formatTimeShort` for `HH:MM` normalisation. |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/models/breakfastSeed.js` | — | No change needed: the `options.breakfastTime` column `DEFAULT '09:00'` covers existing rows (ALTER) and the seed's INSERT (which omits the column → default applies). |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/optionsModel.js` | T | Persist `breakfastTime` on create/update of the breakfast option (normalised via `formatTimeShort`; ignored for non-breakfast options or stored harmlessly). |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Persist `reservations.breakfastTime` on insert/update (normalised); expose it on reads used by the form. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | Pass `breakfastTime` from the request body through to the model (normalise/validate at the boundary). |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/breakfastModel.js` | T | SELECT the effective time (`COALESCE(r.breakfastTime, o.breakfastTime, '09:00')`), attach `breakfastTime` to each planning item, and **sort each day's items** by `(breakfastTime, clientName, reservationId)`. |
+| `server/src/domains/catalogue/utils/` | `server/src/shared/dateFr.js` | REUSE | `formatTimeShort` for `HH:MM` normalisation. |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -84,7 +84,7 @@ breakfasts **sorted by time**.
 | `client/src/components/reservation/` | `client/src/components/reservation/ExtrasSection.jsx` | T | Inside the breakfast option card (when enabled), render a "Heure souhaitée" time field bound to `form.breakfastTime`; pre-fill from the option default on enable. |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Hold `breakfastTime` in form state; load it from the reservation; include it in the save payload; expose the breakfast option's default to the context for pre-fill. |
 | `client/src/components/` | ~~`client/src/components/BreakfastDayCard.js`~~ | T | Show each item's `breakfastTime` (e.g. a bold time prefix). Items arrive already sorted; no client sort. |
-| `services/` | `client/src/api.js` | — | No change (existing reservation + planning endpoints carry the new fields). |
+| `services/` | `client/src/services/catalogueApi.js` | — | No change (existing reservation + planning endpoints carry the new fields). |
 
 **Component reuse declaration:**
 

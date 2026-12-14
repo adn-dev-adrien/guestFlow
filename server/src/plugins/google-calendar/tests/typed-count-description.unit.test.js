@@ -7,7 +7,7 @@ const Database = require('better-sqlite3');
 
 const { buildEventDescription, optionDisplayCount } = require('../events');
 const { buildModel } = require('../model');
-const { displayCountOf } = require('../../../utils/typedCounts');
+const { displayCountOf } = require('../../../domains/reservations/utils/typedCounts');
 
 
 function seededDb(start, end) {

@@ -5,13 +5,15 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
-import api from '../../../api';
+import { paymentsApi } from '../../../services/paymentsApi';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { BOOKING, visitPayload, sessionLine, goToStep } from './arrivalVisitFixtures';
 
 // The arrival dialog reads the plugins' arrival steps (`useSlot`); with no AuthProvider here, no plugin contributes.
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => false }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/paymentsApi', () => ({ paymentsApi: { closeStandaloneSaleObligation: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getResourceVisit: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
@@ -19,7 +21,6 @@ vi.mock('../../../api', () => ({
     searchResourceVisitArticles: vi.fn(),
     issueResourceBookingInvoice: vi.fn(),
     attachResourceBookingInvoice: vi.fn(),
-    closeStandaloneSaleObligation: vi.fn(),
   },
 }));
 vi.mock('../../../hooks/usePostalCodeCities', () => ({ default: () => [] }));
@@ -37,31 +38,31 @@ const paidVisit = (over = {}) => visitPayload({
 beforeEach(() => { vi.clearAllMocks(); });
 
 test('V-4 — the open obligation is shown once with its words; « Marquer remboursé » confirms, closes it on the document and reads the visit again', async () => {
-  api.getResourceVisit.mockResolvedValueOnce(paidVisit()).mockResolvedValueOnce(paidVisit({
+  reservationsApi.getResourceVisit.mockResolvedValueOnce(paidVisit()).mockResolvedValueOnce(paidVisit({
     totals: { totalCents: 12000, paidCents: 13300, remainingCents: 0, refundOwedCents: 0, refundUnheldCents: 0 }, refundObligations: [],
   }));
-  api.closeStandaloneSaleObligation.mockResolvedValue({});
+  paymentsApi.closeStandaloneSaleObligation.mockResolvedValue({});
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Récapitulatif');
   expect(await screen.findByText('13,00 € à rembourser · Lien payé après un changement du reste')).toBeInTheDocument();
   expect(screen.getAllByText(/à rembourser/)).toHaveLength(1);
   fireEvent.click(screen.getByRole('button', { name: 'Marquer remboursé' }));
   const confirm = await screen.findByRole('dialog', { name: 'Marquer comme remboursé ?' });
-  expect(api.closeStandaloneSaleObligation).not.toHaveBeenCalled();
+  expect(paymentsApi.closeStandaloneSaleObligation).not.toHaveBeenCalled();
   fireEvent.click(within(confirm).getByRole('button', { name: 'Marquer remboursé' }));
-  await waitFor(() => expect(api.closeStandaloneSaleObligation).toHaveBeenCalledWith(9, 4, 'settled'));
+  await waitFor(() => expect(paymentsApi.closeStandaloneSaleObligation).toHaveBeenCalledWith(9, 4, 'settled'));
   await waitFor(() => expect(screen.queryByText(/à rembourser/)).toBeNull());
-  expect(api.getResourceVisit).toHaveBeenCalledTimes(2);
+  expect(reservationsApi.getResourceVisit).toHaveBeenCalledTimes(2);
 });
 
 test('V-4 — the unheld part (an offered paid line) stays the alert, beside the rows; the reception sees none', async () => {
-  api.getResourceVisit.mockResolvedValueOnce(paidVisit({ totals: { totalCents: 12000, paidCents: 13800, remainingCents: 0, refundOwedCents: 1800, refundUnheldCents: 500 } }));
+  reservationsApi.getResourceVisit.mockResolvedValueOnce(paidVisit({ totals: { totalCents: 12000, paidCents: 13800, remainingCents: 0, refundOwedCents: 1800, refundUnheldCents: 500 } }));
   const { unmount } = render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Récapitulatif');
   expect(await screen.findByText('5,00 € à rembourser')).toBeInTheDocument();
   expect(screen.getByText('13,00 € à rembourser · Lien payé après un changement du reste')).toBeInTheDocument();
   unmount();
-  api.getResourceVisit.mockResolvedValueOnce(paidVisit({
+  reservationsApi.getResourceVisit.mockResolvedValueOnce(paidVisit({
     access: { writable: true, reason: null, reception: true }, totals: { totalCents: 12000, paidCents: 13300, remainingCents: 0 }, refundObligations: [],
   }));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);

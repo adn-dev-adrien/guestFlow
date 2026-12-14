@@ -3,8 +3,8 @@
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildController } = require('../controllers/emailTemplatesController');
-const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
+const { buildController } = require('../domains/emails/controllers/emailTemplatesController');
+const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 
 const res = () => ({ statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(p) { this.body = p; return this; } });
 // « demande » is left out: « Manuel (demande d’argent) » names WHAT the mail asks (money), « À la demande » WHEN it leaves.

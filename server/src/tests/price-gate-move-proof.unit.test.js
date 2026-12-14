@@ -13,7 +13,7 @@ const FN = ['function roundMoney(value) {', '  return Math.round(Number(value ||
 
 test('rule 73: a function moved to another file with another indentation is proved', () => {
   const text = diff(
-    { path: 'server/src/utils/pricing.js', hunks: [{ at: 46, removed: FN }] },
+    { path: 'server/src/domains/pricing/utils/pricing.js', hunks: [{ at: 46, removed: FN }] },
     { path: 'server/src/utils/money.js', hunks: [{ at: 0, added: FN.map((l) => `    ${l}`) }] },
   );
   const result = moveProof(text);
@@ -24,17 +24,17 @@ test('rule 73: a function moved to another file with another indentation is prov
 
 test('rule 73: a moved line that changed by one character is named with its file and line', () => {
   const text = diff(
-    { path: 'server/src/utils/pricing.js', hunks: [{ at: 46, removed: FN }] },
+    { path: 'server/src/domains/pricing/utils/pricing.js', hunks: [{ at: 46, removed: FN }] },
     { path: 'server/src/utils/money.js', hunks: [{ at: 0, added: ['function roundMoney(value) {', '  return Math.round(Number(value || 0) * 100) / 100.0;', '}'] }] },
   );
   const result = moveProof(text);
   assert.equal(result.unmatched.length, 1);
-  assert.deepEqual(result.unmatched[0], { file: 'server/src/utils/pricing.js', line: 47, text: '  return Math.round(Number(value || 0) * 100) / 100;' });
+  assert.deepEqual(result.unmatched[0], { file: 'server/src/domains/pricing/utils/pricing.js', line: 47, text: '  return Math.round(Number(value || 0) * 100) / 100;' });
 });
 
 test('rule 73: a rename inside a move leaves the renamed lines unmatched', () => {
   const text = diff(
-    { path: 'server/src/utils/pricing.js', hunks: [{ at: 46, removed: FN }] },
+    { path: 'server/src/domains/pricing/utils/pricing.js', hunks: [{ at: 46, removed: FN }] },
     { path: 'server/src/utils/money.js', hunks: [{ at: 0, added: FN.map((l) => l.replace(/roundMoney/g, 'round2').replace('value', 'amount')) }] },
   );
   assert.equal(moveProof(text).unmatched.length, 2, 'the signature and the return; the closing brace is a twin');
@@ -42,7 +42,7 @@ test('rule 73: a rename inside a move leaves the renamed lines unmatched', () =>
 
 test('rule 73: the multiset is respected — one added line proves one removed line', () => {
   const text = diff(
-    { path: 'server/src/utils/pricing.js', hunks: [{ at: 10, removed: ['  total += 1;', '  total += 1;'] }] },
+    { path: 'server/src/domains/pricing/utils/pricing.js', hunks: [{ at: 10, removed: ['  total += 1;', '  total += 1;'] }] },
     { path: 'server/src/utils/money.js', hunks: [{ at: 0, added: ['total += 1;'] }] },
   );
   assert.deepEqual(moveProof(text).unmatched.map((u) => u.line), [11]);
@@ -55,14 +55,14 @@ test('rule 73: blank lines, requires, export lists and module.exports are glue; 
   for (const logic of ['return a + b;', 'const total = a + b;', 'if (x) {', 'roundMoney(value) {', '// a comment', 'foo(),']) {
     assert.ok(!isGlue(logic), logic);
   }
-  const text = diff({ path: 'server/src/utils/pricing.js', hunks: [{ at: 1, removed: ["const { a } = require('./a');", '', '  roundMoney,', 'return a + b;'] }] });
+  const text = diff({ path: 'server/src/domains/pricing/utils/pricing.js', hunks: [{ at: 1, removed: ["const { a } = require('./a');", '', '  roundMoney,', 'return a + b;'] }] });
   const result = moveProof(text);
   assert.equal(result.glue, 3);
   assert.deepEqual(result.unmatched.map((u) => u.text), ['return a + b;']);
 });
 
 test('rule 73: only source files count — tests, fixtures and docs may change freely', () => {
-  assert.ok(isSourcePath('server/src/utils/pricing.js'));
+  assert.ok(isSourcePath('server/src/domains/pricing/utils/pricing.js'));
   assert.ok(isSourcePath('client/src/pages/ReservationPage.js'));
   assert.ok(!isSourcePath('server/src/tests/price-gate.unit.test.js'));
   assert.ok(!isSourcePath('server/src/plugins/some-plugin/tests/x.js'));
@@ -85,7 +85,7 @@ test('rule 73: a deleted file is read from its old path, and a pure addition pro
 });
 
 test('rule 73: a removed `key: call(args),` with no added twin is reported, only `key: name,` is glue', () => {
-  const text = diff({ path: 'server/src/utils/pricing.js', hunks: [{ at: 30, removed: ['    total: roundMoney(x),', '    total: x,', "    label: 'x',"] }] });
+  const text = diff({ path: 'server/src/domains/pricing/utils/pricing.js', hunks: [{ at: 30, removed: ['    total: roundMoney(x),', '    total: x,', "    label: 'x',"] }] });
   const result = moveProof(text);
   assert.deepEqual(result.unmatched.map((u) => u.text.trim()), ['total: roundMoney(x),', "label: 'x',"]);
   assert.equal(result.glue, 1);
@@ -93,7 +93,7 @@ test('rule 73: a removed `key: call(args),` with no added twin is reported, only
 
 test('rule 73: a removed line is matched by an added line of its own file before one of another file', () => {
   const text = diff(
-    { path: 'server/src/utils/pricing.js', hunks: [{ at: 10, removed: ['  total += 1;'], added: ['  total += 1;'] }] },
+    { path: 'server/src/domains/pricing/utils/pricing.js', hunks: [{ at: 10, removed: ['  total += 1;'], added: ['  total += 1;'] }] },
     { path: 'server/src/utils/money.js', hunks: [{ at: 0, added: ['total += 1;'] }] },
   );
   const result = moveProof(text);
@@ -103,7 +103,7 @@ test('rule 73: a removed line is matched by an added line of its own file before
 
 test('rule 73: an added non-glue line with no removed twin is listed, and listing it does not make the proof fail', () => {
   const text = diff(
-    { path: 'server/src/utils/pricing.js', hunks: [{ at: 10, removed: FN }] },
+    { path: 'server/src/domains/pricing/utils/pricing.js', hunks: [{ at: 10, removed: FN }] },
     { path: 'server/src/utils/money.js', hunks: [{ at: 0, added: [...FN, 'if (x) return null;', "const { a } = require('./a');", ''] }] },
   );
   const result = moveProof(text);

@@ -16,7 +16,7 @@ import LoadingState from '../../components/LoadingState';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import { useToast } from '../../components/DialogProvider';
 import SupportAgentIcon from '@mui/icons-material/SupportAgent';
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 
 const STATUS = { open: 'success', pending: 'warning', refused: 'error', revoked: 'neutral', expired: 'neutral' };
 
@@ -31,7 +31,7 @@ export default function SupportAccessPage() {
   const load = useCallback(async () => {
     setError('');
     try {
-      setData(await api.getSupportAccesses());
+      setData(await settingsApi.getSupportAccesses());
     } catch (err) {
       setError((err && err.message) || 'Lecture impossible.');
     }
@@ -42,7 +42,7 @@ export default function SupportAccessPage() {
     setSelected(access);
     setLog(null);
     try {
-      setLog(await api.getSupportAccessLog(access.id));
+      setLog(await settingsApi.getSupportAccessLog(access.id));
     } catch (err) {
       showError((err && err.message) || 'Lecture impossible.');
     }
@@ -50,7 +50,7 @@ export default function SupportAccessPage() {
 
   const revoke = async () => {
     try {
-      setData(await api.revokeSupportAccess(revoking.id));
+      setData(await settingsApi.revokeSupportAccess(revoking.id));
       showSuccess('Accès révoqué.');
     } catch (err) {
       showError((err && err.message) || 'Révocation impossible.');

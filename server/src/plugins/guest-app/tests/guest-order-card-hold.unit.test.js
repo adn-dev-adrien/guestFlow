@@ -9,9 +9,9 @@ const assert = require('node:assert/strict');
 const {
   addBath, addOption, db, fakeProvider, hasHourly, isoPlus, notesOf, openOrdering, optionLine, seedStay, sell,
 } = fx;
-const { processPaidLink } = require('../../../utils/paymentPollRunner');
-const { buildPaymentEffectDeps } = require('../../../utils/paymentEffectDeps');
-const paymentLinksModel = require('../../../models/paymentLinksModel');
+const { processPaidLink } = require('../../../domains/payments/utils/paymentPollRunner');
+const { buildPaymentEffectDeps } = require('../../../domains/payments/utils/paymentEffectDeps');
+const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
 
 const CIDER = addOption({ id: 3501, title: 'Cidre carte', price: 6 });
 const BATH = addBath({ id: 351, freeMinutes: {} });

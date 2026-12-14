@@ -63,7 +63,7 @@ pricing engine from current settings).
    `vat: { rate }`. Validation: integer or decimal between 0 and 100 (existing
    `validateVatRate` reused).
 4. **Pricing engine** *(rewritten: `getGlobalVatRate` no longer exists)*. The `vat` pipeline step
-   (`server/src/utils/pricing/steps/vat.js`) cuts the VAT through the VAT component
+   (`server/src/domains/pricing/utils/pricing/steps/vat.js`) cuts the VAT through the VAT component
    (`utils/pricing/vat/index.js`, `specs/pricing/pricing-components.md` rules 51-52): the rate is the one
    of the reservation's VAT period (rule 14), the same for accommodation, options and resources, and the
    quote still writes it to `vatPercentageAccommodation`, `vatPercentageOptions`, `vatPercentageResources`
@@ -143,17 +143,17 @@ pricing engine from current settings).
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/database.js` | [server/src/database.js](server/src/database.js) | T | New idempotent block: `ALTER TABLE app_settings ADD COLUMN vatRate REAL NOT NULL DEFAULT 10`; backfill from `vatRateAccommodation` if present; `ALTER TABLE app_settings DROP COLUMN vatRateAccommodation`; `ALTER TABLE app_settings DROP COLUMN vatRateStandard`. SQLite ≥ 3.35 supports DROP COLUMN; the Pi's bundled version is well above. |
-| `server/src/models/settingsModel.js` | T | Columns list collapses `vatRateAccommodation` + `vatRateStandard` → single `vatRate`. Default 10. |
-| `server/src/controllers/settingsController.js` | T | `VAT_FIELDS` collapses to `[{ input: 'rate', column: 'vatRate', validator: validateVatRate }]`. |
-| `server/src/utils/settingsValidation.js` | — | `validateVatRate(value)` unchanged (already 0–100). |
-| `server/src/utils/settingsResponse.js` | T | `vat` block in the response goes from `{ accommodationRate, standardRate }` to `{ rate }`. |
-| `server/src/utils/pricing.js` | T | Rename `getGlobalVatRates` → `getGlobalVatRate(db)` returning a single number. `calculateReservationQuote` writes the same value to all three `vatPercentage*` quote keys. Per-bucket extraction unchanged structurally. |
-| `server/src/models/financeModel.js` | T | The SELECT join collapses to `COALESCE((SELECT vatRate FROM app_settings WHERE id = 1), 10) as accommodationVatRate`. Returned key name kept for client compat. |
+| `server/src/database.js` | [server/src/database.js](../../server/src/database.js) | T | New idempotent block: `ALTER TABLE app_settings ADD COLUMN vatRate REAL NOT NULL DEFAULT 10`; backfill from `vatRateAccommodation` if present; `ALTER TABLE app_settings DROP COLUMN vatRateAccommodation`; `ALTER TABLE app_settings DROP COLUMN vatRateStandard`. SQLite ≥ 3.35 supports DROP COLUMN; the Pi's bundled version is well above. |
+| `server/src/domains/settings/models/settingsModel.js` | T | Columns list collapses `vatRateAccommodation` + `vatRateStandard` → single `vatRate`. Default 10. |
+| `server/src/domains/settings/controllers/settingsController.js` | T | `VAT_FIELDS` collapses to `[{ input: 'rate', column: 'vatRate', validator: validateVatRate }]`. |
+| `server/src/domains/settings/utils/settingsValidation.js` | — | `validateVatRate(value)` unchanged (already 0–100). |
+| `server/src/domains/settings/utils/settingsResponse.js` | T | `vat` block in the response goes from `{ accommodationRate, standardRate }` to `{ rate }`. |
+| `server/src/domains/pricing/utils/pricing.js` | T | Rename `getGlobalVatRates` → `getGlobalVatRate(db)` returning a single number. `calculateReservationQuote` writes the same value to all three `vatPercentage*` quote keys. Per-bucket extraction unchanged structurally. |
+| `server/src/domains/finance/models/financeModel.js` | T | The SELECT join collapses to `COALESCE((SELECT vatRate FROM app_settings WHERE id = 1), 10) as accommodationVatRate`. Returned key name kept for client compat. |
 | `server/src/plugins/accounting-export/accountingModel.js` | — | No code change. Both `bucketFromTtc('accommodation', …)` + `bucketFromTtc('options', …)` calls receive the same rate from the quote and collapse cleanly in `vatByRate`. |
 | `server/src/plugins/accounting-export/accountingExport.js` | — | No code change. `vatByRate` collapses naturally to one key. `vatAccountForRate` kept as a one-line resolver (still useful as a guardrail). |
 | `server/src/plugins/accounting-export/accountPlan.js` | — | No code change — `STANDARD_20` / `REDUCED_10` constants stay; `vatAccountForRate` stays. They cost nothing and protect against future rate divergence. |
-| `server/src/utils/devisPdf.js` | T | Three rate variables collapse to one `vatRate`. Every `drawRow(...)` call uses `vatRate`. Totals footer uses `vatRate`. |
+| `server/src/domains/devis/utils/devisPdf.js` | T | Three rate variables collapse to one `vatRate`. Every `drawRow(...)` call uses `vatRate`. Totals footer uses `vatRate`. |
 
 **Notes:**
 - Keep the `vatPercentageAccommodation` / `vatPercentageOptions` / `vatPercentageResources`
@@ -192,7 +192,7 @@ Settings payload changes:
 Quote payload (`/api/reservations/:id/quote` etc.) — **unchanged shape**, just the three
 `vatPercentage*` fields now always hold the same value.
 
-**Audit 2026-10-27 (rule 13).** `server/src/utils/pricing.js` — `accommodationVatBase`.
+**Audit 2026-10-27 (rule 13).** `server/src/domains/pricing/utils/pricing.js` — `accommodationVatBase`.
 
 ---
 
@@ -211,7 +211,7 @@ ALTER TABLE app_settings DROP COLUMN vatRateAccommodation;
 ALTER TABLE app_settings DROP COLUMN vatRateStandard;
 ```
 
-Migration block sits in [server/src/database.js](server/src/database.js) next to the other
+Migration block sits in [server/src/database.js](../../server/src/database.js) next to the other
 `app_settings` migrations. Each step guarded by an `if (!cols.includes(...))` check (ADD)
 or `if (cols.includes(...))` check (DROP) so re-runs are no-ops.
 
@@ -296,21 +296,21 @@ No change.
 
 ### Server unit tests
 
-- [ ] [tests/settings-model.unit.test.js](server/src/tests/settings-model.unit.test.js) — DDL fixture updated: `vatRate REAL NOT NULL DEFAULT 10`; remove the two legacy columns. Existing assertions adapted.
+- [ ] [tests/settings-model.unit.test.js](../../server/src/tests/settings-model.unit.test.js) — DDL fixture updated: `vatRate REAL NOT NULL DEFAULT 10`; remove the two legacy columns. Existing assertions adapted.
 - [ ] [tests/settings-controller-vat.unit.test.js](server/src/tests/settings-controller-vat.unit.test.js) — IF a controller test exists for VAT, collapses to one field. Otherwise covered by the model test.
 - [ ] [tests/pricing-vat-two-rates.unit.test.js](server/src/tests/pricing-vat-two-rates.unit.test.js) — **renamed to `pricing-vat-single-rate.unit.test.js`**; collapses every two-rate assertion. Adds new cases: same rate writes to all three `vatPercentage*` keys; engine reads `vatRate` column (not the legacy two).
 - [ ] [tests/accounting-export.unit.test.js](server/src/tests/accounting-export.unit.test.js) — single VAT line per encaissement on `44571100`; the legacy `'10 % → 44571100, 20 % → 44571200'` test stays but becomes a `vatAccountForRate` unit test (the resolver is still exercised in case the rate is ever set differently).
 - [ ] [tests/accounting-per-line-contribs.unit.test.js](server/src/tests/accounting-per-line-contribs.unit.test.js) — fixture rates collapse; assertions adapted.
 - [ ] [tests/accounting-model-tourist-tax.unit.test.js](server/src/tests/accounting-model-tourist-tax.unit.test.js) — fixture rates collapse; tourist tax stays at 0 % VAT.
-- [ ] [tests/finance-calcs.unit.test.js](server/src/tests/finance-calcs.unit.test.js) — every case with `accommodationVatRate: 20` rewrites to `10`; every "options at 20 %" assertion drops.
-- [ ] [tests/devis-pdf.unit.test.js](server/src/tests/devis-pdf.unit.test.js) — settings fixture: `vatRate: 10`. Output assertions verify a single "TVA 10 %" line in the totals.
-- [ ] [tests/pricing-auto-options.unit.test.js](server/src/tests/pricing-auto-options.unit.test.js) — comments/fixtures updated.
-- [ ] [tests/pricing-deposit-disabled.unit.test.js](server/src/tests/pricing-deposit-disabled.unit.test.js) — fixtures updated.
-- [ ] [tests/pricing-deposit-disabled-x-force-complement.unit.test.js](server/src/tests/pricing-deposit-disabled-x-force-complement.unit.test.js) — fixtures updated.
-- [ ] [tests/pricing-complement.unit.test.js](server/src/tests/pricing-complement.unit.test.js) — fixtures updated.
-- [ ] [tests/pricing-tourist-tax-platform-collection.unit.test.js](server/src/tests/pricing-tourist-tax-platform-collection.unit.test.js) — fixtures updated.
-- [ ] [tests/pricing-tourist-tax-on-arrival-schedule.unit.test.js](server/src/tests/pricing-tourist-tax-on-arrival-schedule.unit.test.js) — fixtures updated.
-- [ ] [tests/pricing-force-and-snapshot.unit.test.js](server/src/tests/pricing-force-and-snapshot.unit.test.js) — fixtures updated.
+- [ ] [tests/finance-calcs.unit.test.js](../../server/src/tests/finance-calcs.unit.test.js) — every case with `accommodationVatRate: 20` rewrites to `10`; every "options at 20 %" assertion drops.
+- [ ] [tests/devis-pdf.unit.test.js](../../server/src/tests/devis-pdf.unit.test.js) — settings fixture: `vatRate: 10`. Output assertions verify a single "TVA 10 %" line in the totals.
+- [ ] [tests/pricing-auto-options.unit.test.js](../../server/src/tests/pricing-auto-options.unit.test.js) — comments/fixtures updated.
+- [ ] [tests/pricing-deposit-disabled.unit.test.js](../../server/src/tests/pricing-deposit-disabled.unit.test.js) — fixtures updated.
+- [ ] [tests/pricing-deposit-disabled-x-force-complement.unit.test.js](../../server/src/tests/pricing-deposit-disabled-x-force-complement.unit.test.js) — fixtures updated.
+- [ ] [tests/pricing-complement.unit.test.js](../../server/src/tests/pricing-complement.unit.test.js) — fixtures updated.
+- [ ] [tests/pricing-tourist-tax-platform-collection.unit.test.js](../../server/src/tests/pricing-tourist-tax-platform-collection.unit.test.js) — fixtures updated.
+- [ ] [tests/pricing-tourist-tax-on-arrival-schedule.unit.test.js](../../server/src/tests/pricing-tourist-tax-on-arrival-schedule.unit.test.js) — fixtures updated.
+- [ ] [tests/pricing-force-and-snapshot.unit.test.js](../../server/src/tests/pricing-force-and-snapshot.unit.test.js) — fixtures updated.
 - [ ] [tests/accounting-csv-solio-format.unit.test.js](server/src/tests/accounting-csv-solio-format.unit.test.js) — comment "VAT 20 %" updates to 10 %; assertions adapt.
 - [ ] [tests/accounting-encaissements-integration.unit.test.js](server/src/tests/accounting-encaissements-integration.unit.test.js) — fixtures adapt.
 

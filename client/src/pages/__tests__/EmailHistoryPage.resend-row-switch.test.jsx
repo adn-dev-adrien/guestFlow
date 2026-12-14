@@ -5,15 +5,14 @@ import { vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getEmailHistory: vi.fn(), getEmailTemplates: vi.fn(), previewEmail: vi.fn(), sendEmail: vi.fn() },
-}));
+vi.mock('../../services/emailsApi', () => ({ __esModule: true, emailsApi: { getEmailHistory: vi.fn(), getEmailTemplates: vi.fn(), previewEmail: vi.fn(), sendEmail: vi.fn() } }));
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import { MemoryRouter } from 'react-router';
 import DialogProvider from '../../components/DialogProvider';
 import EmailHistoryPage from '../EmailHistoryPage';
+
+const api = { ...emailsApi };
 
 const row = (id, templateId, recipientEmail) => ({
   id, templateId, reservationId: 40 + id, reservationStartDate: '2027-07-10', sentAt: '2027-07-03 08:00:00',

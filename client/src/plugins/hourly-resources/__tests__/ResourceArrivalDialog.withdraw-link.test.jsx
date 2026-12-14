@@ -4,18 +4,12 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { visitPayload, fakeQuote, goToStep } from './arrivalVisitFixtures';
 
 // The arrival dialog reads the plugins' arrival steps (`useSlot`); with no AuthProvider here, no plugin contributes.
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => false }));
-vi.mock('../../../api', () => ({
-  default: {
-    getResourceVisit: vi.fn(),
-    quoteResourceVisit: vi.fn(),
-    withdrawVisitPaymentLink: vi.fn(),
-  },
-}));
+vi.mock('../../../services/reservationsApi', () => ({ reservationsApi: { getResourceVisit: vi.fn(), quoteResourceVisit: vi.fn(), withdrawVisitPaymentLink: vi.fn() } }));
 vi.mock('../../../hooks/usePostalCodeCities', () => ({ default: () => [] }));
 
 // date-literal-ok: the link's end is printed from the payload, the dialog compares it with no clock
@@ -24,27 +18,27 @@ const withLink = (over = {}) => visitPayload({ paymentLink: { available: true, r
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.quoteResourceVisit.mockImplementation(fakeQuote());
+  reservationsApi.quoteResourceVisit.mockImplementation(fakeQuote());
 });
 
 test('a read-only visit (a past day) still offers « Retirer le lien » to the administrator', async () => {
-  api.getResourceVisit.mockResolvedValue(withLink({ access: { writable: false, reason: 'Journée passée.', reception: false } }));
-  api.withdrawVisitPaymentLink.mockResolvedValue({ visit: withLink({ paymentLink: { available: true, reason: null, email: null, open: null } }) });
+  reservationsApi.getResourceVisit.mockResolvedValue(withLink({ access: { writable: false, reason: 'Journée passée.', reception: false } }));
+  reservationsApi.withdrawVisitPaymentLink.mockResolvedValue({ visit: withLink({ paymentLink: { available: true, reason: null, email: null, open: null } }) });
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Récapitulatif');
   fireEvent.click(await screen.findByRole('button', { name: 'Retirer le lien' }));
-  await waitFor(() => expect(api.withdrawVisitPaymentLink).toHaveBeenCalledWith(5, 9));
+  await waitFor(() => expect(reservationsApi.withdrawVisitPaymentLink).toHaveBeenCalledWith(5, 9));
 });
 
 test('with nothing left to collect the open link can still be withdrawn', async () => {
-  api.getResourceVisit.mockResolvedValue(withLink({ totals: { totalCents: 12000, paidCents: 12000, remainingCents: 0, refundOwedCents: 0 } }));
+  reservationsApi.getResourceVisit.mockResolvedValue(withLink({ totals: { totalCents: 12000, paidCents: 12000, remainingCents: 0, refundOwedCents: 0 } }));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Récapitulatif');
   expect(await screen.findByRole('button', { name: 'Retirer le lien' })).toBeEnabled();
 });
 
 test('the reception is not offered the withdrawal on a read-only visit', async () => {
-  api.getResourceVisit.mockResolvedValue(withLink({ access: { writable: false, reason: 'Journée passée.', reception: true } }));
+  reservationsApi.getResourceVisit.mockResolvedValue(withLink({ access: { writable: false, reason: 'Journée passée.', reception: true } }));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Récapitulatif');
   await screen.findByText('Journée passée.');

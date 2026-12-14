@@ -9,7 +9,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildController } = require('../controllers/dashboardController');
+const { buildController } = require('../domains/dashboard/controllers/dashboardController');
 
 function fakeRes() {
   return {
@@ -38,7 +38,7 @@ async function remind(platform, body = { type: 'balance' }) {
 }
 
 // Lodgify counted as a direct sale, as productisation_v1 sets it on Solio (specs/plugins/plugins-phase-p-productisation.md rule 19).
-require('../utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 test('rule 20 — relancer une réservation Airbnb est refusé, et aucun email ne part', async () => {
   const { res, sent } = await remind('airbnb');

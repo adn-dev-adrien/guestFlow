@@ -134,14 +134,14 @@ supports multiple users later, but ships with a single admin account for now.
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `server/src/index.js` | `server/src/index.js` | T | Add `express-session` (SQLite store) before routers; mount `/api/auth`; apply `requireAuth` middleware to all `/api` routers except auth + ical export; credentialed CORS for dev origin. |
-| `server/src/routes/` | `server/src/routes/auth.js` | C | Thin: `POST /login`, `POST /logout`, `GET /me`, `POST /change-password` → controller. |
-| `server/src/controllers/` | `server/src/controllers/authController.js` | C | Orchestrates login/logout/me/change-password. |
-| `server/src/models/` | `server/src/models/usersModel.js` | C | `users` CRUD: find by email, verify password, create, update password, seed admin. |
-| `server/src/models/` | `server/src/models/sessionsModel.js` | C | Revoke stored session rows (all of a user's, or all-but-current) on deactivation / role change / password reset / voluntary password change. |
+| `server/src/domains/settings/routes/` | `server/src/domains/settings/routes/auth.js` | C | Thin: `POST /login`, `POST /logout`, `GET /me`, `POST /change-password` → controller. |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/authController.js` | C | Orchestrates login/logout/me/change-password. |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/usersModel.js` | C | `users` CRUD: find by email, verify password, create, update password, seed admin. |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/sessionsModel.js` | C | Revoke stored session rows (all of a user's, or all-but-current) on deactivation / role change / password reset / voluntary password change. |
 | `server/src/middleware/` | `server/src/middleware/requireAuth.js` | C | Rejects unauthenticated requests with `401 UNAUTHENTICATED`; attaches `req.user`. |
-| `server/src/utils/` | `server/src/utils/passwordHash.js` | C | `hashPassword`/`verifyPassword` via `crypto.scrypt` (+ salt), constant-time compare. |
-| `server/src/utils/` | `server/src/utils/encryption.js` | C | AES-256-GCM `encrypt`/`decrypt`, `isEncrypted`, key bootstrap (read/generate `GUESTFLOW_ENCRYPTION_KEY` in `.env.local`). |
-| `server/src/models/` | `server/src/models/settingsModel.js` | T | Encrypt Google fields on write, decrypt on read; boot migration of cleartext rows. |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/passwordHash.js` | C | `hashPassword`/`verifyPassword` via `crypto.scrypt` (+ salt), constant-time compare. |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/encryption.js` | C | AES-256-GCM `encrypt`/`decrypt`, `isEncrypted`, key bootstrap (read/generate `GUESTFLOW_ENCRYPTION_KEY` in `.env.local`). |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/settingsModel.js` | T | Encrypt Google fields on write, decrypt on read; boot migration of cleartext rows. |
 | `server/src/database.js` | `server/src/database.js` | T | Migration: create `users` table (+ unique email index, `mustChangePassword` column); session store table is created by the store lib. Seed the default admin on boot when empty. |
 | `server/src/scheduledTasks.js` | — | — | (none) |
 
@@ -161,7 +161,7 @@ existing SQLite DB). Password hashing and AES use Node's built-in `crypto` (no d
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `client/src/api.js` | `client/src/api.js` | T | Add `credentials: 'include'` to every request; on `401`, trigger logout/redirect-to-login. Add `login`, `logout`, `getMe`, `changePassword`. |
+| `client/src/services/settingsApi.js` | `client/src/services/settingsApi.js` | T | Add `credentials: 'include'` to every request; on `401`, trigger logout/redirect-to-login. Add `login`, `logout`, `getMe`, `changePassword`. |
 | ~~`client/src/context/`~~ or `client/src/hooks/` | `client/src/hooks/useAuth.jsx` (or `AuthContext`) | C | Holds current user, `login`/`logout`, bootstraps via `getMe` on mount. |
 | `client/src/pages/` | `client/src/pages/LoginPage.jsx` | C | Email + password form; error display; submits to `api.login`. |
 | `client/src/App.jsx` | `client/src/App.jsx` | T | Gate the app: if not authenticated → `LoginPage`; else render routes. |

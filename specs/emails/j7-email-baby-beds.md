@@ -58,9 +58,9 @@ or — when no baby bed is available — that they should bring one.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | Compute `vars.babyBedNotice` (the sentence per rules 2-3) + `flags.hasBabyBedNotice` (`babies > 0`) from the reservation's `babies` / `babyBeds`. |
-| `server/src/utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js` | T | Add a `{{#if hasBabyBedNotice}}{{babyBedNotice}}{{/if}}` block to the J-7 default body (after the bed-linen block). |
-| `server/src/utils/` | `server/src/utils/emailTemplateRenderer.js` | REUSE | Generic — already resolves any `vars`/`flags`; no change needed. |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | Compute `vars.babyBedNotice` (the sentence per rules 2-3) + `flags.hasBabyBedNotice` (`babies > 0`) from the reservation's `babies` / `babyBeds`. |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | Add a `{{#if hasBabyBedNotice}}{{babyBedNotice}}{{/if}}` block to the J-7 default body (after the bed-linen block). |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailTemplateRenderer.js` | REUSE | Generic — already resolves any `vars`/`flags`; no change needed. |
 
 ### 4.2 Client side
 

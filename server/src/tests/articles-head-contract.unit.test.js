@@ -4,9 +4,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const articles = require('../utils/pricing/articles');
-const registry = require('../utils/pricing/articles/registry');
-const { createFreeUnitsLedger } = require('../utils/pricing/allowances');
+const articles = require('../domains/pricing/utils/pricing/articles');
+const registry = require('../domains/pricing/utils/pricing/articles/registry');
+const { createFreeUnitsLedger } = require('../domains/pricing/utils/pricing/allowances');
 const { offendersOf } = require('./helpers/articlesHeadOnly');
 const { STAY, optionRow, resourceRow, article } = require('./articlesFixtures');
 
@@ -25,7 +25,7 @@ test('rule 47 — the head is the only module of articles/ the rest of the code 
     }
   };
   walk(root);
-  assert.deepEqual(offendersOf(files, path.join(root, 'utils', 'pricing', 'articles')).map((line) => line.replace(`${root}${path.sep}`, '')), []);
+  assert.deepEqual(offendersOf(files, path.join(root, 'domains', 'pricing', 'utils', 'pricing', 'articles')).map((line) => line.replace(`${root}${path.sep}`, '')), []);
 });
 
 test('rule 47 — a require into articles/ other than the head is caught however it is written (relative from utils/pricing, from a plugin)', () => {
@@ -94,7 +94,7 @@ test('rule 47 — a request for an unregistered family is refused, a family of a
 });
 
 test('rule 47 — a family id is registered once: DUPLICATE_FAMILY, except a plugin registering its own id again', () => {
-  const fixedFamily = require('../utils/pricing/articles/families/fixed').family;
+  const fixedFamily = require('../domains/pricing/utils/pricing/articles/families/fixed').family;
   assert.throws(() => articles.registerFamily('fixed', fixedFamily), { code: 'DUPLICATE_FAMILY' });
   assert.throws(() => articles.registerFamily('fixed', fixedFamily, { owner: 'some-plugin' }), { code: 'DUPLICATE_FAMILY' });
   assert.throws(() => articles.registerFamily('broken', { id: 'broken' }), { code: 'INVALID_FAMILY' });
@@ -204,7 +204,7 @@ test('rule 47 — describe prints the label and the detail through the family', 
 });
 
 test('rule 56 — families, instances and ports are plain objects and functions: no class in articles/', () => {
-  const dir = path.join(__dirname, '..', 'utils', 'pricing', 'articles');
+  const dir = path.join(__dirname, '..', 'domains', 'pricing', 'utils', 'pricing', 'articles');
   const files = [];
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : files.push(path.join(d, e.name))));
   walk(dir);

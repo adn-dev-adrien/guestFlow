@@ -4,20 +4,22 @@
 import { screen, waitFor, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import api from '../../../api';
+import { paymentsApi } from '../../../services/paymentsApi';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { sasPayload, stayDue, renderDialog, clickBtn, stayPageReady } from './sasFixtures';
 import { previewLikeTheServer } from './sasPreviewFake';
 
+const api = { ...paymentsApi, ...reservationsApi };
+
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/paymentsApi', () => ({ paymentsApi: { createStayPaymentLink: vi.fn(), sendPaymentRequestOfType: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getReservationSas: vi.fn(),
     previewArrivalSas: vi.fn(),
     commitArrivalSas: vi.fn().mockResolvedValue({ ok: true, complementAmount: 85 }),
     commitDepartureSas: vi.fn().mockResolvedValue({ ok: true }),
     getReservationWeatherAlerts: vi.fn().mockResolvedValue({ configured: false, resolved: false, department: null, alerts: [] }),
-    createStayPaymentLink: vi.fn(),
-    sendPaymentRequestOfType: vi.fn(),
   },
 }));
 

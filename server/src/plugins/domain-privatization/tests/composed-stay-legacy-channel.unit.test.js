@@ -6,11 +6,11 @@ const { requirePlugins } = require('../../sdk/testing');
 
 if (requirePlugins(['domain-privatization'])) {
   const fx = require('./saveFixture');
-  const devisModel = require('../../../models/devisModel');
-  const staySeams = require('../../../utils/staySeams');
-  const { datesTakenRefusal } = require('../../../utils/datesTaken');
-  const { applyPaidEffect } = require('../../../utils/paymentPollRunner');
-  const publicDevisPaymentLink = require('../../../utils/publicDevisPaymentLink');
+  const devisModel = require('../../../domains/devis/models/devisModel');
+  const staySeams = require('../../../domains/reservations/utils/staySeams');
+  const { datesTakenRefusal } = require('../../../domains/reservations/utils/datesTaken');
+  const { applyPaidEffect } = require('../../../domains/payments/utils/paymentPollRunner');
+  const publicDevisPaymentLink = require('../../../domains/payments/utils/publicDevisPaymentLink');
 
   const { db } = fx;
   test.before(() => {

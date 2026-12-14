@@ -15,7 +15,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { create: createReservationsModel } = require('../models/reservationsModel');
+const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 
 const GROUP = '{"at":"2026-08-30","cash":0,"total":184.95,"buckets":["balance","endOfStayComplement"]}';
 

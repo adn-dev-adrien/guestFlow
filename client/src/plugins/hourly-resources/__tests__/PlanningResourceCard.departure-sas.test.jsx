@@ -9,7 +9,7 @@ import PlanningResourceCard from '../PlanningResourceCard';
 
 // The plugins' slots need the auth context: this card renders none of them here.
 vi.mock('../../sdk/Slot', () => ({ default: () => null, Contribution: ({ children }) => children }));
-vi.mock('../../../api', () => ({ default: {} }));
+
 vi.mock('../../../components/DialogProvider', () => ({ useToast: () => ({ showError: vi.fn(), showSuccess: vi.fn() }) }));
 vi.mock('../ResourceArrivalDialog', () => ({ default: () => <div data-testid="arrival-dialog" /> }));
 const departure = vi.hoisted(() => ({ props: null }));

@@ -4,8 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { ensureDefaultEmailTemplates } = require('../utils/defaultEmailTemplatesSeed');
-const { DEFAULT_TEMPLATES, PAYMENT_STABLE_KEYS } = require('../utils/defaultEmailTemplatesRegistry');
+const { ensureDefaultEmailTemplates } = require('../domains/emails/models/defaultEmailTemplatesSeed');
+const { DEFAULT_TEMPLATES, PAYMENT_STABLE_KEYS } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 
 const SILENT = { log() {} };
 

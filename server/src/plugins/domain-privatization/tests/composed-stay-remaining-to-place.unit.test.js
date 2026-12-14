@@ -70,7 +70,7 @@ test('rule 2 — a property left out has no counters or bounds, only its idle te
 
 if (requirePlugins(['domain-privatization'])) {
   const fx = require('./saveFixture');
-  const devisModel = require('../../../models/devisModel');
+  const devisModel = require('../../../domains/devis/models/devisModel');
 
   fx.install();
 

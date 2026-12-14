@@ -5,10 +5,10 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../database');
-const paymentProviders = require('../utils/paymentProviders');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const devisModel = require('../models/devisModel');
-const { status } = require('../controllers/public/publicPaymentController');
+const paymentProviders = require('../domains/payments/utils/paymentProviders');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const devisModel = require('../domains/devis/models/devisModel');
+const { status } = require('../domains/payments/controllers/public/publicPaymentController');
 
 test('rule 33: /status flags the payment of a retired devis link as a double payment', async () => {
   db.prepare('UPDATE app_settings SET directDepositEnabled = 1 WHERE id = 1').run();
@@ -21,7 +21,7 @@ test('rule 33: /status flags the payment of a retired devis link as a double pay
   const rid = devisModel.buildModel(db).convertToReservation(dv).data.reservationId;
   const F2 = links.create({ reservationId: rid, type: 'full', amountCents: 45536, provider: 'qonto', providerLinkId: 'F2', url: 'u2', status: 'open' });
   const fake = { id: 'qonto', async getPayment(pid) { return { paid: true, paymentId: `p${pid}`, paidAt: '2027-04-01T10:00:00Z' }; }, async getLinkStatus() { return 'open'; }, async cancelLink() {} };
-  const { processPaidLink } = require('../utils/paymentPollRunner');
+  const { processPaidLink } = require('../domains/payments/utils/paymentPollRunner');
   await processPaidLink({ database: db, devisModel: devisModel.buildModel(db), paymentLinksModel: links, link: links.findById(F2.id),
     paidPayment: { paid: true, paymentId: 'pF2', paidAt: '2027-04-01T09:00:00Z' }, emitPluginEvent: () => {} });
   assert.equal(links.findById(F.id).status, 'cancelled');

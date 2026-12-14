@@ -4,25 +4,25 @@ import React from 'react';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 import PeopleField from '../PeopleField';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 
-vi.mock('../../../api', () => ({ default: { setResourceBookingPeople: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ reservationsApi: { setResourceBookingPeople: vi.fn() } }));
 
 beforeEach(() => { vi.clearAllMocks(); });
 
 test('rule 24 — a new party is sent, then the host reloads the visit', async () => {
-  api.setResourceBookingPeople.mockResolvedValue({ ok: true, people: 6 });
+  reservationsApi.setResourceBookingPeople.mockResolvedValue({ ok: true, people: 6 });
   const onSaved = vi.fn();
   render(<PeopleField bookingId={12} people={4} onSaved={onSaved} />);
   const field = screen.getByLabelText('Personnes');
   fireEvent.change(field, { target: { value: '6' } });
   fireEvent.blur(field);
   await waitFor(() => expect(onSaved).toHaveBeenCalled());
-  expect(api.setResourceBookingPeople).toHaveBeenCalledWith(12, '6');
+  expect(reservationsApi.setResourceBookingPeople).toHaveBeenCalledWith(12, '6');
 });
 
 test('rule 24 — « Déjà réglé pour 4 personnes. » is shown on the field and the typed number stays', async () => {
-  api.setResourceBookingPeople.mockRejectedValue(new Error('Déjà réglé pour 4 personnes.'));
+  reservationsApi.setResourceBookingPeople.mockRejectedValue(new Error('Déjà réglé pour 4 personnes.'));
   const onSaved = vi.fn();
   render(<PeopleField bookingId={12} people={4} onSaved={onSaved} />);
   const field = screen.getByLabelText('Personnes');
@@ -35,7 +35,7 @@ test('rule 24 — « Déjà réglé pour 4 personnes. » is shown on the field a
 });
 
 test('rule 16 — a voucher\'s locked party answers « Fixé par le bon » on the field', async () => {
-  api.setResourceBookingPeople.mockRejectedValue(new Error('Fixé par le bon : 4 personnes.'));
+  reservationsApi.setResourceBookingPeople.mockRejectedValue(new Error('Fixé par le bon : 4 personnes.'));
   render(<PeopleField bookingId={12} people={4} onSaved={vi.fn()} />);
   const field = screen.getByLabelText('Personnes');
   fireEvent.change(field, { target: { value: '5' } });

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { renderFinance, paidRow, ledgerOf } from './ledgerFixtures';
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { markPayment: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
 const LEDGER = ledgerOf([paidRow('balance', 'Solde', 604.8)]);
 const QUOTE = { touristTaxTotal: 4.8 };

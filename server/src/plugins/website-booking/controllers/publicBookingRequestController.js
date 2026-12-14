@@ -355,10 +355,11 @@ function create(req, res) {
     // capability token that authorises the public /pay + /status routes (specs/site/public-online-payment.md
     // §7).
     const publicToken = generateToken();
-    db.prepare("UPDATE reservations SET requestOrigin = 'public', publicToken = ? WHERE id = ?").run(publicToken, devis.id);
+    sdk.core.reservations.setPublicOrigin(db, devis.id, publicToken);
     if (attribution) {
-      db.prepare('UPDATE reservations SET attributionChannel = ?, attributionLabel = ?, attribution = ?, attributionAt = ? WHERE id = ?')
-        .run(origin.channel, origin.label, JSON.stringify(attribution), new Date().toISOString(), devis.id);
+      sdk.core.reservations.setAttribution(db, devis.id, {
+        channel: origin.channel, label: origin.label, attribution: JSON.stringify(attribution), at: new Date().toISOString(),
+      });
     }
 
     if (terms.version) {

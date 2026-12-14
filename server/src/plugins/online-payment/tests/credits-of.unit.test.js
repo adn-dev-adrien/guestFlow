@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 
 const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
-const payments = require('../../../utils/basketPayments');
+const payments = require('../../../domains/payments/utils/basketPayments');
 
 registry.configure({ isActive: () => true, allows: () => true });
 test.beforeEach(() => { registry.reset(); registry.configure({ isActive: () => true, allows: () => true }); });

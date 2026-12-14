@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const {
   db, controller, respond, rowOf, ADMIN, TODAY, NO_ACOMPTE, WITH_ACOMPTE, PLATFORM, S, C, fiche, put, pay, ficheView,
 } = require('./moneyLedgerFixture');
-const installmentsController = require('../controllers/installmentsController');
+const installmentsController = require('../domains/payments/controllers/installmentsController');
 
 const CODE = 'TOURIST_TAX_ALREADY_COLLECTED';
 async function save(stay, over = {}) {

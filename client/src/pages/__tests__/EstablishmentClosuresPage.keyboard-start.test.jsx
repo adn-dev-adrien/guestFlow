@@ -10,18 +10,18 @@ import { MemoryRouter } from 'react-router';
 import dayjs from 'dayjs';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/calendarApi', () => ({
+  __esModule: true, calendarApi: {
     getEstablishmentClosures: vi.fn(),
-    getProperties: vi.fn(),
     getClosureConflicts: vi.fn(),
     updateEstablishmentClosure: vi.fn(),
     createEstablishmentClosure: vi.fn(),
   },
 }));
+vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: { getProperties: vi.fn() } }));
 
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
+import { catalogueApi } from '../../services/catalogueApi';
 import EstablishmentClosuresPage from '../EstablishmentClosuresPage';
 import { NONE, media } from './establishmentClosuresFixtures';
 import { horizonEnd } from '../../utils/dateHorizon';
@@ -31,9 +31,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   orig = window.matchMedia;
   window.matchMedia = media(false);
-  api.getEstablishmentClosures.mockResolvedValue([]);
-  api.getProperties.mockResolvedValue([{ id: 1, name: 'Gîte' }]);
-  api.getClosureConflicts.mockResolvedValue(NONE);
+  calendarApi.getEstablishmentClosures.mockResolvedValue([]);
+  catalogueApi.getProperties.mockResolvedValue([{ id: 1, name: 'Gîte' }]);
+  calendarApi.getClosureConflicts.mockResolvedValue(NONE);
 });
 afterEach(() => { window.matchMedia = orig; });
 
@@ -84,7 +84,7 @@ test('rule 21: a day picked in the start calendar still opens the reopening cale
   await userEvent.click(screen.getByRole('button', { name: 'OK' }));
   await waitFor(() => expect(sections(field(dialog, 'Réouverture')).day).toHaveTextContent('11'));
   expect(await screen.findByRole('grid')).toBeInTheDocument();
-  expect(api.getClosureConflicts).toHaveBeenCalled();
+  expect(calendarApi.getClosureConflicts).toHaveBeenCalled();
 });
 
 test('rule 21: a start typed six years ahead keeps the focus, says it is too far and is not previewed', async () => {
@@ -103,6 +103,6 @@ test('rule 21: a start typed six years ahead keeps the focus, says it is too far
   expect(within(dialog).getByRole('button', { name: 'Enregistrer', hidden: true })).toBeDisabled();
   // The year's first digits make complete past dates (0002, 0020, 0203) that may be previewed on the way; the
   // date typed past the horizon never is.
-  const previewedStarts = api.getClosureConflicts.mock.calls.map(([q]) => q.startDate);
+  const previewedStarts = calendarApi.getClosureConflicts.mock.calls.map(([q]) => q.startDate);
   expect(previewedStarts).not.toContain(sixYears.format('YYYY-MM-DD'));
 });

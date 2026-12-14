@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { freshSettings } = require('./qontoSettingsFixture');
-const { buildModel: buildPluginSettingsModel } = require('../../../models/pluginSettingsModel');
+const { buildModel: buildPluginSettingsModel } = require('../../../domains/settings/models/pluginSettingsModel');
 const { DECLARED } = require('../settingsStore');
 
 const fresh = () => {

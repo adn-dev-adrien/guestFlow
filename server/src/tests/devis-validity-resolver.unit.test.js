@@ -9,10 +9,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, controller, respond, inDays, seed, stayBody, ADMIN } = require('./ledgerFixture');
-const devisModel = require('../models/devisModel');
-const { devisValidUntil } = require('../utils/devisValidity');
-const { todayIso } = require('../utils/localDate');
-const devisPdf = require('../utils/devisPdf');
+const devisModel = require('../domains/devis/models/devisModel');
+const { devisValidUntil } = require('../domains/devis/utils/devisValidity');
+const { todayIso } = require('../shared/localDate');
+const devisPdf = require('../domains/devis/utils/devisPdf');
 
 const TODAY = todayIso();
 const T = (n) => inDays(n);

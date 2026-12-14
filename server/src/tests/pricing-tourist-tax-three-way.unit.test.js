@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote, isTouristTaxRemittedByOwner } = require('../utils/pricing').__test;
+const { calculateReservationQuote, isTouristTaxRemittedByOwner } = require('../domains/pricing/utils/pricing').__test;
 
 // specs/tourist-tax/per-platform-tourist-tax-three-way.md — the per-platform tourist-tax handling is two
 // orthogonal booleans on `ical_sources`:

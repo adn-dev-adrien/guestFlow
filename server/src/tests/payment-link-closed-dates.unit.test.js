@@ -8,9 +8,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { seedDb, addStay, addLink, fakeProvider } = require('./paymentLinkLifecycleFixture');
-const { ensurePaymentLink, ensureInstallmentLink } = require('../utils/paymentRequestService');
+const { ensurePaymentLink, ensureInstallmentLink } = require('../domains/payments/utils/paymentRequestService');
 const { emailsFixture, teardown } = require('./paymentLinkEmailsFixture');
-const { localIsoDate } = require('../utils/localDate');
+const { localIsoDate } = require('../shared/localDate');
 
 test.afterEach(teardown);
 

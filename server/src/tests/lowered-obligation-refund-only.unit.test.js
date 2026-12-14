@@ -8,11 +8,11 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, row, beer, todayIso, addDaysToIsoDate } = require('./saleRound1Fixtures');
-const extraSale = require('../utils/extraSale');
-const ctrl = require('../controllers/reservationsController');
-const refunds = require('../controllers/refundsController');
-const obligationsCtrl = require('../controllers/refundObligationsController');
-const { storedBody } = require('../utils/stayOrderLines');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const refunds = require('../domains/finance/controllers/refundsController');
+const obligationsCtrl = require('../domains/finance/controllers/refundObligationsController');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 
 const respond = () => ({ statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } });
 const call = (handler, params, body) => { const res = respond(); handler({ params, body, query: {}, user: { id: 1, role: 'admin' } }, res); return res; };
@@ -59,7 +59,7 @@ test('D9-2 — refunded through the trop-perçu, the line stays offered (rule 10
 
 test('other origins still close by hand', () => {
   const id = stay(3);
-  const open = require('../models/refundObligationsModel').open({ reservationId: id, origin: 'duplicatePayment', amountCents: 1500 });
+  const open = require('../domains/finance/models/refundObligationsModel').open({ reservationId: id, origin: 'duplicatePayment', amountCents: 1500 });
   const res = call(obligationsCtrl.closeObligation, { id: String(id), oid: String(open.id) }, { status: 'settled' });
   assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   assert.equal(res.body.obligation.status, 'settled');

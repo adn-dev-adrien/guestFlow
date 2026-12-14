@@ -20,7 +20,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, AlertTitle, Box, Button } from '@mui/material';
 import LogoutIcon from '@mui/icons-material/Logout';
 import { useLocation } from 'react-router';
-import api from '../api';
+import { settingsApi } from '../services/settingsApi';
 import { useAuth } from '../hooks/useAuth';
 import { logoutThroughGuard } from '../utils/guardedNavigation';
 
@@ -31,7 +31,7 @@ export default function EmailVerifyBanner() {
 
   const refresh = useCallback(async () => {
     try {
-      setStatus(await api.getMyEmailStatus());
+      setStatus(await settingsApi.getMyEmailStatus());
     } catch {
       // Don't surface anything — banner is a hint, not a blocker.
       setStatus(null);

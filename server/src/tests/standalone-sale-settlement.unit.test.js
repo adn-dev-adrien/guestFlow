@@ -2,8 +2,8 @@
 // the allocation of a payment on the lines in sale order (session first), a surplus filed on no line, and the trop-perçu REFUNDS reads.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { settleDocument, allocateDocumentPayment } = require('../utils/pricing/settlement');
-const { owedOnDocument } = require('../utils/pricing/refunds/owed');
+const { settleDocument, allocateDocumentPayment } = require('../domains/pricing/utils/pricing/settlement');
+const { owedOnDocument } = require('../domains/pricing/utils/pricing/refunds/owed');
 
 const lines = [
   { ref: 'line:a', totalCents: 3000 },

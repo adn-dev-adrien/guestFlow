@@ -8,14 +8,14 @@ const { requirePlugins, skipWithout, optionalPlugin } = require('../../sdk/testi
 if (!requirePlugins(['gift-vouchers'])) return;
 
 const fx = require('./redemptionFixture');
-const devisModel = require('../../../models/devisModel');
-const paymentLinksModel = require('../../../models/paymentLinksModel');
-const settlementsModel = require('../../../models/paymentSettlementsModel');
-const publicPayment = require('../../../controllers/public/publicPaymentController');
-const { processPaidLink } = require('../../../utils/paymentPollRunner');
-const { settlementFigures } = require('../../../utils/paymentTenders');
-const { buildLedger } = require('../../../utils/reservationLedger');
-const prepaidReceipts = require('../../../utils/prepaidReceipts');
+const devisModel = require('../../../domains/devis/models/devisModel');
+const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
+const settlementsModel = require('../../../domains/payments/models/paymentSettlementsModel');
+const publicPayment = require('../../../domains/payments/controllers/public/publicPaymentController');
+const { processPaidLink } = require('../../../domains/payments/utils/paymentPollRunner');
+const { settlementFigures } = require('../../../domains/payments/utils/paymentTenders');
+const { buildLedger } = require('../../../domains/reservations/utils/reservationLedger');
+const prepaidReceipts = require('../../../domains/finance/utils/prepaidReceipts');
 const codes = require('../code');
 
 const {

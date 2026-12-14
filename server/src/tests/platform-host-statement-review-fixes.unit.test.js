@@ -5,15 +5,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const storedTouristTax = require('../utils/pricing/steps/storedTouristTax');
-const { touristTaxBasis } = require('../utils/pricing/storedSaleFigures');
-const { grossOf, taxPaidWithPayout } = require('../utils/pricing/platformPayment');
-const { runHostStatementBrutMigration, reversedTaxOfStoredStay } = require('../utils/hostStatementBrutMigration');
-const { adjustOptionLines } = require('../utils/platformOptionsAdjustment');
-const { settleStatementOptions } = require('../utils/platformStatementOptions');
-const { statementReadout } = require('../utils/platformStatementReadout');
-const { commissionBookingSentence } = require('../utils/commissionBooking');
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const storedTouristTax = require('../domains/pricing/utils/pricing/steps/storedTouristTax');
+const { touristTaxBasis } = require('../domains/pricing/utils/pricing/storedSaleFigures');
+const { grossOf, taxPaidWithPayout } = require('../domains/pricing/utils/pricing/platformPayment');
+const { adjustOptionLines } = require('../domains/calendar/utils/platformOptionsAdjustment');
+const { settleStatementOptions } = require('../domains/finance/utils/platformStatementOptions');
+const { statementReadout } = require('../domains/finance/utils/platformStatementReadout');
+const { commissionBookingSentence } = require('../domains/finance/utils/commissionBooking');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 const {
   createDb, addPlatform, DAUSQUE, TOUSSAINT, MENAGE_PAID,
 } = require('./platformHostStatementFixture');
@@ -23,39 +22,6 @@ test('item 1 — a sale on a stay whose record was written before the tax gap ex
   const out = storedTouristTax.apply(ctx);
   assert.equal(out.touristTaxGap, 0);
   assert.equal(out.touristTaxTotal, 31.2);
-});
-
-// --- item 2: the migration never loses a box ------------------------------------------------------------------------------------------
-function storedDb(rows) {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE platforms (id INTEGER PRIMARY KEY, name TEXT UNIQUE, collectsTouristTax INTEGER, touristTaxRemittedByPlatform INTEGER);
-    CREATE TABLE reservations (id INTEGER PRIMARY KEY, platform TEXT, platformGrossAmount REAL, platformTouristTaxAmount REAL, touristTaxTotal REAL);
-  `);
-  db.exec("INSERT INTO platforms (name, collectsTouristTax, touristTaxRemittedByPlatform) VALUES ('Booking', 1, 0)");
-  const insert = db.prepare('INSERT INTO reservations VALUES (?, ?, ?, ?, ?)');
-  rows.forEach((r) => insert.run(r.id, 'Booking', r.brut, r.box, r.tax));
-  return db;
-}
-
-test('item 2 — a reversed stay whose tax is frozen at 0 is left untouched, its box too (#22280: 27,03 kept)', () => {
-  const db = storedDb([{ id: 22280, brut: 968.4, box: 27.03, tax: 0 }, { id: 2, brut: 700, box: 12, tax: 0 }]);
-  const { migrated } = runHostStatementBrutMigration(db, { reversedTaxOf: () => 0, frozenAtZero: (row) => row.id === 22280 });
-  const read = (id) => db.prepare('SELECT platformGrossAmount AS brut, platformTouristTaxAmount AS box FROM reservations WHERE id = ?').get(id);
-  assert.deepEqual(read(22280), { brut: 968.4, box: 27.03 });
-  assert.deepEqual(migrated, [2], 'only the stay that is not frozen loses its stale box (it never priced)');
-});
-
-test('item 5 — the reversed tax of a stored stay is computed with its box blanked: a percentage tax reads the box in its base', () => {
-  const seen = [];
-  const figures = { touristTaxFigureOfStoredReservation: (db, row) => { seen.push(row.platformTouristTaxAmount); return { reversedTouristTaxInBrut: 4 }; } };
-  const Module = require('module');
-  const original = Module.prototype.require;
-  Module.prototype.require = function patched(id) { return id === './storedReservationQuote' ? figures : original.call(this, id); };
-  try {
-    assert.equal(reversedTaxOfStoredStay({})({ id: 1, platformTouristTaxAmount: 50 }), 4);
-  } finally { Module.prototype.require = original; }
-  assert.deepEqual(seen, [null]);
 });
 
 // --- item 6: the money a reversing platform settles -------------------------------------------------------------------------------------
@@ -141,7 +107,7 @@ test('rules 1, 8 — a quote of a Dausque-shaped stay still closes after the fix
 // Shadow replay 2026-11-26 — the booking sentence of a Gîtes de France stay set to « France — TVA 20 % » read « sans TVA »:
 // the platform row a stay names came without its regime (rule 10 reads it from that row).
 test('rule 10: the platform row a stay names carries its commission VAT regime', () => {
-  const { create: createPlatformsModel } = require('../models/platformsModel');
+  const { create: createPlatformsModel } = require('../domains/calendar/models/platformsModel');
   const db = new Database(':memory:');
   db.exec(`CREATE TABLE platforms (
     id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL,

@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 const { db, createStay, inDays, rowOf, save, mark, seed } = require('../../../tests/ledgerFixture');
 const { __test: { buildEntry }, create: createAccountingModel } = require('../accountingModel');
 const { create: createAccountingController } = require('../controller');
-const { todayIso } = require('../../../utils/localDate');
+const { todayIso } = require('../../../shared/localDate');
 
 const TODAY = todayIso();
 const TAX_ACCOUNT = '46710000';

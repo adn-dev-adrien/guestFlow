@@ -1,8 +1,8 @@
 // Shared fixtures of the round-1 sale suites (sale-custom-line-identity, sale-move-before-arrival, sale-breakfast-card-before-arrival,
 // sale-installments-pinned, sale-quote-payment-refusals): one lodging, one option, one breakfast, a stay relative to today. Not a test file.
 const db = require('../database');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled) VALUES (9701, 'Ronde', 8, 0)").run();
 db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (9701, 'Test', 'Ronde')").run();

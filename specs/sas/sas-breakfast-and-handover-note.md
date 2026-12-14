@@ -21,7 +21,7 @@
 The arrival/departure SAS (guided check-in/check-out wizard, `specs/sas/arrival-departure-sas.md`,
 component `client/src/plugins/sas/ReservationSasDialog.jsx`) is now live. Separately, the planning
 already shows a **breakfast card per day** (`client/src/components/OptionDayCard.jsx`, fed by
-`server/src/models/breakfastModel.js` via `GET /api/planning/breakfast`) listing, for each morning of a
+`server/src/domains/catalogue/models/breakfastModel.js` via `GET /api/planning/breakfast`) listing, for each morning of a
 stay, the reservations that took the breakfast option with their **time** + **person count**.
 
 Two gaps surfaced in field use:
@@ -124,12 +124,12 @@ leave a **free handover note** that resurfaces in the **departure SAS** and on t
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/reservations.js` | — | No new route; reuses `POST /:id/sas/arrival` (extended body). |
-| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas`: add a `breakfast` block (`applicable`, resolved `time`, `coffee`, `tea`, `chocolate`, `note`) + `departureHandoverNote` to the payload. `commitArrival`: accept + forward the breakfast fields + handover note. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `commitArrivalSas`: also write `breakfastTime`, `breakfastCoffee`, `breakfastTea`, `breakfastChocolate`, `breakfastNote`, `departureHandoverNote` (clamped). `getByIdWithDetails`: surface the new columns (returned via `r.*`, incl. `departureHandoverNote`). |
-| `server/src/models/` | `server/src/models/breakfastModel.js` | T | Add `res.breakfastCoffee/Tea/Chocolate`, `res.breakfastNote` to the SELECT and emit them on each item. Add `getForReservation(id)` → `{ applicable, persons, time, coffee, tea, chocolate, note }` (single-reservation eligibility + resolved time + **resolved person count** + stored counts/note) — the breakfast logic already lives here, so the SAS reuses it instead of a separate util (DRY). |
-| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas` calls `breakfastModel.getForReservation(id)` for the `breakfast` block; `departureHandoverNote` rides on `reservation` (`r.*`). |
-| `server/src/models/` | `server/src/models/reservationsModel.js` (`list`) | — | Returns `r.*`, so `departureHandoverNote` flows to the planning departures with no query change. |
+| `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js` | — | No new route; reuses `POST /:id/sas/arrival` (extended body). |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas`: add a `breakfast` block (`applicable`, resolved `time`, `coffee`, `tea`, `chocolate`, `note`) + `departureHandoverNote` to the payload. `commitArrival`: accept + forward the breakfast fields + handover note. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `commitArrivalSas`: also write `breakfastTime`, `breakfastCoffee`, `breakfastTea`, `breakfastChocolate`, `breakfastNote`, `departureHandoverNote` (clamped). `getByIdWithDetails`: surface the new columns (returned via `r.*`, incl. `departureHandoverNote`). |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/breakfastModel.js` | T | Add `res.breakfastCoffee/Tea/Chocolate`, `res.breakfastNote` to the SELECT and emit them on each item. Add `getForReservation(id)` → `{ applicable, persons, time, coffee, tea, chocolate, note }` (single-reservation eligibility + resolved time + **resolved person count** + stored counts/note) — the breakfast logic already lives here, so the SAS reuses it instead of a separate util (DRY). |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas` calls `breakfastModel.getForReservation(id)` for the `breakfast` block; `departureHandoverNote` rides on `reservation` (`r.*`). |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` (`list`) | — | Returns `r.*`, so `departureHandoverNote` flows to the planning departures with no query change. |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: add `breakfastCoffee/Tea/Chocolate INTEGER NOT NULL DEFAULT 0`, `breakfastNote TEXT`, `departureHandoverNote TEXT` to `reservations`. |
 
 **Notes:**
@@ -142,7 +142,7 @@ leave a **free handover note** that resurfaces in the **departure SAS** and on t
 | `client/src/components/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | New `breakfast` step in the arrival `activeKeys` (after `options`, before `linen`); state `breakfast{coffee,tea,chocolate}`, `breakfastTime`, `breakfastNote`, `handoverNote`; render the breakfast page (time field + 3 `CountStepper`s + live hint + note) and the recap handover-note field; coherence `ConfirmDialog` on « Suivant » when total ≠ persons; read-only handover block in the departure SAS intro; include the new fields in the `commitArrivalSas` payload (breakfast fields only when applicable). New module-level `CountStepper` (icon + label + integer stepper). |
 | `client/src/components/` | `client/src/components/OptionDayCard.jsx` | T | Render the café/thé/chocolat chips (hide zeros) + breakfast note under each row. |
 | `client/src/components/` | `client/src/components/DepartureMiniRow.jsx` | T | Render the `departureHandoverNote` caption block when non-empty. |
-| `client/src/api.js` | `client/src/api.js` | T | `commitArrivalSas` passes the new fields through (payload extension only). |
+| `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | T | `commitArrivalSas` passes the new fields through (payload extension only). |
 
 **Component reuse declaration (mandatory):**
 

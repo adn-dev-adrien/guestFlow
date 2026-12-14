@@ -6,7 +6,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildHistoryRows, formatHistoryFieldValue } = require('../utils/reservationAudit');
+const { buildHistoryRows, formatHistoryFieldValue } = require('../domains/reservations/utils/reservationAudit');
 
 const NAMES = {
   optionNames: { 6: 'Petit-déjeuner', 8: 'Linge de lit' },

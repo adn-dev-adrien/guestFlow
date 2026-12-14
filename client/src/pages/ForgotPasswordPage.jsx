@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 import { Alert, Box, Button, CircularProgress, Link, Stack, TextField } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
 import AuthCard from '../components/AuthCard';
-import api from '../api';
+import { settingsApi } from '../services/settingsApi';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -20,7 +20,7 @@ export default function ForgotPasswordPage() {
     setError('');
     setBusy(true);
     try {
-      const r = await api.forgotPassword(email.trim());
+      const r = await settingsApi.forgotPassword(email.trim());
       setAnswer(r.message);
     } catch {
       setError('Envoi impossible pour le moment.');

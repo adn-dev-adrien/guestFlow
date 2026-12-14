@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { failT } = require('../controllers/public/publicHttp');
+const { failT } = require('./publicHttp');
 
 /**
  * Public API authentication — server-to-server callers, each with its own shared secret. Distinct

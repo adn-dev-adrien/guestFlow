@@ -11,7 +11,7 @@ const { createBathFulfilment } = require('../bathFulfilment');
 const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
 const sdk = require('../../sdk');
-const fulfilment = require('../../../utils/pricing/articleFulfilment');
+const fulfilment = require('../../../domains/pricing/utils/pricing/articleFulfilment');
 
 const STAY = { startDate: '2099-07-06', endDate: '2099-07-09', checkInTime: '16:00', checkOutTime: '10:00' };
 const NOW = new Date('2099-07-07T10:00:00+02:00');

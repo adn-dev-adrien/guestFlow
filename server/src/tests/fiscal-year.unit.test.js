@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 // specs/accounting/fiscal-year-and-nights-sold.md §3.1 — the exercise ends on the last day of the configured
 // CLOSING month and starts the day after. Pure arithmetic: every function takes its reference date as
 // a parameter, so nothing here depends on the wall clock.
-const fy = require('../utils/fiscalYear');
+const fy = require('../domains/finance/utils/fiscalYear');
 
 // ── bounds & labels ──────────────────────────────────────────────────────────────────────
 

@@ -6,12 +6,10 @@ process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
 const db = require('../database');
-const model = require('../models/reservationsModel');
-const bookingLinesModel = require('../models/bookingLinesModel');
-const { ensureCustomLineQuantity } = require('../utils/sasCustomLineQuantityMigration');
+const model = require('../domains/reservations/models/reservationsModel');
+const bookingLinesModel = require('../domains/reservations/models/bookingLinesModel');
 
 db.prepare("INSERT INTO properties (id, name, maxGuests) VALUES (1, 'Gîte fictif', 6)").run();
 db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Alex', 'Exemple')").run();
@@ -57,28 +55,4 @@ test('a fiche save (DELETE + INSERT of the custom lines) keeps the count of a SA
   assert.equal(line.billedUnits, 2);
   assert.equal(line.totalPrice, 6.6);
   assert.equal(line.sasArrivalOrigin, 1);
-});
-
-test('the backfill sets the count of an existing SAS row from its priced item, once', () => {
-  const mem = new Database(':memory:');
-  mem.exec(`
-    CREATE TABLE migrations (name TEXT PRIMARY KEY, ran_at TEXT DEFAULT (datetime('now')));
-    CREATE TABLE linen_priced_items (id INTEGER PRIMARY KEY, label TEXT, price REAL);
-    CREATE TABLE reservation_custom_options (id INTEGER PRIMARY KEY, reservationId INTEGER, description TEXT,
-      amount REAL, sasArrivalOrigin INTEGER NOT NULL DEFAULT 0);
-    INSERT INTO linen_priced_items (label, price) VALUES ('Taie d''oreiller', 3.3), ('Drap', 12);
-    INSERT INTO reservation_custom_options (id, reservationId, description, amount, sasArrivalOrigin) VALUES
-      (1, 1, 'Taie d''oreiller', 6.6, 1),
-      (2, 1, 'Drap', 12, 1),
-      (3, 1, 'Drap', 20, 1),
-      (4, 1, 'Taie d''oreiller', 6.6, 0);
-  `);
-  assert.equal(ensureCustomLineQuantity(mem), 1);
-  const qty = (rowId) => mem.prepare('SELECT quantity FROM reservation_custom_options WHERE id = ?').get(rowId).quantity;
-  assert.equal(qty(1), 2);
-  assert.equal(qty(2), 1);
-  assert.equal(qty(3), 1, 'not a clean multiple: left alone');
-  assert.equal(qty(4), 1, 'a line the SAS did not write: left alone');
-  mem.prepare('UPDATE reservation_custom_options SET quantity = 1 WHERE id = 1').run();
-  assert.equal(ensureCustomLineQuantity(mem), 0, 'one-shot');
 });

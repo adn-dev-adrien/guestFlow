@@ -5,13 +5,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const registry = require('../utils/defaultEmailTemplatesRegistry');
-const { ensureDefaultEmailTemplates } = require('../utils/defaultEmailTemplatesSeed');
-const tokens = require('../utils/templateTokens');
-const { sampleFacts } = require('../utils/outsideMailSamples');
-const { OUTSIDE_STAY_TEMPLATE_KEYS, AUTOMATIC_KEYS, renderOutsideMail } = require('../utils/outsideMailTemplates');
-const { displayNameOf, timeline } = require('../utils/emailTimeline');
-const { templateAutoSends, anyTemplateAutoSends } = require('../utils/autoSendPolicy');
+const registry = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { ensureDefaultEmailTemplates } = require('../domains/emails/models/defaultEmailTemplatesSeed');
+const tokens = require('../domains/emails/utils/templateTokens');
+const { sampleFacts } = require('../domains/emails/utils/outsideMailSamples');
+const { OUTSIDE_STAY_TEMPLATE_KEYS, AUTOMATIC_KEYS, renderOutsideMail } = require('../domains/emails/utils/outsideMailTemplates');
+const { displayNameOf, timeline } = require('../domains/emails/utils/emailTimeline');
+const { templateAutoSends, anyTemplateAutoSends } = require('../domains/emails/utils/autoSendPolicy');
 const { renderLikeCore } = require('./outsideMailFixtures');
 
 const ADDED = ['session_booking_confirmation', 'voucher_use_confirmation', 'voucher_receipt', 'voucher_payment_link'];
@@ -126,8 +126,8 @@ test('rule 18 — a name the template does not receive is refused by chips and v
 
 test('rule 21 — every template of the section previews on sample facts, in both languages, with no variable left in the letter', () => {
   const database = require('../database');
-  const templatesModel = require('../models/emailTemplatesModel');
-  const { buildDraftPreview } = require('../utils/emailDraftPreview');
+  const templatesModel = require('../domains/emails/models/emailTemplatesModel');
+  const { buildDraftPreview } = require('../domains/emails/utils/emailDraftPreview');
   const preview = buildDraftPreview({ database, templatesModel, buildPreview: () => { throw new Error('a stay is not read'); } });
   for (const key of OUTSIDE_STAY_TEMPLATE_KEYS) {
     for (const language of ['fr', 'en']) {
@@ -148,8 +148,8 @@ test('rule 21 — every template of the section previews on sample facts, in bot
 
 test('rule 21 — the preview shows the draft laid over the stored template, and refuses an unknown name like the editor', () => {
   const database = require('../database');
-  const templatesModel = require('../models/emailTemplatesModel');
-  const { buildDraftPreview } = require('../utils/emailDraftPreview');
+  const templatesModel = require('../domains/emails/models/emailTemplatesModel');
+  const { buildDraftPreview } = require('../domains/emails/utils/emailDraftPreview');
   const preview = buildDraftPreview({ database, templatesModel, buildPreview: () => { throw new Error('no stay'); } });
   const edited = preview.render({ stableKey: 'voucher_receipt', language: 'fr', draft: { template: { body: 'Bonjour, le code est {{voucherCode}}.' } } });
   assert.equal(edited.payload.body, 'Bonjour, le code est ABCD-EFGH-JKLM-3NPC.');
@@ -172,7 +172,7 @@ test('rule 21 — the sample facts follow the language and the next Saturday', (
 // ── rules 16, 20 — locked modes and the switch ──
 
 test('rules 16, 20 — the editor shows the mode of each template, locked; the three answers carry their hint under the switch; the mode of an answer cannot be changed', () => {
-  const { buildController } = require('../controllers/emailTemplatesController');
+  const { buildController } = require('../domains/emails/controllers/emailTemplatesController');
   const db = seeded();
   const rows = db.prepare('SELECT * FROM email_templates').all();
   const model = {

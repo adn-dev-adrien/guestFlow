@@ -265,13 +265,156 @@ export function checkSequences(model, analysis, tree) {
   return errors;
 }
 
+/* ------------------------------------------------------------------ boundaries (specs/tech/architecture-boundaries.md) */
+
+/** Rule 9: a non-test source file may not exceed this many lines. */
+export const MAX_LINES = 1500;
+
+const isServerSource = (f) => f.startsWith('server/src/') && !f.includes('/apps/');
+const isMigrationFile = (f, key) => f === 'server/src/database.js' || /^server\/src\/(?:db|migrations)\//.test(f) || /^server\/src\/plugins\/[^/]+\/migrations\.js$/.test(f) || key === 'api/persistence';
+
+/** Strongly connected components of size > 1 of the import graph (Tarjan); returns the files of every one of them. */
+export function importCycles(edges) {
+  const index = new Map();
+  const low = new Map();
+  const onStack = new Set();
+  const stack = [];
+  const cyclic = new Set();
+  let counter = 0;
+  const visit = (v) => {
+    index.set(v, counter); low.set(v, counter); counter += 1;
+    stack.push(v); onStack.add(v);
+    for (const w of edges.get(v) || []) {
+      if (!index.has(w)) { visit(w); low.set(v, Math.min(low.get(v), low.get(w))); }
+      else if (onStack.has(w)) low.set(v, Math.min(low.get(v), index.get(w)));
+    }
+    if (low.get(v) === index.get(v)) {
+      const scc = [];
+      let w;
+      do { w = stack.pop(); onStack.delete(w); scc.push(w); } while (w !== v);
+      if (scc.length > 1) scc.forEach((x) => cyclic.add(x));
+    }
+  };
+  for (const v of edges.keys()) if (!index.has(v)) visit(v);
+  return [...cyclic].sort();
+}
+
+/**
+ * Every boundary violation of the code as it stands (rules 2, 4, 5, 6, 9, 10), keyed stably:
+ * `import:<component>-><component>` (value: number of file imports), `cycle:<file>`, `write:<file>:<table>`,
+ * `sql:<file>` (value: number of SQL calls), `size:<file>` (value: line count).
+ * @returns {Map<string, {value:number, hint:string}>}
+ */
+export function boundaryViolations({ model, analysis, mapping }) {
+  const out = new Map();
+  const add = (key, value, hint) => out.set(key, { value, hint });
+  const owner = mapping.owner;
+  const files = Object.keys(analysis.files);
+
+  const rankOf = new Map();
+  for (const [group, ranks] of Object.entries(model.layers || {})) {
+    ranks.forEach((r, rank) => r.ids.forEach((id) => rankOf.set(id, { group, rank, roots: Boolean(r.roots), peers: r.peers !== false })));
+  }
+  const imports = new Map();
+  for (const f of files) {
+    const from = rankOf.get(owner.get(f));
+    if (!from || from.roots) continue;
+    for (const t of analysis.files[f].resolved || []) {
+      const toKey = owner.get(t);
+      const to = rankOf.get(toKey);
+      if (!to || to.group !== from.group || toKey === owner.get(f)) continue;
+      if (to.rank > from.rank || (to.rank === from.rank && !from.peers)) {
+        const key = `import:${owner.get(f)}->${toKey}`;
+        imports.set(key, (imports.get(key) || 0) + 1);
+      }
+    }
+  }
+  for (const [key, n] of imports) add(key, n, 'a file imports a component above its own rank (or a peer page group); move the shared piece down, or go through a port (rules 2, 3, 10)');
+
+  const edges = new Map();
+  for (const f of files.filter(isServerSource)) edges.set(f, (analysis.files[f].resolved || []).filter(isServerSource));
+  for (const f of importCycles(edges)) add(`cycle:${f}`, 1, 'the file is part of an import cycle; break it with a port or move the shared piece down (rules 3, 4)');
+
+  for (const f of files.filter((x) => x.startsWith('server/'))) {
+    const a = analysis.files[f];
+    const component = owner.get(f);
+    const exempt = isMigrationFile(f, component);
+    if (!exempt) {
+      for (const t of a.tables?.write || []) {
+        const tableOwner = (model.tableOwners || {})[t];
+        if (tableOwner && tableOwner !== component) add(`write:${f}:${t}`, 1, `writes ${t}, owned by ${tableOwner}; call that component's model (rule 5)`);
+      }
+      if (a.sql > 0 && !/\/models\//.test(f) && !f.startsWith('server/src/plugins/')) add(`sql:${f}`, a.sql, 'SQL outside a models/ folder, db/ and migrations/; move the query into the owner\'s model (rule 6)');
+    }
+  }
+
+  for (const f of files.filter((x) => x.startsWith('server/') || x.startsWith('client/'))) {
+    const lines = analysis.files[f].lines;
+    if (lines > MAX_LINES) add(`size:${f}`, lines, `${lines} lines, over the ${MAX_LINES}-line cap; split it by concern (rule 9)`);
+  }
+  return out;
+}
+
+/** The ratchet (rule 12): nothing new, nothing grown, nothing stale. */
+export function checkBaseline(violations, baseline = {}) {
+  const errors = [];
+  for (const [key, { value, hint }] of violations) {
+    const frozen = baseline[key];
+    if (frozen === undefined) errors.push(`✗ ${key}\n  is a new boundary violation: ${hint}.\n  → fix the code; never add an entry to docs/architecture/baseline.json to make a check pass`);
+    else if (value > frozen) errors.push(`✗ ${key}\n  grew from ${frozen} to ${value}: ${hint}.\n  → fix the code; a baseline entry only shrinks`);
+  }
+  for (const key of Object.keys(baseline)) {
+    if (!violations.has(key)) errors.push(`✗ ${key}\n  is in docs/architecture/baseline.json but no longer happens.\n  → remove it from the baseline (npm run docs:baseline)`);
+  }
+  return errors;
+}
+
+/**
+ * The baseline `docs:baseline` would write. Without `allowNew` it only removes stale entries and lowers counts; whatever
+ * would be added or raised is returned in `refused` and nothing should be written.
+ * @returns {{entries: Record<string, number>, refused: string[]}}
+ */
+export function nextBaseline(current, violations, { allowNew = false } = {}) {
+  const entries = {};
+  const refused = [];
+  for (const [key, { value }] of [...violations].sort((x, y) => (x[0] < y[0] ? -1 : 1))) {
+    if (allowNew) { entries[key] = value; continue; }
+    if (current[key] === undefined || value > current[key]) refused.push(key);
+    else entries[key] = value;
+  }
+  return { entries, refused };
+}
+
+/** Layers and table owners name real components, and every core table has exactly one owner. */
+export function checkBoundaryModel(model, analysis) {
+  const errors = [];
+  const keys = new Set(model.components.map(componentKey));
+  const seen = new Set();
+  for (const [group, ranks] of Object.entries(model.layers || {})) {
+    for (const r of ranks) for (const id of r.ids) {
+      if (!keys.has(id)) errors.push(`✗ layers.${group} names "${id}", which is not a component.\n  → use <container>/<id> as declared in docs/architecture/model.mjs`);
+      if (seen.has(id)) errors.push(`✗ layers names "${id}" twice.`);
+      seen.add(id);
+    }
+  }
+  const owners = model.tableOwners || {};
+  for (const [t, o] of Object.entries(owners)) if (!keys.has(o)) errors.push(`✗ tableOwners: "${t}" is owned by "${o}", which is not a component.`);
+  const core = (analysis.tables || []).filter((t) => t.scope === 'core' && t.definedIn === 'server/src/schema.sql').map((t) => t.name);
+  if (model.tableOwners) {
+    for (const t of core) if (!owners[t]) errors.push(`✗ table "${t}" of server/src/schema.sql has no owner.\n  → add it to \`tableOwners\` in docs/architecture/model.mjs`);
+    for (const t of Object.keys(owners)) if (core.length && !core.includes(t)) errors.push(`✗ tableOwners names "${t}", which is not a table of server/src/schema.sql.`);
+  }
+  return errors;
+}
+
 /**
  * Every check at once.
- * @returns {{errors:string[], warnings:string[], mapping:ReturnType<typeof mapFiles>, specCheck:ReturnType<typeof checkSpecs>}}
+ * @returns {{errors:string[], warnings:string[], mapping:ReturnType<typeof mapFiles>, specCheck:ReturnType<typeof checkSpecs>, violations:ReturnType<typeof boundaryViolations>}}
  */
-export function runChecks({ model, files, analysis, specs, tree, indexCited = {} }) {
+export function runChecks({ model, files, analysis, specs, tree, indexCited = {}, baseline = {} }) {
   const mapping = mapFiles(files, model.components, model.precedence);
   const specCheck = checkSpecs(specs, tree, indexCited);
-  const errors = [...checkModel(model), ...checkMapping(mapping), ...specCheck.errors, ...checkSequences(model, analysis, tree)];
-  return { errors, warnings: specCheck.warnings, mapping, specCheck };
+  const violations = boundaryViolations({ model, analysis, mapping });
+  const errors = [...checkModel(model), ...checkBoundaryModel(model, analysis), ...checkMapping(mapping), ...specCheck.errors, ...checkSequences(model, analysis, tree), ...checkBaseline(violations, baseline)];
+  return { errors, warnings: specCheck.warnings, mapping, specCheck, violations };
 }

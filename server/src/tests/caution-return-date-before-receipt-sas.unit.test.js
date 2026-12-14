@@ -5,9 +5,9 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
-const model = require('../models/reservationsModel');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const model = require('../domains/reservations/models/reservationsModel');
 
 const TODAY = todayIso();
 test.before(() => f.seed());

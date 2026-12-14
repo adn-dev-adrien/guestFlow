@@ -9,7 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { seedDb, addStay, addLink, fakeProvider, spies, HOUR, MINUTE } = require('./paymentLinkLifecycleFixture');
-const { runLinkLifecycle, runPaymentPoll, processPaidLink } = require('../utils/paymentPollRunner');
+const { runLinkLifecycle, runPaymentPoll, processPaidLink } = require('../domains/payments/utils/paymentPollRunner');
 
 const MINTED = new Date('2026-11-02T08:00:00Z');
 const EXPIRES = new Date(MINTED.getTime() + 36 * HOUR);

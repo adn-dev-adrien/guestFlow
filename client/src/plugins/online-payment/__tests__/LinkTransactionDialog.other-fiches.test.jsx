@@ -8,11 +8,14 @@ import { ficheCreditsPayload, previewPayload } from './reconciliationFixtures';
 // specs/accounting/reconciliation-link-any-fiche.md rules 1–4, 6–7, 10–11, 14 — « Autres fiches »: any fiche found by a text search,
 // its rows ticked like open receipts, the server's reserve line and refusals drawn where the server puts them. Nothing is summed here.
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { getReconciliationCandidates: vi.fn(), getReconciliationFicheCredits: vi.fn(), previewReconciliationAllocation: vi.fn() },
+vi.mock('../../../services/paymentsApi', () => ({
+  __esModule: true, paymentsApi: {
+    getReconciliationCandidates: vi.fn(),
+    getReconciliationFicheCredits: vi.fn(),
+    previewReconciliationAllocation: vi.fn(),
+  },
 }));
-import api from '../../../api';
+import { paymentsApi } from '../../../services/paymentsApi';
 
 const row = (over = {}) => ({
   key: '22293|endOfStayComplement', ledgerKey: 'endOfStayComplement', label: 'Complément de fin de séjour', amountCents: 1400, paid: true,
@@ -40,8 +43,8 @@ const search = async (value) => {
 beforeEach(() => {
   vi.clearAllMocks();
   window.innerWidth = 1280;
-  api.getReconciliationCandidates.mockResolvedValue(payload({ otherFiches: null }));
-  api.previewReconciliationAllocation.mockResolvedValue(previewPayload({
+  paymentsApi.getReconciliationCandidates.mockResolvedValue(payload({ otherFiches: null }));
+  paymentsApi.previewReconciliationAllocation.mockResolvedValue(previewPayload({
     pairs: [{ transactionId: 'm1', reservationId: 22293, ledgerKey: 'endOfStayComplement#immediat', amountCents: 1120 }],
     receipts: [{ key: '22293|endOfStayComplement#immediat', label: 'Complément de fin de séjour · versement immédiat', expectedCents: 1120, coveredCents: 1120, after: 'covered', statusLabel: 'couvert' }],
     reserves: [{ reservationId: 22293, ledgerKey: 'endOfStayComplement#immediat', reserveCents: 280, expectedDate: '2027-02-08', message: 'Retenue Mollie 2,80 € attendue sur cette ligne vers le 08/02/2027' }], // date-literal-ok: mocked server payload, the dialog never compares it with today
@@ -52,13 +55,13 @@ beforeEach(() => {
 test('rules 1, 16 — without a text token and no exact fiche the group is absent, and the dialog says what to type', async () => {
   renderDialog();
   await search('14');
-  await waitFor(() => expect(api.getReconciliationCandidates).toHaveBeenCalledWith({ transactionId: 'm1', q: '14' }));
+  await waitFor(() => expect(paymentsApi.getReconciliationCandidates).toHaveBeenCalledWith({ transactionId: 'm1', q: '14' }));
   expect(await screen.findByText(/Pas trouvé \? Tapez le nom du client/)).toBeTruthy();
   expect(screen.queryByText(/Autres fiches/)).toBeNull();
 });
 
 test('rules 1–3 — the fiches found are drawn with their heading, « Hors période » and the server\'s words for each row', async () => {
-  api.getReconciliationCandidates.mockResolvedValue(payload());
+  paymentsApi.getReconciliationCandidates.mockResolvedValue(payload());
   renderDialog();
   await search('gruat');
   expect(await screen.findByText('Autres fiches (1)')).toBeTruthy();
@@ -73,18 +76,18 @@ test('rules 1–3 — the fiches found are drawn with their heading, « Hors pé
 });
 
 test('rule 7 — a ticked row of another fiche goes to the preview as a receipt key; the reserve line comes from the server', async () => {
-  api.getReconciliationCandidates.mockResolvedValue(payload());
+  paymentsApi.getReconciliationCandidates.mockResolvedValue(payload());
   renderDialog();
   await search('gruat');
   fireEvent.click((await screen.findAllByRole('checkbox'))[0]);
-  await waitFor(() => expect(api.previewReconciliationAllocation).toHaveBeenLastCalledWith({ transactionIds: ['m1'], receiptKeys: ['22293|endOfStayComplement'] }));
+  await waitFor(() => expect(paymentsApi.previewReconciliationAllocation).toHaveBeenLastCalledWith({ transactionIds: ['m1'], receiptKeys: ['22293|endOfStayComplement'] }));
   expect(await screen.findByText('Retenue Mollie 2,80 € attendue sur cette ligne vers le 08/02/2027')).toBeTruthy();
   expect(await screen.findByText('1 virement · 11,20 €')).toBeTruthy();
 });
 
 test('rule 7 — « Rattacher » sends the previewed pairs, the Mollie row key the server chose included', async () => {
   const onSubmit = vi.fn();
-  api.getReconciliationCandidates.mockResolvedValue(payload());
+  paymentsApi.getReconciliationCandidates.mockResolvedValue(payload());
   renderDialog({ onSubmit });
   await search('gruat');
   fireEvent.click((await screen.findAllByRole('checkbox'))[0]);
@@ -95,14 +98,14 @@ test('rule 7 — « Rattacher » sends the previewed pairs, the Mollie row key t
 });
 
 test('rule 6 — a typed amount above the row is refused under its field with the server\'s words', async () => {
-  api.getReconciliationCandidates.mockResolvedValue(payload());
+  paymentsApi.getReconciliationCandidates.mockResolvedValue(payload());
   renderDialog();
   await search('gruat');
   fireEvent.click((await screen.findAllByRole('checkbox'))[0]);
   await screen.findByText('1 virement · 11,20 €');
   fireEvent.click(screen.getByRole('button', { name: 'Modifier la répartition' }));
   const field = await screen.findByLabelText(/→ Complément de fin de séjour/);
-  api.previewReconciliationAllocation.mockResolvedValue(previewPayload({
+  paymentsApi.previewReconciliationAllocation.mockResolvedValue(previewPayload({
     valid: false, pairs: [{ transactionId: 'm1', reservationId: 22293, ledgerKey: 'endOfStayComplement', amountCents: 1500 }],
     errors: [{ code: 'ROW_AMOUNT_EXCEEDED', field: 'pairs.0', message: 'Dépasse la ligne : 14,00 € dont 11,20 € déjà rattachés.' }],
   }));
@@ -112,17 +115,17 @@ test('rule 6 — a typed amount above the row is refused under its field with th
 });
 
 test('rule 4 — « Afficher plus » asks the next fiches of the same search', async () => {
-  api.getReconciliationCandidates.mockResolvedValueOnce(payload({ otherFiches: { total: 21, offset: 0, nextOffset: 20, items: [fiche()] } }));
+  paymentsApi.getReconciliationCandidates.mockResolvedValueOnce(payload({ otherFiches: { total: 21, offset: 0, nextOffset: 20, items: [fiche()] } }));
   renderDialog();
   await search('gruat');
-  api.getReconciliationCandidates.mockResolvedValue(payload({ otherFiches: { total: 21, offset: 20, nextOffset: null, items: [fiche({ reservation: { ...fiche().reservation, id: 5, clientName: 'Ana Martin' }, rows: [row({ key: '5|balance' })] })] } }));
+  paymentsApi.getReconciliationCandidates.mockResolvedValue(payload({ otherFiches: { total: 21, offset: 20, nextOffset: null, items: [fiche({ reservation: { ...fiche().reservation, id: 5, clientName: 'Ana Martin' }, rows: [row({ key: '5|balance' })] })] } }));
   fireEvent.click(await screen.findByRole('button', { name: 'Afficher plus' }));
-  await waitFor(() => expect(api.getReconciliationCandidates).toHaveBeenCalledWith({ transactionId: 'm1', q: 'gruat', othersOffset: 20 }));
+  await waitFor(() => expect(paymentsApi.getReconciliationCandidates).toHaveBeenCalledWith({ transactionId: 'm1', q: 'gruat', othersOffset: 20 }));
   expect(await screen.findByText(/Ana Martin/)).toBeTruthy();
 });
 
 test('rule 4 — the server\'s cursor, not the fiches shown, decides whether there is more: a last page ends the list', async () => {
-  api.getReconciliationCandidates.mockResolvedValueOnce(payload({ otherFiches: { total: 40, offset: 0, nextOffset: null, items: [fiche()] } }));
+  paymentsApi.getReconciliationCandidates.mockResolvedValueOnce(payload({ otherFiches: { total: 40, offset: 0, nextOffset: null, items: [fiche()] } }));
   renderDialog();
   await search('gruat');
   expect(await screen.findByText(/Gruat/)).toBeTruthy();
@@ -131,11 +134,11 @@ test('rule 4 — the server\'s cursor, not the fiches shown, decides whether the
 });
 
 test('rule 14 — from a fiche outside the period, its rows are offered and the ticked row reaches the preview with the credit', async () => {
-  api.getReconciliationFicheCredits.mockResolvedValue(ficheCreditsPayload({ receipts: [], likely: [], rows: [row()] }));
+  paymentsApi.getReconciliationFicheCredits.mockResolvedValue(ficheCreditsPayload({ receipts: [], likely: [], rows: [row()] }));
   render(<LinkTransactionDialog open onClose={vi.fn()} onSubmit={vi.fn()} reservationId={22293} />);
   expect(await screen.findByText('Ligne de la fiche')).toBeTruthy();
   const boxes = await screen.findAllByRole('checkbox');
   fireEvent.click(boxes[0]);
   fireEvent.click(screen.getAllByRole('checkbox').find((b) => !b.checked && !b.disabled && b !== boxes[0]));
-  await waitFor(() => expect(api.previewReconciliationAllocation).toHaveBeenCalledWith({ reservationId: 22293, transactionIds: ['tx-2'], receiptKeys: ['22293|endOfStayComplement'] }));
+  await waitFor(() => expect(paymentsApi.previewReconciliationAllocation).toHaveBeenCalledWith({ reservationId: 22293, transactionIds: ['tx-2'], receiptKeys: ['22293|endOfStayComplement'] }));
 });

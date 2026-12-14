@@ -4,7 +4,7 @@ process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { generateDevisPdf } = require('../../../utils/devisPdf');
+const { generateDevisPdf } = require('../../../domains/devis/utils/devisPdf');
 const { DISPLAY } = require('../pricing');
 const placementRules = require('../placement');
 const fs = require('fs');
@@ -77,9 +77,9 @@ test('rule 21 — core prints the composer\'s own English words, whatever they a
 if (requirePlugins(['domain-privatization'])) {
   const registry = require('../../sdk/registry');
   const { createContext } = require('../../sdk/createContext');
-  const { calculateReservationQuote } = require('../../../utils/pricing');
-  const { todayIso } = require('../../../utils/localDate');
-  const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
+  const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing');
+  const { todayIso } = require('../../../shared/localDate');
+  const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
   const plugin = require('../index');
   const { createModel } = require('../privatizationModel');
   const { EXTRA_BED_LABEL } = require('../placementView');

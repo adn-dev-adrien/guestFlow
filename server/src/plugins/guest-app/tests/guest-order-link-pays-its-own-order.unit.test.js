@@ -8,10 +8,10 @@ const assert = require('node:assert/strict');
 const {
   addOption, db, fakeProvider, openOrdering, optionLine, seedStay, sell,
 } = fx;
-const { processPaidLink } = require('../../../utils/paymentPollRunner');
-const { buildPaymentEffectDeps } = require('../../../utils/paymentEffectDeps');
-const paymentLinksModel = require('../../../models/paymentLinksModel');
-const { wallClockToDate } = require('../../../utils/stayWindow');
+const { processPaidLink } = require('../../../domains/payments/utils/paymentPollRunner');
+const { buildPaymentEffectDeps } = require('../../../domains/payments/utils/paymentEffectDeps');
+const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
+const { wallClockToDate } = require('../../../domains/reservations/utils/stayWindow');
 
 // The clock is pinned to noon of the Paris day (loop t3 P6): a `paidAt` read from the wall clock between 00:00 and 01:00 Paris falls on the previous
 // UTC day, the window that broke a sibling suite in round 2.

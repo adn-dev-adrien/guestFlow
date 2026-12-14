@@ -9,7 +9,7 @@ if (!requirePlugins(['hourly-resources'])) return;
 const fx = require('./outsideBookingFixture');
 
 const { db } = fx;
-const clientsModel = require('../../../models/clientsModel').create(db);
+const clientsModel = require('../../../domains/clients/models/clientsModel').create(db);
 const bath = fx.newResource({});
 
 test('clients rule 19, rule 21 — a client with an unpaid team-made session is refused by the guarded delete, the booking keeps its client', () => {

@@ -14,9 +14,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const devisModel = require('../models/devisModel');
-const { __test: { resolveDevisDates } } = require('../utils/devisPdf');
-const { todayIso } = require('../utils/localDate');
+const devisModel = require('../domains/devis/models/devisModel');
+const { __test: { resolveDevisDates } } = require('../domains/devis/utils/devisPdf');
+const { todayIso } = require('../shared/localDate');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 

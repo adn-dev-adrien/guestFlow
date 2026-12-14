@@ -313,7 +313,7 @@ jobs:
       - name: 🔐 Publish the checksums
         # The in-app updater refuses to install an archive whose SHA-256 does not match this file
         # (§3.D rule 23). Bare filenames, one per line — the format `sha256sum` produces and
-        # server/src/utils/releaseClient.js parses.
+        # server/src/domains/settings/utils/releaseClient.js parses.
         run: |
           set -euo pipefail
           cd dist-release

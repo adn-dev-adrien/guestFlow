@@ -133,7 +133,7 @@ booked are not touched**.
 | plugin validation | `server/src/plugins/hourly-resources/resourceRates.js` | Validates the window a save carries (rule 2), error pinned on `hourlyWeekendWindow`. |
 | plugin route | `server/src/plugins/hourly-resources/index.js` | `POST /api/resources/weekend-window` (read-only): the sentence and the refusal of a window, as the editor is typed in (rules 11–12). |
 | plugin vouchers | `server/src/plugins/gift-vouchers/offerService.js`, `server/src/plugins/gift-vouchers/useService.js`, `server/src/plugins/gift-vouchers/publicTextsEn.js` | Snapshot at sale; use with the voucher's window; hints from the offer's `weekendText` (FR in `hint`, EN riding non-enumerably on the period for `localize`) — rules 9, 12. |
-| model | `server/src/models/resourcesModel.js` | Reads/writes `hourlyWeekendWindow` (JSON ⇄ object) in its own guarded group. |
+| model | `server/src/domains/catalogue/models/resourcesModel.js` | Reads/writes `hourlyWeekendWindow` (JSON ⇄ object) in its own guarded group. |
 | manifest | `server/src/plugins/hourly-resources/manifest.json` (1.23.0), `server/src/plugins/gift-vouchers/manifest.json` (1.17.0) | Version bumps, French changelog, required SDK unchanged. |
 
 ### 4.2 Client side (`client/src/`)
@@ -143,7 +143,7 @@ booked are not touched**.
 | plugin component (new, generic) | `client/src/plugins/hourly-resources/WeekendWindowField.jsx` | Day selects + time fields + holidays checkbox + server sentence + note (rules 11, 13). Generic within the plugin: any hourly resource. |
 | plugin component | `client/src/plugins/hourly-resources/HourlyPriceGrids.jsx` | Drops `WEEKEND_RULE`, renders `WeekendWindowField` under the outside grid. |
 | plugin form | `client/src/plugins/hourly-resources/hourlyPriceForm.js` | Carries `hourlyWeekendWindow` through `fromItem` / `payload` (sent only once the editor holds one). |
-| service | `client/src/api.js` | `describeResourceWeekendWindow(body)` → `POST /api/resources/weekend-window`. |
+| service | `client/src/services/catalogueApi.js` | `describeResourceWeekendWindow(body)` → `POST /api/resources/weekend-window`. |
 
 Uses no new SDK export (`api`, `FieldNote` are already there). No business rule on the client: the
 sentence and the refusal come from the server on every change.

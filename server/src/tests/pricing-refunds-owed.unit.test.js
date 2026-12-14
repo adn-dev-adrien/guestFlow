@@ -1,7 +1,7 @@
 // specs/pricing/pricing-components.md §3 rules 23, 72 and 75 — REFUNDS / owed: the money that must leave and has not yet, in cents.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { owedOnBasket, owedOnLinkPayment, owedOnDuplicate, owedOnLineLowered } = require('../utils/pricing/refunds/owed');
+const { owedOnBasket, owedOnLinkPayment, owedOnDuplicate, owedOnLineLowered } = require('../domains/pricing/utils/pricing/refunds/owed');
 
 test('rule 75 — a basket the plugin could not honour owes the whole payment, or only the part its owner flagged', () => {
   assert.deepEqual(owedOnBasket({ paidCents: 4200, reason: 'créneau plus libre' }), { owedCents: 4200, reason: 'créneau plus libre' });

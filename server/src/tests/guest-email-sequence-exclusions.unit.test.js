@@ -3,8 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { MAIL, planStayMails, planSeasonMail, capReached } = require('../utils/guestEmailSequence');
-const { setRelayChannels } = require('../utils/platformNameFormat');
+const { MAIL, planStayMails, planSeasonMail, capReached } = require('../domains/emails/utils/guestEmailSequence');
+const { setRelayChannels } = require('../domains/calendar/utils/platformNameFormat');
 
 const CLIENT = { id: 1, email: 'camille@example.fr' };
 const STAY = { id: 42, clientId: 1, platform: 'direct', createdAt: '2027-03-02', startDate: '2027-07-10', endDate: '2027-07-17' };
@@ -21,7 +21,7 @@ function season(stableKey, stays, { client = CLIENT, sendDate, startDate = '2026
 
 // rule 1 — a cancelled stay leaves the sequence from the moment it is cancelled.
 // Lodgify counted as a direct sale, as productisation_v1 sets it on Solio (specs/plugins/plugins-phase-p-productisation.md rule 19).
-require('../utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 test('a cancelled stay receives nothing', () => {
   for (const entry of Object.values(stay({ kind: 'cancelled' }))) assert.equal(entry.blocked, 'cancelled', entry.stableKey);

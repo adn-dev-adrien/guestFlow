@@ -5,8 +5,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildController } = require('../controllers/dashboardController');
-const { draftTemplateFor } = require('../utils/paymentRequestDraft');
+const { buildController } = require('../domains/dashboard/controllers/dashboardController');
+const { draftTemplateFor } = require('../domains/payments/utils/paymentRequestDraft');
 
 function res() {
   return { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
@@ -63,7 +63,7 @@ test('rule 25: a reminder sent by hand marks the solde as asked', () => {
   const asked = db.prepare(`SELECT EXISTS (SELECT 1 FROM email_log l JOIN email_templates t ON t.id = l.templateId
     WHERE l.reservationId = 7 AND t.stableKey IN ('balance_request', 'balance_reminder') AND l.status = 'sent') AS v`).get().v;
   assert.equal(asked, 1);
-  const source = require('fs').readFileSync(require.resolve('../models/reservationsModel'), 'utf8');
+  const source = require('fs').readFileSync(require.resolve('../domains/reservations/models/reservationsListsModel'), 'utf8');
   assert.match(source, /stableKey IN \('balance_request', 'balance_reminder'\)/);
   assert.match(source, /stableKey IN \('deposit_request', 'deposit_reminder'\)/);
 });

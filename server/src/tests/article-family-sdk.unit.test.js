@@ -5,8 +5,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const pluginRegistry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const articleRegistry = require('../utils/pricing/articles/registry');
-const articles = require('../utils/pricing/articles');
+const articleRegistry = require('../domains/pricing/utils/pricing/articles/registry');
+const articles = require('../domains/pricing/utils/pricing/articles');
 const { SDK_VERSION } = require('../plugins/sdk/version');
 
 const family = (id) => ({

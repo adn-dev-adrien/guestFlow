@@ -5,8 +5,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const lock = require('../utils/sessionMoveLock');
-const { __test } = require('../controllers/reservationsController');
+const lock = require('../domains/reservations/utils/sessionMoveLock');
+const { __test } = require('../domains/reservations/controllers/reservationsController');
 
 const HEAT = 480;
 const DAY = '2026-12-11'; // date-literal-ok: a fixed winter day the pinned clocks below are built on

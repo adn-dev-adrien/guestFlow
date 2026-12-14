@@ -8,11 +8,11 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const devisModel = require('../models/devisModel');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const reservationsModel = require('../models/reservationsModel');
-const { buildController: createController } = require('../controllers/devisController');
-const { runPaymentPoll } = require('../utils/paymentPollRunner');
+const devisModel = require('../domains/devis/models/devisModel');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const { buildController: createController } = require('../domains/devis/controllers/devisController');
+const { runPaymentPoll } = require('../domains/payments/utils/paymentPollRunner');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
@@ -64,7 +64,7 @@ test('rule 9 — free dates convert as before', () => {
 
 test('rule 9 — a closure over the dates refuses the conversion too', () => {
   const { db, devisId } = seed({ bookedElsewhere: false });
-  const closures = require('../models/establishmentClosuresModel');
+  const closures = require('../domains/calendar/models/establishmentClosuresModel');
   const original = closures.findCoveringClosure;
   closures.findCoveringClosure = () => ({ label: 'Travaux', startDate: '2027-03-01', endDate: '2027-03-20' });
   try {

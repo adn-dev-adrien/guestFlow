@@ -6,7 +6,7 @@ const Database = require('better-sqlite3');
 const fs = require('fs');
 const path = require('path');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 const MODES = { reversed: [1, 0], remits: [1, 1] };
 
 // 2 nights × 300 = 600 ; 2 guests free ; 20 €/guest/night ; 1,20 €/adult/night ; brut 650 (supplement 120 not in it: paid party 2).

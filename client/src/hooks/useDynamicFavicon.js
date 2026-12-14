@@ -24,7 +24,7 @@
  */
 
 import { useEffect } from 'react';
-import api from '../api';
+import { settingsApi } from '../services/settingsApi';
 import { setFavicon } from '../utils/setFavicon';
 
 export function useDynamicFavicon({ refreshKey, enabled = true } = {}) {
@@ -33,7 +33,7 @@ export function useDynamicFavicon({ refreshKey, enabled = true } = {}) {
     let cancelled = false;
     (async () => {
       try {
-        const settings = await api.getSettings();
+        const settings = await settingsApi.getSettings();
         if (cancelled) return;
         const logoPath = settings && settings.company && settings.company.logoPath;
         // updatedAt makes the cache-buster move every time settings are saved, which guarantees

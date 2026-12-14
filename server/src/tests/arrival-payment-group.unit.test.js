@@ -7,7 +7,7 @@ const assert = require('node:assert');
 
 const {
   buildGroup, parseGroup, groupCovers, serialiseGroup,
-} = require('../utils/arrivalPaymentGroup');
+} = require('../domains/reservations/utils/arrivalPaymentGroup');
 
 // specs/payments/single-payment-at-check-in.md rule 7
 test('buildGroup keeps the collection as it happened: date, means, amount, buckets', () => {

@@ -2,7 +2,7 @@
 // quote, so the public flows can refuse it and the fiche can warn.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calculateReservationQuote, hasUnpricedNights } = require('../utils/pricing');
+const { calculateReservationQuote, hasUnpricedNights } = require('../domains/pricing/utils/pricing');
 const { pricingAuditDb, STAY, storedNights } = require('./pricingAuditFixture');
 
 function mayOnly() {

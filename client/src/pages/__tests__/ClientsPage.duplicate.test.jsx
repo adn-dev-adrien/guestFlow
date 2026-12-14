@@ -10,9 +10,8 @@ import theme from '../../theme';
 
 const confirmMock = vi.fn();
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/clientsApi', () => ({
+  __esModule: true, clientsApi: {
     getClientsDirectory: vi.fn(),
     getClient: vi.fn(),
     getClientDeleteImpact: vi.fn(),
@@ -28,9 +27,11 @@ vi.mock('../../components/DialogProvider', () => ({
   useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }),
 }));
 
-import api from '../../api';
+import { clientsApi } from '../../services/clientsApi';
 import ClientsPage from '../ClientsPage';
 import { directoryPayload } from './clientsDirectoryFixtures';
+
+const api = { ...clientsApi };
 
 function existsError() {
   const err = new Error('Client existant : Camille Revue (camille@example.fr).');

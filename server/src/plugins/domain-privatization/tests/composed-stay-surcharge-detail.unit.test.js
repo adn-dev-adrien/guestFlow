@@ -8,8 +8,8 @@ const { requirePlugins, applyPluginSchema } = require('../../sdk/testing');
 
 if (requirePlugins(['domain-privatization'])) {
   const fx = require('./composedStayFixture');
-  const { generateDevisPdf } = require('../../../utils/devisPdf');
-  const { compositionRows } = require('../../../utils/devisPdf').__test;
+  const { generateDevisPdf } = require('../../../domains/devis/utils/devisPdf');
+  const { compositionRows } = require('../../../domains/devis/utils/devisPdf').__test;
   const { MIGRATIONS } = require('../migrations');
 
   test.afterEach(fx.unregister);

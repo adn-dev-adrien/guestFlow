@@ -1,4 +1,4 @@
-const { todayIso: localTodayIso, localIsoDate } = require('../utils/localDate');
+const { todayIso: localTodayIso, localIsoDate } = require('../shared/localDate');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
@@ -7,7 +7,7 @@ const Database = require('better-sqlite3');
 // (Σ total de séjour, Jan 1 → today, filtered by property) plus `revenueByProperty` enriched with
 // `revenueHt`. Both are seeded from the properties table (a logement with no reservation appears at
 // 0 in the payload) and sorted revenue desc, ties broken by name.
-const financeModel = require('../models/financeModel');
+const financeModel = require('../domains/finance/models/financeModel');
 
 const DDL = `
   CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL DEFAULT 10);

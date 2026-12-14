@@ -6,12 +6,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
-const { oneLineAddress } = require('../utils/oneLineAddress');
-const sequence = require('../utils/guestEmailSequenceTemplates');
-const { buildStayContent } = require('../utils/stayContentContext');
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
-const { buildSessionInvitation } = require('../utils/sessionInvitation');
-const { houseVars } = require('../utils/outsideMailTemplates');
+const { oneLineAddress } = require('../domains/catalogue/utils/oneLineAddress');
+const sequence = require('../domains/emails/utils/guestEmailSequenceTemplates');
+const { buildStayContent } = require('../domains/emails/utils/stayContentContext');
+const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { buildSessionInvitation } = require('../domains/reservations/utils/sessionInvitation');
+const { houseVars } = require('../domains/emails/utils/outsideMailTemplates');
 
 const { sessionFacts } = optionalPlugin(() => require('../plugins/hourly-resources/sessionFacts'));
 const { useFacts } = optionalPlugin(() => require('../plugins/gift-vouchers/useFacts'));

@@ -5,9 +5,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { freshDb } = require('./guestEmailSequenceFixtures');
-const { applyProductisationSchema } = require('../utils/productisationMigration');
-const { buildController } = require('../controllers/onboardingController');
-const propertiesModelModule = require('../models/propertiesModel');
+const { applyProductisationSchema } = require('./helpers/solioProductisation');
+const { buildController } = require('../domains/settings/controllers/onboardingController');
+const propertiesModelModule = require('../domains/catalogue/models/propertiesModel');
 
 function call(handler, req) {
   return new Promise((resolve) => {

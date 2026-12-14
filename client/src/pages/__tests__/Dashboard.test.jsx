@@ -16,14 +16,9 @@ import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getPlanningToday: vi.fn(),
-    getAttention: vi.fn(),
-    markPayment: vi.fn(),
-  },
-}));
+vi.mock('../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getPlanningToday: vi.fn() } }));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getAttention: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
 // specs/sas/reception-role-checkin-only.md — Dashboard branches on the current user's roles. Mock the
 // auth hook (mutable so a test can flip to a reception-only session).
@@ -40,7 +35,8 @@ vi.mock('react-router', async (importOriginal) => {
 // The cumulative calendar has its own suite.
 vi.mock('../../components/CumulativeMonthCalendar', () => ({ __esModule: true, default: () => <div>CUMULATIVE_CALENDAR</div> }));
 
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
+import { dashboardApi } from '../../services/dashboardApi';
 import Dashboard from '../Dashboard';
 import { localIsoToday } from '../../utils/isoDay';
 import { dayLists as serverDay } from './dashboardFixtures';
@@ -61,12 +57,12 @@ const dayLists = (lists = {}) => serverDay({ today: localIsoToday(), ...lists })
 beforeEach(() => {
   mockAuth.user = { roles: ['admin'] };
   navigateSpy.mockReset();
-  api.getPlanningToday.mockReset().mockResolvedValue(dayLists());
-  api.getAttention.mockReset().mockResolvedValue({ pinned: [], items: [], total: 0 });
+  calendarApi.getPlanningToday.mockReset().mockResolvedValue(dayLists());
+  dashboardApi.getAttention.mockReset().mockResolvedValue({ pinned: [], items: [], total: 0 });
 });
 
 test('a rejected loader shows the retryable ErrorAlert instead of a stuck page', async () => {
-  api.getPlanningToday.mockRejectedValue(new Error('boom'));
+  calendarApi.getPlanningToday.mockRejectedValue(new Error('boom'));
   renderPage();
   expect(await screen.findByText('Impossible de charger le tableau de bord.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
@@ -76,7 +72,7 @@ test('a rejected loader shows the retryable ErrorAlert instead of a stuck page',
 
 test('the initial load shows the shared LoadingState (aria-busy)', async () => {
   let resolveList;
-  api.getPlanningToday.mockReturnValue(new Promise((resolve) => { resolveList = resolve; }));
+  calendarApi.getPlanningToday.mockReturnValue(new Promise((resolve) => { resolveList = resolve; }));
   renderPage();
   expect(document.querySelector('[aria-busy="true"]')).toBeInTheDocument();
   resolveList(dayLists());
@@ -95,7 +91,7 @@ describe('« Paiements » column (specs/planning/dashboard-collection-alert.md)'
   };
 
   function mountArrival(operationalCollection) {
-    api.getPlanningToday.mockReset().mockResolvedValue(dayLists({ arrivals: [{ ...base, operationalCollection }] }));
+    calendarApi.getPlanningToday.mockReset().mockResolvedValue(dayLists({ arrivals: [{ ...base, operationalCollection }] }));
     return renderPage();
   }
 
@@ -128,7 +124,7 @@ describe('« Paiements » column (specs/planning/dashboard-collection-alert.md)'
 
   // specs/design-system/ds-components.md rule 25 — « Lit bébé ×1 », accent and multiplication sign included.
   test('a baby bed reads « Lit bébé ×1 »', async () => {
-    api.getPlanningToday.mockReset().mockResolvedValue(dayLists({ arrivals: [{ ...base, babyBeds: 1 }] }));
+    calendarApi.getPlanningToday.mockReset().mockResolvedValue(dayLists({ arrivals: [{ ...base, babyBeds: 1 }] }));
     renderPage();
     expect((await screen.findAllByText(/Lit bébé ×1/)).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Lit bebe/)).not.toBeInTheDocument();
@@ -158,7 +154,7 @@ describe('reception-only home (specs/sas/reception-role-checkin-only.md §3.3)',
 
   beforeEach(() => {
     mockAuth.user = { roles: ['reception'], enabledPlugins: ['sas'] };
-    api.getPlanningToday.mockReset().mockResolvedValue(dayLists({ arrivals: [arrival] }));
+    calendarApi.getPlanningToday.mockReset().mockResolvedValue(dayLists({ arrivals: [arrival] }));
   });
 
   test('shows the day\'s events but drops the attention subjects, the payments and the month calendar', async () => {
@@ -168,7 +164,7 @@ describe('reception-only home (specs/sas/reception-role-checkin-only.md §3.3)',
     expect(screen.getByText(/Caution NON/)).toBeInTheDocument();
     // Finance + admin chrome are gone — no « À traiter », not even a call for it.
     expect(screen.queryByText('À traiter')).not.toBeInTheDocument();
-    expect(api.getAttention).not.toHaveBeenCalled();
+    expect(dashboardApi.getAttention).not.toHaveBeenCalled();
     expect(screen.queryByText(/Complément à encaisser|Solde dû/)).not.toBeInTheDocument();
     expect(screen.queryByText('CUMULATIVE_CALENDAR')).not.toBeInTheDocument();
   });
@@ -195,7 +191,7 @@ describe('reception-only home (specs/sas/reception-role-checkin-only.md §3.3)',
 test('rule 4 — the one list shows departures before arrivals at the same moment, in the order the server sent (issue #427)', async () => {
   // specs/planning/dashboard-upcoming-events.md rule 4 — the client renders the server's order; the departures come first on a day with no bath.
   const stay = { id: 1, startDate: localIsoToday(), endDate: localIsoToday(), firstName: 'Anne', lastName: 'Départ', propertyName: 'Gîte', options: [], resources: [], cautionAmount: 0 };
-  api.getPlanningToday.mockResolvedValue(dayLists({ departures: [stay], arrivals: [{ ...stay, id: 2, firstName: 'Bob', lastName: 'Arrivée' }] }));
+  calendarApi.getPlanningToday.mockResolvedValue(dayLists({ departures: [stay], arrivals: [{ ...stay, id: 2, firstName: 'Bob', lastName: 'Arrivée' }] }));
   renderPage();
   const departure = await screen.findByText('Anne Départ');
   const arrival = await screen.findByText('Bob Arrivée');

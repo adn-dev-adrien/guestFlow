@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { serializeCsv, SEPARATOR, UTF8_BOM, __test } = require('../utils/csv');
+const { serializeCsv, SEPARATOR, UTF8_BOM, __test } = require('../shared/csv');
 const { escapeCell, formatNumber } = __test;
 
 // French-Excel CSV: `;` separator, UTF-8 BOM, comma decimals on numbers, `""` escaping for strings

@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { addOption, db, isoPlus, openOrdering, seedStay, sell } = fx;
-const { wallClockToDate } = require('../../../utils/stayWindow');
+const { wallClockToDate } = require('../../../domains/reservations/utils/stayWindow');
 
 const MEAD = addOption({ id: 964, title: 'Hydromel doux', price: 6 });
 sell('option', MEAD, { maxQuantity: 5 });

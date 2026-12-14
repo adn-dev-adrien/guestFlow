@@ -6,16 +6,16 @@ import { vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../api', () => ({ __esModule: true, default: { logSupportPage: vi.fn() } }));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { logSupportPage: vi.fn() } }));
 let currentUser;
 const logout = vi.fn();
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: currentUser, logout }) }));
 
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 import SupportSessionBar from '../SupportSessionBar';
 
 beforeEach(() => {
-  api.logSupportPage.mockReset().mockResolvedValue(null);
+  settingsApi.logSupportPage.mockReset().mockResolvedValue(null);
 });
 
 test('rule 16 — the red bar names the expiry, in Paris time', async () => {
@@ -24,12 +24,12 @@ test('rule 16 — the red bar names the expiry, in Paris time', async () => {
   const bar = screen.getByTestId('support-session-bar');
   expect(bar.textContent).toContain('Session support — jusqu’au 09/10 14:05');
   expect(screen.getByRole('button', { name: 'Quitter' })).toBeTruthy();
-  await waitFor(() => expect(api.logSupportPage).toHaveBeenCalledWith('/planning?d=1'));
+  await waitFor(() => expect(settingsApi.logSupportPage).toHaveBeenCalledWith('/planning?d=1'));
 });
 
 test('rule 16 — nothing in a customer\'s own session', () => {
   currentUser = { id: 1, roles: ['admin'], supportSession: null };
   render(<MemoryRouter><SupportSessionBar /></MemoryRouter>);
   expect(screen.queryByTestId('support-session-bar')).toBeNull();
-  expect(api.logSupportPage).not.toHaveBeenCalled();
+  expect(settingsApi.logSupportPage).not.toHaveBeenCalled();
 });

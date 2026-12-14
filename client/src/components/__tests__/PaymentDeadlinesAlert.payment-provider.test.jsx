@@ -10,18 +10,11 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import DialogProvider from '../DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getPaymentDeadlines: vi.fn(),
-    snoozePaymentDeadline: vi.fn(),
-    remindPaymentDeadline: vi.fn(),
-    cancelReservation: vi.fn(),
-    getCancellationPreview: vi.fn(),
-  },
-}));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getPaymentDeadlines: vi.fn(), snoozePaymentDeadline: vi.fn(), remindPaymentDeadline: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { cancelReservation: vi.fn(), getCancellationPreview: vi.fn() } }));
 
-import api from '../../api';
+import { dashboardApi } from '../../services/dashboardApi';
+import { reservationsApi } from '../../services/reservationsApi';
 import PaymentDeadlinesAlert from '../PaymentDeadlinesAlert';
 
 // The home's subject this card draws (specs/planning/shell-and-home-day-first.md rule 6 — server-made).
@@ -55,7 +48,7 @@ const renderCard = () => render(<DialogProvider><PaymentDeadlinesAlert attention
 beforeEach(() => vi.clearAllMocks());
 
 test('rule 5 — without a payment provider the row keeps « Reporter » and loses « Relancer »', async () => {
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [{ ...ROW, remindType: null }] });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [{ ...ROW, remindType: null }] });
   renderCard();
   expect(await screen.findByRole('button', { name: 'Reporter' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Relancer' })).not.toBeInTheDocument();
@@ -63,9 +56,9 @@ test('rule 5 — without a payment provider the row keeps « Reporter » and los
 
 test('rule 9 — a link the provider still accepts is named after the cancellation', async () => {
   const warning = 'Lien de paiement encore actif chez Qonto : à désactiver depuis Qonto.';
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [ROW] });
-  api.getCancellationPreview.mockResolvedValue({ cancellationReason: 'unpaid_balance', retainedDepositAmount: 274, indemnityAmount: 274, writtenOffBalance: 640 });
-  api.cancelReservation.mockResolvedValue({ ok: true, retainedDepositAmount: 120, indemnityAmount: 120, paymentLinksNotDeactivated: 1, paymentLinksWarning: warning });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [ROW] });
+  reservationsApi.getCancellationPreview.mockResolvedValue({ cancellationReason: 'unpaid_balance', retainedDepositAmount: 274, indemnityAmount: 274, writtenOffBalance: 640 });
+  reservationsApi.cancelReservation.mockResolvedValue({ ok: true, retainedDepositAmount: 120, indemnityAmount: 120, paymentLinksNotDeactivated: 1, paymentLinksWarning: warning });
   renderCard();
   await userEvent.click(await screen.findByRole('button', { name: 'Annuler le séjour' }));
   const dialog = await screen.findByRole('dialog');

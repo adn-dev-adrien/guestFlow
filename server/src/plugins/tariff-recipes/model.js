@@ -1,6 +1,6 @@
 /**
  * Tariff recipe — diff and transactional apply against a property's pricing rules
- * (specs/tariff-recipes/spec.md §3.2 rules 7-12).
+ * (specs/pricing/tariff-recipes.md §3.2 rules 7-12).
  *
  * Guarantees, each one a spec rule made mechanical:
  *  - rule 9  — a `pricing_rules` row with `seasonKey IS NULL` is manual: never a target, and its
@@ -31,7 +31,7 @@ function roundOrNull(value) {
   return Number.isFinite(n) ? roundMoneyStrict(n) : null;
 }
 
-// specs/tariff-recipes/spec.md §3 rule 64 — what the recipe's `extraGuest` block asks of the property.
+// specs/pricing/tariff-recipes.md §3 rule 64 — what the recipe's `extraGuest` block asks of the property.
 // A tier table only bills per night, so tiers without a declared unit mean `per_night`.
 function desiredExtraGuestConfig(extraGuest) {
   if (!extraGuest || typeof extraGuest !== 'object') return {};
@@ -76,10 +76,10 @@ function parseRanges(raw) {
 // Stable signature of a range, override keys included — what "same range" means in the diff.
 //
 // `seasonMinNights` matters: the WRITE path drops a per-range `minNights` equal to the season default
-// (a range that merely restates the default inherits instead — specs/pricing-min-nights-per-range.md).
+// (a range that merely restates the default inherits instead — specs/pricing/pricing-min-nights-per-range.md).
 // Comparing an unstripped desired range against a stripped stored one made the diff report the same
 // dates as removed AND added on every run, so « re-applying without a change writes nothing »
-// (specs/tariff-recipes/spec.md rule 11) quietly stopped holding. Normalising here keeps the diff
+// (specs/pricing/tariff-recipes.md rule 11) quietly stopped holding. Normalising here keeps the diff
 // comparing what will actually be stored.
 function rangeSignature(range, seasonMinNights = null) {
   const min = range.minNights ?? '';
@@ -199,23 +199,14 @@ function createTariffRecipeModel(database, recipeStore) {
     return changes;
   }
 
-  // Rule 62 — recipe-owned, like the welcome pack: only the fields the recipe declares are written.
-  // Direct SQL on purpose, as for the range reset above: the plugin must not need a core method newer
-  // than the GuestFlow versions its manifest accepts.
-  function writeExtraGuestConfig(propertyId, { unit, includedGuests }) {
-    if (unit !== undefined) {
-      database.prepare("UPDATE properties SET extraGuestPriceUnit = ?, updatedAt = datetime('now') WHERE id = ?")
-        .run(unit === 'per_night' ? 'per_night' : 'per_stay', propertyId);
-    }
-    if (includedGuests !== undefined) {
-      database.prepare("UPDATE properties SET basePriceIncludedGuests = ?, updatedAt = datetime('now') WHERE id = ?")
-        .run(Math.max(0, Math.trunc(Number(includedGuests) || 0)), propertyId);
-    }
+  // Rule 62 — recipe-owned, like the welcome pack: only the fields the recipe declares are written, by the catalogue's owner.
+  function writeExtraGuestConfig(propertyId, config) {
+    sdk.core.catalogue.setExtraGuestConfig(database, propertyId, config);
   }
 
   function preview(propertyId, recipeId) {
     const warnings = [];
-    // specs/tariff-recipes/spec.md §3.2 rule 9ter — every date the recipe could NOT write is
+    // specs/pricing/tariff-recipes.md §3.2 rule 9ter — every date the recipe could NOT write is
     // recorded here (not merely mentioned in a warning string) so the UI can list it.
     const conflicts = [];
     let blocking = false;
@@ -377,7 +368,7 @@ function createTariffRecipeModel(database, recipeStore) {
       }
     }
 
-    // specs/tariff-recipe-platform-cleaning-fee.md rule 15 (supersedes rule 6) — a fee for a channel
+    // specs/pricing/tariff-recipe-platform-cleaning-fee.md rule 15 (supersedes rule 6) — a fee for a channel
     // this installation does not record is skipped, named in the preview, and the rest of the recipe
     // applies: a fresh install records only `direct`, and the shipped recipes must still apply there.
     // Re-applying once the channel exists picks the fee up (rule 11 sees it as a change).
@@ -441,11 +432,10 @@ function createTariffRecipeModel(database, recipeStore) {
         propertiesModel.deletePricingRule(Number(propertyId), season.ruleId);
       }
       // 2. Clear the recipe-owned targets' ranges so the rewrite can't transiently overlap itself
-      //    (old MID holding July while LOW takes its new ranges). Direct write on purpose — the
+      //    (old MID holding July while LOW takes its new ranges). Cleared directly on purpose — the
       //    final per-season writes below go through the model and its overlap validation.
       for (const season of diff.seasons.filter((s) => s.action === 'update')) {
-        database.prepare("UPDATE pricing_rules SET dateRanges = '[]', startDate = NULL, endDate = NULL WHERE id = ? AND propertyId = ?")
-          .run(season.ruleId, Number(propertyId));
+        sdk.core.catalogue.clearSeasonRanges(database, propertyId, season.ruleId);
       }
       // 3. Final writes through the model (overlap validation runs against manual seasons).
       for (const season of diff.seasons) {
@@ -471,7 +461,7 @@ function createTariffRecipeModel(database, recipeStore) {
     propertiesModel.setPlatformCleaningFees(Number(propertyId), diff.cleaningFees);
     writeExtraGuestConfig(Number(propertyId), desiredExtraGuestConfig(recipe?.extraGuest));
 
-    // specs/tariff-change-journal.md rule 5 — date the change, and only a real one. An apply that
+    // specs/pricing/tariff-change-journal.md rule 5 — date the change, and only a real one. An apply that
     // moves no season and adds no closure changed no tariff, so it writes nothing: a journal full of
     // no-ops cannot be read against reservations. Outside the transaction and never throwing —
     // losing a line of history must not roll back seasons that are already written.

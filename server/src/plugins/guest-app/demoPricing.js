@@ -9,6 +9,7 @@
  * adapters during a demo quote, order and read, and fails the day the core's quote starts to reach outside.
  */
 
+const sdk = require('../sdk');
 const { parisDate } = require('./currentStay');
 
 const ROLLBACK = Symbol('demo-pricing-rollback');
@@ -19,24 +20,22 @@ function buildDemoPricing({ db, sale }) {
     let result;
     try {
       db().transaction(() => {
-        const clientId = Number(db().prepare('INSERT INTO clients (firstName, lastName, email) VALUES (?, ?, ?)')
-          .run(stay.clientFirstName, stay.clientLastName, 'demo@example.invalid').lastInsertRowid);
-        const started = stay.startDate <= parisDate(at);
-        const reservationId = Number(db().prepare(`
-          INSERT INTO reservations
-            (propertyId, clientId, startDate, endDate, adults, children, teens, babies, platform, totalPrice,
-             discountPercent, finalPrice, depositAmount, balanceAmount, depositDisabled, touristTaxTotal, kind,
-             checkInDone, checkInTime, checkOutTime, singleBeds, doubleBeds, babyBeds, endOfStayComplementPaid,
-             cautionAmount, balanceDueDate, balancePaid, reservationNumber)
-          VALUES (?, ?, ?, ?, ?, 0, 0, 0, ?, 0, 0, 0, 0, 0, 1, 0, 'reservation', ?, ?, ?, 0, 0, 0, 0, 0, ?, 1, ?)
-        `).run(stay.propertyId, clientId, stay.startDate, stay.endDate, stay.adults, stay.platform, started ? 1 : 0,
-          stay.checkInTime || '15:00', stay.checkOutTime || '11:00', stay.startDate, `DEMO-${Date.now()}`).lastInsertRowid);
+        const clientId = sdk.core.clients.insertDemoClient(db(), { firstName: stay.clientFirstName, lastName: stay.clientLastName, email: 'demo@example.invalid' });
         // The lodging's own night rate, so a surcharge proportional to it (an early arrival) is shown as it would cost; 0 where the lodging has no tariff.
         const rate = db().prepare('SELECT pricePerNight FROM pricing_rules WHERE propertyId = ? ORDER BY id LIMIT 1').get(stay.propertyId);
-        const nights = db().prepare("INSERT INTO reservation_nights (reservationId, date, seasonLabel, pricingMode, price) VALUES (?, ?, 'Base', 'night', ?)");
-        for (let day = Date.parse(`${stay.startDate}T00:00:00Z`); day < Date.parse(`${stay.endDate}T00:00:00Z`); day += 86400000) {
-          nights.run(reservationId, new Date(day).toISOString().slice(0, 10), rate ? Number(rate.pricePerNight) || 0 : 0);
-        }
+        const reservationId = sdk.core.reservations.insertDemoStay(db(), {
+          propertyId: stay.propertyId,
+          clientId,
+          startDate: stay.startDate,
+          endDate: stay.endDate,
+          adults: stay.adults,
+          platform: stay.platform,
+          started: stay.startDate <= parisDate(at),
+          checkInTime: stay.checkInTime || '15:00',
+          checkOutTime: stay.checkOutTime || '11:00',
+          reservationNumber: `DEMO-${Date.now()}`,
+          nightRate: rate ? Number(rate.pricePerNight) || 0 : 0,
+        });
         result = fn(reservationId);
         throw ROLLBACK;
       })();

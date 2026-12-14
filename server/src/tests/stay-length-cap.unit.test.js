@@ -6,8 +6,8 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
-const devisController = require('../controllers/devisController');
-const { MAX_STAY_NIGHTS, stayDatesRefusal } = require('../utils/stayDates');
+const devisController = require('../domains/devis/controllers/devisController');
+const { MAX_STAY_NIGHTS, stayDatesRefusal } = require('../domains/reservations/utils/stayDates');
 
 const TOO_LONG = 'Séjour trop long.';
 const FAST_MS = 500;

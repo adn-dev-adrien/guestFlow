@@ -1,8 +1,6 @@
 // specs/planning/calendar-property-parity.md rules 22-24 — the stays the removed « platform disabled » filter used to
-// hide are not all duplicates. The one-shot migration sets aside only the true copies (a hidden stay
-// overlapping a visible stay of the same logement, carrying no money), audits it, and the other hidden
-// stays simply reappear. A stay set aside leaves every read, the iCal sync never resurrects it, and
-// « Rétablir » undoes it when its dates are still free.
+// hide are not all duplicates. A stay set aside as a duplicate names its keeper and is audited, it leaves every read,
+// the iCal sync never resurrects it, and « Rétablir » undoes it when its dates are still free.
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
@@ -10,15 +8,14 @@ const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const calendarModel = require('../models/calendarModel');
-const reservationsModel = require('../models/reservationsModel');
+const calendarModel = require('../domains/calendar/models/calendarModel');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
 const { globalFetch } = require('./icalFetchFixture');
-const propertyIcalModel = require('../models/propertyIcalModel').buildModel(require('../database'), { fetchImpl: globalFetch });
+const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel').buildModel(require('../database'), { fetchImpl: globalFetch });
 const accountingModelFactory = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
-const reservationsController = require('../controllers/reservationsController');
-const { findCandidates, setAsideDuplicates, REASON } = require('../utils/supersededDuplicates');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const reservationsController = require('../domains/reservations/controllers/reservationsController');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 // The future stays hang on a day 370 days out (specs/tech/server-test-isolation.md rule 6): `day(n)` is n days after
 // it, `compact(n)` the same day as an iCal DATE.
@@ -71,30 +68,19 @@ stay(32, 2, `${Y}-06-01`, `${Y}-06-03`);
 const YEAR = { from: `${Y}-01-01`, to: `${Y}-12-31` };
 const allSet = (propertyId) => ids(calendarModel.listRange({ from: YEAR.from, to: YEAR.to, propertyId }).stays);
 
-test('rule 23 — the old filter hides 10 Granja stays; only the one overlapping a visible stay is a duplicate', () => {
-  const found = findCandidates(db);
-  assert.deepEqual(found.superseded, [{ id: 22279, byReservationId: 14 }]);
-  assert.deepEqual(found.keptVisible.sort((a, b) => a - b), ISOLATED);
-  assert.deepEqual(found.conflicts, []);
-});
-
-test('rule 23-24 — the migration sets the duplicate aside, names its keeper, and audits it', () => {
-  const before = { granja: allSet(1), all: ids(calendarModel.listRange({ from: YEAR.from, to: YEAR.to }).stays) };
-  assert.equal(before.granja.length, 11, 'the new calendar already shows everything, the duplicate included');
-  const found = setAsideDuplicates(db);
-  assert.deepEqual(found.superseded.map((s) => s.id), [22279]);
-  const row = db.prepare('SELECT kind, supersededByReservationId, supersededReason, supersededAt FROM reservations WHERE id = 22279').get();
-  assert.equal(row.kind, 'superseded');
-  assert.equal(row.supersededByReservationId, 14);
-  assert.equal(row.supersededReason, REASON);
-  assert.equal(JSON.parse(historyOf(22279)[0].changedFields).find((f) => f.field === 'supersededReason').toText, "Copie d'un séjour visible");
-  assert.ok(row.supersededAt);
-  const [event] = historyOf(22279);
-  assert.equal(event.eventType, 'superseded');
-  const fields = JSON.parse(event.changedFields);
-  assert.deepEqual(fields.map((f) => f.field), ['kind', 'supersededByReservationId', 'supersededReason', 'actor']);
-  assert.equal(fields.find((f) => f.field === 'actor').toText, 'migration');
-  assert.match(fields.find((f) => f.field === 'supersededByReservationId').toText, /202600014/);
+// The copy the boot pass of the release that removed the filter set aside: stored data from then on, read by everything below.
+test('rule 23-24 — a copy set aside by that pass names its keeper and keeps its audit entry', () => {
+  assert.equal(allSet(1).length, 11, 'the calendar shows everything, the duplicate included');
+  db.prepare("UPDATE reservations SET kind = 'superseded', supersededByReservationId = 14, supersededReason = 'disabled-source-duplicate', supersededAt = datetime('now') WHERE id = 22279").run();
+  db.prepare("INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (22279, 'superseded', ?)").run(JSON.stringify([
+    { field: 'kind', label: 'Statut', fromText: 'Réservation', toText: 'Doublon écarté' },
+    { field: 'supersededByReservationId', label: 'Doublon de', fromText: null, toText: 'Réservation 202600014' },
+    { field: 'supersededReason', label: 'Motif', fromText: null, toText: "Copie d'un séjour visible" },
+    { field: 'actor', label: 'Auteur', fromText: null, toText: 'migration' },
+  ]));
+  assert.equal(kindOf(22279), 'superseded');
+  assert.deepEqual(allSet(1).filter((id) => id === 22279), []);
+  assert.equal(historyOf(22279)[0].eventType, 'superseded');
 });
 
 test('rule 23 — prod-shaped fixture: every calendar shows today\'s set plus the isolated stays, minus the duplicate', () => {
@@ -102,75 +88,6 @@ test('rule 23 — prod-shaped fixture: every calendar shows today\'s set plus th
   assert.deepEqual(allSet(2), [30, 31, 32]);
   const general = ids(calendarModel.listRange({ from: YEAR.from, to: YEAR.to }).stays);
   assert.deepEqual(general, [...allSet(1), ...allSet(2)].sort((a, b) => a - b), 'both calendars agree');
-});
-
-test('rule 23 — a second boot changes nothing', () => {
-  const again = setAsideDuplicates(db);
-  assert.deepEqual(again.superseded, []);
-  assert.equal(historyOf(22279).length, 1, 'no second audit entry');
-  assert.ok(db.prepare("SELECT 1 FROM migrations WHERE name = 'calendar_parity_superseded_v1'").get(), 'the boot recorded the migration');
-});
-
-test('rule 26 — a hidden duplicate carrying money is left untouched and both stays are flagged for the operator', () => {
-  stay(40, 2, `${Y}-08-05`, `${Y}-08-08`, { platform: 'direct' });
-  stay(41, 2, `${Y}-08-06`, `${Y}-08-09`, { platform: 'Lodgify', balancePaid: 1 });
-  const found = setAsideDuplicates(db);
-  assert.ok(found.conflicts.some((c) => c.id === 41 && c.otherId === 40 && c.why === 'paid'));
-  assert.equal(kindOf(41), 'reservation');
-  for (const id of [40, 41]) {
-    assert.ok(db.prepare('SELECT bookingConflictAt FROM reservations WHERE id = ?').get(id).bookingConflictAt, `stay ${id} carries the conflict marker`);
-  }
-  assert.equal(historyOf(41).at(-1).eventType, 'update');
-});
-
-test('rule 23 — a paid payment link or a paid installment also counts as money', () => {
-  const keeper = stay(50, 2, `${Y}-09-05`, `${Y}-09-08`, { platform: 'direct' });
-  const withLink = stay(51, 2, `${Y}-09-06`, `${Y}-09-09`, { platform: 'Lodgify' });
-  const withInstallment = stay(52, 2, `${Y}-09-04`, `${Y}-09-07`, { platform: 'Lodgify' });
-  db.prepare(`INSERT INTO payment_links (reservationId, type, url, status, paidAt) VALUES (?, 'balance', 'x', 'paid', '${Y}-08-01')`).run(withLink);
-  db.prepare('INSERT INTO reservation_installments (reservationId, number, dueDate, amountCents, paid) VALUES (?, 1, ?, 1000, 1)').run(withInstallment, `${Y}-08-01`);
-  const found = findCandidates(db);
-  const paid = found.conflicts.filter((c) => c.why === 'paid').map((c) => c.id);
-  assert.ok(paid.includes(withLink) && paid.includes(withInstallment));
-  assert.ok(!found.superseded.some((s) => s.byReservationId === keeper));
-});
-
-test('rule 26 — two hidden stays on the same nights are not set aside: both are flagged, never both silently visible', () => {
-  stay(60, 1, `${Y}-11-01`, `${Y}-11-06`, { platform: 'Lodgify' });
-  stay(61, 1, `${Y}-11-04`, `${Y}-11-08`, { platform: 'Lodgify' });
-  const found = setAsideDuplicates(db);
-  assert.ok(found.conflicts.some((c) => c.why === 'hidden-overlap'));
-  assert.ok(found.flagged.includes(60) && found.flagged.includes(61));
-  assert.equal(kindOf(60), 'reservation');
-  assert.equal(kindOf(61), 'reservation');
-  assert.ok(db.prepare('SELECT bookingConflictAt FROM reservations WHERE id = 60').get().bookingConflictAt);
-});
-
-test('rule 26 — a hidden stay LONGER than the visible one it overlaps is not set aside (it would free nights): flagged instead', () => {
-  stay(80, 1, `${Y}-06-10`, `${Y}-06-18`, { platform: 'direct' });
-  stay(81, 1, `${Y}-06-09`, `${Y}-06-21`, { platform: 'Lodgify' });
-  const found = setAsideDuplicates(db);
-  assert.ok(found.conflicts.some((c) => c.id === 81 && c.otherId === 80 && c.why === 'longer'));
-  assert.equal(kindOf(81), 'reservation');
-  assert.ok(db.prepare('SELECT bookingConflictAt FROM reservations WHERE id = 80').get().bookingConflictAt);
-});
-
-test('rule 26 — a hidden stay one night longer than its keeper is flagged, never set aside (audit 2026-10-28)', () => {
-  stay(90, 1, `${Y}-09-13`, `${Y}-09-16`, { platform: 'direct' });
-  stay(91, 1, `${Y}-09-13`, `${Y}-09-17`, { platform: 'Lodgify' });
-  stay(92, 1, `${Y}-09-12`, `${Y}-09-16`, { platform: 'Lodgify' });
-  const found = findCandidates(db);
-  assert.ok(found.conflicts.some((c) => c.id === 91 && c.otherId === 90 && c.why === 'longer'), 'one night after');
-  assert.ok(found.conflicts.some((c) => c.id === 92 && c.otherId === 90 && c.why === 'longer'), 'one night before');
-  assert.deepEqual(found.superseded.filter((s) => s.id === 91 || s.id === 92), []);
-});
-
-test('rule 26 — fully inside the keeper dates it is a copy; the keeper is the earliest overlap, by date not by id', () => {
-  stay(70, 1, `${Y}-12-02`, `${Y}-12-03`, { platform: 'Lodgify' });
-  stay(72, 1, `${Y}-12-01`, `${Y}-12-03`, { platform: 'direct' });
-  stay(71, 1, `${Y}-12-02`, `${Y}-12-04`, { platform: 'direct' });
-  const found = findCandidates(db);
-  assert.deepEqual(found.superseded.find((s) => s.id === 70), { id: 70, byReservationId: 72 });
 });
 
 test('rule 22 — a stay set aside is absent from the calendar, the lists, the availability and the books; search flags it', { skip: skipWithout(['accounting-export']) }, () => {

@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const { __test } = require('../controllers/reservationsController');
+const { __test } = require('../domains/reservations/controllers/reservationsController');
 
 const DAY = new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10);
 const inMinutes = (n) => new Date(Date.now() + n * 60000).toISOString();

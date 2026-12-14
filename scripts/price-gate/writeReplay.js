@@ -39,8 +39,8 @@ async function playWrites() {
   console.log = () => {};
   try {
     const money = require(path.join(serverSrc, 'tests', 'moneyLedgerFixture.js'));
-    const refundsController = require(path.join(serverSrc, 'controllers', 'refundsController.js'));
-    const cancellationController = require(path.join(serverSrc, 'controllers', 'reservationCancellationController.js'));
+    const refundsController = require(path.join(serverSrc, 'domains', 'finance', 'controllers', 'refundsController.js'));
+    const cancellationController = require(path.join(serverSrc, 'domains', 'reservations', 'controllers', 'reservationCancellationController.js'));
     const {
       db, controller, respond, inDays, rowOf, mark, ADMIN, TODAY, NO_ACOMPTE, WITH_ACOMPTE, S, D, forced, free, fiche, put, pay, register, storedEndOfStayPaid, ficheView,
     } = money;

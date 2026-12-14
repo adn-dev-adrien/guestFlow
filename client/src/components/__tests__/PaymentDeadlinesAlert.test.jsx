@@ -11,18 +11,11 @@ import { render, screen, waitFor, within, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import DialogProvider from '../DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getPaymentDeadlines: vi.fn(),
-    snoozePaymentDeadline: vi.fn(),
-    remindPaymentDeadline: vi.fn(),
-    cancelReservation: vi.fn(),
-    getCancellationPreview: vi.fn(),
-  },
-}));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getPaymentDeadlines: vi.fn(), snoozePaymentDeadline: vi.fn(), remindPaymentDeadline: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { cancelReservation: vi.fn(), getCancellationPreview: vi.fn() } }));
 
-import api from '../../api';
+import { dashboardApi } from '../../services/dashboardApi';
+import { reservationsApi } from '../../services/reservationsApi';
 import PaymentDeadlinesAlert from '../PaymentDeadlinesAlert';
 
 // The home's subject this card draws (specs/planning/shell-and-home-day-first.md rule 6 — server-made).
@@ -114,17 +107,17 @@ const renderCard = () => render(
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [] });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [] });
 });
 
 test('renders nothing when no deadline is missed', async () => {
   const { container } = renderCard();
-  await act(() => api.getPaymentDeadlines.mock.results.at(-1).value);
+  await act(() => dashboardApi.getPaymentDeadlines.mock.results.at(-1).value);
   expect(container.textContent).toBe('');
 });
 
 test('shows what is late, and what cancelling would keep', async () => {
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [CANCEL_DUE] });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [CANCEL_DUE] });
   renderCard();
   expect(await screen.findByText(/Échéances de paiement/)).toBeInTheDocument();
   expect(screen.getByText(/Marie Dupont/)).toBeInTheDocument();
@@ -134,41 +127,41 @@ test('shows what is late, and what cancelling would keep', async () => {
 });
 
 test('a late acompte offers no cancellation', async () => {
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [DEPOSIT_OVERDUE] });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [DEPOSIT_OVERDUE] });
   renderCard();
   expect(await screen.findByText(/Acompte en retard — 4 jours de retard/)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Annuler le séjour' })).not.toBeInTheDocument();
 });
 
 test('« Relancer » re-sends the request the server asked for', async () => {
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [DEPOSIT_OVERDUE] });
-  api.remindPaymentDeadline.mockResolvedValue({ sent: true });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [DEPOSIT_OVERDUE] });
+  dashboardApi.remindPaymentDeadline.mockResolvedValue({ sent: true });
   renderCard();
   await userEvent.click(await screen.findByRole('button', { name: 'Relancer' }));
-  await waitFor(() => expect(api.remindPaymentDeadline).toHaveBeenCalledWith(11, 'deposit'));
+  await waitFor(() => expect(dashboardApi.remindPaymentDeadline).toHaveBeenCalledWith(11, 'deposit'));
 });
 
 test('a client without an email cannot be reminded', async () => {
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [{ ...DEPOSIT_OVERDUE, canRemind: false }] });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [{ ...DEPOSIT_OVERDUE, canRemind: false }] });
   renderCard();
   expect(await screen.findByRole('button', { name: 'Relancer' })).toBeDisabled();
 });
 
 test('« Reporter » snoozes for a week and reloads', async () => {
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [CANCEL_DUE] });
-  api.snoozePaymentDeadline.mockResolvedValue({ ok: true, snoozedUntil: '2026-08-26' });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [CANCEL_DUE] });
+  dashboardApi.snoozePaymentDeadline.mockResolvedValue({ ok: true, snoozedUntil: '2026-08-26' });
   renderCard();
   await userEvent.click(await screen.findByRole('button', { name: 'Reporter' }));
-  await waitFor(() => expect(api.snoozePaymentDeadline).toHaveBeenCalledWith(10, 7));
-  expect(api.getPaymentDeadlines).toHaveBeenCalledTimes(2);
+  await waitFor(() => expect(dashboardApi.snoozePaymentDeadline).toHaveBeenCalledWith(10, 7));
+  expect(dashboardApi.getPaymentDeadlines).toHaveBeenCalledTimes(2);
 });
 
 // specs/payments/payment-schedule-and-cancellation.md rule 21 — l'annulation part de la LIGNE du tableau de
 // bord, et passe par le récapitulatif de la règle 22 avant d'être confirmée.
 test('cancelling goes through the confirmation dialog and its recap', async () => {
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [CANCEL_DUE] });
-  api.getCancellationPreview.mockResolvedValue({ cancellationReason: 'unpaid_balance', retainedDepositAmount: 274, indemnityAmount: 274, writtenOffBalance: 640 });
-  api.cancelReservation.mockResolvedValue({ ok: true, retainedDepositAmount: 274, indemnityAmount: 274 });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [CANCEL_DUE] });
+  reservationsApi.getCancellationPreview.mockResolvedValue({ cancellationReason: 'unpaid_balance', retainedDepositAmount: 274, indemnityAmount: 274, writtenOffBalance: 640 });
+  reservationsApi.cancelReservation.mockResolvedValue({ ok: true, retainedDepositAmount: 274, indemnityAmount: 274 });
   renderCard();
   await userEvent.click(await screen.findByRole('button', { name: 'Annuler le séjour' }));
 
@@ -180,14 +173,14 @@ test('cancelling goes through the confirmation dialog and its recap', async () =
   await userEvent.type(within(dialog).getByLabelText('Motif'), 'Sans nouvelles');
   await within(dialog).findByText('274,00 €');
   await userEvent.click(within(dialog).getByRole('button', { name: 'Annuler le séjour' }));
-  await waitFor(() => expect(api.cancelReservation).toHaveBeenCalledWith(10, {
+  await waitFor(() => expect(reservationsApi.cancelReservation).toHaveBeenCalledWith(10, {
     reason: 'Sans nouvelles', notifyClient: true,
   }));
 });
 
 // specs/platforms/platform-payout-due-date.md rule 19
 test('a late platform payout names the platform and offers no dunning, no cancellation', async () => {
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [PLATFORM_PAYOUT] });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [PLATFORM_PAYOUT] });
   renderCard();
   expect(await screen.findByText(/Virement plateforme en retard de 18 jours/)).toBeInTheDocument();
   expect(screen.getByText(/Sophie Bernard · Le Lodge · Airbnb/)).toBeInTheDocument();
@@ -200,7 +193,7 @@ test('a late platform payout names the platform and offers no dunning, no cancel
 });
 
 test('a direct row keeps its « Relancer » button alongside a platform one', async () => {
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [DEPOSIT_OVERDUE, PLATFORM_PAYOUT] });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [DEPOSIT_OVERDUE, PLATFORM_PAYOUT] });
   renderCard();
   await screen.findByText(/Virement plateforme en retard/);
   expect(screen.getAllByRole('button', { name: 'Relancer' })).toHaveLength(1);
@@ -209,7 +202,7 @@ test('a direct row keeps its « Relancer » button alongside a platform one', as
 
 // specs/platforms/platform-payout-due-date.md rule 30
 test('a booking whose amount was never entered asks for the data, and prints no figure', async () => {
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [AMOUNT_MISSING] });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [AMOUNT_MISSING] });
   renderCard();
   expect(await screen.findByText(/Montant de la plateforme jamais saisi/)).toBeInTheDocument();
   expect(screen.getByText(/Karim Belaid · Le Lodge · Abracadaroom/)).toBeInTheDocument();
@@ -238,7 +231,7 @@ const DEPOSIT_TO_REQUEST = {
 };
 
 test('a never-requested acompte reads as a to-do and offers « Envoyer la demande »', async () => {
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [DEPOSIT_TO_REQUEST] });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [DEPOSIT_TO_REQUEST] });
   renderCard();
 
   expect(await screen.findByText('Acompte à demander')).toBeInTheDocument();
@@ -249,24 +242,24 @@ test('a never-requested acompte reads as a to-do and offers « Envoyer la demand
 });
 
 test('« Envoyer la demande » posts the type the server named', async () => {
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [DEPOSIT_TO_REQUEST] });
-  api.remindPaymentDeadline.mockResolvedValue({ sent: true });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [DEPOSIT_TO_REQUEST] });
+  dashboardApi.remindPaymentDeadline.mockResolvedValue({ sent: true });
   renderCard();
 
   await userEvent.click(await screen.findByRole('button', { name: 'Envoyer la demande' }));
 
-  await waitFor(() => expect(api.remindPaymentDeadline).toHaveBeenCalledWith(12, 'deposit'));
+  await waitFor(() => expect(dashboardApi.remindPaymentDeadline).toHaveBeenCalledWith(12, 'deposit'));
 });
 
 test('a to-do past its deadline says how long the asking has waited, not that the guest is late', async () => {
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [{ ...DEPOSIT_TO_REQUEST, daysLate: 4 }] });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [{ ...DEPOSIT_TO_REQUEST, daysLate: 4 }] });
   renderCard();
 
   expect(await screen.findByText(/Acompte jamais demandé — échéance dépassée de 4 jours/)).toBeInTheDocument();
 });
 
 test('the title, count and « N en retard · M à demander » are the server’s (specs/planning/shell-and-home-day-first.md rule 6)', async () => {
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [CANCEL_DUE, DEPOSIT_TO_REQUEST] });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [CANCEL_DUE, DEPOSIT_TO_REQUEST] });
   renderCard();
 
   expect(await screen.findByText('Échéances de paiement')).toBeInTheDocument();

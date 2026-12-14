@@ -2,8 +2,8 @@
 // French captions, and the tax of the guests added after what a platform billed. No DB, plain objects.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const touristTax = require('../utils/pricing/touristTax');
-const pricing = require('../utils/pricing');
+const touristTax = require('../domains/pricing/utils/pricing/touristTax');
+const pricing = require('../domains/pricing/utils/pricing');
 
 const { computeTouristTaxBreakdown, resolveAddedGuestsTouristTax } = touristTax;
 const NBSP = ' ';

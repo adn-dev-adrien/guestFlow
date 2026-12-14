@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 test.mock.timers.enable({ apis: ['Date'], now: new Date('2026-06-15T10:00:00Z') });
 
 const { freshDb, insert, TODAY } = require('./financeDashboardFixture');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const daysAgo = (n) => addDaysToIsoDate(TODAY, -n);
 

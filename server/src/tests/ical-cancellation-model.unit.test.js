@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const icalCancellationModel = require('../models/icalCancellationModel');
+const icalCancellationModel = require('../domains/calendar/models/icalCancellationModel');
 
 // Pins the contract of the iCal cancellation approval model
 // (specs/platforms/ical-cancellation-approval.md §3, §4, §5).

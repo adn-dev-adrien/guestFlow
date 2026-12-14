@@ -27,22 +27,22 @@ test('rule 85 (lineFacts, allocations, refunds) — each row has its own key: th
   const id = stayWithTwoSales();
   const [first, second] = rowsOf(id);
   db.prepare('UPDATE reservation_options SET discountCents = 500 WHERE lineId = ?').run(second.lineId);
-  const facts = require('../models/ports/stayRepository').create(db).lineFacts(id);
+  const facts = require('../domains/reservations/ports/stayRepository').create(db).lineFacts(id);
   assert.equal(facts[`opt:${bath}`].lineId, first.lineId);
   assert.equal(facts[`opt:${bath}`].discountCents, 0);
   assert.equal(facts[`line:reservation_options:${second.lineId}`].discountCents, 500, 'the second row\'s fact is no longer dropped');
-  const { lineRefsByKey } = require('../utils/paymentAllocationsSync');
+  const { lineRefsByKey } = require('../domains/payments/utils/paymentAllocationsSync');
   const refs = lineRefsByKey(db, id);
   assert.equal(refs.get(`opt:${bath}`), `line:reservation_options:${first.lineId}`);
   assert.equal(refs.get(`line:reservation_options:${second.lineId}`), `line:reservation_options:${second.lineId}`);
-  const { isResourceKey } = require('../utils/pricing/lineKeys');
+  const { isResourceKey } = require('../domains/pricing/utils/pricing/lineKeys');
   assert.deepEqual(['res:3', 'line:reservation_resources:9', 'opt:3', 'line:reservation_options:9'].map(isResourceKey), [true, true, false, false]);
 });
 
 test('rule 85 (LINE: forceItemContribsCapture) — the stored split and the capture write each row its own share, never the last row\'s over the first', () => {
   const id = stayWithTwoSales();
   const [first, second] = rowsOf(id);
-  const { captureStoredSplit } = require('../utils/forceItemContribsCapture');
+  const { captureStoredSplit } = require('../domains/payments/utils/forceItemContribsCapture');
   db.prepare('UPDATE reservations SET depositAmount = 130, depositPaid = 1 WHERE id = ?').run(id);
   captureStoredSplit({ db, reservation: db.prepare('SELECT * FROM reservations WHERE id = ?').get(id), bucket: 'deposit' });
   const shares = Object.fromEntries(rowsOf(id).map((r) => [r.lineId, r.acompteContribTtc]));
@@ -52,7 +52,7 @@ test('rule 85 (LINE: forceItemContribsCapture) — the stored split and the capt
 });
 
 test('rule 85 (LINE: storedLineContribs) — a later sale takes the contribs of ITS stored row', () => {
-  const { withStoredLineContribs } = require('../utils/storedLineContribs');
+  const { withStoredLineContribs } = require('../domains/reservations/utils/storedLineContribs');
   const quote = { optionLines: [{ optionId: 5, totalPrice: 40 }, { optionId: 5, lineId: 9, lineKey: 'line:reservation_options:9', totalPrice: 90 }], resourceLines: [] };
   const stored = [{ lineId: 4, optionId: 5, acompteContribTtc: 10, soldeContribTtc: 30 }, { lineId: 9, optionId: 5, acompteContribTtc: 20, soldeContribTtc: 70 }];
   const out = withStoredLineContribs(quote, { lockedOptionLines: stored, lockedResourceLines: [] }).optionLines;
@@ -60,7 +60,7 @@ test('rule 85 (LINE: storedLineContribs) — a later sale takes the contribs of 
 });
 
 test('rule 85 (LINE: articleRowWhere) — one clause, one row: the first line, or the SAS-written one when asked, never both', () => {
-  const { articleRowWhere } = require('../utils/lineRowTarget');
+  const { articleRowWhere } = require('../domains/reservations/utils/lineRowTarget');
   const id = stayWithTwoSales();
   const [first, second] = rowsOf(id);
   db.prepare('UPDATE reservation_options SET sasArrivalOrigin = 1 WHERE lineId = ?').run(second.lineId);
@@ -81,7 +81,7 @@ test('rule 85 (LINE: reservationsModel) — the breakfast hour rewrites the mome
     VALUES (?, ?, 1, 8, 2, 'per_person_per_night', 16, ?)`);
   insert.run(id, breakfast, JSON.stringify([{ date: '2030-01-02', time: '08:00' }, { date: '2030-01-03', time: '08:00' }])); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
   insert.run(id, breakfast, JSON.stringify([{ date: '2030-01-04', time: '08:30' }])); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
-  require('../models/reservationsModel').commitArrivalSas(id, { breakfastTime: '09:15' });
+  require('../domains/reservations/models/reservationsModel').commitArrivalSas(id, { breakfastTime: '09:15' });
   const rows = db.prepare('SELECT cardOccurrences FROM reservation_options WHERE reservationId = ? AND optionId = ? ORDER BY lineId').all(id, breakfast)
     .map((r) => JSON.parse(r.cardOccurrences));
   assert.deepEqual(rows.map((list) => list.map((o) => [o.date, o.time])), [
@@ -96,11 +96,11 @@ test('rule 85 (LINE: reservationsModel) — offering an in-complement article re
   db.prepare('UPDATE reservations SET complementAmount = 130, complementPaid = 0 WHERE id = ?').run(id);
   const [first, second] = rowsOf(id).filter((r) => r.optionId === bath).map((r) => r.lineId);
   const refs = [{ kind: 'option', id: bath }, { kind: 'option', id: bath, lineId: second }];
-  require('../models/reservationsModel').commitArrivalSas(id, { offeredExtras: refs });
+  require('../domains/reservations/models/reservationsModel').commitArrivalSas(id, { offeredExtras: refs });
   const rows = db.prepare('SELECT offered, totalPrice FROM reservation_options WHERE reservationId = ? AND optionId = ? ORDER BY lineId').all(id, bath);
   assert.deepEqual(rows.map((r) => r.offered), [1, 1]);
   assert.deepEqual(rows.map((r) => r.totalPrice), [0, 0]);
-  require('../models/reservationsModel').commitArrivalSas(id, { offeredExtras: [] });
+  require('../domains/reservations/models/reservationsModel').commitArrivalSas(id, { offeredExtras: [] });
   const back = db.prepare('SELECT offered, totalPrice FROM reservation_options WHERE reservationId = ? AND optionId = ? ORDER BY lineId').all(id, bath);
   assert.deepEqual(back.map((r) => [r.offered, r.totalPrice]), [[0, 40], [0, 90]], 'each row gets ITS own price back, not the last row\'s over the first');
   assert.ok(first < second);
@@ -109,7 +109,7 @@ test('rule 85 (LINE: reservationsModel) — offering an in-complement article re
 test('rule 85 (LINE: reservationsModel) — the floors and the units of a locked fiche are read per line', () => {
   const id = stayWithTwoSales();
   const [first, second] = rowsOf(id);
-  const lines = require('../models/reservationsModel').readExtraLinesWithQuantity(id).filter((l) => l.optionId === bath);
+  const lines = require('../domains/reservations/models/reservationsModel').readExtraLinesWithQuantity(id).filter((l) => l.optionId === bath);
   assert.deepEqual(lines.map((l) => [l.lineId, l.quantity, l.totalPrice, l.lineKey]), [
     [first.lineId, 1, 40, undefined],
     [second.lineId, 2, 90, `line:reservation_options:${second.lineId}`],
@@ -125,7 +125,7 @@ test('rule 85 (LINE: planning option cards) — one card per LINE with its own m
   insert.run(id, meal, JSON.stringify([{ date: '2030-02-01', time: '12:00' }])); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
   insert.run(id, meal, JSON.stringify([{ date: '2030-02-01', time: '12:00' }, { date: '2030-02-02', time: '19:30' }])); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
   const [firstMeal, secondMeal] = db.prepare('SELECT lineId FROM reservation_options WHERE reservationId = ? AND optionId = ? ORDER BY lineId').all(id, meal);
-  const cards = require('../models/planningOptionCardsModel');
+  const cards = require('../domains/catalogue/models/planningOptionCardsModel');
   const day = cards.cardsInRange({ from: '2030-02-01', to: '2030-02-02' }); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
   const mine = (date) => day[date].items.filter((i) => i.reservationId === id);
   assert.deepEqual(mine('2030-02-01').map((i) => i.lineId).sort(), [firstMeal.lineId, secondMeal.lineId].sort(), 'two cards at noon: one per line'); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
@@ -139,7 +139,7 @@ test('rule 85 (LINE: planning option cards) — one card per LINE with its own m
 });
 
 test('rule 85 (LINE: bookingLinesModel) — a save of two lines of one article gives each the identity of its own stored line; never two the same lineId', () => {
-  const bookingLines = require('../models/bookingLinesModel').buildModel(db);
+  const bookingLines = require('../domains/reservations/models/bookingLinesModel').buildModel(db);
   const id = stayWithTwoSales();
   const [first, second] = rowsOf(id).filter((r) => r.optionId === bath);
   db.prepare("UPDATE reservation_options SET collectAt = 'departure', soldAt = '2030-01-01' WHERE lineId = ?").run(second.lineId); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
@@ -156,8 +156,8 @@ test('rule 85 (LINE: bookingLinesModel) — a save of two lines of one article g
 });
 
 test('rule 85 (LINE: stored dates and typed counts) — a value ANY line of the article stores is not re-judged', () => {
-  const bookingLines = require('../models/bookingLinesModel').buildModel(db);
-  const { refuseInvalidServedPersons } = require('../utils/lineInputBounds');
+  const bookingLines = require('../domains/reservations/models/bookingLinesModel').buildModel(db);
+  const { refuseInvalidServedPersons } = require('../domains/pricing/utils/lineInputBounds');
   const id = stayWithTwoSales();
   const [first, second] = rowsOf(id).filter((r) => r.optionId === bath);
   db.prepare("UPDATE reservation_options SET cardOccurrences = ?, cardPersons = 1 WHERE lineId = ?").run(JSON.stringify([{ date: '2029-01-01', time: '08:00' }]), first.lineId); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
@@ -176,7 +176,7 @@ test('rule 85 (AGG: breakfastModel) — the breakfast card reads the UNION of th
   insert.run(id, breakfast, JSON.stringify([{ date: '2030-05-01', time: '08:00' }])); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
   insert.run(id, breakfast, JSON.stringify([{ date: '2030-05-02', time: '08:00' }])); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
   db.prepare('UPDATE reservations SET startDate = ?, endDate = ? WHERE id = ?').run('2030-04-30', '2030-05-04', id); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
-  const days = require('../models/breakfastModel').breakfastByDate({ from: '2030-04-30', to: '2030-05-04' }); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
+  const days = require('../domains/catalogue/models/breakfastModel').breakfastByDate({ from: '2030-04-30', to: '2030-05-04' }); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
   const datesOfStay = Object.entries(days).filter(([, day]) => (day.items || day).some((i) => i.reservationId === id)).map(([date]) => date).sort();
   assert.deepEqual(datesOfStay, ['2030-05-01', '2030-05-02'], 'both lines\' mornings are served, not only the first row\'s'); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
 });

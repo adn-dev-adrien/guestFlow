@@ -3,8 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const reco = require('./reconciliationFixture');
-const payments = require('../../../models/standalonePaymentsModel');
-const { badgesOf } = require('../../../utils/salePaymentReconciliation');
+const payments = require('../../../domains/payments/models/standalonePaymentsModel');
+const { badgesOf } = require('../../../domains/payments/utils/salePaymentReconciliation');
 
 const { db } = reco;
 const DAY = reco.dayAt(-12);

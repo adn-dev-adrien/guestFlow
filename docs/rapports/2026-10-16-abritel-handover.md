@@ -32,7 +32,7 @@ GuestFlow platform commissions, read from production this morning: `Abracadaroom
 Both Lodgify iCal sources (#10 on Granja, #5 on L'Estiva) displayed « Désactivé » in GuestFlow. That
 chip reflects `ical_sources.disabled = 1`, and `disabled` is a **display filter only**: it hides
 that platform's bookings from the property's reservation views
-([`propertyIcalModel.js:1028`](../../server/src/models/propertyIcalModel.js#L1028)), greys the card
+([`propertyIcalModel.js:1028`](../../server/src/domains/calendar/models/propertyIcalModel.js#L1028)), greys the card
 and blocks the *manual* sync button
 ([`PropertyPlatformsTab.jsx:214`](../../client/src/components/property/PropertyPlatformsTab.jsx#L214)).
 

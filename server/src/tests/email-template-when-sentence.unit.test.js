@@ -7,9 +7,9 @@ const assert = require('node:assert/strict');
 
 const { setup, call } = require('./emailTextsFixture');
 const { seedReservation } = require('./guestEmailSequenceFixtures');
-const { templateWhen, describeWhen } = require('../utils/templateWhen');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const { buildController } = require('../controllers/emailTemplatesController');
+const { templateWhen, describeWhen } = require('../domains/emails/utils/templateWhen');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const { buildController } = require('../domains/emails/controllers/emailTemplatesController');
 
 test('rule 43: the sentence and whether its number can change', () => {
   assert.deepEqual(

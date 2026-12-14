@@ -59,7 +59,7 @@ test('an end on the horizon is accepted, one day past it is refused', () => {
 });
 
 // Both public controllers apply the bounds with the accommodations' day, before any engine call.
-require('../../../utils/reservationHelpers').getTodayIsoDate = () => TODAY;
+require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => TODAY;
 
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
@@ -73,7 +73,7 @@ function withMocks(modules, fn) {
 const engineCalls = [];
 const ENGINE_MOCKS = {
   '../../database': { transaction: (fn) => fn, prepare: () => ({ get: () => ({}), all: () => [], run: () => ({}) }) },
-  '../../utils/pricing': { calculateReservationQuote: (input) => { engineCalls.push(input); return {}; } },
+  '../../domains/pricing/utils/pricing': { calculateReservationQuote: (input) => { engineCalls.push(input); return {}; } },
   './publicQuoteController': {
     buildEngineQuote: (input) => { engineCalls.push(input); return {}; },
     clampBabyBeds: () => 5,

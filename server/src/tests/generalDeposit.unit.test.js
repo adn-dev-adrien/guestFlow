@@ -4,9 +4,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const { planSchedule } = require('../utils/pricing/schedule');
-const { isGeneralDepositOff, areQuoteInstallmentsEnabled } = require('../utils/directPaymentPolicy');
-const { resolvePublicPaymentMode } = require('../utils/publicPaymentMode');
+const { planSchedule } = require('../domains/pricing/utils/pricing/schedule');
+const { isGeneralDepositOff, areQuoteInstallmentsEnabled } = require('../domains/payments/utils/directPaymentPolicy');
+const { resolvePublicPaymentMode } = require('../domains/payments/utils/publicPaymentMode');
 
 const DATES = { booking: '2027-01-04', start: '2027-04-10', end: '2027-04-14' }; // date-literal-ok: pure date arithmetic, nothing compares with today
 const DIRECT = { platformSale: false, ownChannel: true, namedChannel: false };

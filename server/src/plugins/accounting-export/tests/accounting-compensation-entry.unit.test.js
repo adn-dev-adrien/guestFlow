@@ -13,8 +13,8 @@ const Database = require('better-sqlite3');
 
 const accountingModel = require('../accountingModel');
 const { createAccountSettings } = require('../settings');
-const { ensurePluginSettingsTable } = require('../../../utils/pluginsSchema');
-const compensationsModel = require('../../../models/cancellationCompensationsModel');
+const { ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema');
+const compensationsModel = require('../../../domains/reservations/models/cancellationCompensationsModel');
 const { buildRows, buildStructuredEntries, CSV_HEADERS, __test } = require('../accountingExport');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');

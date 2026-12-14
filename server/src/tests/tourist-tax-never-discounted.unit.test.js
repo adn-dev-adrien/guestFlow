@@ -11,7 +11,7 @@ process.env.NODE_ENV = 'test';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, inDays, seed, liveQuote } = require('./ledgerFixture');
-const { computeTouristTaxBreakdown } = require('../utils/pricing');
+const { computeTouristTaxBreakdown } = require('../domains/pricing/utils/pricing');
 
 seed();
 db.prepare("INSERT INTO platforms (name, collectsTouristTax, touristTaxRemittedByPlatform) VALUES ('CanalRev', 1, 0)").run();

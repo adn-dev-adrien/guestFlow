@@ -8,8 +8,8 @@ const Database = require('better-sqlite3');
 const fs = require('fs');
 const path = require('path');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
-const financeModel = require('../models/financeModel');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
+const financeModel = require('../domains/finance/models/financeModel');
 
 const MODES = { reversed: [1, 0], remits: [1, 1] };
 

@@ -3,7 +3,7 @@
 // compensations and the threshold columns. Not a test file.
 
 const financeFixture = require('./financeDashboardFixture');
-const vatFranchiseModel = require('../models/vatFranchiseModel');
+const vatFranchiseModel = require('../domains/finance/models/vatFranchiseModel');
 
 const TODAY = '2026-10-28';
 

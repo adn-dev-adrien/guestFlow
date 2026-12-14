@@ -2,7 +2,7 @@
 // is refused in words that name the field, as `INVALID_FIELD` with its `field`; a stored one sent back unchanged passes.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { stayShapeRefusal } = require('../utils/stayInputShape');
+const { stayShapeRefusal } = require('../domains/reservations/utils/stayInputShape');
 
 const TOO_LONG = { error: 'Numéro de réservation : 64 caractères au plus.', code: 'INVALID_FIELD', field: 'reservationNumber' };
 const CONTROL = { error: 'Numéro de réservation : caractères non acceptés.', code: 'INVALID_FIELD', field: 'reservationNumber' };

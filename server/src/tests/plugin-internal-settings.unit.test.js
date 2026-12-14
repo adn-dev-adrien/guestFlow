@@ -11,10 +11,10 @@ process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || c
 
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const { buildModel: buildPluginSettingsModel } = require('../models/pluginSettingsModel');
-const { buildModel: buildPluginsModel } = require('../models/pluginsModel');
-const { createController } = require('../controllers/pluginsController');
-const { ensurePluginsTable, ensurePluginSettingsTable } = require('../utils/pluginsSchema');
+const { buildModel: buildPluginSettingsModel } = require('../domains/settings/models/pluginSettingsModel');
+const { buildModel: buildPluginsModel } = require('../domains/settings/models/pluginsModel');
+const { createController } = require('../domains/settings/controllers/pluginsController');
+const { ensurePluginsTable, ensurePluginSettingsTable } = require('../plugins/hostSupport/pluginsSchema');
 
 function setup() {
   const db = new Database(':memory:');

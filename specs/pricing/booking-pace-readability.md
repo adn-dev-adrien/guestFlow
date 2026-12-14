@@ -75,9 +75,9 @@ date, sees it on one curve, and sees which months make the difference.
 ### 4.1 Server side
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/bookingPace.js` | T | Horizon (year / rolling), stay-year choice (rule 1), cumulative series by booking date for a scope with the comparable cut (rules 4-5), answer sentence and tone (rule 3), rows' fields (rule 6) |
-| `server/src/models/` | `server/src/models/bookingPaceModel.js` | T | `horizon` param; one payload carries the horizon curve; `/pace/:month` returns the month's curve in the same shape |
-| `server/src/routes/`, `server/src/controllers/` | `server/src/routes/finance.js`, `server/src/controllers/financeController.js` | T | `horizon=year\|rolling` (400 otherwise); default metric `nights` |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/bookingPace.js` | T | Horizon (year / rolling), stay-year choice (rule 1), cumulative series by booking date for a scope with the comparable cut (rules 4-5), answer sentence and tone (rule 3), rows' fields (rule 6) |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/bookingPaceModel.js` | T | `horizon` param; one payload carries the horizon curve; `/pace/:month` returns the month's curve in the same shape |
+| `server/src/domains/finance/routes/`, `server/src/domains/finance/controllers/` | `server/src/domains/finance/routes/finance.js`, `server/src/domains/finance/controllers/financeController.js` | T | `horizon=year\|rolling` (400 otherwise); default metric `nights` |
 
 ### 4.2 Client side
 | Layer | File | T/C | Responsibility |

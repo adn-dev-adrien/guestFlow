@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 // specs/reservations/property-capacity-single-total.md §3 — capacity is ONE total for everyone over 2
 // (adults + children + teens ≤ maxGuests), babies bounded separately and never counted in.
 
-const { checkGuestCapacity } = require('../utils/capacity');
+const { checkGuestCapacity } = require('../domains/reservations/utils/capacity');
 
 const LODGE = { maxGuests: 5, maxBabies: 1 };
 

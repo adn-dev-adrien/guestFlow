@@ -3,10 +3,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db } = require('./trueLinesFixture');
-const extraSale = require('../utils/extraSale');
-const { createFreeUnitsLedger } = require('../utils/pricing/allowances');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const { createFreeUnitsLedger } = require('../domains/pricing/utils/pricing/allowances');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const pack = Number(db.prepare("INSERT INTO options (title, price, priceType) VALUES ('Petit-déjeuner offert', 10, 'per_stay')").run().lastInsertRowid);
 db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (9301, ?)').run(pack);

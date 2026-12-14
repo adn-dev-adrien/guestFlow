@@ -28,9 +28,9 @@ reservations have no bed-linen option attached**, so none ever shows the card.
 **Root cause.** Option 8 is **only applicable to the Aventura lodge** (`property_options` row
 `(2, 8)`), not to the Gîte. The `property_option_defaults` table is *documented as decoupled* from
 that applicability filter ("a row here means auto-add this option on every reservation for that
-property" — [propertyOptionDefaultsModel.js:5](../../server/src/models/propertyOptionDefaultsModel.js#L5)),
+property" — [propertyOptionDefaultsModel.js:5](../../server/src/domains/catalogue/models/propertyOptionDefaultsModel.js#L5)),
 but the **pricing engine still filters by applicability**: `getApplicableOptions`
-([pricing.js:647](../../server/src/utils/pricing.js#L647)) drops option 8 for the Gîte, so:
+([pricing.js:647](../../server/src/domains/pricing/utils/pricing.js#L647)) drops option 8 for the Gîte, so:
 
 - `devisModel.mergePropertyDefaultsIntoPayload` adds option 8 to the payload, but the engine then
   drops it (`optionsById.get(8)` is undefined for the Gîte → line skipped) → never persisted.
@@ -112,9 +112,8 @@ the WordPress public booking flow continues **not** to show that included option
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/models/` | `server/src/models/propertyOptionDefaultsModel.js` | T | `set()` also upserts a `property_options` applicability row (a default implies applicability — rule 1). Guarded for schemas without the table. |
-| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicCatalogController.js` | T | `listOptions` filters out options that are *offered defaults* for the property (rule 4). |
-| `server/src/utils/` | `server/src/utils/backfillPropertyDefaultOptionsMigration.js` | C | Pure backfill: inserts each property-default option onto existing reservations of that property lacking it (rule 3). |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertyOptionDefaultsModel.js` | T | `set()` also upserts a `property_options` applicability row (a default implies applicability — rule 1). Guarded for schemas without the table. |
+| `server/src/domains/catalogue/controllers/` | `server/src/plugins/website-booking/controllers/publicCatalogController.js` | T | `listOptions` filters out options that are *offered defaults* for the property (rule 4). |
 | `server/src/database.js` | `server/src/database.js` | T | Two idempotent migrations: `property_defaults_imply_applicability_v1` (backfills `property_options` for existing defaults — rule 1) and `backfill_property_default_options_v1` (runs the util above — rule 3). Guarded by the `migrations` table; no schema change. |
 
 **Notes:** routes stay thin. The applicability change is one `Set` lookup (guarded). The backfill

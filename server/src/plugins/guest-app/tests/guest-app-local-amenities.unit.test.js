@@ -287,7 +287,7 @@ test(`${SPEC} rule 8: « Me localiser » — the guest app's answers open geoloc
   const os = require('os');
   const path = require('path');
   const express = require('express');
-  const { PERMISSIONS_POLICY_VALUE } = require('../../../utils/securityConfig');
+  const { PERMISSIONS_POLICY_VALUE } = require('../../../domains/settings/utils/securityConfig');
   const { guestCsp, staticApp, studioCsp } = require('../appHosting');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'places-dist-'));
   fs.writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>x</title>');

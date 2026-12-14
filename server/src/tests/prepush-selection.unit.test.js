@@ -31,7 +31,7 @@ test('rule 28: a touched workflow, script or pin selects the meta tests that nam
   assert.deepEqual(metaTestsFor(['.github/workflows/unit-tests.yml'], sources), ['server/src/tests/ci-workflow-hardening.unit.test.js']);
   assert.deepEqual(metaTestsFor(['scripts/check-spec-coverage.mjs'], sources), ['server/src/tests/ci-workflow-hardening.unit.test.js', 'server/src/tests/spec-rule-coverage-draft.unit.test.js']);
   assert.deepEqual(metaTestsFor(['.nvmrc'], sources), ['server/src/tests/ci-workflow-hardening.unit.test.js']);
-  assert.deepEqual(metaTestsFor(['server/src/utils/pricing.js', 'client/src/App.jsx', 'package.json'], sources), ['server/src/tests/ci-workflow-hardening.unit.test.js']);
+  assert.deepEqual(metaTestsFor(['server/src/domains/pricing/utils/pricing.js', 'client/src/App.jsx', 'package.json'], sources), ['server/src/tests/ci-workflow-hardening.unit.test.js']);
 });
 
 test('rule 28: the plan runs the three gates against the base, then the architecture docs check (architecture-docs-site.md rule 7), then the lockfile test, in order', async () => {
@@ -58,7 +58,7 @@ test('rule 28: meta tests and touched E2E specs join the plan; --no-e2e marks th
   const changed = ['.github/workflows/e2e.yml', 'e2e/specs/a/one.spec.js'];
   const plan = buildPlan({ base: 'origin/master', changed, metaTests: ['server/src/tests/ci-workflow-hardening.unit.test.js'] });
   assert.equal(plan.at(-3).cwd, 'server');
-  assert.match(plan.at(-3).cmd, /^node --test --test-reporter=dot --test-concurrency=1 src\/tests\/ci-workflow-hardening\.unit\.test\.js$/);
+  assert.match(plan.at(-3).cmd, /^node --test --test-reporter=dot --test-concurrency=1 --require \.\/src\/tests\/setup\/isolateDefaultDb\.js src\/tests\/ci-workflow-hardening\.unit\.test\.js$/);
   assert.equal(plan.at(-2).cmd, 'node scripts/test-runner/burn-in.mjs --base origin/master');
   assert.match(plan.at(-1).cmd, /npx playwright test e2e\/specs\/a\/one\.spec\.js$/);
   assert.equal(plan.at(-1).skip, false);
@@ -82,10 +82,10 @@ test('rule 28: every test of a plugin the branch touches joins the plan, and onl
   const all = ['server/src/plugins/plug-a/tests/a.unit.test.js', 'server/src/plugins/plug-a/tests/b.unit.test.js', 'server/src/plugins/plug-b/tests/c.unit.test.js'];
   assert.deepEqual(pluginTestsFor(['server/src/plugins/plug-a/manifest.json', 'client/src/App.jsx'], all), all.slice(0, 2));
   assert.deepEqual(pluginTestsFor([all[2]], all), [all[2]]);
-  assert.deepEqual(pluginTestsFor(['server/src/utils/pricing.js'], all), []);
+  assert.deepEqual(pluginTestsFor(['server/src/domains/pricing/utils/pricing.js'], all), []);
   const plan = buildPlan({ base: 'origin/master', changed: [], metaTests: [], pluginTests: all.slice(0, 2) });
   const step = plan.find((s) => /touched plugins/.test(s.name));
   assert.equal(step.cwd, 'server');
-  assert.match(step.cmd, /^node --test --test-reporter=dot --test-concurrency=1 src\/plugins\/plug-a\/tests\/a\.unit\.test\.js src\/plugins\/plug-a\/tests\/b\.unit\.test\.js$/);
+  assert.match(step.cmd, /^node --test --test-reporter=dot --test-concurrency=1 --require \.\/src\/tests\/setup\/isolateDefaultDb\.js src\/plugins\/plug-a\/tests\/a\.unit\.test\.js src\/plugins\/plug-a\/tests\/b\.unit\.test\.js$/);
   assert.equal(buildPlan({ base: 'origin/master', changed: [], metaTests: [] }).some((s) => /touched plugins/.test(s.name)), false);
 });

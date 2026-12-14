@@ -339,13 +339,13 @@ declared and what remains, and, apart, what the platforms remit themselves. The 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/models/` | `server/src/models/financeModel.js` | T | Rule 1: the rows' body of `getTouristTaxExtraction` moves, unchanged, into `getTouristTaxRows({ start, endExclusive })`, which the monthly extraction calls for its month; the « we remit » predicate becomes the module constant `WE_REMIT_SQL` (same SQL), exported in `helpers`. |
-| `server/src/models/` | `server/src/models/touristTaxReportModel.js` | C | `getReport(params)`: validates logement and status, resolves the window, reads our rows through `getTouristTaxRows`, the babies and channel of each, the platforms' stays (`NOT WE_REMIT_SQL`, priced by `quoteStoredReservation`), and hands them to the pure builder. |
-| `server/src/controllers/` | `server/src/controllers/touristTaxReportController.js` | C | Thin: `scalarQuery` → model → JSON, or CSV with its headers. |
-| `server/src/routes/` | `server/src/routes/finance.js` | T | `GET /finance/tourist-tax/report`, `GET /finance/tourist-tax/report.csv`. |
-| `server/src/utils/` | `server/src/utils/touristTaxPeriod.js` | C | Pure: `resolveTaxPeriod` (rules 2-5), `periodChoices` (rule 15). Reuses `financeWindow.resolveWindow`, `financeCalcs.getMonthBounds`, `stayDates.horizonStart`. |
-| `server/src/utils/` | `server/src/utils/touristTaxReport.js` | C | Pure: `ourStayRow`, `platformStayRow`, the declaration filter, `nightRegister`, `reportTotals`, `distribute` (rules 6-11). |
-| `server/src/utils/` | `server/src/utils/touristTaxReportCsv.js` | C | Pure: the list and register CSV through `server/src/utils/csv.js`, the file name (rule 13). |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | Rule 1: the rows' body of `getTouristTaxExtraction` moves, unchanged, into `getTouristTaxRows({ start, endExclusive })`, which the monthly extraction calls for its month; the « we remit » predicate becomes the module constant `WE_REMIT_SQL` (same SQL), exported in `helpers`. |
+| `server/src/domains/pricing/models/` | `server/src/domains/pricing/models/touristTaxReportModel.js` | C | `getReport(params)`: validates logement and status, resolves the window, reads our rows through `getTouristTaxRows`, the babies and channel of each, the platforms' stays (`NOT WE_REMIT_SQL`, priced by `quoteStoredReservation`), and hands them to the pure builder. |
+| `server/src/domains/pricing/controllers/` | `server/src/domains/pricing/controllers/touristTaxReportController.js` | C | Thin: `scalarQuery` → model → JSON, or CSV with its headers. |
+| `server/src/domains/finance/routes/` | `server/src/domains/finance/routes/finance.js` | T | `GET /finance/tourist-tax/report`, `GET /finance/tourist-tax/report.csv`. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/touristTaxPeriod.js` | C | Pure: `resolveTaxPeriod` (rules 2-5), `periodChoices` (rule 15). Reuses `financeWindow.resolveWindow`, `financeCalcs.getMonthBounds`, `stayDates.horizonStart`. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/touristTaxReport.js` | C | Pure: `ourStayRow`, `platformStayRow`, the declaration filter, `nightRegister`, `reportTotals`, `distribute` (rules 6-11). |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/touristTaxReportCsv.js` | C | Pure: the list and register CSV through `server/src/shared/csv.js`, the file name (rule 13). |
 | `server/src/middleware/` | — | — | (none — `/api/finance/**` keeps its admin guard) |
 | `server/src/database.js` | — | — | (no schema change) |
 
@@ -353,7 +353,7 @@ declared and what remains, and, apart, what the platforms remit themselves. The 
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `client/src/api.js` | `client/src/api.js` | T | `getTouristTaxReport(params)`, `downloadTouristTaxReportCsv(params, view)` (saves the server-named file, throws the server's French refusal). `getTouristTaxExtraction` and `setTouristTaxDeclared` unchanged. |
+| `client/src/services/financeApi.js` | `client/src/services/financeApi.js` | T | `getTouristTaxReport(params)`, `downloadTouristTaxReportCsv(params, view)` (saves the server-named file, throws the server's French refusal). `getTouristTaxExtraction` and `setTouristTaxDeclared` unchanged. |
 | `client/src/pages/` | `client/src/pages/TouristTaxPage.jsx` | T | Rules 17-25: reads the report; pickers fed by `choices` / `properties`; list or « Par nuit » table; the « Déclarée » tick, re-reading the report after it; export. Renders `totals` as given. |
 | `client/src/components/` | `client/src/components/StickyTotalsBar.jsx` | C | Rule 20: generic translucent sticky bar of labelled figures, two figures and a toggle on a phone. Distinct from `StickyTotalBar` (one figure + a sheet). |
 | `client/src/components/` | `client/src/components/PeriodSelector.jsx` | T | Rule 18: optional quarter and year kinds; default render unchanged. |

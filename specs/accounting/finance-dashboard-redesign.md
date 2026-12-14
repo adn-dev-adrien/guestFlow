@@ -516,22 +516,22 @@ séjour », attribution date, HT, `comptaCollected`, remaining-to-pay, settled. 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/finance.js` | T | `GET /dashboard`, `GET /dashboard/detail/:tile`, `GET /goal-context`; `/summary`, `/breakdown`, `/projection`, `/operational` removed with the old page |
-| `server/src/controllers/` | `server/src/controllers/financeController.js` | T | Pass the query through, map `{ ok:false, status, error }` to the response |
-| `server/src/models/` | `server/src/models/financeDashboardModel.js` | C | 2026-10-19 `bestMonthOf` (months over only, rule 43), `revenueMonths[].isCurrent` / `short` (rule 44), `colorIndex` instead of a hex colour (rule 45), `hero.curveCompact` (rule 46). 2026-10-18 `stays` rows carry `amountMissing`, the `unpriced` total counts the insight's nights (rule 39). Resolves window / exercise / logement, composes financeModel, adds occupancy, year-over-year, insights, the payments ledger and the per-channel commission; returns ready-to-render payloads |
-| `server/src/models/` | `server/src/models/financeModel.js` | T | 2026-10-18: `getOperational().overdue` follows rule 34 (`isDirectChannel`, late platform payouts, `overdueItems`, `payouts`), `todayIso` reads `server/src/utils/localDate.js` (rule 37); each `overdueItems` element names its `paidField` (rule 38). `getSummary`, `getOperational`, `getProjection` gain `propertyId`; `getSummary` gains `knownAt` (rule 21) and returns `exerciseMonths` (the 3.6.0 overview reduced to its months); `getGoalContext()`; `getBreakdown` removed; shared helpers exported |
-| `server/src/models/` | `server/src/models/settingsModel.js` | T | `revenueGoals` column whitelisted |
-| `server/src/controllers/` | `server/src/controllers/settingsController.js` | T | Validates and merges `accounting.revenueGoals`, one error per exercise (rule 27) |
-| `server/src/utils/` | `server/src/utils/revenueGoals.js` | C | Pure: parse, validate, merge, read the goals |
-| `server/src/utils/` | `server/src/utils/financeWindow.js` | C | Pure: resolve *exercice / mois / personnalisée* into bounds, reject invalid windows |
-| `server/src/utils/` | `server/src/utils/financeOccupancy.js` | C | Pure: sellable nights with closures, nights sold, occupancy from each logement's data start, revenue per night, RevPAR; 2026-10-18 `nightKeys` / `stayNights`: distinct nights per logement, priced nights, stays without amount (rule 35) |
-| `server/src/utils/` | `server/src/utils/localDate.js` | C | 2026-10-18 — today's `YYYY-MM-DD` in the process time zone; every server read of « today » (rule 37) |
+| `server/src/domains/finance/routes/` | `server/src/domains/finance/routes/finance.js` | T | `GET /dashboard`, `GET /dashboard/detail/:tile`, `GET /goal-context`; `/summary`, `/breakdown`, `/projection`, `/operational` removed with the old page |
+| `server/src/domains/finance/controllers/` | `server/src/domains/finance/controllers/financeController.js` | T | Pass the query through, map `{ ok:false, status, error }` to the response |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeDashboardModel.js` | C | 2026-10-19 `bestMonthOf` (months over only, rule 43), `revenueMonths[].isCurrent` / `short` (rule 44), `colorIndex` instead of a hex colour (rule 45), `hero.curveCompact` (rule 46). 2026-10-18 `stays` rows carry `amountMissing`, the `unpriced` total counts the insight's nights (rule 39). Resolves window / exercise / logement, composes financeModel, adds occupancy, year-over-year, insights, the payments ledger and the per-channel commission; returns ready-to-render payloads |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | 2026-10-18: `getOperational().overdue` follows rule 34 (`isDirectChannel`, late platform payouts, `overdueItems`, `payouts`), `todayIso` reads `server/src/shared/localDate.js` (rule 37); each `overdueItems` element names its `paidField` (rule 38). `getSummary`, `getOperational`, `getProjection` gain `propertyId`; `getSummary` gains `knownAt` (rule 21) and returns `exerciseMonths` (the 3.6.0 overview reduced to its months); `getGoalContext()`; `getBreakdown` removed; shared helpers exported |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/settingsModel.js` | T | `revenueGoals` column whitelisted |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/settingsController.js` | T | Validates and merges `accounting.revenueGoals`, one error per exercise (rule 27) |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/revenueGoals.js` | C | Pure: parse, validate, merge, read the goals |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/financeWindow.js` | C | Pure: resolve *exercice / mois / personnalisée* into bounds, reject invalid windows |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/financeOccupancy.js` | C | Pure: sellable nights with closures, nights sold, occupancy from each logement's data start, revenue per night, RevPAR; 2026-10-18 `nightKeys` / `stayNights`: distinct nights per logement, priced nights, stays without amount (rule 35) |
+| `server/src/domains/finance/utils/` | `server/src/shared/localDate.js` | C | 2026-10-18 — today's `YYYY-MM-DD` in the process time zone; every server read of « today » (rule 37) |
 | `server/src/plugins/` | `server/src/plugins/hourly-resources/schedulingModel.js`, `server/src/plugins/school-holidays/localDay.js` (C), `server/src/plugins/school-holidays/sync.js`, `server/src/plugins/school-holidays/educationGouvClient.js` | T | 2026-10-18 — the local day instead of the UTC one (rule 37 note) |
-| `server/src/utils/` | `server/src/utils/bookingPace.js` | T | 2026-10-18 — pace nights distinct per logement (rule 35); `paceStartOf` reused as the tracking start (rule 33) |
-| `server/src/utils/` | `server/src/utils/yearOverYear.js` | C | Pure: coverage start, comparable months, comparable range, change (rules 17-21); 2026-10-18 `lastYearSnapshotKnown`, `isMonthOver`, `clampToMonthsOver` (rule 33) |
-| `server/src/utils/` | `server/src/utils/financeInsights.js` | C | Pure: the French insight lines (rule 11; payouts, stays without amount and wording, rules 34-36); 2026-10-19 best month over / leading month wording (rule 43) |
-| `server/src/utils/` | `server/src/utils/financeChartLabels.js` | C | 2026-10-19 pure: which month totals are written on « Revenu par mois », on which segment, in compact French (rule 44) |
-| `server/src/utils/` | `server/src/utils/exerciseOverview.js` | T | Reduced to `exerciseMonths`; 2026-10-19 each month carries its abbreviation `short` (rule 44) |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/bookingPace.js` | T | 2026-10-18 — pace nights distinct per logement (rule 35); `paceStartOf` reused as the tracking start (rule 33) |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/yearOverYear.js` | C | Pure: coverage start, comparable months, comparable range, change (rules 17-21); 2026-10-18 `lastYearSnapshotKnown`, `isMonthOver`, `clampToMonthsOver` (rule 33) |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/financeInsights.js` | C | Pure: the French insight lines (rule 11; payouts, stays without amount and wording, rules 34-36); 2026-10-19 best month over / leading month wording (rule 43) |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/financeChartLabels.js` | C | 2026-10-19 pure: which month totals are written on « Revenu par mois », on which segment, in compact French (rule 44) |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/exerciseOverview.js` | T | Reduced to `exerciseMonths`; 2026-10-19 each month carries its abbreviation `short` (rule 44) |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent `ALTER TABLE app_settings ADD COLUMN revenueGoals TEXT` |
 
 ### 4.2 Client side (`client/src/`)
@@ -557,7 +557,7 @@ séjour », attribution date, HT, `comptaCollected`, remaining-to-pay, settled. 
 | `client/src/components/` | ~~`client/src/components/FinanceExerciseOverview.jsx`~~, ~~`client/src/components/RankedBarList.jsx`~~, ~~`client/src/components/FinanceBreakdownDialog.jsx`~~ | Removed | Superseded; no other consumer |
 | `client/src/components/` | `client/src/components/FinanceHero.jsx`, `client/src/components/MonthlyRevenueChart.jsx`, `client/src/components/SmallMultiplesLineChart.jsx` | — | Their tooltips are named exports (`CurveTooltip`, `MonthTooltip`, `SeriesTooltip`) so jsdom can test them: Recharts draws nothing without a layout |
 | `client/src/components/` | `client/src/components/SettingsFiscalYearSection.jsx` | T | « Objectif de chiffre d'affaires » fields + validation + hint (rules 26-29) |
-| `client/src/api.js` | `client/src/api.js` | T | `getFinanceDashboard(params)`, `getFinanceDashboardDetail(tile, params)`; old finance getters removed |
+| `client/src/services/financeApi.js` | `client/src/services/financeApi.js` | T | `getFinanceDashboard(params)`, `getFinanceDashboardDetail(tile, params)`; old finance getters removed |
 
 **Component reuse declaration:**
 

@@ -8,13 +8,13 @@ const path = require('path');
 const Database = require('better-sqlite3');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
-const propertiesModel = require('../models/propertiesModel');
-const propertyIcalModel = require('../models/propertyIcalModel');
+const propertiesModel = require('../domains/catalogue/models/propertiesModel');
+const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const { globalFetch } = require('./icalFetchFixture');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
-const { removeOrphanIcalPlaceholders, removeOrphanIcalImportClients } = require('../utils/icalPlaceholderClientsMigration');
-const { noResourceBookingSql } = require('../utils/deletionGuard');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { removeOrphanIcalPlaceholders, removeOrphanIcalImportClients } = require('../domains/calendar/models/icalPlaceholderClientsMigration');
+const { noResourceBookingSql } = require('../domains/clients/utils/deletionGuard');
 const hourly = optionalPlugin(() => require('../plugins/hourly-resources/migrations'));
 const needs = { skip: skipWithout(['hourly-resources']) };
 const { FAR_YEAR: Y } = require('./farYearFixture');
@@ -44,6 +44,46 @@ function seed() {
 
 const exists = (db, id) => Boolean(db.prepare('SELECT 1 FROM clients WHERE id = ?').get(id));
 
+test('R36-RES-L1 — the iCal sync cleanups keep a client a booking names', needs, () => {
+  const { db, book, client } = seed();
+  const imported = client('Marie', 'Lac', 'iCal {"uid":"x"}');
+  const importedAlone = client('Paul', 'Mer', 'iCal {"uid":"y"}');
+  const placeholder = client('Ical', 'Airbnb');
+  const placeholderAlone = client('Ical', 'Booking');
+  book(imported);
+  book(placeholder, { paid: 0, paidAt: null, date: `${Y}-02-14` });
+  assert.equal(removeOrphanIcalImportClients(db), 1);
+  assert.equal(removeOrphanIcalPlaceholders(db), 1);
+  assert.deepEqual([imported, importedAlone, placeholder, placeholderAlone].map((id) => exists(db, id)), [true, false, true, false]);
+});
+
+// Verification R36b L2 — the sync's own call site: a real pass (`syncSourceAndRecord`, fetch stubbed) runs both cleanups
+// in its transaction; an inline delete without the resource-booking condition there would take the buyer away.
+test('R36-RES-L1 — a real iCal sync pass keeps the iCal client a booking names, drops the one with nothing', needs, async () => {
+  const { db, book, client } = seed();
+  const imported = client('Marie', 'Lac', 'iCal {"uid":"x"}');
+  const importedAlone = client('Paul', 'Mer', 'iCal {"uid":"y"}');
+  const placeholder = client('Ical', 'Airbnb');
+  const placeholderAlone = client('Ical', 'Booking');
+  book(imported);
+  book(placeholder, { paid: 0, paidAt: null, date: `${Y}-02-14` });
+  db.prepare("INSERT INTO ical_sources (id, propertyId, name, url, platformKey, platformLabel) VALUES (7, 1, 'Flux fictif', 'http://feed.test/ical', 'gitesdefrance', 'Flux fictif')").run();
+  const day = (offset) => addDaysToIsoDate(todayIso(), offset).replace(/-/g, '');
+  const ics = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:sonde-1', `DTSTART;VALUE=DATE:${day(40)}`, `DTEND;VALUE=DATE:${day(43)}`,
+    'SUMMARY:Reserve', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const saved = global.fetch;
+  global.fetch = async () => ({ ok: true, text: async () => ics });
+  try {
+    const model = propertyIcalModel.buildModel(db, { fetchImpl: globalFetch });
+    const source = db.prepare('SELECT * FROM ical_sources WHERE id = 7').get();
+    const out = await model.syncSourceAndRecord(source);
+    assert.equal(out.createdCount, 1, JSON.stringify(out));
+  } finally {
+    global.fetch = saved;
+  }
+  assert.deepEqual([imported, importedAlone, placeholder, placeholderAlone].map((id) => exists(db, id)), [true, false, true, false]);
+});
+
 test('R36-DB-M1 — a logement delete keeps the client of its stays who bought a session elsewhere; his booking keeps him', needs, () => {
   const { db, book, stay, client } = seed();
   const buyer = client('Ana', 'Lune');
@@ -68,51 +108,10 @@ test('R36-DB-M1 — an unpaid session keeps its client too, as the orphan popup 
   assert.equal(exists(db, buyer), true);
 });
 
-test('R36-RES-L1 — the iCal sync cleanups keep a client a booking names', needs, () => {
-  const { db, book, client } = seed();
-  const imported = client('Marie', 'Lac', 'iCal {"uid":"x"}');
-  const importedAlone = client('Paul', 'Mer', 'iCal {"uid":"y"}');
-  const placeholder = client('Ical', 'Airbnb');
-  const placeholderAlone = client('Ical', 'Booking');
-  book(imported);
-  book(placeholder, { paid: 0, paidAt: null, date: `${Y}-02-14` });
-  assert.equal(removeOrphanIcalImportClients(db), 1);
-  assert.equal(removeOrphanIcalPlaceholders(db), 1);
-  assert.deepEqual([imported, importedAlone, placeholder, placeholderAlone].map((id) => exists(db, id)), [true, false, true, false]);
-});
-
-// Verification R36b L2 — the sync's own call site: a real pass (`syncSourceAndRecord`, fetch stubbed) runs both cleanups
-// in its transaction; an inline delete without the resource-booking condition there would take the buyer away.
-test('R36-RES-L1 — a real iCal sync pass keeps the iCal client a booking names, drops the one with nothing', needs, async () => {
-  const { db, book, client } = seed();
-  const imported = client('Marie', 'Lac', 'iCal {"uid":"x"}');
-  const importedAlone = client('Paul', 'Mer', 'iCal {"uid":"y"}');
-  const placeholder = client('Ical', 'Airbnb');
-  const placeholderAlone = client('Ical', 'Booking');
-  book(imported);
-  book(placeholder, { paid: 0, paidAt: null, date: `${Y}-02-14` });
-  db.exec('ALTER TABLE ical_sources ADD COLUMN emptyFeedStreak INTEGER NOT NULL DEFAULT 0');
-  db.prepare("INSERT INTO ical_sources (id, propertyId, name, url, platformKey, platformLabel) VALUES (7, 1, 'Flux fictif', 'http://feed.test/ical', 'gitesdefrance', 'Flux fictif')").run();
-  const day = (offset) => addDaysToIsoDate(todayIso(), offset).replace(/-/g, '');
-  const ics = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:sonde-1', `DTSTART;VALUE=DATE:${day(40)}`, `DTEND;VALUE=DATE:${day(43)}`,
-    'SUMMARY:Reserve', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-  const saved = global.fetch;
-  global.fetch = async () => ({ ok: true, text: async () => ics });
-  try {
-    const model = propertyIcalModel.buildModel(db, { fetchImpl: globalFetch });
-    const source = db.prepare('SELECT * FROM ical_sources WHERE id = 7').get();
-    const out = await model.syncSourceAndRecord(source);
-    assert.equal(out.createdCount, 1, JSON.stringify(out));
-  } finally {
-    global.fetch = saved;
-  }
-  assert.deepEqual([imported, importedAlone, placeholder, placeholderAlone].map((id) => exists(db, id)), [true, false, true, false]);
-});
-
 test('R36-DB-M1 — without the plugin table the condition reads nothing', () => {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
-  assert.equal(noResourceBookingSql(db, 'clients'), '');
+  assert.doesNotMatch(noResourceBookingSql(db, 'clients'), /resource_bookings/);
   db.prepare("INSERT INTO clients (firstName, lastName, notes) VALUES ('Paul', 'Mer', 'iCal {}')").run();
   assert.equal(removeOrphanIcalImportClients(db), 1);
 });

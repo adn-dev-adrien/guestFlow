@@ -31,7 +31,7 @@ out are all wrong:
 The fiche already has the right vocabulary: every extra carries an **« Offrir / ✓ Offert »** toggle
 ([PricingSummary.jsx](../../client/src/components/PricingSummary.jsx)) which puts the line at **0 €** while
 keeping its real price struck through — a lossless, reversible geste commercial handled by the pricing
-engine (`applyOfferedToLine`, [pricing.js:798](../../server/src/utils/pricing.js#L798)). The SAS never got
+engine (`applyOfferedToLine`, [pricing.js:798](../../server/src/domains/pricing/utils/pricing.js#L798)). The SAS never got
 that toggle. Issue **#429**.
 
 ## 2. Goal
@@ -185,10 +185,10 @@ geste commercial is recorded as such instead of being billed, hidden, or left pe
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `arrivalComplementDetailFromReservation(r, { includeOffered })` adds a `ref` (`{ kind, id }`) to every line and, on demand, includes the offered in-complement extras (`amount: 0`, `originalAmount`, `offered: 1`). `commitArrivalSas` accepts `offeredExtras` (refs) + per-item `offered` on `complementItems` + `cleaningOffered` / `bathLinenOffered`; applies the flags and adjusts `complementAmount` by the exact real price of each line that changed state. `commitDepartureSas` accepts `offered` on the detail lines + on `extinguisherCharges`, stores them at 0 € with their real total verbatim in `originalAmount` (§3.1 rule 3.bis), and sums only the billed ones; `offeredArrivalExtras` applies the same arrival-row logic at check-out — but only after re-reading the recall condition itself, so a set sent while the arrival complement is not recallable is ignored rather than billing every offered line back (§3.2 rule 6.ter). |
-| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | Ships `arrivalComplement` with the offered lines included (SAS-only flavour); forwards the new commit fields (validated/normalised) to the model. |
-| `server/src/utils/` | `server/src/plugins/sas/sasAudit.js` | T | Renders « (offert) » on the complement lines of the history diff. |
-| `server/src/routes/` | `server/src/routes/reservations.js` | — | (none — same endpoints, additive payload) |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `arrivalComplementDetailFromReservation(r, { includeOffered })` adds a `ref` (`{ kind, id }`) to every line and, on demand, includes the offered in-complement extras (`amount: 0`, `originalAmount`, `offered: 1`). `commitArrivalSas` accepts `offeredExtras` (refs) + per-item `offered` on `complementItems` + `cleaningOffered` / `bathLinenOffered`; applies the flags and adjusts `complementAmount` by the exact real price of each line that changed state. `commitDepartureSas` accepts `offered` on the detail lines + on `extinguisherCharges`, stores them at 0 € with their real total verbatim in `originalAmount` (§3.1 rule 3.bis), and sums only the billed ones; `offeredArrivalExtras` applies the same arrival-row logic at check-out — but only after re-reading the recall condition itself, so a set sent while the arrival complement is not recallable is ignored rather than billing every offered line back (§3.2 rule 6.ter). |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/sas/controller.js` | T | Ships `arrivalComplement` with the offered lines included (SAS-only flavour); forwards the new commit fields (validated/normalised) to the model. |
+| `server/src/domains/pricing/utils/` | `server/src/plugins/sas/sasAudit.js` | T | Renders « (offert) » on the complement lines of the history diff. |
+| `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js` | — | (none — same endpoints, additive payload) |
 | `server/src/database.js` | — | — | (none — no schema change) |
 
 ### 4.2 Client side (`client/src/`)
@@ -197,7 +197,7 @@ geste commercial is recorded as such instead of being billed, hidden, or left pe
 |---|---|---|---|
 | `client/src/components/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | One `offered` set in the wizard state (keys `option:<id>`, `resource:<id>`, `custom:<id>`, `bed:<itemId>`, `cleaning`, `bathLinen`, `dep:<itemId>`, `depCleaning`, `ext:<repairKey>`, `carried:<i>`, `preserved:<i>` / `preservedDep:<i>`, and `<kind>:<id>` for a recalled arrival line); every recap line is built with its key + real price and rendered through the new `OfferableLine`; totals count offered lines as 0; the commit maps the set onto the new payload fields; re-open seeds the set from the reservation. |
 | `client/src/components/` | `client/src/plugins/sas/OfferableLine.jsx` | C | Presentational row: « libellé : qté × PU = total » + an « Offrir / ✓ Offert » toggle, real price struck through when offered. Feature-local (SAS recap semantics). |
-| `services/` | `client/src/api.js` | — | (none — same endpoints) |
+| `services/` | `client/src/services/reservationsApi.js` | — | (none — same endpoints) |
 
 **Component reuse declaration:**
 

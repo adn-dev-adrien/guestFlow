@@ -2,8 +2,8 @@
 // min / max nights per range, unpriced nights, the locked-nights merge, ISO day arithmetic. No DB, plain objects.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const nights = require('../utils/pricing/nights');
-const pricing = require('../utils/pricing');
+const nights = require('../domains/pricing/utils/pricing/nights');
+const pricing = require('../domains/pricing/utils/pricing');
 
 const high = { label: 'Haute', pricePerNight: 150, minNights: 3, dateRanges: [{ startDate: '2027-07-01', endDate: '2027-08-31' }] }; // date-literal-ok: pure date arithmetic, nothing compares with today
 const low = { label: 'Basse', pricePerNight: 90, dateRanges: [{ startDate: '2027-01-01', endDate: '2027-06-30', minNights: 2, maxNights: 14 }] }; // date-literal-ok: pure date arithmetic, nothing compares with today

@@ -7,15 +7,20 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getIncomingPayments: vi.fn(), markPayment: vi.fn(), getVatFranchise: vi.fn() },
+vi.mock('../../services/financeApi', () => ({
+  __esModule: true, financeApi: {
+    getFinanceDashboard: vi.fn(),
+    getFinanceDashboardDetail: vi.fn(),
+    getIncomingPayments: vi.fn(),
+    getVatFranchise: vi.fn(),
+  },
 }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 vi.mock('../../components/BookingPaceCard', () => ({ __esModule: true, default: () => <div data-testid="booking-pace" /> }));
 vi.mock('../../components/FinanceDataChecksCard', () => ({ __esModule: true, default: () => null }));
 vi.mock('../../components/StandaloneSalesTodayCard', () => ({ __esModule: true, default: () => null }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import DialogProvider from '../../components/DialogProvider';
 import FinancePage from '../FinancePage';
 import { DASHBOARD } from './financePageFixtures';
@@ -75,9 +80,9 @@ function renderPage(path = '/finance') {
 }
 
 beforeEach(() => {
-  api.getVatFranchise.mockReset().mockResolvedValue(null);
-  api.getFinanceDashboard.mockReset().mockImplementation(async (params) => (String(params.propertyId).startsWith('activity:') ? AS_ACTIVITY : WITH_CASH));
-  api.getFinanceDashboardDetail.mockReset().mockResolvedValue(CASH_DETAIL);
+  financeApi.getVatFranchise.mockReset().mockResolvedValue(null);
+  financeApi.getFinanceDashboard.mockReset().mockImplementation(async (params) => (String(params.propertyId).startsWith('activity:') ? AS_ACTIVITY : WITH_CASH));
+  financeApi.getFinanceDashboardDetail.mockReset().mockResolvedValue(CASH_DETAIL);
 });
 
 test('rule 6 — the caisse is written under the CA, apart, and the tile carries its figure and its N-1', async () => {
@@ -90,7 +95,7 @@ test('rule 6 — the caisse is written under the CA, apart, and the tile carries
 });
 
 test('rule 6 — no caisse movement: no line under the CA, the tile still reads 0 €', async () => {
-  api.getFinanceDashboard.mockResolvedValue({ ...WITH_CASH, hero: { ...WITH_CASH.hero, internalCash: 0 }, tiles: { ...WITH_CASH.tiles, internalCash: { amount: 0, previous: null, change: null } } });
+  financeApi.getFinanceDashboard.mockResolvedValue({ ...WITH_CASH, hero: { ...WITH_CASH.hero, internalCash: 0 }, tiles: { ...WITH_CASH.tiles, internalCash: { amount: 0, previous: null, change: null } } });
   renderPage();
   const tile = await screen.findByRole('button', { name: 'Caisse interne : afficher le détail' });
   expect(within(tile).getByText(/0\s?€/)).toBeInTheDocument();
@@ -102,7 +107,7 @@ test('rule 6 — the tile opens the table of the server: a line per movement, a 
   renderPage();
   await user.click(await screen.findByRole('button', { name: 'Caisse interne : afficher le détail' }));
   const panel = await screen.findByRole('region', { name: 'Caisse interne' });
-  expect(api.getFinanceDashboardDetail).toHaveBeenCalledWith('internalCash', expect.objectContaining({ propertyId: '' }));
+  expect(financeApi.getFinanceDashboardDetail).toHaveBeenCalledWith('internalCash', expect.objectContaining({ propertyId: '' }));
   expect(await within(panel).findByText('Remboursement depuis la caisse')).toBeInTheDocument();
   expect(within(panel).getByText(/Complément d’arrivée/)).toBeInTheDocument();
   expect(within(panel).getByText(/Ces sommes ne sont ni dans le CA, ni dans « Déjà payé », ni dans l'export comptable\./)).toBeInTheDocument();
@@ -111,7 +116,7 @@ test('rule 6 — the tile opens the table of the server: a line per movement, a 
 });
 
 test('rule 6 — an empty table says so', async () => {
-  api.getFinanceDashboardDetail.mockResolvedValue({ rows: [], total: 0 });
+  financeApi.getFinanceDashboardDetail.mockResolvedValue({ rows: [], total: 0 });
   const user = userEvent.setup();
   renderPage();
   await user.click(await screen.findByRole('button', { name: 'Caisse interne : afficher le détail' }));
@@ -128,7 +133,7 @@ test('rules 10-11 — the strip shows « Tout le domaine » first, the logements
 });
 
 test('rule 11 — without any plugin card the label stays « Tous les logements »', async () => {
-  api.getFinanceDashboard.mockResolvedValue(DASHBOARD);
+  financeApi.getFinanceDashboard.mockResolvedValue(DASHBOARD);
   renderPage();
   expect(await screen.findByRole('radio', { name: /^Tous les logements/ })).toBeInTheDocument();
   expect(screen.queryByText(/Tout le domaine/)).not.toBeInTheDocument();
@@ -142,7 +147,7 @@ test('rule 12 — a plugin card selected: its measure and notes in the hero, its
   expect(screen.getByText('séances · heures')).toBeInTheDocument();
   expect(screen.getByText(/^34\s%\s·\s52\s€\/h$/)).toBeInTheDocument();
   expect(screen.getByText('dont 41 h pendant des séjours, comptées dans les logements')).toBeInTheDocument();
-  expect(api.getFinanceDashboard).toHaveBeenLastCalledWith(expect.objectContaining({ propertyId: BATH }));
+  expect(financeApi.getFinanceDashboard).toHaveBeenLastCalledWith(expect.objectContaining({ propertyId: BATH }));
   expect(screen.getByRole('button', { name: 'Séances : afficher le détail' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Réservations : afficher/ })).not.toBeInTheDocument();
   expect(screen.queryByText("Taux d'occupation")).not.toBeInTheDocument();
@@ -163,8 +168,8 @@ test('rule 12 — the booking pace is asked for the logements only, never for a 
 test('rule 12 — a plugin card selected with a tile open: no table drawn in the wrong shape, a logement-only tile closes', async () => {
   let release;
   const slowActivity = new Promise((resolve) => { release = () => resolve(AS_ACTIVITY); });
-  api.getFinanceDashboard.mockImplementation((params) => (String(params.propertyId).startsWith('activity:') ? slowActivity : Promise.resolve(WITH_CASH)));
-  api.getFinanceDashboardDetail.mockImplementation(async (tile, params) => (String(params.propertyId).startsWith('activity:') ? { rows: [], total: 0 } : { rows: [], comparableMonths: null }));
+  financeApi.getFinanceDashboard.mockImplementation((params) => (String(params.propertyId).startsWith('activity:') ? slowActivity : Promise.resolve(WITH_CASH)));
+  financeApi.getFinanceDashboardDetail.mockImplementation(async (tile, params) => (String(params.propertyId).startsWith('activity:') ? { rows: [], total: 0 } : { rows: [], comparableMonths: null }));
   const user = userEvent.setup();
   renderPage();
   await user.click(await screen.findByRole('button', { name: 'Logements : afficher le détail' }));

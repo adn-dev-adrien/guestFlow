@@ -9,12 +9,9 @@ import { vi } from 'vitest';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getToday: vi.fn(), getPlanningToday: vi.fn(), getAttention: vi.fn(), markPayment: vi.fn(),
-  },
-}));
+vi.mock('../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getPlanningToday: vi.fn() } }));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getToday: vi.fn(), getAttention: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 const { mockAuth, navigateSpy, dialogs } = vi.hoisted(() => ({
   mockAuth: { user: { roles: ['admin'], enabledPlugins: ['hourly-resources'] } },
   navigateSpy: vi.fn(),
@@ -30,7 +27,8 @@ vi.mock('../../plugins/hourly-resources/ResourceDepartureDialog', () => ({
   default: (props) => { dialogs.departure = props; return <div data-testid="departure-dialog">{props.bookingId}</div>; },
 }));
 
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
+import { dashboardApi } from '../../services/dashboardApi';
 import Dashboard from '../Dashboard';
 import { dayLists } from './dashboardFixtures';
 
@@ -56,7 +54,7 @@ const stay = {
   id: 5, startDate: TODAY, endDate: TODAY, checkInTime: '16:00', propertyName: 'La Granja', firstName: 'Camille', lastName: 'Durand',
   doubleBeds: 1, singleBeds: 0, babyBeds: 0, options: [], resources: [], cautionAmount: 0,
 };
-const serve = (events) => api.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, events }));
+const serve = (events) => calendarApi.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, events }));
 const renderPage = () => render(
   <MemoryRouter><ThemeProvider theme={theme}><DialogProvider><Dashboard /></DialogProvider></ThemeProvider></MemoryRouter>,
 );
@@ -65,8 +63,8 @@ const tileOf = async (name) => (await screen.findByText(name)).closest('[data-te
 beforeEach(() => {
   vi.clearAllMocks();
   mockAuth.user = { roles: ['admin'], enabledPlugins: ['hourly-resources'] };
-  api.getToday.mockResolvedValue({ today: TODAY });
-  api.getAttention.mockResolvedValue({ pinned: [], items: [], total: 0 });
+  dashboardApi.getToday.mockResolvedValue({ today: TODAY });
+  dashboardApi.getAttention.mockResolvedValue({ pinned: [], items: [], total: 0 });
 });
 
 test('rule 10 — a booking gives an « Arrivée » and a « Départ » tile: resource, hour range, client, payment state', async () => {
@@ -121,7 +119,7 @@ test('rule 10 — reception: the arrival button opens the arrival SAS, finance-f
   expect(navigateSpy).not.toHaveBeenCalled();
   expect(screen.queryByText('À encaisser')).toBeNull();
   act(() => dialogs.arrival.onDone());
-  await waitFor(() => expect(api.getPlanningToday).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(calendarApi.getPlanningToday).toHaveBeenCalledTimes(2));
   expect(screen.queryByTestId('arrival-dialog')).toBeNull();
 });
 

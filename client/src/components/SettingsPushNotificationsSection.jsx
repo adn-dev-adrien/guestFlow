@@ -12,7 +12,7 @@ import {
 } from '@mui/material';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import SendIcon from '@mui/icons-material/Send';
-import api from '../api';
+import { emailsApi } from '../services/emailsApi';
 import { pushSupported, getPushState, enablePush, disablePush } from '../push/registerPush';
 
 // The toggles are the server's `channels` ([{ key, label }]): the core's, then those the live plugins
@@ -35,8 +35,8 @@ export default function SettingsPushNotificationsSection() {
     try {
       const [st, pr, key] = await Promise.all([
         getPushState(),
-        api.getPushPreferences().catch(() => NO_PREFS),
-        api.getPushPublicKey().catch(() => ({ configured: true })),
+        emailsApi.getPushPreferences().catch(() => NO_PREFS),
+        emailsApi.getPushPublicKey().catch(() => ({ configured: true })),
       ]);
       setState({ enabled: st.enabled, permission: st.permission });
       setPrefs(pr);
@@ -64,7 +64,7 @@ export default function SettingsPushNotificationsSection() {
   const onTest = async () => {
     setTesting(true); setError(''); setNotice('');
     try {
-      const r = await api.sendPushTest();
+      const r = await emailsApi.sendPushTest();
       if (r?.skipped === 'no_vapid') setError('Notifications indisponibles sur ce serveur.');
       else if (r?.skipped === 'no_subscription') setError("Aucun appareil abonné. Notifications à activer d'abord.");
       else if ((r?.sent || 0) === 0) setError("Échec de l'envoi (voir les logs serveur).");
@@ -79,7 +79,7 @@ export default function SettingsPushNotificationsSection() {
   const onTogglePref = async (key, value) => {
     const next = { ...prefs, [key]: value };
     setPrefs(next); // optimistic
-    try { await api.updatePushPreferences({ [key]: value }); }
+    try { await emailsApi.updatePushPreferences({ [key]: value }); }
     catch (err) { setPrefs(prefs); setError(err?.message || "Échec de l'enregistrement."); }
   };
 

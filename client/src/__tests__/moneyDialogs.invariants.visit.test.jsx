@@ -3,7 +3,7 @@
 // invariants are in `moneyDialogsHarness.jsx`.
 import React from 'react';
 import { vi } from 'vitest';
-import api from '../api';
+import { settingsApi as api } from '../services/settingsApi';
 import ResourceArrivalDialog from '../plugins/hourly-resources/ResourceArrivalDialog';
 import { visitPayload, SUGGESTIONS } from '../plugins/hourly-resources/__tests__/arrivalVisitFixtures';
 import {
@@ -11,7 +11,19 @@ import {
   articleRows, tenderSig,
 } from './moneyDialogsHarness';
 
-vi.mock('../api', async () => (await import('./moneyDialogsHarness')).apiModule());
+const apiDomains = await vi.hoisted(async () => (await import('./apiDomainMocks')).apiDomainMocks(async () => (await import('./moneyDialogsHarness')).apiModule()));
+vi.mock('../services/settingsApi', () => apiDomains.settings());
+vi.mock('../services/clientsApi', () => apiDomains.clients());
+vi.mock('../services/catalogueApi', () => apiDomains.catalogue());
+vi.mock('../services/pricingApi', () => apiDomains.pricing());
+vi.mock('../services/reservationsApi', () => apiDomains.reservations());
+vi.mock('../services/paymentsApi', () => apiDomains.payments());
+vi.mock('../services/financeApi', () => apiDomains.finance());
+vi.mock('../services/emailsApi', () => apiDomains.emails());
+vi.mock('../services/devisApi', () => apiDomains.devis());
+vi.mock('../services/calendarApi', () => apiDomains.calendar());
+vi.mock('../services/dashboardApi', () => apiDomains.dashboard());
+vi.mock('../services/pluginsApi', () => apiDomains.plugins());
 // The guest app's « Mon bain » step (guest-app-link-email.md rule 3) is not under test here: its link is refused, so the step is not drawn.
 vi.mock('../plugins/guest-app/guestAppApi', () => ({ default: { getBathLink: () => Promise.reject(new Error('no link')) } }));
 vi.mock('../hooks/usePlugins', () => ({ usePlugin: () => true, usePlugins: () => ({ plugins: [] }) }));

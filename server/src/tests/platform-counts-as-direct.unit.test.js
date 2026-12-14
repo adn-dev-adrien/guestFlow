@@ -7,8 +7,8 @@ const Database = require('better-sqlite3');
 
 const {
   isDirectChannel, setDirectChannels, refreshDirectChannels, registerDirectChannelSql,
-} = require('../utils/platformNameFormat');
-const { applyProductisationSchema } = require('../utils/productisationMigration');
+} = require('../domains/calendar/utils/platformNameFormat');
+const { applyProductisationSchema } = require('./helpers/solioProductisation');
 
 function db() {
   const d = new Database(':memory:');

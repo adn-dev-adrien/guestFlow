@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { buildModel } = require('../models/planningOptionCardsModel');
+const { buildModel } = require('../domains/catalogue/models/planningOptionCardsModel');
 
 // specs/options/option-planning-card.md §3.3 + §4.1 — cardsInRange emits one card per stored occurrence
 // whose date ∈ [from, to], for showsPlanningCard options on real reservations (devis excluded).

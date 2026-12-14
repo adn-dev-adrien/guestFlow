@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { addStay, enable, freshDb, startApi } = require('./guestAppFixtures');
-const platformNames = require('../../../utils/platformNameFormat');
+const platformNames = require('../../../domains/calendar/utils/platformNameFormat');
 
 const LOOKUP = '/public/v1/guest/sessions/lookup';
 const NAME = 'Le Goff-Durand';
@@ -104,7 +104,7 @@ withApi('D28 (R36b N1): genuine 10-digit platform numbers open their stay, digit
 
 test('D28 (R36b N1): the refused shape is the one the core generates — every month, both forms, nothing wider', () => {
   const { lookupAllowed } = require('../currentStay');
-  const { generateReservationNumber, dehyphenateReservationNumbers } = require('../../../utils/reservationNumber');
+  const { generateReservationNumber } = require('../../../domains/reservations/utils/reservationNumber');
   const db = freshDb();
   const year = new Date().getFullYear();
   const far = `${year + 3}-01-01`;
@@ -124,10 +124,6 @@ test('D28 (R36b N1): the refused shape is the one the core generates — every m
       assert.equal(onPlatform(legacy), false, legacy);
     }
   }
-  const legacyId = db.prepare("INSERT INTO reservations (propertyId, clientId, startDate, endDate, kind, reservationNumber) VALUES (1, 1, ?, ?, 'reservation', ?)")
-    .run(far, farNext, `${year}-03-777`).lastInsertRowid;
-  assert.equal(dehyphenateReservationNumbers(db), 1, 'the legacy form is the one the core reformats');
-  assert.equal(onPlatform(db.prepare('SELECT reservationNumber FROM reservations WHERE id = ?').get(legacyId).reservationNumber), false);
   ['4089123456', '5310061234', '2026110012', '19990700', `${year}13001`, `${year}00001`, `${year}0700`, `1999-07-001`, `${year}-7-001`, `${year}-07-0012`, '231107123']
     .forEach((n) => assert.equal(onPlatform(n), true, n));
 });

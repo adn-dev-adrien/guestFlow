@@ -6,8 +6,8 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const propertyIcalModel = require('../models/propertyIcalModel');
-const icalDateDriftModel = require('../models/icalDateDriftModel');
+const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
+const icalDateDriftModel = require('../domains/calendar/models/icalDateDriftModel');
 const { globalFetch } = require('./icalFetchFixture');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');

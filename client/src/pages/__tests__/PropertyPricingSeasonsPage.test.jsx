@@ -25,17 +25,23 @@ vi.mock('react-router', async (importOriginal) => {
 // The recipe card owns its own fetches and has its own suite; here it would only add noise.
 vi.mock('../../components/property/TariffRecipeCard', () => ({ default: () => null }));
 vi.mock('../../components/PlatformPriceCard', () => ({ default: () => null }));
-vi.mock('../../api', () => ({
-  default: {
-    getProperty: vi.fn(), getProperties: vi.fn(),
-    getPublicHolidays: vi.fn(), getSchoolHolidays: vi.fn(),
-    addPricingRule: vi.fn(), updatePricingRule: vi.fn(), deletePricingRule: vi.fn(),
-    applyPricingRulesToProperty: vi.fn(), assignPricingDateRange: vi.fn(),
+vi.mock('../../services/calendarApi', () => ({ calendarApi: { getPublicHolidays: vi.fn() } }));
+vi.mock('../../services/catalogueApi', () => ({ catalogueApi: { getProperty: vi.fn(), getProperties: vi.fn() } }));
+vi.mock('../../services/pluginsApi', () => ({ pluginsApi: { getSchoolHolidays: vi.fn() } }));
+vi.mock('../../services/pricingApi', () => ({
+  pricingApi: {
+    addPricingRule: vi.fn(),
+    updatePricingRule: vi.fn(),
+    deletePricingRule: vi.fn(),
+    applyPricingRulesToProperty: vi.fn(),
+    assignPricingDateRange: vi.fn(),
     previewProgressivePricing: vi.fn(),
   },
 }));
 
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
+import { catalogueApi } from '../../services/catalogueApi';
+import { pluginsApi } from '../../services/pluginsApi';
 import DialogProvider from '../../components/DialogProvider';
 import PropertyPricingSeasonsPage from '../PropertyPricingSeasonsPage';
 
@@ -75,14 +81,14 @@ function withVisible(seasons, closureRanges = []) {
 }
 
 function mockProperty(overrides = {}) {
-  api.getProperty.mockResolvedValue({
+  catalogueApi.getProperty.mockResolvedValue({
     id: 2, name: 'Aventura Lodge', pricingRules: withVisible(SEASONS),
     closureRanges: [], tariffRecipeId: 'aventura-lodge-2026', tariffRecipeVersion: '1.1.0',
     rateInclusions: [], ...overrides,
   });
-  api.getProperties.mockResolvedValue([{ id: 2, name: 'Aventura Lodge' }]);
-  api.getPublicHolidays.mockResolvedValue([]);
-  api.getSchoolHolidays.mockResolvedValue([]);
+  catalogueApi.getProperties.mockResolvedValue([{ id: 2, name: 'Aventura Lodge' }]);
+  calendarApi.getPublicHolidays.mockResolvedValue([]);
+  pluginsApi.getSchoolHolidays.mockResolvedValue([]);
 }
 
 const seasonsTable = () => screen.getByRole('table');

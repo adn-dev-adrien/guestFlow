@@ -5,8 +5,8 @@ const crypto = require('crypto');
 
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || crypto.randomBytes(32).toString('base64');
 
-const settingsModel = require('../models/settingsModel');
-const { isEncrypted } = require('../utils/encryption');
+const settingsModel = require('../domains/settings/models/settingsModel');
+const { isEncrypted } = require('../domains/settings/utils/encryption');
 
 function makeDb() {
   const db = new Database(':memory:');

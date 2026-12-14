@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const devisModel = require('../models/devisModel');
+const devisModel = require('../domains/devis/models/devisModel');
 
 // Non-regression guard for the legacy bug where some devis rows ended up with
 // `createdAt = ''` and `validUntil = NULL`, breaking the PDF "Date du devis" pill and
@@ -54,11 +54,11 @@ function freshModel({ quoteValidityDays = 30 } = {}) {
 }
 
 // The validity window opens on the operator's day, not the UTC one (rule 23).
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
-const { todayIso } = require('../utils/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
 // A stay far enough ahead that today + validity never reaches the rule 6 cap (start - 2 days).
 const inDays = (n) => addDaysToIsoDate(todayIso(), n);
-const { bookingDayOf } = require('../utils/vatRegime');
+const { bookingDayOf } = require('../domains/finance/utils/vatRegime');
 
 test('create persists a non-empty createdAt (rule 1, never blank)', () => {
   const { model, db } = freshModel();

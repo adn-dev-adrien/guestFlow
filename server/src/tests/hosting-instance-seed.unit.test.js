@@ -11,7 +11,7 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const Database = require('better-sqlite3');
-const { createFirstAdmin, seedEstablishment } = require('../utils/firstAdmin');
+const { createFirstAdmin, seedEstablishment } = require('../domains/settings/utils/firstAdmin');
 
 const SCRIPT = path.join(__dirname, '..', '..', 'scripts', 'create-first-admin.js');
 
@@ -126,7 +126,7 @@ test('rules 24, 25 — the real script: company and establishment seeded, then a
 });
 
 test('rule 25 — GUESTFLOW_PUBLIC_URL is the public URL when none is typed; a typed one wins', () => {
-  const { shapeResponse } = require('../utils/settingsResponse');
+  const { shapeResponse } = require('../domains/settings/utils/settingsResponse');
   const env = { GUESTFLOW_PUBLIC_URL: 'https://aulnes.guestflow.fr' };
   const shaped = shapeResponse({ publicUrl: '', companyName: 'Gîte des Aulnes', companyEmail: 'claire@aulnes.fr' }, env);
   assert.equal(shaped.smtp.derived.publicUrl, 'https://aulnes.guestflow.fr');
@@ -135,7 +135,7 @@ test('rule 25 — GUESTFLOW_PUBLIC_URL is the public URL when none is typed; a t
   const dbs = [];
   process.env.GUESTFLOW_PUBLIC_URL = 'https://aulnes.guestflow.fr';
   try {
-    const { create: createSettingsModel } = require('../models/settingsModel');
+    const { create: createSettingsModel } = require('../domains/settings/models/settingsModel');
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-seed-url-'));
     dirs.push(dir);
     run(path.join(dir, 'guestflow.db'), ['--email', 'claire@aulnes.fr', '--name', 'Claire']);

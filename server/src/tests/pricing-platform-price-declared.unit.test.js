@@ -2,7 +2,7 @@
 // (falling back to the `inComplement` flag when a line declares no moment).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const step = require('../utils/pricing/steps/platformGross');
+const step = require('../domains/pricing/utils/pricing/steps/platformGross');
 
 const run = (finalOptionLines, resourceLines = []) => step.apply({
   channel: { namedChannel: true }, finalOptionLines, resourceLines, midStayUnforced: 0, optionsTotal: 30, resourcesTotal: 0, platformGrossAmountInput: 100,

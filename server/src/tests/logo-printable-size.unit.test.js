@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const sharp = require('sharp');
-const { printableLogo } = require('../utils/logoImage');
+const { printableLogo } = require('../domains/catalogue/utils/logoImage');
 
 test('rule 8 — a huge logo is cut down to 1200 px a side for the PDF', async () => {
   const huge = await sharp({ create: { width: 4000, height: 2000, channels: 4, background: { r: 40, g: 90, b: 70, alpha: 1 } } }).png().toBuffer();

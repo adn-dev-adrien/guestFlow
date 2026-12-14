@@ -2,13 +2,14 @@
 // counted as direct keeps the schedule it was stored with: the engine's direct rule applies to new
 // stays only. Before, the next recompute opened an overdue acompte on a stay sold as one payment,
 // dropped a stored acompte through the last-minute rule, and refused any save of a past fiche.
+const { isControllerPart } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Module = require('module');
-const realPricing = require('../utils/pricing');
+const realPricing = require('../domains/pricing/utils/pricing');
 const { calculateReservationQuote } = realPricing;
-const { setDirectChannels } = require('../utils/platformNameFormat');
-const { buildAuditSnapshotFromPayload } = require('../utils/reservationAudit');
+const { setDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
+const { buildAuditSnapshotFromPayload } = require('../domains/reservations/utils/reservationAudit');
 const { pricingAuditDb, STAY } = require('./pricingAuditFixture');
 
 test.beforeEach(() => setDirectChannels(['lodgify']));
@@ -51,6 +52,7 @@ function fakeRes() {
 function withMocks(modules, fn) {
   const orig = Module.prototype.require;
   Module.prototype.require = function patched(id) {
+    if (!isControllerPart(this.filename)) return orig.call(this, id);
     return Object.prototype.hasOwnProperty.call(modules, id) ? modules[id] : orig.call(this, id);
   };
   try { return fn(); } finally { Module.prototype.require = orig; }
@@ -69,12 +71,12 @@ test('a past single-payment fiche can still be saved (was refused PAST_RESERVATI
   const dbSnapshot = { ...buildAuditSnapshotFromPayload(payload, storedQuote), startDate: STORED.startDate };
   const captures = {};
   const controller = withMocks({
-    '../utils/financeValidation': { validateFinanceInputs: () => null, validateStayFinance: () => null, validateClientGrossAmount: () => null },
+    '../../finance/utils/financeValidation': { validateFinanceInputs: () => null, validateStayFinance: () => null, validateClientGrossAmount: () => null },
     '../utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
     '../utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-10-27' },
     '../utils/bedDistribution': { suggestBedDistribution: () => null },
-    '../utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
-    '../models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
+    '../../payments/utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
+    '../../calendar/models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
     '../models/reservationsModel': new Proxy({}, {
       get: (_, k) => {
         if (k === 'getRow' || k === 'getForUpdate') return () => ({ ...row });
@@ -87,12 +89,12 @@ test('a past single-payment fiche can still be saved (was refused PAST_RESERVATI
         return () => null;
       },
     }),
-    '../models/settingsModel': { read: () => ({}) },
-    '../models/propertyOptionDefaultsModel': { listForProperty: () => [] },
-    '../utils/pricing': { ...realPricing, calculateReservationQuote: (input) => realPricing.calculateReservationQuote({ ...input, db }) },
-    '../database': { prepare: () => ({ get: () => undefined, run: () => ({ changes: 0 }), all: () => [] }) },
+    '../../settings/models/settingsModel': { read: () => ({}) },
+    '../../catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
+    '../../pricing/utils/pricing': { ...realPricing, calculateReservationQuote: (input) => realPricing.calculateReservationQuote({ ...input, db }) },
+    '../../../database': { prepare: () => ({ get: () => undefined, run: () => ({ changes: 0 }), all: () => [] }) },
   }, () => {
-    const path = '../controllers/reservationsController';
+    const path = '../domains/reservations/controllers/reservationsController';
     delete require.cache[require.resolve(path)];
     return require(path);
   });

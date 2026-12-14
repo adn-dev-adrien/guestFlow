@@ -7,7 +7,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, inDays, createStay, rowOf, save, liveQuote } = require('./ledgerFixture');
-const { buildAuditSnapshotFromPayload, computeAuditChanges } = require('../utils/reservationAudit');
+const { buildAuditSnapshotFromPayload, computeAuditChanges } = require('../domains/reservations/utils/reservationAudit');
 const enforceRoleAccess = require('../middleware/enforceRoleAccess');
 
 test('rule 1: the column exists, NOT NULL, default 0 — every stay is opt-in', () => {

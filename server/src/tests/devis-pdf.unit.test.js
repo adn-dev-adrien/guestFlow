@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { generateDevisPdf } = require('../utils/devisPdf');
+const { generateDevisPdf } = require('../domains/devis/utils/devisPdf');
 
 function sampleDevis() {
   return {

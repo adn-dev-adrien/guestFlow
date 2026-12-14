@@ -108,14 +108,14 @@ UX kept simple: **one page, three cards stacked, all fields editable inline**, w
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/routes/settings.js` | T | T | **Thin**: 4 routes wired to controllers. |
+| `server/src/domains/settings/routes/settings.js` | T | T | **Thin**: 4 routes wired to controllers. |
 | ~~`server/src/routes/googleCalendar.js`~~ | T | T | Adds `POST /test-connection` (thin → controller). Existing routes untouched (Bloc 6). |
-| `server/src/controllers/settingsController.js` | C | C | `getSettings`, `updateSettings`, `uploadLogo`, `deleteLogo`. |
+| `server/src/domains/settings/controllers/settingsController.js` | C | C | `getSettings`, `updateSettings`, `uploadLogo`, `deleteLogo`. |
 | `server/src/plugins/google-calendar/controller.js` | C | C | Only `testConnection`. |
-| `server/src/models/settingsModel.js` | C | C | `read()`, `upsert(payload)`, `updateLogoPath(path)`. Factory `(db) => {...}` for testability. |
+| `server/src/domains/settings/models/settingsModel.js` | C | C | `read()`, `upsert(payload)`, `updateLogoPath(path)`. Factory `(db) => {...}` for testability. |
 | `server/src/middleware/multerLogoUpload.js` | C | C | Multer config (2 MB, image MIME only). |
-| `server/src/utils/settingsValidation.js` | C | C | Pure validators: `validateEmail`, `validateSiret`, `validateTvaIntracom`, `validateIban`, `validateBic`, `validatePrivateKey`, `validateQuoteValidityDays`. Return `null` (valid) or French message. |
-| `server/src/utils/settingsResponse.js` | C | C | Pure helpers: `maskEmail`, `fingerprintPrivateKey`, `computeConfigured`, `computeStatusLabel`, `formatUpdatedAtLabel`, `shapeResponse`. |
+| `server/src/domains/settings/utils/settingsValidation.js` | C | C | Pure validators: `validateEmail`, `validateSiret`, `validateTvaIntracom`, `validateIban`, `validateBic`, `validatePrivateKey`, `validateQuoteValidityDays`. Return `null` (valid) or French message. |
+| `server/src/domains/settings/utils/settingsResponse.js` | C | C | Pure helpers: `maskEmail`, `fingerprintPrivateKey`, `computeConfigured`, `computeStatusLabel`, `formatUpdatedAtLabel`, `shapeResponse`. |
 | `server/src/plugins/google-calendar/client.js` | C | C | `getGoogleCalendarConfig` (reads from `settingsModel`), `getGoogleCalendarClient` (lazy `require('googleapis')`), `testConnection(config, { calendarApi? })` with French error mapping. |
 | `server/src/database.js` | T | T | Keeps DDL + migrations + bootstrap. **Removes** `db.getAppSettings` / `db.upsertAppSettings`. |
 

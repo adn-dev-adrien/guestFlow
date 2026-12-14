@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { devisListRow } = require('../utils/devisListRow');
+const { devisListRow } = require('../domains/devis/utils/devisListRow');
 
 test('rule 5 — the row carries totalTtc = stay price + tourist tax, rounded', () => {
   const row = devisListRow({ id: 1, finalPrice: 1099.4, touristTaxTotal: 18.004 });

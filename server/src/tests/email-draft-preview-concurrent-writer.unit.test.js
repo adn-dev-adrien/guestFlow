@@ -11,13 +11,12 @@ const { spawn } = require('node:child_process');
 const Database = require('better-sqlite3');
 
 const { seedProperty, seedClient, seedReservation } = require('./guestEmailSequenceFixtures');
-const { ensureDefaultEmailTemplates } = require('../utils/defaultEmailTemplatesSeed');
-const { applyGuestEmailSequenceSchema } = require('../utils/guestEmailSequenceSchema');
-const { buildController: buildEmails } = require('../controllers/emailsController');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const emailLogModel = require('../models/emailLogModel');
-const emailPreferencesModel = require('../models/emailPreferencesModel');
-const guestEmailSendsModel = require('../models/guestEmailSendsModel');
+const { ensureDefaultEmailTemplates } = require('../domains/emails/models/defaultEmailTemplatesSeed');
+const { buildController: buildEmails } = require('../domains/emails/controllers/emailsController');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const emailLogModel = require('../domains/emails/models/emailLogModel');
+const emailPreferencesModel = require('../domains/emails/models/emailPreferencesModel');
+const guestEmailSendsModel = require('../domains/emails/models/guestEmailSendsModel');
 const { call, isoDay } = require('./emailTextsFixture');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
@@ -31,7 +30,6 @@ function fileSetup(t) {
   t.after(() => db.close());
   db.pragma('journal_mode = WAL');
   db.exec(SCHEMA);
-  applyGuestEmailSequenceSchema(db);
   ensureDefaultEmailTemplates(db, { logger: { log() {} } });
   db.prepare('INSERT INTO app_settings (id) VALUES (1)').run();
   seedProperty(db, { id: 1, name: 'Le Gîte', nameArticle: 'au', nameArticleConfirmed: 1 });

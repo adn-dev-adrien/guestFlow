@@ -6,7 +6,7 @@ const routeCensus = require('./routeCensus');
 routeCensus.install();
 require('../index.js');
 
-const users = require('../models/usersModel');
+const users = require('../domains/settings/models/usersModel');
 const db = require('../database');
 
 const dayAt = (offset) => {

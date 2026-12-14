@@ -9,16 +9,10 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getFinanceDashboard: vi.fn(),
-    getFinanceDashboardDetail: vi.fn(),
-    markPayment: vi.fn(),
-  },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import FinancePage from '../FinancePage';
 import { DASHBOARD, TO_COLLECT } from './financePageFixtures';
 
@@ -41,8 +35,8 @@ function renderPage() {
 }
 
 beforeEach(() => {
-  api.getFinanceDashboard.mockReset().mockResolvedValue(WITH_UNPRICED);
-  api.getFinanceDashboardDetail.mockReset().mockImplementation(async (tile, params) => (tile === 'stays' && params.scope === 'unpriced' ? UNPRICED : TO_COLLECT));
+  financeApi.getFinanceDashboard.mockReset().mockResolvedValue(WITH_UNPRICED);
+  financeApi.getFinanceDashboardDetail.mockReset().mockImplementation(async (tile, params) => (tile === 'stays' && params.scope === 'unpriced' ? UNPRICED : TO_COLLECT));
 });
 
 test('rule 39 — a 0 € stay reads « Montant à saisir », never « Réglé » or « non payé »', async () => {

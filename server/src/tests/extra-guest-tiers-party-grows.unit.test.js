@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 
 // specs/pricing/tariff-events-and-extra-guest-tiers.md §3 rule 23 — spec review 2026-10-27 (H2).
 // A Lodge stay sold for 2 (nobody above the included guests) stored « no tiers » in its tariff

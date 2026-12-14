@@ -9,8 +9,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Database = require('better-sqlite3');
 
-const statementCache = require('../utils/statementCache');
-const stayWriteTrail = require('../utils/stayWriteTrail');
+const statementCache = require('../shared/statementCache');
+const stayWriteTrail = require('../domains/reservations/utils/stayWriteTrail');
 
 function fresh() {
   const db = new Database(':memory:');
@@ -212,7 +212,7 @@ test('rule 48 — the mode guard catches every form: any argument, across lines,
   for (const source of caught) assert.notDeepEqual(statementModeCalls(source), [], source);
   const missed = [
     "settings.raw('qontoRefreshTokenEncrypted');",
-    "require('../models/pluginSettingsModel').raw(pluginId, key);",
+    "require('../domains/settings/models/pluginSettingsModel').raw(pluginId, key);",
     "const handler = fn.bind(this);",
     "const prepare = db.prepare.bind(db);",
     "// db.prepare(sql).raw(true)\n/* read.bind(1); stmt.pluck() */",
@@ -242,7 +242,7 @@ test('rule 48 — the application database is cached, and no module of server/sr
   const walk = (dir, skip) => fs.readdirSync(dir, { withFileTypes: true }).reduce((scanned, entry) => {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) return entry.name === 'node_modules' || skip.includes(entry.name) ? scanned : scanned + walk(full, skip);
-    if (!/\.(c|m)?js$/.test(entry.name) || full === path.join(REPO, 'server', 'src', 'utils', 'statementCache.js')) return scanned;
+    if (!/\.(c|m)?js$/.test(entry.name) || full === path.join(REPO, 'server', 'src', 'shared', 'statementCache.js')) return scanned;
     for (const line of statementModeCalls(fs.readFileSync(full, 'utf8'))) offenders.push(`${path.relative(REPO, full)}:${line}`);
     return scanned + 1;
   }, 0);

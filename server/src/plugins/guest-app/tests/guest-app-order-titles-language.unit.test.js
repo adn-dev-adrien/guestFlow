@@ -9,9 +9,9 @@ const {
   addOption, db, openOrdering, seedStay, sell,
 } = require('./guestOrderFixtures');
 
-const ctl = require('../../../controllers/reservationsController');
-const model = require('../../../models/reservationsModel');
-const { toUpdateBody } = require('../../../utils/reservationUpdateBody');
+const ctl = require('../../../domains/reservations/controllers/reservationsController');
+const model = require('../../../domains/reservations/models/reservationsModel');
+const { toUpdateBody } = require('../../../domains/reservations/utils/reservationUpdateBody');
 
 const QUOTE = '/public/v1/guest/orders/quote';
 const ORDERS = '/public/v1/guest/orders';

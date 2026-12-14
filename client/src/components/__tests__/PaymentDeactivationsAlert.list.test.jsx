@@ -10,9 +10,9 @@ const navigate = vi.fn();
 vi.mock('react-router', async () => ({ ...(await vi.importActual('react-router')), useNavigate: () => navigate }));
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: { id: 1, roles: ['admin'] } }) }));
 vi.mock('../../constants/roles', () => ({ canSeeRoute: () => true }));
-vi.mock('../../api', () => ({ __esModule: true, default: { getPaymentDeactivations: vi.fn() } }));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getPaymentDeactivations: vi.fn() } }));
 
-import api from '../../api';
+import { dashboardApi } from '../../services/dashboardApi';
 import PaymentDeactivationsAlert from '../PaymentDeactivationsAlert';
 
 const attention = { key: 'payment-deactivations', severity: 'urgent', count: 2, title: 'Liens de paiement encore actifs', detail: 'À désactiver depuis Qonto, ou en rétablissant la connexion' };
@@ -23,10 +23,10 @@ const LINKS = [
 
 const renderCard = () => render(<MemoryRouter><PaymentDeactivationsAlert attention={attention} /></MemoryRouter>);
 
-beforeEach(() => { api.getPaymentDeactivations.mockReset(); navigate.mockReset(); });
+beforeEach(() => { dashboardApi.getPaymentDeactivations.mockReset(); navigate.mockReset(); });
 
 test('lists each link with what is needed to find it at the provider, and links the stay that still exists', async () => {
-  api.getPaymentDeactivations.mockResolvedValue({ links: LINKS });
+  dashboardApi.getPaymentDeactivations.mockResolvedValue({ links: LINKS });
   renderCard();
   expect(await screen.findByText('Paiement total · 762,80 €')).toBeInTheDocument();
   expect(screen.getByText('Référence Qonto : pl_ref_13')).toBeInTheDocument();
@@ -37,7 +37,7 @@ test('lists each link with what is needed to find it at the provider, and links 
 });
 
 test('the summary words come from the server and the button opens the Paiements en ligne page', async () => {
-  api.getPaymentDeactivations.mockResolvedValue({ links: LINKS });
+  dashboardApi.getPaymentDeactivations.mockResolvedValue({ links: LINKS });
   renderCard();
   expect(screen.getByText(/À désactiver depuis Qonto, ou en rétablissant la connexion/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Ouvrir les paiements en ligne' }));
@@ -45,15 +45,15 @@ test('the summary words come from the server and the button opens the Paiements 
 });
 
 test('a list that cannot be read leaves the summary alone, no error', async () => {
-  api.getPaymentDeactivations.mockRejectedValue(new Error('down'));
+  dashboardApi.getPaymentDeactivations.mockRejectedValue(new Error('down'));
   renderCard();
-  await waitFor(() => expect(api.getPaymentDeactivations).toHaveBeenCalled());
+  await waitFor(() => expect(dashboardApi.getPaymentDeactivations).toHaveBeenCalled());
   expect(screen.getByText(/À désactiver depuis Qonto/)).toBeInTheDocument();
   expect(screen.queryByText(/Référence/)).toBeNull();
 });
 
 test('a converted devis shows both numbers and opens the stay it became; a devis with a deleted stay has no link', async () => {
-  api.getPaymentDeactivations.mockResolvedValue({ links: [
+  dashboardApi.getPaymentDeactivations.mockResolvedValue({ links: [
     { ...LINKS[1], id: 21, stayLabel: 'Fiche n° 202610001 · devis 2026-08-001', stayUrl: '/reservations/22310' },
     { ...LINKS[1], id: 22, stayLabel: 'Fiche n° 2026-09-001', stayUrl: null, reference: 'pl_ref_22' },
   ] });

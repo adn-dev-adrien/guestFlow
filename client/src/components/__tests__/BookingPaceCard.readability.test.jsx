@@ -9,12 +9,9 @@ import { vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getFinancePace: vi.fn(), getFinancePaceMonth: vi.fn() },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinancePace: vi.fn(), getFinancePaceMonth: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import BookingPaceCard from '../BookingPaceCard';
 import { paceFixture, rowFixture, monthPaceFixture, curveFixture, answerFixture } from './bookingPaceFixtures';
 
@@ -28,7 +25,7 @@ const rows = [
 beforeEach(() => { vi.clearAllMocks(); });
 
 test('rule 1 — the horizon switch is labelled by the server and reports the choice', async () => {
-  api.getFinancePace.mockResolvedValue(paceFixture({ months: rows }));
+  financeApi.getFinancePace.mockResolvedValue(paceFixture({ months: rows }));
   const onHorizonChange = vi.fn();
   render(card({ onHorizonChange }));
   const year = await screen.findByRole('button', { name: 'Année 2027' });
@@ -38,15 +35,15 @@ test('rule 1 — the horizon switch is labelled by the server and reports the ch
 });
 
 test('rule 1 — the horizon is sent to the server with the measure, nights by default (rule 2)', async () => {
-  api.getFinancePace.mockResolvedValue(paceFixture({ months: rows, horizon: { kind: 'rolling', label: '12 prochains mois', from: '2026-12-01', to: '2027-11-30' } })); // date-literal-ok: pure inputs
+  financeApi.getFinancePace.mockResolvedValue(paceFixture({ months: rows, horizon: { kind: 'rolling', label: '12 prochains mois', from: '2026-12-01', to: '2027-11-30' } })); // date-literal-ok: pure inputs
   render(card({ horizon: 'rolling', propertyId: '3' }));
   await screen.findByText(/contre 6 l'an dernier/);
-  expect(api.getFinancePace).toHaveBeenCalledWith({ propertyId: '3', metric: 'nights', horizon: 'rolling' });
+  expect(financeApi.getFinancePace).toHaveBeenCalledWith({ propertyId: '3', metric: 'nights', horizon: 'rolling' });
   expect(screen.getByRole('button', { name: 'Nuits' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('rule 3 — the answer: title, badge and the two sentences, as the server wrote them', async () => {
-  api.getFinancePace.mockResolvedValue(paceFixture({ months: rows }));
+  financeApi.getFinancePace.mockResolvedValue(paceFixture({ months: rows }));
   render(card());
   expect(await screen.findByTestId('pace-answer-title')).toHaveTextContent("En avance sur l'an dernier à la même date");
   expect(screen.getByText('▲ +16,7 % vs N-1')).toBeInTheDocument();
@@ -55,7 +52,7 @@ test('rule 3 — the answer: title, badge and the two sentences, as the server w
 });
 
 test('rule 5 — not comparable: no last-year line is drawn, the final marker and the notice stay', async () => {
-  api.getFinancePace.mockResolvedValue(paceFixture({
+  financeApi.getFinancePace.mockResolvedValue(paceFixture({
     comparable: false, months: [rowFixture({ sameTimeLastYear: null, delta: null, tone: 'neutral', deltaLabel: '—', bar: { final: 100, current: 10, tick: null } })],
     answer: answerFixture({ title: '6 nuits réservées au 7 déc.', change: null, text: "L'an dernier a fini à 8 nuits.", notice: 'Comparaison à partir du 13 avril 2027.' }),
     curve: curveFixture({ gap: null, points: [{ date: '2026-04-13', current: 0, lastYear: null }, { date: '2026-12-07', current: 6, lastYear: null }, { date: '2027-12-31', current: null, lastYear: null }] }), // date-literal-ok: pure inputs
@@ -70,7 +67,7 @@ test('rule 5 — not comparable: no last-year line is drawn, the final marker an
 });
 
 test('rule 4 — comparable: both lines, the gap labelled at today, the final marker', async () => {
-  api.getFinancePace.mockResolvedValue(paceFixture({ months: rows }));
+  financeApi.getFinancePace.mockResolvedValue(paceFixture({ months: rows }));
   render(card());
   await screen.findByTestId('pace-answer-title');
   expect(screen.getByTestId('pace-last-year-line')).toBeInTheDocument();
@@ -79,7 +76,7 @@ test('rule 4 — comparable: both lines, the gap labelled at today, the final ma
 });
 
 test('rule 6 — one row per month: figures, écart and its tone; the tick only when the server sends it', async () => {
-  api.getFinancePace.mockResolvedValue(paceFixture({ months: [rows[0], rowFixture({ month: '2027-09', tick: 'sept.', sameTimeLastYear: null, delta: null, deltaLabel: '—', tone: 'neutral', bar: { final: 50, current: 10, tick: null }, ariaLabel: 'Septembre 2027 : 6 nuits réservées' })] }));
+  financeApi.getFinancePace.mockResolvedValue(paceFixture({ months: [rows[0], rowFixture({ month: '2027-09', tick: 'sept.', sameTimeLastYear: null, delta: null, deltaLabel: '—', tone: 'neutral', bar: { final: 50, current: 10, tick: null }, ariaLabel: 'Septembre 2027 : 6 nuits réservées' })] }));
   render(card());
   const june = await screen.findByRole('button', { name: /^Juin 2027 : 6 nuits réservées, l'an dernier à la même date 4/ });
   expect(within(june).getByText('6 / 62')).toBeInTheDocument();
@@ -91,14 +88,14 @@ test('rule 6 — one row per month: figures, écart and its tone; the tick only 
 });
 
 test('rule 7 — a tap on a month swaps the answer and the curve to that month; a second tap goes back', async () => {
-  api.getFinancePace.mockResolvedValue(paceFixture({ months: rows }));
-  api.getFinancePaceMonth.mockResolvedValue(monthPaceFixture());
+  financeApi.getFinancePace.mockResolvedValue(paceFixture({ months: rows }));
+  financeApi.getFinancePaceMonth.mockResolvedValue(monthPaceFixture());
   render(card());
   const june = await screen.findByRole('button', { name: /^Juin 2027/ });
   expect(june).toHaveAttribute('aria-pressed', 'false');
   await userEvent.click(june);
   expect(await screen.findByText(/L'an dernier a fini à 6 : déjà 100 % atteints\./)).toBeInTheDocument();
-  expect(api.getFinancePaceMonth).toHaveBeenCalledWith('2027-06', { propertyId: '', metric: 'nights' });
+  expect(financeApi.getFinancePaceMonth).toHaveBeenCalledWith('2027-06', { propertyId: '', metric: 'nights' });
   expect(screen.getByText('Juin 2027')).toBeInTheDocument();
   expect(screen.getByText('▲ +50 % vs N-1')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /^Juin 2027/ })).toHaveAttribute('aria-pressed', 'true');
@@ -108,19 +105,19 @@ test('rule 7 — a tap on a month swaps the answer and the curve to that month; 
 });
 
 test('rule 7 — the keyboard opens a month with Enter or Space', async () => {
-  api.getFinancePace.mockResolvedValue(paceFixture({ months: rows }));
-  api.getFinancePaceMonth.mockResolvedValue(monthPaceFixture());
+  financeApi.getFinancePace.mockResolvedValue(paceFixture({ months: rows }));
+  financeApi.getFinancePaceMonth.mockResolvedValue(monthPaceFixture());
   render(card());
   const july = await screen.findByRole('button', { name: /^Juillet 2027/ });
   july.focus();
   await userEvent.keyboard('{Enter}');
-  await waitFor(() => expect(api.getFinancePaceMonth).toHaveBeenCalledWith('2027-07', expect.any(Object)));
+  await waitFor(() => expect(financeApi.getFinancePaceMonth).toHaveBeenCalledWith('2027-07', expect.any(Object)));
   await userEvent.keyboard(' ');
   await waitFor(() => expect(screen.getByRole('button', { name: /^Juillet 2027/ })).toHaveAttribute('aria-pressed', 'false'));
 });
 
 test('rule 8 — the pickup chips sit with the rows, last year\'s figure only when the server sends it', async () => {
-  api.getFinancePace.mockResolvedValue(paceFixture({ months: rows, pickup: { last7: { current: 2, lastYear: null }, last30: { current: 5, lastYear: 3 } } }));
+  financeApi.getFinancePace.mockResolvedValue(paceFixture({ months: rows, pickup: { last7: { current: 2, lastYear: null }, last30: { current: 5, lastYear: 3 } } }));
   render(card());
   expect(await screen.findByText('Pris ces 7 derniers jours')).toBeInTheDocument();
   expect(screen.getByText('+2 nuits')).toBeInTheDocument();
@@ -129,8 +126,8 @@ test('rule 8 — the pickup chips sit with the rows, last year\'s figure only wh
 });
 
 test('rule 7 — a month that fails to load says so and keeps the horizon\'s answer', async () => {
-  api.getFinancePace.mockResolvedValue(paceFixture({ months: rows }));
-  api.getFinancePaceMonth.mockRejectedValue({ error: 'x' });
+  financeApi.getFinancePace.mockResolvedValue(paceFixture({ months: rows }));
+  financeApi.getFinancePaceMonth.mockRejectedValue({ error: 'x' });
   render(card());
   await userEvent.click(await screen.findByRole('button', { name: /^Juin 2027/ }));
   expect(await screen.findByText('Impossible de charger ce mois.')).toBeInTheDocument();

@@ -11,14 +11,15 @@
 // Same mock skeleton as `fiche-save-keeps-the-payment`, with one difference: `reservationAudit` is
 // NOT stubbed — the real snapshot/diff is what produces the refusal, so the test would prove nothing
 // without it.
+const { isControllerPart, forgetControllerParts } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const Module = require('module');
 
-const { buildAuditSnapshotFromPayload } = require('../utils/reservationAudit');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { buildAuditSnapshotFromPayload } = require('../domains/reservations/utils/reservationAudit');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 /** `YYYY-MM-DD`, `days` after today: the dates of this suite hang on it (specs/tech/server-test-isolation.md rule 6). */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
@@ -26,6 +27,7 @@ const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
+    if (!isControllerPart(this.filename)) return origRequire.call(this, id);
     if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
     return origRequire.call(this, id);
   };
@@ -88,18 +90,18 @@ function runUpdate({ storedDeadline, startDate = inDays(-109) }) {
   };
 
   const controller = withMocks({
-    '../utils/pricing': {
+    '../../pricing/utils/pricing': {
       calculateReservationQuote(input) {
         captures.quoteInput = input;
         return quoteFor(RECOMPUTED_DEADLINE);
       },
     },
-    '../utils/financeValidation': { validateFinanceInputs: () => null, validateStayFinance: () => null, validateClientGrossAmount: () => null },
+    '../../finance/utils/financeValidation': { validateFinanceInputs: () => null, validateStayFinance: () => null, validateClientGrossAmount: () => null },
     '../utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
     '../utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => inDays(-39) },
     '../utils/bedDistribution': { suggestBedDistribution: () => null },
-    '../utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
-    '../models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
+    '../../payments/utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
+    '../../calendar/models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
     '../models/reservationsModel': new Proxy({}, {
       get: (_, k) => {
         const row = { id: 22219, propertyId: 1, platform: 'Booking', startDate, endDate: inDays(-107), balanceDueDate: storedDeadline };
@@ -115,10 +117,10 @@ function runUpdate({ storedDeadline, startDate = inDays(-109) }) {
         return () => null;
       },
     }),
-    '../models/settingsModel': { read: () => ({}) },
-    '../models/propertyOptionDefaultsModel': { listForProperty: () => [] },
+    '../../settings/models/settingsModel': { read: () => ({}) },
+    '../../catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
     // The stay clock reads the stay's own row (pricing-components rule 102): it answers « started » from these dates, as the lock did.
-    '../database': {
+    '../../../database': {
       prepare: (sql) => ({
         get: () => (/FROM reservations r\s+WHERE r\.id = \?/.test(sql)
           ? { propertyId: 1, arrivalDate: startDate, departureDate: inDays(-107), checkInTime: '16:00', checkOutTime: '10:00' }
@@ -128,8 +130,8 @@ function runUpdate({ storedDeadline, startDate = inDays(-109) }) {
       }),
     },
   }, () => {
-    const path = '../controllers/reservationsController';
-    delete require.cache[require.resolve(path)];
+    const path = '../domains/reservations/controllers/reservationsController';
+    forgetControllerParts();
     return require(path);
   });
 

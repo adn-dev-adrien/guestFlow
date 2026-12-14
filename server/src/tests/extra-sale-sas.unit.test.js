@@ -6,9 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, createStay, seed } = require('./ledgerFixture');
-const model = require('../models/reservationsModel');
-const { priceOptionSale, priceCatalogueUpsell } = require('../utils/sasOptionSale');
-const extraSale = require('../utils/extraSale');
+const model = require('../domains/reservations/models/reservationsModel');
+const { priceOptionSale, priceCatalogueUpsell } = require('../domains/reservations/utils/sasOptionSale');
+const extraSale = require('../domains/pricing/utils/extraSale');
 
 // The arithmetic the SAS carried before the refonte, kept here as the oracle (tests are outside the formula guards).
 const legacyUnits = (priceType, persons, nights) => ({

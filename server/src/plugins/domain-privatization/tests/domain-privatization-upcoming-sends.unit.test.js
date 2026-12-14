@@ -12,7 +12,7 @@ if (requirePlugins(['domain-privatization'])) {
   const registry = require('../../sdk/registry');
   const { createContext } = require('../../sdk/createContext');
   const plugin = require('../index');
-  const { buildController } = require('../../../controllers/emailsController');
+  const { buildController } = require('../../../domains/emails/controllers/emailsController');
 
   const ID = 'domain-privatization';
 
@@ -61,9 +61,9 @@ if (requirePlugins(['domain-privatization'])) {
   });
 
   test('rule 23 — the guest-sequence simulation (« Envois à venir ») shows « Domaine entier » for a privatization', () => {
-    const { simulate } = require('../../../utils/guestEmailSequenceRunner');
-    const guestEmailSendsModel = require('../../../models/guestEmailSendsModel');
-    const emailTemplatesModel = require('../../../models/emailTemplatesModel');
+    const { simulate } = require('../../../domains/emails/utils/guestEmailSequenceRunner');
+    const guestEmailSendsModel = require('../../../domains/emails/models/guestEmailSendsModel');
+    const emailTemplatesModel = require('../../../domains/emails/models/emailTemplatesModel');
     const fx = require('../../../tests/guestEmailSequenceFixtures');
     const sdb = fx.freshDb();
     applyPluginSchema(sdb, ID);
@@ -100,7 +100,7 @@ if (requirePlugins(['domain-privatization'])) {
     const stay = privatization();
     // The earliest stay of the fixture database, so the example picks this one whatever ran before.
     db.prepare("UPDATE reservations SET startDate = '1990-01-01', endDate = '1990-01-03' WHERE id = ?").run(stay.id); // date-literal-ok: sorts before every other stay
-    const next = require('../../../models/emailTemplatesModel').buildModel(db).nextStay('1989-12-31', 0); // date-literal-ok: just before the stay above
+    const next = require('../../../domains/emails/models/emailTemplatesModel').buildModel(db).nextStay('1989-12-31', 0); // date-literal-ok: just before the stay above
     assert.equal(next.propertyName, 'Domaine entier');
   });
 }

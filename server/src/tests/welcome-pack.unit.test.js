@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { buildWelcomePackLines } = require('../utils/welcomePack');
-const propertiesModel = require('../models/propertiesModel');
+const { buildWelcomePackLines } = require('../domains/reservations/utils/welcomePack');
+const propertiesModel = require('../domains/catalogue/models/propertiesModel');
 
 // specs/options/welcome-pack-auto-options.md — the pack a brand-new own-channel reservation arrives with.
 // Two invariants are under test everywhere below: it comes from `freeUnits` (never from an option
@@ -60,7 +60,7 @@ function createDb() {
 }
 
 // Lodgify counted as a direct sale, as productisation_v1 sets it on Solio (specs/plugins/plugins-phase-p-productisation.md rule 19).
-require('../utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 test('the pack is the property options with freeUnits > 0, and nothing else', () => {
   const model = propertiesModel.buildModel(createDb());

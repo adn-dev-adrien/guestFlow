@@ -5,7 +5,7 @@ const test = require('node:test');
 const { skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 
-const { buildSasSaleOffers, priceOptionSale } = require('../utils/sasOptionSale');
+const { buildSasSaleOffers, priceOptionSale } = require('../domains/reservations/utils/sasOptionSale');
 
 const STAY = {
   startDate: '2026-08-18', endDate: '2026-08-20', checkInTime: '15:00', checkOutTime: '10:00',

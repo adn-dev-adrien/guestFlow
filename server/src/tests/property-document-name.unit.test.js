@@ -8,8 +8,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const f = require('./reservationSaveFixture');
-const propertiesModel = require('../models/propertiesModel');
-const { documentDisplayName } = require('../utils/propertyValidation');
+const propertiesModel = require('../domains/catalogue/models/propertiesModel');
+const { documentDisplayName } = require('../domains/catalogue/utils/propertyValidation');
 
 test.before(() => f.seed());
 

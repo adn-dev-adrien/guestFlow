@@ -5,21 +5,19 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn(), markPayment: vi.fn() },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceDashboard: vi.fn(), getFinanceDashboardDetail: vi.fn(), getVatFranchise: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import FinancePage from '../FinancePage';
 import { COMPARED } from './financeComparisonFixtures';
 
 const PARTIAL = { ...COMPARED, hero: { ...COMPARED.hero, yoy: { current: 3600, previous: 3000, change: 20, months: 8, totalMonths: 12 } } };
 
 beforeEach(() => {
-  api.getFinanceDashboard.mockReset().mockResolvedValue(PARTIAL);
-  api.getFinanceDashboardDetail.mockReset().mockResolvedValue({});
-  api.getVatFranchise.mockReset().mockResolvedValue(null);
+  financeApi.getFinanceDashboard.mockReset().mockResolvedValue(PARTIAL);
+  financeApi.getFinanceDashboardDetail.mockReset().mockResolvedValue({});
+  financeApi.getVatFranchise.mockReset().mockResolvedValue(null);
   window.matchMedia = window.matchMedia || (() => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }));
 });
 

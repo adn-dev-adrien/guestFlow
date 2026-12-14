@@ -5,8 +5,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const h = require('./pluginPackagesFixture');
 const { skipWithout } = require('../plugins/sdk/testing');
-const { createController } = require('../controllers/pluginsController');
-const { findPlugin } = require('../constants/plugins');
+const { createController } = require('../domains/settings/controllers/pluginsController');
+const { findPlugin } = require('../plugins/hostSupport/plugins');
 
 const WB = 'website-booking';
 const GVR = 'google-vacation-rentals';

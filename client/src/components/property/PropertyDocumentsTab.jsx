@@ -15,7 +15,7 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import UploadIcon from '@mui/icons-material/Upload';
 import TableCard from '../TableCard';
-import api from '../../api';
+import { catalogueApi } from '../../services/catalogueApi';
 import { useToast } from '../DialogProvider';
 
 const DOC_TYPES = [
@@ -47,7 +47,7 @@ export default function PropertyDocumentsTab({ propertyId, documents = [], canMa
       fd.append('file', draft.file);
       fd.append('type', draft.type);
       fd.append('name', draft.name.trim());
-      await api.uploadDocument(propertyId, fd);
+      await catalogueApi.uploadDocument(propertyId, fd);
       close();
       showSuccess('Document ajouté.');
       await onChanged();
@@ -60,7 +60,7 @@ export default function PropertyDocumentsTab({ propertyId, documents = [], canMa
 
   const remove = async (doc) => {
     try {
-      await api.deleteDocument(propertyId, doc.id);
+      await catalogueApi.deleteDocument(propertyId, doc.id);
       showSuccess('Document retiré.');
       await onChanged();
     } catch (err) {

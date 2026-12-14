@@ -14,7 +14,7 @@ export const PLATFORMS = [
 // 'Gitedefrance'), a free-form label ('Gîtes de France'), or an iCal key all
 // resolve to the same colour.
 //
-// Mirrors the server's `KNOWN_PLATFORM_COLORS` map (server/src/constants/platformColors.js).
+// Mirrors the server's `KNOWN_PLATFORM_COLORS` map (server/src/domains/calendar/constants/platformColors.js).
 // Custom colours pushed from the platforms-colors API are normalized at merge
 // time in App.js.
 export const PLATFORM_COLORS = {

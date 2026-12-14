@@ -7,11 +7,11 @@ const fs = require('fs');
 const path = require('path');
 const sharp = require('sharp');
 
-const { uploadsDir } = require('../utils/instancePaths');
-const { renderGuestEmailHtml, guestEmailMessage } = require('../utils/guestEmailHtml');
-const { emailLogoPng } = require('../utils/emailLogo');
-const { validateEmailColor, resolveEmailColors, contrastOnWhite } = require('../utils/emailColors');
-const { createEmailService } = require('../utils/emailService');
+const { uploadsDir } = require('../db/instancePaths');
+const { renderGuestEmailHtml, guestEmailMessage } = require('../domains/emails/utils/guestEmailHtml');
+const { emailLogoPng } = require('../domains/emails/utils/emailLogo');
+const { validateEmailColor, resolveEmailColors, contrastOnWhite } = require('../domains/emails/utils/emailColors');
+const { createEmailService } = require('../domains/emails/utils/emailService');
 
 const TEXT = 'Bonjour Camille,\n\nVotre séjour : https://sejour.example/s/abc';
 const SETTINGS = { companyName: 'Domaine Solio' };
@@ -190,7 +190,7 @@ test('rule 6: a colour is #RRGGBB only; the link needs 4.5:1 on white, the accen
 
 let stored = {};
 let logoDark = null;
-require.cache[require.resolve('../models/settingsModel')] = {
+require.cache[require.resolve('../domains/settings/models/settingsModel')] = {
   exports: {
     upsert(payload) { stored = { ...stored, ...payload }; },
     read() { return stored; },
@@ -201,7 +201,7 @@ require.cache[require.resolve('../models/settingsModel')] = {
     publicUrl() { return ''; },
   },
 };
-const settingsController = require('../controllers/settingsController');
+const settingsController = require('../domains/settings/controllers/settingsController');
 
 function respond() {
   return { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(p) { this.body = p; return this; } };
@@ -265,7 +265,7 @@ test('rule 4bis: the night logo is uploaded and deleted like the company logo, u
 });
 
 test('rule 4bis: the settings response carries the night logo, the colours default to empty', () => {
-  const { shapeResponse } = require('../utils/settingsResponse');
+  const { shapeResponse } = require('../domains/settings/utils/settingsResponse');
   const shaped = shapeResponse({ companyLogoDarkPath: '/uploads/company-logo-dark.png', emailColorLink: '#2E3B2A' }, {}, {});
   assert.equal(shaped.company.logoDarkPath, '/uploads/company-logo-dark.png');
   assert.equal(shaped.smtp.emailColorLink, '#2E3B2A');
@@ -314,8 +314,8 @@ test('rule 8: the sent email carries the logo as cid, the preview as a data: URI
 
 test('rule 8: « M’envoyer un test » leaves with the logo as an inline attachment, not the preview’s data: URI', async () => {
   const { setup, call } = require('./emailTextsFixture');
-  const { buildController: buildEmails } = require('../controllers/emailsController');
-  const emailTemplatesModel = require('../models/emailTemplatesModel');
+  const { buildController: buildEmails } = require('../domains/emails/controllers/emailsController');
+  const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
   const logoPath = await writeLogo('company-logo.png');
   const { db, templateId } = setup();
   const caught = [];
@@ -349,7 +349,7 @@ test('rule 3: the transport hands the inline attachments to the mail as they are
 });
 
 test('rule 3: « M’envoyer un test » through the real account mailer keeps the inline logo, in the dev outbox and on SMTP', async () => {
-  const { createAccountMailer } = require('../utils/accountMailer');
+  const { createAccountMailer } = require('../domains/emails/utils/accountMailer');
   const logoPath = await writeLogo('company-logo.png');
   const msg = await guestEmailMessage({ to: 'g@example.com', subject: '[Test] s', text: TEXT, settings: { ...SETTINGS, companyLogoPath: logoPath } });
   const settingsModel = { smtpConfigured: () => true, publicUrl: () => '', decryptedSmtpSettings: () => ({}) };

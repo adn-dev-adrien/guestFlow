@@ -21,17 +21,17 @@
  */
 
 const Database = require('better-sqlite3');
+const diagnoseSharedClientsModel = require('../src/domains/clients/models/diagnoseSharedClientsModel');
 
-const tableExists = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
-const columnsOf = (db, table) => new Set(db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name));
+const tableExists = (db, name) => Boolean(diagnoseSharedClientsModel.findSqliteMasterByTypeAndName(db, name));
+const columnsOf = (db, table) => new Set(diagnoseSharedClientsModel.pragmaTableInfo(db, table).map((c) => c.name));
 const parseJson = (raw) => { try { return JSON.parse(raw); } catch { return null; } };
 const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 
 function appliedIntakesByReservation(db) {
   const out = new Map();
   if (!tableExists(db, 'booking_intakes')) return out;
-  db.prepare("SELECT reservationId, resId, parsed, createdAt FROM booking_intakes WHERE status = 'applied' AND reservationId IS NOT NULL ORDER BY id")
-    .all()
+  db.prepare("SELECT reservationId, resId, parsed, createdAt FROM booking_intakes WHERE status = 'applied' AND reservationId IS NOT NULL ORDER BY id").all()
     .forEach((row) => {
       const guest = (parseJson(row.parsed) || {}).booking?.guest || {};
       out.set(Number(row.reservationId), {
@@ -52,21 +52,8 @@ function findOverwrittenClients(db) {
   const kindFilter = resCols.has('kind') ? "AND r.kind = 'reservation'" : '';
   const number = resCols.has('reservationNumber') ? 'r.reservationNumber' : 'NULL';
   const gross = resCols.has('platformGrossAmount') ? 'r.platformGrossAmount' : 'NULL';
-  const clients = db.prepare(`
-    SELECT c.id, c.firstName, c.lastName, c.email, c.phone
-    FROM clients c
-    WHERE (trim(ifnull(c.email, '')) != '' OR trim(ifnull(c.phone, '')) != '')
-      AND (SELECT COUNT(*) FROM reservations r WHERE r.clientId = c.id ${kindFilter}) >= 2
-      AND EXISTS (SELECT 1 FROM reservations r WHERE r.clientId = c.id AND r.sourceType = 'ical' ${kindFilter})
-    ORDER BY c.id
-  `).all();
-  const listReservations = db.prepare(`
-    SELECT r.id, ${number} AS reservationNumber, r.startDate, r.endDate, r.platform, r.sourceType,
-           ${gross} AS platformGrossAmount, p.name AS propertyName
-    FROM reservations r LEFT JOIN properties p ON p.id = r.propertyId
-    WHERE r.clientId = ? ${kindFilter}
-    ORDER BY r.startDate, r.id
-  `);
+  const clients = diagnoseSharedClientsModel.listClientsByClientIdAndSourceType(db, kindFilter);
+  const listReservations = diagnoseSharedClientsModel.prepareSelectReservationsByClientId(db, number, gross, kindFilter);
   const intakes = appliedIntakesByReservation(db);
 
   let reservationCount = 0;

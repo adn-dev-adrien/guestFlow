@@ -5,13 +5,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const propertyIcalModel = require('../models/propertyIcalModel');
+const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const { globalFetch } = require('./icalFetchFixture');
-const icalExportRangesModel = require('../models/icalExportRangesModel');
-const { classifyBookingEvent } = require('../utils/icalBookingEcho');
-const notificationService = require('../utils/notificationService');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const icalExportRangesModel = require('../domains/calendar/models/icalExportRangesModel');
+const { classifyBookingEvent } = require('../domains/calendar/utils/icalBookingEcho');
+const notificationService = require('../domains/emails/utils/notificationService');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 // Every stay hangs on a day 246 days out (specs/tech/server-test-isolation.md rule 6): `day(n)` is n days after it,
 // `compact(n)` the same day as an iCal DATE.

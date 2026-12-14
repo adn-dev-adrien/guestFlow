@@ -10,8 +10,8 @@ const assert = require('node:assert/strict');
 const {
   addBath, addOption, db, endOfStayDetail, fakeProvider, hasHourly, historyOf, isoPlus, notesOf, openOrdering, optionLine, seedStay, sell,
 } = fx;
-const { buildLedger } = require('../../../utils/reservationLedger');
-const paymentLinksModel = require('../../../models/paymentLinksModel');
+const { buildLedger } = require('../../../domains/reservations/utils/reservationLedger');
+const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
 
 const BATH = addBath({ id: 76, freeMinutes: { 1: 60 } });
 sell('resource', BATH);
@@ -204,8 +204,8 @@ withCard('rule 25: a 0 € order never needs a link, whatever payment the cart a
 }, { skip: !hasHourly });
 
 withCard('rule 36: a card payment that lands after the stay was cancelled reaches its order — `paid_conflict`, the money « à rembourser »', async ({ stayId, call, card }) => {
-  const { processPaidLink } = require('../../../utils/paymentPollRunner');
-  const { buildPaymentEffectDeps } = require('../../../utils/paymentEffectDeps');
+  const { processPaidLink } = require('../../../domains/payments/utils/paymentPollRunner');
+  const { buildPaymentEffectDeps } = require('../../../domains/payments/utils/paymentEffectDeps');
   const { orderId } = (await call('POST', '/public/v1/guest/orders', { lines: [{ kind: 'option', id: cider(6), quantity: 1 }], payment: 'card' })).body.data;
   db.prepare("UPDATE reservations SET kind = 'cancelled' WHERE id = ?").run(stayId);
   const link = linkOf(orderId);

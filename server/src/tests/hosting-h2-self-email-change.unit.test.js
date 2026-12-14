@@ -5,8 +5,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, codeAt, enableTotp, fakeRes } = require('./accountSecurityFixture');
-const { buildController } = require('../controllers/usersController');
-const { DEFAULT_ADMIN_EMAIL } = require('../constants/authDefaults');
+const { buildController } = require('../domains/settings/controllers/usersController');
+const { DEFAULT_ADMIN_EMAIL } = require('../domains/settings/constants/authDefaults');
 
 const PASSWORD = 'correct horse battery';
 

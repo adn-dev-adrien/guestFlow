@@ -2,7 +2,7 @@
 // largest-remainder split (ties: accommodation, then lines by `soldAt`, then id), the lines a stay discount covers.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { allocateDiscount, coveredLines } = require('../utils/pricing/discounts');
+const { allocateDiscount, coveredLines } = require('../domains/pricing/utils/pricing/discounts');
 
 const line = (ref, totalCents, extra = {}) => ({ ref, totalCents, source: 'fiche', soldAt: '2026-11-01', id: Number(String(ref).replace(/\D/g, '')) || 0, ...extra }); // date-literal-ok — days handed to a pure function or an injected clock, nothing compares them with the real today
 

@@ -2,7 +2,7 @@
 // add up to the engine's discounted accommodation, rounded once on the whole stay.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { __test: { discountedGroupTotals } } = require('../utils/devisPdf');
+const { __test: { discountedGroupTotals } } = require('../domains/devis/utils/devisPdf');
 
 const sum = (values) => Math.round(values.reduce((s, v) => s + v, 0) * 100) / 100;
 

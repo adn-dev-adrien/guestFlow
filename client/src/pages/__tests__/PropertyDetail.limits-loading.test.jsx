@@ -20,25 +20,34 @@ vi.mock('react-router', async (importOriginal) => {
 });
 vi.mock('../../components/IcalExportCard', () => ({ default: () => null }));
 vi.mock('../../components/PropertyDefaultOptionsCard', () => ({ default: () => null }));
-vi.mock('../../api', () => ({
-  default: {
+vi.mock('../../services/calendarApi', () => ({ calendarApi: { setPlatformColor: vi.fn(), getIcalToken: vi.fn() } }));
+vi.mock('../../services/catalogueApi', () => ({
+  catalogueApi: {
     getArticleLabels: vi.fn(() => Promise.resolve({ labels: [] })),
-    getProperty: vi.fn(), getPropertyLimits: vi.fn(), getOptions: vi.fn(),
-    // The « Arrivée » block is part of the page (specs/emails/guest-email-texts-made-simple.md rule 35).
+    getProperty: vi.fn(),
+    getPropertyLimits: vi.fn(),
+    getOptions: vi.fn(),
     getPropertyArrivalFacts: vi.fn(() => Promise.resolve({ address: "", mapUrl: "", accessFr: "", accessEn: "", wifiName: "", hasAccessCode: false, hasWifiPassword: false })),
     savePropertyArrivalFacts: vi.fn(() => Promise.resolve({})),
-    createProperty: vi.fn(), updateProperty: vi.fn(), deleteProperty: vi.fn(),
-    getPropertyPlatforms: vi.fn(), setPlatformColor: vi.fn(),
-    createPropertyIcalSource: vi.fn(), updatePropertyIcalSource: vi.fn(),
-    deletePropertyIcalSource: vi.fn(), syncPropertyIcalSource: vi.fn(), syncAllPropertyIcalSources: vi.fn(),
-    createOption: vi.fn(), updateOption: vi.fn(),
-    uploadDocument: vi.fn(), deleteDocument: vi.fn(), getIcalToken: vi.fn(),
+    createProperty: vi.fn(),
+    updateProperty: vi.fn(),
+    deleteProperty: vi.fn(),
+    getPropertyPlatforms: vi.fn(),
+    createPropertyIcalSource: vi.fn(),
+    updatePropertyIcalSource: vi.fn(),
+    deletePropertyIcalSource: vi.fn(),
+    syncPropertyIcalSource: vi.fn(),
+    syncAllPropertyIcalSources: vi.fn(),
+    createOption: vi.fn(),
+    updateOption: vi.fn(),
+    uploadDocument: vi.fn(),
+    deleteDocument: vi.fn(),
   },
 }));
 
 import DialogProvider from '../../components/DialogProvider';
 import PropertyDetail from '../PropertyDetail';
-import api from '../../api';
+import { catalogueApi } from '../../services/catalogueApi';
 import { LIMITS } from '../../components/property/__tests__/propertyLimitsFixtures';
 
 const property = (depositEnabled) => ({
@@ -58,7 +67,7 @@ const property = (depositEnabled) => ({
 
 const base = { id: 5, name: 'Le Moulin', nameArticle: 'au', maxGuests: 3, maxBabies: 1, singleBeds: 1, doubleBeds: 2, depositPercent: 30, depositDueDays: 7, balanceDaysBefore: 30, cancelAfterBalanceDueDays: 7, depositEnabled: 1, pricingRules: [], documents: [], icalSources: [], photo: null };
 const open = async () => {
-  api.getProperty.mockResolvedValue(base);
+  catalogueApi.getProperty.mockResolvedValue(base);
   render(<MemoryRouter><DialogProvider><PropertyDetail /></DialogProvider></MemoryRouter>);
   await screen.findByDisplayValue('Le Moulin');
   fireEvent.click(screen.getByRole('tab', { name: /Paiement/ }));
@@ -66,7 +75,7 @@ const open = async () => {
 
 test('rule 8: while the limits load the tab shows a loading state, then the fields', async () => {
   let resolve;
-  api.getPropertyLimits.mockReturnValue(new Promise((r) => { resolve = r; }));
+  catalogueApi.getPropertyLimits.mockReturnValue(new Promise((r) => { resolve = r; }));
   await open();
   expect(screen.getByText('Chargement…')).toBeInTheDocument();
   expect(screen.queryByLabelText(/Acompte \(jours après réservation\)/)).toBeNull();
@@ -75,7 +84,7 @@ test('rule 8: while the limits load the tab shows a loading state, then the fiel
 });
 
 test('rule 8: when the limits fail the tab says so and « Réessayer » loads them', async () => {
-  api.getPropertyLimits.mockRejectedValueOnce(new Error('boom')).mockResolvedValue(LIMITS);
+  catalogueApi.getPropertyLimits.mockRejectedValueOnce(new Error('boom')).mockResolvedValue(LIMITS);
   await open();
   expect(await screen.findByText('Impossible de charger les réglages de paiement.')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));

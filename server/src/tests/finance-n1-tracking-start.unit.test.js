@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 // already over compares on last year's final figure, and a month not over yet has no N-1 at all —
 // never « contre 0 € l'an dernier » (mega review #5, B1).
 const { freshDb, insert, TODAY } = require('./financeDashboardFixture');
-const yoy = require('../utils/yearOverYear');
+const yoy = require('../domains/finance/utils/yearOverYear');
 
 const Y = Number(TODAY.slice(0, 4));
 const MONTH = Number(TODAY.slice(5, 7));

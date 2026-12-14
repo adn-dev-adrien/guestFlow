@@ -67,8 +67,8 @@ own screens are not bound by it.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/migrations.js` | T | Rule 1: `bookingNoticeHours` joins the erasure's reset list (`HOURLY_COLUMN_RESETS`). |
-| `server/src/models/` | `server/src/models/resourcesModel.js` | T | Rule 1: read/write `bookingNoticeHours` (own guarded column group; clamped 0-48 on write). |
-| `server/src/controllers/` | `server/src/controllers/resourcesController.js` | T | Rule 8: `validateResourcePayload` refuses a negative, fractional, non-numeric or > 48 value (422 `details`, like every field of the form). |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/resourcesModel.js` | T | Rule 1: read/write `bookingNoticeHours` (own guarded column group; clamped 0-48 on write). |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/resourcesController.js` | T | Rule 8: `validateResourcePayload` refuses a negative, fractional, non-numeric or > 48 value (422 `details`, like every field of the form). |
 | `server/src/database.js` | | T | Rule 1: guarded `ALTER TABLE` adding the column on startup. |
 | `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/availability.js` | T | Rules 3-5: `normalizeResource` reads the notice and turns it into minutes; `classifyBlock`/`buildDays`/`validateBlock` take an optional `noticeFrom` (absolute minutes); a cold block before `noticeFrom + notice` is `heating`; a `heldStart` block drops it. Absent `noticeFrom` → no notice. |
 | `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/scheduler.js` | T | Rules 2, 6: `slotsForStay` / `validateSessions` take `customerChannel: true` (the opt-in) and set `noticeFrom` to now; `alreadyHeating` drops it. The guest app's shop and order checks and `extraSale` (when its caller says so, through `bathFulfilment`) pass it; the arrival-time controller and the order's payment check (`sessionsStillFree`) do not. |
@@ -77,7 +77,7 @@ own screens are not bound by it.
 | `server/src/plugins/gift-vouchers/` | `server/src/plugins/gift-vouchers/useService.js` | T | Rule 2: voucher redemption calls the offer as a customer. |
 | `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/shopController.js`, `server/src/plugins/guest-app/controllers/ordersController.js` | T | Rule 2: guest-app slot reads and order checks pass the customer flag. |
 | `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/arrivalTimeController.js` | — | Rule 6: unchanged (shifts are never refused by the notice). |
-| `server/src/utils/` | `server/src/utils/extraSale.js` | T | Rules 2, 6: `quote`/`sell` take an explicit `customerChannel` (default false), passed only by the guest's own cart quote and order (`guest-app/ordersController`); never by the staff's amend of an order nor applied to a paid sale. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/extraSale.js` | T | Rules 2, 6: `quote`/`sell` take an explicit `customerChannel` (default false), passed only by the guest's own cart quote and order (`guest-app/ordersController`); never by the staff's amend of an order nor applied to a paid sale. |
 
 ### 4.2 Client side (`client/src/`)
 

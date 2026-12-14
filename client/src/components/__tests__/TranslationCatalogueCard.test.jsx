@@ -6,15 +6,9 @@ import userEvent from '@testing-library/user-event';
 // missing, one file down, one file up. The behaviour worth guarding is the refusal: a file that
 // REMOVES translations must be confirmed, and cancelling must send nothing.
 
-vi.mock('../../api', () => ({
-  default: {
-    getTranslationSummary: vi.fn(),
-    importTranslations: vi.fn(),
-    downloadTranslations: vi.fn(),
-  },
-}));
+vi.mock('../../services/emailsApi', () => ({ emailsApi: { getTranslationSummary: vi.fn(), importTranslations: vi.fn(), downloadTranslations: vi.fn() } }));
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import TranslationCatalogueCard from '../TranslationCatalogueCard';
 
 const SUMMARY = { languages: ['fr', 'en'], total: 60, untranslated: { en: 12 }, needsReview: 3 };
@@ -25,7 +19,7 @@ function csvFile(contents = 'clé,où,français,english,à revérifier\n') {
 }
 
 async function renderCard(summary = SUMMARY) {
-  api.getTranslationSummary.mockResolvedValue(summary);
+  emailsApi.getTranslationSummary.mockResolvedValue(summary);
   render(<TranslationCatalogueCard />);
   await screen.findByText(/60 textes/);
 }
@@ -49,26 +43,26 @@ test('a nothing-missing catalogue says so without inventing a count', async () =
 test('an import that removes translations asks first, and cancelling sends nothing (rule 12)', async () => {
   const user = userEvent.setup();
   await renderCard();
-  api.importTranslations.mockRejectedValueOnce(Object.assign(new Error('Ce fichier retire 4 traduction(s).'), {
+  emailsApi.importTranslations.mockRejectedValueOnce(Object.assign(new Error('Ce fichier retire 4 traduction(s).'), {
     error: 'REMOVALS_NOT_CONFIRMED', removals: 4,
   }));
 
   await user.upload(document.querySelector('input[type="file"]'), csvFile());
 
   await screen.findByText(/Ce fichier retire 4 traduction/);
-  expect(api.importTranslations).toHaveBeenCalledTimes(1);
-  expect(api.importTranslations).toHaveBeenLastCalledWith(expect.any(String), { confirmRemovals: false });
+  expect(emailsApi.importTranslations).toHaveBeenCalledTimes(1);
+  expect(emailsApi.importTranslations).toHaveBeenLastCalledWith(expect.any(String), { confirmRemovals: false });
 
   await user.click(screen.getByRole('button', { name: 'Annuler' }));
   await screen.findByText(/Envoi annulé/);
   // The whole point: cancelling must not send a second, confirmed request.
-  expect(api.importTranslations).toHaveBeenCalledTimes(1);
+  expect(emailsApi.importTranslations).toHaveBeenCalledTimes(1);
 });
 
 test('confirming sends the same file back, this time with the removals accepted (rule 12)', async () => {
   const user = userEvent.setup();
   await renderCard();
-  api.importTranslations
+  emailsApi.importTranslations
     .mockRejectedValueOnce(Object.assign(new Error('retire'), { error: 'REMOVALS_NOT_CONFIRMED', removals: 4 }))
     .mockResolvedValueOnce({ updated: 43, cleared: 4, reviewCleared: 0, ignoredUnknown: 2 });
 
@@ -76,15 +70,15 @@ test('confirming sends the same file back, this time with the removals accepted 
   await screen.findByText(/Ce fichier retire 4 traduction/);
   await user.click(screen.getByRole('button', { name: /Appliquer quand même/ }));
 
-  await waitFor(() => expect(api.importTranslations).toHaveBeenCalledTimes(2));
-  expect(api.importTranslations).toHaveBeenLastCalledWith(expect.any(String), { confirmRemovals: true });
+  await waitFor(() => expect(emailsApi.importTranslations).toHaveBeenCalledTimes(2));
+  expect(emailsApi.importTranslations).toHaveBeenLastCalledWith(expect.any(String), { confirmRemovals: true });
   await screen.findByText(/43 traduction\(s\) mises à jour · 4 retirée\(s\) · 2 clé\(s\) inconnue\(s\) ignorée\(s\)\./);
 });
 
 test('a malformed file is reported with its line, and nothing is claimed to have changed (rule 11)', async () => {
   const user = userEvent.setup();
   await renderCard();
-  api.importTranslations.mockRejectedValueOnce(Object.assign(
+  emailsApi.importTranslations.mockRejectedValueOnce(Object.assign(
     new Error("Ligne 18 : la colonne « clé » est absente. Rien n'a été modifié."),
     { error: 'MALFORMED_CSV', line: 18 },
   ));

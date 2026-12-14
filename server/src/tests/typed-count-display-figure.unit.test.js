@@ -8,13 +8,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const model = require('../models/reservationsModel');
-const controller = require('../controllers/reservationsController');
-const vatRegimeModel = require('../models/vatRegimeModel');
-const { buildStoredSummary } = require('../utils/storedSummary');
-const { displayCountOf } = require('../utils/typedCounts');
-const { toReceptionReservationView } = require('../utils/receptionView');
-const { localIsoDate } = require('../utils/localDate');
+const model = require('../domains/reservations/models/reservationsModel');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const vatRegimeModel = require('../domains/finance/models/vatRegimeModel');
+const { buildStoredSummary } = require('../domains/reservations/utils/storedSummary');
+const { displayCountOf } = require('../domains/reservations/utils/typedCounts');
+const { toReceptionReservationView } = require('../domains/reservations/utils/receptionView');
+const { localIsoDate } = require('../shared/localDate');
 
 const inDays = (n) => {
   const d = new Date();

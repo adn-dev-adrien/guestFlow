@@ -175,10 +175,10 @@ commissions, caisse interne excluded ([finance-overview-rework.md](../accounting
 
 | Layer | File | Responsibility |
 |---|---|---|
-| utils | `server/src/utils/expectedPayments.js` (**new**) | Pure: one stay row → its dated expected payments (rule 14), Σ = `remainingToPay(r)` guaranteed by a residual line. |
-| utils | `server/src/utils/cashProjection.js` (**new**) | Pure: ledger rows + expected payments + exercise months + today → monthly received/expected, daily cumulative series, « après » column, late total. |
-| models | `server/src/models/financeDashboardModel.js` | Tiles `collected` / `toCollect` on the window's stays (rules 10–12); detail `toCollect` → expected payments grouped by month (rule 16); detail `collected` grouped by month (rule 17); `dashboard.cashProjection` payload (rule 18). |
-| models | `server/src/models/financeModel.js` | Unchanged: the expected payments read the unpaid installment rows themselves (`expectedOf` in `financeDashboardModel`, like `paymentsLedger` does for the paid ones). No rule moved. |
+| utils | `server/src/domains/payments/utils/expectedPayments.js` (**new**) | Pure: one stay row → its dated expected payments (rule 14), Σ = `remainingToPay(r)` guaranteed by a residual line. |
+| utils | `server/src/domains/finance/utils/cashProjection.js` (**new**) | Pure: ledger rows + expected payments + exercise months + today → monthly received/expected, daily cumulative series, « après » column, late total. |
+| models | `server/src/domains/finance/models/financeDashboardModel.js` | Tiles `collected` / `toCollect` on the window's stays (rules 10–12); detail `toCollect` → expected payments grouped by month (rule 16); detail `collected` grouped by month (rule 17); `dashboard.cashProjection` payload (rule 18). |
+| models | `server/src/domains/finance/models/financeModel.js` | Unchanged: the expected payments read the unpaid installment rows themselves (`expectedOf` in `financeDashboardModel`, like `paymentsLedger` does for the paid ones). No rule moved. |
 | routes / controllers | unchanged | `/api/finance/dashboard` and `/detail/:tile` keep their shape, with the new fields. |
 
 ### 4.2 Client (`client/src/`)

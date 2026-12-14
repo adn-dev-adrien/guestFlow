@@ -5,11 +5,10 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 
 import TariffRecipeCard from '../TariffRecipeCard';
-import api from '../../../api';
+import { pricingApi } from '../../../services/pricingApi';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../../services/pricingApi', () => ({
+  __esModule: true, pricingApi: {
     getTariffRecipes: vi.fn(),
     getTariffRecipe: vi.fn(() => Promise.resolve({ recipe: null })),
     previewTariffRecipe: vi.fn(),
@@ -30,8 +29,8 @@ const previewWith = (cleaningFeeChanges) => ({
 });
 
 async function openPreview(preview) {
-  api.getTariffRecipes.mockResolvedValue(RECIPES);
-  api.previewTariffRecipe.mockResolvedValue(preview);
+  pricingApi.getTariffRecipes.mockResolvedValue(RECIPES);
+  pricingApi.previewTariffRecipe.mockResolvedValue(preview);
   render(<TariffRecipeCard propertyId={1} activeRecipeId="gite-2027" appliedVersion="3.5.0" />);
   fireEvent.click(await screen.findByText('Appliquer la recette…'));
   await screen.findByText('Aperçu des modifications');

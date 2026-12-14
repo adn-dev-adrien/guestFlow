@@ -8,10 +8,10 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const paymentLinksModel = require('../models/paymentLinksModel');
-const devisModel = require('../models/devisModel');
-const { create: createReservationsModel } = require('../models/reservationsModel');
-const { processPaidLink } = require('../utils/paymentPollRunner');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const devisModel = require('../domains/devis/models/devisModel');
+const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
+const { processPaidLink } = require('../domains/payments/utils/paymentPollRunner');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
@@ -93,7 +93,7 @@ test('rule 43: a card payment at the door, then the link paid the same day, aler
   const s = seed();
   s.model.settleArrivalBuckets(s.rid, { mode: 'card', date: '2027-05-10' });
   const provider = { id: 'qonto', async getPayment() { return { paid: true, paymentId: 'pB', paidAt: '2027-05-10T18:00:00Z' }; }, async cancelLink() {} };
-  const { results } = await require('../utils/paymentPollRunner').retryPendingCancellations({
+  const { results } = await require('../domains/payments/utils/paymentPollRunner').retryPendingCancellations({
     database: s.db, devisModel: devisModel.buildModel(s.db), paymentLinksModel: s.links, provider, only: s.B.id,
     notifyPaidAfterCancel: async (l, o) => s.calls.push(['alert', l.id, o]),
   });

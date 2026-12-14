@@ -7,8 +7,8 @@ const fx = require('./saveFixture');
 const { requirePlugins } = require('../../sdk/testing');
 
 if (requirePlugins(['domain-privatization'])) {
-  const devisModel = require('../../../models/devisModel');
-  const rc = require('../../../controllers/reservationsController');
+  const devisModel = require('../../../domains/devis/models/devisModel');
+  const rc = require('../../../domains/reservations/controllers/reservationsController');
   const { db } = fx;
   fx.install();
 
@@ -54,7 +54,7 @@ if (requirePlugins(['domain-privatization'])) {
   });
 
   test('rule 29 — one article may be sold once per property; the same article twice on one property is still refused', () => {
-    const { lineInputRefusal } = require('../../../utils/lineInputBounds');
+    const { lineInputRefusal } = require('../../../domains/pricing/utils/lineInputBounds');
     assert.equal(lineInputRefusal({ options: BOTH }), null);
     assert.equal(lineInputRefusal({ options: [BOTH[0], BOTH[0]] }).code, 'INVALID_LINES');
   });

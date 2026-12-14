@@ -29,7 +29,7 @@ They are **billed inside the nightly rate** — the guest pays them, invisibly, 
 A night rate that also buys cleaning and linen is not a dry night, and declaring it as such
 over-declares the tax.
 
-Since #470 the engine computes ([pricing.js:1973](../../server/src/utils/pricing.js#L1973)):
+Since #470 the engine computes ([pricing.js:1973](../../server/src/domains/pricing/utils/pricing.js#L1973)):
 
 ```
 base = customPrice ?? nights × (1 − remise)     →  ÷ nuits  ÷ 1,10 (TVA)  ÷ occupants  × 5 %  + 10 % dep
@@ -196,24 +196,24 @@ the same amount.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | — | — | (none) |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Rule 5 — on update, re-injects into `selectedOptions` / `offeredOptionIds` a property default `offered = 1` that the stored reservation carries and the payload dropped. Rule 16 — `calculatePrice` forwards `babies` to the engine |
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | 2026-10-27 (rule 17) — `touristTaxBaseBeforeDeduction` is the paid base (brut − extras − taxe retenue − supplément) when a brut is pinned. |
-| `server/src/models/` | `server/src/models/financeModel.js` | T | Rules 14-15 — `getTouristTaxExtraction` drops its own pricing arithmetic and replays the engine per stay (freeze included); exposes `nightPricePerOccupantHt` + `includedServicesDeduction` |
-| `server/src/utils/` | `server/src/utils/reservationEngineInput.js` | C | `buildReservationEngineInput` — the persisted booking in the shape the engine expects. Moved out of `server/src/utils/forceItemContribsCapture.js`, which now imports it: two callers, one replay |
-| `server/src/utils/` | `server/src/utils/financeCalcs.js` | T | `computeAccommodationAmountAfterDiscount` **removed** — the declaration was its only caller and it is the arithmetic rule 14 replaces (CLAUDE.md §7, no dead code) |
+| `server/src/domains/reservations/routes/` | — | — | (none) |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | Rule 5 — on update, re-injects into `selectedOptions` / `offeredOptionIds` a property default `offered = 1` that the stored reservation carries and the payload dropped. Rule 16 — `calculatePrice` forwards `babies` to the engine |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | 2026-10-27 (rule 17) — `touristTaxBaseBeforeDeduction` is the paid base (brut − extras − taxe retenue − supplément) when a brut is pinned. |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | Rules 14-15 — `getTouristTaxExtraction` drops its own pricing arithmetic and replays the engine per stay (freeze included); exposes `nightPricePerOccupantHt` + `includedServicesDeduction` |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationEngineInput.js` | C | `buildReservationEngineInput` — the persisted booking in the shape the engine expects. Moved out of `server/src/domains/payments/utils/forceItemContribsCapture.js`, which now imports it: two callers, one replay |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/financeCalcs.js` | T | `computeAccommodationAmountAfterDiscount` **removed** — the declaration was its only caller and it is the arithmetic rule 14 replaces (CLAUDE.md §7, no dead code) |
 | `server/src/middleware/` | — | — | (none) |
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | Rules 1-3 — `sumIncludedServicesDeduction` (exported, shared with `financeModel` per rule 14) computes the forfait; `taxBaseAccommodation` = the accommodation charged minus it; re-exposes `touristTaxBaseBeforeDeduction` |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Rules 1-3 — `sumIncludedServicesDeduction` (exported, shared with `financeModel` per rule 14) computes the forfait; `taxBaseAccommodation` = the accommodation charged minus it; re-exposes `touristTaxBaseBeforeDeduction` |
 | `server/src/scheduledTasks.js` | — | — | (none) |
 | `server/src/database.js` | — | — | (none) |
 
 **Notes:**
 - The whole pricing change sits in the block at
-  [pricing.js:1966-1980](../../server/src/utils/pricing.js#L1966): `taxBaseBeforeDeduction` (the
+  [pricing.js:1966-1980](../../server/src/domains/pricing/utils/pricing.js#L1966): `taxBaseBeforeDeduction` (the
   accommodation charged, as today) → `touristTaxIncludedInRateDeduction` → `taxBaseAccommodation =
   max(0, before − deduction)`. The deduction reads `finalOptionLines` (already tagged
-  `includedInRate` at [pricing.js:1755](../../server/src/utils/pricing.js#L1755)) and the existing
-  `includedGuests` const ([pricing.js:1420](../../server/src/utils/pricing.js#L1420)), which already
+  `includedInRate` at [pricing.js:1755](../../server/src/domains/pricing/utils/pricing.js#L1755)) and the existing
+  `includedGuests` const ([pricing.js:1420](../../server/src/domains/pricing/utils/pricing.js#L1420)), which already
   resolves the locked tariff.
 - The per-line reference value reuses the engine's own `getTypeMultiplier(priceType, persons,
   nights)` with `persons = includedGuests || realPersons` — no second pricing formula is written.
@@ -235,7 +235,7 @@ the same amount.
 | `client/src/utils/` | — | — | (none) |
 | `client/src/constants/` | — | — | (none) |
 | `styles/` | — | — | (none) |
-| `client/src/api.js` | — | — | (none) |
+| `client/src/services/financeApi.js` | — | — | (none) |
 
 **Component reuse declaration:**
 

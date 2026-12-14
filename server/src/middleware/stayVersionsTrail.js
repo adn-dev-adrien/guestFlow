@@ -9,7 +9,7 @@
  * version it holds (same chain as rule 4).
  */
 const db = require('../database');
-const { install, collect } = require('../utils/stayWriteTrail');
+const { install, collect } = require('../domains/reservations/utils/stayWriteTrail');
 
 const HEADER = 'X-Stay-Versions';
 const MAX_STAYS = 50;

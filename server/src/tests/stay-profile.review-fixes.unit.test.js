@@ -5,11 +5,11 @@ const assert = require('node:assert/strict');
 // the basket removes the tourist tax actually inside the total, lead times read each logement's own
 // tracking start, an exercise over before the history has no notice, and a unit never leaves its number.
 const { freshDb, insert, TODAY } = require('./financeDashboardFixture');
-const stayProfileModel = require('../models/stayProfileModel');
-const { touristTaxInTotal } = require('../utils/stayTouristTaxInTotal');
-const BUCKETS = require('../constants/stayProfileBuckets');
-const { addDays } = require('../utils/financeOccupancy');
-const fiscalYearUtil = require('../utils/fiscalYear');
+const stayProfileModel = require('../domains/reservations/models/stayProfileModel');
+const { touristTaxInTotal } = require('../domains/pricing/utils/stayTouristTaxInTotal');
+const BUCKETS = require('../domains/pricing/constants/stayProfileBuckets');
+const { addDays } = require('../domains/finance/utils/financeOccupancy');
+const fiscalYearUtil = require('../domains/finance/utils/fiscalYear');
 
 const at = (n) => addDays(TODAY, n);
 const stamp = (n) => `${at(n)} 12:00:00`;

@@ -13,16 +13,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Database = require('better-sqlite3');
 
-const { cancelReservation } = require('../utils/cancelReservation');
-const { recordInstallmentPayment } = require('../utils/installmentPayment');
-const { migrateInstallmentsSchema } = require('../utils/installmentsMigration');
-const { localIsoDate } = require('../utils/localDate');
-const reservationsModelFactory = require('../models/reservationsModel');
-const refundsModelFactory = require('../models/refundsModel');
-const compensationsModelFactory = require('../models/cancellationCompensationsModel');
-const paymentLinksModelFactory = require('../models/paymentLinksModel');
-const { buildModel: buildInstallmentsModel } = require('../models/installmentsModel');
-const { createController: createRefundsController } = require('../controllers/refundsController');
+const { cancelReservation } = require('../domains/reservations/utils/cancelReservation');
+const { recordInstallmentPayment } = require('../domains/payments/utils/installmentPayment');
+const { localIsoDate } = require('../shared/localDate');
+const reservationsModelFactory = require('../domains/reservations/models/reservationsModel');
+const refundsModelFactory = require('../domains/finance/models/refundsModel');
+const compensationsModelFactory = require('../domains/reservations/models/cancellationCompensationsModel');
+const paymentLinksModelFactory = require('../domains/payments/models/paymentLinksModel');
+const { buildModel: buildInstallmentsModel } = require('../domains/payments/models/installmentsModel');
+const { createController: createRefundsController } = require('../domains/finance/controllers/refundsController');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
 const { create: createAccountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
@@ -47,7 +46,6 @@ function depsOf(db, installmentsModel = null) {
 function baseDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
-  migrateInstallmentsSchema(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte Test')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Test')").run();
   return db;
@@ -249,7 +247,7 @@ test('rule 48 — the refusals write their amounts the French way', () => {
 // journal only. Its list says how much the refunds already took, so reopening it can warn against re-receiving it
 // lower (which would count the reduction twice).
 test('rule 48 — the kept-acompte card tells how much refunds already took from the indemnity', () => {
-  const { createController: createCompensationsController } = require('../controllers/cancellationCompensationsController');
+  const { createController: createCompensationsController } = require('../domains/reservations/controllers/cancellationCompensationsController');
   const { deps } = seedPlan();
   cancel(deps);
   assert.equal(refund(controllerOf(deps), [{ key: 'accommodation', amountTtc: 500 }]).statusCode, 201);

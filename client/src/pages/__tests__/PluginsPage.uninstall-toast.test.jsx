@@ -9,19 +9,14 @@ import { vi } from 'vitest';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getPlugins: vi.fn(),
-    uninstallPlugin: vi.fn(),
-    getPluginsStatus: vi.fn(),
-  },
-}));
+vi.mock('../../services/pluginsApi', () => ({ __esModule: true, pluginsApi: { getPlugins: vi.fn(), uninstallPlugin: vi.fn(), getPluginsStatus: vi.fn() } }));
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: vi.fn() }));
 
-import api from '../../api';
+import { pluginsApi } from '../../services/pluginsApi';
 import { useAuth } from '../../hooks/useAuth';
 import PluginsPage from '../PluginsPage';
+
+const api = { ...pluginsApi };
 
 const plugin = (id, name, state) => ({
   id, name, description: `${name} — description`, icon: 'laundry', surfaces: [`Surface de ${name}`],

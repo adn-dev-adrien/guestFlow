@@ -28,14 +28,15 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { parseArgs } = require('util');
 const Database = require('better-sqlite3');
+const createFirstAdminModel = require('../src/domains/settings/models/createFirstAdminModel');
 
 function schemaOf(file) {
   const db = new Database(file, { readonly: true, fileMustExist: true });
   try {
-    const hasMigrations = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'migrations'").get();
+    const hasMigrations = createFirstAdminModel.findSqliteMasterByTypeAndName(db);
     return {
-      objects: db.prepare("SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name").all(),
-      migrations: hasMigrations ? db.prepare('SELECT name FROM migrations ORDER BY name').all().map((r) => r.name) : [],
+      objects: createFirstAdminModel.listSqliteMaster(db),
+      migrations: hasMigrations ? createFirstAdminModel.listMigrations(db).map((r) => r.name) : [],
     };
   } finally {
     db.close();
@@ -49,7 +50,7 @@ function pendingChanges(dbPath) {
     const copy = path.join(dir, 'probe.db');
     const src = new Database(dbPath, { readonly: true, fileMustExist: true });
     try {
-      src.prepare('VACUUM INTO ?').run(copy);
+      createFirstAdminModel.runVacuum(src, copy);
     } finally {
       src.close();
     }
@@ -96,7 +97,7 @@ if (!options.probe && (!email || !process.env.DB_PATH)) {
 }
 
 if (options.probe) {
-  require('../src/database');
+  require('../src/db/bootstrap').bootstrap(require('../src/database'));
   process.exit(0);
 }
 
@@ -108,13 +109,13 @@ try {
       process.exit(3);
     }
   }
-  require('../src/database');
-  const usersModel = require('../src/models/usersModel');
-  const settingsModel = require('../src/models/settingsModel');
-  const twoFactorModel = require('../src/models/twoFactorModel').default;
-  const sessionsModel = require('../src/models/sessionsModel');
-  const { generateTemporaryPassword } = require('../src/utils/passwordGenerator');
-  const { createFirstAdmin, seedEstablishment } = require('../src/utils/firstAdmin');
+  require('../src/db/bootstrap').bootstrap(require('../src/database'));
+  const usersModel = require('../src/domains/settings/models/usersModel');
+  const settingsModel = require('../src/domains/settings/models/settingsModel');
+  const twoFactorModel = require('../src/domains/settings/models/twoFactorModel').default;
+  const sessionsModel = require('../src/domains/settings/models/sessionsModel');
+  const { generateTemporaryPassword } = require('../src/domains/settings/utils/passwordGenerator');
+  const { createFirstAdmin, seedEstablishment } = require('../src/domains/settings/utils/firstAdmin');
   let establishment = null;
   if (arg('establishment')) {
     try {

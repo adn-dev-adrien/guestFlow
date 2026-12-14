@@ -5,9 +5,9 @@ process.env.TZ = 'Europe/Paris';
 
 const core = require('../../../tests/guestArrivalTimeFixture');
 const fx = require('./guestOrderFixtures');
-const { todayIso } = require('../../../utils/localDate');
-const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
-const { wallClockToDate } = require('../../../utils/stayWindow');
+const { todayIso } = require('../../../shared/localDate');
+const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+const { wallClockToDate } = require('../../../domains/reservations/utils/stayWindow');
 
 const { db } = fx;
 // The shop module shows where the app sells something: one article on every lodging of the suites (`addOption` links lodgings 1 and 2; the arrival ones are linked below).

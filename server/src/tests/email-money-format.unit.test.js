@@ -5,8 +5,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { emailAmount, NARROW_NBSP } = require('../utils/emailMoney');
-const { buildContext } = require('../utils/emailContextBuilder');
+const { emailAmount, NARROW_NBSP } = require('../domains/emails/utils/emailMoney');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
 
 // « 1 234,56_€ »: the thousands take the narrow no-break space, « _ » is the plain space before « € ».
 const fr = (s) => s.replace(/ /g, NARROW_NBSP).replace(/_/g, ' ');

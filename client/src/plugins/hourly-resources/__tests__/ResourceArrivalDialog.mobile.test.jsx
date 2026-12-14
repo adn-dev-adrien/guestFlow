@@ -4,13 +4,13 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { visitPayload, fakeQuote, goToStep } from './arrivalVisitFixtures';
 
 // The arrival dialog reads the plugins' arrival steps (`useSlot`); with no AuthProvider here, no plugin contributes.
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => false }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getResourceVisit: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
@@ -29,7 +29,7 @@ const phone = () => {
   });
 };
 afterEach(() => { delete window.matchMedia; });
-beforeEach(() => { vi.clearAllMocks(); api.getResourceVisit.mockResolvedValue(visitPayload()); api.quoteResourceVisit.mockImplementation(fakeQuote()); });
+beforeEach(() => { vi.clearAllMocks(); reservationsApi.getResourceVisit.mockResolvedValue(visitPayload()); reservationsApi.quoteResourceVisit.mockImplementation(fakeQuote()); });
 
 test('on a phone: full screen, « Commencer » / « Suivant » last under the thumb, 48 px footer and 44 px touch targets', async () => {
   phone();
@@ -58,7 +58,7 @@ test('a centred dialog from sm up, with no sticky bar needed', async () => {
 });
 
 test('a caller the server does not let write sees the visit read-only with the server\'s reason, and can only close', async () => {
-  api.getResourceVisit.mockResolvedValue(visitPayload({ access: { writable: false, reason: 'Arrivée : le jour de la séance seulement.', reception: true } }));
+  reservationsApi.getResourceVisit.mockResolvedValue(visitPayload({ access: { writable: false, reason: 'Arrivée : le jour de la séance seulement.', reception: true } }));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Prestations');
   expect(await screen.findByText('Arrivée : le jour de la séance seulement.')).toBeInTheDocument();

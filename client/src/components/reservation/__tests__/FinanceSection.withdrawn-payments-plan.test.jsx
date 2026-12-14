@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { renderFinance, dueRow, ledgerOf } from './ledgerFixtures';
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { markPayment: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
 const rowEl = (key) => document.querySelector(`[data-row="${key}"]`);
 const NONE = { editable: false, mode: 'none', min: null, max: null, reason: null };

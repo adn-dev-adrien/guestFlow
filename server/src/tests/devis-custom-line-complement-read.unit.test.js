@@ -6,11 +6,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const devisModel = require('../models/devisModel');
-const { generateDevisPdf } = require('../utils/devisPdf');
-const { labels } = require('../utils/devisPdfLabels');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const devisModel = require('../domains/devis/models/devisModel');
+const { generateDevisPdf } = require('../domains/devis/utils/devisPdf');
+const { labels } = require('../domains/devis/utils/devisPdfLabels');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const START = addDaysToIsoDate(todayIso(), 90);
 const END = addDaysToIsoDate(START, 2);

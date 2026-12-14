@@ -9,9 +9,9 @@ const assert = require('node:assert/strict');
 const db = require('../../../database');
 require('../settings').termsSettings = () => ({ requireTermsAcceptance: false });
 const bookingCtl = require('../controllers/publicBookingRequestController');
-const devisModel = require('../../../models/devisModel');
-const { todayIso } = require('../../../utils/localDate');
-const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
+const devisModel = require('../../../domains/devis/models/devisModel');
+const { todayIso } = require('../../../shared/localDate');
+const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
 
 const TODAY = todayIso();
 const inDays = (n) => addDaysToIsoDate(TODAY, n);

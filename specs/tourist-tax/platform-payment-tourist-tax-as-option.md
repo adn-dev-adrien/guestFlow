@@ -8,7 +8,7 @@
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
 
-> **Reviewed 2026-11-26 (spec reorganization).** Rule 2 subtracts only the tax the platform billed (`touristTaxTotal − touristTaxAddedGuestsAmount`, `specs/tourist-tax/platform-added-guests-tourist-tax.md` rule 9); the back-solve lives in `server/src/utils/pricing/steps/touristTax.js` (the `pricing.js` line reference in §1 is stale).
+> **Reviewed 2026-11-26 (spec reorganization).** Rule 2 subtracts only the tax the platform billed (`touristTaxTotal − touristTaxAddedGuestsAmount`, `specs/tourist-tax/platform-added-guests-tourist-tax.md` rule 9); the back-solve lives in `server/src/domains/pricing/utils/pricing/steps/touristTax.js` (the `pricing.js` line reference in §1 is stale).
 
 ---
 
@@ -20,7 +20,7 @@ reverses it to us, and **we** remit it to the commune — `collectsTouristTax = 
 client ») in the « Paiement plateforme » block. That brut is what the guest actually paid the
 platform — so it **already includes the tourist tax**.
 
-The pricing engine ([pricing.js](../../server/src/utils/pricing.js) ~L1451-1470) back-solves the
+The pricing engine ([pricing.js](../../server/src/domains/pricing/utils/pricing.js) ~L1451-1470) back-solves the
 accommodation from the brut as `accommodation = brut − extra-guest − pre-arrival options/resources`
 — **without** subtracting the tax. The tax therefore gets **baked into the accommodation**, and then
 `totalStayPrice = finalPrice + touristTaxTotal` **adds it a second time**. The tax is double-counted.
@@ -85,8 +85,8 @@ no longer double-count it, and the écart against the virement is 0.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | Compute the tourist-tax mode flags (`collectsFromGuest`, `isTouristTaxRemittedByOwnerFlag`) and the tax breakdown / `touristTaxTotal` **before** the brut→accommodation back-solve (using the same accommodation base as today so amounts don't move), then subtract the reversed tax from the brut in `pinnedAccommodation`. No signature change; all returned fields keep their meaning (with corrected values for case 1 + brut). |
-| `server/src/models/` / `server/src/routes/` | — | — | (none) |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Compute the tourist-tax mode flags (`collectsFromGuest`, `isTouristTaxRemittedByOwnerFlag`) and the tax breakdown / `touristTaxTotal` **before** the brut→accommodation back-solve (using the same accommodation base as today so amounts don't move), then subtract the reversed tax from the brut in `pinnedAccommodation`. No signature change; all returned fields keep their meaning (with corrected values for case 1 + brut). |
+| `server/src/domains/pricing/models/` / `server/src/domains/settings/routes/` | — | — | (none) |
 | `server/src/database.js` | — | — | (none — no schema change) |
 
 **Notes:**

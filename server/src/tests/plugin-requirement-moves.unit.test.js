@@ -4,8 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const h = require('./pluginPackagesFixture');
-const { createGraph } = require('../utils/pluginGraph');
-const { requirementPlan } = require('../utils/pluginOffers');
+const { createGraph } = require('../plugins/hostSupport/pluginGraph');
+const { requirementPlan } = require('../plugins/hostSupport/pluginOffers');
 
 const r = (id, range = '^1.0.0') => ({ id, range });
 const installed = (m) => ({ id: m.id, version: m.version, source: 'bundled', manifest: m });

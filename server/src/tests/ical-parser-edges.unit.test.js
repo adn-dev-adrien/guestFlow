@@ -4,7 +4,7 @@
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseIcsEvents, isUnavailableIcalEvent } = require('../utils/icalParser');
+const { parseIcsEvents, isUnavailableIcalEvent } = require('../domains/calendar/utils/icalParser');
 
 const wrap = (body) => `BEGIN:VCALENDAR\r\nVERSION:2.0\r\n${body}\r\nEND:VCALENDAR\r\n`;
 const dates = (text, opts) => parseIcsEvents(wrap(text), opts).map((e) => [e.startDate, e.endDate]);

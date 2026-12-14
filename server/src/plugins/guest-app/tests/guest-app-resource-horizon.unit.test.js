@@ -20,7 +20,6 @@ if (requirePlugins(['hourly-resources'])) {
   function bathDb(months) {
     const db = freshDb();
     applyPluginSchema(db, 'hourly-resources');
-    ['heatUpMinutes', 'heatRetentionMinutes'].forEach((column) => db.exec(`ALTER TABLE resources ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 0`));
     addResource(db, { id: BATH, name: 'Bain nordique', lodgings: [1, 2] });
     db.prepare("UPDATE resources SET openTime = '11:00', closeTime = '22:00', slotDuration = 60, showsPlanningCard = 1 WHERE id = ?").run(BATH);
     if (months !== undefined) db.prepare('UPDATE resources SET bookingHorizonMonths = ? WHERE id = ?').run(months, BATH);

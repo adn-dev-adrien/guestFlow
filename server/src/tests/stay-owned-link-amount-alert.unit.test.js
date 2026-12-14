@@ -8,9 +8,9 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const paymentLinksModel = require('../models/paymentLinksModel');
-const devisModel = require('../models/devisModel');
-const { processPaidLink } = require('../utils/paymentPollRunner');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const devisModel = require('../domains/devis/models/devisModel');
+const { processPaidLink } = require('../domains/payments/utils/paymentPollRunner');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const DAY = '2027-03-01';
@@ -76,7 +76,7 @@ test('rule 47: a stay-owned link whose amount still matches keeps the normal con
 
 // Rule 47, acompte links: the booking records the acompte at the link amount and the solde absorbs the
 // difference, so the alert states that and neither a complement nor a trop-perçu; the confirmation goes out.
-const { __test: { buildPaidAfterCancelEmail } } = require('../utils/notificationService');
+const { __test: { buildPaidAfterCancelEmail } } = require('../domains/emails/utils/notificationService');
 
 function seedDeposit({ asDevis }) {
   const db = new Database(':memory:');
@@ -157,7 +157,7 @@ test('rule 47 (B3): a full link paid below the acompte is worded as an acompte, 
 });
 
 test('rule 47 (F1): the `settled` retry of a full link paid below the acompte is worded as an acompte too', async () => {
-  const { retryPendingCancellations } = require('../utils/paymentPollRunner');
+  const { retryPendingCancellations } = require('../domains/payments/utils/paymentPollRunner');
   const s = seedDeposit({ asDevis: false });
   s.db.prepare("UPDATE payment_links SET type = 'full', amountCents = 8000 WHERE id = ?").run(s.D.id);
   s.db.prepare('UPDATE reservations SET depositPaid = 1, depositPaidDate = ? WHERE id = ?').run(DAY, s.rid);

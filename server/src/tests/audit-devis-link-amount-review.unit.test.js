@@ -7,12 +7,12 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const paymentLinksModel = require('../models/paymentLinksModel');
-const devisModel = require('../models/devisModel');
-const { processPaidLink, retryPendingCancellations } = require('../utils/paymentPollRunner');
-const { deactivateAbandonedLinks } = require('../utils/paymentLinkDeactivation');
-const { settleRetiredDevisLinks } = require('../utils/retiredDevisLinks');
-const notificationService = require('../utils/notificationService');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const devisModel = require('../domains/devis/models/devisModel');
+const { processPaidLink, retryPendingCancellations } = require('../domains/payments/utils/paymentPollRunner');
+const { deactivateAbandonedLinks } = require('../domains/payments/utils/paymentLinkDeactivation');
+const { settleRetiredDevisLinks } = require('../domains/payments/utils/retiredDevisLinks');
+const notificationService = require('../domains/emails/utils/notificationService');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 

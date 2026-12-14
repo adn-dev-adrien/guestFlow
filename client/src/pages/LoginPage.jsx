@@ -5,7 +5,7 @@ import PasswordField from '../components/PasswordField';
 import AuthCard from '../components/AuthCard';
 import SecondFactorForm from '../components/SecondFactorForm';
 import { useAuth } from '../hooks/useAuth';
-import api from '../api';
+import { settingsApi } from '../services/settingsApi';
 
 /**
  * Pre-auth login screen. Shown by the AuthGate when there is no session.
@@ -66,7 +66,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     let alive = true;
-    api.getAuthOptions()
+    settingsApi.getAuthOptions()
       .then((o) => { if (alive) setForgotAvailable(Boolean(o && o.forgotPassword)); })
       .catch(() => {});
     return () => { alive = false; };

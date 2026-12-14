@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildController } = require('../controllers/dashboardController');
+const { buildController } = require('../domains/dashboard/controllers/dashboardController');
 
 // HTTP shaping for the iCal date-drift Dashboard endpoints (specs/platforms/ical-sync-override-locked-dates.md §4.3).
 // The drift model is faked — we are only validating route → controller → response shape.

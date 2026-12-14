@@ -56,7 +56,7 @@ test('rule 60 — a normal answer is logged once, with its status, and not as ab
 });
 
 test('rule 60 — the customer reads an aborted write as « Interrompu »', () => {
-  const { describe } = require('../utils/supportLogLabels');
+  const { describe } = require('../domains/settings/utils/supportLogLabels');
   assert.equal(describe({ method: 'POST', path: '/api/reservations/1/cancel', summary: 'aborted' }).outcomeLabel, 'Interrompu');
   assert.equal(describe({ method: 'POST', path: '/api/reservations/1/cancel', summary: '200' }).outcomeLabel, 'Effectué');
 });

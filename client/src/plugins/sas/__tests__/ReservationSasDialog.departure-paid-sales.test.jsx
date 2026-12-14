@@ -6,13 +6,13 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { sasPayload, renderDialog, clickBtn } from './sasFixtures';
 import { departureRecapFor } from './sasPreviewFake';
 
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getReservationSas: vi.fn(),
     previewArrivalSas: vi.fn(),
     previewDepartureSas: vi.fn(),
@@ -58,11 +58,11 @@ async function openRecap() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.previewDepartureSas.mockImplementation((id, draft) => Promise.resolve(departureRecapFor(withSales(null), draft)));
+  reservationsApi.previewDepartureSas.mockImplementation((id, draft) => Promise.resolve(departureRecapFor(withSales(null), draft)));
 });
 
 test('the recap lists the paid lines under « Déjà payé »', async () => {
-  api.getReservationSas.mockResolvedValue(withSales(paidSales()));
+  reservationsApi.getReservationSas.mockResolvedValue(withSales(paidSales()));
   await openRecap();
   const region = await paidRegion();
   expect(region.getByText(/Bière locale/)).toBeTruthy();
@@ -72,11 +72,11 @@ test('the recap lists the paid lines under « Déjà payé »', async () => {
 test('an offer refused as OVERPAID asks to confirm, then offers with force and reads the SAS payload again', async () => {
   const first = withSales(paidSales());
   const after = withSales({ ...paidSales({ refundOwedCents: 1300 }), lines: [] });
-  api.getReservationSas.mockResolvedValueOnce(first).mockResolvedValue(after);
-  api.patchExtraLine.mockRejectedValueOnce(Object.assign(new Error('Trop-perçu'), { code: 'OVERPAID', overpaymentTtc: 13 })).mockResolvedValue({});
+  reservationsApi.getReservationSas.mockResolvedValueOnce(first).mockResolvedValue(after);
+  reservationsApi.patchExtraLine.mockRejectedValueOnce(Object.assign(new Error('Trop-perçu'), { code: 'OVERPAID', overpaymentTtc: 13 })).mockResolvedValue({});
   await openRecap();
   await userEvent.click((await paidRegion()).getByRole('button', { name: 'Offrir' }));
   await userEvent.click(await screen.findByRole('button', { name: /Offrir · 13,00\s€ à rembourser/ }));
-  expect(api.patchExtraLine).toHaveBeenLastCalledWith(expect.anything(), 'option:8', { offered: true, forceOverpayment: true });
+  expect(reservationsApi.patchExtraLine).toHaveBeenLastCalledWith(expect.anything(), 'option:8', { offered: true, forceOverpayment: true });
   await waitFor(() => expect(screen.getByText(/À rembourser \(depuis la fiche\) : 13,00\s€/)).toBeTruthy());
 });

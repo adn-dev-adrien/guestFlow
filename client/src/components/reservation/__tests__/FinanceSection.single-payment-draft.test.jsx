@@ -10,7 +10,7 @@ import DialogProvider from '../../DialogProvider';
 import FinanceSection from '../FinanceSection';
 import { makeMockContext } from './mockReservationForm';
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { markPayment: vi.fn(), settleArrivalPayment: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn(), settleArrivalPayment: vi.fn() } }));
 
 const COLLECTIBLE = {
   collectible: {

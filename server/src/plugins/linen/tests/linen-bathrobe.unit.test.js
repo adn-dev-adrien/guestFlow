@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const handoutsModule = require('../../../utils/equipmentHandouts');
+const handoutsModule = require('../../../domains/reservations/utils/equipmentHandouts');
 const { createBathrobeUnits } = require('../bathrobeUnits');
 const laundryModel = require('../laundryModel');
 const { simulateInventory, ALL_TYPES } = require('../linenInventory');

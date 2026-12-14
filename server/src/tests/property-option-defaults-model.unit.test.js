@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const propertyOptionDefaultsModel = require('../models/propertyOptionDefaultsModel');
+const propertyOptionDefaultsModel = require('../domains/catalogue/models/propertyOptionDefaultsModel');
 
 // In-memory schema mirrors the production tables for the affected slice.
 function makeDb() {

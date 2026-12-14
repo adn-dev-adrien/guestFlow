@@ -14,7 +14,7 @@ import {
   Alert, Box, Button, CircularProgress, Paper, Typography,
 } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import api from '../api';
+import { settingsApi } from '../services/settingsApi';
 import CollapsibleSection from './CollapsibleSection';
 import { UPDATE_STARTED_EVENT } from '../hooks/useAppUpdate';
 import { useAuth } from '../hooks/useAuth';
@@ -34,7 +34,7 @@ export default function UpdateProgressOverlay() {
 
   const poll = useCallback(async () => {
     try {
-      const payload = await api.getUpdateStatus();
+      const payload = await settingsApi.getUpdateStatus();
       setUnreachable(false);
       setStatus(payload);
       return payload;
@@ -58,7 +58,7 @@ export default function UpdateProgressOverlay() {
     window.addEventListener(UPDATE_STARTED_EVENT, onStarted);
 
     let cancelled = false;
-    api.getUpdateStatus()
+    settingsApi.getUpdateStatus()
       .then((payload) => {
         if (cancelled || !payload || payload.terminal) return;
         startedAtRef.current = Date.now();

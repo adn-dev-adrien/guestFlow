@@ -24,7 +24,7 @@ freezeClock(new Date(capturedAt));
 const print = console.log;
 console.log = () => {};
 const inputs = JSON.parse(fs.readFileSync(inputsFile, 'utf8'));
-const db = require(path.join(root, 'server/src/database.js'));
+const db = require(path.join(root, 'server/src/db/bootstrap.js')).bootstrap(require(path.join(root, 'server/src/database.js')));
 const { loadInputs, quoteHashesOf } = require('./recompute.js');
 loadInputs(db, section === 'synthetic' ? { tables: inputs.synthetic.tables } : inputs);
 const hashes = quoteHashesOf(db);

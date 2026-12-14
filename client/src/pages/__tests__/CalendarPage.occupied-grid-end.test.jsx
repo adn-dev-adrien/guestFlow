@@ -8,16 +8,24 @@ import { ThemeProvider } from '@mui/material/styles';
 import { vi } from 'vitest';
 import theme from '../../theme';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getProperties: vi.fn(() => Promise.resolve([{ id: 2, name: 'Lodge' }])), getProperty: vi.fn(() => Promise.resolve({ id: 2, name: 'Lodge' })),
-    getCalendar: vi.fn(async ({ from, to }) => ({ from, to, stays: [], closures: [] })), getCalendarNotes: vi.fn(() => Promise.resolve([])),
-    getDevis: vi.fn(() => Promise.resolve([])), getOccupiedDates: vi.fn(() => Promise.resolve([])),
-    getEstablishmentClosures: vi.fn(() => Promise.resolve([])), getPublicHolidays: vi.fn(() => Promise.resolve([])),
-    upsertCalendarNote: vi.fn(), deleteCalendarNote: vi.fn(),
+vi.mock('../../services/calendarApi', () => ({
+  __esModule: true, calendarApi: {
+    getCalendar: vi.fn(async ({ from, to }) => ({ from, to, stays: [], closures: [] })),
+    getCalendarNotes: vi.fn(() => Promise.resolve([])),
+    getEstablishmentClosures: vi.fn(() => Promise.resolve([])),
+    getPublicHolidays: vi.fn(() => Promise.resolve([])),
+    upsertCalendarNote: vi.fn(),
+    deleteCalendarNote: vi.fn(),
   },
 }));
+vi.mock('../../services/catalogueApi', () => ({
+  __esModule: true, catalogueApi: {
+    getProperties: vi.fn(() => Promise.resolve([{ id: 2, name: 'Lodge' }])),
+    getProperty: vi.fn(() => Promise.resolve({ id: 2, name: 'Lodge' })),
+  },
+}));
+vi.mock('../../services/devisApi', () => ({ __esModule: true, devisApi: { getDevis: vi.fn(() => Promise.resolve([])) } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { getOccupiedDates: vi.fn(() => Promise.resolve([])) } }));
 vi.mock('../../components/DialogProvider', () => ({
   __esModule: true,
   useAppDialogs: () => ({ alert: vi.fn(), confirm: vi.fn() }),
@@ -26,7 +34,7 @@ vi.mock('../../components/DialogProvider', () => ({
 vi.mock('../../hooks/useDayMarkers', () => ({ default: () => ({ markersFor: () => [], legend: [] }) }));
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
 
-import api from '../../api';
+import { reservationsApi } from '../../services/reservationsApi';
 import CalendarPage from '../CalendarPage';
 import { monthGridRange } from '../../utils/calendarLayout';
 import { addIsoDays, localIsoToday } from '../../utils/isoDay';
@@ -50,5 +58,5 @@ test('rule 20 — the month grid asks the occupied dates up to the day after its
       <ThemeProvider theme={theme}><CalendarPage /></ThemeProvider>
     </MemoryRouter>,
   );
-  await waitFor(() => expect(api.getOccupiedDates).toHaveBeenCalledWith(2, from, addIsoDays(last, 1)));
+  await waitFor(() => expect(reservationsApi.getOccupiedDates).toHaveBeenCalledWith(2, from, addIsoDays(last, 1)));
 });

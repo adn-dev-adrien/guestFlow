@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { CSV_HEADERS, buildRows } = require('../accountingExport');
-const { serializeCsv } = require('../../../utils/csv');
+const { serializeCsv } = require('../../../shared/csv');
 
 // Pinned-format tests for the accountant CSV (the « Format standard (CSV) », pinned on the accountant's example file).
 //

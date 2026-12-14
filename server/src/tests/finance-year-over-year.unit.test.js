@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 
 // specs/accounting/finance-dashboard-redesign.md rules 17-21 — comparison with last year, month by month: a month
 // is comparable once the same month a year earlier is covered; a window compares its comparable part.
-const { coverageMonth, isComparableMonth, comparableRange, change, shiftYear } = require('../utils/yearOverYear');
+const { coverageMonth, isComparableMonth, comparableRange, change, shiftYear } = require('../domains/finance/utils/yearOverYear');
 
 test('rule 17 — the coverage starts with the month of the earliest reservation', () => {
   assert.equal(coverageMonth('2026-04-12'), '2026-04');

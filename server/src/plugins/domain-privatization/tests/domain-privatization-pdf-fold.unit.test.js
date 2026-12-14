@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fx = require('./saveFixture');
-const { generateDevisPdf } = require('../../../utils/devisPdf');
+const { generateDevisPdf } = require('../../../domains/devis/utils/devisPdf');
 const { DISPLAY } = require('../pricing');
 const { requirePlugins } = require('../../sdk/testing');
 
@@ -64,7 +64,7 @@ test('rule 21ter: under a negotiated price the designation no longer names the b
 });
 
 if (requirePlugins(['domain-privatization'])) {
-  const devisModel = require('../../../models/devisModel');
+  const devisModel = require('../../../domains/devis/models/devisModel');
   const { ensureFeeOption } = require('../feeOption');
   test.before(() => fx.install());
 

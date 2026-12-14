@@ -3,21 +3,19 @@
 import React from 'react';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import api from '../../../api';
+import { catalogueApi } from '../../../services/catalogueApi';
 import { renderEditor, storedOption } from './optionEditorFixtures';
 
-vi.mock('../../../api', () => ({
-  default: { getOption: vi.fn(), createOption: vi.fn(), updateOption: vi.fn(), getOptionPropertyDefaults: vi.fn() },
-}));
+vi.mock('../../../services/catalogueApi', () => ({ catalogueApi: { getOption: vi.fn(), createOption: vi.fn(), updateOption: vi.fn(), getOptionPropertyDefaults: vi.fn() } }));
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.updateOption.mockResolvedValue({ ok: true });
+  catalogueApi.updateOption.mockResolvedValue({ ok: true });
 });
 
 const open = async (over = {}) => {
-  api.getOption.mockResolvedValue(storedOption(over));
+  catalogueApi.getOption.mockResolvedValue(storedOption(over));
   const view = renderEditor();
   await screen.findByRole('heading', { name: over.title || 'Ménage' });
   return view;
@@ -25,7 +23,7 @@ const open = async (over = {}) => {
 const price = (name) => screen.getByLabelText(`Prix · ${name}`);
 const save = async (user) => {
   await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  return api.updateOption.mock.calls[0][1];
+  return catalogueApi.updateOption.mock.calls[0][1];
 };
 
 test('rule 14: one line per property, with Proposée, Prix, Inclus and Offert', async () => {
@@ -119,7 +117,7 @@ test('rule 14: a percentage option asks for percentages, capped by the help of t
 });
 
 test('rule 14: a long property name wraps in its line', async () => {
-  api.getOption.mockResolvedValue(storedOption());
+  catalogueApi.getOption.mockResolvedValue(storedOption());
   const name = 'Le gîte au nom de propriété excessivement long de la colline';
   renderEditor({ props: { properties: [{ id: 1, name }, { id: 2, name: 'Estiva' }] } });
   expect(await screen.findByRole('group', { name })).toBeInTheDocument();

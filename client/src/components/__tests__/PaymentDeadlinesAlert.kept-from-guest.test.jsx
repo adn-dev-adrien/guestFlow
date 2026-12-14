@@ -7,18 +7,11 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import DialogProvider from '../DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getPaymentDeadlines: vi.fn(),
-    snoozePaymentDeadline: vi.fn(),
-    remindPaymentDeadline: vi.fn(),
-    cancelReservation: vi.fn(),
-    getCancellationPreview: vi.fn(),
-  },
-}));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getPaymentDeadlines: vi.fn(), snoozePaymentDeadline: vi.fn(), remindPaymentDeadline: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { cancelReservation: vi.fn(), getCancellationPreview: vi.fn() } }));
 
-import api from '../../api';
+import { dashboardApi } from '../../services/dashboardApi';
+import { reservationsApi } from '../../services/reservationsApi';
 import PaymentDeadlinesAlert from '../PaymentDeadlinesAlert';
 
 const ATTENTION = { key: 'payment-deadlines', severity: 'todo', count: 1, title: 'Échéances de paiement', detail: '1 en retard' };
@@ -52,23 +45,23 @@ const renderCard = () => render(<DialogProvider><PaymentDeadlinesAlert attention
 beforeEach(() => vi.clearAllMocks());
 
 test('rule 60 reading — a caisse acompte: the row names the 180,00 € the notice states', async () => {
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [ROW] });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [ROW] });
   renderCard();
   expect(await screen.findByText(/somme conservée si annulation \(indiquée au client\)/)).toBeInTheDocument();
   expect(screen.getByText('180,00 €')).toBeInTheDocument();
 });
 
 test('rule 60 reading — the same sum as the acompte kept: one figure, never twice', async () => {
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [{ ...ROW, retainedDepositAmount: 274, keptFromGuest: 274 }] });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [{ ...ROW, retainedDepositAmount: 274, keptFromGuest: 274 }] });
   renderCard();
   expect(await screen.findByText('274,00 €')).toBeInTheDocument();
   expect(screen.queryByText(/indiquée au client/)).not.toBeInTheDocument();
 });
 
 test('rule 60 reading — after the cancel, the toast names the sum kept beside the indemnity', async () => {
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [ROW] });
-  api.getCancellationPreview.mockResolvedValue({ cancellationReason: 'unpaid_balance', retainedDepositAmount: 0, indemnityAmount: 0, keptFromGuest: 180, writtenOffBalance: 640 });
-  api.cancelReservation.mockResolvedValue({ ok: true, indemnityAmount: 0, keptFromGuest: 180, emailSent: true });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [ROW] });
+  reservationsApi.getCancellationPreview.mockResolvedValue({ cancellationReason: 'unpaid_balance', retainedDepositAmount: 0, indemnityAmount: 0, keptFromGuest: 180, writtenOffBalance: 640 });
+  reservationsApi.cancelReservation.mockResolvedValue({ ok: true, indemnityAmount: 0, keptFromGuest: 180, emailSent: true });
   renderCard();
   await userEvent.click(await screen.findByRole('button', { name: 'Annuler le séjour' }));
   const dialog = await screen.findByRole('dialog');

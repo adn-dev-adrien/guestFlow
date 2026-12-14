@@ -6,14 +6,14 @@
  * save re-prices everything at the current tariffs and re-issues a fresh window.
  */
 
-const { todayIso: localTodayIso } = require('../utils/localDate');
+const { todayIso: localTodayIso } = require('../shared/localDate');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { FAR_YEAR } = require('./farYearFixture');
-const devisModel = require('../models/devisModel');
-const { isDevisExpired, computeValidUntil } = require('../utils/devisValidity');
+const devisModel = require('../domains/devis/models/devisModel');
+const { isDevisExpired, computeValidUntil } = require('../domains/devis/utils/devisValidity');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 

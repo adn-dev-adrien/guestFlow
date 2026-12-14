@@ -6,14 +6,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { setup, call } = require('./emailTextsFixture');
-const { VARIABLES, FLAGS, chipsForTemplate, chipsForSubject, chipsForText, tokenError, templateAllowed } = require('../utils/templateTokens');
-const { buildContext } = require('../utils/emailContextBuilder');
-const { loadReservationGraph } = require('../utils/reservationEmailGraph');
-const { CATALOGUE } = require('../utils/stayTextCatalogue');
-const { buildController: buildTemplates } = require('../controllers/emailTemplatesController');
-const { buildController: buildStayTexts } = require('../controllers/stayTextsController');
-const { buildController: buildMentions } = require('../controllers/emailMentionsController');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
+const { VARIABLES, FLAGS, chipsForTemplate, chipsForSubject, chipsForText, tokenError, templateAllowed } = require('../domains/emails/utils/templateTokens');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+const { loadReservationGraph } = require('../domains/reservations/utils/reservationEmailGraph');
+const { CATALOGUE } = require('../domains/reservations/utils/stayTextCatalogue');
+const { buildController: buildTemplates } = require('../domains/emails/controllers/emailTemplatesController');
+const { buildController: buildStayTexts } = require('../domains/emails/controllers/stayTextsController');
+const { buildController: buildMentions } = require('../domains/emails/controllers/emailMentionsController');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
 
 test('rule 10: every variable and condition of the email context has a catalogue entry and a French label', () => {
   const { db, reservationId } = setup();

@@ -8,9 +8,9 @@ import { vi } from 'vitest';
 import theme from '../../theme';
 import { PAYLOAD } from './dataChecksFixtures';
 
-vi.mock('../../api', () => ({ __esModule: true, default: { getFinanceDataChecks: vi.fn() } }));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceDataChecks: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import FinanceDataChecksCard from '../FinanceDataChecksCard';
 
 const ui = (props = {}) => (
@@ -20,10 +20,10 @@ const ui = (props = {}) => (
 );
 const refusal = (error, code) => Object.assign(new Error(error), { error, status: 400, ...(code ? { code } : {}) });
 
-beforeEach(() => { api.getFinanceDataChecks.mockReset(); });
+beforeEach(() => { financeApi.getFinanceDataChecks.mockReset(); });
 
 test('rule 23: « Exercice inconnu. » offers the current exercise, read without fiscalYear', async () => {
-  api.getFinanceDataChecks
+  financeApi.getFinanceDataChecks
     .mockRejectedValueOnce(refusal('Exercice inconnu.', 'UNKNOWN_EXERCISE'))
     .mockResolvedValue(PAYLOAD);
   render(ui());
@@ -31,22 +31,22 @@ test('rule 23: « Exercice inconnu. » offers the current exercise, read without
   expect(screen.getByRole('heading', { name: 'À vérifier' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Exercice en cours' }));
   expect(await screen.findByText('Exercice 2026')).toBeInTheDocument();
-  expect(api.getFinanceDataChecks).toHaveBeenLastCalledWith({ fiscalYear: undefined, propertyId: '' });
+  expect(financeApi.getFinanceDataChecks).toHaveBeenLastCalledWith({ fiscalYear: undefined, propertyId: '' });
 });
 
 test('rule 23: the page choosing another exercise asks for it again', async () => {
-  api.getFinanceDataChecks
+  financeApi.getFinanceDataChecks
     .mockRejectedValueOnce(refusal('Exercice inconnu.', 'UNKNOWN_EXERCISE'))
     .mockResolvedValue(PAYLOAD);
   const view = render(ui());
   fireEvent.click(await screen.findByRole('button', { name: 'Exercice en cours' }));
   await screen.findByText('Exercice 2026');
   view.rerender(ui({ fiscalYear: 2025 }));
-  await waitFor(() => expect(api.getFinanceDataChecks).toHaveBeenLastCalledWith({ fiscalYear: 2025, propertyId: '' }));
+  await waitFor(() => expect(financeApi.getFinanceDataChecks).toHaveBeenLastCalledWith({ fiscalYear: 2025, propertyId: '' }));
 });
 
 test('rule 23: another refusal keeps « Réessayer » with the same exercise', async () => {
-  api.getFinanceDataChecks
+  financeApi.getFinanceDataChecks
     .mockRejectedValueOnce(refusal('Logement inconnu.'))
     .mockResolvedValue(PAYLOAD);
   render(ui());
@@ -54,5 +54,5 @@ test('rule 23: another refusal keeps « Réessayer » with the same exercise', a
   expect(screen.queryByRole('button', { name: 'Exercice en cours' })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
   await screen.findByText('Exercice 2026');
-  expect(api.getFinanceDataChecks).toHaveBeenLastCalledWith({ fiscalYear: 2031, propertyId: '' });
+  expect(financeApi.getFinanceDataChecks).toHaveBeenLastCalledWith({ fiscalYear: 2031, propertyId: '' });
 });

@@ -2,43 +2,25 @@
 // database with the users tables and the account-security schema, the real models over it, a clock,
 // a mail outbox and fake HTTP objects. Not a test file: each suite imports it.
 
+const fs = require('fs');
+const path = require('path');
 const Database = require('better-sqlite3');
 const crypto = require('crypto');
-const usersModelModule = require('../models/usersModel');
-const { hashPassword } = require('../utils/passwordHash');
-const { applyAccountSecuritySchema } = require('../utils/accountSecuritySchema');
-const twoFactorModelModule = require('../models/twoFactorModel');
-const passwordResetModelModule = require('../models/passwordResetModel');
-const supportAccessModelModule = require('../models/supportAccessModel');
-const { createTwoFactorController } = require('../controllers/twoFactorController');
-const { createReauthGuard } = require('../utils/reauthGuard');
-const { createPasswordResetController } = require('../controllers/passwordResetController');
-const { createSupportAccessController } = require('../controllers/supportAccessController');
+const usersModelModule = require('../domains/settings/models/usersModel');
+const { hashPassword } = require('../domains/settings/utils/passwordHash');
+const twoFactorModelModule = require('../domains/settings/models/twoFactorModel');
+const passwordResetModelModule = require('../domains/settings/models/passwordResetModel');
+const supportAccessModelModule = require('../domains/settings/models/supportAccessModel');
+const { createTwoFactorController } = require('../domains/settings/controllers/twoFactorController');
+const { createReauthGuard } = require('../domains/payments/utils/reauthGuard');
+const { createPasswordResetController } = require('../domains/settings/controllers/passwordResetController');
+const { createSupportAccessController } = require('../domains/settings/controllers/supportAccessController');
 
 function makeDb() {
   const db = new Database(':memory:');
   db.pragma('foreign_keys = ON');
-  db.exec(`
-    CREATE TABLE users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      email TEXT NOT NULL,
-      passwordHash TEXT NOT NULL,
-      firstName TEXT NOT NULL DEFAULT '',
-      lastName TEXT NOT NULL DEFAULT '',
-      companyName TEXT NOT NULL DEFAULT '',
-      notes TEXT NOT NULL DEFAULT '',
-      mustChangePassword INTEGER NOT NULL DEFAULT 0,
-      isActive INTEGER NOT NULL DEFAULT 1,
-      lastLoginAt TEXT,
-      emailChangedAt TEXT,
-      createdAt TEXT, updatedAt TEXT
-    );
-    CREATE UNIQUE INDEX uniq_users_email ON users(email);
-    CREATE TABLE user_roles (userId INTEGER NOT NULL, role TEXT NOT NULL, PRIMARY KEY (userId, role),
-      FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE);
-    CREATE TABLE sessions (sid TEXT PRIMARY KEY, sess TEXT NOT NULL, expire TEXT NOT NULL);
-  `);
-  applyAccountSecuritySchema(db);
+  db.exec(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8'));
+  require('../migrations/steps/baselineSeeds').ensureSupportAccount(db);
   return db;
 }
 
@@ -132,7 +114,7 @@ function withSupportRequest({ reason = 'Vérifier la synchronisation Booking', r
   const fs = require('fs');
   const os = require('os');
   const path = require('path');
-  const supportTokens = require('../utils/supportAccess');
+  const supportTokens = require('../domains/settings/utils/supportAccess');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-support-'));
   const write = (r) => fs.writeFileSync(path.join(dir, supportTokens.REQUEST_FILE), supportTokens.signRequest({ slug, requestedAt: '2026-10-08T09:00:00.000Z', ...r }, keys.privateKey));
   write({ reason, requestId });
@@ -144,7 +126,7 @@ function withSupportRequest({ reason = 'Vérifier la synchronisation Booking', r
 
 // A sign-in link the console would mint for `accessId`.
 function supportLink(h, accessId, { jti = crypto.randomUUID(), slug = 'domaine-ombre', at = h.now() } = {}) {
-  return require('../utils/supportAccess').signLink({ slug, accessId, jti, now: at }, h.keys.privateKey);
+  return require('../domains/settings/utils/supportAccess').signLink({ slug, accessId, jti, now: at }, h.keys.privateKey);
 }
 
 // Marie accepts the pending request → its id.
@@ -154,7 +136,7 @@ function openSupportAccess(h, hours) {
   return pending.id;
 }
 
-const totp = require('../utils/totp');
+const totp = require('../domains/settings/utils/totp');
 
 const codeAt = (secret, date) => totp.totp(totp.base32Decode(secret), date);
 

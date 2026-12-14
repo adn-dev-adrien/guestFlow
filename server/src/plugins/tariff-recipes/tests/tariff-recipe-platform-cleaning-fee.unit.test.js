@@ -11,7 +11,7 @@ const Database = require('better-sqlite3');
 const { validateRecipe } = require('../store');
 const { resolvePlatformCleaningFees, diffPlatformCleaningFees } = require('../platformCleaningFee');
 const { createTariffRecipeModel } = require('../model');
-const { buildModel: buildPropertiesModel } = require('../../../models/propertiesModel');
+const { buildModel: buildPropertiesModel } = require('../../../domains/catalogue/models/propertiesModel');
 
 const shipped = (file) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'recipes', file), 'utf8'));
 

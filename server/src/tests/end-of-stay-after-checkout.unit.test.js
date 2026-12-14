@@ -16,9 +16,9 @@ const {
   storedEndOfStayPaid, ficheView,
 } = require('./moneyLedgerFixture');
 const registry = require('../plugins/sdk/registry');
-const financeModel = require('../models/financeModel');
-const { applyPaymentMark } = require('../utils/reservationPaymentMark');
-const { isCheckoutDone } = require('../utils/endOfStayCheckout');
+const financeModel = require('../domains/finance/models/financeModel');
+const { applyPaymentMark } = require('../domains/reservations/utils/reservationPaymentMark');
+const { isCheckoutDone } = require('../domains/reservations/utils/endOfStayCheckout');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
 const ficheWriter = optionalPlugin(() => require('../plugins/online-payment/reconciliation/ficheWriter'));
@@ -146,7 +146,7 @@ test('« Confirmer » on an end-of-stay receipt: the fiche refuses, nothing reco
     model: { recordFicheWrite: (w) => recorded.push(w) },
     applyPaymentMark,
     computePlatformCommission: () => null,
-    reservations: require('../models/reservationsModel'),
+    reservations: require('../domains/reservations/models/reservationsModel'),
   });
   const out = writer.writeIfComplete({
     receipt: { reservationId: stay.id, ledgerKey: 'endOfStayComplement', paid: false },

@@ -20,7 +20,7 @@ import {
   Card, CardContent, Box, Typography, TableHead, TableBody, TableRow, TableCell, Link, Tooltip,
 } from '@mui/material';
 import StorefrontIcon from '@mui/icons-material/Storefront';
-import api from '../api';
+import { pricingApi } from '../services/pricingApi';
 import TableCard from './TableCard';
 import LoadingState from './LoadingState';
 import EmptyState from './EmptyState';
@@ -47,7 +47,7 @@ export default function PlatformPriceCard({ propertyId, refreshKey, onError }) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await api.getPlatformPrices(propertyId);
+      const res = await pricingApi.getPlatformPrices(propertyId);
       setData(res || { platforms: [], seasons: [] });
     } catch (err) {
       if (onError) onError(err); else console.error('[PlatformPriceCard]', err);

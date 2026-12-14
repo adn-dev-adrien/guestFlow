@@ -3,8 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { templateWhen } = require('../utils/templateWhen');
-const { EVENT_TRIGGERED_STABLE_KEYS } = require('../utils/defaultEmailTemplatesRegistry');
+const { templateWhen } = require('../domains/emails/utils/templateWhen');
+const { EVENT_TRIGGERED_STABLE_KEYS } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 
 test('rule 43: every event-triggered template is flagged, the date-driven ones are not', () => {
   EVENT_TRIGGERED_STABLE_KEYS.forEach((stableKey) => assert.equal(templateWhen({ stableKey, dayOffset: 0 }).event, true, stableKey));

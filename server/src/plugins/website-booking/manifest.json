@@ -1,7 +1,7 @@
 {
   "id": "website-booking",
   "name": "Réservation depuis le site",
-  "version": "1.14.0",
+  "version": "1.14.1",
   "description": "Le moteur de réservation du site WordPress.",
   "icon": "language",
   "surfaces": [
@@ -13,8 +13,12 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.78.0",
+  "sdk": "^2.81.0",
   "changelog": {
+    "1.14.1": [
+      "Aucun changement visible : les écritures passent par le cœur.",
+      "Demande le SDK 2.81.0 de GuestFlow."
+    ],
     "1.0.0": [
       "Première version publiée en paquet."
     ],

@@ -10,16 +10,15 @@ const assert = require('node:assert/strict');
 
 // The public boundary refuses a stay starting before today (specs/site/public-api.md rule 8) and these
 // fixtures' dates are fixed: today is pinned before all of them.
-require('../utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
+require('../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
 const Database = require('better-sqlite3');
 
 const {
   isPerPersonCardOption, servingsFor, portionCap, clampPortions, portionWording,
-} = require('../utils/mealPortions');
-const { calculateReservationQuote } = require('../utils/pricing');
+} = require('../domains/reservations/utils/mealPortions');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { toPublicOptionLimits } = optionalPlugin(() => require('../plugins/website-booking/publicProjections'));
-const { mergePropertyDefaultsIntoPayload } = require('../utils/propertyDefaultOptions');
-const { runMealPortionQuantitiesMigration } = require('../utils/migrateMealPortionQuantities');
+const { mergePropertyDefaultsIntoPayload } = require('../domains/catalogue/utils/propertyDefaultOptions');
 
 const BREAKFAST = { id: 6, title: 'Petit déjeuner', priceType: 'per_person_per_night', price: 8, showsPlanningCard: 1, autoOptionType: 'breakfast' };
 const TRAPPER = { id: 16, title: 'Le repas des trappeurs', priceType: 'per_person_per_night', price: 25, showsPlanningCard: 1 };
@@ -275,26 +274,7 @@ function seedStoredDevis() {
   return db;
 }
 
-test('the migration aligns the quantity of public unscheduled per-person card lines on billedUnits', () => {
-  const db = seedStoredDevis();
-  const { action, changed } = runMealPortionQuantitiesMigration(db);
-  assert.equal(action, 'migrated');
-  assert.equal(changed, 1);
 
-  const rows = db.prepare('SELECT id, reservationId, optionId, quantity, billedUnits, totalPrice, cardOccurrences FROM reservation_options ORDER BY id').all();
-  assert.equal(rows[0].quantity, 8, 'the public unscheduled breakfast now counts portions');
-  assert.equal(rows[0].totalPrice, 64, 'the money is untouched');
-  assert.equal(rows[1].quantity, 3, 'per-group card untouched');
-  assert.equal(rows[2].quantity, 2, 'admin devis untouched');
-  assert.equal(rows[3].quantity, 2, 'reservation untouched');
-  assert.equal(rows[4].quantity, 2, 'scheduled line untouched');
-});
-
-test('the migration is idempotent', () => {
-  const db = seedStoredDevis();
-  runMealPortionQuantitiesMigration(db);
-  assert.equal(runMealPortionQuantitiesMigration(db).changed, 0);
-});
 
 test('a migrated devis replays at the very same total', () => {
   const db = seedDb();
@@ -320,9 +300,9 @@ function buildBookingController({ options, captures }) {
   };
   const mocks = {
     '../../database': dbMock,
-    '../../models/clientsModel': { findByEmail: () => ({ id: 7 }), insert: () => ({ id: 7 }) },
-    '../../models/devisModel': { create: (payload) => { captures.devisCreate = payload; return { ok: true, data: { id: 99, devisNumber: '2026-09-00042', finalPrice: 300 } }; } },
-    '../../models/optionsModel': { listForProperty: () => options },
+    '../../domains/clients/models/clientsModel': { findByEmail: () => ({ id: 7 }), insert: () => ({ id: 7 }) },
+    '../../domains/devis/models/devisModel': { create: (payload) => { captures.devisCreate = payload; return { ok: true, data: { id: 99, devisNumber: '2026-09-00042', finalPrice: 300 } }; } },
+    '../../domains/catalogue/models/optionsModel': { listForProperty: () => options },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
     './publicQuoteController': {
       buildEngineQuote: () => ({
@@ -334,7 +314,7 @@ function buildBookingController({ options, captures }) {
       checkResourceApplicability: () => null,
     },
     '../settings': { termsSettings: () => ({ requireTermsAcceptance: false }), recordPluginVersion: () => {} },
-    '../../models/termsModel': { getCurrent: () => ({ id: 1, version: 1 }), insertAcceptance: () => {} },
+    '../../domains/settings/models/termsModel': { getCurrent: () => ({ id: 1, version: 1 }), insertAcceptance: () => {} },
   };
   Module.prototype.require = function patched(id) {
     if (Object.prototype.hasOwnProperty.call(mocks, id)) return mocks[id];

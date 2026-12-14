@@ -5,13 +5,13 @@ import { ReservationFormProvider } from '../ReservationFormContext';
 import MidStayNoteDialog from '../MidStayNoteDialog';
 import { makeMockContext } from './mockReservationForm';
 import { vi } from 'vitest';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 
 // specs/sas/mid-stay-notes.md §3.2 + rule 22 — la note se compose de ce qui reste à percevoir (cochable) et du
 // catalogue, et se clôt par UN choix de règlement. Les montants et le total viennent du serveur : la
 // fenêtre n'envoie que les clés cochées et le reste à l'ouverture.
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { previewMidStayNote: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { previewMidStayNote: vi.fn() } }));
 
 const PENDING = [
   { label: 'Petit-déjeuner', amount: 24, key: 'opt:9', source: 'midStayExtra' },
@@ -39,7 +39,7 @@ function renderDialog({ quote, ...rest } = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   // Le serveur dérive la note ; ici il répond « 24 € par clé cochée » pour suivre la sélection.
-  api.previewMidStayNote.mockImplementation(async ({ checkedKeys }) => ({
+  reservationsApi.previewMidStayNote.mockImplementation(async ({ checkedKeys }) => ({
     items: checkedKeys.map((key) => ({ key, amount: 24 })), total: 24 * checkedKeys.length,
   }));
 });
@@ -53,7 +53,7 @@ test('les prestations à percevoir sont listées et cochables ; le total est cel
 
   await user.click(screen.getAllByRole('checkbox')[0]);
   await waitFor(() => expect(screen.getByText('24,00 €')).toBeInTheDocument());
-  expect(api.previewMidStayNote).toHaveBeenLastCalledWith({
+  expect(reservationsApi.previewMidStayNote).toHaveBeenLastCalledWith({
     reservationId: 7,
     opening: [{ key: 'opt:9', label: 'Petit-déjeuner', amount: 24 }, { key: 'res:3', label: 'Location vélo', amount: 18 }],
     current: PENDING,
@@ -86,16 +86,16 @@ test('« Caisse interne » passe le drapeau cash', async () => {
 });
 
 test('une prestation ajoutée au catalogue : le reste vivant part au serveur, qui renvoie le total', async () => {
-  api.previewMidStayNote.mockResolvedValue({ items: [{ key: 'opt:9', label: 'Petit-déjeuner', amount: 10 }], total: 10 });
+  reservationsApi.previewMidStayNote.mockResolvedValue({ items: [{ key: 'opt:9', label: 'Petit-déjeuner', amount: 10 }], total: 10 });
   const live = [{ label: 'Petit-déjeuner', amount: 34, key: 'opt:9' }, PENDING[1]];
   renderDialog({ quote: { midStayExtrasLines: live } });
   await waitFor(() => expect(screen.getByText('10,00 €')).toBeInTheDocument());
-  expect(api.previewMidStayNote).toHaveBeenCalledWith(expect.objectContaining({ current: live, checkedKeys: [] }), expect.anything());
+  expect(reservationsApi.previewMidStayNote).toHaveBeenCalledWith(expect.objectContaining({ current: live, checkedKeys: [] }), expect.anything());
 });
 
 test('les boutons de règlement sont inertes tant que la note est vide', async () => {
   renderDialog();
-  await waitFor(() => expect(api.previewMidStayNote).toHaveBeenCalled());
+  await waitFor(() => expect(reservationsApi.previewMidStayNote).toHaveBeenCalled());
   expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Caisse interne' })).toBeDisabled();
 });

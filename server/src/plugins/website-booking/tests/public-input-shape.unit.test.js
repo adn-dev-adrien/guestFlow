@@ -36,12 +36,12 @@ function controller({ termsRequired = false, current = null } = {}) {
   const refuseWrite = () => { throw new Error('nothing may be written'); };
   return withMocks({
     '../../database': { transaction: (fn) => fn, prepare: () => ({ get: () => ({ maxGuests: 10 }), run: refuseWrite, all: () => [] }) },
-    '../../models/clientsModel': { findByEmail: refuseWrite, create: refuseWrite },
-    '../../models/devisModel': { create: refuseWrite },
+    '../../domains/clients/models/clientsModel': { findByEmail: refuseWrite, create: refuseWrite },
+    '../../domains/devis/models/devisModel': { create: refuseWrite },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
     './publicQuoteController': { buildEngineQuote: () => ({}), clampBabyBeds: () => 5, checkOptionApplicability: () => null, checkResourceApplicability: () => null },
     '../settings': { termsSettings: () => ({ requireTermsAcceptance: termsRequired }), recordPluginVersion: () => {} },
-    '../../models/termsModel': { getCurrent: () => current, insertAcceptance: refuseWrite },
+    '../../domains/settings/models/termsModel': { getCurrent: () => current, insertAcceptance: refuseWrite },
   }, () => {
     delete require.cache[require.resolve(mod)];
     return require(mod);

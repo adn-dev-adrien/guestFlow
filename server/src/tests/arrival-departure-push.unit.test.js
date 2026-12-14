@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { create: createReservationsModel } = require('../models/reservationsModel');
-const { runArrivalDeparturePush } = require('../utils/arrivalDeparturePushRunner');
+const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
+const { runArrivalDeparturePush } = require('../domains/emails/utils/arrivalDeparturePushRunner');
 
 // specs/guest-app/pwa-push-notifications.md §3.3 + §3.4 — due arrivals/departures detection, send + stamp once,
 // and the first-run back-stamp (no restart flood).

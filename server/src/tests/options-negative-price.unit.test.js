@@ -8,7 +8,7 @@ const path = require('path');
 
 process.env.DB_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gf-option-negative-')), 'g.db');
 const db = require('../database');
-const controller = require('../controllers/optionsController');
+const controller = require('../domains/catalogue/controllers/optionsController');
 
 function res() {
   return { statusCode: 200, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };

@@ -10,12 +10,12 @@ const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const {
   db, controller, createStay, inDays, seed, rowOf, mark,
 } = require('./ledgerFixture');
-const model = require('../models/reservationsModel');
-const { toUpdateBody } = require('../utils/reservationUpdateBody');
-const { matchStoredCustomLines } = require('../utils/storedCustomLines');
-const { cancelReservation } = require('../utils/cancelReservation');
-const { collectedByLine } = require('../utils/refunds');
-const { todayIso } = require('../utils/localDate');
+const model = require('../domains/reservations/models/reservationsModel');
+const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
+const { matchStoredCustomLines } = require('../domains/reservations/utils/storedCustomLines');
+const { cancelReservation } = require('../domains/reservations/utils/cancelReservation');
+const { collectedByLine } = require('../domains/finance/utils/refunds');
+const { todayIso } = require('../shared/localDate');
 
 const { create: accountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
 const { create: accountingController } = optionalPlugin(() => require('../plugins/accounting-export/controller'));
@@ -329,9 +329,9 @@ test('rule 19 — each line of a cancelled stay offers what it collected, priced
   );
   cancelReservation({
     database: db, reservationsModel: model,
-    refundsModel: require('../models/refundsModel').createModel(db),
-    compensationsModel: require('../models/cancellationCompensationsModel').buildModel(db),
-    paymentLinksModel: require('../models/paymentLinksModel').buildModel(db),
+    refundsModel: require('../domains/finance/models/refundsModel').createModel(db),
+    compensationsModel: require('../domains/reservations/models/cancellationCompensationsModel').buildModel(db),
+    paymentLinksModel: require('../domains/payments/models/paymentLinksModel').buildModel(db),
     installmentsModel: null,
   }, edited.id, { today: TODAY, vatRate: 10, reason: 'Annulation' });
   assert.equal(customOf(edited.id, 'Ligne libre').s, 100, 'a cancellation leaves the contrib');

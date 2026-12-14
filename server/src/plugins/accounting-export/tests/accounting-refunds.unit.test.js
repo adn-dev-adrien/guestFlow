@@ -12,7 +12,7 @@ const path = require('path');
 const Database = require('better-sqlite3');
 
 const accountingModel = require('../accountingModel');
-const refundsModel = require('../../../models/refundsModel');
+const refundsModel = require('../../../domains/finance/models/refundsModel');
 const { buildRows, buildStructuredEntries, CSV_HEADERS } = require('../accountingExport');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');

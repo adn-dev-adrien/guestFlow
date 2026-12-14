@@ -1,4 +1,4 @@
-// specs/pricing/pricing-components.md §3 rules 1, 11 and 42 — the loader (`models/pricingInputModel.js`) is the one place the quote of a
+// specs/pricing/pricing-components.md §3 rules 1, 11 and 42 — the loader (`domains/reservations/models/pricingInputModel.js`) is the one place the quote of a
 // stay reads the database; the tourist-tax decision of the platform's stored mode is the unit's (`touristTax.js`).
 process.env.DB_PATH = ':memory:';
 
@@ -8,11 +8,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const db = require('../database');
-const { load, resolveGlobalPlatformTaxRow } = require('../models/pricingInputModel');
-const { platformCollectsTouristTax, touristTaxRemittedByOwner } = require('../utils/pricing/touristTax');
-const { calculateReservationQuote } = require('../utils/pricing');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { load, resolveGlobalPlatformTaxRow } = require('../domains/reservations/models/pricingInputModel');
+const { platformCollectsTouristTax, touristTaxRemittedByOwner } = require('../domains/pricing/utils/pricing/touristTax');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const START = addDaysToIsoDate(todayIso(), 120);
 const END = addDaysToIsoDate(START, 3);
@@ -69,7 +69,7 @@ test('rule 3: the unit decides from the stored mode; the legacy defaults of a mi
 });
 
 test('rule 1: the pricing units and the engine file hold no query of their own', () => {
-  const root = path.join(__dirname, '..', 'utils');
+  const root = path.join(__dirname, '..', 'domains', 'pricing', 'utils');
   const files = [path.join(root, 'pricing.js'), ...fs.readdirSync(path.join(root, 'pricing')).filter((f) => f.endsWith('.js')).map((f) => path.join(root, 'pricing', f))];
   for (const file of files) {
     const code = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');

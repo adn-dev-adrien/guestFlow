@@ -38,13 +38,13 @@ is over-reported by 6,50 € — and since the accounting emits a `complement` e
 Two independent weaknesses chain up:
 
 1. **The save trusts a client-computed amount.** The fiche sends
-   `complementAmount: quote.complementAmount` ([ReservationPage.jsx:2078](client/src/pages/ReservationPage.jsx#L2078)),
+   `complementAmount: quote.complementAmount` ([ReservationPage.jsx:2078](../../client/src/pages/ReservationPage.jsx#L2078)),
    where `quote` comes from `POST /reservations/calculate-price` — a handler that never forwards
-   `complementPaid` / `complementAmount` ([reservationsController.js:292-336](server/src/controllers/reservationsController.js#L292-L336)).
+   `complementPaid` / `complementAmount` ([reservationsController.js:292-336](../../server/src/domains/reservations/controllers/reservationsController.js#L292-L336)).
    `update` then passes that value straight to the engine
-   ([reservationsController.js:596](server/src/controllers/reservationsController.js#L596)).
+   ([reservationsController.js:596](../../server/src/domains/reservations/controllers/reservationsController.js#L596)).
 2. **The frozen branch re-stores it without validation**
-   ([pricing.js:1836-1838](server/src/utils/pricing.js#L1836-L1838)):
+   ([pricing.js:1836-1838](../../server/src/domains/pricing/utils/pricing.js#L1836-L1838)):
    `if (complementPaid) resolvedComplementAmount = roundMoney(complementAmount)`.
    « Frozen » is meant to mean « keep what was collected », but it actually means « keep what the
    client sent » — so any quote computed without the mid-stay split can inflate a settled bucket.
@@ -94,11 +94,9 @@ and no value coming from the browser, can change it. The beer is credited once.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `update` passes the **stored** `complementAmount` when the complement is frozen, instead of `req.body.complementAmount`. |
-| `server/src/utils/` | `server/src/utils/frozenComplementRepair.js` | C | Pure `repairFrozenComplement({ complementAmount, complementPaid, midStayForced })` → `null` when clean, else the corrected amount. Unit-tested. |
-| `server/src/utils/` | `server/src/utils/complementDataRepairs.js` | C | `repairFrozenComplements(db)` — finds the frozen complements carrying mid-stay lines and applies the pure helper. **A util, not a model method:** `server/src/database.js` cannot require `reservationsModel` (it binds itself to `require('../database')` at load, so a mid-file require would hand it a half-built module). Shared with the ghost-line repair. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `update` passes the **stored** `complementAmount` when the complement is frozen, instead of `req.body.complementAmount`. |
 | `server/src/database.js` | `server/src/database.js` | T | One-shot boot repair (rule 3) behind a `migrations` guard, logging the rows it corrected. |
-| `server/src/utils/pricing.js` | — | — | Unchanged: the freeze contract stays « return the input ». |
+| `server/src/domains/pricing/utils/pricing.js` | — | — | Unchanged: the freeze contract stays « return the input ». |
 
 The line reader inside `complementDataRepairs` selects `inComplement`, unlike
 `reservationsModel.readExtraLines` (which only feeds the baseline: keys + totals). That flag is what

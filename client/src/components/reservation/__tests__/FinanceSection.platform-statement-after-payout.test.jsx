@@ -11,14 +11,15 @@ import { makeMockContext } from './mockReservationForm';
 // it opens without unlocking, shows the transfer, reads the server's net, and writes through its own PATCH.
 // The numbers are reservation 202605014 (Abracadaroom): transfer 171,14, brut 215, commission 43,86.
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
-    markPayment: vi.fn(), computePlatformCommission: vi.fn(),
-    previewPlatformStatement: vi.fn(), updatePlatformStatement: vi.fn(),
+vi.mock('../../../services/reservationsApi', () => ({
+  __esModule: true, reservationsApi: {
+    markPayment: vi.fn(),
+    computePlatformCommission: vi.fn(),
+    previewPlatformStatement: vi.fn(),
+    updatePlatformStatement: vi.fn(),
   },
 }));
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 
 const RECEIVED = {
   key: 'balance', label: 'Versement Abracadaroom', amount: 171.14, state: 'paid', tone: 'done', stateLabel: 'Reçu le 05/06 · Abracadaroom',
@@ -61,7 +62,7 @@ const typeGross = (value) => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.previewPlatformStatement.mockResolvedValue({ netGap: 0, netLabel: { tone: 'done', label: 'Net : 171,14 € — identique au virement ✓' } });
+  reservationsApi.previewPlatformStatement.mockResolvedValue({ netGap: 0, netLabel: { tone: 'done', label: 'Net : 171,14 € — identique au virement ✓' } });
 });
 
 test('rules 1, 2, 3, 8 — a received payout on a locked fiche opens the statement: same fields, its transfer prefilled and editable', async () => {
@@ -78,13 +79,13 @@ test('rules 1, 2, 3, 8 — a received payout on a locked fiche opens the stateme
 test('rule 3 — « Calculer la commission » reads the transfer received when none was typed', async () => {
   renderFinance();
   typeGross('215');
-  api.computePlatformCommission.mockResolvedValueOnce({ commission: 43.86 });
+  reservationsApi.computePlatformCommission.mockResolvedValueOnce({ commission: 43.86 });
   fireEvent.click(screen.getByRole('button', { name: /Calculer la commission/i }));
-  await waitFor(() => expect(api.computePlatformCommission).toHaveBeenCalledWith(expect.objectContaining({ gross: 215, payout: 171.14 })));
+  await waitFor(() => expect(reservationsApi.computePlatformCommission).toHaveBeenCalledWith(expect.objectContaining({ gross: 215, payout: 171.14 })));
 });
 
 test('rule 4 (Q1) — the server\'s gap is shown as a warning and « Valider » stays enabled', async () => {
-  api.previewPlatformStatement.mockResolvedValue({ netGap: 3.86, netLabel: { tone: 'warning', label: 'Net : 175,00 € — le virement reçu est de 171,14 € (écart 3,86 €). Le relevé sera enregistré avec cet écart.' } });
+  reservationsApi.previewPlatformStatement.mockResolvedValue({ netGap: 3.86, netLabel: { tone: 'warning', label: 'Net : 175,00 € — le virement reçu est de 171,14 € (écart 3,86 €). Le relevé sera enregistré avec cet écart.' } });
   renderFinance();
   typeGross('215');
   expect(await screen.findByText(/écart 3,86 €/)).toBeInTheDocument();
@@ -92,7 +93,7 @@ test('rule 4 (Q1) — the server\'s gap is shown as a warning and « Valider » 
 });
 
 test('rule 7 — a statement the server refuses disables « Valider » and says why', async () => {
-  api.previewPlatformStatement.mockRejectedValue(new Error('Ce relevé modifierait aussi la taxe de séjour : déverrouiller la fiche pour corriger le séjour.'));
+  reservationsApi.previewPlatformStatement.mockRejectedValue(new Error('Ce relevé modifierait aussi la taxe de séjour : déverrouiller la fiche pour corriger le séjour.'));
   renderFinance();
   typeGross('400');
   expect(await screen.findByText(/modifierait aussi la taxe de séjour/)).toBeInTheDocument();
@@ -100,31 +101,31 @@ test('rule 7 — a statement the server refuses disables « Valider » and says 
 });
 
 test('rule 5 — « Valider » writes through the PATCH and reloads the fiche, never the form', async () => {
-  api.updatePlatformStatement.mockResolvedValueOnce({ netGap: 0, netLabel: { tone: 'done', label: '' }, changed: ['platformGrossAmount'] });
+  reservationsApi.updatePlatformStatement.mockResolvedValueOnce({ netGap: 0, netLabel: { tone: 'done', label: '' }, changed: ['platformGrossAmount'] });
   const ctx = renderFinance();
   typeGross('215');
   await screen.findByText(/identique au virement/);
   fireEvent.click(screen.getByRole('button', { name: 'Valider' }));
-  await waitFor(() => expect(api.updatePlatformStatement).toHaveBeenCalledWith(22211, expect.objectContaining({ platformGrossAmount: 215 })));
+  await waitFor(() => expect(reservationsApi.updatePlatformStatement).toHaveBeenCalledWith(22211, expect.objectContaining({ platformGrossAmount: 215 })));
   await waitFor(() => expect(ctx.reloadReservationFinance).toHaveBeenCalled());
   expect(ctx.updateForm).not.toHaveBeenCalledWith(expect.objectContaining({ platformGrossAmount: 215 }));
 });
 
 test('rule 11 — an unreceived payout on a locked fiche writes at once too, without the transfer line', async () => {
-  api.updatePlatformStatement.mockResolvedValueOnce({ netGap: 0, netLabel: null, changed: ['platformGrossAmount'] });
-  api.previewPlatformStatement.mockResolvedValue({ netGap: 0, netLabel: null });
+  reservationsApi.updatePlatformStatement.mockResolvedValueOnce({ netGap: 0, netLabel: null, changed: ['platformGrossAmount'] });
+  reservationsApi.previewPlatformStatement.mockResolvedValue({ netGap: 0, netLabel: null });
   renderFinance({ row: UNRECEIVED });
   expect(screen.queryByLabelText(/Virement reçu le/)).not.toBeInTheDocument();
   typeGross('215');
   fireEvent.click(screen.getByRole('button', { name: 'Valider' }));
-  await waitFor(() => expect(api.updatePlatformStatement).toHaveBeenCalled());
+  await waitFor(() => expect(reservationsApi.updatePlatformStatement).toHaveBeenCalled());
 });
 
 test('rule 11 — an unreceived payout on an unlocked fiche keeps the draft saved with the fiche', () => {
   const ctx = renderFinance({ row: UNRECEIVED, isReservationLocked: false });
   typeGross('215');
   fireEvent.click(screen.getByRole('button', { name: 'Valider' }));
-  expect(api.updatePlatformStatement).not.toHaveBeenCalled();
+  expect(reservationsApi.updatePlatformStatement).not.toHaveBeenCalled();
   expect(ctx.updateForm).toHaveBeenCalledWith(expect.objectContaining({ platformGrossAmount: 215 }));
 });
 
@@ -149,7 +150,7 @@ test('review H1 — a received solde of a direct-sale channel (not correctable) 
   );
   fireEvent.click(screen.getByRole('button', { name: /Montant figé/ }));
   expect(screen.queryByLabelText('Location (relevé)')).not.toBeInTheDocument();
-  expect(api.previewPlatformStatement).not.toHaveBeenCalled();
+  expect(reservationsApi.previewPlatformStatement).not.toHaveBeenCalled();
 });
 
 test('review M1 — « Calculer la commission » reads the transfer typed in the panel', async () => {
@@ -159,7 +160,7 @@ test('review M1 — « Calculer la commission » reads the transfer typed in the
   transfer.focus();
   fireEvent.change(transfer, { target: { value: '170' } });
   fireEvent.blur(transfer);
-  api.computePlatformCommission.mockResolvedValueOnce({ commission: 45 });
+  reservationsApi.computePlatformCommission.mockResolvedValueOnce({ commission: 45 });
   fireEvent.click(screen.getByRole('button', { name: /Calculer la commission/i }));
-  await waitFor(() => expect(api.computePlatformCommission).toHaveBeenCalledWith(expect.objectContaining({ gross: 215, payout: 170 })));
+  await waitFor(() => expect(reservationsApi.computePlatformCommission).toHaveBeenCalledWith(expect.objectContaining({ gross: 215, payout: 170 })));
 });

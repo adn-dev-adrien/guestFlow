@@ -164,7 +164,7 @@ test('rules 9-10 — « Renvoyer » sends the confirmation again, in the order\'
 
 test('rule 19 — an English order whose template has no English side leaves entirely in French: the facts follow the side the core chose, not the order\'s language', async () => {
   reset();
-  const { DEFAULT_TEMPLATES } = require('../../../utils/defaultEmailTemplatesRegistry');
+  const { DEFAULT_TEMPLATES } = require('../../../domains/emails/utils/defaultEmailTemplatesRegistry');
   behaviour.template = { ...DEFAULT_TEMPLATES.find((t) => t.stableKey === 'session_booking_confirmation'), subjectEn: '', bodyEn: '' };
   const o = await order({ language: 'en' });
   pay(o);

@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { formatPlatformName } = require('../utils/platformNameFormat');
+const { formatPlatformName } = require('../domains/calendar/utils/platformNameFormat');
 
 // specs/platforms/normalize-platform-names.md §3.1 + §7.1.
 

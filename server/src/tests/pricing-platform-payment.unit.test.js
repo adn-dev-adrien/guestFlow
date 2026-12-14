@@ -3,8 +3,8 @@
 // helpers. No DB, plain objects.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const platformPayment = require('../utils/pricing/platformPayment');
-const legacy = require('../utils/platformCommission');
+const platformPayment = require('../domains/pricing/utils/pricing/platformPayment');
+const legacy = require('../domains/finance/utils/platformCommission');
 
 const {
   commissionOf, clampCommissions, netReceived, acompteNet, grossOf, payoutWithPenalty, withheldOnCancellation,

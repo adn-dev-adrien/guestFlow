@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const PDFDocument = require('pdfkit');
 
-const { generateDevisPdf } = require('../utils/devisPdf');
+const { generateDevisPdf } = require('../domains/devis/utils/devisPdf');
 
 const devis = (lang, due) => ({
   devisNumber: '2026-09-001', startDate: '2026-10-10', endDate: '2026-10-13', checkInTime: '15:00', checkOutTime: '10:00',

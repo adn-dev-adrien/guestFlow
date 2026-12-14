@@ -2,7 +2,7 @@
 // acompte: both paid, the acompte stays and the paid solde follows the statement; no complement.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calculateReservationQuote } = require('../utils/pricing');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { pricingAuditDb, STAY } = require('./pricingAuditFixture');
 
 const GDF = { platform: 'GitesDeFrance', platformTakesDeposit: 1, depositPaid: 1, depositAmount: 180, balancePaid: 1, balanceAmount: 420 };

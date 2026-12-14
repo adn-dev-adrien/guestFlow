@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const {
   setup, insert, month, cell, Y, THIS_YEAR, TODAY,
 } = require('./platformMonthlyFixture');
-const { addDays } = require('../utils/financeOccupancy');
+const { addDays } = require('../domains/finance/utils/financeOccupancy');
 
 const AIRBNB = 'platform:airbnb';
 const airbnb = (env, r) => insert(env.db, { platform: 'Airbnb', createdAt: `${Y - 2}-06-01 10:00:00`, ...r });

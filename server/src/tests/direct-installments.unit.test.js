@@ -4,9 +4,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const plan = require('../utils/installmentPlan');
-const { setDirectChannels } = require('../utils/platformNameFormat');
-const { daysBetween } = require('../utils/paymentSchedule');
+const plan = require('../domains/payments/utils/installmentPlan');
+const { setDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
+const { daysBetween } = require('../domains/payments/utils/paymentSchedule');
 const { TODAY, ARRIVAL, createHarness, call, addStay } = require('./directInstallmentsFixtures');
 
 const CONTEXT = { today: TODAY, startDate: ARRIVAL, balanceDaysBefore: 30 };
@@ -470,7 +470,7 @@ test('rule 33 — what was collected covers the stay: the rest of the plan is no
   assert.equal(payload.canRequest, false, 'no request for money that is not owed');
   assert.equal(payload.remaining, 0);
   assert.equal(h.controller.lateInstallments('2030-01-01').length, 0, 'not in the collection alert');
-  const { remainingToPay } = require('../utils/reservationSettlement');
+  const { remainingToPay } = require('../domains/reservations/utils/reservationSettlement');
   assert.equal(remainingToPay(h.db.prepare('SELECT * FROM reservations WHERE id = ?').get(h.reservationId)), 0);
 });
 

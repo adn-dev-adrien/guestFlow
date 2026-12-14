@@ -9,9 +9,9 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const financeModel = require('../models/financeModel');
-const refundsModel = require('../models/refundsModel');
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const financeModel = require('../domains/finance/models/financeModel');
+const refundsModel = require('../domains/finance/models/refundsModel');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
@@ -20,7 +20,6 @@ function freshDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
   // Columns added by a database.js migration after the schema.sql baseline (specs/tech/migrations-baseline.md).
-  db.exec('ALTER TABLE reservations ADD COLUMN midStaySettledNotes TEXT');
   db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte du Pré')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Durand')").run();

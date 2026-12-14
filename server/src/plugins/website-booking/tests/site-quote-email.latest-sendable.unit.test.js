@@ -76,7 +76,7 @@ test('rule 24: a throw while judging one waiting row never aborts the tick — t
   f.setMode('auto');
   const broken = f.siteDevis('sendable-e').id;
   const fine = f.siteDevis('sendable-f').id;
-  const mail = require('../../../utils/siteQuoteMail');
+  const mail = require('../../../domains/emails/utils/siteQuoteMail');
   const real = mail.sendable;
   mail.sendable = (id, today) => {
     if (Number(id) === broken) throw new Error('malformed row');

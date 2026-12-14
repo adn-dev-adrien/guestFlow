@@ -6,9 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const standaloneSale = require('../utils/standaloneSale');
-const sales = require('../models/standaloneSalesModel');
-const { externalSale } = require('../utils/pricing/pipelines');
+const standaloneSale = require('../domains/payments/utils/standaloneSale');
+const sales = require('../domains/payments/models/standaloneSalesModel');
+const { externalSale } = require('../domains/pricing/utils/pricing/pipelines');
 
 const option = (title, price, vatClass) => Number(db.prepare("INSERT INTO options (title, price, priceType, sellableExternally, vatClass) VALUES (?, ?, 'per_stay', 1, ?)").run(title, price, vatClass).lastInsertRowid);
 const beer = option('Bière', 6.5, 'drinks');

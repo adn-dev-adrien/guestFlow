@@ -3,11 +3,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildResourceItems } = require('../utils/resourceCatalogueView');
-const resourcesController = require('../controllers/resourcesController');
+const { buildResourceItems } = require('../domains/catalogue/utils/resourceCatalogueView');
+const resourcesController = require('../domains/catalogue/controllers/resourcesController');
 const sdkRegistry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const { resourceCatalogueContributors } = require('../utils/resourceCatalogueContributors');
+const { resourceCatalogueContributors } = require('../domains/catalogue/utils/resourceCatalogueContributors');
 
 const GRANJA = { id: 1, name: 'Granja' };
 const ESTIVA = { id: 2, name: 'Estiva' };

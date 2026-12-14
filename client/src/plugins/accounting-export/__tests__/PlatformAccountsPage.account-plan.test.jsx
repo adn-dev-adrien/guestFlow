@@ -8,13 +8,10 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import DialogProvider from '../../../components/DialogProvider';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { getPlatformAccounts: vi.fn(), savePlatformAccounts: vi.fn(), refreshPlatformAccounts: vi.fn() },
-}));
+vi.mock('../../../services/financeApi', () => ({ __esModule: true, financeApi: { getPlatformAccounts: vi.fn(), savePlatformAccounts: vi.fn(), refreshPlatformAccounts: vi.fn() } }));
 vi.mock('../../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: { roles: ['admin'] } }) }));
 
-import api from '../../../api';
+import { financeApi } from '../../../services/financeApi';
 import PlatformAccountsPage from '../PlatformAccountsPage';
 
 const GET = {
@@ -32,12 +29,12 @@ const renderPage = () => render(
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getPlatformAccounts.mockResolvedValue(GET);
+  financeApi.getPlatformAccounts.mockResolvedValue(GET);
 });
 
 test('each role is a field with its default as helper; a save sends the plan', async () => {
   const user = userEvent.setup();
-  api.savePlatformAccounts.mockResolvedValue(GET);
+  financeApi.savePlatformAccounts.mockResolvedValue(GET);
   renderPage();
   const accommodation = await screen.findByLabelText('Hébergement');
   expect(accommodation).toHaveValue('70600000');
@@ -47,13 +44,13 @@ test('each role is a field with its default as helper; a save sends the plan', a
   await user.clear(screen.getByLabelText('Code journal des ventes'));
   await user.type(screen.getByLabelText('Code journal des ventes'), 've');
   await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.savePlatformAccounts).toHaveBeenCalled());
-  expect(api.savePlatformAccounts.mock.calls[0][0].plan).toEqual({ accommodationAccount: '706100', journalCode: 'VE' });
+  await waitFor(() => expect(financeApi.savePlatformAccounts).toHaveBeenCalled());
+  expect(financeApi.savePlatformAccounts.mock.calls[0][0].plan).toEqual({ accommodationAccount: '706100', journalCode: 'VE' });
 });
 
 test('an account refused by the server shows its message under the field', async () => {
   const user = userEvent.setup();
-  api.savePlatformAccounts.mockRejectedValue(Object.assign(new Error('PLATFORM_ACCOUNTS_INVALID'), {
+  financeApi.savePlatformAccounts.mockRejectedValue(Object.assign(new Error('PLATFORM_ACCOUNTS_INVALID'), {
     errors: { plan: { accommodationAccount: 'De 3 à 12 chiffres.' } },
   }));
   renderPage();

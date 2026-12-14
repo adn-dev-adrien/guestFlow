@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const {
   addStay, enable, freshDb, openStay, startApi,
 } = require('./guestAppFixtures');
-const { buildContext } = require('../../../utils/emailContextBuilder');
+const { buildContext } = require('../../../domains/emails/utils/emailContextBuilder');
 const { validUntilLabel } = require('../controllers/stayLinksController');
 const { TOKENS, stayAppEmailContext } = require('../emailContext');
 

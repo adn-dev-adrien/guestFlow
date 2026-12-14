@@ -4,7 +4,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createStay, rowOf, save, mark } = require('./ledgerFixture');
-const { setDirectChannels } = require('../utils/platformNameFormat');
+const { setDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
 
 const PLATFORM_SENTENCE = 'Séjour payé : changer la plateforme ne change pas son prix. Corriger le relevé ou les encaissements.';
 const NO_PATH_SENTENCE = 'Séjour payé hors plateforme : sa plateforme ne se change plus depuis la fiche.';
@@ -32,7 +32,7 @@ test('rule 22 — a paid direct stay switched to a platform gets the same senten
 });
 
 test('rule 22 — a paid platform stay keeps the statement sentence', () => {
-  const { platformSwitchRefusal } = require('../utils/savePriceGuards');
+  const { platformSwitchRefusal } = require('../domains/reservations/utils/savePriceGuards');
   const stored = { platform: 'Booking', depositPaid: 1, depositAmount: 100, balanceAmount: 200, finalPrice: 300, touristTaxTotal: 0 };
   const moved = { finalPrice: 350, depositAmount: 100, balanceAmount: 250, touristTaxTotal: 0 };
   assert.equal(platformSwitchRefusal(stored, moved, 'Airbnb').error, PLATFORM_SENTENCE);

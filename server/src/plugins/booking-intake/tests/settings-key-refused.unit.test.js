@@ -18,10 +18,10 @@ console.log = silent;
 const registry = require('../../sdk/registry');
 const loader = require('../../loader');
 const bookingIntake = require('..');
-const { buildModel: buildPluginsModel } = require('../../../models/pluginsModel');
-const { buildModel: buildPluginSettingsModel } = require('../../../models/pluginSettingsModel');
-const { createController } = require('../../../controllers/pluginsController');
-const { ensurePluginsTable, ensurePluginSettingsTable } = require('../../../utils/pluginsSchema');
+const { buildModel: buildPluginsModel } = require('../../../domains/settings/models/pluginsModel');
+const { buildModel: buildPluginSettingsModel } = require('../../../domains/settings/models/pluginSettingsModel');
+const { createController } = require('../../../domains/settings/controllers/pluginsController');
+const { ensurePluginsTable, ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema');
 
 const fakeRes = () => ({ statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } });
 

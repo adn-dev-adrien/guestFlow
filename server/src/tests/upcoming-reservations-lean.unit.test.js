@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildController } = require('../controllers/upcomingReservationsController');
-const { toArrivalCard, CARD_FIELDS } = require('../utils/upcomingArrivals');
+const { buildController } = require('../domains/reservations/controllers/upcomingReservationsController');
+const { toArrivalCard, CARD_FIELDS } = require('../domains/reservations/utils/upcomingArrivals');
 
 // specs/tech/inte-performance.md rule 12 — « Réservations à venir » answers what its cards render, not the
 // whole fiche (about 60 columns and 3 joined lists per stay). A field the card does not read must not

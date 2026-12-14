@@ -6,13 +6,13 @@ import React from 'react';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { visitPayload, fakeQuote, goToStep } from './arrivalVisitFixtures';
 
 // The arrival dialog reads the plugins' arrival steps (`useSlot`); with no AuthProvider here, no plugin contributes.
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => false }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getResourceVisit: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
@@ -35,12 +35,12 @@ const finish = () => screen.getByRole('button', { name: 'Valider et terminer' })
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getResourceVisit.mockResolvedValue(visitPayload());
+  reservationsApi.getResourceVisit.mockResolvedValue(visitPayload());
 });
 
 test('UI3-4 — a failed answer for the payment typed is shown with « Réessayer », and the arrival waits for it', async () => {
   let fail = true;
-  api.quoteResourceVisit.mockImplementation(async (id, body) => {
+  reservationsApi.quoteResourceVisit.mockImplementation(async (id, body) => {
     if (body.payment && fail) throw Object.assign(new Error('Service indisponible'), { status: 503 });
     return answering({ ok: true, code: null, reason: null })(id, body);
   });
@@ -56,7 +56,7 @@ test('UI3-4 — a failed answer for the payment typed is shown with « Réessaye
 });
 
 test('UI3-5 — « Caisse interne » is the server\'s INTERNAL_CASH, whatever the tenders typed', async () => {
-  api.quoteResourceVisit.mockImplementation(answering({ ok: false, code: 'INTERNAL_CASH', reason: 'Caisse interne : hors comptabilité.', silent: false }));
+  reservationsApi.quoteResourceVisit.mockImplementation(answering({ ok: false, code: 'INTERNAL_CASH', reason: 'Caisse interne : hors comptabilité.', silent: false }));
   await openDialog();
   await goToStep('Récapitulatif');
   expect(await screen.findByText(/^Caisse interne : hors comptabilité, pas de facture/)).toBeInTheDocument();
@@ -64,7 +64,7 @@ test('UI3-5 — « Caisse interne » is the server\'s INTERNAL_CASH, whatever th
 });
 
 test('UI3-5 — another refusal for the payment typed prints the server\'s reason, never « une fois le paiement saisi »', async () => {
-  api.quoteResourceVisit.mockImplementation(answering({ ok: false, code: 'TARIFF_CHANGED', reason: 'Le tarif a changé : facture à établir dans Qonto.', silent: false }));
+  reservationsApi.quoteResourceVisit.mockImplementation(answering({ ok: false, code: 'TARIFF_CHANGED', reason: 'Le tarif a changé : facture à établir dans Qonto.', silent: false }));
   await openDialog();
   await goToStep('Récapitulatif');
   expect(await screen.findByText('Le tarif a changé : facture à établir dans Qonto.')).toBeInTheDocument();
@@ -72,10 +72,10 @@ test('UI3-5 — another refusal for the payment typed prints the server\'s reaso
 });
 
 test('UI3-5 — a silent refusal shows no « Facture » block', async () => {
-  api.quoteResourceVisit.mockImplementation(answering({ ok: false, code: 'ISSUER_UNAVAILABLE', reason: 'Qonto non connecté.', silent: true }));
+  reservationsApi.quoteResourceVisit.mockImplementation(answering({ ok: false, code: 'ISSUER_UNAVAILABLE', reason: 'Qonto non connecté.', silent: true }));
   await openDialog();
   await goToStep('Récapitulatif');
-  await waitFor(() => expect(api.quoteResourceVisit.mock.calls.some(([, body]) => body.payment)).toBe(true));
+  await waitFor(() => expect(reservationsApi.quoteResourceVisit.mock.calls.some(([, body]) => body.payment)).toBe(true));
   await new Promise((resolve) => { setTimeout(resolve, 200); });
   expect(screen.queryByText('Qonto non connecté.')).toBeNull();
   expect(screen.queryByText('Créer la facture dans Qonto')).toBeNull();
@@ -87,7 +87,7 @@ const refuseExtras = (error) => async (id, body) => {
 };
 
 test('UI4-3 — a refusal of the draft itself is shown once, not again for the payment typed', async () => {
-  api.quoteResourceVisit.mockImplementation(refuseExtras(Object.assign(new Error('Article retiré du catalogue.'), { status: 409 })));
+  reservationsApi.quoteResourceVisit.mockImplementation(refuseExtras(Object.assign(new Error('Article retiré du catalogue.'), { status: 409 })));
   await openDialog();
   fireEvent.click(screen.getByRole('button', { name: 'Précédent' }));
   fireEvent.click(await screen.findByLabelText('Bière locale'));
@@ -97,7 +97,7 @@ test('UI4-3 — a refusal of the draft itself is shown once, not again for the p
 });
 
 test('UI4-3 — a failed draft shows one error with one « Réessayer », not a second one for the payment', async () => {
-  api.quoteResourceVisit.mockImplementation(refuseExtras(Object.assign(new Error('Service indisponible'), { status: 503 })));
+  reservationsApi.quoteResourceVisit.mockImplementation(refuseExtras(Object.assign(new Error('Service indisponible'), { status: 503 })));
   await openDialog();
   fireEvent.click(screen.getByRole('button', { name: 'Précédent' }));
   fireEvent.click(await screen.findByLabelText('Bière locale'));
@@ -109,7 +109,7 @@ test('UI4-3 — a failed draft shows one error with one « Réessayer », not a 
 
 test('UI5-2 — « Réessayer » on a failed draft retries the payment answer too: no second error, the arrival can be validated', async () => {
   let fail = true;
-  api.quoteResourceVisit.mockImplementation(async (id, body) => {
+  reservationsApi.quoteResourceVisit.mockImplementation(async (id, body) => {
     if (fail && (body.extras || []).length > 0) throw Object.assign(new Error('Service indisponible'), { status: 503 });
     return answering({ ok: true, code: null, reason: null })(id, body);
   });
@@ -119,7 +119,7 @@ test('UI5-2 — « Réessayer » on a failed draft retries the payment answer to
   expect(await screen.findByText('Service indisponible')).toBeInTheDocument();
   await new Promise((resolve) => { setTimeout(resolve, 200); });
   fail = false;
-  const paymentCalls = () => api.quoteResourceVisit.mock.calls.filter(([, body]) => body.payment && (body.extras || []).length > 0).length;
+  const paymentCalls = () => reservationsApi.quoteResourceVisit.mock.calls.filter(([, body]) => body.payment && (body.extras || []).length > 0).length;
   // Loop t23 S23-1 — while the draft's amounts are unknown no payment is typed, so none is asked; once « Réessayer » brings the answer back,
   // the payment fields return and their answer is asked.
   const before = paymentCalls();
@@ -139,7 +139,7 @@ test('UI24-2 — after a good « Réessayer », the new payment\'s invoice quest
   let fail = false;
   let hold = false;
   const held = [];
-  api.quoteResourceVisit.mockImplementation(async (id, body) => {
+  reservationsApi.quoteResourceVisit.mockImplementation(async (id, body) => {
     // A failing draft quote answers after a short wait, so an invoice question that left with it (the old behaviour) would fail first.
     if (fail && !body.payment) await new Promise((resolve) => { setTimeout(resolve, 30); });
     if (fail) throw Object.assign(new Error('Service indisponible'), { status: 503 });
@@ -147,7 +147,7 @@ test('UI24-2 — after a good « Réessayer », the new payment\'s invoice quest
     return answering({ ok: true, code: null, reason: null })(id, body);
   });
   await openDialog();
-  const paymentCalls = (quantity) => api.quoteResourceVisit.mock.calls
+  const paymentCalls = (quantity) => reservationsApi.quoteResourceVisit.mock.calls
     .filter(([, body]) => body.payment && (body.extras || []).some((e) => e.quantity === quantity)).length;
   fireEvent.click(screen.getByRole('button', { name: 'Précédent' }));
   fireEvent.click(await screen.findByLabelText('Bière locale'));

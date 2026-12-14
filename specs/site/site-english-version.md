@@ -566,34 +566,34 @@ below was already shipped and already wrong; none of it could have been seen fro
 
 ### 4.1 Server side (`server/src/`)
 
-> **Current file map (2026-11-26).** The public-API files named below (`server/src/plugins/website-booking/routes/*`, `server/src/plugins/website-booking/controllers/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/publicInputValidation.js`) now live in `server/src/plugins/website-booking/` (`server/src/routes/`, `server/src/controllers/`, and the plugin root); `server/src/controllers/public/publicPaymentController.js` stays in the core.
+> **Current file map (2026-11-26).** The public-API files named below (`server/src/plugins/website-booking/routes/*`, `server/src/plugins/website-booking/controllers/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/publicInputValidation.js`) now live in `server/src/plugins/website-booking/` (`server/src/domains/devis/routes/`, `server/src/domains/payments/controllers/`, and the plugin root); `server/src/domains/payments/controllers/public/publicPaymentController.js` stays in the core.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | ~~`server/src/routes/public/properties.js`~~ | T | Passes `lang` from the query through to the controller |
-| `server/src/routes/` | `server/src/plugins/website-booking/routes/quote.js` | T | Accepts `lang` in query or body |
-| `server/src/routes/` | ~~`server/src/routes/public/bookingRequests.js`~~ | T | Accepts `lang`, forwards it for persistence |
-| `server/src/routes/` | `server/src/plugins/website-booking/routes/terms.js` | T | Accepts `lang` for its error messages only (payload already bilingual) |
-| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicCatalogController.js` | T | Resolves `lang`, passes it to the projections and to `fail()` |
-| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Same, incl. the messages propagated from the pricing engine |
-| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | Same + writes `emailLanguage` / `pdfLanguage` (rules 11-12) |
-| `server/src/controllers/` | `server/src/controllers/public/publicPaymentController.js` | T | Translated error messages |
-| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicTermsController.js` | T | Translated error messages |
-| `server/src/controllers/` | `server/src/controllers/public/publicHttp.js` | T | `fail()` takes a language and looks the message up by code |
-| `server/src/models/` | `server/src/models/clientsModel.js` | T | Accepts an initial `emailLanguage` on creation; never overwrites an existing one |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Accepts `pdfLanguage` when the reservation is created from a request |
-| `server/src/models/` | `server/src/models/devisModel.js` | T | `carryOverColumns` also carries `requestOrigin` and the request's language to the reservation (rule 13) |
-| `server/src/controllers/` | `server/src/controllers/emailsController.js` | — | **(unchanged)** — it already accepts a `lang` override; only the dialog was not sending it |
-| `server/src/utils/` | `server/src/utils/publicLabels.js` | **C** | The single FR/EN dictionary for public labels **and** error messages; loud failure on a missing key |
-| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | Every projection takes `lang`: resolves `title`/`name`, calls `publicLabels`, empties `nameArticle` in English, drops the French `description` |
-| `server/src/utils/` | `server/src/utils/mealPortions.js` | T | `priceUnitLabel`, `quantityLabel` and `hint` move into the dictionary |
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | `touristTaxLabel` is composed in the requested language |
-| `server/src/utils/` | `server/src/plugins/website-booking/publicInputValidation.js` | T | Normalises `lang`, never rejects it |
+| `server/src/domains/devis/routes/` | ~~`server/src/routes/public/properties.js`~~ | T | Passes `lang` from the query through to the controller |
+| `server/src/domains/devis/routes/` | `server/src/plugins/website-booking/routes/quote.js` | T | Accepts `lang` in query or body |
+| `server/src/domains/devis/routes/` | ~~`server/src/routes/public/bookingRequests.js`~~ | T | Accepts `lang`, forwards it for persistence |
+| `server/src/domains/devis/routes/` | `server/src/plugins/website-booking/routes/terms.js` | T | Accepts `lang` for its error messages only (payload already bilingual) |
+| `server/src/domains/payments/controllers/` | `server/src/plugins/website-booking/controllers/publicCatalogController.js` | T | Resolves `lang`, passes it to the projections and to `fail()` |
+| `server/src/domains/payments/controllers/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Same, incl. the messages propagated from the pricing engine |
+| `server/src/domains/payments/controllers/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | Same + writes `emailLanguage` / `pdfLanguage` (rules 11-12) |
+| `server/src/domains/payments/controllers/` | `server/src/domains/payments/controllers/public/publicPaymentController.js` | T | Translated error messages |
+| `server/src/domains/payments/controllers/` | `server/src/plugins/website-booking/controllers/publicTermsController.js` | T | Translated error messages |
+| `server/src/domains/payments/controllers/` | `server/src/middleware/publicHttp.js` | T | `fail()` takes a language and looks the message up by code |
+| `server/src/domains/clients/models/` | `server/src/domains/clients/models/clientsModel.js` | T | Accepts an initial `emailLanguage` on creation; never overwrites an existing one |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Accepts `pdfLanguage` when the reservation is created from a request |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | `carryOverColumns` also carries `requestOrigin` and the request's language to the reservation (rule 13) |
+| `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailsController.js` | — | **(unchanged)** — it already accepts a `lang` override; only the dialog was not sending it |
+| `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/publicLabels.js` | **C** | The single FR/EN dictionary for public labels **and** error messages; loud failure on a missing key |
+| `server/src/domains/devis/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | Every projection takes `lang`: resolves `title`/`name`, calls `publicLabels`, empties `nameArticle` in English, drops the French `description` |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/mealPortions.js` | T | `priceUnitLabel`, `quantityLabel` and `hint` move into the dictionary |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | `touristTaxLabel` is composed in the requested language |
+| `server/src/domains/devis/utils/` | `server/src/plugins/website-booking/publicInputValidation.js` | T | Normalises `lang`, never rejects it |
 | `server/src/middleware/` | — | — | (none — `lang` is an ordinary input, not a request-wide context) |
 | `server/src/database.js` | — | — | **(none — no migration: every column this needs already exists)** |
 
 **Notes:**
-- `server/src/utils/publicLabels.js` is a pure module with no I/O, unit-testable on its own, and its FR/EN maps
+- `server/src/domains/devis/utils/publicLabels.js` is a pure module with no I/O, unit-testable on its own, and its FR/EN maps
   are asserted to have identical key sets — the same guard `devisPdfLabels` has.
 - No new dependency.
 
@@ -605,7 +605,7 @@ operator needs to **see** the language a request arrived in, at the moment they 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Shows the request's language on the fiche; the FR/EN quote-language toggle stops being devis-only; `EMPTY_CLIENT` gains `emailLanguage` (bug below) |
-| `client/src/components/` | `client/src/components/EmailManualSendDialog.jsx` | T | States the language the message will be sent in, and lets the operator change it **for that send** — the server already accepts `lang` (`server/src/controllers/emailsController.js:143`,`:159`) and the dialog simply never sent it |
+| `client/src/components/` | `client/src/components/EmailManualSendDialog.jsx` | T | States the language the message will be sent in, and lets the operator change it **for that send** — the server already accepts `lang` (`server/src/domains/emails/controllers/emailsController.js:143`,`:159`) and the dialog simply never sent it |
 | `client/src/components/` | `client/src/components/LanguageBadge.jsx` | **C** | Generic `FR`/`EN` marker, built on the existing `StatusBadge` grammar; used by the fiche and reusable by any list later |
 
 **The back-office interface itself stays French** — this adds the display of the *guest's* language,
@@ -616,7 +616,7 @@ keep their existing editors (`client/src/pages/OptionsPage.jsx:723`, `client/src
 
 **Bug found while mapping this, fixed here** (`client/src/pages/ReservationPage.jsx:122-133`): `EMPTY_CLIENT` omits
 `emailLanguage`, while `clientsModel` rewrites that column from the payload on **every** update with
-no "absent → keep" guard (`server/src/models/clientsModel.js:59-61`, `:192-193`). Editing a client from the
+no "absent → keep" guard (`server/src/domains/clients/models/clientsModel.js:59-61`, `:192-193`). Editing a client from the
 reservation page can therefore reset a guest silently to French — the exact accident this whole spec
 exists to prevent. The fix is both sides: the constant carries the field, and the model keeps the
 stored value when the payload does not mention it.

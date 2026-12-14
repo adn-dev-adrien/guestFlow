@@ -19,7 +19,7 @@ For a non-card option (`options.showsPlanningCard = 0`) priced `per_person`, `pe
 `per_person_per_night`, `reservation_options.quantity` stores a BASE: what the operator typed divided
 by the multiplier, rounded to 4 decimals. The client does it in `toBaseQuantity` /
 `toDisplayedQuantity` (`client/src/pages/ReservationPage.jsx`), the server in
-`server/src/utils/sasOptionSale.js` (`round4(billedUnits / multiplier)`), and the engine re-derives
+`server/src/domains/reservations/utils/sasOptionSale.js` (`round4(billedUnits / multiplier)`), and the engine re-derives
 `billedUnits = quantity × getTypeMultiplier(priceType, persons, nights)` in `pricing.js`.
 
 So 3 meals typed for 4 people are stored as 0.75, and the same line bills 3.75 meals once the party
@@ -221,28 +221,27 @@ Rules added after audit round 21 (2026-11-03):
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | — | — | (none) |
-| `server/src/controllers/` | — | — | (none) |
-| `server/src/models/` | `server/src/models/bookingLinesModel.js` | T | Verify `cardPersons` survives persist, `copyLineGraph`, `getPricingSnapshot` for non-card lines |
-| `server/src/models/` | `server/src/models/breakfastModel.js` | T | `morningPersons` non-card: `served × quantity` (rule 6) |
-| `server/src/models/` | `server/src/plugins/linen/laundryModel.js` | T | Towel demand from `COALESCE(cardPersons, party) × quantity` (rule 6) |
-| `server/src/models/` | `server/src/plugins/linen/linenInventoryModel.js` | T | Reads `cardPersons` with the bath lines (rule 6) |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | SAS sale writes `cardNights`; `readExtraLinesWithQuantity` carries `typedCount` (rule 17) |
-| `server/src/models/` | `server/src/models/devisModel.js` | T | Carries `cardNights`; same save guard as a reservation (rule 22); same refusal of a bad count (rule 34) |
-| `server/src/models/` | `server/src/models/bookingLinesModel.js` | T | `getStoredTypedCounts`: the stored counts rule 34 does not re-judge |
-| `server/src/controllers/` | `server/src/controllers/devisController.js` | T | Forwards the guard's `code` and `lines` |
+| `server/src/domains/reservations/routes/` | — | — | (none) |
+| `server/src/domains/devis/controllers/` | — | — | (none) |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/bookingLinesModel.js` | T | Verify `cardPersons` survives persist, `copyLineGraph`, `getPricingSnapshot` for non-card lines |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/breakfastModel.js` | T | `morningPersons` non-card: `served × quantity` (rule 6) |
+| `server/src/domains/reservations/models/` | `server/src/plugins/linen/laundryModel.js` | T | Towel demand from `COALESCE(cardPersons, party) × quantity` (rule 6) |
+| `server/src/domains/reservations/models/` | `server/src/plugins/linen/linenInventoryModel.js` | T | Reads `cardPersons` with the bath lines (rule 6) |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | SAS sale writes `cardNights`; `readExtraLinesWithQuantity` carries `typedCount` (rule 17) |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | Carries `cardNights`; same save guard as a reservation (rule 22); same refusal of a bad count (rule 34) |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/bookingLinesModel.js` | T | `getStoredTypedCounts`: the stored counts rule 34 does not re-judge |
+| `server/src/domains/devis/controllers/` | `server/src/domains/devis/controllers/devisController.js` | T | Forwards the guard's `code` and `lines` |
 | `server/src/middleware/` | — | — | (none) |
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | Generic option path: pure helper `resolveNonCardUnits`, returns `cardPersons`, `cardNights`, `servedPersons`, `servedNights` |
-| `server/src/utils/` | `server/src/utils/sasOptionSale.js` | T | Rules 12 and 28; `buildOptionOffer` reads `selectedPersons` from `sold.cardPersons` for non-card too |
-| `server/src/utils/` | `server/src/plugins/linen/linenInventory.js` | T | Towel count from served people (rule 6) |
-| `server/src/utils/` | `server/src/utils/midStayExtrasWindow.js` | T | `minTypedCount` on the floors (rule 17), compared for an offered line (rule 27) |
-| `server/src/utils/` | `server/src/utils/lineInputBounds.js` | C | The boundary guard of a line's and a party's numbers (rule 34; `specs/tech/reservations-backend-mvc.md` rule 15) |
-| `server/src/utils/` | `server/src/utils/typedCounts.js` | C | Pure: `typedCountAlerts`, the 409 payload, `typedCountOf`, `displayCountOf` (rules 17, 20-23, 29) |
-| `server/src/models/`, `server/src/utils/` | `server/src/models/reservationsModel.js`, `server/src/utils/storedSummary.js`, `server/src/utils/receptionView.js`, `server/src/utils/pricing.js` | T | Carry `displayCount` on stored and quote lines (rule 29) |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Generic option path: pure helper `resolveNonCardUnits`, returns `cardPersons`, `cardNights`, `servedPersons`, `servedNights` |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/sasOptionSale.js` | T | Rules 12 and 28; `buildOptionOffer` reads `selectedPersons` from `sold.cardPersons` for non-card too |
+| `server/src/domains/reservations/utils/` | `server/src/plugins/linen/linenInventory.js` | T | Towel count from served people (rule 6) |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/midStayExtrasWindow.js` | T | `minTypedCount` on the floors (rule 17), compared for an offered line (rule 27) |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/lineInputBounds.js` | C | The boundary guard of a line's and a party's numbers (rule 34; `specs/tech/reservations-backend-mvc.md` rule 15) |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/typedCounts.js` | C | Pure: `typedCountAlerts`, the 409 payload, `typedCountOf`, `displayCountOf` (rules 17, 20-23, 29) |
+| `server/src/domains/reservations/models/`, `server/src/domains/reservations/utils/` | `server/src/domains/reservations/models/reservationsModel.js`, `server/src/domains/reservations/utils/storedSummary.js`, `server/src/domains/reservations/utils/receptionView.js`, `server/src/domains/pricing/utils/pricing.js` | T | Carry `displayCount` on stored and quote lines (rule 29) |
 | `server/src/plugins/google-calendar/` | `server/src/plugins/google-calendar/events.js`, `server/src/plugins/google-calendar/model.js`, `server/src/plugins/google-calendar/manifest.json` | T | The event description prints the same figure, read locally from `billedUnits` so the plugin needs no newer SDK (rule 29); 1.2.7 |
-| `server/src/utils/` | `server/src/utils/servedPersonsOptionMigration.js` | C | Rules 14-16, 19; dry-run returns the list without writing |
-| `server/src/utils/` | `server/src/utils/reservationUpdateBody.js` | T | Carries `cardNights`; server callers send `forceTypedCounts` (rule 24) |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `409 TYPED_COUNTS_STALE`, `forceTypedCounts`, `typedCountAlerts` on the quote (rules 21-22) |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationUpdateBody.js` | T | Carries `cardNights`; server callers send `forceTypedCounts` (rule 24) |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `409 TYPED_COUNTS_STALE`, `forceTypedCounts`, `typedCountAlerts` on the quote (rules 21-22) |
 | `server/src/scheduledTasks.js` | — | — | (none) |
 | `server/src/database.js` | `server/src/database.js` | T | Adds `cardNights`; runs the migration once, behind its row in the `migrations` table |
 

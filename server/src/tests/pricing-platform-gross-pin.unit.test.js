@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 
 // specs/platforms/platform-payment-entry.md — on a non-direct reservation a set `platformGrossAmount` (the brut the
 // guest paid) PINS the total séjour: finalPrice = brut, the accommodation back-solved (= brut − options −

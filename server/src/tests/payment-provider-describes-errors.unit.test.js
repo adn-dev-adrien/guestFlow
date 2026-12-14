@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
 
 const silent = console.log;
 console.log = () => {};
-const { sendError } = require('../controllers/paymentsController').__test;
+const { sendError } = require('../domains/payments/controllers/paymentsController').__test;
 const { createQontoProvider } = optionalPlugin(() => require('../plugins/online-payment/provider'));
 console.log = silent;
 

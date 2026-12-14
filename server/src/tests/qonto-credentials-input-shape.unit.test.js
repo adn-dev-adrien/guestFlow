@@ -2,7 +2,7 @@
 // to be stored, drop the connection or move production to the sandbox, with a 200.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createQontoSettingsController } = require('../utils/qonto/qontoSettingsController');
+const { createQontoSettingsController } = require('../domains/payments/utils/qonto/qontoSettingsController');
 
 const FIELDS = ['clientId', 'clientSecret', 'stagingToken', 'webhookSecret', 'publicSiteOrigin'];
 

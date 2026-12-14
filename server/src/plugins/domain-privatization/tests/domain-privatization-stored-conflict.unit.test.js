@@ -8,9 +8,9 @@ const { requirePlugins } = require('../../sdk/testing');
 
 if (requirePlugins(['domain-privatization'])) {
   const fx = require('./saveFixture');
-  const devisModel = require('../../../models/devisModel');
-  const reservationsController = require('../../../controllers/reservationsController');
-  const { conflictCheckerFor } = require('../../../utils/paymentEffectDeps');
+  const devisModel = require('../../../domains/devis/models/devisModel');
+  const reservationsController = require('../../../domains/reservations/controllers/reservationsController');
+  const { conflictCheckerFor } = require('../../../domains/payments/utils/paymentEffectDeps');
   const { setAsideAsDuplicate, restoreSuperseded } = reservationsController;
 
   const { db } = fx;

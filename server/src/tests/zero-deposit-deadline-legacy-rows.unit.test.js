@@ -6,7 +6,6 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
-const { runZeroDepositDeadlineCleanup } = require('../utils/zeroDepositDeadlineCleanup');
 
 function legacyZeroAcompte(over = {}) {
   const res = f.create({ ...f.stayBody({ depositDisabled: 1, ...over }), unlockPast: true });
@@ -30,20 +29,4 @@ test('an unlocked fiche writes no « Date acompte … → — » history row', a
   assert.equal((await f.save(id, {})).statusCode, 200);
   const fields = f.history(id).slice(before).flatMap((h) => h.changes.map((c) => c.field));
   assert.ok(!fields.includes('depositDueDate'), `phantom deadline change: ${JSON.stringify(fields)}`);
-});
-
-test('the boot cleanup clears the deadline of unpaid 0 € acomptes only', () => {
-  const zero = legacyZeroAcompte({ startDate: f.inDays(361), endDate: f.inDays(364) });
-  const paidZero = legacyZeroAcompte({ startDate: f.inDays(370), endDate: f.inDays(373) });
-  f.db.prepare('UPDATE reservations SET depositPaid = 1, depositPaidDate = ? WHERE id = ?').run(f.inDays(-7), paidZero);
-  const withAcompte = f.createStay({ startDate: f.inDays(380), endDate: f.inDays(383) });
-  const deadline = f.rowOf(withAcompte).depositDueDate;
-  assert.ok(deadline);
-
-  const cleared = runZeroDepositDeadlineCleanup(f.db);
-  assert.ok(cleared >= 1);
-  assert.equal(f.rowOf(zero).depositDueDate, null);
-  assert.equal(f.rowOf(paidZero).depositDueDate, f.inDays(-94), 'something recorded on the acompte: left alone');
-  assert.equal(f.rowOf(withAcompte).depositDueDate, deadline);
-  assert.equal(runZeroDepositDeadlineCleanup(f.db), 0, 'idempotent');
 });

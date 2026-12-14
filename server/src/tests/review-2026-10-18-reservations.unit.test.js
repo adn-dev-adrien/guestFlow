@@ -7,8 +7,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { __test: { showsStruckOriginal }, generateDevisPdf } = require('../utils/devisPdf');
-const { __test: { withQuantityUnit } } = require('../utils/pricing');
+const { __test: { showsStruckOriginal }, generateDevisPdf } = require('../domains/devis/utils/devisPdf');
+const { __test: { withQuantityUnit } } = require('../domains/pricing/utils/pricing');
 
 test('rule 2 — a « was » price is struck only above the billed one', () => {
   assert.equal(showsStruckOriginal(404.87, 403.56), true);
@@ -35,7 +35,7 @@ test('rule 4 — the reviewed texts address nobody', () => {
   const files = {
     'client/src/components/ClientFormFields.jsx': 'Adresse en une ligne : n° rue CP ville',
     'client/src/components/reservation/OptionRow.jsx': 'Par défaut toute la tablée.',
-    'server/src/utils/qonto/qontoSettingsController.js': 'Identifiants Qonto manquants (page Paiements en ligne).',
+    'server/src/domains/payments/utils/qonto/qontoSettingsController.js': 'Identifiants Qonto manquants (page Paiements en ligne).',
   };
   for (const [file, expected] of Object.entries(files)) {
     const source = fs.readFileSync(path.join(root, file), 'utf8');

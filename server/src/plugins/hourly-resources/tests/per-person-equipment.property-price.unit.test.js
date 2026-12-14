@@ -10,7 +10,7 @@ if (!requirePlugins(['hourly-resources'])) return;
 const fx = require('./outsideBookingFixture');
 const { createEquipment } = require('../equipment');
 const { createController } = require('../controller');
-const { calculateReservationQuote } = require('../../../utils/pricing');
+const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing');
 
 const BASE = 8;
 const PROPERTY_PRICE = 5;

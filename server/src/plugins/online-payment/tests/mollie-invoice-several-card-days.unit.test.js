@@ -5,8 +5,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const registry = require('../../sdk/registry');
 const { db, dayAt, build, reset } = require('./mollieFixture');
-const standaloneSale = require('../../../utils/standaloneSale');
-const sales = require('../../../models/standaloneSalesModel');
+const standaloneSale = require('../../../domains/payments/utils/standaloneSale');
+const sales = require('../../../domains/payments/models/standaloneSalesModel');
 const { invoiceSources, cardCandidates } = require('../reconciliation/mollieCardSources');
 
 const option = Number(db.prepare("INSERT INTO options (title, price, priceType, sellableExternally, vatClass) VALUES ('Location vélo', 40, 'per_stay', 1, 'drinks')").run().lastInsertRowid);

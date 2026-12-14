@@ -125,7 +125,7 @@ test('rule 41: GET conflicts refuses an invalid range or an unknown logement', (
 
 test('rule 40: findReservationOverlap (one row, the tariff-recipes plugin) is unchanged next to the list', () => {
   const { db } = seedClosures();
-  const model = require('../models/establishmentClosuresModel').create(db);
+  const model = require('../domains/calendar/models/establishmentClosuresModel').create(db);
   const a = stay(db, { from: 90, to: 92 });
   stay(db, { from: 93, to: 95 });
   assert.equal(model.findReservationOverlap(1, inDays(89), inDays(96)).id, a);

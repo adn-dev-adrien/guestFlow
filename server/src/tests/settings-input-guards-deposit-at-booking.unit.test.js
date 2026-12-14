@@ -5,9 +5,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { resolveDepositDueDate } = require('../utils/paymentSchedule');
-const { validatePropertyInput } = require('../utils/propertyValidation');
-const { applyPaidEffect } = require('../utils/paymentPollRunner');
+const { resolveDepositDueDate } = require('../domains/payments/utils/paymentSchedule');
+const { validatePropertyInput } = require('../domains/catalogue/utils/propertyValidation');
+const { applyPaidEffect } = require('../domains/payments/utils/paymentPollRunner');
 
 test('rule 15: 0 days is the booking day itself', () => {
   assert.equal(resolveDepositDueDate({ bookingDate: '2027-03-02', depositDueDays: 0 }), '2027-03-02');

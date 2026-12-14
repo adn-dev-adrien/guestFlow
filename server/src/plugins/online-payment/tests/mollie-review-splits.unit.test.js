@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
 const { createSplitsModel } = require('../reconciliation/molliePaymentSplits');
-const paymentLinks = require('../../../models/paymentLinksModel');
+const paymentLinks = require('../../../domains/payments/models/paymentLinksModel');
 const { db, dayAt, addReservation, build, reset, paidStay } = require('./mollieFixture');
 
 test.beforeEach(() => { reset(); registry.reset(); registry.configure({ isActive: () => true, allows: () => true }); });

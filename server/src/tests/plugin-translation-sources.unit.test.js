@@ -7,10 +7,10 @@ const assert = require('node:assert/strict');
 
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const { collectSources, collectPluginSources, collectAll, pluginKinds, isCoreKey } = require('../utils/translationCollector');
-const translationsModel = require('../models/translationsModel');
-const translationCsv = require('../utils/translationCsv');
-const { forLang } = require('../utils/translationResolver');
+const { collectSources, collectPluginSources, collectAll, pluginKinds, isCoreKey } = require('../domains/emails/utils/translationCollector');
+const translationsModel = require('../domains/emails/models/translationsModel');
+const translationCsv = require('../domains/emails/utils/translationCsv');
+const { forLang } = require('../domains/emails/utils/translationResolver');
 const { freshDb, seedSources } = require('./translationCatalogueFixture');
 
 const silent = { warn: () => {} };

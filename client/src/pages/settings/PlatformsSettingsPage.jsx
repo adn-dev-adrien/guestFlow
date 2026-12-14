@@ -20,7 +20,7 @@ import {
   TableRow, TextField, Typography, useMediaQuery,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
 import PageActionBar from '../../components/PageActionBar';
 import ErrorAlert from '../../components/ErrorAlert';
 import ConfirmDialog from '../../components/ConfirmDialog';
@@ -80,7 +80,7 @@ export default function PlatformsSettingsPage() {
   const load = useCallback(async () => {
     setLoadError(false);
     try {
-      const { platforms, limits: serverLimits } = await api.getPlatformSettings();
+      const { platforms, limits: serverLimits } = await calendarApi.getPlatformSettings();
       setLimits(serverLimits);
       const rows = toDraft(platforms || []);
       setSaved(rows);
@@ -111,7 +111,7 @@ export default function PlatformsSettingsPage() {
     refusalTimers.current.forEach((timer) => clearTimeout(timer));
     refusalTimers.current.clear();
     try {
-      const { platforms } = await api.savePlatformSettings(changedRows(draft, saved));
+      const { platforms } = await calendarApi.savePlatformSettings(changedRows(draft, saved));
       const rows = toDraft(platforms || []);
       setSaved(rows);
       setDraft(rows);

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const platformsModel = require('../models/platformsModel');
+const platformsModel = require('../domains/calendar/models/platformsModel');
 
 // accounting-platform-commission-and-no-deposit.md §3.1 + §7.1.
 // Plain :memory: fixture for the per-platform commission config.
@@ -34,7 +34,7 @@ function freshModel({ seedIcal = [] } = {}) {
 }
 
 // Lodgify counted as a direct sale, as productisation_v1 sets it on Solio (specs/plugins/plugins-phase-p-productisation.md rule 19).
-require('../utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 test('platforms table is created with Direct row + auto-seeded from iCal sources', () => {
   const { model } = freshModel({ seedIcal: ['Airbnb', 'Gîtes de France', 'Airbnb'] });

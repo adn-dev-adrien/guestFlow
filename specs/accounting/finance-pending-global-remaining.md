@@ -85,8 +85,8 @@ Decision (AskUserQuestion, 2026-07-17): amount = **restant dû** (`remainingToPa
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/models/` | `server/src/models/financeModel.js` | T | `getSummary`: `totalPending`/`totalPendingHt` computed from a global past-unsettled query (Σ `remainingToPay`), decoupled from the `[from,to]` loop. `getBreakdown`: `totalPending` predicate/amount mirrored + period-free row source for that metric. |
-| `server/src/controllers/` | `server/src/controllers/financeController.js` | — | (pass-through, unchanged) |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | `getSummary`: `totalPending`/`totalPendingHt` computed from a global past-unsettled query (Σ `remainingToPay`), decoupled from the `[from,to]` loop. `getBreakdown`: `totalPending` predicate/amount mirrored + period-free row source for that metric. |
+| `server/src/domains/finance/controllers/` | `server/src/domains/finance/controllers/financeController.js` | — | (pass-through, unchanged) |
 
 ### 4.2 Client (`client/src/`)
 

@@ -12,10 +12,10 @@ process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || c
 const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
 const settings = require('../settings');
-const { buildModel: buildPluginsModel } = require('../../../models/pluginsModel');
-const { buildModel: buildPluginSettingsModel } = require('../../../models/pluginSettingsModel');
-const { createController } = require('../../../controllers/pluginsController');
-const { ensurePluginsTable, ensurePluginSettingsTable } = require('../../../utils/pluginsSchema');
+const { buildModel: buildPluginsModel } = require('../../../domains/settings/models/pluginsModel');
+const { buildModel: buildPluginSettingsModel } = require('../../../domains/settings/models/pluginSettingsModel');
+const { createController } = require('../../../domains/settings/controllers/pluginsController');
+const { ensurePluginsTable, ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema');
 
 test('rule 34: PUT {proofEnforcedSince: null} and {lastSeenPluginVersion} are refused; markProofEnforced still writes', () => {
   const db = new Database(':memory:');

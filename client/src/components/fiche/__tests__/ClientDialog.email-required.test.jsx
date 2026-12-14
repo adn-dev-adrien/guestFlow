@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 // specs/resources/outside-booking-client-record.md rules 7-8 — opened from an outside session the dialog takes `emailRequired`: « Email * », its helper, « Enregistrer » disabled while the
 // e-mail is empty or invalid; `autoFocusEmail` puts the focus on it. Opened from a stay nothing changes.
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { getClientHistory: vi.fn(), parseClientContact: vi.fn() } }));
+vi.mock('../../../services/clientsApi', () => ({ __esModule: true, clientsApi: { getClientHistory: vi.fn(), parseClientContact: vi.fn() } }));
 vi.mock('../../../hooks/usePostalCodeCities', () => ({ __esModule: true, default: () => [] }));
 
 import ClientDialog from '../ClientDialog';

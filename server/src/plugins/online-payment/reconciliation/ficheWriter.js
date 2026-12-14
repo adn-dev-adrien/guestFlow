@@ -28,11 +28,14 @@ const frDate = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
  * @param {object} deps.model              reconciliationModel
  * @param {Function} deps.applyPaymentMark core's mark (no request)
  * @param {Function} deps.computePlatformCommission
- * @param {object} deps.reservations       core reservationsModel (getRow, addHistoryEntry, updatePaymentField)
+ * @param {object} deps.reservations       core reservationsModel (getRow, addHistoryEntry)
  * @param {object} [deps.installments]     core installmentsModel (findById, markUnpaid): « Défaire » takes an installment back
+ * @param {object} [deps.db]               the handle the stays are written on (the core's own when absent)
  * @param {Function} [deps.takeBackRefusal] core guard: a mark taken back never leaves book refunds above what stays collected
  */
-function createFicheWriter({ model, applyPaymentMark, computePlatformCommission, reservations, installments = null, takeBackRefusal = null }) {
+function createFicheWriter({
+  model, applyPaymentMark, computePlatformCommission, reservations, installments = null, takeBackRefusal = null, db,
+}) {
   const history = (reservationId, label, from, to) => reservations.addHistoryEntry(reservationId, 'update',
     [{ field: 'bankReconciliation', label, from, to }]);
   const installmentOfWrite = (w) => {
@@ -158,10 +161,7 @@ function createFicheWriter({ model, applyPaymentMark, computePlatformCommission,
           return;
         }
         if (w.written.payout != null) {
-          reservations.updatePaymentField(
-            "UPDATE reservations SET platformPayoutAmount = ?, platformCommissionAmount = ?, updatedAt = datetime('now') WHERE id = ?",
-            w.prior.payout, w.prior.commission, w.reservationId,
-          );
+          sdk.core.reservations.setPlatformPayout(db, w.reservationId, w.prior.payout, w.prior.commission);
         }
         history(w.reservationId, 'Rapprochement bancaire', `reçu le ${frDate(w.written.date)}`, 'à percevoir (rapprochement défait)');
         model.deleteFicheWrite(w.id);

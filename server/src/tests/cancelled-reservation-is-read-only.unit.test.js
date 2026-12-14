@@ -6,6 +6,7 @@
 // comptabilité les relit — et ses dates sont retournées à la vente. Une écriture y ferait l'un des
 // deux dégâts : réécrire les livres d'un mois clos, ou ressusciter une réservation que plus personne
 // n'attend. La garde répond 409 avec un code, pas un message : le client sait quoi en faire.
+const { isControllerPart, forgetControllerParts } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -14,6 +15,7 @@ const Module = require('module');
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
+    if (!isControllerPart(this.filename)) return origRequire.call(this, id);
     if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
     return origRequire.call(this, id);
   };
@@ -33,20 +35,20 @@ function fakeRes() {
 // champ du formulaire — sinon le navigateur déciderait lui-même s'il a le droit d'écrire.
 function buildController(captures, { kind = 'cancelled' } = {}) {
   return withMocks({
-    '../utils/pricing': {
+    '../../pricing/utils/pricing': {
       calculateReservationQuote: () => ({
         totalPrice: 0, finalPrice: 0, depositAmount: 0, balanceAmount: 0, complementAmount: 0,
         optionLines: [], resourceLines: [], nightlyBreakdown: [], midStayExtrasLines: [],
         depositDueDate: null, balanceDueDate: null, nights: 1, error: null,
       }),
     },
-    '../utils/financeValidation': { validateFinanceInputs: () => null, validateStayFinance: () => null, validateClientGrossAmount: () => null },
+    '../../finance/utils/financeValidation': { validateFinanceInputs: () => null, validateStayFinance: () => null, validateClientGrossAmount: () => null },
     '../utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
     '../utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-08-31' },
     '../utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
     '../utils/bedDistribution': { suggestBedDistribution: () => null },
-    '../utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
-    '../models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
+    '../../payments/utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
+    '../../calendar/models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
     '../models/reservationsModel': new Proxy({}, {
       get: (_, k) => {
         const stored = { id: 7, kind, startDate: '2026-08-30', endDate: '2026-08-31', propertyId: 1 };
@@ -62,12 +64,12 @@ function buildController(captures, { kind = 'cancelled' } = {}) {
         return () => null;
       },
     }),
-    '../models/settingsModel': { read: () => ({}) },
-    '../models/propertyOptionDefaultsModel': { listForProperty: () => [] },
-    '../database': { prepare: () => ({ get: () => ({ kind }), run: () => ({ changes: 0 }), all: () => [] }) },
+    '../../settings/models/settingsModel': { read: () => ({}) },
+    '../../catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
+    '../../../database': { prepare: () => ({ get: () => ({ kind }), run: () => ({ changes: 0 }), all: () => [] }) },
   }, () => {
-    const p = '../controllers/reservationsController';
-    delete require.cache[require.resolve(p)];
+    const p = '../domains/reservations/controllers/reservationsController';
+    forgetControllerParts();
     return require(p);
   });
 }

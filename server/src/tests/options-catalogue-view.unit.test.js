@@ -3,8 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildCatalogueView, buildArchivedItems } = require('../utils/optionCatalogueView');
-const { archiveBlockedReason } = require('../utils/optionArchiveGuard');
+const { buildCatalogueView, buildArchivedItems } = require('../domains/catalogue/utils/optionCatalogueView');
+const { archiveBlockedReason } = require('../domains/catalogue/utils/optionArchiveGuard');
 
 const GRANJA = { id: 1, name: 'Granja' };
 const ESTIVA = { id: 2, name: 'Estiva' };

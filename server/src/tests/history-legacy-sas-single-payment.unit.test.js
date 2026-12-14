@@ -6,8 +6,8 @@
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildHistoryRows } = require('../utils/reservationAudit');
-const { localIsoDate } = require('../utils/localDate');
+const { buildHistoryRows } = require('../domains/reservations/utils/reservationAudit');
+const { localIsoDate } = require('../shared/localDate');
 
 const dayFr = (iso) => iso.split('-').reverse().join('/');
 

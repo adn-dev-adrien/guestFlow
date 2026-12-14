@@ -15,10 +15,7 @@ vi.mock('react-router', async () => ({
   ...(await vi.importActual('react-router')),
   useNavigate: () => mockNavigate,
 }));
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getDevis: vi.fn(), deleteDevis: vi.fn(), convertDevisToReservation: vi.fn(), getDevisPdfBlob: vi.fn() },
-}));
+vi.mock('../../services/devisApi', () => ({ __esModule: true, devisApi: { getDevis: vi.fn(), deleteDevis: vi.fn(), convertDevisToReservation: vi.fn(), getDevisPdfBlob: vi.fn() } }));
 vi.mock('../../components/DialogProvider', () => ({
   __esModule: true,
   useAppDialogs: () => ({ confirm: mockConfirm, alert: vi.fn() }),
@@ -26,7 +23,7 @@ vi.mock('../../components/DialogProvider', () => ({
 }));
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
 
-import api from '../../api';
+import { devisApi } from '../../services/devisApi';
 import DevisPage from '../DevisPage';
 
 const ROW = {
@@ -42,7 +39,7 @@ const renderPage = () => render(
 beforeEach(() => {
   mockNavigate.mockReset();
   mockConfirm.mockReset().mockResolvedValue(false);
-  api.getDevis.mockReset().mockResolvedValue([ROW]);
+  devisApi.getDevis.mockReset().mockResolvedValue([ROW]);
 });
 afterEach(resetViewport);
 
@@ -64,13 +61,13 @@ test('rules 6-7 — from md: a PDF icon then « ⋯ », whose menu lists Modifie
   expect(items).toEqual(['Modifier', 'Confirmer en réservation', 'Supprimer…']);
   await user.click(screen.getByRole('menuitem', { name: 'Supprimer…' }));
   expect(mockConfirm).toHaveBeenCalledTimes(1);
-  expect(api.deleteDevis).not.toHaveBeenCalled();
+  expect(devisApi.deleteDevis).not.toHaveBeenCalled();
   expect(mockNavigate).not.toHaveBeenCalled();
 });
 
 test('rule 7 — on a phone the PDF lives in the menu; a converted quote has no « Confirmer »', async () => {
   setViewport(390);
-  api.getDevis.mockResolvedValue([{ ...ROW, status: 'converted', convertedReservationId: 3 }]);
+  devisApi.getDevis.mockResolvedValue([{ ...ROW, status: 'converted', convertedReservationId: 3 }]);
   const user = userEvent.setup();
   renderPage();
   await user.click(await screen.findByRole('button', { name: 'Actions du devis 2026-08-002' }));
@@ -97,13 +94,13 @@ test('rule 8 — at 900 px the list is cards (the table ran past its card), the 
 // specs/design-system/ui-review-2026-10-19-operations.md rule 21
 test('rule 21 — a stale quote reads « Périmé » and its PDF asks before downloading', async () => {
   setViewport(1280);
-  api.getDevis.mockResolvedValue([{ ...ROW, expired: true, extendable: true }]);
-  api.getDevisPdfBlob.mockResolvedValue(new Blob(['%PDF']));
+  devisApi.getDevis.mockResolvedValue([{ ...ROW, expired: true, extendable: true }]);
+  devisApi.getDevisPdfBlob.mockResolvedValue(new Blob(['%PDF']));
   const user = userEvent.setup();
   renderPage();
   expect(await screen.findByText('Périmé')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Télécharger le PDF' }));
   expect(mockConfirm).toHaveBeenCalledTimes(1);
   expect(mockConfirm.mock.calls[0][0].confirmLabel).toBe('Télécharger quand même');
-  expect(api.getDevisPdfBlob).not.toHaveBeenCalled();
+  expect(devisApi.getDevisPdfBlob).not.toHaveBeenCalled();
 });

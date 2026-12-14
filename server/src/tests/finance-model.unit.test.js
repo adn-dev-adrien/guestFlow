@@ -1,4 +1,4 @@
-const { todayIso: localTodayIso, localIsoDate } = require('../utils/localDate');
+const { todayIso: localTodayIso, localIsoDate } = require('../shared/localDate');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
@@ -7,7 +7,7 @@ const Database = require('better-sqlite3');
 // complément + complément fin de séjour, the two complements EXCLUDED when caisse interne), a reservation
 // counted by its DEPARTURE date (endDate). « Encaissé » = the accounting total (paid, excl. caisse
 // interne). « En attente » = Σ total-séjour of PAST + non-settled reservations.
-const financeModel = require('../models/financeModel');
+const financeModel = require('../domains/finance/models/financeModel');
 
 const DDL = `
   CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL DEFAULT 10);

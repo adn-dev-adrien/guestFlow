@@ -5,7 +5,7 @@ const Database = require('better-sqlite3');
 // specs/site/site-traffic-analytics.md rules 21-23 — « Canaux de réservation »: one row per platform, the
 // website split by source, and « Direct (saisie) »; website rows carry requests + conversion; and the
 // card's total is the per-logement chart's total for the same window (rule 22).
-const financeModel = require('../models/financeModel');
+const financeModel = require('../domains/finance/models/financeModel');
 
 const DDL = `
   CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL DEFAULT 10);
@@ -69,7 +69,7 @@ const pick = (rows) => rows.map(({ key, group, label, reservations, nights, reve
   { key, group, label, reservations, nights, revenue, requests, converted, conversionRate }));
 
 // Lodgify counted as a direct sale, as productisation_v1 sets it on Solio (specs/plugins/plugins-phase-p-productisation.md rule 19).
-require('../utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 test('revenueByChannel: the website by source, then platforms and manual direct, each sorted by revenue', () => {
   const { db, model } = freshModel();

@@ -6,7 +6,7 @@
 // process books some instalments of 2027 differently from the first (measured 2026-11-13, before rule 90.2), so readings built in
 // one process are not comparable.
 const { execFileSync } = require('child_process');
-const { syncDepartureChargeLines } = require('../utils/departureChargeLines');
+const { syncDepartureChargeLines } = require('../domains/reservations/utils/departureChargeLines');
 
 const DETAIL = [
   { label: 'Ménage de fin de séjour', qty: 1, unitPrice: 70, amount: 70 },

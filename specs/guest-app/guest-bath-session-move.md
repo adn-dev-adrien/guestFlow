@@ -82,8 +82,8 @@ Until heating starts, guests move any bath session of their stay to any free slo
 | plugins/guest-app | `server/src/plugins/guest-app/bathPlan.js`, `server/src/plugins/guest-app/controllers/shopController.js` | T | `move-check` follows rules 1-4 |
 | plugins/guest-app | `server/src/plugins/guest-app/arrivalTime.js`, `server/src/plugins/guest-app/orderLabels.js`, `server/src/plugins/guest-app/index.js`, `server/src/plugins/guest-app/manifest.json` | T | Push and order words with the day, channel label |
 | plugins/hourly-resources | `server/src/plugins/hourly-resources/scheduler.js`, `server/src/plugins/hourly-resources/manifest.json` | T | `slotsForStay({ ignoreSessions })`; `validateSessions` without heat-up for a session already heating |
-| utils | `server/src/utils/arrivalTimeChange.js`, `server/src/utils/sessionMoveLock.js`, `server/src/controllers/reservationsController.js` | T | `sessionMoves` with a target day; the exemption of rule 8; a lowered uncollected price |
-| database | `server/src/database.js`, `server/src/schema.sql`, `server/src/models/propertiesModel.js`, `server/src/utils/propertyValidation.js` | T | Rule 15 |
+| utils | `server/src/domains/reservations/utils/arrivalTimeChange.js`, `server/src/domains/reservations/utils/sessionMoveLock.js`, `server/src/domains/reservations/controllers/reservationsController.js` | T | `sessionMoves` with a target day; the exemption of rule 8; a lowered uncollected price |
+| database | `server/src/database.js`, `server/src/schema.sql`, `server/src/domains/catalogue/models/propertiesModel.js`, `server/src/domains/catalogue/utils/propertyValidation.js` | T | Rule 15 |
 | plugins/hourly-resources, controllers | `server/src/plugins/hourly-resources/schedulingModel.js`, `server/src/plugins/hourly-resources/sasStep.js`, `server/src/plugins/hourly-resources/bookingsModel.js`, `server/src/plugins/hourly-resources/controller.js` | T | Rule 8: the confirmed move |
 | plugins/sdk | version | T | Only if a core signature seen by plugins changes |
 

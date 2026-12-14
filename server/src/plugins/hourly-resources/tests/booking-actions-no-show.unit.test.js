@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./visitFixture');
 const { createController } = require('../controller');
-const { todayIso } = require('../../../utils/localDate');
+const { todayIso } = require('../../../shared/localDate');
 
 const controller = createController({ bookings: () => f.bookings, invoicing: () => f.invoicing });
 async function getOne(id, user) {

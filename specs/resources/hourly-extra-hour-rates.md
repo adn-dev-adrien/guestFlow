@@ -118,8 +118,8 @@ prices the resource charges exactly that.
 | `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/catalogueLines.js` | T | « puis X €/h » in the tariff description (rule 6) |
 | `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/migrations.js` | T | Four columns, nullable; the percent-table conversion of rule 7 |
 | `server/src/plugins/gift-vouchers/` | `server/src/plugins/gift-vouchers/controllers/campaignsController.js` | T | Serves the catalogue as the family reads it: the `degressiveText` sentence is gone, each session mode carries `followingRateCents` and `followingText` |
-| `server/src/models/` | `server/src/models/resourcesModel.js` | T | Reads/writes the four columns |
-| `server/src/controllers/` | `server/src/controllers/resourcesController.js` | T | Validation of rule 5; drops the percent-table validation |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/resourcesModel.js` | T | Reads/writes the four columns |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/resourcesController.js` | T | Validation of rule 5; drops the percent-table validation |
 | `server/src/database.js` / `server/src/schema.sql` | | T | Column declarations for a fresh database |
 
 ### 4.2 Client side (`client/src/`)

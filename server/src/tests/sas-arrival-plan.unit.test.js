@@ -9,10 +9,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const model = require('../models/reservationsModel');
+const model = require('../domains/reservations/models/reservationsModel');
 const {
   upsellOutcome, arrivalComplementAfter, isUnifiable, totalDiffered,
-} = require('../utils/arrivalSasPlan');
+} = require('../domains/reservations/utils/arrivalSasPlan');
 
 db.prepare("INSERT INTO properties (id, name, maxGuests) VALUES (1, 'Gîte fictif', 6)").run();
 db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Alex', 'Exemple')").run();

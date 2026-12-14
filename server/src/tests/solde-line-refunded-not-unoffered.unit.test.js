@@ -8,7 +8,7 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const F = require('./stayIdentityFixtures');
-const paidLineJudgment = require('../utils/paidLineJudgment');
+const paidLineJudgment = require('../domains/payments/utils/paidLineJudgment');
 
 const plank = F.option('Planche remboursée', 20);
 const beerLine = (id) => F.db.prepare('SELECT lineId FROM reservation_options WHERE reservationId = ? AND optionId = ?').get(id, F.beer).lineId;

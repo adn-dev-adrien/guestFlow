@@ -3,8 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const plan = require('../utils/installmentPlan');
-const { ensureInstallmentLink } = require('../utils/paymentRequestService');
+const plan = require('../domains/payments/utils/installmentPlan');
+const { ensureInstallmentLink } = require('../domains/payments/utils/paymentRequestService');
 const { createHarness, call, TODAY } = require('./directInstallmentsFixtures');
 
 const row = (number, amountCents, extra = {}) => ({ number, amountCents, paid: 0, amountEdited: 0, dueDate: '2027-01-01', ...extra }); // date-literal-ok: pure rule input
@@ -89,7 +89,7 @@ test('rule 71 — end to end: the drop lowers the stored unpaid installment, the
 });
 
 test('rule 17 — a retired link paid at its old amount re-spreads the others: their links are retired too', async () => {
-  const { recordInstallmentPayment } = require('../utils/installmentPayment');
+  const { recordInstallmentPayment } = require('../domains/payments/utils/installmentPayment');
   const h = createHarness();
   await call(h.controller.put, { params: { id: h.reservationId }, body: { count: 3 } });
   h.controller.syncAfterSave(h.reservationId, { preArrivalAmount: 1091.5 });

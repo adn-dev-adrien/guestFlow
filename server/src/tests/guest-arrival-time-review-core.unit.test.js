@@ -5,7 +5,7 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, seed, stay, row } = require('./guestArrivalTimeFixture');
-const atc = require('../utils/arrivalTimeChange');
+const atc = require('../domains/reservations/utils/arrivalTimeChange');
 
 seed();
 const now = new Date();

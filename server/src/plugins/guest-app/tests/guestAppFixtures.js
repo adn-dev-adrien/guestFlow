@@ -9,8 +9,8 @@ const Database = require('better-sqlite3');
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || Buffer.alloc(32, 7).toString('base64');
 
 const { applyPluginSchema } = require('../../sdk/testing');
-const { forLang } = require('../../../utils/translationResolver');
-const translationsModel = require('../../../models/translationsModel');
+const { forLang } = require('../../../domains/emails/utils/translationResolver');
+const translationsModel = require('../../../domains/emails/models/translationsModel');
 const { buildGuestApi } = require('..');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
@@ -161,7 +161,7 @@ function addOption(db, { id, title, priceType = 'per_stay', price = 10, category
 function addResource(db, {
   id, name, priceType = 'per_hour', price = 30, lodgings = [1, 2], prices = {}, freeMinutes = {}, soldOutside = true,
 }) {
-  // The column is added by core utils/pricingSalesMigration.js, which this fixture database does not run; a bath space exists only while its resource is sold outside a stay.
+  // The column is added by core migrations/pricingSalesMigration.js, which this fixture database does not run; a bath space exists only while its resource is sold outside a stay.
   if (!db.prepare('PRAGMA table_info(resources)').all().some((c) => c.name === 'sellableExternally')) db.exec('ALTER TABLE resources ADD COLUMN sellableExternally INTEGER DEFAULT 0');
   db.prepare('INSERT INTO resources (id, name, priceType, price, quantity, sellableExternally) VALUES (?, ?, ?, ?, 1, ?)').run(id, name, priceType, price, soldOutside ? 1 : 0);
   lodgings.forEach((propertyId) => db.prepare('INSERT INTO resource_properties (resourceId, propertyId) VALUES (?, ?)').run(id, propertyId));

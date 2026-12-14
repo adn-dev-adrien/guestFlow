@@ -16,7 +16,7 @@ import RowActionsMenu from '../components/RowActionsMenu';
 import StatusBadge from '../components/StatusBadge';
 import DatesTakenBadge from '../components/DatesTakenBadge';
 import { useAppDialogs, useToast } from '../components/DialogProvider';
-import api from '../api';
+import { devisApi } from '../services/devisApi';
 import useLatestRequest from '../hooks/useLatestRequest';
 import { usePlugin } from '../hooks/usePlugins';
 import Slot from '../plugins/sdk/Slot';
@@ -91,7 +91,7 @@ export default function DevisPage() {
       const params = {};
       if (statusFilter) params.status = statusFilter;
       if (activeOrigin) params.requestOrigin = activeOrigin;
-      const data = await api.getDevis(params);
+      const data = await devisApi.getDevis(params);
       if (current()) setDevisList(data || []);
     } catch (e) {
       if (current()) setLoadError(true);
@@ -111,7 +111,7 @@ export default function DevisPage() {
     });
     if (!ok) return;
     try {
-      await api.deleteDevis(devis.id);
+      await devisApi.deleteDevis(devis.id);
       showSuccess('Devis supprimé.');
       load();
     } catch (e) {
@@ -130,7 +130,7 @@ export default function DevisPage() {
     try {
       let result;
       try {
-        result = await api.convertDevisToReservation(devis.id);
+        result = await devisApi.convertDevisToReservation(devis.id);
       } catch (e) {
         if (e?.code !== 'BEDS_OVER_CAPACITY') throw e;
         const force = await confirm({
@@ -141,7 +141,7 @@ export default function DevisPage() {
           confirmColor: 'warning',
         });
         if (!force) return;
-        result = await api.convertDevisToReservation(devis.id, { forceCapacity: true });
+        result = await devisApi.convertDevisToReservation(devis.id, { forceCapacity: true });
       }
       navigate(`/reservations/${result.reservationId}`);
     } catch (e) {
@@ -161,7 +161,7 @@ export default function DevisPage() {
       if (!ok) return;
     }
     try {
-      const blob = await api.getDevisPdfBlob(devis.id);
+      const blob = await devisApi.getDevisPdfBlob(devis.id);
       const fileUrl = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = fileUrl;

@@ -5,7 +5,7 @@ const { createController } = require('../controller');
 const { createFicheModel } = require('../ficheModel');
 const { createLineMarksModel } = require('../lineMarksModel');
 const { createVisitController } = require('../visitController');
-const suggestedArticles = require('../../../utils/suggestedArticles');
+const suggestedArticles = require('../../../domains/emails/utils/suggestedArticles');
 
 const marks = createLineMarksModel(f.db);
 const fiche = createFicheModel({

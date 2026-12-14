@@ -5,9 +5,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const clientsModel = require('../models/clientsModel');
-const clientsController = require('../controllers/clientsController');
-const { normalizeSearchText } = require('../utils/searchText');
+const clientsModel = require('../domains/clients/models/clientsModel');
+const clientsController = require('../domains/clients/controllers/clientsController');
+const { normalizeSearchText } = require('../shared/searchText');
 
 // date-literal-ok: the model receives `today` as a parameter; nothing here reads the real clock.
 const TODAY = '2026-11-12';

@@ -17,7 +17,7 @@ import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import CloseIcon from '@mui/icons-material/Close';
 import AddIcon from '@mui/icons-material/Add';
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 import PageActionBar from '../../components/PageActionBar';
 import LoadingState from '../../components/LoadingState';
 import ErrorAlert from '../../components/ErrorAlert';
@@ -53,7 +53,7 @@ const entryOf = (a) => ({ articleRef: a.articleRef, label: a.label, unitCents: a
 function ContextCard({ context, kind, articles, refusal, onChange }) {
   const [adding, setAdding] = useState(false);
   const search = useCallback(
-    (q) => api.getSuggestedArticlesCatalogue({ q, context: keyOf(kind.kind, context.id), all: true }).then((res) => res.groups || []),
+    (q) => settingsApi.getSuggestedArticlesCatalogue({ q, context: keyOf(kind.kind, context.id), all: true }).then((res) => res.groups || []),
     [kind.kind, context.id],
   );
   const move = (index, delta) => {
@@ -130,7 +130,7 @@ export default function SettingsSuggestedArticlesSection({ barTabs }) {
 
   const load = useCallback(() => {
     setLoadError(false);
-    return api.getSuggestedArticlesSettings().then((res) => {
+    return settingsApi.getSuggestedArticlesSettings().then((res) => {
       const shown = res.kinds.filter((kind) => kind.contexts.length > 0);
       const lists = {};
       shown.forEach((kind) => kind.contexts.forEach((c) => { lists[keyOf(kind.kind, c.id)] = c.articles.map(entryOf); }));
@@ -154,7 +154,7 @@ export default function SettingsSuggestedArticlesSection({ barTabs }) {
       const [kind, ...rest] = key.split(':');
       try {
         // eslint-disable-next-line no-await-in-loop
-        await api.saveSuggestedArticles(kind, rest.join(':'), draft[key].map((a) => a.articleRef));
+        await settingsApi.saveSuggestedArticles(kind, rest.join(':'), draft[key].map((a) => a.articleRef));
         done[key] = draft[key];
       } catch (e) {
         refused[key] = e.message || TEXTS.saveFailed;

@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const {
   db, fiche, pay, S, NO_ACOMPTE, TODAY, refund, forced, C,
 } = require('./moneyLedgerFixture');
-const { overpaymentContext } = require('../models/refundInputModel');
+const { overpaymentContext } = require('../domains/finance/models/refundInputModel');
 
 test('rule 76 — the context carries the allocations, the stored total and the refunds of origin overpayment, in cents', () => {
   const { id } = fiche(NO_ACOMPTE, 'direct');

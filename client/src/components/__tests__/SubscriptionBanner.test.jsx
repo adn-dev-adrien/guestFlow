@@ -6,10 +6,7 @@ import React from 'react';
 import { vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getSubscription: vi.fn() },
-}));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSubscription: vi.fn() } }));
 
 let currentUser = { id: 1, roles: ['admin'] };
 vi.mock('../../hooks/useAuth', () => ({
@@ -24,26 +21,26 @@ vi.mock('../DialogProvider', () => ({
 }));
 
 import { act } from '@testing-library/react';
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 import SubscriptionBanner from '../SubscriptionBanner';
 
 const status = (over = {}) => ({ state: 'due', severity: 'info', text: 'Abonnement Pro jusqu’au 12/11/2026.', payUrl: null, ...over });
 
 beforeEach(() => {
   currentUser = { id: 1, roles: ['admin'] };
-  api.getSubscription.mockReset();
+  settingsApi.getSubscription.mockReset();
   showError.mockReset();
 });
 
 test('the server’s text, with the renewal link when there is one', async () => {
-  api.getSubscription.mockResolvedValue(status({ payUrl: 'https://pay.qonto.com/abc' }));
+  settingsApi.getSubscription.mockResolvedValue(status({ payUrl: 'https://pay.qonto.com/abc' }));
   render(<SubscriptionBanner />);
   expect(await screen.findByText('Abonnement Pro jusqu’au 12/11/2026.')).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Renouveler' }).getAttribute('href')).toBe('https://pay.qonto.com/abc');
 });
 
 test('no link without one', async () => {
-  api.getSubscription.mockResolvedValue(status({ state: 'grace', severity: 'warning', text: 'Abonnement échu.' }));
+  settingsApi.getSubscription.mockResolvedValue(status({ state: 'grace', severity: 'warning', text: 'Abonnement échu.' }));
   render(<SubscriptionBanner />);
   expect(await screen.findByText('Abonnement échu.')).toBeTruthy();
   expect(screen.queryByRole('link', { name: 'Renouveler' })).toBeNull();
@@ -51,9 +48,9 @@ test('no link without one', async () => {
 
 test('active or unmanaged: nothing shows', async () => {
   for (const s of [status({ state: 'active', severity: null, text: null }), { state: null, text: null }]) {
-    api.getSubscription.mockResolvedValue(s);
+    settingsApi.getSubscription.mockResolvedValue(s);
     const { container, unmount } = render(<SubscriptionBanner />);
-    await act(() => api.getSubscription.mock.results.at(-1).value);
+    await act(() => settingsApi.getSubscription.mock.results.at(-1).value);
     expect(container.textContent).toBe('');
     unmount();
   }
@@ -62,7 +59,7 @@ test('active or unmanaged: nothing shows', async () => {
 test('non-admin: no call and no banner', () => {
   currentUser = { id: 2, roles: ['reception'] };
   const { container } = render(<SubscriptionBanner />);
-  expect(api.getSubscription).not.toHaveBeenCalled();
+  expect(settingsApi.getSubscription).not.toHaveBeenCalled();
   expect(container.textContent).toBe('');
 });
 

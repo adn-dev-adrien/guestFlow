@@ -5,8 +5,8 @@ process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { comptaCollected, remainingToPay, soldeCommissionOnBooks } = require('../../../utils/reservationSettlement');
-const financeModel = require('../../../models/financeModel');
+const { comptaCollected, remainingToPay, soldeCommissionOnBooks } = require('../../../domains/reservations/utils/reservationSettlement');
+const financeModel = require('../../../domains/finance/models/financeModel');
 const { r2 } = require('../../../tests/touristTaxLoopFixture');
 const {
   NO_ACOMPTE, WITH_ACOMPTE, PLATFORM, TODAY, fiche, put, mark, rowOf, entriesOf, forced,
@@ -40,7 +40,7 @@ for (const platform of [PLATFORM.reversed, PLATFORM.remitted, PLATFORM.owner, PL
 
 test('e3 — a stay saved before the column existed is read by the boot\'s sync: the share comes back', async () => {
   const { db } = require('./journalFixture');
-  const settlements = require('../../../models/paymentSettlementsModel');
+  const settlements = require('../../../domains/payments/models/paymentSettlementsModel');
   const stay = fiche(NO_ACOMPTE, PLATFORM.reversed, { customOptions: [forced(120, 'Forcée')] });
   const base = rowOf(stay.id);
   await put(stay, { platformGrossAmount: r2(base.finalPrice + 50), platformCommissionAmount: 97.5 });

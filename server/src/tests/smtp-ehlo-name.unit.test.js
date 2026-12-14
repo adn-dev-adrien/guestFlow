@@ -7,7 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { createEmailService } = require('../utils/emailService');
+const { createEmailService } = require('../domains/emails/utils/emailService');
 
 const noOutbox = { NODE_ENV: 'production' };
 const message = { to: 'guest@example.com', subject: 's', text: 't' };

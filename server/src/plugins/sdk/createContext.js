@@ -10,8 +10,8 @@ const eventBus = require('./eventBus');
 
 const { EVENTS, PLUGIN_EMITTABLE } = eventBus;
 const coreServices = require('./coreServices');
-const articles = require('../../utils/pricing/articles');
-const articleFulfilment = require('../../utils/pricing/articleFulfilment');
+const articles = require('../../domains/pricing/utils/pricing/articles');
+const articleFulfilment = require('../../domains/pricing/utils/pricing/articleFulfilment');
 
 const METHODS = new Set(['get', 'post', 'put', 'patch', 'delete']);
 const PROVIDER_MEMBERS = ['id', 'label', 'errorCode', 'isReady', 'createLink', 'getPayment', 'getLinkStatus', 'cancelLink'];
@@ -82,7 +82,7 @@ function createContext(id, {
   // facts, the core owns the words — and sends it as a letter: → `{ messageId, sent: true, lang }`, `{ sent: false, skipped: 'disabled' }` when the operator switched the template off (nothing is recorded),
   // throws `ENGLISH_VERSION_MISSING` when `onEnglishMissing` is 'refuse' (the default 'french' sends the French side). `onResend(kind, handler)` declares who sends a recorded kind again:
   // `handler({ mailKey, to, row })` sends with the data as it stands (through `send`/`sendTemplate` with `record`), and refuses with `Object.assign(new Error('<French sentence>'), { refused: true })`.
-  const mailLogModule = () => (mailLog ? mailLog() : require('../../utils/outsideStayMailLog'));
+  const mailLogModule = () => (mailLog ? mailLog() : require('../../domains/emails/utils/outsideStayMailLog'));
   // A recording error never flips a successful send into a failure, nor masks the error the send itself raised.
   const recordAttempt = (entry) => {
     try { mailLogModule().record({ ...entry, ownerPluginId: id }); } catch (error) { console.error(prefix, 'mail history not written:', error && error.message); } // eslint-disable-line no-console
@@ -94,7 +94,7 @@ function createContext(id, {
     if (!recordOf) return null;
     const text = (value) => typeof value === 'string' && value.trim().length > 0;
     if (!text(recordOf.kind) || !text(recordOf.label) || !text(recordOf.mailKey)) throw new Error(`${prefix} mail.send: record needs a kind, a label and a mailKey`);
-    if (require('../../utils/outsideStayMailLog').isCoreKind(recordOf.kind)) throw new Error(`${prefix} mail.send: record.kind ${recordOf.kind} belongs to the core`);
+    if (require('../../domains/emails/utils/outsideStayMailLog').isCoreKind(recordOf.kind)) throw new Error(`${prefix} mail.send: record.kind ${recordOf.kind} belongs to the core`);
     if (recordOf.saleId != null && !Number.isInteger(Number(recordOf.saleId))) throw new Error(`${prefix} mail.send: record.saleId must be a sale id`);
     return Object.fromEntries(RECORD_KEYS.filter((key) => recordOf[key] !== undefined).map((key) => [key, recordOf[key]]));
   }
@@ -107,11 +107,11 @@ function createContext(id, {
     const entry = checkedRecord(recordOf);
     let info;
     try {
-      const service = mailService ? mailService() : require('../../utils/emailService').createEmailService(require('../../models/settingsModel').decryptedSmtpSettings());
+      const service = mailService ? mailService() : require('../../domains/emails/utils/emailService').createEmailService(require('../../domains/settings/models/settingsModel').decryptedSmtpSettings());
       const own = Array.isArray(attachments) && attachments.length ? attachments : [];
       const message = letter === true
-        ? await require('../../utils/guestEmailHtml').guestEmailMessage({
-          to, subject, text, lang: lang === 'en' ? 'en' : 'fr', settings: houseSettings ? houseSettings() : require('../../models/settingsModel').read(),
+        ? await require('../../domains/emails/utils/guestEmailHtml').guestEmailMessage({
+          to, subject, text, lang: lang === 'en' ? 'en' : 'fr', settings: houseSettings ? houseSettings() : require('../../domains/settings/models/settingsModel').read(),
         })
         : { to, subject, text, ...(html ? { html } : {}) };
       const all = [...(message.attachments || []), ...own];
@@ -130,13 +130,13 @@ function createContext(id, {
   async function sendTemplate({
     stableKey, to, lang = 'fr', vars = {}, flags = {}, attachments, record: recordOf = null, key, onEnglishMissing = 'french', invitation = null,
   } = {}) {
-    const { pluginsOfTemplate } = require('../../utils/defaultEmailTemplatesRegistry');
+    const { pluginsOfTemplate } = require('../../domains/emails/utils/defaultEmailTemplatesRegistry');
     if (typeof stableKey !== 'string' || !pluginsOfTemplate(stableKey).includes(id)) throw new Error(`${prefix} mail.sendTemplate: ${stableKey} is not a template of this plugin`);
-    const template = (templates ? templates() : require('../../models/emailTemplatesModel')).findByStableKey(stableKey);
+    const template = (templates ? templates() : require('../../domains/emails/models/emailTemplatesModel')).findByStableKey(stableKey);
     if (!template) throw new Error(`${prefix} mail.sendTemplate: no stored template ${stableKey}`);
     if (!(template.enabled === true || Number(template.enabled) === 1)) return { sent: false, skipped: 'disabled' };
-    const settings = houseSettings ? houseSettings() : require('../../models/settingsModel').read();
-    const rendered = require('../../utils/outsideMailTemplates').renderOutsideMail(template, {
+    const settings = houseSettings ? houseSettings() : require('../../domains/settings/models/settingsModel').read();
+    const rendered = require('../../domains/emails/utils/outsideMailTemplates').renderOutsideMail(template, {
       lang, vars, flags, onEnglishMissing, settings,
     });
     if (rendered.englishMissing && onEnglishMissing === 'refuse') throw Object.assign(new Error('ENGLISH_VERSION_MISSING'), { code: 'ENGLISH_VERSION_MISSING' });
@@ -151,11 +151,11 @@ function createContext(id, {
     const sequenceKey = cancel ? confirmationMailKey : recordOf && recordOf.mailKey;
     const sentRows = invitationFacts && sequenceKey && typeof mailLogModule().sentCount === 'function' ? mailLogModule().sentCount(sequenceKey) : 0;
     const sequence = invitationFacts ? Math.max(sentRows, Math.floor((sentAt.getTime() - Date.UTC(2026, 0, 1)) / 1000)) : 0;
-    const icalEvent = invitationFacts ? require('../../utils/sessionInvitation').buildSessionInvitation({
+    const icalEvent = invitationFacts ? require('../../domains/reservations/utils/sessionInvitation').buildSessionInvitation({
       lang: rendered.lang,
       now: sentAt,
       settings,
-      fromAddress: require('../../utils/emailIdentity').resolveEmailIdentity(settings).fromEmail,
+      fromAddress: require('../../domains/emails/utils/emailIdentity').resolveEmailIdentity(settings).fromEmail,
       invitation: { sequence, ...invitationEvent },
       facts: { ...rendered.vars, ...rendered.flags },
       cancel: Boolean(cancel),
@@ -700,7 +700,7 @@ function createContext(id, {
     pushChannel({ key, label, shared = false } = {}) {
       if (!PUSH_CHANNEL_KEY.test(String(key || ''))) throw new Error(`${prefix} a push channel needs a key like "my-channel"`);
       if (!label || typeof label !== 'string') throw new Error(`${prefix} push channel "${key}" needs a label`);
-      const { CORE_PUSH_CHANNELS } = require('../../utils/pushChannels');
+      const { CORE_PUSH_CHANNELS } = require('../../domains/emails/utils/pushChannels');
       if (CORE_PUSH_CHANNELS.some((c) => c.key === key)) throw new Error(`${prefix} the push channel "${key}" is already declared`);
       const declared = registry.all().flatMap((r) => (r.pushChannels || []).filter((c) => c.key === key));
       if (declared.length && !(shared === true && declared.every((c) => c.shared === true && c.label === label))) {
@@ -774,11 +774,11 @@ function createContext(id, {
     // when `versionId` is not the current version.
     terms: Object.freeze({
       current(activity) {
-        const v = require('../../models/termsModel').getCurrent(activity);
+        const v = require('../../domains/settings/models/termsModel').getCurrent(activity);
         return v ? { id: v.id, version: v.version, publishedAt: v.publishedAt } : null;
       },
-      requireAccepted: (input) => require('../../utils/termsAcceptance').requireAccepted(input),
-      accept: (input) => require('../../utils/termsAcceptance').accept({ ...input, pluginId: id }),
+      requireAccepted: (input) => require('../../domains/settings/utils/termsAcceptance').requireAccepted(input),
+      accept: (input) => require('../../domains/settings/utils/termsAcceptance').accept({ ...input, pluginId: id }),
     }),
     // specs/plugins/plugins-phase-4-registry.md rule 15 — the plugin's own directory, kept across updates,
     // removed only by « Effacer aussi ses données ». Created on first read.

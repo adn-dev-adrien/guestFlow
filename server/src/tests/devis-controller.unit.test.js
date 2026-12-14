@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const devisController = require('../controllers/devisController');
+const devisController = require('../domains/devis/controllers/devisController');
 
 // Stubbed Google sync so the conversion hook never touches the real singleton (and its DB).
 const googleSyncCalls = [];

@@ -30,8 +30,8 @@ au moment du check-in :
 
 - le **petit déjeuner** (option `autoOptionType = 'breakfast'`, carte `once_per_day`, `per_person_per_night`) —
   facturé aux **moments** servis (`quantity = occurrences`, `billedUnits = occurrences × personnes`,
-  [pricing.js](../../server/src/utils/pricing.js) branche `showsPlanningCard`) et **préparé** à partir de
-  ces mêmes occurrences ([breakfastModel.js](../../server/src/models/breakfastModel.js)) ;
+  [pricing.js](../../server/src/domains/pricing/utils/pricing.js) branche `showsPlanningCard`) et **préparé** à partir de
+  ces mêmes occurrences ([breakfastModel.js](../../server/src/domains/catalogue/models/breakfastModel.js)) ;
 - la **restauration** (catégorie « Restauration » : *Le repas des trappeurs*, planches apéro —
   [option-categories.md](../options/option-categories.md)).
 
@@ -43,7 +43,7 @@ Deux pièges découverts pendant l'étude, traités ici :
 
 - `commitArrivalSas` écrit les compteurs de composition du petit déjeuner **à 0** quand la page n'a pas
   tourné, et les valeurs par défaut (viennoiseries = nb de personnes, ½ baguette/pers.) ne s'appliquent
-  plus une fois `arrivalSasDoneAt` posé ([breakfastModel.js](../../server/src/models/breakfastModel.js)) :
+  plus une fois `arrivalSasDoneAt` posé ([breakfastModel.js](../../server/src/domains/catalogue/models/breakfastModel.js)) :
   un petit déjeuner vendu au SAS arriverait en cuisine « 0 partout » ;
 - toute l'activation d'option est sous le garde `complementPaid !== 1`, donc une vente sur un
   complément **déjà encaissé** était purement et simplement perdue.
@@ -242,12 +242,12 @@ Rule added 2026-11-03 (audit R21-A1):
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `server/src/utils/cardOccurrences.js` | C | Jumeau serveur de `client/src/utils/cardOccurrences.js` : jours du séjour, créneaux d'une option à carte, règle de présence (+ retiming du petit déjeuner du matin de départ), **grille des moments candidats**, normalisation des occurrences. |
-| `server/src/utils/` | `server/src/utils/sasOptionSale.js` | C | Pur : tarification d'une vente SAS (`priceOptionSale`, exactement l'arithmétique du moteur), construction de l'offre d'une option (`buildOptionOffer`), assemblage des deux étapes (`buildSasSaleOffers`), défauts de composition du petit déjeuner. |
-| `server/src/utils/` | `server/src/utils/welcomePack.js` | T | Réutilise les helpers extraits (jours du séjour, présence) au lieu de ses copies locales — comportement inchangé. |
-| `server/src/utils/` | `server/src/plugins/sas/sasAudit.js` | T | Nouveau champ d'historique « Prestations vendues au check-in ». |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `resolveSasOptionSales` (intention → lignes tarifées, prix par logement, options de la fiche protégées) ; `listSasArrivalOptionLines` (historique) ; `captureArrivalExtrasBaseline` (capture sans garde de date) ; `commitArrivalSas` accepte `soldOptions` : écriture remplaçante des lignes vendues (avec `cardOccurrences`), delta du complément, et routage fin de séjour quand le complément est gelé. |
-| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas` expose `sasSales` (offre petit déjeuner + catalogue restauration) via `optionsModel.listForProperty` ; `commitArrival` transmet `soldOptions` ; le snapshot d'historique inclut les prestations vendues. |
+| `utils/` | `server/src/domains/reservations/utils/cardOccurrences.js` | C | Jumeau serveur de `client/src/utils/cardOccurrences.js` : jours du séjour, créneaux d'une option à carte, règle de présence (+ retiming du petit déjeuner du matin de départ), **grille des moments candidats**, normalisation des occurrences. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/sasOptionSale.js` | C | Pur : tarification d'une vente SAS (`priceOptionSale`, exactement l'arithmétique du moteur), construction de l'offre d'une option (`buildOptionOffer`), assemblage des deux étapes (`buildSasSaleOffers`), défauts de composition du petit déjeuner. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/welcomePack.js` | T | Réutilise les helpers extraits (jours du séjour, présence) au lieu de ses copies locales — comportement inchangé. |
+| `server/src/domains/reservations/utils/` | `server/src/plugins/sas/sasAudit.js` | T | Nouveau champ d'historique « Prestations vendues au check-in ». |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `resolveSasOptionSales` (intention → lignes tarifées, prix par logement, options de la fiche protégées) ; `listSasArrivalOptionLines` (historique) ; `captureArrivalExtrasBaseline` (capture sans garde de date) ; `commitArrivalSas` accepte `soldOptions` : écriture remplaçante des lignes vendues (avec `cardOccurrences`), delta du complément, et routage fin de séjour quand le complément est gelé. |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas` expose `sasSales` (offre petit déjeuner + catalogue restauration) via `optionsModel.listForProperty` ; `commitArrival` transmet `soldOptions` ; le snapshot d'historique inclut les prestations vendues. |
 | `server/src/database.js` | — | — | **Aucune migration** : `reservation_options.cardOccurrences`, `inComplement`, `sasArrivalOrigin` et `arrivalExtrasBaseline` existent déjà. |
 
 ### 4.2 Client side (`client/src/`)
@@ -257,7 +257,7 @@ Rule added 2026-11-03 (audit R21-A1):
 | `client/src/components/` | `client/src/components/OccurrenceGrid.jsx` | C | **Composant générique** : la grille de moments (une ligne par jour, un chip par créneau) + l'éditeur d'heures optionnel + la légende de quantité. Extrait de `OptionRow` pour être partagé fiche ↔ SAS. |
 | `client/src/components/` | `client/src/components/reservation/OptionRow.jsx` | T | `OptionCardOccurrences` garde sa logique de formulaire et délègue le rendu à `OccurrenceGrid` (aucun changement visuel). |
 | `client/src/components/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | 4 nouvelles pages (`breakfastSale`, `breakfastMornings`, `cateringAsk`, `cateringItems`), l'état des ventes, la composition enchaînée + ses défauts, les lignes d'aperçu du récap, `soldOptions` dans le commit, et la ré-ouverture pré-remplie. **2026-08-30** : `cateringPicked` (`{ [optionId]: bool }`) porte l'intention d'une option à carte sur `cateringItems` — l'interrupteur de la ligne, ce que la grille de moments seule ne pouvait pas exprimer (rule 7bis) ; éteint, il vide `cateringGrids[optionId]`. |
-| `services/` | `client/src/api.js` | — | Inchangé : `commitArrivalSas` passe l'objet payload tel quel. |
+| `services/` | `client/src/services/reservationsApi.js` | — | Inchangé : `commitArrivalSas` passe l'objet payload tel quel. |
 
 **Component reuse declaration (mandatory):**
 

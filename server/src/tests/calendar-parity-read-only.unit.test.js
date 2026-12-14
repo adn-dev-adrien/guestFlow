@@ -29,10 +29,10 @@ const TEMPLATE_ID = db.prepare('SELECT id FROM email_templates ORDER BY id LIMIT
 const app = express();
 app.use(express.json());
 app.use((req, _res, next) => { req.user = { id: 1, roles: ['admin'] }; next(); });
-app.use('/api/reservations', require('../routes/reservations'));
-app.use('/api/payments', require('../routes/payments'));
-app.use('/api/emails', require('../routes/emails'));
-app.use('/api/dashboard', require('../routes/dashboard'));
+app.use('/api/reservations', require('../domains/reservations/routes/reservations'));
+app.use('/api/payments', require('../domains/payments/routes/payments'));
+app.use('/api/emails', require('../domains/emails/routes/emails'));
+app.use('/api/dashboard', require('../domains/dashboard/routes/dashboard'));
 // The SAS routes belong to a plugin: its controller is mounted here the way the plugin registers it.
 for (const [suffix, handler] of [['arrival', 'commitArrival'], ['arrival/preview', 'previewArrival'], ['departure', 'commitDeparture'], ['departure/preview', 'previewDeparture']]) {
   app.post(`/api/reservations/:id/sas/${suffix}`, sasHandler(handler));
@@ -112,7 +112,7 @@ test('rule 25 — a cancelled stay keeps the writes its history needs: a refund,
 });
 
 test('rule 25 — the payment service itself refuses a link or a request on a duplicate or a cancelled stay, whoever calls it', async () => {
-  const service = require('../utils/paymentRequestService');
+  const service = require('../domains/payments/utils/paymentRequestService');
   const deps = { database: db, paymentLinksModel: {}, resolveAmountCents: () => 1000, provider: { createLink() { throw new Error('provider must not be called'); } }, sendTemplate() { throw new Error('no mail'); } };
   for (const [id, code] of [[1, 'RESERVATION_SUPERSEDED'], [2, 'RESERVATION_CANCELLED']]) {
     await assert.rejects(() => service.ensurePaymentLink(deps, id, 'balance'), (e) => e.httpStatus === 409 && e.error === code);

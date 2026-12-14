@@ -9,14 +9,14 @@ const path = require('path');
 const express = require('express');
 const Database = require('better-sqlite3');
 
-const { PLUGIN_CATALOG, PLUGIN_IDS, SEEDED_ON_EXISTING_IDS, findPlugin } = require('../constants/plugins');
+const { PLUGIN_CATALOG, PLUGIN_IDS, SEEDED_ON_EXISTING_IDS, findPlugin } = require('../plugins/hostSupport/plugins');
 const { listPlugins, skipWithout } = require('../plugins/sdk/testing');
-const { ensurePluginsTable, seedBuiltinPlugins, SEED_MIGRATION } = require('../utils/pluginsSchema');
-const pluginsModel = require('../models/pluginsModel');
-const { createController } = require('../controllers/pluginsController');
+const { ensurePluginsTable, seedBuiltinPlugins, SEED_MIGRATION } = require('../plugins/hostSupport/pluginsSchema');
+const pluginsModel = require('../domains/settings/models/pluginsModel');
+const { createController } = require('../domains/settings/controllers/pluginsController');
 const requirePlugin = require('../middleware/requirePlugin');
-const { whenPluginActive } = require('../utils/pluginScheduling');
-const authController = require('../controllers/authController');
+const { whenPluginActive } = require('../plugins/hostSupport/pluginScheduling');
+const authController = require('../domains/settings/controllers/authController');
 
 function freshDb() {
   const db = new Database(':memory:');
@@ -245,7 +245,7 @@ test('online payment: an open payment link blocks deactivate and uninstall', { s
 // provider: it blocks like a withdrawn one; once paid (markPaid clears the marker) it no longer does.
 test('online payment: a lapsed link still owed at the provider blocks deactivate and uninstall until it is paid', { skip: skipWithout(['online-payment']) }, () => {
   const { db, call } = setup();
-  const linksDdl = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8').match(/CREATE TABLE IF NOT EXISTS payment_links \([\s\S]*?\n {2}\);/)[0];
+  const linksDdl = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8').match(/CREATE TABLE IF NOT EXISTS "?payment_links"?[\s\S]*?\n\s*\);/)[0];
   db.exec(`DROP TABLE payment_links; ${linksDdl}`);
   call('install', 'online-payment');
   db.prepare("INSERT INTO payment_links (id, reservationId, type, status, providerLinkId, remoteCancelPendingAt) VALUES (1, 5, 'deposit', 'expired', 'pl_1', '2026-11-03T20:00:00Z')").run();
@@ -255,7 +255,7 @@ test('online payment: a lapsed link still owed at the provider blocks deactivate
     assert.equal(res.body.code, 'LINKS_PENDING_DEACTIVATION');
     assert.equal(res.body.message, '1 lien retiré ou expiré encore actif chez le prestataire : désactivation en cours, réessayer plus tard.');
   }
-  assert.equal(require('../models/paymentLinksModel').buildModel(db).markPaid(1, { providerPaymentId: 'pay_1' }).flipped, true);
+  assert.equal(require('../domains/payments/models/paymentLinksModel').buildModel(db).markPaid(1, { providerPaymentId: 'pay_1' }).flipped, true);
   assert.equal(call('deactivate', 'online-payment').body.state, 'inactive');
 });
 
@@ -264,7 +264,7 @@ test('online payment: a lapsed link still owed at the provider blocks deactivate
 // look blocks like the marker; once taken (lastLookAt cleared) nothing does.
 test('online payment: a pending last look blocks deactivate and uninstall until it is taken', { skip: skipWithout(['online-payment']) }, () => {
   const { db, call } = setup();
-  const linksDdl = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8').match(/CREATE TABLE IF NOT EXISTS payment_links \([\s\S]*?\n {2}\);/)[0];
+  const linksDdl = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8').match(/CREATE TABLE IF NOT EXISTS "?payment_links"?[\s\S]*?\n\s*\);/)[0];
   db.exec(`DROP TABLE payment_links; ${linksDdl}`);
   call('install', 'online-payment');
   db.prepare("INSERT INTO payment_links (id, reservationId, type, status, providerLinkId, lastLookAt) VALUES (1, 5, 'deposit', 'expired', 'pl_1', '2026-11-03T21:00:00Z'), (2, 5, 'balance', 'expired', 'pl_2', '2026-11-03T21:05:00Z')").run();
@@ -284,7 +284,7 @@ test('online payment: a pending last look blocks deactivate and uninstall until 
 // after the deactivation too: it blocks until taken; a link withdrawn for another reason owes none.
 test('online payment: the last look of a link withdrawn for taken dates blocks too', { skip: skipWithout(['online-payment']) }, () => {
   const { db, call } = setup();
-  const linksDdl = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8').match(/CREATE TABLE IF NOT EXISTS payment_links \([\s\S]*?\n {2}\);/)[0];
+  const linksDdl = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8').match(/CREATE TABLE IF NOT EXISTS "?payment_links"?[\s\S]*?\n\s*\);/)[0];
   db.exec(`DROP TABLE payment_links; ${linksDdl}`);
   call('install', 'online-payment');
   // date-literal-ok: the guard only asks whether a last look is owed, never when
@@ -378,7 +378,7 @@ test('the plugin mounts and routes are wired in the server', () => {
   assert.ok(!index.includes("'/api/neat'"));
   // specs/plugins/plugins-phase-3a-online-payment.md rules 5, 11 — the payment links are the core's, refused
   // without a provider; Qonto's own routes come from its plugin.
-  assert.ok(index.includes("app.use('/api/payments', require('./routes/payments'))"));
+  assert.ok(index.includes("app.use('/api/payments', require('./domains/payments/routes/payments'))"));
   // specs/plugins/plugins-phase-2-hosts.md rule 23 — the whole /public/v1 tree comes from plugin modules,
   // mounted in list order: gate-access before website-booking.
   assert.ok(!/app\.use\('\/public\/v1', (requirePlugin|require\()/.test(index), 'no core /public/v1 tree');
@@ -391,11 +391,11 @@ test('the plugin mounts and routes are wired in the server', () => {
   assert.ok(index.includes('pluginLoader.mountApi(app)'));
   // specs/plugins/plugins-phase-2-hosts.md rule 19 — the export's routes left for its plugin module; the
   // compensations stay core, ungated.
-  assert.doesNotMatch(read('routes/accounting.js'), /'\/sales|'\/platforms|platform-accounts|requirePlugin/);
-  assert.match(read('routes/accounting.js'), /router\.get\('\/cancellation-compensations', compensationsController\.list\)/);
+  assert.doesNotMatch(read('domains/finance/routes/accounting.js'), /'\/sales|'\/platforms|platform-accounts|requirePlugin/);
+  assert.match(read('domains/finance/routes/accounting.js'), /router\.get\('\/cancellation-compensations', compensationsController\.list\)/);
   // The SAS routes moved into the `sas` module (specs/plugins/plugins-phase-2-hosts.md rule 8).
-  assert.doesNotMatch(read('routes/reservations.js'), /'\/:id\/sas/);
-  assert.doesNotMatch(read('routes/planning.js'), /resource-cards/);
+  assert.doesNotMatch(read('domains/reservations/routes/reservations.js'), /'\/:id\/sas/);
+  assert.doesNotMatch(read('domains/calendar/routes/planning.js'), /resource-cards/);
 });
 
 // ---------- jobs and direct calls (rule 15) ----------
@@ -442,6 +442,6 @@ test('login and me carry the active plugin ids', () => {
 // ---------- money never moves (rule 7) ----------
 
 test('the pricing engine never reads plugin states', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'utils', 'pricing.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'domains', 'pricing', 'utils', 'pricing.js'), 'utf8');
   assert.doesNotMatch(src, /pluginsModel|constants\/plugins|requirePlugin/);
 });

@@ -6,9 +6,9 @@ const assert = require('node:assert/strict');
 // divides by the nights of the stays that carry an amount; the stays with 0 € on the books are named
 // (mega review #5, M1: Gîte October 29 % for 5 distinct nights out of 31).
 const { freshDb, insert, THIS_YEAR } = require('./financeDashboardFixture');
-const occupancy = require('../utils/financeOccupancy');
-const pace = require('../utils/bookingPace');
-const { buildInsights } = require('../utils/financeInsights');
+const occupancy = require('../domains/finance/utils/financeOccupancy');
+const pace = require('../domains/finance/utils/bookingPace');
+const { buildInsights } = require('../domains/finance/utils/financeInsights');
 
 const Y = THIS_YEAR - 1;
 

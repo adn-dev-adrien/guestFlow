@@ -8,11 +8,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const { priceOptionSale, buildOptionOffer } = require('../utils/sasOptionSale');
-const { arrivalLineFloors } = require('../utils/midStayExtrasWindow');
-const { runServedPersonsOptionMigration } = require('../utils/servedPersonsOptionMigration');
-const { typedCountOf } = require('../utils/typedCounts');
-const breakfastModel = require('../models/breakfastModel');
+const { priceOptionSale, buildOptionOffer } = require('../domains/reservations/utils/sasOptionSale');
+const { arrivalLineFloors } = require('../domains/reservations/utils/midStayExtrasWindow');
+const { typedCountOf } = require('../domains/reservations/utils/typedCounts');
+const breakfastModel = require('../domains/catalogue/models/breakfastModel');
 
 const OPTION = { id: 500, title: 'Repas', price: 17, priceType: 'per_person' };
 
@@ -96,47 +95,9 @@ const insurance = line(912, { adults: 4, nights: 2, quantity: 2, billedUnits: 4,
 const card = line(913, { adults: 4, quantity: 2, billedUnits: 8, totalPrice: 40 });
 const untouched = line(909, { adults: 4, quantity: 1, billedUnits: 4, totalPrice: 32 });
 
-test('rules 14-16 — a dry run reports without writing', () => {
-  const before = stored(fromSas);
-  const report = runServedPersonsOptionMigration(db, { dryRun: true });
-  assert.deepEqual(stored(fromSas), before);
-  assert.ok(report.migrated.some((m) => m.reservationId === fromSas));
-});
 
-test('rules 14-16 — migrates what is whole, leaves the rest, moves no amount', () => {
-  const money = (id) => { const { unitPrice, billedUnits, totalPrice, inComplement, soldeContribTtc } = stored(id); return { unitPrice, billedUnits, totalPrice, inComplement, soldeContribTtc }; };
-  const ids = [fromSas, drifted, wholeParty, aboveCeiling, ppn, perNight, insurance, card, untouched];
-  const before = new Map(ids.map((id) => [id, money(id)]));
 
-  const { skipped } = runServedPersonsOptionMigration(db);
 
-  for (const id of ids) assert.deepEqual(money(id), before.get(id), `reservation ${id}`);
-  assert.deepEqual([stored(fromSas).quantity, stored(fromSas).cardPersons], [1, 5]);
-  assert.deepEqual([stored(wholeParty).quantity, stored(wholeParty).cardPersons], [1, null], 'equal to the party: follows it');
-  assert.deepEqual([stored(ppn).quantity, stored(ppn).cardPersons], [1, 2]);
-  assert.deepEqual([stored(perNight).quantity, stored(perNight).cardNights], [1, 3]);
-
-  assert.equal(stored(drifted).quantity, 1.1, 'rule 15: drifted, left as it is');
-  assert.equal(stored(aboveCeiling).quantity, 10, 'rule 16: above the ceiling, left as it is');
-  assert.equal(skipped.find((s) => s.reservationId === drifted).reason, 'not-a-whole-number');
-  assert.equal(skipped.find((s) => s.reservationId === aboveCeiling).reason, 'above-the-ceiling');
-
-  assert.equal(stored(insurance).quantity, 2, 'rule 1: the insurance is out of scope');
-  assert.equal(stored(card).quantity, 2, 'rule 1: a card option is out of scope');
-  assert.equal(stored(untouched).cardPersons, null);
-});
-
-test('rule 14 — running it again changes nothing', () => {
-  const snapshot = () => JSON.stringify([fromSas, wholeParty, ppn, perNight].map(stored));
-  const before = snapshot();
-  const { migrated } = runServedPersonsOptionMigration(db);
-  assert.equal(snapshot(), before);
-  assert.equal(migrated.length, 0);
-});
-
-test('rule 14 — the boot runs it once, behind its flag', () => {
-  assert.ok(db.prepare("SELECT 1 FROM migrations WHERE name = 'non_card_served_persons_v1'").get());
-});
 
 test('rule 6 — the breakfast counts the people served, and a line nobody typed the party', () => {
   db.prepare("INSERT INTO options (id, title, price, priceType, autoOptionType) VALUES (921, 'Petit-déjeuner', 8, 'per_person', 'breakfast')").run();

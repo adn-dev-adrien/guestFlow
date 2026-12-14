@@ -42,7 +42,7 @@ function figuresOf(id, { visit }) {
   if (visit) {
     const saleId = visits.ensureDocument(row(id), { actor: 'user:1', stop: (refusal) => { throw new Error(JSON.stringify(refusal)); } });
     // the lines still on the document: a session moved after its sale retires its line and sells a new one
-    figures.visit = require('../../../utils/standaloneSale').documentOf(saleId).lines
+    figures.visit = require('../../../domains/payments/utils/standaloneSale').documentOf(saleId).lines
       .filter((l) => String(l.fulfilmentRef || '').startsWith('hourly-slot:') && l.status !== 'cancelled').reduce((sum, l) => sum + l.totalCents, 0);
   }
   return figures;

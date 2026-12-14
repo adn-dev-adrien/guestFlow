@@ -4,10 +4,10 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, vi } from 'vitest';
 
-vi.mock('../../../api', () => ({ default: { getLinenShortageAlert: vi.fn() } }));
+vi.mock('../../../services/dashboardApi', () => ({ dashboardApi: { getLinenShortageAlert: vi.fn() } }));
 vi.mock('../../../components/AttentionCard', () => ({ default: ({ children }) => <div>{children}</div> }));
 
-import api from '../../../api';
+import { dashboardApi } from '../../../services/dashboardApi';
 import LinenShortageAlert from '../LinenShortageAlert';
 
 const payload = (over = {}) => ({
@@ -30,7 +30,7 @@ const lineOf = async () => {
 };
 
 test('specs/linen/linen-laundry-days.md rule 18: the first spell reads « du mer. 24 au lun. 29 juin » — both dates in one format, the last day of the shortage', async () => {
-  api.getLinenShortageAlert.mockResolvedValue(payload());
+  dashboardApi.getLinenShortageAlert.mockResolvedValue(payload());
   renderAlert();
   const line = await lineOf();
   expect(line).toHaveTextContent("jusqu'à 2 manquants");
@@ -39,26 +39,26 @@ test('specs/linen/linen-laundry-days.md rule 18: the first spell reads « du mer
 });
 
 test('specs/linen/linen-laundry-days.md rule 18: a spell across two months names both', async () => {
-  api.getLinenShortageAlert.mockResolvedValue(payload({ firstShortageDate: '2026-06-29', lastShortageDate: '2026-07-02' }));
+  dashboardApi.getLinenShortageAlert.mockResolvedValue(payload({ firstShortageDate: '2026-06-29', lastShortageDate: '2026-07-02' }));
   renderAlert();
   expect(await lineOf()).toHaveTextContent('du lun. 29 juin au jeu. 2 juil.');
 });
 
 test('specs/linen/linen-laundry-days.md rule 18: a one-day spell reads « le … »', async () => {
-  api.getLinenShortageAlert.mockResolvedValue(payload({ lastShortageDate: '2026-06-24' }));
+  dashboardApi.getLinenShortageAlert.mockResolvedValue(payload({ lastShortageDate: '2026-06-24' }));
   renderAlert();
   expect(await lineOf()).toHaveTextContent('le mer. 24 juin');
 });
 
 test('specs/linen/linen-laundry-days.md rule 18: a later spell is announced next to the first', async () => {
-  api.getLinenShortageAlert.mockResolvedValue(payload({ laterShortage: true }));
+  dashboardApi.getLinenShortageAlert.mockResolvedValue(payload({ laterShortage: true }));
   renderAlert();
   const line = await lineOf();
   expect(line).toHaveTextContent('du mer. 24 au lun. 29 juin · puis d’autres périodes');
 });
 
 test('specs/linen/linen-laundry-days.md rule 18: while the first spell runs at the horizon (no last day) it reads « à partir du … »', async () => {
-  api.getLinenShortageAlert.mockResolvedValue(payload({ lastShortageDate: null }));
+  dashboardApi.getLinenShortageAlert.mockResolvedValue(payload({ lastShortageDate: null }));
   renderAlert();
   const line = await lineOf();
   expect(line).toHaveTextContent('à partir du mer. 24 juin');

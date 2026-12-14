@@ -6,8 +6,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 require('../database');
-const optionsController = require('../controllers/optionsController');
-const sales = require('../models/standaloneSalesModel');
+const optionsController = require('../domains/catalogue/controllers/optionsController');
+const sales = require('../domains/payments/models/standaloneSalesModel');
 
 const res = () => ({ statusCode: 200, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } });
 

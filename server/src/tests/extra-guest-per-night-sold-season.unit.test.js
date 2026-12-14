@@ -2,7 +2,7 @@
 // a sold reservation replays the season it was sold under, not the live season price.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calculateReservationQuote } = require('../utils/pricing');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { pricingAuditDb, STAY, storedNights } = require('./pricingAuditFixture');
 
 const ARGS = { platform: 'direct', adults: 3, startDate: '2026-05-10', endDate: '2026-05-13' };

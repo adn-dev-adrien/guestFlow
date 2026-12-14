@@ -6,12 +6,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { ensurePluginsTable } = require('../utils/pluginsSchema');
-const pluginsModel = require('../models/pluginsModel');
-const { createController } = require('../controllers/pluginsController');
+const { ensurePluginsTable } = require('../plugins/hostSupport/pluginsSchema');
+const pluginsModel = require('../domains/settings/models/pluginsModel');
+const { createController } = require('../domains/settings/controllers/pluginsController');
 const { skipWithout } = require('../plugins/sdk/testing');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const ID = 'domain-privatization';
 const inDays = (d) => addDaysToIsoDate(todayIso(), d);

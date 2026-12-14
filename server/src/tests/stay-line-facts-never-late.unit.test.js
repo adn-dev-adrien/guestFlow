@@ -11,7 +11,7 @@ const {
 } = require('./moneyLedgerFixture');
 
 const dirty = (id) => db.prepare('SELECT COUNT(*) AS n FROM payment_allocations_dirty WHERE reservationId = ?').get(id).n;
-const lineFacts = (id) => require('../models/ports/stayRepository').create(db).lineFacts(id);
+const lineFacts = (id) => require('../domains/reservations/ports/stayRepository').create(db).lineFacts(id);
 
 test('D5-6 — a payment taken back behind the hooks: the line facts no longer carry it, and the mark is gone', () => {
   const { id } = fiche(NO_ACOMPTE, 'direct', { customOptions: [forced(50)] });

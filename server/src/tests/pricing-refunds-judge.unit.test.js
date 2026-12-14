@@ -3,10 +3,10 @@
 // to take a mark back below the refunds already given (specs/payments/reservation-refunds.md rule 52), the projected split being injected by the caller.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const judge = require('../utils/pricing/refunds/judge');
-const legacy = require('../utils/refunds');
-const guard = require('../utils/refundUntickGuard');
-const { refundable } = require('../utils/pricing/refunds/refundable');
+const judge = require('../domains/pricing/utils/pricing/refunds/judge');
+const legacy = require('../domains/finance/utils/refunds');
+const guard = require('../domains/finance/utils/refundUntickGuard');
+const { refundable } = require('../domains/pricing/utils/pricing/refunds/refundable');
 
 const { validateRefundPayload, deletionRefusal, cancellationHadBookMoney, untickRefusal, lastBookPaymentDateOf } = judge;
 

@@ -1,6 +1,6 @@
 // Shared fixtures of the article-family suites (specs/pricing/pricing-components.md §3 rules 47, 57): catalogue rows, a stay
 // context and a one-call pricing helper. Not a test file.
-const { makeArticle } = require('../utils/pricing/articles');
+const { makeArticle } = require('../domains/pricing/utils/pricing/articles');
 
 const STAY = { persons: 4, nights: 3, maxGuests: 6, isDirectBooking: true, cancellationInsuranceBase: 500 };
 

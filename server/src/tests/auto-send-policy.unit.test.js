@@ -11,7 +11,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 
-const { templateAutoSends, stableKeyAutoSends, anyTemplateAutoSends } = require('../utils/autoSendPolicy');
+const { templateAutoSends, stableKeyAutoSends, anyTemplateAutoSends } = require('../domains/emails/utils/autoSendPolicy');
 
 test('an enabled « auto » template sends by itself', () => {
   assert.equal(templateAutoSends({ enabled: 1, sendMode: 'auto' }), true);

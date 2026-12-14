@@ -406,15 +406,15 @@ neither.
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: `options.countsAsBedLinen INTEGER NOT NULL DEFAULT 0`; `options.countsAsBathroomLinen INTEGER NOT NULL DEFAULT 0` (§3.5.bis); `app_settings.laundryWeekday INTEGER NOT NULL DEFAULT 2`. |
-| `server/src/models/optionsModel.js` | `server/src/models/optionsModel.js` | T | Reads/writes `countsAsBedLinen` + `countsAsBathroomLinen`. `getById`, `list`, `create`, `update` include both; `update` accepts both in the payload. |
-| `server/src/models/settingsModel.js` | `server/src/models/settingsModel.js` | T | Adds `laundryWeekday` to `COLUMNS` (plain integer, no encryption, no mask). |
+| `server/src/domains/catalogue/models/optionsModel.js` | `server/src/domains/catalogue/models/optionsModel.js` | T | Reads/writes `countsAsBedLinen` + `countsAsBathroomLinen`. `getById`, `list`, `create`, `update` include both; `update` accepts both in the payload. |
+| `server/src/domains/settings/models/settingsModel.js` | `server/src/domains/settings/models/settingsModel.js` | T | Adds `laundryWeekday` to `COLUMNS` (plain integer, no encryption, no mask). |
 | `server/src/plugins/linen/laundryModel.js` | `server/src/plugins/linen/laundryModel.js` | C | Pure aggregation queries: `dropOffForWindow(startExclusive, endInclusive)` → `{ singleBeds, doubleBeds, babyBeds }` (joins reservations + reservation_options + options on `countsAsBedLinen = 1`); `dropOffBathroomForWindow(startExclusive, endInclusive)` → `{ largeTowels, smallTowels }` (same window/devis filter; SUM `adults + teens + children`; EXISTS on `countsAsBathroomLinen = 1`). |
 | `server/src/plugins/linen/laundryWindow.js` | `server/src/plugins/linen/laundryWindow.js` | C | Pure date helpers: `findLaundryDaysInRange(fromIso, toIso, weekday)` → ISO date list; `prevLaundryDay(isoDate)` → ISO date 7 days earlier. Unit-testable, no DB. |
 | `server/src/plugins/linen/planningController.js` | `server/src/plugins/linen/planningController.js` | C | New controller. Action `laundrySummary(req, res)` — reads `from`, `to` query params, the `laundryWeekday` from settings, iterates the laundry days in range, queries `laundryModel.dropOffForWindow` for both each laundry day AND its `prev` day (for pick-up). Returns the payload. |
-| `server/src/routes/planning.js` | `server/src/routes/planning.js` | C | New file. Mounts `GET /api/planning/laundry`. Uses `requireAuth`. |
+| `server/src/domains/calendar/routes/planning.js` | `server/src/domains/calendar/routes/planning.js` | C | New file. Mounts `GET /api/planning/laundry`. Uses `requireAuth`. |
 | `server/src/index.js` | `server/src/index.js` | T | Wires the new router. |
-| `server/src/utils/bedLinenSeed.js` | `server/src/utils/bedLinenSeed.js` | C | **Follow-up §4.4**. Boot-time seed of the default "Linge de lit" option. Three branches: idempotent skip if the typed row already exists; **promote in place** if a row already carries `countsAsBedLinen=1` without `autoOptionType` (keeps title/price/description, only adds the type marker so the row becomes undeletable); fresh insert otherwise. |
-| `server/src/utils/bathroomLinenSeed.js` | `server/src/utils/bathroomLinenSeed.js` | C | **§3.5.bis follow-up**. Strict mirror of the bed-linen seed for the "Linge de toilette" option (`autoOptionType = 'bathroom_linen'`, same three branches: skip / promote in place / fresh insert). Independent of the bed-linen seed (each only checks its own flag). |
+| `server/src/domains/catalogue/models/bedLinenSeed.js` | `server/src/domains/catalogue/models/bedLinenSeed.js` | C | **Follow-up §4.4**. Boot-time seed of the default "Linge de lit" option. Three branches: idempotent skip if the typed row already exists; **promote in place** if a row already carries `countsAsBedLinen=1` without `autoOptionType` (keeps title/price/description, only adds the type marker so the row becomes undeletable); fresh insert otherwise. |
+| `server/src/domains/catalogue/models/bathroomLinenSeed.js` | `server/src/domains/catalogue/models/bathroomLinenSeed.js` | C | **§3.5.bis follow-up**. Strict mirror of the bed-linen seed for the "Linge de toilette" option (`autoOptionType = 'bathroom_linen'`, same three branches: skip / promote in place / fresh insert). Independent of the bed-linen seed (each only checks its own flag). |
 | `server/src/tests/` | `server/src/plugins/linen/tests/laundry-window.unit.test.js` | C | Pure helpers: weekday math, range iteration, edge of month / year, DST-safe ISO arithmetic. |
 | `server/src/tests/` | `server/src/plugins/linen/tests/laundry-model.unit.test.js` | C | In-memory DB. Covers: only flagged options count; offered flag ignored; quantity ignored; multiple flagged options on one reservation count once; kind='devis' excluded; window half-openness (`(start, end]`); empty results return zeros. |
 | `server/src/tests/` | `server/src/plugins/linen/tests/planning-laundry-controller.unit.test.js` | C | Fake models. Covers: drop-off and pick-up per laundry day in range; weekday change in settings is honoured; empty days are still listed with zero (the client filters the no-op cards, not the controller — keeps the contract uniform). |
@@ -422,11 +422,11 @@ neither.
 | `server/src/tests/` | `server/src/tests/bathroom-linen-seed.unit.test.js` | C | **§3.5.bis follow-up**. 7 cases: mirror of the bed-linen-seed suite, plus a dedicated test confirming the two seeds do NOT conflict (a prod that adopted only the bed flag still gets the bathroom seed). |
 
 **Notes:**
-- `server/src/routes/planning.js` is new. The current `/api/reservations` endpoint is **not**
+- `server/src/domains/calendar/routes/planning.js` is new. The current `/api/reservations` endpoint is **not**
   extended — the laundry summary is a different bounded context (aggregates) and
   a different response shape. Mixing it would make the planning route messy.
 - No new dependency. Date arithmetic uses native `Date` + ISO strings, same as
-  `server/src/utils/occupancy.js`.
+  `server/src/domains/reservations/utils/occupancy.js`.
 - The `enforceRoleAccess` middleware already gates everything under `/api/*`. No
   changes needed; the route inherits the default admin policy. Accountants don't
   need this — out of scope (they don't see Planning either).
@@ -435,7 +435,7 @@ neither.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `client/src/api.js` | `client/src/api.js` | T | New helper `getLaundryPlanningSummary({ from, to })` → `GET /api/planning/laundry?from=…&to=…`. |
+| `client/src/services/calendarApi.js` | `client/src/services/calendarApi.js` | T | New helper `getLaundryPlanningSummary({ from, to })` → `GET /api/planning/laundry?from=…&to=…`. |
 | `client/src/pages/PlanningPage.jsx` | `client/src/pages/PlanningPage.jsx` | T | On `from/to` load, calls `api.getLaundryPlanningSummary` alongside the existing reservations fetch (`Promise.all`). Builds a `laundryByDate: Record<dateIso, { dropOff, pickUp }>` from the response. In the day-rendering loop (line ~720), conditionally renders `<LaundryDayCard data={laundryByDate[date]} />` under the day header. |
 | `client/src/plugins/linen/LaundryDayCard.jsx` | `client/src/plugins/linen/LaundryDayCard.jsx` | C | New feature-local component. Pure renderer: takes `{ dropOff, pickUp }` (both `{ singleBeds, doubleBeds, babyBeds }`). Returns `null` when both sides are zero (matches rule 13). Single MUI Card with two sub-blocks. Mobile-aware: stacks vertically on `xs`. |
 | ~~`client/src/components/OptionFormDialog.js`~~ | ~~`OptionFormDialog.js`~~ | T | Adds the `countsAsBedLinen` checkbox + helper text. Threads the boolean through the submit payload. |

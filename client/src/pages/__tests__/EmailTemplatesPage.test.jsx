@@ -13,11 +13,11 @@ import { MemoryRouter } from 'react-router';
 
 // Every plugin active (specs/plugins/plugins-phase-1-sdk.md rule 13 — the token picker lists plugin tokens).
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/emailsApi', () => ({
+  __esModule: true, emailsApi: {
     getEmailTemplates: vi.fn(),
-    getEmailTemplatesTimeline: vi.fn(), getEmailTemplate: vi.fn(),
+    getEmailTemplatesTimeline: vi.fn(),
+    getEmailTemplate: vi.fn(),
     describeTemplateWhen: vi.fn(),
     getEmailTemplateVariables: vi.fn(),
     createEmailTemplate: vi.fn(),
@@ -51,9 +51,11 @@ vi.mock('react-router', async (importOriginal) => {
   return { ...actual, useNavigate: () => navigate };
 });
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import { useAppDialogs } from '../../components/DialogProvider';
 import EmailTemplatesPage from '../EmailTemplatesPage';
+
+const api = { ...emailsApi };
 
 const dialogs = useAppDialogs();
 

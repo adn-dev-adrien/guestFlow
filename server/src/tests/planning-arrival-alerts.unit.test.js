@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { buildModel } = require('../models/planningAlertsModel');
-const { computePlanningAlerts } = require('../utils/planningArrivalAlerts');
+const { buildModel } = require('../domains/calendar/models/planningAlertsModel');
+const { computePlanningAlerts } = require('../domains/calendar/utils/planningArrivalAlerts');
 
 // specs/planning/planning-arrival-alerts.md §3 rules 1–3 and 7–10 — the planning cleaning alerts, computed on
 // the server from real check-in / check-out times and each logement's cleaning hours, keyed by card

@@ -7,12 +7,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const standaloneSale = require('../utils/standaloneSale');
-const links = require('../utils/standaloneSaleLinks');
-const sales = require('../models/standaloneSalesModel');
-const standaloneSales = require('../utils/standaloneSales');
-const { refundRowsOfDocument } = require('../utils/pricing/refunds/owed');
-const { todayIso } = require('../utils/localDate');
+const standaloneSale = require('../domains/payments/utils/standaloneSale');
+const links = require('../domains/payments/utils/standaloneSaleLinks');
+const sales = require('../domains/payments/models/standaloneSalesModel');
+const standaloneSales = require('../domains/payments/utils/standaloneSales');
+const { refundRowsOfDocument } = require('../domains/pricing/utils/pricing/refunds/owed');
+const { todayIso } = require('../shared/localDate');
 
 const option = (title, price, vatClass) => Number(db.prepare("INSERT INTO options (title, price, priceType, sellableExternally, vatClass) VALUES (?, ?, 'per_stay', 1, ?)")
   .run(title, price, vatClass).lastInsertRowid);

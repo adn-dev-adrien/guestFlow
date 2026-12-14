@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const propertyOptionDefaultsModel = require('../models/propertyOptionDefaultsModel');
+const propertyOptionDefaultsModel = require('../domains/catalogue/models/propertyOptionDefaultsModel');
 
 // A property default is a "auto-add this on every NEW reservation" instruction. Two families can
 // never actually be carried by a reservation, and listing them puts a phantom line on the fiche —

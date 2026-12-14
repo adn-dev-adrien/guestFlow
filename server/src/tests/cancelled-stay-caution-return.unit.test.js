@@ -7,12 +7,12 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
-const clientsModel = require('../models/clientsModel');
-const propertiesModel = require('../models/propertiesModel');
-const { CAUTION_MESSAGES } = require('../utils/deletionGuard');
-const { buildLedger } = require('../utils/reservationLedger');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const clientsModel = require('../domains/clients/models/clientsModel');
+const propertiesModel = require('../domains/catalogue/models/propertiesModel');
+const { CAUTION_MESSAGES } = require('../domains/clients/utils/deletionGuard');
+const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const TODAY = todayIso();
 

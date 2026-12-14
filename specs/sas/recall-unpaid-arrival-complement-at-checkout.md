@@ -145,8 +145,8 @@ the complement), the arrival complement silently stays unpaid and is never recal
 | Layer | File | Responsibility |
 |---|---|---|
 | `server/src/plugins/sas/controller.js` | T | `getSas`: add an `arrivalComplement` block (amount, paid, detail lines) to the payload so the departure flow can recall it. `commitArrival`: pass through `complementSettled` (+ `complementPaidCash`). `commitDeparture`: pass through `complementsSettled` (+ cash). |
-| `server/src/models/reservationsModel.js` | T | `commitArrivalSas`: when `complementSettled`, set `complementPaid = 1, complementPaidDate = today` (+ cash flag), COALESCE the date. `commitDepartureSas`: when `complementsSettled`, mark `endOfStayComplementPaid` (amount > 0) and, if the arrival complement is unsettled, `complementPaid` — both dated today; reversible un-check. New helper `buildArrivalComplementDetail(reservationId)` → the itemised lines + remainder (rule 6). |
-| `server/src/utils/` (if extracted) | C | `buildArrivalComplementDetail` itemiser (in-complement options/resources/customs + tax + remainder). Unit-tested. |
+| `server/src/domains/reservations/models/reservationsModel.js` | T | `commitArrivalSas`: when `complementSettled`, set `complementPaid = 1, complementPaidDate = today` (+ cash flag), COALESCE the date. `commitDepartureSas`: when `complementsSettled`, mark `endOfStayComplementPaid` (amount > 0) and, if the arrival complement is unsettled, `complementPaid` — both dated today; reversible un-check. New helper `buildArrivalComplementDetail(reservationId)` → the itemised lines + remainder (rule 6). |
+| `server/src/domains/reservations/utils/` (if extracted) | C | `buildArrivalComplementDetail` itemiser (in-complement options/resources/customs + tax + remainder). Unit-tested. |
 | `server/src/tests/` | C | `commitArrivalSas` settle → paid; `commitDepartureSas` recall (unsettled → both paid, amounts separate; already-paid → not recalled; reversible); `buildArrivalComplementDetail` sums to `complementAmount`; payload exposes the recall. |
 
 ### 4.2 Client

@@ -16,7 +16,7 @@ const {
   db, controller, respond, ADMIN, rowOf, NO_ACOMPTE, PLATFORM, S, C, TODAY, forced, fiche, put, pay, storedEndOfStayPaid,
   ficheView, refund,
 } = require('./moneyLedgerFixture');
-const installmentsController = require('../controllers/installmentsController');
+const installmentsController = require('../domains/payments/controllers/installmentsController');
 
 async function save(stay, over) {
   const res = respond();
@@ -131,7 +131,7 @@ test('a platform payout received: no trop-perçu on a platform (specs/payments/r
 });
 
 test('the open trop-perçu claims at most the rise: an unpaid bucket the save lowers is not hidden behind it', () => {
-  const { unclaimedRise } = require('../utils/savePriceGuards');
+  const { unclaimedRise } = require('../domains/reservations/utils/savePriceGuards');
   const stored = { finalPrice: 500, touristTaxTotal: 0, balanceAmount: 100, balancePaid: 0 };
   const quote = { finalPrice: 510, touristTaxTotal: 0, balanceAmount: 80 };
   assert.equal(unclaimedRise(stored, quote), 30);

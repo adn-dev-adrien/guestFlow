@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { buildModel } = require('../models/optionsModel');
+const { buildModel } = require('../domains/catalogue/models/optionsModel');
 
 // specs/options/option-property-scope.md §3.3 — the public per-property options endpoint returns ONLY the
 // options EXPLICITLY linked to that property. The legacy « no link = global (everywhere) » rule is

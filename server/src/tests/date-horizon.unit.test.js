@@ -8,16 +8,16 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
-const devisController = require('../controllers/devisController');
-const dashboardController = require('../controllers/dashboardController');
-const icalDateDriftModel = require('../models/icalDateDriftModel');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const devisController = require('../domains/devis/controllers/devisController');
+const dashboardController = require('../domains/dashboard/controllers/dashboardController');
+const icalDateDriftModel = require('../domains/calendar/models/icalDateDriftModel');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 const {
   MAX_HORIZON_YEARS, HORIZON_MESSAGE, horizonEnd, dateBeyondHorizon, stayDatesRefusal,
-} = require('../utils/stayDates');
-const { validateRange, MESSAGES: CLOSURE_MESSAGES } = require('../utils/establishmentClosuresValidation');
-const { resolveWindow, MESSAGES: WINDOW_MESSAGES } = require('../utils/financeWindow');
+} = require('../domains/reservations/utils/stayDates');
+const { validateRange, MESSAGES: CLOSURE_MESSAGES } = require('../domains/calendar/utils/establishmentClosuresValidation');
+const { resolveWindow, MESSAGES: WINDOW_MESSAGES } = require('../domains/finance/utils/financeWindow');
 const closures = require('./closureConflictsFixture');
 const finance = require('./financeDashboardFixture');
 

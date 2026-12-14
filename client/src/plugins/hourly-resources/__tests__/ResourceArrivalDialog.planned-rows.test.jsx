@@ -5,13 +5,14 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { BOOKING, visitPayload, sessionLine, goToStep } from './arrivalVisitFixtures';
 
 // The arrival dialog reads the plugins' arrival steps (`useSlot`); with no AuthProvider here, no plugin contributes.
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => false }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/paymentsApi', () => ({ paymentsApi: { closeStandaloneSaleObligation: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getResourceVisit: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
@@ -19,7 +20,6 @@ vi.mock('../../../api', () => ({
     searchResourceVisitArticles: vi.fn(),
     issueResourceBookingInvoice: vi.fn(),
     attachResourceBookingInvoice: vi.fn(),
-    closeStandaloneSaleObligation: vi.fn(),
   },
 }));
 vi.mock('../../../hooks/usePostalCodeCities', () => ({ default: () => [] }));
@@ -35,8 +35,8 @@ const stored = visitPayload({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getResourceVisit.mockResolvedValue(stored);
-  api.quoteResourceVisit.mockImplementation(async () => ({
+  reservationsApi.getResourceVisit.mockResolvedValue(stored);
+  reservationsApi.quoteResourceVisit.mockImplementation(async () => ({
     ...stored,
     lines: [...stored.lines, {
       id: null, ref: 'draft:1', kind: 'extra', label: 'Bière locale', detail: '1 × 6,50 €', components: [], quantity: 1, unitCents: 650, totalCents: 650, catalogueCents: 650,

@@ -6,9 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const suggested = require('../utils/suggestedArticles');
-const controller = require('../controllers/standaloneSalesController');
-const sales = require('../models/standaloneSalesModel');
+const suggested = require('../domains/emails/utils/suggestedArticles');
+const controller = require('../domains/payments/controllers/standaloneSalesController');
+const sales = require('../domains/payments/models/standaloneSalesModel');
 
 const option = (title, price, { priceType = 'per_stay', sellable = 1, category = '' } = {}) => Number(db.prepare('INSERT INTO options (title, price, priceType, sellableExternally, vatClass, category) VALUES (?, ?, ?, ?, ?, ?)')
   .run(title, price, priceType, sellable, 'drinks', category).lastInsertRowid);
@@ -30,9 +30,9 @@ test('rule 11 — the catalogue search lists what an external caller may sell, g
   ], 'not « vendable hors séjour » and a stay-bound family are never listed');
   assert.deepEqual(suggested.catalogue({ customerContext: 'external', q: 'LIMO' }).map((a) => a.label), ['Limonade']);
   assert.deepEqual(suggested.catalogue({ customerContext: 'external', q: 'zzz' }), []);
-  const out = call(require('../controllers/suggestedArticlesController').catalogue, { query: { customerContext: 'external', q: 'bi' } });
+  const out = call(require('../domains/emails/controllers/suggestedArticlesController').catalogue, { query: { customerContext: 'external', q: 'bi' } });
   assert.deepEqual(out.body.articles.map((a) => a.label), ['Bière locale']);
-  assert.equal(call(require('../controllers/suggestedArticlesController').catalogue, { query: { customerContext: 'moon' } }).statusCode, 400);
+  assert.equal(call(require('../domains/emails/controllers/suggestedArticlesController').catalogue, { query: { customerContext: 'moon' } }).statusCode, 400);
 });
 
 test('rule 37 — the settings view names each listed article beside its reference', () => {

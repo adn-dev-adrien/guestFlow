@@ -3,7 +3,7 @@
 // tariff, so a progressive tariff keeps its rank logic.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calculateReservationQuote } = require('../utils/pricing');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { pricingAuditDb, STAY, storedNights } = require('./pricingAuditFixture');
 
 function progressiveDb() {

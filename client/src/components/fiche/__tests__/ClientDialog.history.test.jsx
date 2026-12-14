@@ -5,13 +5,10 @@ import userEvent from '@testing-library/user-event';
 
 // specs/resources/outside-booking-client-record.md rule 18 — « Modifier le client » ends with the record's history, in edit mode only, folded: nothing is read until « Voir historique ».
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { getClientHistory: vi.fn(), parseClientContact: vi.fn() },
-}));
+vi.mock('../../../services/clientsApi', () => ({ __esModule: true, clientsApi: { getClientHistory: vi.fn(), parseClientContact: vi.fn() } }));
 vi.mock('../../../hooks/usePostalCodeCities', () => ({ __esModule: true, default: () => [] }));
 
-import api from '../../../api';
+import { clientsApi } from '../../../services/clientsApi';
 import ClientDialog from '../ClientDialog';
 import { EMPTY_CLIENT } from '../../../utils/clientDraft';
 
@@ -30,22 +27,22 @@ function Harness({ mode, initial = RECORD }) {
   return <ClientDialog open mode={mode} form={form} setForm={setForm} onClose={() => {}} onSubmit={() => {}} />;
 }
 
-beforeEach(() => { api.getClientHistory.mockReset(); api.getClientHistory.mockResolvedValue({ entries: ENTRIES }); });
+beforeEach(() => { clientsApi.getClientHistory.mockReset(); clientsApi.getClientHistory.mockResolvedValue({ entries: ENTRIES }); });
 
 test('edit mode: the history is there, folded, and nothing is fetched until it is opened', async () => {
   render(<Harness mode="edit" />);
   expect(screen.getByText('Historique des modifications')).toBeInTheDocument();
   expect(screen.queryByText('À la main · Adrien Jouve')).toBeNull();
-  expect(api.getClientHistory).not.toHaveBeenCalled();
+  expect(clientsApi.getClientHistory).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole('button', { name: 'Voir historique' }));
-  expect(api.getClientHistory).toHaveBeenCalledWith(5);
+  expect(clientsApi.getClientHistory).toHaveBeenCalledWith(5);
   expect(await screen.findByText('À la main · Adrien Jouve')).toBeInTheDocument();
   const titles = screen.getAllByText(/^(Modification|Création)$/).map((node) => node.textContent);
   expect(titles).toEqual(['Modification', 'Création']);
 });
 
 test('an empty history says so', async () => {
-  api.getClientHistory.mockResolvedValue({ entries: [] });
+  clientsApi.getClientHistory.mockResolvedValue({ entries: [] });
   render(<Harness mode="edit" />);
   await userEvent.click(screen.getByRole('button', { name: 'Voir historique' }));
   await waitFor(() => expect(screen.getByText('Aucune modification enregistrée.')).toBeInTheDocument());

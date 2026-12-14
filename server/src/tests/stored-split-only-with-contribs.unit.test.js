@@ -12,10 +12,10 @@ const assert = require('node:assert/strict');
 const { db, createStay, rowOf, mark, respond, controller, ADMIN } = require('./ledgerFixture');
 const { create: accountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
 const { create: accountingController } = optionalPlugin(() => require('../plugins/accounting-export/controller'));
-const { hasAnyContrib, captureBucketSplit } = require('../utils/forceItemContribsCapture');
+const { hasAnyContrib, captureBucketSplit } = require('../domains/payments/utils/forceItemContribsCapture');
 
-const { localIsoDate } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { localIsoDate } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const TODAY = localIsoDate();
 // The acompte of an older stay, months before today's journal month.
@@ -69,7 +69,7 @@ test('rule 46 — the single payment and the SAS keep a no-contribution stay on 
 
   const sas = olderStay();
   const sasMay = csvOf(ACOMPTE_YEAR, ACOMPTE_MONTH);
-  require('../models/reservationsModel').commitArrivalSas(sas, { stayPaid: true, stayPaidCash: false });
+  require('../domains/reservations/models/reservationsModel').commitArrivalSas(sas, { stayPaid: true, stayPaidCash: false });
   assert.equal(rowOf(sas).balancePaid, 1);
   assert.equal(hasAnyContrib(db, sas), false);
   assert.equal(csvOf(ACOMPTE_YEAR, ACOMPTE_MONTH), sasMay);

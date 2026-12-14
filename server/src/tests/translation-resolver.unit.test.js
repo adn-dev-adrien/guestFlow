@@ -11,9 +11,9 @@ const test = require('node:test');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 
-const { forLang } = require('../utils/translationResolver');
+const { forLang } = require('../domains/emails/utils/translationResolver');
 const { toPublicOption, toPublicResource } = optionalPlugin(() => require('../plugins/website-booking/publicProjections'));
-const { optionKey, resourceKey, categoryKey } = require('../utils/translationCollector');
+const { optionKey, resourceKey, categoryKey } = require('../domains/emails/utils/translationCollector');
 
 const CATALOGUE = new Map([
   [optionKey(21, 'title'), 'Apple juice 1L'],

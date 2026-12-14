@@ -12,21 +12,15 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const financeModel = require('../models/financeModel');
-const { migrateInstallmentsSchema } = require('../utils/installmentsMigration');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const financeModel = require('../domains/finance/models/financeModel');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
 function seed({ paid = 0, target = 515 } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
-  migrateInstallmentsSchema(db);
-  // Added by a boot migration of database.js, not by the schema.sql baseline.
-  if (!db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'reservationNumber')) {
-    db.exec('ALTER TABLE reservations ADD COLUMN reservationNumber TEXT');
-  }
   const today = todayIso();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte Revue')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Revue')").run();

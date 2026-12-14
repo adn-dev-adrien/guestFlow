@@ -8,10 +8,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, dayLabel, freshProperty, addStay, addLink } = require('./datesTakenFixture');
-const devisModel = require('../models/devisModel');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const { processPaidLink } = require('../utils/paymentPollRunner');
-const { conflictCheckerFor } = require('../utils/paymentEffectDeps');
+const devisModel = require('../domains/devis/models/devisModel');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const { processPaidLink } = require('../domains/payments/utils/paymentPollRunner');
+const { conflictCheckerFor } = require('../domains/payments/utils/paymentEffectDeps');
 
 const MESSAGE = 'Logement fermé sur ces dates : devis non enregistré.';
 const payload = (propertyId, start, end, extra = {}) => ({ propertyId, clientId: 1, startDate: start, endDate: end, adults: 2, ...extra });
@@ -70,7 +70,7 @@ test('rule 55: a notes edit of a devis already on closed nights saves; another l
 test('rule 55: the controller answers the refusal with its code and its closures', () => {
   const propertyId = freshProperty();
   close(propertyId, inDays(110), inDays(112));
-  const controller = require('../controllers/devisController').buildController(devisModel);
+  const controller = require('../domains/devis/controllers/devisController').buildController(devisModel);
   const res = { statusCode: 200, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
   controller.create({ body: payload(propertyId, inDays(110), inDays(111)) }, res);
   assert.equal(res.statusCode, 409);
@@ -117,7 +117,7 @@ test('rule 55 (defence in depth): a devis link paid on open nights still confirm
 });
 
 test('rule 55 (defence in depth): the alert says the nights are closed and what to do', () => {
-  const { subject, text } = require('../utils/notificationService').__test.buildPaidAfterCancelEmail(
+  const { subject, text } = require('../domains/emails/utils/notificationService').__test.buildPaidAfterCancelEmail(
     { id: 9, kind: 'reservation', propertyName: 'Logement', startDate: inDays(10), endDate: inDays(12) },
     { id: 3, amountCents: 12000 }, '', { nightsUnavailable: 'closed', livePayment: true },
   );

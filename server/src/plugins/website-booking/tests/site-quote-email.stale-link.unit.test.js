@@ -58,7 +58,7 @@ test('R3-5: a link still at the amount the saved devis asks stays open', async (
 // what the site's « Payer » would charge (publicDevisPaymentLink.amountCentsFor). The voucher is held AFTER prepaidSources.releaseFor
 // (the controller's `holdPrepaid`), exactly as in production: stubbing a held voucher for the whole update would let the model's own
 // branch retire the link and hide a missing controller check.
-const prepaid = require('../../../utils/prepaidSources');
+const prepaid = require('../../../domains/finance/utils/prepaidSources');
 
 async function withVoucher(startCents, work) {
   const keep = { held: prepaid.heldCentsFor, reduction: prepaid.reductionCents, release: prepaid.releaseFor };

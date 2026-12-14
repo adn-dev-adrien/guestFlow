@@ -3,7 +3,7 @@
 // paid line adds to its poste.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { postesLeftOf } = require('../utils/pricing/refunds/overpayment');
+const { postesLeftOf } = require('../domains/pricing/utils/pricing/refunds/overpayment');
 
 test('rule 76 — each key is judged on its own: a lowered line leaves its difference, a kept one nothing', () => {
   const left = postesLeftOf(

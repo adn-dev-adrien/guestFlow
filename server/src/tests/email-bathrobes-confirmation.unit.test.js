@@ -3,8 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildStayContent } = require('../utils/stayContentContext');
-const { CATALOGUE, MAILS } = require('../utils/stayTextCatalogue');
+const { buildStayContent } = require('../domains/emails/utils/stayContentContext');
+const { CATALOGUE, MAILS } = require('../domains/reservations/utils/stayTextCatalogue');
 
 const ROBE = { id: 70, title: 'Peignoir', autoOptionType: 'bathrobe', displayToClient: 1 };
 const BABY = { id: 71, title: 'Lit bébé', autoOptionType: 'baby_bed', displayToClient: 1 };

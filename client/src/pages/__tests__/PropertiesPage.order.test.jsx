@@ -9,9 +9,14 @@ import theme from '../../theme';
 
 const showSuccess = vi.fn();
 const showError = vi.fn();
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getProperties: vi.fn(), savePropertyOrder: vi.fn(), createProperty: vi.fn(), updateProperty: vi.fn(), deleteProperty: vi.fn() },
+vi.mock('../../services/catalogueApi', () => ({
+  __esModule: true, catalogueApi: {
+    getProperties: vi.fn(),
+    savePropertyOrder: vi.fn(),
+    createProperty: vi.fn(),
+    updateProperty: vi.fn(),
+    deleteProperty: vi.fn(),
+  },
 }));
 vi.mock('../../components/DialogProvider', () => ({
   __esModule: true,
@@ -19,7 +24,7 @@ vi.mock('../../components/DialogProvider', () => ({
   useToast: () => ({ showSuccess, showError }),
 }));
 
-import api from '../../api';
+import { catalogueApi } from '../../services/catalogueApi';
 import PropertiesPage from '../PropertiesPage';
 
 const three = [
@@ -35,8 +40,8 @@ const rowNames = () => within(screen.getByRole('list', { name: 'Ordre des logeme
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getProperties.mockResolvedValue(three);
-  api.savePropertyOrder.mockResolvedValue({ properties: three });
+  catalogueApi.getProperties.mockResolvedValue(three);
+  catalogueApi.savePropertyOrder.mockResolvedValue({ properties: three });
 });
 
 test('Save sends the ids in the new order, then the toast and the grid come back', async () => {
@@ -45,7 +50,7 @@ test('Save sends the ids in the new order, then the toast and the grid come back
   await userEvent.click(screen.getByRole('button', { name: 'Descendre · Alpha' }));
   expect(rowNames()[0]).toContain('Beta');
   await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.savePropertyOrder).toHaveBeenCalledWith([2, 1, 3]));
+  await waitFor(() => expect(catalogueApi.savePropertyOrder).toHaveBeenCalledWith([2, 1, 3]));
   await waitFor(() => expect(showSuccess).toHaveBeenCalledWith('Ordre des logements enregistré'));
   await waitFor(() => expect(screen.queryByRole('list', { name: 'Ordre des logements' })).toBeNull());
 });
@@ -55,13 +60,13 @@ test('Cancel restores the list as loaded without saving', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Ordre' }));
   await userEvent.click(screen.getByRole('button', { name: 'Descendre · Alpha' }));
   await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
-  expect(api.savePropertyOrder).not.toHaveBeenCalled();
+  expect(catalogueApi.savePropertyOrder).not.toHaveBeenCalled();
   await userEvent.click(await screen.findByRole('button', { name: 'Ordre' }));
   expect(rowNames()[0]).toContain('Alpha');
 });
 
 test('a refusal of the server reads above the list and the mode stays open', async () => {
-  api.savePropertyOrder.mockRejectedValue(new Error('La liste des logements a changé, rechargez la page.'));
+  catalogueApi.savePropertyOrder.mockRejectedValue(new Error('La liste des logements a changé, rechargez la page.'));
   renderPage();
   await userEvent.click(await screen.findByRole('button', { name: 'Ordre' }));
   await userEvent.click(screen.getByRole('button', { name: 'Descendre · Alpha' }));
@@ -71,7 +76,7 @@ test('a refusal of the server reads above the list and the mode stays open', asy
 });
 
 test('the Ordre entry is hidden with a single logement', async () => {
-  api.getProperties.mockResolvedValue([three[0]]);
+  catalogueApi.getProperties.mockResolvedValue([three[0]]);
   renderPage();
   await screen.findByText('Alpha');
   expect(screen.queryByRole('button', { name: 'Ordre' })).toBeNull();

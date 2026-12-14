@@ -21,7 +21,7 @@ Audit of the public booking path (WordPress plugin `blocks/booking` → `/public
 
 - **The supplement IS billed.** The public quote runs the same engine as the back-office with the
   platform forced to `direct`, so `calculateReservationQuote` computes `extraGuestSurcharge`
-  ([pricing.js:1537](../../server/src/utils/pricing.js#L1537)) and folds it into `finalPrice`,
+  ([pricing.js:1537](../../server/src/domains/pricing/utils/pricing.js#L1537)) and folds it into `finalPrice`,
   `totalStayPrice`, the deposit and the balance. The draft devis created by a booking request carries
   it too.
 - **The supplement is NOT shown.** `toPublicQuote` exposes `accommodationTotal` (nights only) and
@@ -106,12 +106,12 @@ property can host.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | — | — | (none) |
-| `server/src/controllers/` | `client/public/` quote + booking-request controllers | T | Apply the public cap fallback (rule 6) before `checkGuestCapacity` |
-| `server/src/models/` | — | — | (none) |
+| `server/src/domains/reservations/routes/` | — | — | (none) |
+| `server/src/domains/reservations/controllers/` | `client/public/` quote + booking-request controllers | T | Apply the public cap fallback (rule 6) before `checkGuestCapacity` |
+| `server/src/domains/reservations/models/` | — | — | (none) |
 | `server/src/middleware/` | — | — | (none) |
-| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicQuote` adds `extraGuests` via `resolveExtraGuestPdfRow`; `toPublicProperty` exposes the effective cap (rule 7) |
-| `server/src/utils/` | `server/src/utils/capacity.js` | T | `publicGuestCap(property)` — pure helper returning the effective public cap (rule 6) |
+| `server/src/domains/reservations/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicQuote` adds `extraGuests` via `resolveExtraGuestPdfRow`; `toPublicProperty` exposes the effective cap (rule 7) |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/capacity.js` | T | `publicGuestCap(property)` — pure helper returning the effective public cap (rule 6) |
 | `server/src/scheduledTasks.js` | — | — | (none) |
 | `server/src/database.js` | — | — | (none) |
 

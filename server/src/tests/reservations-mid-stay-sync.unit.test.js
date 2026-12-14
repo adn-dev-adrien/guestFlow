@@ -5,9 +5,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { create: createReservationsModel } = require('../models/reservationsModel');
-const { MID_STAY_SOURCE } = require('../utils/midStayExtras');
-const { withNow } = require('../utils/localDate');
+const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
+const { MID_STAY_SOURCE } = require('../domains/reservations/utils/midStayExtras');
+const { withNow } = require('../shared/localDate');
 
 // `checkedIn` — specs/sas/arrival-moment-is-the-check-in.md : c'est l'arrivée constatée (check-in ou
 // SAS d'arrivée), et non la date du calendrier, qui ouvre la fenêtre « vendu en cours de séjour ».

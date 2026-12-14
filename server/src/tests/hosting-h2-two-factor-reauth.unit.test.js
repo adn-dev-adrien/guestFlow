@@ -5,8 +5,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, codeAt, enableTotp, fakeRes, fakeSession } = require('./accountSecurityFixture');
-const authController = require('../controllers/authController');
-const { forbiddenReason } = require('../utils/supportSessionPolicy');
+const authController = require('../domains/settings/controllers/authController');
+const { forbiddenReason } = require('../domains/settings/utils/supportSessionPolicy');
 
 const PASSWORD = 'correct horse battery';
 const MIN = 60000;
@@ -183,9 +183,9 @@ test('rule 47 — a wrong re-authentication code says the tries left, and the lo
 test('rule 49 — the password change is behind the same lock: 5 wrong current passwords, then even the right one is refused', async () => {
   const h = setup();
   const marie = h.addUser('marie@domaine-ombre.fr');
-  const { createReauthGuard } = require('../utils/reauthGuard');
+  const { createReauthGuard } = require('../domains/payments/utils/reauthGuard');
   const passwordGuard = createReauthGuard({ users: h.users, now: h.now, onLock: (id) => h.twoFactorModel.addEvent(id, 'reauth_locked', '', h.now().toISOString()) });
-  const twoFactor = require('../controllers/twoFactorController').createTwoFactorController({
+  const twoFactor = require('../domains/settings/controllers/twoFactorController').createTwoFactorController({
     model: h.twoFactorModel, users: h.users, mailer: h.mailer, trustSecret: 'x', now: h.now, passwordGuard,
   });
   const c = authController.create(h.users, { twoFactor, passwordGuard, now: h.now });
@@ -206,8 +206,8 @@ test('rule 49 — the password change is behind the same lock: 5 wrong current p
 });
 
 test('rule 49 — the services share ONE guard between the second step and the password change', () => {
-  const services = require('../utils/accountSecurityServices');
-  const defaultAuth = require('../controllers/authController');
+  const services = require('../domains/settings/utils/accountSecurityServices');
+  const defaultAuth = require('../domains/settings/controllers/authController');
   assert.ok(services.passwordGuard && typeof services.passwordGuard.check === 'function');
   assert.ok(defaultAuth.changePassword);
 });

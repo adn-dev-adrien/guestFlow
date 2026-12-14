@@ -8,9 +8,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { seedDb, addStay, addLink, fakeProvider, spies } = require('./paymentLinkLifecycleFixture');
-const { runLinkLifecycle } = require('../utils/paymentPollRunner');
-const { owedDeactivations } = require('../controllers/paymentDeactivationsAttentionController');
-const { CORE_SUMMARIES, buildAttention } = require('../utils/dashboardAttention');
+const { runLinkLifecycle } = require('../domains/payments/utils/paymentPollRunner');
+const { owedDeactivations } = require('../domains/payments/controllers/paymentDeactivationsAttentionController');
+const { CORE_SUMMARIES, buildAttention } = require('../domains/dashboard/utils/dashboardAttention');
 
 // date-literal-ok: a fixed instant handed to the poll as its clock
 const NOW = new Date('2026-11-05T10:00:00Z');
@@ -180,7 +180,7 @@ test('rule 67 — each row says what the operator needs to find the link by hand
 });
 
 test('rule 67 — the card\'s list is served at GET /api/dashboard/payment-deactivations, admin only', () => {
-  const router = require('../routes/dashboard');
+  const router = require('../domains/dashboard/routes/dashboard');
   const layer = router.stack.find((l) => l.route && l.route.path === '/payment-deactivations');
   assert.ok(layer && layer.route.methods.get);
   const enforceRoleAccess = require('../middleware/enforceRoleAccess');
@@ -233,7 +233,6 @@ test('rule 67 — a withdrawn link with no reason on a devis reads the stay it b
 // date-literal-ok: stay nights nothing compares with today
 test('rule 67 — every row source says what its id really names and links where it opens: live stay, cancelled and set-aside stay, deleted stay, devis, converted devis', () => {
   const ctx = seed();
-  ctx.db.exec('ALTER TABLE reservations ADD COLUMN reservationNumber TEXT');
   const nights = (n) => ({ startDate: `2027-0${n}-10`, endDate: `2027-0${n}-12` });
   const stay = (kind, n, number) => { const id = addStay(ctx.db, { kind, ...nights(n) }); ctx.db.prepare('UPDATE reservations SET reservationNumber = ? WHERE id = ?').run(number, id); return id; };
   const owed = (reservationId, extra = {}) => ctx.owe(reservationId, 'dates-taken', { providerLinkId: `pl_${reservationId}_${Object.keys(extra).length}`, ...extra });

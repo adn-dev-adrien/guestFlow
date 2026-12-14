@@ -20,11 +20,11 @@ const db = require('../../../database');
 const registry = require('../../sdk/registry');
 const loader = require('../../loader');
 const { optionalPlugin } = require('../../sdk/testing');
-const localEnv = require('../../../utils/localEnv');
-const { buildModel: buildPluginsModel } = require('../../../models/pluginsModel');
-const { buildModel: buildPluginSettingsModel } = require('../../../models/pluginSettingsModel');
-const { createController } = require('../../../controllers/pluginsController');
-const termsModel = require('../../../models/termsModel');
+const localEnv = require('../../../domains/settings/utils/localEnv');
+const { buildModel: buildPluginsModel } = require('../../../domains/settings/models/pluginsModel');
+const { buildModel: buildPluginSettingsModel } = require('../../../domains/settings/models/pluginSettingsModel');
+const { createController } = require('../../../domains/settings/controllers/pluginsController');
+const termsModel = require('../../../domains/settings/models/termsModel');
 const settings = require('../settings');
 const { checkTermsAcceptance } = require('../controllers/publicBookingRequestController');
 const gateAccess = optionalPlugin(() => require('../../gate-access'));
@@ -47,8 +47,8 @@ function boot({ installed = [], modules = [gateAccess, websiteBooking].filter((m
   const app = express();
   app.use(express.json());
   loader.mountPublic(app);
-  app.use('/api/dashboard', require('../../../routes/dashboard'));
-  app.use('/api/terms', require('../../../routes/terms'));
+  app.use('/api/dashboard', require('../../../domains/dashboard/routes/dashboard'));
+  app.use('/api/terms', require('../../../domains/settings/routes/terms'));
   loader.mountApi(app);
   return app;
 }

@@ -7,11 +7,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay, addLink, linkOf, bookingFeed } = require('./datesTakenFixture');
-const { ensurePaymentLink, sendPaymentRequest } = require('../utils/paymentRequestService');
-const { recordStayPayment, depsFor } = require('../utils/stayPaymentRecorder');
-const { withdrawLinksOverlapping } = require('../utils/paymentLinkLifecycle');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const devisModel = require('../models/devisModel');
+const { ensurePaymentLink, sendPaymentRequest } = require('../domains/payments/utils/paymentRequestService');
+const { recordStayPayment, depsFor } = require('../domains/reservations/utils/stayPaymentRecorder');
+const { withdrawLinksOverlapping } = require('../domains/payments/utils/paymentLinkLifecycle');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const devisModel = require('../domains/devis/models/devisModel');
 
 const withdrawnForDatesTaken = (id) => {
   const link = linkOf(id);
@@ -134,7 +134,7 @@ test('rule 32: « Rétablir » a platform stay set aside withdraws the link on i
   const stay = addStay({ propertyId, kind: 'superseded', platform: 'Booking', start: inDays(180), end: inDays(183) });
   const devisId = addStay({ propertyId, kind: 'devis', start: inDays(181), end: inDays(183) });
   const link = addLink(devisId);
-  const controller = require('../controllers/reservationsController');
+  const controller = require('../domains/reservations/controllers/reservationsController');
   const res = { statusCode: 200, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
   controller.restoreSuperseded({ params: { id: String(stay) }, user: { email: 'admin@example.test' } }, res);
   assert.equal(res.statusCode, 200);
@@ -146,7 +146,7 @@ test('rule 32: an approved iCal drift onto the nights withdraws the link there',
   const stay = addStay({ propertyId, platform: 'Booking', start: inDays(190), end: inDays(193), extra: { icalSyncLocked: 1 } });
   const devisId = addStay({ propertyId, kind: 'devis', start: inDays(195), end: inDays(198) });
   const link = addLink(devisId);
-  const drift = require('../models/icalDateDriftModel').buildModel(db);
+  const drift = require('../domains/calendar/models/icalDateDriftModel').buildModel(db);
   const { id } = drift.recordPending({ reservationId: stay, previousStartDate: inDays(190), previousEndDate: inDays(193), newStartDate: inDays(194), newEndDate: inDays(197) });
   assert.equal(drift.approve(id).ok, true);
   assert.ok(withdrawnForDatesTaken(link));
@@ -155,7 +155,7 @@ test('rule 32: an approved iCal drift onto the nights withdraws the link there',
 test('rule 32: a manual creation and a save of a platform stay withdraw; an unpaid direct one does not', async () => {
   const propertyId = freshProperty();
   db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight) VALUES (?, 'Standard', 100)").run(propertyId);
-  const controller = require('../controllers/reservationsController');
+  const controller = require('../domains/reservations/controllers/reservationsController');
   const body = (start, end, platform) => ({
     propertyId, clientId: 1, startDate: start, endDate: end, checkInTime: '16:00', checkOutTime: '10:00', platform,
     adults: 2, children: 0, teens: 0, babies: 0, singleBeds: 0, doubleBeds: 0, babyBeds: 0, depositDisabled: 1, options: [],
@@ -239,7 +239,7 @@ test('rule 25: « Demander le paiement » after its link lapsed mints anew; on t
 });
 
 test('rule 16: the pass withdraws an overlap no caller saw, after a cancelled or set-aside stay, before the validity', () => {
-  const { retireLapsedAndWithdrawn } = require('../utils/paymentLinkLifecycle');
+  const { retireLapsedAndWithdrawn } = require('../domains/payments/utils/paymentLinkLifecycle');
   const propertyId = freshProperty();
   // Written straight into the table, as a boot migration (devisFusionMigration) would: no rule-32 caller ran.
   addStay({ propertyId, platform: 'Booking', start: inDays(300), end: inDays(310) });

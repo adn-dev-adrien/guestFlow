@@ -16,9 +16,8 @@ const silent = console.log;
 console.log = () => {};
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const pushController = require('../controllers/pushController');
-const { create: createModel } = require('../models/pushSubscriptionsModel');
-const { applyPushChannelPrefsSchema, runPushChannelPrefsMigration } = require('../utils/pushChannelPrefsMigration');
+const pushController = require('../domains/emails/controllers/pushController');
+const { create: createModel } = require('../domains/emails/models/pushSubscriptionsModel');
 console.log = silent;
 
 let live = new Set();
@@ -76,18 +75,5 @@ function legacyDb() {
       departures INTEGER NOT NULL DEFAULT 1, breakfast INTEGER NOT NULL DEFAULT 1, neat INTEGER NOT NULL DEFAULT 1);
     INSERT INTO user_push_prefs (userId, neat) VALUES (1, 0), (2, 1);
   `);
-  applyPushChannelPrefsSchema(db);
   return db;
 }
-
-test('migration: a « Souscriptions Neat » switched off stays off, once', () => {
-  const db = legacyDb();
-  assert.deepEqual(runPushChannelPrefsMigration(db), { action: 'migrated', carried: 1 });
-  assert.equal(runPushChannelPrefsMigration(db).action, 'skipped');
-  createContext('neat', {}).pushChannel({ key: 'neat', label: 'Souscriptions Neat' });
-  const model = createModel(db);
-  [1, 2, 3].forEach((u) => model.subscribe(u, { endpoint: `https://push/u${u}`, keys: { p256dh: Buffer.alloc(65, 4).toString('base64url'), auth: Buffer.alloc(16, 1).toString('base64url') } }));
-  assert.deepEqual(model.subscriptionsForPref('neat').map((s) => s.endpoint), ['https://push/u2', 'https://push/u3']);
-  assert.equal(model.getPreferences(1, ['neat']).neat, false);
-  assert.deepEqual(model.subscriptionsForPref('undeclared'), [], 'a channel no plugin declared reaches nobody');
-});

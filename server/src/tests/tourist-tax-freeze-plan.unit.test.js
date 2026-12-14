@@ -8,10 +8,10 @@ const assert = require('node:assert/strict');
 const {
   db, respond, rowOf, ADMIN, TODAY, NO_ACOMPTE, fiche, put, pay, S, free,
 } = require('./moneyLedgerFixture');
-const installmentsController = require('../controllers/installmentsController');
-const financeController = require('../controllers/financeController');
-const { isTouristTaxFrozen } = require('../utils/touristTaxFreeze');
-const { quoteStoredReservation } = require('../utils/storedReservationQuote');
+const installmentsController = require('../domains/payments/controllers/installmentsController');
+const financeController = require('../domains/finance/controllers/financeController');
+const { isTouristTaxFrozen } = require('../domains/pricing/utils/touristTaxFreeze');
+const { quoteStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
 const { liveQuote } = require('./ledgerFixture');
 
 async function planOf(id) {

@@ -98,9 +98,9 @@ say. A rule it breaks is shown on the fiche as information, so the platform's se
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/stayRuleJudgement.js` | C | Pure: `stayMovement(stored, posted)` says what a save moves against the STORED row (dates, property, party); `judgeStayRules` says, from the quote's breaches, the channel and that movement, which breaches still block and words the notes (rules 2, 3, 5, 8); `quoteWithJudgement` reports a non-blocking breach as none |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `calculatePrice`, `create`, `update` and `checkCapacity` read the judgement instead of the raw breaches; the quote carries `capacityJudged` and `stayRuleNotes` |
-| `server/src/models/` | — | — | (none) |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/stayRuleJudgement.js` | C | Pure: `stayMovement(stored, posted)` says what a save moves against the STORED row (dates, property, party); `judgeStayRules` says, from the quote's breaches, the channel and that movement, which breaches still block and words the notes (rules 2, 3, 5, 8); `quoteWithJudgement` reports a non-blocking breach as none |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `calculatePrice`, `create`, `update` and `checkCapacity` read the judgement instead of the raw breaches; the quote carries `capacityJudged` and `stayRuleNotes` |
+| `server/src/domains/reservations/models/` | — | — | (none) |
 | `server/src/database.js` | — | — | (none: no schema change) |
 
 ### 4.2 Client side (`client/src/`)

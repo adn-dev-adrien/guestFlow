@@ -8,9 +8,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { seedDb, addStay, addLink, fakeProvider } = require('./paymentLinkLifecycleFixture');
-const { ensurePaymentLink } = require('../utils/paymentRequestService');
-const { withdrawPaymentLink } = require('../utils/paymentLinkWithdrawal');
-const { localIsoDate } = require('../utils/localDate');
+const { ensurePaymentLink } = require('../domains/payments/utils/paymentRequestService');
+const { withdrawPaymentLink } = require('../domains/payments/utils/paymentLinkWithdrawal');
+const { localIsoDate } = require('../shared/localDate');
 
 const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return localIsoDate(d); };
 
@@ -53,8 +53,8 @@ test('rule 42 (R2): a concurrent pass that already booked the owed link → 409,
   const base = fakeProvider({ paid: true, paidAt: new Date(at.getTime() - 60 * 1000).toISOString() });
   // The cron's read is slow: the mint picks the owed link while that pass still holds it.
   const provider = { ...base, getPayment: async (...a) => { await new Promise((r) => setTimeout(r, 30)); return base.getPayment(...a); } };
-  const { retryPendingCancellations } = require('../utils/paymentPollRunner');
-  const devisModel = require('../models/devisModel');
+  const { retryPendingCancellations } = require('../domains/payments/utils/paymentPollRunner');
+  const devisModel = require('../domains/devis/models/devisModel');
   const effect = { devisModel: devisModel.buildModel(db), emitPluginEvent: () => {}, sendConfirmation: async () => {} };
   const cron = retryPendingCancellations({ ...effect, database: db, paymentLinksModel: links, provider, logger: { log() {}, warn() {} } });
   const mint = ensurePaymentLink({ database: db, paymentLinksModel: links, provider, resolveAmountCents: () => 9000, paymentEffect: () => effect }, id, 'deposit');
@@ -73,7 +73,7 @@ test('rule 42 (R2): an échéance paid while the mint read its owed links → 40
   const installment = { id: 41, reservationId: id, number: 1, amountCents: 15000 };
   // Unpaid when the mint starts, paid once its owed-link reads are over (a concurrent pass booked it).
   const installmentsModel = { findById: () => ({ ...installment, paid: (reads += 1) > 1 ? 1 : 0 }), listFor: () => [installment] };
-  const { ensureInstallmentLink } = require('../utils/paymentRequestService');
+  const { ensureInstallmentLink } = require('../domains/payments/utils/paymentRequestService');
   await assert.rejects(
     ensureInstallmentLink({ database: db, paymentLinksModel: links, provider, installmentsModel }, id, 41),
     (err) => err.httpStatus === 409 && err.error === 'INSTALLMENT_PAID',

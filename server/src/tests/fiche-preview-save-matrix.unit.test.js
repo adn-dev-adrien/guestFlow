@@ -13,10 +13,10 @@ const { pathToFileURL } = require('node:url');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, beer, stay, row, todayIso, addDaysToIsoDate } = require('./saleRound1Fixtures');
-const extraSale = require('../utils/extraSale');
-const ctrl = require('../controllers/reservationsController');
-const { storedBody } = require('../utils/stayOrderLines');
-const { extraLineKey } = require('../utils/pricing/storedLines');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
+const { extraLineKey } = require('../domains/pricing/utils/pricing/storedLines');
 
 const linen = Number(db.prepare("INSERT INTO options (title, price, priceType) VALUES ('Linge matrice', 15, 'per_stay')").run().lastInsertRowid);
 db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (9701, ?)').run(linen);

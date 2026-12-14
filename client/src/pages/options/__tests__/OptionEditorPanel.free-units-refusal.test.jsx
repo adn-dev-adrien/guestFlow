@@ -4,17 +4,15 @@
 import React from 'react';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import api from '../../../api';
+import { catalogueApi } from '../../../services/catalogueApi';
 import { renderEditor, storedOption } from './optionEditorFixtures';
 
-vi.mock('../../../api', () => ({
-  default: { getOption: vi.fn(), createOption: vi.fn(), updateOption: vi.fn(), getOptionPropertyDefaults: vi.fn() },
-}));
+vi.mock('../../../services/catalogueApi', () => ({ catalogueApi: { getOption: vi.fn(), createOption: vi.fn(), updateOption: vi.fn(), getOptionPropertyDefaults: vi.fn() } }));
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.updateOption.mockRejectedValue(Object.assign(new Error('VALIDATION_FAILED'), {
+  catalogueApi.updateOption.mockRejectedValue(Object.assign(new Error('VALIDATION_FAILED'), {
     status: 422, details: [{ field: 'propertyPrices.2', message: 'Prix requis : unités offertes ici (0 € accepté)' }],
   }));
 });
@@ -22,7 +20,7 @@ beforeEach(() => {
 for (const [label, priceType] of [['Gratuit', 'free'], ['Dégressif participants', 'per_participant_progressive']]) {
   test(`rule 69: « ${label} » — the free-units refusal shows under the property's row`, async () => {
     const user = userEvent.setup();
-    api.getOption.mockResolvedValue(storedOption({ priceType, price: priceType === 'free' ? 0 : 10 }));
+    catalogueApi.getOption.mockResolvedValue(storedOption({ priceType, price: priceType === 'free' ? 0 : 10 }));
     renderEditor();
     await screen.findByRole('heading', { name: 'Ménage' });
     expect(screen.queryByLabelText('Prix · Estiva')).not.toBeInTheDocument();

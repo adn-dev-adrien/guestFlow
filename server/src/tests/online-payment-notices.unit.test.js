@@ -6,18 +6,18 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const f = require('./ledgerFixture');
-const devisModel = require('../models/devisModel');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const { processPaidLink } = require('../utils/paymentPollRunner');
-const { paymentNotice } = require('../utils/paymentNotices');
-const { emailAmount } = require('../utils/emailMoney');
-const { formatDateNumeric } = require('../utils/dateFr');
-const received = require('../utils/paymentsReceived');
-const { CORE_SUMMARIES } = require('../utils/dashboardAttention');
+const devisModel = require('../domains/devis/models/devisModel');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const { processPaidLink } = require('../domains/payments/utils/paymentPollRunner');
+const { paymentNotice } = require('../domains/payments/utils/paymentNotices');
+const { emailAmount } = require('../domains/emails/utils/emailMoney');
+const { formatDateNumeric } = require('../shared/dateFr');
+const received = require('../domains/payments/utils/paymentsReceived');
+const { CORE_SUMMARIES } = require('../domains/dashboard/utils/dashboardAttention');
 const { skipWithout } = require('../plugins/sdk/testing');
-const { buildGatedStayMailSender } = require('../utils/reservationEmailSender');
-const { DEFAULT_TEMPLATES, EVENT_TRIGGERED_STABLE_KEYS, PAYMENT_STABLE_KEYS } = require('../utils/defaultEmailTemplatesRegistry');
-const { templateAutoSends } = require('../utils/autoSendPolicy');
+const { buildGatedStayMailSender } = require('../domains/reservations/utils/reservationEmailSender');
+const { DEFAULT_TEMPLATES, EVENT_TRIGGERED_STABLE_KEYS, PAYMENT_STABLE_KEYS } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { templateAutoSends } = require('../domains/emails/utils/autoSendPolicy');
 
 const { db } = f;
 f.seed();
@@ -77,7 +77,7 @@ test('rule 1 — a deposit, a balance and a full payment recorded online are eac
 
 test('rule 1 — an échéance of a schedule is announced, and the last one closes the balance', async () => {
   const id = stay();
-  const { buildModel } = require('../models/installmentsModel');
+  const { buildModel } = require('../domains/payments/models/installmentsModel');
   const installments = buildModel(db);
   installments.replacePlan(id, [{ number: 1, dueDate: f.inDays(200), amountCents: 5000 }, { number: 2, dueDate: f.inDays(230), amountCents: 5000 }], 10000);
   const [first, second] = installments.listFor(id);
@@ -90,14 +90,14 @@ test('rule 1 — an échéance of a schedule is announced, and the last one clos
 });
 
 test('rule 1 — a payment the operator ticks by hand is not announced', async () => {
-  const notificationService = require('../utils/notificationService');
+  const notificationService = require('../domains/emails/utils/notificationService');
   const original = notificationService.notifyOperator;
   const sent = [];
   notificationService.notifyOperator = async (notice) => { sent.push(notice.title); };
   try {
-    const deps = require('../utils/paymentEffectDeps').buildPaymentEffectDeps();
+    const deps = require('../domains/payments/utils/paymentEffectDeps').buildPaymentEffectDeps();
     const id = stay();
-    const { recordStayPayment, depsFor } = require('../utils/stayPaymentRecorder');
+    const { recordStayPayment, depsFor } = require('../domains/reservations/utils/stayPaymentRecorder');
     recordStayPayment(depsFor(db), { reservationId: id, bucket: 'deposit', paidDate: f.inDays(0) });
     await new Promise(setImmediate);
     assert.equal(flags(id).depositPaid, 1);
@@ -142,14 +142,14 @@ test('rule 2 — the online-payment plugin declares the « stay-payments » chan
 });
 
 test('rule 2 — the wired notifier sends one notice through notifyOperator, on the stay-payments channel', async () => {
-  const notificationService = require('../utils/notificationService');
+  const notificationService = require('../domains/emails/utils/notificationService');
   const original = notificationService.notifyOperator;
   const sent = [];
   notificationService.notifyOperator = async (notice) => { sent.push(notice); };
   try {
     const id = stay();
     const link = paidLink(id, 'deposit', asks(id, 'deposit'));
-    await require('../utils/paymentEffectDeps').buildPaymentEffectDeps().notifyPaymentReceived(link);
+    await require('../domains/payments/utils/paymentEffectDeps').buildPaymentEffectDeps().notifyPaymentReceived(link);
     assert.equal(sent.length, 1);
     assert.equal(sent[0].channel, 'stay-payments');
     assert.match(sent[0].title, /^Acompte reçu · /);
@@ -234,12 +234,12 @@ test('rule 5 — the subject is info, never pinned, and absent when nothing was 
 });
 
 test('rule 5 — GET /api/dashboard/payments-received answers { alerts } from the controller', () => {
-  const { buildController } = require('../controllers/dashboardController');
+  const { buildController } = require('../domains/dashboard/controllers/dashboardController');
   const controller = buildController({ receivedPayments: () => [{ reservationId: 3 }] });
   let body;
   controller.paymentsReceived({}, { json: (b) => { body = b; } });
   assert.deepEqual(body, { alerts: [{ reservationId: 3 }] });
-  assert.ok(require('../routes/dashboard').coreAttentionSources({ user: {} }).some((s) => s.key === 'payments-received'));
+  assert.ok(require('../domains/dashboard/routes/dashboard').coreAttentionSources({ user: {} }).some((s) => s.key === 'payments-received'));
 });
 
 const template = () => DEFAULT_TEMPLATES.find((t) => t.stableKey === 'balance_received');
@@ -315,7 +315,7 @@ test('rule 7 — two payments settling the stay at once mail the receipt once; a
 
 test('rule 7 — two last échéances processed together decide « closes the balance » before any await', async () => {
   const id = stay();
-  const { buildModel } = require('../models/installmentsModel');
+  const { buildModel } = require('../domains/payments/models/installmentsModel');
   const installments = buildModel(db);
   installments.replacePlan(id, [{ number: 1, dueDate: f.inDays(200), amountCents: 5000 }, { number: 2, dueDate: f.inDays(230), amountCents: 5000 }], 10000);
   const [first, second] = installments.listFor(id);
@@ -326,13 +326,13 @@ test('rule 7 — two last échéances processed together decide « closes the ba
 });
 
 test('rule 7 — an event-triggered template never arms nor joins the daily auto-send pass', async () => {
-  const { anyTemplateAutoSends } = require('../utils/autoSendPolicy');
+  const { anyTemplateAutoSends } = require('../domains/emails/utils/autoSendPolicy');
   const only = { listEnabled: () => [{ ...template(), id: 7, enabled: 1 }] };
   assert.equal(anyTemplateAutoSends(only), false, 'shipping balance_received auto does not arm the 08:00 pass');
   const withDated = { listEnabled: () => [{ ...template(), id: 7, enabled: 1 }, { stableKey: 'season_new_year', id: 8, enabled: 1, sendMode: 'auto' }] };
   assert.equal(anyTemplateAutoSends(withDated), true);
 
-  const { performAutoEmailPass } = require('../utils/emailAutoSendRunner');
+  const { performAutoEmailPass } = require('../domains/emails/utils/emailAutoSendRunner');
   const queried = [];
   const result = await performAutoEmailPass({
     database: { prepare: (sql) => { queried.push(sql); return { all: () => [], get: () => undefined, run: () => ({}) }; } },
@@ -359,7 +359,7 @@ test('rule 7 — only an online balance triggers the receipt: not an acompte, no
 test('rule 8 — a devis converted by hand hands its stay to the gated confirmation sender, once', async () => {
   const sent = [];
   const events = [];
-  const { buildController } = require('../controllers/devisController');
+  const { buildController } = require('../domains/devis/controllers/devisController');
   const model = { convertToReservation: () => ({ ok: true, data: { reservationId: 55 } }) };
   const controller = buildController(model, { emitPluginEvent: (name) => events.push(name), sendConfirmation: async (id) => { sent.push(id); } });
   const res = { statusCode: 200, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
@@ -380,7 +380,7 @@ test('rule 8 — a devis converted by hand hands its stay to the gated confirmat
 });
 
 test('rule 8 — a confirmation that fails never undoes the conversion', async () => {
-  const { buildController } = require('../controllers/devisController');
+  const { buildController } = require('../domains/devis/controllers/devisController');
   const controller = buildController({ convertToReservation: () => ({ ok: true, data: { reservationId: 9 } }) }, {
     emitPluginEvent: () => {}, sendConfirmation: async () => { throw new Error('smtp down'); },
   });
@@ -392,7 +392,7 @@ test('rule 8 — a confirmation that fails never undoes the conversion', async (
 });
 
 test('rule 8 — through the real devis model: one confirmation for the conversion, none for a second one or for a devis a payment confirmed', async () => {
-  const { buildController } = require('../controllers/devisController');
+  const { buildController } = require('../domains/devis/controllers/devisController');
   const sent = [];
   const controller = buildController(devisModel, { emitPluginEvent: () => {}, sendConfirmation: async (id) => { sent.push(id); } });
   const call = async (id) => {

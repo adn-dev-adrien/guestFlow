@@ -10,9 +10,9 @@ const Database = require('better-sqlite3');
 
 const db = require('../database');
 const { globalFetch } = require('./icalFetchFixture');
-const model = require('../models/propertyIcalModel').buildModel(require('../database'), { fetchImpl: globalFetch });
-const platformsModel = require('../models/platformsModel');
-const { runClosedFeedMigration, defaultMarksStaysClosed } = require('../utils/icalClosedFeed');
+const model = require('../domains/calendar/models/propertyIcalModel').buildModel(require('../database'), { fetchImpl: globalFetch });
+const platformsModel = require('../domains/calendar/models/platformsModel');
+const { defaultMarksStaysClosed } = require('../domains/calendar/utils/icalClosedFeed');
 
 function ics(events) {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0'];
@@ -68,16 +68,6 @@ test('the platforms tab payload carries the setting', () => {
   assert.equal(row.feedMarksStaysClosed, true);
   const airbnb = platformsModel.listForProperty(propertyId).find((r) => r.platformLabel === 'Airbnb');
   assert.equal(airbnb.feedMarksStaysClosed, false);
-});
-
-test('the one-shot migration ticks every existing Booking-like source, whatever its spelling', () => {
-  const mem = new Database(':memory:');
-  mem.exec('CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, name TEXT, platformKey TEXT, platformLabel TEXT, feedMarksStaysClosed INTEGER)');
-  mem.prepare(`INSERT INTO ical_sources (id, name, platformKey, platformLabel) VALUES
-    (1, 'Booking', 'booking', 'Booking'), (2, 'BookingCom', 'booking-com', 'BookingCom'),
-    (3, 'BookingTente', 'booking-tente', 'BookingTente'), (4, 'Airbnb', 'airbnb', 'Airbnb'), (5, 'Abritel', 'abritel', 'Abritel')`).run();
-  assert.equal(runClosedFeedMigration(mem), 3);
-  assert.deepEqual(mem.prepare('SELECT id FROM ical_sources WHERE feedMarksStaysClosed = 1 ORDER BY id').all().map((r) => r.id), [1, 2, 3]);
 });
 
 test('a source whose setting was never chosen follows its platform spelling', async () => {

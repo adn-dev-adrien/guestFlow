@@ -6,13 +6,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const calendarModel = require('../models/calendarModel');
-const clientsModel = require('../models/clientsModel');
+const calendarModel = require('../domains/calendar/models/calendarModel');
+const clientsModel = require('../domains/clients/models/clientsModel');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const { stayHasEnded, todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
-const { heldOccupancyRows } = require('../utils/heldOccupancyRows');
+const { stayHasEnded, todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { heldOccupancyRows } = require('../domains/reservations/utils/heldOccupancyRows');
 
 const TODAY = todayIso();
 const day = (offset) => addDaysToIsoDate(TODAY, offset);

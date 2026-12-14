@@ -10,13 +10,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const standaloneSale = require('../utils/standaloneSale');
-const links = require('../utils/standaloneSaleLinks');
-const sales = require('../models/standaloneSalesModel');
-const standaloneSales = require('../utils/standaloneSales');
-const { unallocatedOf } = require('../utils/pricing/settlement');
-const { groupVatCents } = require('../utils/pricing/vat');
-const { todayIso } = require('../utils/localDate');
+const standaloneSale = require('../domains/payments/utils/standaloneSale');
+const links = require('../domains/payments/utils/standaloneSaleLinks');
+const sales = require('../domains/payments/models/standaloneSalesModel');
+const standaloneSales = require('../domains/payments/utils/standaloneSales');
+const { unallocatedOf } = require('../domains/pricing/utils/pricing/settlement');
+const { groupVatCents } = require('../domains/pricing/utils/pricing/vat');
+const { todayIso } = require('../shared/localDate');
 
 const option = (title, price, vatClass) => Number(db.prepare("INSERT INTO options (title, price, priceType, sellableExternally, vatClass) VALUES (?, ?, 'per_stay', 1, ?)")
   .run(title, price, vatClass).lastInsertRowid);

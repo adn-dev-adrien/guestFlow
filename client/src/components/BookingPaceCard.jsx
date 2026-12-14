@@ -20,7 +20,7 @@ import YearOverYearBadge from './YearOverYearBadge';
 import PaceCurveChart from './PaceCurveChart';
 import PaceMonthRows from './PaceMonthRows';
 import { formatCurrencyRounded } from '../utils/formatters';
-import api from '../api';
+import { financeApi } from '../services/financeApi';
 import useLatestRequest from '../hooks/useLatestRequest';
 import { chart } from '../utils/chartColors';
 
@@ -95,7 +95,7 @@ export default function BookingPaceCard({ propertyId, refreshKey, horizon = 'yea
     const current = beginPace();
     try {
       setError(null);
-      const data = await api.getFinancePace({ propertyId, metric, horizon });
+      const data = await financeApi.getFinancePace({ propertyId, metric, horizon });
       if (current()) {
         setPaceAnswer({ key: paceKey, data });
         setHorizons(data.horizons);
@@ -109,7 +109,7 @@ export default function BookingPaceCard({ propertyId, refreshKey, horizon = 'yea
     const current = beginMonth();
     if (!selected) return;
     try {
-      const data = await api.getFinancePaceMonth(selected, { propertyId, metric });
+      const data = await financeApi.getFinancePaceMonth(selected, { propertyId, metric });
       if (current()) setMonthAnswer({ key: monthKey, data, error: false });
     } catch {
       if (current()) setMonthAnswer({ key: monthKey, data: null, error: true });

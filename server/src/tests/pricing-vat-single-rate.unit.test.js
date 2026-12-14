@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
-const { roundMoney } = require('../utils/pricing');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
+const { roundMoney } = require('../domains/pricing/utils/pricing');
 
 // Single-rate global VAT model — specs/accounting/single-vat-rate.md. The two-rate split (accommodation vs.
 // standard) was collapsed to a single `app_settings.vatRate` column that drives every billable

@@ -15,7 +15,7 @@
 [payment-schedule-and-cancellation.md](../payments/payment-schedule-and-cancellation.md) §3.4 shipped the
 « **Échéances de paiement** » dashboard card: every reservation whose acompte or solde is past due
 surfaces there with its amount, its days late and its available actions. The card works — but it only
-ever shows **direct** bookings: [paymentDeadlines.js:44](../../server/src/utils/paymentDeadlines.js#L44)
+ever shows **direct** bookings: [paymentDeadlines.js:44](../../server/src/domains/payments/utils/paymentDeadlines.js#L44)
 opens with
 
 ```js
@@ -32,7 +32,7 @@ affairs, not something to chase. But it left a real hole open on the other side 
    their own, that a séjour finished six weeks ago was never settled.
 2. **The stored due date is meaningless for a platform.** The engine derives
    `balanceDueDate = startDate − property.balanceDaysBefore` (30) for every reservation
-   ([paymentSchedule.js:68-84](../../server/src/utils/paymentSchedule.js#L68-L84)), platform included. So
+   ([paymentSchedule.js:68-84](../../server/src/domains/payments/utils/paymentSchedule.js#L68-L84)), platform included. So
    a platform solde is « due » a month *before* the guest even arrives — a date on which the platform
    could not possibly have paid, and which describes nothing real.
 
@@ -42,10 +42,10 @@ that does exist is wrong. Fixing the date is what makes the alert operational.
 **Discovered while writing this spec — a pre-existing dunning leak.** The daily solde-request pass
 ([balanceRequestRunner.js:41](../server/src/utils/balanceRequestRunner.js#L41)) correctly restricts
 itself to direct channels. The auto-send cron does **not**:
-[emailAutoSendRunner.js:56-64](../../server/src/utils/emailAutoSendRunner.js#L56-L64) builds its
+[emailAutoSendRunner.js:56-64](../../server/src/domains/emails/utils/emailAutoSendRunner.js#L56-L64) builds its
 `depositDueDate` / `balanceDueDate` anchor queries with no channel filter at all. The
 `balance_reminder` template is `auto` + `enabled` by default with `dayOffset: +3`
-([defaultEmailTemplatesRegistry.js:528-539](../../server/src/utils/defaultEmailTemplatesRegistry.js#L528-L539)),
+([defaultEmailTemplatesRegistry.js:528-539](../../server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js#L528-L539)),
 so an OTA guest whose fiche carries an email address can **already** receive « Solde en attente pour
 votre séjour » 27 days before arrival — asking them to pay us money they already paid Airbnb. Moving
 the platform due date to after the stay would only relocate that email, not remove it. This spec
@@ -71,7 +71,7 @@ that deadline passes with the money still not in.
 ### 3.0 Scope
 
 1. Everything here applies to reservations whose channel is **not an own channel**:
-   `!isDirectChannel(platform)` ([platformNameFormat.js:62](../../server/src/utils/platformNameFormat.js#L62)).
+   `!isDirectChannel(platform)` ([platformNameFormat.js:62](../../server/src/domains/calendar/utils/platformNameFormat.js#L62)).
 2. **`Lodgify` is an own channel, not an OTA** — `DIRECT_CHANNELS = { 'direct', 'lodgify' }`. A
    Lodgify booking is a direct booking that happens to carry a commission: the guest pays *us*, so it
    keeps the acompte-at-booking / solde-at-J-30 schedule and the existing direct alert states. The
@@ -108,7 +108,7 @@ that deadline passes with the money still not in.
    [payment-schedule-and-cancellation.md](../payments/payment-schedule-and-cancellation.md) for the direct solde.
 9. **Set at creation, iCal import included.** The iCal sync writes `balanceDueDate = endDate +
    payoutDueDays` in its INSERT
-   ([propertyIcalModel.js:340-350](../../server/src/models/propertyIcalModel.js#L340-L350)), which today
+   ([propertyIcalModel.js:340-350](../../server/src/domains/calendar/models/propertyIcalModel.js#L340-L350)), which today
    hardcodes `NULL`. It is written **even though the imported row carries `balanceAmount = 0`** — the
    deadline is a fact about the booking, known the moment it lands; the amount arrives later, when
    the operator enters the platform's figures ([platform-payment-entry.md](platform-payment-entry.md)).
@@ -166,7 +166,7 @@ that deadline passes with the money still not in.
     button is gone from the UI, and the endpoint could not be used to send that email by hand either.
 
 21. **Visibility window.** Rule 20bis of the parent spec drops a stay that ended more than 30 days ago,
-    enforced in SQL on `endDate` ([reservationsModel.js:1265](../../server/src/models/reservationsModel.js#L1265)).
+    enforced in SQL on `endDate` ([reservationsModel.js:1265](../../server/src/domains/reservations/models/reservationsModel.js#L1265)).
     Applied as-is to a platform row that only *becomes* late at `endDate + 10`, it would leave 19 days
     of visibility. The window therefore moves out of SQL and into the pure layer, with one rule per
     channel:
@@ -265,7 +265,7 @@ that deadline passes with the money still not in.
   departure.
 - **`payoutDueDays = 0`** → the payout is due on the departure day itself; the row can appear the day
   after. Legitimate configuration, not an error.
-- **Platform renamed / deduped** ([platformSlugDedupMigration.js](../../server/src/utils/platformSlugDedupMigration.js))
+- **Platform renamed / deduped** ()
   → `payoutDueDays` is carried over with the other per-platform columns, or the setting would silently
   reset to 10 on a dedup.
 - **Snoozed platform row whose payout arrives** → the row disappears on its own (the condition no
@@ -283,30 +283,29 @@ that deadline passes with the money still not in.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/platforms.js` | T | `PUT /:key/payout-due-days` |
-| `server/src/routes/` | `server/src/routes/dashboard.js` | — | (none — existing endpoints keep their shape) |
-| `server/src/controllers/` | `server/src/controllers/platformsController.js` | T | Validates `days` (integer 0-365), delegates to the model |
-| `server/src/controllers/` | `server/src/controllers/dashboardController.js` | T | Resolves each candidate's `payoutDueDays` (one lookup per distinct channel) for rule 12bis; `remind` refuses a non-direct reservation (400 `PLATFORM_RESERVATION`) |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `resolvePlatformPayoutDueDays(platform)` fed to the 3 quote calls, twin of `resolvePlatformTakesDeposit` |
-| `server/src/controllers/` | `server/src/controllers/paymentsController.js` | — | (none — its only engine call is devis-scoped, and rule 3 keeps a devis off the payout schedule) |
-| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | — | (none — the public funnel pins `platform: 'direct'`) |
-| `server/src/models/` | `server/src/models/platformsModel.js` | T | `getPayoutDueDays(name)` / `setPayoutDueDays(name, days)`; `payoutDueDays` + `isDirectChannel` in the `listForProperty` payload |
-| `server/src/models/` | `server/src/models/propertyIcalModel.js` | T | INSERT writes `balanceDueDate = endDate + payoutDueDays`; the date-drift UPDATE re-derives it. The platforms model is rebound to the **injected** database (lazily, so a minimal test schema degrades to the default) like the drift/cancellation/closure models |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Candidates read widened to `endDate >= date(@today, '-60 days')`, plus an unbounded OR branch for a platform booking carrying no figures at all (§3.2bis, own channels excluded via named binds); selects `finalPrice`; new `getPlatform(id)` for the dunning guard |
-| `server/src/models/` | `server/src/models/devisModel.js` | — | (none — rule 3 neutralises the platform on a devis inside the engine) |
+| `server/src/domains/calendar/routes/` | `server/src/domains/calendar/routes/platforms.js` | T | `PUT /:key/payout-due-days` |
+| `server/src/domains/dashboard/routes/` | `server/src/domains/dashboard/routes/dashboard.js` | — | (none — existing endpoints keep their shape) |
+| `server/src/domains/calendar/controllers/` | `server/src/domains/calendar/controllers/platformsController.js` | T | Validates `days` (integer 0-365), delegates to the model |
+| `server/src/domains/dashboard/controllers/` | `server/src/domains/dashboard/controllers/dashboardController.js` | T | Resolves each candidate's `payoutDueDays` (one lookup per distinct channel) for rule 12bis; `remind` refuses a non-direct reservation (400 `PLATFORM_RESERVATION`) |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `resolvePlatformPayoutDueDays(platform)` fed to the 3 quote calls, twin of `resolvePlatformTakesDeposit` |
+| `server/src/domains/payments/controllers/` | `server/src/domains/payments/controllers/paymentsController.js` | — | (none — its only engine call is devis-scoped, and rule 3 keeps a devis off the payout schedule) |
+| `server/src/domains/calendar/controllers/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | — | (none — the public funnel pins `platform: 'direct'`) |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/platformsModel.js` | T | `getPayoutDueDays(name)` / `setPayoutDueDays(name, days)`; `payoutDueDays` + `isDirectChannel` in the `listForProperty` payload |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/propertyIcalModel.js` | T | INSERT writes `balanceDueDate = endDate + payoutDueDays`; the date-drift UPDATE re-derives it. The platforms model is rebound to the **injected** database (lazily, so a minimal test schema degrades to the default) like the drift/cancellation/closure models |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Candidates read widened to `endDate >= date(@today, '-60 days')`, plus an unbounded OR branch for a platform booking carrying no figures at all (§3.2bis, own channels excluded via named binds); selects `finalPrice`; new `getPlatform(id)` for the dunning guard |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | — | (none — rule 3 neutralises the platform on a devis inside the engine) |
 | `server/src/middleware/` | — | — | (none) |
-| `server/src/utils/` | `server/src/utils/paymentSchedule.js` | T | `resolveBalanceDueDate` gains `platform` / `endDate` / `platformPayoutDueDays`: non-direct → `endDate + N`, direct → unchanged |
-| `server/src/utils/` | `server/src/utils/paymentDeadlines.js` | T | The `platform_payout_overdue` and `platform_amount_missing` branches, their actions, the per-channel visibility windows |
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | New `platformPayoutDueDays` input, forwarded with `endDate` + `platform` to `resolveBalanceDueDate` |
-| `server/src/utils/` | `server/src/utils/emailAutoSendRunner.js` | T | Direct-channel filter on the two payment anchors (rule 33) |
-| `server/src/utils/` | `server/src/utils/platformSlugDedupMigration.js` | T | Carries `payoutDueDays` through a dedup (its default is 10, not 0, so `isCustomScalar` needs its own branch) |
-| `server/src/utils/` | `server/src/utils/platformPayout.js` | C | **Pure**: the default (10), the max (365), `normalizePayoutDueDays` (storage-side, falls back) and `parsePayoutDueDaysInput` (API-side, rejects) |
-| `server/src/utils/` | `server/src/utils/forceItemContribsCapture.js` | — | (none — it recomputes for the contrib buckets and never persists a due date) |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentSchedule.js` | T | `resolveBalanceDueDate` gains `platform` / `endDate` / `platformPayoutDueDays`: non-direct → `endDate + N`, direct → unchanged |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentDeadlines.js` | T | The `platform_payout_overdue` and `platform_amount_missing` branches, their actions, the per-channel visibility windows |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | New `platformPayoutDueDays` input, forwarded with `endDate` + `platform` to `resolveBalanceDueDate` |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailAutoSendRunner.js` | T | Direct-channel filter on the two payment anchors (rule 33) |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/platformPayout.js` | C | **Pure**: the default (10), the max (365), `normalizePayoutDueDays` (storage-side, falls back) and `parsePayoutDueDaysInput` (API-side, rejects) |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/forceItemContribsCapture.js` | — | (none — it recomputes for the contrib buckets and never persists a due date) |
 | `server/src/scheduledTasks.js` | — | — | (none — no new job) |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent `ALTER TABLE platforms ADD COLUMN payoutDueDays INTEGER NOT NULL DEFAULT 10`. **No reservation backfill** (rule 10). |
 
 **Notes:**
-- `server/src/utils/paymentSchedule.js` and `server/src/utils/paymentDeadlines.js` stay **pure** (no DB, no clock): every input injected,
+- `server/src/domains/payments/utils/paymentSchedule.js` and `server/src/domains/payments/utils/paymentDeadlines.js` stay **pure** (no DB, no clock): every input injected,
   everything unit-tested. The platform delay is resolved by the caller, never looked up inside them.
 - `resolveBalanceDueDate` keeps its current signature working: absent `platform` → direct behaviour, so
   no call site breaks silently.
@@ -322,7 +321,7 @@ that deadline passes with the money still not in.
 | `client/src/utils/` | — | — | (none) |
 | `client/src/constants/` | `client/src/constants/paymentDeadlines.js` | T | Label, badge colour and headline for `platform_payout_overdue` |
 | `styles/` | — | — | (none) |
-| `client/src/api.js` | `client/src/api.js` | T | `setPlatformPayoutDueDays(platformKey, days)` |
+| `client/src/services/calendarApi.js` | `client/src/services/calendarApi.js` | T | `setPlatformPayoutDueDays(platformKey, days)` |
 
 **Component reuse declaration:**
 

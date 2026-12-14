@@ -6,8 +6,8 @@ const assert = require('node:assert/strict');
 const {
   db, bath, stayWithTwoSales, rowsOf,
 } = require('./trueLinesFixture');
-const controller = require('../controllers/reservationsController');
-const { storedBody } = require('../utils/stayOrderLines');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 
 const bathRows = (id) => rowsOf(id).filter((r) => r.optionId === bath);
 // The two bath lines of a stay (the line numbers are global to the database).

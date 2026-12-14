@@ -12,16 +12,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Database = require('better-sqlite3');
 
-const { cancelReservation, cancellationNettedRefundIds } = require('../utils/cancelReservation');
-const { migrateInstallmentsSchema } = require('../utils/installmentsMigration');
-const { localIsoDate } = require('../utils/localDate');
-const { buildLedger } = require('../utils/reservationLedger');
-const reservationsModelFactory = require('../models/reservationsModel');
-const refundsModelFactory = require('../models/refundsModel');
-const compensationsModelFactory = require('../models/cancellationCompensationsModel');
-const paymentLinksModelFactory = require('../models/paymentLinksModel');
-const { createController: createRefundsController } = require('../controllers/refundsController');
-const { setDirectChannels } = require('../utils/platformNameFormat');
+const { cancelReservation, cancellationNettedRefundIds } = require('../domains/reservations/utils/cancelReservation');
+const { localIsoDate } = require('../shared/localDate');
+const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
+const reservationsModelFactory = require('../domains/reservations/models/reservationsModel');
+const refundsModelFactory = require('../domains/finance/models/refundsModel');
+const compensationsModelFactory = require('../domains/reservations/models/cancellationCompensationsModel');
+const paymentLinksModelFactory = require('../domains/payments/models/paymentLinksModel');
+const { createController: createRefundsController } = require('../domains/finance/controllers/refundsController');
+const { setDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
 const fx = require('./cancelledStayCommissionFixtures');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
@@ -32,8 +31,7 @@ const TODAY = inDays(0);
 function seed({ balancePaid = 1 } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
-  require('../utils/pricingLinesMigration').runPricingLinesMigration(db);
-  migrateInstallmentsSchema(db);
+  require('../migrations/steps/baselineSeeds').ensureLineSequencesAndVatPeriod(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte Test')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Test')").run();
   db.prepare(`

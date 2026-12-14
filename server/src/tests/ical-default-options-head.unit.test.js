@@ -6,9 +6,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { platformLinesTotal, isPlatformLine, resolvePlatformPrice } = require('../utils/pricing/platformPrice');
+const { platformLinesTotal, isPlatformLine, resolvePlatformPrice } = require('../domains/pricing/utils/pricing/platformPrice');
 
-const source = fs.readFileSync(path.join(__dirname, '..', 'models', 'propertyIcalModel.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '..', 'domains', 'calendar', 'models', 'propertyIcalModel.js'), 'utf8');
 
 test('rule 10 — the iCal import prices its default options through the engine, with no arithmetic of its own', () => {
   assert.match(source, /calculateReservationQuote\(\{/);

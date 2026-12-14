@@ -27,7 +27,7 @@ single-purpose pages. Two of them stay visible even when there is nothing left t
   ([`ReservationSasDialog.js:306`](../../client/src/plugins/sas/ReservationSasDialog.jsx#L306)).
   When the cleaning is already included (a cleaning option on the reservation — detected the same way
   as the J-1 email, by `autoOptionType='cleaning'` tag **or** by the option name containing « ménage »,
-  see [`utils/cleaningOption.js`](../../server/src/utils/cleaningOption.js) — or a property default), the
+  see [`utils/cleaningOption.js`](../../server/src/domains/pricing/utils/cleaningOption.js) — or a property default), the
   page only shows an informational *« ✅ Le ménage est inclus »* screen with no action — pure noise.
 
 There is no online caution payment: `cautionReceived` is set only by the SAS itself or by the
@@ -53,7 +53,7 @@ lost.
    a received caution stays received.
 3. **Arrival ménage page — hidden whenever included.** The arrival `cleaning` step is dropped from
    the key list when `cleaning.included` is true (reservation carries a cleaning option — matched by
-   `autoOptionType='cleaning'` tag **or** by name « ménage », see [`utils/cleaningOption.js`](../../server/src/utils/cleaningOption.js)
+   `autoOptionType='cleaning'` tag **or** by name « ménage », see [`utils/cleaningOption.js`](../../server/src/domains/pricing/utils/cleaningOption.js)
    — or the property offers cleaning as a default). When cleaning is **not** included, the page
    still appears so the operator can offer / add the ménage (unchanged).
    > **Nuance added 2026-08-03** — the ménage sold *by the SAS itself* (`sasArrivalOrigin = 1`) does **not**
@@ -95,7 +95,7 @@ lost.
 
 > **Fat backend, thin frontend.** No business logic moves to the client. The server already computes
 > `cleaning.included` ([`server/src/plugins/sas/controller.js:33`](../../server/src/plugins/sas/controller.js#L33)) and
-> exposes `cautionReceived` ([`server/src/models/reservationsModel.js:524`](../../server/src/models/reservationsModel.js#L524)).
+> exposes `cautionReceived` ([`server/src/domains/reservations/models/reservationsModel.js:524`](../../server/src/domains/reservations/models/reservationsModel.js#L524)).
 > This change only adjusts which server-provided flags gate a page — pure rendering/UX. No new
 > calculation on the client.
 
@@ -105,8 +105,8 @@ lost.
 |---|---|---|---|
 | — | — | — | Original change: no server change — `getSas` already returned `cleaning.included` and `reservation.cautionReceived`. |
 | controllers | `server/src/plugins/sas/controller.js` | T | **2026-08-01 fix.** `getSas` computes `cleaning.included` via the shared `isCleaningOption` helper (tag or name « ménage »), replacing the tag-only `some(o => o.autoOptionType === 'cleaning')`. |
-| utils | `server/src/utils/cleaningOption.js` | C | **2026-08-01 fix.** New shared helper — single source of truth for "is this option the cleaning?", consumed by both `sasController` and `emailContextBuilder`. |
-| utils | `server/src/utils/cleaningOptionSeed.js` | T | **2026-08-01 fix.** Dropped the `alreadyTagged` early-return so a duplicate untyped « Ménage » is promoted too (idempotent UPDATE). |
+| utils | `server/src/domains/pricing/utils/cleaningOption.js` | C | **2026-08-01 fix.** New shared helper — single source of truth for "is this option the cleaning?", consumed by both `sasController` and `emailContextBuilder`. |
+| utils | `server/src/domains/catalogue/models/cleaningOptionSeed.js` | T | **2026-08-01 fix.** Dropped the `alreadyTagged` early-return so a duplicate untyped « Ménage » is promoted too (idempotent UPDATE). |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -189,6 +189,6 @@ No schema change. No migration. No data impact.
   Root cause = detection relied solely on the `autoOptionType='cleaning'` tag, and a second operator
   « Ménage » option (untagged) was never promoted by the boot seed (a stale `alreadyTagged` early-return
   bailed once the first « Ménage » was tagged). Fix (server): (1) `getSas` now detects cleaning via the
-  shared [`utils/cleaningOption.js`](../../server/src/utils/cleaningOption.js) helper — tag **or** name
-  « ménage », same rule as the J-1 email; (2) [`cleaningOptionSeed.js`](../../server/src/utils/cleaningOptionSeed.js)
+  shared [`utils/cleaningOption.js`](../../server/src/domains/pricing/utils/cleaningOption.js) helper — tag **or** name
+  « ménage », same rule as the J-1 email; (2) [`cleaningOptionSeed.js`](../../server/src/domains/catalogue/models/cleaningOptionSeed.js)
   dropped the early-return so it tags **every** untyped « Ménage » on each boot (still idempotent).

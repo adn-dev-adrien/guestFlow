@@ -7,13 +7,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, controller, respond, createStay, inDays, rowOf, save, seed, liveQuote, mark, ADMIN } = require('./ledgerFixture');
-const { buildArrivalPaymentDetail } = require('../utils/arrivalPaymentDetail');
-const { quoteStoredReservation } = require('../utils/storedReservationQuote');
-const reservationsModel = require('../models/reservationsModel');
-const financeModel = require('../models/financeModel');
-const { buildContext } = require('../utils/emailContextBuilder');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { buildArrivalPaymentDetail } = require('../domains/reservations/utils/arrivalPaymentDetail');
+const { quoteStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const financeModel = require('../domains/finance/models/financeModel');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const LABEL = 'Complément de taxe de séjour';
 const TODAY = todayIso();

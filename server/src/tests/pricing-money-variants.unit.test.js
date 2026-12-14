@@ -3,7 +3,7 @@
 // comparison, so -0 and NaN count as different results.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const money = require('../utils/pricing/money');
+const money = require('../shared/money');
 
 // The original copies, as they were written in the files PR C cleaned.
 const original = {

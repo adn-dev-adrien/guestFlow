@@ -9,14 +9,14 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, createStay, rowOf, liveQuote, save } = require('./ledgerFixture');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const devisModel = require('../models/devisModel');
-const { runPaymentPoll } = require('../utils/paymentPollRunner');
-const { bookPaidAfterAmountChange } = require('../utils/ledgerLinks');
-const { recordStayPayment, depsFor } = require('../utils/stayPaymentRecorder');
-const { remainingToPay } = require('../utils/reservationSettlement');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const devisModel = require('../domains/devis/models/devisModel');
+const { runPaymentPoll } = require('../domains/payments/utils/paymentPollRunner');
+const { bookPaidAfterAmountChange } = require('../domains/finance/utils/ledgerLinks');
+const { recordStayPayment, depsFor } = require('../domains/reservations/utils/stayPaymentRecorder');
+const { remainingToPay } = require('../domains/reservations/utils/reservationSettlement');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 /** `YYYY-MM-DD`, `days` after today: the dates of this suite hang on it (specs/tech/server-test-isolation.md rule 6). */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);

@@ -27,7 +27,7 @@ accuracy score — the price Google caches must equal what domainesolio.com char
 
 What GuestFlow already has (measured on `inte/plugins`, 2026-10-26):
 
-- One pricing authority: `calculateReservationQuote` (`server/src/utils/pricing.js:1254`). The
+- One pricing authority: `calculateReservationQuote` (`server/src/domains/pricing/utils/pricing.js:1254`). The
   website quote (`POST /public/v1/quote`, `website-booking/controllers/publicQuoteController.js`)
   calls it with `platform: 'direct'` and the property's default options. Whatever Google shows must
   come out of that same call.
@@ -192,15 +192,15 @@ Core — one generic brick, inert without a listener:
 |---|---|
 | `server/src/plugins/sdk/eventBus.js` | `pricing.changed` added to `EVENTS`. |
 | `server/src/plugins/sdk/createContext.js` | `ctx.events.emit(name, payload)`, restricted to core-declared events, so `tariff-recipes` can announce a recipe apply. |
-| `server/src/controllers/propertiesController.js` (pricing, update, options) | `emit('pricing.changed', { propertyId, source })` after a successful write. |
-| `server/src/controllers/propertyOptionDefaultsController.js` (or wherever `option-defaults` lives) | same. |
-| `server/src/controllers/establishmentClosuresController.js` | same, `propertyId: null` for an establishment-wide closure. |
+| `server/src/domains/catalogue/controllers/propertiesController.js` (pricing, update, options) | `emit('pricing.changed', { propertyId, source })` after a successful write. |
+| `server/src/domains/catalogue/controllers/propertyOptionDefaultsController.js` (or wherever `option-defaults` lives) | same. |
+| `server/src/domains/calendar/controllers/establishmentClosuresController.js` | same, `propertyId: null` for an establishment-wide closure. |
 | `server/src/plugins/tariff-recipes/{model,index}.js` | emit after apply and after the daily horizon extension. |
 | `server/src/tests/pricing-changed-event.unit.test.js` | every write path above emits exactly once; a failed write emits nothing. |
-| `server/src/utils/pricingChanged.js` (new) | `emitPricingChanged(propertyId, source)` and the price-bearing columns a property update is compared on. |
-| `server/src/controllers/optionsController.js` | emits `null` after an option update or delete. |
-| `server/src/utils/directQuote.js` (new) | The website's quote (`buildEngineQuote`, default options merged), moved unchanged out of `server/src/plugins/website-booking/controllers/publicQuoteController.js`. A factory `createDirectQuote(deps)`: website-booking binds it to the modules it reaches through the SDK (its tests mock them there), the feed binds it to its own database (a per-run statement cache until 2026-11-18, now the core's, pricing-components rule 48); `buildEngineQuote` is the core-bound default. On the SDK allowlist as `directQuote` (`server/src/plugins/sdk/index.js`, `server/src/plugins/sdk/coreModules.json`). |
-| `server/src/controllers/pluginsController.js` | A declared setting's `validate(value, body)` receives the whole write as a second argument, for a key that depends on another sent with it (Envoi needs the partner id, rule 16). Additive. |
+| `server/src/domains/pricing/utils/pricingChanged.js` (new) | `emitPricingChanged(propertyId, source)` and the price-bearing columns a property update is compared on. |
+| `server/src/domains/catalogue/controllers/optionsController.js` | emits `null` after an option update or delete. |
+| `server/src/domains/pricing/utils/directQuote.js` (new) | The website's quote (`buildEngineQuote`, default options merged), moved unchanged out of `server/src/plugins/website-booking/controllers/publicQuoteController.js`. A factory `createDirectQuote(deps)`: website-booking binds it to the modules it reaches through the SDK (its tests mock them there), the feed binds it to its own database (a per-run statement cache until 2026-11-18, now the core's, pricing-components rule 48); `buildEngineQuote` is the core-bound default. On the SDK allowlist as `directQuote` (`server/src/plugins/sdk/index.js`, `server/src/plugins/sdk/coreModules.json`). |
+| `server/src/domains/settings/controllers/pluginsController.js` | A declared setting's `validate(value, body)` receives the whole write as a second argument, for a key that depends on another sent with it (Envoi needs the partner id, rule 16). Additive. |
 | `server/src/plugins/sdk/version.js` | SDK 2.4.0 (two entry points added: `ctx.events.emit`, `coreModule('directQuote')`). tariff-recipes 1.2.0 and website-booking 1.7.1 declare `^2.4.0`. |
 
 The plugin otherwise uses `coreModule('pricing' | 'blockedDates' | 'changeover' |
@@ -219,7 +219,7 @@ WordPress (`integrations/wordpress/guestflow-booking/blocks/booking/view.js`): r
 
 No computation on the client: every count, status and mismatch comes from the endpoints. The HTTP
 wrappers (`getGoogleVrStatus`, `pushGoogleVr`, `checkGoogleVr`, `getGoogleVrLog`) live in the core
-`client/src/api.js` like the other plugins'. The plugin card's icon `travel-explore` joins `PluginCard`. No new
+`client/src/services/settingsApi.js` like the other plugins'. The plugin card's icon `travel-explore` joins `PluginCard`. No new
 generic component: the tab uses `ConfirmDialog`, `StatusBadge` and `SummaryItem` (there is no
 `StatusCard` or `TableCard` use — the per-property card and the log list stack the same way on every
 width).

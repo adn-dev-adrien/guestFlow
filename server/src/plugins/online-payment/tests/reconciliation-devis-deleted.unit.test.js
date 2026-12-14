@@ -3,9 +3,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, credit, build, reset, dayAt } = require('./reconciliationFixture');
-const devisModel = require('../../../models/devisModel');
-const quoteTransfers = require('../../../utils/quoteTransferMatching');
-const { transfersCard } = require('../../../utils/devisPaymentsHome');
+const devisModel = require('../../../domains/devis/models/devisModel');
+const quoteTransfers = require('../../../domains/pricing/utils/quoteTransferMatching');
+const { transfersCard } = require('../../../domains/devis/utils/devisPaymentsHome');
 
 db.prepare("INSERT OR IGNORE INTO pricing_rules (propertyId, label, pricePerNight) VALUES (1, 'Standard', 100)").run();
 db.prepare('UPDATE app_settings SET directDepositEnabled = 0, quoteInstallmentsEnabled = 1, quoteValidityDays = 30 WHERE id = 1').run();

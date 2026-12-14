@@ -6,11 +6,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { setup, fakeRes, fakeSession, codeAt } = require('./accountSecurityFixture');
-const authController = require('../controllers/authController');
-const { buildController } = require('../controllers/onboardingController');
+const authController = require('../domains/settings/controllers/authController');
+const { buildController } = require('../domains/settings/controllers/onboardingController');
 const { freshDb } = require('./guestEmailSequenceFixtures');
-const { applyProductisationSchema } = require('../utils/productisationMigration');
-const { DEFAULT_ADMIN_EMAIL } = require('../constants/authDefaults');
+const { applyProductisationSchema } = require('./helpers/solioProductisation');
+const { DEFAULT_ADMIN_EMAIL } = require('../domains/settings/constants/authDefaults');
 
 function call(handler, req) {
   return new Promise((resolve) => {

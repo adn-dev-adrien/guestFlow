@@ -107,14 +107,14 @@ operator wants the year to read whole: last year as it ended, every month, next 
 
 | Layer | Path | Status | Responsibility |
 |---|---|---|---|
-| utils | `server/src/utils/financeComparison.js` | M | `comparisonWindow`: by default the range is the coverage-clamped range only (no months-over clamp), no `notYetKnown` branch, notice per rule 7. Its opt-in `asItStood: true` restores the former reading byte for byte (months-over clamp while the snapshot is unknown, `notYetKnown` + `comparableFrom`, former notices): only the accounting synthesis passes it (rule 10) |
-| models | `server/src/models/financeDashboardModel.js` | M | `lastYearRange` forwards `asItStood` (return shape unchanged, exported to plugins); cumulative gets a point on `asOf` and each point after today its `toCome`; monthly `previous` read final on every comparable month (revenue both modes, occupancy, occupancyAll); cumulative `previous` over the whole window when comparable; cumulative `upcoming` after today (rule 5); comparison figures over the whole window, last year final (rules 6, 9) |
+| utils | `server/src/domains/finance/utils/financeComparison.js` | M | `comparisonWindow`: by default the range is the coverage-clamped range only (no months-over clamp), no `notYetKnown` branch, notice per rule 7. Its opt-in `asItStood: true` restores the former reading byte for byte (months-over clamp while the snapshot is unknown, `notYetKnown` + `comparableFrom`, former notices): only the accounting synthesis passes it (rule 10) |
+| models | `server/src/domains/finance/models/financeDashboardModel.js` | M | `lastYearRange` forwards `asItStood` (return shape unchanged, exported to plugins); cumulative gets a point on `asOf` and each point after today its `toCome`; monthly `previous` read final on every comparable month (revenue both modes, occupancy, occupancyAll); cumulative `previous` over the whole window when comparable; cumulative `upcoming` after today (rule 5); comparison figures over the whole window, last year final (rules 6, 9) |
 | plugins | `server/src/plugins/accounting-export/synthesisModel.js` | M | Passes `asItStood: true` to `lastYearRange`: the synthesis keeps its own comparison (rule 10) |
-| models | `server/src/models/stayProfileModel.js` | M | Basket `previous` final on every comparable month |
-| models | `server/src/models/platformMonthlyModel.js` | M | Last exercise's months read final |
-| utils | `server/src/utils/platformMonthly.js` | M | Its month reading: final on every month of last exercise; no `knownAt` input, no `asOf` flag on a month or on the ranking's `change` |
-| utils | `server/src/utils/yearOverYear.js` | — | Unchanged: `clampToMonthsOver`, `lastYearReading`, `lastYearSnapshotKnown` stay exported (plugin SDK surface, `server/src/plugins/sdk/coreModules.json`); the finance pages stop calling the first two |
-| utils | `server/src/utils/bookingPace.js` | — | Unchanged (out of scope) |
+| models | `server/src/domains/reservations/models/stayProfileModel.js` | M | Basket `previous` final on every comparable month |
+| models | `server/src/domains/finance/models/platformMonthlyModel.js` | M | Last exercise's months read final |
+| utils | `server/src/domains/finance/utils/platformMonthly.js` | M | Its month reading: final on every month of last exercise; no `knownAt` input, no `asOf` flag on a month or on the ranking's `change` |
+| utils | `server/src/domains/finance/utils/yearOverYear.js` | — | Unchanged: `clampToMonthsOver`, `lastYearReading`, `lastYearSnapshotKnown` stay exported (plugin SDK surface, `server/src/plugins/sdk/coreModules.json`); the finance pages stop calling the first two |
+| utils | `server/src/domains/finance/utils/bookingPace.js` | — | Unchanged (out of scope) |
 
 **Notes:** no new query: the dashboard already reads last year's stays (yoy rule 11); the « as it
 stood » subset (`staysKnownN1`) is no longer used by the dashboard.

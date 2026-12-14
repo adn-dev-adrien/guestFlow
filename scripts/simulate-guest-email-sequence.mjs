@@ -23,7 +23,7 @@ process.env.DB_PATH = ':memory:';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(path.join(here, '..', 'server', 'src', 'index.js'));
 const Database = require('better-sqlite3');
-const { simulate } = require('./utils/guestEmailSequenceRunner');
+const { simulate } = require('./domains/emails/utils/guestEmailSequenceRunner');
 
 // The in-memory stand-in announces its own seeds and migrations; they are noise here.
 function quietly(load) {
@@ -55,7 +55,7 @@ const settingsModel = {
 };
 
 const ledger = hasTable('guest_email_sends')
-  ? quietly(() => require('./models/guestEmailSendsModel')).buildModel(database)
+  ? quietly(() => require('./domains/emails/models/guestEmailSendsModel')).buildModel(database)
   : { findByKeys: () => new Map(), countPostStayContacts: () => 0 };
 
 const result = simulate({ database, ledger, settingsModel }, { from, to, today });

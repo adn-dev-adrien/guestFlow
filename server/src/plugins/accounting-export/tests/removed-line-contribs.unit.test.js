@@ -8,8 +8,8 @@ const assert = require('node:assert/strict');
 const {
   db, NO_ACOMPTE, WITH_ACOMPTE, S, D, free, fiche, put, pay, cancel, register, offered, giveAll, net, csv, entry, rowOf, mark,
 } = require('./journalFixture');
-const { parseRemovedLineContribs, recordRemovedLineContribs } = require('../../../utils/removedLineContribs');
-const reservationsModel = require('../../../models/reservationsModel');
+const { parseRemovedLineContribs, recordRemovedLineContribs } = require('../../../domains/reservations/utils/removedLineContribs');
+const reservationsModel = require('../../../domains/reservations/models/reservationsModel');
 
 const PRESTATION = '70600010';
 const ACCOMMODATION = '70600000';
@@ -144,7 +144,7 @@ test('the accommodation account stays untouched when the line goes', async () =>
 });
 
 // Audit R23-S3 — the lines of the record no test held; the two scenarios are the auditor's probes.
-const { collectedLinesGone } = require('../../../utils/refunds');
+const { collectedLinesGone } = require('../../../domains/finance/utils/refunds');
 
 test('a second removal of one key adds up: paid by the acompte, removed, re-added, paid by the solde, removed', async () => {
   const stay = fiche(WITH_ACOMPTE, 'direct', { customOptions: [free(142)] });

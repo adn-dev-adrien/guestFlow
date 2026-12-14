@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { isCleaningOption, normalizeOptionName } = require('../utils/cleaningOption');
+const { isCleaningOption, normalizeOptionName } = require('../domains/pricing/utils/cleaningOption');
 
 test('matches by autoOptionType tag', () => {
   assert.equal(isCleaningOption({ title: 'Whatever', autoOptionType: 'cleaning' }), true);

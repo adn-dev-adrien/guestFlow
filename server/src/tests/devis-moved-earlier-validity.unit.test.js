@@ -8,10 +8,10 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const devisModel = require('../models/devisModel');
-const { validUntilForStart } = require('../utils/devisValidity');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const devisModel = require('../domains/devis/models/devisModel');
+const { validUntilForStart } = require('../domains/devis/utils/devisValidity');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const TODAY = todayIso();

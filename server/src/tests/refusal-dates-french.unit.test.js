@@ -7,12 +7,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Database = require('better-sqlite3');
 
-const reservationsModel = require('../models/reservationsModel');
-const closures = require('../models/establishmentClosuresModel');
-const propertiesModel = require('../models/propertiesModel');
-const { formatDateNumeric } = require('../utils/dateFr');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const closures = require('../domains/calendar/models/establishmentClosuresModel');
+const propertiesModel = require('../domains/catalogue/models/propertiesModel');
+const { formatDateNumeric } = require('../shared/dateFr');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);

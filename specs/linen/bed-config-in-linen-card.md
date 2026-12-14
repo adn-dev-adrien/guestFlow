@@ -18,7 +18,7 @@ A reservation today carries three discrete bed counts:
 `singleBeds`, `doubleBeds`, `babyBeds` (nullable INTEGER columns on
 `reservations`). They are edited in the **Voyageurs et couchages**
 card on the reservation form
-([client/src/components/reservation/GuestsBedsSection.jsx:87-137](client/src/components/reservation/GuestsBedsSection.jsx#L87-L137)),
+([client/src/components/reservation/GuestsBedsSection.jsx:87-137](../../client/src/components/reservation/GuestsBedsSection.jsx#L87-L137)),
 alongside guest counts (adults / children / teens / babies).
 
 The bed counts are used **only** by the weekly bed-linen feature
@@ -26,13 +26,13 @@ The bed counts are used **only** by the weekly bed-linen feature
 `singleBeds + doubleBeds + babyBeds` across reservations whose
 `endDate` falls in the half-open `(L-7d, L]` window AND whose options
 include at least one row flagged `countsAsBedLinen = 1`
-([server/src/plugins/linen/laundryModel.js:41-84](server/src/plugins/linen/laundryModel.js#L41-L84)).
+([server/src/plugins/linen/laundryModel.js:41-84](../../server/src/plugins/linen/laundryModel.js#L41-L84)).
 
 The bed-linen option itself is a regular catalog option carrying the
 `countsAsBedLinen = 1` flag (and per-bed-type include flags:
 `linenIncludesSingle / Double / Baby`). The operator toggles it on /
 off per reservation via the **Options** section
-([client/src/components/reservation/ExtrasSection.jsx:55-189](client/src/components/reservation/ExtrasSection.jsx#L55-L189)).
+([client/src/components/reservation/ExtrasSection.jsx:55-189](../../client/src/components/reservation/ExtrasSection.jsx#L55-L189)).
 
 **The disconnect** — today nothing in the form ties the two together:
 - The operator can enter 4 doubles + 2 simples without checking that
@@ -214,8 +214,8 @@ the new invariant.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | At save (create + update), if the final `reservation_options` contains no option with `countsAsBedLinen = 1`, force `singleBeds / doubleBeds / babyBeds` to `0` before calling the model. Capacity validation (`checkCapacity`) also gates on this so the operator can't trip the "exceeds property capacity" error on an OFF option (the values would be 0 anyway, but it keeps the check shape consistent). |
-| `server/src/models/` | `server/src/models/optionsModel.js` (or `server/src/controllers/...` if no model fn exists) | T (or —) | If `optionsModel.listAllWithLinenFlag()` (or equivalent) is missing, add a single tiny helper for the controller to ask "does this option list contain a `countsAsBedLinen = 1`?" — pure read, single query. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | At save (create + update), if the final `reservation_options` contains no option with `countsAsBedLinen = 1`, force `singleBeds / doubleBeds / babyBeds` to `0` before calling the model. Capacity validation (`checkCapacity`) also gates on this so the operator can't trip the "exceeds property capacity" error on an OFF option (the values would be 0 anyway, but it keeps the check shape consistent). |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/optionsModel.js` (or `server/src/domains/catalogue/controllers/...` if no model fn exists) | T (or —) | If `optionsModel.listAllWithLinenFlag()` (or equivalent) is missing, add a single tiny helper for the controller to ask "does this option list contain a `countsAsBedLinen = 1`?" — pure read, single query. |
 | `server/src/database.js` | `server/src/database.js` | T | NEW idempotent migration block `zero_beds_when_no_bed_linen_option` (one-shot SQL): `UPDATE reservations SET singleBeds = 0, doubleBeds = 0, babyBeds = 0 WHERE ...` (see §5 for the full query). Tracked in the `migrations` table. |
 | `server/src/tests/` | `server/src/tests/reservations-controller-bed-linen-invariant.unit.test.js` | C | 5 cases (see §7). |
 | `server/src/tests/` | ~~`server/src/tests/database-migration-zero-beds.unit.test.js`~~ | C | 4 cases (see §7). |
@@ -491,7 +491,7 @@ _(Filled in as commits land. Update this section in the same commit
 that ships each step, per CLAUDE.md §4.1.)_
 
 - [x] Server: migration block in `database.js` + tests
-      (`utils/zeroBedsWhenNoBedLinenMigration.js` + 5 unit cases).
+      (`migrations/zeroBedsWhenNoBedLinenMigration.js` + 5 unit cases).
 - [x] Server: invariant in `reservationsController` (create + update)
       + 5 unit cases pinning the contract.
 - [x] Client: `ReservationFormContext` exposes
@@ -552,7 +552,7 @@ that ships each step, per CLAUDE.md §4.1.)_
       right after `validateFinanceInputs`, so any future write that
       tries to persist an empty value is coerced; (b) one-shot
       idempotent migration `platform_empty_to_direct_v1` (util
-      `utils/normaliseEmptyPlatformMigration.js`) backfills legacy
+      `migrations/normaliseEmptyPlatformMigration.js`) backfills legacy
       rows at boot. +5 migration tests + 5 controller tests pinning
       the contract (NULL / '' / '   ' all → 'direct'; real platform
       values preserved). Verified live: PUT to #12089 with

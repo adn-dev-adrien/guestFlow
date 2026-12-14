@@ -11,8 +11,8 @@
  */
 
 const records = new Map();
-let isActiveImpl = (id) => require('../../models/pluginsModel').isActive(id);
-let allowsImpl = (id) => require('../../utils/licence').allowsPlugin(id);
+let isActiveImpl = (id) => require('../../domains/settings/models/pluginsModel').isActive(id);
+let allowsImpl = (id) => require('../../domains/settings/utils/licence').allowsPlugin(id);
 
 function emptyRecord(id) {
   return {
@@ -164,7 +164,7 @@ module.exports = {
   },
   reset() {
     records.clear();
-    isActiveImpl = (id) => require('../../models/pluginsModel').isActive(id);
-    allowsImpl = (id) => require('../../utils/licence').allowsPlugin(id);
+    isActiveImpl = (id) => require('../../domains/settings/models/pluginsModel').isActive(id);
+    allowsImpl = (id) => require('../../domains/settings/utils/licence').allowsPlugin(id);
   },
 };

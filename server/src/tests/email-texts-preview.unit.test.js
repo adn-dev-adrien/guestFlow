@@ -7,8 +7,8 @@ const assert = require('node:assert/strict');
 
 const { setup, call, isoDay } = require('./emailTextsFixture');
 const { seedReservation, seedClient } = require('./guestEmailSequenceFixtures');
-const { buildController: buildEmails } = require('../controllers/emailsController');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
+const { buildController: buildEmails } = require('../domains/emails/controllers/emailsController');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
 
 test('rule 13: the draft is rendered on the next stay that receives the email, and nothing is saved', async () => {
   const { db, emails, reservationId, templateId } = setup();
@@ -73,8 +73,6 @@ test('rule 14: the English preview says what the English reader misses', async (
   const en = await call(emails.previewDraft, { body: { templateId: id, language: 'en' } });
   assert.equal(en.body.englishNotice, 'Texte anglais manquant : le français sera envoyé');
 
-  db.exec("ALTER TABLE email_templates ADD COLUMN subjectEn TEXT DEFAULT ''");
-  db.exec("ALTER TABLE email_templates ADD COLUMN bodyEn TEXT DEFAULT ''");
   db.prepare("UPDATE email_templates SET subjectEn = 'See you', bodyEn = 'Hello {{clientFirstName}}. {{coffeeParagraph}}' WHERE id = ?").run(id);
   const whole = await call(emails.previewDraft, { body: { templateId: id, language: 'en' } });
   assert.equal(whole.body.englishNotice, null);

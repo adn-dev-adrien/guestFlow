@@ -8,10 +8,13 @@ import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
 import DialogProvider from '../DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/emailsApi', () => ({
+  __esModule: true, emailsApi: {
     getTranslationSummary: vi.fn(() => Promise.resolve({ total: 76, missing: { de: 75, en: 56 }, stale: {}, languages: ['de', 'en'] })),
+  },
+}));
+vi.mock('../../services/financeApi', () => ({
+  __esModule: true, financeApi: {
     getCancellationCompensations: vi.fn(() => Promise.resolve({ pending: [], received: [], totals: { pendingExpected: 0, receivedInMonth: 0 } })),
   },
 }));

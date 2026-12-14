@@ -6,8 +6,8 @@ const Database = require('better-sqlite3');
 const { up, upV3, upV8 } = require('../reconciliation/schema');
 const { createBankTransactionsModel } = require('../reconciliation/bankTransactionsModel');
 const { readTransactions, firstReadFrom } = require('../reconciliation/transactionsReader');
-const { todayIso } = require('../../../utils/localDate');
-const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
+const { todayIso } = require('../../../shared/localDate');
+const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
 
 const TODAY = todayIso();
 const START = addDaysToIsoDate(TODAY, -60);

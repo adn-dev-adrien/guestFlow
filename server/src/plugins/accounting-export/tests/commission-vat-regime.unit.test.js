@@ -13,7 +13,7 @@ const { create: createAccountingModel } = require('../accountingModel');
 const { create: createAccountingController } = require('../controller');
 const { createAccountSettings } = require('../settings');
 const { buildRows, CSV_HEADERS } = require('../accountingExport');
-const { todayIso } = require('../../../utils/localDate');
+const { todayIso } = require('../../../shared/localDate');
 
 const TODAY = todayIso();
 seed();
@@ -126,9 +126,9 @@ test('rule 15 — the self-assessment accounts are plan roles: a renamed plan re
 // --- rules 13-14: the regime of a platform, and the account it proposes ------------------------------------------------------------------
 
 const Database = require('better-sqlite3');
-const platformsModel = require('../../../models/platformsModel');
+const platformsModel = require('../../../domains/calendar/models/platformsModel');
 const platformAccountsModel = require('../platformAccountsModel');
-const { ensurePluginSettingsTable } = require('../../../utils/pluginsSchema');
+const { ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema');
 const { buildEntry } = require('../accountingModel').__test;
 
 function regimeModel({ withColumn = true } = {}) {

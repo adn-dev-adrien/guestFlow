@@ -9,9 +9,9 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, beer, stay, row, addDaysToIsoDate } = require('../../../tests/saleRound1Fixtures');
-const extraSale = require('../../../utils/extraSale');
-const ctrl = require('../../../controllers/reservationsController');
-const { storedBody } = require('../../../utils/stayOrderLines');
+const extraSale = require('../../../domains/pricing/utils/extraSale');
+const ctrl = require('../../../domains/reservations/controllers/reservationsController');
+const { storedBody } = require('../../../domains/reservations/utils/stayOrderLines');
 
 const FIELDS = ['finalPrice', 'depositAmount', 'balanceAmount', 'complementAmount', 'endOfStayComplementAmount'];
 const cents = (v) => Math.round(Number(v || 0) * 100);

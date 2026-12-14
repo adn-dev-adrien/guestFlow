@@ -12,7 +12,7 @@ import { Alert, Box, Button, Stack, TableCell, TableRow, Typography } from '@mui
 import RefreshIcon from '@mui/icons-material/Refresh';
 import DataPageScaffold from './DataPageScaffold';
 import StatusBadge from './StatusBadge';
-import api from '../api';
+import { emailsApi } from '../services/emailsApi';
 import useLatestRequest from '../hooks/useLatestRequest';
 import { displayDate } from '../utils/formatters';
 import { addIsoDays, localIsoToday } from '../utils/isoDay';
@@ -44,7 +44,7 @@ export default function EmailSequenceSimulation({ tabs }) {
     setLoading(true);
     setError('');
     try {
-      const answer = await api.getEmailSequenceSimulation({ from, to });
+      const answer = await emailsApi.getEmailSequenceSimulation({ from, to });
       if (current()) setResult(answer);
     } catch (err) {
       if (current()) setError(err.error === 'INVALID_RANGE' ? (err.message !== 'INVALID_RANGE' && err.message) || 'Période invalide (400 jours au plus, fin après début).' : 'La simulation n\'a pas pu être calculée.');

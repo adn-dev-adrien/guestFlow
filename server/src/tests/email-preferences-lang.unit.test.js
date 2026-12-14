@@ -4,8 +4,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const emailPreferencesModel = require('../models/emailPreferencesModel');
-const { buildController } = require('../controllers/public/emailPreferencesController');
+const emailPreferencesModel = require('../domains/emails/models/emailPreferencesModel');
+const { buildController } = require('../domains/emails/controllers/public/emailPreferencesController');
 const { freshDb, seedClient } = require('./guestEmailSequenceFixtures');
 
 function fakeRes() {
@@ -21,7 +21,6 @@ function setup(language) {
   const db = freshDb();
   seedClient(db);
   // emailLanguage is added by a boot migration, not by the schema.sql baseline.
-  db.exec("ALTER TABLE clients ADD COLUMN emailLanguage TEXT NOT NULL DEFAULT 'fr'");
   db.prepare('UPDATE clients SET emailLanguage = ? WHERE id = 1').run(language);
   const preferences = emailPreferencesModel.buildModel(db);
   return { controller: buildController({ preferences, database: db }), token: preferences.ensureToken(1) };

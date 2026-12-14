@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const db = require('../../../database');
 const registry = require('../../sdk/registry');
 const controller = require('../controller');
-const { priceOptionSale } = require('../../../utils/sasOptionSale');
+const { priceOptionSale } = require('../../../domains/reservations/utils/sasOptionSale');
 
 registry.configure({ isActive: () => true, allows: () => true });
 registry.ensure('linen');
@@ -209,7 +209,7 @@ test('sas-departure-recap-server-side rule 30: a breakfast count that is not a u
 });
 
 test('sas-departure-recap-server-side rule 30: the model called directly throws on a count it cannot store, it never writes Infinity', () => {
-  const reservationsModel = require('../../../models/reservationsModel');
+  const reservationsModel = require('../../../domains/reservations/models/reservationsModel');
   const id = arrivalStay();
   assert.throws(() => reservationsModel.commitArrivalSas(id, { breakfastBread: Infinity }), /Quantité invalide/);
   assert.throws(() => reservationsModel.commitArrivalSas(id, { breakfastCoffee: 1e308 }), /Quantité invalide/);

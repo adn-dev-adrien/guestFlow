@@ -3,7 +3,7 @@
 // without the family the declared hours are billed at the lodging's rate after the free minutes.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const articles = require('../utils/pricing/articles');
+const articles = require('../domains/pricing/utils/pricing/articles');
 const {
   STAY, optionRow, resourceRow, article,
 } = require('./articlesFixtures');

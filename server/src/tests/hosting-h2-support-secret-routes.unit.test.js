@@ -21,7 +21,7 @@ console.log = silent;
 
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const { forbiddenReason } = require('../utils/supportSessionPolicy');
+const { forbiddenReason } = require('../domains/settings/utils/supportSessionPolicy');
 
 test('rule 23 — a route declared with ctx.secretRoutes is refused, by method, any case, any trailing slash', () => {
   const routes = [{ method: 'GET', re: /^\/demo\/key$/ }, { method: '*', re: /^\/demo\/key\/rotate$/ }];

@@ -3,13 +3,13 @@
 // the real link service at a fixed clock. Nothing leaves the process; no SMTP, no provider.
 
 const registry = require('../plugins/sdk/registry');
-const { buildController } = require('../controllers/emailsController');
-const { buildModel: buildTemplatesModel } = require('../models/emailTemplatesModel');
-const { buildModel: buildLogModel } = require('../models/emailLogModel');
-const { ensureDefaultEmailTemplates } = require('../utils/defaultEmailTemplatesSeed');
-const { ensurePaymentLink, ensureInstallmentLink } = require('../utils/paymentRequestService');
-const { createInstallmentRequests } = require('../utils/installmentRequests');
-const installmentsModel = require('../models/installmentsModel');
+const { buildController } = require('../domains/emails/controllers/emailsController');
+const { buildModel: buildTemplatesModel } = require('../domains/emails/models/emailTemplatesModel');
+const { buildModel: buildLogModel } = require('../domains/emails/models/emailLogModel');
+const { ensureDefaultEmailTemplates } = require('../domains/emails/models/defaultEmailTemplatesSeed');
+const { ensurePaymentLink, ensureInstallmentLink } = require('../domains/payments/utils/paymentRequestService');
+const { createInstallmentRequests } = require('../domains/payments/utils/installmentRequests');
+const installmentsModel = require('../domains/payments/models/installmentsModel');
 const { seedDb, addStay, addLink, fakeProvider, HOUR } = require('./paymentLinkLifecycleFixture');
 
 const NOW = new Date('2026-11-02T08:00:00Z');
@@ -37,8 +37,6 @@ function declareProvider(state, provider) {
 
 function emailsFixture({ provider: state = 'ready', lang = 'fr', now = NOW, stay = {}, smtp = true } = {}) {
   const { db, links } = seedDb();
-  // The language columns come from database.js's migrations, not from the baseline schema.
-  db.exec('ALTER TABLE clients ADD COLUMN emailLanguage TEXT; ALTER TABLE email_templates ADD COLUMN subjectEn TEXT; ALTER TABLE email_templates ADD COLUMN bodyEn TEXT;');
   ensureDefaultEmailTemplates(db, { logger: { log: () => {}, warn: () => {} } });
   db.prepare('UPDATE clients SET emailLanguage = ? WHERE id = 1').run(lang);
   const id = addStay(db, { depositAmount: 90, balanceAmount: 210, ...stay });

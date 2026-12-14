@@ -15,8 +15,8 @@ const { sessionModesOf, quoteSession } = optionalPlugin(() => require('../plugin
 const { buildCatalogueLines } = optionalPlugin(() => require('../plugins/hourly-resources/catalogueLines'));
 const { nextHourRates } = optionalPlugin(() => require('../plugins/hourly-resources/migrations'));
 const NEEDS_PLUGIN = { skip: skipWithout(['hourly-resources']) };
-const resourcesController = require('../controllers/resourcesController');
-const resourcesModel = require('../models/resourcesModel');
+const resourcesController = require('../domains/catalogue/controllers/resourcesController');
+const resourcesModel = require('../domains/catalogue/models/resourcesModel');
 const db = require('../database');
 
 const session = (start, end) => [{ date: '2030-01-01', start, end }]; // date-literal-ok: the suite runs on its own clock, never the real today

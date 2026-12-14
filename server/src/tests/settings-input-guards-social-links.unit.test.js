@@ -13,17 +13,16 @@ const Database = require('better-sqlite3');
 const silent = console.log;
 console.log = () => {};
 const db = require('../database');
-const settingsController = require('../controllers/settingsController');
+const settingsController = require('../domains/settings/controllers/settingsController');
 console.log = silent;
-const { shapeResponse } = require('../utils/settingsResponse');
+const { shapeResponse } = require('../domains/settings/utils/settingsResponse');
 const {
   SOCIAL_NETWORKS, validateSocialLinks, instagramUrlOf, mergeLegacyInstagram, renderSocialLinks, publicNetworks,
-} = require('../utils/socialLinks');
-const { migrateSocialLinks } = require('../utils/socialLinksMigration');
-const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
-const { MAIL } = require('../utils/guestEmailSequence');
-const { buildContext } = require('../utils/emailContextBuilder');
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
+} = require('../domains/emails/utils/socialLinks');
+const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
+const { MAIL } = require('../domains/emails/utils/guestEmailSequence');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
 
 const IG = 'https://www.instagram.com/exemple';
 const FB = 'https://www.facebook.com/exemple';
@@ -36,50 +35,6 @@ async function put(emails) {
   await settingsController.updateSettings({ body: { emails }, params: {}, query: {} }, res);
   return res;
 }
-
-function minimalDb(instagramUrl, socialLinks) {
-  const m = new Database(':memory:');
-  m.exec(`CREATE TABLE migrations (name TEXT PRIMARY KEY, appliedAt TEXT DEFAULT CURRENT_TIMESTAMP);
-    CREATE TABLE app_settings (id INTEGER PRIMARY KEY, instagramUrl TEXT DEFAULT '', socialLinks TEXT NOT NULL DEFAULT '[]');`);
-  m.prepare('INSERT INTO app_settings (id, instagramUrl, socialLinks) VALUES (1, ?, ?)').run(instagramUrl, socialLinks);
-  return m;
-}
-
-test('rule 41: the Instagram URL is copied once into the list, verbatim', () => {
-  const m = minimalDb(IG, '[]');
-  assert.equal(migrateSocialLinks(m).action, 'copied');
-  assert.deepEqual(JSON.parse(m.prepare('SELECT socialLinks FROM app_settings').get().socialLinks), [{ network: 'instagram', url: IG }]);
-  assert.equal(m.prepare('SELECT instagramUrl FROM app_settings').get().instagramUrl, IG, 'rule 42: kept for rollback');
-});
-
-test('rule 41: an empty Instagram URL writes an empty list', () => {
-  const m = minimalDb('', '[]');
-  assert.equal(migrateSocialLinks(m).action, 'empty');
-  assert.equal(m.prepare('SELECT socialLinks FROM app_settings').get().socialLinks, '[]');
-});
-
-test('rule 41: re-running is a no-op, an edited list is never overwritten', () => {
-  const m = minimalDb(IG, '[]');
-  migrateSocialLinks(m);
-  m.prepare('UPDATE app_settings SET socialLinks = ?').run(JSON.stringify([{ network: 'facebook', url: FB }]));
-  assert.equal(migrateSocialLinks(m).action, 'already-ran');
-  assert.deepEqual(JSON.parse(m.prepare('SELECT socialLinks FROM app_settings').get().socialLinks), [{ network: 'facebook', url: FB }]);
-});
-
-test('rule 41: an old free value that fails the host check is still migrated, and flagged when the list is saved', () => {
-  const odd = 'https://linktr.ee/exemple';
-  const m = minimalDb(odd, '[]');
-  migrateSocialLinks(m);
-  const list = JSON.parse(m.prepare('SELECT socialLinks FROM app_settings').get().socialLinks);
-  assert.deepEqual(list, [{ network: 'instagram', url: odd }]);
-  assert.equal(validateSocialLinks(list).errors['socialLinks.0.url'], 'Lien d\'un autre réseau.');
-});
-
-test('rule 41: a schema without the column is skipped', () => {
-  const m = new Database(':memory:');
-  m.exec('CREATE TABLE migrations (name TEXT PRIMARY KEY); CREATE TABLE app_settings (id INTEGER PRIMARY KEY, instagramUrl TEXT)');
-  assert.equal(migrateSocialLinks(m).action, 'skipped-schema');
-});
 
 test('rule 36: the catalogue is sent with the settings, hosts stay server-side', () => {
   assert.deepEqual(SOCIAL_NETWORKS.map((n) => n.value), ['instagram', 'facebook', 'tiktok', 'youtube', 'pinterest', 'linkedin', 'x']);
@@ -232,7 +187,7 @@ test('rule 39: two links or more expand to one « Network : url » line each, in
 });
 
 test('rule 40: the paragraph key and the tokens keep their names', () => {
-  const tokens = require('../utils/templateTokens');
+  const tokens = require('../domains/emails/utils/templateTokens');
   const names = JSON.stringify(tokens);
   assert.match(names, /instagramParagraph/);
   assert.match(names, /hasInstagram/);
@@ -252,8 +207,8 @@ test('rule 44: nowhere else yet — only settings, the J+1 context and the migra
   };
   walk(root);
   assert.deepEqual(readers.sort(), [
-    'controllers/settingsController.js', 'database.js', 'models/settingsModel.js', 'utils/guestEmailSequenceSchema.js',
-    'utils/settingsResponse.js', 'utils/socialLinks.js', 'utils/socialLinksMigration.js', 'utils/stayContentContext.js',
+    'domains/emails/utils/socialLinks.js', 'domains/emails/utils/stayContentContext.js',
+    'domains/settings/controllers/settingsController.js', 'domains/settings/models/settingsModel.js', 'domains/settings/utils/settingsResponse.js',
   ]);
 });
 
@@ -273,5 +228,5 @@ test('rule 43: the legacy instagramUrl is held to the Instagram host like a list
 
 test('rule 37: the cap of 8 guards the raw API — with one entry per network the form reaches 7', () => {
   assert.equal(SOCIAL_NETWORKS.length, 7);
-  assert.ok(require('../utils/socialLinks').MAX_SOCIAL_LINKS >= SOCIAL_NETWORKS.length);
+  assert.ok(require('../domains/emails/utils/socialLinks').MAX_SOCIAL_LINKS >= SOCIAL_NETWORKS.length);
 });

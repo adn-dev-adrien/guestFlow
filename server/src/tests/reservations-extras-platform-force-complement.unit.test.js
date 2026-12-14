@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const reservationsModel = require('../models/reservationsModel');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
 
 // specs/sas/force-extras-complement-on-platform.md §3 + §7.1.
 // The write-time contract changed (update 2026-06-20): the pricing engine is the single authority for

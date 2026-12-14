@@ -17,9 +17,9 @@
 `Linge de lit` and `Linge de toilette` are today the only two
 "typed default" options of GuestFlow. Both are seeded on every fresh
 install via dedicated functions
-([server/src/utils/bedLinenSeed.js:27-117](server/src/utils/bedLinenSeed.js#L27-L117)
-+ [server/src/utils/bathroomLinenSeed.js:18-92](server/src/utils/bathroomLinenSeed.js#L18-L92))
-called from [database.js:1652-1658](server/src/database.js#L1652-L1658).
+([server/src/domains/catalogue/models/bedLinenSeed.js:27-117](../../server/src/domains/catalogue/models/bedLinenSeed.js#L27-L117)
++ [server/src/domains/catalogue/models/bathroomLinenSeed.js:18-92](../../server/src/domains/catalogue/models/bathroomLinenSeed.js#L18-L92))
+called from [database.js:1652-1658](../../server/src/database.js#L1652-L1658).
 They carry an `autoOptionType` marker (`bed_linen` /
 `bathroom_linen`) that the operator can never delete (it's the canonical
 hook the rest of the codebase looks for), and they surface on the
@@ -108,7 +108,7 @@ of breakfasts to prepare.
    arrival / departure / resource booking / laundry on it MUST still
    appear in the planning's day list. Extend the existing
    merged-date-set in
-   [PlanningPage.js:830-843](client/src/pages/PlanningPage.jsx#L830-L843)
+   [PlanningPage.js:830-843](../../client/src/pages/PlanningPage.jsx#L830-L843)
    to include `Object.keys(breakfastByDate).filter(non-empty)`.
 9. **No skip mechanism** — unlike laundry, breakfast doesn't get a
    skip toggle. If the operator didn't serve a breakfast, that's an
@@ -147,31 +147,31 @@ of breakfasts to prepare.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/breakfastSeed.js` | C | NEW — mirrors `server/src/utils/bedLinenSeed.js`: `ensureDefaultBreakfastOption(db)` that promotes any matching existing row + inserts a fresh row when no `autoOptionType = 'breakfast'` exists. |
-| `server/src/database.js` | `server/src/database.js` | T | One-line require + call right after the existing `ensureDefaultBathroomLinenOption(db)` block ([database.js:1656-1658](server/src/database.js#L1656-L1658)). |
-| `server/src/models/` | `server/src/models/breakfastModel.js` | C | NEW — factory `buildModel(db)` exposes `breakfastByDate({ from, to }) → { [iso]: [{ reservationId, clientName, propertyName, persons }, ...] }`. Single SQL query with the `(startDate, endDate]` filter + the UNION ALL pattern for explicit option vs. property default. Mirrors `server/src/plugins/linen/laundryModel.js`. |
-| `server/src/controllers/` | `server/src/controllers/planningController.js` | T | NEW action `breakfastSummary(req, res)` exposing the model output as a flat JSON payload. Inputs validation reuses the `isIsoDate` helper already at the top of the file. |
-| `server/src/routes/` | `server/src/routes/planning.js` | T | NEW route `GET /planning/breakfast` → `controller.breakfastSummary`. |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/models/breakfastSeed.js` | C | NEW — mirrors `server/src/domains/catalogue/models/bedLinenSeed.js`: `ensureDefaultBreakfastOption(db)` that promotes any matching existing row + inserts a fresh row when no `autoOptionType = 'breakfast'` exists. |
+| `server/src/database.js` | `server/src/database.js` | T | One-line require + call right after the existing `ensureDefaultBathroomLinenOption(db)` block ([database.js:1656-1658](../../server/src/database.js#L1656-L1658)). |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/breakfastModel.js` | C | NEW — factory `buildModel(db)` exposes `breakfastByDate({ from, to }) → { [iso]: [{ reservationId, clientName, propertyName, persons }, ...] }`. Single SQL query with the `(startDate, endDate]` filter + the UNION ALL pattern for explicit option vs. property default. Mirrors `server/src/plugins/linen/laundryModel.js`. |
+| `server/src/domains/calendar/controllers/` | `server/src/domains/calendar/controllers/planningController.js` | T | NEW action `breakfastSummary(req, res)` exposing the model output as a flat JSON payload. Inputs validation reuses the `isIsoDate` helper already at the top of the file. |
+| `server/src/domains/calendar/routes/` | `server/src/domains/calendar/routes/planning.js` | T | NEW route `GET /planning/breakfast` → `controller.breakfastSummary`. |
 | `server/src/tests/` | `server/src/tests/breakfast-seed.unit.test.js` | C | 4 cases (see §7). |
 | `server/src/tests/` | `server/src/tests/breakfast-model.unit.test.js` | C | 6 cases (see §7). |
 | `server/src/tests/` | `server/src/tests/planning-breakfast-controller.unit.test.js` | C | 4 cases (see §7). |
 
 **Reuse:**
 - The laundry aggregator's UNION ALL pattern
-  ([laundryModel.js:41-84](server/src/plugins/linen/laundryModel.js#L41-L84))
+  ([laundryModel.js:41-84](../../server/src/plugins/linen/laundryModel.js#L41-L84))
   is the exact template for the breakfast model. Just swap the
   `countsAsBedLinen = 1` filter for `autoOptionType = 'breakfast'`
   and change the WHERE date logic.
 - The `isIsoDate(value)` helper already at the top of
-  `server/src/controllers/planningController.js` covers the from/to validation.
+  `server/src/domains/calendar/controllers/planningController.js` covers the from/to validation.
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `client/src/components/` | ~~`client/src/components/BreakfastDayCard.js`~~ | C | NEW — pure renderer. Props: `data: { items: [{ reservationId, clientName, propertyName, persons }], totalPersons }`. Returns `null` when `items.length === 0`. |
-| `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | (1) New state `breakfastByDate: { [iso]: { items, totalPersons } }`. (2) In the `loadPlanning` `Promise.all` (after the existing laundry/inventory calls), add `api.getBreakfastPlanningSummary({ from, to })`. Same incremental-loading wiring in the infinite-scroll handler. (3) Extend the merged date-set ([PlanningPage.js:830-843](client/src/pages/PlanningPage.jsx#L830-L843)) with `Object.keys(breakfastByDate).filter(d => breakfastByDate[d].totalPersons > 0)`. (4) Mount `<BreakfastDayCard data={breakfastByDate[date]} />` in the day-cell render block, right after the `<LaundryDayCard>` and before the departures block. |
-| `client/src/api.js` | `client/src/api.js` | T | NEW: `getBreakfastPlanningSummary({ from, to })`. Same shape as `getLaundryPlanningSummary`. |
+| `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | (1) New state `breakfastByDate: { [iso]: { items, totalPersons } }`. (2) In the `loadPlanning` `Promise.all` (after the existing laundry/inventory calls), add `api.getBreakfastPlanningSummary({ from, to })`. Same incremental-loading wiring in the infinite-scroll handler. (3) Extend the merged date-set ([PlanningPage.js:830-843](../../client/src/pages/PlanningPage.jsx#L830-L843)) with `Object.keys(breakfastByDate).filter(d => breakfastByDate[d].totalPersons > 0)`. (4) Mount `<BreakfastDayCard data={breakfastByDate[date]} />` in the day-cell render block, right after the `<LaundryDayCard>` and before the departures block. |
+| `client/src/services/calendarApi.js` | `client/src/services/calendarApi.js` | T | NEW: `getBreakfastPlanningSummary({ from, to })`. Same shape as `getLaundryPlanningSummary`. |
 | `server/src/tests/` | `client/src/components/__tests__/OptionDayCard.served-persons.test.jsx` | C | 4 Vitest cases (see §7). |
 
 **Component reuse declaration (mandatory):**

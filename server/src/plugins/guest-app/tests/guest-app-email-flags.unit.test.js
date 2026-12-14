@@ -62,12 +62,12 @@ withStay('rule 89: no article sold, no bath clause even when the stay holds the 
 withStay('rules 90, 104 (audit items 1, 2): a platform stay with nothing paid orders from J-7 — its J-7 carries the paragraph, the same judge as the shop', async ({ stayId, api }) => {
   sell('option', CIDER);
   assert.deepEqual(api.emailFacts(stayId), { shop: true, bath: false });
-  assert.equal(require('../../../utils/extraSale').collectionOf(stayId), 'arrival');
+  assert.equal(require('../../../domains/pricing/utils/extraSale').collectionOf(stayId), 'arrival');
 }, { stay: { balancePaid: 0, platform: 'booking' } });
 
 withStay('rule 90: the flag and the shop never disagree — whatever collectionOf refuses, emailFacts does not advertise', async ({ stayId, api }) => {
   sell('option', CIDER);
-  const { collectionOf } = require('../../../utils/extraSale');
+  const { collectionOf } = require('../../../domains/pricing/utils/extraSale');
   for (const [column, value] of [['kind', 'cancelled'], ['endOfStayComplementPaid', 1]]) {
     db.prepare(`UPDATE reservations SET ${column} = ? WHERE id = ?`).run(value, stayId);
     const open = ['arrival', 'departure'].includes(collectionOf(stayId));

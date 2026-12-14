@@ -3,8 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { extractEmail, MAX_RAW_LENGTH } = require('../utils/contactParsing');
-const controller = require('../controllers/clientsController');
+const { extractEmail, MAX_RAW_LENGTH } = require('../domains/clients/utils/contactParsing');
+const controller = require('../domains/clients/controllers/clientsController');
 
 const HOSTILE = `${'a'.repeat(60000)}@b${'.1'.repeat(60000)}`;
 
@@ -32,7 +32,7 @@ test('rule 13: POST /clients/parse-contact answers 400 PAYLOAD_TOO_LONG above th
 });
 
 // specs/site/wordpress-plugin.md rule 32 (audit R2, external N2) — format characters never reach a stored name.
-const { personNameCase } = require('../utils/textFormatters');
+const { personNameCase } = require('../domains/emails/utils/textFormatters');
 
 test('rule 32: personNameCase strips U+202E and U+200B and keeps accents and joiners', () => {
   assert.equal(personNameCase('DUP‮​ Éloïse'), 'DUP Éloïse');

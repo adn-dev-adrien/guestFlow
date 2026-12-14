@@ -2,8 +2,8 @@
 // stored row print the same headline, and the summary's cascade is served by the server.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calculateReservationQuote } = require('../utils/pricing');
-const { quoteHeadline, storedNetTotal } = require('../utils/quoteHeadline');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { quoteHeadline, storedNetTotal } = require('../domains/pricing/utils/quoteHeadline');
 const { pricingAuditDb, STAY } = require('./pricingAuditFixture');
 
 const stored = (row) => quoteHeadline({

@@ -4,11 +4,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
-const { computePlatformCommission, taxPaidWithPayout } = require('../utils/pricing/platformPayment');
-const { settleStatementOptions } = require('../utils/platformStatementOptions');
-const { statementReadout } = require('../utils/platformStatementReadout');
-const { touristTaxGapOf } = require('../utils/pricing/storedSaleFigures');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
+const { computePlatformCommission, taxPaidWithPayout } = require('../domains/pricing/utils/pricing/platformPayment');
+const { settleStatementOptions } = require('../domains/finance/utils/platformStatementOptions');
+const { statementReadout } = require('../domains/finance/utils/platformStatementReadout');
+const { touristTaxGapOf } = require('../domains/pricing/utils/pricing/storedSaleFigures');
 const {
   createDb, addPlatform, FRAISSE, DAUSQUE, TOUSSAINT, GILIBERT, MENAGE_PAID, LINGE,
 } = require('./platformHostStatementFixture');

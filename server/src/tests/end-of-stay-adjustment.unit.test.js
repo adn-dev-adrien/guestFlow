@@ -8,9 +8,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { reconcileEndOfStayLines, isAdjustmentLine } = require('../utils/endOfStayAdjustment');
-const { create: createReservationsModel } = require('../models/reservationsModel');
-const { MID_STAY_SOURCE } = require('../utils/midStayExtras');
+const { reconcileEndOfStayLines, isAdjustmentLine } = require('../domains/reservations/utils/endOfStayAdjustment');
+const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
+const { MID_STAY_SOURCE } = require('../domains/reservations/utils/midStayExtras');
 
 const round2 = (n) => Math.round(n * 100) / 100;
 const total = (lines) => round2(lines.reduce((s, l) => s + Number(l.amount || 0), 0));

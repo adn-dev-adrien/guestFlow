@@ -7,13 +7,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const { calculateReservationQuote } = require('../utils/pricing');
-const defaultsModel = require('../models/propertyOptionDefaultsModel');
-const { mergePropertyDefaultsIntoPayload } = require('../utils/propertyDefaultOptions');
-const controller = require('../controllers/reservationsController');
-const propertyIcalModel = require('../models/propertyIcalModel');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const defaultsModel = require('../domains/catalogue/models/propertyOptionDefaultsModel');
+const { mergePropertyDefaultsIntoPayload } = require('../domains/catalogue/utils/propertyDefaultOptions');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 const { globalFetch } = require('./icalFetchFixture');
 
 const ROBE = 8861;

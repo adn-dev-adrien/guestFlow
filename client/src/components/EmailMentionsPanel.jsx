@@ -15,7 +15,8 @@ import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import AddIcon from '@mui/icons-material/Add';
-import api from '../api';
+import { catalogueApi } from '../services/catalogueApi';
+import { emailsApi } from '../services/emailsApi';
 import MentionEditor, { SECTIONS, MENTION_TOKENS, MENTION_FLAGS } from './MentionEditor';
 import { buildDictionary, toDisplay } from '../utils/tokenDisplay';
 import FormDialog from './FormDialog';
@@ -53,7 +54,7 @@ export default function EmailMentionsPanel({ onChanged }) {
   const [deleting, setDeleting] = useState(null);
 
   const load = useCallback(async () => {
-    const [m, o] = await Promise.all([api.getEmailMentions(), api.getOptions()]);
+    const [m, o] = await Promise.all([emailsApi.getEmailMentions(), catalogueApi.getOptions()]);
     setMentions(m.mentions || []);
     setConfirmationOrder(m.confirmationOrder || []);
     setOptions((Array.isArray(o) ? o : o.options || []).map((x) => ({ id: x.id, title: x.title })));
@@ -67,7 +68,7 @@ export default function EmailMentionsPanel({ onChanged }) {
     const inSection = mentions.filter((m) => m.section === section);
     const moved = move(inSection, index, delta);
     const ids = SECTIONS.flatMap((s) => (s.value === section ? moved : mentions.filter((m) => m.section === s.value))).map((m) => m.id);
-    const result = await api.reorderEmailMentions(ids);
+    const result = await emailsApi.reorderEmailMentions(ids);
     setMentions(result.mentions || []);
     onChanged();
   }
@@ -84,7 +85,7 @@ export default function EmailMentionsPanel({ onChanged }) {
   };
 
   async function moveConfirmation(index, delta) {
-    const result = await api.saveConfirmationOrder(move(confirmationItems, index, delta));
+    const result = await emailsApi.saveConfirmationOrder(move(confirmationItems, index, delta));
     setConfirmationOrder(result.confirmationOrder || []);
     onChanged();
   }
@@ -92,8 +93,8 @@ export default function EmailMentionsPanel({ onChanged }) {
   async function saveMention() {
     setEditError(null);
     try {
-      if (editing.id) await api.updateEmailMention(editing.id, editing);
-      else await api.createEmailMention(editing);
+      if (editing.id) await emailsApi.updateEmailMention(editing.id, editing);
+      else await emailsApi.createEmailMention(editing);
       setEditing(null);
       showSuccess('Phrase enregistrée.');
       await load();
@@ -104,7 +105,7 @@ export default function EmailMentionsPanel({ onChanged }) {
   }
 
   async function removeMention() {
-    await api.deleteEmailMention(deleting.id);
+    await emailsApi.deleteEmailMention(deleting.id);
     setDeleting(null);
     await load();
     onChanged();

@@ -1,18 +1,21 @@
 // The stored trop-perçu of a stay in euros, through the one formula of specs/pricing/pricing-components.md §3 rule 76 (the stay's
 // allocations less its stored total): what the suites read where they used to hand a row to the pure function.
-// A database built from `schema.sql` alone holds no allocation table (the boot's migration creates it): it is brought up like
-// the application's boot does it, with the stay-level backfill standing in for the writes that happened before.
-const { overpayment } = require('../../utils/pricing/refunds/overpayment');
-const { overpaymentContext } = require('../../models/refundInputModel');
-const lines = require('../../utils/pricingLinesMigration');
+// The suites state a stay by its stored paid buckets, so the helper derives the stay-level allocations they stand for, once per
+// database, the way the every-boot repair does (`paymentAllocationsSync.backfillStayLevelAllocations`).
+const { overpayment } = require('../../domains/pricing/utils/pricing/refunds/overpayment');
+const { overpaymentContext } = require('../../domains/finance/models/refundInputModel');
+const { backfillStayLevelAllocations } = require('../../domains/payments/utils/paymentAllocationsSync');
 
+const booted = new WeakSet();
 function boot(db) {
-  if (db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'payment_allocations'").get()) return;
-  lines.runPricingLinesMigration(db);
-  lines.backfillStayLevelAllocations(db);
+  if (booted.has(db)) return;
+  booted.add(db);
+  require('../../migrations/steps/baselineSeeds').ensureLineSequencesAndVatPeriod(db);
+  backfillStayLevelAllocations(db);
 }
 
 module.exports = {
+  backfillStayLevelAllocations,
   storedOverpaymentTtc: (db, id, { autoComplementCents = 0 } = {}) => {
     boot(db);
     return overpayment(overpaymentContext(db, id, { autoComplementCents })).cents / 100;

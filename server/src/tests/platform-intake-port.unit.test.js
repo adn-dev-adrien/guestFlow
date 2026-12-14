@@ -1,5 +1,5 @@
 // specs/pricing/pricing-components.md §3 rule 71 (PR A) — the SDK `reservations.update` of an intake patch runs through the payload shape
-// of the future `fromPlatform` port (`utils/platformIntakePort.js`) and saves exactly as it always did. Contract: the SDK
+// of the future `fromPlatform` port (`domains/calendar/utils/platformIntakePort.js`) and saves exactly as it always did. Contract: the SDK
 // surface is unchanged, the patch the plugins write comes back identical from the port's payload, a line's `inComplement` is
 // read as `collectAt` on a platform stay, and a started stay is still refused. The replay of the stored intakes at 0 diff is
 // `platform-intake-replay`; the three intake plugins' own suites stay green unchanged.
@@ -7,7 +7,7 @@ process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { toPlatformIntake, toUpdatePatch, isIntakeOnStartedStay, collectAtOf } = require('../utils/platformIntakePort');
+const { toPlatformIntake, toUpdatePatch, isIntakeOnStartedStay, collectAtOf } = require('../domains/calendar/utils/platformIntakePort');
 const core = require('../plugins/sdk/coreServices');
 
 // The fields the three intake plugins set: Booking (gross, payout, withheld tax, commission, lines), Airbnb (cleaning fee as a
@@ -22,7 +22,11 @@ const AIRBNB = { platform: 'Airbnb', platformGrossAmount: 400, customOptions: [{
 const GITES = { platform: 'Gites de France', platformGrossAmount: 500, options: [{ optionId: 4, quantity: 1, inComplement: 1 }], customOptions: [], clientId: 12 };
 
 test('rule 71: the SDK surface of reservations.update is unchanged — name, arguments, the neighbours the plugins call', () => {
-  assert.deepEqual(Object.keys(core.reservations).sort(), ['fromPlatform', 'getByIdWithDetails', 'platformAmountsChecked', 'platformCommission', 'platformWithholdsTouristTax', 'suggestBeds', 'touristTaxMode', 'update', 'updateBody']);
+  assert.deepEqual(Object.keys(core.reservations).sort(), [
+    'fromPlatform', 'getByIdWithDetails', 'platformAmountsChecked', 'platformCommission', 'platformWithholdsTouristTax', 'suggestBeds', 'touristTaxMode', 'update', 'updateBody',
+    // SDK 2.81.0 — the write services of specs/tech/architecture-boundaries.md rule 7, added beside `update`, which is unchanged.
+    'addHistory', 'insertDemoStay', 'replaceSessionsOfResource', 'setAttribution', 'setBedCounts', 'setPlatformPayout', 'setPublicOrigin', 'setSessionsOfLine',
+  ].sort());
   assert.equal(typeof core.reservations.update, 'function');
   assert.ok(Object.isFrozen(core.reservations));
 });
@@ -89,8 +93,8 @@ test('rule 71: through the SDK an unknown stay is 404 and a started stay is 409 
 });
 
 // ── rule 71, PR B: `reservations.fromPlatform`, and rule 17: the moment of each line is declared ───────────────────────────────────
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 function platformStay(platform, id) {
   const db = require('../database');

@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const { ensurePaymentLink, sendPaymentRequest } = require('../utils/paymentRequestService');
+const { ensurePaymentLink, sendPaymentRequest } = require('../domains/payments/utils/paymentRequestService');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 

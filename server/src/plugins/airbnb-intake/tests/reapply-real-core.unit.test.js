@@ -8,8 +8,8 @@ const Database = require('better-sqlite3');
 
 process.env.DB_PATH = ':memory:';
 const f = require('../../../tests/reservationSaveFixture');
-const reservationsModel = require('../../../models/reservationsModel');
-const optionsModel = require('../../../models/optionsModel');
+const reservationsModel = require('../../../domains/reservations/models/reservationsModel');
+const optionsModel = require('../../../domains/catalogue/models/optionsModel');
 const core = require('../../sdk/coreServices');
 const { buildModel, TABLE_SQL } = require('../intakesModel');
 const { createIntakeService } = require('../intakeService');

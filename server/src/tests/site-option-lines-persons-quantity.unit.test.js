@@ -2,7 +2,7 @@
 // the quote announced the count). A connector that sends no `persons` keeps today's figure.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { engineOptionLine } = require('../utils/siteOptionLines');
+const { engineOptionLine } = require('../domains/catalogue/utils/siteOptionLines');
 
 const LINEN = { id: 1, autoOptionType: 'bathroom_linen', countsAsBathrobe: 0, priceType: 'per_person' };
 const ROBE = { id: 2, autoOptionType: 'bathrobe', countsAsBathrobe: 1 };

@@ -12,7 +12,7 @@ const Database = require('better-sqlite3');
 const { fakeSession, withSupportRequest, supportLink, openSupportAccess } = require('./accountSecurityFixture');
 const { createSupportAudit } = require('../middleware/supportAudit');
 const { isHidden } = require('../middleware/requireSelfManagedPlugins');
-const { buildSummary } = require('../controllers/settingsSummaryController');
+const { buildSummary } = require('../domains/settings/controllers/settingsSummaryController');
 
 const UNKNOWN = { error: 'API route not found' };
 
@@ -34,7 +34,7 @@ async function serve({ managed }) {
   app.use(express.json());
   app.use((req, res, next) => { req.session = session; req.user = session.user; next(); });
   app.use('/api', createSupportAudit({ controller: h.supportAccess, isHidden }));
-  app.use('/api/plugins', require('../routes/plugins'));
+  app.use('/api/plugins', require('../domains/settings/routes/plugins'));
   app.use('/api', (req, res) => res.status(404).json({ ...UNKNOWN }));
   const server = await listenLocal(http.createServer(app));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -113,7 +113,7 @@ test('rule 35: the Paramètres summary has no plugins line on an operator-manage
 
 test('rule 30: the audit\'s lifecycle matcher covers exactly the routes the guard protects', () => {
   const guard = require('../middleware/requireSelfManagedPlugins');
-  const routes = require('../routes/plugins').stack.filter((l) => l.route).map((l) => ({
+  const routes = require('../domains/settings/routes/plugins').stack.filter((l) => l.route).map((l) => ({
     method: Object.keys(l.route.methods)[0].toUpperCase(), path: l.route.path.replace(':id', 'linen'), guarded: l.route.stack[0].handle === guard,
   }));
   assert.ok(routes.some((r) => r.guarded) && routes.some((r) => !r.guarded));

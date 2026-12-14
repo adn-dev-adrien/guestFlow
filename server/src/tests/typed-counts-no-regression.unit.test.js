@@ -8,11 +8,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const model = require('../models/reservationsModel');
-const controller = require('../controllers/reservationsController');
-const { toUpdateBody } = require('../utils/reservationUpdateBody');
-const { resolveNonCardUnits } = require('../utils/pricing');
-const { typedCountAlerts } = require('../utils/typedCounts');
+const model = require('../domains/reservations/models/reservationsModel');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
+const { resolveNonCardUnits } = require('../domains/pricing/utils/pricing');
+const { typedCountAlerts } = require('../domains/reservations/utils/typedCounts');
 
 const BED = 108;
 const TOWEL = 109;

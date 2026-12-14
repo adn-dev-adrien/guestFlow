@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildCheckoutComplement, END_OF_STAY_CLEANING_LABEL } = require('../utils/checkoutComplement');
+const { buildCheckoutComplement, END_OF_STAY_CLEANING_LABEL } = require('../domains/reservations/utils/checkoutComplement');
 
 const arrivalDetail = {
   amount: 38,

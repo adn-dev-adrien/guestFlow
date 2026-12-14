@@ -7,9 +7,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const model = require('../models/reservationsModel');
-const { todayIso } = require('../utils/localDate');
-const { addIsoDays: addDaysIso } = require('../utils/occupancy');
+const model = require('../domains/reservations/models/reservationsModel');
+const { todayIso } = require('../shared/localDate');
+const { addIsoDays: addDaysIso } = require('../domains/reservations/utils/occupancy');
 
 const PROPERTY = 1;
 const OTHER_PROPERTY = 2;

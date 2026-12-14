@@ -8,18 +8,19 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { getSettings: vi.fn(), updateSettings: vi.fn(), getVatRegime: vi.fn(), getFinanceGoalContext: vi.fn() },
-}));
+vi.mock('../../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceGoalContext: vi.fn() } }));
+vi.mock('../../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSettings: vi.fn(), updateSettings: vi.fn(), getVatRegime: vi.fn() } }));
 vi.mock('../../../components/DialogProvider', () => {
   const stableToast = { showSuccess: vi.fn(), showError: vi.fn() };
   return { __esModule: true, useToast: () => stableToast, useAppDialogs: () => ({ confirm: vi.fn().mockResolvedValue(true), alert: vi.fn().mockResolvedValue() }) };
 });
 vi.mock('../../../plugins/sdk/Slot', () => ({ __esModule: true, default: () => null }));
 
-import api from '../../../api';
+import { financeApi } from '../../../services/financeApi';
+import { settingsApi } from '../../../services/settingsApi';
 import VatFiscalSettingsPage from '../VatFiscalSettingsPage';
+
+const api = { ...financeApi, ...settingsApi };
 
 const PERIOD = { id: 2, regime: 'subject', rate: 10, legalMention: null, label: 'Depuis le 01/01/2026', reservations: 0, deletable: false };
 

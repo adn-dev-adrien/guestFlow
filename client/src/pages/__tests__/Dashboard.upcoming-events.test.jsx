@@ -8,12 +8,9 @@ import { vi } from 'vitest';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getToday: vi.fn(), getPlanningToday: vi.fn(), getAttention: vi.fn(), markPayment: vi.fn(),
-  },
-}));
+vi.mock('../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getPlanningToday: vi.fn() } }));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getToday: vi.fn(), getAttention: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 const { mockAuth, navigateSpy } = vi.hoisted(() => ({
   mockAuth: { user: { roles: ['admin'], enabledPlugins: [] } },
   navigateSpy: vi.fn(),
@@ -22,7 +19,9 @@ vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => mockAut
 vi.mock('react-router', async (importOriginal) => ({ ...(await importOriginal()), useNavigate: () => navigateSpy }));
 vi.mock('../../components/CumulativeMonthCalendar', () => ({ __esModule: true, default: () => null }));
 
-import api from '../../api';
+import { calendarApi } from '../../services/calendarApi';
+import { dashboardApi } from '../../services/dashboardApi';
+import { reservationsApi } from '../../services/reservationsApi';
 import Dashboard from '../Dashboard';
 import { dayLists } from './dashboardFixtures';
 
@@ -41,13 +40,13 @@ const tiles = () => screen.getAllByTestId('day-event-tile');
 beforeEach(() => {
   vi.clearAllMocks();
   mockAuth.user = { roles: ['admin'], enabledPlugins: [] };
-  api.getToday.mockResolvedValue({ today: TODAY });
-  api.getAttention.mockResolvedValue({ pinned: [], items: [], total: 0 });
-  api.markPayment.mockResolvedValue({});
+  dashboardApi.getToday.mockResolvedValue({ today: TODAY });
+  dashboardApi.getAttention.mockResolvedValue({ pinned: [], items: [], total: 0 });
+  reservationsApi.markPayment.mockResolvedValue({});
 });
 
 test('rule 8 — one « Événements à venir » section, and no « Départs » / « Arrivées » list any more', async () => {
-  api.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, departures: [stay(1)], arrivals: [stay(2)] }));
+  calendarApi.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, departures: [stay(1)], arrivals: [stay(2)] }));
   renderPage();
   await screen.findByText('Événements à venir');
   expect(screen.getAllByText('Événements à venir')).toHaveLength(1);
@@ -56,7 +55,7 @@ test('rule 8 — one « Événements à venir » section, and no « Départs » 
 });
 
 test('rule 9 — each tile opens with a header band: the kind, the place, the hour', async () => {
-  api.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, departures: [stay(1)], arrivals: [stay(2)] }));
+  calendarApi.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, departures: [stay(1)], arrivals: [stay(2)] }));
   renderPage();
   await screen.findByText('Événements à venir');
   const [departure, arrival] = tiles();
@@ -71,7 +70,7 @@ test('rule 9 — each tile opens with a header band: the kind, the place, the ho
 });
 
 test('rule 11 — tiles on every width: never a table', async () => {
-  api.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, departures: [stay(1)], arrivals: [stay(2)] }));
+  calendarApi.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, departures: [stay(1)], arrivals: [stay(2)] }));
   renderPage();
   await screen.findByText('Événements à venir');
   expect(document.querySelectorAll('table')).toHaveLength(0);
@@ -83,7 +82,7 @@ test('rule 4 — the tiles come in the order the server sent, the client reorder
     { key: 'a', kind: 'arrival', date: TODAY, time: '12:00', done: false, place: 'Gîte 7', reservation: stay(7) },
     { key: 'b', kind: 'departure', date: TODAY, time: '09:00', done: false, place: 'Gîte 8', reservation: stay(8) },
   ];
-  api.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, events }));
+  calendarApi.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, events }));
   renderPage();
   await screen.findByText('Événements à venir');
   expect(tiles().map((tile) => tile.getAttribute('data-kind'))).toEqual(['arrival', 'departure']);
@@ -93,7 +92,7 @@ test('rule 4 — a day heading is drawn where the server\'s label changes, none 
   const event = (key, dayLabel, reservation) => ({
     key, kind: 'arrival', date: TODAY, time: '12:00', done: false, place: reservation.propertyName, reservation, ...(dayLabel ? { dayLabel } : {}),
   });
-  api.getPlanningToday.mockResolvedValue(dayLists({
+  calendarApi.getPlanningToday.mockResolvedValue(dayLists({
     today: TODAY,
     events: [event('a', "Aujourd'hui — mercredi 28 octobre", stay(1)), event('b', "Aujourd'hui — mercredi 28 octobre", stay(2)), event('c', 'Demain — jeudi 29 octobre', stay(3))],
   }));
@@ -103,21 +102,21 @@ test('rule 4 — a day heading is drawn where the server\'s label changes, none 
 });
 
 test('rule 4 — a single-day list has no day heading', async () => {
-  api.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, departures: [stay(1)] }));
+  calendarApi.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, departures: [stay(1)] }));
   renderPage();
   await screen.findByText('Événements à venir');
   expect(screen.queryAllByRole('heading', { level: 3 })).toHaveLength(0);
 });
 
 test('rule 5 — a done event is greyed', async () => {
-  api.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, departures: [stay(1, { checkOutDone: true }), stay(2)] }));
+  calendarApi.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, departures: [stay(1, { checkOutDone: true }), stay(2)] }));
   renderPage();
   await screen.findByText('Événements à venir');
   expect(tiles().map((tile) => tile.getAttribute('data-done'))).toEqual(['true', 'false']);
 });
 
 test('rule 12 — an empty day: the title and « Aucun événement aujourd\'hui » on one folded line', async () => {
-  api.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY }));
+  calendarApi.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY }));
   renderPage();
   const folded = await screen.findByTestId('folded-day-list');
   expect(within(folded).getByText('Événements à venir')).toBeInTheDocument();
@@ -127,37 +126,37 @@ test('rule 12 — an empty day: the title and « Aucun événement aujourd\'hui 
 test('rule 12 — « Prochaine arrivée » sits under the list when nobody arrives today', async () => {
   // date-literal-ok: the next arrival day is the mocked server's answer, not compared with the clock
   const next = { date: '2026-11-06', label: 'vendredi 6 novembre', relativeLabel: 'dans 9 jours', reservations: [stay(9, { checkInTime: '15:00' })] };
-  api.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, departures: [stay(1)], nextArrival: next }));
+  calendarApi.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, departures: [stay(1)], nextArrival: next }));
   renderPage();
   const block = await screen.findByTestId('next-arrival');
   expect(tiles()[0].compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
 test('rule 13 — ticking « Arrivé » updates the tile in place (and « Prêt »), without reloading the list', async () => {
-  api.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, arrivals: [stay(2)], departures: [stay(1)] }));
+  calendarApi.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, arrivals: [stay(2)], departures: [stay(1)] }));
   renderPage();
   await screen.findByText('Événements à venir');
   const arrival = tiles()[1];
   fireEvent.click(within(arrival).getByRole('checkbox', { name: 'Locataires arrivés' }));
-  await waitFor(() => expect(api.markPayment).toHaveBeenCalledWith(2, { checkInDone: true, checkInReady: true }));
+  await waitFor(() => expect(reservationsApi.markPayment).toHaveBeenCalledWith(2, { checkInDone: true, checkInReady: true }));
   await waitFor(() => expect(tiles()[1]).toHaveAttribute('data-done', 'true'));
   expect(within(tiles()[1]).getByRole('checkbox', { name: 'Logement prêt' })).toBeChecked();
-  expect(api.getPlanningToday).toHaveBeenCalledTimes(1);
+  expect(calendarApi.getPlanningToday).toHaveBeenCalledTimes(1);
   expect(navigateSpy).not.toHaveBeenCalled();
 });
 
 test('rule 13 — ticking « Parti » marks the departure tile done where it stands', async () => {
-  api.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, departures: [stay(1), stay(3)] }));
+  calendarApi.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, departures: [stay(1), stay(3)] }));
   renderPage();
   await screen.findByText('Événements à venir');
   fireEvent.click(within(tiles()[0]).getByRole('checkbox', { name: 'Départ effectué' }));
   await waitFor(() => expect(tiles()[0]).toHaveAttribute('data-done', 'true'));
   expect(tiles()[0]).toHaveTextContent('Gîte 1');
-  expect(api.markPayment).toHaveBeenCalledWith(1, { checkOutDone: true });
+  expect(reservationsApi.markPayment).toHaveBeenCalledWith(1, { checkOutDone: true });
 });
 
 test('rule 9 — the admin\'s tap on a stay tile opens the fiche; a tick never opens anything', async () => {
-  api.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, arrivals: [stay(2)] }));
+  calendarApi.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, arrivals: [stay(2)] }));
   renderPage();
   await screen.findByText('Événements à venir');
   fireEvent.click(within(tiles()[0]).getByRole('checkbox', { name: 'Logement prêt' }));
@@ -168,7 +167,7 @@ test('rule 9 — the admin\'s tap on a stay tile opens the fiche; a tick never o
 
 test('rule 9 — reception: the departure tile itself is inert (specs/planning/dashboard-events-fiche-and-sas.md rule 7)', async () => {
   mockAuth.user = { roles: ['reception'], enabledPlugins: ['sas'] };
-  api.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, departures: [stay(1)] }));
+  calendarApi.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, departures: [stay(1)] }));
   renderPage();
   await screen.findByText('Événements à venir');
   fireEvent.click(tiles()[0]);
@@ -177,7 +176,7 @@ test('rule 9 — reception: the departure tile itself is inert (specs/planning/d
 
 test('rule 9 — a locked tick (reception window) is disabled and says why', async () => {
   mockAuth.user = { roles: ['reception'], enabledPlugins: ['sas'] };
-  api.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, departures: [stay(1, { checkOutStatusEditable: false })] }));
+  calendarApi.getPlanningToday.mockResolvedValue(dayLists({ today: TODAY, departures: [stay(1, { checkOutStatusEditable: false })] }));
   renderPage();
   await screen.findByText('Événements à venir');
   expect(within(tiles()[0]).getByRole('checkbox')).toBeDisabled();

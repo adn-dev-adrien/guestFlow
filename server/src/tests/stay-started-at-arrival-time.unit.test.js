@@ -3,8 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { hasStayStarted } = require('../utils/pricing/stayClock');
-const { midStayExtrasWindow, buildEditLock } = require('../utils/midStayExtrasWindow');
+const { hasStayStarted } = require('../domains/pricing/utils/pricing/stayClock');
+const { midStayExtrasWindow, buildEditLock } = require('../domains/reservations/utils/midStayExtrasWindow');
 
 const TODAY = '2026-11-13'; // date-literal-ok: `today` is injected, never read from the calendar
 const row = (over = {}) => ({ kind: 'reservation', startDate: TODAY, checkInTime: '16:00', ...over });

@@ -1,4 +1,4 @@
-const { todayIso: localTodayIso } = require('../utils/localDate');
+const { todayIso: localTodayIso } = require('../shared/localDate');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
@@ -6,7 +6,7 @@ const Database = require('better-sqlite3');
 // specs/accounting/fiscal-year-and-nights-sold.md §3.1-§3.5 — getSummary read through a NON-calendar exercise
 // (closing September ⇒ 1 Oct … 30 Sep), attributed by the solde payment date, with the nights sold
 // per logement and the exercise selector's options.
-const financeModel = require('../models/financeModel');
+const financeModel = require('../domains/finance/models/financeModel');
 
 const DDL = `
   CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL DEFAULT 10, fiscalYearEndMonth INTEGER NOT NULL DEFAULT 12);

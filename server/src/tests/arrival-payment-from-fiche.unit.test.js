@@ -6,8 +6,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { collectibleArrivalBuckets } = require('../utils/arrivalPaymentGroup');
-const { validateArrivalPaymentDate } = require('../utils/arrivalPaymentDate');
+const { collectibleArrivalBuckets } = require('../domains/reservations/utils/arrivalPaymentGroup');
+const { validateArrivalPaymentDate } = require('../domains/reservations/utils/arrivalPaymentDate');
 
 // ── collectibleArrivalBuckets ───────────────────────────────────────────────────────────────────
 

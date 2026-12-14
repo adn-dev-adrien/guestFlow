@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { runOptionCategoriesMigration, runBreakfastCategoryMigration } = require('../utils/optionCategoriesMigration');
+const { runOptionCategoriesMigration, runBreakfastCategoryMigration } = require('../domains/catalogue/models/optionCategoriesMigration');
 
 function freshDb(titles = []) {
   const db = new Database(':memory:');

@@ -4,6 +4,7 @@
  * the composition the quote was built from. And the `stayComposition` block every fiche payload carries (the client's starting draft).
  */
 
+const sdk = require('../sdk');
 const placementRules = require('./placement');
 const { PLUGIN_ID, detailOf, defaultTimesOf } = require('./pricing');
 
@@ -164,7 +165,7 @@ function createStaySave({
     const withLinen = new Set((quote.optionLines || []).filter((line) => !line.isCustom && linenIds.has(Number(line.optionId)) && line.propertyId != null).map((line) => Number(line.propertyId)));
     const groups = (quote.composition && quote.composition.optionGroups) || [];
     const sum = (key) => groups.filter((g) => withLinen.has(Number(g.propertyId))).reduce((total, g) => total + (g.beds ? g.beds[key] : 0), 0);
-    tx.prepare('UPDATE reservations SET doubleBeds = ?, singleBeds = ? WHERE id = ?').run(sum('doubleBeds'), sum('singleBeds'), Number(reservationId));
+    sdk.core.reservations.setBedCounts(tx, reservationId, { doubleBeds: sum('doubleBeds'), singleBeds: sum('singleBeds') });
   }
 
   // The block of the fiche payload (`pluginBlocks['domain-privatization']`): the composition as the client's draft holds it, extra beds with their `id`.

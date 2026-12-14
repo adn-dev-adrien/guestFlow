@@ -5,10 +5,10 @@ const assert = require('node:assert/strict');
 const { skipWithout } = require('../plugins/sdk/testing');
 const h = require('./pluginPackagesFixture');
 const loader = require('../plugins/loader');
-const { requirementPlan } = require('../utils/pluginOffers');
-const { createController } = require('../controllers/pluginsController');
+const { requirementPlan } = require('../plugins/hostSupport/pluginOffers');
+const { createController } = require('../domains/settings/controllers/pluginsController');
 const { readSourceManifest } = require('../plugins/manifest');
-const { findPlugin } = require('../constants/plugins');
+const { findPlugin } = require('../plugins/hostSupport/plugins');
 
 const WB = 'website-booking';
 const GVR = 'google-vacation-rentals';

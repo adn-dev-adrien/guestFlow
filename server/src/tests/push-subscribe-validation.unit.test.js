@@ -9,8 +9,8 @@ const nodeUrl = require('url');
 const Database = require('better-sqlite3');
 const webpush = require('web-push');
 
-const { create } = require('../models/pushSubscriptionsModel');
-const { buildPushService } = require('../utils/pushService');
+const { create } = require('../domains/emails/models/pushSubscriptionsModel');
+const { buildPushService } = require('../domains/emails/utils/pushService');
 
 function fresh() {
   const db = new Database(':memory:');
@@ -199,7 +199,7 @@ test('rule 15 — a refused endpoint is never dialled by the fan-out; a stored r
 });
 
 test('rule 15 — the route answers 400 with a short French message', () => {
-  const controller = require('../controllers/pushController');
+  const controller = require('../domains/emails/controllers/pushController');
   const res = { status(code) { this.code = code; return this; }, json(body) { this.body = body; return this; } };
   controller.subscribe({ user: { id: 1 }, body: { subscription: { endpoint: 'https://127.0.0.1/x', keys } } }, res);
   assert.equal(res.code, 400);

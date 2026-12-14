@@ -11,7 +11,7 @@ import useSettingsForm from '../../hooks/useSettingsForm';
 import SettingsFormPage from '../../components/SettingsFormPage';
 import SettingsVatSection from '../../components/SettingsVatSection';
 import SettingsFiscalYearSection, { hasInvalidRevenueGoal } from '../../components/SettingsFiscalYearSection';
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import { vatThresholdInputError } from '../../utils/validation';
 import useVatRegime from '../../hooks/useVatRegime';
 import VatRegimeSwitchDialog from '../../components/VatRegimeSwitchDialog';
@@ -47,7 +47,7 @@ export default function VatFiscalSettingsPage() {
   const [goalContext, setGoalContext] = useState(null);
   useEffect(() => {
     let mounted = true;
-    api.getFinanceGoalContext().then((ctx) => { if (mounted) setGoalContext(ctx); }).catch(() => {});
+    financeApi.getFinanceGoalContext().then((ctx) => { if (mounted) setGoalContext(ctx); }).catch(() => {});
     return () => { mounted = false; };
   }, []);
 

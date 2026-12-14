@@ -4,7 +4,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor, configure } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import DialogProvider from '../../../components/DialogProvider';
 import guestAppApi from '../../guest-app/guestAppApi';
 import { lacksPlugins } from '../../sdk/testing';
@@ -14,8 +14,8 @@ configure({ asyncUtilTimeout: 5000 });
 
 const enabled = new Set();
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: (id) => enabled.has(id) }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getResourceVisit: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
@@ -36,8 +36,8 @@ const renderDialog = () => render(<DialogProvider><ResourceArrivalDialog open bo
 beforeEach(() => {
   vi.clearAllMocks();
   enabled.clear();
-  api.getResourceVisit.mockResolvedValue(visitPayload());
-  api.quoteResourceVisit.mockImplementation(fakeQuote());
+  reservationsApi.getResourceVisit.mockResolvedValue(visitPayload());
+  reservationsApi.quoteResourceVisit.mockImplementation(fakeQuote());
 });
 
 test.skipIf(lacksPlugins(['guest-app']))('rule 3 — the link readable: the step comes right after « Arrivée », with the panel’s four buttons, and counts in « n sur N »', async () => {

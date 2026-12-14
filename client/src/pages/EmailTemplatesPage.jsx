@@ -24,7 +24,8 @@ import EmailPendingList from '../components/EmailPendingList';
 import EmailManualSendDialog from '../components/EmailManualSendDialog';
 import EmailComposeDialog from '../components/EmailComposeDialog';
 import ClientFormFields from '../components/ClientFormFields';
-import api from '../api';
+import { clientsApi } from '../services/clientsApi';
+import { emailsApi } from '../services/emailsApi';
 import { useAppDialogs, useToast } from '../components/DialogProvider';
 import PageActionBar from '../components/PageActionBar';
 import ErrorAlert from '../components/ErrorAlert';
@@ -67,7 +68,7 @@ export default function EmailTemplatesPage() {
     setLoading(true);
     setLoadError(false);
     try {
-      const timeline = await api.getEmailTemplatesTimeline();
+      const timeline = await emailsApi.getEmailTemplatesTimeline();
       setGroups(timeline.groups || []);
     } catch {
       // Silent before this sweep — a failed load rendered as an innocent empty list.
@@ -79,7 +80,7 @@ export default function EmailTemplatesPage() {
 
   const reloadPending = useCallback(async () => {
     try {
-      const rows = await api.getPendingEmails();
+      const rows = await emailsApi.getPendingEmails();
       setPending(rows || []);
     } catch {
       setPending([]);
@@ -111,7 +112,7 @@ export default function EmailTemplatesPage() {
     }
     setFixClientId(row.clientId);
     try {
-      const c = await api.getClient(row.clientId);
+      const c = await clientsApi.getClient(row.clientId);
       setFixClient({ ...EMPTY_CLIENT, ...(c || {}) });
     } catch {
       setFixClient({ ...EMPTY_CLIENT });
@@ -131,7 +132,7 @@ export default function EmailTemplatesPage() {
       phone: String(fixClient.phone || '').trim(),
     };
     try {
-      await api.updateClient(fixClientId, payload);
+      await clientsApi.updateClient(fixClientId, payload);
       closeFixClient();
       await reloadPending();
     } catch (e) {
@@ -148,7 +149,7 @@ export default function EmailTemplatesPage() {
     });
     if (!ok) return;
     try {
-      await api.acknowledgePendingEmail({ templateId: row.templateId, reservationId: row.reservationId, occurrenceKey: row.occurrenceKey });
+      await emailsApi.acknowledgePendingEmail({ templateId: row.templateId, reservationId: row.reservationId, occurrenceKey: row.occurrenceKey });
       await reloadPending();
     } catch (e) {
       await alert({ title: 'Erreur', message: e?.message || 'Impossible d\'acquitter l\'email.' });
@@ -164,7 +165,7 @@ export default function EmailTemplatesPage() {
     });
     if (!ok) return;
     try {
-      await api.markEmailSent({ templateId: row.templateId, reservationId: row.reservationId, occurrenceKey: row.occurrenceKey });
+      await emailsApi.markEmailSent({ templateId: row.templateId, reservationId: row.reservationId, occurrenceKey: row.occurrenceKey });
       await reloadPending();
     } catch (e) {
       await alert({ title: 'Erreur', message: e?.message || 'Impossible de marquer l\'email comme envoyé.' });
@@ -184,7 +185,7 @@ export default function EmailTemplatesPage() {
     });
     if (!ok) return;
     try {
-      await api.deleteEmailTemplate(row.id);
+      await emailsApi.deleteEmailTemplate(row.id);
       await Promise.all([reload(), reloadPending()]);
     } catch (e) {
       await alert({ title: 'Erreur', message: e?.message || 'Impossible de supprimer le modèle.' });
@@ -193,7 +194,7 @@ export default function EmailTemplatesPage() {
 
   const handleToggleEnabled = async (row, next) => {
     try {
-      await api.updateEmailTemplate(row.id, { enabled: next });
+      await emailsApi.updateEmailTemplate(row.id, { enabled: next });
       // Enabling/disabling a manual template adds/removes its rows from the queue.
       await Promise.all([reload(), reloadPending()]);
     } catch (e) {
@@ -212,7 +213,7 @@ export default function EmailTemplatesPage() {
   const handleToggleMode = async (row) => {
     if (row.sendMode !== 'auto' && !(await confirmAuto(row.when))) return;
     try {
-      await api.updateEmailTemplate(row.id, { sendMode: row.sendMode === 'auto' ? 'manual' : 'auto' });
+      await emailsApi.updateEmailTemplate(row.id, { sendMode: row.sendMode === 'auto' ? 'manual' : 'auto' });
       await Promise.all([reload(), reloadPending()]);
     } catch (e) {
       await alert({ title: 'Erreur', message: e?.message || 'Impossible de modifier le mode d’envoi.' });

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 
 let stored = { bookingHorizonMonths: 12 };
 let upserted = null;
-require.cache[require.resolve('../models/settingsModel')] = {
+require.cache[require.resolve('../domains/settings/models/settingsModel')] = {
   exports: {
     upsert(payload) { upserted = payload; stored = { ...stored, ...payload }; },
     read() { return stored; },
@@ -16,7 +16,7 @@ require.cache[require.resolve('../models/settingsModel')] = {
   },
 };
 
-const { updateSettings } = require('../controllers/settingsController');
+const { updateSettings } = require('../domains/settings/controllers/settingsController');
 
 function call(booking) {
   upserted = null;

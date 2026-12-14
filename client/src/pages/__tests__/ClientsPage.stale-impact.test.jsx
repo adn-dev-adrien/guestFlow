@@ -23,9 +23,8 @@ import theme from '../../theme';
 
 const toast = vi.hoisted(() => ({ showSuccess: vi.fn(), showError: vi.fn() }));
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/clientsApi', () => ({
+  __esModule: true, clientsApi: {
     getClients: vi.fn(),
     getClientsDirectory: vi.fn(),
     getClient: vi.fn(),
@@ -48,7 +47,7 @@ vi.mock('../../components/DialogProvider', () => ({
   useToast: () => toast,
 }));
 
-import api from '../../api';
+import { clientsApi } from '../../services/clientsApi';
 import ClientsPage from '../ClientsPage';
 import { directoryClient, directoryPayload, oneGroup } from './clientsDirectoryFixtures';
 
@@ -88,7 +87,7 @@ function renderAt(url) {
 }
 
 function listBoth() {
-  api.getClientsDirectory.mockResolvedValue(directoryPayload({ groups: [oneGroup([
+  clientsApi.getClientsDirectory.mockResolvedValue(directoryPayload({ groups: [oneGroup([
     directoryClient({ ...A, stay: { ...directoryClient().stay, reservationId: 11 } }),
     directoryClient({ ...B, stay: { ...directoryClient().stay, reservationId: 12 } }),
   ])] }));
@@ -101,7 +100,7 @@ function listBoth() {
  */
 function impactAnswers() {
   const armed = {};
-  api.getClientDeleteImpact.mockImplementation((id) => armed[id] || Promise.resolve(EMPTY_SHEET));
+  clientsApi.getClientDeleteImpact.mockImplementation((id) => armed[id] || Promise.resolve(EMPTY_SHEET));
   return (id, promise) => { armed[id] = promise; };
 }
 
@@ -125,7 +124,7 @@ async function cancelDeleteConfirmation(user) {
 beforeEach(() => {
   vi.clearAllMocks();
   listBoth();
-  api.deleteClient.mockResolvedValue({ ok: true });
+  clientsApi.deleteClient.mockResolvedValue({ ok: true });
 });
 
 describe('ClientsPage — rule 17: an answer about a client the operator has left is dropped', () => {
@@ -152,8 +151,8 @@ describe('ClientsPage — rule 17: an answer about a client the operator has lef
     expect(within(dialog).getByText(/Réservations qui seront supprimées \(1\)/)).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: 'Confirmer la suppression' }));
-    await waitFor(() => expect(api.deleteClient).toHaveBeenCalledTimes(1));
-    expect(api.deleteClient).toHaveBeenCalledWith(42, { force: true });
+    await waitFor(() => expect(clientsApi.deleteClient).toHaveBeenCalledTimes(1));
+    expect(clientsApi.deleteClient).toHaveBeenCalledWith(42, { force: true });
   });
 
   test('B\'s confirmation stays loading (confirm disabled) when A answers first, then shows B\'s own answer', async () => {
@@ -208,7 +207,7 @@ describe('ClientsPage — rule 17: an answer about a client the operator has lef
     const user = userEvent.setup();
     const arm = impactAnswers();
     const aDeletion = deferred();
-    api.deleteClient.mockReturnValueOnce(aDeletion.p);
+    clientsApi.deleteClient.mockReturnValueOnce(aDeletion.p);
     renderAt('/clients');
 
     await openDeleteConfirmation(user, /Alpha/, arm, 41, Promise.resolve({ client: A, reservations: [], devis: [] }));
@@ -227,8 +226,8 @@ describe('ClientsPage — rule 17: an answer about a client the operator has lef
     expect(dialog.textContent).toContain('Bob Bravo');
     expect(screen.queryByText('Suppression refusée')).not.toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Confirmer la suppression' })).toBeEnabled();
-    expect(api.deleteClient).toHaveBeenCalledTimes(1);
-    expect(api.deleteClient).toHaveBeenCalledWith(41, { force: true });
+    expect(clientsApi.deleteClient).toHaveBeenCalledTimes(1);
+    expect(clientsApi.deleteClient).toHaveBeenCalledWith(41, { force: true });
   });
 
   test('the sheet of B never lists A\'s stays when A\'s stay list answers late', async () => {
@@ -285,7 +284,7 @@ describe('ClientsPage — rule 17: an answer about a client the operator has lef
     const user = userEvent.setup();
     const arm = impactAnswers();
     const aDeletion = deferred();
-    api.deleteClient.mockReturnValueOnce(aDeletion.p);
+    clientsApi.deleteClient.mockReturnValueOnce(aDeletion.p);
     renderAt('/clients');
 
     await openDeleteConfirmation(user, /Alpha/, arm, 41, Promise.resolve({ client: A, reservations: [], devis: [] }));
@@ -304,8 +303,8 @@ describe('ClientsPage — rule 17: an answer about a client the operator has lef
     const dialog = screen.getByRole('dialog');
     expect(dialog.textContent).toContain('Bob Bravo');
     expect(within(dialog).getByRole('button', { name: 'Confirmer la suppression' })).toBeEnabled();
-    expect(api.deleteClient).toHaveBeenCalledTimes(1);
-    expect(api.deleteClient).toHaveBeenCalledWith(41, { force: true });
+    expect(clientsApi.deleteClient).toHaveBeenCalledTimes(1);
+    expect(clientsApi.deleteClient).toHaveBeenCalledWith(41, { force: true });
     expect(toast.showError).not.toHaveBeenCalled();
   });
 });
@@ -315,7 +314,7 @@ describe('ClientsPage — rule 18: a superseded deletion still reports its failu
     const user = userEvent.setup();
     const arm = impactAnswers();
     const aDeletion = deferred();
-    api.deleteClient.mockReturnValueOnce(aDeletion.p);
+    clientsApi.deleteClient.mockReturnValueOnce(aDeletion.p);
     renderAt('/clients');
 
     await openDeleteConfirmation(user, /Alpha/, arm, 41, Promise.resolve({ client: A, reservations: [], devis: [] }));
@@ -337,7 +336,7 @@ describe('ClientsPage — rule 18: a superseded deletion still reports its failu
   test('a deletion that fails while its own confirmation is still open shows in it, without a toast', async () => {
     const user = userEvent.setup();
     const arm = impactAnswers();
-    api.deleteClient.mockRejectedValueOnce(new Error('Suppression refusée'));
+    clientsApi.deleteClient.mockRejectedValueOnce(new Error('Suppression refusée'));
     renderAt('/clients');
 
     await openDeleteConfirmation(user, /Alpha/, arm, 41, Promise.resolve({ client: A, reservations: [], devis: [] }));
@@ -352,8 +351,8 @@ describe('ClientsPage — rule 18: a superseded deletion still reports its failu
   test('a late orphan preview does not reopen the cleanup popup the operator closed', async () => {
     const user = userEvent.setup();
     const preview = deferred();
-    api.getOrphanClientsPreview.mockReturnValueOnce(preview.p);
-    api.getClientsDirectory.mockResolvedValue(directoryPayload({
+    clientsApi.getOrphanClientsPreview.mockReturnValueOnce(preview.p);
+    clientsApi.getClientsDirectory.mockResolvedValue(directoryPayload({
       view: 'none',
       orphanCount: 1,
       groups: [oneGroup([directoryClient({ ...A, stay: null, bucket: 'none' })], 'Aucune réservation', 'nothing')],
@@ -376,8 +375,8 @@ describe('ClientsPage — rule 18: a superseded deletion still reports its failu
   test('a late orphan preview failure after the popup was closed shows no toast', async () => {
     const user = userEvent.setup();
     const preview = deferred();
-    api.getOrphanClientsPreview.mockReturnValueOnce(preview.p);
-    api.getClientsDirectory.mockResolvedValue(directoryPayload({
+    clientsApi.getOrphanClientsPreview.mockReturnValueOnce(preview.p);
+    clientsApi.getClientsDirectory.mockResolvedValue(directoryPayload({
       view: 'none',
       orphanCount: 1,
       groups: [oneGroup([directoryClient({ ...A, stay: null, bucket: 'none' })], 'Aucune réservation', 'nothing')],

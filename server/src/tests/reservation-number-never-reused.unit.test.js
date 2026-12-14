@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const f = require('./ledgerFixture');
-const { generateReservationNumber, nextNumberForPrefix } = require('../utils/reservationNumber');
+const { generateReservationNumber, nextNumberForPrefix } = require('../domains/reservations/utils/reservationNumber');
 
 const { db } = f;
 f.seed();

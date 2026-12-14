@@ -5,9 +5,11 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi } from 'vitest';
 
-vi.mock('../../api', () => ({ __esModule: true, default: { getFinanceStayProfile: vi.fn(), getToday: vi.fn() } }));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getToday: vi.fn() } }));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getFinanceStayProfile: vi.fn() } }));
 
-import api from '../../api';
+import { dashboardApi } from '../../services/dashboardApi';
+import { financeApi } from '../../services/financeApi';
 import StayProfilePage from '../StayProfilePage';
 import { PROFILE, setupMatchMedia } from './stayProfileFixtures';
 import { chart } from '../../utils/chartColors';
@@ -18,8 +20,8 @@ const row = (key, label, count, amount, share, extra = {}) => ({
 
 beforeEach(() => {
   setupMatchMedia();
-  api.getToday.mockReset().mockResolvedValue({ today: '2026-11-05' }); // date-literal-ok: a mocked server day
-  api.getFinanceStayProfile.mockReset().mockResolvedValue({
+  dashboardApi.getToday.mockReset().mockResolvedValue({ today: '2026-11-05' }); // date-literal-ok: a mocked server day
+  financeApi.getFinanceStayProfile.mockReset().mockResolvedValue({
     ...PROFILE,
     dimensions: PROFILE.dimensions.map((d) => (d.key !== 'channel' ? d : {
       ...d,

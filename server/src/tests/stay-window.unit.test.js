@@ -3,7 +3,7 @@ const test = require('node:test');
 const { mock } = test;
 const assert = require('node:assert/strict');
 
-const { computeWindow, __test } = require('../utils/stayWindow');
+const { computeWindow, __test } = require('../domains/reservations/utils/stayWindow');
 
 // Moved from gate-access with its assertions unchanged (specs/guest-app/guest-app.md rule 2). Every date below is
 // an input of a pure function: the pin only states that for the literal-date check.

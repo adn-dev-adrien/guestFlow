@@ -9,10 +9,10 @@ const { requirePlugins } = require('../plugins/sdk/testing');
 if (!requirePlugins(['hourly-resources', 'linen'])) return;
 
 const fx = require('../plugins/hourly-resources/tests/outsideBookingFixture');
-const { calculateReservationQuote } = require('../utils/pricing');
-const controller = require('../controllers/reservationsController');
-const model = require('../models/reservationsModel');
-const { toUpdateBody } = require('../utils/reservationUpdateBody');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const model = require('../domains/reservations/models/reservationsModel');
+const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
 
 const { db } = fx;
 db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled, basePriceIncludedGuests) VALUES (9292, 'Gite', 5, 0, 5)").run();

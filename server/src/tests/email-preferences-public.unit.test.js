@@ -4,8 +4,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const emailPreferencesModel = require('../models/emailPreferencesModel');
-const { buildController } = require('../controllers/public/emailPreferencesController');
+const emailPreferencesModel = require('../domains/emails/models/emailPreferencesModel');
+const { buildController } = require('../domains/emails/controllers/public/emailPreferencesController');
 const { freshDb, seedClient } = require('./guestEmailSequenceFixtures');
 
 function fakeRes() {
@@ -74,7 +74,6 @@ test('an unknown token gets the same neutral page, with no hint that it exists o
 test('the page speaks the client\'s language', () => {
   const { db, controller, token } = setup();
   // emailLanguage is added by a boot migration, not by the schema.sql baseline.
-  db.exec("ALTER TABLE clients ADD COLUMN emailLanguage TEXT NOT NULL DEFAULT 'fr'");
   db.prepare("UPDATE clients SET emailLanguage = 'en' WHERE id = 1").run();
   const res = fakeRes();
   controller.show({ query: { t: token }, baseUrl: '/preferences', path: '/emails' }, res);

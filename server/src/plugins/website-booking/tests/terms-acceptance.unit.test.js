@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 
 // The public boundary refuses a stay starting before today (specs/site/public-api.md rule 8) and these
 // fixtures' dates are fixed: today is pinned before all of them.
-require('../../../utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
+require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
 const Module = require('module');
 
 function withMocks(modules, fn) {
@@ -47,11 +47,11 @@ function buildController({ require: requireTerms = true, current = { id: 3, vers
   const controllerModule = '../controllers/publicBookingRequestController';
   return withMocks({
     '../../database': dbMock,
-    '../../models/clientsModel': {
+    '../../domains/clients/models/clientsModel': {
       findByEmail: () => undefined,
       insert: () => { captures.writes.push('client'); return { id: 7 }; },
     },
-    '../../models/devisModel': {
+    '../../domains/devis/models/devisModel': {
       create: () => {
         if (devisError) return { error: devisError, status: 400 };
         captures.writes.push('devis');
@@ -62,11 +62,11 @@ function buildController({ require: requireTerms = true, current = { id: 3, vers
       termsSettings: () => ({ requireTermsAcceptance: requireTerms }),
       recordPluginVersion: (v) => { captures.settingsUpsert = { lastSeenPluginVersion: v }; },
     },
-    '../../models/termsModel': {
+    '../../domains/settings/models/termsModel': {
       getCurrent: () => current,
       insertAcceptance: (row) => { captures.writes.push('acceptance'); captures.acceptance = row; },
     },
-    '../../utils/notificationService': { notifyNewSiteDevis: () => {} },
+    '../../domains/emails/utils/notificationService': { notifyNewSiteDevis: () => {} },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
     './publicQuoteController': {
       buildEngineQuote: () => ({ error: null, minNightsBreached: false, finalPrice: 300 }),

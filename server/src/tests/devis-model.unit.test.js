@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const devisModel = require('../models/devisModel');
+const devisModel = require('../domains/devis/models/devisModel');
 
 // Post-fusion: devis are reservations(kind='devis'); lines live in the reservation_* children.
 const DDL = `

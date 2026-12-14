@@ -11,7 +11,7 @@ const {
   db, openOrdering, isoPlus, seedStay, addOption, sell,
 } = require('../../guest-app/tests/guestOrderFixtures');
 const fx = require('./saveFixture');
-const reservationsController = require('../../../controllers/reservationsController');
+const reservationsController = require('../../../domains/reservations/controllers/reservationsController');
 const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
 const plugin = require('../index');

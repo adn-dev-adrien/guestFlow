@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { isValidVersion, parseVersion, compareVersions, isNewerVersion, stripLeadingV } = require('../utils/semver');
+const { isValidVersion, parseVersion, compareVersions, isNewerVersion, stripLeadingV } = require('../shared/semver');
 
 // specs/hosting/self-update-and-releases.md §3.A rule 2 + §3.B rule 13. These comparisons decide whether a
 // remote archive gets downloaded and installed over the running application, so "roughly right" is

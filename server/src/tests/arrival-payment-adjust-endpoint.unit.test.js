@@ -8,6 +8,7 @@
 //
 // Même squelette de doublures que `fiche-save-keeps-the-payment` : pas de base, chaque modèle et util
 // remplacé, puis on inspecte ce que le contrôleur a réellement demandé.
+const { isControllerPart, forgetControllerParts } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -16,6 +17,7 @@ const Module = require('module');
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
+    if (!isControllerPart(this.filename)) return origRequire.call(this, id);
     if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
     return origRequire.call(this, id);
   };
@@ -48,14 +50,14 @@ const SETTLED = {
 
 function buildController({ captures, group = SETTLED.arrivalPaymentGroup, resolved }) {
   return withMocks({
-    '../utils/pricing': { calculateReservationQuote: () => ({ error: null }) },
-    '../utils/financeValidation': { validateFinanceInputs: () => null, validateStayFinance: () => null, validateClientGrossAmount: () => null },
+    '../../pricing/utils/pricing': { calculateReservationQuote: () => ({ error: null }) },
+    '../../finance/utils/financeValidation': { validateFinanceInputs: () => null, validateStayFinance: () => null, validateClientGrossAmount: () => null },
     '../utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
     '../utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-09-06' },
     '../utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
     '../utils/bedDistribution': { suggestBedDistribution: () => null },
-    '../utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
-    '../models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
+    '../../payments/utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
+    '../../calendar/models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
     '../models/reservationsModel': new Proxy({}, {
       get: (_, k) => {
         if (k === 'getRow') return () => ({ ...SETTLED, arrivalPaymentGroup: group });
@@ -68,12 +70,12 @@ function buildController({ captures, group = SETTLED.arrivalPaymentGroup, resolv
         return () => null;
       },
     }),
-    '../models/settingsModel': { read: () => ({}) },
-    '../models/propertyOptionDefaultsModel': { listForProperty: () => [] },
-    '../database': { prepare: () => ({ get: () => undefined, run: () => ({ changes: 0 }), all: () => [] }) },
+    '../../settings/models/settingsModel': { read: () => ({}) },
+    '../../catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
+    '../../../database': { prepare: () => ({ get: () => undefined, run: () => ({ changes: 0 }), all: () => [] }) },
   }, () => {
-    const p = '../controllers/reservationsController';
-    delete require.cache[require.resolve(p)];
+    const p = '../domains/reservations/controllers/reservationsController';
+    forgetControllerParts();
     return require(p);
   });
 }

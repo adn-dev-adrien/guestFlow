@@ -10,7 +10,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, Stack, Typography, Button, Box, Alert, Tooltip } from '@mui/material';
 import DownloadIcon from '@mui/icons-material/Download';
-import api from '../api';
+import { emailsApi } from '../services/emailsApi';
 import FileUploadButton from './FileUploadButton';
 import ConfirmDialog from './ConfirmDialog';
 import LoadingState from './LoadingState';
@@ -29,7 +29,7 @@ export default function TranslationCatalogueCard() {
   const load = useCallback(async () => {
     try {
       setLoadError(null);
-      setSummary(await api.getTranslationSummary());
+      setSummary(await emailsApi.getTranslationSummary());
     } catch (e) {
       setLoadError(e.message || 'Chargement impossible.');
     }
@@ -41,7 +41,7 @@ export default function TranslationCatalogueCard() {
     setBusy(true);
     setReport(null);
     try {
-      const r = await api.importTranslations(csv, { confirmRemovals });
+      const r = await emailsApi.importTranslations(csv, { confirmRemovals });
       const parts = [`${r.updated} traduction(s) mises à jour`];
       if (r.cleared) parts.push(`${r.cleared} retirée(s)`);
       if (r.reviewCleared) parts.push(`${r.reviewCleared} marquage(s) « à revérifier » levé(s)`);
@@ -60,7 +60,7 @@ export default function TranslationCatalogueCard() {
     setBusy(true);
     setReport(null);
     try {
-      const name = await api.downloadTranslations();
+      const name = await emailsApi.downloadTranslations();
       setReport({ severity: 'info', message: `Fichier « ${name} » téléchargé — toutes les entrées, traduites ou non.` });
     } catch (e) {
       setReport({ severity: 'error', message: e.message || 'Téléchargement impossible.' });

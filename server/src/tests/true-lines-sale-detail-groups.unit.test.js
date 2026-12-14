@@ -4,7 +4,7 @@ process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildSaleDetail, departureSection } = require('../utils/saleDetail');
+const { buildSaleDetail, departureSection } = require('../domains/catalogue/utils/saleDetail');
 
 const line = (over) => ({
   optionId: 1, title: 'Bière locale', quantity: 1, unitPrice: 6.5, totalPrice: 6.5, inComplement: 1, ...over,

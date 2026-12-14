@@ -33,11 +33,11 @@ function init({ env = process.env, dataDir, store, registryClient, restart } = {
   const distDir = resolveDistDir(env);
   state.mode = resolveMode(env, distDir);
   state.store = store || createPackageStore({
-    dataDir: dataDir || require('../utils/deploymentPaths').resolvePaths(env).dataDir,
+    dataDir: dataDir || require('../db/deploymentPaths').resolvePaths(env).dataDir,
     distDir,
   });
   state.registryClient = registryClient || fromEnv(env, { stateFile: path.join(state.store.packagesDir, 'registry-state.json') });
-  state.restart = restart || require('../utils/processRestart').createRestarter({ env });
+  state.restart = restart || require('../domains/settings/utils/processRestart').createRestarter({ env });
   hostExportsCache = undefined;
   state.incompatible = {};
   state.loaded = {};
@@ -91,7 +91,7 @@ const refusedSyncs = new Set();
 function syncClosesCycle(model, id, manifest) {
   const manifests = Object.fromEntries(model.list().map((r) => [r.id, r.manifest || { id: r.id, requires: [] }]));
   manifests[id] = manifest;
-  return Boolean(require('../utils/pluginGraph').createGraph({ manifests }).cycleOf(id));
+  return Boolean(require('./hostSupport/pluginGraph').createGraph({ manifests }).cycleOf(id));
 }
 
 /**
@@ -101,8 +101,8 @@ function syncClosesCycle(model, id, manifest) {
 function switchOffOverInactive(model, ids) {
   const rows = model.list();
   const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
-  const { isVersion, satisfies } = require('../utils/semverRange');
-  const graph = require('../utils/pluginGraph').createGraph({
+  const { isVersion, satisfies } = require('../shared/semverRange');
+  const graph = require('./hostSupport/pluginGraph').createGraph({
     manifests: Object.fromEntries(rows.map((r) => [r.id, r.manifest || { id: r.id, requires: [] }])),
     states: Object.fromEntries(rows.map((r) => [r.id, r.enabled ? 'active' : 'inactive'])),
   });
@@ -237,7 +237,7 @@ function boot({ db, loader, registry, model, catalogue }) {
     rows.filter((r) => !registry.has(r.id)).forEach((r) => { s.incompatible[r.id] = missing; });
     return;
   }
-  const { getAppVersion } = require('../utils/appVersion');
+  const { getAppVersion } = require('../domains/settings/utils/appVersion');
   const { SDK_VERSION } = require('./sdk/version');
   const nameOf = (id) => (catalogue.find((p) => p.id === id) || {}).name || id;
   const { modules, incompatible, manifests } = loader.loadPackages({

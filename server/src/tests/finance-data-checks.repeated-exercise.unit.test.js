@@ -6,8 +6,8 @@ process.env.NODE_ENV = 'test';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { seed, respond } = require('./ledgerFixture');
-const controller = require('../controllers/financeDataChecksController');
-const { todayIso } = require('../utils/localDate');
+const controller = require('../domains/finance/controllers/financeDataChecksController');
+const { todayIso } = require('../shared/localDate');
 
 seed();
 const ask = (query) => { const res = respond(); controller.getDataChecks({ query }, res); return res; };

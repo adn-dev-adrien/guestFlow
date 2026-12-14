@@ -6,7 +6,7 @@
 | **Branch** | `chore/migrations-baseline` |
 | **Created** | 2026-06-17 |
 | **Author** | Adrien |
-| **Touches** | `server/src/schema.sql` (new), `server/src/database.js` |
+| **Touches** | `server/src/schema.sql` (new), `server/src/db/bootstrap.js` (formerly `server/src/database.js`) |
 
 ---
 
@@ -30,7 +30,7 @@ breaking fresh installs, and so a fresh DB reproduces **production exactly**.
 
 1. **`server/src/schema.sql`** — the full schema (43 tables + 45 indexes), generated from the **exact
    production DDL** (`sqlite_master`), transformed to `CREATE … IF NOT EXISTS`. It is **executed first**
-   in `database.js`, so it is authoritative.
+   at boot (today by `server/src/db/bootstrap.js`; before 2026-12-14 inline in `database.js`), so it is authoritative.
 2. The big contiguous schema-migration block (the `SKIP_MIGRATIONS` guard, ~212 `ALTER ADD COLUMN` + the
    3 one-time data backfills it contained: ical-summary, client-phone, resource-property) **and** the now
    redundant base `CREATE TABLE` block were **removed** (database.js 2185 → 1246 lines). With schema.sql
@@ -46,7 +46,7 @@ and the column defaults / seeds produce the correct initial state.
    logged « baseline applique partiellement (no such column: provider) »). The one table whose older shape lacks a column
    that `schema.sql` indexes, `payment_links` (`provider`, `providerLinkId`…), is brought to the additive twin-column shape
    (`migratePaymentLinksToProviders`, idempotent, a no-op on a fresh database) **before** the baseline runs, so the index
-   creates and no warning is logged. The deferred replay at the end of `database.js` stays for any other column a future
+   creates and no warning is logged. The deferred replay (`replayBaseline` in `server/src/db/bootstrap.js`) stays for any other column a future
    release adds the same way. Test: `upgrade-boot-without-partial-baseline.unit.test.js`.
 
 ## 4. Verification (the protocol Adrien specified)
@@ -63,12 +63,48 @@ Done against a **read-only copy of the live production DB** pulled to dev:
 
 ## 5. Maintenance rule going forward
 
-- A **new column / table** → add it to `schema.sql` (and to the relevant model/queries).
-- If **existing rows** must be transformed, add a **guarded** migration in `database.js` (idempotent;
-  e.g. a `migrations`-table entry or a column-existence check) **in addition** to the schema.sql change.
+- `schema.sql` is the **full schema** of the code that ships it: every table, index and trigger, plus the rows the schema itself needs
+  (`app_settings` row 1, the `line_id_sequence` rows, the initial `vat_periods` period). A fresh database is born from it alone, then
+  receives the seeds of `server/src/migrations/steps/baselineSeeds.js` (default admin and support account, default options and
+  e-mail templates, the `direct` channel…).
+- A **new column / table** → add it to `schema.sql` (and to the relevant model/queries). If **existing rows** must be transformed, add a
+  **guarded** boot migration in `server/src/migrations/` (a file of its own, called from `server/src/migrations/steps/sinceV4300.js` or a
+  later step file, listed in `server/src/db/bootstrap.js`; idempotent) **in addition** to the schema.sql change.
+- **Boot migrations are pruned once production has run them** (decision 2026-12-14: the only GuestFlow database that exists is the
+  one installed at the owner's). When a release is installed and verified, the migrations of the changes it carried are deleted (file, entry in
+  `bootstrap.js`, tests), `schema.sql` stays the full schema, and the guard below moves up to that release.
+- **Not every boot step is a migration**: the repairs that master ran at every boot with no marker are kept, as the last bootstrap step
+  (`server/src/migrations/steps/everyBootRepairs.js`: the Qonto column names of `payment_links`, the tourist-tax stamps of a paid platform
+  stay, the inert support-account trigger, the shared iCal placeholder clients) and in `server/src/index.js` (the stay-level payment
+  allocations). They are idempotent, cheap and carry no marker, so they are never pruned with a release.
+- **Guard**: `server/src/db/bootstrap.js` refuses a database that has core tables (`reservations`) but whose `migrations` ledger lacks
+  any of the 77 names of `server/src/db/releaseFloor.js` — every migration a production v4.30.0 database has recorded (the 72 of a
+  fresh v4.30.0 ledger, `server/src/tests/fixtures/release-v4.30.0-schema.json`, plus the 5 its `index.js` recorded after the boot:
+  `pricing_order_refs_v1`, `pricing_refund_nettings_v1`, `pricing_stored_sale_figures_v1`, `platform_host_statement_brut_v1`,
+  `solde_tax_recapture_v1`); a database born on a later version records them all at creation. The message names the missing ones:
+  « Database older than v4.30.0: install v4.30.0 first, then this version. Missing migrations: … ». An empty file takes the normal path.
 - Never rely on "no link / empty = …" implicit schema; `schema.sql` is the contract.
 
 ## 6. Out of scope
 
-- Trimming the remaining scattered tail migrations / dead migration util files (harmless no-ops; a later
-  pass can remove them, re-verifying fresh == prod).
+- The plugin migration machinery (`server/src/plugins/sdk/pluginMigrations.js`, each plugin's `migrations.js`) and the `migrations` ledger
+  table, which the plugins still use.
+
+## 7. Where it lives since 2026-12-14
+
+`specs/tech/architecture-boundaries.md` rule 8: `server/src/database.js` only opens the handle; `server/src/db/bootstrap.js` replays
+`schema.sql`, then the two steps of `server/src/migrations/steps/` once per handle: `baselineSeeds.js` (seeds, helpers on the handle) and
+`sinceV4300.js` (the changes made after v4.30.0: `reservations.quoteOfferSnapshot`, `app_settings.directDepositEnabled` and
+`quoteInstallmentsEnabled`, the `installment-deposit` link type and `devis_payment_events`, the bank-transfer blocks of the money templates).
+Test: `server/src/tests/architecture-boundaries-bootstrap.unit.test.js` (a fresh schema equals a dump of v4.30.0 plus the changes since,
+a database at v4.30.0 boots with no old migration, a database older than v4.30.0 is refused).
+
+## 8. History
+
+- 2026-06-17: `schema.sql` generated from the production DDL, ~212 `ALTER ADD COLUMN` removed; the tail migrations kept as no-ops.
+- 2026-11-11: a clean upgrade replays the baseline whole (`payment_links.provider` added before it).
+- 2026-12-14: `schema.sql` made complete (the 114 objects and 18 tables that only the boot migrations built are in it), every boot
+  migration of the releases up to v4.30.0 deleted, the guard added; the partial-baseline tolerance and its replay are gone with them.
+- 2026-12-14 (review): the guard requires every migration name a production v4.30.0 database holds (`server/src/db/releaseFloor.js`),
+  not one marker; the marker-less every-boot repairs are restored; the exports and the tests of the pruned code are deleted with it, the
+  tests of current behaviour that only imported a pruned module are back.

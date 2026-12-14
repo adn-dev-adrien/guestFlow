@@ -176,7 +176,7 @@ will store or bill, answered live while the operator draws a range or places a b
 
 ### 3.5 SDK and plugin version
 
-21. **SDK 2.2.0.** `api.previewResourceBooking(draft, { signal })` joins `client/src/api.js`, which the
+21. **SDK 2.2.0.** `api.previewResourceBooking(draft, { signal })` joins `client/src/services/reservationsApi.js`, which the
     client SDK re-exports whole (`client/src/plugins/sdk/index.js:4`): adding an entry point is a MINOR
     bump (`server/src/plugins/sdk/version.js` header). `SDK_VERSION` goes from `2.1.0` (SAS departure PR) to `2.2.0`;
     the call is `readOnly` (no « data changed » broadcast).
@@ -241,7 +241,7 @@ will store or bill, answered live while the operator draws a range or places a b
 | `client/src/plugins/hourly-resources/` | `client/src/plugins/hourly-resources/resourceSessions.js` | T | Remove `normalizeConfig`, `priceMinutes`, `previewRangeTotal`, `previewSessionsTotal`, `round2` (C8, C9). |
 | `client/src/plugins/hourly-resources/` | `client/src/plugins/hourly-resources/ResourcePlanningPage.jsx` | T | `handleSave` returns the commit response to the dialog, which closes itself unless `warning` is set. |
 | `client/src/plugins/hourly-resources/` | ~~`client/src/plugins/hourly-resources/SasResourceSchedulingPage.jsx`~~ | T | Delete C10-C11; each `ResourceCard` keeps the `supplement` of the payload / of each refresh and renders it (rule 17). |
-| `client/src/api.js` | `client/src/api.js` | T | `previewResourceBooking(draft, { signal })`, `readOnly: true`. |
+| `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | T | `previewResourceBooking(draft, { signal })`, `readOnly: true`. |
 
 **Component reuse declaration:**
 

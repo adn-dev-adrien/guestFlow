@@ -182,10 +182,10 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | database | `server/src/database.js` | T | Rule 15's three columns |
-| models | `server/src/models/settingsModel.js` | T | `guestContactsJson`, `arrivalName`, `arrivalGooglePlaceId` in `COLUMNS`; `guestContacts()` parsed list; `destination()` `{ name, position, placeId }` |
-| utils | `server/src/utils/settingsValidation.js` | T | `validateGuestContacts` (rule 2, per-row paths), `validateArrivalName`, `validateGooglePlaceId` |
-| controllers | `server/src/controllers/settingsController.js` | T | `COMPANY_FIELDS` gains `arrivalName`, `googlePlaceId`, `guestContacts`; 400 with `errors` keyed by path |
-| utils | `server/src/utils/settingsResponse.js` | T | `company.arrivalName`, `company.googlePlaceId`, `company.guestContacts` |
+| models | `server/src/domains/settings/models/settingsModel.js` | T | `guestContactsJson`, `arrivalName`, `arrivalGooglePlaceId` in `COLUMNS`; `guestContacts()` parsed list; `destination()` `{ name, position, placeId }` |
+| utils | `server/src/domains/settings/utils/settingsValidation.js` | T | `validateGuestContacts` (rule 2, per-row paths), `validateArrivalName`, `validateGooglePlaceId` |
+| controllers | `server/src/domains/settings/controllers/settingsController.js` | T | `COMPANY_FIELDS` gains `arrivalName`, `googlePlaceId`, `guestContacts`; 400 with `errors` keyed by path |
+| utils | `server/src/domains/settings/utils/settingsResponse.js` | T | `company.arrivalName`, `company.googlePlaceId`, `company.guestContacts` |
 | core studio | `server/src/studio/lodgingSubject.js` | T | « Contacts d'urgence » section → `readOnly` « Contacts » with link (rule 5); offers `comeToEstate` (rule 11) |
 | hourly-resources | `server/src/plugins/hourly-resources/studioSubject.js` | T | Same for the bath's « Contacts »; offers `comeToEstate` |
 | hourly-resources | `server/src/plugins/hourly-resources/manifest.json` | T | MINOR bump (1.34.0), French changelog, « Demande le SDK 2.70.0 de GuestFlow. » |

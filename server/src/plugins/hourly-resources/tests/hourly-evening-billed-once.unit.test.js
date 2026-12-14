@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const Module = require('module');
 
-const { calculateReservationQuote } = require('../../../utils/pricing').__test;
+const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing').__test;
 const { seed } = require('./hourlySchedulingFixture');
 const { createSasStep } = require('../sasStep');
 
@@ -183,7 +183,7 @@ function commitArrival(ctx, body, t) {
   const reservation = { ...ctx.reservation, arrivalSasDoneAt: '2026-09-11 16:30:00' };
   // The intents are resolved and planned by the real model on the fixture's database
   // (specs/sas/sas-arrival-total-server-side.md rules 1, 7).
-  const realModel = require('../../../models/reservationsModel').create(ctx.db);
+  const realModel = require('../../../domains/reservations/models/reservationsModel').create(ctx.db);
   const reservationsModelMock = new Proxy({}, { get: (_, k) => {
     if (k === 'getByIdWithDetails') return () => reservation;
     if (k === 'commitArrivalSas') return (id, args) => { writes.push(args); return 0; };
@@ -195,15 +195,15 @@ function commitArrival(ctx, body, t) {
   registry.ensure('hourly-resources').sasCommits = [
     createSasStep({ scheduling: () => ctx.scheduling, reservations: reservationsModelMock }).hook,
   ];
-  const hooks = require('../../../utils/sasCommitHooks');
+  const hooks = require('../../../domains/reservations/utils/sasCommitHooks');
   // The SAS reaches the core through `sdk.coreModule`, whose requires are relative to the SDK.
   const mocks = {
-    '../../models/reservationsModel': reservationsModelMock,
-    '../../utils/sasCommitHooks': { prepare: (args) => hooks.prepare({ ...args, db: ctx.db }), after: (reservation) => hooks.after(reservation) },
-    '../../models/linenItemsModel': { list: () => [] },
-    '../../models/settingsModel': { read: () => ({}) },
-    '../../models/breakfastModel': { getForReservation: () => ({ applicable: false }) },
-    '../../models/repairAmountsModel': { list: () => [] },
+    '../../domains/reservations/models/reservationsModel': reservationsModelMock,
+    '../../domains/reservations/utils/sasCommitHooks': { prepare: (args) => hooks.prepare({ ...args, db: ctx.db }), after: (reservation) => hooks.after(reservation) },
+    '../../domains/catalogue/models/linenItemsModel': { list: () => [] },
+    '../../domains/settings/models/settingsModel': { read: () => ({}) },
+    '../../domains/catalogue/models/breakfastModel': { getForReservation: () => ({ applicable: false }) },
+    '../../domains/reservations/models/repairAmountsModel': { list: () => [] },
     './sasAudit': { buildSasSnapshot: () => ({}), computeSasChanges: () => [] },
   };
   const origRequire = Module.prototype.require;
@@ -277,7 +277,7 @@ test('rule 26: removing every block of a resource clears its sessions and its su
 
 test('rule 33: a fiche save keeps the SAS marker on the lines the SAS wrote', () => {
   const ctx = seed({ hoursSold: 2 });
-  const lines = require('../../../models/bookingLinesModel').buildModel(ctx.db);
+  const lines = require('../../../domains/reservations/models/bookingLinesModel').buildModel(ctx.db);
   ctx.db.prepare(`INSERT INTO reservation_custom_options (reservationId, description, amount, inComplement, sasArrivalOrigin)
     VALUES (500, 'Bain nordique — supplément soirée', 20, 1, 1), (500, 'Bouquet', 12, 0, 0)`).run();
 

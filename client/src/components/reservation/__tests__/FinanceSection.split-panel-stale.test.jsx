@@ -11,9 +11,12 @@ import FinanceSection from '../FinanceSection';
 import { makeMockContext } from './mockReservationForm';
 import { paidRow, ledgerOf } from './ledgerFixtures';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { markPayment: vi.fn(), modifySettlement: vi.fn(async () => ({ ok: true })), collectSettlementRemainder: vi.fn(async () => ({ ok: true })) },
+vi.mock('../../../services/reservationsApi', () => ({
+  __esModule: true, reservationsApi: {
+    markPayment: vi.fn(),
+    modifySettlement: vi.fn(async () => ({ ok: true })),
+    collectSettlementRemainder: vi.fn(async () => ({ ok: true })),
+  },
 }));
 
 const METHODS = [{ value: 'card', label: 'CB' }, { value: 'cash', label: 'Espèces' }];

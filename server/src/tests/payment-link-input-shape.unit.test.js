@@ -7,9 +7,9 @@ const path = require('node:path');
 process.env.DB_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gf-link-shape-')), 'g.db');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const paymentProviders = require('../utils/paymentProviders');
+const paymentProviders = require('../domains/payments/utils/paymentProviders');
 const db = require('../database');
-const controller = require('../controllers/paymentsController');
+const controller = require('../domains/payments/controllers/paymentsController');
 
 const created = [];
 paymentProviders.active = () => ({

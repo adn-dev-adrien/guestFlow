@@ -9,7 +9,7 @@ import EmptyState from '../components/EmptyState';
 import ErrorAlert from '../components/ErrorAlert';
 import ReservationCard from '../components/ReservationCard';
 import { useToast } from '../components/DialogProvider';
-import api from '../api';
+import { reservationsApi } from '../services/reservationsApi';
 import Slot from '../plugins/sdk/Slot';
 import { usePlugin } from '../hooks/usePlugins';
 import { SAS } from '../constants/plugins';
@@ -78,7 +78,7 @@ export default function ReservationsUpcomingPage() {
     setLoading(true);
     setLoadError(false);
     try {
-      const payload = await api.getUpcomingReservations();
+      const payload = await reservationsApi.getUpcomingReservations();
       setDays((payload && payload.days) || []);
     } catch {
       setDays([]);
@@ -111,14 +111,14 @@ export default function ReservationsUpcomingPage() {
     dayRequests.current.set(date, ticket);
     setReady(r.id, next);
     try {
-      await api.markPayment(r.id, { checkInReady: next });
+      await reservationsApi.markPayment(r.id, { checkInReady: next });
     } catch (e) {
       setReady(r.id, r.checkInReady);
       showError(e.message || 'Impossible de mettre à jour le statut.');
       return;
     }
     try {
-      const payload = await api.getUpcomingReservations(date);
+      const payload = await reservationsApi.getUpcomingReservations(date);
       if (dayRequests.current.get(date) !== ticket) return;
       const fresh = ((payload && payload.days) || []).find((d) => d.date === date);
       setDays((prev) => (fresh ? prev.map((d) => (d.date === date ? fresh : d)) : prev.filter((d) => d.date !== date)));

@@ -6,7 +6,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { Alert, Button, MenuItem, Stack, TextField } from '@mui/material';
-import api from '../api';
+import { settingsApi } from '../services/settingsApi';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from './DialogProvider';
 import { ADMIN, userHasRole } from '../constants/roles';
@@ -22,7 +22,7 @@ export default function SupportAccessBanner() {
   useEffect(() => {
     if (!active) return undefined;
     let alive = true;
-    api.getSupportBanner()
+    settingsApi.getSupportBanner()
       .then((b) => { if (alive) { setBanner(b); if (b && b.defaultHours) setHours(b.defaultHours); } })
       .catch(() => {});
     return () => { alive = false; };
@@ -34,7 +34,7 @@ export default function SupportAccessBanner() {
   const decide = async (decision) => {
     setBusy(true);
     try {
-      await api.decideSupportAccess(banner.pending.id, decision, decision === 'accept' ? hours : undefined);
+      await settingsApi.decideSupportAccess(banner.pending.id, decision, decision === 'accept' ? hours : undefined);
       showSuccess(decision === 'accept' ? `Accès du support autorisé ${label}.` : 'Accès du support refusé.');
       setBanner(null);
     } catch (err) {

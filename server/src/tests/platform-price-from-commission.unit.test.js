@@ -2,9 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { grossFromNet } = require('../utils/pricing');
-const { create: createPlatformsModel } = require('../models/platformsModel');
-const { buildModel: buildPropertiesModel } = require('../models/propertiesModel');
+const { grossFromNet } = require('../domains/pricing/utils/pricing');
+const { create: createPlatformsModel } = require('../domains/calendar/models/platformsModel');
+const { buildModel: buildPropertiesModel } = require('../domains/catalogue/models/propertiesModel');
 
 // specs/platforms/platform-price-from-commission.md — gross-up of a season net price by a platform commission %,
 // widened by specs/pricing/tariff-recipes.md §3.6 items 31-34: whole-euro ceiling (a price to DISPLAY,
@@ -14,7 +14,7 @@ const { buildModel: buildPropertiesModel } = require('../models/propertiesModel'
 // ── grossFromNet (pure) ──────────────────────────────────────────────────────
 
 // Lodgify counted as a direct sale, as productisation_v1 sets it on Solio (specs/plugins/plugins-phase-p-productisation.md rule 19).
-require('../utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 test('grossFromNet: euro_up default — gross = ceil((net + fixedCost) / (1 − c/100))', () => {
   assert.equal(grossFromNet(100, 20), 125);          // exact → ceil no-op

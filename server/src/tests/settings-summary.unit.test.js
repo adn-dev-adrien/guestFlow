@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { freshDb } = require('./guestEmailSequenceFixtures');
-const { buildSummary } = require('../controllers/settingsSummaryController');
+const { buildSummary } = require('../domains/settings/controllers/settingsSummaryController');
 
 function deps(db, over = {}) {
   return {

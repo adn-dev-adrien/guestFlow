@@ -4,10 +4,7 @@ import React from 'react';
 import { vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getEmailTemplates: vi.fn(() => Promise.resolve([])), previewEmail: vi.fn(), sendEmail: vi.fn() },
-}));
+vi.mock('../../services/emailsApi', () => ({ __esModule: true, emailsApi: { getEmailTemplates: vi.fn(() => Promise.resolve([])), previewEmail: vi.fn(), sendEmail: vi.fn() } }));
 
 import EmailManualSendDialog from '../EmailManualSendDialog';
 

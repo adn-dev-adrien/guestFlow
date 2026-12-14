@@ -10,11 +10,11 @@ const { pathToFileURL } = require('node:url');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, row, addDaysToIsoDate } = require('./saleRound1Fixtures');
-const ctrl = require('../controllers/reservationsController');
-const { storedBody } = require('../utils/stayOrderLines');
-const alloc = require('../utils/paymentAllocationsSync');
-const { applyPaymentMark } = require('../utils/reservationPaymentMark');
-const { changeLine } = require('../utils/extraSale');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
+const alloc = require('../domains/payments/utils/paymentAllocationsSync');
+const { applyPaymentMark } = require('../domains/reservations/utils/reservationPaymentMark');
+const { changeLine } = require('../domains/pricing/utils/extraSale');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const acct = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
 

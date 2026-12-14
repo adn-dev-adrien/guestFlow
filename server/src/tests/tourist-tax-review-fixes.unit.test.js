@@ -8,9 +8,9 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, respond, NO_ACOMPTE, WITH_ACOMPTE, PLATFORM, S, fiche, pay } = require('./moneyLedgerFixture');
-const financeController = require('../controllers/financeController');
-const reportController = require('../controllers/touristTaxReportController');
-const { getMonthBounds } = require('../utils/financeCalcs');
+const financeController = require('../domains/finance/controllers/financeController');
+const reportController = require('../domains/pricing/controllers/touristTaxReportController');
+const { getMonthBounds } = require('../domains/finance/utils/financeCalcs');
 
 const pad2 = (n) => String(n).padStart(2, '0');
 let quarterSlot = 1;

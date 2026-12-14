@@ -10,18 +10,35 @@ const path = require('node:path');
 const Module = require('module');
 const Database = require('better-sqlite3');
 
-const settingsModel = require('../models/settingsModel');
+const settingsModel = require('../domains/settings/models/settingsModel');
 const { applyPluginSchema, skipWithout } = require('../plugins/sdk/testing');
-const { shapeResponse } = require('../utils/settingsResponse');
-const { __test: { SMTP_FIELDS } } = require('../controllers/settingsController');
-const { smtpPortForSecure } = require('../utils/settingsValidation');
-const { resolveEmailIdentity } = require('../utils/emailIdentity');
-const {
-  DEAD_SETTINGS_COLUMNS,
-  IDENTITY_MIGRATION,
-  AUTO_SEND_MIGRATION,
-  runSettingsRationalizationMigration,
-} = require('../utils/settingsRationalizationMigration');
+const { shapeResponse } = require('../domains/settings/utils/settingsResponse');
+const { __test: { SMTP_FIELDS } } = require('../domains/settings/controllers/settingsController');
+const { smtpPortForSecure } = require('../domains/settings/utils/settingsValidation');
+const { resolveEmailIdentity } = require('../domains/emails/utils/emailIdentity');
+
+// The `app_settings` columns the rationalization dropped: schema.sql never creates them.
+const DEAD_SETTINGS_COLUMNS = [
+  // « Délais & relances » — read by nothing but the form that echoed them (rule 9).
+  'paymentDepositReminderOffsets',
+  'paymentDepositAbandonOffset',
+  'paymentDepositLinkExpiryDays',
+  'paymentBalanceReminderOffsets',
+  'paymentBalanceAbandonOffset',
+  'paymentBalanceLinkExpiryDays',
+  // Orphans of PR #178 and of the Google service-account era (rule 10).
+  'paymentLastMinuteDays',
+  'paymentFullPaymentDueDaysBefore',
+  'googleServiceAccountEmail',
+  'googleServiceAccountPrivateKey',
+  'neatStoreId',
+  // Derived from `smtpSecure` at read time (rule 11).
+  'smtpPort',
+  // Replaced by a per-reservation unlock (rule 17a).
+  'allowEditPastReservations',
+  // Replaced by each template's own mode (rule 17b) — dropped after step 2.
+  'emailAutoSendEnabled',
+];
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
@@ -36,49 +53,16 @@ function settingsColumns(db) {
   return db.prepare('PRAGMA table_info(app_settings)').all().map((c) => c.name);
 }
 
-// A pre-rationalization install: the baseline plus every dead column and the stray table.
-function legacyDb() {
-  const db = baselineDb();
-  for (const column of DEAD_SETTINGS_COLUMNS) {
-    db.exec(`ALTER TABLE app_settings ADD COLUMN ${column} TEXT DEFAULT ''`);
-  }
-  db.exec('CREATE TABLE payment_methods (id INTEGER PRIMARY KEY, label TEXT)');
-  db.exec("INSERT INTO payment_methods (label) VALUES ('Carte')");
-  return db;
-}
-
 // ---------- rules 9-10 — dead settings are dropped ----------
 
 // Lodgify counted as a direct sale, as productisation_v1 sets it on Solio (specs/plugins/plugins-phase-p-productisation.md rule 19).
-require('../utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 test('rules 9-10: a fresh install never creates the dead columns', () => {
   const columns = settingsColumns(baselineDb());
   for (const column of DEAD_SETTINGS_COLUMNS) {
     assert.equal(columns.includes(column), false, `${column} is not in schema.sql any more`);
   }
-});
-
-test('rules 9-10: the migration drops every dead column and the stray payment_methods table', () => {
-  const db = legacyDb();
-  db.prepare("UPDATE app_settings SET companyName = 'Domaine Solio' WHERE id = 1").run();
-
-  const { dropped } = runSettingsRationalizationMigration(db);
-
-  assert.deepEqual([...dropped].sort(), [...DEAD_SETTINGS_COLUMNS].sort());
-  const columns = settingsColumns(db);
-  for (const column of DEAD_SETTINGS_COLUMNS) assert.equal(columns.includes(column), false);
-  const table = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'payment_methods'").get();
-  assert.equal(table, undefined);
-  assert.equal(db.prepare('SELECT companyName FROM app_settings WHERE id = 1').get().companyName, 'Domaine Solio',
-    'the live settings survive the drop');
-});
-
-test('rules 9-10: the migration is idempotent', () => {
-  const db = legacyDb();
-  runSettingsRationalizationMigration(db);
-  assert.deepEqual(runSettingsRationalizationMigration(db).dropped, []);
-  assert.deepEqual(runSettingsRationalizationMigration(baselineDb()).dropped, []);
 });
 
 test('rule 9: the settings model no longer exposes the payment timings', () => {
@@ -187,80 +171,7 @@ test('rule 12: GET /settings returns each override and what it falls back to whe
   assert.equal('port' in shaped.smtp, false);
 });
 
-test('§5: the migration blanks every value equal to its fallback and changes no effective value', () => {
-  const db = legacyDb();
-  db.prepare(`UPDATE app_settings SET companyEmail = 'contact@solio.fr', companyName = 'Domaine Solio',
-    smtpFromEmail = 'Contact@solio.fr', smtpUsername = 'contact@solio.fr', smtpFromName = 'Domaine Solio',
-    notificationRecipientEmail = 'contact@solio.fr' WHERE id = 1`).run();
-  const before = resolveEmailIdentity(db.prepare('SELECT * FROM app_settings WHERE id = 1').get());
-
-  assert.equal(runSettingsRationalizationMigration(db).identityNormalised, true);
-
-  const row = db.prepare('SELECT * FROM app_settings WHERE id = 1').get();
-  assert.deepEqual([row.smtpFromEmail, row.smtpUsername, row.smtpFromName, row.notificationRecipientEmail], ['', '', '', '']);
-  assert.deepEqual({ ...resolveEmailIdentity(row), fromEmail: resolveEmailIdentity(row).fromEmail.toLowerCase() },
-    { ...before, fromEmail: before.fromEmail.toLowerCase() });
-});
-
-test('§5: a genuine override survives, the old « GuestFlow » default is dropped, and it runs once', () => {
-  const db = legacyDb();
-  db.prepare(`UPDATE app_settings SET companyEmail = 'contact@solio.fr', companyName = 'Domaine Solio',
-    smtpFromEmail = 'no-reply@solio.fr', smtpUsername = 'login-42', smtpFromName = 'GuestFlow' WHERE id = 1`).run();
-  runSettingsRationalizationMigration(db);
-  let row = db.prepare('SELECT * FROM app_settings WHERE id = 1').get();
-  assert.equal(row.smtpFromEmail, 'no-reply@solio.fr');
-  assert.equal(row.smtpUsername, 'login-42');
-  assert.equal(row.smtpFromName, '', 'the sender name now follows the company name');
-  assert.ok(db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(IDENTITY_MIGRATION));
-
-  // Set deliberately equal afterwards: a second boot does not touch it.
-  db.prepare("UPDATE app_settings SET smtpFromEmail = 'contact@solio.fr' WHERE id = 1").run();
-  runSettingsRationalizationMigration(db);
-  row = db.prepare('SELECT * FROM app_settings WHERE id = 1').get();
-  assert.equal(row.smtpFromEmail, 'contact@solio.fr');
-});
-
-// ---------- rule 17b — automatic sending is decided per template ----------
-
-function withTemplates(db) {
-  db.exec(`INSERT INTO email_templates (stableKey, name, subject, body, dayOffset, sendMode, enabled) VALUES
-    ('arrival_reminder_7d', 'J-7', 'S', 'B', -7, 'auto', 1),
-    ('deposit_request', 'Acompte', 'S', 'B', 0, 'manual', 1)`);
-  return db;
-}
-const modes = (db) => db.prepare('SELECT stableKey, sendMode FROM email_templates ORDER BY stableKey').all()
-  .map((r) => `${r.stableKey}:${r.sendMode}`);
-
-test('rule 17b: with the master switch OFF, every template goes back to « manual » before the switch is dropped', () => {
-  const db = withTemplates(legacyDb());
-  db.prepare("UPDATE app_settings SET emailAutoSendEnabled = '0' WHERE id = 1").run();
-  const { templatesSetToManual, dropped } = runSettingsRationalizationMigration(db);
-  assert.equal(templatesSetToManual, 1);
-  assert.deepEqual(modes(db), ['arrival_reminder_7d:manual', 'deposit_request:manual']);
-  assert.ok(dropped.includes('emailAutoSendEnabled'));
-});
-
-test('rule 17b: with the master switch ON, the templates keep their mode', () => {
-  const db = withTemplates(legacyDb());
-  db.prepare("UPDATE app_settings SET emailAutoSendEnabled = '1' WHERE id = 1").run();
-  assert.equal(runSettingsRationalizationMigration(db).templatesSetToManual, 0);
-  assert.deepEqual(modes(db), ['arrival_reminder_7d:auto', 'deposit_request:manual']);
-});
-
-test('rule 17b: a database that never had the switch reads as OFF, and the step runs once', () => {
-  const db = withTemplates(baselineDb());
-  runSettingsRationalizationMigration(db);
-  assert.deepEqual(modes(db), ['arrival_reminder_7d:manual', 'deposit_request:manual']);
-  assert.ok(db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(AUTO_SEND_MIGRATION));
-
-  // The operator switches a template to « auto » afterwards: the next boot leaves it alone.
-  db.prepare("UPDATE email_templates SET sendMode = 'auto' WHERE stableKey = 'arrival_reminder_7d'").run();
-  runSettingsRationalizationMigration(db);
-  assert.deepEqual(modes(db), ['arrival_reminder_7d:auto', 'deposit_request:manual']);
-});
-
 // ---------- rule 17a — past reservations are unlocked per fiche ----------
-
 
 function reservationsControllerWith(stored, captures) {
   const origRequire = Module.prototype.require;
@@ -272,12 +183,12 @@ function reservationsControllerWith(stored, captures) {
         return () => null;
       } });
     }
-    if (id === '../plugins/sdk/eventBus') return { emit() {} };
+    if (id === '../../../plugins/sdk/eventBus') return { emit() {} };
     return origRequire.call(this, id);
   };
   try {
-    delete require.cache[require.resolve('../controllers/reservationsController')];
-    return require('../controllers/reservationsController');
+    delete require.cache[require.resolve('../domains/reservations/controllers/reservationsLifecycleController')];
+    return require('../domains/reservations/controllers/reservationsLifecycleController');
   } finally {
     Module.prototype.require = origRequire;
   }
@@ -317,7 +228,7 @@ test('rule 17a: the unlock flag means nothing coming from another role', async (
 
 // ---------- rule 17 — the Plateformes page reads every setting as stored ----------
 
-const platformsModel = require('../models/platformsModel');
+const platformsModel = require('../domains/calendar/models/platformsModel');
 
 test('rule 17: listSettings reports each platform\'s real tourist-tax mode, deposit and payout', () => {
   const db = baselineDb();
@@ -335,7 +246,7 @@ test('rule 17: listSettings reports each platform\'s real tourist-tax mode, depo
 
 // ---------- rule 23a — the property form is validated server-side ----------
 
-const { validatePropertyInput } = require('../utils/propertyValidation');
+const { validatePropertyInput } = require('../domains/catalogue/utils/propertyValidation');
 
 test('rule 23a: at least one bed, and the beds must sleep the guests — checked when capacity changes', () => {
   assert.equal(validatePropertyInput({ maxGuests: '2', doubleBeds: '0', singleBeds: '0' }).doubleBeds, 'Il faut au moins un lit.');
@@ -362,11 +273,10 @@ test('rule 23a: deposit %, tax %, amounts and included guests are bounded', () =
 
 // ---------- rule 17c — the J-7 hooks are written alone ----------
 
-const propertiesModel = require('../models/propertiesModel');
+const propertiesModel = require('../domains/catalogue/models/propertiesModel');
 
 function propertiesDb() {
   const db = baselineDb();
-  require('../utils/guestEmailSequenceSchema').applyGuestEmailSequenceSchema(db);
   db.exec("INSERT INTO properties (id, name, maxGuests, defaultCautionAmount) VALUES (1, 'La Granja', 6, 500), (2, 'L''Estiva', 4, 400)");
   return db;
 }
@@ -385,16 +295,16 @@ test('rule 17c: saving the hooks writes the two hook columns and nothing else', 
 // ---------- rule 15 — the options catalogue leaves out the per-property auto-options ----------
 
 function optionsControllerWith(rows) {
-  const modelPath = require.resolve('../models/optionsModel');
-  const controllerPath = require.resolve('../controllers/optionsController');
-  const propertiesPath = require.resolve('../models/propertiesModel');
+  const modelPath = require.resolve('../domains/catalogue/models/optionsModel');
+  const controllerPath = require.resolve('../domains/catalogue/controllers/optionsController');
+  const propertiesPath = require.resolve('../domains/catalogue/models/propertiesModel');
   const saved = require.cache[modelPath];
   const savedProperties = require.cache[propertiesPath];
   delete require.cache[controllerPath];
   require.cache[modelPath] = { id: modelPath, filename: modelPath, loaded: true, exports: { list: () => rows, listArchived: () => [] } };
   require.cache[propertiesPath] = { id: propertiesPath, filename: propertiesPath, loaded: true, exports: { list: () => [] } };
   try {
-    return require('../controllers/optionsController');
+    return require('../domains/catalogue/controllers/optionsController');
   } finally {
     delete require.cache[controllerPath];
     if (saved) require.cache[modelPath] = saved; else delete require.cache[modelPath];

@@ -6,9 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { freshDb, insert, sum, THIS_YEAR } = require('./financeDashboardFixture');
-const financeModel = require('../models/financeModel');
-const { buildModel: buildInstallmentsModel } = require('../models/installmentsModel');
-const { comptaCollected, remainingToPay } = require('../utils/reservationSettlement');
+const financeModel = require('../domains/finance/models/financeModel');
+const { buildModel: buildInstallmentsModel } = require('../domains/payments/models/installmentsModel');
+const { comptaCollected, remainingToPay } = require('../domains/reservations/utils/reservationSettlement');
 
 const Y = THIS_YEAR - 1;
 

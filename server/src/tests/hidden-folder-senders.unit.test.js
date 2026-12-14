@@ -7,7 +7,7 @@ const os = require('os');
 const path = require('path');
 const express = require('express');
 const { buildFaviconHandler } = require('../middleware/dynamicFavicon');
-const { sendRooted } = require('../utils/sendRooted');
+const { sendRooted } = require('../domains/emails/utils/sendRooted');
 
 async function withServer(app, fn) {
   const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
@@ -48,9 +48,9 @@ test('sendRooted downloads an absolute file under a dot-folder, with its downloa
 });
 
 test('propertiesController.downloadDocument serves a private document stored under a dot-folder', async () => {
-  const model = require('../models/propertiesModel');
-  const files = require('../utils/propertyDocumentFiles');
-  const controller = require('../controllers/propertiesController');
+  const model = require('../domains/catalogue/models/propertiesModel');
+  const files = require('../domains/catalogue/utils/propertyDocumentFiles');
+  const controller = require('../domains/catalogue/controllers/propertiesController');
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-propdoc-'));
   const dir = path.join(base, '.hidden', 'private-documents');
   fs.mkdirSync(dir, { recursive: true });

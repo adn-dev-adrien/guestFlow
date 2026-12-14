@@ -50,7 +50,7 @@ withStay('rule 4 — every session to come has started: not movable, the server\
   const answer = await check(call);
   assert.equal(answer.status, 200);
   assert.deepEqual(answer.body.data, { movable: false, message: SENTENCE });
-}, { now: () => require('../../../utils/stayWindow').wallClockToDate(isoPlus(6), '18:30') });
+}, { now: () => require('../../../domains/reservations/utils/stayWindow').wallClockToDate(isoPlus(6), '18:30') });
 
 withStay('rule 23 — one session still to come keeps the change open', async ({ stayId, call }) => {
   setHeat(0);

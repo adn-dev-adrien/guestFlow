@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { computePaymentStatus } = require('../utils/paymentStatus');
+const { computePaymentStatus } = require('../domains/payments/utils/paymentStatus');
 
 // specs/accounting/finance-operational-remaining-to-pay.md rule 7 — `remainingDue` is `remainingToPay`: the unpaid
 // buckets (tourist tax inside the solde, a line routed to the arrival complement), never negative.

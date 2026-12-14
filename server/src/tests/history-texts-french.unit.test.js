@@ -5,10 +5,10 @@
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { arrivalPaymentText, coveredText } = require('../utils/arrivalPaymentHistoryText');
-const { buildHistoryRows } = require('../utils/reservationAudit');
-const { validateRefundPayload, buildRefundableLines } = require('../utils/refunds');
-const { todayIso } = require('../utils/localDate');
+const { arrivalPaymentText, coveredText } = require('../domains/reservations/utils/arrivalPaymentHistoryText');
+const { buildHistoryRows } = require('../domains/reservations/utils/reservationAudit');
+const { validateRefundPayload, buildRefundableLines } = require('../domains/finance/utils/refunds');
+const { todayIso } = require('../shared/localDate');
 
 const dayFr = (iso) => iso.split('-').reverse().join('/');
 

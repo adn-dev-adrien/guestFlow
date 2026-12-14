@@ -5,8 +5,8 @@ const assert = require('node:assert/strict');
 // (the drop-off without its own manual line) and `editableTypes`; a card with a manual line stays drawn.
 const { buildController } = require('../planningController');
 const { fakeScheduleModel } = require('./laundry-schedule-fixtures');
-const { todayIso } = require('../../../utils/localDate');
-const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
+const { todayIso } = require('../../../shared/localDate');
+const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
 
 const TRIP = addDaysToIsoDate(todayIso(), -30);
 const WEEKDAY = new Date(`${TRIP}T12:00:00Z`).getUTCDay();

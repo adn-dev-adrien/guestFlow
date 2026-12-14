@@ -9,12 +9,12 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const paymentLinksModel = require('../models/paymentLinksModel');
-const devisModel = require('../models/devisModel');
-const { processPaidLink } = require('../utils/paymentPollRunner');
-const { deactivateAbandonedLinks } = require('../utils/paymentLinkDeactivation');
-const { ensurePaymentLink } = require('../utils/paymentRequestService');
-const notificationService = require('../utils/notificationService');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const devisModel = require('../domains/devis/models/devisModel');
+const { processPaidLink } = require('../domains/payments/utils/paymentPollRunner');
+const { deactivateAbandonedLinks } = require('../domains/payments/utils/paymentLinkDeactivation');
+const { ensurePaymentLink } = require('../domains/payments/utils/paymentRequestService');
+const notificationService = require('../domains/emails/utils/notificationService');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
@@ -175,7 +175,7 @@ test('rule 47 (E2): a retired acompte link of a devis paid after a re-price tell
   const alerts = [];
   const confirmations = [];
   const provider = { id: 'qonto', async getPayment() { return { paid: true, paymentId: 'pOld', paidAt: '2027-04-01T12:00:00Z' }; }, async cancelLink() {} };
-  const { retryPendingCancellations } = require('../utils/paymentPollRunner');
+  const { retryPendingCancellations } = require('../domains/payments/utils/paymentPollRunner');
   await retryPendingCancellations({
     database: db, devisModel: devisModel.buildModel(db), paymentLinksModel: links, provider,
     sendConfirmation: async (rid) => confirmations.push(rid), notifyPaidAfterCancel: async (l, o) => alerts.push(o), emitPluginEvent: () => {},

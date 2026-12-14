@@ -103,7 +103,7 @@ withBath('rule 82: hours the stay already holds are placed first at no charge; t
   assert.equal(db.prepare('SELECT complementAmount FROM reservations WHERE id = ?').get(stayId).complementAmount, 10);
   // hourly rule 38 — the arrival SAS recompute does not bill the same evening again
   const model = optionalPlugin(() => require('../../hourly-resources/schedulingModel')).create(db);
-  const reservation = require('../../../models/reservationsModel').getByIdWithDetails(stayId);
+  const reservation = require('../../../domains/reservations/models/reservationsModel').getByIdWithDetails(stayId);
   assert.deepEqual(model.storedSupplements(reservation), []);
 });
 

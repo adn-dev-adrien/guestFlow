@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('crypto');
 
-const pow = require('../../../utils/proofOfWork');
+const pow = require('../../../domains/settings/utils/proofOfWork');
 const fx = require('./giftVoucherFixtures');
 
 const SECRET = 'wrong-nonce-secret';

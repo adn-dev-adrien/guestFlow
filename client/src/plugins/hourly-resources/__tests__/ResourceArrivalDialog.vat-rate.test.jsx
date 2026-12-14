@@ -4,13 +4,13 @@ import React from 'react';
 import { render, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
 import ResourceArrivalDialog from '../ResourceArrivalDialog';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { visitPayload, sessionLine, fakeQuote, goToStep } from './arrivalVisitFixtures';
 
 // The arrival dialog reads the plugins' arrival steps (`useSlot`); with no AuthProvider here, no plugin contributes.
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => false }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getResourceVisit: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
@@ -20,7 +20,7 @@ vi.mock('../../../api', () => ({
 vi.mock('../../../hooks/usePostalCodeCities', () => ({ default: () => [] }));
 
 // Loop t2 B2-7 — the payment typed asks the server whether the commit could be invoiced.
-beforeEach(() => { api.quoteResourceVisit.mockImplementation(fakeQuote()); });
+beforeEach(() => { reservationsApi.quoteResourceVisit.mockImplementation(fakeQuote()); });
 
 const STORED_DRINK = {
   id: 12, ref: 'line:standalone_sale_lines:12', kind: 'extra', label: 'Limonade', detail: '1 × 4,00 €', components: [], quantity: 1, unitCents: 400, totalCents: 400, catalogueCents: 400,
@@ -28,7 +28,7 @@ const STORED_DRINK = {
 };
 
 test('the session reads « TVA 20 % », a stored drink « TVA 5,5 % »', async () => {
-  api.getResourceVisit.mockResolvedValue(visitPayload({ lines: [sessionLine(), STORED_DRINK] }));
+  reservationsApi.getResourceVisit.mockResolvedValue(visitPayload({ lines: [sessionLine(), STORED_DRINK] }));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Prestations');
   expect(await screen.findByText('TVA 20 %')).toBeInTheDocument();
@@ -37,7 +37,7 @@ test('the session reads « TVA 20 % », a stored drink « TVA 5,5 % »', async (
 });
 
 test('a line served without a rate prints none', async () => {
-  api.getResourceVisit.mockResolvedValue(visitPayload({ lines: [sessionLine({ vatRate: null })] }));
+  reservationsApi.getResourceVisit.mockResolvedValue(visitPayload({ lines: [sessionLine({ vatRate: null })] }));
   render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
   await goToStep('Prestations');
   const session = (await screen.findByText('Prestations réservées')).parentElement;

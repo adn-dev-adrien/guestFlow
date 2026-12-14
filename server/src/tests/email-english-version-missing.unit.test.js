@@ -7,16 +7,16 @@ const assert = require('node:assert/strict');
 
 const { freshDb, seedProperty, seedClient, seedReservation, settingsStub, mailer } = require('./guestEmailSequenceFixtures');
 const { call } = require('./emailTextsFixture');
-const { buildController: buildEmails } = require('../controllers/emailsController');
-const { buildController: buildTemplates } = require('../controllers/emailTemplatesController');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const emailLogModel = require('../models/emailLogModel');
-const emailPreferencesModel = require('../models/emailPreferencesModel');
-const guestEmailSendsModel = require('../models/guestEmailSendsModel');
-const { performAutoEmailPass } = require('../utils/emailAutoSendRunner');
-const { sendSequenceMail } = require('../utils/guestEmailSequenceRunner');
-const { stayDedupKey } = require('../utils/guestEmailSequence');
-const { sendReservationTemplateEmail } = require('../utils/reservationEmailSender');
+const { buildController: buildEmails } = require('../domains/emails/controllers/emailsController');
+const { buildController: buildTemplates } = require('../domains/emails/controllers/emailTemplatesController');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const emailLogModel = require('../domains/emails/models/emailLogModel');
+const emailPreferencesModel = require('../domains/emails/models/emailPreferencesModel');
+const guestEmailSendsModel = require('../domains/emails/models/guestEmailSendsModel');
+const { performAutoEmailPass } = require('../domains/emails/utils/emailAutoSendRunner');
+const { sendSequenceMail } = require('../domains/emails/utils/guestEmailSequenceRunner');
+const { stayDedupKey } = require('../domains/emails/utils/guestEmailSequence');
+const { sendReservationTemplateEmail } = require('../domains/reservations/utils/reservationEmailSender');
 
 const MESSAGE = 'Version anglaise manquante pour ce modèle.';
 // Rule 12 — the refused send also says what to do.
@@ -25,9 +25,6 @@ const ACTION = 'Version anglaise manquante pour ce modèle : la rédiger dans Em
 function setup({ emailLanguage = 'en' } = {}) {
   const db = freshDb();
   db.prepare('INSERT INTO app_settings (id) VALUES (1)').run();
-  db.exec("ALTER TABLE clients ADD COLUMN emailLanguage TEXT NOT NULL DEFAULT 'fr'");
-  db.exec('ALTER TABLE email_templates ADD COLUMN subjectEn TEXT');
-  db.exec('ALTER TABLE email_templates ADD COLUMN bodyEn TEXT');
   db.prepare("UPDATE email_templates SET subjectEn = 'Subject EN', bodyEn = 'Body EN' WHERE stableKey IS NOT NULL").run();
   seedProperty(db, { id: 1, name: 'Le Gîte', nameArticle: 'au', nameArticleConfirmed: 1 });
   seedClient(db, { id: 1, email: 'ada@example.com', emailLanguage });

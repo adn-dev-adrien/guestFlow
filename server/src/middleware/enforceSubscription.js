@@ -39,7 +39,7 @@ function isAllowedWrite(method, path) {
 }
 
 function enforceSubscription({ isReadOnly, isWebhook } = {}) {
-  const readOnly = isReadOnly || (() => require('../utils/licence').isReadOnly());
+  const readOnly = isReadOnly || (() => require('../domains/settings/utils/licence').isReadOnly());
   const webhook = isWebhook || ((method, path) => require('../plugins/loader').isWebhook(method, path));
   return function enforceSubscriptionMiddleware(req, res, next) {
     if (READ_METHODS.has(req.method)) return next();
@@ -54,7 +54,7 @@ function enforceSubscription({ isReadOnly, isWebhook } = {}) {
 // The website takes no new booking while the instance is read-only; its quote and the payment of an
 // existing booking keep working (rule 14).
 function closedWhenReadOnly({ isReadOnly } = {}) {
-  const readOnly = isReadOnly || (() => require('../utils/licence').isReadOnly());
+  const readOnly = isReadOnly || (() => require('../domains/settings/utils/licence').isReadOnly());
   return function closedWhenReadOnlyMiddleware(req, res, next) {
     if (!readOnly()) return next();
     return res.status(503).json({ error: 'BOOKING_UNAVAILABLE', message: 'Réservations en ligne momentanément indisponibles.' });

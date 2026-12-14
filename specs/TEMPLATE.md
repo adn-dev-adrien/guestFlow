@@ -53,9 +53,9 @@ For each layer, list files **touched** (T) or **created** (C) and one-line respo
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | e.g. `server/src/routes/clients.js` | T | Adds POST/PUT validation for new field |
-| `controllers/` | e.g. `server/src/controllers/clientsController.js` | T | Orchestrates create/update flow |
-| `models/` | e.g. `server/src/models/clientsModel.js` | T | Reads/writes new column |
+| `routes/` | e.g. `server/src/domains/clients/routes/clients.js` | T | Adds POST/PUT validation for new field |
+| `controllers/` | e.g. `server/src/domains/clients/controllers/clientsController.js` | T | Orchestrates create/update flow |
+| `models/` | e.g. `server/src/domains/clients/models/clientsModel.js` | T | Reads/writes new column |
 | `middleware/` | — | — | (none) |
 | `utils/` | e.g. `server/src/utils/dateUtils.js` | C | New helper for ISO date validation |
 | `scheduledTasks.js` | — | — | (none) |
@@ -73,11 +73,11 @@ For each layer, list files **touched** (T) or **created** (C) and one-line respo
 | `pages/` | e.g. `client/src/pages/ClientsPage.js` | T | Adds form field + display |
 | `components/` | e.g. `client/src/components/BirthdateField.js` | C | Reusable date input wrapper |
 | `hooks/` | — | — | (none) |
-| `services/` | e.g. `client/src/api.js` | T | Adds new field to payload |
+| `services/` | e.g. `client/src/services/settingsApi.js` | T | Adds new field to payload |
 | `utils/` | — | — | (none) |
 | `constants/` | — | — | (none) |
 | `styles/` | — | — | (none) |
-| `api.js` | `client/src/api.js` | T/— | Passes new field through |
+| `api.js` | `client/src/services/settingsApi.js` | T/— | Passes new field through |
 
 **Component reuse declaration (mandatory):**
 

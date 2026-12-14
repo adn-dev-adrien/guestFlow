@@ -5,8 +5,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const PDFDocument = require('pdfkit');
 
-const { generateDevisPdf, __test } = require('../utils/devisPdf');
-const { labels } = require('../utils/devisPdfLabels');
+const { generateDevisPdf, __test } = require('../domains/devis/utils/devisPdf');
+const { labels } = require('../domains/devis/utils/devisPdfLabels');
 
 const { resolvePaymentBlocks } = __test;
 

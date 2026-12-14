@@ -38,10 +38,10 @@ inputs, explanations and actions:
 - **Nothing guards the order of events.** « Marquer caution restituée » works on a caution never
   received: `updatePayment` writes `cautionReturned` unconditionally, and `PUT /api/reservations/:id`
   writes the four caution columns straight from the browser's form
-  ([reservationsModel.js `updateReservation`](../../server/src/models/reservationsModel.js); the
+  ([reservationsModel.js `updateReservation`](../../server/src/domains/reservations/models/reservationsModel.js); the
   past-locked whitelist of `reservationsController.update` lets them through too). A paid date can be
   typed in the future for the acompte, the solde and the caution — only the single arrival payment
-  validates its date ([arrivalPaymentDate.js](../../server/src/utils/arrivalPaymentDate.js)).
+  validates its date ([arrivalPaymentDate.js](../../server/src/domains/reservations/utils/arrivalPaymentDate.js)).
 - **Caution writes are drafts, other marks are immediate.** Acompte, solde and complements are PATCHed
   at once (rule 11bis of [single-payment-from-the-fiche.md](single-payment-from-the-fiche.md)); the
   caution waits for « Enregistrer » unless the fiche is locked. Same gesture, two behaviours.
@@ -55,10 +55,10 @@ inputs, explanations and actions:
   (`pricing.js` frozen-deposit branch) — the operator types 900 and sees 840 without a word.
 - **Payment links drift.** A Qonto link is minted for an amount (`payment_links.amountCents`). When the
   acompte or solde changes afterwards, the open link stays payable at the old amount until somebody
-  re-sends the request ([paymentRequestService.js](../../server/src/utils/paymentRequestService.js)
+  re-sends the request ([paymentRequestService.js](../../server/src/domains/payments/utils/paymentRequestService.js)
   retires a stale link only on the next `ensurePaymentLink`). If the guest pays it in between, the poll
   records the bucket as paid at the **new** amount
-  ([paymentPollRunner.js `applyPaidEffect`](../../server/src/utils/paymentPollRunner.js)). The fiche
+  ([paymentPollRunner.js `applyPaidEffect`](../../server/src/domains/payments/utils/paymentPollRunner.js)). The fiche
   never shows a link's status at all.
 - **The client derives states.** Paid/unpaid, « paiement unique », what can be edited and why: all
   computed in `FinanceSection` from raw flags (CLAUDE.md §6.0 anti-pattern).
@@ -151,7 +151,7 @@ next to the field.
 9. **The date is validated by the server**, for every mark: a real calendar day, **not in the
    future** (« Un encaissement ne peut pas être daté dans le futur. »). The refusal is shown under the
    date field and the form stays open with the typed value. The « not before the reservation
-   existed » bound of [arrivalPaymentDate.js](../../server/src/utils/arrivalPaymentDate.js) is **not**
+   existed » bound of [arrivalPaymentDate.js](../../server/src/domains/reservations/utils/arrivalPaymentDate.js) is **not**
    applied to ledger marks: reservations entered after the fact (Abritel stays typed by hand, iCal or
    intake imports) carry a `createdAt` later than real payments. It stays on the single arrival
    payment, unchanged.
@@ -226,7 +226,7 @@ decimals is rounded and shown rounded.
     24,83 € ». Precisely:
     - **The whole engine is re-run** for each candidate price, not a formula: the tourist tax follows
       the accommodation, and so do the options priced on the stay (the cancellation insurance is a
-      percentage of the accommodation, [pricing.js `cancellationInsuranceBase`](../../server/src/utils/pricing.js)).
+      percentage of the accommodation, [pricing.js `cancellationInsuranceBase`](../../server/src/domains/pricing/utils/pricing.js)).
       The solver searches the cent price whose resulting solde equals S (bounded number of passes).
     - **When no cent price gives exactly S** (the tax or a percentage option rounds in steps), the
       server proposes the **nearest reachable solde** and says it: « Solde obtenu : 499,99 € (au
@@ -940,19 +940,19 @@ tariff would fire on every platform stay (the brut is grossed up by the commissi
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/reservationLedger.js` | C | Pure shaper: `(reservation or live quote, links, refund register, arrival group, today) → { rows, remaining }` (rules 1-7, 24, 28). `remaining` comes from `reservationSettlement.remainingToPay`. |
-| `server/src/utils/` | `server/src/utils/reservationSettlement.js` | — | Reused as is: `bucketStates`, `remainingToPay` (rule 5). |
-| `server/src/utils/` | `server/src/utils/ledgerAmountEdit.js` | C | Validates a typed acompte / solde against P, H, T and the paid flags; returns `{ ok, reason }` or `{ ok, effects, formPatch }` (rules 15-21). The solde-to-price solver takes the engine as an injected callback (rule 18). |
-| `server/src/utils/` | `server/src/utils/arrivalPaymentDate.js` | T | `validateCollectionDate` — the « not in the future » half, used by every ledger mark (rule 9); the arrival payment keeps both halves. |
-| `server/src/utils/` | `server/src/utils/moneyExpression.js` | C | Server twin of the client's arithmetic parser, so « 12,5 », « 100+20 » or « −5 » typed in a row editor are read by the server as typed (rule 21). |
-| `server/src/utils/` | `server/src/utils/ledgerLinks.js` | C | Which open links an amount change makes stale, whether one was paid meanwhile (fake-provider testable), and the booking of a link paid after its retirement (rules 29-31). |
-| `server/src/utils/` | `server/src/utils/paymentPollRunner.js` | T | `retryPendingCancellations` books a paid `'amount-changed'` link per rule 31 instead of only notifying; `processPaidLink` books an open link whose amount drifted the same way (rule 47). |
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | Echoes `autoDepositAmount` (« Montant fixé · calcul auto », rule 16); the override branches and the clamp stay as defence (rules 16-17). |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `getById` adds `ledger`; `calculatePrice` adds `ledger`, feeds `depositDisabled` to the engine like the save does, and answers `ledgerEdit`; `update` (now async) plays the save in a rolled-back transaction when an open link exists, refuses a paid stale link (409), re-validates amounts (400), traces ledger edits, retires stale links (rules 21, 23, 29-30), re-reads the caution columns and drops them from the past-locked whitelist (rule 13); `updatePayment` validates dates, `expectedAmountCents`, caution order, zero buckets, and cascades the caution undo (rules 9, 11, 12, 14, 32); `platformCommission` words the transfer gap (rule 26). |
-| `server/src/controllers/` | `server/src/controllers/refundsController.js` | — | Unchanged; its register feeds the refund rows. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | — | Unchanged: the controller hands it the stored caution columns (rule 13); the ledger history entries are built by the controller (rule 23). |
-| `server/src/models/` | `server/src/models/paymentLinksModel.js` | T | `retireForAmountChange(reservationId, type, newAmountCents)` (rule 29); `markRetiredLinkPaid` accepts the `'amount-changed'` reason (rule 31). |
-| `server/src/routes/` | `server/src/routes/reservations.js` | — | No new route. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationLedger.js` | C | Pure shaper: `(reservation or live quote, links, refund register, arrival group, today) → { rows, remaining }` (rules 1-7, 24, 28). `remaining` comes from `reservationSettlement.remainingToPay`. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationSettlement.js` | — | Reused as is: `bucketStates`, `remainingToPay` (rule 5). |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/ledgerAmountEdit.js` | C | Validates a typed acompte / solde against P, H, T and the paid flags; returns `{ ok, reason }` or `{ ok, effects, formPatch }` (rules 15-21). The solde-to-price solver takes the engine as an injected callback (rule 18). |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/arrivalPaymentDate.js` | T | `validateCollectionDate` — the « not in the future » half, used by every ledger mark (rule 9); the arrival payment keeps both halves. |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/moneyExpression.js` | C | Server twin of the client's arithmetic parser, so « 12,5 », « 100+20 » or « −5 » typed in a row editor are read by the server as typed (rule 21). |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/ledgerLinks.js` | C | Which open links an amount change makes stale, whether one was paid meanwhile (fake-provider testable), and the booking of a link paid after its retirement (rules 29-31). |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentPollRunner.js` | T | `retryPendingCancellations` books a paid `'amount-changed'` link per rule 31 instead of only notifying; `processPaidLink` books an open link whose amount drifted the same way (rule 47). |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Echoes `autoDepositAmount` (« Montant fixé · calcul auto », rule 16); the override branches and the clamp stay as defence (rules 16-17). |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `getById` adds `ledger`; `calculatePrice` adds `ledger`, feeds `depositDisabled` to the engine like the save does, and answers `ledgerEdit`; `update` (now async) plays the save in a rolled-back transaction when an open link exists, refuses a paid stale link (409), re-validates amounts (400), traces ledger edits, retires stale links (rules 21, 23, 29-30), re-reads the caution columns and drops them from the past-locked whitelist (rule 13); `updatePayment` validates dates, `expectedAmountCents`, caution order, zero buckets, and cascades the caution undo (rules 9, 11, 12, 14, 32); `platformCommission` words the transfer gap (rule 26). |
+| `server/src/domains/finance/controllers/` | `server/src/domains/finance/controllers/refundsController.js` | — | Unchanged; its register feeds the refund rows. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | — | Unchanged: the controller hands it the stored caution columns (rule 13); the ledger history entries are built by the controller (rule 23). |
+| `server/src/domains/payments/models/` | `server/src/domains/payments/models/paymentLinksModel.js` | T | `retireForAmountChange(reservationId, type, newAmountCents)` (rule 29); `markRetiredLinkPaid` accepts the `'amount-changed'` reason (rule 31). |
+| `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js` | — | No new route. |
 | `server/src/database.js` | — | — | No schema change (§5). |
 | `server/src/tests/` | `server/src/tests/reservation-ledger.unit.test.js` | C | Rows, order, states, labels, origins, remaining (rules 1-7, 24, 27-28). |
 | `server/src/tests/` | `server/src/tests/reservation-ledger-amounts.unit.test.js` | C | Ranges, refusals, split vs price translation, solver, paid rows (rules 15-23). |
@@ -961,21 +961,21 @@ tariff would fire on every platform stay (the brut is grossed up by the commissi
 | `server/src/tests/` | `server/src/tests/ledger-link-amount-mismatch.unit.test.js` | C | A `full` link over a grown acompte, the traced complement booking (rule 31), an open link paid at a drifted amount (rule 47). |
 | `server/src/tests/` | `server/src/tests/reservation-ledger-parity.unit.test.js` | C | Parity on a neutralised copy of the Solio base (§7), `LEDGER_PARITY_DB=<copy>`; a synthetic base otherwise (CI). |
 | `server/src/tests/` | `server/src/tests/ledgerFixture.js` | C | Shared fixture: in-memory base, one property, the real controller driven like the fiche. |
-| `server/src/utils/` | `server/src/utils/endOfStayCheckout.js` | C | D20 (rule 68): `isCheckoutDone`, `endOfStayCollectRefusal`, the message and the caption. |
-| `server/src/utils/` | `server/src/utils/arrivalPaymentGroup.js` · `server/src/utils/reservationLedger.js` | T | Rule 68: the end-of-stay bucket only when `endOfStayCollectible`; the row's mark sent closed with its caption. |
-| `server/src/controllers/` · `server/src/models/` | `server/src/controllers/reservationsController.js` · `server/src/models/reservationsModel.js` · `server/src/models/financeModel.js` | T | Rule 68: `endOfStayMarkRefusal` in `paymentMarkRefusal`; the arrival payment offer, refusal and write; `ledgerFor` passes the flag; `settleAllFields` on the operational rows. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/endOfStayCheckout.js` | C | D20 (rule 68): `isCheckoutDone`, `endOfStayCollectRefusal`, the message and the caption. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/arrivalPaymentGroup.js` · `server/src/domains/reservations/utils/reservationLedger.js` | T | Rule 68: the end-of-stay bucket only when `endOfStayCollectible`; the row's mark sent closed with its caption. |
+| `server/src/domains/reservations/controllers/` · `server/src/domains/reservations/models/` | `server/src/domains/reservations/controllers/reservationsController.js` · `server/src/domains/reservations/models/reservationsModel.js` · `server/src/domains/finance/models/financeModel.js` | T | Rule 68: `endOfStayMarkRefusal` in `paymentMarkRefusal`; the arrival payment offer, refusal and write; `ledgerFor` passes the flag; `settleAllFields` on the operational rows. |
 | `server/src/tests/` | `server/src/tests/end-of-stay-after-checkout.unit.test.js` | C | Rule 68, every path. `moneyLedgerFixture.storedEndOfStayPaid` writes a pre-D20 row as stored. |
 
 **Amendment 2026-10-28 (rules 50-52, 56-64):**
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `storedSummaryOf(row)` delegates to `server/src/utils/storedSummary.js`; `calculate-price` adds `platformPriceCheck` (rule 63) for a saved or new reservation, glue in `platformPriceCheckOf` (cheap guards first, the grid and the journal are read lazily). `storedDrift` keeps its inline computation, unchanged (rule 57). |
-| `server/src/utils/` | `server/src/utils/storedSummary.js` | C | Pure but for the reads it is handed: the stored row → the quote-shaped `storedSummary` (rules 50-51), moved out of the controller. |
-| `server/src/utils/` | `server/src/utils/platformPriceCheck.js` | C | Pure: `({ quote, stay, nightsReplayed, loadContext, today }) → null | check` (rules 58-61); exports `BELOW_PERCENT = -15`, `ABOVE_PERCENT = 25`, `MIN_GAP_EUR = 30`. Reads the grid from `propertiesModel.platformPrices` and the night's season with `matchNightRule` (now exported by `server/src/utils/pricing.js`), so the expected price is the grid's number, not a re-implementation. |
-| `server/src/models/` | `server/src/models/tariffChangeJournalModel.js` | T | `hasEventAfter(propertyId, isoDay)` for the guard of rule 61. |
-| `server/src/models/` | `server/src/models/propertiesModel.js` | — | Unchanged: `platformPrices()` already returns the cells and the channel cleaning fee; no `gridCellOf` extraction was needed. |
-| `server/src/routes/`, `server/src/middleware/`, `server/src/tasks/`, `server/src/database.js` | — | — | Untouched: no new endpoint, no schema change. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `storedSummaryOf(row)` delegates to `server/src/domains/reservations/utils/storedSummary.js`; `calculate-price` adds `platformPriceCheck` (rule 63) for a saved or new reservation, glue in `platformPriceCheckOf` (cheap guards first, the grid and the journal are read lazily). `storedDrift` keeps its inline computation, unchanged (rule 57). |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/storedSummary.js` | C | Pure but for the reads it is handed: the stored row → the quote-shaped `storedSummary` (rules 50-51), moved out of the controller. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/platformPriceCheck.js` | C | Pure: `({ quote, stay, nightsReplayed, loadContext, today }) → null | check` (rules 58-61); exports `BELOW_PERCENT = -15`, `ABOVE_PERCENT = 25`, `MIN_GAP_EUR = 30`. Reads the grid from `propertiesModel.platformPrices` and the night's season with `matchNightRule` (now exported by `server/src/domains/pricing/utils/pricing.js`), so the expected price is the grid's number, not a re-implementation. |
+| `server/src/domains/pricing/models/` | `server/src/domains/pricing/models/tariffChangeJournalModel.js` | T | `hasEventAfter(propertyId, isoDay)` for the guard of rule 61. |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | — | Unchanged: `platformPrices()` already returns the cells and the channel cleaning fee; no `gridCellOf` extraction was needed. |
+| `server/src/domains/reservations/routes/`, `server/src/middleware/`, `server/src/tasks/`, `server/src/database.js` | — | — | Untouched: no new endpoint, no schema change. |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -989,7 +989,7 @@ tariff would fire on every platform stay (the brut is grossed up by the commissi
 | `client/src/components/` | `client/src/components/reservation/PlatformStatementEditor.jsx` | C | Specific: the statement fields of a payout row, a draft until « Valider » (rule 25). |
 | `client/src/components/` | `client/src/components/reservation/RefundDialog.jsx` | — | Unchanged: « Créer le remboursement » opens it in its trop-perçu mode on the gap (rule 19). |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Holds `ledger` from the fiche and the live quote; `markFromLedger` saves first when the fiche is dirty or carries a transfer (rule 10); `checkLedgerEdit` builds the fiche's quote body when sent (`buildFicheQuoteBody`, pricing-components rule 94 reading loop t17 UI17-1) with `ledgerEdit`; `applyLedgerPatch` applies `formPatch` and remembers the edit for the history; stops sending the caution columns. |
-| `client/src/api.js` | `client/src/api.js` | T | `sendPaymentRequestOfType` (« Renvoyer la demande », rule 28); `markPayment` / `calculatePrice` carry `expectedAmountCents` / `ledgerEdit` in their bodies. |
+| `client/src/services/paymentsApi.js`, `client/src/services/reservationsApi.js` | `client/src/services/paymentsApi.js`, `client/src/services/reservationsApi.js` | T | `sendPaymentRequestOfType` (« Renvoyer la demande », rule 28); `markPayment` / `calculatePrice` carry `expectedAmountCents` / `ledgerEdit` in their bodies. |
 | `client/src/__tests__/` | `client/src/components/__tests__/LedgerList.rendering.test.jsx`, `client/src/components/__tests__/LedgerAmountEditor.refusals.test.jsx`, `client/src/components/reservation/__tests__/FinanceSection.ledger.test.jsx` (+ `client/src/components/reservation/__tests__/ledgerFixtures.jsx`) | C | One file per subject; the existing FinanceSection suites were moved onto the ledger rows. |
 | `client/src/components/` · `client/src/pages/` | `client/src/components/LedgerList.jsx` · `client/src/pages/FinancePage.jsx` | T | Rule 68: an action sent `disabled` is drawn closed with its `reason` as a caption; « Tout solder » sends the row's `settleAllFields`. Test `client/src/components/__tests__/LedgerList.end-of-stay-after-checkout.test.jsx`. |
 

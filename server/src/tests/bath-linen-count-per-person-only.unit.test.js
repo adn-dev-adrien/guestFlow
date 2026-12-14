@@ -4,8 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { engineOptionLine, optionCounts } = require('../utils/siteOptionLines');
-const { create: createReservationsModel } = require('../models/reservationsModel');
+const { engineOptionLine, optionCounts } = require('../domains/catalogue/utils/siteOptionLines');
+const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 
 const PER_PERSON = { id: 1, autoOptionType: 'bathroom_linen', countsAsBathrobe: 0, priceType: 'per_person' };
 const PER_STAY = { id: 2, autoOptionType: 'bathroom_linen', countsAsBathrobe: 0, priceType: 'per_stay' };

@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const reservationsModel = require('../models/reservationsModel');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
 const { resolveEffectiveCaution } = reservationsModel.__test;
 
 test('resolveEffectiveCaution: live from property while not received, frozen once received', () => {

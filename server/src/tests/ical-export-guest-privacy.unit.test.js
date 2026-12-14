@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const icalModel = require('../models/icalModel');
+const icalModel = require('../domains/calendar/models/icalModel');
 
 function freshModel() {
   const db = new Database(':memory:');

@@ -7,9 +7,9 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const termsModelModule = require('../models/termsModel');
-const settingsModelModule = require('../models/settingsModel');
-const termsController = require('../controllers/termsController');
+const termsModelModule = require('../domains/settings/models/termsModel');
+const settingsModelModule = require('../domains/settings/models/settingsModel');
+const termsController = require('../domains/settings/controllers/termsController');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 

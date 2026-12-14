@@ -24,7 +24,7 @@ import { addIsoDays, localIsoToday } from '../utils/isoDay';
 import useServerToday from '../hooks/useServerToday';
 import useLatestRequest from '../hooks/useLatestRequest';
 import { STAY_PROFILE_TEXT as T, MEASURES } from '../constants/stayProfile';
-import api from '../api';
+import { financeApi } from '../services/financeApi';
 
 const URL_KEYS = { fiscalYear: 'exercice', period: 'periode', month: 'mois', from: 'du', to: 'au', propertyId: 'logement' };
 const shiftMonth = (ym, n) => {
@@ -148,7 +148,7 @@ export default function StayProfilePage() {
     setLoadError(null);
     if (periodRefusal) { setData(null); return; }
     try {
-      const answer = await api.getFinanceStayProfile(params);
+      const answer = await financeApi.getFinanceStayProfile(params);
       if (current()) setData(answer);
     } catch (err) {
       if (current()) { setData(null); setLoadError((err && err.error) || T.loadError); setLoadErrorCode((err && err.code) || null); }

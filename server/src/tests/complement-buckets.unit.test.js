@@ -8,7 +8,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { splitComplementBuckets } = require('../utils/complementBuckets');
+const { splitComplementBuckets } = require('../domains/reservations/utils/complementBuckets');
 
 const round2 = (n) => Math.round(n * 100) / 100;
 

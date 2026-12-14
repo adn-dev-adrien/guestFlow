@@ -23,7 +23,7 @@ test('a clean unit is green (imports upstream, a neutral helper, no clock)', () 
 test('M2 a unit importing a utils module that reaches a model is red (transitively)', () => {
   const found = judge('nights', "const { x } = require('../blockedDates');\n", {
     '../blockedDates.js': "const m = require('./occupancy');\n",
-    '../occupancy.js': "const model = require('../models/reservationsModel');\n",
+    '../occupancy.js': "const model = require('../domains/reservations/models/reservationsModel');\n",
   });
   assert.ok(found.some((f) => f.includes('blockedDates') && f.includes('reaches')), found.join('|'));
 });

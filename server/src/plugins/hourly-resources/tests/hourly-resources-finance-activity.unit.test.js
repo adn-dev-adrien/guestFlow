@@ -4,9 +4,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./visitFixture');
-const standalonePayments = require('../../../models/standalonePaymentsModel');
-const standaloneSale = require('../../../utils/standaloneSale');
-const { closeObligation } = require('../../../utils/standaloneSaleLinks');
+const standalonePayments = require('../../../domains/payments/models/standalonePaymentsModel');
+const standaloneSale = require('../../../domains/payments/utils/standaloneSale');
+const { closeObligation } = require('../../../domains/payments/utils/standaloneSaleLinks');
 const occupancyModel = require('../occupancyModel');
 const { createFinanceActivity } = require('../financeActivity');
 

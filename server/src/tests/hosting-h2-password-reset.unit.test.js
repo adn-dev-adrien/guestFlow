@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, makeMailer, fakeRes, fakeSession, enableTotp } = require('./accountSecurityFixture');
-const authController = require('../controllers/authController');
+const authController = require('../domains/settings/controllers/authController');
 
 const tokenOf = (mail) => /token=([A-Za-z0-9_-]+)/.exec(mail.text)[1];
 
@@ -146,7 +146,7 @@ test('rule 5 — without a mail transport (or the address links point to), no li
 });
 
 test('rule 5 — the account mailer points links at the configured address, never at the request', () => {
-  const { createAccountMailer } = require('../utils/accountMailer');
+  const { createAccountMailer } = require('../domains/emails/utils/accountMailer');
   const settings = { publicUrl: () => '', smtpConfigured: () => false };
   assert.equal(createAccountMailer({ settingsModel: settings, env: {} }).publicUrl(), '');
   assert.equal(createAccountMailer({ settingsModel: settings, env: { GUESTFLOW_PUBLIC_URL: 'https://x.guestflow.fr/' } }).publicUrl(), 'https://x.guestflow.fr');
@@ -167,7 +167,7 @@ test('rule 5 — the answer is ready before the address is even looked up', asyn
   const deferred = [];
   const lookups = [];
   const users = { ...h.users, findByEmail: (e) => { lookups.push(e); return h.users.findByEmail(e); } };
-  const { createPasswordResetController } = require('../controllers/passwordResetController');
+  const { createPasswordResetController } = require('../domains/settings/controllers/passwordResetController');
   const c = createPasswordResetController({ users, model: h.passwordResetModel, mailer: h.mailer, now: h.now, log: () => {}, defer: (fn) => deferred.push(fn) });
   const r = c.request({ email: 'marie@domaine-ombre.fr', ip: '1.1.1.1' });
   assert.equal(r.message, 'Si un compte existe, un lien vient d’être envoyé.');
@@ -187,7 +187,7 @@ test('rule 3 — a caller over the IP limit does not use up the addresses it nam
 });
 
 test('rule 3 — the counters stay bounded: expired keys are swept and the oldest key gives way past the cap', () => {
-  const { createWindowCounter } = require('../utils/rateLimiter');
+  const { createWindowCounter } = require('../domains/settings/utils/rateLimiter');
   let t = 0;
   const counter = createWindowCounter({ windowMs: 1000, max: 2, now: () => t, maxKeys: 3, sweepMs: 0 });
   ['a', 'b', 'c'].forEach((k) => counter.hit(k));
@@ -206,7 +206,7 @@ test('rule 3 — the counters stay bounded: expired keys are swept and the oldes
 });
 
 test('rule 3 — past the cap, the key hit least recently gives way, never one in active use', () => {
-  const { createWindowCounter } = require('../utils/rateLimiter');
+  const { createWindowCounter } = require('../domains/settings/utils/rateLimiter');
   let t = 0;
   const counter = createWindowCounter({ windowMs: 10000, max: 1, now: () => t, maxKeys: 2, sweepMs: 0 });
   counter.hit('attacker');

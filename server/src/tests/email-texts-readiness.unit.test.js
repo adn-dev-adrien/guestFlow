@@ -6,11 +6,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { setup, isoDay } = require('./emailTextsFixture');
-const { buildController } = require('../controllers/emailReadinessController');
-const arrivalFactsModel = require('../models/propertyArrivalFactsModel');
-const { buildContext } = require('../utils/emailContextBuilder');
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
-const { loadReservationGraph } = require('../utils/reservationEmailGraph');
+const { buildController } = require('../domains/emails/controllers/emailReadinessController');
+const arrivalFactsModel = require('../domains/reservations/models/propertyArrivalFactsModel');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { loadReservationGraph } = require('../domains/reservations/utils/reservationEmailGraph');
 
 const FULL = { companyName: 'Les Prés', companyPhone: '06 12 34 56 78', smtpFromName: 'Claire' };
 
@@ -126,8 +126,8 @@ test('rule 7: an English gap is urgent only when an English-speaking guest arriv
   db.prepare("INSERT INTO stay_texts (key, propertyId, fr, en) VALUES ('house', 0, 'Café offert.', '')").run();
   assert.deepEqual(ids(readiness(db)), ['english:text:house']);
   assert.equal(readiness(db).soonCount, 0);
-  db.exec("ALTER TABLE reservations ADD COLUMN emailLanguage TEXT DEFAULT 'fr'");
   db.prepare("UPDATE reservations SET emailLanguage = 'en'").run();
+  db.prepare("UPDATE clients SET emailLanguage = 'en'").run();
   assert.equal(readiness(db).soonCount, 1);
   // A sentence no template places is not reported: the J-2 no longer says « Dans le logement ».
   db.prepare("UPDATE email_templates SET body = 'Bonjour.' WHERE stableKey = 'arrival_reminder_1d'").run();

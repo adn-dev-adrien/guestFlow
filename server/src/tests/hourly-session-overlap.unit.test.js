@@ -8,9 +8,9 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { firstSessionConflict, conflictError } = require('../utils/resourceSessionConflicts');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { firstSessionConflict, conflictError } = require('../domains/catalogue/utils/resourceSessionConflicts');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 // date-literal-ok: an input of the pure conflict check and of the message it formats, never compared with today
 const DAY = '2026-11-13';
@@ -58,7 +58,7 @@ test('rule 30 — lines without sessions, or with one, are never a conflict', ()
 
 test('rule 30 — the fiche save is refused with 409 SESSIONS_OVERLAP and writes nothing', () => {
   const db = require('../database');
-  const controller = require('../controllers/reservationsController');
+  const controller = require('../domains/reservations/controllers/reservationsController');
   db.prepare("INSERT INTO properties (id, name, maxGuests) VALUES (1, 'Gîte', 8)").run();
   db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight) VALUES (1, 'Standard', 100)").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Revue')").run();

@@ -9,10 +9,7 @@ import { vi } from 'vitest';
 import { render, screen, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getUpdateStatus: vi.fn() },
-}));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getUpdateStatus: vi.fn() } }));
 
 let currentUser = { id: 1, roles: ['admin'] };
 vi.mock('../../hooks/useAuth', () => ({
@@ -20,7 +17,7 @@ vi.mock('../../hooks/useAuth', () => ({
   useAuth: () => ({ user: currentUser }),
 }));
 
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 import UpdateProgressOverlay from '../UpdateProgressOverlay';
 
 const reload = vi.fn();
@@ -34,7 +31,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   currentUser = { id: 1, roles: ['admin'] };
-  api.getUpdateStatus.mockReset();
+  settingsApi.getUpdateStatus.mockReset();
   reload.mockReset();
 });
 
@@ -55,9 +52,9 @@ function status(overrides = {}) {
 }
 
 test('renders nothing when no update is running', async () => {
-  api.getUpdateStatus.mockResolvedValue(status({ phase: 'idle', terminal: true, label: 'Aucune mise à jour en cours' }));
+  settingsApi.getUpdateStatus.mockResolvedValue(status({ phase: 'idle', terminal: true, label: 'Aucune mise à jour en cours' }));
   const { container } = render(<UpdateProgressOverlay />);
-  await act(() => api.getUpdateStatus.mock.results.at(-1).value);
+  await act(() => settingsApi.getUpdateStatus.mock.results.at(-1).value);
   expect(container.firstChild).toBeNull();
 });
 
@@ -65,18 +62,18 @@ test('a non-admin session renders nothing and never polls the admin endpoint', a
   currentUser = { id: 2, roles: ['reception'] };
   const { container } = render(<UpdateProgressOverlay />);
   await waitFor(() => expect(container.firstChild).toBeNull());
-  expect(api.getUpdateStatus).not.toHaveBeenCalled();
+  expect(settingsApi.getUpdateStatus).not.toHaveBeenCalled();
 });
 
 test('an unreachable status endpoint on mount stays silent', async () => {
-  api.getUpdateStatus.mockRejectedValue(new Error('Failed to fetch'));
+  settingsApi.getUpdateStatus.mockRejectedValue(new Error('Failed to fetch'));
   const { container } = render(<UpdateProgressOverlay />);
-  await act(() => api.getUpdateStatus.mock.results.at(-1).value.catch(() => {}));
+  await act(() => settingsApi.getUpdateStatus.mock.results.at(-1).value.catch(() => {}));
   expect(container.firstChild).toBeNull();
 });
 
 test('takes over on mount when an update is already running (reload mid-update)', async () => {
-  api.getUpdateStatus.mockResolvedValue(status());
+  settingsApi.getUpdateStatus.mockResolvedValue(status());
   render(<UpdateProgressOverlay />);
   expect(await screen.findByText(/Mise à jour vers la 1\.1\.0 en cours/)).toBeInTheDocument();
   expect(screen.getByText('Installation des dépendances…')).toBeInTheDocument();
@@ -84,29 +81,29 @@ test('takes over on mount when an update is already running (reload mid-update)'
 });
 
 test('a failing request during the restart reads as "restarting", not as a failure', async () => {
-  api.getUpdateStatus.mockResolvedValue(status({ phase: 'swapping', label: 'Basculement…' }));
+  settingsApi.getUpdateStatus.mockResolvedValue(status({ phase: 'swapping', label: 'Basculement…' }));
   render(<UpdateProgressOverlay />);
   expect(await screen.findByText('Basculement…')).toBeInTheDocument();
 
   // The server goes away mid-swap: every poll now throws. That is the normal middle of an update.
-  api.getUpdateStatus.mockRejectedValue(new Error('Failed to fetch'));
+  settingsApi.getUpdateStatus.mockRejectedValue(new Error('Failed to fetch'));
   // The next poll only fires 2 s later, so give the query more than its default second.
   expect(await screen.findByText('Redémarrage en cours…', {}, { timeout: 5000 })).toBeInTheDocument();
   expect(screen.queryByText(/échou/i)).not.toBeInTheDocument();
 });
 
 test('reloads the page once the new version reports done', async () => {
-  api.getUpdateStatus.mockResolvedValue(status({ phase: 'restarting', label: 'Redémarrage…' }));
+  settingsApi.getUpdateStatus.mockResolvedValue(status({ phase: 'restarting', label: 'Redémarrage…' }));
   render(<UpdateProgressOverlay />);
   await screen.findByText('Redémarrage…');
 
-  api.getUpdateStatus.mockResolvedValue(status({ phase: 'done', terminal: true, label: 'Mise à jour terminée' }));
+  settingsApi.getUpdateStatus.mockResolvedValue(status({ phase: 'done', terminal: true, label: 'Mise à jour terminée' }));
   await waitFor(() => expect(reload).toHaveBeenCalled(), { timeout: 5000 });
 });
 
 test('a rollback shows what happened and the log, and can be dismissed', async () => {
   const user = userEvent.setup();
-  api.getUpdateStatus.mockResolvedValue(status({
+  settingsApi.getUpdateStatus.mockResolvedValue(status({
     phase: 'rolled_back',
     terminal: false,
     label: 'Mise à jour annulée : la version précédente a été restaurée',

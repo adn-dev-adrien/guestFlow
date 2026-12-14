@@ -21,13 +21,13 @@ charges. Both make the guest read one amount and pay another.
 
 ### 1.1 The link re-quoted the stay from a hand-rolled input
 
-[`paymentsController.runDevisEngineQuote`](../../server/src/controllers/paymentsController.js) built its
+[`paymentsController.runDevisEngineQuote`](../../server/src/domains/payments/controllers/paymentsController.js) built its
 own pricing-engine input to resolve the amount of a deposit / balance / full link. That input was a
 subset of what the authoritative replay carries, and every missing field costs money:
 
 | Missing input | What the payment page did |
 |---|---|
-| `cardOccurrences` | **The option disappeared entirely.** The engine reads a planning-card option with no moment as « not taken » ([pricing.js](../../server/src/utils/pricing.js) card branch) — a breakfast or « Le repas des trappeurs » on the devis was simply not charged. |
+| `cardOccurrences` | **The option disappeared entirely.** The engine reads a planning-card option with no moment as « not taken » ([pricing.js](../../server/src/domains/pricing/utils/pricing.js) card branch) — a breakfast or « Le repas des trappeurs » on the devis was simply not charged. |
 | resource `sessions` | An hourly resource (bain nordique) was re-priced from its quantity alone instead of its booked hours ([hourly-resource-quantity-and-sas-scheduling.md](../resources/hourly-resource-quantity-and-sas-scheduling.md) §1 defect 3). |
 | `offeredOptionIds` | An option the operator offered came back at full price. |
 | the price-lock snapshot | A devis quoted before a tariff change was re-priced at today's tariff ([devis-extras-parity-and-price-lock.md](../devis/devis-extras-parity-and-price-lock.md) §3 rule 13). |
@@ -40,7 +40,7 @@ devis »). The payment path was simply never migrated — it kept its copy of th
 
 ### 1.2 The devis displayed an acompte that nobody else agreed with
 
-[`resolvePaymentSchedule`](../../server/src/models/devisModel.js) re-derived the acompte at read time as
+[`resolvePaymentSchedule`](../../server/src/domains/devis/models/devisModel.js) re-derived the acompte at read time as
 `depositPercent × (finalPrice + touristTaxTotal)` — the **tax-inclusive** total. But
 [tourist-tax-on-solde.md](../tourist-tax/tourist-tax-on-solde.md) rule 1 (2026-06-23) says the opposite, and the
 engine has applied it since: **the acompte is computed on the accommodation alone, the whole tourist
@@ -129,9 +129,9 @@ public `full` link charged the tax-inclusive total. *Resolved 2026-10-27 (paymen
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/controllers/` | `server/src/controllers/paymentsController.js` | T | `runDevisEngineQuote` delegates to `devisModel.recomputeQuote`; the inline engine input and the `calculateReservationQuote` import are removed; the two resolvers accept an injectable quote source and are exposed via `__test`. |
-| `server/src/models/` | `server/src/models/devisModel.js` | T | `resolvePaymentSchedule` returns the stored (engine) acompte/solde instead of re-deriving them from the tax-inclusive total; still resolves the due dates and `totalStayPrice`; guarded fallback for a legacy row with no stored split. |
-| `server/src/utils/`, `server/src/routes/`, `server/src/database.js` | — | — | (none — no schema change, no migration) |
+| `server/src/domains/payments/controllers/` | `server/src/domains/payments/controllers/paymentsController.js` | T | `runDevisEngineQuote` delegates to `devisModel.recomputeQuote`; the inline engine input and the `calculateReservationQuote` import are removed; the two resolvers accept an injectable quote source and are exposed via `__test`. |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | `resolvePaymentSchedule` returns the stored (engine) acompte/solde instead of re-deriving them from the tax-inclusive total; still resolves the due dates and `totalStayPrice`; guarded fallback for a legacy row with no stored split. |
+| `server/src/domains/pricing/utils/`, `server/src/domains/payments/routes/`, `server/src/database.js` | — | — | (none — no schema change, no migration) |
 
 ### 4.2 Client side (`client/src/`)
 

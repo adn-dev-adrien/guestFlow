@@ -9,7 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const model = require('../models/reservationsModel');
+const model = require('../domains/reservations/models/reservationsModel');
 
 db.prepare("INSERT INTO properties (id, name, maxGuests) VALUES (1, 'Gîte fictif', 6)").run();
 db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight) VALUES (1, 'Standard', 100)").run();
@@ -67,8 +67,8 @@ test('rule 90.3 — a re-run sets the component, never adds to it; sessions back
 test('rule 90.3 — the fiche’s next save keeps the evening the component put on the line (the price lock), the hours do not move', () => {
   const id = stay();
   model.commitArrivalSas(id, evening(20));
-  const { storedBody } = require('../utils/stayOrderLines');
-  const saved = require('../controllers/reservationsController').performUpdate(id, storedBody(id));
+  const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
+  const saved = require('../domains/reservations/controllers/reservationsController').performUpdate(id, storedBody(id));
   assert.equal(saved.status, 200, JSON.stringify(saved.body));
   const row = db.prepare('SELECT totalPrice, quantity, billedUnits FROM reservation_resources WHERE reservationId = ? ORDER BY lineId LIMIT 1').get(id);
   assert.deepEqual([row.totalPrice, row.quantity, row.billedUnits], [80, 2, 2]);
@@ -94,8 +94,8 @@ test('rule 90.3 — a session line sold into the stay’s plan is not the arriva
 test('rule 90.3 — the line holding only an evening is kept by the fiche’s next save (the engine keeps a zero-hour line with an evening)', () => {
   const id = stay({ inComplement: 0 });
   model.commitArrivalSas(id, evening(20));
-  const { storedBody } = require('../utils/stayOrderLines');
-  const saved = require('../controllers/reservationsController').performUpdate(id, storedBody(id));
+  const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
+  const saved = require('../domains/reservations/controllers/reservationsController').performUpdate(id, storedBody(id));
   assert.equal(saved.status, 200, JSON.stringify(saved.body));
   assert.deepEqual(eveningLines(id), [[0, 20, 1, [{ kind: 'evening', cents: 2000 }]]]);
   assert.equal(db.prepare('SELECT complementAmount FROM reservations WHERE id = ?').get(id).complementAmount, 20);

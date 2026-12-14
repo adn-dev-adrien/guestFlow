@@ -155,36 +155,36 @@ column rather than a schema change.
 
 ### 4.1 Server side (`server/src/`)
 
-> **Current file map (2026-11-26).** The public-API files named below (`server/src/plugins/website-booking/routes/*`, `server/src/plugins/website-booking/controllers/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/publicInputValidation.js`) now live in `server/src/plugins/website-booking/` (`server/src/routes/`, `server/src/controllers/`, and the plugin root); `server/src/controllers/public/publicPaymentController.js` stays in the core.
+> **Current file map (2026-11-26).** The public-API files named below (`server/src/plugins/website-booking/routes/*`, `server/src/plugins/website-booking/controllers/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/publicInputValidation.js`) now live in `server/src/plugins/website-booking/` (`server/src/domains/emails/routes/`, `server/src/domains/payments/controllers/`, and the plugin root); `server/src/domains/payments/controllers/public/publicPaymentController.js` stays in the core.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/translations.js` | C | `GET /export`, `POST /import`, `GET /summary` |
-| `server/src/routes/` | `server/src/index.js` (mount) | T | Mounts `/api/translations` behind the session guard |
-| `server/src/controllers/` | `server/src/controllers/translationsController.js` | C | Orchestrates export / import / summary; maps errors to HTTP |
-| `server/src/models/` | `server/src/models/translationsModel.js` | C | Reads and writes `translation_entries` + `translation_values` |
-| `server/src/utils/` | `server/src/utils/translationCollector.js` | C | Scans options / resources / categories → the entry set, and owns the key format |
-| `server/src/utils/` | `server/src/utils/translationCsv.js` | C | Serialise + parse. Pure. Owns the separator/BOM tolerance and the column order |
-| `server/src/utils/` | `server/src/utils/translationResolver.js` | C | `(kind, id, field, lang) → text` with the French fallback, plus `attachEnglishNames` — the one helper the e-mails and the devis share |
-| `server/src/utils/` | `server/src/utils/defaultTranslations.js` | C | The English GuestFlow ships with, matched on the French text — the seeds' own English, now that the column is gone |
-| `server/src/utils/` | `server/src/utils/translationCatalogueMigration.js` | C | The one-shot move, and `applyDefaultTranslations` which also runs on every boot |
-| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicOption` / `toPublicResource` take an optional resolver; descriptions and categories become translatable |
-| `server/src/utils/` | `server/src/utils/reservationEmailGraph.js`, `server/src/utils/reservationEmailSender.js` | T | Their joins stop selecting the dropped columns; `attachEnglishNames` supplies them |
-| `server/src/models/` | `server/src/models/optionsModel.js`, `server/src/models/resourcesModel.js`, `server/src/models/devisModel.js` | T | Attach `titleEn` / `nameEn` from the catalogue on read; the write paths for those columns are gone |
-| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicCatalogController.js` | T | Builds the resolver, and translates the category label **after** grouping (rule 16) |
-| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | *(2026-09-25, rule 21)* Builds one resolver per quote and hands it to the quote projection, the insurance block and the portion limits |
-| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | *(2026-09-25, rules 21-22)* `toPublicQuote` and `toPublicCancellationInsurance` take the resolver too; `toPublicResource` emits `isBabyBed` |
-| `server/src/utils/` | `server/src/utils/babyBedResource.js` | **C** | *(2026-09-25, rule 22)* `isBabyBedResource(row)` — the one predicate, read by the projection and by `resourcesModel` |
-| `server/src/models/` | `server/src/models/resourcesModel.js` | T | *(2026-09-25, rule 22)* `getBabyBedAvailability` uses that predicate instead of its own `WHERE lower(name) = …` |
+| `server/src/domains/emails/routes/` | `server/src/domains/emails/routes/translations.js` | C | `GET /export`, `POST /import`, `GET /summary` |
+| `server/src/domains/emails/routes/` | `server/src/index.js` (mount) | T | Mounts `/api/translations` behind the session guard |
+| `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/translationsController.js` | C | Orchestrates export / import / summary; maps errors to HTTP |
+| `server/src/domains/emails/models/` | `server/src/domains/emails/models/translationsModel.js` | C | Reads and writes `translation_entries` + `translation_values` |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/translationCollector.js` | C | Scans options / resources / categories → the entry set, and owns the key format |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/translationCsv.js` | C | Serialise + parse. Pure. Owns the separator/BOM tolerance and the column order |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/translationResolver.js` | C | `(kind, id, field, lang) → text` with the French fallback, plus `attachEnglishNames` — the one helper the e-mails and the devis share |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/defaultTranslations.js` | C | The English GuestFlow ships with, matched on the French text — the seeds' own English, now that the column is gone |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/models/translationCatalogueMigration.js` | C | The one-shot move, and `applyDefaultTranslations` which also runs on every boot |
+| `server/src/domains/emails/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicOption` / `toPublicResource` take an optional resolver; descriptions and categories become translatable |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationEmailGraph.js`, `server/src/domains/reservations/utils/reservationEmailSender.js` | T | Their joins stop selecting the dropped columns; `attachEnglishNames` supplies them |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/optionsModel.js`, `server/src/domains/catalogue/models/resourcesModel.js`, `server/src/domains/devis/models/devisModel.js` | T | Attach `titleEn` / `nameEn` from the catalogue on read; the write paths for those columns are gone |
+| `server/src/domains/payments/controllers/` | `server/src/plugins/website-booking/controllers/publicCatalogController.js` | T | Builds the resolver, and translates the category label **after** grouping (rule 16) |
+| `server/src/domains/payments/controllers/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | *(2026-09-25, rule 21)* Builds one resolver per quote and hands it to the quote projection, the insurance block and the portion limits |
+| `server/src/domains/emails/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | *(2026-09-25, rules 21-22)* `toPublicQuote` and `toPublicCancellationInsurance` take the resolver too; `toPublicResource` emits `isBabyBed` |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/babyBedResource.js` | **C** | *(2026-09-25, rule 22)* `isBabyBedResource(row)` — the one predicate, read by the projection and by `resourcesModel` |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/resourcesModel.js` | T | *(2026-09-25, rule 22)* `getBabyBedAvailability` uses that predicate instead of its own `WHERE lower(name) = …` |
 | `server/src/middleware/` | — | — | (none) |
 | `server/src/scheduledTasks.js` | — | — | (none) |
 | `server/src/database.js` | `server/src/database.js` | T | Creates the two tables, runs the one-shot migration, and collects on every boot |
 | — | `server/src/schema.sql` | T | Declares the two tables; `options.titleEn` and `resources.nameEn` are removed from the baseline |
 
 **Notes:**
-- `server/src/utils/translationCsv.js` is the piece most likely to meet a hostile file; it is pure and gets the widest
+- `server/src/domains/emails/utils/translationCsv.js` is the piece most likely to meet a hostile file; it is pure and gets the widest
   test surface.
-- `server/src/utils/translationCollector.js` runs on startup and after any write to an option or a resource. It is
+- `server/src/domains/emails/utils/translationCollector.js` runs on startup and after any write to an option or a resource. It is
   idempotent: running it twice changes nothing.
 
 ### 4.2 Client side (`client/src/`)
@@ -197,7 +197,7 @@ column rather than a schema change.
 | `client/src/components/` | `EnglishTitleField` | **D** | Deleted. It lived inline in `client/src/pages/OptionsPage.jsx`, not in its own file |
 | `client/src/components/` | `client/src/components/TranslationCatalogueCard.jsx` | C | The summary + download + upload, with the removal confirmation |
 | `client/src/components/` | `client/src/components/FileUploadButton.jsx` | C | Pick a file, show its name, hand it to a caller |
-| `client/src/api.js` | `client/src/api.js` | T | `getTranslationSummary`, `importTranslations`; the export is a plain download link |
+| `client/src/services/emailsApi.js` | `client/src/services/emailsApi.js` | T | `getTranslationSummary`, `importTranslations`; the export is a plain download link |
 
 **Component reuse declaration:**
 

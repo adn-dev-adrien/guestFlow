@@ -7,11 +7,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const extraSale = require('../utils/extraSale');
-const obligations = require('../models/refundObligationsModel');
-const { syncStay } = require('../utils/paymentAllocationsSync');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const obligations = require('../domains/finance/models/refundObligationsModel');
+const { syncStay } = require('../domains/payments/utils/paymentAllocationsSync');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled) VALUES (9301, 'Baisse', 8, 0)").run();
 db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (9301, 'Camille', 'Baisse')").run();

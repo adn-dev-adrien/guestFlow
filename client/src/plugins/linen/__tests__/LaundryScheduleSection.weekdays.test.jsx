@@ -4,9 +4,9 @@ import React, { useState } from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { vi } from 'vitest';
 
-vi.mock('../../../api', () => ({ default: { previewLaundrySchedule: vi.fn() } }));
+vi.mock('../../../services/pluginsApi', () => ({ pluginsApi: { previewLaundrySchedule: vi.fn() } }));
 
-import api from '../../../api';
+import { pluginsApi } from '../../../services/pluginsApi';
 import LaundryScheduleSection from '../LaundryScheduleSection';
 
 const CYCLE = {
@@ -26,8 +26,8 @@ const tuesday = { weekdays: [2], turnaroundText: '1' };
 
 beforeEach(() => {
   vi.useFakeTimers();
-  api.previewLaundrySchedule.mockReset();
-  api.previewLaundrySchedule.mockResolvedValue(CYCLE);
+  pluginsApi.previewLaundrySchedule.mockReset();
+  pluginsApi.previewLaundrySchedule.mockResolvedValue(CYCLE);
 });
 afterEach(() => vi.useRealTimers());
 
@@ -126,9 +126,9 @@ test('specs/linen/linen-laundry-days.md §3.4 rule 20: the server\'s message rep
 
 test('specs/linen/linen-laundry-days.md §3.4 rule 19: the cycle is the server\'s, one line per laundry day, refreshed after 250 ms', async () => {
   render(<Harness initial={tuesdayThursday} />);
-  expect(api.previewLaundrySchedule).not.toHaveBeenCalled();
+  expect(pluginsApi.previewLaundrySchedule).not.toHaveBeenCalled();
   await flushPreview();
-  expect(api.previewLaundrySchedule).toHaveBeenCalledWith({ weekdays: [2, 4], turnaroundDays: 2 });
+  expect(pluginsApi.previewLaundrySchedule).toHaveBeenCalledWith({ weekdays: [2, 4], turnaroundDays: 2 });
   const cycle = screen.getByTestId('laundry-cycle');
   expect(cycle).toHaveTextContent('Mar. → jeu.');
   expect(cycle).toHaveTextContent('2 j');
@@ -141,18 +141,18 @@ test('specs/linen/linen-laundry-days.md §3.4 rule 19: edits within the debounce
   fireEvent.click(screen.getByRole('button', { name: 'Un jour de plus' }));
   fireEvent.click(screen.getByRole('button', { name: 'Un jour de plus' }));
   await flushPreview();
-  expect(api.previewLaundrySchedule).toHaveBeenCalledTimes(1);
-  expect(api.previewLaundrySchedule).toHaveBeenLastCalledWith({ weekdays: [2, 4], turnaroundDays: 4 });
+  expect(pluginsApi.previewLaundrySchedule).toHaveBeenCalledTimes(1);
+  expect(pluginsApi.previewLaundrySchedule).toHaveBeenLastCalledWith({ weekdays: [2, 4], turnaroundDays: 4 });
   fireEvent.change(screen.getByLabelText('Délai en jours'), { target: { value: 'abc' } });
   await flushPreview();
-  expect(api.previewLaundrySchedule).toHaveBeenCalledTimes(1);
+  expect(pluginsApi.previewLaundrySchedule).toHaveBeenCalledTimes(1);
 });
 
 test('specs/linen/linen-laundry-days.md §3.4 rule 19: a failed preview leaves the last good cycle', async () => {
   render(<Harness initial={tuesdayThursday} />);
   await flushPreview();
   expect(screen.getByTestId('laundry-cycle')).toHaveTextContent('Mar. → jeu.');
-  api.previewLaundrySchedule.mockRejectedValueOnce(new Error('réseau'));
+  pluginsApi.previewLaundrySchedule.mockRejectedValueOnce(new Error('réseau'));
   fireEvent.click(screen.getByRole('button', { name: 'Un jour de plus' }));
   await flushPreview();
   expect(screen.getByTestId('laundry-cycle')).toHaveTextContent('Mar. → jeu.');

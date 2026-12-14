@@ -75,7 +75,7 @@ Other facts the design rests on:
 
 ### 3.A The core money path
 
-1. **One core function records a stay payment.** `server/src/utils/stayPaymentRecorder.js`
+1. **One core function records a stay payment.** `server/src/domains/reservations/utils/stayPaymentRecorder.js`
    `recordStayPayment(deps, { reservationId, bucket, paidDate, keepPaymentOnCaptureFailure })`,
    `bucket` ∈ `deposit | balance | full`:
    - one `database.transaction`;
@@ -146,7 +146,7 @@ Other facts the design rests on:
    - A new `provider` column (`'qonto'` for every existing row).
    - A new `remoteCancelPendingAt` column (rule 8).
    - The poll and the webhook find a link by `(provider, providerLinkId)`.
-   - The migration lives in `utils/paymentLinksProviderMigration.js`, called by `database.js`.
+   - The migration lives in `migrations/paymentLinksProviderMigration.js`, called by `database.js`.
    - The rows are core data: they survive uninstall and erase (phase 0 rule 20 already keeps them).
 
 ### 3.B No abandoned link stays payable (defect 3)
@@ -189,7 +189,7 @@ Other facts the design rests on:
       `qontoWebhookSignature`, `qontoWebhookRegistrar`, `httpRetry`, `paymentProviderValidation`.
     - `qontoSettingsController` and `webhookController` (from `qontoWebhookController`).
     > **Superseded in part** (2026-10-18) — by rule 22: `qonto/` and `qontoSettingsController` moved
-    > back to the core, in `server/src/utils/qonto/`; the plugin keeps `webhookController`,
+    > back to the core, in `server/src/domains/payments/utils/qonto/`; the plugin keeps `webhookController`,
     > `paymentPollSchedule`, `provider` and `settingsStore`.
     - `paymentPollSchedule.js`: the poll cadence, now the plugin job's.
     - `provider.js`: the rule 4 adapter over `qontoClient` (`cancelLink` = `deactivatePaymentLink`).
@@ -276,7 +276,7 @@ Other facts the design rests on:
     is the only way to reach the fiche buttons and the dashboard reminder.
 22. **The Qonto library is core code** (added 2026-10-18, code review m2). The client, configuration,
     health, OAuth, webhook signature and registrar and the settings handlers live in
-    `server/src/utils/qonto/`. The plugin reaches them through `sdk.coreModule('qonto')` and wires them
+    `server/src/domains/payments/utils/qonto/`. The plugin reaches them through `sdk.coreModule('qonto')` and wires them
     to the instance's settings and routes; the control plane `require`s the same folder for its own
     billing. Neither imports a file of the other, so moving a plugin file never breaks the console.
 
@@ -506,31 +506,30 @@ Other facts the design rests on:
 
 | Layer | File | Status | Responsibility |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/stayPaymentRecorder.js` | C | Rules 1, 3: the one transaction that records a paid bucket; `reservation.paid` |
-| `server/src/utils/` | `server/src/utils/paymentProviders.js` | C | Rules 4–5: the declared provider, `active()`, `summary()`, `NO_PROVIDER` |
-| `server/src/utils/` | `server/src/utils/paymentLinkDeactivation.js` | C | Rule 7: deactivate abandoned links, mark the ones the provider refused |
-| `server/src/utils/` | `server/src/utils/paymentLinksProviderMigration.js` | C | Rules 6, 20: neutral columns, `provider`, `remoteCancelPendingAt` |
-| `server/src/utils/` | `server/src/utils/paymentPollRunner.js` | T | Provider-neutral; records through the recorder; retries owed deactivations (rule 8); 2026-10-18 `settleRetiredPaidLink`: a retired link found paid (rule 24) |
-| `server/src/utils/` | `server/src/utils/paymentRequestService.js` | T | Link from `provider.createLink`; stale link deactivated (rule 7) |
-| `server/src/utils/` | `server/src/utils/cancelReservation.js` | T | Returns the links it cancelled |
-| `server/src/utils/` | `server/src/utils/paymentEffectDeps.js` | T | + `notifyPaidAfterCancel` |
-| `server/src/utils/` | `server/src/utils/notificationService.js` | T | + « Paiement reçu sur un lien annulé » (push + email, rule 8); 2026-10-18 « Paiement à vérifier sur un lien retiré » when `settledOn` is given (rule 24) |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/stayPaymentRecorder.js` | C | Rules 1, 3: the one transaction that records a paid bucket; `reservation.paid` |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentProviders.js` | C | Rules 4–5: the declared provider, `active()`, `summary()`, `NO_PROVIDER` |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentLinkDeactivation.js` | C | Rule 7: deactivate abandoned links, mark the ones the provider refused |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentPollRunner.js` | T | Provider-neutral; records through the recorder; retries owed deactivations (rule 8); 2026-10-18 `settleRetiredPaidLink`: a retired link found paid (rule 24) |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentRequestService.js` | T | Link from `provider.createLink`; stale link deactivated (rule 7) |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/cancelReservation.js` | T | Returns the links it cancelled |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentEffectDeps.js` | T | + `notifyPaidAfterCancel` |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/notificationService.js` | T | + « Paiement reçu sur un lien annulé » (push + email, rule 8); 2026-10-18 « Paiement à vérifier sur un lien retiré » when `settledOn` is given (rule 24) |
 | — | `server/src/scheduledTasks.js` | T | Payment block removed |
-| `server/src/models/` | `server/src/models/paymentLinksModel.js` | T | Neutral columns, `findByProviderLinkId`, `cancel`, `listRemoteCancelPending`, `clearRemoteCancelPending`; 2026-10-18 `retireSettled` stamps `cancelReason`, `settledBucketDateOf`, `markRetiredLinkPaid` (rule 24) |
-| `server/src/models/` | `server/src/models/settingsModel.js` | T | Qonto methods and columns removed; `publicSiteOrigin()`, `storePublicSiteOrigin()` |
-| `server/src/controllers/` | `server/src/controllers/paymentsController.js` | T | Provider from `paymentProviders`; 409 `NO_PAYMENT_PROVIDER` |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `updatePayment` records 0→1 flips through the recorder; `getById` adds `onlinePayment` |
-| `server/src/controllers/` | `server/src/controllers/devisController.js` | T | `getOne` adds `onlinePayment` |
-| `server/src/controllers/` | `server/src/controllers/reservationCancellationController.js` | T | Deactivates after the commit; `paymentLinksNotDeactivated`, `paymentLinksWarning` |
-| `server/src/controllers/` | `server/src/controllers/dashboardController.js` | T | `remindType: null` and 409 without a provider |
-| `server/src/controllers/` | `server/src/controllers/termsController.js` | T | `publicSiteOrigin` in the overview; `updatePublicSiteOrigin` (rule 15) |
-| `server/src/controllers/public/` | `server/src/controllers/public/publicPaymentController.js` | T | Provider from `paymentProviders`; `requireProvider`; same contract |
-| `server/src/routes/` | `server/src/routes/payments.js`, `server/src/routes/terms.js` | T | Provider-neutral payment routes only; `PUT /terms/public-site-origin` |
+| `server/src/domains/payments/models/` | `server/src/domains/payments/models/paymentLinksModel.js` | T | Neutral columns, `findByProviderLinkId`, `cancel`, `listRemoteCancelPending`, `clearRemoteCancelPending`; 2026-10-18 `retireSettled` stamps `cancelReason`, `settledBucketDateOf`, `markRetiredLinkPaid` (rule 24) |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/settingsModel.js` | T | Qonto methods and columns removed; `publicSiteOrigin()`, `storePublicSiteOrigin()` |
+| `server/src/domains/payments/controllers/` | `server/src/domains/payments/controllers/paymentsController.js` | T | Provider from `paymentProviders`; 409 `NO_PAYMENT_PROVIDER` |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `updatePayment` records 0→1 flips through the recorder; `getById` adds `onlinePayment` |
+| `server/src/domains/devis/controllers/` | `server/src/domains/devis/controllers/devisController.js` | T | `getOne` adds `onlinePayment` |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationCancellationController.js` | T | Deactivates after the commit; `paymentLinksNotDeactivated`, `paymentLinksWarning` |
+| `server/src/domains/dashboard/controllers/` | `server/src/domains/dashboard/controllers/dashboardController.js` | T | `remindType: null` and 409 without a provider |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/termsController.js` | T | `publicSiteOrigin` in the overview; `updatePublicSiteOrigin` (rule 15) |
+| `server/src/domains/payments/controllers/public/` | `server/src/domains/payments/controllers/public/publicPaymentController.js` | T | Provider from `paymentProviders`; `requireProvider`; same contract |
+| `server/src/domains/payments/routes/` | `server/src/domains/payments/routes/payments.js`, `server/src/domains/settings/routes/terms.js` | T | Provider-neutral payment routes only; `PUT /terms/public-site-origin` |
 | `server/src/middleware/` | `server/src/middleware/enforceSubscription.js` | T | Webhook exemption from the loader (injectable) |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js`, `server/src/plugins/sdk/eventBus.js`, `server/src/plugins/sdk/index.js` | T | `ctx.paymentProvider`, `ctx.webhook`, event `reservation.paid`; `CORE_MODULES` gains the three payment modules the plugin calls |
 | `server/src/plugins/` | `server/src/plugins/loader.js`, `server/src/plugins/index.js` | T | Mounts webhooks, `isWebhook()`; registers the module |
-| `server/src/plugins/online-payment/` | `server/src/plugins/online-payment/index.js`, `server/src/plugins/online-payment/provider.js`, `server/src/plugins/online-payment/settingsStore.js`, `server/src/plugins/online-payment/webhookController.js`, `server/src/utils/qonto/qontoSettingsController.js`, `server/src/plugins/online-payment/paymentPollSchedule.js`, `qonto/*`, `server/src/tests/` | C (mostly moved) | Rules 10–16 |
-| `server/src/utils/qonto/` | `server/src/utils/qonto/index.js`, the Qonto library, `server/src/utils/qonto/qontoSettingsController.js` | C (moved back) | _(added 2026-10-18)_ Rule 22: shared by the plugin (`coreModule('qonto')`) and the control plane |
+| `server/src/plugins/online-payment/` | `server/src/plugins/online-payment/index.js`, `server/src/plugins/online-payment/provider.js`, `server/src/plugins/online-payment/settingsStore.js`, `server/src/plugins/online-payment/webhookController.js`, `server/src/domains/payments/utils/qonto/qontoSettingsController.js`, `server/src/plugins/online-payment/paymentPollSchedule.js`, `qonto/*`, `server/src/tests/` | C (mostly moved) | Rules 10–16 |
+| `server/src/domains/payments/utils/qonto/` | `server/src/domains/payments/utils/qonto/index.js`, the Qonto library, `server/src/domains/payments/utils/qonto/qontoSettingsController.js` | C (moved back) | _(added 2026-10-18)_ Rule 22: shared by the plugin (`coreModule('qonto')`) and the control plane |
 | `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/routes/bookingRequests.js` | T | Gate on a declared provider |
 | — | `server/src/index.js` | T | Guards ask the loader; `/api/payments` mounted without `requirePlugin` |
 | — | `server/src/database.js`, `server/src/schema.sql` | T | Rule 20 migration; fresh databases get the neutral table |
@@ -547,7 +546,7 @@ Other facts the design rests on:
 | `client/src/pages/settings/` | `client/src/pages/settings/TermsSettingsPage.jsx` | T | Hosts `PublicSiteOriginCard` |
 | `client/src/components/` | `client/src/components/PaymentDeadlinesAlert.jsx` | T | Cancellation warning (rule 9); already hides on `remindType: null` |
 | `client/src/constants/` | `client/src/constants/plugins.js`, `client/src/constants/settingsMenu.js`, `client/src/constants/roles.js` | T | Route and menu entry leave the core lists; the menu slot learns `before` |
-| — | `client/src/api.js` | T | `saveTermsPublicSiteOrigin` |
+| — | `client/src/services/settingsApi.js` | T | `saveTermsPublicSiteOrigin` |
 | — | `client/src/App.jsx` | T | The core route goes |
 
 It reuses `PageActionBar`, `StatusBadge`, `HelpedTextField` and `ErrorAlert`.
@@ -579,7 +578,7 @@ the moved page. No behaviour change.
   - `+ provider TEXT NOT NULL DEFAULT 'qonto'`;
   - `+ remoteCancelPendingAt TEXT`;
   - `+ cancelReason TEXT` (2026-10-18, rule 24: `'settled'` when rule 23 retired the link, else NULL;
-    added by `utils/paymentLinksProviderMigration.js` and `schema.sql`);
+    added by `migrations/paymentLinksProviderMigration.js` and `schema.sql`);
   - `+ idx_payment_links_provider (provider, providerLinkId)`.
 - **`plugin_settings`** (`online-payment`): the 19 Qonto keys, five of them secret.
 - **`app_settings`**: the 19 `qonto*` columns stay, unread, and are emptied on erase. `publicSiteOrigin`
@@ -636,7 +635,7 @@ the moved page. No behaviour change.
 - The control plane's suites run unchanged against the moved files (87).
 - Server total: 4,765.
 - _(2026-10-18, rule 22)_ The Qonto suites stay under `plugins/online-payment/tests/` and import
-  `server/src/utils/qonto/`; `control-plane/server/src/tests/console-plugin-boundary.unit.test.js` fails
+  `server/src/domains/payments/utils/qonto/`; `control-plane/server/src/tests/console-plugin-boundary.unit.test.js` fails
   when a console file names a plugin folder of the instance.
 - 2026-10-18 (rule 24): `payment-link-settled-elsewhere.unit.test.js` « paid meanwhile » now settles the bucket on an earlier day; `payment-links-model.unit.test.js` DDL gains `cancelReason`.
 

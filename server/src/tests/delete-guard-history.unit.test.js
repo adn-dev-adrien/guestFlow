@@ -6,10 +6,10 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const clientsModel = require('../models/clientsModel');
-const propertiesModel = require('../models/propertiesModel');
-const { buildController: buildClientsController } = require('../controllers/clientsController');
-const { HISTORY_MESSAGES } = require('../utils/deletionGuard');
+const clientsModel = require('../domains/clients/models/clientsModel');
+const propertiesModel = require('../domains/catalogue/models/propertiesModel');
+const { buildController: buildClientsController } = require('../domains/clients/controllers/clientsController');
+const { HISTORY_MESSAGES } = require('../domains/clients/utils/deletionGuard');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 

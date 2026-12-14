@@ -6,8 +6,8 @@ const Database = require('better-sqlite3');
 // its SOLDE was collected, falling back to its departure date. The rule exists twice (a JS helper for
 // row-level code, a SQL expression so the windows stay a `WHERE`); this file pins BOTH, and pins them
 // against each other.
-const { attributionDate } = require('../utils/reservationSettlement');
-const financeModel = require('../models/financeModel');
+const { attributionDate } = require('../domains/reservations/utils/reservationSettlement');
+const financeModel = require('../domains/finance/models/financeModel');
 
 // ── the JS authority ─────────────────────────────────────────────────────────────────────
 

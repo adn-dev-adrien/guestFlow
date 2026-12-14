@@ -3,11 +3,11 @@
 // `no-duplicate-formulas`; this suite is the behaviour side, through the sites that are pure.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const stayClock = require('../utils/pricing/stayClock');
-const stayClockModel = require('../models/stayClockModel');
+const stayClock = require('../domains/pricing/utils/pricing/stayClock');
+const stayClockModel = require('../domains/reservations/models/stayClockModel');
 const sdk = require('../plugins/sdk');
-const { isIntakeOnStartedStay } = require('../utils/platformIntakePort');
-const { platformPriceCheck } = require('../utils/platformPriceCheck');
+const { isIntakeOnStartedStay } = require('../domains/calendar/utils/platformIntakePort');
+const { platformPriceCheck } = require('../domains/pricing/utils/platformPriceCheck');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
 const { validateStayInput } = optionalPlugin(() => require('../plugins/website-booking/publicInputValidation'));

@@ -8,13 +8,13 @@ process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 // The stays hang on today: a literal date becomes a stay in the past.
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 
-const { overpayment } = require('../utils/pricing/refunds/overpayment');
+const { overpayment } = require('../domains/pricing/utils/pricing/refunds/overpayment');
 
 // Rule 76: the one formula, in cents — Σ allocations less the stay's total less the free « Trop-perçu » lines given back.
 const ctx = (over = {}) => ({ platform: 'direct', paymentsCents: 0, totalCents: 0, overpaymentRefundedCents: 0, ...over });
@@ -44,8 +44,8 @@ test('rule 34 — the new schedule is what the save would store: the posted fich
 // End to end on the real boot schema: a solde paid online, then a save with fewer guests.
 function fixture() {
   const db = require('../database');
-  const controller = require('../controllers/reservationsController');
-  const { recordStayPayment, depsFor } = require('../utils/stayPaymentRecorder');
+  const controller = require('../domains/reservations/controllers/reservationsController');
+  const { recordStayPayment, depsFor } = require('../domains/reservations/utils/stayPaymentRecorder');
   db.prepare(`INSERT INTO properties (id, name, maxGuests, touristTaxMode, touristTaxPerDayPerPerson, depositEnabled)
               VALUES (1, 'Gîte', 8, 'per_day_per_person', 4, 0)`).run();
   db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight) VALUES (1, 'Standard', 100)").run();
@@ -83,7 +83,7 @@ test('rule 34 — paid online, then reduced: 409 OVERPAID with the amount, saved
   assert.equal(after, paid, 'rule 36 — the paid solde keeps what it collected');
   const expected = refused.body.overpaymentTtc;
 
-  const refunds = require('../controllers/refundsController');
+  const refunds = require('../domains/finance/controllers/refundsController');
   assert.equal(await liveOverpayment(controller, id, body(2)), expected, 'the fiche shows the trop-perçu');
 
   // An unrelated save of a stay already over-collected is not stopped again.
@@ -112,7 +112,7 @@ async function liveOverpayment(controller, id, body) {
 // new total (browser check 2026-10-18 — 1 adult fewer, 3,60 € of tourist tax, nothing said).
 test('rule 34 — acompte and solde paid, then the stay reduced: the frozen excess is a trop-perçu', async () => {
   const db = require('../database');
-  const controller = require('../controllers/reservationsController');
+  const controller = require('../domains/reservations/controllers/reservationsController');
   db.prepare("INSERT OR IGNORE INTO properties (id, name, maxGuests, touristTaxMode, touristTaxPerDayPerPerson) VALUES (2, 'Lodge', 8, 'per_day_per_person', 1.2)").run();
   db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight) VALUES (2, 'Standard', 100)").run();
   const body = (adults, extra = {}) => ({
@@ -125,7 +125,7 @@ test('rule 34 — acompte and solde paid, then the stay reduced: the frozen exce
   assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   const id = res.body.id;
   const row = db.prepare('SELECT depositAmount, balanceAmount, touristTaxTotal FROM reservations WHERE id = ?').get(id);
-  const { recordStayPayment, depsFor } = require('../utils/stayPaymentRecorder');
+  const { recordStayPayment, depsFor } = require('../domains/reservations/utils/stayPaymentRecorder');
   recordStayPayment(depsFor(db), { reservationId: id, bucket: 'full', paidDate: inDays(-16) });
 
   const paidFlags = { depositPaid: true, balancePaid: true, depositAmount: row.depositAmount, balanceAmount: row.balanceAmount };

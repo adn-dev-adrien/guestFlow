@@ -8,12 +8,9 @@ import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn() },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import TouristTaxPage from '../TouristTaxPage';
 import { reportOf } from './touristTaxReportFixtures';
 
@@ -46,13 +43,13 @@ const setPhone = (phone) => {
 
 beforeEach(() => {
   setPhone(false);
-  api.getTouristTaxReport.mockReset();
-  api.setTouristTaxDeclared.mockReset().mockResolvedValue({ declaredAt: STORED_TICK });
+  financeApi.getTouristTaxReport.mockReset();
+  financeApi.setTouristTaxDeclared.mockReset().mockResolvedValue({ declaredAt: STORED_TICK });
 });
 afterAll(() => { delete window.matchMedia; });
 
 test('not declarable: disabled, with the caption', async () => {
-  api.getTouristTaxReport.mockResolvedValue(asReport(dataOf({ ...STAY, declarable: false })));
+  financeApi.getTouristTaxReport.mockResolvedValue(asReport(dataOf({ ...STAY, declarable: false })));
   renderPage();
   const box = await screen.findByRole('checkbox', { name: /Déclarée — Jean Dupont/ });
   expect(box).toBeDisabled();
@@ -61,35 +58,35 @@ test('not declarable: disabled, with the caption', async () => {
 
 test('not declarable, on a phone: disabled with the caption too', async () => {
   setPhone(true);
-  api.getTouristTaxReport.mockResolvedValue(asReport(dataOf({ ...STAY, declarable: false })));
+  financeApi.getTouristTaxReport.mockResolvedValue(asReport(dataOf({ ...STAY, declarable: false })));
   renderPage();
   expect(await screen.findByRole('checkbox', { name: /Déclarée — Jean Dupont/ })).toBeDisabled();
   expect(screen.getByText(CAPTION)).toBeInTheDocument();
 });
 
 test('declarable: enabled, no caption, the tick goes', async () => {
-  api.getTouristTaxReport.mockResolvedValue(asReport(dataOf({ ...STAY, declarable: true })));
+  financeApi.getTouristTaxReport.mockResolvedValue(asReport(dataOf({ ...STAY, declarable: true })));
   renderPage();
   const box = await screen.findByRole('checkbox', { name: /Déclarée — Jean Dupont/ });
   expect(box).toBeEnabled();
   expect(screen.queryByText(CAPTION)).toBeNull();
   fireEvent.click(box);
-  await waitFor(() => expect(api.setTouristTaxDeclared).toHaveBeenCalledWith(7, true, { addedGuests: false }));
+  await waitFor(() => expect(financeApi.setTouristTaxDeclared).toHaveBeenCalledWith(7, true, { addedGuests: false }));
 });
 
 test('a stored tick on a stay no longer declarable can still go, with no caption', async () => {
-  api.getTouristTaxReport.mockResolvedValue(asReport(dataOf({ ...STAY, declarable: false, touristTaxDeclaredAt: STORED_TICK })));
-  api.setTouristTaxDeclared.mockResolvedValue({ declaredAt: null });
+  financeApi.getTouristTaxReport.mockResolvedValue(asReport(dataOf({ ...STAY, declarable: false, touristTaxDeclaredAt: STORED_TICK })));
+  financeApi.setTouristTaxDeclared.mockResolvedValue({ declaredAt: null });
   renderPage();
   const box = await screen.findByRole('checkbox', { name: /Déclarée — Jean Dupont/ });
   expect(box).toBeEnabled();
   expect(screen.queryByText(CAPTION)).toBeNull();
   fireEvent.click(box);
-  await waitFor(() => expect(api.setTouristTaxDeclared).toHaveBeenCalledWith(7, false, { addedGuests: false }));
+  await waitFor(() => expect(financeApi.setTouristTaxDeclared).toHaveBeenCalledWith(7, false, { addedGuests: false }));
 });
 
 test('the row of its own follows its own flag, beside a declared main row', async () => {
-  api.getTouristTaxReport.mockResolvedValue(asReport(dataOf(
+  financeApi.getTouristTaxReport.mockResolvedValue(asReport(dataOf(
     { ...STAY, declarable: false, touristTaxDeclaredAt: STORED_TICK },
     { ...STAY, addedGuestsRow: true, declarable: false, adults: 1, taxAmount: 2.4, accommodationAmount: 0 },
   )));
@@ -101,8 +98,8 @@ test('the row of its own follows its own flag, beside a declared main row', asyn
 });
 
 test('a tick refused by the server (stale tab) reverts and says why', async () => {
-  api.getTouristTaxReport.mockResolvedValue(asReport(dataOf({ ...STAY, declarable: true })));
-  api.setTouristTaxDeclared.mockRejectedValue(new Error(CAPTION));
+  financeApi.getTouristTaxReport.mockResolvedValue(asReport(dataOf({ ...STAY, declarable: true })));
+  financeApi.setTouristTaxDeclared.mockRejectedValue(new Error(CAPTION));
   renderPage();
   const box = await screen.findByRole('checkbox', { name: /Déclarée — Jean Dupont/ });
   fireEvent.click(box);

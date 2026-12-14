@@ -5,10 +5,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { buildController } = require('../controllers/usersController');
-const { checkPlanningRange, MAX_PLANNING_RANGE_DAYS } = require('../utils/planningDateRange');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const { buildController } = require('../domains/settings/controllers/usersController');
+const { checkPlanningRange, MAX_PLANNING_RANGE_DAYS } = require('../domains/calendar/utils/planningDateRange');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const SRC = path.join(__dirname, '..');
 const CODES = ['SMTP_NOT_CONFIGURED', 'PUBLIC_URL_NOT_CONFIGURED', 'LAST_ADMIN', 'SELF_ACTION_FORBIDDEN', 'RESERVATION_NOT_FOUND', 'INVALID_DATE_RANGE', 'INVALID_PAYLOAD'];
@@ -23,7 +23,7 @@ function sourcesUnder(dir) {
 
 test('rule 44: no listed code is answered alone, anywhere in the server or its plugins', () => {
   const alone = new RegExp(`json\\(\\{ error: '(${CODES.join('|')})'(, fields: [^}]*)? \\}\\)`);
-  const offenders = [...sourcesUnder(path.join(SRC, 'controllers')), ...sourcesUnder(path.join(SRC, 'plugins'))]
+  const offenders = [...sourcesUnder(path.join(SRC, 'domains')).filter((file) => file.includes(`${path.sep}controllers${path.sep}`)), ...sourcesUnder(path.join(SRC, 'plugins'))]
     .filter((file) => alone.test(fs.readFileSync(file, 'utf8')))
     .map((file) => path.relative(SRC, file));
   assert.deepEqual(offenders, []);

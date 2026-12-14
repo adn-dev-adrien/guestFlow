@@ -176,9 +176,9 @@ Rules 1 (third bullet) and 5 are superseded by rules 11 and 17; every other rule
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/models/` | `server/src/models/clientsModel.js` | T | New `directory({ q, bucket, sort, dir })`: one query resolving per client the next stay (`MIN(startDate)` where `endDate >= today`) and the last one (`MAX(startDate)` where `endDate < today`), the derived `bucket` + `stayDate`, the per-bucket counts for the search, and the French-locale ordering. |
-| `server/src/controllers/` | `server/src/controllers/clientsController.js` | T | `directory` handler: whitelists `bucket`/`sort`/`dir`, passes the search through, answers `{ items, counts }`. |
-| `server/src/routes/` | `server/src/routes/clients.js` | T | `GET /api/clients/directory`, declared **before** `/:id` so the literal path wins. |
+| `server/src/domains/clients/models/` | `server/src/domains/clients/models/clientsModel.js` | T | New `directory({ q, bucket, sort, dir })`: one query resolving per client the next stay (`MIN(startDate)` where `endDate >= today`) and the last one (`MAX(startDate)` where `endDate < today`), the derived `bucket` + `stayDate`, the per-bucket counts for the search, and the French-locale ordering. |
+| `server/src/domains/clients/controllers/` | `server/src/domains/clients/controllers/clientsController.js` | T | `directory` handler: whitelists `bucket`/`sort`/`dir`, passes the search through, answers `{ items, counts }`. |
+| `server/src/domains/clients/routes/` | `server/src/domains/clients/routes/clients.js` | T | `GET /api/clients/directory`, declared **before** `/:id` so the literal path wins. |
 
 `GET /api/clients` (the plain array used by the reservation + resource-booking pickers) is **left
 untouched**: a list page's shaping has no business changing what a picker receives.
@@ -187,24 +187,24 @@ untouched**: a list page's shaping has no business changing what a picker receiv
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/models/` | `server/src/models/clientsModel.js` | T | `directory({ q, view, sort, dir, today })`: two reads per call (every real stay with its property, every devis) reduced per client in memory, instead of two correlated sub-selects per client; resolves the three buckets, the groups, `stay`, `whenLabel`, `elsewhere`, `orphanCount`; `today` injectable for tests. |
-| `server/src/utils/` | `server/src/utils/clientWhenLabel.js` | C | Pure: `(bucket, stay, latestDevis, createdAt, today) → whenLabel` (rule 14). French labels, unit-tested at every threshold. |
-| `server/src/controllers/` | `server/src/controllers/clientsController.js` | T | `directory` whitelists `view` (`upcoming`/`past`/`none`; legacy `bucket` accepted as an alias) and `sort` (`stayDate`/`name`; legacy `lastName`/`firstName` map to `name`). |
-| `server/src/routes/` | `server/src/routes/clients.js` | — | Unchanged (`GET /api/clients/directory`). |
+| `server/src/domains/clients/models/` | `server/src/domains/clients/models/clientsModel.js` | T | `directory({ q, view, sort, dir, today })`: two reads per call (every real stay with its property, every devis) reduced per client in memory, instead of two correlated sub-selects per client; resolves the three buckets, the groups, `stay`, `whenLabel`, `elsewhere`, `orphanCount`; `today` injectable for tests. |
+| `server/src/domains/clients/utils/` | `server/src/domains/clients/utils/clientWhenLabel.js` | C | Pure: `(bucket, stay, latestDevis, createdAt, today) → whenLabel` (rule 14). French labels, unit-tested at every threshold. |
+| `server/src/domains/clients/controllers/` | `server/src/domains/clients/controllers/clientsController.js` | T | `directory` whitelists `view` (`upcoming`/`past`/`none`; legacy `bucket` accepted as an alias) and `sort` (`stayDate`/`name`; legacy `lastName`/`firstName` map to `name`). |
+| `server/src/domains/clients/routes/` | `server/src/domains/clients/routes/clients.js` | — | Unchanged (`GET /api/clients/directory`). |
 | `server/src/middleware/`, `server/src/tasks/`, `server/src/database.js` | — | — | Untouched: no schema change, no job. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `services/` | `client/src/api.js` | T | `getClientsDirectory({ q, bucket, sort, dir })`. |
+| `services/` | `client/src/services/clientsApi.js` | T | `getClientsDirectory({ q, bucket, sort, dir })`. |
 | `client/src/pages/` | `client/src/pages/ClientsPage.jsx` | T | Tabs in the bar (`barCenter`, xs strip like Options/Ressources) with the counts; sortable `Nom` / `Prénom` / `Séjour` headers; the new « Séjour » column (table + mobile card); reload on (search, tab, sort) and after every mutation. **2026-09-25:** the `Notes` column and the mobile note chip are removed. |
 
 **Amendment 2026-10-28 (rules 11-22):**
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `services/` | `client/src/api.js` | T | `getClientsDirectory({ q, view, sort, dir })`. |
+| `services/` | `client/src/services/clientsApi.js` | T | `getClientsDirectory({ q, view, sort, dir })`. |
 | `client/src/pages/` | `client/src/pages/ClientsPage.jsx` | T | View from `?vue=` (rule 12); `PageTabs` with three counts; `SearchField` + « Trier » select in the top row; renders the server groups through `GroupedList`; a `?clientId=` outside the open view is fetched (`getClient`) so the sheet still opens; the `elsewhere` switch (rule 16); « Nettoyer » at the head of « Sans séjour » (rule 19); drops the table head, the sortable headers and the row delete icon. The sheet, the impact dialog and the cleanup dialog are untouched. |
 | `client/src/components/` | `client/src/components/GroupedList.jsx` | T | **Reused** (merged with options-resources-ux, #824) instead of the planned `GroupedListCard`: a group with an empty `label` now renders its card with no header (the flat name sort). Headings are not sticky (a deviation from the mockup, see §6). |
 | `client/src/components/` | `client/src/components/ClientDirectoryRow.jsx` | C | Specific: one client row — initials, name (the one real button, stretched over the row so the links stay separate controls), `whenLabel`, property · dates · nights, `PlatformChip`, « N séjours », `mailto:` / `tel:` links (rule 18, 22). Desktop: one line in four zones; `xs`: three lines and a 44 px `tel:` button. |

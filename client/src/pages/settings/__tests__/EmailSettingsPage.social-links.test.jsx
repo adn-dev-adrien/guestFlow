@@ -8,10 +8,7 @@ import { vi } from 'vitest';
 import { render, screen, waitFor, act, within, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { getSettings: vi.fn(), updateSettings: vi.fn(), sendSmtpTest: vi.fn(), getPushStatus: vi.fn() },
-}));
+vi.mock('../../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSettings: vi.fn(), updateSettings: vi.fn(), sendSmtpTest: vi.fn() } }));
 vi.mock('../../../components/DialogProvider', () => {
   const stableToast = { showSuccess: vi.fn(), showError: vi.fn() };
   return {
@@ -23,8 +20,10 @@ vi.mock('../../../components/DialogProvider', () => {
 vi.mock('../../../components/SettingsPushNotificationsSection', () => ({ __esModule: true, default: () => null }));
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => false }));
 
-import api from '../../../api';
+import { settingsApi } from '../../../services/settingsApi';
 import EmailSettingsPage from '../EmailSettingsPage';
+
+const api = { ...settingsApi };
 
 const NETWORKS = [{ value: 'instagram', label: 'Instagram' }, { value: 'facebook', label: 'Facebook' }];
 const payload = (socialLinks) => ({

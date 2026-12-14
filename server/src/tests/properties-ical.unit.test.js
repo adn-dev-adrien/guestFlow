@@ -13,7 +13,7 @@ const {
   normalizeIcalSummary,
   shouldSkipIcalReservationUpdate,
   buildIcalCreationHistoryChanges,
-} = require('../utils/icalParser');
+} = require('../domains/calendar/utils/icalParser');
 
 test('normalizePlatformKey sanitizes labels', () => {
   assert.equal(normalizePlatformKey(' Booking.com '), 'booking-com');

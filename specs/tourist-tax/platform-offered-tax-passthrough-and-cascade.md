@@ -85,8 +85,8 @@ ending on what the operator actually earns.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | Add the `offeredTaxInBrut` subtraction term (§3.1). |
-| `server/src/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | Book the offered tax as a 46710000 pass-through (§3.4). |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Add the `offeredTaxInBrut` subtraction term (§3.1). |
+| `server/src/domains/pricing/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | Book the offered tax as a 46710000 pass-through (§3.4). |
 | `client/src/components/` | `client/src/components/PricingSummary.jsx` | T | The cascade layout (§3.7). |
 | tests | server + client | C | Engine (offered+brut), accounting (offered → pass-through, balances), PricingSummary (cascade). |
 

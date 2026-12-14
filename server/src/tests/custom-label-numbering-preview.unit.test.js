@@ -7,9 +7,9 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, row, addDaysToIsoDate, todayIso } = require('./saleRound1Fixtures');
-const extraSale = require('../utils/extraSale');
-const ctrl = require('../controllers/reservationsController');
-const { storedBody } = require('../utils/stayOrderLines');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 
 const at = (id, offset) => new Date(`${addDaysToIsoDate(row(id).startDate, offset)}T12:00:00`);
 const linesOf = (id) => db.prepare('SELECT id, description, amount, lineId, discountCents FROM reservation_custom_options WHERE reservationId = ? ORDER BY id').all(id);

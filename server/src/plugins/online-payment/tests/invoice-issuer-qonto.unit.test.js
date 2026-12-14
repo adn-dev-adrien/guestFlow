@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildQontoClient, INVOICING_SCOPES, DEFAULT_SCOPES } = require('../../../utils/qonto/qontoClient');
+const { buildQontoClient, INVOICING_SCOPES, DEFAULT_SCOPES } = require('../../../domains/payments/utils/qonto/qontoClient');
 const {
   createQontoInvoiceIssuer, wireItems, foldedItems, uuidKey,
 } = require('../invoiceIssuer');

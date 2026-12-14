@@ -9,7 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay } = require('./datesTakenFixture');
-const devisModel = require('../models/devisModel');
+const devisModel = require('../domains/devis/models/devisModel');
 
 const devisCount = () => db.prepare("SELECT COUNT(*) AS n FROM reservations WHERE kind = 'devis'").get().n;
 const close = (propertyId, start, end) => Number(db.prepare("INSERT INTO establishment_closures (propertyId, label, startDate, endDate) VALUES (?, 'Travaux', ?, ?)").run(propertyId, start, end).lastInsertRowid);
@@ -80,7 +80,7 @@ test('rule 46 (R11-2): an unpaid direct stay on free nights still becomes a devi
 test('rule 46 (R11-2): the controller answers the refusal with its code and its stays', () => {
   const propertyId = freshProperty();
   const source = addStay({ propertyId, platform: 'Booking', start: inDays(90), end: inDays(92) });
-  const controller = require('../controllers/devisController').buildController(devisModel);
+  const controller = require('../domains/devis/controllers/devisController').buildController(devisModel);
   const res = { statusCode: 200, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
   controller.convertFromReservation({ params: { reservationId: String(source) } }, res);
   assert.equal(res.statusCode, 409);
@@ -108,7 +108,7 @@ test('rule 46 (R11-2, show before refusing): GET /api/reservations/:id answers c
   const propertyId = freshProperty();
   const paid = addStay({ propertyId, start: inDays(140), end: inDays(143), depositPaid: 1 });
   const free = addStay({ propertyId, start: inDays(150), end: inDays(153) });
-  const controller = require('../controllers/reservationsController');
+  const controller = require('../domains/reservations/controllers/reservationsController');
   const get = (id) => {
     const res = { statusCode: 200, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
     controller.getById({ params: { id: String(id) }, user: { id: 1, roles: ['admin'] } }, res);

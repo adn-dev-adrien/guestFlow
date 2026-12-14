@@ -35,7 +35,9 @@ import { Box, Button, Divider, Stack, Typography } from '@mui/material';
 import EventBusyIcon from '@mui/icons-material/EventBusy';
 import SendIcon from '@mui/icons-material/Send';
 import SnoozeIcon from '@mui/icons-material/Snooze';
-import api from '../api';
+import { dashboardApi } from '../services/dashboardApi';
+import { paymentsApi } from '../services/paymentsApi';
+import { reservationsApi } from '../services/reservationsApi';
 import AttentionCard from './AttentionCard';
 import StatusBadge from './StatusBadge';
 import ReservationLinkLine from './ReservationLinkLine';
@@ -55,7 +57,7 @@ export default function PaymentDeadlinesAlert({ attention }) {
 
   const refresh = useCallback(async () => {
     try {
-      const payload = await api.getPaymentDeadlines();
+      const payload = await dashboardApi.getPaymentDeadlines();
       setRows(Array.isArray(payload?.rows) ? payload.rows : []);
     } catch {
       setRows([]);
@@ -71,7 +73,7 @@ export default function PaymentDeadlinesAlert({ attention }) {
     }
     setBusyId(row.reservationId);
     try {
-      await api.remindPaymentDeadline(row.reservationId, row.remindType);
+      await dashboardApi.remindPaymentDeadline(row.reservationId, row.remindType);
       const noun = row.remindType === 'deposit' ? "Demande d'acompte" : 'Demande de solde';
       showSuccess(row.requestSent ? `${noun} renvoyée.` : `${noun} envoyée.`);
       await refresh();
@@ -88,7 +90,7 @@ export default function PaymentDeadlinesAlert({ attention }) {
     setBusyId(row.reservationId);
     try {
       const { proposalId, amountCents } = row.bank;
-      const answer = await api.confirmAllReconciliation({ proposalIds: [proposalId], amounts: { [proposalId]: amountCents } });
+      const answer = await paymentsApi.confirmAllReconciliation({ proposalIds: [proposalId], amounts: { [proposalId]: amountCents } });
       if (answer.skipped.length > 0) showError(answer.skipped[0].message);
       else showSuccess('Rapproché. La fiche est marquée reçue.');
       await refresh();
@@ -102,7 +104,7 @@ export default function PaymentDeadlinesAlert({ attention }) {
   const handleSnooze = useCallback(async (row) => {
     setBusyId(row.reservationId);
     try {
-      await api.snoozePaymentDeadline(row.reservationId, 7);
+      await dashboardApi.snoozePaymentDeadline(row.reservationId, 7);
       showSuccess("Rappel reporté d'une semaine — l'échéance, elle, n'a pas bougé.");
       await refresh();
     } catch (err) {
@@ -116,7 +118,7 @@ export default function PaymentDeadlinesAlert({ attention }) {
     if (!cancelRow) return;
     setBusyId(cancelRow.reservationId);
     try {
-      const result = await api.cancelReservation(cancelRow.reservationId, { reason, notifyClient });
+      const result = await reservationsApi.cancelReservation(cancelRow.reservationId, { reason, notifyClient });
       // specs/plugins/plugins-phase-3a-online-payment.md rule 9 — a link the provider still accepts outranks the
       // success: one toast at a time, so the warning carries the cancellation, and the deposit kept.
       const done = [

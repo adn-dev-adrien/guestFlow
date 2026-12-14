@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
 
-const { isAllowedUpload, allowedExtension, safeUploadName, safeUploadPath } = require('../utils/uploadSafety');
+const { isAllowedUpload, allowedExtension, safeUploadName, safeUploadPath } = require('../domains/settings/utils/uploadSafety');
 
 test('isAllowedUpload: document accepts pdf with matching MIME', () => {
   assert.equal(isAllowedUpload('contract.pdf', 'application/pdf', 'document'), true);

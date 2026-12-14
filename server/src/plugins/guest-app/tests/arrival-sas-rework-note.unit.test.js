@@ -8,11 +8,11 @@ const assert = require('node:assert/strict');
 const {
   addOption, db, fakeProvider, isoPlus, openOrdering, seedStay, sell,
 } = fx;
-const reservations = require('../../../models/reservationsModel');
-const { pendingOf } = require('../../../utils/pendingStayItems');
-const { processPaidLink } = require('../../../utils/paymentPollRunner');
-const { buildPaymentEffectDeps } = require('../../../utils/paymentEffectDeps');
-const paymentLinksModel = require('../../../models/paymentLinksModel');
+const reservations = require('../../../domains/reservations/models/reservationsModel');
+const { pendingOf } = require('../../../domains/reservations/utils/pendingStayItems');
+const { processPaidLink } = require('../../../domains/payments/utils/paymentPollRunner');
+const { buildPaymentEffectDeps } = require('../../../domains/payments/utils/paymentEffectDeps');
+const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
 
 const CIDER = addOption({ id: 991, title: 'Cidre', price: 6 });
 sell('option', CIDER);

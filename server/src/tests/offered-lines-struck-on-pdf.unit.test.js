@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { isLineOffered, roundMoney } = require('../utils/devisHelpers');
+const { isLineOffered, roundMoney } = require('../domains/devis/utils/devisHelpers');
 
 // The guest must see what the rate already covers AND what it is worth: an offered or
 // included-in-rate line prints its real amount STRUCK THROUGH on the devis / invoice, and is not

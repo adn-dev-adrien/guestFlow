@@ -10,13 +10,13 @@ const { buildVatGoldenDb } = require('./vatRegimeGoldenFixture');
 const db = buildVatGoldenDb();
 // The fixture's devis expired on 2027-06-30 / 07-15; a live offer is what these suites are about (rule 25).
 db.prepare("UPDATE reservations SET validUntil = '2027-12-31' WHERE kind = 'devis'").run();
-const payments = require('../controllers/paymentsController').__test;
-const devisQuote = require('../utils/devisQuote');
-const publicPayment = require('../utils/publicPaymentMode');
-const devisModel = require('../models/devisModel');
-const { calculateReservationQuote } = require('../utils/pricing');
-const { buildVatItems } = require('../utils/paymentLinkItems');
-const installments = require('../models/installmentsModel');
+const payments = require('../domains/payments/controllers/paymentsController').__test;
+const devisQuote = require('../domains/devis/utils/devisQuote');
+const publicPayment = require('../domains/payments/utils/publicPaymentMode');
+const devisModel = require('../domains/devis/models/devisModel');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { buildVatItems } = require('../domains/payments/utils/paymentLinkItems');
+const installments = require('../domains/payments/models/installmentsModel');
 
 const NOT_SUBJECT = Number(db.prepare("INSERT INTO vat_periods (regime, rate, legalMention, basis) VALUES ('not_subject', 0, 'art_293_b', 'all')").run().lastInsertRowid);
 const toggle = (id, notSubject) => db.prepare('UPDATE reservations SET vatPeriodId = ? WHERE id = ?').run(notSubject ? NOT_SUBJECT : 1, id);

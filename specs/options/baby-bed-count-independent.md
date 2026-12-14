@@ -23,7 +23,7 @@ On top of the stock, the number of cots is tied to the party in three places:
 
 | Surface | Counter shown when | Bound today |
 |---|---|---|
-| One-property fiche, « Voyageurs » card ([ReservationPage.jsx](../../client/src/pages/ReservationPage.jsx) `maxBabyBedsByRule`, [GuestsBedsSection.jsx](../../client/src/components/reservation/GuestsBedsSection.jsx)) | `babies > 0` | `min(babies + children, free cots)` — server refuses above `babies + children` ([reservationsController.js](../../server/src/controllers/reservationsController.js) `checkBabyBeds`) |
+| One-property fiche, « Voyageurs » card ([ReservationPage.jsx](../../client/src/pages/ReservationPage.jsx) `maxBabyBedsByRule`, [GuestsBedsSection.jsx](../../client/src/components/reservation/GuestsBedsSection.jsx)) | `babies > 0` | `min(babies + children, free cots)` — server refuses above `babies + children` ([reservationsController.js](../../server/src/domains/reservations/controllers/reservationsController.js) `checkBabyBeds`) |
 | Site widget ([view.js](../../integrations/wordpress/guestflow-booking/blocks/booking/view.js) `renderBabyBeds`) | `babies > 0` | `babies` — the public API clamps to `babies` ([publicInputValidation.js](../../server/src/plugins/website-booking/publicInputValidation.js)) |
 | Composed fiche, per property ([placement.js](../../server/src/plugins/domain-privatization/placement.js) `cotBound`) | babies or children placed there | `min(maxBabies, babies + children placed there)` |
 
@@ -110,10 +110,10 @@ cots still free for the stay, as long as the party includes a baby or a child.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | — | — | (none) |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `checkBabyBeds`: drop the `babies + children` cap, refuse cots on a party with no baby and no child (rule 4) |
-| `server/src/models/` | `server/src/models/resourcesModel.js` | — | (none — `getBabyBedAvailability` is the bound as is) |
-| `server/src/utils/` | `server/src/utils/publicCatalogProjection.js` | T | The cot resource carries `stock` (its quantity for that property) — the widget's bound before dates (rule 6) |
+| `server/src/domains/catalogue/routes/` | — | — | (none) |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `checkBabyBeds`: drop the `babies + children` cap, refuse cots on a party with no baby and no child (rule 4) |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/resourcesModel.js` | — | (none — `getBabyBedAvailability` is the bound as is) |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/publicCatalogProjection.js` | T | The cot resource carries `stock` (its quantity for that property) — the widget's bound before dates (rule 6) |
 | `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/publicInputValidation.js` | T | Stops clamping to `babies`; clamps to 0 on a party with no baby and no child |
 | `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Computes `available` for the property + dates, clamps `babyBeds` to it, returns `babyBeds: { available }` |
 | `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | Same clamp before the devis is written |

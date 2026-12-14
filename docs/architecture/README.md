@@ -10,6 +10,7 @@ entity-relationship diagrams and four sequence diagrams — coupled with the spe
 | `npm run docs:open` | Builds the site from the working tree into `docs/architecture/.build/index.html` (git-ignored) and opens it. Always current. |
 | `npm run docs:build` | Same build, without opening. |
 | `npm run docs:check` | The blocking check (also a gate of `npm run prepush`/`verify` and of the `ci lite` job). |
+| `npm run docs:baseline` | Rewrites `baseline.json` (the boundaries ratchet): drops stale entries and lowers counts, refuses to add one (`--allow-new` only seeds it). |
 
 `docs/architecture/index.html` is a **release snapshot**: the `/guestflow-release` skill rebuilds it into the release PR, so parallel PRs never
 conflict on it. It is one self-contained file (no font, script or image fetched): open it from disk, offline.
@@ -23,8 +24,8 @@ Two sources: `model.mjs` (what code cannot tell) and the code itself (everything
 
 - **Added, moved or removed a file?** Every analysed file (`server/src`, `client/src`, the guest and studio apps, `control-plane`, the WordPress plugin;
   tests, build output and vendored code excluded) must belong to exactly one component. Add a glob to the right component's `paths` (or an `except`)
-  in `model.mjs`. `docs:check` names the file and the fix. No component claims a whole source tree: a new util, route, page or plugin folder fails as unmapped
-  until you place it. Where two components of one container claim a file by wildcard, the `precedence` list at the bottom of the components section says who wins.
+  in `model.mjs`. `docs:check` names the file and the fix. No component claims a whole source tree: a new page or plugin folder fails as unmapped
+  until you place it. A server file lives in `server/src/domains/<domain>/`, which maps by itself; where two management-app components claim a file by wildcard, the `precedence` list at the bottom of the components section says who wins.
 - **New component or container?** Declare it in `model.mjs` with a one-line description.
 - **A spec's §4 cites a path that no longer exists?** For `Approved` / `Implemented` specs, a path written from the repository root (`server/src/…`) that
   matches no file or folder fails the check: write the current path. Abbreviated paths (`routes/x.js`) and `Draft` / `Superseded` specs only warn

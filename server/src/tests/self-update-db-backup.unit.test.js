@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const Database = require('better-sqlite3');
 
-const { createPreUpdateBackup, rotateBackups, listBackups, backupFileName } = require('../utils/dbBackup');
+const { createPreUpdateBackup, rotateBackups, listBackups, backupFileName } = require('../db/dbBackup');
 
 // specs/hosting/self-update-and-releases.md §3.D rule 26.
 //

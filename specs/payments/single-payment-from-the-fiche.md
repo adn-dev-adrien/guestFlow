@@ -201,13 +201,13 @@ buckets, same date, same accounting, the same group read by the fiche and the Co
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/arrivalPaymentGroup.js` | T | New pure `collectibleArrivalBuckets(row)` → `[{ bucket, amount }]`: the buckets that are applicable, > 0 and unpaid. Shared by the payload and the write, so the fiche can never be offered something the server would refuse. |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `getById` exposes `arrivalPayment.collectible` (`{ total, buckets[] }`, absent for reception). New `settleArrivalPayment` handler: settle every collectible bucket + capture contribs + write the group, or undo the group. Reuses `resolveStayPayment` / `resolveComplementPayment` and `captureContribsOnFlip` rather than re-implementing the rules. |
-| `server/src/routes/` | `server/src/routes/reservations.js` | T | `POST /:id/arrival-payment` (`{ mode: 'card' \| 'cash' \| 'undo' }`). |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `settleArrivalBuckets(reservationId, { mode, date })` — one transaction, mirroring what `commitArrivalSas` does for the same buckets, and `releaseArrivalPaymentGroup` for the undo. |
-| `server/src/utils/` | `server/src/utils/arrivalPaymentDate.js` | C | Pure validation of the collection date (rule 3bis): format, not in the future, not before the booking. Returns the reason, so the API and the field say the same thing. |
-| `server/src/utils/` | `server/src/utils/receptionView.js` | T | Strip `arrivalPayment.collectible`; the route refuses the write for that role. |
-| `server/src/utils/` | `server/src/utils/reservationAudit.js` | T | The history line of rule 9. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/arrivalPaymentGroup.js` | T | New pure `collectibleArrivalBuckets(row)` → `[{ bucket, amount }]`: the buckets that are applicable, > 0 and unpaid. Shared by the payload and the write, so the fiche can never be offered something the server would refuse. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `getById` exposes `arrivalPayment.collectible` (`{ total, buckets[] }`, absent for reception). New `settleArrivalPayment` handler: settle every collectible bucket + capture contribs + write the group, or undo the group. Reuses `resolveStayPayment` / `resolveComplementPayment` and `captureContribsOnFlip` rather than re-implementing the rules. |
+| `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js` | T | `POST /:id/arrival-payment` (`{ mode: 'card' \| 'cash' \| 'undo' }`). |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `settleArrivalBuckets(reservationId, { mode, date })` — one transaction, mirroring what `commitArrivalSas` does for the same buckets, and `releaseArrivalPaymentGroup` for the undo. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/arrivalPaymentDate.js` | C | Pure validation of the collection date (rule 3bis): format, not in the future, not before the booking. Returns the reason, so the API and the field say the same thing. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/receptionView.js` | T | Strip `arrivalPayment.collectible`; the route refuses the write for that role. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationAudit.js` | T | The history line of rule 9. |
 | `server/src/database.js` | — | — | **No migration**: `arrivalPaymentGroup` and `complementPaidAtArrival` shipped in v2.9.0. |
 
 ### 4.2 Client side (`client/src/`)
@@ -215,7 +215,7 @@ buckets, same date, same accounting, the same group read by the fiche and the Co
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `client/src/components/` | `client/src/components/reservation/FinanceSection.jsx` | T | The block above the buckets becomes: the « Encaisser en une fois » control when `arrivalPayment.collectible` has ≥ 2 buckets, the « Encaissé à l'arrivée » summary + « Annuler ce paiement » when a group exists. |
-| `services/` | `client/src/api.js` | T | `settleArrivalPayment(id, mode)`. |
+| `services/` | `client/src/services/reservationsApi.js` | T | `settleArrivalPayment(id, mode)`. |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Carries `arrivalPayment` (already done in v2.9.0) and reloads the finance block after the call, like the other money actions. |
 
 ### 4.3 API contract

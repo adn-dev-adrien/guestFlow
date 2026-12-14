@@ -6,10 +6,10 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import DialogProvider from '../../components/DialogProvider';
 
-vi.mock('../../api', () => ({ __esModule: true, default: { getCancellationCompensations: vi.fn() } }));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getCancellationCompensations: vi.fn() } }));
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: { roles: ['admin'] } }) }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import CompensationsPage from '../CompensationsPage';
 
 const media = (matches) => (query) => ({
@@ -19,7 +19,7 @@ const media = (matches) => (query) => ({
 let orig;
 beforeEach(() => {
   orig = window.matchMedia;
-  api.getCancellationCompensations.mockResolvedValue({ pending: [], received: [], totals: { pendingExpected: 0, receivedInMonth: 0 } });
+  financeApi.getCancellationCompensations.mockResolvedValue({ pending: [], received: [], totals: { pendingExpected: 0, receivedInMonth: 0 } });
 });
 afterEach(() => { window.matchMedia = orig; });
 

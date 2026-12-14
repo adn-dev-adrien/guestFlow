@@ -8,8 +8,8 @@ const assert = require('node:assert/strict');
 const {
   db, NO_ACOMPTE, PLATFORM, S, fiche, pay, csv, rowOf, controller, respond, ADMIN, month,
 } = require('./journalFixture');
-const model = require('../../../models/reservationsModel');
-const { toUpdateBody } = require('../../../utils/reservationUpdateBody');
+const model = require('../../../domains/reservations/models/reservationsModel');
+const { toUpdateBody } = require('../../../domains/reservations/utils/reservationUpdateBody');
 
 async function resave(id, over = {}) {
   const res = respond();

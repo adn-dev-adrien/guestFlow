@@ -17,20 +17,20 @@ const { execFileSync } = require('child_process');
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || crypto.randomBytes(32).toString('base64');
 
 const { validateManifest, readSourceManifest, parseManifest } = require('../plugins/manifest');
-const { PLUGIN_CATALOG, PLUGIN_IDS, SEEDED_ON_EXISTING_IDS } = require('../constants/plugins');
+const { PLUGIN_CATALOG, PLUGIN_IDS, SEEDED_ON_EXISTING_IDS } = require('../plugins/hostSupport/plugins');
 const { SDK_VERSION } = require('../plugins/sdk/version');
-const { satisfies, floorLabel } = require('../utils/semverRange');
+const { satisfies, floorLabel } = require('../shared/semverRange');
 const {
   createPackageStore, assertPackageMembers, resolveMode, PackageError,
 } = require('../plugins/packageStore');
 const { createRegistryClient, signIndex } = require('../plugins/registryClient');
 const {
   rangeRefusal, bestCandidate, requirementPlan, changelogBetween,
-} = require('../utils/pluginOffers');
-const { ensurePluginsTable, ensurePluginSettingsTable, seedBuiltinPlugins } = require('../utils/pluginsSchema');
-const { buildModel: buildPluginsModel } = require('../models/pluginsModel');
-const { createController } = require('../controllers/pluginsController');
-const { createRestarter } = require('../utils/processRestart');
+} = require('../plugins/hostSupport/pluginOffers');
+const { ensurePluginsTable, ensurePluginSettingsTable, seedBuiltinPlugins } = require('../plugins/hostSupport/pluginsSchema');
+const { buildModel: buildPluginsModel } = require('../domains/settings/models/pluginsModel');
+const { createController } = require('../domains/settings/controllers/pluginsController');
+const { createRestarter } = require('../domains/settings/utils/processRestart');
 const registry = require('../plugins/sdk/registry');
 const loader = require('../plugins/loader');
 const { createContext } = require('../plugins/sdk/createContext');
@@ -295,7 +295,7 @@ test('rule 12: a missing requirement is proposed for the same confirmation, befo
 });
 
 test('rule 12: uninstalling a plugin another installed plugin requires names that plugin', () => {
-  const { createGraph } = require('../utils/pluginGraph');
+  const { createGraph } = require('../plugins/hostSupport/pluginGraph');
   const graph = createGraph({
     manifests: { sas: manifest('sas', '1.0.0', { requires: [{ id: 'linen', range: '^1.0.0' }] }), neat: manifest('neat', '1.0.0'), linen: manifest('linen', '1.0.0') },
     states: { sas: 'inactive', neat: 'active', linen: 'active' },
@@ -698,7 +698,7 @@ test('rule 13: the restart goes through the server\'s own shutdown, not a bare e
   const restarter = createRestarter({ env: { pm_id: '0' }, stop: () => calls.push('stop'), setTimeoutFn: (fn) => fn(), log: { error() {} } });
   assert.equal(restarter.schedule(), true);
   assert.deepEqual(calls, ['stop']);
-  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', 'utils', 'processRestart.js'), 'utf8'), /process\.exit/);
+  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', 'domains', 'settings', 'utils', 'processRestart.js'), 'utf8'), /process\.exit/);
   const index = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
   assert.match(index, /startedAt: PROCESS_STARTED_AT/, '/api/version says when the process started, not when it was asked');
 });

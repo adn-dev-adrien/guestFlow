@@ -6,9 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { freshDb } = require('./guestEmailSequenceFixtures');
-const { applyProductisationSchema } = require('../utils/productisationMigration');
-const { buildController } = require('../controllers/onboardingController');
-const authController = require('../controllers/authController');
+const { applyProductisationSchema } = require('./helpers/solioProductisation');
+const { buildController } = require('../domains/settings/controllers/onboardingController');
+const authController = require('../domains/settings/controllers/authController');
 const { skipWithout } = require('../plugins/sdk/testing');
 
 function call(handler, req) {

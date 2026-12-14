@@ -6,7 +6,8 @@ import { vi } from 'vitest';
 import DialogProvider from '../../DialogProvider';
 import InstallmentPlanCard from '../InstallmentPlanCard';
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { putInstallments: vi.fn(), deleteInstallments: vi.fn(), markInstallmentPaid: vi.fn(), sendInstallmentRequest: vi.fn() } }));
+vi.mock('../../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { sendInstallmentRequest: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { putInstallments: vi.fn(), deleteInstallments: vi.fn(), markInstallmentPaid: vi.fn() } }));
 
 const installment = (number, extra = {}) => ({
   id: 40 + number, number, dueDate: `2027-0${number}-10`, amount: 413, status: 'upcoming', statusLabel: 'À venir',

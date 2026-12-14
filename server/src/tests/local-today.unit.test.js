@@ -6,9 +6,9 @@ const path = require('node:path');
 // specs/accounting/finance-dashboard-redesign.md rule 37 — « today » is the operator's calendar day (the
 // process's time zone), never the UTC one: at 01:56 CEST on 18 Oct the finance page said « au 17 oct. »
 // (mega review #5, m1).
-const { localIsoDate, todayIso } = require('../utils/localDate');
-const { getTodayIsoDate } = require('../utils/reservationHelpers');
-const financeModel = require('../models/financeModel');
+const { localIsoDate, todayIso } = require('../shared/localDate');
+const { getTodayIsoDate } = require('../domains/reservations/utils/reservationHelpers');
+const financeModel = require('../domains/finance/models/financeModel');
 
 test('rule 37 — a local instant just after midnight is that day, not the UTC one', () => {
   // 18 Oct 2026, 00:30 local time — whatever the zone, the local date is the 18th.

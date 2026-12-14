@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { runVersionCheck } = require('../controllers/systemController');
+const { runVersionCheck } = require('../domains/settings/controllers/systemController');
 
 const fakeModel = () => {
   const writes = [];

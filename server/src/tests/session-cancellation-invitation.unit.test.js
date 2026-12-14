@@ -7,7 +7,7 @@ const { mock } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { createContext } = require('../plugins/sdk/createContext');
-const { buildSessionInvitation } = require('../utils/sessionInvitation');
+const { buildSessionInvitation } = require('../domains/reservations/utils/sessionInvitation');
 
 function harness() {
   const messages = [];

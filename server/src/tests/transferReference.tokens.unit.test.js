@@ -2,7 +2,7 @@
 // neighbouring digit blocks never glue onto it. Fictional data only.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseReference, KINDS } = require('../utils/transferReference');
+const { parseReference, KINDS } = require('../domains/payments/utils/transferReference');
 
 const DEVIS = '2026-12-004';
 

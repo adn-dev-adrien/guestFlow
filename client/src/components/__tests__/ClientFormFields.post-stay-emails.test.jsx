@@ -8,7 +8,7 @@ import { vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-vi.mock('../../api', () => ({ __esModule: true, default: { parseClientContact: vi.fn() } }));
+vi.mock('../../services/clientsApi', () => ({ __esModule: true, clientsApi: { parseClientContact: vi.fn() } }));
 
 import ClientFormFields from '../ClientFormFields';
 

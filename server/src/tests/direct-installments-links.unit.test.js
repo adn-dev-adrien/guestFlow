@@ -3,9 +3,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { ensureInstallmentLink, sendInstallmentRequest } = require('../utils/paymentRequestService');
-const { processPaidLink, retryPendingCancellations, applyPaidEffect } = require('../utils/paymentPollRunner');
-const { recordInstallmentPayment } = require('../utils/installmentPayment');
+const { ensureInstallmentLink, sendInstallmentRequest } = require('../domains/payments/utils/paymentRequestService');
+const { processPaidLink, retryPendingCancellations, applyPaidEffect } = require('../domains/payments/utils/paymentPollRunner');
+const { recordInstallmentPayment } = require('../domains/payments/utils/installmentPayment');
 const { createHarness, call, TODAY } = require('./directInstallmentsFixtures');
 
 function fakeProvider() {

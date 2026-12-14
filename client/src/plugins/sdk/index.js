@@ -3,7 +3,7 @@
 
 import { lazy } from 'react';
 
-export { default as api } from '../../api';
+export { api } from './coreApi';
 export { useAuth } from '../../hooks/useAuth';
 export { usePlugin } from '../../hooks/usePlugins';
 export { useAppDialogs, useToast } from '../../components/DialogProvider';

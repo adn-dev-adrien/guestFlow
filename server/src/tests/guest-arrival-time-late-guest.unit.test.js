@@ -5,11 +5,11 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, seed, stay, row } = require('./guestArrivalTimeFixture');
-const atc = require('../utils/arrivalTimeChange');
-const reservations = require('../models/reservationsModel');
-const stayClock = require('../models/stayClockModel');
-const { todayIso } = require('../utils/localDate');
-const { wallClockToDate } = require('../utils/stayWindow');
+const atc = require('../domains/reservations/utils/arrivalTimeChange');
+const reservations = require('../domains/reservations/models/reservationsModel');
+const stayClock = require('../domains/reservations/models/stayClockModel');
+const { todayIso } = require('../shared/localDate');
+const { wallClockToDate } = require('../domains/reservations/utils/stayWindow');
 
 seed();
 

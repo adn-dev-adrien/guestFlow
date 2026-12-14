@@ -25,7 +25,7 @@ WordPress will **not** call GuestFlow from the visitor's browser. A trusted
 caller is a confidential backend, not the public, so it can hold a secret API key.
 
 Today the entire GuestFlow API lives under `/api/*` and is **fail-closed behind a
-session guard** ([index.js:117-130](server/src/index.js#L117-L130)): every route except
+session guard** ([index.js:117-130](../../server/src/index.js#L117-L130)): every route except
 `/api/auth/*`, `/api/version`, and the public iCal export requires a logged-in admin
 session cookie. The SPA is the only consumer. There is **no API versioning** and **no
 machine-to-machine credential**.
@@ -34,7 +34,7 @@ We therefore need a **separate PUBLIC API surface**, distinct from the INTERNAL 
 API, with its own authentication (a dedicated API key), its own rate limiting, its own
 uniform error format, and a read-only posture except for the booking-request endpoint.
 
-The pricing engine ([utils/pricing.js](server/src/utils/pricing.js),
+The pricing engine ([utils/pricing.js](../../server/src/domains/pricing/utils/pricing.js),
 `calculateReservationQuote`) is the source of truth for money and **must be reused, never
 reimplemented**. Availability already consolidates platform blocks because iCal imports
 land in the `reservations` table as rows with `sourceType='ical'`; the existing
@@ -60,19 +60,19 @@ or **[CREATE]** (genuinely new logic).
 
 | # | Existing internal asset | File | Classification | Public counterpart |
 |---|---|---|---|---|
-| 1 | `calculateReservationQuote(db, …)` pricing engine | [pricing.js:829](server/src/utils/pricing.js#L829) | **[REUSE] as-is** | Backs `POST /public/v1/quote`. Never reimplemented. |
-| 2 | `POST /api/reservations/calculate-price` | [reservationsController.js:195](server/src/controllers/reservationsController.js#L195) | **[PUBLIC VARIANT] read-only** | `POST /public/v1/quote` — same engine, public input projection in, public quote projection out. |
-| 3 | `GET /api/properties` (list) | [propertiesController.js:17](server/src/controllers/propertiesController.js#L17) | **[PUBLIC VARIANT] read-only** | `GET /public/v1/properties` — public field projection only. |
-| 4 | `GET /api/properties/:id` (detail + pricingRules/icalSources/documents) | [propertiesController.js:21](server/src/controllers/propertiesController.js#L21) | **[PUBLIC VARIANT] read-only** | `GET /public/v1/properties/:id` — public projection; **strips** iCal URLs/tokens, internal tax config, sync state. |
-| 5 | `GET /api/options` + per-property applicability (`propertyIds`) | [optionsController.js:5](server/src/controllers/optionsController.js#L5) | **[PUBLIC VARIANT] read-only** | `GET /public/v1/properties/:id/options` — only options applicable to that property, public projection. |
-| 6 | `GET /api/reservations/occupied-dates/:propertyId` (reservations incl. `sourceType='ical'` platform blocks + closures) | [reservationsController.js:169](server/src/controllers/reservationsController.js#L169), [occupancy.js](server/src/utils/occupancy.js) | **[PUBLIC VARIANT] read-only** | `GET /public/v1/properties/:id/availability` — consolidated blocked dates, **no source attribution / no PII**. |
-| 7 | `GET /api/establishment-closures` | [establishmentClosuresController.js](server/src/controllers/establishmentClosuresController.js) | **[REUSE] internally** | Not exposed directly; folded into availability (#6). |
-| 8 | iCal sync (imports become `reservations` rows) | [routes/ical.js](server/src/routes/ical.js), [icalParser.js](server/src/utils/icalParser.js) | **[REUSE] internally** | Not exposed; platform blocks already visible via availability (#6). |
-| 9 | `POST /api/devis` (devis create, lifecycle draft→sent→accepted→converted) | [devisController.js:51](server/src/controllers/devisController.js#L51) | **[REUSE] internally** | Backs `POST /public/v1/booking-requests`: a booking request is persisted as a **draft devis** flagged `requestOrigin='public'`. |
-| 10 | `POST /api/reservations` (firm reservation create) | [reservationsController.js:257](server/src/controllers/reservationsController.js#L257) | **NOT exposed** | A public booking request must never create a confirmed reservation. Admin converts later via existing devis→reservation flow. |
-| 11 | Client create/lookup | [clientsController.js](server/src/controllers/clientsController.js) | **[REUSE] internally** | Booking request resolves/creates a client from the guest's contact details. |
-| 12 | Session auth guard + role guard | [index.js:117-130](server/src/index.js#L117-L130) | **[REUSE] untouched** | Public API mounts on a separate tree, never behind this guard. |
-| 13 | `apiLimiter` / `loginLimiter` | [rateLimiters.js](server/src/middleware/rateLimiters.js) | **[PUBLIC VARIANT]** | New `publicApiLimiter` + `bookingRequestLimiter` added to the same module. |
+| 1 | `calculateReservationQuote(db, …)` pricing engine | [pricing.js:829](../../server/src/domains/pricing/utils/pricing.js#L829) | **[REUSE] as-is** | Backs `POST /public/v1/quote`. Never reimplemented. |
+| 2 | `POST /api/reservations/calculate-price` | [reservationsController.js:195](../../server/src/domains/reservations/controllers/reservationsController.js#L195) | **[PUBLIC VARIANT] read-only** | `POST /public/v1/quote` — same engine, public input projection in, public quote projection out. |
+| 3 | `GET /api/properties` (list) | [propertiesController.js:17](../../server/src/domains/catalogue/controllers/propertiesController.js#L17) | **[PUBLIC VARIANT] read-only** | `GET /public/v1/properties` — public field projection only. |
+| 4 | `GET /api/properties/:id` (detail + pricingRules/icalSources/documents) | [propertiesController.js:21](../../server/src/domains/catalogue/controllers/propertiesController.js#L21) | **[PUBLIC VARIANT] read-only** | `GET /public/v1/properties/:id` — public projection; **strips** iCal URLs/tokens, internal tax config, sync state. |
+| 5 | `GET /api/options` + per-property applicability (`propertyIds`) | [optionsController.js:5](../../server/src/domains/catalogue/controllers/optionsController.js#L5) | **[PUBLIC VARIANT] read-only** | `GET /public/v1/properties/:id/options` — only options applicable to that property, public projection. |
+| 6 | `GET /api/reservations/occupied-dates/:propertyId` (reservations incl. `sourceType='ical'` platform blocks + closures) | [reservationsController.js:169](../../server/src/domains/reservations/controllers/reservationsController.js#L169), [occupancy.js](../../server/src/domains/reservations/utils/occupancy.js) | **[PUBLIC VARIANT] read-only** | `GET /public/v1/properties/:id/availability` — consolidated blocked dates, **no source attribution / no PII**. |
+| 7 | `GET /api/establishment-closures` | [establishmentClosuresController.js](../../server/src/domains/calendar/controllers/establishmentClosuresController.js) | **[REUSE] internally** | Not exposed directly; folded into availability (#6). |
+| 8 | iCal sync (imports become `reservations` rows) | [routes/ical.js](../../server/src/domains/calendar/routes/ical.js), [icalParser.js](../../server/src/domains/calendar/utils/icalParser.js) | **[REUSE] internally** | Not exposed; platform blocks already visible via availability (#6). |
+| 9 | `POST /api/devis` (devis create, lifecycle draft→sent→accepted→converted) | [devisController.js:51](../../server/src/domains/devis/controllers/devisController.js#L51) | **[REUSE] internally** | Backs `POST /public/v1/booking-requests`: a booking request is persisted as a **draft devis** flagged `requestOrigin='public'`. |
+| 10 | `POST /api/reservations` (firm reservation create) | [reservationsController.js:257](../../server/src/domains/reservations/controllers/reservationsController.js#L257) | **NOT exposed** | A public booking request must never create a confirmed reservation. Admin converts later via existing devis→reservation flow. |
+| 11 | Client create/lookup | [clientsController.js](../../server/src/domains/clients/controllers/clientsController.js) | **[REUSE] internally** | Booking request resolves/creates a client from the guest's contact details. |
+| 12 | Session auth guard + role guard | [index.js:117-130](../../server/src/index.js#L117-L130) | **[REUSE] untouched** | Public API mounts on a separate tree, never behind this guard. |
+| 13 | `apiLimiter` / `loginLimiter` | [rateLimiters.js](../../server/src/middleware/rateLimiters.js) | **[PUBLIC VARIANT]** | New `publicApiLimiter` + `bookingRequestLimiter` added to the same module. |
 
 ### Core functional rules
 
@@ -329,32 +329,32 @@ or **[CREATE]** (genuinely new logic).
 
 ### 4.1 Server side (`server/src/`)
 
-> **Current file map (2026-11-26).** The `/public/v1` tree is mounted by the `website-booking` plugin: the files named `server/src/plugins/website-booking/routes/*`, `server/src/plugins/website-booking/controllers/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/publicInputValidation.js` and `server/src/middleware/requirePublicApiKey.js` below live in `server/src/plugins/website-booking/{routes,controllers}/` and `server/src/plugins/website-booking/*.js`. `server/src/controllers/public/publicHttp.js`, `server/src/controllers/public/publicPaymentController.js` and the limiters (`server/src/middleware/rateLimiters.js`) stay in the core.
+> **Current file map (2026-11-26).** The `/public/v1` tree is mounted by the `website-booking` plugin: the files named `server/src/plugins/website-booking/routes/*`, `server/src/plugins/website-booking/controllers/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/publicInputValidation.js` and `server/src/middleware/requirePublicApiKey.js` below live in `server/src/plugins/website-booking/{routes,controllers}/` and `server/src/plugins/website-booking/*.js`. `server/src/middleware/publicHttp.js`, `server/src/domains/payments/controllers/public/publicPaymentController.js` and the limiters (`server/src/middleware/rateLimiters.js`) stay in the core.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | ~~`server/src/routes/public/index.js`~~ | C | Mounts the `/public/v1` sub-router; applies public API-key auth + `publicApiLimiter` to the whole tree. |
-| `server/src/routes/` | ~~`server/src/routes/public/properties.js`~~ | C | `GET /properties`, `GET /properties/:id`, `GET /properties/:id/options`, `GET /properties/:id/availability`. Thin: validate → controller → project. |
-| `server/src/routes/` | `server/src/plugins/website-booking/routes/quote.js` | C | `POST /quote`. Thin: validate → controller. |
-| `server/src/routes/` | ~~`server/src/routes/public/bookingRequests.js`~~ | C | `POST /booking-requests`. Thin: honeypot + `bookingRequestLimiter` → controller. |
-| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicCatalogController.js` | C | Orchestrates property list/detail/options/availability via existing models; applies public projections. |
-| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | C | Sanitizes input, calls `calculateReservationQuote`, returns public quote projection. **Reuses the engine, no price logic here.** |
-| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | C | Validates + honeypot, resolves/creates client by email, re-checks availability, creates a pending devis via the devis model. |
-| `server/src/models/` | `server/src/models/propertiesModel.js`, `server/src/models/optionsModel.js`, `server/src/models/reservationsModel.js` (occupied-dates), `server/src/models/devisModel.js`, `server/src/models/clientsModel.js`, `server/src/models/establishmentClosuresModel.js` | T/REUSE | Called as-is by the public controllers. `devisModel`/`reservationsModel` gain awareness of the new `requestOrigin` column. |
+| `server/src/domains/calendar/routes/` | ~~`server/src/routes/public/index.js`~~ | C | Mounts the `/public/v1` sub-router; applies public API-key auth + `publicApiLimiter` to the whole tree. |
+| `server/src/domains/calendar/routes/` | ~~`server/src/routes/public/properties.js`~~ | C | `GET /properties`, `GET /properties/:id`, `GET /properties/:id/options`, `GET /properties/:id/availability`. Thin: validate → controller → project. |
+| `server/src/domains/calendar/routes/` | `server/src/plugins/website-booking/routes/quote.js` | C | `POST /quote`. Thin: validate → controller. |
+| `server/src/domains/calendar/routes/` | ~~`server/src/routes/public/bookingRequests.js`~~ | C | `POST /booking-requests`. Thin: honeypot + `bookingRequestLimiter` → controller. |
+| `server/src/domains/catalogue/controllers/` | `server/src/plugins/website-booking/controllers/publicCatalogController.js` | C | Orchestrates property list/detail/options/availability via existing models; applies public projections. |
+| `server/src/domains/catalogue/controllers/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | C | Sanitizes input, calls `calculateReservationQuote`, returns public quote projection. **Reuses the engine, no price logic here.** |
+| `server/src/domains/catalogue/controllers/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | C | Validates + honeypot, resolves/creates client by email, re-checks availability, creates a pending devis via the devis model. |
+| `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js`, `server/src/domains/catalogue/models/optionsModel.js`, `server/src/domains/reservations/models/reservationsModel.js` (occupied-dates), `server/src/domains/devis/models/devisModel.js`, `server/src/domains/clients/models/clientsModel.js`, `server/src/domains/calendar/models/establishmentClosuresModel.js` | T/REUSE | Called as-is by the public controllers. `devisModel`/`reservationsModel` gain awareness of the new `requestOrigin` column. |
 | `server/src/middleware/` | `server/src/middleware/requirePublicApiKey.js` | C | Constant-time compare of `Authorization: Bearer`/`X-API-Key` against `PUBLIC_API_KEY`; 401 on miss. |
 | `server/src/middleware/` | `server/src/middleware/rateLimiters.js` | T | Add `publicApiLimiter` + `bookingRequestLimiter`. |
-| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | C | Pure functions: `toPublicProperty`, `toPublicPropertyDetail`, `toPublicOption`, `toPublicAvailability`, `toPublicQuote`. Unit-testable. |
-| `server/src/utils/` | `server/src/plugins/website-booking/publicInputValidation.js` | C | Pure validators for public query/body params (dates, counts, ids, email, phone). Unit-testable. |
-| `server/src/utils/` | `server/src/utils/pricing.js` | REUSE | **Untouched.** Called by `publicQuoteController` and indirectly by the devis create path. |
+| `server/src/domains/pricing/utils/` | `server/src/plugins/website-booking/publicProjections.js` | C | Pure functions: `toPublicProperty`, `toPublicPropertyDetail`, `toPublicOption`, `toPublicAvailability`, `toPublicQuote`. Unit-testable. |
+| `server/src/domains/pricing/utils/` | `server/src/plugins/website-booking/publicInputValidation.js` | C | Pure validators for public query/body params (dates, counts, ids, email, phone). Unit-testable. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | REUSE | **Untouched.** Called by `publicQuoteController` and indirectly by the devis create path. |
 | `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/nextAvailability.js` | C (2026-10-19) | Pure `findNextAvailableDate` + `stayRulesPredicate` (the engine's min/max stay and changeover days, through SDK 1.3.0 core modules `pricing` and `changeover`) — the availability payload's `nextAvailableDate` (§4.3). Test: `server/src/plugins/website-booking/tests/public-next-availability.unit.test.js`. |
-| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/publicInputValidation.js`, `server/src/utils/publicLabels.js` | T (2026-11-05) | Rule 23: the characters of a public name, `reason: 'nameInvalid'` and its sentence. |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/publicInputValidation.js`, `server/src/domains/devis/utils/publicLabels.js` | T (2026-11-05) | Rule 23: the characters of a public name, `reason: 'nameInvalid'` and its sentence. |
 | `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/publicInputValidation.js`, `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T (2026-11-03) | Rule 22: non-scalar counts and times refused, guest and message fields read as strings only, `_hp` and `termsVersion` judged by type. |
-| `server/src/controllers/public/` | `server/src/controllers/public/publicHttp.js` (`answerBodyRefusal`), `server/src/controllers/public/publicPaymentController.js`; `server/src/utils/bodyParserRefusal.js`, `server/src/utils/publicLabels.js`, `server/src/index.js` | T (2026-11-03) | Rule 22: the parser's refusal in the public envelope, language and return path read as strings only. |
-| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/publicInputValidation.js` + `server/src/utils/publicLabels.js` | T (2026-10-19) | Guest errors carry `reason`; `withFieldMessages` adds `labels(lang).fieldErrors` as `message` (§4.3 booking-requests). Test: `server/src/plugins/website-booking/tests/public-guest-field-errors.unit.test.js`. |
+| `server/src/domains/payments/controllers/public/` | `server/src/middleware/publicHttp.js` (`answerBodyRefusal`), `server/src/domains/payments/controllers/public/publicPaymentController.js`; `server/src/domains/settings/utils/bodyParserRefusal.js`, `server/src/domains/devis/utils/publicLabels.js`, `server/src/index.js` | T (2026-11-03) | Rule 22: the parser's refusal in the public envelope, language and return path read as strings only. |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/publicInputValidation.js` + `server/src/domains/devis/utils/publicLabels.js` | T (2026-10-19) | Guest errors carry `reason`; `withFieldMessages` adds `labels(lang).fieldErrors` as `message` (§4.3 booking-requests). Test: `server/src/plugins/website-booking/tests/public-guest-field-errors.unit.test.js`. |
 | `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/publicSelectableOptions.js` | C (2026-10-27) | The options a visitor may pick (applicable, not an offered default, client-visible, price ≥ 0): the catalogue lists them, the quote and the booking request accept only them (rule 14). |
 | `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/publicArrivalWindows.js`, controllers | T (2026-10-27) | `stayRuleBreach` + the quote's `maxNights`/`maxNightsBreached`/`changeoverBreached`/`stayRefusal`, `hasUnpricedNights`; arrival windows run `stayRulesPredicate`; the booking request refuses `MAX_NIGHTS`/`CHANGEOVER`, never edits an existing client and notes the typed identity (rules 12-13); duplicate lines refused by `validateStayInput` (rule 16). |
-| `server/src/utils/` | `server/src/utils/blockedDates.js`, `server/src/utils/publicLabels.js` | T (2026-10-27) | Reservations read one day wider so a neighbour's late check-out / early check-in counts (rule 15); `maxNights` + `changeover` refusals in FR/EN. |
-| `server/src/controllers/` | `server/src/controllers/optionsController.js`, `server/src/controllers/public/publicPaymentController.js` | T (2026-10-27) | Negative option price refused (rule 14); `pay` re-checks the stay rules (rule 12). |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/blockedDates.js`, `server/src/domains/devis/utils/publicLabels.js` | T (2026-10-27) | Reservations read one day wider so a neighbour's late check-out / early check-in counts (rule 15); `maxNights` + `changeover` refusals in FR/EN. |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/optionsController.js`, `server/src/domains/payments/controllers/public/publicPaymentController.js` | T (2026-10-27) | Negative option price refused (rule 14); `pay` re-checks the stay rules (rule 12). |
 | `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/publicInputValidation.js`, `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T (2026-10-27 spec review) | `maxLineQuantity` bounds a line by the stay (rule 17); `checkResourceApplicability` leaves the cot out (rule 18); the quote checks the capacity on the property row the engine read (rule 19). |
 | `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T (only if hold enabled) | Releases expired holds (see §8). |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: add `reservations.requestOrigin TEXT` (NULL); if hold enabled, add hold columns/table. |
@@ -362,7 +362,7 @@ or **[CREATE]** (genuinely new logic).
 
 **Notes:**
 - The public tree is mounted on a **separate path** (`/public/v1`), so the existing `/api`
-  session guard ([index.js:117-130](server/src/index.js#L117-L130)) is **not touched** and cannot
+  session guard ([index.js:117-130](../../server/src/index.js#L117-L130)) is **not touched** and cannot
   accidentally expose or block public routes. This is the safety crux of the no-break guarantee.
 - Public controllers **only read through existing models** and **only write through the existing
   devis create path**, so business rules (capacity, min-nights, pricing, tax) stay in one place.
@@ -471,7 +471,7 @@ HTTP codes used: `200`, `201`, `401 UNAUTHENTICATED`, `404 PROPERTY_NOT_FOUND`,
 - **Params:** path `id`.
 - **Applicability:** returns options **linked to the property** in `property_options` **plus global
   options** (those linked to no property at all = "Tous les logements"). This matches the pricing
-  engine's rule (`getApplicableOptions` in [utils/pricing.js](server/src/utils/pricing.js)); the model
+  engine's rule (`getApplicableOptions` in [utils/pricing.js](../../server/src/domains/pricing/utils/pricing.js)); the model
   must not use a plain `INNER JOIN property_options`, which would drop every global option. Covered by
   `server/src/tests/options-model-list-for-property.unit.test.js`. (Options carry a single base price — GuestFlow
   has no per-property option price; only `offered`-by-default varies per property, applied by the
@@ -546,7 +546,7 @@ HTTP codes used: `200`, `201`, `401 UNAUTHENTICATED`, `404 PROPERTY_NOT_FOUND`,
     even beyond `to`; `null` when there is none. Bookable = a free night from which some stay of free
     nights (up to 62) passes the property's stay rules as the pricing engine reads them: per-night
     minimum and maximum stay (`calculateBaseStayPrice`) and arrival/departure weekdays
-    (`server/src/utils/changeover.js`). An isolated free night under a 2-night minimum, or a Tuesday when
+    (`server/src/domains/reservations/utils/changeover.js`). An isolated free night under a 2-night minimum, or a Tuesday when
     arrivals are on Saturdays, is not one. The site uses it to offer « Prochaine
     disponibilité » when the two months it shows are all closed
     ([wp-booking-widget-redesign.md](wp-booking-widget-redesign.md) rule 30). Computed by
@@ -700,7 +700,7 @@ HTTP codes used: `200`, `201`, `401 UNAUTHENTICATED`, `404 PROPERTY_NOT_FOUND`,
                      "message": "Adresse e-mail incomplète." } ] } }
     ```
   - `OVER_CAPACITY` fires when `adults + children + teens > maxGuests` **or** `babies > maxBabies`
-    (server/src/utils/capacity.js — the same rule as the back-office, minus the force override).
+    (server/src/domains/reservations/utils/capacity.js — the same rule as the back-office, minus the force override).
     The age MIX never matters on its own: before 2026-08-14 a property with `maxChildren: 0` refused
     « 1 adulte + 1 enfant » outright.
 
@@ -711,7 +711,7 @@ HTTP codes used: `200`, `201`, `401 UNAUTHENTICATED`, `404 PROPERTY_NOT_FOUND`,
 **New column (required):**
 - `reservations.requestOrigin TEXT` — `NULL` for everything created today; `'public'` for rows
   created by `POST /public/v1/booking-requests`. Lets the admin filter/badge public-origin pending
-  devis. Idempotent migration in [database.js](server/src/database.js):
+  devis. Idempotent migration in [database.js](../../server/src/database.js):
   `ALTER TABLE reservations ADD COLUMN requestOrigin TEXT` (guarded by the existing
   "column exists?" helper). Default for existing rows: `NULL`. **No data loss/corruption risk** —
   additive nullable column.

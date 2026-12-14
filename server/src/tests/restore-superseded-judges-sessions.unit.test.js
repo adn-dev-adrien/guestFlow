@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay } = require('./datesTakenFixture');
-const reservationsController = require('../controllers/reservationsController');
+const reservationsController = require('../domains/reservations/controllers/reservationsController');
 
 const SLOT = { date: inDays(80), start: '10:00', end: '11:00' };
 

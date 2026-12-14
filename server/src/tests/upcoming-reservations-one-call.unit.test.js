@@ -2,9 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const upcomingModel = require('../models/upcomingReservationsModel');
-const { groupArrivalsByDay, frenchDayLabel } = require('../utils/upcomingArrivals');
-const { buildController } = require('../controllers/upcomingReservationsController');
+const upcomingModel = require('../domains/reservations/models/upcomingReservationsModel');
+const { groupArrivalsByDay, frenchDayLabel } = require('../domains/reservations/utils/upcomingArrivals');
+const { buildController } = require('../domains/reservations/controllers/upcomingReservationsController');
 
 // specs/planning/upcoming-reservations-cards.md rule 6 — « Réservations à venir » is ONE call: the server lists
 // the arrivals from today on, details each one and groups them by day, labelled and counted. The page

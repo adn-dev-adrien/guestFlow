@@ -8,15 +8,12 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import DialogProvider from '../DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getPaymentDeadlines: vi.fn(), snoozePaymentDeadline: vi.fn(), remindPaymentDeadline: vi.fn(), cancelReservation: vi.fn(),
-    getEmailTemplates: vi.fn(), previewEmail: vi.fn(), sendEmail: vi.fn(),
-  },
-}));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getPaymentDeadlines: vi.fn(), snoozePaymentDeadline: vi.fn(), remindPaymentDeadline: vi.fn() } }));
+vi.mock('../../services/emailsApi', () => ({ __esModule: true, emailsApi: { getEmailTemplates: vi.fn(), previewEmail: vi.fn(), sendEmail: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { cancelReservation: vi.fn() } }));
 
-import api from '../../api';
+import { dashboardApi } from '../../services/dashboardApi';
+import { emailsApi } from '../../services/emailsApi';
 import PaymentDeadlinesAlert from '../PaymentDeadlinesAlert';
 
 const ATTENTION = { key: 'payment-deadlines', severity: 'todo', count: 1, title: 'Échéances de paiement', detail: '1 en retard' };
@@ -32,7 +29,7 @@ const refusal = (code, message, status) => Object.assign(new Error(message), { e
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [ROW] });
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [ROW] });
 });
 
 async function clickRemind() {
@@ -41,35 +38,35 @@ async function clickRemind() {
 }
 
 test('rule 50 — « Relancer » refused as already paid: the toast shows and the card re-reads its rows', async () => {
-  api.remindPaymentDeadline.mockRejectedValue(refusal('LINK_ALREADY_PAID', PAID_BOOKED, 409));
+  dashboardApi.remindPaymentDeadline.mockRejectedValue(refusal('LINK_ALREADY_PAID', PAID_BOOKED, 409));
   await clickRemind();
   expect(await screen.findByText(PAID_BOOKED)).toBeInTheDocument();
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [] });
-  await waitFor(() => expect(api.getPaymentDeadlines).toHaveBeenCalledTimes(2));
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [] });
+  await waitFor(() => expect(dashboardApi.getPaymentDeadlines).toHaveBeenCalledTimes(2));
 });
 
 test('rule 50 — a request that left re-reads the rows too', async () => {
-  api.remindPaymentDeadline.mockResolvedValue({ sent: true });
+  dashboardApi.remindPaymentDeadline.mockResolvedValue({ sent: true });
   await clickRemind();
-  await waitFor(() => expect(api.getPaymentDeadlines).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(dashboardApi.getPaymentDeadlines).toHaveBeenCalledTimes(2));
 });
 
 test('rule 50 — another refusal re-reads nothing', async () => {
-  api.remindPaymentDeadline.mockRejectedValue(refusal('PROVIDER_UNREACHABLE', 'Prestataire de paiement injoignable : réessayer.', 502));
+  dashboardApi.remindPaymentDeadline.mockRejectedValue(refusal('PROVIDER_UNREACHABLE', 'Prestataire de paiement injoignable : réessayer.', 502));
   await clickRemind();
   expect(await screen.findByText('Prestataire de paiement injoignable : réessayer.')).toBeInTheDocument();
-  expect(api.getPaymentDeadlines).toHaveBeenCalledTimes(1);
+  expect(dashboardApi.getPaymentDeadlines).toHaveBeenCalledTimes(1);
 });
 
 test('rule 50 — the e-mail draft refused as already paid re-reads the rows', async () => {
-  api.getPaymentDeadlines.mockResolvedValue({ rows: [{ ...ROW, requestSent: false, remindByEmail: true, remindTemplateId: 31 }] });
-  api.getEmailTemplates.mockResolvedValue([{ id: 31, name: 'Relance acompte', enabled: 1 }]);
-  api.previewEmail.mockResolvedValue({ to: 'guest@example.test', subject: 'Votre acompte', body: 'Bonjour', missingVariables: [] });
-  api.sendEmail.mockRejectedValue(refusal('LINK_ALREADY_PAID', PAID_BOOKED, 409));
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [{ ...ROW, requestSent: false, remindByEmail: true, remindTemplateId: 31 }] });
+  emailsApi.getEmailTemplates.mockResolvedValue([{ id: 31, name: 'Relance acompte', enabled: 1 }]);
+  emailsApi.previewEmail.mockResolvedValue({ to: 'guest@example.test', subject: 'Votre acompte', body: 'Bonjour', missingVariables: [] });
+  emailsApi.sendEmail.mockRejectedValue(refusal('LINK_ALREADY_PAID', PAID_BOOKED, 409));
   const user = userEvent.setup();
   render(<DialogProvider><PaymentDeadlinesAlert attention={ATTENTION} /></DialogProvider>);
   await user.click(await screen.findByRole('button', { name: 'Envoyer la demande' }));
   await screen.findByDisplayValue('Votre acompte');
   await user.click(screen.getByRole('button', { name: /^Envoyer$/ }));
-  await waitFor(() => expect(api.getPaymentDeadlines).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(dashboardApi.getPaymentDeadlines).toHaveBeenCalledTimes(2));
 });

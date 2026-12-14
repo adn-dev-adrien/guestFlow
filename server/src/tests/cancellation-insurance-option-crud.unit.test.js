@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const Module = require('module');
 
-const optionsModel = require('../models/optionsModel');
+const optionsModel = require('../domains/catalogue/models/optionsModel');
 const { offerInsurance, withdrawInsurance } = require('./insuranceOfferFixture');
 
 // The insurance is offered while a plugin prices it (specs/plugins/plugins-phase-3b-neat.md rule 21); the
@@ -87,6 +87,7 @@ test('an unpriced insurance resolves to null — 0 % is not an offer', () => {
 function buildController(calls) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
+    if (this.filename !== require.resolve('../domains/catalogue/controllers/optionsController')) return origRequire.call(this, id);
     if (id === '../models/optionsModel') {
       return {
         create: (p) => { calls.push(['create', p]); return { id: 1 }; },
@@ -97,7 +98,7 @@ function buildController(calls) {
     return origRequire.call(this, id);
   };
   try {
-    const m = '../controllers/optionsController';
+    const m = '../domains/catalogue/controllers/optionsController';
     delete require.cache[require.resolve(m)];
     return require(m);
   } finally { Module.prototype.require = origRequire; }

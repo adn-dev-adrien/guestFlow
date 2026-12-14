@@ -2,8 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { create: createModel } = require('../models/pushSubscriptionsModel');
-const { applyPushChannelPrefsSchema } = require('../utils/pushChannelPrefsMigration');
+const { create: createModel } = require('../domains/emails/models/pushSubscriptionsModel');
 
 // specs/guest-app/pwa-push-notifications.md §5 — per-(user,device) subscriptions + per-user prefs (default ON).
 
@@ -20,12 +19,18 @@ function freshModel() {
       breakfast INTEGER NOT NULL DEFAULT 1,
       neat INTEGER NOT NULL DEFAULT 1
     );
+    CREATE TABLE user_push_channel_prefs (
+      userId INTEGER NOT NULL,
+      channel TEXT NOT NULL,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      PRIMARY KEY (userId, channel),
+      FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
+    );
   `);
   db.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, isActive INTEGER NOT NULL DEFAULT 1, isSupportAccount INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE user_roles (userId INTEGER NOT NULL, role TEXT NOT NULL);
     INSERT INTO users (id) VALUES (1), (2);
     INSERT INTO user_roles (userId, role) VALUES (1, 'admin'), (2, 'admin');`);
-  applyPushChannelPrefsSchema(db);
   return { db, model: createModel(db) };
 }
 

@@ -10,7 +10,8 @@ import theme from '../../../theme';
 import DialogProvider from '../../../components/DialogProvider';
 
 const { getResources, getResourceBookings } = vi.hoisted(() => ({ getResources: vi.fn(), getResourceBookings: vi.fn() }));
-vi.mock('../../../api', () => ({ __esModule: true, default: { getResources, getResourceBookings } }));
+vi.mock('../../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: { getResources } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { getResourceBookings } }));
 
 import ResourcePlanningPage from '../ResourcePlanningPage';
 

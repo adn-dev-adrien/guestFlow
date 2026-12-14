@@ -16,12 +16,16 @@
 
 const fs = require('fs');
 const path = require('path');
-const db = require('../src/database');
+const db = require('../src/db/bootstrap').bootstrap(require('../src/database'));
 const loader = require('../src/plugins/loader');
 const registry = require('../src/plugins/sdk/registry');
 const { listPlugins } = require('../src/plugins/sdk/testing');
-const pluginsModel = require('../src/models/pluginsModel');
-const { PLUGIN_CATALOG } = require('../src/constants/plugins');
+const pluginsModel = require('../src/domains/settings/models/pluginsModel');
+const { PLUGIN_CATALOG } = require('../src/plugins/hostSupport/plugins');
+const catalogueWrites = require('../src/domains/catalogue/models/seedPluginDataWritesModel');
+const clientWrites = require('../src/domains/clients/models/seedPluginDataWritesModel');
+const reservationWrites = require('../src/domains/reservations/models/seedPluginDataWritesModel');
+const seedPluginDataModel = require('../src/domains/reservations/models/seedPluginDataModel');
 
 const PLUGINS_DIR = path.join(__dirname, '..', 'src', 'plugins');
 const OUT = process.env.REMOVAL_SEED_OUT;
@@ -33,26 +37,20 @@ function addDays(days) {
 }
 
 function seedCore() {
-  const propertyId = db.prepare("INSERT INTO properties (name) VALUES ('Gîte du retrait')").run().lastInsertRowid;
-  const clientId = db.prepare("INSERT INTO clients (firstName, lastName, email) VALUES ('Camille', 'Retrait', 'camille.retrait@example.test')").run().lastInsertRowid;
-  const resourceId = db.prepare(`INSERT INTO resources (name, quantity, price, priceType, propertyId, isComplex)
-    VALUES ('Bain nordique', 1, 30, 'per_hour', ?, 1)`).run(propertyId).lastInsertRowid;
+  const propertyId = catalogueWrites.insertProperties(db).lastInsertRowid;
+  const clientId = clientWrites.insertClients(db).lastInsertRowid;
+  const resourceId = catalogueWrites.insertResources(db, propertyId).lastInsertRowid;
   const stay = (platform, offset) => {
     const startDate = addDays(offset);
-    const id = db.prepare(`INSERT INTO reservations (propertyId, clientId, startDate, endDate, adults, platform, kind, totalPrice, finalPrice,
-        depositAmount, depositDueDate, balanceAmount, balanceDueDate, reservationNumber)
-      VALUES (?, ?, ?, ?, 2, ?, 'reservation', 630, 630, 189, ?, 441, ?, ?)`)
-      .run(propertyId, clientId, startDate, addDays(offset + 3), platform, addDays(offset - 20), addDays(offset - 7), `RET-${platform}`).lastInsertRowid;
+    const id = reservationWrites.insertReservations(db, propertyId, clientId, startDate, addDays(offset + 3), platform, addDays(offset - 20), addDays(offset - 7), `RET-${platform}`).lastInsertRowid;
     return { id: Number(id), propertyId: Number(propertyId), clientId: Number(clientId), resourceId: Number(resourceId), startDate };
   };
   const stays = { direct: stay('direct', 30), platform: stay('booking', 60) };
   // A sent quote: the deposit reminder offers its open payment link (specs/plugins/plugin-removal-resilience.md rule 6).
   const quoteStart = addDays(90);
-  const quoteId = db.prepare(`INSERT INTO reservations (propertyId, clientId, startDate, endDate, adults, platform, kind, devisStatus, validUntil, totalPrice, finalPrice, depositAmount, balanceAmount)
-    VALUES (?, ?, ?, ?, 2, 'direct', 'devis', 'sent', ?, 600, 600, 180, 420)`).run(propertyId, clientId, quoteStart, addDays(93), addDays(20)).lastInsertRowid;
+  const quoteId = reservationWrites.insertReservations2(db, propertyId, clientId, quoteStart, addDays(93), addDays(20)).lastInsertRowid;
   const quote = { id: Number(quoteId), propertyId: Number(propertyId), clientId: Number(clientId) };
-  db.prepare(`INSERT INTO reservation_resources (reservationId, resourceId, quantity, unitPrice, billedUnits, priceType, totalPrice, sessions)
-    VALUES (?, ?, 1, 30, 1, 'per_hour', 30, ?)`).run(stays.direct.id, resourceId, JSON.stringify([{ date: stays.direct.startDate, startTime: '18:00', endTime: '19:00' }]));
+  reservationWrites.insertReservationResources(db, stays.direct.id, resourceId, JSON.stringify([{ date: stays.direct.startDate, startTime: '18:00', endTime: '19:00' }]));
   return { stays, quote };
 }
 
@@ -82,7 +80,7 @@ function countRows() {
   const counts = {};
   registry.all().forEach((record) => {
     const tables = (record.data && record.data.tables) || [];
-    counts[record.id] = Object.fromEntries(tables.map((t) => [t, db.prepare(`SELECT COUNT(*) AS n FROM "${t}"`).get().n]));
+    counts[record.id] = Object.fromEntries(tables.map((t) => [t, seedPluginDataModel.countValue(db, t).n]));
   });
   return counts;
 }

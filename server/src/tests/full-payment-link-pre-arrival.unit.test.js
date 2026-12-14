@@ -10,12 +10,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing');
-const { __test: { resolveAmountCents, resolveVatComponents } } = require('../controllers/paymentsController');
-const { storedLinkComponents } = require('../utils/storedLinkComponents');
-const { linkAmountCents } = require('../utils/ledgerLinks');
-const { processPaidLink } = require('../utils/paymentPollRunner');
-const { LINK_TITLES } = require('../utils/paymentRequestService');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { __test: { resolveAmountCents, resolveVatComponents } } = require('../domains/payments/controllers/paymentsController');
+const { storedLinkComponents } = require('../domains/reservations/utils/storedLinkComponents');
+const { linkAmountCents } = require('../domains/finance/utils/ledgerLinks');
+const { processPaidLink } = require('../domains/payments/utils/paymentPollRunner');
+const { LINK_TITLES } = require('../domains/payments/utils/paymentRequestService');
 
 const CLEANING = 20;
 

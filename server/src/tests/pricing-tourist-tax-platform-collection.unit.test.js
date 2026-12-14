@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 
 // Per-platform tourist-tax collection (spec rule X). Direct → owner always collects. Non-direct →
 // look up `ical_sources.collectsTouristTax` for this property + platformKey:

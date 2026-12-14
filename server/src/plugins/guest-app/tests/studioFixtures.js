@@ -20,7 +20,7 @@ async function startStudio({ subjects: only = null, api = {}, bath = Boolean(cre
   const db = freshDb();
   if (bath) {
     addResource(db, { id: BATH_ID, name: 'Bain nordique', lodgings: [] });
-    // The column is added by core utils/pricingSalesMigration.js, which this fixture database does not run.
+    // The column is added by core migrations/pricingSalesMigration.js, which this fixture database does not run.
     if (!db.prepare('PRAGMA table_info(resources)').all().some((c) => c.name === 'sellableExternally')) db.exec('ALTER TABLE resources ADD COLUMN sellableExternally INTEGER DEFAULT 0');
     db.prepare('UPDATE resources SET sellableExternally = 1 WHERE id = ?').run(BATH_ID);
   }

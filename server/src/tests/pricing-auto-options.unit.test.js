@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const pricingUtils = require('../utils/pricing');
+const pricingUtils = require('../domains/pricing/utils/pricing');
 
 const {
   computeTouristTaxBreakdown,

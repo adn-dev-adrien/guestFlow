@@ -16,7 +16,7 @@ const db = buildVatGoldenDb();
 const { create: createAccountingModel } = require('../accountingModel');
 const { buildRows } = require('../accountingExport');
 const { createAccountSettings } = require('../settings');
-const vatRegimeModel = require('../../../models/vatRegimeModel');
+const vatRegimeModel = require('../../../domains/finance/models/vatRegimeModel');
 
 const COL = { compte: 6, debit: 7, credit: 8, libelle: 5 };
 const NOT_SUBJECT = Number(db.prepare("INSERT INTO vat_periods (regime, rate, legalMention, basis) VALUES ('not_subject', 0, 'art_293_b', 'all')").run().lastInsertRowid);

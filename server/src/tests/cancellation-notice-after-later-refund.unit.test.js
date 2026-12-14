@@ -9,10 +9,10 @@ const assert = require('node:assert/strict');
 const {
   db, respond, rowOf, mark, ADMIN, WITH_ACOMPTE, D, S, C, fiche, refund, register,
 } = require('./moneyLedgerFixture');
-const cancellationController = require('../controllers/reservationCancellationController');
-const { sendReservationTemplateEmail } = require('../utils/reservationEmailSender');
-const { cancellationKeptForEmail } = require('../utils/cancellationKeptForEmail');
-const { emailAmount } = require('../utils/emailMoney');
+const cancellationController = require('../domains/reservations/controllers/reservationCancellationController');
+const { sendReservationTemplateEmail } = require('../domains/reservations/utils/reservationEmailSender');
+const { cancellationKeptForEmail } = require('../domains/emails/utils/cancellationKeptForEmail');
+const { emailAmount } = require('../domains/emails/utils/emailMoney');
 
 const cents = (euros) => Math.round(Number(euros) * 100);
 
@@ -28,9 +28,9 @@ async function noticeOf(id) {
   const sent = [];
   const result = await sendReservationTemplateEmail({
     database: db,
-    templatesModel: require('../models/emailTemplatesModel'),
-    logModel: require('../models/emailLogModel'),
-    settingsModel: require('../models/settingsModel'),
+    templatesModel: require('../domains/emails/models/emailTemplatesModel'),
+    logModel: require('../domains/emails/models/emailLogModel'),
+    settingsModel: require('../domains/settings/models/settingsModel'),
     emailServiceFactory: () => ({ send: async (message) => { sent.push(message.text); } }),
     reservationId: id,
     stableKey: 'cancellation_notice',

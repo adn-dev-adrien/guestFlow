@@ -13,14 +13,18 @@ import { item, proposed, done, COUNTS, BULK } from './reconciliationFixtures';
 
 const navigate = vi.fn();
 vi.mock('react-router', async (importOriginal) => ({ ...(await importOriginal()), useNavigate: () => navigate }));
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
-    getReconciliation: vi.fn(), readReconciliation: vi.fn(), confirmReconciliation: vi.fn(), discardReconciliation: vi.fn(),
-    undoReconciliation: vi.fn(), setReconciliationOutside: vi.fn(), getReconciliationCandidates: vi.fn(),
+vi.mock('../../../services/paymentsApi', () => ({
+  __esModule: true, paymentsApi: {
+    getReconciliation: vi.fn(),
+    readReconciliation: vi.fn(),
+    confirmReconciliation: vi.fn(),
+    discardReconciliation: vi.fn(),
+    undoReconciliation: vi.fn(),
+    setReconciliationOutside: vi.fn(),
+    getReconciliationCandidates: vi.fn(),
   },
 }));
-import api from '../../../api';
+import { paymentsApi } from '../../../services/paymentsApi';
 
 const payload = (items) => ({
   // date-literal-ok: fixture data drawn as given; nothing compares it with today
@@ -38,7 +42,7 @@ const LOOSE = item({
 const renderPage = () => render(<MemoryRouter><DialogProvider><ReconciliationPage /></DialogProvider></MemoryRouter>);
 const rowOf = (name) => screen.getByRole('link', { name });
 
-beforeEach(() => { vi.clearAllMocks(); window.innerWidth = 1280; api.getReconciliation.mockResolvedValue(payload([STAY, PASSAGE, LOOSE])); });
+beforeEach(() => { vi.clearAllMocks(); window.innerWidth = 1280; paymentsApi.getReconciliation.mockResolvedValue(payload([STAY, PASSAGE, LOOSE])); });
 
 test('rule 10 — a click on a row navigates to the path the server named, a stay and a passage alike', async () => {
   renderPage();
@@ -60,18 +64,18 @@ test('rule 10 — Enter and Space on a focused row open it', async () => {
 
 test('rule 10 — a click on « Confirmer » confirms and never opens the fiche', async () => {
   const proposal = proposed({ key: 'prop', clientHeading: 'Luca Rossi', reservation: reservation({ opens: '/reservations/7', number: '1234567890' }) });
-  api.getReconciliation.mockResolvedValue(payload([proposal]));
-  api.confirmReconciliation.mockResolvedValue({ ok: true });
+  paymentsApi.getReconciliation.mockResolvedValue(payload([proposal]));
+  paymentsApi.confirmReconciliation.mockResolvedValue({ ok: true });
   renderPage();
   const row = await screen.findByRole('link', { name: 'Ouvrir Luca Rossi' });
   fireEvent.click(within(row).getByRole('button', { name: 'Confirmer' }));
-  await waitFor(() => expect(api.confirmReconciliation).toHaveBeenCalled());
+  await waitFor(() => expect(paymentsApi.confirmReconciliation).toHaveBeenCalled());
   expect(navigate).not.toHaveBeenCalled();
 });
 
 test('rule 10 — a click that lands on the actions zone (a disabled button lets it through) never opens the fiche', async () => {
   const proposal = proposed({ key: 'prop', clientHeading: 'Luca Rossi', reservation: reservation({ opens: '/reservations/7', number: '1234567890' }) });
-  api.getReconciliation.mockResolvedValue(payload([proposal]));
+  paymentsApi.getReconciliation.mockResolvedValue(payload([proposal]));
   renderPage();
   const row = await screen.findByRole('link', { name: 'Ouvrir Luca Rossi' });
   fireEvent.click(row.querySelector('[data-row-actions]'));
@@ -97,7 +101,7 @@ test('rule 12 — « N° » is the first column: the server\'s number, « — »
 });
 
 test('rule 11 — « Ouvrir la fiche » is no longer drawn on any row', async () => {
-  api.getReconciliation.mockResolvedValue(payload([STAY, { ...PASSAGE, isGap: true }]));
+  paymentsApi.getReconciliation.mockResolvedValue(payload([STAY, { ...PASSAGE, isGap: true }]));
   renderPage();
   await screen.findByRole('link', { name: 'Ouvrir Luca Rossi' });
   expect(screen.queryByRole('button', { name: 'Ouvrir la fiche' })).toBeNull();

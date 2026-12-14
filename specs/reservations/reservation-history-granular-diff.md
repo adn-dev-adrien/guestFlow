@@ -14,7 +14,7 @@
 
 Every reservation edit writes a labeled diff into `reservation_history` (`utils/reservationAudit.js` →
 `computeAuditChanges`), rendered in the « Historique des modifications » card of
-[ReservationPage.jsx:2922-2990](client/src/pages/ReservationPage.jsx#L2922-L2990).
+[ReservationPage.jsx:2922-2990](../../client/src/pages/ReservationPage.jsx#L2922-L2990).
 
 The stored diff *is* already limited to the fields that changed, but three things make an entry hard
 to read:
@@ -112,19 +112,19 @@ JJ/MM/AAAA — and several changes in the same edit are listed one under the oth
 
 ## 4. Architecture
 
-> Fat backend: the whole diff expansion + French formatting happens in `server/src/utils/reservationAudit.js`.
+> Fat backend: the whole diff expansion + French formatting happens in `server/src/domains/reservations/utils/reservationAudit.js`.
 > The client component prints strings and applies colors — no parsing, no formatting, no business rule.
 
 ### 4.1 Server side (`server/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/reservationAudit.js` | T | Replaces `enrichHistoryChanges` with `buildHistoryRows(changes, ctx)`: per-field value formatting, signature line-by-line expansion, derived/main split. Adds `HISTORY_FIELD_FORMATS`, `DERIVED_HISTORY_FIELDS`, `parseSignature`, `diffSignatureLines`, `formatHistoryFieldValue`. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `getHistory` builds the naming context (options, resources, **properties, clients**) and returns `{ id, eventType, createdAt, changes, derived }`. |
-| `server/src/models/` | `server/src/models/devisModel.js` | T | Same call-site update in `getHistory` (shares the table + util). |
-| `server/src/models/` | `server/src/models/historyNamesModel.js` | C | `buildHistoryNameContext(db)` — the four id → name maps (options, resources, properties, clients) both `getHistory` need. |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | — | Unchanged (the iCal lock row already ships `from`/`to` as text). |
-| `server/src/routes/` | `server/src/routes/reservations.js` | — | Unchanged. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationAudit.js` | T | Replaces `enrichHistoryChanges` with `buildHistoryRows(changes, ctx)`: per-field value formatting, signature line-by-line expansion, derived/main split. Adds `HISTORY_FIELD_FORMATS`, `DERIVED_HISTORY_FIELDS`, `parseSignature`, `diffSignatureLines`, `formatHistoryFieldValue`. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `getHistory` builds the naming context (options, resources, **properties, clients**) and returns `{ id, eventType, createdAt, changes, derived }`. |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | Same call-site update in `getHistory` (shares the table + util). |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/historyNamesModel.js` | C | `buildHistoryNameContext(db)` — the four id → name maps (options, resources, properties, clients) both `getHistory` need. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | — | Unchanged (the iCal lock row already ships `from`/`to` as text). |
+| `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js` | — | Unchanged. |
 | `server/src/database.js` | — | — | No schema change. |
 
 `buildHistoryRows` stays a pure function (no DB access): the model injects the name maps.
@@ -149,7 +149,7 @@ Row shape returned to the client:
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Drops the inline history markup + `formatHistoryValue`; renders `<ReservationHistoryPanel>` with the loaded entries. |
 | `client/src/components/reservation/` | `client/src/components/HistoryPanel.jsx` | C | The whole « Historique des modifications » card: toggle button, loading/empty states, entry cards, group headings, `+`/`−`/`→` rows, « Recalculs » block. |
 | `client/src/hooks/` | — | — | (none) |
-| `client/src/api.js` | — | — | Unchanged endpoint. |
+| `client/src/services/reservationsApi.js` | — | — | Unchanged endpoint. |
 
 **Component reuse declaration:**
 

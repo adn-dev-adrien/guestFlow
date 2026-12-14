@@ -8,9 +8,9 @@ const assert = require('node:assert/strict');
 const { buildVatGoldenDb } = require('./vatRegimeGoldenFixture');
 
 const db = buildVatGoldenDb();
-const { calculateReservationQuote } = require('../utils/pricing');
-const { buildReservationEngineInput } = require('../utils/reservationEngineInput');
-const vatRegimeModel = require('../models/vatRegimeModel');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { buildReservationEngineInput } = require('../domains/reservations/utils/reservationEngineInput');
+const vatRegimeModel = require('../domains/finance/models/vatRegimeModel');
 
 const quote = (id) => calculateReservationQuote(buildReservationEngineInput(db, db.prepare('SELECT * FROM reservations WHERE id = ?').get(id)));
 

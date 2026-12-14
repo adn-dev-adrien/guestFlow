@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./ficheFixture');
-const standaloneSales = require('../../../utils/standaloneSales');
+const standaloneSales = require('../../../domains/payments/utils/standaloneSales');
 
 const { DAY } = f;
 const optionRef = (id) => `option:${id}`;

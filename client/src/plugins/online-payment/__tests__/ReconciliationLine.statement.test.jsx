@@ -7,14 +7,13 @@ import { vi } from 'vitest';
 import DialogProvider from '../../../components/DialogProvider';
 import ReconciliationLine from '../ReconciliationLine';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../../services/paymentsApi', () => ({
+  __esModule: true, paymentsApi: {
     retryMollieStatement: vi.fn(),
     mollieStatementUrl: (id) => `/api/payments/reconciliation/mollie-statements/${id}.pdf`,
   },
 }));
-import api from '../../../api';
+import { paymentsApi } from '../../../services/paymentsApi';
 
 const bank = (statement) => ({
   // date-literal-ok: fixture data drawn as given; nothing compares it with today
@@ -54,11 +53,11 @@ test('rule 11: a credit without a statement shows nothing', () => {
 });
 
 test('rule 10: a mismatch names the gap and offers « Réessayer »; the new state replaces the chip', async () => {
-  api.retryMollieStatement.mockResolvedValue({ statement: { state: 'attached', error: null, attachedAt: null, gapCents: null } });
+  paymentsApi.retryMollieStatement.mockResolvedValue({ statement: { state: 'attached', error: null, attachedAt: null, gapCents: null } });
   draw({ state: 'mismatch', error: 'Le relevé totalise 80,00 €, le virement 79,99 €.', attachedAt: null, gapCents: 1 });
   expect(screen.getByText(/À revoir : écart de 0,01\s*€/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
-  expect(api.retryMollieStatement).toHaveBeenCalledWith('c1');
+  expect(paymentsApi.retryMollieStatement).toHaveBeenCalledWith('c1');
   await waitFor(() => expect(screen.getByText('Relevé joint')).toBeInTheDocument());
   expect(screen.queryByRole('button', { name: 'Réessayer' })).not.toBeInTheDocument();
 });
@@ -73,7 +72,7 @@ test('rule 10: failed and reauth offer « Réessayer »; reauth says « Reconnec
 });
 
 test('rule 10: a retry that fails says so in a toast and leaves the line as it was', async () => {
-  api.retryMollieStatement.mockRejectedValue(new Error('Qonto injoignable'));
+  paymentsApi.retryMollieStatement.mockRejectedValue(new Error('Qonto injoignable'));
   draw({ state: 'failed', error: 'HTTP 500', attachedAt: null, gapCents: null });
   await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
   expect(await screen.findByText('Qonto injoignable')).toBeInTheDocument();
@@ -81,7 +80,7 @@ test('rule 10: a retry that fails says so in a toast and leaves the line as it w
 });
 
 test('rule 10: the state of a retry gives way to the page\'s own once the page brings a new one', async () => {
-  api.retryMollieStatement.mockResolvedValue({ statement: { state: 'pending', error: null, attachedAt: null, gapCents: null } });
+  paymentsApi.retryMollieStatement.mockResolvedValue({ statement: { state: 'pending', error: null, attachedAt: null, gapCents: null } });
   const view = draw({ state: 'failed', error: 'HTTP 500', attachedAt: null, gapCents: null });
   await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
   await waitFor(() => expect(screen.getByText('Relevé en attente')).toBeInTheDocument());

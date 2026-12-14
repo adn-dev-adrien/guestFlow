@@ -12,7 +12,7 @@ const fx = require('./guestArrivalFixtures');
 const {
   db, flush, openArrival, row,
 } = fx;
-const extraSale = require('../../../utils/extraSale');
+const extraSale = require('../../../domains/pricing/utils/extraSale');
 
 const BATH = fx.addBath({ id: 77, price: 30 });
 db.prepare("UPDATE resources SET hourlyEveningStart = '19:00', hourlyEveningRate = 40, heatUpMinutes = 0 WHERE id = ?").run(BATH);

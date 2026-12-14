@@ -24,7 +24,7 @@ const REPO = resolve(HERE, '..', '..', '..'); // <repo>/.claude/skills/<skill>/ 
 const require = createRequire(pathToFileURL(join(REPO, 'server', 'src', 'index.js')));
 const { validateRecipe } = require(join(REPO, 'server/src/plugins/tariff-recipes/store.js'));
 const { buildYearPlan, materializeClosures } = require(join(REPO, 'server/src/plugins/tariff-recipes/seasonPlan.js'));
-const { grossFromNet } = require(join(REPO, 'server/src/utils/pricing.js'));
+const { grossFromNet } = require(join(REPO, 'server/src/domains/pricing/utils/pricing.js'));
 
 const [inputsPath, recipePath, outPath] = process.argv.slice(2);
 if (!inputsPath || !recipePath || !outPath) {

@@ -8,9 +8,9 @@ const assert = require('node:assert/strict');
 const express = require('express');
 
 const db = require('../database');
-const calendarModel = require('../models/calendarModel');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const calendarModel = require('../domains/calendar/models/calendarModel');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 const TODAY = todayIso();
 const day = (offset) => addDaysToIsoDate(TODAY, offset);
@@ -60,7 +60,7 @@ test('rule 37 — a change on another logement leaves a logement\'s stamp alone'
 
 const app = express();
 app.use((req, _res, next) => { req.user = { id: 1, roles: ['admin'] }; next(); });
-app.use('/api/calendar', require('../routes/calendar'));
+app.use('/api/calendar', require('../domains/calendar/routes/calendar'));
 let server;
 let base;
 test.before(async () => {

@@ -6,18 +6,15 @@ const assert = require('node:assert/strict');
 
 const { freshDb, seedProperty, seedClient, seedReservation, settingsStub, mailer } = require('./guestEmailSequenceFixtures');
 const { call } = require('./emailTextsFixture');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const emailLogModel = require('../models/emailLogModel');
-const emailPreferencesModel = require('../models/emailPreferencesModel');
-const guestEmailSendsModel = require('../models/guestEmailSendsModel');
-const { buildController: buildEmails } = require('../controllers/emailsController');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const emailLogModel = require('../domains/emails/models/emailLogModel');
+const emailPreferencesModel = require('../domains/emails/models/emailPreferencesModel');
+const guestEmailSendsModel = require('../domains/emails/models/guestEmailSendsModel');
+const { buildController: buildEmails } = require('../domains/emails/controllers/emailsController');
 
 function setup(emailLanguage) {
   const db = freshDb();
   db.prepare('INSERT INTO app_settings (id) VALUES (1)').run();
-  db.exec("ALTER TABLE clients ADD COLUMN emailLanguage TEXT NOT NULL DEFAULT 'fr'");
-  db.exec('ALTER TABLE email_templates ADD COLUMN subjectEn TEXT');
-  db.exec('ALTER TABLE email_templates ADD COLUMN bodyEn TEXT');
   seedProperty(db, { id: 1, name: 'Le Gîte', nameArticle: 'au', nameArticleConfirmed: 1 });
   seedClient(db, { id: 1, email: 'ada@example.com', emailLanguage });
   const reservationId = seedReservation(db, { startDate: '2099-07-10', endDate: '2099-07-14' });

@@ -7,7 +7,7 @@ const {
 } = require('./reconciliationFixture');
 const { up, upV8 } = require('../reconciliation/schema');
 const { createBankTransactionsModel } = require('../reconciliation/bankTransactionsModel');
-const { buildQontoClient } = require('../../../utils/qonto/qontoClient');
+const { buildQontoClient } = require('../../../domains/payments/utils/qonto/qontoClient');
 const { createQontoInvoiceIssuer } = require('../invoiceIssuer');
 
 const UUID = '3f2b8c1e-5d4a-4e7b-9a10-0c6d2f8e1b77';

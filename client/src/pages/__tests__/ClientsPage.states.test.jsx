@@ -11,9 +11,8 @@ import { MemoryRouter } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/clientsApi', () => ({
+  __esModule: true, clientsApi: {
     getClients: vi.fn(),
     getClientsDirectory: vi.fn(),
     getClientDeleteImpact: vi.fn(),
@@ -31,7 +30,7 @@ vi.mock('../../components/DialogProvider', () => ({
   useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }),
 }));
 
-import api from '../../api';
+import { clientsApi } from '../../services/clientsApi';
 import ClientsPage from '../ClientsPage';
 import { directoryPayload } from './clientsDirectoryFixtures';
 
@@ -50,7 +49,7 @@ beforeEach(() => {
 });
 
 test('a failed clients list shows the retryable ErrorAlert (not a silent empty table)', async () => {
-  api.getClientsDirectory.mockRejectedValue(new Error('boom'));
+  clientsApi.getClientsDirectory.mockRejectedValue(new Error('boom'));
   renderPage();
   expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
   // The empty-table copy must NOT be what the operator sees on a failure.
@@ -58,7 +57,7 @@ test('a failed clients list shows the retryable ErrorAlert (not a silent empty t
 });
 
 test('an empty clients list shows the empty state, not an error', async () => {
-  api.getClientsDirectory.mockResolvedValue(directoryPayload());
+  clientsApi.getClientsDirectory.mockResolvedValue(directoryPayload());
   renderPage();
   expect(await screen.findByText('Aucune arrivée prévue.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Réessayer' })).not.toBeInTheDocument();
@@ -67,7 +66,7 @@ test('an empty clients list shows the empty state, not an error', async () => {
 // specs/design-system/ds-components.md rule 25 — the button speaks French: « Nettoyer les clients », not « Cleanup clients ».
 // Since the amendment of 2026-10-28 (rule 19) it lives in the « Sans séjour » view.
 test('the cleanup button is labelled in French', async () => {
-  api.getClientsDirectory.mockResolvedValue(directoryPayload({ view: 'none', orphanCount: 2 }));
+  clientsApi.getClientsDirectory.mockResolvedValue(directoryPayload({ view: 'none', orphanCount: 2 }));
   render(
     <MemoryRouter initialEntries={['/clients?vue=sans-sejour']}>
       <ThemeProvider theme={theme}>

@@ -8,12 +8,12 @@ const assert = require('node:assert/strict');
 const {
   db, respond, ADMIN, TODAY, NO_ACOMPTE, WITH_ACOMPTE, PLATFORM, S, fiche, pay,
 } = require('./moneyLedgerFixture');
-const installmentsController = require('../controllers/installmentsController');
-const touristTaxReportModel = require('../models/touristTaxReportModel');
-const reportController = require('../controllers/touristTaxReportController');
-const financeController = require('../controllers/financeController');
-const { CORE_SUMMARIES, PINNABLE_KEYS, buildAttention } = require('../utils/dashboardAttention');
-const { coreAttentionSources } = require('../routes/dashboard');
+const installmentsController = require('../domains/payments/controllers/installmentsController');
+const touristTaxReportModel = require('../domains/pricing/models/touristTaxReportModel');
+const reportController = require('../domains/pricing/controllers/touristTaxReportController');
+const financeController = require('../domains/finance/controllers/financeController');
+const { CORE_SUMMARIES, PINNABLE_KEYS, buildAttention } = require('../domains/dashboard/utils/dashboardAttention');
+const { coreAttentionSources } = require('../domains/dashboard/routes/dashboard');
 
 const pad2 = (n) => String(n).padStart(2, '0');
 // Each test owns a pair of months of its own (the fixture refuses a stay more than five years ahead), so two stays never fight for the same logement and dates.

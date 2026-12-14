@@ -6,12 +6,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getAmountsToUpdate: vi.fn(), markAmountsToUpdateDone: vi.fn() },
-}));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getAmountsToUpdate: vi.fn(), markAmountsToUpdateDone: vi.fn() } }));
 
-import api from '../../api';
+import { dashboardApi } from '../../services/dashboardApi';
 import AmountsToUpdateAlert from '../AmountsToUpdateAlert';
 
 const ATTENTION = { key: 'amounts-to-update', severity: 'todo', count: 2, title: 'Montants à mettre à jour', detail: '2 séjours aux dates modifiées' };
@@ -25,8 +22,8 @@ const OTHER = { ...ITEM, reservationId: 91, clientName: 'Ana Test', platform: 'G
 const renderCard = () => render(<MemoryRouter><AmountsToUpdateAlert attention={ATTENTION} /></MemoryRouter>);
 
 beforeEach(() => {
-  api.getAmountsToUpdate.mockReset().mockResolvedValue({ items: [ITEM, OTHER] });
-  api.markAmountsToUpdateDone.mockReset().mockResolvedValue({ ok: true });
+  dashboardApi.getAmountsToUpdate.mockReset().mockResolvedValue({ items: [ITEM, OTHER] });
+  dashboardApi.markAmountsToUpdateDone.mockReset().mockResolvedValue({ ok: true });
 });
 
 test('one row per stay: client · logement, and the platform button only where a link exists', async () => {
@@ -45,12 +42,12 @@ test('« Montants à jour » posts for that stay and removes its row at once', a
   await screen.findByText('Camille Sierra · La Granja');
   await userEvent.click(screen.getAllByRole('button', { name: 'Montants à jour' })[0]);
   expect(screen.queryByText('Camille Sierra · La Granja')).toBeNull();
-  await waitFor(() => expect(api.markAmountsToUpdateDone).toHaveBeenCalledWith(90));
+  await waitFor(() => expect(dashboardApi.markAmountsToUpdateDone).toHaveBeenCalledWith(90));
   expect(screen.getByText('Ana Test · La Granja')).toBeInTheDocument();
 });
 
 test('a refusal puts the row back', async () => {
-  api.markAmountsToUpdateDone.mockRejectedValueOnce(new Error('nope'));
+  dashboardApi.markAmountsToUpdateDone.mockRejectedValueOnce(new Error('nope'));
   renderCard();
   await screen.findByText('Camille Sierra · La Granja');
   await userEvent.click(screen.getAllByRole('button', { name: 'Montants à jour' })[0]);
@@ -58,8 +55,8 @@ test('a refusal puts the row back', async () => {
 });
 
 test('nothing to update draws nothing', async () => {
-  api.getAmountsToUpdate.mockResolvedValue({ items: [] });
+  dashboardApi.getAmountsToUpdate.mockResolvedValue({ items: [] });
   const { container } = renderCard();
-  await waitFor(() => expect(api.getAmountsToUpdate).toHaveBeenCalled());
+  await waitFor(() => expect(dashboardApi.getAmountsToUpdate).toHaveBeenCalled());
   expect(container).toBeEmptyDOMElement();
 });

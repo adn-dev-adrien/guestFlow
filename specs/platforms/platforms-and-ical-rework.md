@@ -139,13 +139,13 @@ calendar everywhere), an **optional "URL iCal"** (empty → no sync, manual), a 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent `ALTER TABLE platforms ADD COLUMN color TEXT`; make `ical_sources.url` effectively optional (the column is `NOT NULL` today → migrate to allow `''`/NULL, or just store `''`). |
-| `server/src/models/` | `server/src/models/platformsModel.js` | T | `getColor(name)` / `setColor(name, hex)` (upsert), `colorMap()` (key→resolved colour for the calendar), `listForProperty(propertyId)` (merged rows: every platform + this property's source config + global colour). |
-| `server/src/models/` | `server/src/models/propertyIcalModel.js` | T | `resolveSourceInput`: URL optional (empty allowed) + `disabled` flag. `createSource`/`updateSource`: accept empty URL + `disabled`; an upsert-by-platform path for "configure on demand". `syncSource` / `syncAllForProperty`: **skip** empty-URL sources (no fetch, status left blank). Colour no longer authoritative here (reads `platforms.color`). `disabledPlatformLabels(propertyId)` → the property's disabled platform labels. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `list({ propertyId })` **excludes** reservations whose platform is disabled for that property (display filter only). **`getOccupiedReservations` / availability checks are UNCHANGED** — a disabled platform's bookings still block dates (no double-booking). |
-| `server/src/controllers/` | `server/src/controllers/propertyIcalController.js` | T | A `GET …/platforms` (merged list for the property) + a colour-set endpoint; keep CRUD. |
-| `server/src/controllers/` | `server/src/controllers/platformsController.js` / `propertiesController` | T | `platform-colors` reads `platforms.color`; add platform-colour set route. |
-| `server/src/routes/` | `server/src/routes/properties.js` / `server/src/routes/platforms.js` | T | `GET /properties/:id/platforms` (merged), `PUT /platforms/:key/color` (global colour), reuse iCal source CRUD for url/tax. |
-| `server/src/utils/` | `server/src/utils/pricing.js` etc. | — | `collectsTouristTax` lookup unchanged (per-property source; default 1 when absent). |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/platformsModel.js` | T | `getColor(name)` / `setColor(name, hex)` (upsert), `colorMap()` (key→resolved colour for the calendar), `listForProperty(propertyId)` (merged rows: every platform + this property's source config + global colour). |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/propertyIcalModel.js` | T | `resolveSourceInput`: URL optional (empty allowed) + `disabled` flag. `createSource`/`updateSource`: accept empty URL + `disabled`; an upsert-by-platform path for "configure on demand". `syncSource` / `syncAllForProperty`: **skip** empty-URL sources (no fetch, status left blank). Colour no longer authoritative here (reads `platforms.color`). `disabledPlatformLabels(propertyId)` → the property's disabled platform labels. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `list({ propertyId })` **excludes** reservations whose platform is disabled for that property (display filter only). **`getOccupiedReservations` / availability checks are UNCHANGED** — a disabled platform's bookings still block dates (no double-booking). |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/propertyIcalController.js` | T | A `GET …/platforms` (merged list for the property) + a colour-set endpoint; keep CRUD. |
+| `server/src/domains/calendar/controllers/` | `server/src/domains/calendar/controllers/platformsController.js` / `propertiesController` | T | `platform-colors` reads `platforms.color`; add platform-colour set route. |
+| `server/src/domains/catalogue/routes/` | `server/src/domains/catalogue/routes/properties.js` / `server/src/domains/calendar/routes/platforms.js` | T | `GET /properties/:id/platforms` (merged), `PUT /platforms/:key/color` (global colour), reuse iCal source CRUD for url/tax. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` etc. | — | `collectsTouristTax` lookup unchanged (per-property source; default 1 when absent). |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -154,7 +154,7 @@ calendar everywhere), an **optional "URL iCal"** (empty → no sync, manual), a 
 | `client/src/pages/` | `client/src/pages/PropertyDetail.jsx` | T | Rework the section: title "Plateformes & iCal"; render the **merged** list; per-row **inline edit** (URL iCal field, tax toggle, colour square→palette); conditional sync icon/columns; "Ajouter une plateforme". Remove the separate edit-form-above-table. |
 | `client/src/components/` | `client/src/components/PlatformColorPicker.jsx` | C | A small reusable colour swatch + popover palette (extract — also usable wherever a platform colour is edited). |
 | `client/src/constants/` | `client/src/constants/platforms.js` | T | `getPlatformColor` keeps reading the merged colour map (already fed by `GET /properties/platform-colors`, now backed by `platforms.color`). |
-| `client/src/api.js` | `client/src/api.js` | T | `getPropertyPlatforms(propertyId)`, `setPlatformColor(key, hex)`; reuse ical-source CRUD + sync. |
+| `client/src/services/calendarApi.js`, `client/src/services/catalogueApi.js` | `client/src/services/calendarApi.js`, `client/src/services/catalogueApi.js` | T | `getPropertyPlatforms(propertyId)`, `setPlatformColor(key, hex)`; reuse ical-source CRUD + sync. |
 
 **Component reuse declaration:** new generic `PlatformColorPicker` (swatch + palette popover) — reused for
 any platform-colour edit. The list stays a feature-local table in `PropertyDetail`.

@@ -12,16 +12,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import DialogProvider from '../DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getIcalCancellationAlert: vi.fn(),
-    approveIcalCancellation: vi.fn(),
-    rejectIcalCancellation: vi.fn(),
-  },
-}));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getIcalCancellationAlert: vi.fn(), approveIcalCancellation: vi.fn(), rejectIcalCancellation: vi.fn() } }));
 
-import api from '../../api';
+import { dashboardApi } from '../../services/dashboardApi';
 import IcalCancellationAlert from '../IcalCancellationAlert';
 
 // The home's subject this card draws (specs/planning/shell-and-home-day-first.md rule 6 — server-made).
@@ -40,10 +33,10 @@ const ALERT = {
 };
 
 beforeEach(() => {
-  api.getIcalCancellationAlert.mockReset();
-  api.approveIcalCancellation.mockReset();
-  api.getIcalCancellationAlert.mockResolvedValue({ alerts: [ALERT] });
-  api.approveIcalCancellation.mockResolvedValue({ ok: true, outcome: 'approved', compensationId: null });
+  dashboardApi.getIcalCancellationAlert.mockReset();
+  dashboardApi.approveIcalCancellation.mockReset();
+  dashboardApi.getIcalCancellationAlert.mockResolvedValue({ alerts: [ALERT] });
+  dashboardApi.approveIcalCancellation.mockResolvedValue({ ok: true, outcome: 'approved', compensationId: null });
 });
 
 const renderAlert = () => render(<DialogProvider><IcalCancellationAlert attention={ATTENTION} /></DialogProvider>);
@@ -53,7 +46,7 @@ test('« Supprimer » no longer deletes straight away — it asks about the inde
   renderAlert();
   await user.click(await screen.findByRole('button', { name: 'Supprimer' }));
   expect(await screen.findByText(/indemnité attendue \?/i)).toBeInTheDocument();
-  expect(api.approveIcalCancellation).not.toHaveBeenCalled();
+  expect(dashboardApi.approveIcalCancellation).not.toHaveBeenCalled();
 });
 
 test('the default answer approves with no compensation payload (legacy behaviour)', async () => {
@@ -61,7 +54,7 @@ test('the default answer approves with no compensation payload (legacy behaviour
   renderAlert();
   await user.click(await screen.findByRole('button', { name: 'Supprimer' }));
   await user.click(await screen.findByRole('button', { name: 'Valider' }));
-  await waitFor(() => expect(api.approveIcalCancellation).toHaveBeenCalledWith(8, null));
+  await waitFor(() => expect(dashboardApi.approveIcalCancellation).toHaveBeenCalledWith(8, null));
   await waitFor(() => expect(screen.queryByText(/Claire Notin/)).not.toBeInTheDocument());
 });
 
@@ -76,19 +69,19 @@ test('declaring an indemnity sends the amount and the expected date', async () =
   await user.tab(); // ArithmeticTextField commits on blur
   await user.click(screen.getByRole('button', { name: 'Valider' }));
 
-  await waitFor(() => expect(api.approveIcalCancellation).toHaveBeenCalled());
-  const [id, compensation] = api.approveIcalCancellation.mock.calls[0];
+  await waitFor(() => expect(dashboardApi.approveIcalCancellation).toHaveBeenCalled());
+  const [id, compensation] = dashboardApi.approveIcalCancellation.mock.calls[0];
   expect(id).toBe(8);
   expect(compensation.expectedAmount).toBe(84);
 });
 
 test('a failing approval keeps the card — nothing was deleted server-side', async () => {
   const user = userEvent.setup();
-  api.approveIcalCancellation.mockRejectedValue(new Error('Suppression impossible.'));
+  dashboardApi.approveIcalCancellation.mockRejectedValue(new Error('Suppression impossible.'));
   renderAlert();
   await user.click(await screen.findByRole('button', { name: 'Supprimer' }));
   await user.click(await screen.findByRole('button', { name: 'Valider' }));
-  await waitFor(() => expect(api.approveIcalCancellation).toHaveBeenCalled());
+  await waitFor(() => expect(dashboardApi.approveIcalCancellation).toHaveBeenCalled());
   // The card survives and the dialog stays open so the operator can retry — the name now appears twice,
   // hence the getAllByText. Queried by text, not by role: the open dialog marks the background aria-hidden.
   // Regex matcher: the card's line reads « Claire Notin · Le Lodge » in a single element.

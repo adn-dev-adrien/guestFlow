@@ -7,13 +7,13 @@ require('./isolatedDb');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-require('../../../utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
+require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
 const db = require('../../../database');
 require('../settings').termsSettings = () => ({ requireTermsAcceptance: false });
-require('../../../utils/notificationService').notifyNewSiteDevis = async () => {};
+require('../../../domains/emails/utils/notificationService').notifyNewSiteDevis = async () => {};
 const bookingCtl = require('../controllers/publicBookingRequestController');
-const paymentLinksModel = require('../../../models/paymentLinksModel');
-const { ensurePaymentLink } = require('../../../utils/paymentRequestService');
+const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
+const { ensurePaymentLink } = require('../../../domains/payments/utils/paymentRequestService');
 
 const pid = Number(db.prepare("INSERT INTO properties (name, maxGuests) VALUES ('Gîte', 6)").run().lastInsertRowid);
 db.prepare(`INSERT INTO pricing_rules (propertyId, label, pricePerNight, dateRanges, minNights) VALUES (?, 'An', 100, ?, 2)`)
@@ -87,7 +87,7 @@ test('rule 27: a quote the operator opened stays message-only, token or not', ()
   const s = { ...stay, startDate: '2027-09-10', endDate: '2027-09-14' };
   const first = send({ ...s, adults: 2, guest: { ...guest, email: 'seen@example.fr' } });
   const id = first.body.data.requestId;
-  require('../../../models/devisModel').markOperatorSeen(id);
+  require('../../../domains/devis/models/devisModel').markOperatorSeen(id);
   const again = send({ ...s, adults: 5, guest: { ...guest, email: 'seen@example.fr' }, publicToken: first.body.data.publicToken });
   assert.equal(again.body.data.messageAdded, true);
   assert.equal(db.prepare('SELECT adults FROM reservations WHERE id = ?').get(id).adults, 2);

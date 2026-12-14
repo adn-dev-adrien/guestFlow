@@ -1,7 +1,7 @@
 {
   "id": "accounting-export",
   "name": "Export comptable",
-  "version": "1.5.3",
+  "version": "1.5.4",
   "description": "Écritures, plan comptable et export pour le cabinet comptable.",
   "icon": "book",
   "surfaces": [
@@ -10,9 +10,13 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.75.0",
+  "sdk": "^2.81.0",
   "changelog": {
-    "1.5.3": [
+    "1.5.4": [
+      "Aucun changement visible : les écritures passent par le cœur.",
+      "Demande le SDK 2.81.0 de GuestFlow."
+      ],
+      "1.5.3": [
       "La synthèse garde sa propre comparaison avec l’an dernier (mois terminés seulement tant que l’an dernier n’est pas connu tel qu’il était) pendant que le tableau de bord lit l’an dernier tel qu’il est au final : ses chiffres ne changent pas.",
       "Demande le SDK 2.75.0 de GuestFlow."
     ],

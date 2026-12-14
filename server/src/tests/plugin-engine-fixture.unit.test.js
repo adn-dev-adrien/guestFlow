@@ -9,11 +9,11 @@ const Database = require('better-sqlite3');
 
 const loader = require('../plugins/loader');
 const registry = require('../plugins/sdk/registry');
-const { buildModel: buildPluginsModel } = require('../models/pluginsModel');
-const { buildModel: buildPluginSettingsModel } = require('../models/pluginSettingsModel');
-const { createController } = require('../controllers/pluginsController');
-const { ensurePluginsTable, ensurePluginSettingsTable } = require('../utils/pluginsSchema');
-const { isEncrypted } = require('../utils/encryption');
+const { buildModel: buildPluginsModel } = require('../domains/settings/models/pluginsModel');
+const { buildModel: buildPluginSettingsModel } = require('../domains/settings/models/pluginSettingsModel');
+const { createController } = require('../domains/settings/controllers/pluginsController');
+const { ensurePluginsTable, ensurePluginSettingsTable } = require('../plugins/hostSupport/pluginsSchema');
+const { isEncrypted } = require('../domains/settings/utils/encryption');
 
 const ID = 'engine-fixture';
 const ran = [];

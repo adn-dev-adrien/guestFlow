@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const registry = require('../plugins/sdk/registry');
-const settingsModel = require('../models/settingsModel');
+const settingsModel = require('../domains/settings/models/settingsModel');
 const mailboxReader = require('../plugins/sdk/mailboxReader');
 const { createContext } = require('../plugins/sdk/createContext');
 const { applyPluginSchema, skipWithout } = require('../plugins/sdk/testing');

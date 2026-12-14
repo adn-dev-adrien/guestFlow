@@ -12,7 +12,7 @@ import PasswordField from '../components/PasswordField';
 import SecondFactorForm from '../components/SecondFactorForm';
 import LoadingState from '../components/LoadingState';
 import { useAuth } from '../hooks/useAuth';
-import api from '../api';
+import { settingsApi } from '../services/settingsApi';
 
 const MIN_LENGTH = 10;
 
@@ -29,7 +29,7 @@ export default function ResetPasswordPage() {
 
   useEffect(() => {
     let alive = true;
-    api.checkResetToken(token)
+    settingsApi.checkResetToken(token)
       .then((r) => { if (alive) setValid(Boolean(r && r.valid)); })
       .catch(() => { if (alive) setValid(false); });
     return () => { alive = false; };

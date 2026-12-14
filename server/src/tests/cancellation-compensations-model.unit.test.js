@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const compensationsModel = require('../models/cancellationCompensationsModel');
+const compensationsModel = require('../domains/reservations/models/cancellationCompensationsModel');
 
 // Pins the lifecycle of a cancellation compensation (specs/payments/cancellation-compensation.md §3.1, §5):
 // pending is editable and invisible to accounting, received is frozen and booked at its date.

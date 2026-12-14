@@ -15,10 +15,10 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const financeModel = require('../models/financeModel');
-const { calculateReservationQuote } = require('../utils/pricing').__test;
-const { buildReservationEngineInput } = require('../utils/reservationEngineInput');
-const { writeTouristTaxSnapshot } = require('../utils/touristTaxFreeze');
+const financeModel = require('../domains/finance/models/financeModel');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
+const { buildReservationEngineInput } = require('../domains/reservations/utils/reservationEngineInput');
+const { writeTouristTaxSnapshot } = require('../domains/pricing/utils/touristTaxFreeze');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const pad2 = (n) => String(n).padStart(2, '0');

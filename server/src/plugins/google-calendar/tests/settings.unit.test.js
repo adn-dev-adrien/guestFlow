@@ -8,9 +8,9 @@ const crypto = require('crypto');
 
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || crypto.randomBytes(32).toString('base64');
 
-const { buildModel } = require('../../../models/pluginSettingsModel');
-const { ensurePluginSettingsTable } = require('../../../utils/pluginsSchema');
-const { isEncrypted } = require('../../../utils/encryption');
+const { buildModel } = require('../../../domains/settings/models/pluginSettingsModel');
+const { ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema');
+const { isEncrypted } = require('../../../domains/settings/utils/encryption');
 const { createGoogleSettings, DECLARED } = require('../settings');
 
 const REFRESH_TOKEN = '1//0gRefreshTokenSampleValue-abcdef123456';

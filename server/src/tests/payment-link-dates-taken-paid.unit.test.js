@@ -7,11 +7,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay, addLink, linkOf } = require('./datesTakenFixture');
-const { withdrawLinksOverlapping } = require('../utils/paymentLinkLifecycle');
-const { retryPendingCancellations } = require('../utils/paymentPollRunner');
-const { conflictCheckerFor } = require('../utils/paymentEffectDeps');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const devisModel = require('../models/devisModel');
+const { withdrawLinksOverlapping } = require('../domains/payments/utils/paymentLinkLifecycle');
+const { retryPendingCancellations } = require('../domains/payments/utils/paymentPollRunner');
+const { conflictCheckerFor } = require('../domains/payments/utils/paymentEffectDeps');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const devisModel = require('../domains/devis/models/devisModel');
 
 function paidProvider() {
   const calls = [];
@@ -80,7 +80,7 @@ test('rule 33: a reservation link paid in flight records its bucket, stamps the 
 });
 
 test('rule 33: the alert e-mail says what happened and what to do', () => {
-  const service = require('../utils/notificationService');
+  const service = require('../domains/emails/utils/notificationService');
   const { subject, text } = service.__test.buildPaidAfterCancelEmail(
     { id: 9, kind: 'reservation', propertyName: 'Logement', startDate: inDays(10), endDate: inDays(12) },
     { id: 3, amountCents: 12000 }, '', { nightsUnavailable: 'taken', datesTaken: true, takenBy: 'T77 · Lina Exemple' },

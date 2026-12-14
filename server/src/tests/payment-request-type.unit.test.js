@@ -8,8 +8,8 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const { sendPaymentRequest, resolveRequestType, REQUEST_TEMPLATES } = require('../utils/paymentRequestService');
-const { DEFAULT_TEMPLATES, EVENT_TRIGGERED_STABLE_KEYS, PAYMENT_STABLE_KEYS } = require('../utils/defaultEmailTemplatesRegistry');
+const { sendPaymentRequest, resolveRequestType, REQUEST_TEMPLATES } = require('../domains/payments/utils/paymentRequestService');
+const { DEFAULT_TEMPLATES, EVENT_TRIGGERED_STABLE_KEYS, PAYMENT_STABLE_KEYS } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 

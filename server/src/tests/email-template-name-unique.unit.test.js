@@ -3,8 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildController } = require('../controllers/emailTemplatesController');
-const { displayNameOf } = require('../utils/emailTimeline');
+const { buildController } = require('../domains/emails/controllers/emailTemplatesController');
+const { displayNameOf } = require('../domains/emails/utils/emailTimeline');
 
 const res = () => ({
   statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(payload) { this.body = payload; return this; },

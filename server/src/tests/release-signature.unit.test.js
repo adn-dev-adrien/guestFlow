@@ -6,10 +6,10 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-const { assertSumsSigned, signSums, releasePublicKeyFromEnv } = require('../utils/releaseSignature');
-const { stageRelease, sha256File } = require('../utils/updateStaging');
-const { normaliseRelease } = require('../utils/releaseClient');
-const { resolvePaths } = require('../utils/deploymentPaths');
+const { assertSumsSigned, signSums, releasePublicKeyFromEnv } = require('../domains/settings/utils/releaseSignature');
+const { stageRelease, sha256File } = require('../domains/settings/utils/updateStaging');
+const { normaliseRelease } = require('../domains/settings/utils/releaseClient');
+const { resolvePaths } = require('../db/deploymentPaths');
 
 // specs/hosting/self-update-and-releases.md rule 41: SHA256SUMS.sig, enforced only when a public key is configured.
 

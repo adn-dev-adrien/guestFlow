@@ -6,9 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const extraSale = require('../utils/extraSale');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled) VALUES (9301, 'Mouvements', 8, 0)").run();
 db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (9301, 'Camille', 'Mouvement')").run();
@@ -56,7 +56,7 @@ test('rule 37 — the same, on a stay whose baseline is stored and holds a line 
 test('rule 37 — a move the fiche\'s save refuses as a lowered arrival line is told as a move, not as a removal', () => {
   const id = startedStay();
   extraSale.sell(id, [{ articleRef: `option:${bath}`, quantity: 1 }]);
-  const controller = require('../controllers/reservationsController');
+  const controller = require('../domains/reservations/controllers/reservationsController');
   const { performUpdate } = controller;
   controller.performUpdate = () => ({ status: 400, body: { error: 'Une prestation vendue à l\'arrivée ne peut être ni retirée ni réduite.', code: 'ARRIVAL_EXTRAS_FROZEN', lines: [] } });
   try {

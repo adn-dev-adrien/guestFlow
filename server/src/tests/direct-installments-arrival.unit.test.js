@@ -5,16 +5,16 @@ const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { stayDueAtArrival } = require('../utils/reservationSettlement');
-const { buildPaymentDeadlineRows } = require('../utils/paymentDeadlines');
-const { create: createReservationsModel } = require('../models/reservationsModel');
-const { buildLedger } = require('../utils/reservationLedger');
-const { parseGroup } = require('../utils/arrivalPaymentGroup');
+const { stayDueAtArrival } = require('../domains/reservations/utils/reservationSettlement');
+const { buildPaymentDeadlineRows } = require('../domains/payments/utils/paymentDeadlines');
+const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
+const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
+const { parseGroup } = require('../domains/reservations/utils/arrivalPaymentGroup');
 const { receiptsOfReservation } = optionalPlugin(() => require('../plugins/online-payment/reconciliation/expectedReceipts'));
 const { createFicheWriter } = optionalPlugin(() => require('../plugins/online-payment/reconciliation/ficheWriter'));
-const { applyPaymentMark } = require('../utils/reservationPaymentMark');
-const { calculateReservationQuote } = require('../utils/pricing');
-const { __test: { paymentMarkRefusal } } = require('../controllers/reservationsController');
+const { applyPaymentMark } = require('../domains/reservations/utils/reservationPaymentMark');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { __test: { paymentMarkRefusal } } = require('../domains/reservations/controllers/reservationsController');
 const { createHarness, call, TODAY } = require('./directInstallmentsFixtures');
 
 const stay = (extra = {}) => ({ finalPrice: 1000, depositAmount: 0, balanceAmount: 0, installmentsPaidAmount: 0, installmentsUnpaidAmount: 600, ...extra });
@@ -106,7 +106,7 @@ test('rule 38 — the core mark routes an installment body to the plan handler, 
   const calls = [];
   const original = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (id === '../controllers/installmentsController') {
+    if ((id.startsWith('.') && Module._resolveFilename(id, this) === require.resolve('../domains/payments/controllers/installmentsController'))) {
       return { markPaid: (req, res) => { calls.push(req); res.status(200).json({ installmentPlan: null }); } };
     }
     return original.call(this, id);

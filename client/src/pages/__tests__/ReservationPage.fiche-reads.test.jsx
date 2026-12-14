@@ -7,7 +7,7 @@ import { vi } from 'vitest';
 
 const { mockAuth } = vi.hoisted(() => ({ mockAuth: { user: { id: 1, roles: ['admin'], enabledPlugins: [] }, loading: false, logout: () => {} } }));
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, AuthProvider: ({ children }) => children, useAuth: () => mockAuth }));
-vi.mock('../../api', () => {
+const apiDomains = await vi.hoisted(async () => (await import('../../__tests__/apiDomainMocks')).apiDomainMocks(() => {
   const answers = {
     getReservation: { id: 5, propertyId: 1, clientId: 9, startDate: '2027-03-01', endDate: '2027-03-04', adults: 2, children: 0, teens: 0, babies: 0, platform: 'direct', kind: 'reservation', options: [], resources: [] },
     getProperty: { id: 1, name: 'Le Gîte', options: [], optionGroups: { ungrouped: [] }, resources: [] },
@@ -22,14 +22,26 @@ vi.mock('../../api', () => {
     },
   });
   return { __esModule: true, default: api };
-});
+}));
+vi.mock('../../services/settingsApi', () => apiDomains.settings());
+vi.mock('../../services/clientsApi', () => apiDomains.clients());
+vi.mock('../../services/catalogueApi', () => apiDomains.catalogue());
+vi.mock('../../services/pricingApi', () => apiDomains.pricing());
+vi.mock('../../services/reservationsApi', () => apiDomains.reservations());
+vi.mock('../../services/paymentsApi', () => apiDomains.payments());
+vi.mock('../../services/financeApi', () => apiDomains.finance());
+vi.mock('../../services/emailsApi', () => apiDomains.emails());
+vi.mock('../../services/devisApi', () => apiDomains.devis());
+vi.mock('../../services/calendarApi', () => apiDomains.calendar());
+vi.mock('../../services/dashboardApi', () => apiDomains.dashboard());
+vi.mock('../../services/pluginsApi', () => apiDomains.plugins());
 vi.mock('../../components/DialogProvider', () => {
   const dialogs = { confirm: vi.fn(), alert: vi.fn() };
   const toast = { showSuccess: vi.fn(), showError: vi.fn() };
   return { __esModule: true, useAppDialogs: () => dialogs, useToast: () => toast };
 });
 
-import api from '../../api';
+import { settingsApi as api } from '../../services/settingsApi';
 import ReservationPage from '../ReservationPage';
 
 test('rules 14–15: an existing stay reads the stay view of its property, no catalogue, no client list', async () => {

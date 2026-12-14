@@ -6,8 +6,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const clientsModel = require('../models/clientsModel');
-const { storedEmail } = require('../utils/emailAddress');
+const clientsModel = require('../domains/clients/models/clientsModel');
+const { storedEmail } = require('../domains/clients/utils/emailAddress');
 
 test('storedEmail — lower case only when the address holds a non-ASCII character', () => {
   assert.equal(storedEmail('  ÉMILIE@Example.TEST '), 'émilie@example.test');

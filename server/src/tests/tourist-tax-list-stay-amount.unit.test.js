@@ -11,12 +11,12 @@ const Database = require('better-sqlite3');
 const {
   db, respond, NO_ACOMPTE, PLATFORM, S, fiche, pay, free,
 } = require('./moneyLedgerFixture');
-const financeModel = require('../models/financeModel');
-const refundsModel = require('../models/refundsModel');
-const reportController = require('../controllers/touristTaxReportController');
-const { ourStayRow, platformStayRow, splitRows, propertyTotals } = require('../utils/touristTaxReport');
-const { quoteStoredReservation } = require('../utils/storedReservationQuote');
-const { netFirst } = require('../utils/pricing/vat');
+const financeModel = require('../domains/finance/models/financeModel');
+const refundsModel = require('../domains/finance/models/refundsModel');
+const reportController = require('../domains/pricing/controllers/touristTaxReportController');
+const { ourStayRow, platformStayRow, splitRows, propertyTotals } = require('../domains/pricing/utils/touristTaxReport');
+const { quoteStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
+const { netFirst } = require('../domains/pricing/utils/pricing/vat');
 
 const pad2 = (n) => String(n).padStart(2, '0');
 const monthAhead = (k) => {

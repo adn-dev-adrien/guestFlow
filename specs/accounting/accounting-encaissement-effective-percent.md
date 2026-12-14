@@ -145,10 +145,10 @@ Decisions taken with Adrien on 2026-07-15 (AskUserQuestion):
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | `buildEntry` rework: ratio per rule 1, CA/net per rules 2–4, buckets from stored line totals (rules 6–8), remove quote-bucket reads in the legacy path, remove grossRatio scaling in the contrib path. `computeQuoteForReservation` kept only for the tax-routing flag (`touristTaxCollectedOnArrival`) — or replaced by a direct platform-settings read if simpler. |
-| `server/src/utils/` | `server/src/plugins/accounting-export/accountingExport.js` | T | `entryToStructured` exposes `stayShare` (rule 11); row building + residue absorption unchanged. |
-| `server/src/controllers/` | `server/src/plugins/accounting-export/controller.js` | — | (none — passthrough) |
-| `server/src/routes/` | `server/src/routes/accounting.js` | — | (none) |
+| `server/src/domains/finance/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | `buildEntry` rework: ratio per rule 1, CA/net per rules 2–4, buckets from stored line totals (rules 6–8), remove quote-bucket reads in the legacy path, remove grossRatio scaling in the contrib path. `computeQuoteForReservation` kept only for the tax-routing flag (`touristTaxCollectedOnArrival`) — or replaced by a direct platform-settings read if simpler. |
+| `server/src/domains/finance/utils/` | `server/src/plugins/accounting-export/accountingExport.js` | T | `entryToStructured` exposes `stayShare` (rule 11); row building + residue absorption unchanged. |
+| `server/src/domains/finance/controllers/` | `server/src/plugins/accounting-export/controller.js` | — | (none — passthrough) |
+| `server/src/domains/finance/routes/` | `server/src/domains/finance/routes/accounting.js` | — | (none) |
 | `server/src/database.js` | — | — | (none — no schema change) |
 
 ### 4.2 Client side (`client/src/`)

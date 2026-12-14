@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { ensureDefaultBedLinenOption, SEED_DEFINITION } = require('../utils/bedLinenSeed');
+const { ensureDefaultBedLinenOption, SEED_DEFINITION } = require('../domains/catalogue/models/bedLinenSeed');
 
 // Pins the three branches of the seed:
 //   - fresh install: inserts the typed option (idempotent on second run).

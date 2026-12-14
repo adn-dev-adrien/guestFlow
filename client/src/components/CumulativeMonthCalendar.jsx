@@ -22,7 +22,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Box, Typography, Button, Stack, Tooltip, Chip, Collapse, useMediaQuery, useTheme } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { alpha } from '@mui/material/styles';
-import api from '../api';
+import { calendarApi } from '../services/calendarApi';
 import { useSlot } from '../plugins/sdk/useSlot';
 import InfiniteMonthScroller from './InfiniteMonthScroller';
 import useMonthDataCache from '../hooks/useMonthDataCache';
@@ -383,7 +383,7 @@ export default function CumulativeMonthCalendar({
       // The contribution's icon rides on each of its items: it opens their pill on the laptop (rule 3).
       .then((list) => ({ list: (Array.isArray(list) ? list : []).map((it) => ({ ...it, Icon: c.Icon })) }), () => ({ failed: true })));
     // A failed contribution never costs the stays (rule 9).
-    const [calendar, ...extras] = await Promise.all([api.getCalendar({ ...range, signal }), ...loaders]);
+    const [calendar, ...extras] = await Promise.all([calendarApi.getCalendar({ ...range, signal }), ...loaders]);
     return {
       ...calendar,
       sessions: extras.flatMap((e) => e.list || []).sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime)),

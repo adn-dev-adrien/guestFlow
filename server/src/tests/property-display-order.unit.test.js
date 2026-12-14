@@ -3,9 +3,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const Database = require('better-sqlite3');
-const { PROPERTY_ORDER_SQL, saveOrder, validateOrder, seedFromAlphabeticalOrder, ORDER_CHANGED } = require('../utils/propertyOrder');
-const propertiesModelModule = require('../models/propertiesModel');
+const { PROPERTY_ORDER_SQL, saveOrder, validateOrder, ORDER_CHANGED } = require('../domains/catalogue/utils/propertyOrder');
+const propertiesModelModule = require('../domains/catalogue/models/propertiesModel');
 const { freshDb } = require('./guestEmailSequenceFixtures');
 
 const namesOf = (db) => db.prepare(`SELECT name FROM properties ${PROPERTY_ORDER_SQL}`).all().map((r) => r.name);
@@ -17,18 +16,6 @@ async function setup(list = ['A', 'B', 'C']) {
   for (const name of list) await model.create({ name });
   return { db, model };
 }
-
-test('rule 2 — the migration seeds the alphabetical order, case-insensitive, ties by id', () => {
-  const legacy = new Database(':memory:');
-  legacy.exec('CREATE TABLE properties (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)');
-  for (const n of ['zeta', 'Alpha', 'beta', 'Alpha']) legacy.prepare('INSERT INTO properties (name) VALUES (?)').run(n);
-  legacy.exec('ALTER TABLE properties ADD COLUMN sortOrder INTEGER NOT NULL DEFAULT 0');
-  seedFromAlphabeticalOrder(legacy);
-  const rows = legacy.prepare('SELECT id, name, sortOrder FROM properties ORDER BY sortOrder').all();
-  assert.deepEqual(rows.map((r) => r.sortOrder), [0, 1, 2, 3]);
-  assert.deepEqual(rows.map((r) => r.name), ['Alpha', 'Alpha', 'beta', 'zeta']);
-  assert.deepEqual(rows.slice(0, 2).map((r) => r.id), [2, 4]);
-});
 
 test('the base schema carries the column', () => {
   const db = freshDb();
@@ -74,9 +61,9 @@ test('rule 4 — deleting a property leaves a gap, the order holds and a new one
 test('rule 1 — every display reader of the core ends with the shared fragment', () => {
   const root = path.join(__dirname, '..');
   const readers = [
-    'models/emailTextsModel.js', 'models/financeDashboardModel.js', 'models/touristTaxReportModel.js', 'models/financeModel.js',
-    'models/propertiesModel.js', 'controllers/onboardingController.js', 'controllers/emailTextsController.js',
-    'controllers/emailReadinessController.js', 'controllers/termsController.js', 'studio/lodgingSubject.js',
+    'domains/emails/models/emailTextsModel.js', 'domains/finance/models/financeDashboardModel.js', 'domains/pricing/models/touristTaxReportModel.js', 'domains/finance/models/financeModel.js',
+    'domains/catalogue/models/propertiesModel.js', 'domains/settings/controllers/onboardingController.js', 'domains/emails/controllers/emailTextsController.js',
+    'domains/emails/controllers/emailReadinessController.js', 'domains/settings/controllers/termsController.js', 'domains/catalogue/models/lodgingInstancesModel.js',
   ];
   for (const file of readers) assert.ok(fs.readFileSync(path.join(root, file), 'utf8').includes('PROPERTY_ORDER_SQL'), file);
 });

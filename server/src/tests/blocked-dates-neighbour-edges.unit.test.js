@@ -9,7 +9,7 @@ const path = require('path');
 
 process.env.DB_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gf-blocked-edges-')), 'g.db');
 const db = require('../database');
-const { computeBlockedDates, rangeHasBlockedNight } = require('../utils/blockedDates');
+const { computeBlockedDates, rangeHasBlockedNight } = require('../domains/reservations/utils/blockedDates');
 
 const pid = db.prepare("INSERT INTO properties (name, maxGuests) VALUES ('Gîte', 6)").run().lastInsertRowid;
 const cid = db.prepare("INSERT INTO clients (firstName, lastName) VALUES ('Z', 'Z')").run().lastInsertRowid;

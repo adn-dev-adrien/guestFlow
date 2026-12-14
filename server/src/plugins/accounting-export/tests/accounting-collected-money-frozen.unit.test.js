@@ -15,15 +15,13 @@ const Database = require('better-sqlite3');
 
 const { create: createAccountingModel } = require('../accountingModel');
 const { entryToStructured } = require('../accountingExport');
-const { recordInstallmentPayment } = require('../../../utils/installmentPayment');
-const { migrateInstallmentsSchema } = require('../../../utils/installmentsMigration');
+const { recordInstallmentPayment } = require('../../../domains/payments/utils/installmentPayment');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
 
 function seed(reservation = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
-  migrateInstallmentsSchema(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte Revue')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Revue')").run();
   const row = {

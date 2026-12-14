@@ -22,7 +22,7 @@ import {
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import AddIcon from '@mui/icons-material/Add';
-import api from '../api';
+import { emailsApi } from '../services/emailsApi';
 import { useAppDialogs } from './DialogProvider';
 import { displayDateShort } from '../utils/formatters';
 
@@ -59,7 +59,7 @@ export default function EmailComposeDialog({ open, onClose, onQueued }) {
     setReservation(null);
     setTemplateId('');
     setLoading(true);
-    Promise.all([api.getEmailEligibleReservations(), api.getEmailTemplates('stay-picker')])
+    Promise.all([emailsApi.getEmailEligibleReservations(), emailsApi.getEmailTemplates('stay-picker')])
       .then(([res, tpl]) => {
         setReservations(res || []);
         const enabled = (tpl || []).filter((t) => t.enabled !== 0);
@@ -75,7 +75,7 @@ export default function EmailComposeDialog({ open, onClose, onQueued }) {
   );
 
   const doQueue = async (force) => {
-    return api.queueEmail({ templateId, reservationId: reservation.id, force });
+    return emailsApi.queueEmail({ templateId, reservationId: reservation.id, force });
   };
 
   const handleSubmit = async () => {

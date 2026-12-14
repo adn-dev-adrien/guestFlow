@@ -7,8 +7,8 @@ const assert = require('node:assert/strict');
 const { FAR_YEAR } = require('./farYearFixture');
 
 const db = require('../database');
-const controller = require('../controllers/reservationsController');
-const devisModel = require('../models/devisModel');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const devisModel = require('../domains/devis/models/devisModel');
 
 const ADMIN = { role: 'admin', roles: ['admin'] };
 function reply() {

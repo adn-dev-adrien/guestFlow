@@ -486,13 +486,13 @@ signed-off releases over HTTPS, when the operator asks for it.
     installment request with every placeholder empty. The template is therefore seeded with the anchor
     `installmentDueDate`, which v3.18.0 ignores (inte's own installment branch of the queue never reads
     `anchor`: it selects by `stableKey`), and the one-shot migration `installment_template_anchor_v1`
-    (`utils/migrateInstallmentTemplateAnchor.js`) moves an existing row off `start`, writing only when the
+    (`migrations/migrateInstallmentTemplateAnchor.js`) moves an existing row off `start`, writing only when the
     value differs. The anchor is not editable: `templateWhen` keeps the fixed sentence of the key. The same
     class — template content a rolled-back release would mail broken — is handled for the link's validity
     sentence by rule 53.
     Reading of 2026-11-01 (audit R11 console N1): `dates_unavailable_notice` repeated the defect (seeded on `start`,
     offered by v3.19.0's queue for every stay on its arrival day). It is seeded on the anchor `datesTaken`, and the
-    one-shot migration `dates_unavailable_notice_anchor_v1` (`utils/migrateDatesUnavailableNoticeAnchor.js`) moves an
+    one-shot migration `dates_unavailable_notice_anchor_v1` (`migrations/migrateDatesUnavailableNoticeAnchor.js`) moves an
     existing row, writing only when the value differs. A generic guard now covers the class
     (`tests/event-templates-rollback-anchor.unit.test.js`, the floor's queue in `tests/rollbackFloorQueue.js`). The
     five keys every retained release excludes by name keep their `start` anchor: each of the four UNION branches of
@@ -721,20 +721,20 @@ signed-off releases over HTTPS, when the operator asks for it.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/system.js` | C | Thin `/api/system` router: version, update status/check/start/dismiss |
+| `server/src/domains/settings/routes/` | `server/src/domains/settings/routes/system.js` | C | Thin `/api/system` router: version, update status/check/start/dismiss |
 | `server/src/index.js` (entry) | `server/src/index.js` | T | Mounts `/api/system`; calls `initOnBoot()` in the listen callback |
-| `server/src/controllers/` | `server/src/controllers/systemController.js` | C | Orchestrates: eligibility, check-now, start update (staging → spawn helper), status assembly, history, boot hook, and the **installed → target span** the dialog reads (rule 20d) |
-| `server/src/models/` | `server/src/models/updateStateModel.js` | C | Reads/writes the four state files (state, status, lock, runtime); history ring buffer |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/systemController.js` | C | Orchestrates: eligibility, check-now, start update (staging → spawn helper), status assembly, history, boot hook, and the **installed → target span** the dialog reads (rule 20d) |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/updateStateModel.js` | C | Reads/writes the four state files (state, status, lock, runtime); history ring buffer |
 | `server/src/middleware/` | `server/src/middleware/enforceRoleAccess.js` | — | **(none)** — `/api/system/*` inherits the deny-by-default guard, so the whole surface is admin-only without touching the security middleware |
-| `server/src/constants/` | `server/src/constants/updatePhases.js` | C | Phase → French label, terminal phases, helper error code → French message |
-| `server/src/utils/` | `server/src/utils/appVersion.js` | C | Reads the deployed root `package.json` once; memoised, `0.0.0-dev` fallback |
-| `server/src/utils/` | `server/src/utils/deploymentPaths.js` | C | Resolves the on-disk layout and answers whether this deployment can update itself, with a reason |
-| `server/src/utils/` | `server/src/utils/semver.js` | C | Pure `parseVersion` / `isNewerVersion` / `isValidVersion` — unit-tested |
-| `server/src/utils/` | `server/src/utils/releaseClient.js` | C | GitHub Releases API client: **release list** → target release + the notes of every other published version (rules 12b, 20d), asset lookup, `SHA256SUMS` parsing, changelog-body → structured sections keyed by canonical heading, and `splitSummary` — the operator digest on one side, the rest on the other (rule 20c). Injectable `fetch` for tests |
-| `server/src/utils/` | `server/src/utils/updateStaging.js` | C | Download (host allowlist on every redirect hop + size cap) → SHA-256 verify → hardened extract → persistent links → `npm ci` + native rebuild + smoke test → promote staging dir; release pruning |
-| `server/src/utils/` | `server/src/utils/releaseLinks.js` | C | Points a staged release at the secrets, uploads and certificates that must survive the swap (rule 25b) |
-| `server/src/utils/` | `server/src/utils/updateHelper.js` | C | Builds the helper command line and spawns it detached; pure builder exported for tests |
-| `server/src/utils/` | `server/src/utils/dbBackup.js` | C | WAL-safe `better-sqlite3` `.backup()` + rotation (keep 5) — reused by the pre-update backup |
+| `server/src/domains/settings/constants/` | `server/src/domains/settings/constants/updatePhases.js` | C | Phase → French label, terminal phases, helper error code → French message |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/appVersion.js` | C | Reads the deployed root `package.json` once; memoised, `0.0.0-dev` fallback |
+| `server/src/domains/settings/utils/` | `server/src/db/deploymentPaths.js` | C | Resolves the on-disk layout and answers whether this deployment can update itself, with a reason |
+| `server/src/domains/settings/utils/` | `server/src/shared/semver.js` | C | Pure `parseVersion` / `isNewerVersion` / `isValidVersion` — unit-tested |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/releaseClient.js` | C | GitHub Releases API client: **release list** → target release + the notes of every other published version (rules 12b, 20d), asset lookup, `SHA256SUMS` parsing, changelog-body → structured sections keyed by canonical heading, and `splitSummary` — the operator digest on one side, the rest on the other (rule 20c). Injectable `fetch` for tests |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/updateStaging.js` | C | Download (host allowlist on every redirect hop + size cap) → SHA-256 verify → hardened extract → persistent links → `npm ci` + native rebuild + smoke test → promote staging dir; release pruning |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/releaseLinks.js` | C | Points a staged release at the secrets, uploads and certificates that must survive the swap (rule 25b) |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/updateHelper.js` | C | Builds the helper command line and spawns it detached; pure builder exported for tests |
+| `server/src/domains/settings/utils/` | `server/src/db/dbBackup.js` | C | WAL-safe `better-sqlite3` `.backup()` + rotation (keep 5) — reused by the pre-update backup |
 | `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | Registers the update check (boot + 60 min) |
 | `server/src/database.js` | — | — | (none — no schema change, settings keys only) |
 | `scripts/` | `server/scripts/apply-update.sh` | C | The detached helper: symlink swap, PM2 restart, health verification, auto-rollback, logging |
@@ -759,7 +759,7 @@ argument-array spawning (never a shell string), and every interpolated value is 
 | `client/src/components/` | `client/src/components/UpdateProgressOverlay.jsx` | C | Full-screen progress, polls the status, reloads on `done`, shows `failed`/`rolled_back` |
 | `client/src/components/` | `client/src/components/SettingsSystemUpdateSection.jsx` | C | Settings card: version, last check, "Vérifier maintenant", update action, history |
 | `client/src/hooks/` | `client/src/hooks/useAppUpdate.js` | C | Single source of update state for the client: fetch status, poll while active, expose actions |
-| `client/src/api.js` | `client/src/api.js` | T | `/api/system/*` calls |
+| `client/src/services/settingsApi.js` | `client/src/services/settingsApi.js` | T | `/api/system/*` calls |
 | `client/src/constants/` | — | — | (none — every label comes from the server) |
 
 **Component reuse declaration**

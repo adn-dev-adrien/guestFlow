@@ -4,9 +4,9 @@ const assert = require('node:assert/strict');
 // specs/pricing/booking-pace.md — réservations à date vs the same date last year: what is on the books at a
 // date, the three figures per stay month, the non-comparable state, the pickup and the pickup curve.
 const { freshDb, insert } = require('./financeDashboardFixture');
-const bookingPaceModel = require('../models/bookingPaceModel');
-const icalCancellationModel = require('../models/icalCancellationModel');
-const pace = require('../utils/bookingPace');
+const bookingPaceModel = require('../domains/reservations/models/bookingPaceModel');
+const icalCancellationModel = require('../domains/calendar/models/icalCancellationModel');
+const pace = require('../domains/finance/utils/bookingPace');
 
 const TODAY = '2026-09-30';
 

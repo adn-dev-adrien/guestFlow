@@ -11,8 +11,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const f = require('./ledgerFixture');
-const devisModel = require('../models/devisModel');
-const { todayIso } = require('../utils/localDate');
+const devisModel = require('../domains/devis/models/devisModel');
+const { todayIso } = require('../shared/localDate');
 
 const { db, inDays } = f;
 const TODAY = todayIso();

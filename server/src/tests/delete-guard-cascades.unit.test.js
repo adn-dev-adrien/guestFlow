@@ -9,13 +9,13 @@ const path = require('path');
 const Module = require('module');
 const Database = require('better-sqlite3');
 
-const clientsModel = require('../models/clientsModel');
-const propertiesModel = require('../models/propertiesModel');
-const devisModel = require('../models/devisModel');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const icalCancellationModel = require('../models/icalCancellationModel');
-const { buildController: buildClientsController } = require('../controllers/clientsController');
-const { MONEY_MESSAGE, CLIENT_MONEY_MESSAGE, PROPERTY_MONEY_MESSAGE } = require('../utils/deletionGuard');
+const clientsModel = require('../domains/clients/models/clientsModel');
+const propertiesModel = require('../domains/catalogue/models/propertiesModel');
+const devisModel = require('../domains/devis/models/devisModel');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const icalCancellationModel = require('../domains/calendar/models/icalCancellationModel');
+const { buildController: buildClientsController } = require('../domains/clients/controllers/clientsController');
+const { MONEY_MESSAGE, CLIENT_MONEY_MESSAGE, PROPERTY_MONEY_MESSAGE } = require('../domains/clients/utils/deletionGuard');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
@@ -88,13 +88,13 @@ test('rule 52 — the property controller answers 409 and deletes nothing', asyn
   const model = propertiesModel.buildModel(db);
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
-    if (id === '../models/propertiesModel') return model;
+    if ((id.startsWith('.') && Module._resolveFilename(id, this) === require.resolve('../domains/catalogue/models/propertiesModel'))) return model;
     return origRequire.call(this, id);
   };
   let controller;
   try {
-    delete require.cache[require.resolve('../controllers/propertiesController')];
-    controller = require('../controllers/propertiesController');
+    delete require.cache[require.resolve('../domains/catalogue/controllers/propertiesController')];
+    controller = require('../domains/catalogue/controllers/propertiesController');
   } finally {
     Module.prototype.require = origRequire;
   }
@@ -113,7 +113,7 @@ test('rule 49 — a link retired after the guest paid it (cancelled with paidAt)
   assert.equal(propertiesModel.buildModel(db).deletionBlocker(1), null);
   db.prepare("UPDATE payment_links SET status = 'cancelled', paidAt = '2099-05-01T10:00:00Z' WHERE id = ?").run(link.id);
   assert.equal(propertiesModel.buildModel(db).deletionBlocker(1), PROPERTY_MONEY_MESSAGE);
-  assert.equal(require('../models/reservationsModel').create(db).deletionBlocker(stay), MONEY_MESSAGE);
+  assert.equal(require('../domains/reservations/models/reservationsModel').create(db).deletionBlocker(stay), MONEY_MESSAGE);
 });
 
 test('rule 52 — a devis carrying a paid link is kept (409)', () => {
@@ -164,7 +164,7 @@ test('rule 52 — a link marked paid during the provider await refuses the clien
     const { db, stay } = seed();
     const links = paymentLinksModel.buildModel(db);
     const link = links.create({ reservationId: stay, type: 'deposit', amountCents: 100, providerLinkId: 'ql_race', url: 'u', status: 'open' });
-    const util = require('../utils/paymentLinkDeactivation');
+    const util = require('../domains/payments/utils/paymentLinkDeactivation');
     const provider = {
       async getPayment() { return { paid: false }; },
       async getLinkStatus() { return 'open'; },
@@ -174,16 +174,16 @@ test('rule 52 — a link marked paid during the provider await refuses the clien
     const cm = clientsModel.create(db);
     const pm = propertiesModel.buildModel(db);
     Module.prototype.require = function patched(id) {
-      if (id === '../models/propertiesModel') return pm;
-      if (id === '../models/paymentLinksModel') return links;
-      if (id === '../utils/paymentLinkDeactivation') {
+      if ((id.startsWith('.') && Module._resolveFilename(id, this) === require.resolve('../domains/catalogue/models/propertiesModel'))) return pm;
+      if ((id.startsWith('.') && Module._resolveFilename(id, this) === require.resolve('../domains/payments/models/paymentLinksModel'))) return links;
+      if ((id.startsWith('.') && Module._resolveFilename(id, this) === require.resolve('../domains/payments/utils/paymentLinkDeactivation'))) {
         return { ...util, deactivateOpenLinksBeforeDelete: (ids, deps) => util.deactivateOpenLinksBeforeDelete(ids, { ...deps, paymentLinksModel: links, providerFor: () => provider }) };
       }
       return origRequire.call(this, id);
     };
     let controller;
     try {
-      const target = which === 'client' ? '../controllers/clientsController' : '../controllers/propertiesController';
+      const target = which === 'client' ? '../domains/clients/controllers/clientsController' : '../domains/catalogue/controllers/propertiesController';
       delete require.cache[require.resolve(target)];
       controller = which === 'client' ? require(target).buildController(cm) : require(target);
     } finally {
@@ -212,7 +212,7 @@ test('rule 52 — an approved cancellation abandons the stay\'s open links (retr
 });
 
 test('rule 52 — the dashboard controller deactivates those links after the response', async () => {
-  const { buildController } = require('../controllers/dashboardController');
+  const { buildController } = require('../domains/dashboard/controllers/dashboardController');
   const deactivated = [];
   const controller = buildController({
     icalCancellationModel: { approve: () => ({ ok: true, outcome: 'approved_kept', reservationId: 7, compensationId: null, cancelledLinks: [{ id: 3 }] }) },

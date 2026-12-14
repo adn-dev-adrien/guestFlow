@@ -15,29 +15,29 @@
 ## 1. Context
 
 GuestFlow has a fully-built multi-role system (specs/hosting/admin-account-management.md): roles live in the
-`user_roles` join table, the server source of truth is `server/src/constants/roles.js`
+`user_roles` join table, the server source of truth is `server/src/domains/settings/constants/roles.js`
 (`admin`, `accountant`), mirrored client-side in `client/src/constants/roles.js`. Enforcement is
 centralized:
 
 - **Server:** a global `requireAuth` → `enforceRoleAccess` chain guards every `/api/*` route
-  ([server/src/middleware/enforceRoleAccess.js](server/src/middleware/enforceRoleAccess.js)).
+  ([server/src/middleware/enforceRoleAccess.js](../../server/src/middleware/enforceRoleAccess.js)).
   Today it is hard-coded: `admin` = unrestricted, `accountant` = read-only accounting + self
   endpoints, **any other role → fail-closed 403**.
 - **Client:** `ROUTE_ROLES` + `canSeeRoute` filter the sidebar
-  ([client/src/constants/roles.js](client/src/constants/roles.js#L36)); an
-  `AccountantConfinement` redirect in [client/src/App.jsx](client/src/App.jsx#L694) confines
+  ([client/src/constants/roles.js](../../client/src/constants/roles.js#L36)); an
+  `AccountantConfinement` redirect in [client/src/App.jsx](../../client/src/App.jsx#L694) confines
   non-admins client-side. Routes themselves are **not** individually guarded — hiding a sidebar
   entry is cosmetic; the real enforcement is the server 403 + the confinement redirect.
 
 Adrien wants a collaborator who can **welcome guests on-site** (run the arrival / departure
 check-in) **without ever seeing any financial data** (revenue, deposit, balance, total price,
 accounting). Both operational surfaces this person needs — the **home page** (today
-[client/src/pages/Dashboard.jsx](client/src/pages/Dashboard.jsx), route `/`) and the **Planning**
-([client/src/pages/PlanningPage.jsx](client/src/pages/PlanningPage.jsx), route `/planning`, host of
+[client/src/pages/Dashboard.jsx](../../client/src/pages/Dashboard.jsx), route `/`) and the **Planning**
+([client/src/pages/PlanningPage.jsx](../../client/src/pages/PlanningPage.jsx), route `/planning`, host of
 the SAS wizard) — currently **leak financial data**:
 
 - The Dashboard arrivals/departures tables show a **Paiements** column (remaining due, deposit,
-  balance) and a caution column ([Dashboard.js:54-56](client/src/pages/Dashboard.jsx#L54)).
+  balance) and a caution column ([Dashboard.js:54-56](../../client/src/pages/Dashboard.jsx#L54)).
 - Both pages fetch reservations via `GET /reservations` + `GET /reservations/:id`, whose payloads
   carry the **full finance** (`totalPrice`, `depositAmount/Paid`, `balanceAmount/Paid`,
   `remainingDue`, platform commission, tourist tax, contributions…).
@@ -59,7 +59,7 @@ emails, settings, or any monetary figure beyond *the caution and complement to c
 ### 3.1 The role
 
 1. A third role **`reception`** (French label **« Accueil »**) joins `admin` and `accountant` in
-   `server/src/constants/roles.js` (source of truth) and its client mirror. It is assignable from
+   `server/src/domains/settings/constants/roles.js` (source of truth) and its client mirror. It is assignable from
    the existing admin **Gestion des comptes** UI (`AccountFormDialog` role multi-select) exactly
    like the other roles — no new account-management UI. A user MAY hold `reception` alone or
    combined with others; **when combined with `admin`, admin wins** (unrestricted), consistent with
@@ -121,7 +121,7 @@ emails, settings, or any monetary figure beyond *the caution and complement to c
      link (→ the reservation sheet) are **disabled** (reception has no client/reservation access) —
      the name renders as **plain text**.
    - `ReservationCard` already renders only **« Caution à percevoir »** + **« Complément à
-     percevoir »** and no other money ([ReservationCard.js:347,364](client/src/components/ReservationCard.jsx#L347)),
+     percevoir »** and no other money ([ReservationCard.js:347,364](../../client/src/components/ReservationCard.jsx#L347)),
      so no financial figure needs hiding on the cards themselves.
 8. Reception runs the **arrival and departure SAS end-to-end** (all steps, incl. caution, complement
    line items, settlement buttons) and commits, exactly like an admin. The SAS payload
@@ -308,23 +308,23 @@ emails, settings, or any monetary figure beyond *the caution and complement to c
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/constants/` | `server/src/constants/roles.js` | T | Add `RECEPTION = 'reception'` to the `ROLES` frozen list + `userHasRole` unchanged. Source of truth (client mirrors it; the cross-side snapshot test now covers 3 roles). |
+| `server/src/domains/settings/constants/` | `server/src/domains/settings/constants/roles.js` | T | Add `RECEPTION = 'reception'` to the `ROLES` frozen list + `userHasRole` unchanged. Source of truth (client mirrors it; the cross-side snapshot test now covers 3 roles). |
 | `server/src/middleware/` | `server/src/middleware/enforceRoleAccess.js` | T | New `reception` branch: an explicit `{method, matcher}` allowlist (rule 11). Reuses `SELF_ENDPOINTS`. Exports the reception matchers on `__test` for the drift-pinning test. |
-| `server/src/utils/` | `server/src/utils/receptionView.js` | C | Pure serializers: `toReceptionReservationView(res)` (whitelist operational fields, drop all finance + client PII per rules 3–4) and `toReceptionPropertyView(prop)` (id, name, photo, non-financial fields). Unit-tested. |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `list` + `getById`: when requester is reception-only, map the payload through `toReceptionReservationView`. `updatePayment`: when reception-only, restrict the writable set to `{checkInReady, checkInDone, checkOutDone}` (ignore/skip every financial field). |
-| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas`: when requester is reception-only, embed the reservation through `toReceptionReservationView` (rule 12, fixed 2026-09-07); `stayPayment`/`arrivalPayment` already carry their own reception guards. |
-| `server/src/controllers/` | `server/src/controllers/propertiesController.js` | T | `list`: when reception-only, map through `toReceptionPropertyView`. |
-| `server/src/models/` | — | — | No schema/model change — `user_roles` already stores arbitrary role strings; the reception view reads existing columns. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/receptionView.js` | C | Pure serializers: `toReceptionReservationView(res)` (whitelist operational fields, drop all finance + client PII per rules 3–4) and `toReceptionPropertyView(prop)` (id, name, photo, non-financial fields). Unit-tested. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `list` + `getById`: when requester is reception-only, map the payload through `toReceptionReservationView`. `updatePayment`: when reception-only, restrict the writable set to `{checkInReady, checkInDone, checkOutDone}` (ignore/skip every financial field). |
+| `server/src/domains/reservations/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas`: when requester is reception-only, embed the reservation through `toReceptionReservationView` (rule 12, fixed 2026-09-07); `stayPayment`/`arrivalPayment` already carry their own reception guards. |
+| `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/propertiesController.js` | T | `list`: when reception-only, map through `toReceptionPropertyView`. |
+| `server/src/domains/reservations/models/` | — | — | No schema/model change — `user_roles` already stores arbitrary role strings; the reception view reads existing columns. |
 | `server/src/database.js` | — | — | **No migration.** `reception` is just a new value in the existing `user_roles.role` column. |
 | `server/src/tests/` | `server/src/tests/reception-role-access.unit.test.js` | C | Pins the reception reachable set (every allowed method+path passes; a representative sample of forbidden ones 403); reception+admin → unrestricted; reception+accountant → union of branches. |
 | `server/src/tests/` | `server/src/tests/reception-view.unit.test.js` | C | `toReceptionReservationView` keeps caution/complement + operational fields and **drops** deposit/balance/total/remainingDue/commission/tourist-tax/contribs/client-PII; `toReceptionPropertyView` drops pricing. |
 | `server/src/tests/` | ~~`server/src/tests/reservations-controller.unit.test.js`~~ (or the payment test file) | T | `updatePayment` as reception writes only the 3 status flags; a payload also carrying `depositPaid`/`balancePaid` leaves those untouched (field guard). `list`/`getById` strip for reception-only, full for admin. |
 | `server/src/tests/` | ~~`server/src/tests/roles.unit.test.js`~~ (cross-side snapshot) | T | Extended to assert the 3-role taxonomy stays in sync between server + client. |
-| `server/src/utils/` | `server/src/utils/receptionView.js` | T | _(2026-10-27, rule 13)_ option and resource lines keep `billedUnits` (a count). |
-| `server/src/utils/` | `server/src/utils/receptionView.js` | T | _(2026-11-16, rule 18)_ `toReceptionSasCommit` drops `forceOverpayment` from a reception SAS commit. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/receptionView.js` | T | _(2026-10-27, rule 13)_ option and resource lines keep `billedUnits` (a count). |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/receptionView.js` | T | _(2026-11-16, rule 18)_ `toReceptionSasCommit` drops `forceOverpayment` from a reception SAS commit. |
 | `server/src/plugins/` | `server/src/plugins/sas/controller.js` | T | _(2026-11-16, rule 18)_ `paidLineAnswer`: a paid-line refusal answered to reception as « Ligne déjà payée : à voir avec l’administrateur. » + `code` + `overpaymentKeys` (no amount); `receptionPlanOptions` locks owed-back paid lines in the previews; both commits pass `holdOwedLines` and ignore `forceOverpayment` for reception; `LINE_OWED` names `owedKeys` (recap keys, no amount) through `runNamingPaidOffers` → `owedOfferKeysOf`, and the plan reads a locked line as stored. |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | _(2026-11-16, rule 18)_ `planArrivalSas` / `planDepartureSas` option `lockOwedPaidLines` (`offerLocked` on an offered paid line whose money is owed back); `commitArrivalSas` / `commitDepartureSas` option `holdOwedLines`; `LINE_OWED` names `owedKeys` (recap keys, no amount) through `runNamingPaidOffers` → `owedOfferKeysOf` in the plugin, and the plan reads a locked line as stored. |
-| `server/src/utils/` | `server/src/utils/paidLineJudgment.js` | T | _(2026-11-16, rule 18)_ `owedBackByKey` (every offered paid line while a `lineLowered` obligation is open — loop t9 A9-3) and `finish({ holdOwed })` → 409 `LINE_OWED` on a write that bills one again. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | _(2026-11-16, rule 18)_ `planArrivalSas` / `planDepartureSas` option `lockOwedPaidLines` (`offerLocked` on an offered paid line whose money is owed back); `commitArrivalSas` / `commitDepartureSas` option `holdOwedLines`; `LINE_OWED` names `owedKeys` (recap keys, no amount) through `runNamingPaidOffers` → `owedOfferKeysOf` in the plugin, and the plan reads a locked line as stored. |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paidLineJudgment.js` | T | _(2026-11-16, rule 18)_ `owedBackByKey` (every offered paid line while a `lineLowered` obligation is open — loop t9 A9-3) and `finish({ holdOwed })` → 409 `LINE_OWED` on a write that bills one again. |
 
 **Notes:**
 - No new dependency.
@@ -343,7 +343,7 @@ emails, settings, or any monetary figure beyond *the caution and complement to c
 | `client/src/hooks/` | `client/src/hooks/useDynamicFavicon.js` + `client/src/App.jsx` | T | _(2026-10-27, rule 14)_ `enabled` flag; the app shell passes « is admin », so no other role requests `GET /api/settings`. |
 | `client/src/components/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Accept `canOpenReservation` / `canOpenClientFiche` (default `true`); hide « Ouvrir la fiche » + the client-name link when false. |
 | `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | Compute `receptionMode = userHasRole(user, RECEPTION) && !userHasRole(user, ADMIN)`; pass `canOpenClientFiche={!receptionMode}` / `canOpenReservation={!receptionMode}` to the cards + SAS dialog. Data-loading path unchanged (server strips the payloads). |
-| `client/src/api.js` | — | — | No new methods — reception reuses `getReservations` / `getReservation` / `getProperties` (server-stripped) + the existing SAS + planning methods. |
+| `client/src/services/catalogueApi.js`, `client/src/services/reservationsApi.js` | — | — | No new methods — reception reuses `getReservations` / `getReservation` / `getProperties` (server-stripped) + the existing SAS + planning methods. |
 
 **Component reuse declaration:**
 

@@ -20,11 +20,11 @@ const {
 } = require('./moneyLedgerFixture');
 const { liveQuote } = require('./ledgerFixture');
 const { PCT } = require('./touristTaxLoopFixture'); // the percentage-tax property: a child lowers its tourist tax (the per-person ones exempt children, so the tax never moves there)
-const extraSale = require('../utils/extraSale');
-const settlements = require('../models/paymentSettlementsModel');
-const { buildModel: buildInstallmentsModel } = require('../models/installmentsModel');
-const { recordInstallmentPayment } = require('../utils/installmentPayment');
-const { syncStay } = require('../utils/paymentAllocationsSync');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const settlements = require('../domains/payments/models/paymentSettlementsModel');
+const { buildModel: buildInstallmentsModel } = require('../domains/payments/models/installmentsModel');
+const { recordInstallmentPayment } = require('../domains/payments/utils/installmentPayment');
+const { syncStay } = require('../domains/payments/utils/paymentAllocationsSync');
 
 const TOTAL_RUNS = Number(process.env.COVERAGE_RUNS) || 400;
 const SINGLE = Boolean(process.env.COVERAGE_SEED);

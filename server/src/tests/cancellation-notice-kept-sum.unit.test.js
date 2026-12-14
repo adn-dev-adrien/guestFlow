@@ -10,12 +10,11 @@ const assert = require('node:assert/strict');
 const {
   db, respond, rowOf, mark, ADMIN, TODAY, NO_ACOMPTE, WITH_ACOMPTE, D, S, fiche, refund,
 } = require('./moneyLedgerFixture');
-const cancellationController = require('../controllers/reservationCancellationController');
-const installmentsController = require('../controllers/installmentsController');
-const { sendReservationTemplateEmail } = require('../utils/reservationEmailSender');
-const { cancellationKeptForEmail } = require('../utils/cancellationKeptForEmail');
-const { emailAmount } = require('../utils/emailMoney');
-const { runCancellationNoticeKeptSumMigration } = require('../utils/migrateCancellationNoticeKeptSum');
+const cancellationController = require('../domains/reservations/controllers/reservationCancellationController');
+const installmentsController = require('../domains/payments/controllers/installmentsController');
+const { sendReservationTemplateEmail } = require('../domains/reservations/utils/reservationEmailSender');
+const { cancellationKeptForEmail } = require('../domains/emails/utils/cancellationKeptForEmail');
+const { emailAmount } = require('../domains/emails/utils/emailMoney');
 
 const cents = (euros) => Math.round(Number(euros) * 100);
 
@@ -37,9 +36,9 @@ async function noticeOf(id, lang = 'fr') {
   const sent = [];
   const result = await sendReservationTemplateEmail({
     database: db,
-    templatesModel: require('../models/emailTemplatesModel'),
-    logModel: require('../models/emailLogModel'),
-    settingsModel: require('../models/settingsModel'),
+    templatesModel: require('../domains/emails/models/emailTemplatesModel'),
+    logModel: require('../domains/emails/models/emailLogModel'),
+    settingsModel: require('../domains/settings/models/settingsModel'),
     emailServiceFactory: () => ({ send: async (message) => { sent.push(message.text); } }),
     reservationId: id,
     stableKey: 'cancellation_notice',
@@ -189,19 +188,4 @@ test('rule 61 — a cancellation stored before the rule (no keptFromGuest) reads
 test('rule 61 — a platform booking or a devis states no sum', () => {
   assert.equal(cancellationKeptForEmail(db, { id: 1, kind: 'devis', platform: 'direct' }), 0);
   assert.equal(cancellationKeptForEmail(db, { id: 1, kind: 'reservation', platform: 'CanalPlat' }), 0);
-});
-
-test('rule 61 — the stored seeded sentence names « la somme »; a reworded body is left as it is', () => {
-  const row = db.prepare("SELECT id, body, bodyEn FROM email_templates WHERE stableKey = 'cancellation_notice'").get();
-  const oldFr = "l'acompte de {{retainedDepositAmount}} déjà versé reste acquis à titre d'indemnité";
-  const oldEn = 'the deposit of {{retainedDepositAmount}} already paid is retained as compensation';
-  db.prepare('UPDATE email_templates SET body = ?, bodyEn = ? WHERE id = ?').run(`Avant. ${oldFr}. Après.`, `Before. ${oldEn}. After.`, row.id);
-  assert.equal(runCancellationNoticeKeptSumMigration(db), 2);
-  const after = db.prepare('SELECT body, bodyEn FROM email_templates WHERE id = ?').get(row.id);
-  assert.equal(after.body, "Avant. la somme de {{retainedDepositAmount}} déjà versée reste acquise à titre d'indemnité. Après.");
-  assert.equal(after.bodyEn, 'Before. the amount of {{retainedDepositAmount}} already paid is retained as compensation. After.');
-  db.prepare('UPDATE email_templates SET body = ? WHERE id = ?').run('Texte de l’exploitant.', row.id);
-  assert.equal(runCancellationNoticeKeptSumMigration(db), 0);
-  assert.equal(db.prepare('SELECT body FROM email_templates WHERE id = ?').get(row.id).body, 'Texte de l’exploitant.');
-  db.prepare('UPDATE email_templates SET body = ?, bodyEn = ? WHERE id = ?').run(row.body, row.bodyEn, row.id);
 });

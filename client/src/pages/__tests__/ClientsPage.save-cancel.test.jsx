@@ -21,9 +21,8 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/clientsApi', () => ({
+  __esModule: true, clientsApi: {
     getClients: vi.fn(),
     getClientsDirectory: vi.fn(),
     getClient: vi.fn(),
@@ -49,9 +48,11 @@ vi.mock('../../components/DialogProvider', () => ({
   }),
 }));
 
-import api from '../../api';
+import { clientsApi } from '../../services/clientsApi';
 import ClientsPage from '../ClientsPage';
 import { directoryClient, directoryPayload, oneGroup } from './clientsDirectoryFixtures';
+
+const api = { ...clientsApi };
 
 const SAMPLE_CLIENT = {
   id: 42,

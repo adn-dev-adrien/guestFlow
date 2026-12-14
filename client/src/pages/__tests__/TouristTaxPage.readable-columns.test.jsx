@@ -4,14 +4,14 @@ import { vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { reportOf, renderTaxPage, setPhone, TOTALS } from './touristTaxReportFixtures';
 
-vi.mock('../../api', () => ({
+vi.mock('../../services/financeApi', () => ({
   __esModule: true,
-  default: {
+  financeApi: {
     getTouristTaxReport: vi.fn(), setTouristTaxDeclared: vi.fn(), declareTouristTaxProperty: vi.fn(), downloadTouristTaxReportCsv: vi.fn(),
   },
 }));
 
-import api from '../../api';
+import { financeApi as api } from '../../services/financeApi';
 
 const ROWS = [
   // date-literal-ok: display-only fixture dates, the page compares none of them with today

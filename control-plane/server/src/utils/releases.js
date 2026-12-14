@@ -3,7 +3,7 @@
  * version is downloaded once with its `SHA256SUMS`, verified, unpacked to `<releases>/<version>/`
  * and given its dependencies there; every instance on that version shares the directory.
  *
- * The download and the checks are the self-update's own (server/src/utils/updateStaging.js): the
+ * The download and the checks are the self-update's own (server/src/domains/settings/utils/updateStaging.js): the
  * same host allowlist, the same archive member rules, the same layout check. A directory under
  * `releases/` whose name is a version is, by construction, complete: work happens in
  * `<version>.partial` and is renamed only at the end.

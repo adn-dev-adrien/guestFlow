@@ -4,7 +4,7 @@ const { listenLocal } = require('./listenLocal');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
-const { bodyParserRefusal } = require('../utils/bodyParserRefusal');
+const { bodyParserRefusal } = require('../domains/settings/utils/bodyParserRefusal');
 
 // Same terminal middleware as `src/index.js`.
 function appWith(logs) {

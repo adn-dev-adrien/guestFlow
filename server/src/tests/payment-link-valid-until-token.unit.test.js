@@ -1,6 +1,6 @@
 // specs/payments/payment-link-lifecycle.md rule 36 — `{{paymentLinkValidUntil}}`: the end of validity of the link
 // the e-mail carries, in the guest's language and Paris time, empty with no link; the default request
-// templates and the acompte reminder say it right after the link, migrated onto untouched templates only.
+// templates and the acompte reminder say it right after the link.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -10,34 +10,27 @@ process.env.DB_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gf-valid-
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Database = require('better-sqlite3');
 
-const SENDER = require.resolve('../utils/reservationEmailSender');
+const SENDER = require.resolve('../domains/reservations/utils/reservationEmailSender');
 const realSender = require(SENDER);
 const captured = [];
 require.cache[SENDER].exports = {
   ...realSender,
   sendReservationTemplateEmail: async (args) => { captured.push(args); return { sent: true }; },
 };
-const { __test } = require('../controllers/paymentsController');
+const { __test } = require('../domains/payments/controllers/paymentsController');
 require.cache[SENDER].exports = realSender;
 
 const db = require('../database');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const emailLogModel = require('../models/emailLogModel');
-const { formatMomentLong } = require('../utils/dateFr');
-const { VARIABLES } = require('../utils/templateTokens');
-const { buildContext } = require('../utils/emailContextBuilder');
-const { DEFAULT_TEMPLATES: CURRENT_TEMPLATES, PRE_TRANSFER_BODIES, VALID_UNTIL_SENTENCE } = require('../utils/defaultEmailTemplatesRegistry');
-// This suite judges the valid-until migrations, which ran before the bank-transfer block (quote-full-or-installments rules 12-13): the default they
-// know is the copy of the release that shipped them, not the registry's current one.
-const DEFAULT_TEMPLATES = CURRENT_TEMPLATES.map((t) => (PRE_TRANSFER_BODIES[t.stableKey]
-  ? { ...t, body: PRE_TRANSFER_BODIES[t.stableKey].fr, bodyEn: PRE_TRANSFER_BODIES[t.stableKey].en }
-  : t));
-const { runValidUntilSentenceMigration, runValidUntilBlockMigration, MIGRATION_NAME, withoutValidUntilSentence, withValidUntilSentence, rollbackSafeValidUntil, SHIPPED, MIGRATED_V1 } = require('../utils/migrateValidUntilSentence');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const emailLogModel = require('../domains/emails/models/emailLogModel');
+const { formatMomentLong } = require('../shared/dateFr');
+const { VARIABLES } = require('../domains/emails/utils/templateTokens');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+const { DEFAULT_TEMPLATES, VALID_UNTIL_SENTENCE } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 const crypto = require('crypto');
-const { draftTemplateFor } = require('../utils/paymentRequestDraft');
-const { sendPaymentRequest, sendInstallmentRequest } = require('../utils/paymentRequestService');
+const { draftTemplateFor } = require('../domains/payments/utils/paymentRequestDraft');
+const { sendPaymentRequest, sendInstallmentRequest } = require('../domains/payments/utils/paymentRequestService');
 
 const LINK_KEYS = ['deposit_request', 'balance_request', 'full_request', 'installment_request', 'deposit_reminder'];
 
@@ -148,89 +141,6 @@ test('rule 36 — both request paths hand the mint’s expiresAt to the e-mail',
   const sent = await sendInstallmentRequest({ ...deps, installmentsModel }, id, 41);
   assert.equal(sent.httpStatus, 200);
   assert.equal(seen[1].expiresAt, '2026-11-03T20:00:00.000Z');
-});
-
-function templatesDb() {
-  const memory = new Database(':memory:');
-  memory.exec(`CREATE TABLE email_templates (id INTEGER PRIMARY KEY AUTOINCREMENT, stableKey TEXT UNIQUE, name TEXT, subject TEXT, body TEXT, subjectEn TEXT, bodyEn TEXT, updatedAt TEXT);
-               CREATE TABLE migrations (name TEXT PRIMARY KEY, ranAt TEXT DEFAULT (datetime('now')));`);
-  return memory;
-}
-
-test('rule 36 — the migration writes the sentence onto the default templates nobody edited, FR and EN', () => {
-  const memory = templatesDb();
-  for (const key of LINK_KEYS) {
-    const t = DEFAULT_TEMPLATES.find((row) => row.stableKey === key);
-    memory.prepare('INSERT INTO email_templates (stableKey, name, subject, body, subjectEn, bodyEn) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(key, t.name, t.subject, withoutValidUntilSentence(t.body), t.subjectEn, withoutValidUntilSentence(t.bodyEn));
-  }
-  const logs = [];
-  const result = runValidUntilSentenceMigration(memory, { logger: { log: (l) => logs.push(l) } });
-  assert.equal(result.updated, 10);
-  // Rule 59 — v2 runs right after at the same boot: the result is the text a new install gets.
-  assert.equal(runValidUntilBlockMigration(memory, { logger: { log: () => {} } }).updated, 10);
-  for (const key of LINK_KEYS) {
-    const row = memory.prepare('SELECT body, bodyEn FROM email_templates WHERE stableKey = ?').get(key);
-    const t = DEFAULT_TEMPLATES.find((d) => d.stableKey === key);
-    assert.equal(row.body, t.body, `${key}: the same text a new install gets`);
-    assert.equal(row.bodyEn, t.bodyEn, key);
-  }
-  assert.ok(memory.prepare('SELECT 1 FROM migrations WHERE name = ?').get(MIGRATION_NAME));
-  assert.match(logs.join('\n'), /10 template field\(s\)/);
-});
-
-test('rule 36 — every default shipped before this version is recognised, the last one included', () => {
-  const hash = (text) => crypto.createHash('sha256').update(text, 'utf8').digest('hex');
-  for (const key of LINK_KEYS) {
-    const t = DEFAULT_TEMPLATES.find((row) => row.stableKey === key);
-    assert.ok(SHIPPED[key].fr.includes(hash(withoutValidUntilSentence(t.body))), `${key} FR`);
-    assert.ok(SHIPPED[key].en.includes(hash(withoutValidUntilSentence(t.bodyEn))), `${key} EN`);
-    const v1 = withValidUntilSentence(withoutValidUntilSentence(t.body), 'fr');
-    assert.ok(MIGRATED_V1[key].fr.includes(hash(v1)), `${key}: v1's output is a known v1 form`);
-    assert.equal(rollbackSafeValidUntil(v1, 'fr'), t.body, 'v2 lands where the registry has it');
-  }
-});
-
-test('rule 36 — an older default nobody edited gets the sentence and keeps the rest of its text', () => {
-  const memory = templatesDb();
-  const t = DEFAULT_TEMPLATES.find((row) => row.stableKey === 'deposit_reminder');
-  // The acompte reminder as seeded before the company phone became conditional and its no-link line changed.
-  const older = withoutValidUntilSentence(t.body)
-    .replace('Contactez-nous pour le règlement.', 'Contactez-nous pour recevoir votre lien de paiement.')
-    .replace('cet email{{#if hasCompanyPhone}} ou appelez-nous au {{companyPhone}}{{/if}}.', 'cet email ou appelez-nous au {{companyPhone}}.');
-  memory.prepare('INSERT INTO email_templates (stableKey, name, subject, body) VALUES (?, ?, ?, ?)').run('deposit_reminder', t.name, t.subject, older);
-  const result = runValidUntilSentenceMigration(memory, { logger: { log: () => {} } });
-  assert.equal(result.updated, 1, 'recognised as shipped');
-  const row = memory.prepare('SELECT body FROM email_templates WHERE stableKey = ?').get('deposit_reminder');
-  assert.ok(row.body.includes(`{{paymentLink}}\n${VALID_UNTIL_SENTENCE.fr}{{else}}Contactez-nous pour recevoir votre lien de paiement.`));
-  assert.ok(row.body.includes('cet email ou appelez-nous au {{companyPhone}}.'), 'nothing else rewritten');
-});
-
-test('rule 36 — an operator-edited template keeps its text, on each side separately', () => {
-  const memory = templatesDb();
-  const t = DEFAULT_TEMPLATES.find((row) => row.stableKey === 'deposit_request');
-  const edited = `${withoutValidUntilSentence(t.body)}\nMerci !`;
-  memory.prepare('INSERT INTO email_templates (stableKey, name, subject, body, subjectEn, bodyEn) VALUES (?, ?, ?, ?, ?, ?)')
-    .run('deposit_request', t.name, t.subject, edited, t.subjectEn, withoutValidUntilSentence(t.bodyEn));
-  const logs = [];
-  const result = runValidUntilSentenceMigration(memory, { logger: { log: (l) => logs.push(l) } });
-  const row = memory.prepare('SELECT body, bodyEn FROM email_templates WHERE stableKey = ?').get('deposit_request');
-  assert.equal(row.body, edited, 'the edited French side is left alone');
-  assert.equal(row.bodyEn, withValidUntilSentence(withoutValidUntilSentence(t.bodyEn), 'en'), 'the untouched English side gets the sentence');
-  assert.equal(result.updated, 1);
-  assert.deepEqual(result.kept, ['deposit_request (fr)']);
-  assert.match(logs[0], /edited, left as they are: deposit_request \(fr\)/);
-});
-
-test('rule 36 — the migration runs once', () => {
-  const memory = templatesDb();
-  const t = DEFAULT_TEMPLATES.find((row) => row.stableKey === 'full_request');
-  memory.prepare('INSERT INTO email_templates (stableKey, name, subject, body, subjectEn, bodyEn) VALUES (?, ?, ?, ?, ?, ?)')
-    .run('full_request', t.name, t.subject, withoutValidUntilSentence(t.body), t.subjectEn, withoutValidUntilSentence(t.bodyEn));
-  assert.equal(runValidUntilSentenceMigration(memory, { logger: { log: () => {} } }).updated, 2);
-  memory.prepare('UPDATE email_templates SET body = ? WHERE stableKey = ?').run(withoutValidUntilSentence(t.body), 'full_request');
-  assert.equal(runValidUntilSentenceMigration(memory, { logger: { log: () => {} } }).ran, false);
-  assert.equal(memory.prepare('SELECT body FROM email_templates WHERE stableKey = ?').get('full_request').body, withoutValidUntilSentence(t.body));
 });
 
 test('rule 36 — a template that states the validity outside its link condition is not offered as the no-link draft', () => {

@@ -9,13 +9,13 @@ import { ThemeProvider } from '@mui/material/styles';
 import { vi } from 'vitest';
 import theme from '../../../theme';
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { getSettingsSummary: vi.fn() } }));
+vi.mock('../../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSettingsSummary: vi.fn() } }));
 vi.mock('../../../hooks/useAuth', () => ({
   __esModule: true,
   useAuth: () => ({ user: { roles: ['admin'], enabledPlugins: ['online-payment'], supportAccessEnabled: false } }),
 }));
 
-import api from '../../../api';
+import { settingsApi } from '../../../services/settingsApi';
 import SettingsHomePage from '../SettingsHomePage';
 
 function Where() {
@@ -37,7 +37,7 @@ function draw(entry = '/settings') {
 
 beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
-  api.getSettingsSummary.mockResolvedValue({
+  settingsApi.getSettingsSummary.mockResolvedValue({
     lines: {
       '/properties': { text: '2 logements', tone: 'neutral' },
       '/settings/emails': { text: 'Envoi non configuré', tone: 'warning' },

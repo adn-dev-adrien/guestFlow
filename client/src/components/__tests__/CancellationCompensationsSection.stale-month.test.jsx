@@ -8,12 +8,9 @@ import { render, screen, waitFor, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import DialogProvider from '../DialogProvider';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getCancellationCompensations: vi.fn() },
-}));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getCancellationCompensations: vi.fn() } }));
 
-import api from '../../api';
+import { financeApi } from '../../services/financeApi';
 import CancellationCompensationsSection from '../CancellationCompensationsSection';
 
 const payload = (receivedInMonth) => ({ pending: [], received: [], totals: { pendingExpected: 0, receivedInMonth } });
@@ -23,11 +20,11 @@ const tree = (month) => (
   <MemoryRouter><DialogProvider><CancellationCompensationsSection month={month} year={2026} canEdit /></DialogProvider></MemoryRouter>
 );
 
-beforeEach(() => api.getCancellationCompensations.mockReset());
+beforeEach(() => financeApi.getCancellationCompensations.mockReset());
 
 test('rule 31 — a late answer for September does not replace August', async () => {
   const september = deferred();
-  api.getCancellationCompensations.mockImplementation((month) => (month === 9 ? september.promise : Promise.resolve(payload(53.1))));
+  financeApi.getCancellationCompensations.mockImplementation((month) => (month === 9 ? september.promise : Promise.resolve(payload(53.1))));
   const { rerender } = render(tree(10));
   await screen.findByText(/Total/);
   rerender(tree(9));
@@ -40,7 +37,7 @@ test('rule 31 — a late answer for September does not replace August', async ()
 
 test('rule 31 — a late failure for a month already left does not raise the error', async () => {
   const september = deferred();
-  api.getCancellationCompensations.mockImplementation((month) => (month === 9 ? september.promise : Promise.resolve(payload(53.1))));
+  financeApi.getCancellationCompensations.mockImplementation((month) => (month === 9 ? september.promise : Promise.resolve(payload(53.1))));
   const { rerender } = render(tree(10));
   await screen.findByText(/Total/);
   rerender(tree(9));

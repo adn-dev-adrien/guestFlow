@@ -30,7 +30,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import DownloadIcon from '@mui/icons-material/Download';
 import UploadIcon from '@mui/icons-material/Upload';
 import TranslateIcon from '@mui/icons-material/Translate';
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import PageActionBar from '../../components/PageActionBar';
 import PageTabs from '../../components/PageTabs';
 import TokenTextField from '../../components/TokenTextField';
@@ -99,7 +99,7 @@ export default function EmailTextsSettingsPage() {
 
   const load = useCallback(async () => {
     try {
-      const [texts, ready] = await Promise.all([api.getEmailTexts(propertyParam), api.getEmailReadiness()]);
+      const [texts, ready] = await Promise.all([emailsApi.getEmailTexts(propertyParam), emailsApi.getEmailReadiness()]);
       setData(texts);
       setReadiness(ready.items || []);
       setRevision((r) => r + 1);
@@ -180,7 +180,7 @@ export default function EmailTextsSettingsPage() {
     let superseded = false;
     const render = async () => {
       try {
-        const r = await api.previewEmailDraft(previewBody);
+        const r = await emailsApi.previewEmailDraft(previewBody);
         if (superseded) return;
         setPreview({
           subject: r.subject, body: r.body, html: r.html || '', segments: r.segments || null, subjectKey: r.subjectKey, reservations: r.reservations || [],
@@ -206,7 +206,7 @@ export default function EmailTextsSettingsPage() {
   async function sendTest() {
     setTestMessage('');
     try {
-      const r = await api.sendTestEmail(previewBody);
+      const r = await emailsApi.sendTestEmail(previewBody);
       setTestMessage(`Envoyé à ${r.to}`);
     } catch (err) {
       setTestMessage(err.message || 'Envoi impossible');
@@ -217,7 +217,7 @@ export default function EmailTextsSettingsPage() {
   async function save() {
     setSaving(true);
     try {
-      await api.saveEmailTexts(drafts);
+      await emailsApi.saveEmailTexts(drafts);
       setDrafts({});
       setErrors({});
       showSuccess('Textes enregistrés.');
@@ -234,13 +234,13 @@ export default function EmailTextsSettingsPage() {
   }
 
   async function confirmTranslation(item) {
-    await api.confirmEmailText(item.key);
+    await emailsApi.confirmEmailText(item.key);
     await load();
   }
 
   // ---- file (rules 16–17) and translation (rule 19)
   async function exportFile() {
-    try { await api.downloadEmailTexts(); } catch (err) { showError(err.message); }
+    try { await emailsApi.downloadEmailTexts(); } catch (err) { showError(err.message); }
   }
   async function readFile(event) {
     const file = event.target.files && event.target.files[0];
@@ -248,7 +248,7 @@ export default function EmailTextsSettingsPage() {
     if (!file) return;
     try {
       const csv = await readTextFile(file);
-      const plan = await api.importEmailTexts(csv);
+      const plan = await emailsApi.importEmailTexts(csv);
       setImportPlan({ ...plan, csv });
     } catch (err) {
       showError(err.message || 'Fichier illisible.');
@@ -257,7 +257,7 @@ export default function EmailTextsSettingsPage() {
   async function applyImport() {
     setBusy(true);
     try {
-      await api.importEmailTexts(importPlan.csv, { confirm: true });
+      await emailsApi.importEmailTexts(importPlan.csv, { confirm: true });
       showSuccess(`${plural(importPlan.changed.length, 'texte')} enregistré${importPlan.changed.length > 1 ? 's' : ''}.`);
       setImportPlan(null);
       await load();
@@ -269,7 +269,7 @@ export default function EmailTextsSettingsPage() {
   async function translate() {
     setBusy(true);
     try {
-      const r = await api.translateEmailTexts();
+      const r = await emailsApi.translateEmailTexts();
       const done = r.translated ? `${plural(r.translated, 'texte')} traduit${r.translated > 1 ? 's' : ''}, à relire.` : 'Rien à traduire.';
       showSuccess(r.skipped ? `${done} ${r.skipped} à traduire à la main.` : done);
       await load();

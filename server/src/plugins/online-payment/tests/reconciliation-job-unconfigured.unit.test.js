@@ -8,8 +8,8 @@ const path = require('node:path');
 
 const { build, reset } = require('./reconciliationFixture');
 const { freshSettings } = require('./qontoSettingsFixture');
-const { withQonto, qontoStatusPayload } = require('../../../utils/qonto/qontoService');
-const { resolveQontoConfig } = require('../../../utils/qonto/qontoConfig');
+const { withQonto, qontoStatusPayload } = require('../../../domains/payments/utils/qonto/qontoService');
+const { resolveQontoConfig } = require('../../../domains/payments/utils/qonto/qontoConfig');
 
 test.beforeEach(() => reset());
 

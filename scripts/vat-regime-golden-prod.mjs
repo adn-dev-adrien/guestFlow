@@ -30,7 +30,7 @@ freezeClock(new Date('2026-10-28T12:00:00+01:00'));
 
 const silent = console.log;
 console.log = () => {};
-const db = require(path.join(root, 'server/src/database.js'));
+const db = require(path.join(root, 'server/src/db/bootstrap.js')).bootstrap(require(path.join(root, 'server/src/database.js')));
 const { capture, sha } = require(path.join(root, 'server/src/tests/vatRegimeGoldenCapture.js'));
 const captured = await capture(db, { years: [2025, 2026, 2027] });
 console.log = silent;

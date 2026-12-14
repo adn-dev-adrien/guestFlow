@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { buildModel } = require('../models/breakfastModel');
+const { buildModel } = require('../domains/catalogue/models/breakfastModel');
 
 // specs/options/breakfast-option-and-planning-card.md §3 + §7.1. Pins:
 //   - rule 4: half-open `(startDate, endDate]` window — startDate morning excluded,

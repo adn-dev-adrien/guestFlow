@@ -27,7 +27,7 @@ before(async () => {
   stubModule('../controllers/publicBookingRequestController', {
     create: (req, res) => res.status(201).json({ data: { id: 1 } }),
   });
-  stubModule('../../../controllers/public/publicPaymentController', {
+  stubModule('../../../domains/payments/controllers/public/publicPaymentController', {
     requireProvider: (req, res, next) => next(),
     pay: (req, res) => res.json({ data: { paymentUrl: 'https://pay.example.com/x' } }),
     status: (req, res) => res.json({ data: { status: 'pending' } }),

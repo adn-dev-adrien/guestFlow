@@ -1,14 +1,14 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { computeTouristTaxBreakdown } = require('../utils/pricing');
+const { computeTouristTaxBreakdown } = require('../domains/pricing/utils/pricing');
 
 const {
   getMonthBounds,
   getLastNightDate,
   isReservationAssignedToMonth,
   computeTouristTaxAmount,
-} = require('../utils/financeCalcs');
+} = require('../domains/finance/utils/financeCalcs');
 
 test('getMonthBounds returns correct month boundaries', () => {
   const bounds = getMonthBounds('2026-03');

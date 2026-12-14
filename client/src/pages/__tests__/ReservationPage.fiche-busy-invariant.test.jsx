@@ -12,12 +12,12 @@ import { screen, waitFor, fireEvent, within, act, render } from '@testing-librar
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 
-const PAGE_SRC = path.join(__dirname, '..', 'ReservationPage.jsx');
+const PAGE_DIR = path.join(__dirname, '..');
 
 vi.setConfig({ testTimeout: 30000 });
 const dialogs = vi.hoisted(() => ({ alert: vi.fn(), confirm: vi.fn(), prompt: vi.fn() }));
 
-vi.mock('../../api', () => {
+const apiDomains = await vi.hoisted(async () => (await import('../../__tests__/apiDomainMocks')).apiDomainMocks(() => {
   const calls = {};
   const handler = {
     get(_t, name) {
@@ -27,7 +27,19 @@ vi.mock('../../api', () => {
     },
   };
   return { __esModule: true, default: new Proxy({}, handler) };
-});
+}));
+vi.mock('../../services/settingsApi', () => apiDomains.settings());
+vi.mock('../../services/clientsApi', () => apiDomains.clients());
+vi.mock('../../services/catalogueApi', () => apiDomains.catalogue());
+vi.mock('../../services/pricingApi', () => apiDomains.pricing());
+vi.mock('../../services/reservationsApi', () => apiDomains.reservations());
+vi.mock('../../services/paymentsApi', () => apiDomains.payments());
+vi.mock('../../services/financeApi', () => apiDomains.finance());
+vi.mock('../../services/emailsApi', () => apiDomains.emails());
+vi.mock('../../services/devisApi', () => apiDomains.devis());
+vi.mock('../../services/calendarApi', () => apiDomains.calendar());
+vi.mock('../../services/dashboardApi', () => apiDomains.dashboard());
+vi.mock('../../services/pluginsApi', () => apiDomains.plugins());
 vi.mock('../../components/DialogProvider', () => ({
   __esModule: true,
   useAppDialogs: () => dialogs,
@@ -53,7 +65,7 @@ vi.mock('../../components/reservation/FinanceSection', async (importOriginal) =>
   };
 });
 
-import api from '../../api';
+import { settingsApi as api } from '../../services/settingsApi';
 import theme from '../../theme';
 import ReservationPage from '../ReservationPage';
 import PricingSummary from '../../components/PricingSummary';
@@ -65,7 +77,14 @@ const REASON = 'Fiche à relire.';
 const record = (ok, member, state, detail) => { expect.soft(ok, `[${state}] ${member}: ${detail}`).toBe(true); };
 
 // ─────────────────────────────── 1. ENUMERATION FROM THE SOURCE ───────────────────────────────
-const SRC = fs.readFileSync(PAGE_SRC, 'utf8');
+// The page is split: the action bar and the sections' context are built in two plain functions, the render stays in the page.
+const readPage = (name) => fs.readFileSync(path.join(PAGE_DIR, name), 'utf8');
+const PAGE_RENDER = readPage('ReservationPage.jsx');
+const SRC = [
+  readPage('reservation/deriveFicheView.jsx'),
+  readPage('reservation/buildFicheSections.jsx'),
+  PAGE_RENDER.slice(PAGE_RENDER.lastIndexOf('\n  return (')),
+].join('\n');
 const LINES = SRC.split('\n');
 const lineOf = (re, from = 0) => LINES.findIndex((l, i) => i >= from && re.test(l));
 function arrayBlock(startRe) {

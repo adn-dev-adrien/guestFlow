@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const db = require('../../../database');
 const registry = require('../../sdk/registry');
 const controller = require('../controller');
-const reservationsModel = require('../../../models/reservationsModel');
+const reservationsModel = require('../../../domains/reservations/models/reservationsModel');
 
 registry.configure({ isActive: () => true, allows: () => true });
 registry.ensure('linen');

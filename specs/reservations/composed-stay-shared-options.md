@@ -114,16 +114,16 @@ Numbered rules keep their numbers. This spec's rules are cited as « composed-st
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/database.js` | — | T | `options.stayWide INTEGER NOT NULL DEFAULT 0`; `reservation_options.stayWide INTEGER NOT NULL DEFAULT 0` (existing rows 0 = a property line); one-shot `option_stay_wide_v1` seed (rule 2) |
-| `server/src/models/optionsModel.js` (or the options model in place) | — | T | Read/write `stayWide`; `stayWideCategories` in the list payload (rule 2) |
-| `server/src/models/pricingInputModel.js` | — | T | `composedStayOptions` builds the stay-wide catalogue: offering properties, max price (rule 4), type matching for early/late (rule 3), summed free units + « Comprise » free units (rules 6, 7), stay-wide pre-selection (rule 8) |
-| `server/src/utils/pricing/steps/extras.js`, `server/src/utils/pricing/allowances.js` | — | T | A stay-wide line counts the whole party (rule 5); its ledger is `stay:<optionId>` (rule 6) |
-| `server/src/utils/composedIncludedServices.js` | — | T | The included-service guard restores a stay-wide line pre-selected by a « Comprise » (rule 7) |
-| `server/src/utils/lineInputBounds.js` | — | T | A line is (article, property or stay): one stay-wide line per article |
-| `server/src/models/reservationsModel.js`, `server/src/models/devisModel.js` | — | T | Store `stayWide` on option lines; a new line of a stay-wide article on a composed stay is stored stay-wide (rule 10) |
+| `server/src/domains/catalogue/models/optionsModel.js` (or the options model in place) | — | T | Read/write `stayWide`; `stayWideCategories` in the list payload (rule 2) |
+| `server/src/domains/reservations/models/pricingInputModel.js` | — | T | `composedStayOptions` builds the stay-wide catalogue: offering properties, max price (rule 4), type matching for early/late (rule 3), summed free units + « Comprise » free units (rules 6, 7), stay-wide pre-selection (rule 8) |
+| `server/src/domains/pricing/utils/pricing/steps/extras.js`, `server/src/domains/pricing/utils/pricing/allowances.js` | — | T | A stay-wide line counts the whole party (rule 5); its ledger is `stay:<optionId>` (rule 6) |
+| `server/src/domains/reservations/utils/composedIncludedServices.js` | — | T | The included-service guard restores a stay-wide line pre-selected by a « Comprise » (rule 7) |
+| `server/src/domains/pricing/utils/lineInputBounds.js` | — | T | A line is (article, property or stay): one stay-wide line per article |
+| `server/src/domains/reservations/models/reservationsModel.js`, `server/src/domains/devis/models/devisModel.js` | — | T | Store `stayWide` on option lines; a new line of a stay-wide article on a composed stay is stored stay-wide (rule 10) |
 | `server/src/plugins/domain-privatization/migrations.js` | — | T | `linen_beds_v1`: `privatization_properties.doubleBeds / singleBeds INTEGER NULL` (rule 14) |
 | `server/src/plugins/domain-privatization/pricing.js`, `server/src/plugins/domain-privatization/placement.js` | — | T | Per-property bed suggestion via `suggestBedDistribution`, typed numbers kept / lowered / reset (rule 13), bounds and refusals (rule 12); the composition preview answers `beds: { doubleBeds, singleBeds, suggested, maxDoubleBeds, maxSingleBeds }` per property |
 | `server/src/plugins/domain-privatization/save.js` | — | T | `reservations.doubleBeds / singleBeds` = sum over properties whose linen line is on (rule 15) |
-| `server/src/utils/devisPdf.js` | — | T | Stay-wide lines in the « Séjour » group (rule 10) |
+| `server/src/domains/devis/utils/devisPdf.js` | — | T | Stay-wide lines in the « Séjour » group (rule 10) |
 
 ### 4.2 Client side (`client/src/`)
 

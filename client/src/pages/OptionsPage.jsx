@@ -11,7 +11,7 @@ import { Box, Chip, LinearProgress } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import InventoryIcon from '@mui/icons-material/Inventory2Outlined';
 import SearchOffIcon from '@mui/icons-material/SearchOff';
-import api from '../api';
+import { catalogueApi } from '../services/catalogueApi';
 import useLatestRequest from '../hooks/useLatestRequest';
 import PageActionBar from '../components/PageActionBar';
 import SearchField from '../components/SearchField';
@@ -60,7 +60,7 @@ export default function OptionsPage({ barTabs }) {
     const current = beginLoad();
     setRefreshing(true);
     try {
-      const data = await api.getOptionsCatalogueView(filter === ALL ? undefined : filter);
+      const data = await catalogueApi.getOptionsCatalogueView(filter === ALL ? undefined : filter);
       if (current()) { setView(data); setError(false); }
     } catch {
       if (current()) setError(true);
@@ -70,7 +70,7 @@ export default function OptionsPage({ barTabs }) {
   }, [beginLoad]);
 
   useEffect(() => {
-    api.getProperties().then(setProperties).catch(() => setProperties([]));
+    catalogueApi.getProperties().then(setProperties).catch(() => setProperties([]));
   }, []);
   useEffect(() => { load(propertyFilter); }, [load, propertyFilter]);
   useEffect(() => () => clearTimeout(flashTimer.current), []);
@@ -120,7 +120,7 @@ export default function OptionsPage({ barTabs }) {
     });
     if (!ok) return;
     try {
-      await api.deleteOption(item.id);
+      await catalogueApi.deleteOption(item.id);
       showSuccess(TEXTS.optionArchived);
       await load(propertyFilter);
     } catch (err) {
@@ -131,7 +131,7 @@ export default function OptionsPage({ barTabs }) {
   const handleRestore = async (item) => {
     setRestoring(true);
     try {
-      await api.restoreOption(item.id);
+      await catalogueApi.restoreOption(item.id);
       showSuccess(TEXTS.optionRestored);
       await load(propertyFilter);
     } catch (err) {

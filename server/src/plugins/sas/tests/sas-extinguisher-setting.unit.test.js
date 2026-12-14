@@ -14,7 +14,7 @@ console.log = () => {};
 const db = require('../../../database');
 console.log = silent;
 
-const repairAmounts = require('../../../models/repairAmountsModel');
+const repairAmounts = require('../../../domains/reservations/models/repairAmountsModel');
 const settings = require('../settings');
 
 const keys = () => db.prepare('SELECT repairKey FROM repair_amounts WHERE repairKey IS NOT NULL ORDER BY repairKey').all().map((r) => r.repairKey);

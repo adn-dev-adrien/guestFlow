@@ -11,10 +11,10 @@ const test = require('node:test');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
-const { checkPlanningRange, isIsoDate, daysBetween, MAX_PLANNING_RANGE_DAYS } = require('../utils/planningDateRange');
-const { toReceptionPlanningEvent, PLANNING_EVENT_KEEP } = require('../utils/receptionView');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { checkPlanningRange, isIsoDate, daysBetween, MAX_PLANNING_RANGE_DAYS } = require('../domains/calendar/utils/planningDateRange');
+const { toReceptionPlanningEvent, PLANNING_EVENT_KEEP } = require('../domains/reservations/utils/receptionView');
 const { createController } = optionalPlugin(() => require('../plugins/hourly-resources/controller'));
 const { buildController: buildPlanning } = optionalPlugin(() => require('../plugins/linen/planningController'));
 

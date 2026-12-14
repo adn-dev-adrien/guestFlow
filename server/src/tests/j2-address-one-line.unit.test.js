@@ -3,9 +3,9 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const sequence = require('../utils/guestEmailSequenceTemplates');
-const { buildStayContent } = require('../utils/stayContentContext');
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
+const sequence = require('../domains/emails/utils/guestEmailSequenceTemplates');
+const { buildStayContent } = require('../domains/emails/utils/stayContentContext');
+const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
 
 const render = (body, content) => renderTemplate({ subject: '', body }, { vars: content.vars, flags: content.flags }).body;
 const content = (lang, { companyAddress = '', arrival = {} } = {}) => buildStayContent({

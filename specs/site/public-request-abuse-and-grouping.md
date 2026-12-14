@@ -293,13 +293,13 @@ someone else is attacking. One guest asking twice for the same stay gets one quo
 | `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/requestPurge.js` | C | Daily purge of unhandled requests (10), registered with `ctx.jobs`. |
 | `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/index.js`, `server/src/plugins/website-booking/manifest.json` | T | Migrations (v3 drops the issued-challenge log, rule 29), secret, job, connection payload, version 1.8.0 (SDK ^2.5.0), 1.8.1 after the 2026-10-27 spec review, 1.8.2 after its adversarial review (rule 32). |
 | `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/siteConnectionController.js`, `server/src/plugins/website-booking/pendingController.js`, `server/src/plugins/website-booking/attention.js` | T | `antiBot` in the connection payload; `requestsLastHour` and the « trafic inhabituel » line (11). |
-| `server/src/utils/` | `server/src/utils/notificationService.js` | T | 15-minute grouping of site-request e-mails (9, 16): `notifyNewSiteDevis(id, { updated })`, `flushDueDigests()`; one summary line per quote and French dates (31). |
-| `server/src/utils/` | `server/src/utils/notificationDigest.js` | C | Generic window store (admit / takeDue) in the database. |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/notificationService.js` | T | 15-minute grouping of site-request e-mails (9, 16): `notifyNewSiteDevis(id, { updated })`, `flushDueDigests()`; one summary line per quote and French dates (31). |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/models/notificationDigest.js` | C | Generic window store (admit / takeDue) in the database. |
 | `server/src/scheduledTasks.js` | — | T | `flushDueDigests` every minute, and 45 s after boot. |
-| `server/src/models/` | `server/src/models/devisModel.js` | T | `updateFromPublicRequest` reusing the creation path (13), `appendPublicMessage` (rule 21), `markOperatorSeen`, `purgePublicRequest`; the flag set / cleared by `update` and `updateStatus`. |
-| `server/src/controllers/` | `server/src/controllers/devisController.js` | T | `getOne`, `pdf`, `history`, `extensionPreview` stamp `operatorSeenAt` (rule 25). |
+| `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | `updateFromPublicRequest` reusing the creation path (13), `appendPublicMessage` (rule 21), `markOperatorSeen`, `purgePublicRequest`; the flag set / cleared by `update` and `updateStatus`. |
+| `server/src/domains/devis/controllers/` | `server/src/domains/devis/controllers/devisController.js` | T | `getOne`, `pdf`, `history`, `extensionPreview` stamp `operatorSeenAt` (rule 25). |
 | `server/src/database.js` | — | T | The two columns, `devis_number_retired` (read by `generateDevisNumber`, written by the `devis_number_retire_on_delete` trigger, rule 35), the digest tables. |
-| `server/src/utils/` | `server/src/utils/publicLabels.js` | T | `challengeInvalid`, `challengeMissing`, `requestsPendingForEmail` (fr + en). |
+| `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/publicLabels.js` | T | `challengeInvalid`, `challengeMissing`, `requestsPendingForEmail` (fr + en). |
 | `server/src/plugins/website-booking/tests/` | `server/src/plugins/website-booking/tests/public-request-challenge.unit.test.js`, `server/src/plugins/website-booking/tests/public-request-grouping.unit.test.js`, `server/src/plugins/website-booking/tests/public-request-purge.unit.test.js` | C | Rules 1–16. |
 
 ### 4.2 Client side

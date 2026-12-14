@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildPushService } = require('../utils/pushService');
+const { buildPushService } = require('../domains/emails/utils/pushService');
 
 // specs/guest-app/pwa-push-notifications.md §3.3 + §3.4 — fan-out, pruning, and total isolation (never throws).
 

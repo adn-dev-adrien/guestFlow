@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const { db, inDays, createStay, rowOf, liveQuote, save, mark } = require('./ledgerFixture');
 /** A day as the ledger prints it: « jj/mm », with the year when it is not the stay's (reservation-payment-ledger rule 4). */
 const ledgerDay = (iso, stayStart) => (iso.slice(0, 4) === stayStart.slice(0, 4) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : iso.split('-').reverse().join('/'));
-const { getTodayIsoDate } = require('../utils/reservationHelpers');
+const { getTodayIsoDate } = require('../domains/reservations/utils/reservationHelpers');
 
 const rowIn = (quote, key) => quote.ledger.rows.find((r) => r.key === key);
 const TODAY = getTodayIsoDate();
@@ -184,18 +184,18 @@ test('rule 32 — a 0 € acompte already stored as perceived is shown with a wa
   const id = createStay();
   db.prepare(`UPDATE reservations SET depositAmount = 0, depositAmountOverride = 0, depositPaid = 1, depositPaidDate = '${inDays(-63)}' WHERE id = ?`).run(id);
   const q = await liveQuote(id, { depositAmountOverride: 0 });
-  assert.deepEqual(rowIn(q, 'deposit').detail.warnings.map((w) => w.label), [`Acompte de ${require('../utils/reservationLedger').formatEuros(0)} marqué perçu`]);
+  assert.deepEqual(rowIn(q, 'deposit').detail.warnings.map((w) => w.label), [`Acompte de ${require('../domains/reservations/utils/reservationLedger').formatEuros(0)} marqué perçu`]);
 });
 
 test('rule 26 — « Marquer reçu » asks for the transfer: the server words the gap and the commission it implies', () => {
   const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
-  require('../controllers/reservationsController').platformCommission({ body: { gross: 987.39, payout: 817.39, expectedNet: 829.42 } }, res);
+  require('../domains/reservations/controllers/reservationsController').platformCommission({ body: { gross: 987.39, payout: 817.39, expectedNet: 829.42 } }, res);
   assert.equal(res.body.gap, 12.03);
   assert.equal(res.body.gapLabel, 'Écart : 12,03\u00a0€ avec le net attendu');
   assert.equal(res.body.commission, 170);
   assert.equal(res.body.commissionLabel, 'Commission solde → 170,00\u00a0€');
   const same = { ...res, body: null };
-  require('../controllers/reservationsController').platformCommission({ body: { gross: 987.39, payout: 829.42, expectedNet: 829.42 } }, same);
+  require('../domains/reservations/controllers/reservationsController').platformCommission({ body: { gross: 987.39, payout: 829.42, expectedNet: 829.42 } }, same);
   assert.equal(same.body.gapLabel, null);
 });
 
@@ -260,7 +260,7 @@ test('rule 33 — while the fiche is edited, a row whose amount the save would c
 });
 
 test('rule 26 — no commission suggestion when the gap is the tourist tax, nor without a gross', () => {
-  const ctl = require('../controllers/reservationsController');
+  const ctl = require('../domains/reservations/controllers/reservationsController');
   const res = () => ({ statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } });
   const tax = res();
   ctl.platformCommission({ body: { gross: 1000, payout: 829.6, expectedNet: 850, taxEstimate: 20.4 } }, tax);
@@ -275,7 +275,7 @@ test('rule 32 — a stay imported without a price says « Prix à renseigner »,
   const id = createStay();
   db.prepare(`UPDATE reservations SET finalPrice = 0, totalPrice = 0, depositAmount = 0, balanceAmount = 0, balanceDueDate = '${inDays(-306)}' WHERE id = ?`).run(id);
   const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
-  require('../controllers/reservationsController').getById({ params: { id: String(id) }, user: { role: 'admin' } }, res);
+  require('../domains/reservations/controllers/reservationsController').getById({ params: { id: String(id) }, user: { role: 'admin' } }, res);
   const balance = res.body.ledger.rows.find((r) => r.key === 'balance');
   assert.equal(balance.stateLabel, 'Prix à renseigner');
   assert.equal(balance.action, null);
@@ -367,14 +367,14 @@ test('rule 39 — the fiche carries a headline built from the stored row (« Vou
   const id = createStay({ platform: 'Booking' });
   db.prepare('UPDATE reservations SET platformCommissionAmount = 46.08 WHERE id = ?').run(id);
   const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
-  require('../controllers/reservationsController').getById({ params: { id: String(id) }, user: { role: 'admin' } }, res);
+  require('../domains/reservations/controllers/reservationsController').getById({ params: { id: String(id) }, user: { role: 'admin' } }, res);
   const row = rowOf(id);
   assert.equal(res.body.storedHeadline.label, 'Vous percevez');
   assert.equal(res.body.storedHeadline.amount, Math.round((row.balanceAmount - 46.08) * 100) / 100);
 });
 
 test('rule 26 — with the commission unknown, the typed transfer proposes the commission from the gross', () => {
-  const ctl = require('../controllers/reservationsController');
+  const ctl = require('../domains/reservations/controllers/reservationsController');
   const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
   ctl.platformCommission({ body: { gross: 706, payout: 600, forMark: true } }, res);
   assert.equal(res.body.gapLabel, null);
@@ -399,28 +399,28 @@ test('rule 42 — « Encaisser en une fois » on drifted amounts: the solde gets
   const id = driftedStayWithCapturedAcompte();
   db.prepare('UPDATE reservations SET complementAmount = 24 WHERE id = ?').run(id);
   const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
-  require('../controllers/reservationsController').settleArrivalPayment({ params: { id: String(id) }, body: { mode: 'card', date: TODAY }, user: { role: 'admin' } }, res);
+  require('../domains/reservations/controllers/reservationsController').settleArrivalPayment({ params: { id: String(id) }, body: { mode: 'card', date: TODAY }, user: { role: 'admin' } }, res);
   assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   assert.equal(rowOf(id).balancePaid, 1);
   assert.ok(rowOf(id).accommodationSoldeContribTtc > 0);
   assertNoTaxOnlyEntry(exportMonth(TODAY));
   // …and its adjustment (a réduction accordée) keeps the journal sound.
   const adjust = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
-  require('../controllers/reservationsController').settleArrivalPayment({ params: { id: String(id) }, body: { mode: 'adjust', total: 250 }, user: { role: 'admin' } }, adjust);
+  require('../domains/reservations/controllers/reservationsController').settleArrivalPayment({ params: { id: String(id) }, body: { mode: 'adjust', total: 250 }, user: { role: 'admin' } }, adjust);
   assert.equal(adjust.statusCode, 200, JSON.stringify(adjust.body));
   assertNoTaxOnlyEntry(exportMonth(TODAY));
 });
 
 test('rule 42 — the SAS stay payment on drifted amounts: the stored-amount split, never all on 46710000', { skip: skipWithout(['accounting-export']) }, () => {
   const id = driftedStayWithCapturedAcompte();
-  require('../models/reservationsModel').commitArrivalSas(id, { stayPaid: true, stayPaidCash: false });
+  require('../domains/reservations/models/reservationsModel').commitArrivalSas(id, { stayPaid: true, stayPaidCash: false });
   assert.equal(rowOf(id).balancePaid, 1);
   assert.ok(rowOf(id).accommodationSoldeContribTtc > 0);
   assertNoTaxOnlyEntry(exportMonth(TODAY));
 });
 
 test('rule 42 — the shared capture never throws: with no possible split it logs and leaves NULL', () => {
-  const { captureBucketSplit } = require('../utils/forceItemContribsCapture');
+  const { captureBucketSplit } = require('../domains/payments/utils/forceItemContribsCapture');
   const logged = [];
   const outcome = captureBucketSplit({ db, reservation: null, bucket: 'balance', log: { error: (m) => logged.push(m) } });
   assert.equal(outcome, 'none');
@@ -443,7 +443,7 @@ test('rule 44 — the fiche carries the stored money figures of the pricing summ
   const id = createStay({ platform: 'Booking' });
   db.prepare('UPDATE reservations SET platformCommissionAmount = 46.08, touristTaxTotal = 0 WHERE id = ?').run(id);
   const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
-  require('../controllers/reservationsController').getById({ params: { id: String(id) }, user: { role: 'admin' } }, res);
+  require('../domains/reservations/controllers/reservationsController').getById({ params: { id: String(id) }, user: { role: 'admin' } }, res);
   const row = rowOf(id);
   const summary = res.body.storedSummary;
   assert.equal(summary.finalPrice, row.finalPrice);
@@ -459,7 +459,7 @@ test('rule 45 — on a drifted stay every figure and date of the stored summary 
   db.prepare('UPDATE reservations SET finalPrice = 330, balanceAmount = round(balanceAmount + 30, 2), balanceDueDate = ? WHERE id = ?').run(drifted, id);
   const row = rowOf(id);
   const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
-  require('../controllers/reservationsController').getById({ params: { id: String(id) }, user: { role: 'admin' } }, res);
+  require('../domains/reservations/controllers/reservationsController').getById({ params: { id: String(id) }, user: { role: 'admin' } }, res);
   const s = res.body.storedSummary;
   assert.equal(s.finalPrice, row.finalPrice);
   assert.equal(s.accommodation, 330, 'no option on the stay: the whole stored price');

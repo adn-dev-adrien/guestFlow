@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Box, TextField, Autocomplete, FormControl, InputLabel, Select, MenuItem, FormControlLabel, Switch, FormHelperText } from '@mui/material';
 import FormRow from './FormRow';
 import DroppableTextField from './DroppableTextField';
-import api from '../api';
+import { clientsApi } from '../services/clientsApi';
 import StatusBadge from './StatusBadge';
 import { displayDate } from '../utils/formatters';
 
@@ -31,7 +31,7 @@ export default function ClientFormFields({
     setBusyField(field);
     setParseFailed((prev) => ({ ...prev, [field]: false }));
     try {
-      apply(await api.parseClientContact({ [field]: raw }));
+      apply(await clientsApi.parseClientContact({ [field]: raw }));
     } catch {
       setParseFailed((prev) => ({ ...prev, [field]: true }));
     } finally {

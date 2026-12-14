@@ -11,9 +11,9 @@ const assert = require('node:assert/strict');
 const {
   db, respond, ADMIN, NO_ACOMPTE, WITH_ACOMPTE, PLATFORM, S, C, D, TODAY, forced, free, fiche, put, pay, cancel, register, offered, giveAll, net, rowOf, entry,
 } = require('./journalFixture');
-const installmentsController = require('../../../controllers/installmentsController');
-const reservationsModel = require('../../../models/reservationsModel');
-const { collectedByLine } = require('../../../utils/refunds');
+const installmentsController = require('../../../domains/payments/controllers/installmentsController');
+const reservationsModel = require('../../../domains/reservations/models/reservationsModel');
+const { collectedByLine } = require('../../../domains/finance/utils/refunds');
 
 const ACCOMMODATION = 'accommodation';
 const TAX = 'touristTax';

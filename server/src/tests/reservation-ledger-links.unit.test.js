@@ -10,14 +10,14 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, createStay, rowOf, liveQuote, save } = require('./ledgerFixture');
-const paymentProviders = require('../utils/paymentProviders');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const devisModel = require('../models/devisModel');
-const { runPaymentPoll } = require('../utils/paymentPollRunner');
-const { staleLinks, linkAmountCents } = require('../utils/ledgerLinks');
-const { formatEuros: eur } = require('../utils/reservationLedger');
-const { todayIso } = require('../utils/localDate');
-const { addDaysToIsoDate } = require('../utils/devisHelpers');
+const paymentProviders = require('../domains/payments/utils/paymentProviders');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const devisModel = require('../domains/devis/models/devisModel');
+const { runPaymentPoll } = require('../domains/payments/utils/paymentPollRunner');
+const { staleLinks, linkAmountCents } = require('../domains/finance/utils/ledgerLinks');
+const { formatEuros: eur } = require('../domains/reservations/utils/reservationLedger');
+const { todayIso } = require('../shared/localDate');
+const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 
 /** `YYYY-MM-DD`, `days` after today: the dates of this suite hang on it (specs/tech/server-test-isolation.md rule 6). */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
@@ -207,9 +207,9 @@ test('rule 31 — perceived another way meanwhile: a double payment, nothing rec
 
 // Review of #727 (H1) — the old balance link was paid at its old amount: the money received is the
 // solde, the rest is owed (arrival complement) or given back (trop-perçu), and a later save keeps it.
-const { bookPaidAfterAmountChange } = require('../utils/ledgerLinks');
-const { recordStayPayment, depsFor } = require('../utils/stayPaymentRecorder');
-const { remainingToPay } = require('../utils/reservationSettlement');
+const { bookPaidAfterAmountChange } = require('../domains/finance/utils/ledgerLinks');
+const { recordStayPayment, depsFor } = require('../domains/reservations/utils/stayPaymentRecorder');
+const { remainingToPay } = require('../domains/reservations/utils/reservationSettlement');
 const recordReal = (p) => recordStayPayment(depsFor(db), { ...p, keepPaymentOnCaptureFailure: true });
 
 test('rules 31 + 36 — paid SHORT of the new solde: the shortfall is owed as the arrival complement, and stays owed after a save', async () => {

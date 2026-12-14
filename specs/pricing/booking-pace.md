@@ -183,12 +183,12 @@ behind.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/routes/finance.js` | T | `GET /api/finance/pace` and `GET /api/finance/pace/:month` |
-| `server/src/controllers/` | `server/src/controllers/financeController.js` | T | Pass `propertyId`, `metric` through; map `{ ok:false, status, error }` |
-| `server/src/models/` | `server/src/models/bookingPaceModel.js` | C | Reads the stays (live rows + pace ledger), their « total de séjour » through `financeModel`'s helper, calls the pure utils, returns the payload |
-| `server/src/models/` | `server/src/models/financeModel.js` | T | `getPaceStays({ propertyId })`: live + manually cancelled stays with their « total de séjour » (same refund / commission columns as `getSummary`), so pace never re-derives a stay's amount |
-| `server/src/models/` | `server/src/models/icalCancellationModel.js` | T | Before the `DELETE`, write the stay to the pace ledger (§5) |
-| `server/src/utils/` | `server/src/utils/bookingPace.js` | C | Pure: on-the-books at a date, night split per month, revenue spread, comparability, écart, reste à prendre, pickup windows, pickup curve; 2026-10-19 `months[].isCurrent`, `hasComparison` (rules 14-15) |
+| `server/src/domains/finance/routes/` | `server/src/domains/finance/routes/finance.js` | T | `GET /api/finance/pace` and `GET /api/finance/pace/:month` |
+| `server/src/domains/finance/controllers/` | `server/src/domains/finance/controllers/financeController.js` | T | Pass `propertyId`, `metric` through; map `{ ok:false, status, error }` |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/bookingPaceModel.js` | C | Reads the stays (live rows + pace ledger), their « total de séjour » through `financeModel`'s helper, calls the pure utils, returns the payload |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | `getPaceStays({ propertyId })`: live + manually cancelled stays with their « total de séjour » (same refund / commission columns as `getSummary`), so pace never re-derives a stay's amount |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/icalCancellationModel.js` | T | Before the `DELETE`, write the stay to the pace ledger (§5) |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/bookingPace.js` | C | Pure: on-the-books at a date, night split per month, revenue spread, comparability, écart, reste à prendre, pickup windows, pickup curve; 2026-10-19 `months[].isCurrent`, `hasComparison` (rules 14-15) |
 | `server/src/database.js` | `server/src/database.js` | T | Table `booking_pace_cancellations` + index on `reservations(createdAt)` |
 
 ### 4.2 Client side (`client/src/`)
@@ -199,7 +199,7 @@ behind.
 | `client/src/components/` | `client/src/components/BookingPaceCard.jsx` | C | 2026-10-19: legend from the chart tokens, same-date entry only with a comparison, passes `hasComparison` (rule 15). Finance-specific: loads `/finance/pace` (and the curve) itself, since its metric is local to the card; summary line + badge, metric toggle, pickup chips, month chart, the month's curve below it |
 | `client/src/components/` | ~~`client/src/components/PaceMonthChart.jsx`~~ | C | Finance-specific: Recharts bars per month — last year final as a dashed ghost on a hidden second axis, last year same date, this year; the month tick carries the écart coloured by the server's `tone`; `PaceTooltip` and `deltaText` as named exports. 2026-10-19 (rules 14-15): fixed value axis beside the scroll on `xs`, faded edges, scroll set on `isCurrent`, click read from the plot geometry, focusable `MonthTick`, écart row only with `hasComparison` |
 | `client/src/components/` | ~~`client/src/components/PickupCurveChart.jsx`~~ | C | Finance-specific: cumulative curve by days before the month, today marker; `CurvePointTooltip` as a named export |
-| `client/src/api.js` | `client/src/api.js` | T | `getFinancePace(params)`, `getFinancePaceMonth(month, params)` |
+| `client/src/services/financeApi.js` | `client/src/services/financeApi.js` | T | `getFinancePace(params)`, `getFinancePaceMonth(month, params)` |
 
 **Component reuse declaration:**
 

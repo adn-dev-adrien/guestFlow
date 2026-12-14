@@ -238,24 +238,23 @@ exact version accepted.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | `server/src/plugins/website-booking/routes/terms.js` | C | `GET /public/v1/terms`, `GET /public/v1/terms/:version`. |
-| `server/src/routes/` | ~~`server/src/routes/public/index.js`~~ | T | Order: API key → `visitorContext` → `publicApiLimiter` (rule 24); mounts `terms`. |
-| `server/src/routes/` | `server/src/routes/terms.js` | C | Admin: overview, draft save, preview, publish, enforcement switch, version content. |
+| `server/src/domains/settings/routes/` | `server/src/plugins/website-booking/routes/terms.js` | C | `GET /public/v1/terms`, `GET /public/v1/terms/:version`. |
+| `server/src/domains/settings/routes/` | ~~`server/src/routes/public/index.js`~~ | T | Order: API key → `visitorContext` → `publicApiLimiter` (rule 24); mounts `terms`. |
+| `server/src/domains/settings/routes/` | `server/src/domains/settings/routes/terms.js` | C | Admin: overview, draft save, preview, publish, enforcement switch, version content. |
 | `server/src/index.js` | `server/src/index.js` | T | Mounts `/api/terms` (admin-only through the deny-by-default role guard). |
-| `server/src/controllers/` | `server/src/controllers/termsController.js` | C | Overview (can publish? unknown variables, stale facts, outdated plugin), publication of the saved draft, fiche block (rules 21-22), Paris-time labels. |
-| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicTermsController.js` | C | Public reads (rule 7). |
-| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | `checkTermsAcceptance` (rules 13, 15-17; its refusals name a `publicLabels` key, answered in the visitor's language — rule 30); client + devis + origin marker + acceptance written in one `db.transaction`; last plugin version stored. |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js`, `server/src/controllers/devisController.js` | T | Add the `cgv` fiche block to `GET /api/reservations/:id` and `GET /api/devis/:id`. |
-| `server/src/models/` | `server/src/models/termsModel.js` | C | Draft, versions (insert-only, number allocated in a transaction), acceptances (insert-only, with their `terms_accepted` history entry). Statements prepared lazily so controllers stay loadable on test schemas. |
-| `server/src/models/` | `server/src/models/settingsModel.js` | T | `requireTermsAcceptance` (default 1), `lastSeenPluginVersion`, accessor `termsSettings()`. |
+| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/termsController.js` | C | Overview (can publish? unknown variables, stale facts, outdated plugin), publication of the saved draft, fiche block (rules 21-22), Paris-time labels. |
+| `server/src/domains/settings/controllers/` | `server/src/plugins/website-booking/controllers/publicTermsController.js` | C | Public reads (rule 7). |
+| `server/src/domains/settings/controllers/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | `checkTermsAcceptance` (rules 13, 15-17; its refusals name a `publicLabels` key, answered in the visitor's language — rule 30); client + devis + origin marker + acceptance written in one `db.transaction`; last plugin version stored. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js`, `server/src/domains/devis/controllers/devisController.js` | T | Add the `cgv` fiche block to `GET /api/reservations/:id` and `GET /api/devis/:id`. |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/termsModel.js` | C | Draft, versions (insert-only, number allocated in a transaction), acceptances (insert-only, with their `terms_accepted` history entry). Statements prepared lazily so controllers stay loadable on test schemas. |
+| `server/src/domains/settings/models/` | `server/src/domains/settings/models/settingsModel.js` | T | `requireTermsAcceptance` (default 1), `lastSeenPluginVersion`, accessor `termsSettings()`. |
 | `server/src/middleware/` | `server/src/middleware/visitorContext.js` | C | Reads `X-GuestFlow-Visitor-IP` (validated), `-UA` (≤ 512), `X-GuestFlow-Plugin` into `req.visitor`, after the key check. |
 | `server/src/middleware/` | `server/src/middleware/rateLimiters.js` | T | `publicVisitorKey` (visitor IP, else `req.ip`, through `ipKeyGenerator`) for the three public limiters. |
-| `server/src/utils/` | `server/src/utils/termsRenderer.js` | C | Pure: variables, escape-first Markdown subset → HTML, SHA-256. **No dependency**: every character is HTML-escaped before any tag is produced, so no operator HTML can reach the site; supported: `##`/`###`, paragraphs, `-` lists, `**bold**`, `*italic*`, `[text](https://…)`. |
-| `server/src/utils/` | `server/src/utils/reservationEmailGraph.js` | T | `loadTermsVersion` — accepted version, else current, else null. |
-| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | `{{cgvUrl}}` + flag `hasCgvUrl`. |
-| `server/src/utils/` | `server/src/utils/reservationEmailSender.js`, `server/src/utils/emailAutoSendRunner.js`, `server/src/controllers/emailsController.js` | T | Pass `termsVersion` to the context builder (the sequence runner gets it from the graph). |
-| `server/src/utils/` | `server/src/utils/guestEmailSequenceTemplates.js` | T | The confirmation paragraph (rule 27), exported for the migration. |
-| `server/src/utils/` | `server/src/utils/migrateConfirmationCgvLink.js` | C | One-shot insertion of that paragraph into the stored template. |
+| `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/termsRenderer.js` | C | Pure: variables, escape-first Markdown subset → HTML, SHA-256. **No dependency**: every character is HTML-escaped before any tag is produced, so no operator HTML can reach the site; supported: `##`/`###`, paragraphs, `-` lists, `**bold**`, `*italic*`, `[text](https://…)`. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationEmailGraph.js` | T | `loadTermsVersion` — accepted version, else current, else null. |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | `{{cgvUrl}}` + flag `hasCgvUrl`. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationEmailSender.js`, `server/src/domains/emails/utils/emailAutoSendRunner.js`, `server/src/domains/emails/controllers/emailsController.js` | T | Pass `termsVersion` to the context builder (the sequence runner gets it from the graph). |
+| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailSequenceTemplates.js` | T | The confirmation paragraph (rule 27), exported for the migration. |
 | `server/src/database.js` / `server/src/schema.sql` | both | T | Tables, settings columns, migration (§5). |
 
 ### 4.2 Client side (`client/src/`)
@@ -265,13 +264,13 @@ exact version accepted.
 | `client/src/pages/` | `client/src/pages/settings/TermsSettingsPage.jsx` | C | Draft editor FR/EN + preview, publish, versions, emergency switch; renders the server overview. |
 | `client/src/App.jsx`, `client/src/constants/` | `client/src/App.jsx`, `client/src/constants/settingsMenu.js`, `client/src/constants/roles.js` | T | Route `/parametres/conditions-generales` (admin), menu entry after Plateformes (Q6). |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | `TermsAcceptanceLine` in the client block, from `res.cgv` / `devis.cgv`. |
-| `server/src/utils/`, `client/src/components/` | `server/src/utils/templateTokens.js`, `client/src/components/EmailTemplateDialog.jsx` | T | Chips « Lien des CGV » (`{{cgvUrl}}`) and « Si CGV publiées » (`{{#if hasCgvUrl}}`), served by the token catalogue (`chipsForTemplate`) and shown in the template dialog. *Were buttons of `client/src/pages/EmailTemplatesPage.jsx`, replaced by the catalogue in #693 (`specs/emails/guest-email-texts-made-simple.md`).* |
+| `server/src/domains/emails/utils/`, `client/src/components/` | `server/src/domains/emails/utils/templateTokens.js`, `client/src/components/EmailTemplateDialog.jsx` | T | Chips « Lien des CGV » (`{{cgvUrl}}`) and « Si CGV publiées » (`{{#if hasCgvUrl}}`), served by the token catalogue (`chipsForTemplate`) and shown in the template dialog. *Were buttons of `client/src/pages/EmailTemplatesPage.jsx`, replaced by the catalogue in #693 (`specs/emails/guest-email-texts-made-simple.md`).* |
 | `client/src/components/` | `client/src/components/reservation/TermsAcceptanceLine.jsx` | C | Line + « Détails » dialog + archived text. |
 | `client/src/components/` | `client/src/components/HistoryPanel.jsx` | T | Title « CGV acceptées en ligne » for `terms_accepted`. |
 | `client/src/components/` | `client/src/components/SandboxedHtmlFrame.jsx` | C | Generic: server HTML in an `<iframe sandbox="">` — the one way GuestFlow shows HTML it did not build as React. |
 | `client/src/components/` | `client/src/components/ArchivedHtmlDialog.jsx` | C | Generic: dialog around `SandboxedHtmlFrame`, optional tabs (FR/EN). |
 | `client/src/components/` | `client/src/components/MarkdownEditorField.jsx` | C | Generic: textarea + server-rendered preview; side by side from `md`, « Aperçu » toggle below. |
-| `client/src/api.js` | `client/src/api.js` | T | Terms endpoints. |
+| `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | T | Terms endpoints. |
 
 **Component reuse declaration:**
 

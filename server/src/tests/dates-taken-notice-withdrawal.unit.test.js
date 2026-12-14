@@ -9,10 +9,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay, addLink, linkOf, bookingFeed, providerReads } = require('./datesTakenFixture');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const realLogModel = require('../models/emailLogModel');
-const { buildDatesTakenNotice, datesTakenCard } = require('../utils/datesTakenNotice');
-const { withdrawLinksOverlapping } = require('../utils/paymentLinkLifecycle');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const realLogModel = require('../domains/emails/models/emailLogModel');
+const { buildDatesTakenNotice, datesTakenCard } = require('../domains/reservations/utils/datesTakenNotice');
+const { withdrawLinksOverlapping } = require('../domains/payments/utils/paymentLinkLifecycle');
 const { fakeProvider } = require('./paymentLinkLifecycleFixture');
 
 const settingsModel = { read: () => ({ companyName: 'Demo' }), decryptedSmtpSettings: () => ({}) };

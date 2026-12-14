@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const reservationsModel = require('../models/reservationsModel');
+const reservationsModel = require('../domains/reservations/models/reservationsModel');
 
 // specs/reservations/reservation-number-and-search.md §3 rules 1-5 — the model assigns / overrides / validates the
 // reservation number. Uses the real schema (schema.sql) + the reservationNumber column the boot
@@ -15,8 +15,6 @@ const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8')
 function freshModel() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
-  db.exec('ALTER TABLE reservations ADD COLUMN reservationNumber TEXT');
-  db.exec('CREATE UNIQUE INDEX ux_reservations_reservationNumber ON reservations(reservationNumber) WHERE reservationNumber IS NOT NULL');
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
   return { db, model: reservationsModel.create(db) };

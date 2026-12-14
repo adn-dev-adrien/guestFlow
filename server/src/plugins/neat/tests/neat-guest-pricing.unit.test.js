@@ -18,8 +18,8 @@ const {
 } = require('../pricing');
 const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
-const quotePostProcessors = require('../../../utils/quotePostProcessors');
-const { calculateReservationQuote } = require('../../../utils/pricing');
+const quotePostProcessors = require('../../../domains/pricing/utils/quotePostProcessors');
+const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing');
 const { toPublicCancellationInsurance } = optionalPlugin(() => require('../../website-booking/publicProjections'));
 
 // ---- fakes ----

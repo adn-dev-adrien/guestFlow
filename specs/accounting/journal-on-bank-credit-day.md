@@ -88,11 +88,11 @@ the Qonto statement, with the invoice number beside it.
 
 | Layer | File | Responsibility |
 |---|---|---|
-| utils (new) | `server/src/utils/accounting/bankCreditDays.js` | Reads `bank_transactions`, `bank_reconciliation_lines`, `bank_reconciliation_sale_payments` (with `hasTable` guards, the `salePaymentReconciliation` pattern) and returns the Paris bank day per ledger key / sale payment id; computes the expected payout day for a Qonto-acquired link (rule 5). Pure date logic exported for tests. |
-| utils | `server/src/utils/accounting/accountingOutput.js` | `journalEntries`: builds the widened window, substitutes the day (rules 1-6) after the VAT cut (rule 8), filters on the substituted day (rule 7). |
+| utils (new) | `server/src/domains/finance/models/bankCreditDays.js` | Reads `bank_transactions`, `bank_reconciliation_lines`, `bank_reconciliation_sale_payments` (with `hasTable` guards, the `salePaymentReconciliation` pattern) and returns the Paris bank day per ledger key / sale payment id; computes the expected payout day for a Qonto-acquired link (rule 5). Pure date logic exported for tests. |
+| utils | `server/src/domains/finance/utils/accounting/accountingOutput.js` | `journalEntries`: builds the widened window, substitutes the day (rules 1-6) after the VAT cut (rule 8), filters on the substituted day (rule 7). |
 | plugin model | `server/src/plugins/accounting-export/accountingModel.js` | Month reads (`encaissementsIn`, `standaloneSalesByMonth`) accept the widened window. |
-| utils | `server/src/utils/accounting/standaloneDocuments.js` / `server/src/utils/standaloneSales.js` | Carry the payment ids / link sources an entry needs to find its credit; `Pièce` fallback (rule 10). |
-| utils | `server/src/utils/standaloneSaleLinks.js` | Rule 11. |
+| utils | `server/src/domains/finance/utils/accounting/standaloneDocuments.js` / `server/src/domains/payments/utils/standaloneSales.js` | Carry the payment ids / link sources an entry needs to find its credit; `Pièce` fallback (rule 10). |
+| utils | `server/src/domains/payments/utils/standaloneSaleLinks.js` | Rule 11. |
 | plugin | `server/src/plugins/accounting-export/synthesisModel.js` | No change expected (it reads `monthEntries`); verified by test. |
 
 No schema change, no new route, no API contract change (same payloads, different dates).

@@ -10,8 +10,8 @@ const { pathToFileURL } = require('node:url');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, row, addDaysToIsoDate } = require('./saleRound1Fixtures');
-const ctrl = require('../controllers/reservationsController');
-const { storedBody } = require('../utils/stayOrderLines');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 
 const rowsOf = (id) => db.prepare('SELECT lineId, description, soldAt FROM reservation_custom_options WHERE reservationId = ? ORDER BY sortOrder, id').all(id);
 let FQ;
@@ -94,7 +94,7 @@ for (const [moment, m] of Object.entries({ beforeArrival: MOMENTS.beforeArrival,
       assert.equal(rowId, db.prepare('SELECT id FROM reservation_custom_options WHERE reservationId = ?').get(id).id, 'the stored row id');
       const stored = factsOf(id)[0];
       if (!m.offered) {
-        const { changeLine } = require('../utils/extraSale');
+        const { changeLine } = require('../domains/pricing/utils/extraSale');
         assert.equal(changeLine(id, `custom:${stored.lineId}`, { discount: { amount: 2 } }, { now: new Date() }).status, 200);
       }
       const before = factsOf(id)[0];

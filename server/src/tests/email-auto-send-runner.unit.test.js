@@ -6,9 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { performAutoEmailPass } = require('../utils/emailAutoSendRunner');
-const { buildModel: buildTemplatesModel } = require('../models/emailTemplatesModel');
-const { buildModel: buildLogModel }       = require('../models/emailLogModel');
+const { performAutoEmailPass } = require('../domains/emails/utils/emailAutoSendRunner');
+const { buildModel: buildTemplatesModel } = require('../domains/emails/models/emailTemplatesModel');
+const { buildModel: buildLogModel }       = require('../domains/emails/models/emailLogModel');
 
 const DDL = `
   CREATE TABLE email_templates (

@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const {
   db, WITH_ACOMPTE, NO_ACOMPTE, S, C, D, forced, free, fiche, put, pay, cancel, offered, giveAll, net, csv, rowOf, entry, register,
 } = require('./journalFixture');
-const { captureBucketSplit, hasAnyContrib } = require('../../../utils/forceItemContribsCapture');
+const { captureBucketSplit, hasAnyContrib } = require('../../../domains/payments/utils/forceItemContribsCapture');
 
 const ACCOMMODATION = '70600000';
 const PRESTATION = '70600010';

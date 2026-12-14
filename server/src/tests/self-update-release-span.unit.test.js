@@ -4,11 +4,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { fetchReleaseFeed, RELEASES_PER_PAGE } = require('../utils/releaseClient');
-const { createUpdateStateModel, notesForVersion } = require('../models/updateStateModel');
-const { resolvePaths } = require('../utils/deploymentPaths');
-const { getAppVersion } = require('../utils/appVersion');
-const { buildVersionInfo } = require('../controllers/systemController').__test;
+const { fetchReleaseFeed, RELEASES_PER_PAGE } = require('../domains/settings/utils/releaseClient');
+const { createUpdateStateModel, notesForVersion } = require('../domains/settings/models/updateStateModel');
+const { resolvePaths } = require('../db/deploymentPaths');
+const { getAppVersion } = require('../domains/settings/utils/appVersion');
+const { buildVersionInfo } = require('../domains/settings/controllers/systemController').__test;
 
 // specs/hosting/self-update-and-releases.md rules 12b + 20d: the dialog shows every version between the one
 // installed and the one on offer, not just the target. Rule 51 (reading of 2026-11-01): each payload is

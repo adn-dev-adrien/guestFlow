@@ -1,5 +1,5 @@
 // specs/pricing/pricing-components.md §3 rules 23, 104, 105 (stabilisation loop t5, S5-1 and A5-1, 2026-11-16) — a paid line offered, lowered or removed through the
-// fiche's « Enregistrer » is judged as through its line action: one judgment (`utils/paidLineJudgment`) inside the save. Before: the fiche save
+// fiche's « Enregistrer » is judged as through its line action: one judgment (`domains/payments/utils/paidLineJudgment`) inside the save. Before: the fiche save
 // asked only the trop-perçu formula, which a platform stay never trips, so a card order paid in the app then offered in the fiche left its 30 €
 // on no bucket (Σ buckets + notes − (price + tax) = +30), and a paid line removed from the fiche was accepted.
 process.env.DB_PATH = ':memory:';
@@ -7,9 +7,9 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, row, beer, addDaysToIsoDate } = require('./saleRound1Fixtures');
-const extraSale = require('../utils/extraSale');
-const ctrl = require('../controllers/reservationsController');
-const { storedBody } = require('../utils/stayOrderLines');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 
 const at = (id, time, offset = 0) => new Date(`${addDaysToIsoDate(row(id).startDate, offset)}T${time}:00`);
 const cents = (v) => Math.round(Number(v || 0) * 100);

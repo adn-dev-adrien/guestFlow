@@ -9,10 +9,10 @@ const db = require('../database');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
 const coreServices = require('../plugins/sdk/coreServices');
-const prepaidSources = require('../utils/prepaidSources');
-const standaloneSale = require('../utils/standaloneSale');
-const sales = require('../models/standaloneSalesModel');
-const payments = require('../models/standalonePaymentsModel');
+const prepaidSources = require('../domains/finance/utils/prepaidSources');
+const standaloneSale = require('../domains/payments/utils/standaloneSale');
+const sales = require('../domains/payments/models/standaloneSalesModel');
+const payments = require('../domains/payments/models/standalonePaymentsModel');
 
 const reset = () => {
   registry.reset();
@@ -126,6 +126,6 @@ test('the journal reads the prepaid allocations as off the books: the sale it ca
 test('nothing the core gained for this names a consumer: no « voucher », no « bon cadeau » in the files that carry it', () => {
   const fs = require('fs');
   const path = require('path');
-  ['plugins/sdk/createContext.js', 'plugins/sdk/coreServices.js', 'utils/prepaidSources.js', 'utils/standaloneSale.js', 'models/standalonePaymentsModel.js', 'utils/receptionView.js']
+  ['plugins/sdk/createContext.js', 'plugins/sdk/coreServices.js', 'domains/finance/utils/prepaidSources.js', 'domains/payments/utils/standaloneSale.js', 'domains/payments/models/standalonePaymentsModel.js', 'domains/reservations/utils/receptionView.js']
     .forEach((file) => assert.equal(/voucher|bon cadeau/i.test(fs.readFileSync(path.join(__dirname, '..', file), 'utf8')), false, file));
 });

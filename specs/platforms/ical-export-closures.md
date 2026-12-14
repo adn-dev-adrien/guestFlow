@@ -14,7 +14,7 @@
 
 GuestFlow is the hub of the iCal mesh: every platform (Booking, Airbnb, Gîtes de France, GreenGo)
 imports one feed per property — `GET /api/ical/export/:token`, built by
-[icalModel.exportProperty](../../server/src/models/icalModel.js#L56) — and that feed carries **all** of
+[icalModel.exportProperty](../../server/src/domains/calendar/models/icalModel.js#L56) — and that feed carries **all** of
 the property's reservations whatever their origin. That part works.
 
 **Closures are the hole in it.** `establishment_closures` (global or per-property, posed in
@@ -51,7 +51,7 @@ iCal feed, with no per-channel manual re-declaration.
    block is not a guest.
 4. **`DTSTART` = `startDate`, `DTEND` = `endDate`, unchanged.** Closures use the same
    inclusive-start / exclusive-end convention as reservations — stated in
-   [`expandClosuresToDates`](../../server/src/models/establishmentClosuresModel.js#L149) (`while (cursor < end)`)
+   [`expandClosuresToDates`](../../server/src/domains/calendar/models/establishmentClosuresModel.js#L149) (`while (cursor < end)`)
    — so both columns go straight into the event with no shift. A closure `2026-11-01 → 2027-03-01`
    blocks the nights of 1 Nov through 28 Feb and leaves 1 March bookable.
 5. **`UID` = `closure-<id>@guestflow.local`** — a namespace of its own, next to
@@ -101,7 +101,7 @@ iCal feed, with no per-channel manual re-declaration.
   creation), so no contradictory pair of events can be emitted.
 - **A closure straddling today** is exported whole, from its real `startDate` — not clipped to today.
   Clipping would move `DTSTART` on every fetch and make platforms churn the block.
-- **A devis** is still never exported (unchanged, [icalModel.js:3](../../server/src/models/icalModel.js#L3)).
+- **A devis** is still never exported (unchanged, [icalModel.js:3](../../server/src/domains/calendar/models/icalModel.js#L3)).
 
 ---
 
@@ -114,12 +114,12 @@ iCal feed, with no per-channel manual re-declaration.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | — | — | (none — `/api/ical/export/:token` is unchanged, still public per [index.js:147](../../server/src/index.js#L147)) |
-| `server/src/controllers/` | — | — | (none — `icalController.exportIcal` already just returns what the model builds) |
-| `server/src/models/` | `server/src/models/icalModel.js` | T | `exportProperty` also emits the closure events: resolves today, calls the closures model, appends one `VEVENT` per closure. Gains two private pure helpers, `closureSummary(label)` (rule 3 + the default-label edge case) and `closureEventLines(closure)` (the line block). |
-| `server/src/models/` | `server/src/models/establishmentClosuresModel.js` | — | **Unchanged, and deliberately so:** `list({ propertyId, from })` already returns exactly the right rows (global ∪ per-property, `endDate > from`, ordered by `startDate`). `icalModel` builds it against its own database handle via the `create(db)` factory, which keeps `establishment_closures` accessed from its one owning model and keeps `buildModel(db)` unit-testable on an in-memory schema. |
+| `server/src/domains/calendar/routes/` | — | — | (none — `/api/ical/export/:token` is unchanged, still public per [index.js:147](../../server/src/index.js#L147)) |
+| `server/src/domains/calendar/controllers/` | — | — | (none — `icalController.exportIcal` already just returns what the model builds) |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/icalModel.js` | T | `exportProperty` also emits the closure events: resolves today, calls the closures model, appends one `VEVENT` per closure. Gains two private pure helpers, `closureSummary(label)` (rule 3 + the default-label edge case) and `closureEventLines(closure)` (the line block). |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/establishmentClosuresModel.js` | — | **Unchanged, and deliberately so:** `list({ propertyId, from })` already returns exactly the right rows (global ∪ per-property, `endDate > from`, ordered by `startDate`). `icalModel` builds it against its own database handle via the `create(db)` factory, which keeps `establishment_closures` accessed from its one owning model and keeps `buildModel(db)` unit-testable on an in-memory schema. |
 | `server/src/middleware/` | — | — | (none) |
-| `server/src/utils/` | — | — | (none — the ISO "today" is `new Date().toISOString().slice(0, 10)`, consistent with the rest of the model) |
+| `server/src/domains/calendar/utils/` | — | — | (none — the ISO "today" is `new Date().toISOString().slice(0, 10)`, consistent with the rest of the model) |
 | `server/src/scheduledTasks.js` | — | — | (none — the feed is built on request, not on a tick) |
 | `server/src/database.js` | — | — | (none — no schema change) |
 

@@ -7,11 +7,11 @@ const { listenLocal } = require('./listenLocal');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
-const { bodyParserRefusal, requestRefusal } = require('../utils/bodyParserRefusal');
-const { normalisePublicLang, statesLang, labels } = require('../utils/publicLabels');
-const { langOf, langStated, answerBodyRefusal } = require('../controllers/public/publicHttp');
-const settingsModel = require('../models/settingsModel');
-const { __test: { buildReturnUrl } } = require('../controllers/public/publicPaymentController');
+const { bodyParserRefusal, requestRefusal } = require('../domains/settings/utils/bodyParserRefusal');
+const { normalisePublicLang, statesLang, labels } = require('../domains/devis/utils/publicLabels');
+const { langOf, langStated, answerBodyRefusal } = require('../middleware/publicHttp');
+const settingsModel = require('../domains/settings/models/settingsModel');
+const { __test: { buildReturnUrl } } = require('../domains/payments/controllers/public/publicPaymentController');
 
 const EVIL = JSON.parse('{"toString":1}');
 

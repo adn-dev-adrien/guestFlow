@@ -10,7 +10,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { serialise, parse, CsvError } = require('../utils/translationCsv');
+const { serialise, parse, CsvError } = require('../domains/emails/utils/translationCsv');
 
 const ENTRIES = [
   { entryKey: 'option:21:title', kind: 'option.title', sourceText: 'Jus de pomme 1L', values: { en: { text: 'Apple juice 1L', sourceAtTime: 'Jus de pomme 1L' } } },

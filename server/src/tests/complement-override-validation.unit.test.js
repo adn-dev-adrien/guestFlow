@@ -8,6 +8,7 @@
 //
 // Le harnais est celui de `fiche-save-keeps-the-payment`, à une différence près, qui est tout
 // l'intérêt : le VRAI `financeValidation` est chargé.
+const { isControllerPart } = require('./reservationsControllerParts');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -16,6 +17,7 @@ const Module = require('module');
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(id) {
+    if (!isControllerPart(this.filename)) return origRequire.call(this, id);
     if (Object.prototype.hasOwnProperty.call(modules, id)) return modules[id];
     return origRequire.call(this, id);
   };
@@ -33,7 +35,7 @@ function fakeRes() {
 
 function buildController(captures) {
   return withMocks({
-    '../utils/pricing': {
+    '../../pricing/utils/pricing': {
       calculateReservationQuote: () => ({
         totalPrice: 0, finalPrice: 0, depositAmount: 0, balanceAmount: 0, complementAmount: 0,
         optionLines: [], resourceLines: [], nightlyBreakdown: [], midStayExtrasLines: [],
@@ -44,8 +46,8 @@ function buildController(captures) {
     '../utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-08-31' },
     '../utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
     '../utils/bedDistribution': { suggestBedDistribution: () => null },
-    '../utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
-    '../models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
+    '../../payments/utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
+    '../../calendar/models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
     '../models/reservationsModel': new Proxy({}, {
       get: (_, k) => {
         const stored = { id: 7, startDate: '2026-08-30', endDate: '2026-08-31', propertyId: 1 };
@@ -60,11 +62,11 @@ function buildController(captures) {
         return () => null;
       },
     }),
-    '../models/settingsModel': { read: () => ({}) },
-    '../models/propertyOptionDefaultsModel': { listForProperty: () => [] },
-    '../database': { prepare: () => ({ get: () => undefined, run: () => ({ changes: 0 }), all: () => [] }) },
+    '../../settings/models/settingsModel': { read: () => ({}) },
+    '../../catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
+    '../../../database': { prepare: () => ({ get: () => undefined, run: () => ({ changes: 0 }), all: () => [] }) },
   }, () => {
-    const p = '../controllers/reservationsController';
+    const p = '../domains/reservations/controllers/reservationsController';
     delete require.cache[require.resolve(p)];
     return require(p);
   });

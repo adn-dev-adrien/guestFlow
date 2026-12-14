@@ -278,18 +278,18 @@ changed something the price depends on; money collected beyond the total is repo
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `performUpdate`: `keepPricing` gate, pinned quote, reduced write; `carryStoredCustomContribs` (rule 19); `withStoredLineContribs` call (rule 20); `pricingNoticesOf`; imports the context helpers |
-| `server/src/controllers/` | `server/src/controllers/installmentsController.js` | T | Prices the stay through `quoteStoredReservation` |
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `updateReservation({ keepPricing })` skips the engine-derived side writes; `getStoredRouting` returns the custom lines' contribs (rule 19) |
-| `server/src/models/` | `server/src/models/financeModel.js`, `server/src/models/vatRegimeSwitchModel.js` | T | Price stored stays through `quoteStoredReservation` |
-| `server/src/utils/` | `server/src/utils/reservationEngineInput.js` | T | The stored-stay engine input, complete |
-| `server/src/utils/` | `server/src/utils/storedCustomLines.js` | C | `matchStoredCustomLines`: which stored row a posted custom line is (rule 19), pure |
-| `server/src/utils/` | `server/src/utils/storedLineContribs.js` | C | `withStoredLineContribs`: the stored contribs copied onto a quote priced without the snapshot (rule 20), pure |
-| `server/src/utils/` | `server/src/utils/reservationQuoteContext.js` | C | Mid-stay, schedule, platform and freeze inputs shared by preview, create, save and replay |
-| `server/src/utils/` | `server/src/utils/storedReservationQuote.js` | C | `quoteStoredReservation`, `pricingUnchangedFromStored`, `pinStoredPricing` |
-| `server/src/utils/` | `server/src/utils/fichePricingNotices.js` | C | Rules 5 and 6, pure |
-| `server/src/utils/` | `server/src/utils/forceItemContribsCapture.js` | T | Prices through `quoteStoredReservation` |
-| `server/src/utils/` | `server/src/utils/pricing.js` | T | `overCollectedTtc` carries the collected complement's excess (rule 4) |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `performUpdate`: `keepPricing` gate, pinned quote, reduced write; `carryStoredCustomContribs` (rule 19); `withStoredLineContribs` call (rule 20); `pricingNoticesOf`; imports the context helpers |
+| `server/src/domains/payments/controllers/` | `server/src/domains/payments/controllers/installmentsController.js` | T | Prices the stay through `quoteStoredReservation` |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `updateReservation({ keepPricing })` skips the engine-derived side writes; `getStoredRouting` returns the custom lines' contribs (rule 19) |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js`, `server/src/domains/finance/models/vatRegimeSwitchModel.js` | T | Price stored stays through `quoteStoredReservation` |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationEngineInput.js` | T | The stored-stay engine input, complete |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/storedCustomLines.js` | C | `matchStoredCustomLines`: which stored row a posted custom line is (rule 19), pure |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/storedLineContribs.js` | C | `withStoredLineContribs`: the stored contribs copied onto a quote priced without the snapshot (rule 20), pure |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationQuoteContext.js` | C | Mid-stay, schedule, platform and freeze inputs shared by preview, create, save and replay |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/storedReservationQuote.js` | C | `quoteStoredReservation`, `pricingUnchangedFromStored`, `pinStoredPricing` |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/fichePricingNotices.js` | C | Rules 5 and 6, pure |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/forceItemContribsCapture.js` | T | Prices through `quoteStoredReservation` |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | `overCollectedTtc` carries the collected complement's excess (rule 4) |
 | `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountingModel.js` | T | See `specs/accounting/accounting-books-the-money-collected.md` rule 15 |
 
 ### 4.2 Client side (`client/src/`)

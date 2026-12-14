@@ -10,10 +10,10 @@ const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const {
   db, controller, createStay, inDays, seed, rowOf, mark,
 } = require('./ledgerFixture');
-const model = require('../models/reservationsModel');
-const { toUpdateBody } = require('../utils/reservationUpdateBody');
-const { withStoredLineContribs } = require('../utils/storedLineContribs');
-const { todayIso } = require('../utils/localDate');
+const model = require('../domains/reservations/models/reservationsModel');
+const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
+const { withStoredLineContribs } = require('../domains/reservations/utils/storedLineContribs');
+const { todayIso } = require('../shared/localDate');
 
 const { create: accountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
 const { create: accountingController } = optionalPlugin(() => require('../plugins/accounting-export/controller'));

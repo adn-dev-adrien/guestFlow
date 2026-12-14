@@ -9,7 +9,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { CUSTOM_OPTION_SIGNATURE_BASE, buildAuditSnapshotFromPayload, getOptionsSignature, computeAuditChanges } = require('../utils/reservationAudit');
+const { CUSTOM_OPTION_SIGNATURE_BASE, buildAuditSnapshotFromPayload, getOptionsSignature, computeAuditChanges } = require('../domains/reservations/utils/reservationAudit');
 
 const storedSignature = (catalogue, custom) => getOptionsSignature([
   ...catalogue,

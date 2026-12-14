@@ -10,8 +10,8 @@ const assert = require('node:assert/strict');
 const { FAR_YEAR } = require('./farYearFixture');
 
 const db = require('../database');
-const controller = require('../controllers/reservationsController');
-const { storedBody } = require('../utils/stayOrderLines');
+const controller = require('../domains/reservations/controllers/reservationsController');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 
 db.prepare(`INSERT INTO properties (id, name, maxGuests, touristTaxMode, touristTaxPerDayPerPerson, depositEnabled, defaultCheckIn)
             VALUES (1, 'Gîte', 8, 'per_day_per_person', 1, 0, '16:00')`).run();

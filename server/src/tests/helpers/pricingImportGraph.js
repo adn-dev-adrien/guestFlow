@@ -63,6 +63,14 @@ const FORBIDDEN_FOR_ARTICLES = [/^touristTax$/, /^extraGuests$/];
 const REFUNDS_MAY_IMPORT = ['money', 'platformPayment', 'storedLines', 'lineKeys'];
 const FORBIDDEN_CLOSURE = [/(^|\/)models\//, /(^|\/)database$/, /plugins\/sdk\/registry$/, /(^|\/)priceLineContributors$/];
 
+// A model that imports nothing is a bundle of statements run on the handle it is given (the SQL a util used to carry): it holds no
+// database module, no registry, no other model, so reaching it brings nothing the rule forbids.
+const isStatementBundle = (readFile, file, posix) => {
+  if (!/(^|\/)models\//.test(posix)) return false;
+  const source = readFile(file);
+  return source !== undefined && importsOf(source).length === 0;
+};
+
 const stripComments = (source) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 const importsOf = (source) => [...stripComments(source).matchAll(/require\(\s*(['"])(.+?)\1\s*\)/g)].map((m) => m[2]);
 
@@ -142,7 +150,7 @@ function violationsOf({ file, source, root, readFile }) {
     if (!resolved) continue;
     for (const reached of reachedFrom(readFile, resolved, root)) {
       const posix = reached.split(path.sep).join('/').replace(/\.js$/, '');
-      if (FORBIDDEN_CLOSURE.some((pattern) => pattern.test(posix))) {
+      if (FORBIDDEN_CLOSURE.some((pattern) => pattern.test(posix)) && !isStatementBundle(readFile, reached, posix)) {
         found.push(`imports ${spec}, which reaches ${path.basename(reached, '.js')} (a model, the database or a plugin registry)`);
         break;
       }

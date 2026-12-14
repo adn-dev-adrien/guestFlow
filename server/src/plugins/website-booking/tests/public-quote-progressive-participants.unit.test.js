@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 
 // The public boundary refuses a stay starting before today (specs/site/public-api.md rule 8) and these
 // fixtures' dates are fixed: today is pinned before all of them.
-require('../../../utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
+require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
 const Database = require('better-sqlite3');
 const Module = require('module');
 
@@ -102,11 +102,11 @@ function createDb() {
 function buildController(db) {
   return withMocks({
     '../../database': db,
-    '../../models/optionsModel': {
+    '../../domains/catalogue/models/optionsModel': {
       listForProperty: () => [{ id: 15 }, { id: 11 }],
       getCancellationInsurance: () => null,
     },
-    '../../models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available: 5 }) },
+    '../../domains/catalogue/models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available: 5 }) },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
   }, () => {
     const m = '../controllers/publicQuoteController';

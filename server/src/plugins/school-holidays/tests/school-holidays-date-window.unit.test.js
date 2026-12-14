@@ -6,8 +6,8 @@ const assert = require('node:assert/strict');
 
 const { validatePeriod } = require('../validation');
 const { createController } = require('../controller');
-const { horizonStart, horizonEnd } = require('../../../utils/stayDates');
-const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
+const { horizonStart, horizonEnd } = require('../../../domains/reservations/utils/stayDates');
+const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
 
 const S = horizonStart();
 const H = horizonEnd();

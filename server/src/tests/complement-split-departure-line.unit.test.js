@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const {
   db, fiche, mark, rowOf, ficheView, inDays, NO_ACOMPTE, C,
 } = require('./moneyLedgerFixture');
-const extraSale = require('../utils/extraSale');
+const extraSale = require('../domains/pricing/utils/extraSale');
 
 const linen = Number(db.prepare("INSERT INTO options (title, priceType, price) VALUES ('Linge', 'per_stay', 100)").run().lastInsertRowid);
 db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (?, ?)').run(NO_ACOMPTE, linen);

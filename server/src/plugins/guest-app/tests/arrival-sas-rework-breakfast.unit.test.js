@@ -6,11 +6,11 @@ const assert = require('node:assert/strict');
 const {
   addOption, db, isoPlus, openOrdering, seedStay, sell,
 } = require('./guestOrderFixtures');
-const breakfastModel = require('../../../models/breakfastModel');
+const breakfastModel = require('../../../domains/catalogue/models/breakfastModel');
 const labels = require('../orderLabels');
 const {
   readComposition, compositionError, defaultsFor, breadFor,
-} = require('../../../utils/breakfastComposition');
+} = require('../../../domains/catalogue/utils/breakfastComposition');
 
 const ORDERS = '/public/v1/guest/orders';
 const BREAKFAST = addOption({

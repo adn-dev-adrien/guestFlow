@@ -7,11 +7,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const standaloneSale = require('../utils/standaloneSale');
-const links = require('../utils/standaloneSaleLinks');
-const sales = require('../models/standaloneSalesModel');
-const standaloneSales = require('../utils/standaloneSales');
-const { todayIso } = require('../utils/localDate');
+const standaloneSale = require('../domains/payments/utils/standaloneSale');
+const links = require('../domains/payments/utils/standaloneSaleLinks');
+const sales = require('../domains/payments/models/standaloneSalesModel');
+const standaloneSales = require('../domains/payments/utils/standaloneSales');
+const { todayIso } = require('../shared/localDate');
 const { skipWithout } = require('../plugins/sdk/testing');
 
 const NEEDS_PLAN = { skip: skipWithout(['accounting-export']) };
@@ -57,8 +57,8 @@ test('rule 49 — the journal books the sale on its day and the avoir of the mon
   assert.deepEqual([avoir.key, avoir.booksCents, avoir.cardCents, avoir.totalCents], [`standalone:${id}:${TODAY}:refund`, 1300, 0, 0]);
   assert.deepEqual(groupsOf(avoir), [['drinks', 1300, 217]]);
 
-  const { buildStandaloneEntry } = require('../utils/accounting/accountingOutput');
-  const { create } = require('../utils/accounting/journalLines');
+  const { buildStandaloneEntry } = require('../domains/finance/utils/accounting/accountingOutput');
+  const { create } = require('../domains/finance/utils/accounting/journalLines');
   const lines = create({ accountPlan: require('../plugins/accounting-export/accountPlan') }).entryLines(buildStandaloneEntry(avoir));
   assert.deepEqual(lines.map((l) => [l.role, l.side, l.amountCents]), [['customer', 'credit', 1300], ['revenue:drinks', 'debit', 1083], ['vat:20', 'debit', 217]]);
   const entry = buildStandaloneEntry(avoir);

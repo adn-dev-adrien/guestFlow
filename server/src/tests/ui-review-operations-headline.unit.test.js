@@ -4,8 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { quoteHeadline, stayGross } = require('../utils/quoteHeadline');
-const { calculateReservationQuote } = require('../utils/pricing');
+const { quoteHeadline, stayGross } = require('../domains/pricing/utils/quoteHeadline');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 
 test('rule 10 — a platform stay leads with « Vous percevez », the guest-paid total second', () => {
   const h = quoteHeadline({

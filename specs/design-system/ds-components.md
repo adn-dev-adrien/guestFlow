@@ -267,7 +267,7 @@ whole point of the phase); consumes phase-1 tokens; no page-specific component c
 `client/src/plugins/hourly-resources/ResourcePlanningPage.jsx` (T, rule 24), and the texts of rule 25 in
 `ClientsPage`, `ReservationCard`, `DepartureMiniRow`, `TranslationCatalogueCard`,
 `CollectionStatusCell`, `Dashboard`, `CompensationsPage`, `CancellationCompensationsSection` (client)
-and `server/src/utils/deploymentPaths.js` (server). No new generic component: the fixes live in the shared ones.
+and `server/src/db/deploymentPaths.js` (server). No new generic component: the fixes live in the shared ones.
 
 ### 4.3 API contract
 

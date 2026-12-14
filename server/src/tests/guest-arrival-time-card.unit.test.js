@@ -4,8 +4,8 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, seed, stay, row, earlyLine } = require('./guestArrivalTimeFixture');
-const atc = require('../utils/arrivalTimeChange');
-const { todayIso } = require('../utils/localDate');
+const atc = require('../domains/reservations/utils/arrivalTimeChange');
+const { todayIso } = require('../shared/localDate');
 
 const { earlyId } = seed();
 const now = new Date();

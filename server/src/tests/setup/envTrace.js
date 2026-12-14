@@ -34,9 +34,9 @@ const LISTED = new Set([...APP_ENV_NAMES, ...RUNNER_ENV_NAMES]);
 // The functions of `src/` that read names the lists cannot hold, by design, as rule 12 pins them in its guard.
 const READ_BY_DESIGN = {
   // The proxy settings and CA bundle handed on to the npm child (`PASS_THROUGH_ENV`).
-  'utils/updateStaging.js#installEnv': new Set(['HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy', 'NODE_EXTRA_CA_CERTS']),
+  'domains/settings/utils/updateStaging.js#installEnv': new Set(['HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy', 'NODE_EXTRA_CA_CERTS']),
   // The names the process's own `.env.local` holds, read back so the real environment wins.
-  'utils/localEnv.js#loadLocalEnv': null,
+  'domains/settings/utils/localEnv.js#loadLocalEnv': null,
 };
 
 const readByDesign = (within, name) => within in READ_BY_DESIGN && (READ_BY_DESIGN[within] === null || READ_BY_DESIGN[within].has(name));

@@ -18,7 +18,7 @@ const accountingModel = require('../accountingModel');
 const { entryToRows, entryToStructured, CSV_HEADERS, __test: { classifyLine } } = require('../accountingExport');
 const { __test: { buildEntry } } = accountingModel;
 const accountingController = require('../controller');
-const penaltiesModel = require('../../../models/platformPenaltiesModel');
+const penaltiesModel = require('../../../domains/finance/models/platformPenaltiesModel');
 
 const ACCOUNT = CSV_HEADERS.indexOf('Compte');
 const DEBIT = CSV_HEADERS.indexOf('Débit');

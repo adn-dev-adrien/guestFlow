@@ -14,10 +14,10 @@ const GOLDEN = path.join(FIXTURES, 'golden.json');
 
 const db = buildSolioDb();
 const registry = require('../plugins/sdk/registry');
-const { loadReservationGraph } = require('../utils/reservationEmailGraph');
-const { buildContext } = require('../utils/emailContextBuilder');
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
-const { SEQUENCE_STABLE_KEYS, MAIL } = require('../utils/guestEmailSequence');
+const { loadReservationGraph } = require('../domains/reservations/utils/reservationEmailGraph');
+const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
+const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { SEQUENCE_STABLE_KEYS, MAIL } = require('../domains/emails/utils/guestEmailSequence');
 
 registry.configure({ isActive: (id) => id === 'hourly-resources', allows: () => true });
 registry.ensure('hourly-resources');

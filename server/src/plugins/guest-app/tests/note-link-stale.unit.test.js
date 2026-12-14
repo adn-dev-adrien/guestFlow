@@ -9,12 +9,12 @@ const assert = require('node:assert/strict');
 const {
   addOption, db, fakeProvider, isoPlus, openOrdering, seedStay, sell,
 } = fx;
-const extraSale = require('../../../utils/extraSale');
-const reservations = require('../../../models/reservationsModel');
-const { pendingOf } = require('../../../utils/pendingStayItems');
-const { processPaidLink } = require('../../../utils/paymentPollRunner');
-const { buildPaymentEffectDeps } = require('../../../utils/paymentEffectDeps');
-const paymentLinksModel = require('../../../models/paymentLinksModel');
+const extraSale = require('../../../domains/pricing/utils/extraSale');
+const reservations = require('../../../domains/reservations/models/reservationsModel');
+const { pendingOf } = require('../../../domains/reservations/utils/pendingStayItems');
+const { processPaidLink } = require('../../../domains/payments/utils/paymentPollRunner');
+const { buildPaymentEffectDeps } = require('../../../domains/payments/utils/paymentEffectDeps');
+const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
 
 const CIDER = addOption({ id: 991, title: 'Cidre', price: 6 });
 sell('option', CIDER);
@@ -67,7 +67,7 @@ withStay('rule 40 — a fiche save that grows the arrival complement withdraws t
   sasPending(stayId);
   assert.equal((await call('POST', '/public/v1/guest/note/pay')).status, 200);
   db.prepare('UPDATE reservations SET complementAmount = complementAmount + 10 WHERE id = ?').run(stayId);
-  require('../../../models/ports/eventPublisher').publish('reservation.updated', { reservationId: stayId });
+  require('../../../domains/reservations/ports/eventPublisher').publish('reservation.updated', { reservationId: stayId });
   await settleTick();
   assert.deepEqual(noteStatuses(stayId), ['failed']);
 });
@@ -76,7 +76,7 @@ withStay('rule 40 — a save that leaves the amount due as it is keeps the open 
   await place(call, [{ kind: 'option', id: CIDER, quantity: 1 }]);
   sasPending(stayId);
   assert.equal((await call('POST', '/public/v1/guest/note/pay')).status, 200);
-  require('../../../models/ports/eventPublisher').publish('reservation.updated', { reservationId: stayId });
+  require('../../../domains/reservations/ports/eventPublisher').publish('reservation.updated', { reservationId: stayId });
   await settleTick();
   assert.deepEqual(noteStatuses(stayId), ['open']);
 });
@@ -158,7 +158,7 @@ for (const mode of ['card', 'cash', 'end']) {
 }
 
 // loop 2 reservations-calendar-sas-b1 — the fiche's own payment marks (PATCH /payment) are saves too.
-const reservationsController = require('../../../controllers/reservationsController');
+const reservationsController = require('../../../domains/reservations/controllers/reservationsController');
 
 for (const body of [{ complementPaid: true }, { complementPaidCash: true }, { complementDeferredToCheckout: true }]) {
   withStay(`rule 40 — the fiche mark ${JSON.stringify(body)} (PATCH /payment) withdraws the open link`, async ({ stayId, call }) => {

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { buildNotificationService } = require('../utils/notificationService');
+const { buildNotificationService } = require('../domains/emails/utils/notificationService');
 
 /**
  * Booking-notification service (specs/site/site-booking-notifications.md §3 rules 6–12).

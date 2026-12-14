@@ -14,10 +14,10 @@ const express = require('express');
 const registry = require('../../sdk/registry');
 const loader = require('../../loader');
 const sasModule = require('..');
-const { buildModel: buildPluginsModel } = require('../../../models/pluginsModel');
-const { ensurePluginsTable } = require('../../../utils/pluginsSchema');
-const { createController } = require('../../../controllers/pluginsController');
-const { runArrivalDeparturePush } = require('../../../utils/arrivalDeparturePushRunner');
+const { buildModel: buildPluginsModel } = require('../../../domains/settings/models/pluginsModel');
+const { ensurePluginsTable } = require('../../hostSupport/pluginsSchema');
+const { createController } = require('../../../domains/settings/controllers/pluginsController');
+const { runArrivalDeparturePush } = require('../../../domains/emails/utils/arrivalDeparturePushRunner');
 
 const SRC = path.join(__dirname, '..', '..', '..');
 const live = new Set();
@@ -111,8 +111,8 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 8 — the SAS and « Facturabl
 
 test('specs/plugins/plugins-phase-2-hosts.md rule 8 — while sas is live, the « Facturables » prices are read and replaced through the core models', async () => {
   useLive('sas');
-  const linenFile = require.resolve('../../../models/linenItemsModel');
-  const repairFile = require.resolve('../../../models/repairAmountsModel');
+  const linenFile = require.resolve('../../../domains/catalogue/models/linenItemsModel');
+  const repairFile = require.resolve('../../../domains/reservations/models/repairAmountsModel');
   const billablesFile = require.resolve('../billablesController');
   const saved = { linen: require.cache[linenFile], repair: require.cache[repairFile] };
   const written = [];
@@ -136,9 +136,9 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 8 — while sas is live, the �
 
 test('specs/plugins/plugins-phase-2-hosts.md rule 8 — the core declares no SAS route any more; the reception entries are the plugin’s', () => {
   const read = (rel) => fs.readFileSync(path.join(SRC, rel), 'utf8');
-  assert.doesNotMatch(read('routes/reservations.js'), /sasController|'\/:id\/sas/);
-  assert.doesNotMatch(read('routes/settings.js'), /linen-items|repair-amounts/);
-  assert.doesNotMatch(read('controllers/settingsController.js'), /linenItemsModel|repairAmountsModel/);
+  assert.doesNotMatch(read('domains/reservations/routes/reservations.js'), /sasController|'\/:id\/sas/);
+  assert.doesNotMatch(read('domains/settings/routes/settings.js'), /linen-items|repair-amounts/);
+  assert.doesNotMatch(read('domains/settings/controllers/settingsController.js'), /linenItemsModel|repairAmountsModel/);
   assert.doesNotMatch(read('middleware/enforceRoleAccess.js'), /\\\/sas/);
   assert.equal(fs.existsSync(path.join(SRC, 'controllers/sasController.js')), false);
   assert.equal(fs.existsSync(path.join(SRC, 'utils/sasAudit.js')), false);
@@ -192,11 +192,11 @@ function buildController({ captures = [], storedLines = [], resolved = [] } = {}
     return () => null;
   } });
   return freshRequire('../controller', {
-    '../../models/reservationsModel': reservationsModelMock,
-    '../../models/linenItemsModel': { list: () => LINEN_ITEMS },
-    '../../models/settingsModel': { read: () => ({ portalCode: '' }) },
-    '../../models/breakfastModel': { getForReservation: () => ({ applicable: false }) },
-    '../../models/repairAmountsModel': { list: () => [] },
+    '../../domains/reservations/models/reservationsModel': reservationsModelMock,
+    '../../domains/catalogue/models/linenItemsModel': { list: () => LINEN_ITEMS },
+    '../../domains/settings/models/settingsModel': { read: () => ({ portalCode: '' }) },
+    '../../domains/catalogue/models/breakfastModel': { getForReservation: () => ({ applicable: false }) },
+    '../../domains/reservations/models/repairAmountsModel': { list: () => [] },
     '../../models/resourceSchedulingModel': { getSchedulingPayload: () => ({ applicable: false, resources: [] }), storedSupplements: () => [], supplementLabels: () => [] },
     './sasAudit': { buildSasSnapshot: () => ({}), computeSasChanges: () => [] },
   });
@@ -346,7 +346,7 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 14 — sas has a module but no
 // ---------- rule 13 ----------
 
 test('specs/plugins/plugins-phase-2-hosts.md rule 13 — « Accueil » stays a core role, and a reception-only account still keeps the module on', async () => {
-  assert.equal(require('../../../constants/roles').RECEPTION, 'reception');
+  assert.equal(require('../../../domains/settings/constants/roles').RECEPTION, 'reception');
   const sources = fs.readdirSync(path.join(__dirname, '..')).filter((f) => f.endsWith('.js'))
     .map((f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
   assert.doesNotMatch(sources, /RECEPTION\s*=/, 'the plugin declares no role of its own');

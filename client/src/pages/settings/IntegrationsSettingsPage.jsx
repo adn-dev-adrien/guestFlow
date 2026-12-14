@@ -21,7 +21,7 @@ import TabDot from '../../components/TabDot';
 import { useSlot } from '../../plugins/sdk/useSlot';
 import { Contribution } from '../../plugins/sdk/Slot';
 import { GOOGLE_CALENDAR } from '../../constants/plugins';
-import api from '../../api';
+import { pluginsApi } from '../../services/pluginsApi';
 
 const ANCHOR_PREFIX = '#plugin-';
 
@@ -83,7 +83,7 @@ export default function IntegrationsSettingsPage() {
 
   // Rules 4 and 11 — the catalogue names and setup states, as the Plugins page reads them.
   const [catalogue, setCatalogue] = useState({});
-  const loadCatalogue = useCallback(() => api.getPlugins()
+  const loadCatalogue = useCallback(() => pluginsApi.getPlugins()
     .then((list) => setCatalogue(Object.fromEntries((list || []).map((p) => [p.id, p]))))
     .catch(() => {}), []);
   useEffect(() => { loadCatalogue(); }, [loadCatalogue]);

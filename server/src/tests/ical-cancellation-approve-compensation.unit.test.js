@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const icalCancellationModel = require('../models/icalCancellationModel');
+const icalCancellationModel = require('../domains/calendar/models/icalCancellationModel');
 
 // Approving an iCal cancellation DELETES the reservation, so the compensation it may leave behind
 // has to be built from a snapshot taken before the delete, in the same transaction

@@ -13,7 +13,9 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import api from '../../api';
+import { paymentsApi } from '../../services/paymentsApi';
+import { reservationsApi } from '../../services/reservationsApi';
+import { settingsApi } from '../../services/settingsApi';
 import ResourceArrivalDialog from '../../plugins/hourly-resources/ResourceArrivalDialog';
 import StandaloneSaleDialog from '../StandaloneSaleDialog';
 import MidStayNoteDialog from '../reservation/MidStayNoteDialog';
@@ -24,16 +26,16 @@ import { visitPayload, fakeQuote, goToStep } from '../../plugins/hourly-resource
 
 vi.mock('../../hooks/usePostalCodeCities', () => ({ default: () => [] }));
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: { getProperties: vi.fn() } }));
+vi.mock('../../services/clientsApi', () => ({ __esModule: true, clientsApi: { getClientPicker: vi.fn() } }));
+vi.mock('../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { quoteStandaloneSale: vi.fn(), sellStandaloneSale: vi.fn() } }));
+vi.mock('../../services/reservationsApi', () => ({
+  __esModule: true, reservationsApi: {
     getResourceVisit: vi.fn(),
     quoteResourceVisit: vi.fn(),
     commitResourceVisit: vi.fn(),
     searchResourceVisitArticles: vi.fn(),
     getOccupiedSlots: vi.fn(),
-    getClientPicker: vi.fn(),
-    getProperties: vi.fn(),
     previewResourceBooking: vi.fn(),
     getReservationSas: vi.fn(),
     previewArrivalSas: vi.fn(),
@@ -41,12 +43,10 @@ vi.mock('../../api', () => ({
     commitArrivalSas: vi.fn(),
     commitDepartureSas: vi.fn(),
     getReservationWeatherAlerts: vi.fn(),
-    getSuggestedArticlesCatalogue: vi.fn(),
-    quoteStandaloneSale: vi.fn(),
-    sellStandaloneSale: vi.fn(),
     previewMidStayNote: vi.fn(),
   },
 }));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSuggestedArticlesCatalogue: vi.fn() } }));
 
 // The second request waits on `hold` until the row releases it.
 let release = null;
@@ -150,8 +150,8 @@ const DIALOGS = {
     block: `« Facture » of « Payé maintenant », answer: ${outcome.name}`,
     open: async () => {
       const quote = fakeQuote();
-      api.getResourceVisit.mockResolvedValue(visitPayload());
-      api.quoteResourceVisit.mockImplementation(async (id, body) => (body.payment ? afterHold(outcome.answer(quote))(id, body) : quote(id, body)));
+      reservationsApi.getResourceVisit.mockResolvedValue(visitPayload());
+      reservationsApi.quoteResourceVisit.mockImplementation(async (id, body) => (body.payment ? afterHold(outcome.answer(quote))(id, body) : quote(id, body)));
       render(<ResourceArrivalDialog open bookingId={5} onClose={() => {}} onDone={() => {}} />);
       await goToStep('Récapitulatif');
       fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
@@ -174,13 +174,13 @@ const DIALOGS = {
     block: '« Total de la note » on opening',
     open: async () => {
       const lines = [{ label: 'Petit-déjeuner', amount: 24, key: 'opt:9', source: 'midStayExtra' }];
-      api.previewMidStayNote.mockImplementation(afterHold(async ({ checkedKeys }) => ({ items: [], total: 24 * checkedKeys.length })));
+      reservationsApi.previewMidStayNote.mockImplementation(afterHold(async ({ checkedKeys }) => ({ items: [], total: 24 * checkedKeys.length })));
       render(
         <ReservationFormProvider value={makeMockContext({ editingReservationId: 7, pricingQuote: { midStayExtrasLines: lines } })}>
           <MidStayNoteDialog open onClose={() => {}} pendingLines={lines} onSettle={vi.fn()} onSellOnly={vi.fn()} />
         </ReservationFormProvider>,
       );
-      await waitFor(() => expect(api.previewMidStayNote).toHaveBeenCalled());
+      await waitFor(() => expect(reservationsApi.previewMidStayNote).toHaveBeenCalled());
     },
     pending: () => {
       expect(screen.getByText('Total de la note')).toBeInTheDocument();
@@ -194,11 +194,11 @@ const DIALOGS = {
   'components/StandaloneSaleDialog.jsx': [{
     block: '« Total » of the first article',
     open: async () => {
-      api.getSuggestedArticlesCatalogue.mockResolvedValue({ articles: CATALOGUE });
-      api.quoteStandaloneSale.mockImplementation(afterHold(saleQuote));
+      settingsApi.getSuggestedArticlesCatalogue.mockResolvedValue({ articles: CATALOGUE });
+      paymentsApi.quoteStandaloneSale.mockImplementation(afterHold(saleQuote));
       render(<StandaloneSaleDialog open onClose={() => {}} onSold={() => {}} />);
       fireEvent.click(await screen.findByRole('button', { name: /Bière locale/ }));
-      await waitFor(() => expect(api.quoteStandaloneSale).toHaveBeenCalled());
+      await waitFor(() => expect(paymentsApi.quoteStandaloneSale).toHaveBeenCalled());
     },
     pending: () => {
       expect(within(screen.getByRole('dialog')).getByText('Total')).toBeInTheDocument();

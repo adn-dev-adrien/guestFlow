@@ -6,16 +6,13 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { getPlatformSettings: vi.fn(), savePlatformSettings: vi.fn() },
-}));
+vi.mock('../../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getPlatformSettings: vi.fn(), savePlatformSettings: vi.fn() } }));
 vi.mock('../../../components/DialogProvider', () => {
   const stableToast = { showSuccess: vi.fn(), showError: vi.fn() };
   return { __esModule: true, useToast: () => stableToast };
 });
 
-import api from '../../../api';
+import { calendarApi } from '../../../services/calendarApi';
 import PlatformsSettingsPage from '../PlatformsSettingsPage';
 import { LIMITS } from './platformLimitsFixtures';
 
@@ -27,8 +24,8 @@ const PLATFORMS = [
 ];
 
 beforeEach(() => {
-  api.getPlatformSettings.mockResolvedValue({ limits: LIMITS, platforms: PLATFORMS });
-  api.savePlatformSettings.mockResolvedValue({ platforms: PLATFORMS });
+  calendarApi.getPlatformSettings.mockResolvedValue({ limits: LIMITS, platforms: PLATFORMS });
+  calendarApi.savePlatformSettings.mockResolvedValue({ platforms: PLATFORMS });
 });
 
 test('the relay switch and the review wording are saved per platform; direct has neither', async () => {
@@ -39,13 +36,13 @@ test('the relay switch and the review wording are saved per platform; direct has
   fireEvent.click(screen.getByLabelText('Adresse e-mail relais Abritel'));
   fireEvent.change(screen.getByLabelText('Où laisser un avis Abritel'), { target: { value: 'votre espace Abritel' } });
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.savePlatformSettings).toHaveBeenCalledWith([
+  await waitFor(() => expect(calendarApi.savePlatformSettings).toHaveBeenCalledWith([
     { id: 3, relaysGuestEmail: true, reviewWhereFr: 'votre espace Abritel' },
   ]));
 });
 
 test('a wording the server refuses is shown under its field', async () => {
-  api.savePlatformSettings.mockRejectedValue({ errors: { 3: { reviewWhereEn: '80 caractères au plus.' } } });
+  calendarApi.savePlatformSettings.mockRejectedValue({ errors: { 3: { reviewWhereEn: '80 caractères au plus.' } } });
   render(<MemoryRouter><PlatformsSettingsPage /></MemoryRouter>);
   fireEvent.change(await screen.findByLabelText('Où laisser un avis (anglais) Abritel'), { target: { value: 'x'.repeat(80) } });
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));

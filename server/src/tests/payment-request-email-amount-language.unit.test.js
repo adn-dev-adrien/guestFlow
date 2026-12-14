@@ -12,18 +12,18 @@ process.env.DB_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gf-pay-am
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const SENDER = require.resolve('../utils/reservationEmailSender');
+const SENDER = require.resolve('../domains/reservations/utils/reservationEmailSender');
 const realSender = require(SENDER);
 const captured = [];
 require.cache[SENDER].exports = {
   ...realSender,
   sendReservationTemplateEmail: async (args) => { captured.push(args); return { sent: true }; },
 };
-const { __test } = require('../controllers/paymentsController');
+const { __test } = require('../domains/payments/controllers/paymentsController');
 require.cache[SENDER].exports = realSender;
 
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const emailLogModel = require('../models/emailLogModel');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const emailLogModel = require('../domains/emails/models/emailLogModel');
 
 const db = require('../database');
 db.prepare("INSERT INTO properties (name) VALUES ('La Granja')").run();

@@ -7,9 +7,9 @@ import { MemoryRouter } from 'react-router';
 
 const navigate = vi.fn();
 vi.mock('react-router', async (importOriginal) => ({ ...(await importOriginal()), useNavigate: () => navigate }));
-vi.mock('../../api', () => ({ __esModule: true, default: { getEmailReadiness: vi.fn() } }));
+vi.mock('../../services/emailsApi', () => ({ __esModule: true, emailsApi: { getEmailReadiness: vi.fn() } }));
 
-import api from '../../api';
+
 import ReadinessList from '../ReadinessList';
 import EmailReadinessAlert from '../EmailReadinessAlert';
 

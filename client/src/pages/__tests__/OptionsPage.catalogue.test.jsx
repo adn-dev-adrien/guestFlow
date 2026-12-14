@@ -7,14 +7,19 @@ import { ThemeProvider } from '@mui/material/styles';
 import { MemoryRouter } from 'react-router';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
-import api from '../../api';
+import { catalogueApi } from '../../services/catalogueApi';
 import OptionsPage from '../OptionsPage';
 
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false }));
-vi.mock('../../api', () => ({
-  default: {
-    getOptionsCatalogueView: vi.fn(), getProperties: vi.fn(), getOption: vi.fn(), deleteOption: vi.fn(),
-    restoreOption: vi.fn(), createOption: vi.fn(), updateOption: vi.fn(),
+vi.mock('../../services/catalogueApi', () => ({
+  catalogueApi: {
+    getOptionsCatalogueView: vi.fn(),
+    getProperties: vi.fn(),
+    getOption: vi.fn(),
+    deleteOption: vi.fn(),
+    restoreOption: vi.fn(),
+    createOption: vi.fn(),
+    updateOption: vi.fn(),
   },
 }));
 
@@ -57,11 +62,11 @@ function renderPage() {
 beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
-  api.getOptionsCatalogueView.mockResolvedValue(VIEW);
-  api.getProperties.mockResolvedValue(PROPERTIES);
-  api.getOption.mockResolvedValue({ id: 3, title: 'Vin rouge', priceType: 'per_stay', price: 10, propertyIds: [1, 2], propertyPrices: {}, propertyDefaults: {}, category: 'Boissons' });
-  api.deleteOption.mockResolvedValue({ ok: true });
-  api.restoreOption.mockResolvedValue({ ok: true });
+  catalogueApi.getOptionsCatalogueView.mockResolvedValue(VIEW);
+  catalogueApi.getProperties.mockResolvedValue(PROPERTIES);
+  catalogueApi.getOption.mockResolvedValue({ id: 3, title: 'Vin rouge', priceType: 'per_stay', price: 10, propertyIds: [1, 2], propertyPrices: {}, propertyDefaults: {}, category: 'Boissons' });
+  catalogueApi.deleteOption.mockResolvedValue({ ok: true });
+  catalogueApi.restoreOption.mockResolvedValue({ ok: true });
 });
 
 const header = (name) => within(screen.getByRole('heading', { name: new RegExp(`^${name}`) })).getByRole('button');
@@ -103,13 +108,13 @@ test('rule 9: the whole row opens the editor — click, Enter and Space — and 
   renderPage();
   await user.click(await screen.findByRole('button', { name: 'Vin rouge' }));
   expect(await screen.findByRole('dialog')).toBeInTheDocument();
-  expect(api.getOption).toHaveBeenCalledWith(3);
+  expect(catalogueApi.getOption).toHaveBeenCalledWith(3);
   await user.click(screen.getByRole('button', { name: 'Fermer' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   rowOf('Jus de pomme').focus();
   await user.keyboard('{Enter}');
   expect(await screen.findByRole('dialog')).toBeInTheDocument();
-  expect(api.getOption).toHaveBeenLastCalledWith(4);
+  expect(catalogueApi.getOption).toHaveBeenLastCalledWith(4);
 });
 
 test('rule 9: no pencil and no trash icon on a row', async () => {
@@ -128,8 +133,8 @@ test('rule 10: « Archiver » asks for confirmation, then archives and reloads',
   expect(await screen.findByText('Archiver « Vin rouge » ?')).toBeInTheDocument();
   expect(screen.getByText('Retirée des nouvelles réservations. Les réservations existantes la gardent.')).toBeInTheDocument();
   await user.click(screen.getAllByRole('button', { name: 'Archiver' }).at(-1));
-  await waitFor(() => expect(api.deleteOption).toHaveBeenCalledWith(3));
-  await waitFor(() => expect(api.getOptionsCatalogueView).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(catalogueApi.deleteOption).toHaveBeenCalledWith(3));
+  await waitFor(() => expect(catalogueApi.getOptionsCatalogueView).toHaveBeenCalledTimes(2));
 });
 
 test('rule 10: cancelling the confirmation archives nothing', async () => {
@@ -139,7 +144,7 @@ test('rule 10: cancelling the confirmation archives nothing', async () => {
   await user.click(screen.getByRole('button', { name: 'Actions de Vin rouge' }));
   await user.click(await screen.findByRole('menuitem', { name: 'Archiver' }));
   await user.click(await screen.findByRole('button', { name: 'Annuler' }));
-  expect(api.deleteOption).not.toHaveBeenCalled();
+  expect(catalogueApi.deleteOption).not.toHaveBeenCalled();
 });
 
 test('rule 10: a system option cannot be archived, and the reason is written under the item', async () => {
@@ -194,11 +199,11 @@ test('rule 11: the property filter refetches the view for that property', async 
   const user = userEvent.setup();
   renderPage();
   await screen.findByRole('heading', { name: /^Boissons/ });
-  expect(api.getOptionsCatalogueView).toHaveBeenLastCalledWith(undefined);
+  expect(catalogueApi.getOptionsCatalogueView).toHaveBeenLastCalledWith(undefined);
   await user.click(screen.getByRole('button', { name: 'Estiva' }));
-  await waitFor(() => expect(api.getOptionsCatalogueView).toHaveBeenLastCalledWith(2));
+  await waitFor(() => expect(catalogueApi.getOptionsCatalogueView).toHaveBeenLastCalledWith(2));
   await user.click(screen.getByRole('button', { name: 'Tous' }));
-  await waitFor(() => expect(api.getOptionsCatalogueView).toHaveBeenLastCalledWith(undefined));
+  await waitFor(() => expect(catalogueApi.getOptionsCatalogueView).toHaveBeenLastCalledWith(undefined));
 });
 
 test('rule 11: no match shows « Aucun résultat », « Effacer les filtres » brings everything back', async () => {
@@ -223,18 +228,18 @@ test('rule 12: « Nouvelle option » opens an empty editor, pre-filled with the 
 
 test('rule 17: a saved option closes the panel, toasts, reloads and the row flashes', async () => {
   const user = userEvent.setup();
-  api.updateOption.mockResolvedValue({ ok: true });
+  catalogueApi.updateOption.mockResolvedValue({ ok: true });
   renderPage();
   await user.click(await screen.findByRole('button', { name: 'Vin rouge' }));
   await user.type(await screen.findByLabelText(/^Description/), '!');
   await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
   expect(await screen.findByText('Option enregistrée')).toBeInTheDocument();
-  await waitFor(() => expect(api.getOptionsCatalogueView).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(catalogueApi.getOptionsCatalogueView).toHaveBeenCalledTimes(2));
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });
 
 test('rule 22: loading shows a skeleton, not the list', () => {
-  api.getOptionsCatalogueView.mockReturnValue(new Promise(() => {}));
+  catalogueApi.getOptionsCatalogueView.mockReturnValue(new Promise(() => {}));
   renderPage();
   expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
   expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
@@ -242,7 +247,7 @@ test('rule 22: loading shows a skeleton, not the list', () => {
 
 test('rule 22: a failed load shows the error, « Réessayer » loads again', async () => {
   const user = userEvent.setup();
-  api.getOptionsCatalogueView.mockRejectedValueOnce(new Error('down'));
+  catalogueApi.getOptionsCatalogueView.mockRejectedValueOnce(new Error('down'));
   renderPage();
   await user.click(await screen.findByRole('button', { name: 'Réessayer' }));
   expect(await screen.findByRole('heading', { name: /^Boissons/ })).toBeInTheDocument();
@@ -250,7 +255,7 @@ test('rule 22: a failed load shows the error, « Réessayer » loads again', asy
 
 test('rule 22: an empty catalogue invites to add the first option', async () => {
   const user = userEvent.setup();
-  api.getOptionsCatalogueView.mockResolvedValue({ total: 0, chips: [], groups: [], archived: [] });
+  catalogueApi.getOptionsCatalogueView.mockResolvedValue({ total: 0, chips: [], groups: [], archived: [] });
   renderPage();
   expect(await screen.findByText('Aucune option')).toBeInTheDocument();
   expect(screen.getByText('Petit-déjeuner, ménage, boissons…')).toBeInTheDocument();
@@ -271,15 +276,15 @@ test('rule 27: « Restaurer » restores the option, toasts and reloads', async (
   renderPage();
   await user.click(await screen.findByRole('button', { name: /Archivées/ }));
   await user.click(screen.getByRole('button', { name: 'Restaurer Vélo' }));
-  await waitFor(() => expect(api.restoreOption).toHaveBeenCalledWith(9));
+  await waitFor(() => expect(catalogueApi.restoreOption).toHaveBeenCalledWith(9));
   expect(await screen.findByText('Option restaurée')).toBeInTheDocument();
-  await waitFor(() => expect(api.getOptionsCatalogueView).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(catalogueApi.getOptionsCatalogueView).toHaveBeenCalledTimes(2));
 });
 
 test('worst case: 110-character names and a single property are rendered whole', async () => {
   const name = 'Une option au nom vraiment démesurément long pour tester le retour à la ligne '.repeat(2).trim();
-  api.getProperties.mockResolvedValue([{ id: 1, name: 'Granja' }]);
-  api.getOptionsCatalogueView.mockResolvedValue({
+  catalogueApi.getProperties.mockResolvedValue([{ id: 1, name: 'Granja' }]);
+  catalogueApi.getOptionsCatalogueView.mockResolvedValue({
     ...VIEW, groups: [{ key: 'none', label: 'Sans catégorie', count: 1, items: [item(1, name)] }], archived: [],
   });
   renderPage();
@@ -302,7 +307,7 @@ test('rules 11, 30: a failed refresh keeps the list but says it may be old, with
   const user = userEvent.setup();
   renderPage();
   await user.click(await screen.findByRole('button', { name: 'Estiva' }));
-  api.getOptionsCatalogueView.mockRejectedValueOnce(new Error('down'));
+  catalogueApi.getOptionsCatalogueView.mockRejectedValueOnce(new Error('down'));
   await user.click(screen.getByRole('button', { name: 'Granja' }));
   expect(await screen.findByText(/la liste affichée peut être ancienne/)).toBeInTheDocument();
   expect(screen.getByText('Vin rouge')).toBeInTheDocument();
@@ -314,7 +319,7 @@ test('rules 11, 30: a property change shows a loading cue until the new view arr
   const user = userEvent.setup();
   renderPage();
   await user.click(await screen.findByRole('button', { name: 'Estiva' }));
-  api.getOptionsCatalogueView.mockReturnValueOnce(new Promise(() => {}));
+  catalogueApi.getOptionsCatalogueView.mockReturnValueOnce(new Promise(() => {}));
   await user.click(screen.getByRole('button', { name: 'Granja' }));
   expect(await screen.findByRole('progressbar', { name: 'Chargement' })).toBeInTheDocument();
 });

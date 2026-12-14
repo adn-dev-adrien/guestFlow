@@ -9,7 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { seedDb, addStay, fakeProvider, HOUR, MINUTE } = require('./paymentLinkLifecycleFixture');
-const { ensurePaymentLink, ensureInstallmentLink } = require('../utils/paymentRequestService');
+const { ensurePaymentLink, ensureInstallmentLink } = require('../domains/payments/utils/paymentRequestService');
 
 const PAID_BOOKED = 'Le lien en cours vient d’être payé : paiement enregistré, aucun nouveau lien créé.';
 const MINTED = new Date(Date.now() - 40 * HOUR);

@@ -5,14 +5,9 @@ import React from 'react';
 import { vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getNewReservations: vi.fn(),
-  },
-}));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getNewReservations: vi.fn() } }));
 
-import api from '../../api';
+import { dashboardApi } from '../../services/dashboardApi';
 import NewReservationsAlert from '../NewReservationsAlert';
 
 const ATTENTION = { key: 'new-reservations', severity: 'info', count: 2, title: 'Nouvelles réservations', detail: 'Sur les dernières 24 h' };
@@ -26,10 +21,10 @@ const session = (over = {}) => ({
   date: '2026-12-02', startTime: '18:00', endTime: '20:00', people: 2, platformLabel: 'Site', createdAt: '2026-12-01 08:00:00', ...over, // date-literal-ok: server-shaped fixture, nothing compares it with today
 });
 
-beforeEach(() => { api.getNewReservations.mockReset(); });
+beforeEach(() => { dashboardApi.getNewReservations.mockReset(); });
 
 test('rule 13 — a session row draws its day, slot, people and source', async () => {
-  api.getNewReservations.mockResolvedValue({ alerts: [session()] });
+  dashboardApi.getNewReservations.mockResolvedValue({ alerts: [session()] });
   render(<NewReservationsAlert attention={ATTENTION} />);
   expect(await screen.findByText('Claire Martin · Bain nordique')).toBeInTheDocument();
   const line = screen.getByText(/18:00 → 20:00/).closest('p');
@@ -38,7 +33,7 @@ test('rule 13 — a session row draws its day, slot, people and source', async (
 });
 
 test('rule 13 — the people count is left out when the session has none', async () => {
-  api.getNewReservations.mockResolvedValue({ alerts: [session({ people: null, platformLabel: 'Direct' })] });
+  dashboardApi.getNewReservations.mockResolvedValue({ alerts: [session({ people: null, platformLabel: 'Direct' })] });
   render(<NewReservationsAlert attention={ATTENTION} />);
   const line = (await screen.findByText(/18:00 → 20:00/)).closest('p');
   expect(line).not.toHaveTextContent('pers.');
@@ -46,14 +41,14 @@ test('rule 13 — the people count is left out when the session has none', async
 });
 
 test('rule 14 — a session opens its passage, a stay still opens its fiche', async () => {
-  api.getNewReservations.mockResolvedValue({ alerts: [session(), stay()] });
+  dashboardApi.getNewReservations.mockResolvedValue({ alerts: [session(), stay()] });
   render(<NewReservationsAlert attention={ATTENTION} />);
   expect(await screen.findByRole('link', { name: 'Ouvrir la fiche de Claire Martin' })).toHaveAttribute('href', '/passages/41?from=%2F');
   expect(screen.getByRole('link', { name: 'Ouvrir la fiche de Jean Dupont' })).toHaveAttribute('href', '/reservations/12087?from=%2F');
 });
 
 test('rule 12 — the mixed list keeps the server order', async () => {
-  api.getNewReservations.mockResolvedValue({ alerts: [stay({ key: 'reservation:1', clientName: 'Premier' }), session({ clientName: 'Deuxième' }), stay({ key: 'reservation:2', clientName: 'Troisième' })] });
+  dashboardApi.getNewReservations.mockResolvedValue({ alerts: [stay({ key: 'reservation:1', clientName: 'Premier' }), session({ clientName: 'Deuxième' }), stay({ key: 'reservation:2', clientName: 'Troisième' })] });
   render(<NewReservationsAlert attention={ATTENTION} />);
   await screen.findByText(/Deuxième/);
   const names = screen.getAllByRole('link').map((a) => a.getAttribute('aria-label'));

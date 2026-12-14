@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const reco = require('./reconciliationFixture');
 const { createReconciliationModel } = require('../reconciliation/reconciliationModel');
 const { upV9 } = require('../reconciliation/schema');
-const { badgesOf } = require('../../../utils/salePaymentReconciliation');
+const { badgesOf } = require('../../../domains/payments/utils/salePaymentReconciliation');
 
 const { db } = reco;
 const model = createReconciliationModel(db);

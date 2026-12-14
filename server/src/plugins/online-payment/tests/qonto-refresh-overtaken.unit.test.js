@@ -6,8 +6,8 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 
 const { freshSettings } = require('./qontoSettingsFixture');
-const { getValidQontoAccessToken } = require('../../../utils/qonto/qontoAuth');
-const { applyQontoCredentials, withQonto } = require('../../../utils/qonto/qontoService');
+const { getValidQontoAccessToken } = require('../../../domains/payments/utils/qonto/qontoAuth');
+const { applyQontoCredentials, withQonto } = require('../../../domains/payments/utils/qonto/qontoService');
 
 const past = () => new Date(Date.now() - 3600_000).toISOString();
 const future = () => new Date(Date.now() + 3600_000).toISOString();

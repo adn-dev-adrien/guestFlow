@@ -6,9 +6,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { displayNameOf, momentOf, timeline } = require('../utils/emailTimeline');
-const { templateWhen } = require('../utils/templateWhen');
-const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
+const { displayNameOf, momentOf, timeline } = require('../domains/emails/utils/emailTimeline');
+const { templateWhen } = require('../domains/emails/utils/templateWhen');
+const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 
 const installment = DEFAULT_TEMPLATES.find((t) => t.stableKey === 'installment_request');
 

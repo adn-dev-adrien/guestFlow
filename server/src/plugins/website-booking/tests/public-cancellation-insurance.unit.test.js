@@ -11,11 +11,11 @@ const assert = require('node:assert/strict');
 
 // The public boundary refuses a stay starting before today (specs/site/public-api.md rule 8) and these
 // fixtures' dates are fixed: today is pinned before all of them.
-require('../../../utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
+require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
 const Module = require('module');
 const Database = require('better-sqlite3');
 
-const { buildModel } = require('../../../models/optionsModel');
+const { buildModel } = require('../../../domains/catalogue/models/optionsModel');
 const { offerInsurance, withdrawInsurance } = require('../../../tests/insuranceOfferFixture');
 
 // The insurance is offered while a plugin prices it (specs/plugins/plugins-phase-3b-neat.md rule 5).
@@ -44,8 +44,8 @@ function fakeRes() {
 function listOptions(options, offeredDefaultIds = []) {
   const controller = withMocks({
     '../../database': { prepare: () => ({ get: () => ({ 1: 1 }), all: () => offeredDefaultIds.map((id) => ({ optionId: id })) }) },
-    '../../models/optionsModel': { listForProperty: () => options },
-    '../../models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available: 5 }) },
+    '../../domains/catalogue/models/optionsModel': { listForProperty: () => options },
+    '../../domains/catalogue/models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available: 5 }) },
   }, () => {
     const m = '../controllers/publicCatalogController';
     delete require.cache[require.resolve(m)];
@@ -141,9 +141,9 @@ function quoteDb({ percent = 4 } = {}) {
 async function publicQuote(db, body) {
   const controller = withMocks({
     '../../database': db,
-    '../../models/optionsModel': buildModel(db),
-    '../../models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available: 5 }) },
-    '../../models/propertyOptionDefaultsModel': { listForProperty: () => [] },
+    '../../domains/catalogue/models/optionsModel': buildModel(db),
+    '../../domains/catalogue/models/resourcesModel': { list: () => [], getBabyBedAvailability: () => ({ available: 5 }) },
+    '../../domains/catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => [] },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
   }, () => {
     const m = '../controllers/publicQuoteController';

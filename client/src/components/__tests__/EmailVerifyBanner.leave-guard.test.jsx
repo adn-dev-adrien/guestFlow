@@ -6,10 +6,7 @@ import { vi } from 'vitest';
 
 const logout = vi.fn();
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: { id: 1, email: 'a@b.test' }, logout }) }));
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getMyEmailStatus: vi.fn(() => Promise.resolve({ mustVerifyNewEmail: true, myEmail: 'a@b.test' })) },
-}));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getMyEmailStatus: vi.fn(() => Promise.resolve({ mustVerifyNewEmail: true, myEmail: 'a@b.test' })) } }));
 
 import EmailVerifyBanner from '../EmailVerifyBanner';
 

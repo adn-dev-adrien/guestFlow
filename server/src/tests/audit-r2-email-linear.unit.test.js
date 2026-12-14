@@ -3,9 +3,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { isValidEmailAddress } = require('../utils/emailAddress');
-const { isValidEmail } = require('../utils/clientValidation');
-const { validateEmail } = require('../utils/settingsValidation');
+const { isValidEmailAddress } = require('../domains/clients/utils/emailAddress');
+const { isValidEmail } = require('../domains/clients/utils/clientValidation');
+const { validateEmail } = require('../domains/settings/utils/settingsValidation');
 
 const HOSTILE = `x@${'.'.repeat(200000)},`;
 const timed = (fn) => { const t = process.hrtime.bigint(); const out = fn(); return { out, ms: Number(process.hrtime.bigint() - t) / 1e6 }; };

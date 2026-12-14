@@ -6,11 +6,17 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getEmailTemplates: vi.fn(), getEmailTemplatesTimeline: vi.fn(), getEmailTemplate: vi.fn(), describeTemplateWhen: vi.fn(), getEmailTemplateVariables: vi.fn(),
-    getPendingEmails: vi.fn(), createEmailTemplate: vi.fn(), updateEmailTemplate: vi.fn(), deleteEmailTemplate: vi.fn(),
+vi.mock('../../services/emailsApi', () => ({
+  __esModule: true, emailsApi: {
+    getEmailTemplates: vi.fn(),
+    getEmailTemplatesTimeline: vi.fn(),
+    getEmailTemplate: vi.fn(),
+    describeTemplateWhen: vi.fn(),
+    getEmailTemplateVariables: vi.fn(),
+    getPendingEmails: vi.fn(),
+    createEmailTemplate: vi.fn(),
+    updateEmailTemplate: vi.fn(),
+    deleteEmailTemplate: vi.fn(),
   },
 }));
 vi.mock('../../components/DialogProvider', () => {
@@ -19,7 +25,7 @@ vi.mock('../../components/DialogProvider', () => {
   return { __esModule: true, useAppDialogs: () => stableDialogs, useToast: () => stableToast };
 });
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import EmailTemplatesPage from '../EmailTemplatesPage';
 
 const WHEN = { editable: false, label: '7 jours avant l’arrivée', sentence: 'Envoyé 7 jours avant l’arrivée' };
@@ -28,8 +34,8 @@ const OWN = { id: 8, stableKey: null, textsSection: 'template-8', shipped: false
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getEmailTemplatesTimeline.mockResolvedValue({ groups: [{ id: 'before', label: 'Avant l’arrivée', templates: [SHIPPED, OWN] }] });
-  api.getPendingEmails.mockResolvedValue([]);
+  emailsApi.getEmailTemplatesTimeline.mockResolvedValue({ groups: [{ id: 'before', label: 'Avant l’arrivée', templates: [SHIPPED, OWN] }] });
+  emailsApi.getPendingEmails.mockResolvedValue([]);
 });
 
 test('rule 44: the row button reads its name, its badges and its moment — two rows of the same name are told apart', async () => {

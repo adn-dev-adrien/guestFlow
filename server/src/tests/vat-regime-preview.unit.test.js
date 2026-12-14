@@ -11,8 +11,8 @@ const { buildVatGoldenDb } = require('./vatRegimeGoldenFixture');
 const db = buildVatGoldenDb();
 // The fixture's devis expired in June / July 2027; a live offer is what the preview counts (rule 25).
 db.prepare("UPDATE reservations SET validUntil = '2027-12-31' WHERE kind = 'devis'").run(); // date-literal-ok: judged against the golden fixture's frozen clock
-const controller = require('../controllers/vatRegimeController');
-const vatRegimeModel = require('../models/vatRegimeModel');
+const controller = require('../domains/finance/controllers/vatRegimeController');
+const vatRegimeModel = require('../domains/finance/models/vatRegimeModel');
 
 // The declared tax of the installment stay is kept by the page, not by the stay: free it, so one stay of
 // the fixture has a proportional tax a regime can move.
@@ -131,7 +131,7 @@ test('rule 17: the lines of « Ce qui change » are phrased by the server, only 
 });
 
 test('rule 17: the months of the books are told only when the accounting export is on, listed one by one', () => {
-  const { previewLines } = require('../utils/vatRegime');
+  const { previewLines } = require('../domains/finance/utils/vatRegime');
   const base = { reassigned: 3, collected: 0, touristTaxChanged: 0, touristTaxDelta: 0, touristTaxKept: 0, openLinks: 1, exportMonths: ['2026-05', '2026-06', '2026-10'] };
   const ALL_NO = { regime: 'not_subject', basis: 'all' };
   assert.ok(!previewLines(ALL_NO, base, { accountingExportActive: false }).some((l) => l.startsWith('Écritures')));
@@ -145,7 +145,7 @@ test('rule 17: the months of the books are told only when the accounting export 
 });
 
 test('rule 17: the months are grouped in runs per year, with one final « et »', () => {
-  const { previewLines } = require('../utils/vatRegime');
+  const { previewLines } = require('../domains/finance/utils/vatRegime');
   const base = { reassigned: 3, collected: 0, touristTaxChanged: 0, touristTaxDelta: 0, touristTaxKept: 0, openLinks: 0 };
   const lineOf = (exportMonths) => previewLines({ regime: 'not_subject', basis: 'all' }, { ...base, exportMonths }, { accountingExportActive: true }).find((l) => l.startsWith('Écritures'));
   assert.equal(lineOf(['2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10']), 'Écritures comptables modifiées : décembre 2025 et janvier à octobre 2026.');
@@ -153,7 +153,7 @@ test('rule 17: the months are grouped in runs per year, with one final « et »'
 });
 
 test('rule 17: an amount in the lines keeps its euro sign on the same line (no-break space)', () => {
-  const { previewLines } = require('../utils/vatRegime');
+  const { previewLines } = require('../domains/finance/utils/vatRegime');
   const line = previewLines({ regime: 'not_subject', basis: 'all' }, { reassigned: 1, collected: 0, touristTaxChanged: 1, touristTaxDelta: 0.95, touristTaxKept: 0, openLinks: 0, exportMonths: [] }).find((l) => l.startsWith('Taxe'));
   assert.equal(line, 'Taxe de séjour recalculée sur 1 séjour (+0,95\u00a0€).');
 });

@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const { outsideVatRateOf } = require('../settings');
-const settingsProvider = require('../../../models/ports/settingsProvider');
+const settingsProvider = require('../../../domains/reservations/ports/settingsProvider');
 
 test('B-3 — the plugin and the core read the same outside rate, before and after a catalogue rate is typed', () => {
   const db = new Database(':memory:');

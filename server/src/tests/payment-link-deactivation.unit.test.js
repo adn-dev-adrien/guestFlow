@@ -8,11 +8,11 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const paymentLinksModel = require('../models/paymentLinksModel');
-const { deactivateAbandonedLinks } = require('../utils/paymentLinkDeactivation');
-const { ensurePaymentLink } = require('../utils/paymentRequestService');
-const { runPaymentPoll } = require('../utils/paymentPollRunner');
-const notificationService = require('../utils/notificationService');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const { deactivateAbandonedLinks } = require('../domains/payments/utils/paymentLinkDeactivation');
+const { ensurePaymentLink } = require('../domains/payments/utils/paymentRequestService');
+const { runPaymentPoll } = require('../domains/payments/utils/paymentPollRunner');
+const notificationService = require('../domains/emails/utils/notificationService');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 

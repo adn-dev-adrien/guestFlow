@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 const {
   addBath, addOption, db, fakeProvider, hasHourly, isoPlus, notesOf, openOrdering, optionLine, seedStay, sell,
 } = fx;
-const paymentLinksModel = require('../../../models/paymentLinksModel');
+const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
 
 const BATH = addBath({ id: 96, freeMinutes: { 1: 60 } });
 sell('resource', BATH);

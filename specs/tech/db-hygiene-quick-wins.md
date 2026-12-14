@@ -15,7 +15,7 @@
 A full DB schema audit was performed on `server/src/database.js` (~1319 LOC, 28 tables). Findings:
 
 - **29 foreign keys with zero index** (apart from 1 existing index on `property_resource_prices`). Every `WHERE propertyId = ?`, `WHERE reservationId = ?`, etc. performs a full table scan today.
-- **`resources` table has two ways to express its property scope**: `propertyId` (single FK, used only for the `IS NULL = global` check at [routes/resources.js:168](server/src/routes/resources.js#L168)) AND `propertyIds` (JSON array, used everywhere else for read/write). Sources of confusion and inconsistent data.
+- **`resources` table has two ways to express its property scope**: `propertyId` (single FK, used only for the `IS NULL = global` check at [routes/resources.js:168](../../server/src/domains/catalogue/routes/resources.js#L168)) AND `propertyIds` (JSON array, used everywhere else for read/write). Sources of confusion and inconsistent data.
 - **No `UNIQUE` on `resource_bookings (resourceId, date, startTime, endTime)`** — race conditions could create double-bookings.
 - **No `UNIQUE` on `ical_sources (propertyId, platformKey)`** — same iCal source could be added twice for the same property.
 - **Critical iCal lookups have no dedicated index** (see §1.1 below).
@@ -83,7 +83,7 @@ After this spec:
 
 7. The `resources.propertyId` (single FK to `properties(id)`) column is **removed**.
 8. The semantics "this resource is global" become: `propertyIds` JSON is `null` or `'[]'`.
-9. The route logic [routes/resources.js:168](server/src/routes/resources.js#L168) (`r.propertyId === null`) becomes: `!resource.propertyIds || resource.propertyIds.length === 0`.
+9. The route logic [routes/resources.js:168](../../server/src/domains/catalogue/routes/resources.js#L168) (`r.propertyId === null`) becomes: `!resource.propertyIds || resource.propertyIds.length === 0`.
 10. Migration: data already follows this convention in practice; the column is rarely written. Verify via grep + a count query at startup; if any row has `propertyId != null` AND non-empty `propertyIds`, log a warning (pick `propertyIds`).
 
 ### Edge cases
@@ -102,7 +102,7 @@ After this spec:
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js` | T | Append a new "Indexes & constraints" section after the existing migrations block. Add a small `removeResourcesPropertyIdColumn()` helper that runs once. |
-| `server/src/routes/resources.js` | `server/src/routes/resources.js` | T | Single change at line ~168: replace `r.propertyId === null` with `!r.propertyIds || (Array.isArray(r.propertyIds) && r.propertyIds.length === 0)`. |
+| `server/src/domains/catalogue/routes/resources.js` | `server/src/domains/catalogue/routes/resources.js` | T | Single change at line ~168: replace `r.propertyId === null` with `!r.propertyIds || (Array.isArray(r.propertyIds) && r.propertyIds.length === 0)`. |
 | ~~`server/src/utils/dbHealth.js`~~ | _(optional, see below)_ | C | If we keep duplicate detection, it can live in a small util `checkDuplicatesBeforeUnique(db, table, columns)` for readability. Otherwise inlined in `server/src/database.js`. |
 
 #### No new MVC layers

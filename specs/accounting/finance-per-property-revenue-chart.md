@@ -72,9 +72,9 @@ du/au period and the year-to-date — with amounts explicitly TTC and their HT s
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/routes/` | — | — | (none — `GET /finance/summary` already wired) |
-| `server/src/controllers/` | — | — | (none — `financeController.summary` passes through) |
-| `server/src/models/` | `server/src/models/financeModel.js` | T | `getSummary`: new `yearToDateByProperty` aggregate (year query now selects `propertyId` + joins properties); `revenueByProperty` gains `revenueHt`; both seeded from the `properties` table and sorted revenue desc, name asc. |
+| `server/src/domains/finance/routes/` | — | — | (none — `GET /finance/summary` already wired) |
+| `server/src/domains/finance/controllers/` | — | — | (none — `financeController.summary` passes through) |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | `getSummary`: new `yearToDateByProperty` aggregate (year query now selects `propertyId` + joins properties); `revenueByProperty` gains `revenueHt`; both seeded from the `properties` table and sorted revenue desc, name asc. |
 | `server/src/database.js` | — | — | (none — no schema change) |
 
 ### 4.2 Client side (`client/src/`)
@@ -82,7 +82,7 @@ du/au period and the year-to-date — with amounts explicitly TTC and their HT s
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `client/src/pages/` | `client/src/pages/FinancePage.jsx` | T | Chart card: title « Revenu par logement », `chartTab` local state, Tabs (period/year), per-tab caption + empty state, bar data from the active array (filter `revenue > 0`), two-line TTC/HT in-bar label renderer, TTC+HT tooltip. |
-| `client/src/api.js` | — | — | (none — same endpoint, richer payload) |
+| `client/src/services/financeApi.js` | — | — | (none — same endpoint, richer payload) |
 
 **Component reuse declaration (mandatory):**
 

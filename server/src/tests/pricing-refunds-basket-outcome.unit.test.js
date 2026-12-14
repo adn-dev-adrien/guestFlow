@@ -1,8 +1,8 @@
 // specs/pricing/pricing-components.md §3 rules 72, 75 (SDK 2.31.0) — what a plugin tells the payment poller about a basket it sold or could not honour comes
-// from `utils/pricing/refunds/basketOutcome.js`: the whole payment owed back (origin `orderConflict`), the gap a cheaper sale left, the overpayment itself.
+// from `domains/pricing/utils/pricing/refunds/basketOutcome.js`: the whole payment owed back (origin `orderConflict`), the gap a cheaper sale left, the overpayment itself.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { notHonoured, partlyOwed, overpaidBy } = require('../utils/pricing/refunds/basketOutcome');
+const { notHonoured, partlyOwed, overpaidBy } = require('../domains/pricing/utils/pricing/refunds/basketOutcome');
 
 test('rule 75 — a basket the plugin could not honour owes the whole payment back, origin orderConflict', () => {
   assert.deepEqual(notHonoured('créneau pris'), { refundOwed: true, origin: 'orderConflict', reason: 'créneau pris' });

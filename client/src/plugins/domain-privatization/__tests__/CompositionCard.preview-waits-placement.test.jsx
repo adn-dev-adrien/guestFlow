@@ -9,11 +9,9 @@ import { vi } from 'vitest';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../../theme';
 
-vi.mock('../../../api', () => ({
-  default: { previewPrivatizationQuote: vi.fn(), proposePrivatizationPlacement: vi.fn() },
-}));
+vi.mock('../../../services/pricingApi', () => ({ pricingApi: { previewPrivatizationQuote: vi.fn(), proposePrivatizationPlacement: vi.fn() } }));
 
-import api from '../../../api';
+import { pricingApi } from '../../../services/pricingApi';
 import CompositionCard from '../CompositionCard';
 import { resetPreview } from '../previewStore';
 
@@ -81,15 +79,15 @@ function Harness() {
 beforeEach(() => {
   vi.clearAllMocks();
   resetPreview();
-  api.previewPrivatizationQuote.mockResolvedValue(answer());
-  api.proposePrivatizationPlacement.mockResolvedValue({ placed: [] });
+  pricingApi.previewPrivatizationQuote.mockResolvedValue(answer());
+  pricingApi.proposePrivatizationPlacement.mockResolvedValue({ placed: [] });
 });
 
 const ready = () => screen.findByText('7 / 10 personnes · 2 / 2 bébés');
 const patchRow = (index, patch) => act(() => { seen.setDraft((prev) => ({ ...prev, properties: prev.properties.map((row, i) => (i === index ? { ...row, ...patch } : row)) })); });
 
 test('rule 33 — beds typed in a property: no preview for the draft in between, one for the placed draft', async () => {
-  api.proposePrivatizationPlacement.mockResolvedValue({
+  pricingApi.proposePrivatizationPlacement.mockResolvedValue({
     placed: [
       { propertyId: 1, occupied: true, adults: 4, children: 1, babies: 2, babyBeds: null },
       { propertyId: 2, occupied: true, adults: 4, children: 0, babies: 0, babyBeds: null },
@@ -97,24 +95,24 @@ test('rule 33 — beds typed in a property: no preview for the draft in between,
   });
   render(<Harness />);
   await ready();
-  const before = api.previewPrivatizationQuote.mock.calls.length;
+  const before = pricingApi.previewPrivatizationQuote.mock.calls.length;
   patchRow(0, { doubleBeds: 2 });
-  await waitFor(() => expect(api.proposePrivatizationPlacement).toHaveBeenCalledTimes(1));
-  await waitFor(() => expect(api.previewPrivatizationQuote.mock.calls.length).toBe(before + 1));
-  const asked = api.previewPrivatizationQuote.mock.calls.at(-1)[0];
+  await waitFor(() => expect(pricingApi.proposePrivatizationPlacement).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(pricingApi.previewPrivatizationQuote.mock.calls.length).toBe(before + 1));
+  const asked = pricingApi.previewPrivatizationQuote.mock.calls.at(-1)[0];
   expect(asked.properties[0]).toMatchObject({ doubleBeds: 2, adults: 4 });
   expect(asked.properties[1]).toMatchObject({ adults: 4 });
   await new Promise((resolve) => { setTimeout(resolve, 700); });
-  expect(api.previewPrivatizationQuote.mock.calls.length).toBe(before + 1);
+  expect(pricingApi.previewPrivatizationQuote.mock.calls.length).toBe(before + 1);
 });
 
 test('rule 33 — the last answer stays on screen while the placement is on its way', async () => {
   let release;
-  api.proposePrivatizationPlacement.mockImplementation(() => new Promise((resolve) => { release = resolve; }));
+  pricingApi.proposePrivatizationPlacement.mockImplementation(() => new Promise((resolve) => { release = resolve; }));
   render(<Harness />);
   await ready();
   patchRow(0, { doubleBeds: 2 });
-  await waitFor(() => expect(api.proposePrivatizationPlacement).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(pricingApi.proposePrivatizationPlacement).toHaveBeenCalledTimes(1));
   expect(screen.getByText('7 / 10 personnes · 2 / 2 bébés')).toBeInTheDocument();
   await act(async () => { release({ placed: [] }); });
 });

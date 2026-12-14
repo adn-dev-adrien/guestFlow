@@ -17,7 +17,7 @@
  * rule 13, second reading), so a literal past date a test hands to the code is refused once it is more than
  * five years old — 136 server tests in 43 files would have gone red from 2031 (audit R20-S2). Only the lines a
  * PR ADDS are read, so the existing suites block nobody, and the dates named are those from the window's start
- * (`horizonStart` of server/src/utils/stayDates.js: today − 5 years, a 29 February landing on the 28th) to ten
+ * (`horizonStart` of server/src/domains/reservations/utils/stayDates.js: today − 5 years, a 29 February landing on the 28th) to ten
  * years out: a date older than that is refused today already, and one further out (`2099-06-01`) is a
  * deliberate far future.
  *
@@ -57,7 +57,7 @@ import { createRequire } from 'node:module';
 
 const MARKER = 'date-literal-ok';
 
-const { horizonStart, isRealIsoDay } = createRequire(import.meta.url)('../server/src/utils/stayDates.js');
+const { horizonStart, isRealIsoDay } = createRequire(import.meta.url)('../server/src/domains/reservations/utils/stayDates.js');
 
 /** `git <args>`: its output as text, or as a Buffer when `input` is fed to it. */
 const git = (args, input) => execFileSync('git', args, {
@@ -315,6 +315,31 @@ export function dropKnownLines(files, known) {
   });
 }
 
+const ISO_DAY = /(['"`])(20\d\d-[01]\d-[0-3]\d)(?=[T\s'"`])/g;
+const countDays = (content) => {
+  const counts = new Map();
+  for (const m of content.matchAll(ISO_DAY)) counts.set(m[2], (counts.get(m[2]) || 0) + 1);
+  return counts;
+};
+
+/**
+ * `files` without the added lines that only rewrite a line around dates the file already held (specs/tech/server-test-isolation.md
+ * rule 33): a move or a path rewrite changes the line's text, not its dates. A line is set aside when each of its dates appears in the
+ * head file no more often than in the file's version on a known ref — or in the file it was renamed from — that holds it most; a test
+ * that copies a known date once more is named, as rule 9 names a copied line. `known(file)` → those contents.
+ */
+export function dropRewrittenDateLines(files, known, today) {
+  return files.map((f) => {
+    const onKnown = known(f.file).map(countDays);
+    const onHead = countDays(f.content);
+    const covered = (date) => (onHead.get(date) || 0) <= Math.max(0, ...onKnown.map((c) => c.get(date) || 0));
+    return { ...f, added: f.added.filter(({ text }) => {
+      const dates = datesInReach(text, today);
+      return dates.length === 0 || !dates.every(({ date }) => covered(date));
+    }) };
+  });
+}
+
 /** → Map(file → [content on each ref that has it]), read in one `git cat-file --batch`. */
 function contentsOn(refs, files) {
   const keys = refs.flatMap((ref) => files.map((file) => ({ ref, file })));
@@ -377,8 +402,15 @@ function main() {
   const added = parseAddedLines(diff).filter((f) => isTestFile(f.file));
   const onHead = contentsOn([head], added.map((f) => f.file));
   const onKnown = contentsOn(known, added.map((f) => f.file));
-  const files = dropKnownLines(added.map((f) => ({ ...f, content: onHead.get(f.file)[0] })), (file) => onKnown.get(file))
-    .filter((f) => f.added.length > 0);
+  const renamedFrom = new Map(git(['diff', '--name-status', '-M', '--diff-filter=R', mergeBase, head]).split('\n')
+    .map((l) => l.split('\t')).filter((p) => p.length === 3).map(([, from, to]) => [to, from]));
+  const sources = added.map((f) => renamedFrom.get(f.file)).filter(Boolean);
+  const onKnownSources = contentsOn(known, sources);
+  const knownOrSource = (file) => [...onKnown.get(file), ...(renamedFrom.has(file) ? onKnownSources.get(renamedFrom.get(file)) : [])];
+  const files = dropRewrittenDateLines(
+    dropKnownLines(added.map((f) => ({ ...f, content: onHead.get(f.file)[0] })), (file) => onKnown.get(file)),
+    knownOrSource, today,
+  ).filter((f) => f.added.length > 0);
   const bombs = findDateBombs({ files, today });
   if (bombs.length === 0) {
     console.log(`✓ No literal date from ${horizonStart(today)} to ten years out in the test lines added since ${base}.`);

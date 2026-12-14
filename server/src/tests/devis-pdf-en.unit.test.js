@@ -11,9 +11,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { generateDevisPdf, __test } = require('../utils/devisPdf');
+const { generateDevisPdf, __test } = require('../domains/devis/utils/devisPdf');
 const { resolveOptionTitle, resolveResourceName, resolveFooterText } = __test;
-const { labels } = require('../utils/devisPdfLabels');
+const { labels } = require('../domains/devis/utils/devisPdfLabels');
 
 const EN_DEFAULT_FOOTER = labels('en').defaultFooter;
 const FR_DEFAULT_FOOTER = labels('fr').defaultFooter;

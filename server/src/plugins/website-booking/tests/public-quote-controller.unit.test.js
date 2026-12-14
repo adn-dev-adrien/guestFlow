@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 
 // The public boundary refuses a stay starting before today (specs/site/public-api.md rule 8) and these
 // fixtures' dates are fixed: today is pinned before all of them.
-require('../../../utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
+require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
 const Module = require('module');
 
 // Security coverage for the PUBLIC quote controller (specs/site/public-api.md): a malicious proxy must
@@ -43,14 +43,14 @@ function minimalQuote() {
 function buildController({ captures, applicableOptionIds = [7], applicableResourceIds = [3], propertyDefaults = [] } = {}) {
   return withMocks({
     '../../database': { prepare: () => ({ get: () => ({ maxBabies: 2 }) }) },
-    '../../utils/pricing': { calculateReservationQuote: (input) => { captures.engineInput = input; return minimalQuote(); } },
-    '../../models/optionsModel': {
+    '../../domains/pricing/utils/pricing': { calculateReservationQuote: (input) => { captures.engineInput = input; return minimalQuote(); } },
+    '../../domains/catalogue/models/optionsModel': {
       listForProperty: () => applicableOptionIds.map((id) => ({ id })),
       // specs/payments/cancellation-insurance.md §3.3 — no insurance configured in these fixtures.
       getCancellationInsurance: () => null,
     },
-    '../../models/resourcesModel': { list: () => applicableResourceIds.map((id) => ({ id })), getBabyBedAvailability: () => ({ available: 5 }) },
-    '../../models/propertyOptionDefaultsModel': { listForProperty: () => propertyDefaults },
+    '../../domains/catalogue/models/resourcesModel': { list: () => applicableResourceIds.map((id) => ({ id })), getBabyBedAvailability: () => ({ available: 5 }) },
+    '../../domains/catalogue/models/propertyOptionDefaultsModel': { listForProperty: () => propertyDefaults },
     './publicCatalogController': { computeBlockedDates: () => [], rangeHasBlockedNight: () => false },
   }, () => {
     const m = '../controllers/publicQuoteController';

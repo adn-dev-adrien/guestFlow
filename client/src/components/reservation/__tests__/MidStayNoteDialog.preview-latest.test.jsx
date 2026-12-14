@@ -9,9 +9,9 @@ import { vi } from 'vitest';
 import { ReservationFormProvider } from '../ReservationFormContext';
 import MidStayNoteDialog from '../MidStayNoteDialog';
 import { makeMockContext } from './mockReservationForm';
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { previewMidStayNote: vi.fn() } }));
+vi.mock('../../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { previewMidStayNote: vi.fn() } }));
 
 const PENDING = [
   { label: 'Petit-déjeuner', amount: 24, key: 'opt:9', source: 'midStayExtra' },
@@ -41,7 +41,7 @@ const amount = (i) => document.querySelector(`[data-tender-amount="${i}"]`);
 beforeEach(() => {
   state.fail = false;
   state.gate = null;
-  api.previewMidStayNote.mockImplementation(async ({ checkedKeys }) => {
+  reservationsApi.previewMidStayNote.mockImplementation(async ({ checkedKeys }) => {
     if (state.gate) await state.gate;
     if (state.fail) throw offline();
     return { items: checkedKeys.map((key) => ({ key, amount: 24 })), total: 24 * checkedKeys.length };

@@ -5,10 +5,10 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../database');
-const paymentProviders = require('../utils/paymentProviders');
-const paymentLinksModel = require('../models/paymentLinksModel');
-const devisModel = require('../models/devisModel');
-const { status } = require('../controllers/public/publicPaymentController');
+const paymentProviders = require('../domains/payments/utils/paymentProviders');
+const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
+const devisModel = require('../domains/devis/models/devisModel');
+const { status } = require('../domains/payments/controllers/public/publicPaymentController');
 
 db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
 db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'J', 'D', 'j@x.fr')").run();

@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { resolveExtraGuestPdfRow } = require('../utils/devisHelpers');
-const { labels } = require('../utils/devisPdfLabels');
+const { resolveExtraGuestPdfRow } = require('../domains/devis/utils/devisHelpers');
+const { labels } = require('../domains/devis/utils/devisPdfLabels');
 
 // The devis PDF's line items are nights + options + resources; the extra-guest supplement used to
 // live in the GRAND TOTAL only, so any devis with extra guests printed a sub-total that did not

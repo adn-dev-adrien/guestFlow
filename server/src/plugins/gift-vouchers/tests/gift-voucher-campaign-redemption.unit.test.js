@@ -19,7 +19,7 @@ const sdk = require('../../sdk');
 const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
 const campaignRules = require('../campaignRules');
-const prepaidSources = require('../../../utils/prepaidSources');
+const prepaidSources = require('../../../domains/finance/utils/prepaidSources');
 
 const use = require('./useFixture');
 const sale = require('./giftVoucherFixtures');
@@ -34,7 +34,7 @@ const {
   api, clock, sent, db,
 } = shop;
 const VISITOR = { ip: '10.0.0.9' };
-const standaloneSale = require('../../../utils/standaloneSale');
+const standaloneSale = require('../../../domains/payments/utils/standaloneSale');
 api.campaigns.insert(campaignRules.validateCampaign(fx.bathCampaign(ids), fx.rulesContext(api)).value);
 
 const issue = (request) => {

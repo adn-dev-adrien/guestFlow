@@ -10,9 +10,9 @@ const assert = require('node:assert/strict');
 const {
   controller, respond, ADMIN, TODAY, rowOf, mark, NO_ACOMPTE, forced, fiche,
 } = require('./moneyLedgerFixture');
-const settlementsModel = require('../models/paymentSettlementsModel');
-const { comptaCollected, cashCollected, remainingToPay } = require('../utils/reservationSettlement');
-const { takeBackRefusal } = require('../utils/reservationPaymentMark');
+const settlementsModel = require('../domains/payments/models/paymentSettlementsModel');
+const { comptaCollected, cashCollected, remainingToPay } = require('../domains/reservations/utils/reservationSettlement');
+const { takeBackRefusal } = require('../domains/reservations/utils/reservationPaymentMark');
 
 const MESSAGE = 'Paiement en plusieurs moyens : annulez le paiement unique en entier.';
 const cents = (euros) => Math.round(Number(euros) * 100);

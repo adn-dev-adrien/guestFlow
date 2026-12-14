@@ -4,15 +4,15 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, USER, credit, build, reset, row, dayAt, TODAY } = require('./reconciliationFixture');
-const devisModel = require('../../../models/devisModel');
-const installmentsModel = require('../../../models/installmentsModel');
+const devisModel = require('../../../domains/devis/models/devisModel');
+const installmentsModel = require('../../../domains/payments/models/installmentsModel');
 const { setAcquiringSinceForTests } = require('../reconciliation/qontoAcquiring');
-const { applyPaymentMark } = require('../../../utils/reservationPaymentMark');
+const { applyPaymentMark } = require('../../../domains/reservations/utils/reservationPaymentMark');
 const { optionalPlugin, skipWithout } = require('../../sdk/testing');
 
 const { create: createAccountingModel } = optionalPlugin(() => require('../../accounting-export/accountingModel'));
 const { entryToStructured } = optionalPlugin(() => require('../../accounting-export/accountingExport'));
-const { journalEntries } = require('../../../utils/accounting/accountingOutput');
+const { journalEntries } = require('../../../domains/finance/utils/accounting/accountingOutput');
 const NEEDS_BOOKS = { skip: skipWithout(['accounting-export']) };
 
 db.prepare("INSERT OR IGNORE INTO pricing_rules (propertyId, label, pricePerNight) VALUES (1, 'Standard', 100)").run();
@@ -179,8 +179,8 @@ test('rules 16, 21 — acompte then ECH2 and ECH3 in later months: each booked o
   assert.ok(Math.abs(sumOf(summed, '46710000') - sumOf(hand.net, '46710000')) <= 0.01, 'the tourist tax shares sum to the stay\'s tax');
 });
 
-const financeController = require('../../../controllers/financeController');
-const { addDaysToIsoDate } = require('../../../utils/devisHelpers');
+const financeController = require('../../../domains/finance/controllers/financeController');
+const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
 /** « Suivi taxe de séjour » of a month, as the page reads it. */
 function taxPage(month) {
   const res = { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
@@ -245,10 +245,10 @@ test('rule 16 — « Défaire » on the Acompte credit: installment 1 leaves the
 
 // specs/accounting/journal-on-bank-credit-day.md rules 5, 12 (and specs/payments/quote-full-or-installments.md rule 17) — the Qonto « Payer l'acompte » link, paid and not yet credited, is the first installment dated the next day.
 test('specs/accounting/journal-on-bank-credit-day.md rule 12 — an installment-deposit link paid on a devis: installment 1 in the journal like the Acompte credit, dated the day after the payment while unreconciled', NEEDS_BOOKS, async () => {
-  const paymentLinksModel = require('../../../models/paymentLinksModel');
-  const { ensureInstallmentDepositLink } = require('../../../utils/paymentRequestService');
-  const { installmentDepositOf, installmentDepositComponents } = require('../../../utils/quoteInstallmentDeposit');
-  const { processPaidLink } = require('../../../utils/paymentPollRunner');
+  const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
+  const { ensureInstallmentDepositLink } = require('../../../domains/payments/utils/paymentRequestService');
+  const { installmentDepositOf, installmentDepositComponents } = require('../../../domains/pricing/utils/quoteInstallmentDeposit');
+  const { processPaidLink } = require('../../../domains/payments/utils/paymentPollRunner');
   const d = sentDevis();
   // Another guest, so the Acompte credit of the twin cannot be mistaken for the open installment 1 of the stay the link paid (same amounts).
   const twin = sentDevis({ clientId: 2 });

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const optionsModel = require('../models/optionsModel');
+const optionsModel = require('../domains/catalogue/models/optionsModel');
 
 // specs/sas/sas-breakfast-bread-and-push.md rule 7 (notify lead) + the autoOptionType preservation
 // regression found during its verification: the Options edit form never sends `autoOptionType`,

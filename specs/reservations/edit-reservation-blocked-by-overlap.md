@@ -22,7 +22,7 @@ There are **two** guards, both of which block a finance-only edit of an already-
   reservation the « Conflit de réservation » dialog fires and **no PUT is ever made** (the payment is
   never sent, hence « blank on reopen »).
 - **Server guard:** on `PUT /api/reservations/:id` the controller runs
-  [`validateAvailability`](../../server/src/models/reservationsModel.js) (→ 409), `checkCapacity` and
+  [`validateAvailability`](../../server/src/domains/reservations/models/reservationsModel.js) (→ 409), `checkCapacity` and
   `checkBabyBeds` (→ 400).
 
 Both run **even when the edit didn't touch the dates / occupancy** — so editing a reservation that
@@ -85,8 +85,8 @@ the reservation **into** a conflict (changing dates/place/occupancy) still valid
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `getForUpdate` now also returns the placement + occupancy columns (`startDate`, `endDate`, `checkInTime`, `checkOutTime`, `adults`, `children`, `teens`, `babies`, `singleBeds`, `doubleBeds`, `babyBeds`) so the controller can diff them. |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | In `update`, compute `placementUnchanged` / `occupancyUnchanged` from the stored reservation vs the payload; run `validateAvailability` only when placement changed, `checkCapacity` only when occupancy changed, and `checkBabyBeds` when occupancy, logement or dates changed. |
+| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `getForUpdate` now also returns the placement + occupancy columns (`startDate`, `endDate`, `checkInTime`, `checkOutTime`, `adults`, `children`, `teens`, `babies`, `singleBeds`, `doubleBeds`, `babyBeds`) so the controller can diff them. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | In `update`, compute `placementUnchanged` / `occupancyUnchanged` from the stored reservation vs the payload; run `validateAvailability` only when placement changed, `checkCapacity` only when occupancy changed, and `checkBabyBeds` when occupancy, logement or dates changed. |
 
 No API/schema/client change.
 

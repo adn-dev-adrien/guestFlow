@@ -5,11 +5,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
+const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
 const { setup, call } = require('./emailTextsFixture');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const { buildController } = require('../controllers/emailTemplatesController');
-const { buildController: buildTexts } = require('../controllers/emailTextsController');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const { buildController } = require('../domains/emails/controllers/emailTemplatesController');
+const { buildController: buildTexts } = require('../domains/emails/controllers/emailTextsController');
 
 test('rule 20: 250 000 spaces render in under 100 ms', () => {
   const body = `${' '.repeat(250000)}x`;

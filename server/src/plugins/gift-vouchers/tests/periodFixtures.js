@@ -41,7 +41,7 @@ function setup() {
   const confirm = (voucher, date, start, over = {}) => api.useService.confirm({
     code: voucher.code, start: `${date}T${start}`, email: 'lea@example.test', phone: '06 12 34 56 78', termsVersionId: 9, visitor: VISITOR, ...over,
   });
-  const saleOf = (bookingId) => require('../../../utils/standaloneSale').documentOf(Number(db.prepare('SELECT saleRef FROM resource_bookings WHERE id = ?').get(bookingId).saleRef.split(':')[1]));
+  const saleOf = (bookingId) => require('../../../domains/payments/utils/standaloneSale').documentOf(Number(db.prepare('SELECT saleRef FROM resource_bookings WHERE id = ?').get(bookingId).saleRef.split(':')[1]));
   return {
     ids, offerOfBath, links, settingsStore, api, db, clock, sent, hour, create, campaign, sell, slotsOf, quoteOf, confirm, saleOf,
   };

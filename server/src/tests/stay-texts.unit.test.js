@@ -6,10 +6,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { freshDb, seedProperty } = require('./guestEmailSequenceFixtures');
-const { buildController } = require('../controllers/stayTextsController');
-const { CATALOGUE, renderStayText, wordingOf } = require('../utils/stayTextCatalogue');
-const { buildStayContent } = require('../utils/stayContentContext');
-const { loadStayFacts } = require('../models/stayFactsModel');
+const { buildController } = require('../domains/emails/controllers/stayTextsController');
+const { CATALOGUE, renderStayText, wordingOf } = require('../domains/reservations/utils/stayTextCatalogue');
+const { buildStayContent } = require('../domains/emails/utils/stayContentContext');
+const { loadStayFacts } = require('../domains/reservations/models/stayFactsModel');
 
 function call(handler, req) {
   let out;

@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const { normalizeProgressiveTiers } = require('../utils/pricing');
+const { normalizeProgressiveTiers } = require('../domains/pricing/utils/pricing');
 const { validateRecipe } = optionalPlugin(() => require('../plugins/tariff-recipes/store'));
 
 // specs/pricing/tariff-recipes.md §3.6 rules 36-37 — the degressivity of the source document's §6,

@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const { createContext } = require('../plugins/sdk/createContext');
 const registry = require('../plugins/sdk/registry');
 const { SDK_VERSION } = require('../plugins/sdk/version');
-const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
+const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 
 const shipped = (key) => ({ ...DEFAULT_TEMPLATES.find((t) => t.stableKey === key), id: 5, enabled: 1 });
 

@@ -6,8 +6,8 @@ import { vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { parseEuroInput } from '../reconciliationShared';
 
-vi.mock('../../../api', () => ({ __esModule: true, default: { previewReconciliationAllocation: vi.fn() } }));
-import api from '../../../api';
+vi.mock('../../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { previewReconciliationAllocation: vi.fn() } }));
+import { paymentsApi } from '../../../services/paymentsApi';
 import SplitSharesDialog from '../SplitSharesDialog';
 
 test.each([
@@ -18,7 +18,7 @@ test.each([
 });
 
 test('the payout split: « 282, » is asked as 282,00 €, with no « Montant invalide »', async () => {
-  api.previewReconciliationAllocation.mockResolvedValue({ valid: false, errors: [{ code: 'X', field: 'shares', message: 'Contrôle reçu.' }], pairs: [], receipts: [], leftover: [] });
+  paymentsApi.previewReconciliationAllocation.mockResolvedValue({ valid: false, errors: [{ code: 'X', field: 'shares', message: 'Contrôle reçu.' }], pairs: [], receipts: [], leftover: [] });
   const proposal = {
     id: 'p', bank: { transactionId: 'p', amountCents: 70000, dateLabel: '15/10' },
     pairs: [{ transactionId: 'p', reservationId: 7, ledgerKey: 'balance', amountCents: 41800 }, { transactionId: 'p', reservationId: 8, ledgerKey: 'balance', amountCents: 25100 }],
@@ -27,7 +27,7 @@ test('the payout split: « 282, » is asked as 282,00 €, with no « Montant in
   await screen.findByText('Contrôle reçu.');
   fireEvent.change(screen.getByLabelText('Séjour 8 (€)'), { target: { value: '282,' } });
   expect(screen.queryByText(/Montant invalide/)).toBeNull();
-  await waitFor(() => expect(api.previewReconciliationAllocation).toHaveBeenLastCalledWith(expect.objectContaining({
+  await waitFor(() => expect(paymentsApi.previewReconciliationAllocation).toHaveBeenLastCalledWith(expect.objectContaining({
     pairs: [expect.objectContaining({ amountCents: 41800 }), expect.objectContaining({ amountCents: 28200 })],
   })));
 });

@@ -10,7 +10,7 @@ const {
   freshNeatDb, fakeNeatSettings, insertReservation, fakeNeatClientFactory, fakePushService, silentLogger,
 } = require('./neatFixtures');
 
-require('../../../utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../../../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 test('rule 17 — the pass after a reactivation subscribes the stays that qualified in the meantime', async () => {
   const db = freshNeatDb();

@@ -15,7 +15,7 @@ const bookingsModel = require('../bookingsModel');
 const { createVisitModel } = require('../visitModel');
 const { createVisitController } = require('../visitController');
 const { createInvoicing } = require('../invoicing');
-const sales = require('../../../models/standaloneSalesModel');
+const sales = require('../../../domains/payments/models/standaloneSalesModel');
 const { farDay } = require('../../../tests/farYearFixture');
 
 const DAY = farDay();

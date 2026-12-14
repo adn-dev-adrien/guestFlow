@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { resolveBathrobeCount, bathrobeDefault } = require('../utils/pricing/bathrobeCount');
+const { resolveBathrobeCount, bathrobeDefault } = require('../domains/pricing/utils/pricing/bathrobeCount');
 
 const party = { adults: 2, teens: 1, persons: 5, maxGuests: 6 };
 

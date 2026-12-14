@@ -13,7 +13,7 @@
  * stable `registerSave` / `onDirtyChange` pair for its key.
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { useSlot } from '../../plugins/sdk';
+import { useSlot } from '../../plugins/sdk/useSlot';
 
 const idOf = (c) => `${c.pluginId}:${c.key}`;
 

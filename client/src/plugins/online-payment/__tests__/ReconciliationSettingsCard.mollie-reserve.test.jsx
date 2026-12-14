@@ -8,22 +8,23 @@ import { vi } from 'vitest';
 import DialogProvider from '../../../components/DialogProvider';
 import ReconciliationSettingsCard from '../ReconciliationSettingsCard';
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: { getToday: vi.fn(), getPluginSettings: vi.fn(), savePluginSettings: vi.fn(), getReconciliationBankAccounts: vi.fn() },
-}));
-import api from '../../../api';
+vi.mock('../../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getToday: vi.fn() } }));
+vi.mock('../../../services/paymentsApi', () => ({ __esModule: true, paymentsApi: { getReconciliationBankAccounts: vi.fn() } }));
+vi.mock('../../../services/pluginsApi', () => ({ __esModule: true, pluginsApi: { getPluginSettings: vi.fn(), savePluginSettings: vi.fn() } }));
+import { dashboardApi } from '../../../services/dashboardApi';
+import { paymentsApi } from '../../../services/paymentsApi';
+import { pluginsApi } from '../../../services/pluginsApi';
 
 const renderCard = () => render(<DialogProvider><ReconciliationSettingsCard connected /></DialogProvider>);
 
 beforeEach(() => {
   vi.clearAllMocks();
   // date-literal-ok: fixture data drawn as given; nothing compares it with today
-  api.getToday.mockResolvedValue({ today: '2026-11-16' });
-  api.getReconciliationBankAccounts.mockResolvedValue([]);
+  dashboardApi.getToday.mockResolvedValue({ today: '2026-11-16' });
+  paymentsApi.getReconciliationBankAccounts.mockResolvedValue([]);
   // date-literal-ok: fixture data drawn as given; nothing compares it with today
-  api.getPluginSettings.mockResolvedValue({ reconciliationStartDate: '2026-10-01', mollieReservePercent: '20', mollieReserveHoldDays: '90', mollieReserveSince: '' });
-  api.savePluginSettings.mockResolvedValue({});
+  pluginsApi.getPluginSettings.mockResolvedValue({ reconciliationStartDate: '2026-10-01', mollieReservePercent: '20', mollieReserveHoldDays: '90', mollieReserveSince: '' });
+  pluginsApi.savePluginSettings.mockResolvedValue({});
 });
 
 test('rule 2: the rate and the hold load from the server and a change applies to later payments', async () => {
@@ -39,11 +40,11 @@ test('rule 3: the typed values are saved with the card', async () => {
   await userEvent.clear(rate);
   await userEvent.type(rate, '15');
   await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-  await waitFor(() => expect(api.savePluginSettings).toHaveBeenCalledWith('online-payment', expect.objectContaining({ mollieReservePercent: '15', mollieReserveHoldDays: '90', mollieReserveSince: '' })));
+  await waitFor(() => expect(pluginsApi.savePluginSettings).toHaveBeenCalledWith('online-payment', expect.objectContaining({ mollieReservePercent: '15', mollieReserveHoldDays: '90', mollieReserveSince: '' })));
 });
 
 test('rule 3: the server\'s refusals are shown on their fields, and clear when the field is edited', async () => {
-  api.savePluginSettings.mockRejectedValue(Object.assign(new Error('INVALID_SETTING'), { errors: {
+  pluginsApi.savePluginSettings.mockRejectedValue(Object.assign(new Error('INVALID_SETTING'), { errors: {
     mollieReservePercent: 'Le taux doit être compris entre 0 et 50 %',
     mollieReserveHoldDays: 'La durée est un nombre de jours entre 1 et 365',
     mollieReserveSince: 'La date doit être un jour valide qui n\'est pas dans le futur',

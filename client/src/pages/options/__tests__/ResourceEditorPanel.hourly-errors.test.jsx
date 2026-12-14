@@ -7,12 +7,12 @@ import { ThemeProvider } from '@mui/material/styles';
 import { MemoryRouter } from 'react-router';
 import theme from '../../../theme';
 import DialogProvider from '../../../components/DialogProvider';
-import api from '../../../api';
+import { catalogueApi } from '../../../services/catalogueApi';
 import ResourceEditorPanel from '../ResourceEditorPanel';
 
 const slots = vi.hoisted(() => ({ list: [] }));
 vi.mock('../../../plugins/sdk/useSlot', () => ({ useSlot: (name) => (name === 'resources.fields' ? slots.list : []) }));
-vi.mock('../../../api', () => ({ default: { getResource: vi.fn(), createResource: vi.fn(), updateResource: vi.fn() } }));
+vi.mock('../../../services/catalogueApi', () => ({ catalogueApi: { getResource: vi.fn(), createResource: vi.fn(), updateResource: vi.fn() } }));
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
 
 const Inline = () => <span>Bloc horaire</span>;
@@ -20,9 +20,9 @@ const MESSAGE = 'Multiple de la durée minimale d’un créneau';
 
 test('a 422 on the minimum usage time shows its message under « Horaires » and not on « Prix »', async () => {
   slots.list = [{ key: 'hourly', pluginId: 'demo', appliesTo: () => true, Component: Inline }];
-  api.getResource.mockResolvedValue({ id: 4, name: 'Bain', priceType: 'per_stay', basePrice: 15, quantity: 1, propertyIds: [1], propertyPricing: {} });
+  catalogueApi.getResource.mockResolvedValue({ id: 4, name: 'Bain', priceType: 'per_stay', basePrice: 15, quantity: 1, propertyIds: [1], propertyPricing: {} });
   const err = Object.assign(new Error('invalid'), { status: 422, details: [{ field: 'minimumUsageMinutes', message: MESSAGE }] });
-  api.updateResource.mockRejectedValue(err);
+  catalogueApi.updateResource.mockRejectedValue(err);
   const user = userEvent.setup();
   render(
     <ThemeProvider theme={theme}>

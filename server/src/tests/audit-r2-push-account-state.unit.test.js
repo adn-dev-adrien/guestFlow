@@ -5,20 +5,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, fakeRes } = require('./accountSecurityFixture');
-const { applyPushChannelPrefsSchema } = require('../utils/pushChannelPrefsMigration');
-const pushModelModule = require('../models/pushSubscriptionsModel');
-const pushControllerModule = require('../controllers/pushController');
+const pushModelModule = require('../domains/emails/models/pushSubscriptionsModel');
+const pushControllerModule = require('../domains/emails/controllers/pushController');
 
 function world() {
   const h = setup();
-  h.db.exec(`
-    CREATE TABLE push_subscriptions (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, userId INTEGER NOT NULL, endpoint TEXT NOT NULL UNIQUE,
-      p256dh TEXT NOT NULL, auth TEXT NOT NULL, FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE);
-    CREATE TABLE user_push_prefs (userId INTEGER PRIMARY KEY, newReservation INTEGER NOT NULL DEFAULT 1,
-      arrivals INTEGER NOT NULL DEFAULT 1, departures INTEGER NOT NULL DEFAULT 1, breakfast INTEGER NOT NULL DEFAULT 1);
-  `);
-  applyPushChannelPrefsSchema(h.db);
   const push = pushModelModule.create(h.db);
   const sub = (endpoint) => ({ endpoint, keys: { p256dh: Buffer.alloc(65, 4).toString('base64url'), auth: Buffer.alloc(16, 1).toString('base64url') } });
   const endpoints = (pref = 'newReservation') => push.subscriptionsForPref(pref).map((s) => s.endpoint).sort();
@@ -85,7 +76,7 @@ test('rule 13 — revoking a support access deletes the support account\'s devic
 });
 
 test('rule 13 — the boot cleanup deletes the devices of an ineligible owner, once', () => {
-  const { pruneIneligiblePushSubscriptions } = require('../utils/pushSubscriptionsCleanup');
+  const { pruneIneligiblePushSubscriptions } = require('../domains/emails/models/pushSubscriptionsCleanup');
   const w = world();
   const admin = w.addUser('a@x.invalid');
   const gone = w.addUser('gone@x.invalid');

@@ -10,11 +10,11 @@ const assert = require('node:assert/strict');
 const {
   db, respond, NO_ACOMPTE, WITH_ACOMPTE, PLATFORM, S, C, fiche, put, pay, refund,
 } = require('./moneyLedgerFixture');
-const financeController = require('../controllers/financeController');
-const reportController = require('../controllers/touristTaxReportController');
-const { quoteStoredReservation } = require('../utils/storedReservationQuote');
-const { addDays } = require('../utils/dateDays');
-const { formatNumber } = require('../utils/csv').__test;
+const financeController = require('../domains/finance/controllers/financeController');
+const reportController = require('../domains/pricing/controllers/touristTaxReportController');
+const { quoteStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
+const { addDays } = require('../shared/dateDays');
+const { formatNumber } = require('../shared/csv').__test;
 
 const pad2 = (n) => String(n).padStart(2, '0');
 

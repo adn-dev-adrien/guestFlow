@@ -336,9 +336,9 @@ secret setting, a route, `ctx.data`, a settings section, tests).
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `update(req, res)` becomes a 3-line adapter over `performUpdate(id, body, { unlockPast })` → `{ status, body }`: the same validation, pricing, history and `reservation.updated` event, callable without Express. Verified identical on the dev base: a fiche saved from the UI and through the service give the same figures (réservation 22270). |
-| `server/src/utils/` | `server/src/utils/resultRecorder.js` | C | The stand-in `res` that records `{ status, body }`. |
-| `utils/` | `server/src/utils/reservationUpdateBody.js` | C | `toUpdateBody(stored, autoEnabledIds)`: a stored reservation → the full PUT body the fiche sends (the PUT rewrites every column, so a partial update must carry the rest as it is). Mirrors `client/src/utils/bookingFormHydration.js` + the fiche's save payload. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `update(req, res)` becomes a 3-line adapter over `performUpdate(id, body, { unlockPast })` → `{ status, body }`: the same validation, pricing, history and `reservation.updated` event, callable without Express. Verified identical on the dev base: a fiche saved from the UI and through the service give the same figures (réservation 22270). |
+| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/resultRecorder.js` | C | The stand-in `res` that records `{ status, body }`. |
+| `utils/` | `server/src/domains/reservations/utils/reservationUpdateBody.js` | C | `toUpdateBody(stored, autoEnabledIds)`: a stored reservation → the full PUT body the fiche sends (the PUT rewrites every column, so a partial update must carry the rest as it is). Mirrors `client/src/utils/bookingFormHydration.js` + the fiche's save payload. |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/coreServices.js` | T | `ctx.core.reservations.update(id, patch, { label })` (stored body + patch → `performUpdate`; `label` adds a history line « Origine »; refused on a started stay, rule 17), `ctx.core.reservations.suggestBeds(propertyId, party)`, `ctx.core.clients.findOrCreate(fields)` (by e-mail), `ctx.core.settings.mailbox()` → `{ host, user, password }` of the sending mailbox. |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | New slot **`reservation.banners`** at the top of the form column, with `onReservationChanged` to reload the fiche after a plugin wrote it (`reservation.cards` sits below the finance section — too late for a « vérifie ceci » banner). |
 | `client/src/constants/` | `client/src/constants/plugins.js` | T | `/settings/integrations` also exists when only this plugin is active. |
@@ -355,7 +355,7 @@ secret setting, a route, `ctx.data`, a settings section, tests).
 | `server/src/plugins/gites-de-france-intake/intakesModel.js` | C | CRUD on the plugin table through `ctx.db`. |
 | `server/src/plugins/gites-de-france-intake/intakeService.js` | C | Pass: fetch → parse → match → `ctx.core.reservations.update` or proposal; apply / ignore / choose-rent. |
 | `server/src/tests/*.unit.test.js` | C | §7. |
-| `server/src/constants/plugins.js` | T | `PLUGIN_CATALOG` entry. |
+| `server/src/plugins/hostSupport/plugins.js` | T | `PLUGIN_CATALOG` entry. |
 | `server/src/plugins/index.js` | T | Registration. |
 | `server/package.json` | T | `imapflow` (single dependency file; plugins are built in). |
 
@@ -367,7 +367,7 @@ secret setting, a route, `ctx.data`, a settings section, tests).
 | `client/src/plugins/gites-de-france-intake/IntakeAlert.jsx` → `dashboard.alerts` | One line per intake in error or unmatched > 24 h. |
 | `client/src/plugins/gites-de-france-intake/SettingsSection.jsx` → `settings.integrations` | Enabled, frequency (1–24 h), « Relever maintenant », sender address, IMAP host/port (pre-filled from the SMTP host), property → gîte-number map, « Tester la connexion ». |
 | `client/src/plugins/index.js`, `client/src/constants/plugins.js` | Registration, `PLUGIN_IDS`. |
-| `client/src/api.js` | The seven calls of §4.4. |
+| `client/src/services/calendarApi.js` | The seven calls of §4.4. |
 
 **Component reuse:** MUI `Alert` / `Card` like the other plugin sections (`SettingsWeatherSection`, `LinenShortageAlert`). The banner stays
 plugin-local; if a second intake plugin appears, it moves to `client/src/components/` then.

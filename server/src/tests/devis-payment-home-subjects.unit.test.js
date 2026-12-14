@@ -5,11 +5,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const f = require('./ledgerFixture');
-const { CORE_SUMMARIES, buildAttention } = require('../utils/dashboardAttention');
-const { confirmedCard, transfersCard } = require('../utils/devisPaymentsHome');
-const { confirmedWords, operatorNotice } = require('../utils/devisPaymentConfirmation');
-const { reasonText } = require('../utils/quoteTransferMatching');
-const eventsModel = require('../models/devisPaymentEventsModel');
+const { CORE_SUMMARIES, buildAttention } = require('../domains/dashboard/utils/dashboardAttention');
+const { confirmedCard, transfersCard } = require('../domains/devis/utils/devisPaymentsHome');
+const { confirmedWords, operatorNotice } = require('../domains/devis/utils/devisPaymentConfirmation');
+const { reasonText } = require('../domains/pricing/utils/quoteTransferMatching');
+const eventsModel = require('../domains/devis/models/devisPaymentEventsModel');
 
 const { db } = f;
 f.seed();
@@ -74,5 +74,5 @@ test('the home orders the new subjects with the others: « Devis confirmés » i
     { key: 'devis-transfer-to-link', rank: 14, summary: CORE_SUMMARIES['devis-transfer-to-link']({ alerts: [{}] }) },
   ]);
   assert.deepEqual(attention.items.map((i) => i.key), ['devis-transfer-to-link', 'devis-confirmed']);
-  assert.ok(require('../routes/dashboard').coreAttentionSources({ user: {} }).filter((s) => s.key.startsWith('devis-')).length === 2);
+  assert.ok(require('../domains/dashboard/routes/dashboard').coreAttentionSources({ user: {} }).filter((s) => s.key.startsWith('devis-')).length === 2);
 });

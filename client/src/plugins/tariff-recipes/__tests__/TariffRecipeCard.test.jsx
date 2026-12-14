@@ -3,15 +3,14 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 
 import TariffRecipeCard from '../TariffRecipeCard';
-import api from '../../../api';
+import { pricingApi } from '../../../services/pricingApi';
 
 // specs/pricing/tariff-recipes.md §3.2 rules 7-8 — the card shows the active recipe + applied version,
 // warns when the file moved on, previews the diff BEFORE writing, and offers a detach when the
 // recipe vanished.
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
+vi.mock('../../../services/pricingApi', () => ({
+  __esModule: true, pricingApi: {
     getTariffRecipes: vi.fn(),
     getTariffRecipe: vi.fn().mockResolvedValue({ recipe: null }),
     previewTariffRecipe: vi.fn(),
@@ -41,12 +40,12 @@ const PREVIEW = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getTariffRecipe.mockResolvedValue({ recipe: null });
+  pricingApi.getTariffRecipe.mockResolvedValue({ recipe: null });
 });
 
 test('the particularities panel states the recipe deal in plain French', async () => {
-  api.getTariffRecipes.mockResolvedValue(RECIPES);
-  api.getTariffRecipe.mockResolvedValue({
+  pricingApi.getTariffRecipes.mockResolvedValue(RECIPES);
+  pricingApi.getTariffRecipe.mockResolvedValue({
     recipe: {
       id: 'aventura-lodge-2026', horizonYears: 2,
       lengthOfStayDiscounts: [{ nights: 2, discountPct: 24 }, { nights: 7, discountPct: 45 }],
@@ -79,14 +78,14 @@ test('the particularities panel states the recipe deal in plain French', async (
 });
 
 test('shows the applied version and the recipe select', async () => {
-  api.getTariffRecipes.mockResolvedValue(RECIPES);
+  pricingApi.getTariffRecipes.mockResolvedValue(RECIPES);
   render(<TariffRecipeCard propertyId={1} activeRecipeId="aventura-lodge-2026" appliedVersion="1.0.0" />);
   expect(await screen.findByText('Appliquer la recette…')).toBeInTheDocument();
   expect(screen.getByText('v1.0.0 appliquée')).toBeInTheDocument();
 });
 
 test('warns when the recipe file has a newer version than the applied one', async () => {
-  api.getTariffRecipes.mockResolvedValue({
+  pricingApi.getTariffRecipes.mockResolvedValue({
     recipes: [{ ...RECIPES.recipes[0], version: '1.1.0' }],
   });
   render(<TariffRecipeCard propertyId={1} activeRecipeId="aventura-lodge-2026" appliedVersion="1.0.0" />);
@@ -94,31 +93,31 @@ test('warns when the recipe file has a newer version than the applied one', asyn
 });
 
 test('preview lists created / removed seasons and closures, and applies only on confirm', async () => {
-  api.getTariffRecipes.mockResolvedValue(RECIPES);
-  api.previewTariffRecipe.mockResolvedValue(PREVIEW);
+  pricingApi.getTariffRecipes.mockResolvedValue(RECIPES);
+  pricingApi.previewTariffRecipe.mockResolvedValue(PREVIEW);
   const onApplied = vi.fn();
   render(<TariffRecipeCard propertyId={1} activeRecipeId="aventura-lodge-2026" appliedVersion="1.0.0" onApplied={onApplied} />);
-  await waitFor(() => expect(api.getTariffRecipes).toHaveBeenCalled());
+  await waitFor(() => expect(pricingApi.getTariffRecipes).toHaveBeenCalled());
 
   // The answers arrive after the calls: wait for what they render, not for the calls alone.
   fireEvent.click(await screen.findByText('Appliquer la recette…'));
-  await waitFor(() => expect(api.previewTariffRecipe).toHaveBeenCalledWith(1, 'aventura-lodge-2026'));
+  await waitFor(() => expect(pricingApi.previewTariffRecipe).toHaveBeenCalledWith(1, 'aventura-lodge-2026'));
   expect(await screen.findByText('Aperçu des modifications')).toBeInTheDocument();
   expect(screen.getByText('sera créée')).toBeInTheDocument();
   expect(screen.getByText('sera supprimée')).toBeInTheDocument();
   expect(screen.queryByText('inchangée')).not.toBeInTheDocument(); // unchanged rows are hidden
   expect(screen.getByText(/Fermeture hivernale/)).toBeInTheDocument();
   // Nothing written yet.
-  expect(api.applyTariffRecipe).not.toHaveBeenCalled();
+  expect(pricingApi.applyTariffRecipe).not.toHaveBeenCalled();
 
   fireEvent.click(screen.getByRole('button', { name: 'Appliquer' }));
-  await waitFor(() => expect(api.applyTariffRecipe).toHaveBeenCalledWith(1, 'aventura-lodge-2026'));
+  await waitFor(() => expect(pricingApi.applyTariffRecipe).toHaveBeenCalledWith(1, 'aventura-lodge-2026'));
   await waitFor(() => expect(onApplied).toHaveBeenCalled());
 });
 
 test('a blocking preview shows the warning and disables Appliquer', async () => {
-  api.getTariffRecipes.mockResolvedValue(RECIPES);
-  api.previewTariffRecipe.mockResolvedValue({
+  pricingApi.getTariffRecipes.mockResolvedValue(RECIPES);
+  pricingApi.previewTariffRecipe.mockResolvedValue({
     ...PREVIEW, blocking: true, warnings: ['La plage 2026-06-01 → 2026-06-30 chevauche la saison manuelle « Peinte ».'],
   });
   render(<TariffRecipeCard propertyId={1} activeRecipeId="aventura-lodge-2026" appliedVersion="1.0.0" />);
@@ -128,12 +127,12 @@ test('a blocking preview shows the warning and disables Appliquer', async () => 
 });
 
 test('a vanished recipe offers a detach', async () => {
-  api.getTariffRecipes.mockResolvedValue({ recipes: [] });
+  pricingApi.getTariffRecipes.mockResolvedValue({ recipes: [] });
   const onApplied = vi.fn();
   render(<TariffRecipeCard propertyId={1} activeRecipeId="gone-recipe" appliedVersion="1.0.0" onApplied={onApplied} />);
   await waitFor(() => expect(screen.getByText(/Recette introuvable/)).toBeInTheDocument());
   fireEvent.click(screen.getByRole('button', { name: 'Détacher' }));
-  await waitFor(() => expect(api.detachTariffRecipe).toHaveBeenCalledWith(1));
+  await waitFor(() => expect(pricingApi.detachTariffRecipe).toHaveBeenCalledWith(1));
   await waitFor(() => expect(onApplied).toHaveBeenCalled());
 });
 
@@ -164,8 +163,8 @@ const TIERED_RECIPE = {
 };
 
 test('the tier table is stated instead of a single price, and the discount curve is not claimed', async () => {
-  api.getTariffRecipes.mockResolvedValue(RECIPES);
-  api.getTariffRecipe.mockResolvedValue({ recipe: TIERED_RECIPE, missingEvents: [] });
+  pricingApi.getTariffRecipes.mockResolvedValue(RECIPES);
+  pricingApi.getTariffRecipe.mockResolvedValue({ recipe: TIERED_RECIPE, missingEvents: [] });
   render(<TariffRecipeCard propertyId={1} activeRecipeId="aventura-lodge-2026" appliedVersion="1.1.0" />);
   expect(await screen.findByText(/15 € la 1ʳᵉ nuit, puis 8 €\/nuit/)).toBeInTheDocument();
   // The tiers ARE the degressivity — claiming the night curve on top would describe a halving.
@@ -173,8 +172,8 @@ test('the tier table is stated instead of a single price, and the discount curve
 });
 
 test('the event lists its known dates with a link to the source', async () => {
-  api.getTariffRecipes.mockResolvedValue(RECIPES);
-  api.getTariffRecipe.mockResolvedValue({ recipe: TIERED_RECIPE, missingEvents: [] });
+  pricingApi.getTariffRecipes.mockResolvedValue(RECIPES);
+  pricingApi.getTariffRecipe.mockResolvedValue({ recipe: TIERED_RECIPE, missingEvents: [] });
   render(<TariffRecipeCard propertyId={1} activeRecipeId="aventura-lodge-2026" appliedVersion="1.1.0" />);
   expect(await screen.findByText(/8 juin 2026→13 juin 2026/)).toBeInTheDocument();
   expect(screen.getByText(/haute saison, 1 nuit minimum/)).toBeInTheDocument();
@@ -183,8 +182,8 @@ test('the event lists its known dates with a link to the source', async () => {
 });
 
 test('a year with unknown dates is flagged, not hidden', async () => {
-  api.getTariffRecipes.mockResolvedValue(RECIPES);
-  api.getTariffRecipe.mockResolvedValue({
+  pricingApi.getTariffRecipes.mockResolvedValue(RECIPES);
+  pricingApi.getTariffRecipe.mockResolvedValue({
     recipe: TIERED_RECIPE,
     missingEvents: [{ key: 'ardechoise', label: "L'Ardéchoise", year: 2027, sourceUrl: 'https://www.ardechoise.com/' }],
   });

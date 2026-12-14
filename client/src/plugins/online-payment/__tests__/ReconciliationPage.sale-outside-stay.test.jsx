@@ -12,14 +12,18 @@ import { proposed, gap, COUNTS, BULK } from './reconciliationFixtures';
 
 const navigate = vi.fn();
 vi.mock('react-router', async (importOriginal) => ({ ...(await importOriginal()), useNavigate: () => navigate }));
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
-    getReconciliation: vi.fn(), readReconciliation: vi.fn(), confirmReconciliation: vi.fn(), discardReconciliation: vi.fn(),
-    undoReconciliation: vi.fn(), setReconciliationOutside: vi.fn(), getReconciliationCandidates: vi.fn(),
+vi.mock('../../../services/paymentsApi', () => ({
+  __esModule: true, paymentsApi: {
+    getReconciliation: vi.fn(),
+    readReconciliation: vi.fn(),
+    confirmReconciliation: vi.fn(),
+    discardReconciliation: vi.fn(),
+    undoReconciliation: vi.fn(),
+    setReconciliationOutside: vi.fn(),
+    getReconciliationCandidates: vi.fn(),
   },
 }));
-import api from '../../../api';
+import { paymentsApi } from '../../../services/paymentsApi';
 
 const SALE = { id: null, saleKey: 'resource-booking:41', saleLabel: 'Bain nordique du 05/11', hasClient: false, clientName: 'Bain nordique du 05/11', propertyName: '', platform: 'direct' };
 const payload = (items) => ({
@@ -38,19 +42,19 @@ test('« Écarter » on the proposal of a sale outside a stay discards reservati
       // date-literal-ok: fixture data drawn as given; nothing compares it with today
       bank: { transactionId: 'tx-1', amountCents: 1120, date: '2026-11-10', dateLabel: '10/11', counterparty: 'Stichting Mollie Payments', reference: '', remainingCents: 1120 }, alsoCovers: [] },
   });
-  api.getReconciliation.mockResolvedValue(payload([sale]));
-  api.discardReconciliation.mockResolvedValue({ ok: true });
+  paymentsApi.getReconciliation.mockResolvedValue(payload([sale]));
+  paymentsApi.discardReconciliation.mockResolvedValue({ ok: true });
   renderPage();
   expect(await screen.findAllByText(/Bain nordique du 05\/11/)).not.toHaveLength(0);
   fireEvent.click(screen.getByRole('button', { name: /Écarter|Ignorer/ }));
-  await waitFor(() => expect(api.discardReconciliation).toHaveBeenCalledWith({
+  await waitFor(() => expect(paymentsApi.discardReconciliation).toHaveBeenCalledWith({
     transactionId: 'tx-1', reservationId: 0, ledgerKey: 'sale:resource-booking:41#immediat',
   }));
 });
 
 test('no row draws an « Ouvrir la fiche » button: the whole row opens (rule 11 of reconciliation-row-opens-fiche)', async () => {
   const saleGap = gap({ key: '0|sale:x#retenue', reservation: SALE });
-  api.getReconciliation.mockResolvedValue(payload([saleGap, gap({ key: '7|balance' })]));
+  paymentsApi.getReconciliation.mockResolvedValue(payload([saleGap, gap({ key: '7|balance' })]));
   renderPage();
   await screen.findAllByText(/Bain nordique du 05\/11/);
   expect(screen.queryByRole('button', { name: 'Ouvrir la fiche' })).toBeNull();

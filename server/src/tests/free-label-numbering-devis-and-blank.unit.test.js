@@ -7,11 +7,11 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, row, addDaysToIsoDate, todayIso } = require('./saleRound1Fixtures');
-const extraSale = require('../utils/extraSale');
-const ctrl = require('../controllers/reservationsController');
-const devisController = require('../controllers/devisController');
-const { storedBody } = require('../utils/stayOrderLines');
-const { numberRepeatedCustomLines } = require('../utils/pricing/storedLines');
+const extraSale = require('../domains/pricing/utils/extraSale');
+const ctrl = require('../domains/reservations/controllers/reservationsController');
+const devisController = require('../domains/devis/controllers/devisController');
+const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
+const { numberRepeatedCustomLines } = require('../domains/pricing/utils/pricing/storedLines');
 
 const linesOf = (id) => db.prepare('SELECT description, amount, lineId, discountCents FROM reservation_custom_options WHERE reservationId = ? ORDER BY id').all(id);
 const cents = (value) => Math.round(Number(value || 0) * 100);

@@ -21,7 +21,9 @@ const LATER = 'establishment_shared_facts_v1';
 
 /** What database.js adds to app_settings before any plugin migration runs. */
 function addCoreColumns(db) {
-  ['guestContactsJson TEXT NOT NULL DEFAULT \'[]\'', "arrivalName TEXT NOT NULL DEFAULT ''", "arrivalGooglePlaceId TEXT NOT NULL DEFAULT ''", "companyPosition TEXT NOT NULL DEFAULT ''"].forEach((column) => db.exec(`ALTER TABLE app_settings ADD COLUMN ${column}`));
+  const have = db.prepare('PRAGMA table_info(app_settings)').all().map((c) => c.name);
+  ['guestContactsJson TEXT NOT NULL DEFAULT \'[]\'', "arrivalName TEXT NOT NULL DEFAULT ''", "arrivalGooglePlaceId TEXT NOT NULL DEFAULT ''", "companyPosition TEXT NOT NULL DEFAULT ''"]
+    .filter((column) => !have.includes(column.split(' ')[0])).forEach((column) => db.exec(`ALTER TABLE app_settings ADD COLUMN ${column}`));
 }
 
 /** A database as production holds it before this release: every migration but the copy has run, and the old tables hold rows. */

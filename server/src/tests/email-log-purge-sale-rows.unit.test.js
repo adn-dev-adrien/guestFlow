@@ -6,9 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const { buildModel } = require('../models/emailLogModel');
+const { buildModel } = require('../domains/emails/models/emailLogModel');
 const { STAY_RETENTION_DAYS } = buildModel;
-const sales = require('../models/standaloneSalesModel');
+const sales = require('../domains/payments/models/standaloneSalesModel');
 
 const model = buildModel(db);
 const sale = (soldAt) => sales.insertSale({ soldAt, status: 'due', totalCents: 650 });

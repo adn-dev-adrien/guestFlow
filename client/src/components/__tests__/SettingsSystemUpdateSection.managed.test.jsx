@@ -8,13 +8,10 @@ import React from 'react';
 import { vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: { getSystemVersion: vi.fn(), checkSystemVersion: vi.fn(), startUpdate: vi.fn(), dismissUpdate: vi.fn() },
-}));
+vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { getSystemVersion: vi.fn(), checkSystemVersion: vi.fn(), startUpdate: vi.fn(), dismissUpdate: vi.fn() } }));
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: { id: 1, roles: ['admin'] } }) }));
 
-import api from '../../api';
+import { settingsApi } from '../../services/settingsApi';
 import SettingsSystemUpdateSection from '../SettingsSystemUpdateSection';
 
 const info = (over) => ({
@@ -23,7 +20,7 @@ const info = (over) => ({
 });
 
 test('rule 9 — a managed instance shows its version and « Mises à jour gérées par l’hébergeur », with no button', async () => {
-  api.getSystemVersion.mockResolvedValue(info({ managed: true, managedLabel: 'Mises à jour gérées par l’hébergeur' }));
+  settingsApi.getSystemVersion.mockResolvedValue(info({ managed: true, managedLabel: 'Mises à jour gérées par l’hébergeur' }));
   render(<SettingsSystemUpdateSection />);
   expect(await screen.findByText('Mises à jour gérées par l’hébergeur')).toBeInTheDocument();
   expect(screen.getByText('3.9.0')).toBeInTheDocument();
@@ -31,7 +28,7 @@ test('rule 9 — a managed instance shows its version and « Mises à jour gér�
 });
 
 test('rule 9 — a self-hosted install keeps « Vérifier maintenant »', async () => {
-  api.getSystemVersion.mockResolvedValue(info({ managed: false, managedLabel: null, selfUpdateSupported: true }));
+  settingsApi.getSystemVersion.mockResolvedValue(info({ managed: false, managedLabel: null, selfUpdateSupported: true }));
   render(<SettingsSystemUpdateSection />);
   expect(await screen.findByRole('button', { name: 'Vérifier maintenant' })).toBeInTheDocument();
   expect(screen.queryByText('Mises à jour gérées par l’hébergeur')).not.toBeInTheDocument();

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 
 // Per-item routing to Complément (spec force-item-to-complement.md).
 // Exercises: `inComplement` flag on options/resources/custom + `touristTaxInComplement` at the

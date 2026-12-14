@@ -3,21 +3,15 @@ import { render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 
 import TariffRecipeCard from '../TariffRecipeCard';
-import api from '../../../api';
+import { pricingApi } from '../../../services/pricingApi';
 
 // specs/pricing/tariff-recipes.md §3.2 (2026-10-27 audit) — the card printed the recipe's raw
 // fractional discount « 7 nuits −42.857142857142854 % »; it now renders the server's French label.
 
-vi.mock('../../../api', () => ({
-  __esModule: true,
-  default: {
-    getTariffRecipes: vi.fn().mockResolvedValue({ recipes: [] }),
-    getTariffRecipe: vi.fn(),
-  },
-}));
+vi.mock('../../../services/pricingApi', () => ({ __esModule: true, pricingApi: { getTariffRecipes: vi.fn().mockResolvedValue({ recipes: [] }), getTariffRecipe: vi.fn() } }));
 
 test('the degressivity line is the server label, never the raw float', async () => {
-  api.getTariffRecipe.mockResolvedValue({
+  pricingApi.getTariffRecipe.mockResolvedValue({
     recipe: {
       id: 'gite-2027', horizonYears: 2,
       lengthOfStayDiscounts: [{ nights: 7, discountPct: 42.857142857142854 }],

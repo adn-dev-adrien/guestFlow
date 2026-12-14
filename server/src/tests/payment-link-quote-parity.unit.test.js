@@ -17,9 +17,9 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { FAR_YEAR } = require('./farYearFixture');
-const devisModel = require('../models/devisModel');
-const { calculateReservationQuote } = require('../utils/pricing');
-const { __test: { resolveAmountCents, resolveVatComponents } } = require('../controllers/paymentsController');
+const devisModel = require('../domains/devis/models/devisModel');
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { __test: { resolveAmountCents, resolveVatComponents } } = require('../domains/payments/controllers/paymentsController');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 

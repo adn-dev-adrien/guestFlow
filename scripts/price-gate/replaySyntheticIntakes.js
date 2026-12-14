@@ -28,7 +28,7 @@ const print = console.log;
 console.log = () => {};
 const inputs = JSON.parse(fs.readFileSync(inputsFile, 'utf8'));
 const intakes = JSON.parse(fs.readFileSync(intakesFile, 'utf8'));
-const db = require(path.join(root, 'server/src/database.js'));
+const db = require(path.join(root, 'server/src/db/bootstrap.js')).bootstrap(require(path.join(root, 'server/src/database.js')));
 const { loadInputs, replayIntakes } = require('./recompute.js');
 loadInputs(db, { tables: inputs.synthetic.tables });
 const results = replayIntakes(db, { tables: intakes.synthetic.tables }, pinClock);

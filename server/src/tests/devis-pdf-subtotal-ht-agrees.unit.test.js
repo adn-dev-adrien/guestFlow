@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const PDFDocument = require('pdfkit');
 
-const { generateDevisPdf } = require('../utils/devisPdf');
+const { generateDevisPdf } = require('../domains/devis/utils/devisPdf');
 
 const SUBJECT = { regime: 'subject', rate: 10 };
 

@@ -6,13 +6,13 @@
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import api from '../../../api';
+import { reservationsApi } from '../../../services/reservationsApi';
 import { sasPayload, BOARD_OFFER, salesPayload, renderDialog, clickBtn } from './sasFixtures';
 import { recapFor, previewLikeTheServer, departurePreviewLikeTheServer } from './sasPreviewFake';
 
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../../api', () => ({
-  default: {
+vi.mock('../../../services/reservationsApi', () => ({
+  reservationsApi: {
     getReservationSas: vi.fn(),
     previewArrivalSas: vi.fn(),
     previewDepartureSas: vi.fn(),
@@ -42,15 +42,15 @@ beforeEach(() => {
 });
 
 test('rule 29 — a refused count shows the server\'s reason, with no retry, and the commit stays closed', async () => {
-  api.getReservationSas.mockResolvedValue(ARRIVAL);
-  api.previewArrivalSas.mockImplementation(async (id, draft) => recapFor(ARRIVAL, draft));
+  reservationsApi.getReservationSas.mockResolvedValue(ARRIVAL);
+  reservationsApi.previewArrivalSas.mockImplementation(async (id, draft) => recapFor(ARRIVAL, draft));
   renderDialog({ mode: 'arrival' });
   await screen.findByText('Commencer');
   clickBtn('Commencer');
   await screen.findByText('Prestations réservées');
   clickBtn('Suivant');
   await screen.findByText(/Total : 20,00 €/);
-  api.previewArrivalSas.mockRejectedValue(refused());
+  reservationsApi.previewArrivalSas.mockRejectedValue(refused());
   clickBtn('Offrir');
   expect(await screen.findByText(MESSAGE)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
@@ -59,8 +59,8 @@ test('rule 29 — a refused count shows the server\'s reason, with no retry, and
 
 test('rule 29 — a missing piece stops at 999', async () => {
   const payload = sasPayload({ linenItems: [{ id: 3, label: 'Serviette', price: 6.5, category: 'bath' }] });
-  api.getReservationSas.mockResolvedValue(payload);
-  api.previewDepartureSas.mockImplementation(departurePreviewLikeTheServer(payload));
+  reservationsApi.getReservationSas.mockResolvedValue(payload);
+  reservationsApi.previewDepartureSas.mockImplementation(departurePreviewLikeTheServer(payload));
   renderDialog({ mode: 'departure' });
   await screen.findByText('Commencer');
   clickBtn('Commencer');

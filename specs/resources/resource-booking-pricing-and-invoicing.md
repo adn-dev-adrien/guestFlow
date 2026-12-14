@@ -403,9 +403,9 @@ Rules are numbered once and never renumbered (new rules go at the end).
 | plugin | `server/src/plugins/online-payment/reconciliation/matcher.js` | T | Rule 20: batch candidates include standalone card sales. |
 | plugin | `server/src/plugins/hourly-resources/index.js` (job) | T | Rule 18, A2: an hourly `resource-invoices-watch` job retries pending attachments and frees bookings whose invoice was cancelled in Qonto. |
 | plugin | `server/src/plugins/accounting-export/accountingModel.js`, `server/src/plugins/accounting-export/controller.js`, `server/src/plugins/accounting-export/accountingExport.js` | T | Rules 21–23: `standaloneSalesByMonth`, the month stream, `standaloneEntryToRows` (synthesis unchanged: it reads the stream). |
-| core | `server/src/plugins/sdk/index.js`, `server/src/utils/invoiceIssuers.js`, `server/src/utils/standaloneSales.js` | T/C | Two contracts: `ctx.invoiceIssuer(issuer)` (at most one, live only) and `ctx.standaloneSales(provider)`. Inert without plugins. SDK minor bump. |
-| core | `server/src/utils/qonto/qontoClient.js` | T | `INVOICING_SCOPES` + `uploadTransactionAttachment` (multipart), `markClientInvoicePaid` (404 → unsupported, Q4), `getClientInvoicePdf`, `createIndividualClient`. |
-| core | `server/src/utils/qonto/qontoService.js` | T | Origin label « facture d'une vente hors séjour » (`invoicing`). |
+| core | `server/src/plugins/sdk/index.js`, `server/src/domains/finance/utils/invoiceIssuers.js`, `server/src/domains/payments/utils/standaloneSales.js` | T/C | Two contracts: `ctx.invoiceIssuer(issuer)` (at most one, live only) and `ctx.standaloneSales(provider)`. Inert without plugins. SDK minor bump. |
+| core | `server/src/domains/payments/utils/qonto/qontoClient.js` | T | `INVOICING_SCOPES` + `uploadTransactionAttachment` (multipart), `markClientInvoicePaid` (404 → unsupported, Q4), `getClientInvoicePdf`, `createIndividualClient`. |
+| core | `server/src/domains/payments/utils/qonto/qontoService.js` | T | Origin label « facture d'une vente hors séjour » (`invoicing`). |
 | plugin | `server/src/plugins/online-payment/index.js` | T | Declares the issuer; the consent asks `INVOICING_SCOPES` too. |
 | plugin | `server/src/plugins/online-payment/reconciliation/controller.js` | T | Hands `standaloneSales` to the matcher (rule 20). |
 

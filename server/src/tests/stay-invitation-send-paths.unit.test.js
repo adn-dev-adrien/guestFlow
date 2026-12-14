@@ -3,14 +3,14 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const guestEmailSendsModel = require('../models/guestEmailSendsModel');
-const emailTemplatesModel = require('../models/emailTemplatesModel');
-const emailLogModel = require('../models/emailLogModel');
-const emailPreferencesModel = require('../models/emailPreferencesModel');
-const { sendReservationTemplateEmail, buildConfirmationSender } = require('../utils/reservationEmailSender');
-const { sendSequenceMail } = require('../utils/guestEmailSequenceRunner');
-const { stayDedupKey, MAIL } = require('../utils/guestEmailSequence');
-const { buildController: buildEmails } = require('../controllers/emailsController');
+const guestEmailSendsModel = require('../domains/emails/models/guestEmailSendsModel');
+const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
+const emailLogModel = require('../domains/emails/models/emailLogModel');
+const emailPreferencesModel = require('../domains/emails/models/emailPreferencesModel');
+const { sendReservationTemplateEmail, buildConfirmationSender } = require('../domains/reservations/utils/reservationEmailSender');
+const { sendSequenceMail } = require('../domains/emails/utils/guestEmailSequenceRunner');
+const { stayDedupKey, MAIL } = require('../domains/emails/utils/guestEmailSequence');
+const { buildController: buildEmails } = require('../domains/emails/controllers/emailsController');
 const {
   freshDb, seedProperty, seedClient, seedReservation, settingsStub, mailer,
 } = require('./guestEmailSequenceFixtures');

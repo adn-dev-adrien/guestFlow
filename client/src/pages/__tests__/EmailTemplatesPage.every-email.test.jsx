@@ -7,11 +7,17 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../api', () => ({
-  __esModule: true,
-  default: {
-    getEmailTemplates: vi.fn(), getEmailTemplatesTimeline: vi.fn(), getEmailTemplate: vi.fn(), describeTemplateWhen: vi.fn(), getEmailTemplateVariables: vi.fn(),
-    getPendingEmails: vi.fn(), createEmailTemplate: vi.fn(), updateEmailTemplate: vi.fn(), deleteEmailTemplate: vi.fn(),
+vi.mock('../../services/emailsApi', () => ({
+  __esModule: true, emailsApi: {
+    getEmailTemplates: vi.fn(),
+    getEmailTemplatesTimeline: vi.fn(),
+    getEmailTemplate: vi.fn(),
+    describeTemplateWhen: vi.fn(),
+    getEmailTemplateVariables: vi.fn(),
+    getPendingEmails: vi.fn(),
+    createEmailTemplate: vi.fn(),
+    updateEmailTemplate: vi.fn(),
+    deleteEmailTemplate: vi.fn(),
   },
 }));
 vi.mock('../../components/DialogProvider', () => {
@@ -22,7 +28,7 @@ vi.mock('../../components/DialogProvider', () => {
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock('react-router', async (importOriginal) => ({ ...(await importOriginal()), useNavigate: () => navigate }));
 
-import api from '../../api';
+import { emailsApi } from '../../services/emailsApi';
 import EmailTemplatesPage from '../EmailTemplatesPage';
 
 const WHEN = { editable: false, label: 'À la réservation', sentence: 'Envoyé à la réservation' };
@@ -31,10 +37,10 @@ const OWN = { id: 8, stableKey: null, textsSection: 'template-8', shipped: false
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getEmailTemplatesTimeline.mockResolvedValue({ groups: [{ id: 'booking', label: 'À la réservation', templates: [DATES, OWN] }] });
-  api.getEmailTemplate.mockImplementation(async (id) => ({ ...[DATES, OWN].find((t) => t.id === id), subject: 'S', body: 'B', dayOffset: 0 }));
-  api.getEmailTemplateVariables.mockResolvedValue({ variables: [], conditions: [] });
-  api.getPendingEmails.mockResolvedValue([]);
+  emailsApi.getEmailTemplatesTimeline.mockResolvedValue({ groups: [{ id: 'booking', label: 'À la réservation', templates: [DATES, OWN] }] });
+  emailsApi.getEmailTemplate.mockImplementation(async (id) => ({ ...[DATES, OWN].find((t) => t.id === id), subject: 'S', body: 'B', dayOffset: 0 }));
+  emailsApi.getEmailTemplateVariables.mockResolvedValue({ variables: [], conditions: [] });
+  emailsApi.getPendingEmails.mockResolvedValue([]);
 });
 
 const renderPage = () => render(<MemoryRouter initialEntries={['/emails']}><EmailTemplatesPage /></MemoryRouter>);

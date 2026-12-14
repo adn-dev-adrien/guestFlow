@@ -13,11 +13,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { calculateReservationQuote } = require('../utils/pricing').__test;
+const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 const {
   create: createReservationsModel,
   __test: { arrivalComplementDetailFromReservation },
-} = require('../models/reservationsModel');
+} = require('../domains/reservations/models/reservationsModel');
 
 function pricingDb() {
   const db = new Database(':memory:');
@@ -78,7 +78,7 @@ test('avec la base figée à l\'encaissement, les 30 € partent au complément 
 
 // ── la base est-elle posée au bon moment ? (couche modèle) ──────────────────
 
-const { withNow } = require('../utils/localDate');
+const { withNow } = require('../shared/localDate');
 // Le jour d'arrivée par défaut de `modelDb` à une heure de Paris (+01:00 ou +02:00 selon la saison : 10:00 et 18:00 restent du
 // bon côté de 16:00 dans les deux cas).
 const ARRIVAL_DAY_AT = (time) => new Date(`2099-10-10T${time}:00+01:00`);
@@ -193,7 +193,7 @@ test('une part seulement : la ligne est listée à ce qui reste côté arrivée'
 // enregistrement ; pendant l'édition la carte fusionnée doit suivre le moteur (retirer un repas des
 // trappeurs laissait la carte à 183,05 € pendant que le résumé affichait déjà 158,05 € — 2026-08-23).
 
-const { buildLiveCheckoutComplement } = require('../utils/checkoutComplement');
+const { buildLiveCheckoutComplement } = require('../domains/reservations/utils/checkoutComplement');
 
 test('le moteur émet le détail live du complément d\'arrivée, part vendue en séjour déduite', () => {
   const q = calculateReservationQuote({

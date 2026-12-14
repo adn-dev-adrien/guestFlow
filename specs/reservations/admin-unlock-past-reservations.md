@@ -8,7 +8,7 @@
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
 
-> **Reviewed 2026-11-26 (spec reorganization).** Status corrected (the per-fiche unlock is live, not superseded); rules 1, 3, 7, 8 retired, rule 5 reworded to the per-fiche unlock; the settings-card architecture, data model and UI sections removed. Code: `server/src/controllers/reservationsController.js:1673-1680` (`pastUnlockRequested`), `client/src/pages/ReservationPage.jsx:211-214,4155`.
+> **Reviewed 2026-11-26 (spec reorganization).** Status corrected (the per-fiche unlock is live, not superseded); rules 1, 3, 7, 8 retired, rule 5 reworded to the per-fiche unlock; the settings-card architecture, data model and UI sections removed. Code: `server/src/domains/reservations/controllers/reservationsController.js:1673-1680` (`pastUnlockRequested`), `client/src/pages/ReservationPage.jsx:211-214,4155`.
 
 > **Superseded in part — noted 2026-10-27 (spec review).** The global switch this spec describes no longer
 > exists. [settings-rationalization.md](../settings/settings-rationalization.md) rule 17a (decided 2026-09-21)
@@ -16,9 +16,9 @@
 > « Déverrouiller cette fiche » (`client/src/pages/ReservationPage.jsx`); the unlock lives in the page
 > state and ends when the page is left or reloaded; writes sent while unlocked carry `unlockPast: true`
 > (`?unlockPast=1` on a DELETE), honoured for an admin and ignored for any other role
-> (`server/src/controllers/reservationsController.js` `pastUnlockRequested`). The
+> (`server/src/domains/reservations/controllers/reservationsController.js` `pastUnlockRequested`). The
 > `app_settings.allowEditPastReservations` column was dropped by the settings-rationalization migration
-> (`server/src/utils/settingsRationalizationMigration.js`) and the « Réservations passées » settings
+> (`server/src/migrations/settingsRationalizationMigration.js`) and the « Réservations passées » settings
 > card is gone. Rules 1–3, 7 and 8, §5 and the Settings part of §6 are historical; the list of what a
 > lift unlocks (rule 5) and what it never touches (rule 6) still describes the per-fiche unlock.
 > Rule numbers are kept as they were.
@@ -29,9 +29,9 @@
 
 Today GuestFlow refuses most modifications on a reservation as soon as its check-in date is reached. The check is implemented in three places (the third one only surfaced during implementation on 2026-06-01):
 
-- [reservationsController.js:298](server/src/controllers/reservationsController.js#L298) — `pastReservationLocked = startDate <= today` gates `PUT /api/reservations/:id`. Only a curated allowlist of 14 fields (clientId, platform, tourist tax, discount, final price, deposit/balance/caution amounts + paid flags + dates) goes through; everything else triggers a 400 with `error: 'PAST_RESERVATION_LOCKED'`.
-- [reservationsController.js:455-464](server/src/controllers/reservationsController.js#L455) — `DELETE /api/reservations/:id` returns 403 when `endDate < today`.
-- [reservationsModel.js:269](server/src/models/reservationsModel.js#L269) — `validateAvailability` hard-rejects any incoming payload with `startDate < today` (`'Impossible de réserver dans le passé.'`). Called by both create and update flows. This one bites EVEN when the controller's `pastReservationLocked` has been cleared by the toggle, because the typical edit of a past reservation keeps its existing (past) startDate unchanged.
+- [reservationsController.js:298](../../server/src/domains/reservations/controllers/reservationsController.js#L298) — `pastReservationLocked = startDate <= today` gates `PUT /api/reservations/:id`. Only a curated allowlist of 14 fields (clientId, platform, tourist tax, discount, final price, deposit/balance/caution amounts + paid flags + dates) goes through; everything else triggers a 400 with `error: 'PAST_RESERVATION_LOCKED'`.
+- [reservationsController.js:455-464](../../server/src/domains/reservations/controllers/reservationsController.js#L455) — `DELETE /api/reservations/:id` returns 403 when `endDate < today`.
+- [reservationsModel.js:269](../../server/src/domains/reservations/models/reservationsModel.js#L269) — `validateAvailability` hard-rejects any incoming payload with `startDate < today` (`'Impossible de réserver dans le passé.'`). Called by both create and update flows. This one bites EVEN when the controller's `pastReservationLocked` has been cleared by the toggle, because the typical edit of a past reservation keeps its existing (past) startDate unchanged.
 
 The mirror UI lives in [ReservationPage.js](client/src/pages/ReservationPage.js): a warning banner ("Cette réservation est passée ou en cours…"), the Stay + Notes sections rendered at `opacity: 0.55; pointer-events: none`, and the delete button disabled with the same tooltip.
 
@@ -80,11 +80,11 @@ The admin can unlock one past reservation from its fiche (« Déverrouiller cett
 
 ## 4. Architecture
 
-Server: `server/src/controllers/reservationsController.js` (`pastUnlockRequested`, passed as `unlockPast` to `performUpdate` and `{ allowPastDates }` to `validateAvailability`), `server/src/models/reservationsModel.js` (`validateAvailability` lifts only the `startDate < today` guard). Client: `pages/ReservationPage.jsx` (lock banner, « Déverrouiller cette fiche », `pastUnlocked` state sent as `unlockPast` on every write and on `api.deleteReservation`). No setting, no column, no Settings card (all removed by `specs/settings/settings-rationalization.md` rule 17a).
+Server: `server/src/domains/reservations/controllers/reservationsController.js` (`pastUnlockRequested`, passed as `unlockPast` to `performUpdate` and `{ allowPastDates }` to `validateAvailability`), `server/src/domains/reservations/models/reservationsModel.js` (`validateAvailability` lifts only the `startDate < today` guard). Client: `pages/ReservationPage.jsx` (lock banner, « Déverrouiller cette fiche », `pastUnlocked` state sent as `unlockPast` on every write and on `api.deleteReservation`). No setting, no column, no Settings card (all removed by `specs/settings/settings-rationalization.md` rule 17a).
 
 ## 5. Data model
 
-None. `app_settings.allowEditPastReservations` was dropped by `utils/settingsRationalizationMigration.js`.
+None. `app_settings.allowEditPastReservations` was dropped by `migrations/settingsRationalizationMigration.js`.
 
 ## 6. UI / UX
 

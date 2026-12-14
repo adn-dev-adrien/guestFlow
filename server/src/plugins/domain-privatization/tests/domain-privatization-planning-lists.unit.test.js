@@ -16,14 +16,14 @@ if (requirePlugins(['domain-privatization'])) {
   const registry = require('../../sdk/registry');
   const { createContext } = require('../../sdk/createContext');
   const plugin = require('../index');
-  const { generateDevisPdf, __test } = require('../../../utils/devisPdf');
-  const { labels } = require('../../../utils/devisPdfLabels');
-  const { buildContext } = require('../../../utils/emailContextBuilder');
-  const { buildController } = require('../../../controllers/planningController');
-  const planningAlertsModel = require('../../../models/planningAlertsModel');
-  const planningDaysModel = require('../../../models/planningDaysModel');
-  const devisModel = require('../../../models/devisModel');
-  const reservationsController = require('../../../controllers/reservationsController');
+  const { generateDevisPdf, __test } = require('../../../domains/devis/utils/devisPdf');
+  const { labels } = require('../../../domains/devis/utils/devisPdfLabels');
+  const { buildContext } = require('../../../domains/emails/utils/emailContextBuilder');
+  const { buildController } = require('../../../domains/calendar/controllers/planningController');
+  const planningAlertsModel = require('../../../domains/calendar/models/planningAlertsModel');
+  const planningDaysModel = require('../../../domains/calendar/models/planningDaysModel');
+  const devisModel = require('../../../domains/devis/models/devisModel');
+  const reservationsController = require('../../../domains/reservations/controllers/reservationsController');
 
   const ID = 'domain-privatization';
   const THIRD = 7;

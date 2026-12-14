@@ -4,9 +4,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { createHarness, call } = require('./directInstallmentsFixtures');
-const { newOverrideRefusal } = require('../utils/installmentOverrideGuard');
-const { readInstallmentSummary } = require('../utils/installmentSummary');
-const { recordInstallmentPayment } = require('../utils/installmentPayment');
+const { newOverrideRefusal } = require('../domains/payments/utils/installmentOverrideGuard');
+const { readInstallmentSummary } = require('../domains/payments/utils/installmentSummary');
+const { recordInstallmentPayment } = require('../domains/payments/utils/installmentPayment');
 
 // The boot migration adds the column after the baseline schema.
 const withOverrideColumn = (h) => {

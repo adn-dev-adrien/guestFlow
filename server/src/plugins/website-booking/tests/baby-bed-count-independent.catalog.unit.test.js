@@ -5,13 +5,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 // date-literal-ok: the clock is pinned on the line below or above; the stay sits after that pinned today
-require('../../../utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
+require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
 const db = require('../../../database');
 const catalogCtl = require('../controllers/publicCatalogController');
 const { clampBabyBeds } = require('../controllers/publicQuoteController');
 
 // The boot seeds may already hold a global cot: the expectations count from it.
-const { isBabyBedResource } = require('../../../utils/babyBedResource');
+const { isBabyBedResource } = require('../../../domains/catalogue/utils/babyBedResource');
 const seeded = db.prepare('SELECT * FROM resources').all().filter(isBabyBedResource).reduce((sum, r) => sum + Number(r.quantity || 0), 0);
 const withBabies = Number(db.prepare("INSERT INTO properties (name, maxGuests, maxBabies) VALUES ('Gîte', 6, 2)").run().lastInsertRowid);
 const noBaby = Number(db.prepare("INSERT INTO properties (name, maxGuests, maxBabies) VALUES ('Tente', 4, 0)").run().lastInsertRowid);

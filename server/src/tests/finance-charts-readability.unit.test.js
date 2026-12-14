@@ -6,11 +6,11 @@ const assert = require('node:assert/strict');
 // grammar of « Revenu par mois », the logement colour slots, the short hero curve, the current month
 // and the écart row of the pace chart.
 const { freshDb, insert, TODAY } = require('./financeDashboardFixture');
-const dashboardModel = require('../models/financeDashboardModel');
-const { buildInsights } = require('../utils/financeInsights');
-const { exerciseMonths } = require('../utils/exerciseOverview');
-const pace = require('../utils/bookingPace');
-const { labelRevenueMonths, compactAmount } = require('../utils/financeChartLabels');
+const dashboardModel = require('../domains/finance/models/financeDashboardModel');
+const { buildInsights } = require('../domains/finance/utils/financeInsights');
+const { exerciseMonths } = require('../domains/finance/utils/exerciseOverview');
+const pace = require('../domains/finance/utils/bookingPace');
+const { labelRevenueMonths, compactAmount } = require('../domains/finance/utils/financeChartLabels');
 
 const norm = (s) => s.replace(/\s/g, ' ');
 const late = { count: 0, amount: 0 };

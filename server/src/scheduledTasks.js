@@ -1,28 +1,29 @@
-const db = require('./database');
+const db = require('./db/bootstrap').bootstrap(require('./database'));
 
 // Canonical anti-overbooking sync engine (+ source status recording) lives in the iCal model.
-const propertyIcalModel = require('./models/propertyIcalModel');
-const icalExportRangesModel = require('./models/icalExportRangesModel');
+const propertyIcalModel = require('./domains/calendar/models/propertyIcalModel');
+const icalExportRangesModel = require('./domains/calendar/models/icalExportRangesModel');
+const activeIcalSourcesModel = require('./domains/calendar/models/activeIcalSourcesModel');
 
 
 // Email automation (specs/emails/email-automation.md §3 rule 7). The 08:00 auto-send pass owns its own
 // timer, registered only while automatic sending is authorised
 // (specs/emails/no-automatic-email-without-approval.md §3 rule 2b).
-const emailAutoSendScheduler = require('./utils/emailAutoSendScheduler');
-const emailLogModel       = require('./models/emailLogModel');
-const { localIsoDate } = require('./utils/localDate');
+const emailAutoSendScheduler = require('./domains/emails/utils/emailAutoSendScheduler');
+const emailLogModel       = require('./domains/emails/models/emailLogModel');
+const { localIsoDate } = require('./shared/localDate');
 
 // Arrival/departure push (specs/guest-app/pwa-push-notifications.md §3.3).
-const reservationsModel = require('./models/reservationsModel');
-const pushService = require('./utils/pushService');
-const { runArrivalDeparturePush } = require('./utils/arrivalDeparturePushRunner');
+const reservationsModel = require('./domains/reservations/models/reservationsModel');
+const pushService = require('./domains/emails/utils/pushService');
+const { runArrivalDeparturePush } = require('./domains/emails/utils/arrivalDeparturePushRunner');
 // Breakfast serving-time push (specs/sas/sas-breakfast-bread-and-push.md §3 rules 7-9).
-const { runBreakfastPush } = require('./utils/breakfastPushRunner');
-const breakfastModel = require('./models/breakfastModel');
+const { runBreakfastPush } = require('./domains/emails/utils/breakfastPushRunner');
+const breakfastModel = require('./domains/catalogue/models/breakfastModel');
 
 // Self-update version check (specs/hosting/self-update-and-releases.md §3.B rule 12).
-const systemController = require('./controllers/systemController');
-const notificationService = require('./utils/notificationService');
+const systemController = require('./domains/settings/controllers/systemController');
+const notificationService = require('./domains/emails/utils/notificationService');
 
 let syncInProgress = false;
 let arrivalDeparturePushInProgress = false;
@@ -40,11 +41,7 @@ async function performAutoSync() {
 
   try {
     // Get all active iCal sources
-    const sources = db.prepare(`
-      SELECT * FROM ical_sources
-      WHERE isActive = 1
-      ORDER BY id
-    `).all();
+    const sources = activeIcalSourcesModel.listActiveIcalSources(db);
 
     if (!sources.length) {
       syncInProgress = false;
@@ -90,7 +87,7 @@ function tickEmailHistoryPurge() {
 // that starts today (no write moves it), at the hourly tick, so it is right within the hour past midnight.
 function tickVatRateMirror() {
   try {
-    require('./models/vatRegimeModel').syncMirror(db);
+    require('./domains/finance/models/vatRegimeModel').syncMirror(db);
   } catch (err) {
     console.error('[vat-regime] mirror error:', err && err.message ? err.message : err);
   }
@@ -139,7 +136,7 @@ async function runDatesTakenNoticePass() {
   if (datesTakenNoticeInProgress) return;
   datesTakenNoticeInProgress = true;
   try {
-    await require('./utils/datesTakenNotice').runDueNotices();
+    await require('./domains/reservations/utils/datesTakenNotice').runDueNotices();
   } catch (err) {
     console.error('[dates-taken] notice pass error:', err && err.message ? err.message : err);
   } finally {

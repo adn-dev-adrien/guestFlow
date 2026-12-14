@@ -14,9 +14,9 @@ delete process.env.PUBLIC_API_KEY;
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const localEnv = require('../../../utils/localEnv');
+const localEnv = require('../../../domains/settings/utils/localEnv');
 const { buildSiteConnectionController, siteApiAddress } = require('../siteConnectionController');
-const { forbiddenReason } = require('../../../utils/supportSessionPolicy');
+const { forbiddenReason } = require('../../../domains/settings/utils/supportSessionPolicy');
 const enforceRoleAccess = require('../../../middleware/enforceRoleAccess');
 const websiteBooking = require('..');
 const registry = require('../../sdk/registry');

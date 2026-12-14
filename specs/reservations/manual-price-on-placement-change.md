@@ -15,7 +15,7 @@
 
 A reservation (or devis) can carry a **manual accommodation price** — the « Prix ajusté » field of the Finance
 section, stored as `customPrice`. The engine then ignores its own nights total (`totalPrice`) and charges that
-figure instead (`server/src/utils/pricing/discounts.js` `allocateDiscount`).
+figure instead (`server/src/domains/pricing/utils/pricing/discounts.js` `allocateDiscount`).
 
 When the operator **moves** the booking — new dates through the date fields or the mini-calendar strip, or another
 logement — the fiche drops its price lock and re-prices at the new placement
@@ -118,10 +118,10 @@ operator chooses: keep the manual price, keep the same gap to the new tariff, or
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/utils/` | `server/src/utils/manualPriceReview.js` | C | Pure: `buildManualPriceReview({ reference, placement, customPrice, quote, evaluate })` → review or `null`. Trigger rules 1-3, gap, choices with their prices and totals (via `evaluate(customPrice)`), season grouping of both breakdowns, rule 10. |
-| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Live quote: reads `customPriceReference`, prices the reference placement (with the stored snapshot when it is the stored placement), attaches `quote.manualPriceReview`; totals per choice via the existing `evaluate(customPrice)` pattern and `stayGross`. Started-stay and platform exclusions use the existing helpers (`hasStayStarted`, `isPlatform`). |
-| `server/src/routes/` | — | — | (none — same quote endpoint) |
-| `server/src/models/` | — | — | (none — `getPricingSnapshot` already exposes the stored breakdown) |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/manualPriceReview.js` | C | Pure: `buildManualPriceReview({ reference, placement, customPrice, quote, evaluate })` → review or `null`. Trigger rules 1-3, gap, choices with their prices and totals (via `evaluate(customPrice)`), season grouping of both breakdowns, rule 10. |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | Live quote: reads `customPriceReference`, prices the reference placement (with the stored snapshot when it is the stored placement), attaches `quote.manualPriceReview`; totals per choice via the existing `evaluate(customPrice)` pattern and `stayGross`. Started-stay and platform exclusions use the existing helpers (`hasStayStarted`, `isPlatform`). |
+| `server/src/domains/reservations/routes/` | — | — | (none — same quote endpoint) |
+| `server/src/domains/reservations/models/` | — | — | (none — `getPricingSnapshot` already exposes the stored breakdown) |
 | `server/src/middleware/`, `server/src/database.js`, `server/src/scheduledTasks.js` | — | — | (none) |
 
 ### 4.2 Client side (`client/src/`)

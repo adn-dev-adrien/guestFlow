@@ -20,7 +20,7 @@ import TouristTaxDock from '../components/TouristTaxDock';
 import TouristTaxPropertyCard from '../components/TouristTaxPropertyCard';
 import { useToast } from '../components/DialogProvider';
 import useServerToday from '../hooks/useServerToday';
-import api from '../api';
+import { financeApi } from '../services/financeApi';
 import { withFrom } from '../utils/navigation';
 import { displayDate, formatCurrency } from '../utils/formatters';
 import { localIsoToday } from '../utils/isoDay';
@@ -183,7 +183,7 @@ export default function TouristTaxPage() {
   const refresh = (forQuery) => {
     const read = readSeq.current + 1;
     readSeq.current = read;
-    api.getTouristTaxReport(paramsOf(forQuery))
+    financeApi.getTouristTaxReport(paramsOf(forQuery))
       .then((res) => {
         if (read !== readSeq.current || !sameQuery(forQuery, shownQuery())) return;
         lastGood.current = { data: res, query: forQuery };
@@ -199,7 +199,7 @@ export default function TouristTaxPage() {
     pendingTicks.current += 1;
     patchDeclared(row, declared ? '__pending__' : null);
     try {
-      const res = await api.setTouristTaxDeclared(row.reservationId, declared, { addedGuests: Boolean(row.addedGuestsRow), propertyId: row.splitPropertyId });
+      const res = await financeApi.setTouristTaxDeclared(row.reservationId, declared, { addedGuests: Boolean(row.addedGuestsRow), propertyId: row.splitPropertyId });
       if (sameQuery(forQuery, shownQuery())) patchDeclared(row, res.declaredAt);
     } catch (e) {
       if (sameQuery(forQuery, shownQuery())) patchDeclared(row, row.touristTaxDeclaredAt);
@@ -216,7 +216,7 @@ export default function TouristTaxPage() {
     setDeclaring(property.propertyId);
     readSeq.current += 1;
     try {
-      await api.declareTouristTaxProperty(property.propertyId, window);
+      await financeApi.declareTouristTaxProperty(property.propertyId, window);
     } catch (e) {
       showError(e.message || TAX_PROPERTY.declareError);
     }
@@ -227,7 +227,7 @@ export default function TouristTaxPage() {
   const handleExportProperty = async (property) => {
     const shown = lastGood.current ? lastGood.current.query : query;
     try {
-      await api.downloadTouristTaxReportCsv({ ...paramsOf(shown), propertyId: String(property.propertyId) }, 'list');
+      await financeApi.downloadTouristTaxReportCsv({ ...paramsOf(shown), propertyId: String(property.propertyId) }, 'list');
     } catch (e) {
       showError(e.message || TAX_PAGE.exportError);
     }
@@ -241,7 +241,7 @@ export default function TouristTaxPage() {
     refused.current = false;
     setLoadError(false);
     setData(null);
-    api.getTouristTaxReport(paramsOf(forQuery))
+    financeApi.getTouristTaxReport(paramsOf(forQuery))
       .then((res) => {
         if (!isMounted) return;
         lastGood.current = { data: res, query: forQuery };
@@ -277,7 +277,7 @@ export default function TouristTaxPage() {
   const handleExport = async () => {
     const shown = lastGood.current ? lastGood.current.query : query;
     try {
-      await api.downloadTouristTaxReportCsv(paramsOf(shown), view);
+      await financeApi.downloadTouristTaxReportCsv(paramsOf(shown), view);
     } catch (e) {
       showError(e.message || TAX_PAGE.exportError);
     }
