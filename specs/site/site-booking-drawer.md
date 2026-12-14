@@ -162,11 +162,11 @@ button says why it is greyed, and the engine's own refinements never flicker on 
 
 None.
 
-### 4.2 WordPress site (`mu-plugins/` of the site — the deployment's private repository since 2026-10-19 ([phase P](../plugins/plugins-phase-p-productisation.md) rule 30))
+### 4.2 WordPress site (`integrations/wordpress/solio-site/mu-plugins/` of the site — the deployment's private repository since 2026-10-19 ([phase P](../plugins/plugins-phase-p-productisation.md) rule 30))
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `gf-seo-reservation.php` | T | The whole drawer: the `render_block` filter that moves the engine into two screens, the inline CSS, and the inline JS (navigation, refinements, open/close) |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-reservation.php` | T | The whole drawer: the `render_block` filter that moves the engine into two screens, the inline CSS, and the inline JS (navigation, refinements, open/close) |
 
 Inside that file:
 

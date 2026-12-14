@@ -87,10 +87,10 @@ clicks the button.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `components/` | `reservation/FinanceSection.js` | T | Add `computeCommissionFromPayout()` + a « Calculer la commission » `Button` (disabled until brut + virement filled) in the platform block. Pure local computation → `updateForm({ platformCommissionAmount })`. |
+| `client/src/components/` | `client/src/components/reservation/FinanceSection.jsx` | T | Add `computeCommissionFromPayout()` + a « Calculer la commission » `Button` (disabled until brut + virement filled) in the platform block. Pure local computation → `updateForm({ platformCommissionAmount })`. |
 
 _(Superseded 2026-10-27: the computation is server-side now — `POST /api/reservations/platform-commission`,
-see the note at the top; the button lives in `PlatformStatementEditor.jsx`.)_
+see the note at the top; the button lives in `client/src/components/reservation/PlatformStatementEditor.jsx`.)_
 
 No server change, no API change, no schema change. (The "redisplay" turned out to be a blocked-save
 symptom, and the live écart already works — both confirmed during investigation, see §1.)

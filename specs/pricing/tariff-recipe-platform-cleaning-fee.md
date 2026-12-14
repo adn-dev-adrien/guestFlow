@@ -130,30 +130,30 @@ The recipe declares what a ménage costs and which channels bill it as a separat
 ### 4.1 Server side (`server/src/`)
 
 On `inte/plugins` the recipe engine is the `tariff-recipes` plugin: its files live under
-`plugins/tariff-recipes/` (moved there at the 2026-10-27 sync). The stored column and the « Prix
+`server/src/plugins/tariff-recipes/` (moved there at the 2026-10-27 sync). The stored column and the « Prix
 plateformes » grid stay in the core, inert without a recipe (an empty list, no column).
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/tariff-recipes/` | `store.js` | T | Validates the `cleaning` block (rules 1–3). |
-| `plugins/tariff-recipes/` | `platformCleaningFee.js` | C | Pure: net to recover per entry (rule 5); stored-vs-desired diff (rule 11). |
-| `plugins/tariff-recipes/` | `controller.js`, `index.js` | T | Detach and purge empty the stored fees (rule 14). |
-| `plugins/tariff-recipes/` | `model.js` | T | Apply: resolves platforms, blocks on unknown or own channel (rules 6, 13), diffs stored fees and counts them as a change (rule 11), writes on both paths (rules 4, 7). |
-| `plugins/tariff-recipes/` | `model.js` | T | 2026-10-27 (rule 15) — an unknown channel is skipped with a non-blocking warning; rule 6's block is gone. |
-| `models/` | `propertiesModel.js` | T | `setPlatformCleaningFees`; `platformPrices` serves `cleaningFee` + detail (rules 8–9). |
-| `database.js` | `database.js` | T | Idempotent `properties.platformCleaningFees TEXT DEFAULT '[]'`. |
-| `plugins/tariff-recipes/recipes/` | `gite-2027.json` | T | 3.6.0 (3.7.0 today) — `cleaning` { 80, 25, Airbnb charges cleaning, 55 min }. |
-| `plugins/tariff-recipes/recipes/` | `aventura-lodge-2026.json` | T | 1.2.0 — `cleaning` { 30, 25, Airbnb chores only, 25 min }. |
-| `plugins/tariff-recipes/tests/` | `tariff-recipe-platform-cleaning-fee.unit.test.js` | C | Rules 1–9, including 122 € and 13 €. |
+| `server/src/plugins/tariff-recipes/` | `server/src/plugins/tariff-recipes/store.js` | T | Validates the `cleaning` block (rules 1–3). |
+| `server/src/plugins/tariff-recipes/` | `server/src/plugins/tariff-recipes/platformCleaningFee.js` | C | Pure: net to recover per entry (rule 5); stored-vs-desired diff (rule 11). |
+| `server/src/plugins/tariff-recipes/` | `server/src/plugins/tariff-recipes/controller.js`, `server/src/plugins/tariff-recipes/index.js` | T | Detach and purge empty the stored fees (rule 14). |
+| `server/src/plugins/tariff-recipes/` | `server/src/plugins/tariff-recipes/model.js` | T | Apply: resolves platforms, blocks on unknown or own channel (rules 6, 13), diffs stored fees and counts them as a change (rule 11), writes on both paths (rules 4, 7). |
+| `server/src/plugins/tariff-recipes/` | `server/src/plugins/tariff-recipes/model.js` | T | 2026-10-27 (rule 15) — an unknown channel is skipped with a non-blocking warning; rule 6's block is gone. |
+| `server/src/models/` | `server/src/models/propertiesModel.js` | T | `setPlatformCleaningFees`; `platformPrices` serves `cleaningFee` + detail (rules 8–9). |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent `properties.platformCleaningFees TEXT DEFAULT '[]'`. |
+| `server/src/plugins/tariff-recipes/recipes/` | `server/src/plugins/tariff-recipes/recipes/gite-2027.json` | T | 3.6.0 (3.7.0 today) — `cleaning` { 80, 25, Airbnb charges cleaning, 55 min }. |
+| `server/src/plugins/tariff-recipes/recipes/` | `server/src/plugins/tariff-recipes/recipes/aventura-lodge-2026.json` | T | 1.2.0 — `cleaning` { 30, 25, Airbnb chores only, 25 min }. |
+| `server/src/plugins/tariff-recipes/tests/` | `server/src/plugins/tariff-recipes/tests/tariff-recipe-platform-cleaning-fee.unit.test.js` | C | Rules 1–9, including 122 € and 13 €. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `PlatformPriceCard.jsx` | T | « Ménage / séjour » column with the detail in a tooltip (rule 10). |
-| `plugins/tariff-recipes/` | `TariffRecipeCard.jsx` | T | Apply dialog lists `cleaningFeeChanges`, « Rien à modifier » only when there are none (rule 11). |
-| `plugins/tariff-recipes/__tests__/` | `TariffRecipeCard.cleaning-fee.test.jsx` | C | Rule 11 in the dialog. |
-| `components/__tests__/` | `PlatformPriceCard.cleaning-fee.test.jsx` | C | Column shown / hidden, « — » cell. |
+| `client/src/components/` | `client/src/components/PlatformPriceCard.jsx` | T | « Ménage / séjour » column with the detail in a tooltip (rule 10). |
+| `client/src/plugins/tariff-recipes/` | `client/src/plugins/tariff-recipes/TariffRecipeCard.jsx` | T | Apply dialog lists `cleaningFeeChanges`, « Rien à modifier » only when there are none (rule 11). |
+| `client/src/plugins/tariff-recipes/__tests__/` | `client/src/plugins/tariff-recipes/__tests__/TariffRecipeCard.cleaning-fee.test.jsx` | C | Rule 11 in the dialog. |
+| `client/src/components/__tests__/` | `client/src/components/__tests__/PlatformPriceCard.cleaning-fee.test.jsx` | C | Column shown / hidden, « — » cell. |
 
 **Component reuse declaration:** consumes the existing `PlatformPriceCard`, `TableCard`, MUI `Tooltip`.
 Nothing created.

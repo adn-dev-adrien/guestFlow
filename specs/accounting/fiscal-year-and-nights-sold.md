@@ -161,25 +161,25 @@ The operator can declare their **accounting closing month** once in the settings
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | — | — | (none — `finance.js` already forwards the whole query string; the new param needed no route change) |
-| `controllers/` | `financeController.js` | T | Reads `fiscalYear` from the query, forwards to the model, keeps error shaping |
-| `controllers/` | `settingsController.js` | T | New `accounting` group (`fiscalYearEndMonth`) in the per-field upsert map |
-| `models/` | `financeModel.js` | T | Attribution-date SQL + JS, fiscal windows, per-property nights, exercise list in the payload |
-| `models/` | `settingsModel.js` | T | `fiscalYearEndMonth` added to `COLUMNS` (plain integer, not encrypted) |
-| `utils/` | `fiscalYear.js` | **C** | Pure fiscal-year arithmetic: bounds, key, label, « which exercise contains this date », option list |
-| `utils/` | `reservationSettlement.js` | T | New pure `attributionDate(r)` — the shared authority for rule 6 (JS side) |
-| `utils/` | `settingsValidation.js` | T | `validateFiscalYearEndMonth` (integer 1–12) |
-| `utils/` | `settingsResponse.js` | T | New `accounting: { fiscalYearEndMonth }` block in the GET payload |
-| `middleware/` | — | — | (none) |
-| `scheduledTasks.js` | — | — | (none) |
-| `database.js` | `database.js` | T | Idempotent `ALTER TABLE app_settings ADD COLUMN fiscalYearEndMonth INTEGER NOT NULL DEFAULT 12` |
+| `server/src/routes/` | — | — | (none — `server/src/routes/finance.js` already forwards the whole query string; the new param needed no route change) |
+| `server/src/controllers/` | `server/src/controllers/financeController.js` | T | Reads `fiscalYear` from the query, forwards to the model, keeps error shaping |
+| `server/src/controllers/` | `server/src/controllers/settingsController.js` | T | New `accounting` group (`fiscalYearEndMonth`) in the per-field upsert map |
+| `server/src/models/` | `server/src/models/financeModel.js` | T | Attribution-date SQL + JS, fiscal windows, per-property nights, exercise list in the payload |
+| `server/src/models/` | `server/src/models/settingsModel.js` | T | `fiscalYearEndMonth` added to `COLUMNS` (plain integer, not encrypted) |
+| `server/src/utils/` | `server/src/utils/fiscalYear.js` | **C** | Pure fiscal-year arithmetic: bounds, key, label, « which exercise contains this date », option list |
+| `server/src/utils/` | `server/src/utils/reservationSettlement.js` | T | New pure `attributionDate(r)` — the shared authority for rule 6 (JS side) |
+| `server/src/utils/` | `server/src/utils/settingsValidation.js` | T | `validateFiscalYearEndMonth` (integer 1–12) |
+| `server/src/utils/` | `server/src/utils/settingsResponse.js` | T | New `accounting: { fiscalYearEndMonth }` block in the GET payload |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/scheduledTasks.js` | — | — | (none) |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent `ALTER TABLE app_settings ADD COLUMN fiscalYearEndMonth INTEGER NOT NULL DEFAULT 12` |
 
 **Notes:**
-- `utils/fiscalYear.js` is pure (no DB, no `Date.now()` inside the computations — the reference date
+- `server/src/utils/fiscalYear.js` is pure (no DB, no `Date.now()` inside the computations — the reference date
   is always a parameter) so it is fully unit-testable.
 - The attribution rule exists twice, on purpose and side by side: a `ATTRIBUTION_DATE_SQL` constant in
   `financeModel` (so the windows stay a SQL `WHERE`, no full-table scan in JS) and
-  `attributionDate(r)` in `reservationSettlement.js` for the row-level code. Same pattern as the
+  `attributionDate(r)` in `server/src/utils/reservationSettlement.js` for the row-level code. Same pattern as the
   existing `TAX_ON_ARRIVAL_SQL`. A unit test pins that both agree on the same fixture rows.
 - No new dependency.
 
@@ -187,24 +187,24 @@ The operator can declare their **accounting closing month** once in the settings
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `FinancePage.jsx` | T | Exercise selector + `?exercice=` URL state, exercise wording, nights line on 3 cards, chart caption from the payload |
-| `pages/` | `SettingsPage.jsx` | T | Mounts the new settings card, wires the `accounting` group into the existing draft/dirty form |
-| `components/` | `SettingsFiscalYearSection.jsx` | **C** | « Exercice comptable » settings card: closing-month select + live « du 01/10 au 30/09 » hint |
-| `components/` | `FinanceBreakdownDialog.jsx` | T | « Nuits » column + footer total; renders the exercise label sent by the server |
-| `components/` | `MonthYearPicker.jsx` | T | Its inline month labels move to the shared constant below (no behaviour change) |
-| `hooks/` | — | — | (none) |
+| `client/src/pages/` | `client/src/pages/FinancePage.jsx` | T | Exercise selector + `?exercice=` URL state, exercise wording, nights line on 3 cards, chart caption from the payload |
+| `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | T | Mounts the new settings card, wires the `accounting` group into the existing draft/dirty form |
+| `client/src/components/` | `client/src/components/SettingsFiscalYearSection.jsx` | **C** | « Exercice comptable » settings card: closing-month select + live « du 01/10 au 30/09 » hint |
+| `client/src/components/` | ~~`client/src/components/FinanceBreakdownDialog.jsx`~~ | T | « Nuits » column + footer total; renders the exercise label sent by the server |
+| `client/src/components/` | `client/src/components/MonthYearPicker.jsx` | T | Its inline month labels move to the shared constant below (no behaviour change) |
+| `client/src/hooks/` | — | — | (none) |
 | `services/` | — | — | (none) |
-| `utils/` | — | — | (none) |
-| `constants/` | `months.js` | **C** | French month labels + options, shared by `MonthYearPicker` and the new settings card |
+| `client/src/utils/` | — | — | (none) |
+| `client/src/constants/` | `client/src/constants/months.js` | **C** | French month labels + options, shared by `MonthYearPicker` and the new settings card |
 | `styles/` | — | — | (none) |
-| `api.js` | `api.js` | T | `getFinanceSummary(from, to, fiscalYear)` and `getFinanceBreakdown(metric, from, to, fiscalYear)` |
+| `client/src/api.js` | `client/src/api.js` | T | `getFinanceSummary(from, to, fiscalYear)` and `getFinanceBreakdown(metric, from, to, fiscalYear)` |
 
 **Component reuse declaration:**
 
 | Category | Components | Notes |
 |---|---|---|
 | **Consumed (existing generic)** | `PageActionBar`, `LoadingState`, `EmptyState`, `ErrorAlert`, `StatusBadge`, `PlatformChip` | Unchanged usage. |
-| **Created (new generic)** | `constants/months.js` | Not a component but a shared constant, extracted on its **second** consumer: the month labels were inlined in `MonthYearPicker`, and the new settings card needed the same list. No component was extracted: the nights line is one `<Typography>` inside FinancePage's existing card renderer, and the exercise selector is a plain MUI `TextField select` — wrapping either would create a component with no second caller. |
+| **Created (new generic)** | `client/src/constants/months.js` | Not a component but a shared constant, extracted on its **second** consumer: the month labels were inlined in `MonthYearPicker`, and the new settings card needed the same list. No component was extracted: the nights line is one `<Typography>` inside FinancePage's existing card renderer, and the exercise selector is a plain MUI `TextField select` — wrapping either would create a component with no second caller. |
 | **Specific (kept feature-local)** | `SettingsFiscalYearSection` | Follows the established one-card-per-topic convention of the Settings page (`SettingsVatSection`, `SettingsQuoteSection`, …); it is a form fragment bound to the settings draft, not a generic. |
 
 ### 4.3 API contract

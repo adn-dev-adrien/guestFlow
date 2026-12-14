@@ -356,36 +356,36 @@ confirmation — records the caution status and the complement(s) on the reserva
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `database.js` | `database.js` | T | Migrations: `linen_priced_items` table; `reservations.endOfStayComplementAmount` / `endOfStayComplementPaid` / `endOfStayComplementPaidDate` / `endOfStayComplementDetail` (idempotent ADD COLUMN). |
-| `models/` | `models/linenItemsModel.js` | C | CRUD for `linen_priced_items` (list / replace-all). |
-| `utils/` | `utils/sasCustomLineQuantityMigration.js` | C | _(2026-10-27, rule 29)_ `reservation_custom_options.quantity` + the one-shot backfill of existing SAS lines, called from `database.js`. |
-| `models/` | `models/bookingLinesModel.js` | T | _(2026-10-27, rule 29)_ a fiche save carries a SAS line's count over with its marker. |
-| `models/` | `models/reservationsModel.js` | T | Reuse `getByIdWithDetails`; add `commitArrivalSas` / `commitDepartureSas` (caution flags, insert custom options inComplement + re-price for arrival; set end-of-stay complement for departure). |
-| `controllers/` | `controllers/reservationsController.js` (or new `sasController.js`) | C/T | `getSasData(id, mode)` assembles the SAS payload (applicable pages + data: caution, options list, bedLinenAlert, cleaning included? + property cleaning price, existing complement, linen elements). `commitArrivalSas` / `commitDepartureSas`. |
-| `utils/` | `utils/bedLinenAdequacy.js` | REUSE | Same `bedLinenAlert` already used by the planning card. |
-| `utils/` | `utils/pricing.js` | REUSE | Re-price on arrival commit so `complementAmount` reflects the added inComplement items. |
-| `controllers/` | `controllers/settingsController.js` + `models/settingsModel.js` | T | Add `portalCode` to the settings columns; wire the linen-items CRUD (dedicated route) for the Blanchisserie page. |
-| `routes/` | `routes/reservations.js`, `routes/settings.js` (or `linenItems.js`) | T | `GET /reservations/:id/sas?mode=arrival|departure`, `POST /reservations/:id/sas/arrival`, `POST /reservations/:id/sas/departure`; `GET/PUT /settings/linen-items`. |
+| `server/src/database.js` | `server/src/database.js` | T | Migrations: `linen_priced_items` table; `reservations.endOfStayComplementAmount` / `endOfStayComplementPaid` / `endOfStayComplementPaidDate` / `endOfStayComplementDetail` (idempotent ADD COLUMN). |
+| `server/src/models/` | `server/src/models/linenItemsModel.js` | C | CRUD for `linen_priced_items` (list / replace-all). |
+| `server/src/utils/` | `server/src/utils/sasCustomLineQuantityMigration.js` | C | _(2026-10-27, rule 29)_ `reservation_custom_options.quantity` + the one-shot backfill of existing SAS lines, called from `server/src/database.js`. |
+| `server/src/models/` | `server/src/models/bookingLinesModel.js` | T | _(2026-10-27, rule 29)_ a fiche save carries a SAS line's count over with its marker. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Reuse `getByIdWithDetails`; add `commitArrivalSas` / `commitDepartureSas` (caution flags, insert custom options inComplement + re-price for arrival; set end-of-stay complement for departure). |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` (or new `server/src/plugins/sas/controller.js`) | C/T | `getSasData(id, mode)` assembles the SAS payload (applicable pages + data: caution, options list, bedLinenAlert, cleaning included? + property cleaning price, existing complement, linen elements). `commitArrivalSas` / `commitDepartureSas`. |
+| `server/src/utils/` | `server/src/utils/bedLinenAdequacy.js` | REUSE | Same `bedLinenAlert` already used by the planning card. |
+| `server/src/utils/` | `server/src/utils/pricing.js` | REUSE | Re-price on arrival commit so `complementAmount` reflects the added inComplement items. |
+| `server/src/controllers/` | `server/src/controllers/settingsController.js` + `server/src/models/settingsModel.js` | T | Add `portalCode` to the settings columns; wire the linen-items CRUD (dedicated route) for the Blanchisserie page. |
+| `server/src/routes/` | `server/src/routes/reservations.js`, `server/src/routes/settings.js` (or ~~`linenItems.js`~~) | T | `GET /reservations/:id/sas?mode=arrival|departure`, `POST /reservations/:id/sas/arrival`, `POST /reservations/:id/sas/departure`; `GET/PUT /settings/linen-items`. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `components/` | `components/sas/ReservationSasDialog.js` | C | The stepper shell (Dialog, Quitter, « Ouvrir la fiche », progress); drives the page sequence from the server payload. Mode `arrival` / `departure`. |
-| `components/` | `components/sas/*Page.js` | C | One small component per page: `SasIntroPage`, `SasCautionPage`, `SasOptionsPage`, `SasLinenPage`, `SasLinenItemsPage`, `SasCleaningPage`, `SasRecapPage` (+ departure `SasDepartureCleaningPage`, `SasCautionReturnPage`, `SasDepartureRecapPage`). Kept feature-local under `components/sas/`. |
-| `pages/` | `pages/PlanningPage.js` | T | Card/row click opens the SAS dialog (arrival vs departure) instead of navigating; refresh the planning row after commit. |
-| `components/` | `ReservationCard.js`, `DepartureMiniRow.js` | T | `onOpen` now opens the SAS (handler swap in the parent). |
-| `pages/` | `pages/LinenStockPage.js` | T | Renamed « Blanchisserie »; add the two priced-items editors (bed elements + towels), add/remove/reorder. |
-| `pages/` | `pages/SettingsPage.js` | T | Add a **Code portail** field (general settings). |
-| `App.js` | `App.js` | T | Menu label « Stock blanchisserie » → « Blanchisserie ». |
-| `api.js` | `api.js` | T | `getReservationSas`, `commitArrivalSas`, `commitDepartureSas`, `getLinenItems`, `updateLinenItems`. |
+| `client/src/components/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | C | The stepper shell (Dialog, Quitter, « Ouvrir la fiche », progress); drives the page sequence from the server payload. Mode `arrival` / `departure`. |
+| `client/src/components/` | ~~`components/sas/*Page.js`~~ | C | One small component per page: `SasIntroPage`, `SasCautionPage`, `SasOptionsPage`, `SasLinenPage`, `SasLinenItemsPage`, `SasCleaningPage`, `SasRecapPage` (+ departure `SasDepartureCleaningPage`, `SasCautionReturnPage`, `SasDepartureRecapPage`). Kept feature-local under `client/src/components/sas/`. |
+| `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | Card/row click opens the SAS dialog (arrival vs departure) instead of navigating; refresh the planning row after commit. |
+| `client/src/components/` | `client/src/components/ReservationCard.jsx`, `client/src/components/DepartureMiniRow.jsx` | T | `onOpen` now opens the SAS (handler swap in the parent). |
+| `client/src/pages/` | `client/src/plugins/linen/LinenStockPage.jsx` | T | Renamed « Blanchisserie »; add the two priced-items editors (bed elements + towels), add/remove/reorder. |
+| `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | T | Add a **Code portail** field (general settings). |
+| `client/src/App.jsx` | `client/src/App.jsx` | T | Menu label « Stock blanchisserie » → « Blanchisserie ». |
+| `client/src/api.js` | `client/src/api.js` | T | `getReservationSas`, `commitArrivalSas`, `commitDepartureSas`, `getLinenItems`, `updateLinenItems`. |
 
 **Component reuse declaration:**
 
 | Category | Components | Notes |
 |---|---|---|
 | **Consumed (existing generic)** | `FormDialog` patterns, MUI `Dialog`/`Stepper`/`Chip`, `ConfirmDialog` | Reused. |
-| **Created (new generic-ish)** | `ReservationSasDialog` + per-page components under `components/sas/` | Feature-local; the dialog shell could later be generalised but is kept specific for now. |
+| **Created (new generic-ish)** | `ReservationSasDialog` + per-page components under `client/src/components/sas/` | Feature-local; the dialog shell could later be generalised but is kept specific for now. |
 
 ### 4.3 API contract
 

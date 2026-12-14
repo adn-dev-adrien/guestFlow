@@ -82,17 +82,17 @@ except the delete confirmation now states the impact.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `routes/` | `resources.js` | T | Thin: parse → `resourcesController` → respond. |
-| `routes/` | `resourceBookings.js` | T | Thin: parse → `resourceBookingsController` → respond. |
-| `controllers/` | `resourcesController.js` | C | list / availability / baby-bed-availability / get / create / update / delete(+force) / delete-impact; `400/404/409 RESOURCE_IN_USE`. |
-| `controllers/` | `resourceBookingsController.js` | C | planning-events / occupied-slots / list / get / create / update / delete; `400/404/409`. |
-| `models/` | `resourcesModel.js` | C | `resources` + `resource_properties` + `property_resource_prices` access; parse, applicability (pivot), price/freeMinutes resolution, availability, baby-bed availability, CRUD, delete-impact. Returns API-shaped objects (incl. `propertyIds` array). `create(db)` factory. |
-| `models/` | `resourceBookingsModel.js` | C | `resource_bookings` access: joined reads, slot-conflict count (turnover), `computeBookingTotalPrice`, CRUD. `create(db)` factory. |
-| `utils/` | `resourcePropertyMigration.js` | C | Pure, unit-tested: backfill `resource_properties` from the `propertyIds` JSON, then drop the column; idempotent. |
-| `utils/` | `pricing.js` | T | Resource applicability filter reads `resource_properties` instead of `resource.propertyIds` JSON. |
-| `models/` | `reservationsModel.js` | T | Baby-bed availability reads applicability from the pivot. |
-| `database.js` | `database.js` | T | Create `resource_properties` (+ index); call `migrateResourcePropertiesFromJson`; baby-bed seed/global check uses the pivot; drop `propertyIds` from the `resources` `CREATE TABLE`. |
-| `utils/` | `textFormatters.js` | — | Reused (`sentenceCase`). |
+| `server/src/routes/` | `server/src/routes/resources.js` | T | Thin: parse → `resourcesController` → respond. |
+| `server/src/routes/` | ~~`server/src/routes/resourceBookings.js`~~ | T | Thin: parse → `resourceBookingsController` → respond. |
+| `server/src/controllers/` | `server/src/controllers/resourcesController.js` | C | list / availability / baby-bed-availability / get / create / update / delete(+force) / delete-impact; `400/404/409 RESOURCE_IN_USE`. |
+| `server/src/controllers/` | ~~`server/src/controllers/resourceBookingsController.js`~~ | C | planning-events / occupied-slots / list / get / create / update / delete; `400/404/409`. |
+| `server/src/models/` | `server/src/models/resourcesModel.js` | C | `resources` + `resource_properties` + `property_resource_prices` access; parse, applicability (pivot), price/freeMinutes resolution, availability, baby-bed availability, CRUD, delete-impact. Returns API-shaped objects (incl. `propertyIds` array). `create(db)` factory. |
+| `server/src/models/` | `server/src/plugins/hourly-resources/bookingsModel.js` | C | `resource_bookings` access: joined reads, slot-conflict count (turnover), `computeBookingTotalPrice`, CRUD. `create(db)` factory. |
+| `server/src/utils/` | `server/src/utils/resourcePropertyMigration.js` | C | Pure, unit-tested: backfill `resource_properties` from the `propertyIds` JSON, then drop the column; idempotent. |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | Resource applicability filter reads `resource_properties` instead of `resource.propertyIds` JSON. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Baby-bed availability reads applicability from the pivot. |
+| `server/src/database.js` | `server/src/database.js` | T | Create `resource_properties` (+ index); call `migrateResourcePropertiesFromJson`; baby-bed seed/global check uses the pivot; drop `propertyIds` from the `resources` `CREATE TABLE`. |
+| `server/src/utils/` | `server/src/utils/textFormatters.js` | — | Reused (`sentenceCase`). |
 
 **No new dependency.**
 
@@ -100,10 +100,10 @@ except the delete confirmation now states the impact.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `components/` | `PricedItemsPage.js` | T | Optional `getDeleteImpact(id)` prop: when provided and the item is in use, the delete confirmation states the impact (counts) and deletes with `force`; otherwise the current plain confirm. Options page unaffected (prop omitted). |
-| `pages/` | `ResourcesPage.js` | T | Pass `getDeleteImpact` + a force-capable `deleteItem`; otherwise unchanged (still renders `propertyIds` array). |
-| `services/` | `api.js` | T | `getResourceDeleteImpact(id)`; `deleteResource(id, { force })`. |
-| `pages/` | `ResourcePlanningPage.js` | — | Unchanged (layout math only). |
+| `client/src/components/` | ~~`client/src/components/PricedItemsPage.jsx`~~ | T | Optional `getDeleteImpact(id)` prop: when provided and the item is in use, the delete confirmation states the impact (counts) and deletes with `force`; otherwise the current plain confirm. Options page unaffected (prop omitted). |
+| `client/src/pages/` | `client/src/pages/ResourcesPage.jsx` | T | Pass `getDeleteImpact` + a force-capable `deleteItem`; otherwise unchanged (still renders `propertyIds` array). |
+| `services/` | `client/src/api.js` | T | `getResourceDeleteImpact(id)`; `deleteResource(id, { force })`. |
+| `client/src/pages/` | `client/src/plugins/hourly-resources/ResourcePlanningPage.jsx` | — | Unchanged (layout math only). |
 
 **Component reuse declaration:**
 

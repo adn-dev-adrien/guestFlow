@@ -112,23 +112,23 @@ prices the resource charges exactly that.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/hourly-resources/` | `hourlyPricing.js` | T | `normalizeConfig` takes `dayNextRate` / `eveningNextRate` (fallback to the rank-1 rate); `priceMinutes` and `bandsOf` pick the rate by rank; the percent code is removed |
-| `plugins/hourly-resources/` | `bookingPricing.js` | T | `rateGridOf` returns the four rates of the audience; callers pass them through |
-| `plugins/hourly-resources/` | `pricing.js`, `scheduler.js`, `schedulingModel.js`, `sessionQuote.js` | T | Build their engine config from `rateGridOf` instead of reading `price` / `hourlyEveningRate` directly |
-| `plugins/hourly-resources/` | `catalogueLines.js` | T | « puis X €/h » in the tariff description (rule 6) |
-| `plugins/hourly-resources/` | `migrations.js` | T | Four columns, nullable; the percent-table conversion of rule 7 |
-| `plugins/gift-vouchers/` | `controllers/campaignsController.js` | T | Serves the catalogue as the family reads it: the `degressiveText` sentence is gone, each session mode carries `followingRateCents` and `followingText` |
-| `models/` | `resourcesModel.js` | T | Reads/writes the four columns |
-| `controllers/` | `resourcesController.js` | T | Validation of rule 5; drops the percent-table validation |
-| `database.js` / `schema.sql` | | T | Column declarations for a fresh database |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/hourlyPricing.js` | T | `normalizeConfig` takes `dayNextRate` / `eveningNextRate` (fallback to the rank-1 rate); `priceMinutes` and `bandsOf` pick the rate by rank; the percent code is removed |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/bookingPricing.js` | T | `rateGridOf` returns the four rates of the audience; callers pass them through |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/pricing.js`, `server/src/plugins/hourly-resources/scheduler.js`, `server/src/plugins/hourly-resources/schedulingModel.js`, `server/src/plugins/hourly-resources/sessionQuote.js` | T | Build their engine config from `rateGridOf` instead of reading `price` / `hourlyEveningRate` directly |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/catalogueLines.js` | T | « puis X €/h » in the tariff description (rule 6) |
+| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/migrations.js` | T | Four columns, nullable; the percent-table conversion of rule 7 |
+| `server/src/plugins/gift-vouchers/` | `server/src/plugins/gift-vouchers/controllers/campaignsController.js` | T | Serves the catalogue as the family reads it: the `degressiveText` sentence is gone, each session mode carries `followingRateCents` and `followingText` |
+| `server/src/models/` | `server/src/models/resourcesModel.js` | T | Reads/writes the four columns |
+| `server/src/controllers/` | `server/src/controllers/resourcesController.js` | T | Validation of rule 5; drops the percent-table validation |
+| `server/src/database.js` / `server/src/schema.sql` | | T | Column declarations for a fresh database |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/hourly-resources/` | `HourlyResourceFields.jsx` | T | The rates become a 2 × 2 grid per audience (rows day/evening, columns « 1re heure » / « Heures suivantes ») |
-| `plugins/hourly-resources/` | `DegressiveTiersEditor.jsx` | removed | Replaced by the grid |
-| `pages/options/` | `resourceForm.js` | T | Draft fields; the server's refusal sentence under the field |
+| `client/src/plugins/hourly-resources/` | `client/src/plugins/hourly-resources/HourlyResourceFields.jsx` | T | The rates become a 2 × 2 grid per audience (rows day/evening, columns « 1re heure » / « Heures suivantes ») |
+| `client/src/plugins/hourly-resources/` | ~~`client/src/plugins/hourly-resources/DegressiveTiersEditor.jsx`~~ | removed | Replaced by the grid |
+| `client/src/pages/options/` | `client/src/pages/options/resourceForm.js` | T | Draft fields; the server's refusal sentence under the field |
 
 No new generic component: the grid is specific to banded hourly resources. The client computes
 nothing; every price comes from the engine.

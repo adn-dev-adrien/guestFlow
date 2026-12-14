@@ -99,13 +99,13 @@ Those may already be in an export sent to the accountant.
 
 | Layer | File | New / Touched | Responsibility |
 |---|---|---|---|
-| migrations | `migrations.js` | T | `gift_vouchers_deleted_v1`: `ALTER TABLE gift_vouchers ADD COLUMN deletedAt TEXT` and `deletedBy TEXT`, both null for every existing row |
-| rules | `voucherRules.js` | T | `FINISHED_STATES` and `isFinished(state)` (rule 9); `deleteRefusal({ state, refunds })` → null or the refusal code (rules 1–2) |
-| models | `models/vouchersModel.js` | T | `setDeleted(id, at, by)` (only a cancelled, not yet deleted row); `listAll` skips deleted rows. `find` still returns them — the books, the documents, the redemption and the public check all read through it — and the operator's own `find` (admin controller) answers `VOUCHER_NOT_FOUND` for a deleted row. `issuedBetween` and the refunds' `openedBetween` keep reading them |
-| controllers | `controllers/adminController.js` | T | `remove` (rules 1–5, 8); its `find` refuses a deleted voucher (rule 5); `list` reads `finished` (rules 10, 12) and returns `finishedCount`; `detail` returns `canDelete` and `deleteHint` |
-| routes | `routes/admin.js` | T | `DELETE /api/gift-vouchers/:id` |
+| migrations | `server/src/plugins/gift-vouchers/migrations.js` | T | `gift_vouchers_deleted_v1`: `ALTER TABLE gift_vouchers ADD COLUMN deletedAt TEXT` and `deletedBy TEXT`, both null for every existing row |
+| rules | `server/src/plugins/gift-vouchers/voucherRules.js` | T | `FINISHED_STATES` and `isFinished(state)` (rule 9); `deleteRefusal({ state, refunds })` → null or the refusal code (rules 1–2) |
+| models | `server/src/plugins/gift-vouchers/models/vouchersModel.js` | T | `setDeleted(id, at, by)` (only a cancelled, not yet deleted row); `listAll` skips deleted rows. `find` still returns them — the books, the documents, the redemption and the public check all read through it — and the operator's own `find` (admin controller) answers `VOUCHER_NOT_FOUND` for a deleted row. `issuedBetween` and the refunds' `openedBetween` keep reading them |
+| controllers | `server/src/plugins/gift-vouchers/controllers/adminController.js` | T | `remove` (rules 1–5, 8); its `find` refuses a deleted voucher (rule 5); `list` reads `finished` (rules 10, 12) and returns `finishedCount`; `detail` returns `canDelete` and `deleteHint` |
+| routes | `server/src/plugins/gift-vouchers/routes/admin.js` | T | `DELETE /api/gift-vouchers/:id` |
 
-**Notes:** the deleted rows are filtered in the operator's reads only. `books.js`, `documents.js` and the
+**Notes:** the deleted rows are filtered in the operator's reads only. `server/src/plugins/gift-vouchers/books.js`, `server/src/plugins/gift-vouchers/documents.js` and the
 public check already work on a cancelled voucher and must not change; a test proves the books of a period
 identical before and after a deletion.
 
@@ -113,10 +113,10 @@ identical before and after a deletion.
 
 | Layer | File | New / Touched | Responsibility |
 |---|---|---|---|
-| page | `GiftVouchersPage.jsx` | T | The « Afficher les terminés (n) » switch beside the filters (hidden when a state is chosen), the `finished` query flag, the empty state of rule 15; closes the panel after a deletion |
-| component | `GiftVoucherDetail.jsx` | T | « Supprimer le bon » in place of « Annuler le bon » on a cancelled voucher, disabled with the server's hint; `ConfirmDialog` of rule 3 |
-| service | `giftVouchersApi.js` | T | `remove(id)`; `list({ …, finished })` |
-| texts | `giftVoucherTexts.js` | T | The new French strings |
+| page | `client/src/plugins/gift-vouchers/GiftVouchersPage.jsx` | T | The « Afficher les terminés (n) » switch beside the filters (hidden when a state is chosen), the `finished` query flag, the empty state of rule 15; closes the panel after a deletion |
+| component | `client/src/plugins/gift-vouchers/GiftVoucherDetail.jsx` | T | « Supprimer le bon » in place of « Annuler le bon » on a cancelled voucher, disabled with the server's hint; `ConfirmDialog` of rule 3 |
+| service | `client/src/plugins/gift-vouchers/giftVouchersApi.js` | T | `remove(id)`; `list({ …, finished })` |
+| texts | `client/src/plugins/gift-vouchers/giftVoucherTexts.js` | T | The new French strings |
 
 **Component reuse declaration (mandatory):** consumes `ConfirmDialog`, `EmptyState`, `StatusBadge` from the
 SDK and MUI's `Switch` + `FormControlLabel`; creates no new component (the switch is one line, used once).

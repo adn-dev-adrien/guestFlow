@@ -108,16 +108,16 @@ UX kept simple: **one page, three cards stacked, all fields editable inline**, w
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `routes/settings.js` | T | T | **Thin**: 4 routes wired to controllers. |
-| `routes/googleCalendar.js` | T | T | Adds `POST /test-connection` (thin → controller). Existing routes untouched (Bloc 6). |
-| `controllers/settingsController.js` | C | C | `getSettings`, `updateSettings`, `uploadLogo`, `deleteLogo`. |
-| `controllers/googleCalendarController.js` | C | C | Only `testConnection`. |
-| `models/settingsModel.js` | C | C | `read()`, `upsert(payload)`, `updateLogoPath(path)`. Factory `(db) => {...}` for testability. |
-| `middleware/multerLogoUpload.js` | C | C | Multer config (2 MB, image MIME only). |
-| `utils/settingsValidation.js` | C | C | Pure validators: `validateEmail`, `validateSiret`, `validateTvaIntracom`, `validateIban`, `validateBic`, `validatePrivateKey`, `validateQuoteValidityDays`. Return `null` (valid) or French message. |
-| `utils/settingsResponse.js` | C | C | Pure helpers: `maskEmail`, `fingerprintPrivateKey`, `computeConfigured`, `computeStatusLabel`, `formatUpdatedAtLabel`, `shapeResponse`. |
-| `utils/googleCalendarClient.js` | C | C | `getGoogleCalendarConfig` (reads from `settingsModel`), `getGoogleCalendarClient` (lazy `require('googleapis')`), `testConnection(config, { calendarApi? })` with French error mapping. |
-| `database.js` | T | T | Keeps DDL + migrations + bootstrap. **Removes** `db.getAppSettings` / `db.upsertAppSettings`. |
+| `server/src/routes/settings.js` | T | T | **Thin**: 4 routes wired to controllers. |
+| ~~`server/src/routes/googleCalendar.js`~~ | T | T | Adds `POST /test-connection` (thin → controller). Existing routes untouched (Bloc 6). |
+| `server/src/controllers/settingsController.js` | C | C | `getSettings`, `updateSettings`, `uploadLogo`, `deleteLogo`. |
+| `server/src/plugins/google-calendar/controller.js` | C | C | Only `testConnection`. |
+| `server/src/models/settingsModel.js` | C | C | `read()`, `upsert(payload)`, `updateLogoPath(path)`. Factory `(db) => {...}` for testability. |
+| `server/src/middleware/multerLogoUpload.js` | C | C | Multer config (2 MB, image MIME only). |
+| `server/src/utils/settingsValidation.js` | C | C | Pure validators: `validateEmail`, `validateSiret`, `validateTvaIntracom`, `validateIban`, `validateBic`, `validatePrivateKey`, `validateQuoteValidityDays`. Return `null` (valid) or French message. |
+| `server/src/utils/settingsResponse.js` | C | C | Pure helpers: `maskEmail`, `fingerprintPrivateKey`, `computeConfigured`, `computeStatusLabel`, `formatUpdatedAtLabel`, `shapeResponse`. |
+| `server/src/plugins/google-calendar/client.js` | C | C | `getGoogleCalendarConfig` (reads from `settingsModel`), `getGoogleCalendarClient` (lazy `require('googleapis')`), `testConnection(config, { calendarApi? })` with French error mapping. |
+| `server/src/database.js` | T | T | Keeps DDL + migrations + bootstrap. **Removes** `db.getAppSettings` / `db.upsertAppSettings`. |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -136,17 +136,17 @@ UX kept simple: **one page, three cards stacked, all fields editable inline**, w
 
 | File | Purpose |
 |---|---|
-| `components/LogoUpload.js` | Image upload component with preview + Replace + Delete. Props: `{ value, onUpload, onDelete, maxSizeMb=2, accept='image/*', placeholder='Aucun logo', helperText? }`. Used by Settings; will also serve property photos later. |
-| `hooks/useDirtyFormGuard.js` | Hook encapsulating: dirty detection (deep-equal draft vs saved), `beforeunload` listener, `popstate` listener, integration with the project's existing `window.__guestflowBeforeNavigate`, and a confirm-dialog state. Returns `{ isDirty, guardDialogOpen, openGuard, dismissGuard, confirmLeave }`. Used by Settings; reusable for any future form-heavy page. |
+| `client/src/components/LogoUpload.jsx` | Image upload component with preview + Replace + Delete. Props: `{ value, onUpload, onDelete, maxSizeMb=2, accept='image/*', placeholder='Aucun logo', helperText? }`. Used by Settings; will also serve property photos later. |
+| `client/src/hooks/useDirtyFormGuard.js` | Hook encapsulating: dirty detection (deep-equal draft vs saved), `beforeunload` listener, `popstate` listener, integration with the project's existing `window.__guestflowBeforeNavigate`, and a confirm-dialog state. Returns `{ isDirty, guardDialogOpen, openGuard, dismissGuard, confirmLeave }`. Used by Settings; reusable for any future form-heavy page. |
 
 #### Specific — kept feature-local
 
 | File | Purpose |
 |---|---|
-| `pages/SettingsPage.js` | Slimmed to ~150 LOC. Loads settings, holds the draft, renders the three section components in stack, wires `PageActionBar` Save/Cancel, integrates `useDirtyFormGuard`. |
-| `components/SettingsCompanySection.js` | Card "Informations sur votre activité": `LogoUpload` + 6 identity fields + RIB sub-section (3 fields). Props: `{ values, errors, onChange, onUploadLogo, onDeleteLogo, disabled }`. ~150 LOC. |
-| `components/SettingsQuoteSection.js` | Card "Paramètres des devis": 2 fields. ~50 LOC. |
-| `components/SettingsGoogleCalendarSection.js` | Card "Synchronisation Google Agenda": status caption (server-provided `statusLabel`) + 2 `HelpedTextField` + 1 `MaskedTextField` + "Tester la synchronisation" button + inline result `Alert`. ~150 LOC. |
+| ~~`client/src/pages/SettingsPage.jsx`~~ | Slimmed to ~150 LOC. Loads settings, holds the draft, renders the three section components in stack, wires `PageActionBar` Save/Cancel, integrates `useDirtyFormGuard`. |
+| `client/src/components/SettingsCompanySection.jsx` | Card "Informations sur votre activité": `LogoUpload` + 6 identity fields + RIB sub-section (3 fields). Props: `{ values, errors, onChange, onUploadLogo, onDeleteLogo, disabled }`. ~150 LOC. |
+| `client/src/components/SettingsQuoteSection.jsx` | Card "Paramètres des devis": 2 fields. ~50 LOC. |
+| `client/src/plugins/google-calendar/SettingsGoogleCalendarSection.jsx` | Card "Synchronisation Google Agenda": status caption (server-provided `statusLabel`) + 2 `HelpedTextField` + 1 `MaskedTextField` + "Tester la synchronisation" button + inline result `Alert`. ~150 LOC. |
 
 ### 4.3 API contract
 

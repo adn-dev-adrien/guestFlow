@@ -133,10 +133,10 @@ and refuses a pull request whose last commit carries no green local proof. Actio
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `tests/` | `verify-plan.unit.test.js` | C | `verify`'s pure parts: step plan, E2E jobs and scope (rule 2), refusals (rules 3-4), push decision (rule 5), status description and `ci lite` re-run (rule 6), exit code |
-| `tests/` | `ci-lite-workflow.unit.test.js` | C | `ci-lite.yml` shape (rules 10-11) and the triggers of the other workflows (rules 12-14) |
-| `tests/` | `ci-workflow-hardening.unit.test.js` | T | canary assertion daily → weekly; `spec rules` / `burn-in` job assertions moved to the new test |
-| `tests/` | `prepush-selection.unit.test.js` | T | only if `prepush.mjs`'s exports change |
+| `server/src/tests/` | `server/src/tests/verify-plan.unit.test.js` | C | `verify`'s pure parts: step plan, E2E jobs and scope (rule 2), refusals (rules 3-4), push decision (rule 5), status description and `ci lite` re-run (rule 6), exit code |
+| `server/src/tests/` | `server/src/tests/ci-lite-workflow.unit.test.js` | C | `.github/workflows/ci-lite.yml` shape (rules 10-11) and the triggers of the other workflows (rules 12-14) |
+| `server/src/tests/` | `server/src/tests/ci-workflow-hardening.unit.test.js` | T | canary assertion daily → weekly; `spec rules` / `burn-in` job assertions moved to the new test |
+| `server/src/tests/` | `server/src/tests/prepush-selection.unit.test.js` | T | only if `scripts/prepush.mjs`'s exports change |
 
 No route, controller, model or migration.
 
@@ -155,7 +155,7 @@ None.
 | workflows | `.github/workflows/ci-lite.yml` | C | Rules 10-11 |
 | workflows | `.github/workflows/unit-tests.yml` | T | Rule 12: triggers, `spec-rules` and `burn-in` jobs removed |
 | workflows | `.github/workflows/e2e.yml` | T | Rule 12: triggers, burn-in step removed |
-| workflows | `.github/workflows/node-canary.yml`, `plugin-removal.yml` | T | Rule 13: weekly |
+| workflows | `.github/workflows/node-canary.yml`, `.github/workflows/plugin-removal.yml` | T | Rule 13: weekly |
 | docs | `CLAUDE.md`, `docs/agent/*.md` naming prepush / CI checks | T | Rules 16-17 |
 | specs | `specs/tech/test-suite-overhaul.md` rule 28, `specs/tech/INDEX.md` | T | Rule 17, index line |
 | changelog | `changelog.d/changed--ci-lite-local-proof.md` | C | One bullet |
@@ -163,7 +163,7 @@ None.
 ### 4.4 API contract
 
 GitHub REST only: `POST /repos/{owner}/{repo}/statuses/{sha}` (write, from `verify` with the developer's `gh` token)
-and `GET /repos/{owner}/{repo}/commits/{sha}/status` (read, from `ci-lite.yml` with `GITHUB_TOKEN`,
+and `GET /repos/{owner}/{repo}/commits/{sha}/status` (read, from `.github/workflows/ci-lite.yml` with `GITHUB_TOKEN`,
 `permissions: statuses: read, contents: read`).
 
 ---

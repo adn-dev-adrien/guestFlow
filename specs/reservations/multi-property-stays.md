@@ -167,52 +167,52 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/domain-privatization/` | `migrations.js` | T | `privatizations.mode TEXT NOT NULL DEFAULT 'privatization'` (`'multi'`); `privatization_properties.included` is implied by the row (multi stores chosen rows only) |
-| `plugins/domain-privatization/` | `index.js`, `feeOption.js` | T / C | Install hook: create the « Forfait privatisation » option, tagged `privatization_fee`, idempotent (rule 13) |
-| `plugins/domain-privatization/` | `pricing.js` | T | Mode-aware composer: multi prices each chosen property for its placed people; privatization keeps `maxGuests`; per-property option lines (rules 15–18) priced from each property's catalogue |
-| `plugins/domain-privatization/` | `placement.js`, `placementView.js` | T | Multi placement inside the chosen set, the « personne n'y dort » refusal, the multi suggestion (no extra bed), tiles with each property's bed inventory, the strip's `bedInventory` (rule 5) |
-| `plugins/domain-privatization/` | `placement.js` | T | Rule 32: `cotsQualify` / `cotBound` / `cotsOf` (typed number, else one per baby placed), the `properties.<id>.babyBeds` refusal in `check`, `reconcileCots` (keep, lower with a note, drop, reset) |
-| `plugins/domain-privatization/` | `placementView.js` | T | Rule 32: the counter's `cots` `{ value, max, typed, price, helper }` (`cotsOf`, exported) — its bound and texts are the server's; it rides each option group's `beds` (composed-stay-shared-options rule 16), no longer the tile |
-| `plugins/domain-privatization/` | `privatizationController.js` | T | `POST /placement` takes each row's `babyBeds` and `resetBabyBeds`, answers the reconciled `babyBeds` and `babyBedsNote` per placed row (rule 32) |
-| `plugins/domain-privatization/` | `privatizationModel.js`, `migrations.js` (`baby_beds_v1`) | T | `privatization_properties.babyBeds INTEGER NULL`: written by `replace`, copied by `carry` (conversion), read by `stored` |
-| `plugins/domain-privatization/` | `pricing.js`, `save.js` | T | Rule 32: rows carry the typed cots and the property's cot price; `optionProperties[].babyBeds` drives the cot line; `reservations.babyBeds` is the sum; the fiche block returns `babyBeds` only when typed |
-| `plugins/domain-privatization/` | `holds.js`, `conversion.js` | T | Multi holds = chosen properties only, no resource holds; conversion judges the chosen set only |
-| `plugins/domain-privatization/` | `save.js` | T | Normalizes mode, the mandatory forfait line (re-added when missing, refused on a multi/one-property fiche), per-property option lines, caution sum (rule 19), lead (rule 22) |
-| `plugins/domain-privatization/` | `display.js` | T | Multi naming (rule 23), « Plusieurs logements » PDF title, EN words |
-| `plugins/domain-privatization/` | `availabilityPreview.js` | C | Per-property availability over the dates for the tiles (rule 7), via the core's `validateAvailability` |
-| `models/pricingInputModel.js`, `utils/pricing/steps/extras.js` | — | T | A composed stay hands the extras step per-property catalogues (sold articles kept per property) and per-property defaults; a line carries `propertyId`; « offered », free units, locked lines and cots are read per (property, option); the mandatory forfait is forced (never offered, one unit); `includedInRate` read per property |
-| `models/pricingInputModel.js`, `utils/pricing/steps/extras.js` | — | T | Rule 32: a property's cot line counts its entry's `babyBeds` (typed, else babies placed); typed cots open that property's gate whatever the stay's total says |
-| `utils/pricing/allowances.js`, `utils/pricing/compose.js` | — | T | `createFreeUnitsLedger({ scope })`: one ledger per property of a composed stay, snapshot keys `<propertyId>:<optionId>` |
-| `utils/composedCleaning.js` | — | C | `cleaningSummaryOf`: the merged « Ménage » of the summary (rule 18), through `isCleaningOption` |
-| `utils/composedIncludedServices.js` | — | C | `carriedIncludedServicesToRestore`: the included-service guard per property (rule 28), used by the reservation and devis updates |
-| `utils/lineInputBounds.js` | — | T | A line is (article, line, property): one article on two properties is not a repeat (rule 29) |
-| `plugins/domain-privatization/` | `settings.js`, `index.js` | T | The internal `feeOptionRecordedAt` setting: the forfait option is created once (rule 13) |
-| `models/reservationsModel.js`, `models/devisModel.js` | — | T | Store `propertyId` on option lines (`reservation_options.propertyId NULL`); merge defaults per property for multi, none for privatization |
-| `utils/propertyDefaultOptions.js` | — | T | `mergePropertyDefaultsIntoPayload` takes a property list and tags lines with `propertyId` |
-| `database.js` | — | T | Migration: `reservation_options.propertyId INTEGER NULL` (existing rows NULL = the fiche's property) |
-| `routes/properties.js`, `controllers/propertiesController.js` | — | T | `GET /api/properties/min-nights` (rule 26) |
-| `utils/pricing/nights.js` | — | T | Export a `minNightsAt(rules, date)` helper used by the endpoint (no behaviour change) |
-| `utils/devisPdf.js` | — | T | Option rows grouped per property on a composed fiche, the « Séjour » group last |
-| `controllers/pluginsController.js`, `models/pluginsModel.js` | — | T | Blocker counts multi fiches (edge case) |
+| `server/src/plugins/domain-privatization/` | `server/src/plugins/domain-privatization/migrations.js` | T | `privatizations.mode TEXT NOT NULL DEFAULT 'privatization'` (`'multi'`); `privatization_properties.included` is implied by the row (multi stores chosen rows only) |
+| `server/src/plugins/domain-privatization/` | `server/src/plugins/domain-privatization/index.js`, `server/src/plugins/domain-privatization/feeOption.js` | T / C | Install hook: create the « Forfait privatisation » option, tagged `privatization_fee`, idempotent (rule 13) |
+| `server/src/plugins/domain-privatization/` | `server/src/plugins/domain-privatization/pricing.js` | T | Mode-aware composer: multi prices each chosen property for its placed people; privatization keeps `maxGuests`; per-property option lines (rules 15–18) priced from each property's catalogue |
+| `server/src/plugins/domain-privatization/` | `server/src/plugins/domain-privatization/placement.js`, `server/src/plugins/domain-privatization/placementView.js` | T | Multi placement inside the chosen set, the « personne n'y dort » refusal, the multi suggestion (no extra bed), tiles with each property's bed inventory, the strip's `bedInventory` (rule 5) |
+| `server/src/plugins/domain-privatization/` | `server/src/plugins/domain-privatization/placement.js` | T | Rule 32: `cotsQualify` / `cotBound` / `cotsOf` (typed number, else one per baby placed), the `properties.<id>.babyBeds` refusal in `check`, `reconcileCots` (keep, lower with a note, drop, reset) |
+| `server/src/plugins/domain-privatization/` | `server/src/plugins/domain-privatization/placementView.js` | T | Rule 32: the counter's `cots` `{ value, max, typed, price, helper }` (`cotsOf`, exported) — its bound and texts are the server's; it rides each option group's `beds` (composed-stay-shared-options rule 16), no longer the tile |
+| `server/src/plugins/domain-privatization/` | `server/src/plugins/domain-privatization/privatizationController.js` | T | `POST /placement` takes each row's `babyBeds` and `resetBabyBeds`, answers the reconciled `babyBeds` and `babyBedsNote` per placed row (rule 32) |
+| `server/src/plugins/domain-privatization/` | `server/src/plugins/domain-privatization/privatizationModel.js`, `server/src/plugins/domain-privatization/migrations.js` (`baby_beds_v1`) | T | `privatization_properties.babyBeds INTEGER NULL`: written by `replace`, copied by `carry` (conversion), read by `stored` |
+| `server/src/plugins/domain-privatization/` | `server/src/plugins/domain-privatization/pricing.js`, `server/src/plugins/domain-privatization/save.js` | T | Rule 32: rows carry the typed cots and the property's cot price; `optionProperties[].babyBeds` drives the cot line; `reservations.babyBeds` is the sum; the fiche block returns `babyBeds` only when typed |
+| `server/src/plugins/domain-privatization/` | `server/src/plugins/domain-privatization/holds.js`, `server/src/plugins/domain-privatization/conversion.js` | T | Multi holds = chosen properties only, no resource holds; conversion judges the chosen set only |
+| `server/src/plugins/domain-privatization/` | `server/src/plugins/domain-privatization/save.js` | T | Normalizes mode, the mandatory forfait line (re-added when missing, refused on a multi/one-property fiche), per-property option lines, caution sum (rule 19), lead (rule 22) |
+| `server/src/plugins/domain-privatization/` | `server/src/plugins/domain-privatization/display.js` | T | Multi naming (rule 23), « Plusieurs logements » PDF title, EN words |
+| `server/src/plugins/domain-privatization/` | `server/src/plugins/domain-privatization/availabilityPreview.js` | C | Per-property availability over the dates for the tiles (rule 7), via the core's `validateAvailability` |
+| `server/src/models/pricingInputModel.js`, `server/src/utils/pricing/steps/extras.js` | — | T | A composed stay hands the extras step per-property catalogues (sold articles kept per property) and per-property defaults; a line carries `propertyId`; « offered », free units, locked lines and cots are read per (property, option); the mandatory forfait is forced (never offered, one unit); `includedInRate` read per property |
+| `server/src/models/pricingInputModel.js`, `server/src/utils/pricing/steps/extras.js` | — | T | Rule 32: a property's cot line counts its entry's `babyBeds` (typed, else babies placed); typed cots open that property's gate whatever the stay's total says |
+| `server/src/utils/pricing/allowances.js`, `server/src/utils/pricing/compose.js` | — | T | `createFreeUnitsLedger({ scope })`: one ledger per property of a composed stay, snapshot keys `<propertyId>:<optionId>` |
+| `server/src/utils/composedCleaning.js` | — | C | `cleaningSummaryOf`: the merged « Ménage » of the summary (rule 18), through `isCleaningOption` |
+| `server/src/utils/composedIncludedServices.js` | — | C | `carriedIncludedServicesToRestore`: the included-service guard per property (rule 28), used by the reservation and devis updates |
+| `server/src/utils/lineInputBounds.js` | — | T | A line is (article, line, property): one article on two properties is not a repeat (rule 29) |
+| `server/src/plugins/domain-privatization/` | `server/src/plugins/domain-privatization/settings.js`, `server/src/plugins/domain-privatization/index.js` | T | The internal `feeOptionRecordedAt` setting: the forfait option is created once (rule 13) |
+| `server/src/models/reservationsModel.js`, `server/src/models/devisModel.js` | — | T | Store `propertyId` on option lines (`reservation_options.propertyId NULL`); merge defaults per property for multi, none for privatization |
+| `server/src/utils/propertyDefaultOptions.js` | — | T | `mergePropertyDefaultsIntoPayload` takes a property list and tags lines with `propertyId` |
+| `server/src/database.js` | — | T | Migration: `reservation_options.propertyId INTEGER NULL` (existing rows NULL = the fiche's property) |
+| `server/src/routes/properties.js`, `server/src/controllers/propertiesController.js` | — | T | `GET /api/properties/min-nights` (rule 26) |
+| `server/src/utils/pricing/nights.js` | — | T | Export a `minNightsAt(rules, date)` helper used by the endpoint (no behaviour change) |
+| `server/src/utils/devisPdf.js` | — | T | Option rows grouped per property on a composed fiche, the « Séjour » group last |
+| `server/src/controllers/pluginsController.js`, `server/src/models/pluginsModel.js` | — | T | Blocker counts multi fiches (edge case) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/reservation/StaySection.jsx` | — | T | « Logement » list gains the plugin's entries (from a new `reservation.propertyChoices` slot); helper line of rule 24 |
-| `pages/ReservationPage.jsx` | — | T | Renders `reservation.compositionCard` right after `StaySection`; hides the Plateforme card and the linen bed inputs on a composed fiche; arrival → departure rule 24 via the endpoint; a new devis opens on today (rule 34); an arrival past the departure keeps the nights (rule 35); syncs `selectedProp` to the server's lead |
-| `components/reservation/ExtrasSection.jsx`, `OptionRow.jsx` | — | T | Groups per property when the quote carries `composition.optionGroups`; « Séjour » group; bed inputs hidden when composed; a line the quote marks `mandatory` shows its switch locked on with « Obligatoire » and no « Offrir » (rule 13) |
-| `components/PricingSummary.jsx` | — | T | One « Ménage » line rendered from the server's `composedCleaning`; option lines suffixed with their property on a composed fiche; « Offrir » acts on one (property, option) line |
-| `hooks/useComposedWelcomePack.js`, `utils/welcomePackApply.js` | — | T / C | The multi welcome pack, one request per property; pack lines are keyed by (property, option) |
-| `hooks/useComposedOptionDefaults.js`, `utils/ficheQuoteBody.js`, `utils/applyQuoteToForm.js`, `utils/bookingFormHydration.js` | — | T | A composed line carries its own `offered` (defaults, quote body, quote echo, hydration); the page-wide offered set is for a one-property fiche |
-| `services/api.js` | — | T | `getMinNights(arrival, propertyIds)` |
-| `plugins/domain-privatization/index.js` | — | T | Contributes `reservation.propertyChoices` and `reservation.compositionCard`; drops `devis.actions` and `reservation.cards` |
-| `plugins/domain-privatization/PrivatizationCard.jsx` | — | T | Becomes `CompositionCard.jsx`: both modes, checkbox tiles in multi, no `BedStrip` |
-| `plugins/domain-privatization/CompositionCard.jsx` | — | T | Rule 32: the typed cots ride the draft row `babyBeds` and re-place the party; the « Ramené à N » note is written on the row (`babyBedsNote`); `resetBeds` on « Répartir automatiquement ». The counter itself moved to the property's card (`OptionRow.jsx`, composed-stay-shared-options rule 16) |
-| `plugins/domain-privatization/CompositionCard.jsx`, `useCompositionPreview.js` | — | T | Rule 33: the preview is held (`hold`) while a re-placement is scheduled or in flight; the steppers carry `keepInPlace` |
-| `components/QuantityField.jsx` | — | T | Rule 33: generic `keepInPlace` prop — after a commit the field keeps its place on screen |
-| `hooks/useKeepInPlace.js` | — | C | Rule 33: generic hook — scrolls the page by the distance an element moved until the layout is quiet; the operator's scroll ends it |
-| `plugins/domain-privatization/BedStrip.jsx`, `NewPrivatizationButton.jsx` | — | D | Deleted |
+| `client/src/components/reservation/StaySection.jsx` | — | T | « Logement » list gains the plugin's entries (from a new `reservation.propertyChoices` slot); helper line of rule 24 |
+| `client/src/pages/ReservationPage.jsx` | — | T | Renders `reservation.compositionCard` right after `StaySection`; hides the Plateforme card and the linen bed inputs on a composed fiche; arrival → departure rule 24 via the endpoint; a new devis opens on today (rule 34); an arrival past the departure keeps the nights (rule 35); syncs `selectedProp` to the server's lead |
+| `client/src/components/reservation/ExtrasSection.jsx`, `client/src/components/reservation/OptionRow.jsx` | — | T | Groups per property when the quote carries `composition.optionGroups`; « Séjour » group; bed inputs hidden when composed; a line the quote marks `mandatory` shows its switch locked on with « Obligatoire » and no « Offrir » (rule 13) |
+| `client/src/components/PricingSummary.jsx` | — | T | One « Ménage » line rendered from the server's `composedCleaning`; option lines suffixed with their property on a composed fiche; « Offrir » acts on one (property, option) line |
+| `client/src/hooks/useComposedWelcomePack.js`, `client/src/utils/welcomePackApply.js` | — | T / C | The multi welcome pack, one request per property; pack lines are keyed by (property, option) |
+| `client/src/hooks/useComposedOptionDefaults.js`, `client/src/utils/ficheQuoteBody.js`, `client/src/utils/applyQuoteToForm.js`, `client/src/utils/bookingFormHydration.js` | — | T | A composed line carries its own `offered` (defaults, quote body, quote echo, hydration); the page-wide offered set is for a one-property fiche |
+| `client/src/api.js` | — | T | `getMinNights(arrival, propertyIds)` |
+| `client/src/plugins/domain-privatization/index.js` | — | T | Contributes `reservation.propertyChoices` and `reservation.compositionCard`; drops `devis.actions` and `reservation.cards` |
+| `client/src/plugins/domain-privatization/CompositionCard.jsx` | — | T | Becomes `client/src/plugins/domain-privatization/CompositionCard.jsx`: both modes, checkbox tiles in multi, no `BedStrip` |
+| `client/src/plugins/domain-privatization/CompositionCard.jsx` | — | T | Rule 32: the typed cots ride the draft row `babyBeds` and re-place the party; the « Ramené à N » note is written on the row (`babyBedsNote`); `resetBeds` on « Répartir automatiquement ». The counter itself moved to the property's card (`client/src/components/reservation/OptionRow.jsx`, composed-stay-shared-options rule 16) |
+| `client/src/plugins/domain-privatization/CompositionCard.jsx`, `client/src/plugins/domain-privatization/useCompositionPreview.js` | — | T | Rule 33: the preview is held (`hold`) while a re-placement is scheduled or in flight; the steppers carry `keepInPlace` |
+| `client/src/components/QuantityField.jsx` | — | T | Rule 33: generic `keepInPlace` prop — after a commit the field keeps its place on screen |
+| `client/src/hooks/useKeepInPlace.js` | — | C | Rule 33: generic hook — scrolls the page by the distance an element moved until the layout is quiet; the operator's scroll ends it |
+| ~~`client/src/plugins/domain-privatization/BedStrip.jsx`~~, ~~`client/src/plugins/domain-privatization/NewPrivatizationButton.jsx`~~ | — | D | Deleted |
 
 **Component reuse:** consumes `QuantityField`, `ArithmeticTextField`, `StatusBadge`, `AttentionCard`, `DateField`, existing `OptionRow`. No new generic component. `CompositionCard` is plugin-specific.
 

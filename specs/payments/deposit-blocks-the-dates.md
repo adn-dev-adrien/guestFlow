@@ -317,32 +317,32 @@ booking is settled by the platform and carries no such promise.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `paymentSchedule.js` | T | New pure `isLastMinuteStay({ bookingDate, startDate, balanceDaysBefore })` (rule 4, threshold inclusive); `resolveBalanceDueDate` gains a caller-set `dueOnValidUntil` flag (rule 7) — the caller decides, because only it knows the channel. |
-| `utils/` | `pricing.js` | T | The switch itself: one branch in the direct deposit chain, placed after the override branch (rule 6). |
-| `utils/` | `devisPdf.js` | T | Payment block: mention under the acompte, « Paiement intégral » line + mention when there is no acompte, both gated on `isDirectChannel(full.platform)`. Row drawing factored into one geometry (label-relative amount column, rule 9); the direct/full decision extracted as the pure `__resolvePaymentBlock` for testing. |
-| `utils/` | `devisPdfLabels.js` | T | 3 new keys × FR/EN: `depositSecuresDates`, `fullPaymentLabel`, `fullPaymentSecuresDates`. |
-| `utils/` | `paymentRequestService.js` | T | `REQUEST_TEMPLATES.full = 'full_request'`; new pure `resolveRequestType(row, requested)` (rule 10). |
-| `utils/` | `defaultEmailTemplatesRegistry.js` | T | `full_request` FR/EN + its two key lists (`EVENT_TRIGGERED_STABLE_KEYS`, `PAYMENT_STABLE_KEYS`). |
-| `controllers/` | `paymentsController.js` | T | Stops assuming `deposit` when the request names no type; injects `{{paymentAmount}}` from the link into the email context. Rule 18: `resolveAmountCents('full')` = acompte + solde, `resolveVatComponents('full')` splits the tax like the solde. |
-| `utils/` | `ledgerLinks.js`, `storedLinkComponents.js`, `devisQuote.js` | T | Rule 18: the `full` amount (stale-link check, reservation basket, public full payment) = stored acompte + solde. |
-| `utils/` | `paymentPollRunner.js` | T | Rule 18: a paid `full` link on a reservation records the acompte too when there is one; the amount-changed check reads acompte + solde. |
-| `utils/` | `emailContextBuilder.js` | T | New `{{paymentAmount}}` variable, overridden per-send by the sender (rule 13). |
-| `models/` | `devisModel.js` | T | `resolvePaymentSchedule` mirrors rule 7 for a stored deposit-less **direct** devis (the enriched fiche and the PDF must not disagree with the engine). |
-| `utils/` | `paymentSchedule.js` | T | Rule 19: pure `owesSinglePaymentByValidity({ startDate, validUntil, balanceDaysBefore })` (the D23 condition) and `devisPromiseDueDate` (the converted single payment's deadline, never before the booking day). |
-| `utils/` | `pricing.js` | T | Rule 19: the devis branch at the head of the deposit chain; the converted reservation keeps the devis's single payment (`devisPromise`) next to the last-minute switch. |
-| `utils/` | `reservationQuoteContext.js` | T | Rule 19: `scheduleQuoteInputs` prices a new devis as a devis (`newDevis`) and hands a reservation its devis's `{ startDate, validUntil }`. |
-| `utils/` | `directQuote.js` | T | Rule 19: the site's quote is the devis its request creates (`kind: 'devis'` + the validity it will store). |
-| `controllers/` | `reservationsController.js` | T | Rule 19: `calculate-price` reads `kind: 'devis'` (no id) as a new devis and answers its `validUntil`. |
-| `models/` | `devisModel.js` | T | Rule 19: `resolvePaymentSchedule` reads a window devis as one payment; `convertToReservation` and `convertFromReservation` store that schedule. |
-| `models/` | `devisModel.js` | T | Rule 20: `restoreSinglePayments({ propertyId? })` re-stores an open window devis whose columns hold an acompte and withdraws its stale links; `scheduleReadOf` is the one read it and `findById` share; a conversion by a paid acompte link keeps a stored acompte. |
-| `models/` | `propertiesModel.js` | T | Rule 20: a logement save re-stores that logement's open devis. |
-| `utils/` | `paymentPollRunner.js` | T | Rule 20: the paid-link conversion names the link type (`paidLinkType`). |
-| `index.js` | — | T | Rule 20: the re-store at every boot, before the server listens (skipped with `SKIP_MIGRATIONS=true`). |
-| `models/` | `devisModel.js` | T | Rules 21 and 23: `removeRefusal` refuses a converted devis while its stay exists (409 `DEVIS_HOLDS_PROMISE`), unless that stay is cancelled. |
-| `utils/` | `paymentSchedule.js`, `pricing.js` | T | Rule 26: `devisPromiseHeld({ devisPromise, balanceDaysBefore })` (direct devis + `devisPromisesOnePayment`) is the one condition of the engine's `keepsDevisPromise` and of `devisModel.removeRefusal`, both fed the delay of the stay's logement. |
-| `routes/` | — | — | (none — the endpoint keeps its shape) |
-| `database.js` | — | — | (none — no schema change; the email template arrives through the existing boot seed) |
-| `scheduledTasks.js` | — | — | (none) |
+| `server/src/utils/` | `server/src/utils/paymentSchedule.js` | T | New pure `isLastMinuteStay({ bookingDate, startDate, balanceDaysBefore })` (rule 4, threshold inclusive); `resolveBalanceDueDate` gains a caller-set `dueOnValidUntil` flag (rule 7) — the caller decides, because only it knows the channel. |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | The switch itself: one branch in the direct deposit chain, placed after the override branch (rule 6). |
+| `server/src/utils/` | `server/src/utils/devisPdf.js` | T | Payment block: mention under the acompte, « Paiement intégral » line + mention when there is no acompte, both gated on `isDirectChannel(full.platform)`. Row drawing factored into one geometry (label-relative amount column, rule 9); the direct/full decision extracted as the pure `__resolvePaymentBlock` for testing. |
+| `server/src/utils/` | `server/src/utils/devisPdfLabels.js` | T | 3 new keys × FR/EN: `depositSecuresDates`, `fullPaymentLabel`, `fullPaymentSecuresDates`. |
+| `server/src/utils/` | `server/src/utils/paymentRequestService.js` | T | `REQUEST_TEMPLATES.full = 'full_request'`; new pure `resolveRequestType(row, requested)` (rule 10). |
+| `server/src/utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js` | T | `full_request` FR/EN + its two key lists (`EVENT_TRIGGERED_STABLE_KEYS`, `PAYMENT_STABLE_KEYS`). |
+| `server/src/controllers/` | `server/src/controllers/paymentsController.js` | T | Stops assuming `deposit` when the request names no type; injects `{{paymentAmount}}` from the link into the email context. Rule 18: `resolveAmountCents('full')` = acompte + solde, `resolveVatComponents('full')` splits the tax like the solde. |
+| `server/src/utils/` | `server/src/utils/ledgerLinks.js`, `server/src/utils/storedLinkComponents.js`, `server/src/utils/devisQuote.js` | T | Rule 18: the `full` amount (stale-link check, reservation basket, public full payment) = stored acompte + solde. |
+| `server/src/utils/` | `server/src/utils/paymentPollRunner.js` | T | Rule 18: a paid `full` link on a reservation records the acompte too when there is one; the amount-changed check reads acompte + solde. |
+| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | New `{{paymentAmount}}` variable, overridden per-send by the sender (rule 13). |
+| `server/src/models/` | `server/src/models/devisModel.js` | T | `resolvePaymentSchedule` mirrors rule 7 for a stored deposit-less **direct** devis (the enriched fiche and the PDF must not disagree with the engine). |
+| `server/src/utils/` | `server/src/utils/paymentSchedule.js` | T | Rule 19: pure `owesSinglePaymentByValidity({ startDate, validUntil, balanceDaysBefore })` (the D23 condition) and `devisPromiseDueDate` (the converted single payment's deadline, never before the booking day). |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | Rule 19: the devis branch at the head of the deposit chain; the converted reservation keeps the devis's single payment (`devisPromise`) next to the last-minute switch. |
+| `server/src/utils/` | `server/src/utils/reservationQuoteContext.js` | T | Rule 19: `scheduleQuoteInputs` prices a new devis as a devis (`newDevis`) and hands a reservation its devis's `{ startDate, validUntil }`. |
+| `server/src/utils/` | `server/src/utils/directQuote.js` | T | Rule 19: the site's quote is the devis its request creates (`kind: 'devis'` + the validity it will store). |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Rule 19: `calculate-price` reads `kind: 'devis'` (no id) as a new devis and answers its `validUntil`. |
+| `server/src/models/` | `server/src/models/devisModel.js` | T | Rule 19: `resolvePaymentSchedule` reads a window devis as one payment; `convertToReservation` and `convertFromReservation` store that schedule. |
+| `server/src/models/` | `server/src/models/devisModel.js` | T | Rule 20: `restoreSinglePayments({ propertyId? })` re-stores an open window devis whose columns hold an acompte and withdraws its stale links; `scheduleReadOf` is the one read it and `findById` share; a conversion by a paid acompte link keeps a stored acompte. |
+| `server/src/models/` | `server/src/models/propertiesModel.js` | T | Rule 20: a logement save re-stores that logement's open devis. |
+| `server/src/utils/` | `server/src/utils/paymentPollRunner.js` | T | Rule 20: the paid-link conversion names the link type (`paidLinkType`). |
+| `server/src/index.js` | — | T | Rule 20: the re-store at every boot, before the server listens (skipped with `SKIP_MIGRATIONS=true`). |
+| `server/src/models/` | `server/src/models/devisModel.js` | T | Rules 21 and 23: `removeRefusal` refuses a converted devis while its stay exists (409 `DEVIS_HOLDS_PROMISE`), unless that stay is cancelled. |
+| `server/src/utils/` | `server/src/utils/paymentSchedule.js`, `server/src/utils/pricing.js` | T | Rule 26: `devisPromiseHeld({ devisPromise, balanceDaysBefore })` (direct devis + `devisPromisesOnePayment`) is the one condition of the engine's `keepsDevisPromise` and of `devisModel.removeRefusal`, both fed the delay of the stay's logement. |
+| `server/src/routes/` | — | — | (none — the endpoint keeps its shape) |
+| `server/src/database.js` | — | — | (none — no schema change; the email template arrives through the existing boot seed) |
+| `server/src/scheduledTasks.js` | — | — | (none) |
 
 **Notes:** `isLastMinuteStay` and `resolveRequestType` are pure and unit-tested; no new dependency.
 
@@ -350,10 +350,10 @@ booking is settled by the platform and carries no such promise.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `ReservationPage.jsx` | T | Action renamed « Envoyer la demande de paiement »; the confirm/success copy uses what the server reports; no `type` sent. |
-| `services/` | `api.js` | T | `sendPaymentRequestEmail(id)` stops hardcoding `type: 'deposit'`. |
-| `pages/` | `ReservationPage.jsx` | T | Rule 19: every live quote of a devis not saved yet carries `kind: 'devis'`. |
-| `components/`, `hooks/`, `utils/`, `constants/`, `styles/` | — | — | (none) |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Action renamed « Envoyer la demande de paiement »; the confirm/success copy uses what the server reports; no `type` sent. |
+| `services/` | `client/src/api.js` | T | `sendPaymentRequestEmail(id)` stops hardcoding `type: 'deposit'`. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Rule 19: every live quote of a devis not saved yet carries `kind: 'devis'`. |
+| `client/src/components/`, `client/src/hooks/`, `client/src/utils/`, `client/src/constants/`, `styles/` | — | — | (none) |
 
 **Component reuse declaration:**
 

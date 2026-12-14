@@ -178,25 +178,25 @@ saved keeps exactly the price it was sold at.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | — | — | (none — no new endpoint) |
-| `controllers/` | `reservationsController.js` | T | Passes `babyBeds` + `bookingId` to the engine in `calculatePrice` / `create` / `update` |
-| `controllers/` | `reservationsController.js` | T | 2026-10-27 (rule 19) — `create` writes the engine's option lines even when the payload ticked none. |
-| `controllers/` | `public/publicQuoteController.js` | T | Passes the already-validated `babyBeds` to the engine, and strips engine-managed auto-options from the visitor's `options` (rule 18bis) |
-| `controllers/` | `paymentsController.js` | T | `runDevisEngineQuote`: passes `babyBeds` + `bookingId` so a payment link never drops the line |
-| `models/` | `devisModel.js` | T | Passes `babyBeds` (`body ?? existing`) + `bookingId` (the devis on update) |
-| `models/` | `propertiesModel.js` | — | (none — the seed re-links on every boot, so a logement created later is covered without a hook) |
-| `middleware/` | — | — | (none) |
-| `utils/` | `babyBedSupplement.js` | C | The whole rule, pure + testable: `findBabyBedOption` / `isBabyBedOption`, `normalizeBabyBedCount`, `buildBabyBedSupplementLine({ option, babyBeds, unitPrice })` (rules 3-5, 15), `isBabyBedSupplementGrandfathered(db, bookingId, optionId)` + `resolveBillableBabyBeds` (rules 10-14), `isBabyBedFreePlatform` + the `BABY_BED_FREE_PLATFORM` constant (rules 20-21: `resolveBillableBabyBeds` takes the engine's `platform` and returns 0 for Booking unless a cot line is already stored) |
-| `models/` | `pricingInputModel.js` | M | Passes the engine input's `platform` to `resolveBillableBabyBeds`, for the lead property and for each property of a composed stay — the same input feeds the preview and the save, so both give the same verdict (rule 20) |
-| `utils/` | `babyBedSupplementSeed.js` | C | `ensureBabyBedSupplementOption(db)` — the idempotent boot seed (§5) |
-| `utils/` | `pricing.js` | T | Two new inputs (`babyBeds`, `bookingId`); resolves the billable cot count once, then builds the line **inside** the existing auto-option pipeline so it inherits offered / Complément / contribs / locked-snapshot handling with no new branch |
-| `utils/` | `forceItemContribsCapture.js` | T | `buildEngineInput` forwards `babyBeds` + `bookingId` — a contrib capture must reprice identically or the conservation invariant breaks |
-| `models/` | `propertyIcalModel.js` | — | (none — an imported reservation has no cot) |
-| `scheduledTasks.js` | — | — | (none) |
-| `database.js` | `database.js` | T | Runs the seed at boot + exposes it on `db`, beside the catering / insurance seeds |
+| `server/src/routes/` | — | — | (none — no new endpoint) |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Passes `babyBeds` + `bookingId` to the engine in `calculatePrice` / `create` / `update` |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | 2026-10-27 (rule 19) — `create` writes the engine's option lines even when the payload ticked none. |
+| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Passes the already-validated `babyBeds` to the engine, and strips engine-managed auto-options from the visitor's `options` (rule 18bis) |
+| `server/src/controllers/` | `server/src/controllers/paymentsController.js` | T | `runDevisEngineQuote`: passes `babyBeds` + `bookingId` so a payment link never drops the line |
+| `server/src/models/` | `server/src/models/devisModel.js` | T | Passes `babyBeds` (`body ?? existing`) + `bookingId` (the devis on update) |
+| `server/src/models/` | `server/src/models/propertiesModel.js` | — | (none — the seed re-links on every boot, so a logement created later is covered without a hook) |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/utils/` | `server/src/utils/babyBedSupplement.js` | C | The whole rule, pure + testable: `findBabyBedOption` / `isBabyBedOption`, `normalizeBabyBedCount`, `buildBabyBedSupplementLine({ option, babyBeds, unitPrice })` (rules 3-5, 15), `isBabyBedSupplementGrandfathered(db, bookingId, optionId)` + `resolveBillableBabyBeds` (rules 10-14), `isBabyBedFreePlatform` + the `BABY_BED_FREE_PLATFORM` constant (rules 20-21: `resolveBillableBabyBeds` takes the engine's `platform` and returns 0 for Booking unless a cot line is already stored) |
+| `server/src/models/` | `server/src/models/pricingInputModel.js` | M | Passes the engine input's `platform` to `resolveBillableBabyBeds`, for the lead property and for each property of a composed stay — the same input feeds the preview and the save, so both give the same verdict (rule 20) |
+| `server/src/utils/` | `server/src/utils/babyBedSupplementSeed.js` | C | `ensureBabyBedSupplementOption(db)` — the idempotent boot seed (§5) |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | Two new inputs (`babyBeds`, `bookingId`); resolves the billable cot count once, then builds the line **inside** the existing auto-option pipeline so it inherits offered / Complément / contribs / locked-snapshot handling with no new branch |
+| `server/src/utils/` | `server/src/utils/forceItemContribsCapture.js` | T | `buildEngineInput` forwards `babyBeds` + `bookingId` — a contrib capture must reprice identically or the conservation invariant breaks |
+| `server/src/models/` | `server/src/models/propertyIcalModel.js` | — | (none — an imported reservation has no cot) |
+| `server/src/scheduledTasks.js` | — | — | (none) |
+| `server/src/database.js` | `server/src/database.js` | T | Runs the seed at boot + exposes it on `db`, beside the catering / insurance seeds |
 
 **Notes:**
-- `utils/babyBedSupplement.js` is a pure module except `isBabyBedSupplementGrandfathered`, which takes the `db` handle
+- `server/src/utils/babyBedSupplement.js` is a pure module except `isBabyBedSupplementGrandfathered`, which takes the `db` handle
   like the other engine lookups (`getApplicableOptions`, tourist-tax settings).
 - The engine builds the line **inside** the existing `autoOptionLines` pipeline, so `offeredOptionIds`,
   `autoOptionsInComplement`, `forceExtrasToComplement` and the locked-snapshot fallbacks apply with no
@@ -206,15 +206,15 @@ saved keeps exactly the price it was sold at.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `ReservationPage.jsx` | T | Sends `babyBeds` in the pricing request memo (+ dependency array) and in the save-time quote call, so the preview reprices as soon as the counter changes |
-| `components/` | `reservation/GuestsBedsSection.jsx` | T | Helper text under **Lits bébé**: « Dispo restante: N · 5,00 € / lit » (price read from the catalogue option in the form context) |
-| `components/` | `reservation/OptionRow.jsx` | T | Baby-bed caption for the auto row: « 5,00 € par lit bébé, pour le séjour » instead of the early/late « seuil nuit complète » sentence |
-| `components/` | `reservation/ExtrasSection.jsx` | T | Shows the cot row only when the quote carries its line (rule 9bis), in the flat list and inside the categories alike |
-| `components/` | `PricingSummary.jsx` | — | (none — renders « Lit bébé ×2 » through the generic option row) |
-| `hooks/` | — | — | (none) |
-| `utils/` | — | — | (none) |
-| `constants/` | — | — | (none) |
-| `api.js` | — | — | (none — `calculatePrice` forwards the body verbatim) |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Sends `babyBeds` in the pricing request memo (+ dependency array) and in the save-time quote call, so the preview reprices as soon as the counter changes |
+| `client/src/components/` | `client/src/components/reservation/GuestsBedsSection.jsx` | T | Helper text under **Lits bébé**: « Dispo restante: N · 5,00 € / lit » (price read from the catalogue option in the form context) |
+| `client/src/components/` | `client/src/components/reservation/OptionRow.jsx` | T | Baby-bed caption for the auto row: « 5,00 € par lit bébé, pour le séjour » instead of the early/late « seuil nuit complète » sentence |
+| `client/src/components/` | `client/src/components/reservation/ExtrasSection.jsx` | T | Shows the cot row only when the quote carries its line (rule 9bis), in the flat list and inside the categories alike |
+| `client/src/components/` | `client/src/components/PricingSummary.jsx` | — | (none — renders « Lit bébé ×2 » through the generic option row) |
+| `client/src/hooks/` | — | — | (none) |
+| `client/src/utils/` | — | — | (none) |
+| `client/src/constants/` | — | — | (none) |
+| `client/src/api.js` | — | — | (none — `calculatePrice` forwards the body verbatim) |
 
 **Component reuse declaration:**
 
@@ -228,9 +228,9 @@ saved keeps exactly the price it was sold at.
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `blocks/booking/view.js` | T | Hides `baby_bed` from the selectable options (rule 18); renders the cot row's subtitle from the option price served by the API (rule 17) |
-| `includes/class-gf-blocks.php` | T | i18n: `babyBedsSub` becomes the free fallback « Selon disponibilité » + a new `babyBedsSubPriced` pattern « %s par lit, pour le séjour » |
-| `guestflow-booking.php` + `readme.txt` | T | Plugin version 1.5.0 → **1.6.0** (asset cache-busting) + changelog entry |
+| `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T | Hides `baby_bed` from the selectable options (rule 18); renders the cot row's subtitle from the option price served by the API (rule 17) |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | T | i18n: `babyBedsSub` becomes the free fallback « Selon disponibilité » + a new `babyBedsSubPriced` pattern « %s par lit, pour le séjour » |
+| `integrations/wordpress/guestflow-booking/guestflow-booking.php` + `integrations/wordpress/guestflow-booking/readme.txt` | T | Plugin version 1.5.0 → **1.6.0** (asset cache-busting) + changelog entry |
 
 ### 4.4 API contract
 

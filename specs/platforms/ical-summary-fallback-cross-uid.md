@@ -167,7 +167,7 @@ that ship generic summaries.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `models/` | [models/propertyIcalModel.js](server/src/models/propertyIcalModel.js) | T | Adds one prepared statement (`listSameSourceMappingsBySummary`) + step 3.5 in `syncSource`'s per-event loop. ~15 lines of code. Rule 7: skipped when the summary names nobody (`parseGuestName` from `utils/icalParser.js`). |
+| `server/src/models/` | [models/propertyIcalModel.js](server/src/models/propertyIcalModel.js) | T | Adds one prepared statement (`listSameSourceMappingsBySummary`) + step 3.5 in `syncSource`'s per-event loop. ~15 lines of code. Rule 7: skipped when the summary names nobody (`parseGuestName` from `server/src/utils/icalParser.js`). |
 
 No model rename / signature change; no new dependencies; no schema change; no client-side
 work; no controller / route additions; no migration.

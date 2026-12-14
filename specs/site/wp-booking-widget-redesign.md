@@ -169,26 +169,26 @@ One single, professional booking widget on each lodging page: pick the dates on 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `publicProjections.js` | T | `toPublicResource`: add `priceUnitLabel`, `quantityLabel`, `showsSchedulingNote` (true for `per_hour` resources). **2026-09-23**: `freeLabel` on the catalogue, `billedQuantity` + `offeredNote` on the quote line, worded by `hoursLabel` / `resourceFreeLabel` / `resourceOfferedNote` / `offeredAgreement` (rules 21-23) |
-| `utils/` | `pricing.js` | T | Hourly-scheduled resources: under `planningCardAsQuantity` with no sessions, bill the bare quantity as hours (rule 10) |
-| `tests/` | `public-projections.unit.test.js` | T | Resource projection fields (labels + scheduling-note flag, 3 new cases) |
-| `tests/` | `planning-card-public-pricing.unit.test.js` | T | Hourly-resource public pricing (4 new cases: quantity billed, qty 0, sessions precedence, admin unchanged) |
-| `tests/` | `public-resource-free-allowance.unit.test.js` | C | **2026-09-23** — the wording of the free allowance and its agreement (9 cases) |
+| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicResource`: add `priceUnitLabel`, `quantityLabel`, `showsSchedulingNote` (true for `per_hour` resources). **2026-09-23**: `freeLabel` on the catalogue, `billedQuantity` + `offeredNote` on the quote line, worded by `hoursLabel` / `resourceFreeLabel` / `resourceOfferedNote` / `offeredAgreement` (rules 21-23) |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | Hourly-scheduled resources: under `planningCardAsQuantity` with no sessions, bill the bare quantity as hours (rule 10) |
+| `server/src/tests/` | `server/src/plugins/website-booking/tests/public-projections.unit.test.js` | T | Resource projection fields (labels + scheduling-note flag, 3 new cases) |
+| `server/src/tests/` | `server/src/tests/planning-card-public-pricing.unit.test.js` | T | Hourly-resource public pricing (4 new cases: quantity billed, qty 0, sessions precedence, admin unchanged) |
+| `server/src/tests/` | `server/src/plugins/website-booking/tests/public-resource-free-allowance.unit.test.js` | C | **2026-09-23** — the wording of the free allowance and its agreement (9 cases) |
 | routes/controllers | — | — | (none — `/resources`, `/quote`, `/booking-requests` already support resources) |
-| `plugins/website-booking/` | `nextAvailability.js`, `controllers/publicCatalogController.js`, `publicProjections.js` | C/T | **2026-10-19** — `nextAvailableDate` on the availability payload (rule 30) |
-| `plugins/website-booking/tests/` | `public-next-availability.unit.test.js` | C | **2026-10-19** — 10 cases (in window, from today, closed season, none within a year, past window, projection; review: isolated night under a 2-night minimum, the covering season's minimum, Saturday arrivals, a departure-day rule met by a longer stay) |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/nextAvailability.js`, `server/src/plugins/website-booking/controllers/publicCatalogController.js`, `server/src/plugins/website-booking/publicProjections.js` | C/T | **2026-10-19** — `nextAvailableDate` on the availability payload (rule 30) |
+| `server/src/plugins/website-booking/tests/` | `server/src/plugins/website-booking/tests/public-next-availability.unit.test.js` | C | **2026-10-19** — 10 cases (in window, from today, closed season, none within a year, past window, projection; review: isolated night under a 2-night minimum, the covering season's minimum, Saturday arrivals, a departure-day rule met by a longer stay) |
 
 ### 4.2 WordPress plugin (`integrations/wordpress/guestflow-booking/`)
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `includes/class-gf-rest-proxy.php` | T | New cached route `GET /properties/:id/resources` |
-| `includes/class-gf-blocks.php` | T | New i18n strings (calendar hints, steppers, supplements, baby beds). **2026-09-23**: `toBeScheduled` shortened (rule 9) |
-| `blocks/booking/view.js` | T | Embedded availability calendar (range select, ported from the mu-plugin), read-only date displays, time selects, steppers, unified option+resource rows, resources in quote/booking payloads, `babyBeds`. **2026-09-23**: `frDate` in figures (rule 3), `renderCal(hint)` (rules 19-20), free-allowance rendering (rules 21-22). **2026-10-19**: day states + focus kept (rules 29, 31), `nextFreeFrom` / `renderNextFree` / `jumpTo` (rule 30), times row, `setSubmit` + bar (rule 32), summary card (rule 33) |
-| `assets/style.css` | T | Redesigned widget styles (calendar, steppers, rows, summary). **2026-09-23**: `.gf-line-free` (green, so an offer never reads as the amber warning of `.gf-line-note`). **2026-10-19**: hover gated, press feedback, `.gf-past` / `.gf-taken` / legend / `.gf-cal-next`, month slide, `.gf-bar`, wide grid + sticky summary card (rules 29–33) |
-| `blocks/calendar/view.js` | T | **2026-10-19**: `.gf-past` for past days (rule 31) |
-| `server/src/plugins/sdk/` | `index.js`, `coreModules.json`, `version.js` | T | **2026-10-19** (review of PR #722): core module `changeover` and `pricing.calculateBaseStayPrice` exposed, SDK 1.3.0 (rule 30) |
-| `readme.txt` / `guestflow-booking.php` | T | Version bump |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` | T | New cached route `GET /properties/:id/resources` |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | T | New i18n strings (calendar hints, steppers, supplements, baby beds). **2026-09-23**: `toBeScheduled` shortened (rule 9) |
+| `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T | Embedded availability calendar (range select, ported from the mu-plugin), read-only date displays, time selects, steppers, unified option+resource rows, resources in quote/booking payloads, `babyBeds`. **2026-09-23**: `frDate` in figures (rule 3), `renderCal(hint)` (rules 19-20), free-allowance rendering (rules 21-22). **2026-10-19**: day states + focus kept (rules 29, 31), `nextFreeFrom` / `renderNextFree` / `jumpTo` (rule 30), times row, `setSubmit` + bar (rule 32), summary card (rule 33) |
+| `integrations/wordpress/guestflow-booking/assets/style.css` | T | Redesigned widget styles (calendar, steppers, rows, summary). **2026-09-23**: `.gf-line-free` (green, so an offer never reads as the amber warning of `.gf-line-note`). **2026-10-19**: hover gated, press feedback, `.gf-past` / `.gf-taken` / legend / `.gf-cal-next`, month slide, `.gf-bar`, wide grid + sticky summary card (rules 29–33) |
+| `integrations/wordpress/guestflow-booking/blocks/calendar/view.js` | T | **2026-10-19**: `.gf-past` for past days (rule 31) |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/index.js`, `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/version.js` | T | **2026-10-19** (review of PR #722): core module `changeover` and `pricing.calculateBaseStayPrice` exposed, SDK 1.3.0 (rule 30) |
+| `integrations/wordpress/guestflow-booking/readme.txt` / `integrations/wordpress/guestflow-booking/guestflow-booking.php` | T | Version bump |
 
 ### 4.3 WordPress content (Pi, after plugin deploy)
 

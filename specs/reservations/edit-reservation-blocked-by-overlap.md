@@ -85,8 +85,8 @@ the reservation **into** a conflict (changing dates/place/occupancy) still valid
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `models/` | `reservationsModel.js` | T | `getForUpdate` now also returns the placement + occupancy columns (`startDate`, `endDate`, `checkInTime`, `checkOutTime`, `adults`, `children`, `teens`, `babies`, `singleBeds`, `doubleBeds`, `babyBeds`) so the controller can diff them. |
-| `controllers/` | `reservationsController.js` | T | In `update`, compute `placementUnchanged` / `occupancyUnchanged` from the stored reservation vs the payload; run `validateAvailability` only when placement changed, `checkCapacity` only when occupancy changed, and `checkBabyBeds` when occupancy, logement or dates changed. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `getForUpdate` now also returns the placement + occupancy columns (`startDate`, `endDate`, `checkInTime`, `checkOutTime`, `adults`, `children`, `teens`, `babies`, `singleBeds`, `doubleBeds`, `babyBeds`) so the controller can diff them. |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | In `update`, compute `placementUnchanged` / `occupancyUnchanged` from the stored reservation vs the payload; run `validateAvailability` only when placement changed, `checkCapacity` only when occupancy changed, and `checkBabyBeds` when occupancy, logement or dates changed. |
 
 No API/schema/client change.
 
@@ -94,7 +94,7 @@ No API/schema/client change.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `pages/` | `ReservationPage.js` | T | In `handleSaveReservation`, compute `placementUnchanged` / `occupancyUnchanged` by diffing the current form against the loaded snapshot (`initialSnapshot` = JSON of `{ selectedProp, form }`); skip the pre-save date/time conflict checks when the placement is unchanged, and the capacity check when occupancy is unchanged. This is the gate that actually fired in repro (it blocked before any PUT). |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | In `handleSaveReservation`, compute `placementUnchanged` / `occupancyUnchanged` by diffing the current form against the loaded snapshot (`initialSnapshot` = JSON of `{ selectedProp, form }`); skip the pre-save date/time conflict checks when the placement is unchanged, and the capacity check when occupancy is unchanged. This is the gate that actually fired in repro (it blocked before any PUT). |
 
 ## 5. Data model
 

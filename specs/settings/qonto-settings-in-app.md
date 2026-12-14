@@ -166,28 +166,28 @@ when it is broken.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `payments.js` | T | Adds `GET/PUT /qonto/credentials` and `POST /qonto/test` |
-| `controllers/` | `paymentsController.js` | T | Serves the credential payload, saves it, runs the connection test, builds the status from the verified state |
-| `models/` | `settingsModel.js` | T | New columns: credentials (secrets encrypted), environment, public site origin, and the verified-health record |
-| `utils/` | `qontoConfig.js` | C | Single source of the effective Qonto configuration: database over environment, derived hosts, redirect URI |
-| `utils/` | `qontoHealth.js` | C | Pure classification of a Qonto outcome into a state + French explanation + repair action |
-| `utils/` | `qontoService.js` | C | Builds the client from `qontoConfig` and records every outcome through `settingsModel` (the choke point for rules 12-13) |
-| `utils/` | `qontoAuth.js` | T | Takes its configuration from `qontoConfig` instead of `process.env` |
-| `utils/` | `paymentRequestService.js` | T | Builds its client through `qontoService` so its failures are recorded |
-| `utils/` | `paymentPollRunner.js` | T | Same, for the scheduled poll |
-| `controllers/public/` | `publicPaymentController.js` | T | Keeps its generic visitor message while the failure is recorded (rule 14) |
-| `database.js` | `database.js` | T | Idempotent migration adding the new `app_settings` columns |
+| `server/src/routes/` | `server/src/routes/payments.js` | T | Adds `GET/PUT /qonto/credentials` and `POST /qonto/test` |
+| `server/src/controllers/` | `server/src/controllers/paymentsController.js` | T | Serves the credential payload, saves it, runs the connection test, builds the status from the verified state |
+| `server/src/models/` | `server/src/models/settingsModel.js` | T | New columns: credentials (secrets encrypted), environment, public site origin, and the verified-health record |
+| `server/src/utils/` | `server/src/utils/qonto/qontoConfig.js` | C | Single source of the effective Qonto configuration: database over environment, derived hosts, redirect URI |
+| `server/src/utils/` | `server/src/utils/qonto/qontoHealth.js` | C | Pure classification of a Qonto outcome into a state + French explanation + repair action |
+| `server/src/utils/` | `server/src/utils/qonto/qontoService.js` | C | Builds the client from `qontoConfig` and records every outcome through `settingsModel` (the choke point for rules 12-13) |
+| `server/src/utils/` | `server/src/utils/qonto/qontoAuth.js` | T | Takes its configuration from `qontoConfig` instead of `process.env` |
+| `server/src/utils/` | `server/src/utils/paymentRequestService.js` | T | Builds its client through `qontoService` so its failures are recorded |
+| `server/src/utils/` | `server/src/utils/paymentPollRunner.js` | T | Same, for the scheduled poll |
+| `server/src/controllers/public/` | `server/src/controllers/public/publicPaymentController.js` | T | Keeps its generic visitor message while the failure is recorded (rule 14) |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent migration adding the new `app_settings` columns |
 
-`qontoClient.js` is **not** touched: it already accepts a full config object, which is exactly the
+`server/src/utils/qonto/qontoClient.js` is **not** touched: it already accepts a full config object, which is exactly the
 seam `qontoConfig` plugs into. That is why the change stays small.
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `PaymentsSettingsPage.jsx` | T | Hosts the new card, renders the honest badge and the last-failure alert, wires save/test |
-| `components/` | `QontoApplicationCard.jsx` | C | The credentials form, the derived hosts, the redirect URI, and the diagnosis the server computed |
-| `api.js` | `api.js` | T | `getQontoCredentials`, `updateQontoCredentials`, `testQontoConnection` |
+| `client/src/pages/` | `client/src/plugins/online-payment/PaymentsSettingsPage.jsx` | T | Hosts the new card, renders the honest badge and the last-failure alert, wires save/test |
+| `client/src/components/` | ~~`client/src/components/QontoApplicationCard.jsx`~~ | C | The credentials form, the derived hosts, the redirect URI, and the diagnosis the server computed |
+| `client/src/api.js` | `client/src/api.js` | T | `getQontoCredentials`, `updateQontoCredentials`, `testQontoConnection` |
 
 **Component reuse declaration:**
 

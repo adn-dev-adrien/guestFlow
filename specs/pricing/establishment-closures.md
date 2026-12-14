@@ -136,25 +136,25 @@ UI redesign: replace `DataPageScaffold` with the shared `PageActionBar` (sticky 
 
 | Layer | File | T/C | Current responsibility |
 |---|---|---|---|
-| `routes/establishmentClosures.js` (121 LOC) | T | T | Full inline CRUD with overlap detection. Not mounted in `index.js`. |
-| `controllers/` | — | — | (none) |
-| `models/` | — | — | (none) |
-| `utils/` | — | — | (none — `textFormatters.sentenceCase` already used inline) |
-| `database.js` | T | T | **Table `establishment_closures` not created**. Referenced only from `routes/establishmentClosures.js`. |
-| `routes/reservations.js` | T | T | Does not check for closures — a reservation can be created on a closed date. |
-| `index.js` | T | T | Router not mounted. |
+| `server/src/routes/establishmentClosures.js` (121 LOC) | T | T | Full inline CRUD with overlap detection. Not mounted in `server/src/index.js`. |
+| `server/src/controllers/` | — | — | (none) |
+| `server/src/models/` | — | — | (none) |
+| `server/src/utils/` | — | — | (none — `textFormatters.sentenceCase` already used inline) |
+| `server/src/database.js` | T | T | **Table `establishment_closures` not created**. Referenced only from `server/src/routes/establishmentClosures.js`. |
+| `server/src/routes/reservations.js` | T | T | Does not check for closures — a reservation can be created on a closed date. |
+| `server/src/index.js` | T | T | Router not mounted. |
 
 #### Target state
 
 | Layer | File | T/C | Target responsibility |
 |---|---|---|---|
-| `routes/establishmentClosures.js` | T | T | **Thin** — 4 routes wired to controller. |
-| `controllers/establishmentClosuresController.js` | C | C | `list`, `create`, `update`, `delete`. Orchestrates validation + model. |
-| `models/establishmentClosuresModel.js` | C | C | Sole DB access: `list()`, `findById(id)`, `insert(payload)`, `update(id, payload)`, `delete(id)`, `findReservationOverlap(propertyId, startDate, endDate)`, `findClosureOverlap(propertyId, startDate, endDate, excludeId?)`, `findCoveringClosure(propertyId, date)` (helper used by reservation validation). Factory `(db) => {...}` for testability. |
-| `utils/establishmentClosuresValidation.js` | C | C | Pure helper `validateRange(startDate, endDate, { stored })` — *2026-11-02:* real days, two years at most (rule 18), not past the date horizon unless the date is the stored closure's (rule 18, reading of 2026-11-02). (Overlap detection involves DB queries, so stays in the model layer.) |
-| `database.js` | T | T | Add `CREATE TABLE IF NOT EXISTS establishment_closures` with FK to `properties(id) ON DELETE CASCADE` (nullable). Add index on `(propertyId, startDate, endDate)` (added to `utils/dbHygiene.js` `FK_INDEXES` catalog). |
-| `routes/reservations.js` | T | T | (a) On POST and PUT, after the existing validation, call `establishmentClosuresModel.findCoveringClosure(propertyId, startDate, endDate)` — reject with `409 CLOSURE_COVERS_DATE` if a global or per-property closure covers any night of the requested range. (b) `getOccupiedDates` endpoint (the `GET /occupied-dates/:propertyId` handler at line 344) appends closure-covered date strings to its returned array via a new model helper. |
-| `index.js` | T | T | Add `app.use('/api/establishment-closures', require('./routes/establishmentClosures'));`. |
+| `server/src/routes/establishmentClosures.js` | T | T | **Thin** — 4 routes wired to controller. |
+| `server/src/controllers/establishmentClosuresController.js` | C | C | `list`, `create`, `update`, `delete`. Orchestrates validation + model. |
+| `server/src/models/establishmentClosuresModel.js` | C | C | Sole DB access: `list()`, `findById(id)`, `insert(payload)`, `update(id, payload)`, `delete(id)`, `findReservationOverlap(propertyId, startDate, endDate)`, `findClosureOverlap(propertyId, startDate, endDate, excludeId?)`, `findCoveringClosure(propertyId, date)` (helper used by reservation validation). Factory `(db) => {...}` for testability. |
+| `server/src/utils/establishmentClosuresValidation.js` | C | C | Pure helper `validateRange(startDate, endDate, { stored })` — *2026-11-02:* real days, two years at most (rule 18), not past the date horizon unless the date is the stored closure's (rule 18, reading of 2026-11-02). (Overlap detection involves DB queries, so stays in the model layer.) |
+| `server/src/database.js` | T | T | Add `CREATE TABLE IF NOT EXISTS establishment_closures` with FK to `properties(id) ON DELETE CASCADE` (nullable). Add index on `(propertyId, startDate, endDate)` (added to `server/src/utils/dbHygiene.js` `FK_INDEXES` catalog). |
+| `server/src/routes/reservations.js` | T | T | (a) On POST and PUT, after the existing validation, call `establishmentClosuresModel.findCoveringClosure(propertyId, startDate, endDate)` — reject with `409 CLOSURE_COVERS_DATE` if a global or per-property closure covers any night of the requested range. (b) `getOccupiedDates` endpoint (the `GET /occupied-dates/:propertyId` handler at line 344) appends closure-covered date strings to its returned array via a new model helper. |
+| `server/src/index.js` | T | T | Add `app.use('/api/establishment-closures', require('./routes/establishmentClosures'));`. |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -173,9 +173,9 @@ UI redesign: replace `DataPageScaffold` with the shared `PageActionBar` (sticky 
 
 | File | Purpose |
 |---|---|
-| `pages/EstablishmentClosuresPage.js` | Refactored: PageActionBar + TableCard + dialog. ~150 LOC. |
-| `pages/CalendarPage.js` | **Targeted addition only** (this file is 2300+ LOC and its full refactor is Bloc 3 — we do NOT touch the rest here). Add: `closures` state, fetch via `api.getEstablishmentClosures({ propertyId: selectedProp, from, to })` in `loadCalendarData`, and a helper `getClosureForDate(dateStr)` that returns the closure object (or null) for a given date. Render bands per the §6.6 visual spec. Total diff target: under ~80 LOC added, no other logic touched. |
-| `utils/closureCalendar.js` | New small helper: `expandClosuresToDates(closures)` → `string[]` of every date covered (inclusive start, exclusive end, matching reservation conventions). Used both by CalendarPage and by the server-side `getOccupiedDates` extension via a parallel helper in the model. |
+| `client/src/pages/EstablishmentClosuresPage.jsx` | Refactored: PageActionBar + TableCard + dialog. ~150 LOC. |
+| `client/src/pages/CalendarPage.jsx` | **Targeted addition only** (this file is 2300+ LOC and its full refactor is Bloc 3 — we do NOT touch the rest here). Add: `closures` state, fetch via `api.getEstablishmentClosures({ propertyId: selectedProp, from, to })` in `loadCalendarData`, and a helper `getClosureForDate(dateStr)` that returns the closure object (or null) for a given date. Render bands per the §6.6 visual spec. Total diff target: under ~80 LOC added, no other logic touched. |
+| `client/src/utils/closureCalendar.js` | New small helper: `expandClosuresToDates(closures)` → `string[]` of every date covered (inclusive start, exclusive end, matching reservation conventions). Used both by CalendarPage and by the server-side `getOccupiedDates` extension via a parallel helper in the model. |
 
 #### API client
 

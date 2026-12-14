@@ -291,24 +291,24 @@ the commit runs, so that what the operator collects at the door is what the book
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `reservationsModel.js` | T | New `planDepartureSas(id, input)` (pure read: lines, before/after, totals, recall, adjusted) and `resolveSasDepartureItems(id, { missingItems, cleaningCharged, cleaningOffered, storedLines })` (intent → priced detail lines; the extinguisher intent is priced by the planner itself); `buildDepartureSeed(id)` (rule 12); `commitDepartureSas` executes the plan instead of pricing; `writeEndOfStayDetail` shares `keepRealLines` with the planner. |
-| `utils/` | `departureSasPlan.js` | C | Pure arithmetic: stored-line keys and fingerprints, the carried / preserved / rebuilt classification, how an offered line is stored, recalled amount with the arrival override, `isRecalled`. |
-| `utils/` | `arrivalSasPlan.js` | T | None in behaviour; `round2` / `totalDiffered` imported by the new module. |
-| `plugins/sas/` | `controller.js` | T | New `previewDeparture`; shared `normaliseDepartureDraft(req)` (extinguisher setting, reception guard) used by preview and commit; `displayedDepartureTotal` → `warning` + history line (rules 22-23); `getSas` serves `departureSeed`. |
-| `plugins/sas/` | `departureRecap.js` | C | Shapes a plan into the `DepartureRecap` payload (pure). |
-| `plugins/sas/` | `index.js` | T | Route `POST /api/reservations/:id/sas/departure/preview` + reception allowlist entry. |
-| `plugins/sas/` | `manifest.json` | T | Minor bump (1.3.0) + French changelog lines. |
-| `plugins/sdk/` | `version.js`, `index.js`, `coreModules.json` | T | `2.1.0`; expose `departureSasPlan`, `planDepartureSas`, `resolveSasDepartureItems`, `buildDepartureSeed` (rule 26). |
-| `database.js` | — | — | (none) |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | New `planDepartureSas(id, input)` (pure read: lines, before/after, totals, recall, adjusted) and `resolveSasDepartureItems(id, { missingItems, cleaningCharged, cleaningOffered, storedLines })` (intent → priced detail lines; the extinguisher intent is priced by the planner itself); `buildDepartureSeed(id)` (rule 12); `commitDepartureSas` executes the plan instead of pricing; `writeEndOfStayDetail` shares `keepRealLines` with the planner. |
+| `server/src/utils/` | `server/src/utils/departureSasPlan.js` | C | Pure arithmetic: stored-line keys and fingerprints, the carried / preserved / rebuilt classification, how an offered line is stored, recalled amount with the arrival override, `isRecalled`. |
+| `server/src/utils/` | `server/src/utils/arrivalSasPlan.js` | T | None in behaviour; `round2` / `totalDiffered` imported by the new module. |
+| `server/src/plugins/sas/` | `server/src/plugins/sas/controller.js` | T | New `previewDeparture`; shared `normaliseDepartureDraft(req)` (extinguisher setting, reception guard) used by preview and commit; `displayedDepartureTotal` → `warning` + history line (rules 22-23); `getSas` serves `departureSeed`. |
+| `server/src/plugins/sas/` | `server/src/plugins/sas/departureRecap.js` | C | Shapes a plan into the `DepartureRecap` payload (pure). |
+| `server/src/plugins/sas/` | `server/src/plugins/sas/index.js` | T | Route `POST /api/reservations/:id/sas/departure/preview` + reception allowlist entry. |
+| `server/src/plugins/sas/` | `server/src/plugins/sas/manifest.json` | T | Minor bump (1.3.0) + French changelog lines. |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/version.js`, `server/src/plugins/sdk/index.js`, `server/src/plugins/sdk/coreModules.json` | T | `2.1.0`; expose `departureSasPlan`, `planDepartureSas`, `resolveSasDepartureItems`, `buildDepartureSeed` (rule 26). |
+| `server/src/database.js` | — | — | (none) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/sas/` | `ReservationSasDialog.jsx` | T | Remove `realOfStoredLine`, `billed`, `depMissingLines`, `depCleaningLine`, `extinguisherLines` pricing, `carriedEndOfStayLines`, `preservedDepartureLines`, `endOfStayTotal`, `arrivalRecall`, `arrivalRecallLines`, `recalledArrivalAmount`, `midStayAlreadySettled`, `departureGrandTotal`, `toDetailLine`, the departure branch of the re-edit seed; render the preview; reuse `RecapPreviewError` and the commit-warning panel for both modes. |
-| `plugins/sas/` | `useSasRecapPreview.js` | C (rename of `useArrivalRecapPreview.js`) | Same hook, the request function passed in (`api.previewArrivalSas` / `api.previewDepartureSas`) — §4.2 of the arrival spec foresaw it. |
-| `plugins/sas/` | `departureDraft.js` | C | Pure builder: dialog state → departure draft (intent only, no amount). |
-| `api.js` | `api.js` | T | `previewDepartureSas(id, draft, { signal })` with `readOnly: true`. |
+| `client/src/plugins/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Remove `realOfStoredLine`, `billed`, `depMissingLines`, `depCleaningLine`, `extinguisherLines` pricing, `carriedEndOfStayLines`, `preservedDepartureLines`, `endOfStayTotal`, `arrivalRecall`, `arrivalRecallLines`, `recalledArrivalAmount`, `midStayAlreadySettled`, `departureGrandTotal`, `toDetailLine`, the departure branch of the re-edit seed; render the preview; reuse `RecapPreviewError` and the commit-warning panel for both modes. |
+| `client/src/plugins/sas/` | `client/src/plugins/sas/useSasRecapPreview.js` | C (rename of `useArrivalRecapPreview.js`) | Same hook, the request function passed in (`api.previewArrivalSas` / `api.previewDepartureSas`) — §4.2 of the arrival spec foresaw it. |
+| `client/src/plugins/sas/` | `client/src/plugins/sas/departureDraft.js` | C | Pure builder: dialog state → departure draft (intent only, no amount). |
+| `client/src/api.js` | `client/src/api.js` | T | `previewDepartureSas(id, draft, { signal })` with `readOnly: true`. |
 
 **Component reuse declaration:**
 

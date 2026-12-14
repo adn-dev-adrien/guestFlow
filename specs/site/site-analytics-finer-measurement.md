@@ -264,7 +264,7 @@ No change. The voucher funnel stays in Umami (decision of 2026-12-06), so GuestF
 
 | Layer | File | New / Touched | Responsibility |
 |---|---|---|---|
-| tests | `tests/site-analytics-finer-measurement.unit.test.js` | New | Pure helpers of the plugin (rules 2, 4, 6, 10), loaded with `require`. |
+| tests | `server/src/tests/site-analytics-finer-measurement.unit.test.js` | New | Pure helpers of the plugin (rules 2, 4, 6, 10), loaded with `require`. |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -274,10 +274,10 @@ No change.
 
 | Repository | File | New / Touched | Responsibility |
 |---|---|---|---|
-| guestFlow | `integrations/wordpress/guestflow-booking/assets/funnel-parts.js` | New | Pure helpers `monthOf`, `leadBucket`, `fieldKey`, `abandonState` (UMD: `GF.funnel` in the browser, `module.exports` in node). Enqueued with `runtime.js`. |
+| guestFlow | `integrations/wordpress/guestflow-booking/assets/funnel-parts.js` | New | Pure helpers `monthOf`, `leadBucket`, `fieldKey`, `abandonState` (UMD: `GF.funnel` in the browser, `module.exports` in node). Enqueued with `integrations/wordpress/guestflow-booking/assets/runtime.js`. |
 | guestFlow | `…/blocks/booking/view.js` | T | `month` and `lead` on `booking-quote` / `booking-unavailable` (rule 4). |
 | guestFlow | `…/blocks/gift-voucher/view.js` | T | Voucher events and abandon (rules 8-10). |
-| guestFlow | `…/guestflow-booking.php`, `readme.txt` | T | Version Y bump, enqueue `funnel-parts.js`, changelog. |
+| guestFlow | `…/guestflow-booking.php`, `integrations/wordpress/guestflow-booking/readme.txt` | T | Version Y bump, enqueue `integrations/wordpress/guestflow-booking/assets/funnel-parts.js`, changelog. |
 | solio-site | `mu-plugins/gf-seo-redirects.php` | T | Rule 1 (done, PR #17). |
 | solio-site | `mu-plugins/gf-seo-reservation.php` | T | Drawer abandon (rules 5-7), using `GFBooking.funnel` when present. |
 | solio-site | `mu-plugins/gf-gift-popup.php` | T | `voucher-popup` (rule 11). |

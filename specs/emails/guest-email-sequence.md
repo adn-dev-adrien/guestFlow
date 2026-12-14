@@ -282,46 +282,46 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` | `database.js` | T | Applies the sequence schema; one-shot `guest_email_sequence_v1` |
-| `utils/` | `guestEmailSequenceSchema.js` | C | The ledger table + the new columns (clients, reservations, properties, app_settings) — shared by boot and test fixtures |
-| `utils/` | `migrateGuestEmailSequence.js` | C | One-shot: force-sync mails 1–3, copy past sends from `email_log` into the ledger, start the sequence today if automatic sending is already on |
-| `models/` | `guestEmailSendsModel.js` | C | Ledger: `claim`, `markSent`, `markFailed`, `recordOutsideSend`, `findByKey(s)`, `nextResendKey`, `countPostStayContacts`, `listStaleClaims` |
-| `models/` | `emailPreferencesModel.js` | C | Unsubscribe token (minted lazily), `findByToken`, `unsubscribe`, `unsubscribeUrl` |
-| `models/` | `stayFactsModel.js` | C | Read-only property facts: default options, available options at the property price, bath `freeMinutes`, lowest nightly price per property |
-| `models/` | `clientsModel.js` | T | Writes `postStayEmailsDisabled` when the payload carries it |
-| `models/` | `propertiesModel.js` | T | Email facts (`emailHook(En)`, `parkingDistanceMeters`, `hasWifi`, `hasFilterCoffeeMaker`); names kept as typed (no sentence-casing); article « à » |
-| `utils/` | `guestEmailSequence.js` | C | **Pure** calendar: every date and exclusion of §3.2/§3.4, dedup keys, gift deadlines, French reasons |
-| `utils/` | `guestEmailSequenceRunner.js` | C | `planWindow` (single eligibility path + ledger + cap), `sendSequenceMail` (claim → render → send → mark), `runSequencePass`, `simulate` |
-| `utils/` | `stayContentContext.js` | C | **Pure**: included / booked / proposable per reservation (rule 20) and every composed FR/EN paragraph |
-| `utils/` | `sequenceRenderContext.js` | C | Last-minute flag, season send date, gift deadline, unsubscribe link |
-| `utils/` | `reservationEmailGraph.js` | C | The reservation graph every guest email renders from (moved out of `emailsController`, + stay facts) |
-| `utils/` | `guestEmailSequenceTemplates.js` | C | The six templates, FR + EN |
-| `utils/` | `removeLostItemsMigration.js` | C | Rule 33 removal: strips `{{lostItemsParagraph}}` from stored templates, drops `reservations.lostItems` (both idempotent) |
-| `utils/` | `defaultEmailTemplatesRegistry.js` | T | Mails 1–3 rewired on the new copy, mails 4–6 added, anchors `created` / `start` / `end` / `season` |
-| `utils/` | `emailContextBuilder.js` | T | Merges the stay content into `{ vars, flags }` |
-| `utils/` | `reservationEmailSender.js` | T | The payment confirmation goes through the sequence plan and the ledger |
-| `utils/` | `emailAutoSendScheduler.js` / `emailAutoSendRunner.js` | T | The 08:00 pass also runs the sequence; the legacy pass skips the sequence keys (rule 19) |
-| `utils/` | `settingsValidation.js` | T | `validateMonthDay` (pool season) |
-| `controllers/` | `emailsController.js` | T | Preview renders the stay content; « Envoyer » / « Ignorer » / « Marquer envoyé » go through the ledger; `confirmResend` |
-| `controllers/` | `emailSequenceController.js` | C | `GET /api/email-sequence/simulation` |
-| `controllers/public/` | `emailPreferencesController.js` | C | The unsubscribe page (GET shows, POST confirms) |
-| `controllers/` | `settingsController.js` | T | New email fields; sets `guestSequenceStartDate` on the first activation |
-| `routes/` | `emailSequence.js`, `emailPreferences.js`, `emails.js`, `index.js` | C/T | Mounting; `/preferences` lives outside `/api` and `/public/v1`, with its own rate limiter |
+| `server/src/database.js` | `server/src/database.js` | T | Applies the sequence schema; one-shot `guest_email_sequence_v1` |
+| `server/src/utils/` | `server/src/utils/guestEmailSequenceSchema.js` | C | The ledger table + the new columns (clients, reservations, properties, app_settings) — shared by boot and test fixtures |
+| `server/src/utils/` | `server/src/utils/migrateGuestEmailSequence.js` | C | One-shot: force-sync mails 1–3, copy past sends from `email_log` into the ledger, start the sequence today if automatic sending is already on |
+| `server/src/models/` | `server/src/models/guestEmailSendsModel.js` | C | Ledger: `claim`, `markSent`, `markFailed`, `recordOutsideSend`, `findByKey(s)`, `nextResendKey`, `countPostStayContacts`, `listStaleClaims` |
+| `server/src/models/` | `server/src/models/emailPreferencesModel.js` | C | Unsubscribe token (minted lazily), `findByToken`, `unsubscribe`, `unsubscribeUrl` |
+| `server/src/models/` | `server/src/models/stayFactsModel.js` | C | Read-only property facts: default options, available options at the property price, bath `freeMinutes`, lowest nightly price per property |
+| `server/src/models/` | `server/src/models/clientsModel.js` | T | Writes `postStayEmailsDisabled` when the payload carries it |
+| `server/src/models/` | `server/src/models/propertiesModel.js` | T | Email facts (`emailHook(En)`, `parkingDistanceMeters`, `hasWifi`, `hasFilterCoffeeMaker`); names kept as typed (no sentence-casing); article « à » |
+| `server/src/utils/` | `server/src/utils/guestEmailSequence.js` | C | **Pure** calendar: every date and exclusion of §3.2/§3.4, dedup keys, gift deadlines, French reasons |
+| `server/src/utils/` | `server/src/utils/guestEmailSequenceRunner.js` | C | `planWindow` (single eligibility path + ledger + cap), `sendSequenceMail` (claim → render → send → mark), `runSequencePass`, `simulate` |
+| `server/src/utils/` | `server/src/utils/stayContentContext.js` | C | **Pure**: included / booked / proposable per reservation (rule 20) and every composed FR/EN paragraph |
+| `server/src/utils/` | `server/src/utils/sequenceRenderContext.js` | C | Last-minute flag, season send date, gift deadline, unsubscribe link |
+| `server/src/utils/` | `server/src/utils/reservationEmailGraph.js` | C | The reservation graph every guest email renders from (moved out of `emailsController`, + stay facts) |
+| `server/src/utils/` | `server/src/utils/guestEmailSequenceTemplates.js` | C | The six templates, FR + EN |
+| `server/src/utils/` | `server/src/utils/removeLostItemsMigration.js` | C | Rule 33 removal: strips `{{lostItemsParagraph}}` from stored templates, drops `reservations.lostItems` (both idempotent) |
+| `server/src/utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js` | T | Mails 1–3 rewired on the new copy, mails 4–6 added, anchors `created` / `start` / `end` / `season` |
+| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | Merges the stay content into `{ vars, flags }` |
+| `server/src/utils/` | `server/src/utils/reservationEmailSender.js` | T | The payment confirmation goes through the sequence plan and the ledger |
+| `server/src/utils/` | `server/src/utils/emailAutoSendScheduler.js` / `server/src/utils/emailAutoSendRunner.js` | T | The 08:00 pass also runs the sequence; the legacy pass skips the sequence keys (rule 19) |
+| `server/src/utils/` | `server/src/utils/settingsValidation.js` | T | `validateMonthDay` (pool season) |
+| `server/src/controllers/` | `server/src/controllers/emailsController.js` | T | Preview renders the stay content; « Envoyer » / « Ignorer » / « Marquer envoyé » go through the ledger; `confirmResend` |
+| `server/src/controllers/` | `server/src/controllers/emailSequenceController.js` | C | `GET /api/email-sequence/simulation` |
+| `server/src/controllers/public/` | `server/src/controllers/public/emailPreferencesController.js` | C | The unsubscribe page (GET shows, POST confirms) |
+| `server/src/controllers/` | `server/src/controllers/settingsController.js` | T | New email fields; sets `guestSequenceStartDate` on the first activation |
+| `server/src/routes/` | `server/src/routes/emailSequence.js`, `server/src/routes/emailPreferences.js`, `server/src/routes/emails.js`, `server/src/index.js` | C/T | Mounting; `/preferences` lives outside `/api` and `/public/v1`, with its own rate limiter |
 | scripts | `scripts/simulate-guest-email-sequence.mjs` | C | Read-only CLI simulation |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `EmailHistoryPage.jsx` | T | « Historique / Simulation » tabs |
-| `pages/` | `PropertyDetail.jsx` | T | « Dans les mails clients » card; article « à » |
-| `pages/` | `SettingsPage.jsx` | T | Emails group: new fields + error mapping |
-| `pages/` | `ClientsPage.jsx` | T | Empty form carries `postStayEmailsDisabled` |
-| `components/` | `EmailSequenceSimulation.jsx` | C | The simulation view (table on `md+`, cards on `xs`) |
-| `components/` | `ClientFormFields.jsx` | T | « Ne pas envoyer les mails après séjour » switch; « Désinscrit des nouvelles le … » badge |
-| `components/` | `SettingsEmailAutomationSection.jsx` | T | Start date, Google review URL, Instagram URL, pool season |
-| `components/` | `EmailManualSendDialog.jsx` | T | 409 `ALREADY_SENT` → confirmation → resend with `confirmResend` |
-| `api.js` | `api.js` | T | `getEmailSequenceSimulation`, `sendEmail({ confirmResend })` |
+| `client/src/pages/` | `client/src/pages/EmailHistoryPage.jsx` | T | « Historique / Simulation » tabs |
+| `client/src/pages/` | `client/src/pages/PropertyDetail.jsx` | T | « Dans les mails clients » card; article « à » |
+| `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | T | Emails group: new fields + error mapping |
+| `client/src/pages/` | `client/src/pages/ClientsPage.jsx` | T | Empty form carries `postStayEmailsDisabled` |
+| `client/src/components/` | `client/src/components/EmailSequenceSimulation.jsx` | C | The simulation view (table on `md+`, cards on `xs`) |
+| `client/src/components/` | `client/src/components/ClientFormFields.jsx` | T | « Ne pas envoyer les mails après séjour » switch; « Désinscrit des nouvelles le … » badge |
+| `client/src/components/` | ~~`client/src/components/SettingsEmailAutomationSection.jsx`~~ | T | Start date, Google review URL, Instagram URL, pool season |
+| `client/src/components/` | `client/src/components/EmailManualSendDialog.jsx` | T | 409 `ALREADY_SENT` → confirmation → resend with `confirmResend` |
+| `client/src/api.js` | `client/src/api.js` | T | `getEmailSequenceSimulation`, `sendEmail({ confirmResend })` |
 
 **Component reuse declaration:**
 

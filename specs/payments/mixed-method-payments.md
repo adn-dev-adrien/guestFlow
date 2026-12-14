@@ -548,57 +548,57 @@ read the settlements themselves (`utils/paymentTenders.settlementFigures`).
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` / `schema.sql` | both | T | `payment_settlements` + `payment_tenders` tables + indexes (§5) |
-| `utils/` | `paymentTenders.js` | C | Method list + labels; `validateSettlement` (rules 4-9, 15); `settlementFigures` / `targetFigures` / `reservationAggregates` (rules 16-18, 26-28); history wording (rules 14, 24). Pure, unit-tested |
-| `utils/` | `paymentSettlementsMigration.js` | C | The two tables and the four `reservations` aggregates, idempotent |
-| `utils/` | `paymentSettlementService.js` | C | The one writer: `prepare` (before the gesture), `flippedParts` + `record` (after it), caisse-interne flag (rule 11), `collectRemainder` (rule 17), `modify` (rules 20-25), history |
-| `models/` | `paymentSettlementsModel.js` | C | Settlements and their lines; `sync(reservationId)` drops the settlements whose target is no longer paid and refreshes the aggregates |
-| `controllers/` | `paymentSettlementsController.js` | C | Thin HTTP for the remainder and the modification |
-| `models/` | `reservationsModel.js`, `installmentsModel.js` | T | Every write that can take a payment back calls `sync` |
-| `utils/` | `refundUntickGuard.js` | T | A payment taken back no longer subtracts its settlement's caisse share; the aggregates of the written state, no refusal without a book refund (rule 42) |
-| `plugins/sdk/` | `index.js`, `coreModules.json`, `coreModuleHistory.json`, `version.js` | T | SDK 2.24.0: `paymentTenders`, `paymentSettlementsModel`, `paymentSettlementService` ([plugins-phase-1-sdk.md](../plugins/plugins-phase-1-sdk.md) rule 42); `accounting-export` 1.1.0, `online-payment` 1.6.0, `sas` 1.8.0 ask for `^2.24.0` |
-| `routes/` | `reservations.js` | T | Two routes for the controller above (§4.3) |
-| `controllers/` | `reservationsController.js` | T | `updatePayment`, `settleArrivalPayment`: accept optional `tenders` + `shortfall`, write the mark and the settlement atomically; undo deletes settlements |
-| `controllers/` | `installmentsController.js` | T | Installment payment accepts `tenders`, writes `paidMethod = 'mixed'` |
-| `models/` | `reservationsModel.js` | T | Mid-stay note settle/undo carry `tenders`; settlements deleted with the note |
-| `plugins/sas/` | `controller.js` | T | Arrival `arrivalPaymentMode: 'split'` + departure `complementsTenders`; same validation |
-| `utils/` | `reservationLedger.js` | T | `action.split: { dueCents, methods }` on markable rows; paid rows carry `settlements[]` with lines, shortfall and `canModify` / `modifyRefusal` |
-| `utils/` | `reservationSettlement.js` | T | `comptaCollected`, `cashCollected`, `remainingToPay`, `isSettled` read the aggregates |
-| `models/` | `financeModel.js`, `financeDashboardModel.js` | T | Turnover through the aggregates; the « Encaissé » table lists one row per settlement |
-| `plugins/accounting-export/` | `accountingModel.js`, `accountingExport.js` | T | Encaissement = `booksCents` per settlement, prorated lines (rule 26); réduction entry reusing `discountEntryToRows` (rule 18) |
-| `plugins/online-payment/reconciliation/` | `expectedReceipts.js` | T | Expected receipt = card + cheque + transfer lines per settlement (ledger key `settlement-<id>`), the bucket it paid not expected again (rule 28) |
-| `utils/` | `paymentSettlementService.js` | T | _(round 34)_ `prepare({ reservationId, target })` judges rules 43-44; `takeBackReconciledRefusal` (rule 43) |
-| `models/` | `paymentSettlementsModel.js` | T | _(round 34)_ `droppedBy(row)` (rule 43), `syncAll()` (rule 48) |
-| `utils/` | `splitReceived.js` | C | _(round 34)_ What each split bucket, end of stay and note received, read by the engine and the trop-perçu (rule 47) |
-| `utils/` | `pricing.js`, `overpayment.js` | T | _(round 34)_ A paid split bucket kept at what it received; the trop-perçu counts it so (rule 47) |
-| `utils/` | `paymentTenders.js`, `refunds.js` | T | _(round 34)_ `bucketSharesOf`; the register's lines read a split bucket's share on each side (rule 46) |
-| `controllers/` | `reservationsController.js`, `installmentsController.js`, `refundsController.js` | T | _(round 34)_ Rules 43-44 on the split writes and the undos; `received` to the trop-perçu readers; split shares to the register |
-| `utils/` | `reservationPaymentMark.js` | T | _(round 34)_ `takeBackRefusal` adds rule 43 (SAS re-commit, reconciliation « Défaire ») |
-| `utils/` | `reservationLedger.js` | T | _(round 34)_ `action.split.whole` on the acompte, `edit.whole` / `noCaisse` on corrections (rule 44) |
-| `plugins/sas/` | `controller.js` | T | _(round 34)_ Rules 43-44 on both SAS splits; `canSplitPayment` and the French 403 (rule 45) |
-| `models/` | `vatRegimeSwitchModel.js` | T | _(round 34)_ Settlement months in `monthsOfPayments` (rule 49) |
-| — | `index.js` | T | _(round 34)_ `syncAll()` at every boot (rule 48) |
-| `utils/` | `splitReceived.js`, `pricing.js` | T | _(round 34b)_ `pools` + `unreceivedOf`: a settlement over several buckets is one pool, the engine's cut capacity is the pool's (rule 50) |
-| `utils/` | `paymentSettlementService.js` | T | _(round 34b)_ `takeBackReconciledRefusal` also refuses a partial take-back (rule 51) and a caisse switch on a split bucket (rule 53) |
-| `utils/` | `paymentTenders.js`, `refunds.js` | T | _(round 34b)_ `bucketSharesOf` gross of the geste + `waivedBooks` / `waivedInternal`; `collectedByLine` takes the geste off the accommodation (rule 52) |
-| `controllers/` | `reservationsController.js` | T | _(round 34b)_ A split end of stay counts its mid-stay lines at the share it received (rule 47 reading) |
-| `utils/` | `refunds.js`, `paymentTenders.js` | T | _(round 35)_ A geste the accommodation cannot hold comes off the extras then the tax (rule 54); a split reading summed exact and rounded once (rule 55) |
-| `plugins/accounting-export/` | `accountingModel.js`, `accountingExport.js` | T | _(round 35b)_ `encaissementsIn` (one stay over any window), `refundEntryReader` + `addSaleLegs`: the refund emptying a split stay's sale accounts carries `closing`, `refundEntryToRows` debits (or credits) what is left on each (rule 56); 1.2.2 |
-| `utils/` | `cancelReservation.js` | T | _(round 35c)_ `saleBooksOf`: the paid solde's book share absorbs the earlier refunds, never its caisse money or its geste (rule 57) |
-| `plugins/accounting-export/` | `settings.js`, `index.js`, `accountingModel.js` | T | _(round 35c)_ `stayClosingFrom` (migration `stay_closing_from_v1`, `readStayClosingFrom`): one-method stays close from the month after the install (rule 58); 1.2.2 |
+| `server/src/database.js` / `server/src/schema.sql` | both | T | `payment_settlements` + `payment_tenders` tables + indexes (§5) |
+| `server/src/utils/` | `server/src/utils/paymentTenders.js` | C | Method list + labels; `validateSettlement` (rules 4-9, 15); `settlementFigures` / `targetFigures` / `reservationAggregates` (rules 16-18, 26-28); history wording (rules 14, 24). Pure, unit-tested |
+| `server/src/utils/` | `server/src/utils/paymentSettlementsMigration.js` | C | The two tables and the four `reservations` aggregates, idempotent |
+| `server/src/utils/` | `server/src/utils/paymentSettlementService.js` | C | The one writer: `prepare` (before the gesture), `flippedParts` + `record` (after it), caisse-interne flag (rule 11), `collectRemainder` (rule 17), `modify` (rules 20-25), history |
+| `server/src/models/` | `server/src/models/paymentSettlementsModel.js` | C | Settlements and their lines; `sync(reservationId)` drops the settlements whose target is no longer paid and refreshes the aggregates |
+| `server/src/controllers/` | `server/src/controllers/paymentSettlementsController.js` | C | Thin HTTP for the remainder and the modification |
+| `server/src/models/` | `server/src/models/reservationsModel.js`, `server/src/models/installmentsModel.js` | T | Every write that can take a payment back calls `sync` |
+| `server/src/utils/` | `server/src/utils/refundUntickGuard.js` | T | A payment taken back no longer subtracts its settlement's caisse share; the aggregates of the written state, no refusal without a book refund (rule 42) |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/index.js`, `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/coreModuleHistory.json`, `server/src/plugins/sdk/version.js` | T | SDK 2.24.0: `paymentTenders`, `paymentSettlementsModel`, `paymentSettlementService` ([plugins-phase-1-sdk.md](../plugins/plugins-phase-1-sdk.md) rule 42); `accounting-export` 1.1.0, `online-payment` 1.6.0, `sas` 1.8.0 ask for `^2.24.0` |
+| `server/src/routes/` | `server/src/routes/reservations.js` | T | Two routes for the controller above (§4.3) |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `updatePayment`, `settleArrivalPayment`: accept optional `tenders` + `shortfall`, write the mark and the settlement atomically; undo deletes settlements |
+| `server/src/controllers/` | `server/src/controllers/installmentsController.js` | T | Installment payment accepts `tenders`, writes `paidMethod = 'mixed'` |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Mid-stay note settle/undo carry `tenders`; settlements deleted with the note |
+| `server/src/plugins/sas/` | `server/src/plugins/sas/controller.js` | T | Arrival `arrivalPaymentMode: 'split'` + departure `complementsTenders`; same validation |
+| `server/src/utils/` | `server/src/utils/reservationLedger.js` | T | `action.split: { dueCents, methods }` on markable rows; paid rows carry `settlements[]` with lines, shortfall and `canModify` / `modifyRefusal` |
+| `server/src/utils/` | `server/src/utils/reservationSettlement.js` | T | `comptaCollected`, `cashCollected`, `remainingToPay`, `isSettled` read the aggregates |
+| `server/src/models/` | `server/src/models/financeModel.js`, `server/src/models/financeDashboardModel.js` | T | Turnover through the aggregates; the « Encaissé » table lists one row per settlement |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountingModel.js`, `server/src/plugins/accounting-export/accountingExport.js` | T | Encaissement = `booksCents` per settlement, prorated lines (rule 26); réduction entry reusing `discountEntryToRows` (rule 18) |
+| `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/expectedReceipts.js` | T | Expected receipt = card + cheque + transfer lines per settlement (ledger key `settlement-<id>`), the bucket it paid not expected again (rule 28) |
+| `server/src/utils/` | `server/src/utils/paymentSettlementService.js` | T | _(round 34)_ `prepare({ reservationId, target })` judges rules 43-44; `takeBackReconciledRefusal` (rule 43) |
+| `server/src/models/` | `server/src/models/paymentSettlementsModel.js` | T | _(round 34)_ `droppedBy(row)` (rule 43), `syncAll()` (rule 48) |
+| `server/src/utils/` | `server/src/utils/splitReceived.js` | C | _(round 34)_ What each split bucket, end of stay and note received, read by the engine and the trop-perçu (rule 47) |
+| `server/src/utils/` | `server/src/utils/pricing.js`, `server/src/utils/overpayment.js` | T | _(round 34)_ A paid split bucket kept at what it received; the trop-perçu counts it so (rule 47) |
+| `server/src/utils/` | `server/src/utils/paymentTenders.js`, `server/src/utils/refunds.js` | T | _(round 34)_ `bucketSharesOf`; the register's lines read a split bucket's share on each side (rule 46) |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js`, `server/src/controllers/installmentsController.js`, `server/src/controllers/refundsController.js` | T | _(round 34)_ Rules 43-44 on the split writes and the undos; `received` to the trop-perçu readers; split shares to the register |
+| `server/src/utils/` | `server/src/utils/reservationPaymentMark.js` | T | _(round 34)_ `takeBackRefusal` adds rule 43 (SAS re-commit, reconciliation « Défaire ») |
+| `server/src/utils/` | `server/src/utils/reservationLedger.js` | T | _(round 34)_ `action.split.whole` on the acompte, `edit.whole` / `noCaisse` on corrections (rule 44) |
+| `server/src/plugins/sas/` | `server/src/plugins/sas/controller.js` | T | _(round 34)_ Rules 43-44 on both SAS splits; `canSplitPayment` and the French 403 (rule 45) |
+| `server/src/models/` | `server/src/models/vatRegimeSwitchModel.js` | T | _(round 34)_ Settlement months in `monthsOfPayments` (rule 49) |
+| — | `server/src/index.js` | T | _(round 34)_ `syncAll()` at every boot (rule 48) |
+| `server/src/utils/` | `server/src/utils/splitReceived.js`, `server/src/utils/pricing.js` | T | _(round 34b)_ `pools` + `unreceivedOf`: a settlement over several buckets is one pool, the engine's cut capacity is the pool's (rule 50) |
+| `server/src/utils/` | `server/src/utils/paymentSettlementService.js` | T | _(round 34b)_ `takeBackReconciledRefusal` also refuses a partial take-back (rule 51) and a caisse switch on a split bucket (rule 53) |
+| `server/src/utils/` | `server/src/utils/paymentTenders.js`, `server/src/utils/refunds.js` | T | _(round 34b)_ `bucketSharesOf` gross of the geste + `waivedBooks` / `waivedInternal`; `collectedByLine` takes the geste off the accommodation (rule 52) |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | _(round 34b)_ A split end of stay counts its mid-stay lines at the share it received (rule 47 reading) |
+| `server/src/utils/` | `server/src/utils/refunds.js`, `server/src/utils/paymentTenders.js` | T | _(round 35)_ A geste the accommodation cannot hold comes off the extras then the tax (rule 54); a split reading summed exact and rounded once (rule 55) |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountingModel.js`, `server/src/plugins/accounting-export/accountingExport.js` | T | _(round 35b)_ `encaissementsIn` (one stay over any window), `refundEntryReader` + `addSaleLegs`: the refund emptying a split stay's sale accounts carries `closing`, `refundEntryToRows` debits (or credits) what is left on each (rule 56); 1.2.2 |
+| `server/src/utils/` | `server/src/utils/cancelReservation.js` | T | _(round 35c)_ `saleBooksOf`: the paid solde's book share absorbs the earlier refunds, never its caisse money or its geste (rule 57) |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/settings.js`, `server/src/plugins/accounting-export/index.js`, `server/src/plugins/accounting-export/accountingModel.js` | T | _(round 35c)_ `stayClosingFrom` (migration `stay_closing_from_v1`, `readStayClosingFrom`): one-method stays close from the month after the install (rule 58); 1.2.2 |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `TenderLines.jsx` | C | The tender lines + meter + shortfall warning and its two choices + « Ajouter un moyen », controlled; renders server labels |
-| `components/reservation/` | `PaymentMarkForm.jsx` | T | « Plusieurs moyens » / « Un seul moyen » toggle; sends `tenders` + `shortfall` |
-| `components/reservation/` | `FinanceSection.jsx` | T | « Encaisser en une fois » block gets the same toggle; paid rows render settlements, « Modifier », the remainder's « Marquer payé » |
-| `components/reservation/` | `InstallmentPlanCard.jsx`, `MidStayNoteDialog.jsx` | T | Same toggle in their payment step |
-| `plugins/sas/` | `ReservationSasDialog.jsx` | T | « Plusieurs moyens » under `PaymentModeButtons` (arrival and departure); _(round 34)_ reset on every opening, departure lines only while settleable, hidden for reception (rules 32, 45) |
-| `components/` | `TenderLines.jsx` | T | _(round 34)_ `whole` / `noCaisse` (rule 44); an untyped last line at 0 is no line (rule 7 reading); _(loop t24)_ `onChange` reports `draft`, `initialDraft` restores it (rule 59) |
-| `components/` | `PricingSummary.jsx`, `pages/ReservationPage.jsx` | T | _(round 34)_ `ledgerRows`: the paid badge reads « Perçu en partie » with a reste (rule 16 reading) |
-| `components/reservation/` | `FinanceSection.jsx`, `PaymentMarkForm.jsx`, `InstallmentPlanCard.jsx` | T | _(round 34)_ a stale correction panel closed (rule 32 reading); `whole` / `noCaisse` passed on (rule 44) |
+| `client/src/components/` | `client/src/components/TenderLines.jsx` | C | The tender lines + meter + shortfall warning and its two choices + « Ajouter un moyen », controlled; renders server labels |
+| `client/src/components/reservation/` | `client/src/components/reservation/PaymentMarkForm.jsx` | T | « Plusieurs moyens » / « Un seul moyen » toggle; sends `tenders` + `shortfall` |
+| `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx` | T | « Encaisser en une fois » block gets the same toggle; paid rows render settlements, « Modifier », the remainder's « Marquer payé » |
+| `client/src/components/reservation/` | `client/src/components/reservation/InstallmentPlanCard.jsx`, `client/src/components/reservation/MidStayNoteDialog.jsx` | T | Same toggle in their payment step |
+| `client/src/plugins/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | « Plusieurs moyens » under `PaymentModeButtons` (arrival and departure); _(round 34)_ reset on every opening, departure lines only while settleable, hidden for reception (rules 32, 45) |
+| `client/src/components/` | `client/src/components/TenderLines.jsx` | T | _(round 34)_ `whole` / `noCaisse` (rule 44); an untyped last line at 0 is no line (rule 7 reading); _(loop t24)_ `onChange` reports `draft`, `initialDraft` restores it (rule 59) |
+| `client/src/components/` | `client/src/components/PricingSummary.jsx`, `client/src/pages/ReservationPage.jsx` | T | _(round 34)_ `ledgerRows`: the paid badge reads « Perçu en partie » with a reste (rule 16 reading) |
+| `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx`, `client/src/components/reservation/PaymentMarkForm.jsx`, `client/src/components/reservation/InstallmentPlanCard.jsx` | T | _(round 34)_ a stale correction panel closed (rule 32 reading); `whole` / `noCaisse` passed on (rule 44) |
 
 **Client-side computation, justified:** the running remainder and the decision to show the shortfall
 warning (rules 7, 15) are a subtraction over the typed fields, shown as a UX hint so the operator sees
@@ -631,7 +631,7 @@ due, a mandatory `shortfall`. When `tenders` is absent behaviour is unchanged.
 | PATCH | `/api/reservations/:id/payment` | `tenders` (+ `shortfall`) with `flag: true` (acompte, solde, complément, fin de séjour, mid-stay note settle) |
 | POST | `/api/reservations/:id/arrival-payment` | `mode: 'split'` + `tenders` (+ `shortfall`) |
 | POST | `/api/reservations/:id/installments/:installmentId/payment` | `tenders` instead of `method` (+ `shortfall`) |
-| POST | SAS arrival / departure commit (`plugins/sas`) | `arrivalPaymentMode: 'split'` + `tenders`; `complementsTenders` (+ `shortfall`) |
+| POST | SAS arrival / departure commit (`server/src/plugins/sas`) | `arrivalPaymentMode: 'split'` + `tenders`; `complementsTenders` (+ `shortfall`) |
 | POST | `/api/reservations/:id/settlements` | **new** — collect a remainder: `{ target, date, tenders, shortfall? }` (rule 17) |
 | PUT | `/api/reservations/:id/settlements/:settlementId` | **new** — modify: `{ date, tenders, shortfall? }` (rules 20-25) |
 | GET | `/api/reservations/:id` (and the quote) | `ledger` rows (`ledgerFor` → `buildLedger`) gain `action.split`; a paid row gains `split { settlements[], remainders[], overpaid[], methods }` (rules 30, 40, 41) |

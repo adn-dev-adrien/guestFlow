@@ -238,40 +238,40 @@ exact version accepted.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `routes/public/terms.js` | C | `GET /public/v1/terms`, `GET /public/v1/terms/:version`. |
-| `routes/` | `routes/public/index.js` | T | Order: API key → `visitorContext` → `publicApiLimiter` (rule 24); mounts `terms`. |
-| `routes/` | `routes/terms.js` | C | Admin: overview, draft save, preview, publish, enforcement switch, version content. |
-| `index.js` | `index.js` | T | Mounts `/api/terms` (admin-only through the deny-by-default role guard). |
-| `controllers/` | `controllers/termsController.js` | C | Overview (can publish? unknown variables, stale facts, outdated plugin), publication of the saved draft, fiche block (rules 21-22), Paris-time labels. |
-| `controllers/` | `controllers/public/publicTermsController.js` | C | Public reads (rule 7). |
-| `controllers/` | `controllers/public/publicBookingRequestController.js` | T | `checkTermsAcceptance` (rules 13, 15-17; its refusals name a `publicLabels` key, answered in the visitor's language — rule 30); client + devis + origin marker + acceptance written in one `db.transaction`; last plugin version stored. |
-| `controllers/` | `controllers/reservationsController.js`, `controllers/devisController.js` | T | Add the `cgv` fiche block to `GET /api/reservations/:id` and `GET /api/devis/:id`. |
-| `models/` | `models/termsModel.js` | C | Draft, versions (insert-only, number allocated in a transaction), acceptances (insert-only, with their `terms_accepted` history entry). Statements prepared lazily so controllers stay loadable on test schemas. |
-| `models/` | `models/settingsModel.js` | T | `requireTermsAcceptance` (default 1), `lastSeenPluginVersion`, accessor `termsSettings()`. |
-| `middleware/` | `middleware/visitorContext.js` | C | Reads `X-GuestFlow-Visitor-IP` (validated), `-UA` (≤ 512), `X-GuestFlow-Plugin` into `req.visitor`, after the key check. |
-| `middleware/` | `middleware/rateLimiters.js` | T | `publicVisitorKey` (visitor IP, else `req.ip`, through `ipKeyGenerator`) for the three public limiters. |
-| `utils/` | `utils/termsRenderer.js` | C | Pure: variables, escape-first Markdown subset → HTML, SHA-256. **No dependency**: every character is HTML-escaped before any tag is produced, so no operator HTML can reach the site; supported: `##`/`###`, paragraphs, `-` lists, `**bold**`, `*italic*`, `[text](https://…)`. |
-| `utils/` | `utils/reservationEmailGraph.js` | T | `loadTermsVersion` — accepted version, else current, else null. |
-| `utils/` | `utils/emailContextBuilder.js` | T | `{{cgvUrl}}` + flag `hasCgvUrl`. |
-| `utils/` | `utils/reservationEmailSender.js`, `utils/emailAutoSendRunner.js`, `controllers/emailsController.js` | T | Pass `termsVersion` to the context builder (the sequence runner gets it from the graph). |
-| `utils/` | `utils/guestEmailSequenceTemplates.js` | T | The confirmation paragraph (rule 27), exported for the migration. |
-| `utils/` | `utils/migrateConfirmationCgvLink.js` | C | One-shot insertion of that paragraph into the stored template. |
-| `database.js` / `schema.sql` | both | T | Tables, settings columns, migration (§5). |
+| `server/src/routes/` | `server/src/plugins/website-booking/routes/terms.js` | C | `GET /public/v1/terms`, `GET /public/v1/terms/:version`. |
+| `server/src/routes/` | ~~`server/src/routes/public/index.js`~~ | T | Order: API key → `visitorContext` → `publicApiLimiter` (rule 24); mounts `terms`. |
+| `server/src/routes/` | `server/src/routes/terms.js` | C | Admin: overview, draft save, preview, publish, enforcement switch, version content. |
+| `server/src/index.js` | `server/src/index.js` | T | Mounts `/api/terms` (admin-only through the deny-by-default role guard). |
+| `server/src/controllers/` | `server/src/controllers/termsController.js` | C | Overview (can publish? unknown variables, stale facts, outdated plugin), publication of the saved draft, fiche block (rules 21-22), Paris-time labels. |
+| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicTermsController.js` | C | Public reads (rule 7). |
+| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | `checkTermsAcceptance` (rules 13, 15-17; its refusals name a `publicLabels` key, answered in the visitor's language — rule 30); client + devis + origin marker + acceptance written in one `db.transaction`; last plugin version stored. |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js`, `server/src/controllers/devisController.js` | T | Add the `cgv` fiche block to `GET /api/reservations/:id` and `GET /api/devis/:id`. |
+| `server/src/models/` | `server/src/models/termsModel.js` | C | Draft, versions (insert-only, number allocated in a transaction), acceptances (insert-only, with their `terms_accepted` history entry). Statements prepared lazily so controllers stay loadable on test schemas. |
+| `server/src/models/` | `server/src/models/settingsModel.js` | T | `requireTermsAcceptance` (default 1), `lastSeenPluginVersion`, accessor `termsSettings()`. |
+| `server/src/middleware/` | `server/src/middleware/visitorContext.js` | C | Reads `X-GuestFlow-Visitor-IP` (validated), `-UA` (≤ 512), `X-GuestFlow-Plugin` into `req.visitor`, after the key check. |
+| `server/src/middleware/` | `server/src/middleware/rateLimiters.js` | T | `publicVisitorKey` (visitor IP, else `req.ip`, through `ipKeyGenerator`) for the three public limiters. |
+| `server/src/utils/` | `server/src/utils/termsRenderer.js` | C | Pure: variables, escape-first Markdown subset → HTML, SHA-256. **No dependency**: every character is HTML-escaped before any tag is produced, so no operator HTML can reach the site; supported: `##`/`###`, paragraphs, `-` lists, `**bold**`, `*italic*`, `[text](https://…)`. |
+| `server/src/utils/` | `server/src/utils/reservationEmailGraph.js` | T | `loadTermsVersion` — accepted version, else current, else null. |
+| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | `{{cgvUrl}}` + flag `hasCgvUrl`. |
+| `server/src/utils/` | `server/src/utils/reservationEmailSender.js`, `server/src/utils/emailAutoSendRunner.js`, `server/src/controllers/emailsController.js` | T | Pass `termsVersion` to the context builder (the sequence runner gets it from the graph). |
+| `server/src/utils/` | `server/src/utils/guestEmailSequenceTemplates.js` | T | The confirmation paragraph (rule 27), exported for the migration. |
+| `server/src/utils/` | `server/src/utils/migrateConfirmationCgvLink.js` | C | One-shot insertion of that paragraph into the stored template. |
+| `server/src/database.js` / `server/src/schema.sql` | both | T | Tables, settings columns, migration (§5). |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `pages/settings/TermsSettingsPage.jsx` | C | Draft editor FR/EN + preview, publish, versions, emergency switch; renders the server overview. |
-| `App.jsx`, `constants/` | `App.jsx`, `constants/settingsMenu.js`, `constants/roles.js` | T | Route `/parametres/conditions-generales` (admin), menu entry after Plateformes (Q6). |
-| `pages/` | `pages/ReservationPage.jsx` | T | `TermsAcceptanceLine` in the client block, from `res.cgv` / `devis.cgv`. |
-| `pages/` | `pages/EmailTemplatesPage.jsx` | T | Buttons « Lien CGV » and « Si CGV publiées ». |
-| `components/` | `components/reservation/TermsAcceptanceLine.jsx` | C | Line + « Détails » dialog + archived text. |
-| `components/` | `components/reservation/ReservationHistoryPanel.jsx` | T | Title « CGV acceptées en ligne » for `terms_accepted`. |
-| `components/` | `components/SandboxedHtmlFrame.jsx` | C | Generic: server HTML in an `<iframe sandbox="">` — the one way GuestFlow shows HTML it did not build as React. |
-| `components/` | `components/ArchivedHtmlDialog.jsx` | C | Generic: dialog around `SandboxedHtmlFrame`, optional tabs (FR/EN). |
-| `components/` | `components/MarkdownEditorField.jsx` | C | Generic: textarea + server-rendered preview; side by side from `md`, « Aperçu » toggle below. |
-| `api.js` | `api.js` | T | Terms endpoints. |
+| `client/src/pages/` | `client/src/pages/settings/TermsSettingsPage.jsx` | C | Draft editor FR/EN + preview, publish, versions, emergency switch; renders the server overview. |
+| `client/src/App.jsx`, `client/src/constants/` | `client/src/App.jsx`, `client/src/constants/settingsMenu.js`, `client/src/constants/roles.js` | T | Route `/parametres/conditions-generales` (admin), menu entry after Plateformes (Q6). |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | `TermsAcceptanceLine` in the client block, from `res.cgv` / `devis.cgv`. |
+| `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` | T | Buttons « Lien CGV » and « Si CGV publiées ». |
+| `client/src/components/` | `client/src/components/reservation/TermsAcceptanceLine.jsx` | C | Line + « Détails » dialog + archived text. |
+| `client/src/components/` | `client/src/components/HistoryPanel.jsx` | T | Title « CGV acceptées en ligne » for `terms_accepted`. |
+| `client/src/components/` | `client/src/components/SandboxedHtmlFrame.jsx` | C | Generic: server HTML in an `<iframe sandbox="">` — the one way GuestFlow shows HTML it did not build as React. |
+| `client/src/components/` | `client/src/components/ArchivedHtmlDialog.jsx` | C | Generic: dialog around `SandboxedHtmlFrame`, optional tabs (FR/EN). |
+| `client/src/components/` | `client/src/components/MarkdownEditorField.jsx` | C | Generic: textarea + server-rendered preview; side by side from `md`, « Aperçu » toggle below. |
+| `client/src/api.js` | `client/src/api.js` | T | Terms endpoints. |
 
 **Component reuse declaration:**
 
@@ -285,14 +285,14 @@ exact version accepted.
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `guestflow-booking/includes/class-gf-api-client.php` | T | `X-GuestFlow-Plugin`, `X-GuestFlow-Visitor-IP` (REMOTE_ADDR, or the right-most untrusted `X-Forwarded-For` hop behind a trusted proxy), `X-GuestFlow-Visitor-UA` on every call. |
-| `guestflow-booking/includes/class-gf-rest-proxy.php` | T | `GET /terms` (60 s) and `/terms/{n}` routes; booking body: drops `termsAcceptance` / `acceptedAt`. |
-| `guestflow-booking/includes/class-gf-settings.php` | T | « Page des conditions générales » (URL) and « Proxys de confiance ». |
-| `guestflow-booking/includes/class-gf-shortcodes.php` | C | `[guestflow_cgv]` (rule 8), output through `wp_kses_post`. |
-| `guestflow-booking/includes/class-gf-blocks.php`, `assets/style.css` | T | `cgvPageUrl` + i18n strings; checkbox style. |
-| `guestflow-booking/blocks/booking/view.js` | T | Checkbox, refusal on click, `termsVersion`, `TERMS_OUTDATED` handling. |
-| `guestflow-booking/guestflow-booking.php`, `readme.txt` | T | 1.8.0 + changelog. |
-| site `mu-plugins/gf-seo-reservation.php` (private repository since 2026-10-19) | T | Removes its own checkbox and its gating of « Réserver »; dresses the plugin's checkbox in the site colours. |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-api-client.php` | T | `X-GuestFlow-Plugin`, `X-GuestFlow-Visitor-IP` (REMOTE_ADDR, or the right-most untrusted `X-Forwarded-For` hop behind a trusted proxy), `X-GuestFlow-Visitor-UA` on every call. |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` | T | `GET /terms` (60 s) and `/terms/{n}` routes; booking body: drops `termsAcceptance` / `acceptedAt`. |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-settings.php` | T | « Page des conditions générales » (URL) and « Proxys de confiance ». |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-shortcodes.php` | C | `[guestflow_cgv]` (rule 8), output through `wp_kses_post`. |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php`, `integrations/wordpress/guestflow-booking/assets/style.css` | T | `cgvPageUrl` + i18n strings; checkbox style. |
+| `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T | Checkbox, refusal on click, `termsVersion`, `TERMS_OUTDATED` handling. |
+| `integrations/wordpress/guestflow-booking/guestflow-booking.php`, `integrations/wordpress/guestflow-booking/readme.txt` | T | 1.8.0 + changelog. |
+| site `integrations/wordpress/solio-site/mu-plugins/gf-seo-reservation.php` (private repository since 2026-10-19) | T | Removes its own checkbox and its gating of « Réserver »; dresses the plugin's checkbox in the site colours. |
 
 ### 4.4 API contract
 

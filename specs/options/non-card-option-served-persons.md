@@ -221,30 +221,30 @@ Rules added after audit round 21 (2026-11-03):
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | — | — | (none) |
-| `controllers/` | — | — | (none) |
-| `models/` | `bookingLinesModel.js` | T | Verify `cardPersons` survives persist, `copyLineGraph`, `getPricingSnapshot` for non-card lines |
-| `models/` | `breakfastModel.js` | T | `morningPersons` non-card: `served × quantity` (rule 6) |
-| `models/` | `laundryModel.js` | T | Towel demand from `COALESCE(cardPersons, party) × quantity` (rule 6) |
-| `models/` | `linenInventoryModel.js` | T | Reads `cardPersons` with the bath lines (rule 6) |
-| `models/` | `reservationsModel.js` | T | SAS sale writes `cardNights`; `readExtraLinesWithQuantity` carries `typedCount` (rule 17) |
-| `models/` | `devisModel.js` | T | Carries `cardNights`; same save guard as a reservation (rule 22); same refusal of a bad count (rule 34) |
-| `models/` | `bookingLinesModel.js` | T | `getStoredTypedCounts`: the stored counts rule 34 does not re-judge |
-| `controllers/` | `devisController.js` | T | Forwards the guard's `code` and `lines` |
-| `middleware/` | — | — | (none) |
-| `utils/` | `pricing.js` | T | Generic option path: pure helper `resolveNonCardUnits`, returns `cardPersons`, `cardNights`, `servedPersons`, `servedNights` |
-| `utils/` | `sasOptionSale.js` | T | Rules 12 and 28; `buildOptionOffer` reads `selectedPersons` from `sold.cardPersons` for non-card too |
-| `utils/` | `linenInventory.js` | T | Towel count from served people (rule 6) |
-| `utils/` | `midStayExtrasWindow.js` | T | `minTypedCount` on the floors (rule 17), compared for an offered line (rule 27) |
-| `utils/` | `lineInputBounds.js` | C | The boundary guard of a line's and a party's numbers (rule 34; `reservations-backend-mvc.md` rule 15) |
-| `utils/` | `typedCounts.js` | C | Pure: `typedCountAlerts`, the 409 payload, `typedCountOf`, `displayCountOf` (rules 17, 20-23, 29) |
-| `models/`, `utils/` | `reservationsModel.js`, `storedSummary.js`, `receptionView.js`, `pricing.js` | T | Carry `displayCount` on stored and quote lines (rule 29) |
-| `plugins/google-calendar/` | `events.js`, `model.js`, `manifest.json` | T | The event description prints the same figure, read locally from `billedUnits` so the plugin needs no newer SDK (rule 29); 1.2.7 |
-| `utils/` | `servedPersonsOptionMigration.js` | C | Rules 14-16, 19; dry-run returns the list without writing |
-| `utils/` | `reservationUpdateBody.js` | T | Carries `cardNights`; server callers send `forceTypedCounts` (rule 24) |
-| `controllers/` | `reservationsController.js` | T | `409 TYPED_COUNTS_STALE`, `forceTypedCounts`, `typedCountAlerts` on the quote (rules 21-22) |
-| `scheduledTasks.js` | — | — | (none) |
-| `database.js` | `database.js` | T | Adds `cardNights`; runs the migration once, behind its row in the `migrations` table |
+| `server/src/routes/` | — | — | (none) |
+| `server/src/controllers/` | — | — | (none) |
+| `server/src/models/` | `server/src/models/bookingLinesModel.js` | T | Verify `cardPersons` survives persist, `copyLineGraph`, `getPricingSnapshot` for non-card lines |
+| `server/src/models/` | `server/src/models/breakfastModel.js` | T | `morningPersons` non-card: `served × quantity` (rule 6) |
+| `server/src/models/` | `server/src/plugins/linen/laundryModel.js` | T | Towel demand from `COALESCE(cardPersons, party) × quantity` (rule 6) |
+| `server/src/models/` | `server/src/plugins/linen/linenInventoryModel.js` | T | Reads `cardPersons` with the bath lines (rule 6) |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | SAS sale writes `cardNights`; `readExtraLinesWithQuantity` carries `typedCount` (rule 17) |
+| `server/src/models/` | `server/src/models/devisModel.js` | T | Carries `cardNights`; same save guard as a reservation (rule 22); same refusal of a bad count (rule 34) |
+| `server/src/models/` | `server/src/models/bookingLinesModel.js` | T | `getStoredTypedCounts`: the stored counts rule 34 does not re-judge |
+| `server/src/controllers/` | `server/src/controllers/devisController.js` | T | Forwards the guard's `code` and `lines` |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | Generic option path: pure helper `resolveNonCardUnits`, returns `cardPersons`, `cardNights`, `servedPersons`, `servedNights` |
+| `server/src/utils/` | `server/src/utils/sasOptionSale.js` | T | Rules 12 and 28; `buildOptionOffer` reads `selectedPersons` from `sold.cardPersons` for non-card too |
+| `server/src/utils/` | `server/src/plugins/linen/linenInventory.js` | T | Towel count from served people (rule 6) |
+| `server/src/utils/` | `server/src/utils/midStayExtrasWindow.js` | T | `minTypedCount` on the floors (rule 17), compared for an offered line (rule 27) |
+| `server/src/utils/` | `server/src/utils/lineInputBounds.js` | C | The boundary guard of a line's and a party's numbers (rule 34; `specs/tech/reservations-backend-mvc.md` rule 15) |
+| `server/src/utils/` | `server/src/utils/typedCounts.js` | C | Pure: `typedCountAlerts`, the 409 payload, `typedCountOf`, `displayCountOf` (rules 17, 20-23, 29) |
+| `server/src/models/`, `server/src/utils/` | `server/src/models/reservationsModel.js`, `server/src/utils/storedSummary.js`, `server/src/utils/receptionView.js`, `server/src/utils/pricing.js` | T | Carry `displayCount` on stored and quote lines (rule 29) |
+| `server/src/plugins/google-calendar/` | `server/src/plugins/google-calendar/events.js`, `server/src/plugins/google-calendar/model.js`, `server/src/plugins/google-calendar/manifest.json` | T | The event description prints the same figure, read locally from `billedUnits` so the plugin needs no newer SDK (rule 29); 1.2.7 |
+| `server/src/utils/` | `server/src/utils/servedPersonsOptionMigration.js` | C | Rules 14-16, 19; dry-run returns the list without writing |
+| `server/src/utils/` | `server/src/utils/reservationUpdateBody.js` | T | Carries `cardNights`; server callers send `forceTypedCounts` (rule 24) |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `409 TYPED_COUNTS_STALE`, `forceTypedCounts`, `typedCountAlerts` on the quote (rules 21-22) |
+| `server/src/scheduledTasks.js` | — | — | (none) |
+| `server/src/database.js` | `server/src/database.js` | T | Adds `cardNights`; runs the migration once, behind its row in the `migrations` table |
 
 On `inte/plugins` the linen files live in `server/src/plugins/linen/`, and the plugin's manifest version
 is bumped.
@@ -253,24 +253,24 @@ is bumped.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `ReservationPage.jsx` | T | `setOptionServedPersons`, `setOptionTypedNights`: carry the typed intent, no arithmetic; alert under party and dates; `TYPED_COUNTS_STALE` handled like `MIN_NIGHTS` |
-| `components/` | `reservation/OptionRow.jsx` | T | « Qté » in people or nights + « × N nuits » hint; red state from `typedCountAlerts`, card options included |
-| `components/` | `reservation/MidStayNoteDialog.jsx` | T | Same field; restores the opening state, arrival floor, ceiling (rules 31-33); a number typed on an unsold line (rule 35) |
-| `pages/`, `components/`, `plugins/sas/` | `Dashboard.jsx`, `PricingSummary.jsx`, `ReservationSasDialog.jsx` | T | Print `displayCount` (rule 29) |
-| `components/` | `sas/ReservationSasDialog.jsx` | T | Reuses the « Personnes servies » stepper for non-card per-person options |
-| `hooks/`, `services/`, `constants/`, `styles/` | — | — | (none) |
-| `utils/` | `applyQuoteToForm.js` | T | Keeps `servedPersons`, `servedNights`, `cardNights` and the typed-against tags; `applyQuoteToBaseline` for the clean baseline (rule 30) |
-| `utils/` | `bookingFormHydration.js` | T | Loads `cardNights` |
-| `utils/` | `optionTypedCount.js` | C | Which field an option has, what it shows, the nights' ceiling; no arithmetic (rule 11) |
-| `components/` | `reservation/TypedCountField.jsx` | C | Stepper + red state + circular arrows, shared by non-card and card options |
-| `components/` | `reservation/GuestsBedsSection.jsx` | T | The alert of rule 21 |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | `setOptionServedPersons`, `setOptionTypedNights`: carry the typed intent, no arithmetic; alert under party and dates; `TYPED_COUNTS_STALE` handled like `MIN_NIGHTS` |
+| `client/src/components/` | `client/src/components/reservation/OptionRow.jsx` | T | « Qté » in people or nights + « × N nuits » hint; red state from `typedCountAlerts`, card options included |
+| `client/src/components/` | `client/src/components/reservation/MidStayNoteDialog.jsx` | T | Same field; restores the opening state, arrival floor, ceiling (rules 31-33); a number typed on an unsold line (rule 35) |
+| `client/src/pages/`, `client/src/components/`, `client/src/plugins/sas/` | `client/src/pages/Dashboard.jsx`, `client/src/components/PricingSummary.jsx`, `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Print `displayCount` (rule 29) |
+| `client/src/components/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Reuses the « Personnes servies » stepper for non-card per-person options |
+| `client/src/hooks/`, `services/`, `client/src/constants/`, `styles/` | — | — | (none) |
+| `client/src/utils/` | `client/src/utils/applyQuoteToForm.js` | T | Keeps `servedPersons`, `servedNights`, `cardNights` and the typed-against tags; `applyQuoteToBaseline` for the clean baseline (rule 30) |
+| `client/src/utils/` | `client/src/utils/bookingFormHydration.js` | T | Loads `cardNights` |
+| `client/src/utils/` | `client/src/utils/optionTypedCount.js` | C | Which field an option has, what it shows, the nights' ceiling; no arithmetic (rule 11) |
+| `client/src/components/` | `client/src/components/reservation/TypedCountField.jsx` | C | Stepper + red state + circular arrows, shared by non-card and card options |
+| `client/src/components/` | `client/src/components/reservation/GuestsBedsSection.jsx` | T | The alert of rule 21 |
 
 **Component reuse declaration (mandatory):**
 
 | Category | Components | Notes |
 |---|---|---|
 | **Consumed (existing generic)** | `QuantityField`, `CountStepper`, the fiche's `confirm` dialog (`MIN_NIGHTS` pattern) | No new dialog. |
-| **Created (new generic)** | — | None in `components/`. |
+| **Created (new generic)** | — | None in `client/src/components/`. |
 | **Specific (kept feature-local)** | `TypedCountField` | Tied to the quote's `typedCountAlerts`, used by the two option rows and nothing else. |
 
 ### 4.3 API contract

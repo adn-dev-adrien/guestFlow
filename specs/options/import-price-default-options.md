@@ -98,20 +98,20 @@ default follows the new number of nights). The reservation-level totals
 
 ## 4. Architecture
 
-> **Fat backend.** The fix keeps ALL pricing in the authoritative engine (`pricing.js`). The import
+> **Fat backend.** The fix keeps ALL pricing in the authoritative engine (`server/src/utils/pricing.js`). The import
 > model merely calls it and persists the returned lines — no pricing logic is duplicated.
 
 ### 4.1 Server side (`server/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| models | `models/propertyIcalModel.js` | T | `require('../utils/pricing')`; add a shared `priceOptionLinesById(propertyId, stay, optionRows)` helper (guarded engine call → Map). `applyPropertyOptionDefaults` uses it to bind engine `quantity/unitPrice/billedUnits/totalPrice/offered` on insert (statement changed to bind the 4 amount columns); a new `repriceReservationDefaultOptions` uses it to UPDATE existing option amounts on a non-locked re-sync. Pass `stay` ({ startDate, endDate, checkInTime, checkOutTime, adults }) from both create call sites and the non-locked update branch. |
-| utils | `utils/pricing.js` | — | **No change** — reused as-is (`calculateReservationQuote`, `offeredOptionIds`). |
-| models | `models/reservationsModel.js` | — | No change. |
-| database | `database.js` | — | No migration. |
+| models | `server/src/models/propertyIcalModel.js` | T | `require('../utils/pricing')`; add a shared `priceOptionLinesById(propertyId, stay, optionRows)` helper (guarded engine call → Map). `applyPropertyOptionDefaults` uses it to bind engine `quantity/unitPrice/billedUnits/totalPrice/offered` on insert (statement changed to bind the 4 amount columns); a new `repriceReservationDefaultOptions` uses it to UPDATE existing option amounts on a non-locked re-sync. Pass `stay` ({ startDate, endDate, checkInTime, checkOutTime, adults }) from both create call sites and the non-locked update branch. |
+| utils | `server/src/utils/pricing.js` | — | **No change** — reused as-is (`calculateReservationQuote`, `offeredOptionIds`). |
+| models | `server/src/models/reservationsModel.js` | — | No change. |
+| database | `server/src/database.js` | — | No migration. |
 
-No circular dependency: `pricing.js` requires only `./resourceHourlyPricing`; `propertyIcalModel.js`
-is never required by `pricing.js`.
+No circular dependency: `server/src/utils/pricing.js` requires only `./resourceHourlyPricing`; `server/src/models/propertyIcalModel.js`
+is never required by `server/src/utils/pricing.js`.
 
 ### 4.2 Client side (`client/src/`)
 

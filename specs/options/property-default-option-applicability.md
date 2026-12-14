@@ -112,10 +112,10 @@ the WordPress public booking flow continues **not** to show that included option
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `propertyOptionDefaultsModel.js` | T | `set()` also upserts a `property_options` applicability row (a default implies applicability — rule 1). Guarded for schemas without the table. |
-| `controllers/` | `public/publicCatalogController.js` | T | `listOptions` filters out options that are *offered defaults* for the property (rule 4). |
-| `utils/` | `backfillPropertyDefaultOptionsMigration.js` | C | Pure backfill: inserts each property-default option onto existing reservations of that property lacking it (rule 3). |
-| `database.js` | `database.js` | T | Two idempotent migrations: `property_defaults_imply_applicability_v1` (backfills `property_options` for existing defaults — rule 1) and `backfill_property_default_options_v1` (runs the util above — rule 3). Guarded by the `migrations` table; no schema change. |
+| `server/src/models/` | `server/src/models/propertyOptionDefaultsModel.js` | T | `set()` also upserts a `property_options` applicability row (a default implies applicability — rule 1). Guarded for schemas without the table. |
+| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicCatalogController.js` | T | `listOptions` filters out options that are *offered defaults* for the property (rule 4). |
+| `server/src/utils/` | `server/src/utils/backfillPropertyDefaultOptionsMigration.js` | C | Pure backfill: inserts each property-default option onto existing reservations of that property lacking it (rule 3). |
+| `server/src/database.js` | `server/src/database.js` | T | Two idempotent migrations: `property_defaults_imply_applicability_v1` (backfills `property_options` for existing defaults — rule 1) and `backfill_property_default_options_v1` (runs the util above — rule 3). Guarded by the `migrations` table; no schema change. |
 
 **Notes:** routes stay thin. The applicability change is one `Set` lookup (guarded). The backfill
 migration reuses the exact INSERT shape the iCal import already uses for defaults, so a backfilled

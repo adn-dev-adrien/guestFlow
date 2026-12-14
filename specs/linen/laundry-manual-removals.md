@@ -87,19 +87,19 @@ clean stock.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `models/laundryManualAdditionsModel.js` | T | Stores a **signed** integer per type (the ≥ 0 clamp becomes a round); all-zero still deletes the row. |
-| `controllers/` | `controllers/planningController.js` | T | `buildBlock` clamps every type at 0 after folding the manual sum (rule 3). |
-| `utils/` | `utils/linenInventory.js` | T | A negative manual value is applied as `dirty → clean`, capped at the dirty pile of that type (rules 4-5). |
-| `database.js` | — | — | (none — the columns already exist and hold integers) |
+| `server/src/models/` | `server/src/plugins/linen/manualAdditionsModel.js` | T | Stores a **signed** integer per type (the ≥ 0 clamp becomes a round); all-zero still deletes the row. |
+| `server/src/controllers/` | `server/src/plugins/linen/planningController.js` | T | `buildBlock` clamps every type at 0 after folding the manual sum (rule 3). |
+| `server/src/utils/` | `server/src/plugins/linen/linenInventory.js` | T | A negative manual value is applied as `dirty → clean`, capped at the dirty pile of that type (rules 4-5). |
+| `server/src/database.js` | — | — | (none — the columns already exist and hold integers) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `components/LaundryManualAdditionsDialog.jsx` | T | The steppers accept negatives (« − » no longer stops at 0, the field accepts a leading `-`); title + helper text explain the two directions; a per-line hint marks a withdrawal. |
-| `components/` | `components/LaundryDayCard.jsx` | T | Splits the manual caption in two: « dont ajout manuel » (positives) and « dont lavé par vos soins » (negatives, rendered positive). |
-| `pages/` | `pages/PlanningPage.jsx` | — | (none — it already fetches, passes and saves the six values) |
-| `services/` | `api.js` | — | (none — same endpoint, same shape) |
+| `client/src/components/` | ~~`client/src/plugins/linen/LaundryManualAdditionsDialog.jsx`~~ | T | The steppers accept negatives (« − » no longer stops at 0, the field accepts a leading `-`); title + helper text explain the two directions; a per-line hint marks a withdrawal. |
+| `client/src/components/` | `client/src/plugins/linen/LaundryDayCard.jsx` | T | Splits the manual caption in two: « dont ajout manuel » (positives) and « dont lavé par vos soins » (negatives, rendered positive). |
+| `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | — | (none — it already fetches, passes and saves the six values) |
+| `services/` | `client/src/api.js` | — | (none — same endpoint, same shape) |
 
 **Component reuse declaration:**
 

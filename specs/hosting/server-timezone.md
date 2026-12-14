@@ -78,14 +78,14 @@ winter — without each scheduler having to know about time zones.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `serverTimezone.js` | C | Resolves the zone (`GUESTFLOW_TZ` → default → fallback) and writes `process.env.TZ`. Pure + injectable. |
-| `index.js` | `index.js` | T | Calls `applyServerTimezone()` as its first statement; boot marker reports the zone. |
-| `routes/` | — | — | (none) |
-| `controllers/` | — | — | (none) |
-| `models/` | — | — | (none) |
-| `middleware/` | — | — | (none) |
-| `scheduledTasks.js` | — | — | (none — the runners are deliberately left untouched) |
-| `database.js` | — | — | (none) |
+| `server/src/utils/` | `server/src/utils/serverTimezone.js` | C | Resolves the zone (`GUESTFLOW_TZ` → default → fallback) and writes `process.env.TZ`. Pure + injectable. |
+| `server/src/index.js` | `server/src/index.js` | T | Calls `applyServerTimezone()` as its first statement; boot marker reports the zone. |
+| `server/src/routes/` | — | — | (none) |
+| `server/src/controllers/` | — | — | (none) |
+| `server/src/models/` | — | — | (none) |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/scheduledTasks.js` | — | — | (none — the runners are deliberately left untouched) |
+| `server/src/database.js` | — | — | (none) |
 
 **Notes:**
 - Node ≥ 16 drops its cached zone when `process.env.TZ` is assigned, so `Date` objects built after

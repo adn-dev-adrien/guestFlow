@@ -238,11 +238,11 @@ dropped the UID.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `routes/` | [routes/dashboard.js](server/src/routes/dashboard.js) | T | Mounts 3 new routes: `GET /ical-cancellation`, `POST /ical-cancellation/:id/approve`, `POST /ical-cancellation/:id/reject`. |
-| `controllers/` | [controllers/dashboardController.js](server/src/controllers/dashboardController.js) | T | Adds `icalCancellation(req,res)`, `approveIcalCancellation(req,res)`, `rejectIcalCancellation(req,res)`. Same shape pattern as the date-drift trio. |
-| `models/` | `models/icalCancellationModel.js` | C | `recordPending({reservationId, sourceId, eventUid})` (UPSERT per reservation), `resolveOnReappearance(sourceId, eventUid)` (auto-cancel pending rows), `listPending()` (joined payload), `approve(id)` (atomic delete + history + ack; keeps an already-cancelled stay, rule 13), `reject(id)` (ack only). All write paths inside SQL transactions. |
-| `models/` | [models/propertyIcalModel.js](server/src/models/propertyIcalModel.js) | T | `syncSource()` extended at two points: (a) before the per-event loop, call `cancellationModel.resolveOnReappearance` for each `(sourceId, eventUid)` in the incoming feed; (b) replace the auto-delete branch with a `recordPending` call when the reservation has no remaining mappings. |
-| `database.js` | [database.js](server/src/database.js) | T | New idempotent block: `CREATE TABLE IF NOT EXISTS ical_cancellation_alerts(...)` + partial index on `(acknowledgedAt) WHERE acknowledgedAt IS NULL`. |
+| `server/src/routes/` | [routes/dashboard.js](server/src/routes/dashboard.js) | T | Mounts 3 new routes: `GET /ical-cancellation`, `POST /ical-cancellation/:id/approve`, `POST /ical-cancellation/:id/reject`. |
+| `server/src/controllers/` | [controllers/dashboardController.js](server/src/controllers/dashboardController.js) | T | Adds `icalCancellation(req,res)`, `approveIcalCancellation(req,res)`, `rejectIcalCancellation(req,res)`. Same shape pattern as the date-drift trio. |
+| `server/src/models/` | `server/src/models/icalCancellationModel.js` | C | `recordPending({reservationId, sourceId, eventUid})` (UPSERT per reservation), `resolveOnReappearance(sourceId, eventUid)` (auto-cancel pending rows), `listPending()` (joined payload), `approve(id)` (atomic delete + history + ack; keeps an already-cancelled stay, rule 13), `reject(id)` (ack only). All write paths inside SQL transactions. |
+| `server/src/models/` | [models/propertyIcalModel.js](server/src/models/propertyIcalModel.js) | T | `syncSource()` extended at two points: (a) before the per-event loop, call `cancellationModel.resolveOnReappearance` for each `(sourceId, eventUid)` in the incoming feed; (b) replace the auto-delete branch with a `recordPending` call when the reservation has no remaining mappings. |
+| `server/src/database.js` | [database.js](server/src/database.js) | T | New idempotent block: `CREATE TABLE IF NOT EXISTS ical_cancellation_alerts(...)` + partial index on `(acknowledgedAt) WHERE acknowledgedAt IS NULL`. |
 
 **Notes:**
 - The auto-resolve pass (rule 4) is a single batched SQL `DELETE FROM ical_cancellation_alerts WHERE acknowledgedAt IS NULL AND (sourceId, eventUid) IN (?, ?, …)` to keep the cost O(1 per event) without N+1 prepares.
@@ -254,9 +254,9 @@ dropped the UID.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `pages/` | [pages/Dashboard.js](client/src/pages/Dashboard.js) | T | Mounts `<IcalCancellationAlert />` right after `<IcalDateDriftAlert />`. |
-| `components/` | `components/IcalCancellationAlert.js` | C | Self-fetching component mirroring `IcalDateDriftAlert`. Renders orange `<Alert>` per pending cancellation with Supprimer + Voir la fiche + ✕ buttons. |
-| `api.js` | [client/src/api.js](client/src/api.js) | T | `getIcalCancellationAlert()`, `approveIcalCancellation(id)`, `rejectIcalCancellation(id)`. |
+| `client/src/pages/` | [pages/Dashboard.js](client/src/pages/Dashboard.js) | T | Mounts `<IcalCancellationAlert />` right after `<IcalDateDriftAlert />`. |
+| `client/src/components/` | `client/src/components/IcalCancellationAlert.jsx` | C | Self-fetching component mirroring `IcalDateDriftAlert`. Renders orange `<Alert>` per pending cancellation with Supprimer + Voir la fiche + ✕ buttons. |
+| `client/src/api.js` | [client/src/api.js](client/src/api.js) | T | `getIcalCancellationAlert()`, `approveIcalCancellation(id)`, `rejectIcalCancellation(id)`. |
 
 **Component reuse declaration:**
 
@@ -264,7 +264,7 @@ dropped the UID.
 |---|---|---|
 | **Consumed (existing generic)** | MUI `Alert`, `AlertTitle`, `Box`, `Typography`, `Button`, `IconButton`, `Divider`. | Standard reuse. |
 | **Created (new generic)** | — | None. |
-| **Specific (kept feature-local)** | `IcalCancellationAlert.js` | Tightly coupled to the cancellation payload + delete-or-ignore action set. Distinct enough from `IcalDateDriftAlert` (different visual + different action set) that a shared `<DashboardApprovalCard>` extraction is premature — would force both cards into a leaky abstraction. If a THIRD similar card lands (e.g. iCal new-UID alerts), we extract then. |
+| **Specific (kept feature-local)** | `client/src/components/IcalCancellationAlert.jsx` | Tightly coupled to the cancellation payload + delete-or-ignore action set. Distinct enough from `IcalDateDriftAlert` (different visual + different action set) that a shared `<DashboardApprovalCard>` extraction is premature — would force both cards into a leaky abstraction. If a THIRD similar card lands (e.g. iCal new-UID alerts), we extract then. |
 
 ### 4.3 API contract
 

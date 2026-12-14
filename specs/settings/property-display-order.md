@@ -62,22 +62,22 @@ The operator sets once, on the « Logements » page, the order of the logements;
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` / `schema.sql` | both | T | `properties.sortOrder INTEGER NOT NULL DEFAULT 0`; idempotent migration seeding ranks from `name COLLATE NOCASE` (rule 2) |
-| `models/` | `propertiesModel.js` | T | `list()` and every display list sort `sortOrder, name COLLATE NOCASE, id`; `create` appends (`MAX(sortOrder)+1`) |
-| `controllers/` | `propertiesController.js` | T | `saveOrder` handler (calls `propertyOrder.saveOrder`) → 200 `{ properties }` or 400 |
-| `routes/` | `properties.js` | T | `PUT /order` (admin), declared before `/:id` |
-| `models/` `controllers/` `utils/` `studio/` `plugins/` | `financeDashboardModel.js`, `touristTaxReportModel.js`, `emailTextsModel.js`, `emailTextsController.js`, `emailReadinessController.js`, `onboardingController.js`, `termsController.js`, `studio/lodgingSubject.js`, `propertyOptionDefaultsModel.js` (the logements of an option), `plugins/guest-app/models/lodgingsModel.js`, `plugins/google-vacation-rentals/index.js` | T | Their `ORDER BY id` / `ORDER BY name` becomes the display order (rule 1). Plugin files touched → plugin version bumped (guest-app 1.25.1, google-vacation-rentals 1.0.9, both requiring SDK 2.77.0, the first core with the column — floor row in `plugin-core-hardening-floor.unit.test.js`; a packaged plugin cannot `require` the core, so both inline the same `ORDER BY` text) |
-| `utils/` | `propertyOrder.js` | C | `PROPERTY_ORDER_SQL` (one `ORDER BY` fragment shared by every reader), `validateOrder(ids, knownIds)`, `saveOrder(db, ids)` (rule 6; kept out of `propertiesModel` so the plugin SDK's core surface does not grow), the migration seed |
-| `tests/` | `property-display-order.unit.test.js` | C | Migration seeding, append on create, `saveOrder` accept/refuse, readers follow the order |
+| `server/src/database.js` / `server/src/schema.sql` | both | T | `properties.sortOrder INTEGER NOT NULL DEFAULT 0`; idempotent migration seeding ranks from `name COLLATE NOCASE` (rule 2) |
+| `server/src/models/` | `server/src/models/propertiesModel.js` | T | `list()` and every display list sort `sortOrder, name COLLATE NOCASE, id`; `create` appends (`MAX(sortOrder)+1`) |
+| `server/src/controllers/` | `server/src/controllers/propertiesController.js` | T | `saveOrder` handler (calls `propertyOrder.saveOrder`) → 200 `{ properties }` or 400 |
+| `server/src/routes/` | `server/src/routes/properties.js` | T | `PUT /order` (admin), declared before `/:id` |
+| `server/src/models/` `server/src/controllers/` `server/src/utils/` `server/src/studio/` `server/src/plugins/` | `server/src/models/financeDashboardModel.js`, `server/src/models/touristTaxReportModel.js`, `server/src/models/emailTextsModel.js`, `server/src/controllers/emailTextsController.js`, `server/src/controllers/emailReadinessController.js`, `server/src/controllers/onboardingController.js`, `server/src/controllers/termsController.js`, `server/src/studio/lodgingSubject.js`, `server/src/models/propertyOptionDefaultsModel.js` (the logements of an option), `server/src/plugins/guest-app/models/lodgingsModel.js`, `server/src/plugins/google-vacation-rentals/index.js` | T | Their `ORDER BY id` / `ORDER BY name` becomes the display order (rule 1). Plugin files touched → plugin version bumped (guest-app 1.25.1, google-vacation-rentals 1.0.9, both requiring SDK 2.77.0, the first core with the column — floor row in `server/src/tests/plugin-core-hardening-floor.unit.test.js`; a packaged plugin cannot `require` the core, so both inline the same `ORDER BY` text) |
+| `server/src/utils/` | `server/src/utils/propertyOrder.js` | C | `PROPERTY_ORDER_SQL` (one `ORDER BY` fragment shared by every reader), `validateOrder(ids, knownIds)`, `saveOrder(db, ids)` (rule 6; kept out of `propertiesModel` so the plugin SDK's core surface does not grow), the migration seed |
+| `server/src/tests/` | `server/src/tests/property-display-order.unit.test.js` | C | Migration seeding, append on create, `saveOrder` accept/refuse, readers follow the order |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `PropertiesPage.jsx` | T | « Ordre » mode: compact list with Monter / Descendre, Save / Cancel in `PageActionBar`, `UnsavedChangesDialog` |
-| `components/` | `ReorderableList.jsx` | C | Generic list with up/down buttons (44 px, aria-labels « Monter · X »), extracted from the pattern of `RepeatedRowsField` / `SettingsSuggestedArticlesSection` |
-| `services/` | `api.js` | T | `savePropertyOrder(ids)` → `PUT /api/properties/order` |
-| `pages/` | `ReservationPage.jsx` | — | Unchanged: `props[0]` is now the first of the order (rule 7) |
+| `client/src/pages/` | `client/src/pages/PropertiesPage.jsx` | T | « Ordre » mode: compact list with Monter / Descendre, Save / Cancel in `PageActionBar`, `UnsavedChangesDialog` |
+| `client/src/components/` | `client/src/components/ReorderableList.jsx` | C | Generic list with up/down buttons (44 px, aria-labels « Monter · X »), extracted from the pattern of `RepeatedRowsField` / `SettingsSuggestedArticlesSection` |
+| `services/` | `client/src/api.js` | T | `savePropertyOrder(ids)` → `PUT /api/properties/order` |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | — | Unchanged: `props[0]` is now the first of the order (rule 7) |
 
 No ordering is computed in React: the client renders the list as the server returns it, and only moves rows locally in the
 « Ordre » draft.

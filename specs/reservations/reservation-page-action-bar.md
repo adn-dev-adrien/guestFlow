@@ -88,8 +88,8 @@ Select node stays inline) — acceptable and consistent with `PageActionBar`'s d
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `components/` | `PageActionBar.js` | T | Add `onBack` handler support + custom-node action items (`{ node }`). Backward-compatible; JSDoc updated. |
-| `pages/` | `ReservationPage.js` | T | Replace the inline fixed bar (~1859-2053) with `<PageActionBar>`; drop the `mt` offset + fixed-position wrapper. Remove now-unused imports (e.g. `ArrowBackIcon`, `SaveIcon`, `CloseIcon`) if no longer referenced. |
+| `client/src/components/` | `client/src/components/PageActionBar.jsx` | T | Add `onBack` handler support + custom-node action items (`{ node }`). Backward-compatible; JSDoc updated. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Replace the inline fixed bar (~1859-2053) with `<PageActionBar>`; drop the `mt` offset + fixed-position wrapper. Remove now-unused imports (e.g. `ArrowBackIcon`, `SaveIcon`, `CloseIcon`) if no longer referenced. |
 
 **Component reuse declaration:**
 

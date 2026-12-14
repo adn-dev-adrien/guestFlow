@@ -66,8 +66,8 @@ filtered out of the payload; they still are).
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/reservation/` | `ExtrasSection.js` | T | « Prix TTC » swaps `type="number"` → `ArithmeticTextField` (commit on Enter/blur). Also moves a stray `alignItems` prop into `sx` (MUI 9 DOM-prop warning). |
-| `utils/` | `applyQuoteToForm.js` | T | `customOptions` rebuild now keeps prev lines missing from the quote (rule 3). |
+| `client/src/components/reservation/` | `client/src/components/reservation/ExtrasSection.jsx` | T | « Prix TTC » swaps `type="number"` → `ArithmeticTextField` (commit on Enter/blur). Also moves a stray `alignItems` prop into `sx` (MUI 9 DOM-prop warning). |
+| `client/src/utils/` | `client/src/utils/applyQuoteToForm.js` | T | `customOptions` rebuild now keeps prev lines missing from the quote (rule 3). |
 
 **Component reuse declaration (mandatory):**
 

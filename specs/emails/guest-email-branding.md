@@ -82,15 +82,15 @@ A guest opening any GuestFlow email sees a letter from the house: its logo, its 
 ### Server
 | Layer | File | Responsibility |
 |---|---|---|
-| utils | `guestEmailHtml.js` (edit) | Letter layout, palette from settings, day/night logo slots (`cid:` or `data:`), night media block. `guestEmailMessage` (async, `cid:` + attachments) and `guestEmailPreviewHtml` (sync, `data:`, from the cache) |
-| utils | `emailLogo.js` (new) | Stored company logo (day and night) → PNG fitted inside 1040×144 with its size, cached by path + mtime; null when unreadable. `cachedEmailLogo` / `warmEmailLogos`: the preview reads the same cached bytes as a `data:` URI, its handlers awaiting only a cold cache |
-| utils | `accountMailer.js` (edit) | « M'envoyer un test » goes through it: pass `attachments` (inline, `cid`) to the dev outbox and to the SMTP service (`emailService.js` already forwards them) |
-| utils | `emailColors.js` (new) | Hex validation + WCAG contrast ratio on white; the refusal message |
-| models | `settingsModel.js` (edit) | Three colour columns + `companyLogoDarkPath` |
-| controllers | `settingsController.js` (edit) | Night logo upload / delete (`POST/DELETE /api/settings/logo-dark`), same checks as the logo |
-| controllers | `settingsController.js` (edit) | Validate the three colours on save (rule 6); the contrast comes from the existing `utils/colorContrast.js` |
-| controllers | `emailsController.js` (edit) | Preview HTML with the `data:` logo (sync); the manual send and « M'envoyer un test » rebuild the message with `guestEmailMessage` (`cid:`) |
-| database | `database.js` (edit) | `ALTER TABLE app_settings ADD COLUMN emailColorPage/Accent/Link TEXT`, `companyLogoDarkPath TEXT` (NULL = default / none) |
+| utils | `server/src/utils/guestEmailHtml.js` (edit) | Letter layout, palette from settings, day/night logo slots (`cid:` or `data:`), night media block. `guestEmailMessage` (async, `cid:` + attachments) and `guestEmailPreviewHtml` (sync, `data:`, from the cache) |
+| utils | `server/src/utils/emailLogo.js` (new) | Stored company logo (day and night) → PNG fitted inside 1040×144 with its size, cached by path + mtime; null when unreadable. `cachedEmailLogo` / `warmEmailLogos`: the preview reads the same cached bytes as a `data:` URI, its handlers awaiting only a cold cache |
+| utils | `server/src/utils/accountMailer.js` (edit) | « M'envoyer un test » goes through it: pass `attachments` (inline, `cid`) to the dev outbox and to the SMTP service (`server/src/utils/emailService.js` already forwards them) |
+| utils | `server/src/utils/emailColors.js` (new) | Hex validation + WCAG contrast ratio on white; the refusal message |
+| models | `server/src/models/settingsModel.js` (edit) | Three colour columns + `companyLogoDarkPath` |
+| controllers | `server/src/controllers/settingsController.js` (edit) | Night logo upload / delete (`POST/DELETE /api/settings/logo-dark`), same checks as the logo |
+| controllers | `server/src/controllers/settingsController.js` (edit) | Validate the three colours on save (rule 6); the contrast comes from the existing `server/src/utils/colorContrast.js` |
+| controllers | `server/src/controllers/emailsController.js` (edit) | Preview HTML with the `data:` logo (sync); the manual send and « M'envoyer un test » rebuild the message with `guestEmailMessage` (`cid:`) |
+| database | `server/src/database.js` (edit) | `ALTER TABLE app_settings ADD COLUMN emailColorPage/Accent/Link TEXT`, `companyLogoDarkPath TEXT` (NULL = default / none) |
 
 Send paths (`guestEmailSequenceRunner`, `emailAutoSendRunner`, `reservationEmailSender`, `standaloneSaleLinks`)
 keep calling `guestEmailMessage`, which becomes async to read the logo.
@@ -98,9 +98,9 @@ keep calling `guestEmailMessage`, which becomes async to read the logo.
 ### Client
 | Layer | File | Responsibility |
 |---|---|---|
-| components | `SettingsSmtpSection.jsx` (edit) | « Couleurs des e-mails » : three colour fields (swatch + hex), server error under the field |
-| components | `SettingsCompanySection.jsx` (edit) | « Logo sur fond sombre » upload beside the logo, same control |
-| hooks | `useSettingsForm.js` (edit) | Map the three fields and the night logo |
+| components | `client/src/components/SettingsSmtpSection.jsx` (edit) | « Couleurs des e-mails » : three colour fields (swatch + hex), server error under the field |
+| components | `client/src/components/SettingsCompanySection.jsx` (edit) | « Logo sur fond sombre » upload beside the logo, same control |
+| hooks | `client/src/hooks/useSettingsForm.js` (edit) | Map the three fields and the night logo |
 
 No new generic component: a colour field is a `TextField` with a swatch adornment, used once.
 

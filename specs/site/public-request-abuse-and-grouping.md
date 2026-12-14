@@ -284,32 +284,32 @@ someone else is attacking. One guest asking twice for the same stay gets one quo
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/website-booking/` | `challenge.js` | C | Issue / verify signed challenges, adaptive difficulty (rules 1–5b), the least difficulty a challenge must carry when spent (`requiredDifficulty`, rule 32). Pure. |
-| `plugins/website-booking/` | `requestStore.js` | C | The plugin tables: spent challenges, request log (per address, 24 h), per-devis fingerprint, created client, appended messages, last request; `migrateV3` drops the issued-challenge log (rule 29) and opening the store on first use never creates it. |
-| `plugins/website-booking/controllers/` | `publicChallengeController.js` | C | `GET /challenge` handler (difficulty from the requests made, rule 29), `requireProof` middleware (a challenge judged at its signed difficulty, which must cover what the address owes now — rule 32), the sticky transition switch (rule 24). |
-| `plugins/website-booking/` | `settings.js` | T | `proofEnforcedSince` (rule 24). |
-| `plugins/website-booking/routes/` | `bookingRequests.js` | T | `GET /challenge`; verification before the controller. |
-| `plugins/website-booking/controllers/` | `publicBookingRequestController.js` | T | Per-e-mail limit (7), same-stay lookup and update in place (12–16); the boolean `messageAdded` of a message-only answer (30). |
-| `plugins/website-booking/` | `requestPurge.js` | C | Daily purge of unhandled requests (10), registered with `ctx.jobs`. |
-| `plugins/website-booking/` | `index.js`, `manifest.json` | T | Migrations (v3 drops the issued-challenge log, rule 29), secret, job, connection payload, version 1.8.0 (SDK ^2.5.0), 1.8.1 after the 2026-10-27 spec review, 1.8.2 after its adversarial review (rule 32). |
-| `plugins/website-booking/` | `siteConnectionController.js`, `pendingController.js`, `attention.js` | T | `antiBot` in the connection payload; `requestsLastHour` and the « trafic inhabituel » line (11). |
-| `utils/` | `notificationService.js` | T | 15-minute grouping of site-request e-mails (9, 16): `notifyNewSiteDevis(id, { updated })`, `flushDueDigests()`; one summary line per quote and French dates (31). |
-| `utils/` | `notificationDigest.js` | C | Generic window store (admit / takeDue) in the database. |
-| `scheduledTasks.js` | — | T | `flushDueDigests` every minute, and 45 s after boot. |
-| `models/` | `devisModel.js` | T | `updateFromPublicRequest` reusing the creation path (13), `appendPublicMessage` (rule 21), `markOperatorSeen`, `purgePublicRequest`; the flag set / cleared by `update` and `updateStatus`. |
-| `controllers/` | `devisController.js` | T | `getOne`, `pdf`, `history`, `extensionPreview` stamp `operatorSeenAt` (rule 25). |
-| `database.js` | — | T | The two columns, `devis_number_retired` (read by `generateDevisNumber`, written by the `devis_number_retire_on_delete` trigger, rule 35), the digest tables. |
-| `utils/` | `publicLabels.js` | T | `challengeInvalid`, `challengeMissing`, `requestsPendingForEmail` (fr + en). |
-| `plugins/website-booking/tests/` | `public-request-challenge.unit.test.js`, `public-request-grouping.unit.test.js`, `public-request-purge.unit.test.js` | C | Rules 1–16. |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/challenge.js` | C | Issue / verify signed challenges, adaptive difficulty (rules 1–5b), the least difficulty a challenge must carry when spent (`requiredDifficulty`, rule 32). Pure. |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/requestStore.js` | C | The plugin tables: spent challenges, request log (per address, 24 h), per-devis fingerprint, created client, appended messages, last request; `migrateV3` drops the issued-challenge log (rule 29) and opening the store on first use never creates it. |
+| `server/src/plugins/website-booking/controllers/` | `server/src/plugins/website-booking/controllers/publicChallengeController.js` | C | `GET /challenge` handler (difficulty from the requests made, rule 29), `requireProof` middleware (a challenge judged at its signed difficulty, which must cover what the address owes now — rule 32), the sticky transition switch (rule 24). |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/settings.js` | T | `proofEnforcedSince` (rule 24). |
+| `server/src/plugins/website-booking/routes/` | `server/src/plugins/website-booking/routes/bookingRequests.js` | T | `GET /challenge`; verification before the controller. |
+| `server/src/plugins/website-booking/controllers/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | Per-e-mail limit (7), same-stay lookup and update in place (12–16); the boolean `messageAdded` of a message-only answer (30). |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/requestPurge.js` | C | Daily purge of unhandled requests (10), registered with `ctx.jobs`. |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/index.js`, `server/src/plugins/website-booking/manifest.json` | T | Migrations (v3 drops the issued-challenge log, rule 29), secret, job, connection payload, version 1.8.0 (SDK ^2.5.0), 1.8.1 after the 2026-10-27 spec review, 1.8.2 after its adversarial review (rule 32). |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/siteConnectionController.js`, `server/src/plugins/website-booking/pendingController.js`, `server/src/plugins/website-booking/attention.js` | T | `antiBot` in the connection payload; `requestsLastHour` and the « trafic inhabituel » line (11). |
+| `server/src/utils/` | `server/src/utils/notificationService.js` | T | 15-minute grouping of site-request e-mails (9, 16): `notifyNewSiteDevis(id, { updated })`, `flushDueDigests()`; one summary line per quote and French dates (31). |
+| `server/src/utils/` | `server/src/utils/notificationDigest.js` | C | Generic window store (admit / takeDue) in the database. |
+| `server/src/scheduledTasks.js` | — | T | `flushDueDigests` every minute, and 45 s after boot. |
+| `server/src/models/` | `server/src/models/devisModel.js` | T | `updateFromPublicRequest` reusing the creation path (13), `appendPublicMessage` (rule 21), `markOperatorSeen`, `purgePublicRequest`; the flag set / cleared by `update` and `updateStatus`. |
+| `server/src/controllers/` | `server/src/controllers/devisController.js` | T | `getOne`, `pdf`, `history`, `extensionPreview` stamp `operatorSeenAt` (rule 25). |
+| `server/src/database.js` | — | T | The two columns, `devis_number_retired` (read by `generateDevisNumber`, written by the `devis_number_retire_on_delete` trigger, rule 35), the digest tables. |
+| `server/src/utils/` | `server/src/utils/publicLabels.js` | T | `challengeInvalid`, `challengeMissing`, `requestsPendingForEmail` (fr + en). |
+| `server/src/plugins/website-booking/tests/` | `server/src/plugins/website-booking/tests/public-request-challenge.unit.test.js`, `server/src/plugins/website-booking/tests/public-request-grouping.unit.test.js`, `server/src/plugins/website-booking/tests/public-request-purge.unit.test.js` | C | Rules 1–16. |
 
 ### 4.2 Client side
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| WordPress `integrations/wordpress/guestflow-booking/` | `blocks/booking/view.js`, `assets/pow.js`, `assets/pow-worker.js`, `includes/class-gf-rest-proxy.php`, `includes/class-gf-blocks.php` | T/C | Proxy route for the challenge; fetch it once the contact form is in view or touched (`armProof`, rules 2, 29) and solve it in a Web Worker, « Vérification… », « mise à jour » message (13), « Demande reçue. » on `messageAdded: false` (30). Plugin 1.18.0 ([wordpress-plugin.md](wordpress-plugin.md) rule 31). |
-| `client/src/pages/` | `DevisPage.jsx`, `ReservationPage.jsx` | T | « Modifiée par le client après envoi » badge (14) — `StatusBadge`, existing component. |
-| `client/src/components/reservation/` | `ReservationHistoryPanel.jsx` | T | Title of the `public_update` history entry. |
-| `client/src/plugins/website-booking/` | `SettingsWebsiteSection.jsx` | T | « Protection anti-robot inactive » notice (edge case), MUI `Alert`. |
+| WordPress `integrations/wordpress/guestflow-booking/` | `integrations/wordpress/guestflow-booking/blocks/booking/view.js`, `integrations/wordpress/guestflow-booking/assets/pow.js`, `integrations/wordpress/guestflow-booking/assets/pow-worker.js`, `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php`, `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | T/C | Proxy route for the challenge; fetch it once the contact form is in view or touched (`armProof`, rules 2, 29) and solve it in a Web Worker, « Vérification… », « mise à jour » message (13), « Demande reçue. » on `messageAdded: false` (30). Plugin 1.18.0 ([wordpress-plugin.md](wordpress-plugin.md) rule 31). |
+| `client/src/pages/` | `client/src/pages/DevisPage.jsx`, `client/src/pages/ReservationPage.jsx` | T | « Modifiée par le client après envoi » badge (14) — `StatusBadge`, existing component. |
+| `client/src/components/reservation/` | `client/src/components/HistoryPanel.jsx` | T | Title of the `public_update` history entry. |
+| `client/src/plugins/website-booking/` | `client/src/plugins/website-booking/SettingsWebsiteSection.jsx` | T | « Protection anti-robot inactive » notice (edge case), MUI `Alert`. |
 
 ### 4.3 API contract
 

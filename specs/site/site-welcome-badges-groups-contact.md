@@ -306,18 +306,18 @@ copy of it.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/website-booking/routes/` | `contactMessages.js` | C | `POST /` → limiter, `closedWhenReadOnly`, `requireProof`, controller (rules 28–29, 33). |
-| `plugins/website-booking/routes/` | `index.js` | T | Mounts `/contact-messages` under `/public/v1`. |
-| `plugins/website-booking/controllers/` | `publicContactMessageController.js` | C | Validate, per-e-mail limit, e-mail the operator, answer from the send's outcome (28–31). |
-| `plugins/website-booking/` | `contactMessages.js` | C | Pure: input normalisation/validation, subject and body building (rules 21, 30). Unit-tested. |
-| `plugins/website-booking/` | `requestStore.js` | T | `public_contact_log` table: record and count a keyed e-mail hash in 24 h, purge older rows (29, 31). |
-| `plugins/website-booking/` | `index.js`, `manifest.json` | T | Migration, route, purge of the 24-hour log on each write; version **1.11.0** (SDK **2.49.0**: `notifySiteContactMessage` and `contactMessageLimiter` join the core-module contract), changelog FR incl. « Demande le SDK 2.49.0 de GuestFlow. » |
-| `plugins/website-booking/` | `publicInputValidation.js` | T | Shared bounds for name / e-mail / phone / dates / message reused by the contact form. |
-| `utils/` | `publicLabels.js` | T | `contactTooManyForEmail`, `contactUnavailable`, `tooManyContactMessages`, field messages of rule 24 under `contactErrors` (fr + en). |
-| `utils/` | `emailService.js` | T | `send({ …, replyTo })`: own SMTP sets `replyTo`; shared platform sender uses it in place of its default (rule 30). |
-| `utils/` | `notificationService.js` | T | `notifySiteContactMessage(message)` → `{ sent, skipped? }`, through the same recipient / switch / SMTP checks as `notifyOperator`, with Reply-To; the caller turns any `skipped` or error into `503` (31). |
-| `middleware/` | `rateLimiters.js` (exposed to plugins as `rateLimiters`) | T | `contactMessageLimiter`, 5/hour per visitor IP (/64 for IPv6), same key function as `bookingRequestLimiter`. |
-| `database.js` | — | — | (none — the table is a plugin migration) |
+| `server/src/plugins/website-booking/routes/` | `server/src/plugins/website-booking/routes/contactMessages.js` | C | `POST /` → limiter, `closedWhenReadOnly`, `requireProof`, controller (rules 28–29, 33). |
+| `server/src/plugins/website-booking/routes/` | `server/src/plugins/website-booking/routes/index.js` | T | Mounts `/contact-messages` under `/public/v1`. |
+| `server/src/plugins/website-booking/controllers/` | `server/src/plugins/website-booking/controllers/publicContactMessageController.js` | C | Validate, per-e-mail limit, e-mail the operator, answer from the send's outcome (28–31). |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/contactMessages.js` | C | Pure: input normalisation/validation, subject and body building (rules 21, 30). Unit-tested. |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/requestStore.js` | T | `public_contact_log` table: record and count a keyed e-mail hash in 24 h, purge older rows (29, 31). |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/index.js`, `server/src/plugins/website-booking/manifest.json` | T | Migration, route, purge of the 24-hour log on each write; version **1.11.0** (SDK **2.49.0**: `notifySiteContactMessage` and `contactMessageLimiter` join the core-module contract), changelog FR incl. « Demande le SDK 2.49.0 de GuestFlow. » |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/publicInputValidation.js` | T | Shared bounds for name / e-mail / phone / dates / message reused by the contact form. |
+| `server/src/utils/` | `server/src/utils/publicLabels.js` | T | `contactTooManyForEmail`, `contactUnavailable`, `tooManyContactMessages`, field messages of rule 24 under `contactErrors` (fr + en). |
+| `server/src/utils/` | `server/src/utils/emailService.js` | T | `send({ …, replyTo })`: own SMTP sets `replyTo`; shared platform sender uses it in place of its default (rule 30). |
+| `server/src/utils/` | `server/src/utils/notificationService.js` | T | `notifySiteContactMessage(message)` → `{ sent, skipped? }`, through the same recipient / switch / SMTP checks as `notifyOperator`, with Reply-To; the caller turns any `skipped` or error into `503` (31). |
+| `server/src/middleware/` | `server/src/middleware/rateLimiters.js` (exposed to plugins as `rateLimiters`) | T | `contactMessageLimiter`, 5/hour per visitor IP (/64 for IPv6), same key function as `bookingRequestLimiter`. |
+| `server/src/database.js` | — | — | (none — the table is a plugin migration) |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -327,27 +327,27 @@ None (rule 32).
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `includes/class-gf-shortcodes.php` | T | `[guestflow_contact]` server render: section markup, chips, fields, `noscript`, data attributes. |
-| `includes/class-gf-rest-proxy.php` | T | `POST /contact-messages` → GuestFlow, visitor IP relayed as for booking requests. |
-| `assets/contact-form.js` | C | Chips + fold, `?objet=` pre-selection, field checks, proof (reuses `pow.js`), send, success/failure states. |
-| `assets/contact-form.css` | C | Neutral structural styles. |
-| `languages/` | T | FR/EN strings. |
-| `readme.txt`, `guestflow-booking.php` | T | Version, changelog. |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-shortcodes.php` | T | `[guestflow_contact]` server render: section markup, chips, fields, `noscript`, data attributes. |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` | T | `POST /contact-messages` → GuestFlow, visitor IP relayed as for booking requests. |
+| `integrations/wordpress/guestflow-booking/assets/contact-form.js` | C | Chips + fold, `?objet=` pre-selection, field checks, proof (reuses `integrations/wordpress/guestflow-booking/assets/pow.js`), send, success/failure states. |
+| `integrations/wordpress/guestflow-booking/assets/contact-form.css` | C | Neutral structural styles. |
+| `integrations/wordpress/guestflow-booking/languages/` | T | FR/EN strings. |
+| `integrations/wordpress/guestflow-booking/readme.txt`, `integrations/wordpress/guestflow-booking/guestflow-booking.php` | T | Version, changelog. |
 
 ### 4.4 Site (`solio-site`, Solio-specific)
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `mu-plugins/gf-seo-facts.php` | T | Rules 1–4, FAQ `accueil` + edits of rules 12–15 (fr + en), links in answers. |
-| `mu-plugins/gf-seo-blocks.php` | T | FAQ link rendering (16); `[solio_accueil_badges]` (5–9); `[solio_contact]` wrapper (35). |
-| `mu-plugins/gf-seo-schema.php` | T | `FAQPage` on the home page; answer text without markup (16). |
-| `mu-plugins/gf-seo-indexation.php` | T | `llms.txt` capacity line, shed and tools, baby equipment. |
-| `mu-plugins/gf-site-style.php` | T | Medallion section styles (8). |
-| `mu-plugins/gf-contact.php` | T | Form styles (35). |
-| `template-parts/footer.html` | T | « Nous écrire » (19). |
-| `assets/badges/*.webp` | C | The three images (7), copied to `uploads/gf/badges/`. |
-| `rapports/2026-11-30-…-deploy/deploy.sh` | C | Controlled deployment (§7), not versioned, like the bath deployment. |
-| `tests/*.test.js` | T/C | Facts, FAQ keys, badges shortcode, contact wrapper. |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-facts.php` | T | Rules 1–4, FAQ `accueil` + edits of rules 12–15 (fr + en), links in answers. |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-blocks.php` | T | FAQ link rendering (16); `[solio_accueil_badges]` (5–9); `[solio_contact]` wrapper (35). |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-schema.php` | T | `FAQPage` on the home page; answer text without markup (16). |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-indexation.php` | T | `integrations/wordpress/solio-site/llms.txt` capacity line, shed and tools, baby equipment. |
+| `integrations/wordpress/solio-site/mu-plugins/gf-site-style.php` | T | Medallion section styles (8). |
+| `integrations/wordpress/solio-site/mu-plugins/gf-contact.php` | T | Form styles (35). |
+| `integrations/wordpress/solio-site/template-parts/footer.html` | T | « Nous écrire » (19). |
+| `assets/badges/*.webp` | C | The three images (7), copied to the WordPress uploads folder (`gf/badges`). |
+| `integrations/wordpress/solio-site/rapports/2026-11-30-…-deploy/deploy.sh` | C | Controlled deployment (§7), not versioned, like the bath deployment. |
+| `server/src/tests/*.test.js` | T/C | Facts, FAQ keys, badges shortcode, contact wrapper. |
 
 ### 4.5 API contract
 

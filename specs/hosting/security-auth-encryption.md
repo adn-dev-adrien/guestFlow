@@ -133,23 +133,23 @@ supports multiple users later, but ships with a single admin account for now.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `index.js` | `index.js` | T | Add `express-session` (SQLite store) before routers; mount `/api/auth`; apply `requireAuth` middleware to all `/api` routers except auth + ical export; credentialed CORS for dev origin. |
-| `routes/` | `auth.js` | C | Thin: `POST /login`, `POST /logout`, `GET /me`, `POST /change-password` → controller. |
-| `controllers/` | `authController.js` | C | Orchestrates login/logout/me/change-password. |
-| `models/` | `usersModel.js` | C | `users` CRUD: find by email, verify password, create, update password, seed admin. |
-| `models/` | `sessionsModel.js` | C | Revoke stored session rows (all of a user's, or all-but-current) on deactivation / role change / password reset / voluntary password change. |
-| `middleware/` | `requireAuth.js` | C | Rejects unauthenticated requests with `401 UNAUTHENTICATED`; attaches `req.user`. |
-| `utils/` | `passwordHash.js` | C | `hashPassword`/`verifyPassword` via `crypto.scrypt` (+ salt), constant-time compare. |
-| `utils/` | `encryption.js` | C | AES-256-GCM `encrypt`/`decrypt`, `isEncrypted`, key bootstrap (read/generate `GUESTFLOW_ENCRYPTION_KEY` in `.env.local`). |
-| `models/` | `settingsModel.js` | T | Encrypt Google fields on write, decrypt on read; boot migration of cleartext rows. |
-| `database.js` | `database.js` | T | Migration: create `users` table (+ unique email index, `mustChangePassword` column); session store table is created by the store lib. Seed the default admin on boot when empty. |
-| `scheduledTasks.js` | — | — | (none) |
+| `server/src/index.js` | `server/src/index.js` | T | Add `express-session` (SQLite store) before routers; mount `/api/auth`; apply `requireAuth` middleware to all `/api` routers except auth + ical export; credentialed CORS for dev origin. |
+| `server/src/routes/` | `server/src/routes/auth.js` | C | Thin: `POST /login`, `POST /logout`, `GET /me`, `POST /change-password` → controller. |
+| `server/src/controllers/` | `server/src/controllers/authController.js` | C | Orchestrates login/logout/me/change-password. |
+| `server/src/models/` | `server/src/models/usersModel.js` | C | `users` CRUD: find by email, verify password, create, update password, seed admin. |
+| `server/src/models/` | `server/src/models/sessionsModel.js` | C | Revoke stored session rows (all of a user's, or all-but-current) on deactivation / role change / password reset / voluntary password change. |
+| `server/src/middleware/` | `server/src/middleware/requireAuth.js` | C | Rejects unauthenticated requests with `401 UNAUTHENTICATED`; attaches `req.user`. |
+| `server/src/utils/` | `server/src/utils/passwordHash.js` | C | `hashPassword`/`verifyPassword` via `crypto.scrypt` (+ salt), constant-time compare. |
+| `server/src/utils/` | `server/src/utils/encryption.js` | C | AES-256-GCM `encrypt`/`decrypt`, `isEncrypted`, key bootstrap (read/generate `GUESTFLOW_ENCRYPTION_KEY` in `.env.local`). |
+| `server/src/models/` | `server/src/models/settingsModel.js` | T | Encrypt Google fields on write, decrypt on read; boot migration of cleartext rows. |
+| `server/src/database.js` | `server/src/database.js` | T | Migration: create `users` table (+ unique email index, `mustChangePassword` column); session store table is created by the store lib. Seed the default admin on boot when empty. |
+| `server/src/scheduledTasks.js` | — | — | (none) |
 
 **New dependencies:** `express-session`, `better-sqlite3-session-store` (persists sessions in the
 existing SQLite DB). Password hashing and AES use Node's built-in `crypto` (no dep). No `bcrypt`/`jwt`.
 
 **Notes:**
-- `requireAuth` is applied centrally in `index.js` so every current and future router is protected by
+- `requireAuth` is applied centrally in `server/src/index.js` so every current and future router is protected by
   default (fail-closed). The few public endpoints are mounted before it or explicitly exempted.
 - `users` schema: `id INTEGER PK, email TEXT UNIQUE NOT NULL, passwordHash TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'admin', mustChangePassword INTEGER NOT NULL DEFAULT 0,
@@ -161,12 +161,12 @@ existing SQLite DB). Password hashing and AES use Node's built-in `crypto` (no d
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `api.js` | `api.js` | T | Add `credentials: 'include'` to every request; on `401`, trigger logout/redirect-to-login. Add `login`, `logout`, `getMe`, `changePassword`. |
-| `context/` or `hooks/` | `useAuth.js` (or `AuthContext`) | C | Holds current user, `login`/`logout`, bootstraps via `getMe` on mount. |
-| `pages/` | `LoginPage.js` | C | Email + password form; error display; submits to `api.login`. |
-| `App.js` | `App.js` | T | Gate the app: if not authenticated → `LoginPage`; else render routes. |
-| `pages/` | `SettingsPage.js` | T | Add a "Changer le mot de passe" section (current + new) using existing form components. |
-| `components/` | (reuse) | — | `LoginPage` uses existing fields; "change password" reuses `HelpedTextField`/`MaskedTextField`. |
+| `client/src/api.js` | `client/src/api.js` | T | Add `credentials: 'include'` to every request; on `401`, trigger logout/redirect-to-login. Add `login`, `logout`, `getMe`, `changePassword`. |
+| ~~`client/src/context/`~~ or `client/src/hooks/` | `client/src/hooks/useAuth.jsx` (or `AuthContext`) | C | Holds current user, `login`/`logout`, bootstraps via `getMe` on mount. |
+| `client/src/pages/` | `client/src/pages/LoginPage.jsx` | C | Email + password form; error display; submits to `api.login`. |
+| `client/src/App.jsx` | `client/src/App.jsx` | T | Gate the app: if not authenticated → `LoginPage`; else render routes. |
+| `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | T | Add a "Changer le mot de passe" section (current + new) using existing form components. |
+| `client/src/components/` | (reuse) | — | `LoginPage` uses existing fields; "change password" reuses `HelpedTextField`/`MaskedTextField`. |
 
 **Component reuse declaration:**
 

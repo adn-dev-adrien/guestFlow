@@ -195,19 +195,19 @@ can either pay now or send a request without paying.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `publicProjections.js` | T | `toPublicQuote` adds `perPersonPerNight` (rule 8); `toPublicAvailability` adds `arrivals` (rule 10) and `nightPrices` (rule 13) |
-| `utils/` | `publicArrivalWindows.js` | C | Pure function: from blocked dates, the per-night effective minimums and the window, returns `{ date, minNights, earliestDeparture }` for each bookable arrival (rule 10 + first edge case) |
-| `controllers/public/` | `publicCatalogController.js` | T | `getAvailability` gathers the per-night minimums and nightly prices from the pricing engine and passes them to the projection |
-| `utils/` | `pricing.js` | T | `matchNightRule` + `effectiveMinNightsOf` extracted from `calculateBaseStayPrice` (one rule, used by both); exports `effectiveMinNightsForDate` and the existing `getRuleNightBaseForDate` |
-| `models/` | `propertiesModel.js` | T | `listPricingRules(id)` — the rules in the order the engine reads them (read-only) |
-| `routes/`, `database.js` | — | — | (none) |
+| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicQuote` adds `perPersonPerNight` (rule 8); `toPublicAvailability` adds `arrivals` (rule 10) and `nightPrices` (rule 13) |
+| `server/src/utils/` | `server/src/plugins/website-booking/publicArrivalWindows.js` | C | Pure function: from blocked dates, the per-night effective minimums and the window, returns `{ date, minNights, earliestDeparture }` for each bookable arrival (rule 10 + first edge case) |
+| `server/src/controllers/public/` | `server/src/plugins/website-booking/controllers/publicCatalogController.js` | T | `getAvailability` gathers the per-night minimums and nightly prices from the pricing engine and passes them to the projection |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | `matchNightRule` + `effectiveMinNightsOf` extracted from `calculateBaseStayPrice` (one rule, used by both); exports `effectiveMinNightsForDate` and the existing `getRuleNightBaseForDate` |
+| `server/src/models/` | `server/src/models/propertiesModel.js` | T | `listPricingRules(id)` — the rules in the order the engine reads them (read-only) |
+| `server/src/routes/`, `server/src/database.js` | — | — | (none) |
 
 `getAvailability` reads blocked nights 31 days past `to`, so an arrival near the end of the window
 still gets its true earliest departure; only `[from, to)` is returned in `blockedDates`.
 
 > **On `inte/plugins` (merge of 2026-10-22):** the public API lives in the `website-booking` plugin.
-> `publicProjections.js` and `controllers/publicCatalogController.js` are under
-> `server/src/plugins/website-booking/`, `publicArrivalWindows.js` moved there with them, and the pricing
+> `server/src/plugins/website-booking/publicProjections.js` and `server/src/plugins/website-booking/controllers/publicCatalogController.js` are under
+> `server/src/plugins/website-booking/`, `server/src/plugins/website-booking/publicArrivalWindows.js` moved there with them, and the pricing
 > helpers are read through `sdk.coreModule('pricing')`. `toPublicAvailability` keeps the plugin's
 > `nextAvailableDate` beside `arrivals` and `nightPrices`. The tests moved to
 > `server/src/plugins/website-booking/tests/booking-drawer-friction.unit.test.js`.
@@ -216,12 +216,12 @@ still gets its true earliest departure; only `[from, to)` is returned in `blocke
 
 | File | T/C | Responsibility in this change |
 |---|---|---|
-| `blocks/booking/block.json` | T | New attribute `offerRequest` (boolean, default `false`) |
-| `blocks/booking/editor.js` | T | Toggle « Proposer aussi une demande sans paiement », shown only when « Paiement en ligne » is on |
-| `blocks/booking/render.php` | T | Passes `data-offer-request` to the container |
-| `blocks/booking/view.js` | T | Travellers above the calendar (rule 7); hatched/priced days and tap refusal from `arrivals` / `nightPrices` (rules 11-13); per-person line (rule 9); second action and `mode` tracking (rules 2-6) |
-| `includes/class-gf-blocks.php` | T | New strings: `sendRequestNoPay`, `requestNoPayHint`, `minNightsFrom`, `minNightsPick`, `perPersonPerNight`, `minShort` |
-| `assets/style.css` | T | Hatched « trop court » day, price under the day, secondary action |
+| `integrations/wordpress/guestflow-booking/blocks/booking/block.json` | T | New attribute `offerRequest` (boolean, default `false`) |
+| `integrations/wordpress/guestflow-booking/blocks/booking/editor.js` | T | Toggle « Proposer aussi une demande sans paiement », shown only when « Paiement en ligne » is on |
+| `integrations/wordpress/guestflow-booking/blocks/booking/render.php` | T | Passes `data-offer-request` to the container |
+| `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T | Travellers above the calendar (rule 7); hatched/priced days and tap refusal from `arrivals` / `nightPrices` (rules 11-13); per-person line (rule 9); second action and `mode` tracking (rules 2-6) |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | T | New strings: `sendRequestNoPay`, `requestNoPayHint`, `minNightsFrom`, `minNightsPick`, `perPersonPerNight`, `minShort` |
+| `integrations/wordpress/guestflow-booking/assets/style.css` | T | Hatched « trop court » day, price under the day, secondary action |
 | `languages/guestflow-booking-en_GB.po` / `.mo` | T | The nine new strings in English (`.mo` rebuilt with `msgfmt`) |
 
 The plugin version is **not** bumped here: the release chooses it (`guestflow-release` skill, step 4).
@@ -231,11 +231,11 @@ The plugin version is **not** bumped here: the release chooses it (`guestflow-re
 
 | File | T/C | Responsibility in this change |
 |---|---|---|
-| `gf-seo-reservation.php` | T | Screen-1 sticky bar (rules 14-15), two-row screen-2 bar relaying both engine actions (rule 16), `inert` on the hidden step (rule 17), the confirmation brought into screen 2 (rule 19), the `.gf-section` reset (rule 20) |
-| `gf-i18n.php` | T | `resa_barre_des`, `resa_barre_capacite` (FR + EN) |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-reservation.php` | T | Screen-1 sticky bar (rules 14-15), two-row screen-2 bar relaying both engine actions (rule 16), `inert` on the hidden step (rule 17), the confirmation brought into screen 2 (rule 19), the `.gf-section` reset (rule 20) |
+| `integrations/wordpress/solio-site/mu-plugins/gf-i18n.php` | T | `resa_barre_des`, `resa_barre_capacite` (FR + EN) |
 
 The three SEO snippets (rule 18) are a content change, applied by
-`solio-site/rapports/seo-2026-10-19/deploy-snippets.sh`, which Adrien runs — never from this
+`integrations/wordpress/solio-site/rapports/seo-2026-10-19/deploy-snippets.sh`, which Adrien runs — never from this
 repository's CI. The script finds each page by its address and writes nothing when its current
 description differs from the one read on 2026-10-19.
 
@@ -254,7 +254,7 @@ None. The setting lives in the WordPress block, not in GuestFlow's admin.
 | POST | `/public/v1/booking-requests` | Unchanged |
 
 Both changes are additions: an older plugin ignores them, so `/public/v1/**` keeps its contract (no
-major version, `self-update-and-releases.md` §3.A rule 2).
+major version, `specs/hosting/self-update-and-releases.md` §3.A rule 2).
 
 ## 5. Data model
 

@@ -192,21 +192,21 @@ surcharge of an early arrival before accepting it, and pay it as they pay a shop
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| plugins/guest-app | `arrivalTime.js` | C | Pure: when the card shows, its state, the times, the FR/EN words (rules 1-8) |
-| plugins/guest-app | `controllers/arrivalTimeController.js` | C | `read`, `quote`, `save`; the paid side of its order; the push |
-| plugins/guest-app | `models/arrivalTimesModel.js` | C | `guest_arrival_times`, `guest_bath_shifts` |
-| plugins/guest-app | `bathShift.js`, `controllers/shopController.js` | C/T | Rules 33-34: the allowed later starts of a session |
-| plugins/domain-privatization | `save.js`, `pricing.js`, `manifest.json` | T | Rule 9 if the composed save needs it; bump |
-| database, models, controllers | `database.js`, properties model/controller | T | `properties.latestCheckIn` (rule 6) |
-| plugins/guest-app | `controllers/ordersController.js` | T | An order of kind `arrivalTime` routes its payment to the new controller; `orderView` names it |
-| plugins/guest-app | `controllers/sessionController.js` | T | `/me` answers `arrivalTime` |
-| plugins/guest-app | `routes/public.js`, `rateLimiters.js` | T | The routes and their limiter |
-| plugins/guest-app | `emailContext.js`, `index.js`, `migrations.js`, `manifest.json` | T | Push channel, table, minor version bump, SDK requirement |
-| utils | `arrivalTimeChange.js` | C | Core: `options` / `quote` / `apply` of an hour change on a stored stay, on `performUpdate` and the sale pipeline |
-| plugins/sdk | `createContext.js`, its version | T | Exposes it to a plugin |
-| utils | `stayWindow.js` + its readers' selects | T | Rule 20 |
-| utils | `guestEmailSequenceTemplates.js`, `stayTextCatalogue.js`, `stayContentContext.js`, `templateTokens.js` | T | Rules 27-28 |
-| utils | `migrateJ2ArrivalTimeLine.js` | C | Rule 29 |
+| plugins/guest-app | `server/src/plugins/guest-app/arrivalTime.js` | C | Pure: when the card shows, its state, the times, the FR/EN words (rules 1-8) |
+| plugins/guest-app | `server/src/plugins/guest-app/controllers/arrivalTimeController.js` | C | `read`, `quote`, `save`; the paid side of its order; the push |
+| plugins/guest-app | `server/src/plugins/guest-app/models/arrivalTimesModel.js` | C | `guest_arrival_times`, `guest_bath_shifts` |
+| plugins/guest-app | `server/src/plugins/guest-app/bathShift.js`, `server/src/plugins/guest-app/controllers/shopController.js` | C/T | Rules 33-34: the allowed later starts of a session |
+| plugins/domain-privatization | `server/src/plugins/domain-privatization/save.js`, `server/src/plugins/domain-privatization/pricing.js`, `server/src/plugins/domain-privatization/manifest.json` | T | Rule 9 if the composed save needs it; bump |
+| database, models, controllers | `server/src/database.js`, properties model/controller | T | `properties.latestCheckIn` (rule 6) |
+| plugins/guest-app | `server/src/plugins/guest-app/controllers/ordersController.js` | T | An order of kind `arrivalTime` routes its payment to the new controller; `orderView` names it |
+| plugins/guest-app | `server/src/plugins/guest-app/controllers/sessionController.js` | T | `/me` answers `arrivalTime` |
+| plugins/guest-app | `server/src/plugins/guest-app/routes/public.js`, `server/src/plugins/guest-app/rateLimiters.js` | T | The routes and their limiter |
+| plugins/guest-app | `server/src/plugins/guest-app/emailContext.js`, `server/src/plugins/guest-app/index.js`, `server/src/plugins/guest-app/migrations.js`, `server/src/plugins/guest-app/manifest.json` | T | Push channel, table, minor version bump, SDK requirement |
+| utils | `server/src/utils/arrivalTimeChange.js` | C | Core: `options` / `quote` / `apply` of an hour change on a stored stay, on `performUpdate` and the sale pipeline |
+| plugins/sdk | `server/src/plugins/sdk/createContext.js`, its version | T | Exposes it to a plugin |
+| utils | `server/src/utils/stayWindow.js` + its readers' selects | T | Rule 20 |
+| utils | `server/src/utils/guestEmailSequenceTemplates.js`, `server/src/utils/stayTextCatalogue.js`, `server/src/utils/stayContentContext.js`, `server/src/utils/templateTokens.js` | T | Rules 27-28 |
+| utils | `server/src/utils/migrateJ2ArrivalTimeLine.js` | C | Rule 29 |
 
 ### 4.2 Client side
 
@@ -214,15 +214,15 @@ Guest app (`server/src/plugins/guest-app/apps/guest/src/`):
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `components/ArrivalTimeCard.jsx` | C, specific | The home card (say / said / pending), in the bath card's form on a dawn ground; renders `/me.arrivalTime` as sent |
-| `components/ArrivalTimeSheet.jsx` | C, specific | `BottomSheet`: the hours on the `.slots` grid, then the bath step, then the surcharge step (`PaymentChoice`, `TermsAcceptance`, non-refundable notice), with a way back; every refusal of §4.3 |
-| `components/BathShiftSheet.jsx` | C, specific | `BathShiftPicker` (shared by the arrival sheet's bath step) and the « Changer une séance » sheet: session, then later start, then payment when an evening difference is owed |
-| `components/LodgingContacts.jsx` | C, generic | The lodging's contacts (`ContactBlock` with `tel:` built), for every « appelez-nous »; also the home's contacts sheet |
-| `pages/HomePage.jsx` | T | The card right under the stay card; « Changer une séance » keeps `move-check`, then opens the shift sheet |
-| `components/OrderCard.jsx`, `pages/OrdersPages.jsx` | T | An `arrivalTime` order reads « Arrivée à 14 h », « Heure d'arrivée enregistrée », « Abandonner ce paiement » (home, never the cart) |
-| `services/api.js`, `i18n/fr.json`, `i18n/en.json`, `styles.css` | T | The five calls, the chrome words, `.arrivalcard` / `.sum` / `.shiftbox` / `.slot.early` |
+| `server/src/plugins/guest-app/apps/guest/src/components/ArrivalTimeCard.jsx` | C, specific | The home card (say / said / pending), in the bath card's form on a dawn ground; renders `/me.arrivalTime` as sent |
+| `server/src/plugins/guest-app/apps/guest/src/components/ArrivalTimeSheet.jsx` | C, specific | `BottomSheet`: the hours on the `.slots` grid, then the bath step, then the surcharge step (`PaymentChoice`, `TermsAcceptance`, non-refundable notice), with a way back; every refusal of §4.3 |
+| `server/src/plugins/guest-app/apps/guest/src/components/BathShiftSheet.jsx` | C, specific | `BathShiftPicker` (shared by the arrival sheet's bath step) and the « Changer une séance » sheet: session, then later start, then payment when an evening difference is owed |
+| `server/src/plugins/guest-app/apps/guest/src/components/LodgingContacts.jsx` | C, generic | The lodging's contacts (`ContactBlock` with `tel:` built), for every « appelez-nous »; also the home's contacts sheet |
+| `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | T | The card right under the stay card; « Changer une séance » keeps `move-check`, then opens the shift sheet |
+| `server/src/plugins/guest-app/apps/guest/src/components/OrderCard.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/OrdersPages.jsx` | T | An `arrivalTime` order reads « Arrivée à 14 h », « Heure d'arrivée enregistrée », « Abandonner ce paiement » (home, never the cart) |
+| `server/src/plugins/guest-app/apps/guest/src/services/api.js`, `server/src/plugins/guest-app/apps/guest/src/i18n/fr.json`, `server/src/plugins/guest-app/apps/guest/src/i18n/en.json`, `server/src/plugins/guest-app/apps/guest/src/styles.css` | T | The five calls, the chrome words, `.arrivalcard` / `.sum` / `.shiftbox` / `.slot.early` |
 
-Admin client (`client/src/`): `components/property/PropertyStayTab.jsx` + `pages/PropertyDetail.jsx`: « Arrivée au plus tard ».
+Admin client (`client/src/`): `client/src/components/property/PropertyStayTab.jsx` + `client/src/pages/PropertyDetail.jsx`: « Arrivée au plus tard ».
 
 **Implementation notes, guest app (2026-12-03).**
 - The sheet quotes (`POST /arrival-time/quote`) on « Continuer » and decides its next step from the answer alone: `bath` → bath step; a total or `termsRequired` → surcharge step; otherwise the hour is saved at once. The stay's own hour is chosen when the sheet opens, so confirming a planned hour is one tap.
@@ -254,8 +254,8 @@ errors (409 unless said): ARRIVAL_CLOSED (outside J-2 → the day of the arrival
 A card payment is an order of the shop (`GET /orders/:id`, `POST /orders/:id/abandon`): its line is `{ kind: 'arrivalTime', time, previousTime, bathShifts, requests, total, bathOnly? }`, labelled « Arrivée à 14 h » (« Bain 17 h → 18 h » when `bathOnly`).
 
 **Implementation notes (2026-12-03).**
-- The shift routes live in `controllers/arrivalTimeController.js` (not in `shopController`): the hour and « Changer une séance » share one judge and one save.
-- `hourly-resources` 1.19.1, then 1.21.0: `scheduler.slotsForStay` / `validateSessions({ ignoreSessions })` — a moved session is not its own neighbour; `validateSessions({ alreadyHeating })` (`guest-bath-session-move.md`).
+- The shift routes live in `server/src/plugins/guest-app/controllers/arrivalTimeController.js` (not in `shopController`): the hour and « Changer une séance » share one judge and one save.
+- `hourly-resources` 1.19.1, then 1.21.0: `scheduler.slotsForStay` / `validateSessions({ ignoreSessions })` — a moved session is not its own neighbour; `validateSessions({ alreadyHeating })` (`specs/guest-app/guest-bath-session-move.md`).
 - The core module also exposes `stayName(reservationId, lang)` (the lodging or the composer's name, rule 9) and `times()` carries `owedCents` per hour.
 - A bath moved alone is allowed to a stay that has started (the hour kept); `ARRIVAL_DONE` only refuses a different hour.
 - The card is limited to the window J-2 → the arrival day for the hour; the shift routes have no window (the shop's own).

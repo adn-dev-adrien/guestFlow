@@ -259,30 +259,30 @@ the same kind fails CI instead of reaching Adrien.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | — | — | (none) |
-| `controllers/` | — | — | (none — rule 5 measures them; a statement found per reservation is fixed in the controller it lives in) |
-| `models/` | — | — | (none) |
-| `middleware/` | `hashedAssets.js` | C | Rule 7: static handler of the build's `assets/` folder, one-year immutable cache |
-| `utils/` | — | — | (none) |
-| `scheduledTasks.js` | — | — | (none) |
-| `database.js` | — | — | (none) |
-| `index.js` | `index.js` | T | Mounts `hashedAssets` on `/assets` before the static client folder (rule 7) |
-| `tests/` | `heavy-endpoints-budget.unit.test.js` | C | Rule 5: seeds 20 then 2 000 reservations, counts statements per endpoint, asserts equal counts and the time budget |
-| `tests/helpers/` | `statementCounter.js` | C | Wraps `db.prepare` to count executed statements during one request (test-only) |
-| `tests/` | `hashed-assets-cache.unit.test.js` | C | Rule 7: `assets/` is immutable for a year, `index.html` is not, a missing asset is a 404 |
+| `server/src/routes/` | — | — | (none) |
+| `server/src/controllers/` | — | — | (none — rule 5 measures them; a statement found per reservation is fixed in the controller it lives in) |
+| `server/src/models/` | — | — | (none) |
+| `server/src/middleware/` | `server/src/middleware/hashedAssets.js` | C | Rule 7: static handler of the build's `server/src/assets/` folder, one-year immutable cache |
+| `server/src/utils/` | — | — | (none) |
+| `server/src/scheduledTasks.js` | — | — | (none) |
+| `server/src/database.js` | — | — | (none) |
+| `server/src/index.js` | `server/src/index.js` | T | Mounts `hashedAssets` on `/assets` before the static client folder (rule 7) |
+| `server/src/tests/` | `server/src/tests/heavy-endpoints-budget.unit.test.js` | C | Rule 5: seeds 20 then 2 000 reservations, counts statements per endpoint, asserts equal counts and the time budget |
+| `server/src/tests/helpers/` | `server/src/tests/helpers/statementCounter.js` | C | Wraps `db.prepare` to count executed statements during one request (test-only) |
+| `server/src/tests/` | `server/src/tests/hashed-assets-cache.unit.test.js` | C | Rule 7: `server/src/assets/` is immutable for a year, `client/index.html` is not, a missing asset is a 404 |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `settings/EmailTextsSettingsPage.jsx` | T | guest-email-texts rules 50–52: first preview without debounce, folded sections unmounted, each section's selector on its own email |
-| `components/` | `ErrorAlert.jsx` | T | `retryLabel` prop (« Recharger » for a failed chunk; default « Réessayer » unchanged) |
-| `components/` | `LazyPage.jsx` | C | `lazyPage(loader)` + its `Suspense`/error boundary: `LoadingState` while loading, one reload then `ErrorAlert` on a failed chunk (rule 2) |
-| `App.jsx` | `App.jsx` | T | Page imports become `lazyPage(...)` (rule 2); plugin routes go through the same boundary (rule 3) |
-| `hooks/` | — | — | (none) |
-| `services/` / `api.js` | — | — | (none) |
-| `utils/` | — | — | (none) |
-| `constants/` | — | — | (none) |
+| `client/src/pages/` | `client/src/pages/settings/EmailTextsSettingsPage.jsx` | T | guest-email-texts rules 50–52: first preview without debounce, folded sections unmounted, each section's selector on its own email |
+| `client/src/components/` | `client/src/components/ErrorAlert.jsx` | T | `retryLabel` prop (« Recharger » for a failed chunk; default « Réessayer » unchanged) |
+| `client/src/components/` | `client/src/components/LazyPage.jsx` | C | `lazyPage(loader)` + its `Suspense`/error boundary: `LoadingState` while loading, one reload then `ErrorAlert` on a failed chunk (rule 2) |
+| `client/src/App.jsx` | `client/src/App.jsx` | T | Page imports become `lazyPage(...)` (rule 2); plugin routes go through the same boundary (rule 3) |
+| `client/src/hooks/` | — | — | (none) |
+| `services/` / `client/src/api.js` | — | — | (none) |
+| `client/src/utils/` | — | — | (none) |
+| `client/src/constants/` | — | — | (none) |
 
 **Component reuse declaration:**
 
@@ -297,7 +297,7 @@ the same kind fails CI instead of reaching Adrien.
 | File | T/C | Responsibility |
 |---|---|---|
 | `scripts/start-shadow.mjs` | C | Rule 1: copy DB, build client + plugin packages, start the server serving them; `--dev` for Vite |
-| `server/src/tests/start-shadow.unit.test.js` | C | Rule 1 (the repository's script tests live with the server suite, like `release-notes-digest.unit.test.js`): `shadowEnv()` sets `packages`, the client dir, the outbox, the dead bases, never `NODE_ENV=production`; `--dev` sets `sources` |
+| `server/src/tests/start-shadow.unit.test.js` | C | Rule 1 (the repository's script tests live with the server suite, like `server/src/tests/release-notes-digest.unit.test.js`): `shadowEnv()` sets `packages`, the client dir, the outbox, the dead bases, never `NODE_ENV=production`; `--dev` sets `sources` |
 | `scripts/check-bundle-budget.mjs` | C | Rule 4: manifest → static import graph of the entry → gzip sum → pass/fail with the chunk list |
 | `server/src/tests/bundle-budget.unit.test.js` | C | Rule 4 on a fixture manifest: under budget passes, over budget fails and names the chunks, dynamic imports are not counted |
 | `client/vite.config.js` | T | `build.manifest: true` so rule 4 can read the graph |

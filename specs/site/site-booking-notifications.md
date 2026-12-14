@@ -144,23 +144,23 @@ to the address configured in the SMTP settings.
 
 ### 4.1 Server side (`server/src/`)
 
-> **Current file map (2026-11-26).** The public-API files named below (`routes/public/*`, `controllers/public/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `utils/publicProjections.js`, `utils/publicInputValidation.js`) now live in `server/src/plugins/website-booking/` (`routes/`, `controllers/`, and the plugin root); `controllers/public/publicPaymentController.js` stays in the core.
+> **Current file map (2026-11-26).** The public-API files named below (`server/src/plugins/website-booking/routes/*`, `server/src/plugins/website-booking/controllers/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/publicInputValidation.js`) now live in `server/src/plugins/website-booking/` (`server/src/routes/`, `server/src/controllers/`, and the plugin root); `server/src/controllers/public/publicPaymentController.js` stays in the core.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `devisModel.js` | T | Part 1 fix: filter out only **engine-managed** auto-options (`autoOptionType && autoEnabled=1`); keep manually-selected non-auto options. Add `autoEnabled` to `optionMetaById`. This also un-breaks **property option defaults** that carry an `autoOptionType` (merged in by `mergePropertyDefaultsIntoPayload` then previously dropped). Defaults mechanism itself (paid → priced, offered → 0 via `offeredOptionIds`) is unchanged. |
-| `models/` | `reservationsModel.js` | T | Add `listPendingPublicDevis()` → public-origin draft devis for the dashboard alert. |
-| `models/` | `propertyIcalModel.js` | T | `syncSource` returns the list of `createdReservationIds`; `syncSourceAndRecord` fires the new-iCal notification for exactly those rows (best-effort, post-transaction). |
-| `controllers/` | `public/publicBookingRequestController.js` | T | After the devis is created + marked `requestOrigin='public'`, fire the new-site-devis notification (best-effort). |
-| `controllers/` | `dashboardController.js` | T | Add `publicDevisPending` handler returning `listPendingPublicDevis()`. |
-| `routes/` | `dashboard.js` | T | Add `GET /api/dashboard/public-devis-pending`. |
-| `utils/` | `notificationService.js` | T | (existing) `notifyNewSiteDevis` / `notifyNewIcalReservation`. **2026-06-13:** `notifyNewIcalReservation` now also short-circuits (skip `'ical_disabled'`) when `notificationSettings().icalReservationEnabled` is false — before `resolveContext`/load, so a disabled platform email never even reads the row. `notifyNewSiteDevis` unchanged. **2026-10-27:** the platform name through `platformDisplay` (rule 17). |
-| `utils/` | `emailService.js` | — | Reused as-is (`createEmailService`, `send`). |
-| `models/` | `settingsModel.js` | T | (existing) `notificationsEnabled`, `notificationRecipientEmail`. **2026-06-13:** add `notifyIcalReservationEnabled` to `COLUMNS` + `NUMERIC_DEFAULTS` (=1); `notificationSettings()` returns `icalReservationEnabled: Number(row.notifyIcalReservationEnabled) !== 0`. |
-| `controllers/` | `settingsController.js` | T | (existing) notif fields. **2026-06-13:** add `{ input: 'icalReservationEnabled', column: 'notifyIcalReservationEnabled' }` to `NOTIFICATIONS_FIELDS` and the column to `BOOLEAN_INT_COLUMNS`. |
-| `utils/` | `settingsResponse.js` | T | **2026-06-13:** add `icalReservationEnabled: Number(row.notifyIcalReservationEnabled) !== 0` to the `notifications` block. |
-| `routes/` | `settings.js` | T | Pass the 3 new fields through (thin). |
-| `database.js` | `database.js` | T | Idempotent migration: add the 3 settings columns with defaults. |
+| `server/src/models/` | `server/src/models/devisModel.js` | T | Part 1 fix: filter out only **engine-managed** auto-options (`autoOptionType && autoEnabled=1`); keep manually-selected non-auto options. Add `autoEnabled` to `optionMetaById`. This also un-breaks **property option defaults** that carry an `autoOptionType` (merged in by `mergePropertyDefaultsIntoPayload` then previously dropped). Defaults mechanism itself (paid → priced, offered → 0 via `offeredOptionIds`) is unchanged. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Add `listPendingPublicDevis()` → public-origin draft devis for the dashboard alert. |
+| `server/src/models/` | `server/src/models/propertyIcalModel.js` | T | `syncSource` returns the list of `createdReservationIds`; `syncSourceAndRecord` fires the new-iCal notification for exactly those rows (best-effort, post-transaction). |
+| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | After the devis is created + marked `requestOrigin='public'`, fire the new-site-devis notification (best-effort). |
+| `server/src/controllers/` | `server/src/controllers/dashboardController.js` | T | Add `publicDevisPending` handler returning `listPendingPublicDevis()`. |
+| `server/src/routes/` | `server/src/routes/dashboard.js` | T | Add `GET /api/dashboard/public-devis-pending`. |
+| `server/src/utils/` | `server/src/utils/notificationService.js` | T | (existing) `notifyNewSiteDevis` / `notifyNewIcalReservation`. **2026-06-13:** `notifyNewIcalReservation` now also short-circuits (skip `'ical_disabled'`) when `notificationSettings().icalReservationEnabled` is false — before `resolveContext`/load, so a disabled platform email never even reads the row. `notifyNewSiteDevis` unchanged. **2026-10-27:** the platform name through `platformDisplay` (rule 17). |
+| `server/src/utils/` | `server/src/utils/emailService.js` | — | Reused as-is (`createEmailService`, `send`). |
+| `server/src/models/` | `server/src/models/settingsModel.js` | T | (existing) `notificationsEnabled`, `notificationRecipientEmail`. **2026-06-13:** add `notifyIcalReservationEnabled` to `COLUMNS` + `NUMERIC_DEFAULTS` (=1); `notificationSettings()` returns `icalReservationEnabled: Number(row.notifyIcalReservationEnabled) !== 0`. |
+| `server/src/controllers/` | `server/src/controllers/settingsController.js` | T | (existing) notif fields. **2026-06-13:** add `{ input: 'icalReservationEnabled', column: 'notifyIcalReservationEnabled' }` to `NOTIFICATIONS_FIELDS` and the column to `BOOLEAN_INT_COLUMNS`. |
+| `server/src/utils/` | `server/src/utils/settingsResponse.js` | T | **2026-06-13:** add `icalReservationEnabled: Number(row.notifyIcalReservationEnabled) !== 0` to the `notifications` block. |
+| `server/src/routes/` | `server/src/routes/settings.js` | T | Pass the 3 new fields through (thin). |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: add the 3 settings columns with defaults. |
 
 **Notes:**
 - The Part 1 fix is a ~3-line change in one shared function; covered by a unit test driving the real
@@ -175,10 +175,10 @@ to the address configured in the SMTP settings.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `DevisPublicRequestAlert.js` | C | Dashboard alert card for pending site devis. Mirrors `EmailPendingAlert` (fetch on mount, render nothing while loading/empty, clickable → devis list). |
-| `pages/` | `Dashboard.js` | T | Mount `<DevisPublicRequestAlert />` alongside the existing alert stack. |
-| `pages/` | `SettingsPage.js` + `components/SettingsNotificationsSection.js` | T | (existing) Notifications block. **2026-06-13:** add a second Switch « Email à chaque nouvelle réservation plateforme (iCal) » (`icalReservationEnabled`, default ON, disabled when the master toggle is OFF); add it to `EMPTY_FORM.notifications`. |
-| `api.js` | `api.js` | T | Add `getPendingPublicDevis()`; pass the 3 new settings fields through the settings update payload. |
+| `client/src/components/` | `client/src/plugins/website-booking/DevisPublicRequestAlert.jsx` | C | Dashboard alert card for pending site devis. Mirrors `EmailPendingAlert` (fetch on mount, render nothing while loading/empty, clickable → devis list). |
+| `client/src/pages/` | `client/src/pages/Dashboard.jsx` | T | Mount `<DevisPublicRequestAlert />` alongside the existing alert stack. |
+| `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ + `client/src/components/SettingsNotificationsSection.jsx` | T | (existing) Notifications block. **2026-06-13:** add a second Switch « Email à chaque nouvelle réservation plateforme (iCal) » (`icalReservationEnabled`, default ON, disabled when the master toggle is OFF); add it to `EMPTY_FORM.notifications`. |
+| `client/src/api.js` | `client/src/api.js` | T | Add `getPendingPublicDevis()`; pass the 3 new settings fields through the settings update payload. |
 
 **Component reuse declaration:**
 

@@ -161,26 +161,26 @@ A visitor also has to remember the slot and find the place. Nothing in the mail 
 
 | Layer | File | Responsibility |
 |---|---|---|
-| utils | `utils/defaultEmailTemplatesRegistry.js` (edit) | New FR/EN subject and bodies of `session_booking_confirmation` and `voucher_use_confirmation`. |
-| utils | `utils/migrateSessionConfirmationWarmText.js` (new) | Rule 7: replace the two templates' texts only where still the former default. Called from `database.js`. |
-| utils | `utils/sessionInvitation.js` (new) | Pure: facts → the ICS text (rules 8–12): timezone block, escaping, folding, alarm, Apple location, organizer/attendee. |
-| utils | `utils/geoPosition.js` (new) | Pure: parse « lat, lng » or a Google Maps link → `{ lat, lng }` or null; normalise; message. |
-| utils | `utils/emailService.js` (edit) | `send` accepts `icalEvent` (nodemailer's `{ method, filename, content }`); `mailOutbox` writes it too. |
-| utils | `utils/outsideMailTemplates.js` (edit) | Supplies `routeUrl`, `cgvUrl`/`hasCgvUrl` beside the house names. |
-| utils | `utils/templateTokens.js`, `utils/outsideMailSamples.js` (edit) | Chips and sample facts of the new variables (« Modèles » preview). |
-| models | `models/settingsModel.js` (edit) | `companyPosition` column: read, write, validation through `geoPosition`. |
+| utils | `server/src/utils/defaultEmailTemplatesRegistry.js` (edit) | New FR/EN subject and bodies of `session_booking_confirmation` and `voucher_use_confirmation`. |
+| utils | `server/src/utils/migrateSessionConfirmationWarmText.js` (new) | Rule 7: replace the two templates' texts only where still the former default. Called from `database.js`. |
+| utils | `server/src/utils/sessionInvitation.js` (new) | Pure: facts → the ICS text (rules 8–12): timezone block, escaping, folding, alarm, Apple location, organizer/attendee. |
+| utils | `server/src/utils/geoPosition.js` (new) | Pure: parse « lat, lng » or a Google Maps link → `{ lat, lng }` or null; normalise; message. |
+| utils | `server/src/utils/emailService.js` (edit) | `send` accepts `icalEvent` (nodemailer's `{ method, filename, content }`); `mailOutbox` writes it too. |
+| utils | `server/src/utils/outsideMailTemplates.js` (edit) | Supplies `routeUrl`, `cgvUrl`/`hasCgvUrl` beside the house names. |
+| utils | `server/src/utils/templateTokens.js`, `server/src/utils/outsideMailSamples.js` (edit) | Chips and sample facts of the new variables (« Modèles » preview). |
+| models | `server/src/models/settingsModel.js` (edit) | `companyPosition` column: read, write, validation through `geoPosition`. |
 | database | `database.js` (edit) | `ALTER TABLE app_settings ADD COLUMN companyPosition TEXT NOT NULL DEFAULT ''`; call the migration. |
-| plugins/sdk | `plugins/sdk/createContext.js` (edit) | `sendTemplate({ …, invitation })`: the core builds the ICS with `sessionInvitation` from the plugin's facts + house settings, passes `icalEvent`. SDK MINOR bump. |
-| plugins | `plugins/hourly-resources/sessionFacts.js` (edit) | New facts of rule 5, provided-items rule 3 (equipment, towels). |
-| plugins | `plugins/hourly-resources/publicSessionService.js` (edit) | Passes first name, provided lines and `invitation` facts (uid ref, date, start, end, people, customer). |
-| plugins | `plugins/gift-vouchers/useFacts.js`, `useService.js` (edit) | Same for « Mon bain ». |
+| plugins/sdk | `server/src/plugins/sdk/createContext.js` (edit) | `sendTemplate({ …, invitation })`: the core builds the ICS with `sessionInvitation` from the plugin's facts + house settings, passes `icalEvent`. SDK MINOR bump. |
+| plugins | `server/src/plugins/hourly-resources/sessionFacts.js` (edit) | New facts of rule 5, provided-items rule 3 (equipment, towels). |
+| plugins | `server/src/plugins/hourly-resources/publicSessionService.js` (edit) | Passes first name, provided lines and `invitation` facts (uid ref, date, start, end, people, customer). |
+| plugins | `server/src/plugins/gift-vouchers/useFacts.js`, `server/src/plugins/gift-vouchers/useService.js` (edit) | Same for « Mon bain ». |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | Responsibility |
 |---|---|---|
-| components | `components/SettingsCompanySection.jsx` (edit) | « Position GPS » field under « Adresse » (existing `HelpedTextField`), server refusal shown under the field. |
-| hooks | `hooks/useSettingsForm.js` (edit) | `companyPosition` in the form's fields. |
+| components | `client/src/components/SettingsCompanySection.jsx` (edit) | « Position GPS » field under « Adresse » (existing `HelpedTextField`), server refusal shown under the field. |
+| hooks | `client/src/hooks/useSettingsForm.js` (edit) | `companyPosition` in the form's fields. |
 
 No new component: one more field of an existing section.
 

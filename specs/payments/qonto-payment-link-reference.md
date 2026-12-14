@@ -86,19 +86,19 @@ réservation correspond un encaissement.
 **Choix d'implémentation (choke point unique).** Plutôt que d'enrichir chaque constructeur de
 composants (`devisQuote.fullPaymentComponents`, `publicPaymentMode.depositPaymentComponents`,
 `paymentsController.resolveVatComponents`), l'enrichissement se fait **au point de passage commun**
-`ensurePaymentLink` (`utils/paymentRequestService.js`), juste avant `buildVatItems` — chemin par lequel
+`ensurePaymentLink` (`server/src/utils/paymentRequestService.js`), juste avant `buildVatItems` — chemin par lequel
 transitent **tous** les liens (public + admin, `full`/`deposit`/`balance`). Un seul endroit à lire,
 une seule requête, aucun constructeur de composants modifié.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `paymentLinkLabel.js` | **C** | Helper pur `buildStayLineLabel({ propertyName, reference, guest, startDate, endDate, kind })` → `{ title, description }`. Applique règles 1-2-4-7-8-9. Unit-testé. |
-| `utils/` | `paymentRequestService.js` | T | `enrichStayComponent(database, id, type, components)` : un JOIN reservations⋈clients⋈properties, pose `title`/`description` sur `components[0]` (la ligne séjour taxable) via le helper. Appelé dans `ensurePaymentLink` avant `buildVatItems`. Échoue en silence → titres génériques conservés. |
-| `utils/` | `paymentLinkItems.js` | T | `buildVatItems` : transporte un `description` optionnel des `components` vers les `items` de sortie (préservé quand une ligne est repliée ; jamais de clé vide). |
-| `utils/` | `qontoClient.js` | T | `createPaymentLink`/`toLine` : ajoute `description` au wire item quand présent (champ API Qonto). Payload sinon inchangé. |
-| `tests/` | `payment-link-label.unit.test.js` | **C** | Couvre le helper : format nominal, repli (règle 7), troncature (règle 8), 1 nuit, type dans la description (règle 4). |
-| `tests/` | `payment-link-items.unit.test.js` | T | Ajoute : `description` transporté jusqu'aux items + **montant identique** avant/après (règle 6), survit au repli, blanc = absent. |
-| `tests/` | `qonto-client.unit.test.js` | T | Ajoute : le `description` d'un item atteint le payload Qonto ; absent → pas de clé. |
+| `server/src/utils/` | `server/src/utils/paymentLinkLabel.js` | **C** | Helper pur `buildStayLineLabel({ propertyName, reference, guest, startDate, endDate, kind })` → `{ title, description }`. Applique règles 1-2-4-7-8-9. Unit-testé. |
+| `server/src/utils/` | `server/src/utils/paymentRequestService.js` | T | `enrichStayComponent(database, id, type, components)` : un JOIN reservations⋈clients⋈properties, pose `title`/`description` sur `components[0]` (la ligne séjour taxable) via le helper. Appelé dans `ensurePaymentLink` avant `buildVatItems`. Échoue en silence → titres génériques conservés. |
+| `server/src/utils/` | `server/src/utils/paymentLinkItems.js` | T | `buildVatItems` : transporte un `description` optionnel des `components` vers les `items` de sortie (préservé quand une ligne est repliée ; jamais de clé vide). |
+| `server/src/utils/` | `server/src/utils/qonto/qontoClient.js` | T | `createPaymentLink`/`toLine` : ajoute `description` au wire item quand présent (champ API Qonto). Payload sinon inchangé. |
+| `server/src/tests/` | `server/src/tests/payment-link-label.unit.test.js` | **C** | Couvre le helper : format nominal, repli (règle 7), troncature (règle 8), 1 nuit, type dans la description (règle 4). |
+| `server/src/tests/` | `server/src/tests/payment-link-items.unit.test.js` | T | Ajoute : `description` transporté jusqu'aux items + **montant identique** avant/après (règle 6), survit au repli, blanc = absent. |
+| `server/src/tests/` | `server/src/plugins/online-payment/tests/qonto-client.unit.test.js` | T | Ajoute : le `description` d'un item atteint le payload Qonto ; absent → pas de clé. |
 
 **Notes :**
 - Le helper est une **fonction pure** (aucun accès DB) : tout ce dont il a besoin lui est passé.

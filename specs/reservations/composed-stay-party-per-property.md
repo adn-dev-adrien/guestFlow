@@ -120,20 +120,20 @@ times how many people of the group are still to place, and the tile says plainly
 
 | File | Change | Responsibility |
 |---|---|---|
-| `placement.js` | T | `escortMinors` (rule 18) after the fill; `propose()` takes `byHand`: rows keep their numbers (not clipped: a number over the beds is refused on save, rule 10); rule 9 trims a drop; `remaining(...)` per band (negative = surplus); `freePlaces(...)` |
-| `placementView.js` | T | `inventoryText` prefixed « Couchages possibles : »; occupied tile gains `bounds` `{ adults, children, babies }` (the property's places only, rule 8) and `helpers` `{ people, babies, minors }` (`minors`, rule 19); `summary.remaining` `{ total, adults, children, babies, text, tone }` (null for an empty group); the « Il manque N couchages » suggestion discounts the free places in by-hand mode |
-| `privatizationController.js` | T | quote / placement pass `byHand` (the answer echoes it); the save keeps validating the per-property bounds (rule 8) and gaps (rule 12) through `placement.check` |
-| `pricing.js`, `save.js` | T | carry `byHand` from the composition body to the stored detail, and back into `pluginBlocks.stayComposition` |
-| `privatizationModel.js` | T | read / write `privatizations.placementByHand` |
-| `migrations.js` | T | `party_by_hand_v1`: `privatizations.placementByHand`, default 0 |
-| `manifest.json` | T | plugin version bump (minor) |
+| `server/src/plugins/domain-privatization/placement.js` | T | `escortMinors` (rule 18) after the fill; `propose()` takes `byHand`: rows keep their numbers (not clipped: a number over the beds is refused on save, rule 10); rule 9 trims a drop; `remaining(...)` per band (negative = surplus); `freePlaces(...)` |
+| `server/src/plugins/domain-privatization/placementView.js` | T | `inventoryText` prefixed « Couchages possibles : »; occupied tile gains `bounds` `{ adults, children, babies }` (the property's places only, rule 8) and `helpers` `{ people, babies, minors }` (`minors`, rule 19); `summary.remaining` `{ total, adults, children, babies, text, tone }` (null for an empty group); the « Il manque N couchages » suggestion discounts the free places in by-hand mode |
+| `server/src/plugins/domain-privatization/privatizationController.js` | T | quote / placement pass `byHand` (the answer echoes it); the save keeps validating the per-property bounds (rule 8) and gaps (rule 12) through `placement.check` |
+| `server/src/plugins/domain-privatization/pricing.js`, `server/src/plugins/domain-privatization/save.js` | T | carry `byHand` from the composition body to the stored detail, and back into `pluginBlocks.stayComposition` |
+| `server/src/plugins/domain-privatization/privatizationModel.js` | T | read / write `privatizations.placementByHand` |
+| `server/src/plugins/domain-privatization/migrations.js` | T | `party_by_hand_v1`: `privatizations.placementByHand`, default 0 |
+| `server/src/plugins/domain-privatization/manifest.json` | T | plugin version bump (minor) |
 
 ### 4.2 Client side (`client/src/plugins/domain-privatization/`)
 
 | File | Change | Responsibility |
 |---|---|---|
-| `CompositionCard.jsx` | T | `PropertyTile` renders the three `QuantityField`s from the tile's bounds and helpers, and `helpers.minors` in warning colour (rule 19); the draft carries `byHand`; a counter change writes the row and stops the automatic re-placement; « Répartir automatiquement » clears it |
-| `RemainingToPlace.jsx` | C (plugin-specific) | the « Reste à placer » line from `summary.remaining` with its `StatusBadge` — tied to the composition, not generic |
+| `client/src/plugins/domain-privatization/CompositionCard.jsx` | T | `PropertyTile` renders the three `QuantityField`s from the tile's bounds and helpers, and `helpers.minors` in warning colour (rule 19); the draft carries `byHand`; a counter change writes the row and stops the automatic re-placement; « Répartir automatiquement » clears it |
+| `client/src/plugins/domain-privatization/RemainingToPlace.jsx` | C (plugin-specific) | the « Reste à placer » line from `summary.remaining` with its `StatusBadge` — tied to the composition, not generic |
 | `client/src/api.js` | T | `previewPrivatizationQuote` forwards `byHand` into `stayComposition` |
 
 Consumes `QuantityField`, `StatusBadge`, `AttentionCard` (SDK). No new generic component.

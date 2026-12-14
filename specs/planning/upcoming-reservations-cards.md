@@ -92,16 +92,16 @@ the same actions (open fiche, arrival SAS, open client, toggle « prêt »).
 ## 4. Architecture
 | Layer | File | Responsibility |
 |---|---|---|
-| pages | `pages/ReservationsUpcomingPage.jsx` | One `GET /reservations/upcoming` → render the server's days with `ReservationCard` + the `sas.dialog` slot; a « prêt » tick flips at once and refreshes its day with `?day=` (rule 8). Render-only. |
-| pages | `pages/Dashboard.jsx`, `pages/PlanningPage.jsx` | Open on `useServerToday()` until the operator picks a day (rule 7); the dashboard drops a stale load (rule 9). |
-| pages / components | `pages/ClientsPage.jsx`, `components/reservation/RefundDialog.jsx`, `plugins/linen/LaundryExtraTripDialog.jsx` (T) | « Today » defaults on the browser's calendar day (rule 7 amendment). |
-| hooks | `hooks/useServerToday.js` (specs/design-system/ds-sweep-planning.md rule 29) | The server's calendar day; the browser's calendar day when it cannot be asked. |
-| utils | `utils/isoDay.js` (specs/design-system/ds-sweep-planning.md rule 28) | `localIsoToday`, `addIsoDays` on `YYYY-MM-DD`. |
-| server routes | `routes/reservations.js` (T), `routes/today.js` (specs/design-system/ds-sweep-planning.md rule 28) | `GET /reservations/upcoming` (before `/:id`), `GET /today`. |
-| server controllers | `controllers/upcomingReservationsController.js` (C) | Orchestrate rules 6 and 8 (`?day=`). |
-| server models | `models/upcomingReservationsModel.js` (C), `models/reservationsModel.js` (T) | The arrival ids from today (`arrivalIdsFrom`) or of one day (`arrivalIdsOn`); the list's payment status on the server day. |
-| server utils | `utils/upcomingArrivals.js` (C) | Group by day, French label, ready counts. |
-| server middleware | `middleware/enforceRoleAccess.js` (T) | `/today` joins the self endpoints. |
+| pages | `client/src/pages/ReservationsUpcomingPage.jsx` | One `GET /reservations/upcoming` → render the server's days with `ReservationCard` + the `sas.dialog` slot; a « prêt » tick flips at once and refreshes its day with `?day=` (rule 8). Render-only. |
+| pages | `client/src/pages/Dashboard.jsx`, `client/src/pages/PlanningPage.jsx` | Open on `useServerToday()` until the operator picks a day (rule 7); the dashboard drops a stale load (rule 9). |
+| pages / components | `client/src/pages/ClientsPage.jsx`, `client/src/components/reservation/RefundDialog.jsx`, `client/src/plugins/linen/LaundryExtraTripDialog.jsx` (T) | « Today » defaults on the browser's calendar day (rule 7 amendment). |
+| hooks | `client/src/hooks/useServerToday.js` (specs/design-system/ds-sweep-planning.md rule 29) | The server's calendar day; the browser's calendar day when it cannot be asked. |
+| utils | `client/src/utils/isoDay.js` (specs/design-system/ds-sweep-planning.md rule 28) | `localIsoToday`, `addIsoDays` on `YYYY-MM-DD`. |
+| server routes | `server/src/routes/reservations.js` (T), `server/src/routes/today.js` (specs/design-system/ds-sweep-planning.md rule 28) | `GET /reservations/upcoming` (before `/:id`), `GET /today`. |
+| server controllers | `server/src/controllers/upcomingReservationsController.js` (C) | Orchestrate rules 6 and 8 (`?day=`). |
+| server models | `server/src/models/upcomingReservationsModel.js` (C), `server/src/models/reservationsModel.js` (T) | The arrival ids from today (`arrivalIdsFrom`) or of one day (`arrivalIdsOn`); the list's payment status on the server day. |
+| server utils | `server/src/utils/upcomingArrivals.js` (C) | Group by day, French label, ready counts. |
+| server middleware | `server/src/middleware/enforceRoleAccess.js` (T) | `/today` joins the self endpoints. |
 
 Until 2026-10-18 there was no server change (the page reused `GET /reservations`,
 `GET /reservations/:id`); rules 6-7 added the two endpoints above.

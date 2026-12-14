@@ -187,14 +187,14 @@ list.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `clients.js` | T | Thin: parse → call `clientsController` → respond. No SQL/logic left. |
-| `controllers/` | `clientsController.js` | C | Orchestrates list/get/create/update/delete/force/delete-impact/cleanup; validation + normalization wiring; HTTP statuses (`400`, `404`, `409 CLIENT_IN_USE`). **2026-06-06:** also exposes `cleanupOrphansPreview` (list-only) + `cleanupOrphansDelete` (by-ids, with per-id re-validation). |
-| `models/` | `clientsModel.js` | C | All DB access: client CRUD (single `phone`), search, impact aggregation (reservations + devis, sorted, with `nights`), orphan cleanup. **2026-06-06:** adds `listOrphans()` (server-sorted by lastName/firstName) + `cleanupOrphansByIds(ids)` (deletes only ids that are still orphan; returns `{ deletedCount, skippedCount }`). Returns API-shaped objects. |
-| `utils/` | `clientValidation.js` | T | Simplify to a single `phone` (keep `isValidEmail`/`isValidPhone`; `validateClientPayload` validates one phone). |
-| `utils/` | `textFormatters.js` | — | Reused (`sentenceCase`). |
-| `utils/` | `clientPhoneMigration.js` | C | Pure, unit-tested migration helper (`migrateClientPhonesToSingle(db)`): keep the first `phoneNumbers` entry in `phone`, drop the column; idempotent. |
-| `database.js` | `database.js` | T | Drops `phoneNumbers` from the `clients` `CREATE TABLE`; calls `migrateClientPhonesToSingle(db)` on boot. |
-| `routes/` | `devis.js` | T | PDF: use `client.phone` instead of parsing the removed `phoneNumbers`. |
+| `server/src/routes/` | `server/src/routes/clients.js` | T | Thin: parse → call `clientsController` → respond. No SQL/logic left. |
+| `server/src/controllers/` | `server/src/controllers/clientsController.js` | C | Orchestrates list/get/create/update/delete/force/delete-impact/cleanup; validation + normalization wiring; HTTP statuses (`400`, `404`, `409 CLIENT_IN_USE`). **2026-06-06:** also exposes `cleanupOrphansPreview` (list-only) + `cleanupOrphansDelete` (by-ids, with per-id re-validation). |
+| `server/src/models/` | `server/src/models/clientsModel.js` | C | All DB access: client CRUD (single `phone`), search, impact aggregation (reservations + devis, sorted, with `nights`), orphan cleanup. **2026-06-06:** adds `listOrphans()` (server-sorted by lastName/firstName) + `cleanupOrphansByIds(ids)` (deletes only ids that are still orphan; returns `{ deletedCount, skippedCount }`). Returns API-shaped objects. |
+| `server/src/utils/` | `server/src/utils/clientValidation.js` | T | Simplify to a single `phone` (keep `isValidEmail`/`isValidPhone`; `validateClientPayload` validates one phone). |
+| `server/src/utils/` | `server/src/utils/textFormatters.js` | — | Reused (`sentenceCase`). |
+| `server/src/utils/` | `server/src/utils/clientPhoneMigration.js` | C | Pure, unit-tested migration helper (`migrateClientPhonesToSingle(db)`): keep the first `phoneNumbers` entry in `phone`, drop the column; idempotent. |
+| `server/src/database.js` | `server/src/database.js` | T | Drops `phoneNumbers` from the `clients` `CREATE TABLE`; calls `migrateClientPhonesToSingle(db)` on boot. |
+| `server/src/routes/` | `server/src/routes/devis.js` | T | PDF: use `client.phone` instead of parsing the removed `phoneNumbers`. |
 
 **Notes:** routes thin; model functions unit-testable. No new dependency.
 
@@ -202,10 +202,10 @@ list.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `ClientFormFields.js` | T | One phone `TextField` (remove the add/remove multi-phone list + per-row errors). |
-| `pages/` | `ClientsPage.js` | T | Single-phone form state/validation/display; remove the client-side reservation sort + nights math; both the in-form reservations list **and** the delete dialog consume the server-shaped `delete-impact` (reservations sorted + `nights`, plus devis). **2026-06-06:** wires the existing **Cleanup clients** button to fetch the preview and open `<ClientCleanupDialog>` instead of bulk-deleting. **2026-09-25:** the edit sheet passes a « Supprimer » button through `FormDialog`'s `secondaryAction`; a `lastHandledDeleteClientIdRef` guards the `?deleteClientId=` effect the way `lastHandledClientIdRef` guards `?clientId=`; the list drops the Notes column. **2026-11-02:** `useLatestRequest` guards the sheet's stay list, the delete confirmation (rule 17) and the cleanup preview (rule 18); a superseded deletion failure goes to `showError`. |
-| `pages/` | `ReservationPage.js` | T | Inline "create client" dialog: single `phone` (drop `phoneNumbers` from `EMPTY_CLIENT` + payload). |
-| `components/` | `ClientCleanupDialog.js` | C | **NEW (2026-06-06):** focused dialog showing the orphan list with per-row checkboxes (default checked) + master toggle + Annuler / Supprimer. Calls the delete-by-ids API on confirm, surfaces deleted/skipped counts. |
+| `client/src/components/` | `client/src/components/ClientFormFields.jsx` | T | One phone `TextField` (remove the add/remove multi-phone list + per-row errors). |
+| `client/src/pages/` | `client/src/pages/ClientsPage.jsx` | T | Single-phone form state/validation/display; remove the client-side reservation sort + nights math; both the in-form reservations list **and** the delete dialog consume the server-shaped `delete-impact` (reservations sorted + `nights`, plus devis). **2026-06-06:** wires the existing **Cleanup clients** button to fetch the preview and open `<ClientCleanupDialog>` instead of bulk-deleting. **2026-09-25:** the edit sheet passes a « Supprimer » button through `FormDialog`'s `secondaryAction`; a `lastHandledDeleteClientIdRef` guards the `?deleteClientId=` effect the way `lastHandledClientIdRef` guards `?clientId=`; the list drops the Notes column. **2026-11-02:** `useLatestRequest` guards the sheet's stay list, the delete confirmation (rule 17) and the cleanup preview (rule 18); a superseded deletion failure goes to `showError`. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Inline "create client" dialog: single `phone` (drop `phoneNumbers` from `EMPTY_CLIENT` + payload). |
+| `client/src/components/` | `client/src/components/ClientCleanupDialog.jsx` | C | **NEW (2026-06-06):** focused dialog showing the orphan list with per-row checkboxes (default checked) + master toggle + Annuler / Supprimer. Calls the delete-by-ids API on confirm, surfaces deleted/skipped counts. |
 
 **Component reuse declaration:**
 

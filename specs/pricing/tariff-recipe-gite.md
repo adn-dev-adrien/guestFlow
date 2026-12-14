@@ -391,13 +391,13 @@ only form Lodgify, Booking, GreenGo and Abracadaroom accept:
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/tariff-recipes/recipes/` | `gite-2027.json` | C | The Gîte's whole tariff model: 5 seasons with displayed price + net target, the shared discount table, the 6 calendar rules, no closure, no modifier. |
-| `plugins/tariff-recipes/` | `store.js` | T | Validates the modifier's new `capSeason` against the declared season keys. |
-| `plugins/tariff-recipes/` | `seasonPlan.js` | T | Caps the holiday raise at `capSeason`'s rank, with the night's own rank as a floor so a cap never demotes. |
-| `plugins/tariff-recipes/tests/` | `season-plan-generator.unit.test.js` | T | 4 tests on the cap: it stops the raise, it never demotes, an unknown key is refused, and its absence keeps the old ceiling. |
-| `plugins/tariff-recipes/tests/` | `shipped-recipes-guard.unit.test.js` | T | Bounds its reachability reach by the cap. |
-| `plugins/tariff-recipes/` | `model.js` | — | Unchanged — the apply writes the seasons, ranges and net targets. |
-| `plugins/tariff-recipes/tests/` | `gite-recipe-end-to-end.unit.test.js` | C | The shipped file, end to end: validation, the two arithmetic identities, the 2026/2027 calendars to the day, full-year coverage, and 8 priced control cases through `calculateReservationQuote`. |
+| `server/src/plugins/tariff-recipes/recipes/` | `server/src/plugins/tariff-recipes/recipes/gite-2027.json` | C | The Gîte's whole tariff model: 5 seasons with displayed price + net target, the shared discount table, the 6 calendar rules, no closure, no modifier. |
+| `server/src/plugins/tariff-recipes/` | `server/src/plugins/tariff-recipes/store.js` | T | Validates the modifier's new `capSeason` against the declared season keys. |
+| `server/src/plugins/tariff-recipes/` | `server/src/plugins/tariff-recipes/seasonPlan.js` | T | Caps the holiday raise at `capSeason`'s rank, with the night's own rank as a floor so a cap never demotes. |
+| `server/src/plugins/tariff-recipes/tests/` | `server/src/plugins/tariff-recipes/tests/season-plan-generator.unit.test.js` | T | 4 tests on the cap: it stops the raise, it never demotes, an unknown key is refused, and its absence keeps the old ceiling. |
+| `server/src/plugins/tariff-recipes/tests/` | `server/src/plugins/tariff-recipes/tests/shipped-recipes-guard.unit.test.js` | T | Bounds its reachability reach by the cap. |
+| `server/src/plugins/tariff-recipes/` | `server/src/plugins/tariff-recipes/model.js` | — | Unchanged — the apply writes the seasons, ranges and net targets. |
+| `server/src/plugins/tariff-recipes/tests/` | `server/src/plugins/tariff-recipes/tests/gite-recipe-end-to-end.unit.test.js` | C | The shipped file, end to end: validation, the two arithmetic identities, the 2026/2027 calendars to the day, full-year coverage, and 8 priced control cases through `calculateReservationQuote`. |
 
 **Notes:** no new dependency, no migration, no route, no controller. The one engine change is
 additive and defaults to today's behaviour, so the Lodge's recipe derives byte-identically. The
@@ -406,7 +406,7 @@ tariff page.
 
 ### 4.2 Client side (`client/src/`)
 
-Nothing. The recipe browser (`TariffRecipesPage.jsx`), the property's `TariffRecipeCard.jsx` and the
+Nothing. The recipe browser (`client/src/plugins/tariff-recipes/TariffRecipesPage.jsx`), the property's `client/src/plugins/tariff-recipes/TariffRecipeCard.jsx` and the
 tariff page all render whatever the API returns.
 
 **Component reuse declaration:** none consumed, none created — no client file is touched.

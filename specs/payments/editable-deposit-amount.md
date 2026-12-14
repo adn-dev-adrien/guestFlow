@@ -103,22 +103,22 @@ the automatic calculation.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `reservations.js` | — | No signature change (body field is additive). |
-| `controllers/` | `reservationsController.js` | T | Read `depositAmountOverride` from body, validate it (money), pass to the engine on create + update. |
-| `models/` | `reservationsModel.js` | T | Persist `depositAmountOverride` (insert + update); rehydrate it (coerced to `''`/number) in `getByIdWithDetails`. |
-| `utils/` | `pricing.js` | T | New `depositAmountOverride` param; frozen-deposit branch (direct + not disabled + not paid) with clamp to `[0, preArrival]`. |
-| `utils/` | `financeValidation.js` | — | Reused as-is (`validateMoneyAmount` already treats empty/null as "not provided"). |
-| `database.js` | `database.js` | T | Idempotent migration: `ALTER TABLE reservations ADD COLUMN depositAmountOverride REAL` (nullable, NULL = auto). |
-| `tests/` | `pricing.deposit-override.test.js` | C | Unit tests for rules 2–4 + edge cases. |
+| `server/src/routes/` | `server/src/routes/reservations.js` | — | No signature change (body field is additive). |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Read `depositAmountOverride` from body, validate it (money), pass to the engine on create + update. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Persist `depositAmountOverride` (insert + update); rehydrate it (coerced to `''`/number) in `getByIdWithDetails`. |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | New `depositAmountOverride` param; frozen-deposit branch (direct + not disabled + not paid) with clamp to `[0, preArrival]`. |
+| `server/src/utils/` | `server/src/utils/financeValidation.js` | — | Reused as-is (`validateMoneyAmount` already treats empty/null as "not provided"). |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: `ALTER TABLE reservations ADD COLUMN depositAmountOverride REAL` (nullable, NULL = auto). |
+| `server/src/tests/` | ~~`pricing.deposit-override.test.js`~~ | C | Unit tests for rules 2–4 + edge cases. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `ReservationPage.js` | T | `depositAmountOverride` in form state, quote input, and save payload; hydrate from loaded reservation. |
-| `components/` | `reservation/FinanceSection.js` | T | Editable "Montant acompte" field (`ArithmeticTextField`) in the Acompte block; disabled when paid / disabled / platform. |
-| `components/` | `PricingSummary.js` | — | Unchanged — already renders `quote.depositAmount` / `quote.balanceAmount`. |
-| `api.js` | `api.js` | — | Unchanged — payload is a plain object, field passes through. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | `depositAmountOverride` in form state, quote input, and save payload; hydrate from loaded reservation. |
+| `client/src/components/` | `client/src/components/reservation/FinanceSection.jsx` | T | Editable "Montant acompte" field (`ArithmeticTextField`) in the Acompte block; disabled when paid / disabled / platform. |
+| `client/src/components/` | `client/src/components/PricingSummary.jsx` | — | Unchanged — already renders `quote.depositAmount` / `quote.balanceAmount`. |
+| `client/src/api.js` | `client/src/api.js` | — | Unchanged — payload is a plain object, field passes through. |
 
 **Component reuse declaration:**
 

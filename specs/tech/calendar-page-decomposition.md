@@ -120,30 +120,30 @@ maintainable and each visual concern lives in one place.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `frenchHolidays.js` | C | Pure `getFrenchPublicHolidays(year)` (Easter algo + fixed dates) → array of `{ date: 'YYYY-MM-DD', label }`. Moved verbatim from the client. Unit-tested. |
-| `controllers/` | `publicHolidaysController.js` | C | `list(req,res)` — parse/validate `?years=` (CSV of integers, sane range + count cap), call the util per year, return the flat array. |
-| `routes/` | `publicHolidays.js` | C | Thin: `GET /` → `controller.list`. Mirrors the clean `schoolHolidays.js` route. |
-| `index.js` | `index.js` | T | Mount `app.use('/api/public-holidays', requireAuth, publicHolidaysRouter)` (auth like the other `/api` routes). |
-| `database.js` | — | — | **No migration** — holidays are computed, not stored. |
-| `tests/` | `french-holidays.unit.test.js` | C | Verify fixed holidays + Easter-derived dates (Lundi de Pâques / Ascension / Pentecôte) for known years (e.g. 2024, 2025). |
+| `server/src/utils/` | `server/src/utils/frenchHolidays.js` | C | Pure `getFrenchPublicHolidays(year)` (Easter algo + fixed dates) → array of `{ date: 'YYYY-MM-DD', label }`. Moved verbatim from the client. Unit-tested. |
+| `server/src/controllers/` | `server/src/controllers/publicHolidaysController.js` | C | `list(req,res)` — parse/validate `?years=` (CSV of integers, sane range + count cap), call the util per year, return the flat array. |
+| `server/src/routes/` | `server/src/routes/publicHolidays.js` | C | Thin: `GET /` → `controller.list`. Mirrors the clean ~~`server/src/routes/schoolHolidays.js`~~ route. |
+| `server/src/index.js` | `server/src/index.js` | T | Mount `app.use('/api/public-holidays', requireAuth, publicHolidaysRouter)` (auth like the other `/api` routes). |
+| `server/src/database.js` | — | — | **No migration** — holidays are computed, not stored. |
+| `server/src/tests/` | `server/src/tests/french-holidays.unit.test.js` | C | Verify fixed holidays + Easter-derived dates (Lundi de Pâques / Ascension / Pentecôte) for known years (e.g. 2024, 2025). |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `pages/` | `CalendarPage.js` | T | **Thin orchestrator**: data state + loaders (incl. fetching public holidays for the visible years), drag-selection state + handlers, navigation/deep-link, wiring `useInfiniteMonthScroll` + the calendar components + the note dialog. ~1255 → ~450 LOC. |
-| `utils/` | `calendarVisuals.js` | C | Pure helpers: `getDaysInMonth`, `formatDate`, `shiftDate`, `timeToHour`, `hourToPercent`, `getReservationColor`, `getBlockedNightInfo`, `compactName`, `resHasMidDays` + colour/zone/day-range constants. No React. Unit-tested. |
-| `hooks/` | `useInfiniteMonthScroll.js` | C | Owns the `months` list + scroll/preload/focus machinery (refs + layout effects). Returns the months + scroll handlers + imperative `focusOnMonth`/`resetForProperty`. |
-| `components/` | `CalendarToolbar.js` | C | Property selector + month-nav buttons (prev/next/today) + legend (cleaning chip, zone dots). Pure presentational. |
-| `components/` | `CalendarDayCell.js` | C | **Verbatim** move of `renderDayCell` (+ `renderHolidayIndicators`, `renderNoteLabel`, click-zone hit-testing, gradient stops). Props: day data, reservations/devis/closures/notes/holidays for that day, `inDrag`, `cleaningHours`, `today`, and the interaction callbacks. |
-| `components/` | `CalendarMonthGrid.js` | C | Sticky day-name header + cells → rows → vertical month-label assembly; scroll container (`scrollRef`, `onScroll`, `onMouseUp`, `onMouseLeave`). Renders cells via a `renderCell(d,y,m,dim)` callback (the page supplies `CalendarDayCell`), keeping grid assembly decoupled from cell internals. |
-| `components/` | `CalendarNoteDialog.js` | C | The note add/edit/delete dialog. Props: open/date/text/maxLength + onChange/onSave/onDelete/onClose. |
-| `pages/` | `PropertyPricingSeasonsPage.js` | T | Second public-holiday consumer: replace the `getFrenchPublicHolidays` `useMemo` with a fetch of the new endpoint for its displayed years. No other change. |
-| `services/` | `api.js` | T | Add `getPublicHolidays(years)` → `GET /api/public-holidays?years=…`. |
-| `frenchHolidays.js` | `frenchHolidays.js` | T | **Remove** `getFrenchPublicHolidays` (moved server-side). Keep `getSchoolHolidayInfo` (client lookup over server data). |
-| `components/` | `SyncedPropertyMiniCalendars.js` | — | Reused unchanged for overview mode. |
-| `components/` | `PageHeader.js` | — | Reused unchanged (see PageActionBar note in §6). |
-| `utils/reservationConflicts.js` · `utils/closureCalendar.js` · `utils/navigation.js` | — | Reused unchanged. |
+| `client/src/pages/` | `client/src/pages/CalendarPage.jsx` | T | **Thin orchestrator**: data state + loaders (incl. fetching public holidays for the visible years), drag-selection state + handlers, navigation/deep-link, wiring `useInfiniteMonthScroll` + the calendar components + the note dialog. ~1255 → ~450 LOC. |
+| `client/src/utils/` | `client/src/utils/calendarVisuals.js` | C | Pure helpers: `getDaysInMonth`, `formatDate`, `shiftDate`, `timeToHour`, `hourToPercent`, `getReservationColor`, `getBlockedNightInfo`, `compactName`, `resHasMidDays` + colour/zone/day-range constants. No React. Unit-tested. |
+| `client/src/hooks/` | `client/src/hooks/useInfiniteMonthScroll.js` | C | Owns the `months` list + scroll/preload/focus machinery (refs + layout effects). Returns the months + scroll handlers + imperative `focusOnMonth`/`resetForProperty`. |
+| `client/src/components/` | ~~`client/src/components/CalendarToolbar.js`~~ | C | Property selector + month-nav buttons (prev/next/today) + legend (cleaning chip, zone dots). Pure presentational. |
+| `client/src/components/` | `client/src/components/CalendarDayCell.jsx` | C | **Verbatim** move of `renderDayCell` (+ `renderHolidayIndicators`, `renderNoteLabel`, click-zone hit-testing, gradient stops). Props: day data, reservations/devis/closures/notes/holidays for that day, `inDrag`, `cleaningHours`, `today`, and the interaction callbacks. |
+| `client/src/components/` | `client/src/components/CalendarMonthGrid.jsx` | C | Sticky day-name header + cells → rows → vertical month-label assembly; scroll container (`scrollRef`, `onScroll`, `onMouseUp`, `onMouseLeave`). Renders cells via a `renderCell(d,y,m,dim)` callback (the page supplies `CalendarDayCell`), keeping grid assembly decoupled from cell internals. |
+| `client/src/components/` | `client/src/components/CalendarNoteDialog.jsx` | C | The note add/edit/delete dialog. Props: open/date/text/maxLength + onChange/onSave/onDelete/onClose. |
+| `client/src/pages/` | `client/src/pages/PropertyPricingSeasonsPage.jsx` | T | Second public-holiday consumer: replace the `getFrenchPublicHolidays` `useMemo` with a fetch of the new endpoint for its displayed years. No other change. |
+| `services/` | `client/src/api.js` | T | Add `getPublicHolidays(years)` → `GET /api/public-holidays?years=…`. |
+| `server/src/utils/frenchHolidays.js` | `server/src/utils/frenchHolidays.js` | T | **Remove** `getFrenchPublicHolidays` (moved server-side). Keep `getSchoolHolidayInfo` (client lookup over server data). |
+| `client/src/components/` | ~~`client/src/components/SyncedPropertyMiniCalendars.js`~~ | — | Reused unchanged for overview mode. |
+| `client/src/components/` | ~~`client/src/components/PageHeader.jsx`~~ | — | Reused unchanged (see PageActionBar note in §6). |
+| `client/src/utils/reservationConflicts.js` · `client/src/utils/closureCalendar.js` · `client/src/utils/navigation.js` | — | Reused unchanged. |
 
 **Component reuse declaration (mandatory):**
 
@@ -151,7 +151,7 @@ maintainable and each visual concern lives in one place.
 |---|---|---|
 | **Consumed (existing generic)** | `PageHeader`, `SyncedPropertyMiniCalendars`, `DialogProvider` (`useAppDialogs`) | Pre-existing. |
 | **Created (new generic)** | — | None. This refactor creates **page-specific** components only. |
-| **Specific (kept feature-local)** | `CalendarToolbar`, `CalendarDayCell`, `CalendarMonthGrid`, `CalendarNoteDialog` | All encode the calendar's bespoke visuals/interaction (diagonal occupancy gradients, infinite-scroll month grid, calendar-note dialog). They are **not** candidates for the shared library — no other page shows this calendar. Kept flat in `components/` with a `Calendar` prefix and a JSDoc header per file. Justified by file size / single-responsibility, not reuse. |
+| **Specific (kept feature-local)** | `CalendarToolbar`, `CalendarDayCell`, `CalendarMonthGrid`, `CalendarNoteDialog` | All encode the calendar's bespoke visuals/interaction (diagonal occupancy gradients, infinite-scroll month grid, calendar-note dialog). They are **not** candidates for the shared library — no other page shows this calendar. Kept flat in `client/src/components/` with a `Calendar` prefix and a JSDoc header per file. Justified by file size / single-responsibility, not reuse. |
 
 ### 4.3 API contract
 

@@ -281,27 +281,27 @@ no duplicate, no lost Booking reservation, no phantom — before the Lodgify sub
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `propertyIcalModel.js` | T | `syncSource`: Booking keeps its `CLOSED` events, superseded-UID skip, takeover step, Booking UID re-claim, echo filter, conflict flag, new counters and message; conflict notification post-commit. Rule 14: asks for the active tombstones **excluding its own source**, refreshes the snapshot after a takeover. Rule 15: a re-claim under a new UID resolves the stay's pending alert |
-| `models/` | `icalExportRangesModel.js` | C | Export snapshot diff → tombstones; active tombstones (72 h); purge (7 days). Rule 14: the snapshot and the tombstone carry the range's owner source, `listActiveTombstones(propertyId, hours, { excludeSourceId })` |
-| `models/` | `icalCancellationModel.js` | T | Rule 15: `resolveForReservation(reservationId, sourceId)` drops the pending alert of a re-claimed stay |
-| `utils/` | `platformMerge.js` | T | Rule 14: merging sources also moves the owners in `ical_export_ranges` / `ical_export_tombstones` |
-| `models/` | `icalModel.js` | T | `exportProperty` refreshes the snapshot each time a feed is served (never allowed to break the feed) |
-| `utils/` | `icalBookingEcho.js` | C | Pure function: event range + covering ranges → `echo` / `partial` / `free`, night by night |
-| `utils/` | `icalParser.js` | T | `parseIcsEvents(ics, { keepUnavailable })` — the caller decides from the source's setting (rule 16) |
-| `utils/` | `icalClosedFeed.js` | C | Rule 16: `defaultMarksStaysClosed(...labels)` (the « booking… » spelling default) and `runClosedFeedMigration(db)` (the one-shot) |
-| `models/` | `propertyIcalModel.js` (rules 16–17) | T | Reads/writes `feedMarksStaysClosed` on create/update and in `syncSource`; the closure guard moved after the matching cascade, applied to unmapped events entirely inside a closure; closures join the overlap check |
-| `models/` | `platformsModel.js` | T | Rule 16: `listForProperty` rows carry `feedMarksStaysClosed` (boolean, default resolved) |
-| `utils/` | `notificationService.js` | T | `notifyBookingConflict(id, { origin: 'ical' })` — conflict copy for the Booking feed |
-| `scheduledTasks.js` | `scheduledTasks.js` | T | Purge tombstones older than 7 days in the existing iCal task |
-| `database.js` + `schema.sql` | both | T | Create `ical_export_ranges`, `ical_export_tombstones`, `ical_superseded_events` (idempotent). Rule 14: `ADD COLUMN sourceIcalSourceId` on the first two. Rule 16: `ADD COLUMN ical_sources.feedMarksStaysClosed` (nullable) + the one-shot migration |
-| `controllers/` / `routes/` | — | — | None: sources, toggles and sync endpoints already exist |
+| `server/src/models/` | `server/src/models/propertyIcalModel.js` | T | `syncSource`: Booking keeps its `CLOSED` events, superseded-UID skip, takeover step, Booking UID re-claim, echo filter, conflict flag, new counters and message; conflict notification post-commit. Rule 14: asks for the active tombstones **excluding its own source**, refreshes the snapshot after a takeover. Rule 15: a re-claim under a new UID resolves the stay's pending alert |
+| `server/src/models/` | `server/src/models/icalExportRangesModel.js` | C | Export snapshot diff → tombstones; active tombstones (72 h); purge (7 days). Rule 14: the snapshot and the tombstone carry the range's owner source, `listActiveTombstones(propertyId, hours, { excludeSourceId })` |
+| `server/src/models/` | `server/src/models/icalCancellationModel.js` | T | Rule 15: `resolveForReservation(reservationId, sourceId)` drops the pending alert of a re-claimed stay |
+| `server/src/utils/` | `server/src/utils/platformMerge.js` | T | Rule 14: merging sources also moves the owners in `ical_export_ranges` / `ical_export_tombstones` |
+| `server/src/models/` | `server/src/models/icalModel.js` | T | `exportProperty` refreshes the snapshot each time a feed is served (never allowed to break the feed) |
+| `server/src/utils/` | `server/src/utils/icalBookingEcho.js` | C | Pure function: event range + covering ranges → `echo` / `partial` / `free`, night by night |
+| `server/src/utils/` | `server/src/utils/icalParser.js` | T | `parseIcsEvents(ics, { keepUnavailable })` — the caller decides from the source's setting (rule 16) |
+| `server/src/utils/` | `server/src/utils/icalClosedFeed.js` | C | Rule 16: `defaultMarksStaysClosed(...labels)` (the « booking… » spelling default) and `runClosedFeedMigration(db)` (the one-shot) |
+| `server/src/models/` | `server/src/models/propertyIcalModel.js` (rules 16–17) | T | Reads/writes `feedMarksStaysClosed` on create/update and in `syncSource`; the closure guard moved after the matching cascade, applied to unmapped events entirely inside a closure; closures join the overlap check |
+| `server/src/models/` | `server/src/models/platformsModel.js` | T | Rule 16: `listForProperty` rows carry `feedMarksStaysClosed` (boolean, default resolved) |
+| `server/src/utils/` | `server/src/utils/notificationService.js` | T | `notifyBookingConflict(id, { origin: 'ical' })` — conflict copy for the Booking feed |
+| `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | Purge tombstones older than 7 days in the existing iCal task |
+| `server/src/database.js` + `server/src/schema.sql` | both | T | Create `ical_export_ranges`, `ical_export_tombstones`, `ical_superseded_events` (idempotent). Rule 14: `ADD COLUMN sourceIcalSourceId` on the first two. Rule 16: `ADD COLUMN ical_sources.feedMarksStaysClosed` (nullable) + the one-shot migration |
+| `server/src/controllers/` / `server/src/routes/` | — | — | None: sources, toggles and sync endpoints already exist |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` / `components/` | — | — | None: the sync message is server-built text; the conflict badge already exists |
-| `components/property/` | `PropertyPlatformsTab.jsx` | T | Rule 16: the switch in the URL editor (MUI `Switch` + `FormControlLabel`), sent with the URL and with « Désactiver / Réactiver »; the chip on a ticked row |
+| `client/src/pages/` / `client/src/components/` | — | — | None: the sync message is server-built text; the conflict badge already exists |
+| `client/src/components/property/` | `client/src/components/property/PropertyPlatformsTab.jsx` | T | Rule 16: the switch in the URL editor (MUI `Switch` + `FormControlLabel`), sent with the URL and with « Désactiver / Réactiver »; the chip on a ticked row |
 
 **Component reuse declaration:** consumed — the existing iCal sources screen and conflict badge;
 created — none; specific — none. Rule 16 adds a plain MUI switch to the existing editor: no new component.

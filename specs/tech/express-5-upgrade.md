@@ -108,10 +108,10 @@ routes, mêmes codes de statut, mêmes charges utiles, mêmes sessions.
 |---|---|---|
 | `package.json` | T | `express` ^5.2.1. |
 | `package-lock.json` | T | Mis à jour **en place** (`npm install`), jamais recréé — leçon du 2026-08-07 : un verrou régénéré depuis un Mac ne contient que ses binaires optionnels et casse `npm ci` sur le runner Linux. |
-| `src/index.js` | ? | Middleware d'erreur global si absent (règle 4) ; ordre des middlewares à re-vérifier. |
-| `src/routes/**` (27 fichiers) | — | Attendus inchangés : aucun motif de route à risque détecté. |
-| `src/controllers/**` | — | Attendus inchangés. |
-| `src/utils/propertyUploads.js` | — | Contient le seul middleware d'erreur à 4 arguments (multer) — signature toujours valide en v5. |
+| `server/src/index.js` | ? | Middleware d'erreur global si absent (règle 4) ; ordre des middlewares à re-vérifier. |
+| `server/src/routes/**` (27 fichiers) | — | Attendus inchangés : aucun motif de route à risque détecté. |
+| `server/src/controllers/**` | — | Attendus inchangés. |
+| `server/src/utils/propertyUploads.js` | — | Contient le seul middleware d'erreur à 4 arguments (multer) — signature toujours valide en v5. |
 
 ### 4.2 Client
 
@@ -119,7 +119,7 @@ Aucun changement.
 
 ### 4.3 Déploiement
 
-`deploy.yml` inchangé. Le serveur est relancé par PM2 : surveiller les logs au premier démarrage.
+~~`.github/workflows/deploy.yml`~~ inchangé. Le serveur est relancé par PM2 : surveiller les logs au premier démarrage.
 
 ## 5. Data model
 

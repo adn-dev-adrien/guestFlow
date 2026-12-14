@@ -137,15 +137,15 @@ uploads, and authoritative money validation at every write boundary.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `index.js` | `index.js` | T | Add `helmet()` + CSP; mount global + login `express-rate-limit`; remove the PR1 in-memory throttle; keep the credentialed CORS allowlist. |
-| `middleware/` | `rateLimiters.js` | C | Configured `apiLimiter` + `loginLimiter` (env-driven), exported for index.js. |
-| `middleware/` | `multerLogoUpload.js` | T | Whitelist the stored extension. |
-| `routes/` | `properties.js` | T | Document upload: add `limits` + `fileFilter` (ext+MIME allowlist), sanitize filename; harden `removeUploadedFile` path containment. |
-| `routes/` | `reservations.js` | T | Validate money/% in `POST /`, `PUT /:id`, `PATCH /:id/payment`. |
-| `routes/` | `devis.js` | T | Validate money/% in `POST /`, `PUT /:id` (targeted; full MVC stays Bloc 4). |
-| `routes/` | `resourceBookings.js` | T | Validate money/% in `POST /`, `PUT /:id`. |
-| `utils/` | `financeValidation.js` | — | Reused as-is (created in PR 1). |
-| `utils/` | `uploadSafety.js` | C | Pure helpers: `isAllowedUpload(ext, mime, kind)`, `safeUploadPath(uploadsDir, name)`. Unit-tested. |
+| `server/src/index.js` | `server/src/index.js` | T | Add `helmet()` + CSP; mount global + login `express-rate-limit`; remove the PR1 in-memory throttle; keep the credentialed CORS allowlist. |
+| `server/src/middleware/` | `server/src/middleware/rateLimiters.js` | C | Configured `apiLimiter` + `loginLimiter` (env-driven), exported for index.js. |
+| `server/src/middleware/` | `server/src/middleware/multerLogoUpload.js` | T | Whitelist the stored extension. |
+| `server/src/routes/` | `server/src/routes/properties.js` | T | Document upload: add `limits` + `fileFilter` (ext+MIME allowlist), sanitize filename; harden `removeUploadedFile` path containment. |
+| `server/src/routes/` | `server/src/routes/reservations.js` | T | Validate money/% in `POST /`, `PUT /:id`, `PATCH /:id/payment`. |
+| `server/src/routes/` | `server/src/routes/devis.js` | T | Validate money/% in `POST /`, `PUT /:id` (targeted; full MVC stays Bloc 4). |
+| `server/src/routes/` | ~~`server/src/routes/resourceBookings.js`~~ | T | Validate money/% in `POST /`, `PUT /:id`. |
+| `server/src/utils/` | `server/src/utils/financeValidation.js` | — | Reused as-is (created in PR 1). |
+| `server/src/utils/` | `server/src/utils/uploadSafety.js` | C | Pure helpers: `isAllowedUpload(ext, mime, kind)`, `safeUploadPath(uploadsDir, name)`. Unit-tested. |
 
 **New dependencies:** `helmet`, `express-rate-limit`.
 

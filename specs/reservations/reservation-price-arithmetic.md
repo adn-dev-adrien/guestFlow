@@ -86,15 +86,15 @@ and pressing **Enter** or clicking away **evaluates** it and sets the numeric re
 ### 4.2 Client side (`client/src/`)
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `utils/` | `utils/arithmetic.js` | C/T | `evaluateArithmetic(input)` — safe tokenizer → RPN → eval; returns `number` or `null` (empty/invalid). Pure, unit-tested. **Touched 2026-09-25**: exports `normalizeMoneyInput(input)` — a pure text pass (currency symbol, Unicode spaces, thousands separators) run before tokenizing (rules 8-9). |
-| `components/` | `components/ArithmeticTextField.js` | C | Generic money TextField: holds a text draft, commits the evaluated value on Enter/blur, reverts on invalid, clears on empty. `value` / `onCommit` controlled. |
-| `components/reservation/` | `components/reservation/FinanceSection.js` | T | Replace the two `type="number"` fields (`customPrice`, `clientGrossAmount`) with `<ArithmeticTextField>`. |
+| `client/src/utils/` | `client/src/utils/arithmetic.js` | C/T | `evaluateArithmetic(input)` — safe tokenizer → RPN → eval; returns `number` or `null` (empty/invalid). Pure, unit-tested. **Touched 2026-09-25**: exports `normalizeMoneyInput(input)` — a pure text pass (currency symbol, Unicode spaces, thousands separators) run before tokenizing (rules 8-9). |
+| `client/src/components/` | `client/src/components/ArithmeticTextField.jsx` | C | Generic money TextField: holds a text draft, commits the evaluated value on Enter/blur, reverts on invalid, clears on empty. `value` / `onCommit` controlled. |
+| `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx` | T | Replace the two `type="number"` fields (`customPrice`, `clientGrossAmount`) with `<ArithmeticTextField>`. |
 
 **Component reuse declaration:**
 
 | Category | Components | Notes |
 |---|---|---|
-| **Created (new generic)** | `ArithmeticTextField` | Generic — any money field can adopt it (deposit/balance/caution overrides are future candidates). JSDoc lists props. Backed by the pure `arithmetic.js` util. |
+| **Created (new generic)** | `ArithmeticTextField` | Generic — any money field can adopt it (deposit/balance/caution overrides are future candidates). JSDoc lists props. Backed by the pure `client/src/utils/arithmetic.js` util. |
 | **Consumed** | MUI `TextField` | Wrapped, with all props forwarded. |
 
 ---

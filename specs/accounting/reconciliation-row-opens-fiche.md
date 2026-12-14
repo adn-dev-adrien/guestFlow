@@ -82,25 +82,25 @@ sale outside a stay has none, and no row shows the reservation number the operat
 
 ### 4.1 Server side (`server/src/`)
 
-- `plugins/online-payment/reconciliation/mollieCardSources.js` — **modified**: a sale's source amount is its card
+- `server/src/plugins/online-payment/reconciliation/mollieCardSources.js` — **modified**: a sale's source amount is its card
   tenders minus those recorded by a payment link (rules 1–3). Reads a new per-day field of the sale (below).
-- `utils/accounting/standaloneDocuments.js` — **modified**: each sale day also carries `linkCardCents` (the part of
+- `server/src/utils/accounting/standaloneDocuments.js` — **modified**: each sale day also carries `linkCardCents` (the part of
   `cardCents` whose payment `source` starts with `payment-link:`). `cardCents` keeps its meaning for every other reader.
-- `plugins/online-payment/reconciliation/expectedReceipts.js` — **modified**: `reservationBrief` and `saleBrief` add
+- `server/src/plugins/online-payment/reconciliation/expectedReceipts.js` — **modified**: `reservationBrief` and `saleBrief` add
   `opens` and `number` (rules 5–9), through a small resolver of a sale key / saleRef to its passage or voucher.
-- `plugins/online-payment/reconciliation/rowTarget.js` — **new** (if the resolver needs DB reads): sale key → `{ opens,
+- `server/src/plugins/online-payment/reconciliation/rowTarget.js` — **new** (if the resolver needs DB reads): sale key → `{ opens,
   number }`; pure date formatting, one prepared statement for `resource_session_orders`.
 - No route, controller signature or schema change.
 
 ### 4.2 Client side (`client/src/`)
 
-- `plugins/online-payment/ReconciliationPage.jsx` — **modified**: « N° » column first; `TableRow` clickable when
+- `client/src/plugins/online-payment/ReconciliationPage.jsx` — **modified**: « N° » column first; `TableRow` clickable when
   `reservation.opens` (navigate, keyboard, `role="link"`, `aria-label`); buttons stop propagation; « Ouvrir la fiche »
   removed.
-- `plugins/online-payment/ReconciliationLine.jsx` — **modified**: when the page passes `onOpen`, the card is clickable on
+- `client/src/plugins/online-payment/ReconciliationLine.jsx` — **modified**: when the page passes `onOpen`, the card is clickable on
   `reservation.opens`, the number leads the title; `onOpenFiche` / the button removed. The fiche's card passes no
   `onOpen` (unchanged behaviour there).
-- `plugins/online-payment/ReconciliationAlert.jsx` — **modified**: navigates to `item.reservation.opens`; a line
+- `client/src/plugins/online-payment/ReconciliationAlert.jsx` — **modified**: navigates to `item.reservation.opens`; a line
   without it is not clickable.
 - No new generic component: a clickable table row already follows the pattern of other lists (hover + `navigate`).
 

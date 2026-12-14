@@ -136,15 +136,15 @@ when the typed figures do not give the transfer, the operator is warned, not blo
 
 | Layer | File | New / Touched | Responsibility |
 |---|---|---|---|
-| `routes/` | `reservations.js` | T | `PATCH /:id/platform-statement` and `POST /:id/platform-statement/preview` → controller (not a devis, not a duplicate set aside, not the reception role). |
-| `controllers/` | `platformStatementController.js` | N | Thin: body → model (`dryRun` for the preview) → `{ netGap, netLabel, changed }` or the refusal. |
-| `models/` | `platformStatementModel.js` | N | Replays the stored stay twice (`quoteStoredReservation`: as stored, with the typed statement), applies rules 4, 6-8 in one transaction, re-captures the solde's frozen split when it had one (`captureBucketSplit`), writes the history row (rule 10). |
-| `utils/` | `platformStatementCorrection.js` | N | Pure: statement parsing and validation, net received (rule 4), the figures the statement would move (rule 7), the columns to write (final price moved by the pre-arrival difference only, immune to engine drift), the signed gap and its sentence. |
-| `utils/` | `storedReservationQuote.js` | T | Exports `pricedProjection` (line and night comparison of rule 7). |
-| `utils/` | `reservationLedger.js` | T | Received platform-sale payout row: `amountEdit.mode = 'statement'` (was `locked`), with `received: { date, net, label }` read from the stored row; `correctable: true` on platform-sale payout rows. |
-| `utils/` | `reservationAudit.js` | T | The five statement columns print as money in the history (review L1). |
-| `utils/` | `pricing/platformPayment.js` | T | _(pricing-components branch, 2026-11-16)_ `storedPreArrival(row)` and `storedNet(row)`: the stored row's pre-arrival amount and net (rule 4), read by the correction and the ledger instead of their own copies. |
-| `models/` | `stayClockModel.js` | — | _(pricing-components branch, 2026-11-16)_ « Has the stay started? » (rule 11) is the stay clock's `phaseForReservation(id, gestureNow()).started`, the same lock the fiche shows (pricing-components rule 102). |
+| `server/src/routes/` | `server/src/routes/reservations.js` | T | `PATCH /:id/platform-statement` and `POST /:id/platform-statement/preview` → controller (not a devis, not a duplicate set aside, not the reception role). |
+| `server/src/controllers/` | `server/src/controllers/platformStatementController.js` | N | Thin: body → model (`dryRun` for the preview) → `{ netGap, netLabel, changed }` or the refusal. |
+| `server/src/models/` | `server/src/models/platformStatementModel.js` | N | Replays the stored stay twice (`quoteStoredReservation`: as stored, with the typed statement), applies rules 4, 6-8 in one transaction, re-captures the solde's frozen split when it had one (`captureBucketSplit`), writes the history row (rule 10). |
+| `server/src/utils/` | `server/src/utils/platformStatementCorrection.js` | N | Pure: statement parsing and validation, net received (rule 4), the figures the statement would move (rule 7), the columns to write (final price moved by the pre-arrival difference only, immune to engine drift), the signed gap and its sentence. |
+| `server/src/utils/` | `server/src/utils/storedReservationQuote.js` | T | Exports `pricedProjection` (line and night comparison of rule 7). |
+| `server/src/utils/` | `server/src/utils/reservationLedger.js` | T | Received platform-sale payout row: `amountEdit.mode = 'statement'` (was `locked`), with `received: { date, net, label }` read from the stored row; `correctable: true` on platform-sale payout rows. |
+| `server/src/utils/` | `server/src/utils/reservationAudit.js` | T | The five statement columns print as money in the history (review L1). |
+| `server/src/utils/` | `server/src/utils/pricing/platformPayment.js` | T | _(pricing-components branch, 2026-11-16)_ `storedPreArrival(row)` and `storedNet(row)`: the stored row's pre-arrival amount and net (rule 4), read by the correction and the ledger instead of their own copies. |
+| `server/src/models/` | `server/src/models/stayClockModel.js` | — | _(pricing-components branch, 2026-11-16)_ « Has the stay started? » (rule 11) is the stay clock's `phaseForReservation(id, gestureNow()).started`, the same lock the fiche shows (pricing-components rule 102). |
 
 No change to `savePriceGuards` (D21 stays for the fiche save), nor to the accounting models: they already read
 the stored buckets and commission.
@@ -153,11 +153,11 @@ the stored buckets and commission.
 
 | Layer | File | New / Touched | Responsibility |
 |---|---|---|---|
-| `components/` | `reservation/FinanceSection.jsx` | T | `onAmountClick`: a row in `statement` mode opens the panel even when locked; when the row is received or the fiche locked, the panel previews through the server and « Valider » PATCHes, toasts, then `reloadReservationFinance()`; a modified fiche disables it (rule 5). |
-| `components/` | `reservation/PlatformStatementEditor.jsx` | T | Specific (existing). Optional `received`, `preview`, `lockedReason` props: the « Virement reçu » field, the server's net sentence (debounced 250 ms, cleared as soon as the figures change), « Valider » disabled on a refusal only. |
-| `components/` | `reservation/ReservationHistoryPanel.jsx` | T | `platform_statement` → « Relevé plateforme corrigé ». |
-| `pages/` | `ReservationPage.jsx` | T | `reloadReservationFinance` re-reads the statement fields and the solde the PATCH wrote. |
-| `services` | `api.js` | T | `previewPlatformStatement(id, body)`, `updatePlatformStatement(id, body)`. |
+| `client/src/components/` | `client/src/components/reservation/FinanceSection.jsx` | T | `onAmountClick`: a row in `statement` mode opens the panel even when locked; when the row is received or the fiche locked, the panel previews through the server and « Valider » PATCHes, toasts, then `reloadReservationFinance()`; a modified fiche disables it (rule 5). |
+| `client/src/components/` | `client/src/components/reservation/PlatformStatementEditor.jsx` | T | Specific (existing). Optional `received`, `preview`, `lockedReason` props: the « Virement reçu » field, the server's net sentence (debounced 250 ms, cleared as soon as the figures change), « Valider » disabled on a refusal only. |
+| `client/src/components/` | `client/src/components/HistoryPanel.jsx` | T | `platform_statement` → « Relevé plateforme corrigé ». |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | `reloadReservationFinance` re-reads the statement fields and the solde the PATCH wrote. |
+| `services` | `client/src/api.js` | T | `previewPlatformStatement(id, body)`, `updatePlatformStatement(id, body)`. |
 
 No new generic component: the panel is the existing platform-specific editor.
 

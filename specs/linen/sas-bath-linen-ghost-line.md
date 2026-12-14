@@ -113,12 +113,12 @@ same service twice — starting with #10, repaired on deploy without a manual wr
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `bathLinenGhostLine.js` | C | Pure `dropBathLinenGhost(endOfStayComplementDetail)` → `null` when clean, else `{ detail, amount }` to persist. Unit-tested. |
-| `models/` | `reservationsModel.js` | T | Deletes the `endOfStayBathLinen` branch of `commitArrivalSas`; the commit now calls `dropBathLinenGhostLine(id)` unconditionally (rule 2). |
-| `utils/` | `complementDataRepairs.js` | C | `repairBathLinenGhosts(db)` for the boot cleanup. **A util, not a model method:** `database.js` cannot require `reservationsModel` (it binds itself to `require('../database')` at load, so a mid-file require would hand it a half-built module). Shared with [frozen-complement-trusts-client.md](../sas/frozen-complement-trusts-client.md). |
-| `controllers/` | `plugins/sas/controller.js` | T | Drops `endOfStayBathLinen` from the accepted commit payload. |
-| `database.js` | `database.js` | T | Idempotent boot cleanup block (rule 3), logging how many rows it repaired. |
-| `routes/` | — | — | (none) |
+| `server/src/utils/` | `server/src/utils/bathLinenGhostLine.js` | C | Pure `dropBathLinenGhost(endOfStayComplementDetail)` → `null` when clean, else `{ detail, amount }` to persist. Unit-tested. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Deletes the `endOfStayBathLinen` branch of `commitArrivalSas`; the commit now calls `dropBathLinenGhostLine(id)` unconditionally (rule 2). |
+| `server/src/utils/` | `server/src/utils/complementDataRepairs.js` | C | `repairBathLinenGhosts(db)` for the boot cleanup. **A util, not a model method:** `server/src/database.js` cannot require `reservationsModel` (it binds itself to `require('../database')` at load, so a mid-file require would hand it a half-built module). Shared with [frozen-complement-trusts-client.md](../sas/frozen-complement-trusts-client.md). |
+| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | Drops `endOfStayBathLinen` from the accepted commit payload. |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent boot cleanup block (rule 3), logging how many rows it repaired. |
+| `server/src/routes/` | — | — | (none) |
 
 Net effect on the codebase: one parameter and ~25 lines of branching **removed**, one 20-line pure
 helper added.
@@ -127,7 +127,7 @@ helper added.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/sas/` | `ReservationSasDialog.jsx` | T | Stops sending `endOfStayBathLinen` (already hard-coded to `false`); drops the legacy re-open branch that pre-selected « ajouté » from a ghost line — the server now cleans up on its own. |
+| `client/src/components/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Stops sending `endOfStayBathLinen` (already hard-coded to `false`); drops the legacy re-open branch that pre-selected « ajouté » from a ghost line — the server now cleans up on its own. |
 
 The fiche and both SAS keep rendering `endOfStayComplementDetail` / `endOfStayComplementAmount` as the
 server ships them.

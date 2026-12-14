@@ -139,36 +139,36 @@ render in that language. The two shipped default reminders (J-7, J-2) ship with 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `utils/dateFr.js` | T | `formatDateLong(date, lang='fr')` — `en` formats via `Intl.DateTimeFormat('en-GB', …)` ("10 July 2026"); `fr` unchanged. Same for any long-date helper used by the builder. |
-| `utils/` | `utils/emailContextBuilder.js` | T | Accept `lang`. English variants for `formatBedConfig`, `formatPropertyWithArticle`, `nordicBathReminder`, `complementNotice`, `babyBedNotice`, and the date vars. Default `fr` (every existing caller keeps today's output). |
-| `utils/` | `utils/defaultEmailTemplatesRegistry.js` | T | Add `subjectEn` + `bodyEn` to both default entries (English translations). |
-| `utils/` | `utils/emailTemplateLanguage.js` | C | Pure `pickTemplateSide(template, lang)` → `{ subject, body, usedLang }` (EN if present, else FR fallback) + `normaliseLang(v)`. Unit-testable. |
-| `utils/` | `utils/emailTemplateLanguage.js` | T | Rule 9: `englishMissing(template, lang)`, `hasEnglishVersion(template)`, the `ENGLISH_VERSION_MISSING` code and its French message. |
-| `utils/` | `utils/emailMoney.js` | C | Rule 10: `emailAmount(amount, lang)` — the one amount format of the guest e-mails. |
-| `utils/` | `utils/emailContextBuilder.js`, `utils/stayContentContext.js` | T | Rule 10: every amount through `emailAmount`. |
-| `utils/` | `utils/emailAutoSendRunner.js`, `utils/guestEmailSequenceRunner.js`, `utils/reservationEmailSender.js` | T | Rule 9: skip and log `ENGLISH_VERSION_MISSING`. Rule 11: `reservationEmailSender` writes `extraContext.amounts` with `emailAmount`. |
-| `utils/` | `utils/paymentRequestService.js` | T | Rule 12: the optional `englishMissing` dep refuses a request 422 before its link is minted. |
-| `controllers/` | `controllers/paymentsController.js` | T | Rule 11: the link amount handed as euros; rule 12: `requestEnglishMissing` (template + guest language). |
-| `controllers/` | `controllers/reservationCancellationController.js` | T | Rule 12: `emailWarning` on a cancellation whose notice did not leave. |
-| client | `pages/ReservationPage.jsx`, `components/PaymentDeadlinesAlert.jsx` | T | Rule 12: append `emailWarning` after a cancellation. |
-| `controllers/` | `controllers/emailsController.js` | T | Rule 9: the send refused 422, `englishMissing` on the preview, the history label. |
-| `controllers/` | `controllers/emailTemplatesController.js` | T | Rule 9: `hasEnglish` on every listed template. |
-| client | `components/EmailManualSendDialog.jsx`, `pages/EmailTemplatesPage.jsx`, `constants/emailSendErrors.js` | T | Rule 9: the message, the disabled send, the « EN manquant » badge and the list suffix. |
-| `controllers/` | `controllers/emailsController.js` | T | preview/send resolve `lang` from the reservation (`emailLanguage`, optional request override), call `pickTemplateSide` + `buildContext({ …, lang })`. |
-| `utils/` | `utils/emailAutoSendRunner.js` | T | Same language resolution for the cron path (reads the reservation's `emailLanguage`). |
-| `models/` | `models/emailTemplatesModel.js` | T | Persist/return `subjectEn`/`bodyEn` (insert/update/list/get). |
-| `models/` | `models/reservationsModel.js` | T | Persist/return `emailLanguage` (insert/update + reads). |
-| `controllers/` | `controllers/reservationsController.js` | T | Accept `emailLanguage` on create/update (validated ∈ {fr,en}). |
-| `database.js` | `database.js` | T | Idempotent `ALTER TABLE email_templates ADD COLUMN subjectEn/bodyEn`; `ALTER TABLE reservations ADD COLUMN emailLanguage TEXT NOT NULL DEFAULT 'fr'`; content migration backfilling the two shipped EN bodies (NULL-only). |
+| `server/src/utils/` | `server/src/utils/dateFr.js` | T | `formatDateLong(date, lang='fr')` — `en` formats via `Intl.DateTimeFormat('en-GB', …)` ("10 July 2026"); `fr` unchanged. Same for any long-date helper used by the builder. |
+| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | Accept `lang`. English variants for `formatBedConfig`, `formatPropertyWithArticle`, `nordicBathReminder`, `complementNotice`, `babyBedNotice`, and the date vars. Default `fr` (every existing caller keeps today's output). |
+| `server/src/utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js` | T | Add `subjectEn` + `bodyEn` to both default entries (English translations). |
+| `server/src/utils/` | `server/src/utils/emailTemplateLanguage.js` | C | Pure `pickTemplateSide(template, lang)` → `{ subject, body, usedLang }` (EN if present, else FR fallback) + `normaliseLang(v)`. Unit-testable. |
+| `server/src/utils/` | `server/src/utils/emailTemplateLanguage.js` | T | Rule 9: `englishMissing(template, lang)`, `hasEnglishVersion(template)`, the `ENGLISH_VERSION_MISSING` code and its French message. |
+| `server/src/utils/` | `server/src/utils/emailMoney.js` | C | Rule 10: `emailAmount(amount, lang)` — the one amount format of the guest e-mails. |
+| `server/src/utils/` | `server/src/utils/emailContextBuilder.js`, `server/src/utils/stayContentContext.js` | T | Rule 10: every amount through `emailAmount`. |
+| `server/src/utils/` | `server/src/utils/emailAutoSendRunner.js`, `server/src/utils/guestEmailSequenceRunner.js`, `server/src/utils/reservationEmailSender.js` | T | Rule 9: skip and log `ENGLISH_VERSION_MISSING`. Rule 11: `reservationEmailSender` writes `extraContext.amounts` with `emailAmount`. |
+| `server/src/utils/` | `server/src/utils/paymentRequestService.js` | T | Rule 12: the optional `englishMissing` dep refuses a request 422 before its link is minted. |
+| `server/src/controllers/` | `server/src/controllers/paymentsController.js` | T | Rule 11: the link amount handed as euros; rule 12: `requestEnglishMissing` (template + guest language). |
+| `server/src/controllers/` | `server/src/controllers/reservationCancellationController.js` | T | Rule 12: `emailWarning` on a cancellation whose notice did not leave. |
+| client | `client/src/pages/ReservationPage.jsx`, `client/src/components/PaymentDeadlinesAlert.jsx` | T | Rule 12: append `emailWarning` after a cancellation. |
+| `server/src/controllers/` | `server/src/controllers/emailsController.js` | T | Rule 9: the send refused 422, `englishMissing` on the preview, the history label. |
+| `server/src/controllers/` | `server/src/controllers/emailTemplatesController.js` | T | Rule 9: `hasEnglish` on every listed template. |
+| client | `client/src/components/EmailManualSendDialog.jsx`, `client/src/pages/EmailTemplatesPage.jsx`, `client/src/constants/emailSendErrors.js` | T | Rule 9: the message, the disabled send, the « EN manquant » badge and the list suffix. |
+| `server/src/controllers/` | `server/src/controllers/emailsController.js` | T | preview/send resolve `lang` from the reservation (`emailLanguage`, optional request override), call `pickTemplateSide` + `buildContext({ …, lang })`. |
+| `server/src/utils/` | `server/src/utils/emailAutoSendRunner.js` | T | Same language resolution for the cron path (reads the reservation's `emailLanguage`). |
+| `server/src/models/` | `server/src/models/emailTemplatesModel.js` | T | Persist/return `subjectEn`/`bodyEn` (insert/update/list/get). |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Persist/return `emailLanguage` (insert/update + reads). |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Accept `emailLanguage` on create/update (validated ∈ {fr,en}). |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent `ALTER TABLE email_templates ADD COLUMN subjectEn/bodyEn`; `ALTER TABLE reservations ADD COLUMN emailLanguage TEXT NOT NULL DEFAULT 'fr'`; content migration backfilling the two shipped EN bodies (NULL-only). |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `pages/ReservationPage.js` + `components/reservation/StaySection.js` | T | An "Langue des emails" FR/EN selector on the reservation fiche; `emailLanguage` in the form state + payload. |
-| `pages/` | `pages/EmailTemplatesPage.js` (editor dialog) | T | Two extra fields — **Sujet (EN)** + **Corps (EN)** — alongside the French ones, with the same token/flag picker chips. |
-| `components/` | `EmailManualSendDialog.js` / preview | — | **No change this PR** — the preview already renders in the reservation's language (server-side). The ad-hoc FR/EN toggle is deferred (rule 3b). |
-| `api.js` | `api.js` | — | **No change** — `createReservation`/`updateReservation` already POST the full form (so `emailLanguage` rides along); `create/updateEmailTemplate` POST the editor payload (so `subjectEn`/`bodyEn` ride along); `previewEmail` defaults to the reservation language server-side. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` + `client/src/components/reservation/StaySection.jsx` | T | An "Langue des emails" FR/EN selector on the reservation fiche; `emailLanguage` in the form state + payload. |
+| `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` (editor dialog) | T | Two extra fields — **Sujet (EN)** + **Corps (EN)** — alongside the French ones, with the same token/flag picker chips. |
+| `client/src/components/` | `client/src/components/EmailManualSendDialog.jsx` / preview | — | **No change this PR** — the preview already renders in the reservation's language (server-side). The ad-hoc FR/EN toggle is deferred (rule 3b). |
+| `client/src/api.js` | `client/src/api.js` | — | **No change** — `createReservation`/`updateReservation` already POST the full form (so `emailLanguage` rides along); `create/updateEmailTemplate` POST the editor payload (so `subjectEn`/`bodyEn` ride along); `previewEmail` defaults to the reservation language server-side. |
 
 **Component reuse declaration:**
 

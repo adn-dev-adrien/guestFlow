@@ -53,24 +53,24 @@ no difference; a target above 0 compensates, so the card shows exactly the figur
 
 | File | C/T | Responsibility |
 |---|---|---|
-| `dropOffController.js` | C | Validates the targets, derives the differences, writes the manual line. |
-| `manualAdditionsModel.js` | T | Merges a partial set of types in one transaction. |
-| `laundryTripLedger.js` | T | Raw (unfloored) window sum, shared by the card and the derivation. |
-| `planningController.js` | T | `dropOffComputed` and `editableTypes` on each card; a non-zero manual line keeps the card (rule 9). |
-| `routes.js`, `index.js`, role allowlist | T | Wire the endpoint; same roles as the former PUT (admin and reception). |
-| `manualAdditionsController.js` | T | PUT removed, replaced by the endpoint below. |
-| `manifest.json`, `sdk/version.js` | T | Plugin 1.3.0 (`sdk ^2.54.0`) + French changelog; SDK 2.54.0 (plugins-phase-1-sdk rule 63). |
+| `server/src/plugins/linen/dropOffController.js` | C | Validates the targets, derives the differences, writes the manual line. |
+| `server/src/plugins/linen/manualAdditionsModel.js` | T | Merges a partial set of types in one transaction. |
+| `server/src/plugins/linen/laundryTripLedger.js` | T | Raw (unfloored) window sum, shared by the card and the derivation. |
+| `server/src/plugins/linen/planningController.js` | T | `dropOffComputed` and `editableTypes` on each card; a non-zero manual line keeps the card (rule 9). |
+| `server/src/plugins/linen/routes.js`, `server/src/plugins/linen/index.js`, role allowlist | T | Wire the endpoint; same roles as the former PUT (admin and reception). |
+| `server/src/plugins/linen/manualAdditionsController.js` | T | PUT removed, replaced by the endpoint below. |
+| `server/src/plugins/linen/manifest.json`, `server/src/plugins/sdk/version.js` | T | Plugin 1.3.0 (`sdk ^2.54.0`) + French changelog; SDK 2.54.0 (plugins-phase-1-sdk rule 63). |
 
 ### 4.2 Client side (`client/src/plugins/linen/`)
 
 | File | C/T | Responsibility |
 |---|---|---|
-| `DropOffLines.jsx` | C | The lines, reading and editing; linen-specific labels, shared `QuantityField` from the plugin SDK. |
-| `LaundryDayCard.jsx` | T | Uses it; pencil / check button. |
-| `PlanningLaundryCard.jsx` | T | Grouped save, rollback, reload. |
-| `LaundryManualAdditionsDialog.jsx` | Removed | With its tests. |
+| `client/src/plugins/linen/DropOffLines.jsx` | C | The lines, reading and editing; linen-specific labels, shared `QuantityField` from the plugin SDK. |
+| `client/src/plugins/linen/LaundryDayCard.jsx` | T | Uses it; pencil / check button. |
+| `client/src/plugins/linen/PlanningLaundryCard.jsx` | T | Grouped save, rollback, reload. |
+| ~~`client/src/plugins/linen/LaundryManualAdditionsDialog.jsx`~~ | Removed | With its tests. |
 | `client/src/api.js` | T | `setLaundryDropOff` added. `setLaundryManualAddition` stays for the published linen 1.2.6 package, which brings its own PUT route.
-| `components/QuantityField.jsx`, `hooks/usePlanningTimeline.js` | T | `commitUntouched={false}` (opt-in): an untouched draft commits nothing; the arrows keep their step; an older contribution reload is dropped. |
+| `client/src/components/QuantityField.jsx`, `client/src/hooks/usePlanningTimeline.js` | T | `commitUntouched={false}` (opt-in): an untouched draft commits nothing; the arrows keep their step; an older contribution reload is dropped. |
 
 ### 4.3 API contract
 

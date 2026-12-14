@@ -566,34 +566,34 @@ below was already shipped and already wrong; none of it could have been seen fro
 
 ### 4.1 Server side (`server/src/`)
 
-> **Current file map (2026-11-26).** The public-API files named below (`routes/public/*`, `controllers/public/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `utils/publicProjections.js`, `utils/publicInputValidation.js`) now live in `server/src/plugins/website-booking/` (`routes/`, `controllers/`, and the plugin root); `controllers/public/publicPaymentController.js` stays in the core.
+> **Current file map (2026-11-26).** The public-API files named below (`server/src/plugins/website-booking/routes/*`, `server/src/plugins/website-booking/controllers/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/publicInputValidation.js`) now live in `server/src/plugins/website-booking/` (`server/src/routes/`, `server/src/controllers/`, and the plugin root); `server/src/controllers/public/publicPaymentController.js` stays in the core.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `routes/public/properties.js` | T | Passes `lang` from the query through to the controller |
-| `routes/` | `routes/public/quote.js` | T | Accepts `lang` in query or body |
-| `routes/` | `routes/public/bookingRequests.js` | T | Accepts `lang`, forwards it for persistence |
-| `routes/` | `routes/public/terms.js` | T | Accepts `lang` for its error messages only (payload already bilingual) |
-| `controllers/` | `controllers/public/publicCatalogController.js` | T | Resolves `lang`, passes it to the projections and to `fail()` |
-| `controllers/` | `controllers/public/publicQuoteController.js` | T | Same, incl. the messages propagated from the pricing engine |
-| `controllers/` | `controllers/public/publicBookingRequestController.js` | T | Same + writes `emailLanguage` / `pdfLanguage` (rules 11-12) |
-| `controllers/` | `controllers/public/publicPaymentController.js` | T | Translated error messages |
-| `controllers/` | `controllers/public/publicTermsController.js` | T | Translated error messages |
-| `controllers/` | `controllers/public/publicHttp.js` | T | `fail()` takes a language and looks the message up by code |
-| `models/` | `models/clientsModel.js` | T | Accepts an initial `emailLanguage` on creation; never overwrites an existing one |
-| `models/` | `models/reservationsModel.js` | T | Accepts `pdfLanguage` when the reservation is created from a request |
-| `models/` | `models/devisModel.js` | T | `carryOverColumns` also carries `requestOrigin` and the request's language to the reservation (rule 13) |
-| `controllers/` | `controllers/emailsController.js` | — | **(unchanged)** — it already accepts a `lang` override; only the dialog was not sending it |
-| `utils/` | `utils/publicLabels.js` | **C** | The single FR/EN dictionary for public labels **and** error messages; loud failure on a missing key |
-| `utils/` | `utils/publicProjections.js` | T | Every projection takes `lang`: resolves `title`/`name`, calls `publicLabels`, empties `nameArticle` in English, drops the French `description` |
-| `utils/` | `utils/mealPortions.js` | T | `priceUnitLabel`, `quantityLabel` and `hint` move into the dictionary |
-| `utils/` | `utils/pricing.js` | T | `touristTaxLabel` is composed in the requested language |
-| `utils/` | `utils/publicInputValidation.js` | T | Normalises `lang`, never rejects it |
-| `middleware/` | — | — | (none — `lang` is an ordinary input, not a request-wide context) |
-| `database.js` | — | — | **(none — no migration: every column this needs already exists)** |
+| `server/src/routes/` | ~~`server/src/routes/public/properties.js`~~ | T | Passes `lang` from the query through to the controller |
+| `server/src/routes/` | `server/src/plugins/website-booking/routes/quote.js` | T | Accepts `lang` in query or body |
+| `server/src/routes/` | ~~`server/src/routes/public/bookingRequests.js`~~ | T | Accepts `lang`, forwards it for persistence |
+| `server/src/routes/` | `server/src/plugins/website-booking/routes/terms.js` | T | Accepts `lang` for its error messages only (payload already bilingual) |
+| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicCatalogController.js` | T | Resolves `lang`, passes it to the projections and to `fail()` |
+| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Same, incl. the messages propagated from the pricing engine |
+| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | Same + writes `emailLanguage` / `pdfLanguage` (rules 11-12) |
+| `server/src/controllers/` | `server/src/controllers/public/publicPaymentController.js` | T | Translated error messages |
+| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicTermsController.js` | T | Translated error messages |
+| `server/src/controllers/` | `server/src/controllers/public/publicHttp.js` | T | `fail()` takes a language and looks the message up by code |
+| `server/src/models/` | `server/src/models/clientsModel.js` | T | Accepts an initial `emailLanguage` on creation; never overwrites an existing one |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Accepts `pdfLanguage` when the reservation is created from a request |
+| `server/src/models/` | `server/src/models/devisModel.js` | T | `carryOverColumns` also carries `requestOrigin` and the request's language to the reservation (rule 13) |
+| `server/src/controllers/` | `server/src/controllers/emailsController.js` | — | **(unchanged)** — it already accepts a `lang` override; only the dialog was not sending it |
+| `server/src/utils/` | `server/src/utils/publicLabels.js` | **C** | The single FR/EN dictionary for public labels **and** error messages; loud failure on a missing key |
+| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | Every projection takes `lang`: resolves `title`/`name`, calls `publicLabels`, empties `nameArticle` in English, drops the French `description` |
+| `server/src/utils/` | `server/src/utils/mealPortions.js` | T | `priceUnitLabel`, `quantityLabel` and `hint` move into the dictionary |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | `touristTaxLabel` is composed in the requested language |
+| `server/src/utils/` | `server/src/plugins/website-booking/publicInputValidation.js` | T | Normalises `lang`, never rejects it |
+| `server/src/middleware/` | — | — | (none — `lang` is an ordinary input, not a request-wide context) |
+| `server/src/database.js` | — | — | **(none — no migration: every column this needs already exists)** |
 
 **Notes:**
-- `utils/publicLabels.js` is a pure module with no I/O, unit-testable on its own, and its FR/EN maps
+- `server/src/utils/publicLabels.js` is a pure module with no I/O, unit-testable on its own, and its FR/EN maps
   are asserted to have identical key sets — the same guard `devisPdfLabels` has.
 - No new dependency.
 
@@ -604,19 +604,19 @@ operator needs to **see** the language a request arrived in, at the moment they 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `pages/ReservationPage.jsx` | T | Shows the request's language on the fiche; the FR/EN quote-language toggle stops being devis-only; `EMPTY_CLIENT` gains `emailLanguage` (bug below) |
-| `components/` | `components/EmailManualSendDialog.jsx` | T | States the language the message will be sent in, and lets the operator change it **for that send** — the server already accepts `lang` (`emailsController.js:143`,`:159`) and the dialog simply never sent it |
-| `components/` | `components/LanguageBadge.jsx` | **C** | Generic `FR`/`EN` marker, built on the existing `StatusBadge` grammar; used by the fiche and reusable by any list later |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Shows the request's language on the fiche; the FR/EN quote-language toggle stops being devis-only; `EMPTY_CLIENT` gains `emailLanguage` (bug below) |
+| `client/src/components/` | `client/src/components/EmailManualSendDialog.jsx` | T | States the language the message will be sent in, and lets the operator change it **for that send** — the server already accepts `lang` (`server/src/controllers/emailsController.js:143`,`:159`) and the dialog simply never sent it |
+| `client/src/components/` | `client/src/components/LanguageBadge.jsx` | **C** | Generic `FR`/`EN` marker, built on the existing `StatusBadge` grammar; used by the fiche and reusable by any list later |
 
 **The back-office interface itself stays French** — this adds the display of the *guest's* language,
 not a translation of the admin. `titleEn`, `nameEn`, `subjectEn`/`bodyEn` and the bilingual terms
-keep their existing editors (`OptionsPage.jsx:723`, `EmailTemplatesPage.jsx:95-96`,
-`TermsSettingsPage.jsx`), and the client fiche keeps its "Langue des emails" select
-(`ClientFormFields.jsx:138-148`).
+keep their existing editors (`client/src/pages/OptionsPage.jsx:723`, `client/src/pages/EmailTemplatesPage.jsx:95-96`,
+`client/src/pages/settings/TermsSettingsPage.jsx`), and the client fiche keeps its "Langue des emails" select
+(`client/src/components/ClientFormFields.jsx:138-148`).
 
-**Bug found while mapping this, fixed here** (`ReservationPage.jsx:122-133`): `EMPTY_CLIENT` omits
+**Bug found while mapping this, fixed here** (`client/src/pages/ReservationPage.jsx:122-133`): `EMPTY_CLIENT` omits
 `emailLanguage`, while `clientsModel` rewrites that column from the payload on **every** update with
-no "absent → keep" guard (`models/clientsModel.js:59-61`, `:192-193`). Editing a client from the
+no "absent → keep" guard (`server/src/models/clientsModel.js:59-61`, `:192-193`). Editing a client from the
 reservation page can therefore reset a guest silently to French — the exact accident this whole spec
 exists to prevent. The fix is both sides: the constant carries the field, and the model keeps the
 stored value when the payload does not mention it.
@@ -629,30 +629,30 @@ else reuses existing screens.
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `includes/class-gf-language.php` | **C** | Resolves the current language (Polylang → locale → `fr`) and exposes it to PHP and JS |
-| `includes/class-gf-api-client.php` | T | Adds `lang` to every upstream request |
-| `includes/class-gf-cache.php` | T | The transient key carries the language, so one visitor's language is not served to the next |
-| `includes/class-gf-blocks.php` | T | Publishes the locale next to `GF.i18n` for `wp_localize_script` |
-| `includes/class-gf-shortcodes.php` | T | CGV open on the page's language (rule 25) |
-| `assets/runtime.js` | T | `Intl.NumberFormat` / date formatting driven by the published locale |
-| `blocks/calendar/view.js` | T | Same for the calendar's month and day names |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-language.php` | **C** | Resolves the current language (Polylang → locale → `fr`) and exposes it to PHP and JS |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-api-client.php` | T | Adds `lang` to every upstream request |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-cache.php` | T | The transient key carries the language, so one visitor's language is not served to the next |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | T | Publishes the locale next to `GF.i18n` for `wp_localize_script` |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-shortcodes.php` | T | CGV open on the page's language (rule 25) |
+| `integrations/wordpress/guestflow-booking/assets/runtime.js` | T | `Intl.NumberFormat` / date formatting driven by the published locale |
+| `integrations/wordpress/guestflow-booking/blocks/calendar/view.js` | T | Same for the calendar's month and day names |
 | `languages/guestflow-booking-en_GB.po` | **C** | The English translation, reviewable in the diff |
 | `languages/guestflow-booking-en_GB.mo` | **C** | Its compiled form, loaded by `load_plugin_textdomain()` |
 
-### 4.4 Solio site (`mu-plugins/` — in the deployment's private repository since 2026-10-19 ([phase P](../plugins/plugins-phase-p-productisation.md) rule 30))
+### 4.4 Solio site (`integrations/wordpress/solio-site/mu-plugins/` — in the deployment's private repository since 2026-10-19 ([phase P](../plugins/plugins-phase-p-productisation.md) rule 30))
 
 | File | T/C | Responsibility |
 |---|---|---|
 | 10 server-only mu-plugins | **C** | Imported as-is first (rule 26), no behaviour change in that commit |
-| `gf-i18n.php` | **C** | The site's FR/EN string map, the current-language helper the others call, and the first-visit `Accept-Language` redirect with its guards (§6) |
-| `gf-header.php` (from the `header` template part) | **C** | Navigation rendered per language + renders the language switcher (hidden while a single language has content) |
-| `gf-seo-icons.php` | T | Gains the `globe` icon, on the existing 24 × 24 stroke grid |
-| `gf-footer.php` | T | Footer links and labels per language |
-| `gf-booking.php` | T | Its ~40 interface strings go through `gf-i18n` |
-| `gf-seo-head.php` | T | `hreflang` only for really-translated pages; `x-default` stays French |
-| `gf-seo-facts.php` | T | The source of truth gains its English siblings (`*_en`) and the `gf_fait()` accessor (rules 34-35) |
-| `gf-seo-blocks.php` | T | `gf_seo_lbl()` for the labels, `gf_fait()` for the values, language-aware time format (rules 36-37) |
-| `gf-seo-schema.php` | T | The JSON-LD reads through `gf_fait()`; `inLanguage` follows the page (rule 38) |
+| `integrations/wordpress/solio-site/mu-plugins/gf-i18n.php` | **C** | The site's FR/EN string map, the current-language helper the others call, and the first-visit `Accept-Language` redirect with its guards (§6) |
+| `integrations/wordpress/solio-site/mu-plugins/gf-header.php` (from the `header` template part) | **C** | Navigation rendered per language + renders the language switcher (hidden while a single language has content) |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-icons.php` | T | Gains the `globe` icon, on the existing 24 × 24 stroke grid |
+| `integrations/wordpress/solio-site/mu-plugins/gf-footer.php` | T | Footer links and labels per language |
+| `integrations/wordpress/solio-site/mu-plugins/gf-booking.php` | T | Its ~40 interface strings go through `gf-i18n` |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-head.php` | T | `hreflang` only for really-translated pages; `x-default` stays French |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-facts.php` | T | The source of truth gains its English siblings (`*_en`) and the `gf_fait()` accessor (rules 34-35) |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-blocks.php` | T | `gf_seo_lbl()` for the labels, `gf_fait()` for the values, language-aware time format (rules 36-37) |
+| `integrations/wordpress/solio-site/mu-plugins/gf-seo-schema.php` | T | The JSON-LD reads through `gf_fait()`; `inLanguage` follows the page (rule 38) |
 
 ### 4.5 API contract
 

@@ -94,11 +94,11 @@ and no value coming from the browser, can change it. The beer is credited once.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `controllers/` | `reservationsController.js` | T | `update` passes the **stored** `complementAmount` when the complement is frozen, instead of `req.body.complementAmount`. |
-| `utils/` | `frozenComplementRepair.js` | C | Pure `repairFrozenComplement({ complementAmount, complementPaid, midStayForced })` → `null` when clean, else the corrected amount. Unit-tested. |
-| `utils/` | `complementDataRepairs.js` | C | `repairFrozenComplements(db)` — finds the frozen complements carrying mid-stay lines and applies the pure helper. **A util, not a model method:** `database.js` cannot require `reservationsModel` (it binds itself to `require('../database')` at load, so a mid-file require would hand it a half-built module). Shared with the ghost-line repair. |
-| `database.js` | `database.js` | T | One-shot boot repair (rule 3) behind a `migrations` guard, logging the rows it corrected. |
-| `utils/pricing.js` | — | — | Unchanged: the freeze contract stays « return the input ». |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `update` passes the **stored** `complementAmount` when the complement is frozen, instead of `req.body.complementAmount`. |
+| `server/src/utils/` | `server/src/utils/frozenComplementRepair.js` | C | Pure `repairFrozenComplement({ complementAmount, complementPaid, midStayForced })` → `null` when clean, else the corrected amount. Unit-tested. |
+| `server/src/utils/` | `server/src/utils/complementDataRepairs.js` | C | `repairFrozenComplements(db)` — finds the frozen complements carrying mid-stay lines and applies the pure helper. **A util, not a model method:** `server/src/database.js` cannot require `reservationsModel` (it binds itself to `require('../database')` at load, so a mid-file require would hand it a half-built module). Shared with the ghost-line repair. |
+| `server/src/database.js` | `server/src/database.js` | T | One-shot boot repair (rule 3) behind a `migrations` guard, logging the rows it corrected. |
+| `server/src/utils/pricing.js` | — | — | Unchanged: the freeze contract stays « return the input ». |
 
 The line reader inside `complementDataRepairs` selects `inComplement`, unlike
 `reservationsModel.readExtraLines` (which only feeds the baseline: keys + totals). That flag is what

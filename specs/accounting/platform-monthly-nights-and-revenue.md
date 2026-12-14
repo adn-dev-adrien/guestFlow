@@ -165,28 +165,28 @@ the nights sold and the amount earned by each platform in each month, next to th
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `finance.js` | T | `GET /platforms-monthly` → controller |
-| `controllers/` | `platformMonthlyController.js` | C | Parses `exercice` / `logement`, judges them with `financeDashboardModel.context`, returns the payload or a 400 |
-| `models/` | `platformMonthlyModel.js` | C | Loads the two exercises' stays (plus the « as of a year ago » snapshot), commission and channel per stay, calls the pure builder |
-| `models/` | `financeDashboardModel.js` | T | Exports `commissionOf` (already defined) for reuse |
-| `utils/` | `platformMonthly.js` | C | Pure: spreads nights and cents over months (rule 4), groups by channel, totals, changes, ranking, chart series |
-| `utils/` | `yearOverYear.js`, `financeOccupancy.js`, `attributionChannel.js` | — | Reused as is |
-| `database.js` | — | — | (none) |
+| `server/src/routes/` | `server/src/routes/finance.js` | T | `GET /platforms-monthly` → controller |
+| `server/src/controllers/` | `server/src/controllers/platformMonthlyController.js` | C | Parses `exercice` / `logement`, judges them with `financeDashboardModel.context`, returns the payload or a 400 |
+| `server/src/models/` | `server/src/models/platformMonthlyModel.js` | C | Loads the two exercises' stays (plus the « as of a year ago » snapshot), commission and channel per stay, calls the pure builder |
+| `server/src/models/` | `server/src/models/financeDashboardModel.js` | T | Exports `commissionOf` (already defined) for reuse |
+| `server/src/utils/` | `server/src/utils/platformMonthly.js` | C | Pure: spreads nights and cents over months (rule 4), groups by channel, totals, changes, ranking, chart series |
+| `server/src/utils/` | `server/src/utils/yearOverYear.js`, `server/src/utils/financeOccupancy.js`, `server/src/utils/attributionChannel.js` | — | Reused as is |
+| `server/src/database.js` | — | — | (none) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `PlatformMonthlyPage.jsx` | C | Selectors, measure switch, ranking / chart / table panels, URL state (`exercice`, `logement`) |
-| `components/` | `PlatformMonthlyChart.jsx` | C | Stacked monthly columns per channel + previous exercise line (Recharts); also exports the legend and hatch helpers the ranking's year view reuses |
-| `components/` | `PlatformMonthlyTable.jsx` | C | Months × channels table (`TableCard` from md), month cards on xs, cell detail |
-| `components/` | `PlatformRanking.jsx` | C | Ranking panel: year view chart (rule 16b), exercise groups with share bars, « 1 exercice · 2 · Tous » switch |
-| `constants/` | `financeMenu.js` | T | Menu entry (rule 13) |
-| `constants/` | `platformMonthly.js` | C | Path and French strings |
-| `constants/` | `roles.js` | T | `ROUTE_ROLES['/finance/plateformes']` = admin |
-| `utils/` | `platformMonthlyFormat.js` | C | Display formatting only (measure values, whole-percent share, axis ticks, short exercise label) |
-| `api.js` | `api.js` | T | `getPlatformsMonthly({ exercice, logement })` |
-| `App.jsx` | `App.jsx` | T | Route |
+| `client/src/pages/` | `client/src/pages/PlatformMonthlyPage.jsx` | C | Selectors, measure switch, ranking / chart / table panels, URL state (`exercice`, `logement`) |
+| `client/src/components/` | `client/src/components/PlatformMonthlyChart.jsx` | C | Stacked monthly columns per channel + previous exercise line (Recharts); also exports the legend and hatch helpers the ranking's year view reuses |
+| `client/src/components/` | `client/src/components/PlatformMonthlyTable.jsx` | C | Months × channels table (`TableCard` from md), month cards on xs, cell detail |
+| `client/src/components/` | `client/src/components/PlatformRanking.jsx` | C | Ranking panel: year view chart (rule 16b), exercise groups with share bars, « 1 exercice · 2 · Tous » switch |
+| `client/src/constants/` | `client/src/constants/financeMenu.js` | T | Menu entry (rule 13) |
+| `client/src/constants/` | `client/src/constants/platformMonthly.js` | C | Path and French strings |
+| `client/src/constants/` | `client/src/constants/roles.js` | T | `ROUTE_ROLES['/finance/plateformes']` = admin |
+| `client/src/utils/` | `client/src/utils/platformMonthlyFormat.js` | C | Display formatting only (measure values, whole-percent share, axis ticks, short exercise label) |
+| `client/src/api.js` | `client/src/api.js` | T | `getPlatformsMonthly({ exercice, logement })` |
+| `client/src/App.jsx` | `client/src/App.jsx` | T | Route |
 
 **Component reuse declaration (mandatory):**
 

@@ -509,70 +509,70 @@ Decisions taken on 2026-10-06:
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `utils/` | `stayTextCatalogue.js` | C | The keys of rule 2, their tokens and flags, and their neutral defaults in French and English |
-| `utils/` | `stayContentContext.js` | T | Chooses the texts and fills the tokens; no wording. Classification by mention instead of role |
-| `utils/` | `emailTemplateRenderer.js` | T | Exposes `validateTokens(text, allowed)` for rule 4 |
-| `utils/` | `emailContextBuilder.js` | T | Resource sentences instead of the « nordique » match (rule 11) |
-| `utils/` | `guestEmailSequenceTemplates.js` | T | Neutral copy (rule 13) |
-| `utils/` | `cateringSeed.js` | D | Rule 12 |
-| `utils/` | `babyBedSupplementSeed.js` | T | 0 € (rule 15) |
-| `utils/` | `platformNameFormat.js` | T | `isDirectChannel` reads the cached `countsAsDirect` set (rule 19) |
-| `utils/` | `vapid.js` | T | Rule 18 |
-| `utils/` | `productisationMigration.js` | C | Rule 24: the only place that knows Solio's wording, seed keys and option names |
-| `models/` | `stayTextsModel.js` | C | `stay_texts`, global and per property |
-| `models/` | `emailMentionsModel.js` | C | `email_mentions` + `email_mention_options` |
-| `models/` | `stayFactsModel.js` | T | Loads texts, mentions and resource sentences for the context |
-| `models/` | `onboardingModel.js` | C | `onboardingCompletedAt`: open or completed |
-| `models/` | `resourcesModel.js`, `platformsModel.js`, `settingsModel.js`, `propertiesModel.js` | T | The resource sentence; `countsAsDirect`; `vapidSubject` and `onboardingCompletedAt`; the standard rule at the assistant's price |
-| `controllers/` | `resourcesController.js`, `platformsController.js`, `settingsController.js`, `authController.js` | T | `{{slots}}` validation; `countsAsDirect` and the refresh; the VAPID subject after a company save; `onboardingOpen` on `/me` |
-| `controllers/` | `pluginsController.js` + `plugins/sdk/createContext.js` | T | A declared setting may carry `afterSave(value)` (rule 16) |
-| `scripts/` | `seed-e2e.js` | T | Closes the assistant on the E2E database |
-| `controllers/` | `stayTextsController.js` | C | List, save with token validation, reset to default |
-| `controllers/` | `emailMentionsController.js` | C | CRUD, both orders, preview |
-| `utils/` | `defaultCapacity.js` | C | Rule 21 (2026-10-23) — the capacity the beds propose, within 1–`MAX_CAPACITY` (50) |
-| `controllers/` | `onboardingController.js` (`defaultCapacity`, `saveProperty`) | T | Rule 21 (2026-10-23) — answers the proposal; fills a missing capacity on save |
-| `controllers/` | `onboardingController.js` | C | State, the 4 steps, « Plus tard »; the plugins one after the other with their reason and the active count (rules 37–38) |
-| `constants/` | `plugins.js` | T | `PLUGIN_PAGES` / `pluginsOfPage(path)`: which plugin owns which page (rule 40) |
-| `controllers/` | `pluginsController.js` (`pageOwner`), `routes/plugins.js` | T | `GET /api/plugins/page` (rule 40); names nobody once one of the page's plugins is active (rule 42) |
-| `controllers/` | `onboardingController.js` (`savePlugins`) | T | Installs one after the other (rule 37); passes on an install's `reload` (rule 42) |
-| `constants/` | `onboardingQuestions.js` | C | Rule 43 — the three questions, the plugins each « oui » turns on, the fresh-instance answer |
-| `controllers/` | `onboardingController.js` | T | Rule 43 — `questions` in `GET /api/onboarding`; `savePlugins` maps the answers to plugins; the `more` flag of rule 36 removed |
-| `controllers/public/` | `emailPreferencesController.js` | T | Company name, neutral copy (rule 17) |
-| `routes/` | `stayTexts.js`, `emailMentions.js`, `onboarding.js` | C | Thin |
-| `database.js`, `schema.sql` | — | T | New tables and columns; empty pool defaults; the migration call; catering seed and extinguisher rows removed |
-| `plugins/sas/` | `index.js`, `settings.js` (C), `controller.js`, `billablesController.js` | T | Extinguisher setting, its repair rows, the seal fields refused while off (rule 16) |
-| `plugins/accounting-export/` | `accountPlan.js`, `settings.js`, `accountingExport.js`, `accountingModel.js`, `platformAccountsModel.js`, `controller.js` | T | Rules 27–29: `planMapper` turns the engine's default numbers into the plan's when the rows are produced |
-| `middleware/` | `enforceRoleAccess.js` | T | The new routes are admin-only |
+| `server/src/utils/` | `server/src/utils/stayTextCatalogue.js` | C | The keys of rule 2, their tokens and flags, and their neutral defaults in French and English |
+| `server/src/utils/` | `server/src/utils/stayContentContext.js` | T | Chooses the texts and fills the tokens; no wording. Classification by mention instead of role |
+| `server/src/utils/` | `server/src/utils/emailTemplateRenderer.js` | T | Exposes `validateTokens(text, allowed)` for rule 4 |
+| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | Resource sentences instead of the « nordique » match (rule 11) |
+| `server/src/utils/` | `server/src/utils/guestEmailSequenceTemplates.js` | T | Neutral copy (rule 13) |
+| `server/src/utils/` | ~~`server/src/utils/cateringSeed.js`~~ | D | Rule 12 |
+| `server/src/utils/` | `server/src/utils/babyBedSupplementSeed.js` | T | 0 € (rule 15) |
+| `server/src/utils/` | `server/src/utils/platformNameFormat.js` | T | `isDirectChannel` reads the cached `countsAsDirect` set (rule 19) |
+| `server/src/utils/` | `server/src/utils/vapid.js` | T | Rule 18 |
+| `server/src/utils/` | `server/src/utils/productisationMigration.js` | C | Rule 24: the only place that knows Solio's wording, seed keys and option names |
+| `server/src/models/` | `server/src/models/stayTextsModel.js` | C | `stay_texts`, global and per property |
+| `server/src/models/` | `server/src/models/emailMentionsModel.js` | C | `email_mentions` + `email_mention_options` |
+| `server/src/models/` | `server/src/models/stayFactsModel.js` | T | Loads texts, mentions and resource sentences for the context |
+| `server/src/models/` | `server/src/models/onboardingModel.js` | C | `onboardingCompletedAt`: open or completed |
+| `server/src/models/` | `server/src/models/resourcesModel.js`, `server/src/models/platformsModel.js`, `server/src/models/settingsModel.js`, `server/src/models/propertiesModel.js` | T | The resource sentence; `countsAsDirect`; `vapidSubject` and `onboardingCompletedAt`; the standard rule at the assistant's price |
+| `server/src/controllers/` | `server/src/controllers/resourcesController.js`, `server/src/controllers/platformsController.js`, `server/src/controllers/settingsController.js`, `server/src/controllers/authController.js` | T | `{{slots}}` validation; `countsAsDirect` and the refresh; the VAPID subject after a company save; `onboardingOpen` on `/me` |
+| `server/src/controllers/` | `server/src/controllers/pluginsController.js` + `server/src/plugins/sdk/createContext.js` | T | A declared setting may carry `afterSave(value)` (rule 16) |
+| `scripts/` | `server/scripts/seed-e2e.js` | T | Closes the assistant on the E2E database |
+| `server/src/controllers/` | `server/src/controllers/stayTextsController.js` | C | List, save with token validation, reset to default |
+| `server/src/controllers/` | `server/src/controllers/emailMentionsController.js` | C | CRUD, both orders, preview |
+| `server/src/utils/` | `server/src/utils/defaultCapacity.js` | C | Rule 21 (2026-10-23) — the capacity the beds propose, within 1–`MAX_CAPACITY` (50) |
+| `server/src/controllers/` | `server/src/controllers/onboardingController.js` (`defaultCapacity`, `saveProperty`) | T | Rule 21 (2026-10-23) — answers the proposal; fills a missing capacity on save |
+| `server/src/controllers/` | `server/src/controllers/onboardingController.js` | C | State, the 4 steps, « Plus tard »; the plugins one after the other with their reason and the active count (rules 37–38) |
+| `server/src/constants/` | `server/src/constants/plugins.js` | T | `PLUGIN_PAGES` / `pluginsOfPage(path)`: which plugin owns which page (rule 40) |
+| `server/src/controllers/` | `server/src/controllers/pluginsController.js` (`pageOwner`), `server/src/routes/plugins.js` | T | `GET /api/plugins/page` (rule 40); names nobody once one of the page's plugins is active (rule 42) |
+| `server/src/controllers/` | `server/src/controllers/onboardingController.js` (`savePlugins`) | T | Installs one after the other (rule 37); passes on an install's `reload` (rule 42) |
+| `server/src/constants/` | `server/src/constants/onboardingQuestions.js` | C | Rule 43 — the three questions, the plugins each « oui » turns on, the fresh-instance answer |
+| `server/src/controllers/` | `server/src/controllers/onboardingController.js` | T | Rule 43 — `questions` in `GET /api/onboarding`; `savePlugins` maps the answers to plugins; the `more` flag of rule 36 removed |
+| `server/src/controllers/public/` | `server/src/controllers/public/emailPreferencesController.js` | T | Company name, neutral copy (rule 17) |
+| `server/src/routes/` | `server/src/routes/stayTexts.js`, `server/src/routes/emailMentions.js`, `server/src/routes/onboarding.js` | C | Thin |
+| `server/src/database.js`, `server/src/schema.sql` | — | T | New tables and columns; empty pool defaults; the migration call; catering seed and extinguisher rows removed |
+| `server/src/plugins/sas/` | `server/src/plugins/sas/index.js`, `server/src/plugins/sas/settings.js` (C), `server/src/plugins/sas/controller.js`, `server/src/plugins/sas/billablesController.js` | T | Extinguisher setting, its repair rows, the seal fields refused while off (rule 16) |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountPlan.js`, `server/src/plugins/accounting-export/settings.js`, `server/src/plugins/accounting-export/accountingExport.js`, `server/src/plugins/accounting-export/accountingModel.js`, `server/src/plugins/accounting-export/platformAccountsModel.js`, `server/src/plugins/accounting-export/controller.js` | T | Rules 27–29: `planMapper` turns the engine's default numbers into the plan's when the rows are produced |
+| `server/src/middleware/` | `server/src/middleware/enforceRoleAccess.js` | T | The new routes are admin-only |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `pages/` | `OnboardingPage.jsx` | C | The 4 steps; full screen on `xs` |
-| `pages/` | `OnboardingPage.jsx` | T | Rule 21 (2026-10-23) — the capacity comes from the server, debounced, a late answer dropped; no formula in React |
-| `pages/settings/` | `EmailTextsSettingsPage.jsx` | C | Réglages › Emails › « Textes des mails »: stay texts by email, mentions, live preview |
-| `components/` | `TokenTextField.jsx` | C | **Generic**: a FR/EN text field with its token chips, insertion at the cursor, the server's refusal shown inline. The email template editor can adopt it later |
-| `components/` | `MentionEditor.jsx` | C | Specific: one mention, its options and its price source |
-| `components/` | `StepperPage.jsx` | C | **Generic**: a page-level stepper with the counter, « Plus tard », « Précédent » / « Suivant ». Reusable for any guided flow |
-| `components/property/` | `PropertyStayTexts.jsx` | C | Specific: « Textes propres à ce logement », saved text by text. _Superseded by #693 (`specs/emails/guest-email-texts-made-simple.md`): the file was deleted; the per-property facts live in `PropertyArrivalFacts.jsx`._ |
-| `pages/settings/` | `SystemSettingsPage.jsx` | T | « Assistant de démarrage » reopens `/demarrage` (with the router state `{ reopen: true }` since rule 46) |
-| `components/` | `SettingsPushNotificationsSection.jsx` | T | Says when no address can sign push (rule 18) |
-| `plugins/sas/` | `ExtinguisherCheckCard.jsx` | C | The switch, in the « Facturables au SAS » tab |
-| `plugins/accounting-export/` | `PlatformAccountsPage.jsx` | T | The « Comptes » section |
-| `components/` | `SettingsEmailContentSection.jsx` | T | Pool season may be empty; a link to « Textes des mails » |
-| `components/property/` | `PropertyStayTab.jsx` | T | « Cafetière familiale » replaced by `PropertyStayTexts` (rule 3) — itself replaced by `PropertyArrivalFacts` in #693 |
-| `components/` | `PlatformPriceCard.jsx` | T | Rule 19 label |
-| `pages/` | Resource form (`ResourcesPage`) | T | « Phrase dans les mails une fois réservée » (rule 11) |
-| `pages/settings/` | `PlatformsSettingsPage.jsx` | T | « Compté comme vente directe » |
-| `plugins/accounting-export/` | settings section | T | « Plan comptable » (rules 27–28) |
-| `plugins/sas/` | settings + `ReservationSasDialog.jsx` | T | Rule 16 |
-| `App.jsx` | — | T | Redirects an admin to `/demarrage` while onboarding is open (rule 20), and `/demarrage` home once it is done unless reopened on purpose (rule 46, `utils/onboardingRoute.js`); a page whose plugin is off renders `NotFoundPage` for an administrator instead of sending home (rule 42) |
-| `pages/` | `OnboardingPage.jsx` | T | Leaving after an install that asked for `reload` loads the app again (rule 42) |
-| `pages/` | `OnboardingPage.jsx` | T | Rule 43 — step 3 is three switches (MUI `Switch` rows in one bordered list) with their « Active : … » line |
-| `components/` | `NotFoundPage.jsx` | C | **Generic**: the app's 404, or « Plugin inactif » for a plugin's page (rule 40) |
-| `components/` | `AdvancedDetails.jsx` | C | **Generic**: a folded « Avancé » block for the technical names a setting needs (rule 41) |
-| `utils/` | `touchHitArea.js` + `theme.js` | C/T | The 44 px hit area of a small control; link-buttons and toggles in the theme (rule 39) |
-| `components/` | `TwoFactorNudgeCard.jsx`, `PricingSummary.jsx`, `ReadinessList.jsx` | T | Rule 39 |
+| `client/src/pages/` | `client/src/pages/OnboardingPage.jsx` | C | The 4 steps; full screen on `xs` |
+| `client/src/pages/` | `client/src/pages/OnboardingPage.jsx` | T | Rule 21 (2026-10-23) — the capacity comes from the server, debounced, a late answer dropped; no formula in React |
+| `client/src/pages/settings/` | `client/src/pages/settings/EmailTextsSettingsPage.jsx` | C | Réglages › Emails › « Textes des mails »: stay texts by email, mentions, live preview |
+| `client/src/components/` | `client/src/components/TokenTextField.jsx` | C | **Generic**: a FR/EN text field with its token chips, insertion at the cursor, the server's refusal shown inline. The email template editor can adopt it later |
+| `client/src/components/` | `client/src/components/MentionEditor.jsx` | C | Specific: one mention, its options and its price source |
+| `client/src/components/` | `client/src/components/StepperPage.jsx` | C | **Generic**: a page-level stepper with the counter, « Plus tard », « Précédent » / « Suivant ». Reusable for any guided flow |
+| `client/src/components/property/` | ~~`client/src/components/property/PropertyStayTexts.jsx`~~ | C | Specific: « Textes propres à ce logement », saved text by text. _Superseded by #693 (`specs/emails/guest-email-texts-made-simple.md`): the file was deleted; the per-property facts live in `client/src/components/property/PropertyArrivalFacts.jsx`._ |
+| `client/src/pages/settings/` | `client/src/pages/settings/SystemSettingsPage.jsx` | T | « Assistant de démarrage » reopens `/demarrage` (with the router state `{ reopen: true }` since rule 46) |
+| `client/src/components/` | `client/src/components/SettingsPushNotificationsSection.jsx` | T | Says when no address can sign push (rule 18) |
+| `client/src/plugins/sas/` | `client/src/plugins/sas/ExtinguisherCheckCard.jsx` | C | The switch, in the « Facturables au SAS » tab |
+| `client/src/plugins/accounting-export/` | `client/src/plugins/accounting-export/PlatformAccountsPage.jsx` | T | The « Comptes » section |
+| `client/src/components/` | `client/src/components/SettingsEmailContentSection.jsx` | T | Pool season may be empty; a link to « Textes des mails » |
+| `client/src/components/property/` | `client/src/components/property/PropertyStayTab.jsx` | T | « Cafetière familiale » replaced by `PropertyStayTexts` (rule 3) — itself replaced by `PropertyArrivalFacts` in #693 |
+| `client/src/components/` | `client/src/components/PlatformPriceCard.jsx` | T | Rule 19 label |
+| `client/src/pages/` | Resource form (`ResourcesPage`) | T | « Phrase dans les mails une fois réservée » (rule 11) |
+| `client/src/pages/settings/` | `client/src/pages/settings/PlatformsSettingsPage.jsx` | T | « Compté comme vente directe » |
+| `client/src/plugins/accounting-export/` | settings section | T | « Plan comptable » (rules 27–28) |
+| `client/src/plugins/sas/` | settings + `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Rule 16 |
+| `client/src/App.jsx` | — | T | Redirects an admin to `/demarrage` while onboarding is open (rule 20), and `/demarrage` home once it is done unless reopened on purpose (rule 46, `client/src/utils/onboardingRoute.js`); a page whose plugin is off renders `NotFoundPage` for an administrator instead of sending home (rule 42) |
+| `client/src/pages/` | `client/src/pages/OnboardingPage.jsx` | T | Leaving after an install that asked for `reload` loads the app again (rule 42) |
+| `client/src/pages/` | `client/src/pages/OnboardingPage.jsx` | T | Rule 43 — step 3 is three switches (MUI `Switch` rows in one bordered list) with their « Active : … » line |
+| `client/src/components/` | `client/src/components/NotFoundPage.jsx` | C | **Generic**: the app's 404, or « Plugin inactif » for a plugin's page (rule 40) |
+| `client/src/components/` | `client/src/components/AdvancedDetails.jsx` | C | **Generic**: a folded « Avancé » block for the technical names a setting needs (rule 41) |
+| `client/src/utils/` | `client/src/utils/touchHitArea.js` + `client/src/theme.js` | C/T | The 44 px hit area of a small control; link-buttons and toggles in the theme (rule 39) |
+| `client/src/components/` | `client/src/components/TwoFactorNudgeCard.jsx`, `client/src/components/PricingSummary.jsx`, `client/src/components/ReadinessList.jsx` | T | Rule 39 |
 | settings, account, accounting, linen, Google Agenda, Qonto, Météo-France texts | — | T | Rule 41 |
 
 Reused: `PageActionBar`, `FormDialog`, `ConfirmDialog`, `HelpedTextField`, `StatusBadge`, `ErrorAlert`,
@@ -599,15 +599,15 @@ Reused: `PageActionBar`, `FormDialog`, `ConfirmDialog`, `HelpedTextField`, `Stat
 | GET / PUT | `/api/accounting/platform-accounts` | gains `plan: [{ key, value, default }]`; PUT takes `plan: { key: value }` |
 | POST | `/api/onboarding/done` | Records `onboardingCompletedAt` |
 
-**Integrated review of inte/plugins (2026-10-19)** — rule 44: `components/StepperPage.jsx` — the action stack
+**Integrated review of inte/plugins (2026-10-19)** — rule 44: `client/src/components/StepperPage.jsx` — the action stack
 is a bottom-sticky bar under `sm`, primary last.
 
-**Audit 2026-10-27 (rule 45).** New `utils/saleChannel.js` (`saleChannel`, `isNamedChannel`) —
-the one reading of a channel for money. Consumers: `utils/pricing.js` (extras routing, brut pin,
+**Audit 2026-10-27 (rule 45).** New `server/src/utils/saleChannel.js` (`saleChannel`, `isNamedChannel`) —
+the one reading of a channel for money. Consumers: `server/src/utils/pricing.js` (extras routing, brut pin,
 tax on arrival, acompte branch, commissions, paid-solde rule, `platformSale` in the quote),
-`utils/reservationLedger.js` (acompte « Sans objet » only on a platform sale; the « Versement »
-row and the commissions stay on `namedChannel`), `models/reservationsModel.js`
-(`touristTaxInComplementAmount` via `isNamedChannel`). Client: `ReservationPage.jsx` exposes `isPlatformSale` (the quote's answer) in
+`server/src/utils/reservationLedger.js` (acompte « Sans objet » only on a platform sale; the « Versement »
+row and the commissions stay on `namedChannel`), `server/src/models/reservationsModel.js`
+(`touristTaxInComplementAmount` via `isNamedChannel`). Client: `client/src/pages/ReservationPage.jsx` exposes `isPlatformSale` (the quote's answer) in
 the form context; `PricingSummary`, `FinanceSection`, `ExtrasSection` and `OptionRow` read it.
 
 ## 5. Data model

@@ -108,14 +108,14 @@ estate; every staff phone that wants it rings, and the fiche shows the hour they
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| plugins/guest-app | `arrivalSignal.js` | C | Pure: the window (rules 1-3: `stayWindow`, `sessionWindow`), the state (`stateOf`), the card's field and its FR/EN words (`view`), the POST's answer (`sentAnswer`), the push's title / body / url (`pushOf`, `pushUrl`), the staff's line and chip (`staffView`); `PUSH_CHANNEL = 'guest-arrived'` |
-| plugins/guest-app | `controllers/arrivalSignalController.js` | C | `POST /arrival-signal` (judge the window, insert once, push after commit; demo branch), `viewOf` (the field `/me` and « Ma séance » carry), the staff's reads (`reservationRead`, `bookingRead`, `pending`) |
-| plugins/guest-app | `models/arrivalSignalsModel.js` | C | `guest_arrival_signals`: `ofReservation`, `ofBooking`, `insertOnce`, `since` |
-| plugins/guest-app | `demoOrders.js` | T | `signalOf` / `signal`: a demo session's simulated signal, in memory (rule 10) |
-| plugins/guest-app | `controllers/sessionController.js`, `controllers/bathSessionController.js` | T | `/me.arrivalSignal` (stay); `arrivalSignal` inside the « Ma séance » card, so `/me.session` and `/me/session` both carry it (bath) |
-| plugins/guest-app | `routes/public.js`, `routes/admin.js`, `refusals.js` | T | `POST /arrival-signal` under `limiters.arrivalTime` (the existing per-stay / per-booking guest limiter, 20 an hour, a refusal is free); the three admin reads; the words of `SIGNAL_CLOSED` (`signalNotYet`, `signalClosed`) |
-| plugins/guest-app | `index.js`, `migrations.js`, `manifest.json` | T | `ctx.pushChannel({ key: 'guest-arrived', label: 'Client arrivé' })`; migration `guest_arrival_signals_v2`; the reception's allowlist for the three reads; minor bump 1.25.0 |
-| plugins/hourly-resources | `manifest.json` | T | patch bump 1.39.1 (two slots below render inside its pages) |
+| plugins/guest-app | `server/src/plugins/guest-app/arrivalSignal.js` | C | Pure: the window (rules 1-3: `stayWindow`, `sessionWindow`), the state (`stateOf`), the card's field and its FR/EN words (`view`), the POST's answer (`sentAnswer`), the push's title / body / url (`pushOf`, `pushUrl`), the staff's line and chip (`staffView`); `PUSH_CHANNEL = 'guest-arrived'` |
+| plugins/guest-app | `server/src/plugins/guest-app/controllers/arrivalSignalController.js` | C | `POST /arrival-signal` (judge the window, insert once, push after commit; demo branch), `viewOf` (the field `/me` and « Ma séance » carry), the staff's reads (`reservationRead`, `bookingRead`, `pending`) |
+| plugins/guest-app | `server/src/plugins/guest-app/models/arrivalSignalsModel.js` | C | `guest_arrival_signals`: `ofReservation`, `ofBooking`, `insertOnce`, `since` |
+| plugins/guest-app | `server/src/plugins/guest-app/demoOrders.js` | T | `signalOf` / `signal`: a demo session's simulated signal, in memory (rule 10) |
+| plugins/guest-app | `server/src/plugins/guest-app/controllers/sessionController.js`, `server/src/plugins/guest-app/controllers/bathSessionController.js` | T | `/me.arrivalSignal` (stay); `arrivalSignal` inside the « Ma séance » card, so `/me.session` and `/me/session` both carry it (bath) |
+| plugins/guest-app | `server/src/plugins/guest-app/routes/public.js`, `server/src/plugins/guest-app/routes/admin.js`, `server/src/plugins/guest-app/refusals.js` | T | `POST /arrival-signal` under `limiters.arrivalTime` (the existing per-stay / per-booking guest limiter, 20 an hour, a refusal is free); the three admin reads; the words of `SIGNAL_CLOSED` (`signalNotYet`, `signalClosed`) |
+| plugins/guest-app | `server/src/plugins/guest-app/index.js`, `server/src/plugins/guest-app/migrations.js`, `server/src/plugins/guest-app/manifest.json` | T | `ctx.pushChannel({ key: 'guest-arrived', label: 'Client arrivé' })`; migration `guest_arrival_signals_v2`; the reception's allowlist for the three reads; minor bump 1.25.0 |
+| plugins/hourly-resources | `server/src/plugins/hourly-resources/manifest.json` | T | patch bump 1.39.1 (two slots below render inside its pages) |
 
 No core table changes: the signal belongs to the guest app (switching the plugin off hides it everywhere).
 
@@ -125,22 +125,22 @@ Guest app (`server/src/plugins/guest-app/apps/guest/src/`):
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `components/ArrivalSignalSheet.jsx` | C, specific | The confirmation sheet (rule 5), its no-network and refusal lines (rules 8-9); shared by the stay and the bath. Also exports `ArrivalSignalSent`, the sent line (rule 6) both cards show |
-| `components/ArrivalTimeCard.jsx` | T | The « Vous êtes arrivé ? » state (new props `signal`, `onSignal`): « Signaler mon arrivée » first, « Changer l'heure » second (« Reprendre le paiement » kept while a payment is awaited); once sent, the line and no button |
-| `components/SessionCard.jsx` | T | The same button and sent line in « Ma séance » (new prop `onSignal`) |
-| `pages/HomePage.jsx` | T | Opens the sheet; reloads `/me` (and « Ma séance ») after a send or a refusal |
-| `services/api.js`, `i18n/fr.json`, `i18n/en.json`, `styles.css` | T | `signalArrival`; the four sheet words (`signal.*`); the `.sent` line's style |
+| `server/src/plugins/guest-app/apps/guest/src/components/ArrivalSignalSheet.jsx` | C, specific | The confirmation sheet (rule 5), its no-network and refusal lines (rules 8-9); shared by the stay and the bath. Also exports `ArrivalSignalSent`, the sent line (rule 6) both cards show |
+| `server/src/plugins/guest-app/apps/guest/src/components/ArrivalTimeCard.jsx` | T | The « Vous êtes arrivé ? » state (new props `signal`, `onSignal`): « Signaler mon arrivée » first, « Changer l'heure » second (« Reprendre le paiement » kept while a payment is awaited); once sent, the line and no button |
+| `server/src/plugins/guest-app/apps/guest/src/components/SessionCard.jsx` | T | The same button and sent line in « Ma séance » (new prop `onSignal`) |
+| `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | T | Opens the sheet; reloads `/me` (and « Ma séance ») after a send or a refusal |
+| `server/src/plugins/guest-app/apps/guest/src/services/api.js`, `server/src/plugins/guest-app/apps/guest/src/i18n/fr.json`, `server/src/plugins/guest-app/apps/guest/src/i18n/en.json`, `server/src/plugins/guest-app/apps/guest/src/styles.css` | T | `signalArrival`; the four sheet words (`signal.*`); the `.sent` line's style |
 
 Admin client (`client/src/`). No existing slot fitted a fiche line or a planning chip, so three slots are added to the core and to `hourly-resources`
 pages; they are slot **names** only (`<Slot>` and `useSlot` are already SDK exports), so the SDK version does not move:
 
 | Slot | Rendered by | Contributed by `guest-app` |
 |---|---|---|
-| `reservation.arrivalLine` (prop `reservationId`) | `components/reservation/StaySection.jsx`, under the arrival hour, on a saved reservation | `plugins/guest-app/ArrivalSignalLine.jsx` |
-| `outsideBooking.arrivalLine` (prop `bookingId`) | `plugins/hourly-resources/OutsideBookingPage.jsx`, right under « Séance » | `plugins/guest-app/ArrivalSignalLine.jsx` |
-| `planning.arrivalChip` (prop `reservationId` or `bookingId`) | `components/ReservationCard.jsx` (top row, after the time pill) and `plugins/hourly-resources/PlanningResourceCard.jsx` (outside bookings only) | `plugins/guest-app/ArrivalSignalChip.jsx` (one read of `/arrival-signals/pending` serves every card, kept 15 s, read again every minute so a signal sent while the planning is open shows; the cards render the slot only while their arrival SAS is not validated) |
+| `reservation.arrivalLine` (prop `reservationId`) | `client/src/components/reservation/StaySection.jsx`, under the arrival hour, on a saved reservation | `client/src/plugins/guest-app/ArrivalSignalLine.jsx` |
+| `outsideBooking.arrivalLine` (prop `bookingId`) | `client/src/plugins/hourly-resources/OutsideBookingPage.jsx`, right under « Séance » | `client/src/plugins/guest-app/ArrivalSignalLine.jsx` |
+| `planning.arrivalChip` (prop `reservationId` or `bookingId`) | `client/src/components/ReservationCard.jsx` (top row, after the time pill) and `client/src/plugins/hourly-resources/PlanningResourceCard.jsx` (outside bookings only) | `client/src/plugins/guest-app/ArrivalSignalChip.jsx` (one read of `/arrival-signals/pending` serves every card, kept 15 s, read again every minute so a signal sent while the planning is open shows; the cards render the slot only while their arrival SAS is not validated) |
 
-`plugins/guest-app/guestAppApi.js` gains `getArrivalSignal` and `getPendingArrivalSignals`.
+`client/src/plugins/guest-app/guestAppApi.js` gains `getArrivalSignal` and `getPendingArrivalSignals`.
 
 **Component reuse declaration:** reuses `BottomSheet`, `.btn`, `ErrorAlert`, `Icon` (guest app) and MUI `Chip` with the planning's soft success palette (admin).
 Creates `ArrivalSignalSheet` (specific: one confirmation, used twice).

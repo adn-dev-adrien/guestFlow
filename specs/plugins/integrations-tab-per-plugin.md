@@ -81,9 +81,9 @@ own, from the page or from any link that points at that plugin.
 
 | Layer | File | Change |
 |---|---|---|
-| `constants/` | `plugins.js` | « Configurer » targets become `/settings/integrations?tab=<id>` (rule 6) |
-| `tests/` | `plugins-setup-state.unit.test.js`, `settings-summary.unit.test.js` | expectations follow the new target |
-| `controllers/` | `settingsSummaryController.js` | unchanged: it counts the plugins to set up by the `/settings/integrations` prefix, which `?tab=` keeps; the summary row opens the page, whose first tab then shows |
+| `server/src/constants/` | `server/src/constants/plugins.js` | « Configurer » targets become `/settings/integrations?tab=<id>` (rule 6) |
+| `server/src/tests/` | `server/src/tests/plugins-setup-state.unit.test.js`, `server/src/tests/settings-summary.unit.test.js` | expectations follow the new target |
+| `server/src/controllers/` | `server/src/controllers/settingsSummaryController.js` | unchanged: it counts the plugins to set up by the `/settings/integrations` prefix, which `?tab=` keeps; the summary row opens the page, whose first tab then shows |
 
 No route, model or schema change.
 
@@ -91,14 +91,14 @@ No route, model or schema change.
 
 | Layer | File | Change |
 |---|---|---|
-| `pages/settings/` | `IntegrationsSettingsPage.jsx` | groups contributions by plugin, renders `PageTabs` in the bar, mounts on first open, dirty/refused/to-set-up dots, save loop that stops on the first refusal and opens its tab, URL ↔ tab sync, `#plugin-` and `?google=` mapping |
-| `components/` | `SettingsFormPage.jsx` | new optional `tabs` prop, passed to `PageActionBar` |
-| `components/` | `TabDot.jsx` (new, generic) | the dot after a tab label (`color`, `label`); also used by `PropertyDetail` for its modified / refused tabs |
-| `hooks/` | `useAnchorScroll.js` | **removed** with its suite: Intégrations was its only user (phase 0 rules 26–27 replaced) |
-| `constants/` | `settingsMenu.js` | `INTEGRATIONS_PATH`; Intégrations leaves `SETTINGS_KEYWORDS`, its words come from the contributions |
-| `pages/settings/` | `SettingsHomePage.jsx` | searches the Intégrations row with the contributions' `keywords`; a word of one plugin links to `?tab=<id>` (rule 8) |
-| `plugins/*/index.js` | the seven contributing modules | `tabLabel` and `keywords` on their `settings.integrations` contribution |
-| `plugins/sdk/` | slot docs | `settings.integrations` contribution shape gains `tabLabel?`, `keywords?` |
+| `client/src/pages/settings/` | `client/src/pages/settings/IntegrationsSettingsPage.jsx` | groups contributions by plugin, renders `PageTabs` in the bar, mounts on first open, dirty/refused/to-set-up dots, save loop that stops on the first refusal and opens its tab, URL ↔ tab sync, `#plugin-` and `?google=` mapping |
+| `client/src/components/` | `client/src/components/SettingsFormPage.jsx` | new optional `tabs` prop, passed to `PageActionBar` |
+| `client/src/components/` | `client/src/components/TabDot.jsx` (new, generic) | the dot after a tab label (`color`, `label`); also used by `PropertyDetail` for its modified / refused tabs |
+| `client/src/hooks/` | ~~`client/src/hooks/useAnchorScroll.js`~~ | **removed** with its suite: Intégrations was its only user (phase 0 rules 26–27 replaced) |
+| `client/src/constants/` | `client/src/constants/settingsMenu.js` | `INTEGRATIONS_PATH`; Intégrations leaves `SETTINGS_KEYWORDS`, its words come from the contributions |
+| `client/src/pages/settings/` | `client/src/pages/settings/SettingsHomePage.jsx` | searches the Intégrations row with the contributions' `keywords`; a word of one plugin links to `?tab=<id>` (rule 8) |
+| `client/src/plugins/*/index.js` | the seven contributing modules | `tabLabel` and `keywords` on their `settings.integrations` contribution |
+| `client/src/plugins/sdk/` | slot docs | `settings.integrations` contribution shape gains `tabLabel?`, `keywords?` |
 
 Consumes `PageTabs`, `PageActionBar`, `SettingsFormPage`; creates `TabDot` (second use of the dot drawn inline by `PropertyDetail`).
 

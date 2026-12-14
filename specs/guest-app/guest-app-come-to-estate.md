@@ -97,21 +97,21 @@ leaves two hours after the arrival SAS. The site's contact page names the estate
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| plugins/guest-app | `comeToEstate.js` | C | Pure: shown or not at an instant (rules 2-5), the FR/EN words, the links |
-| plugins/guest-app | `directions.js` | T | Named destination (rule 9) |
-| plugins/guest-app | `models/staysModel.js` | T | `arrivalMarks(id)`: `arrivalSasDoneAt`, `checkInDone` |
-| plugins/guest-app | `controllers/sessionController.js` | T | `/me` answers `comeToEstate` |
-| plugins/guest-app | `settings.js`, `controllers/studioSettingsController.js` | T | The three settings and their checks |
-| plugins/guest-app | `manifest.json` | T | Minor version bump, after the arrival-time one (then 1.12.0 for §3.E) |
-| plugins/guest-app | `emailContext.js`, `index.js` | T | `stayAppRouteUrl` / `hasStayAppRoute` (rule 14), fed by `estateHasDestination` |
-| utils | `stayTextCatalogue.js`, `stayContentContext.js`, `templateTokens.js`, `emailContextBuilder.js`, `guestEmailSequenceTemplates.js` | T | `routeAppParagraph` and `hasRouteAppParagraph` (rule 15), default J-2 FR/EN |
-| utils | `migrateJ2RouteLine.js` (C), `database.js` (T) | | `j2_route_line_v1` (rules 16-17) |
+| plugins/guest-app | `server/src/plugins/guest-app/comeToEstate.js` | C | Pure: shown or not at an instant (rules 2-5), the FR/EN words, the links |
+| plugins/guest-app | `server/src/plugins/guest-app/directions.js` | T | Named destination (rule 9) |
+| plugins/guest-app | `server/src/plugins/guest-app/models/staysModel.js` | T | `arrivalMarks(id)`: `arrivalSasDoneAt`, `checkInDone` |
+| plugins/guest-app | `server/src/plugins/guest-app/controllers/sessionController.js` | T | `/me` answers `comeToEstate` |
+| plugins/guest-app | `server/src/plugins/guest-app/settings.js`, `server/src/plugins/guest-app/controllers/studioSettingsController.js` | T | The three settings and their checks |
+| plugins/guest-app | `server/src/plugins/guest-app/manifest.json` | T | Minor version bump, after the arrival-time one (then 1.12.0 for §3.E) |
+| plugins/guest-app | `server/src/plugins/guest-app/emailContext.js`, `server/src/plugins/guest-app/index.js` | T | `stayAppRouteUrl` / `hasStayAppRoute` (rule 14), fed by `estateHasDestination` |
+| utils | `server/src/utils/stayTextCatalogue.js`, `server/src/utils/stayContentContext.js`, `server/src/utils/templateTokens.js`, `server/src/utils/emailContextBuilder.js`, `server/src/utils/guestEmailSequenceTemplates.js` | T | `routeAppParagraph` and `hasRouteAppParagraph` (rule 15), default J-2 FR/EN |
+| utils | `server/src/utils/migrateJ2RouteLine.js` (C), `server/src/database.js` (T) | | `j2_route_line_v1` (rules 16-17) |
 
 ### 4.2 Client side
 
-Guest app: `components/ComeToEstateCard.jsx` (C, specific: wording over `DirectionsLink`; `reveal` for rules 18-19), `pages/HomePage.jsx`, `pages/EntryPage.jsx` (reads `ouvrir`), `styles.css` (T).
-Studio: `pages/PlacesPage.jsx` (T), section « Venir au domaine » (`Section` reused: Nom, Position, Identifiant Google facultatif, one save, the server's refusal
-under its field — the settings PUT answers `{ error, field }`), `services/api.js` (T, keeps `field`).
+Guest app: `server/src/plugins/guest-app/apps/guest/src/components/ComeToEstateCard.jsx` (C, specific: wording over `DirectionsLink`; `reveal` for rules 18-19), `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/EntryPage.jsx` (reads `ouvrir`), `server/src/plugins/guest-app/apps/guest/src/styles.css` (T).
+Studio: ~~`server/src/plugins/guest-app/apps/studio/src/pages/PlacesPage.jsx`~~ (T), section « Venir au domaine » (`Section` reused: Nom, Position, Identifiant Google facultatif, one save, the server's refusal
+under its field — the settings PUT answers `{ error, field }`), `server/src/plugins/guest-app/apps/studio/src/services/api.js` (T, keeps `field`).
 
 ### 4.3 API contract
 
@@ -121,7 +121,7 @@ GET /public/v1/guest/me → { …, comeToEstate?: { eyebrow, title, detail, acti
 
 ### 4.4 Working beside the arrival-time branch
 
-New files wherever possible. The shared ones (`HomePage.jsx`, `sessionController.js`, `staysModel.js`, `manifest.json`) get a few lines.
+New files wherever possible. The shared ones (`server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx`, `server/src/plugins/guest-app/controllers/sessionController.js`, `server/src/plugins/guest-app/models/staysModel.js`, `server/src/plugins/guest-app/manifest.json`) get a few lines.
 **The code starts from `master` once the arrival-time PR is merged**; its worktree is never written to.
 
 ## 5. Data model
