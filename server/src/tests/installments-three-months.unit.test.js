@@ -29,7 +29,7 @@ test('rule 5 — an expired devis counts from today, not from its validity date'
 });
 
 test('direct-installments rule 3a — the fiche refuses a new plan within 3 months, with its reason', () => {
-  const near = createHarness({ stay: { startDate: '2027-01-20', endDate: '2027-01-27' } }); // today 27/10/2026 → 3 months is 27/01/2027
+  const near = createHarness({ stay: { startDate: '2027-01-20', endDate: '2027-01-27' } }); // date-literal-ok: the harness clock is frozen (today 27/10/2026) → 3 months is 27/01/2027
   const payload = near.controller.planFor(near.reservationId);
   assert.equal(payload.eligible, true);
   assert.equal(payload.canCreate, false);
