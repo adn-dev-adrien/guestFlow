@@ -263,7 +263,7 @@ test('rule 2 — a stay too close to the arrival cannot be split', async () => {
   const h = createHarness({ stay: { startDate: '2026-10-28' } });
   const payload = h.controller.planFor(h.reservationId);
   assert.equal(payload.canCreate, false);
-  assert.match(payload.reason, /à plus de 3 mois de l’arrivée/);
+  assert.match(payload.reason, /à 3 mois ou plus de l’arrivée/);
   assert.equal((await createPlan(h)).status, 409);
 });
 
