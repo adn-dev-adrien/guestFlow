@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/tourist-tax-list-readable` |
 | **Created** | 2026-12-14 |
 | **Author** | Adrien |
@@ -39,7 +39,7 @@ accommodation cost and the tax it owes — with every column header standing on 
 
 1. **Dates lead the row.** The « Séjour » cell starts with the stay dates « jj/mm → jj/mm » in `body2` weight 600,
    ink colour, tabular figures; the guest's name follows under it in `body2` regular, then the platform caption and
-   the existing notes. The column header reads « Séjour ». _(Open question Q1: a separate « Dates » column instead.)_
+   the existing notes. The column header reads « Séjour {logement} ».
 2. **One header row, no group header.** The row of group headers « Personnes » / « Nuitées » is removed. Every header
    names its column alone.
 3. **Majeurs / Mineurs.** The persons columns become « Majeurs » (today's `taxedPersons`) and « Mineurs » (today's
@@ -47,21 +47,21 @@ accommodation cost and the tax it owes — with every column header standing on 
    persons column is removed (majeurs + mineurs reads it).
 4. **No person-night columns in the table.** « Nuitées taxées » and « Nuitées exonérées » leave the table and its
    « Total {logement} » row. They stay in the CSV export, the logement card tile « nuitées taxées » and the banner pill
-   (the figure the commune's per-person form asks for). _(Open question Q3.)_
-5. **« Hébergement » column, for every logement.** Between « Nuits » and the tax, a column « Hébergement » shows the
-   accommodation the guest paid for the stay, TTC, **without options and without the extra-guest supplement** — the
-   engine's `touristTaxBaseBeforeDeduction`, net of the refunded nights like the row's other figures. Its hint: « Prix
-   des nuits payé, hors options et suppléments. ». A row of added guests (`addedOnly`) and a row « Écart de taxe, aucun
+   (the figure the commune's per-person form asks for).
+5. **« Hébergement HT » column, for every logement.** After « Mineurs », a column « Hébergement HT » shows the
+   accommodation the guest paid for the stay, **HT, without options and without the extra-guest supplement** — the
+   engine's `touristTaxBaseBeforeDeduction` taken net of the accommodation VAT (`netFirst(…, vatPercentageAccommodation)`,
+   as the current non-percentage `accommodationAmount` already does), pro-rated on the declared nights like the row's other
+   figures. Its hint: « Prix des nuits payé, HT, hors options et suppléments. ». A row of added guests (`addedOnly`) and a row « Écart de taxe, aucun
    voyageur ajouté » show « — ». A platform-remitted stay shows its amount too (greyed like the rest of the row).
-   _(Open question Q2: HT instead of TTC.)_
 6. **The « Total {logement} » row** carries the sum of « Hébergement » (server-computed `stayAmount` in `byProperty`),
    the majeurs, the mineurs and the nights; React adds nothing.
 7. **Percentage-mode logement.** « Nuit HT / occupant » stays; « Montant du séjour HT » is renamed « Base taxée HT »
    (it is the tax base: accommodation HT net of the services included in the rate — `tourist-tax-included-services-deduction.md`
-   rule 15). _(Open question Q4.)_
+   rule 15). Order: … Mineurs · Hébergement HT · Nuit HT / occupant · Base taxée HT · Taxe.
 8. **The tax column** is headed « Taxe » (was « Montant »: two amounts now sit in the row).
 9. **Below `lg` (list of rows)**, each row reads: first line the dates (600) and the tax amount on the right; second line
-   the name; third line « {n} majeur(s) · {n} mineur(s) · {n} nuit(s) · {hébergement} » — the « nuitées taxées »
+   the name; third line « {n} majeur(s) · {n} mineur(s) · {n} nuit(s) · {hébergement HT} » (no amount on a row showing « — »), fourth the platform — the « nuitées taxées »
    mention leaves the line. Singular for one. Touch targets unchanged (≥ 44 px), no sideways scroll.
 10. **Rule 62 is narrowed**: the « nuitée » hint stays on the card tile and the banner pill only.
 
@@ -124,7 +124,10 @@ See the interactive summary (desktop and phone, gîte and lodge, before / after)
 
 ## 9. Open questions
 
-- Q1. Dates at the head of the « Séjour » cell (recommended) or in a column of their own?
-- Q2. « Hébergement » TTC, what the guest paid (recommended), or HT?
-- Q3. Person-nights: out of the table only, kept on the card and banner (recommended), or out of the screen entirely?
-- Q4. Lodge: keep « Nuit HT / occupant » and « Base taxée HT » beside « Hébergement » (recommended), or « Nuit HT / occupant » only?
+None open.
+
+**Resolved (2026-12-14, operator, from the interactive summary):**
+- Q1. Dates at the head of the « Séjour » cell, in bold, the name under them (recommended).
+- Q2. « Hébergement » in **HT** (not the recommended TTC).
+- Q3. Person-nights out of the table only; kept on the logement card and the banner (recommended).
+- Q4. Lodge: « Hébergement HT » + « Nuit HT / occupant » + « Base taxée HT » (recommended).
