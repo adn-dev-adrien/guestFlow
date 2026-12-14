@@ -128,18 +128,18 @@ named correctly, and pays exactly that count.
 
 ### 4.1 Server side (`server/src/`)
 
-> **Current file map (2026-11-26).** The public-API files named below (`routes/public/*`, `controllers/public/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `utils/publicProjections.js`, `utils/publicInputValidation.js`) now live in `server/src/plugins/website-booking/` (`routes/`, `controllers/`, and the plugin root); `controllers/public/publicPaymentController.js` stays in the core.
+> **Current file map (2026-11-26).** The public-API files named below (`routes/public/*`, `controllers/public/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/publicInputValidation.js`) now live in `server/src/plugins/website-booking/` (`server/src/routes/`, `server/src/controllers/`, and the plugin root); `server/src/controllers/public/publicPaymentController.js` stays in the core.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `pricing.js` | T | Flagged card branch: per-person → `billedUnits = qty`, clamp at `persons × servings` (via `mealPortions`), report `clampedFrom` on the line |
-| `utils/` | `publicProjections.js` | T | New labels (rule 6); `toPublicQuote` exposes `optionLimits` (rule 7) |
-| `utils/` | `mealPortions.js` | C | Pure helpers: `isPerPersonCardOption`, `servingsFor({option, nights, checkInTime, checkOutTime, property})`, `portionCap`, `portionWording(option)` (labels + French refusal/hint strings) |
-| `utils/` | `propertyDefaultOptions.js` | T | Default quantity = persons for a per-person card option on the public flow (rule 5) |
-| `controllers/` | `public/publicQuoteController.js` | T | Passes the caps into the projection |
-| `controllers/` | `public/publicBookingRequestController.js` | T | Refuses over-cap quantities with 422 (rule 3) before persisting |
-| `database.js` | `database.js` | T | Idempotent migration `quantity := billedUnits` on stored public per-person card lines (rule 11) |
-| `routes/`, `models/`, `middleware/`, `scheduledTasks.js` | — | — | (none) |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | Flagged card branch: per-person → `billedUnits = qty`, clamp at `persons × servings` (via `mealPortions`), report `clampedFrom` on the line |
+| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | New labels (rule 6); `toPublicQuote` exposes `optionLimits` (rule 7) |
+| `server/src/utils/` | `server/src/utils/mealPortions.js` | C | Pure helpers: `isPerPersonCardOption`, `servingsFor({option, nights, checkInTime, checkOutTime, property})`, `portionCap`, `portionWording(option)` (labels + French refusal/hint strings) |
+| `server/src/utils/` | `server/src/utils/propertyDefaultOptions.js` | T | Default quantity = persons for a per-person card option on the public flow (rule 5) |
+| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Passes the caps into the projection |
+| `server/src/controllers/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | Refuses over-cap quantities with 422 (rule 3) before persisting |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent migration `quantity := billedUnits` on stored public per-person card lines (rule 11) |
+| `server/src/routes/`, `server/src/models/`, `server/src/middleware/`, `server/src/scheduledTasks.js` | — | — | (none) |
 
 ### 4.2 Client side
 

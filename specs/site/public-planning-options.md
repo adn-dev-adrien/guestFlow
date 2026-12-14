@@ -95,13 +95,13 @@ option vanishing silently.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `pricing.js` | T | `calculateReservationQuote` accepts `planningCardAsQuantity`; when set, the `showsPlanningCard` branch bills `quantity × (perPerson ? persons : 1) × unitPrice` (occurrence-count semantics) instead of requiring `cardOccurrences`; `cardOccurrences` left empty. |
-| `controllers/public/` | `publicQuoteController.js` | T | Pass `planningCardAsQuantity: true` to the engine (live quote). |
-| `controllers/public/` | `publicBookingRequestController.js` | T | Ensure the created devis is priced with the flag (forward through `devisModel.create`). |
-| `models/` | `devisModel.js` | T | `create`/recompute accept + forward `planningCardAsQuantity` (only the public path sets it) so the stored `finalPrice` includes the option. |
-| `utils/` | `devisQuote.js` | T | `recomputeDevisQuote` (used for `collectedOnArrival` + components) sets the flag for a public devis so the pay amount matches the quote. |
-| `utils/` | `publicProjections.js` | T | `toPublicOption` exposes `showsPlanningCard` + computes **`priceUnitLabel`** and **`quantityLabel`** (server-owned display strings from `priceType` + `showsPlanningCard`) so the site renders any option — new ones included — with no plugin change; `description` already exposed. |
-| `utils/` | `notificationService.js` | T | `notifyNewSiteDevis` lists planning-card options « à planifier » (title + quantity). |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | `calculateReservationQuote` accepts `planningCardAsQuantity`; when set, the `showsPlanningCard` branch bills `quantity × (perPerson ? persons : 1) × unitPrice` (occurrence-count semantics) instead of requiring `cardOccurrences`; `cardOccurrences` left empty. |
+| `server/src/controllers/public/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Pass `planningCardAsQuantity: true` to the engine (live quote). |
+| `server/src/controllers/public/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | Ensure the created devis is priced with the flag (forward through `devisModel.create`). |
+| `server/src/models/` | `server/src/models/devisModel.js` | T | `create`/recompute accept + forward `planningCardAsQuantity` (only the public path sets it) so the stored `finalPrice` includes the option. |
+| `server/src/utils/` | `server/src/utils/devisQuote.js` | T | `recomputeDevisQuote` (used for `collectedOnArrival` + components) sets the flag for a public devis so the pay amount matches the quote. |
+| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicOption` exposes `showsPlanningCard` + computes **`priceUnitLabel`** and **`quantityLabel`** (server-owned display strings from `priceType` + `showsPlanningCard`) so the site renders any option — new ones included — with no plugin change; `description` already exposed. |
+| `server/src/utils/` | `server/src/utils/notificationService.js` | T | `notifyNewSiteDevis` lists planning-card options « à planifier » (title + quantity). |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -114,9 +114,9 @@ deferred: a small « à planifier » chip on the devis list; not in this spec.)
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `blocks/booking/view.js` | T | Renders each option generically from backend fields — `priceUnitLabel`, `quantityLabel`, `description` (ⓘ toggle, hover + tap, responsive), and the « À planifier avec l'hôte » hint when `showsPlanningCard`. **No hardcoded `priceType` logic** → a new option shows correctly without editing the plugin. |
+| `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T | Renders each option generically from backend fields — `priceUnitLabel`, `quantityLabel`, `description` (ⓘ toggle, hover + tap, responsive), and the « À planifier avec l'hôte » hint when `showsPlanningCard`. **No hardcoded `priceType` logic** → a new option shows correctly without editing the plugin. |
 | `assets/gf-booking.css` (or inline) | T | Styles for the ⓘ toggle / description popover (responsive, tap-friendly ≥44px). |
-| `includes/class-gf-blocks.php` | T | New i18n strings (`toBeScheduled`, price-basis labels). |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | T | New i18n strings (`toBeScheduled`, price-basis labels). |
 
 ⚠️ **Deploy reminder:** the plugin is NOT deployed by the `release` pipeline — copy the changed files
 into the `<container>` container (memory `wp-plugin-deploy-gap`).

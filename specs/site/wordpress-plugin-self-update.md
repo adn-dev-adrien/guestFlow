@@ -84,19 +84,19 @@ host.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `routes/public/` | `pluginUpdate.js` | C | `GET /public/v1/plugin-update` — the manifest |
-| `routes/public/` | `index.js` | T | Mounts it inside the existing key-authenticated public tree |
-| `controllers/public/` | `pluginUpdateController.js` | C | Builds the manifest from the release state the hourly check already stored; refuses an asset hosted off-GitHub; escapes the changelog HTML |
-| `models/` | `updateStateModel.js` | T | Stores `latestPlugin` (name, url, version) alongside the release |
-| `utils/` | `releaseClient.js` | — | Already extracts the plugin asset (parent spec) |
+| `routes/public/` | `server/src/plugins/website-booking/routes/pluginUpdate.js` | C | `GET /public/v1/plugin-update` — the manifest |
+| `routes/public/` | `server/src/index.js` | T | Mounts it inside the existing key-authenticated public tree |
+| `server/src/controllers/public/` | `server/src/plugins/website-booking/controllers/pluginUpdateController.js` | C | Builds the manifest from the release state the hourly check already stored; refuses an asset hosted off-GitHub; escapes the changelog HTML |
+| `server/src/models/` | `server/src/models/updateStateModel.js` | T | Stores `latestPlugin` (name, url, version) alongside the release |
+| `server/src/utils/` | `server/src/utils/releaseClient.js` | — | Already extracts the plugin asset (parent spec) |
 
 ### 4.2 WordPress plugin (`integrations/wordpress/guestflow-booking/`)
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `includes/class-gf-updater.php` | C | Hooks `pre_set_site_transient_update_plugins`, `plugins_api`, `upgrader_process_complete`, `upgrader_pre_download`; transient cache; host validation; version-in-name and SHA-256 checks (rules 9-10) |
-| `guestflow-booking.php` | T | Requires and boots the updater |
-| `readme.txt` | T | Keeps the `Stable tag` in sync with the version |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-updater.php` | C | Hooks `pre_set_site_transient_update_plugins`, `plugins_api`, `upgrader_process_complete`, `upgrader_pre_download`; transient cache; host validation; version-in-name and SHA-256 checks (rules 9-10) |
+| `integrations/wordpress/guestflow-booking/guestflow-booking.php` | T | Requires and boots the updater |
+| `integrations/wordpress/guestflow-booking/readme.txt` | T | Keeps the `Stable tag` in sync with the version |
 
 ### 4.3 API contract
 

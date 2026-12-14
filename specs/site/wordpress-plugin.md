@@ -317,26 +317,26 @@ This is a standalone PHP/JS codebase, not part of GuestFlow's Node app. Layout:
 
 | Path | T/C | Responsibility |
 |---|---|---|
-| `guestflow-booking.php` | C | Plugin header (Name, Version, Text Domain), bootstrap, hooks registration. |
-| `uninstall.php` | C | Delete plugin options + transients on uninstall. |
-| `readme.txt` | C | WordPress-style readme (install, config, blocks). |
-| `includes/class-gf-plugin.php` | C | Singleton bootstrap: wires settings, REST proxy, blocks. |
-| `includes/class-gf-settings.php` | C | Settings page + option storage (base URL, key, TTLs, default property). Since rule 14: property select from the API, page pickers with content detection / « Créer la page », local-proxy trust, test on arrival, « module inactif » (rule 18). |
-| `includes/class-gf-api-client.php` | C | Server-side HTTP client to `/public/v1` (`wp_remote_*`, key header, timeout, error normalization). **The only place the key is read.** `visitor_ip()` trusts a private/loopback proxy when `trust_local_proxies` is on (rule 14). |
-| `includes/class-gf-rest-proxy.php` | C | Registers `/wp-json/guestflow/v1/*` routes; validates params, calls the client, caches reads, enforces nonce on write. |
-| `includes/class-gf-cache.php` | C | Transient get/set/flush keyed by path+query; TTLs from settings. |
-| `includes/class-gf-blocks.php` | C | Registers the blocks via `register_block_type` (one per `block.json`: `calendar`, `booking`, `properties` from this spec, plus `gift-voucher`, `gift-voucher-use` and `session-booking` added later by the gift-voucher and outside-session specs); enqueues shared front assets. |
-| `blocks/calendar/` | C | `block.json`, `render.php`, `editor.js`, `view.js`, `style.css` — availability calendar (build-free, plain JS). |
-| `blocks/booking/` | C | Same set — quote→request wizard (the core block). |
-| `blocks/properties/` | C | Same set — property list. |
-| `assets/runtime.js` | C | Shared helpers; since 2026-10-18 `GF.weekdays()` (rule 19), `GF.dayLabel()` and `GF.uid()` (rule 15), string-error → « unavailable » (rule 18). |
-| `assets/style.css` | C | Shared styles; scoped `box-sizing` (rule 17), container query for narrow blocks (rule 23). Since 2026-10-19: the colour tokens (rule 29), field errors (rule 28), hover gated to fine pointers, day states, sticky bar and wide summary card (widget spec rules 29–33). |
-| `blocks/booking/view.js` | T (2026-10-19) | `refuseMissing()` / `refuseFromServer()` / `contactField()` (rule 28); calendar states, next availability, sticky bar, summary card (widget spec rules 29–33). |
-| `includes/class-gf-blocks.php` + `languages/guestflow-booking-en_GB.po/.mo` | T (2026-10-19) | 9 strings added (`legendFree`, `legendTaken`, `nextAvailable`, `nextAvailableGo`, `fieldRequired`, `emailInvalid`, `barPickDates`, `barContinue`, `taxIncluded`), `requiredFields` removed. |
-| `bin/make-zip.sh` | C | Zips the plugin folder into `guestflow-booking.zip` (no build; excludes VCS/OS cruft). |
+| `integrations/wordpress/guestflow-booking/guestflow-booking.php` | C | Plugin header (Name, Version, Text Domain), bootstrap, hooks registration. |
+| `integrations/wordpress/guestflow-booking/uninstall.php` | C | Delete plugin options + transients on uninstall. |
+| `integrations/wordpress/guestflow-booking/readme.txt` | C | WordPress-style readme (install, config, blocks). |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-plugin.php` | C | Singleton bootstrap: wires settings, REST proxy, blocks. |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-settings.php` | C | Settings page + option storage (base URL, key, TTLs, default property). Since rule 14: property select from the API, page pickers with content detection / « Créer la page », local-proxy trust, test on arrival, « module inactif » (rule 18). |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-api-client.php` | C | Server-side HTTP client to `/public/v1` (`wp_remote_*`, key header, timeout, error normalization). **The only place the key is read.** `visitor_ip()` trusts a private/loopback proxy when `trust_local_proxies` is on (rule 14). |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` | C | Registers `/wp-json/guestflow/v1/*` routes; validates params, calls the client, caches reads, enforces nonce on write. |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-cache.php` | C | Transient get/set/flush keyed by path+query; TTLs from settings. |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | C | Registers the blocks via `register_block_type` (one per `block.json`: `calendar`, `booking`, `properties` from this spec, plus `gift-voucher`, `gift-voucher-use` and `session-booking` added later by the gift-voucher and outside-session specs); enqueues shared front assets. |
+| `integrations/wordpress/guestflow-booking/blocks/calendar/` | C | `integrations/wordpress/guestflow-booking/blocks/calendar/block.json`, `integrations/wordpress/guestflow-booking/blocks/calendar/render.php`, `integrations/wordpress/guestflow-booking/blocks/calendar/editor.js`, `integrations/wordpress/guestflow-booking/blocks/calendar/view.js`, `integrations/wordpress/guestflow-booking/assets/style.css` — availability calendar (build-free, plain JS). |
+| `integrations/wordpress/guestflow-booking/blocks/booking/` | C | Same set — quote→request wizard (the core block). |
+| `integrations/wordpress/guestflow-booking/blocks/properties/` | C | Same set — property list. |
+| `integrations/wordpress/guestflow-booking/assets/runtime.js` | C | Shared helpers; since 2026-10-18 `GF.weekdays()` (rule 19), `GF.dayLabel()` and `GF.uid()` (rule 15), string-error → « unavailable » (rule 18). |
+| `integrations/wordpress/guestflow-booking/assets/style.css` | C | Shared styles; scoped `box-sizing` (rule 17), container query for narrow blocks (rule 23). Since 2026-10-19: the colour tokens (rule 29), field errors (rule 28), hover gated to fine pointers, day states, sticky bar and wide summary card (widget spec rules 29–33). |
+| `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T (2026-10-19) | `refuseMissing()` / `refuseFromServer()` / `contactField()` (rule 28); calendar states, next availability, sticky bar, summary card (widget spec rules 29–33). |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` + `languages/guestflow-booking-en_GB.po/.mo` | T (2026-10-19) | 9 strings added (`legendFree`, `legendTaken`, `nextAvailable`, `nextAvailableGo`, `fieldRequired`, `emailInvalid`, `barPickDates`, `barContinue`, `taxIncluded`), `requiredFields` removed. |
+| `integrations/wordpress/guestflow-booking/bin/make-zip.sh` | C | Zips the plugin folder into `guestflow-booking.zip` (no build; excludes VCS/OS cruft). |
 | `.gitignore` | C | Ignores `*.zip` + OS cruft. |
 
-**Files added after this spec (current layout, verified 2026-11-26):** `includes/class-gf-language.php` (language of the page, `specs/site/site-english-version.md`), `class-gf-redirects.php` (the two printed gift-voucher links, `specs/gift-vouchers/gift-voucher-campaigns.md` rule 9), `class-gf-shortcodes.php` (`[guestflow_cgv]`, `specs/reservations/terms-acceptance-record.md`), `class-gf-updater.php` (`specs/site/wordpress-plugin-self-update.md`); `assets/pow.js` + `pow-worker.js` (rule 31), `attribution.js` (`specs/site/site-traffic-analytics.md`), `voucher-code.js` + `voucher-parts.js` (gift-voucher blocks).
+**Files added after this spec (current layout, verified 2026-11-26):** `integrations/wordpress/guestflow-booking/includes/class-gf-language.php` (language of the page, `specs/site/site-english-version.md`), `integrations/wordpress/guestflow-booking/includes/class-gf-redirects.php` (the two printed gift-voucher links, `specs/gift-vouchers/gift-voucher-campaigns.md` rule 9), `integrations/wordpress/guestflow-booking/includes/class-gf-shortcodes.php` (`[guestflow_cgv]`, `specs/reservations/terms-acceptance-record.md`), `integrations/wordpress/guestflow-booking/includes/class-gf-updater.php` (`specs/site/wordpress-plugin-self-update.md`); `integrations/wordpress/guestflow-booking/assets/pow.js` + `integrations/wordpress/guestflow-booking/assets/pow-worker.js` (rule 31), `integrations/wordpress/guestflow-booking/assets/attribution.js` (`specs/site/site-traffic-analytics.md`), `integrations/wordpress/guestflow-booking/assets/voucher-code.js` + `integrations/wordpress/guestflow-booking/assets/voucher-parts.js` (gift-voucher blocks).
 
 **Notes:**
 - **No build toolchain** (Rule 8): no `package.json`, no `node_modules/`, no `build/`. Block editor +
@@ -344,7 +344,7 @@ This is a standalone PHP/JS codebase, not part of GuestFlow's Node app. Layout:
 - PHP only; no Composer dependency required (uses WP core `wp_remote_*`, REST, transients, i18n).
 - The proxy is the trust boundary: reads = `permission_callback` open (public site) but param-validated
   + cached; write = nonce-checked.
-- No PHP business logic — `class-gf-api-client.php` relays bytes, it does not interpret prices.
+- No PHP business logic — `integrations/wordpress/guestflow-booking/includes/class-gf-api-client.php` relays bytes, it does not interpret prices.
 
 ### 4.2 GuestFlow app (`server/`, `client/`)
 
@@ -355,12 +355,12 @@ public-api spec + code (and this spec references it), never patched around in th
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | (all) | — | — | None in this spec until 2026-10-18. |
-| server | `plugins/website-booking/controllers/publicTermsController.js` | T | `TERMS_NOT_CONFIGURED` carries `details[0].bookingClosed` (rule 21). |
-| server | `plugins/website-booking/controllers/pluginUpdateController.js` | T | `TESTED_WP` kept current (rule 24). |
-| server | `plugins/website-booking/publicProjections.js` + `publicQuoteController.js` | T | `payment.onlineReady` on the quote (specs/site/public-online-payment.md rule 12). |
-| server + client | `siteConnectionController.js`, `SettingsWebsiteSection.jsx` | C | The URL and key the operator pastes (specs/plugins/plugins-phase-2-hosts.md rules 30–31). |
-| server | `plugins/website-booking/publicInputValidation.js`, `controllers/publicBookingRequestController.js`, `utils/publicLabels.js` | T (2026-10-19) | Each refused contact field gets `reason` + `message` in the request's language (rule 28; additive, public-api.md). Plugin manifest 1.2.0. |
-| server | `plugins/website-booking/nextAvailability.js`, `controllers/publicCatalogController.js`, `publicProjections.js` | C/T (2026-10-19) | `nextAvailableDate` on the availability payload (widget spec rule 30; additive). |
+| server | `server/src/plugins/website-booking/controllers/publicTermsController.js` | T | `TERMS_NOT_CONFIGURED` carries `details[0].bookingClosed` (rule 21). |
+| server | `server/src/plugins/website-booking/controllers/pluginUpdateController.js` | T | `TESTED_WP` kept current (rule 24). |
+| server | `server/src/plugins/website-booking/publicProjections.js` + `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | `payment.onlineReady` on the quote (specs/site/public-online-payment.md rule 12). |
+| server + client | `server/src/plugins/website-booking/siteConnectionController.js`, `client/src/plugins/website-booking/SettingsWebsiteSection.jsx` | C | The URL and key the operator pastes (specs/plugins/plugins-phase-2-hosts.md rules 30–31). |
+| server | `server/src/plugins/website-booking/publicInputValidation.js`, `server/src/plugins/website-booking/controllers/publicBookingRequestController.js`, `server/src/utils/publicLabels.js` | T (2026-10-19) | Each refused contact field gets `reason` + `message` in the request's language (rule 28; additive, public-api.md). Plugin manifest 1.2.0. |
+| server | `server/src/plugins/website-booking/nextAvailability.js`, `server/src/plugins/website-booking/controllers/publicCatalogController.js`, `server/src/plugins/website-booking/publicProjections.js` | C/T (2026-10-19) | `nextAvailableDate` on the availability payload (widget spec rule 30; additive). |
 
 ### 4.3 API contract (plugin REST proxy)
 

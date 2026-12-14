@@ -326,21 +326,21 @@ measured requires it.
 
 ### 4.1 Server side (`server/src/`)
 
-> **Current file map (2026-11-26).** `publicInputValidation.js` and `controllers/public/publicBookingRequestController.js` live in `server/src/plugins/website-booking/`; the browser half is `integrations/wordpress/guestflow-booking/assets/attribution.js` (`GF.attribution()`).
+> **Current file map (2026-11-26).** `server/src/plugins/website-booking/publicInputValidation.js` and `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` live in `server/src/plugins/website-booking/`; the browser half is `integrations/wordpress/guestflow-booking/assets/attribution.js` (`GF.attribution()`).
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `attributionChannel.js` | C | Pure: `classifyAttribution(record) → { channel, label }` per rule 16, plus the channel display labels |
-| `utils/` | `publicInputValidation.js` | T | `validateAttribution(raw)`: known keys, strings, 200-char caps, hostname/path shape. Returns a clean record or `null`, never throws (rule 15) |
-| `controllers/public/` | `publicBookingRequestController.js` | T | `create()` validates, classifies and writes the attribution in the `persist` transaction (rule 17) |
-| `models/` | `devisModel.js` | T | `carryOverColumns` copies the attribution columns on conversion. The devis detail payload exposes them |
-| `models/` | `reservationsModel.js` | T | The reservation detail payload exposes the attribution columns and the ready-to-render `originLabel` / `originDetail` |
-| `utils/` | `attributionChannel.js` | — | Also `bookingChannelOf` (a reservation's row in the card, rule 21) and `platformDisplayName` (« GitesDeFrance » → « Gîtes de France ») |
-| `models/` | `financeModel.js` | T | `revenueByChannel` / `yearToDateByChannel`: accumulated in the same loops and with the same per-row figures as `revenueByProperty`, grouped per rule 21, and shaped into `{ site: { rows, subtotal }, others, total }` |
-| `controllers/` | `financeController.js` | T | Passes the channel breakdown through `/api/finance/summary` |
-| `routes/` | `finance.js` | — | Unchanged; the payload grows |
-| `database.js` | `database.js` | T | Idempotent migration, §5 |
-| `schema.sql` | `schema.sql` | T | Baseline columns for fresh databases |
+| `server/src/utils/` | `server/src/utils/attributionChannel.js` | C | Pure: `classifyAttribution(record) → { channel, label }` per rule 16, plus the channel display labels |
+| `server/src/utils/` | `server/src/plugins/website-booking/publicInputValidation.js` | T | `validateAttribution(raw)`: known keys, strings, 200-char caps, hostname/path shape. Returns a clean record or `null`, never throws (rule 15) |
+| `server/src/controllers/public/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | `create()` validates, classifies and writes the attribution in the `persist` transaction (rule 17) |
+| `server/src/models/` | `server/src/models/devisModel.js` | T | `carryOverColumns` copies the attribution columns on conversion. The devis detail payload exposes them |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | The reservation detail payload exposes the attribution columns and the ready-to-render `originLabel` / `originDetail` |
+| `server/src/utils/` | `server/src/utils/attributionChannel.js` | — | Also `bookingChannelOf` (a reservation's row in the card, rule 21) and `platformDisplayName` (« GitesDeFrance » → « Gîtes de France ») |
+| `server/src/models/` | `server/src/models/financeModel.js` | T | `revenueByChannel` / `yearToDateByChannel`: accumulated in the same loops and with the same per-row figures as `revenueByProperty`, grouped per rule 21, and shaped into `{ site: { rows, subtotal }, others, total }` |
+| `server/src/controllers/` | `server/src/controllers/financeController.js` | T | Passes the channel breakdown through `/api/finance/summary` |
+| `server/src/routes/` | `server/src/routes/finance.js` | — | Unchanged; the payload grows |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent migration, §5 |
+| `server/src/schema.sql` | `server/src/schema.sql` | T | Baseline columns for fresh databases |
 
 No new dependency.
 
@@ -348,11 +348,11 @@ No new dependency.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `OriginBadge.jsx` | C | Renders `originLabel` / `originDetail` + tooltip of raw fields. Generic: used by the reservation page (devis and reservation) and the devis list |
-| `components/` | `ChannelBreakdownCard.jsx` | C | Renders the "Canaux de réservation" rows. It is a table from `sm` up and stacked cards on `xs` |
-| `pages/` | `ReservationPage.jsx` | T | Shows `OriginBadge` next to the "Site internet" badge |
-| `pages/` | `DevisPage.jsx` | T | Same chip on the list rows badged "Site internet" (the list payload carries `originLabel`) |
-| `pages/` | `FinancePage.jsx` | T | Adds `ChannelBreakdownCard` under the per-lodging chart, fed by the summary payload |
+| `client/src/components/` | `client/src/components/OriginBadge.jsx` | C | Renders `originLabel` / `originDetail` + tooltip of raw fields. Generic: used by the reservation page (devis and reservation) and the devis list |
+| `client/src/components/` | ~~`client/src/components/ChannelBreakdownCard.jsx`~~ | C | Renders the "Canaux de réservation" rows. It is a table from `sm` up and stacked cards on `xs` |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Shows `OriginBadge` next to the "Site internet" badge |
+| `client/src/pages/` | `client/src/pages/DevisPage.jsx` | T | Same chip on the list rows badged "Site internet" (the list payload carries `originLabel`) |
+| `client/src/pages/` | `client/src/pages/FinancePage.jsx` | T | Adds `ChannelBreakdownCard` under the per-lodging chart, fed by the summary payload |
 
 **Component reuse declaration:**
 
@@ -366,11 +366,11 @@ No new dependency.
 
 | Where | File | T/C | Responsibility |
 |---|---|---|---|
-| plugin | `assets/attribution.js` | C | First-touch attribution capture on every public page (rule 13) |
-| plugin | `assets/runtime.js` | T | `GF.track()` (rule 9), `GF.attribution()` (reads the record) and `GF.slug()` (rule 12) |
-| plugin | `includes/class-gf-blocks.php` | T | Enqueues `attribution.js` on every public page, except for a logged-in user or when the filter says no |
-| plugin | `blocks/booking/view.js` | T | Events per rule 10. `attribution` is sent in `submit()` |
-| plugin | `guestflow-booking.php`, `readme.txt` | T | Version **1.14.0** + changelog |
+| plugin | `integrations/wordpress/guestflow-booking/assets/attribution.js` | C | First-touch attribution capture on every public page (rule 13) |
+| plugin | `integrations/wordpress/guestflow-booking/assets/runtime.js` | T | `GF.track()` (rule 9), `GF.attribution()` (reads the record) and `GF.slug()` (rule 12) |
+| plugin | `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | T | Enqueues `integrations/wordpress/guestflow-booking/assets/attribution.js` on every public page, except for a logged-in user or when the filter says no |
+| plugin | `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T | Events per rule 10. `attribution` is sent in `submit()` |
+| plugin | `integrations/wordpress/guestflow-booking/guestflow-booking.php`, `integrations/wordpress/guestflow-booking/readme.txt` | T | Version **1.14.0** + changelog |
 | site | `mu-plugins/gf-analytics.php` | C | Tracker injection (rules 4–5) and the `guestflow:booking` → `umami.track` bridge (rule 11) |
 | site | `mu-plugins/gf-seo-reservation.php` | T | Drawer events `booking-open` (with `trigger`) and `booking-step2` |
 | site | `mu-plugins/gf-search.php` | T | `search-go` |
