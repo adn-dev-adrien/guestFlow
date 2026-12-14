@@ -33,7 +33,7 @@ test('direct-installments rule 3a — the fiche refuses a new plan within 3 mont
   const payload = near.controller.planFor(near.reservationId);
   assert.equal(payload.eligible, true);
   assert.equal(payload.canCreate, false);
-  assert.equal(payload.reason, 'Échéancier possible seulement à plus de 3 mois de l’arrivée.');
+  assert.equal(payload.reason, 'Échéancier possible seulement à 3 mois ou plus de l’arrivée.');
 });
 
 test('direct-installments rule 3a — the fiche allows a new plan from exactly +3 months', async () => {

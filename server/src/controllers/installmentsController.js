@@ -76,7 +76,7 @@ function buildController({
   }
 
   // Rule 3a — the arrival is less than 3 calendar months away.
-  const INSTALLMENTS_TOO_CLOSE = 'Échéancier possible seulement à plus de 3 mois de l’arrivée.';
+  const INSTALLMENTS_TOO_CLOSE = 'Échéancier possible seulement à 3 mois ou plus de l’arrivée.';
 
   // Rules 1-3 — who may see the card, and who may create a plan.
   function eligibilityOf(row, rows) {

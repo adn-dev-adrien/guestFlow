@@ -62,7 +62,7 @@ its due date, after the operator validates it.
    The server enforces it; the UI disables the « + » of the stepper at the limit.
 3a. *(Adrien, 2026-12-14)* A plan is **created** only when the arrival is at least **3 calendar months** after today
    (`installmentPlan.installmentsAllowedFor`, month-end clamped, the same threshold as the devis offer of
-   `quote-full-or-installments` rule 5). Closer, the card says « Échéancier possible seulement à plus de 3 mois de l’arrivée. »
+   `quote-full-or-installments` rule 5). Closer, the card says « Échéancier possible seulement à 3 mois ou plus de l’arrivée. »
    and `PUT …/installments` answers `409 INSTALLMENTS_NOT_ALLOWED`. A plan that already exists stays and stays editable (rule 2).
 
 **What is split**
