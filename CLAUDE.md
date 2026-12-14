@@ -179,7 +179,8 @@ middleware/     Auth, encryption, validation
 utils/          Helpers (encryption, formatting, etc.)
 tests/          Unit tests (node --test)
 scheduledTasks.js  Background jobs
-database.js     Schema + auto-migrations on startup
+database.js     Opens the SQLite handle (pragmas, test isolation)
+db/bootstrap.js Schema replay + boot migrations (migrations/), called by every entry point
 index.js        Express entry (port 4000)
 ```
 
@@ -274,11 +275,11 @@ Full detail: [docs/agent/page-action-bar.md](docs/agent/page-action-bar.md).
 
 ### Migrations
 
-- All schema changes run in `server/src/database.js` on startup (idempotent `ALTER TABLE … ADD COLUMN IF NOT EXISTS` style).
+- All schema changes run on startup from `server/src/db/bootstrap.js` (a file or step of `server/src/migrations/`; idempotent `ALTER TABLE … ADD COLUMN IF NOT EXISTS` style).
 - **Before** any schema change, verify:
   - No existing data is lost or silently corrupted.
   - Default values are sensible for existing rows.
-  - The migration block is added in `database.js`.
+  - The migration is added under `server/src/migrations/` and listed in `server/src/db/bootstrap.js`.
 - Document data-affecting changes in `CHANGELOG.md` under a `Migration` note.
 
 ### Encryption

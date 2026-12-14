@@ -246,7 +246,7 @@ To start with a fresh database, simply delete the file:
 rm server/guestflow.db
 ```
 
-Migrations (adding new columns) run automatically on startup in `server/src/database.js`.
+Migrations (adding new columns) run automatically on startup from `server/src/db/bootstrap.js` (files of `server/src/migrations/`).
 
 ### Authentication
 
