@@ -106,7 +106,7 @@ lost.
 | — | — | — | Original change: no server change — `getSas` already returned `cleaning.included` and `reservation.cautionReceived`. |
 | controllers | `server/src/plugins/sas/controller.js` | T | **2026-08-01 fix.** `getSas` computes `cleaning.included` via the shared `isCleaningOption` helper (tag or name « ménage »), replacing the tag-only `some(o => o.autoOptionType === 'cleaning')`. |
 | utils | `server/src/domains/pricing/utils/cleaningOption.js` | C | **2026-08-01 fix.** New shared helper — single source of truth for "is this option the cleaning?", consumed by both `sasController` and `emailContextBuilder`. |
-| utils | `server/src/domains/pricing/utils/cleaningOptionSeed.js` | T | **2026-08-01 fix.** Dropped the `alreadyTagged` early-return so a duplicate untyped « Ménage » is promoted too (idempotent UPDATE). |
+| utils | `server/src/domains/catalogue/models/cleaningOptionSeed.js` | T | **2026-08-01 fix.** Dropped the `alreadyTagged` early-return so a duplicate untyped « Ménage » is promoted too (idempotent UPDATE). |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -190,5 +190,5 @@ No schema change. No migration. No data impact.
   « Ménage » option (untagged) was never promoted by the boot seed (a stale `alreadyTagged` early-return
   bailed once the first « Ménage » was tagged). Fix (server): (1) `getSas` now detects cleaning via the
   shared [`utils/cleaningOption.js`](../../server/src/domains/pricing/utils/cleaningOption.js) helper — tag **or** name
-  « ménage », same rule as the J-1 email; (2) [`cleaningOptionSeed.js`](../../server/src/domains/pricing/utils/cleaningOptionSeed.js)
+  « ménage », same rule as the J-1 email; (2) [`cleaningOptionSeed.js`](../../server/src/domains/catalogue/models/cleaningOptionSeed.js)
   dropped the early-return so it tags **every** untyped « Ménage » on each boot (still idempotent).

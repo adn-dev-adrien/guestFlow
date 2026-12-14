@@ -15,6 +15,7 @@
  * Pure arithmetic in cents, plus the readers of the refund lines and of the settled falls.
  */
 
+const taxReads = require('../models/touristTaxReadsModel');
 const { scopeSql, refundLinesTotalSql } = require('./pricing/refunds/register');
 const { toCents: cents } = require('../../../shared/money');
 
@@ -25,7 +26,7 @@ function hasColumn(db, table, column) {
   if (!known) { known = new Map(); columnMemo.set(db, known); }
   if (!known.has(key)) {
     let present = false;
-    try { present = db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column); } catch { present = false; }
+    try { present = taxReads.hasColumn(db, table, column); } catch { present = false; }
     known.set(key, present);
   }
   return known.get(key);
@@ -62,9 +63,7 @@ function freedReading(db, reservationId) {
   const absorbed = hasColumn(db, 'reservation_refund_lines', 'taxAbsorbedCents') ? 'COALESCE(rl.taxAbsorbedCents, 0)' : '0';
   let rows;
   try {
-    rows = db.prepare(`SELECT COALESCE(rl.quantity, 0) AS quantity, rl.amountTtc AS amountTtc, ${absorbed} AS absorbed
-        FROM reservation_refund_lines rl JOIN reservation_refunds rf ON rf.id = rl.refundId
-       WHERE rf.reservationId = ? AND rl.lineKey = 'touristTax' AND ${scopeSql('commune', 'withCash', 'rf.method')}`).all(Number(reservationId));
+    rows = taxReads.freedRefundRows(db, absorbed, scopeSql('commune', 'withCash', 'rf.method'), reservationId);
   } catch { return { quantity: 0, amount: 0, slack: 0 }; }
   let quantity = 0;
   let amountCents = 0;
@@ -96,19 +95,19 @@ function booksReading(db, reservationId) {
   let refundedBookCents = 0;
   let refundedAllCents = 0;
   try {
-    refundedBookCents = cents(db.prepare(`SELECT ${refundLinesTotalSql('journal', 'book', "rl.bucket = 'touristTax'", '?')} AS total`).get(id).total);
-    refundedAllCents = cents(db.prepare(`SELECT ${refundLinesTotalSql('commune', 'withCash', "rl.bucket = 'touristTax'", '?')} AS total`).get(id).total);
+    refundedBookCents = cents(taxReads.refundLinesTotal(db, refundLinesTotalSql('journal', 'book', "rl.bucket = 'touristTax'", '?'), id));
+    refundedAllCents = cents(taxReads.refundLinesTotal(db, refundLinesTotalSql('commune', 'withCash', "rl.bucket = 'touristTax'", '?'), id));
   } catch { refundedBookCents = 0; refundedAllCents = 0; }
   let fallBookedCents = 0;
   if (hasFallTable(db)) {
-    fallBookedCents = Number(db.prepare('SELECT COALESCE(SUM(amountCents), 0) AS total FROM tourist_tax_fall_entries WHERE reservationId = ?').get(id).total || 0);
+    fallBookedCents = Number(taxReads.fallBookedTotal(db, id) || 0);
   }
   return { refundedBookCents, refundedAllCents, fallBookedCents };
 }
 
 /** Everything the journal and the declaration read of a stay's tax: total, nights, what the refunds freed and gave back, what a zero-money entry settled. */
 function readingOf(db, reservationId) {
-  const stay = db.prepare('SELECT touristTaxTotal, startDate, endDate FROM reservations WHERE id = ?').get(Number(reservationId));
+  const stay = taxReads.stayTaxRow(db, reservationId);
   if (!stay) return null;
   const totalCents = cents(stay.touristTaxTotal);
   const nights = nightsOf(stay.startDate, stay.endDate);
@@ -128,11 +127,10 @@ function readingOf(db, reservationId) {
 // hold a share of the tax, refunded by the share of the line they carry): it keeps the scaled settlement of rule 23.
 function wholeOnBooks(db, reservationId) {
   try {
-    const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(reservationId));
+    const row = taxReads.stayRow(db, reservationId);
     if (!row) return false;
     if (['depositPaidCash', 'balancePaidCash', 'complementPaidCash', 'endOfStayComplementPaidCash'].some((c) => Number(row[c] || 0) === 1)) return false;
-    return !db.prepare(`SELECT 1 FROM payment_tenders t JOIN payment_settlements s ON s.id = t.settlementId
-      WHERE s.reservationId = ? AND t.internal = 1 LIMIT 1`).get(Number(reservationId));
+    return !taxReads.hasInternalTender(db, reservationId);
   } catch { return true; }
 }
 

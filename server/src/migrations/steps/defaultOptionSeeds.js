@@ -28,7 +28,7 @@ function runDefaultOptionSeeds(db) {
   // specs/emails/j1-arrival-reminder-email.md §4.1 — tag the existing "Ménage" option with
   // `autoOptionType = 'cleaning'` so the J-1 reminder can detect whether cleaning was booked.
   // Promotion only (never creates a row); idempotent; untyped rows only.
-  const { ensureCleaningOptionTagged } = require('../../domains/pricing/utils/cleaningOptionSeed');
+  const { ensureCleaningOptionTagged } = require('../../domains/catalogue/models/cleaningOptionSeed');
   ensureCleaningOptionTagged(db);
   db.ensureCleaningOptionTagged = ensureCleaningOptionTagged;
 

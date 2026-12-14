@@ -11,6 +11,7 @@
  * The same module answers what a refund line « Taxe de séjour » absorbs of the over-collection the day it is made (utils/touristTaxFall).
  */
 
+const taxReads = require('../models/touristTaxReadsModel');
 const { readComplementPaidSplit, soldeCaptureTrusted } = require('../../reservations/utils/complementPaidSplit');
 const { todayIso } = require('../../../shared/localDate');
 const { readingOf, hasFallTable, booksOfDeclared } = require('./touristTaxFall');
@@ -20,7 +21,7 @@ const { endOfStayTaxCents, excessLineCents } = require('./touristTaxEndOfStay');
 const { toCents: cents } = require('../../../shared/money');
 
 const nz = (value) => (value == null ? 0 : Number(value));
-const one = (db, sql, id) => { try { return db.prepare(sql).get(Number(id)); } catch { return null; } };
+const stayOf = (db, id) => { try { return taxReads.stayRow(db, id); } catch { return null; } };
 
 // What a zero-money entry settled already of a RISE of the tax, in cents.
 function settledRiseOf(db, row) {
@@ -46,7 +47,7 @@ function collectedReading(db, row) {
   let all = 0;
   let settled = false;
   const plan = (() => {
-    try { return db.prepare('SELECT paid, paidSplit FROM reservation_installments WHERE reservationId = ?').all(Number(row.id)); } catch { return []; }
+    try { return taxReads.installmentPaidRows(db, row.id); } catch { return []; }
   })();
   if (plan.length > 0) {
     settled = true;
@@ -117,7 +118,7 @@ function fallRidesALaterEntry(row) {
  * means too; falls settled by a zero-money entry NOT counted: the refund undoes those) above the tax the stay declares.
  */
 function overCollectionCents(db, reservationId) {
-  const row = one(db, 'SELECT * FROM reservations WHERE id = ?', reservationId);
+  const row = stayOf(db, reservationId);
   if (!row || row.kind !== 'reservation') return 0;
   const reading = readingOf(db, reservationId);
   if (!reading) return 0;
@@ -139,7 +140,7 @@ function overCollectionCents(db, reservationId) {
  */
 function settleTaxFall(db, reservationId, { today = todayIso(), rises = true } = {}) {
   if (!hasFallTable(db)) return null;
-  const row = one(db, 'SELECT * FROM reservations WHERE id = ?', reservationId);
+  const row = stayOf(db, reservationId);
   if (row && row.kind === 'cancelled') return unwindSubNight(db, reservationId, today);
   if (!row || row.kind !== 'reservation') return null;
   const reading = readingOf(db, reservationId);
@@ -175,15 +176,15 @@ function unwindSubNight(db, reservationId, today) {
 // Round 4 third pass (accounting-export-e5) — what a stay settles in one day is ONE entry: a party that goes 3 → 2 → 3 → 2 adults the same day writes 2,40 once, not
 // +2,40 / −2,40 / +2,40. A day is never in an exported month, so the merge never rewrites one.
 function writeToday(db, reservationId, today, amount) {
-  const same = db.prepare('SELECT id, amountCents FROM tourist_tax_fall_entries WHERE reservationId = ? AND entryDate = ? ORDER BY id').all(Number(reservationId), today);
+  const same = taxReads.fallEntriesOfDay(db, reservationId, today);
   if (same.length === 0) {
-    db.prepare('INSERT INTO tourist_tax_fall_entries (reservationId, entryDate, amountCents) VALUES (?, ?, ?)').run(Number(reservationId), today, amount);
+    taxReads.insertFallEntry(db, reservationId, today, amount);
     return;
   }
   const total = same.reduce((sum, e) => sum + Number(e.amountCents), 0) + amount;
-  same.slice(1).forEach((e) => db.prepare('DELETE FROM tourist_tax_fall_entries WHERE id = ?').run(e.id));
-  if (total === 0) db.prepare('DELETE FROM tourist_tax_fall_entries WHERE id = ?').run(same[0].id);
-  else db.prepare('UPDATE tourist_tax_fall_entries SET amountCents = ? WHERE id = ?').run(total, same[0].id);
+  same.slice(1).forEach((e) => taxReads.deleteFallEntry(db, e.id));
+  if (total === 0) taxReads.deleteFallEntry(db, same[0].id);
+  else taxReads.setFallEntryAmount(db, same[0].id, total);
 }
 
 /**

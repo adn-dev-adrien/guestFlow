@@ -12,6 +12,7 @@
  * The output is closed: the core reads `cancellationInsurancePrice` and nothing else.
  */
 
+const pricingReads = require('../models/pricingReadsModel');
 const registry = require('../../../plugins/sdk/registry');
 
 const OUTPUT_KEY = 'cancellationInsurancePrice';
@@ -66,16 +67,14 @@ function snapshotFor({ engineInput, quote }) {
   // Only a property that sells the insurance is priced: no call to the partner for the others.
   let insuranceOpt;
   try {
-    insuranceOpt = db.prepare(`SELECT o.id FROM options o
-        JOIN property_options po ON po.optionId = o.id AND po.propertyId = ?
-       WHERE o.isCancellationInsurance = 1 ORDER BY o.id LIMIT 1`).get(Number(engineInput.propertyId));
+    insuranceOpt = pricingReads.insuranceOptionOfProperty(db, engineInput.propertyId);
   } catch {
     // A schema without per-property options (minimal test databases): every property sells it.
-    insuranceOpt = db.prepare('SELECT id FROM options WHERE isCancellationInsurance = 1 ORDER BY id LIMIT 1').get();
+    insuranceOpt = pricingReads.firstInsuranceOption(db);
   }
   if (!insuranceOpt) return null;
   const line = (quote.optionLines || []).find((l) => Number(l.optionId) === Number(insuranceOpt.id));
-  const property = db.prepare('SELECT name FROM properties WHERE id = ?').get(Number(engineInput.propertyId));
+  const property = pricingReads.propertyName(db, engineInput.propertyId);
   return buildQuoteSnapshot({
     startDate: engineInput.startDate,
     endDate: engineInput.endDate,

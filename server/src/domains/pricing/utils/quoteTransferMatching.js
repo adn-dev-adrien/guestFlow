@@ -13,6 +13,7 @@
  * Acompte), and its suffix, if any, agrees. The amount decides, the suffix only confirms (rule 18). Everything else that names a devis is a proposal.
  */
 
+const pricingReads = require('../models/pricingReadsModel');
 const { parseReference, devisNumbersIn, KINDS } = require('../../payments/utils/transferReference');
 const { referenceNumberOfStay } = require('../../reservations/utils/stayTransferReference');
 const confirmation = require('../../devis/utils/devisPaymentConfirmation');
@@ -42,12 +43,7 @@ function nameInTexts(lastName, texts) {
 }
 
 function candidatesOf(db) {
-  return db.prepare(`
-    SELECT r.id, r.devisNumber, r.devisStatus, r.startDate, c.firstName, c.lastName
-      FROM reservations r LEFT JOIN clients c ON c.id = r.clientId
-     WHERE r.kind = 'devis' AND r.convertedReservationId IS NULL AND COALESCE(r.devisStatus, 'draft') <> 'converted'
-       AND r.devisNumber IS NOT NULL AND r.devisNumber <> ''
-     ORDER BY r.id`).all();
+  return pricingReads.openDevisCandidates(db);
 }
 
 /** The suffix a guest wrote, against the choice the amount makes: none agrees with anything, `INTEGRAL` with the full payment, `ACOMPTE` with the installments. */
@@ -103,7 +99,7 @@ function decide(db, credit, { devis = null } = {}) {
  */
 function deletedProposals(db, credit) {
   return devisNumbersIn(credit.texts)
-    .filter((number) => !db.prepare('SELECT 1 FROM reservations WHERE devisNumber = ? LIMIT 1').get(number))
+    .filter((number) => !pricingReads.devisNumberExists(db, number))
     .map((devisNumber) => ({ devisId: 0, devisNumber, clientName: '', choice: null, reason: 'deleted', confirmable: false }));
 }
 
