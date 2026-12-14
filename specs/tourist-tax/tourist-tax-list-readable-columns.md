@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/tourist-tax-list-readable` |
 | **Created** | 2026-12-14 |
 | **Author** | Adrien |
@@ -80,8 +80,9 @@ accommodation cost and the tax it owes — with every column header standing on 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `models/` | `server/src/models/financeModel.js` | T | Each extraction row (ours and platform-remitted) carries `stayAmount` = `touristTaxBaseBeforeDeduction` of its quote, pro-rated on the declared nights; 0 on an `addedOnly` row |
+| `models/` | `server/src/models/touristTaxReportModel.js` | T | Platform-remitted rows get `stayAmount` from the stay's stored quote (`quoteStoredReservation`), null when it cannot be priced |
 | `utils/` | `server/src/utils/touristTaxReport.js` | T | Passes `stayAmount` to each row (null on added-guests / no-guest-added rows), splits it on shared stays like `accommodationAmount`, sums it in `byProperty` |
-| `tests/` | `server/src/tests/tourist-tax-list-stay-amount.unit.test.js` | C | Stay amount excludes options and supplement, pro-rated on refunded nights, null on added-guests rows, summed per logement |
+| tests | `server/src/tests/tourist-tax-list-stay-amount.unit.test.js` | C | Stay amount excludes options and supplement, pro-rated on refunded nights, null on added-guests rows, summed per logement |
 
 No route, controller, schema or migration change. The CSV is unchanged.
 
@@ -90,8 +91,8 @@ No route, controller, schema or migration change. The CSV is unchanged.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `pages/` | `client/src/pages/TouristTaxPage.jsx` | T | One header row; dates-first « Séjour » cell; Majeurs / Mineurs / Nuits / Hébergement / Taxe; total row and below-`lg` list line follow |
-| `constants/` | `client/src/constants/touristTaxReport.js` | T | New labels and hints (`TAX_COLUMNS`, `PERSON_HINTS`); `PERSON_NIGHT_HINTS` keeps only the card/banner hint |
-| `__tests__/` | `client/src/pages/__tests__/TouristTaxPage.readable-columns.test.jsx` | C | Headers, dates-first cell, no nuitée column, Hébergement « — » on an added-guests row, total row |
+| `constants/` | `client/src/constants/touristTaxReport.js` | T | New labels and hints (`TAX_COLUMNS`, `PERSON_HINTS`); `PERSON_NIGHT_HINTS` keeps only the card/banner hint, `COLUMN_HINTS` carries the three header hints |
+| tests | `client/src/pages/__tests__/TouristTaxPage.readable-columns.test.jsx` | C | Headers, dates-first cell, no nuitée column, Hébergement « — » on an added-guests row, total row |
 
 Components consumed unchanged: `TouristTaxPropertyCard`, `TouristTaxDock`. No file added to the architecture map
 beyond the two test files (tests are not mapped).
@@ -112,8 +113,8 @@ See the interactive summary (desktop and phone, gîte and lodge, before / after)
 
 ## 7. Test plan
 
-- Server: `tourist-tax-list-stay-amount.unit.test.js` — 4 cases (rule 5 and edge cases).
-- Client: `TouristTaxPage.readable-columns.test.jsx` — 5 cases (rules 1-4, 6, 9); existing `TouristTaxPage.*` tests
+- Server: `tourist-tax-list-stay-amount.unit.test.js` — 5 cases (rules 5-6: engine base on our row, platform-remitted row, null on added-guests rows, shared-stay split, per-logement sum).
+- Client: `TouristTaxPage.readable-columns.test.jsx` — 5 cases (rules 1-4, 5, 6, 9); existing `TouristTaxPage.*` tests
   updated for the removed group header and renamed headers.
 - Manual: the page at 375, 900 and 1280 px, a gîte month and a lodge month, a stay with an added-guests row.
 

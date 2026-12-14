@@ -32,6 +32,7 @@ export function stayRow(row) {
     declarable: true,
     nightPricePerOccupantHt: null,
     accommodationAmount: 0,
+    stayAmount: row.addedGuestsRow ? null : 120,
     ...row,
   };
 }
@@ -39,7 +40,7 @@ export function stayRow(row) {
 export const TOTALS = {
   staysCount: 1, rowsCount: 1, declaredRowsCount: 0, toDeclareRowsCount: 1, persons: 2, taxedPersons: 2, exemptPersons: 0,
   nights: 2, taxedPersonNights: 4, exemptPersonNights: 0, amount: 4.8, declaredAmount: 0, remainingAmount: 4.8,
-  allDeclared: false, platformRemittedStaysCount: 0, platformRemittedAmount: 0,
+  allDeclared: false, platformRemittedStaysCount: 0, platformRemittedAmount: 0, stayAmount: 120,
 };
 
 // The report's `byProperty`: one entry per logement of the rows, each carrying the given totals (a fixture, not a sum).

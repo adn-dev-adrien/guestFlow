@@ -24,12 +24,11 @@ import api from '../api';
 import { withFrom } from '../utils/navigation';
 import { displayDate, formatCurrency } from '../utils/formatters';
 import { localIsoToday } from '../utils/isoDay';
-import { TAX_PAGE, TAX_COLUMNS, TAX_PROPERTY, PERSON_NIGHT_HINTS } from '../constants/touristTaxReport';
+import { TAX_PAGE, TAX_COLUMNS, TAX_PROPERTY, COLUMN_HINTS } from '../constants/touristTaxReport';
 
 const TABULAR = { fontVariantNumeric: 'tabular-nums' };
 const MONEY = { ...TABULAR, whiteSpace: 'nowrap' };
 const HEAD = { fontWeight: 600, whiteSpace: 'nowrap' };
-const GROUP = { ...HEAD, fontSize: '0.72rem', color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.06em' };
 const DENSE = { '& .MuiTableCell-root': { px: 0.875 } };
 
 function pad2(v) {
@@ -335,29 +334,22 @@ export default function TouristTaxPage() {
   const known = data || (lastGood.current && lastGood.current.data);
 
   // Rule 58 — one table per logement, ending with its « Total … » row; below `lg` a list of rows (as the mock).
+  const hinted = (hint, label) => (
+    <Tooltip title={hint}><TableCell sx={{ ...HEAD, cursor: 'help' }} align="right">{label}</TableCell></Tooltip>
+  );
   const stayHead = (name) => (
-    <>
-      <TableRow sx={{ '& th': { borderBottom: 0, pb: 0 } }}>
-        <TableCell colSpan={3} />
-        <TableCell sx={GROUP} align="center" colSpan={3}>{TAX_COLUMNS.personsLong}</TableCell>
-        <Tooltip title={PERSON_NIGHT_HINTS.all}><TableCell sx={{ ...GROUP, cursor: 'help' }} align="center" colSpan={2}>{TAX_COLUMNS.personNights}</TableCell></Tooltip>
-        <TableCell colSpan={base ? 3 : 1} />
-      </TableRow>
-      <TableRow>
-        <TableCell sx={HEAD} align="center" padding="checkbox">{TAX_COLUMNS.declared}</TableCell>
-        <TableCell sx={HEAD}>{TAX_PROPERTY.stay(name)}</TableCell>
-        <TableCell sx={HEAD} align="right">{TAX_COLUMNS.nights}</TableCell>
-        <TableCell sx={HEAD} align="right">{TAX_COLUMNS.persons}</TableCell>
-        <TableCell sx={HEAD} align="right">{TAX_COLUMNS.taxed}</TableCell>
-        <TableCell sx={HEAD} align="right">{TAX_COLUMNS.exempt}</TableCell>
-        <Tooltip title={PERSON_NIGHT_HINTS.taxed}><TableCell sx={{ ...HEAD, cursor: 'help' }} align="right" aria-label={TAX_COLUMNS.taxedNights}>{TAX_COLUMNS.taxed}</TableCell></Tooltip>
-        <Tooltip title={PERSON_NIGHT_HINTS.exempt}><TableCell sx={{ ...HEAD, cursor: 'help' }} align="right" aria-label={TAX_COLUMNS.exemptNights}>{TAX_COLUMNS.exempt}</TableCell></Tooltip>
-        {/* specs/tourist-tax/tourist-tax-included-services-deduction.md rule 15 — the base the commune's percentage form asks for. */}
-        {base && <TableCell sx={{ ...HEAD, whiteSpace: 'normal', maxWidth: 84 }} align="right">{TAX_COLUMNS.nightPrice}</TableCell>}
-        {base && <TableCell sx={{ ...HEAD, whiteSpace: 'normal', maxWidth: 84 }} align="right">{TAX_COLUMNS.accommodation}</TableCell>}
-        <TableCell sx={HEAD} align="right">{TAX_COLUMNS.amount}</TableCell>
-      </TableRow>
-    </>
+    <TableRow>
+      <TableCell sx={HEAD} align="center" padding="checkbox">{TAX_COLUMNS.declared}</TableCell>
+      <TableCell sx={HEAD}>{TAX_PROPERTY.stay(name)}</TableCell>
+      <TableCell sx={HEAD} align="right">{TAX_COLUMNS.nights}</TableCell>
+      {hinted(COLUMN_HINTS.adults, TAX_COLUMNS.adults)}
+      {hinted(COLUMN_HINTS.minors, TAX_COLUMNS.minors)}
+      {hinted(COLUMN_HINTS.stayAmount, TAX_COLUMNS.stayAmount)}
+      {/* specs/tourist-tax/tourist-tax-included-services-deduction.md rule 15 — the base the commune's percentage form asks for. */}
+      {base && <TableCell sx={{ ...HEAD, whiteSpace: 'normal', maxWidth: 84 }} align="right">{TAX_COLUMNS.nightPrice}</TableCell>}
+      {base && <TableCell sx={{ ...HEAD, whiteSpace: 'normal', maxWidth: 84 }} align="right">{TAX_COLUMNS.accommodation}</TableCell>}
+      <TableCell sx={HEAD} align="right">{TAX_COLUMNS.tax}</TableCell>
+    </TableRow>
   );
 
   const stayRowOf = (row) => (
@@ -372,18 +364,16 @@ export default function TouristTaxPage() {
         {declaredCell(row)}
       </TableCell>
       <TableCell>
-        {rowName(row)}
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', whiteSpace: 'nowrap' }}>{shortDates(row.startDate, row.endDate)}</Typography>
+        <Typography variant="body2" sx={{ ...TABULAR, fontWeight: 600, whiteSpace: 'nowrap' }}>{shortDates(row.startDate, row.endDate)}</Typography>
+        <Typography variant="body2">{rowName(row)}</Typography>
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{row.platformLabel}</Typography>
         {byPlatform(row) && <Box sx={{ mt: 0.5 }}>{platformTag(row)}</Box>}
         {rowNotes(row)}
       </TableCell>
       <TableCell align="right" sx={TABULAR}>{row.nightsCount}</TableCell>
-      <TableCell align="right" sx={TABULAR}>{dash(row, row.persons)}</TableCell>
       <TableCell align="right" sx={TABULAR}>{dash(row, row.taxedPersons)}</TableCell>
       <TableCell align="right" sx={TABULAR}>{dash(row, row.exemptPersons)}</TableCell>
-      <TableCell align="right" sx={TABULAR}>{dash(row, row.taxedPersonNights)}</TableCell>
-      <TableCell align="right" sx={TABULAR}>{dash(row, row.exemptPersonNights)}</TableCell>
+      <TableCell align="right" sx={MONEY}>{row.stayAmount == null ? '—' : formatCurrency(row.stayAmount)}</TableCell>
       {base && (
         <TableCell align="right" sx={MONEY}>{row.nightPricePerOccupantHt == null ? '—' : formatCurrency(row.nightPricePerOccupantHt)}</TableCell>
       )}
@@ -397,11 +387,9 @@ export default function TouristTaxPage() {
       <TableCell />
       <TableCell>{TAX_PROPERTY.total(p.propertyName)}</TableCell>
       <TableCell align="right" sx={TABULAR}>{p.nights}</TableCell>
-      <TableCell align="right" sx={TABULAR}>{p.persons}</TableCell>
       <TableCell align="right" sx={TABULAR}>{p.taxedPersons}</TableCell>
       <TableCell align="right" sx={TABULAR}>{p.exemptPersons}</TableCell>
-      <TableCell align="right" sx={TABULAR}>{p.taxedPersonNights}</TableCell>
-      <TableCell align="right" sx={TABULAR}>{p.exemptPersonNights}</TableCell>
+      <TableCell align="right" sx={MONEY}>{formatCurrency(p.stayAmount)}</TableCell>
       {base && <TableCell />}
       {base && <TableCell />}
       <TableCell align="right" sx={MONEY}>{formatCurrency(p.amount)}</TableCell>
@@ -416,21 +404,26 @@ export default function TouristTaxPage() {
       onClick={() => openStay(row)}
       onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) openStay(row); }}
       data-remitted-by={row.remittedBy}
-      sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1.25, px: 1.75, py: 1.5, borderBottom: '1px solid', borderColor: 'divider', cursor: 'pointer', ...(byPlatform(row) ? { color: 'text.secondary' } : {}) }}
+      sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.25, px: 1.75, py: 1.5, borderBottom: '1px solid', borderColor: 'divider', cursor: 'pointer', ...(byPlatform(row) ? { color: 'text.secondary' } : {}) }}
     >
       <Box sx={{ display: 'flex', gap: 1.25, alignItems: 'center', minWidth: 0 }}>
         <Box onClick={(e) => e.stopPropagation()} sx={{ flexShrink: 0, minWidth: 44, display: 'flex', justifyContent: 'center' }}>{declaredCell(row)}</Box>
         <Box sx={{ minWidth: 0 }}>
-          <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{rowName(row)}</Typography>
+          <Typography variant="body2" sx={{ ...TABULAR, fontWeight: 600, whiteSpace: 'nowrap' }}>{shortDates(row.startDate, row.endDate)}</Typography>
+          <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{rowName(row)}</Typography>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-            {`${shortDates(row.startDate, row.endDate)} · ${row.platformLabel} · ${row.nightsCount} nuit${row.nightsCount > 1 ? 's' : ''}`}
-            {row.noGuestAdded ? '' : ` · ${row.taxedPersonNights} nuitée${row.taxedPersonNights > 1 ? 's' : ''} taxée${row.taxedPersonNights > 1 ? 's' : ''}`}
+            {[
+              ...(row.noGuestAdded ? [] : [TAX_PROPERTY.adultsCount(row.taxedPersons), TAX_PROPERTY.minorsCount(row.exemptPersons)]),
+              TAX_PROPERTY.nightsCount(row.nightsCount),
+              ...(row.stayAmount == null ? [] : [formatCurrency(row.stayAmount)]),
+            ].join(' · ')}
           </Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{row.platformLabel}</Typography>
           {byPlatform(row) && <Box sx={{ mt: 0.5 }}>{platformTag(row)}</Box>}
           {rowNotes(row)}
         </Box>
       </Box>
-      <Typography variant="body2" sx={{ ...MONEY, fontWeight: 700, flexShrink: 0 }}>{formatCurrency(row.taxAmount)}</Typography>
+      <Typography variant="body2" sx={{ ...MONEY, fontWeight: 700, flexShrink: 0, mt: 0.25 }}>{formatCurrency(row.taxAmount)}</Typography>
     </Box>
   );
 
