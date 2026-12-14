@@ -40,7 +40,7 @@ test('specs/accounting/platform-monthly-nights-and-revenue.md rule 9 — a month
   assert.equal(data.comparable, true);
 });
 
-test('specs/accounting/platform-monthly-nights-and-revenue.md rule 10 — a month not yet over is compared with last year as it stood a year ago', () => {
+test('specs/accounting/platform-monthly-nights-and-revenue.md rule 10 — a month not yet over is compared with last year, final', () => {
   const env = setup();
   const ym = TODAY.slice(0, 7);
   const twin = `${THIS_YEAR - 1}${ym.slice(4)}`;
@@ -51,12 +51,11 @@ test('specs/accounting/platform-monthly-nights-and-revenue.md rule 10 — a mont
   const now = env.read({ exercice: THIS_YEAR });
   const c = cell(now, ym, AIRBNB);
   assert.equal(month(now, ym).over, false);
-  assert.equal(month(now, ym).asOf, true);
-  assert.equal(c.previous.nights, 2);
-  assert.equal(c.previous.net, 100);
-  // The same twin month, now over, is read in full once last year's exercise is the one displayed.
+  // specs/accounting/finance-last-year-whole-exercise.md rule 1 — last year's twin is read final: both its stays count, no « as it stood » flag.
+  assert.equal('asOf' in month(now, ym), false);
+  assert.equal(c.previous.nights, 4);
+  assert.equal(c.previous.net, 200);
   const past = env.read({ exercice: THIS_YEAR - 1 });
-  assert.equal(month(past, twin).asOf, false);
   assert.equal(cell(past, twin, AIRBNB).nights, 4);
 });
 

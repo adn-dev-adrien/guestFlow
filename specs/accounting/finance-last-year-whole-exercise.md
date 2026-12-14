@@ -97,11 +97,11 @@ operator wants the year to read whole: last year as it ended, every month, next 
 
 | Layer | Path | Status | Responsibility |
 |---|---|---|---|
-| utils | `server/src/utils/financeComparison.js` | M | `comparisonWindow`: range = coverage-clamped range only (no months-over clamp); no `notYetKnown` branch; notice per rule 7 |
+| utils | `server/src/utils/financeComparison.js` | M | `comparisonWindow`: range = coverage-clamped range only (no months-over clamp); no `notYetKnown` branch; notice per rule 7. It still returns `snapshotKnown` / `knownAt` for the accounting synthesis, which reads them through `lastYearRange` (out of scope; its range is no longer clamped to the months over when the snapshot is unknown) |
 | models | `server/src/models/financeDashboardModel.js` | M | Monthly `previous` read final on every comparable month (revenue both modes, occupancy, occupancyAll); cumulative `previous` over the whole window when comparable; cumulative `upcoming` after today (rule 5); comparison figures over the whole window, last year final (rules 6, 9) |
 | models | `server/src/models/stayProfileModel.js` | M | Basket `previous` final on every comparable month |
 | models | `server/src/models/platformMonthlyModel.js` | M | Last exercise's months read final |
-| utils | `server/src/utils/platformMonthly.js` | M | Its month reading: final on every month of last exercise |
+| utils | `server/src/utils/platformMonthly.js` | M | Its month reading: final on every month of last exercise; no `knownAt` input, no `asOf` flag on a month or on the ranking's `change` |
 | utils | `server/src/utils/yearOverYear.js` | — | Unchanged: `clampToMonthsOver`, `lastYearReading`, `lastYearSnapshotKnown` stay exported (plugin SDK surface, `server/src/plugins/sdk/coreModules.json`); the finance pages stop calling the first two |
 | utils | `server/src/utils/bookingPace.js` | — | Unchanged (out of scope) |
 
@@ -112,7 +112,8 @@ stood » subset (`staysKnownN1`) is no longer used by the dashboard.
 
 | Layer | Path | Status | Responsibility |
 |---|---|---|---|
-| components | `client/src/components/FinanceHero.jsx` | M | Cumulative: last-year dashed line whenever present; this year's « à venir » part (dashed, `chart.upcoming`) after the today marker; tooltip « dont X € à venir » |
+| components | `client/src/components/FinanceHero.jsx` | M | Cumulative: last-year dashed line whenever present; this year's « à venir » part (dashed, `chart.upcoming`, joined to the solid curve at today's point) after a `chart.today` marker; tooltip « dont X € à venir » (the share still to come is the point's `upcoming` minus today's `current`, a presentational difference of two server figures); legend « À venir » only when drawn; the « Courbe de l'an dernier dès que… » sentence is gone (a compared window always has its curve) |
+| components | `client/src/components/PlatformMonthlyTable.jsx`, `client/src/components/PlatformRanking.jsx`, `client/src/constants/platformMonthly.js` | M | The « à la même date » wording dropped with the `asOf` flags (last year is read final) |
 | components | `client/src/components/MonthlyRevenueChart.jsx` | — | Unchanged: already draws every non-null `previous` |
 | pages | `client/src/pages/FinancePage.jsx` | — | Unchanged (occupancy charts draw non-null `previous`); verify the notice |
 | pages | `client/src/pages/StayProfilePage.jsx` | — | Unchanged; verify |
@@ -124,7 +125,7 @@ chart; creates none.
 ### 4.3 API contract
 
 - `GET /api/finance/dashboard`: `hero.cumulative[]` gains `upcoming: number|null` (this year's cumulated
-  revenue including booked stays, after today; null up to today). `previous` is filled over the whole
+  revenue including booked stays, after today; null up to today; like `current` it adds the plugin cards' entries, so its last point equals `hero.revenue`). `previous` is filled over the whole
   window on comparable days. `revenueMonths[].previous`, `revenueMonthsByNight[].previous`,
   `occupancy[].months[].previous`, `occupancyAll.months[].previous`: final, every comparable month.
   `comparison.reason` never `notYetKnown`; `comparison.comparableFrom` always null.
@@ -145,7 +146,7 @@ readable (dashed honey, ≥ 3:1). Colours from `theme.palette.chart` only (`curr
 ## 7. Test plan
 
 ### Server unit tests
-- New `server/src/tests/finance-last-year-whole-exercise.unit.test.js`: final previous on months to
+- New `server/src/tests/finance-last-year-whole-exercise.unit.test.js` (11): final previous on months to
   come; gaps before coverage; cumulative previous over the whole window; `upcoming` after today only;
   badge over the whole window; notices (coverage, window not over, both, none); « Encaissé » final.
 - Existing suites asserting the months-over clamp on the finance pages are updated in place
@@ -153,8 +154,9 @@ readable (dashed honey, ≥ 3:1). Colours from `theme.palette.chart` only (`curr
   `stay-profile`, platform monthly), each change citing this spec.
 
 ### Client tests
-- `client/src/components/__tests__/FinanceHero.whole-year.test.jsx`: the « à venir » line, the last-year
-  line on a partial window, the tooltip.
+- `client/src/components/__tests__/FinanceHero.whole-year.test.jsx` (6): the « à venir » line and legend, the
+  last-year line on a partial window, the tooltip. `client/src/pages/__tests__/PlatformMonthlyPage.render.test.jsx`
+  updated in place for the dropped « à la même date ».
 
 ### Manual UI verification
 - Exercise 2026-2027 on prod data copy: last year on all 12 months, the cumulative curves, the notice.

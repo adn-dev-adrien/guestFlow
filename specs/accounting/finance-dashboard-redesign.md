@@ -135,16 +135,19 @@ without losing anything today's page shows.
 18. A month *M* is **comparable** when *M − 1 year* is on or after the coverage start. Nothing is ever
     compared to a month that has no data.
 19. **Charts**: last year's bar / dashed line appears on comparable months only.
+    > 2026-12-14: amended by specs/accounting/finance-last-year-whole-exercise.md rule 1 — every comparable month shows last year's final figure, whether the month is over or not.
 20. **Change badges** (hero, logement table): computed over the comparable part of the window only,
     on both sides — the window shifted one year back, clamped to the coverage start, and the same
     span this year; a *Mois* or *Personnalisée* window works the same way. When not every month of the
     window is comparable, the badge says so (« sur N mois comparables »). With no comparable month,
     no badge.
     > 2026-11-06: the hero's badge no longer says the span — rule 58 (D-HC20).
+    > 2026-12-14: amended by specs/accounting/finance-last-year-whole-exercise.md rule 6 — the badge compares the whole window as the page shows it (passé + à venir) with last year's final figures, clamped to the coverage start only.
 21. Last year is read **as it stood a year ago** for months not yet over (reservations created on or
     before today − 1 year), so an ongoing month compares like with like.
     > In production (data since April 2026) the first badges appear in April 2027.
     > 2026-10-18: this note was not enforced; rule 33 now does.
+    > 2026-12-14: amended by specs/accounting/finance-last-year-whole-exercise.md rule 3 — no « as it stood » reading on the finance pages: last year is final on every comparable month. The booking pace keeps its own.
 
 ### 3.7 Charts
 
@@ -217,6 +220,7 @@ without losing anything today's page shows.
     over has **no N-1** (`previous: null`, no bar, no « contre … » clause in the best-month insight),
     and the change badges keep the months already over only. *Why:* on 17/10/2026 the page read
     « Août, meilleur mois — 805 €, contre 0 € l'an dernier » while August 2026 made 8 225,79 €.
+    > 2026-12-14: amended by specs/accounting/finance-last-year-whole-exercise.md rule 3 — a comparable month always has a final N-1, over or not; the months-over clamp and « no N-1 for a month not over » are gone from the finance pages.
 34. **« En retard » covers every channel that can be late.** An own-channel stay
     (`isDirectChannel`, so a platform marked « Compté comme vente directe » too — never
     `platform === 'direct'`) whose acompte or solde is past due, **and** a platform stay whose payout

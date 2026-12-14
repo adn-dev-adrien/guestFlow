@@ -80,6 +80,7 @@ the nights sold and the amount earned by each platform in each month, next to th
 10. **Reading of the previous exercise** (Q6, 2026-12-12): a month not yet over is compared with last
     year **as it stood a year ago** (stays created on or before today − 1 year, `yearOverYear
     .lastYearReading`), so a July still being booked is not compared with a complete July.
+    > 2026-12-14: amended by specs/accounting/finance-last-year-whole-exercise.md rule 1 — last year's months are read final on every comparable month; the `asOf` flag of a month and of the ranking's `change` is gone, and the « à la même date » wording with it.
 11. **Change.** Per month and channel, and on the totals: `{ nights: {previous, change, trend},
     net: {previous, change, trend} }` where `change` is the percent of `yearOverYear.change` and
     `trend` `up` / `down` / `stable`; `null` when either side is missing or the previous is 0.
@@ -307,6 +308,7 @@ None.
   amount (rule 4) is never dropped from the totals.
 - A month not over reads last year as it stood a year ago only when that snapshot is known (tracking start
   reached); otherwise it has no comparison (`previous: null`), as the dashboard does.
+  > 2026-12-14: amended by specs/accounting/finance-last-year-whole-exercise.md rule 1 — superseded: a comparable month reads last year final, over or not.
 
 **Resolved (2026-12-12, mock-up round 2):**
 - Q7 percentages: under each table cell (share of the month) and in the detail against last year (rules 18–19).
