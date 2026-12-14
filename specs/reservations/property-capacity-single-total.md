@@ -133,26 +133,26 @@ site, WordPress widget) without a forced override.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `capacity.js` | C | Pure `checkGuestCapacity({ maxGuests, maxBabies }, { adults, children, teens, babies })` → `null \| { parts, message }`. Single source of the rule + of the French message. |
-| `controllers/` | `reservationsController.js` | T | `checkCapacity` drops the three-bucket logic and delegates to `utils/capacity.js`; keeps the bed-count checks and the `forceCapacity` escape hatch. |
-| `controllers/public/` | `publicBookingRequestController.js` | T | Local `checkCapacity` replaced by the shared util; still answers `409 OVER_CAPACITY`. |
-| `models/` | `propertiesModel.js` | T | INSERT/UPDATE column lists: `maxAdults, maxChildren` → `maxGuests`. |
-| `models/` | `reservationsModel.js` | T | `getPropertyCapacity` selects `maxGuests, maxBabies` (+ beds). |
-| `utils/` | `publicProjections.js` | T | `toPublicProperty` exposes `maxGuests`, keeps `maxAdults` as deprecated alias, drops `maxChildren`. |
-| `database.js` | `database.js` | T | Idempotent migration block: add `maxGuests`, backfill, drop `maxAdults`/`maxChildren`. |
-| `schema.sql` | `schema.sql` | T | Fresh-install definition of the `properties` table. |
-| `routes/` | — | — | (none — no per-field validation there) |
+| `server/src/utils/` | `server/src/utils/capacity.js` | C | Pure `checkGuestCapacity({ maxGuests, maxBabies }, { adults, children, teens, babies })` → `null \| { parts, message }`. Single source of the rule + of the French message. |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `checkCapacity` drops the three-bucket logic and delegates to `server/src/utils/capacity.js`; keeps the bed-count checks and the `forceCapacity` escape hatch. |
+| `server/src/controllers/public/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | Local `checkCapacity` replaced by the shared util; still answers `409 OVER_CAPACITY`. |
+| `server/src/models/` | `server/src/models/propertiesModel.js` | T | INSERT/UPDATE column lists: `maxAdults, maxChildren` → `maxGuests`. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `getPropertyCapacity` selects `maxGuests, maxBabies` (+ beds). |
+| `server/src/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | `toPublicProperty` exposes `maxGuests`, keeps `maxAdults` as deprecated alias, drops `maxChildren`. |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent migration block: add `maxGuests`, backfill, drop `maxAdults`/`maxChildren`. |
+| `server/src/schema.sql` | `server/src/schema.sql` | T | Fresh-install definition of the `properties` table. |
+| `server/src/routes/` | — | — | (none — no per-field validation there) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `PropertyDetail.jsx` | T | Capacity block: two fields (`Max voyageurs`, `Max bébés`) instead of three. |
-| `pages/` | `PropertiesPage.jsx` | T | Card summary line: `N voyageurs · N bébés`. |
-| `pages/` | `ReservationPage.jsx` | T | Capacity computation reduced to `maxGuestsAllowed` / `exceedsGuestsCapacity` / `exceedsBabiesCapacity`; confirm-dialog message; context payload. |
-| `components/reservation/` | `GuestsBedsSection.jsx` | T | `(max N)` hint moves from "Adultes" to the section, `max` attributes, single error state. |
-| `components/reservation/` | `mockReservationForm.js` | T | Mock context keys follow the new names. |
-| `hooks/` `services/` `utils/` `constants/` `styles/` | — | — | (none) |
+| `client/src/pages/` | `client/src/pages/PropertyDetail.jsx` | T | Capacity block: two fields (`Max voyageurs`, `Max bébés`) instead of three. |
+| `client/src/pages/` | `client/src/pages/PropertiesPage.jsx` | T | Card summary line: `N voyageurs · N bébés`. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Capacity computation reduced to `maxGuestsAllowed` / `exceedsGuestsCapacity` / `exceedsBabiesCapacity`; confirm-dialog message; context payload. |
+| `client/src/components/reservation/` | `client/src/components/reservation/GuestsBedsSection.jsx` | T | `(max N)` hint moves from "Adultes" to the section, `max` attributes, single error state. |
+| `client/src/components/reservation/` | `client/src/components/reservation/__tests__/mockReservationForm.js` | T | Mock context keys follow the new names. |
+| `client/src/hooks/` `services/` `client/src/utils/` `client/src/constants/` `styles/` | — | — | (none) |
 
 **Component reuse declaration:**
 
@@ -166,9 +166,9 @@ site, WordPress widget) without a forced override.
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `guestflow-booking/blocks/properties/view.js` | T | Card capacity = `maxGuests` (fallback `maxAdults` alias), babies shown separately. |
-| `guestflow-booking/blocks/booking/view.js` | T | Guest steppers capped: `adults + teens + children ≤ maxGuests`, `babies ≤ maxBabies`; capacity line under the "Voyageurs" section. |
-| `guestflow-booking/includes/class-gf-blocks.php` | T | New i18n strings (`guestsUnit`, `babiesUnit`) for the capacity hint. |
+| `integrations/wordpress/guestflow-booking/blocks/properties/view.js` | T | Card capacity = `maxGuests` (fallback `maxAdults` alias), babies shown separately. |
+| `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T | Guest steppers capped: `adults + teens + children ≤ maxGuests`, `babies ≤ maxBabies`; capacity line under the "Voyageurs" section. |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | T | New i18n strings (`guestsUnit`, `babiesUnit`) for the capacity hint. |
 | `solio-site/mu-plugins/gf-seo-facts.php` | **not touched** | That directory is not versioned in this repo (never committed, not ignored), so it cannot ship in this PR. It reads `maxAdults`, which the public API keeps as an alias of `maxGuests` (rule 11) — the SEO facts stay correct with **no redeploy needed**. Point it at `maxGuests` whenever the directory gets versioned. *(2026-10-19: the site's mu-plugins now live in the deployment's private repository, phase P rule 30.)* |
 
 ### 4.4 API contract

@@ -47,15 +47,15 @@ the operator immediately sees and can process requests that arrived from WordPre
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `models/` | `models/devisModel.js` | T | `list()` accepts a `requestOrigin` filter (`'public'` → `requestOrigin='public'`; `'internal'` → NULL or non-public). `requestOrigin` is already surfaced per row via `SELECT d.*`. |
-| `controllers/` | `controllers/devisController.js` | — | No change — `list` already passes `req.query` through to the model. |
+| `server/src/models/` | `server/src/models/devisModel.js` | T | `list()` accepts a `requestOrigin` filter (`'public'` → `requestOrigin='public'`; `'internal'` → NULL or non-public). `requestOrigin` is already surfaced per row via `SELECT d.*`. |
+| `server/src/controllers/` | `server/src/controllers/devisController.js` | — | No change — `list` already passes `req.query` through to the model. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `pages/` | `pages/DevisPage.jsx` | T | New "Origine" `Select` filter (wired to `requestOrigin` query param) + a « Site internet » `StatusBadge` on rows where `requestOrigin === 'public'`. |
-| `services/` | `api.js` | — | `getDevis(params)` already forwards arbitrary params. |
+| `client/src/pages/` | `client/src/pages/DevisPage.jsx` | T | New "Origine" `Select` filter (wired to `requestOrigin` query param) + a « Site internet » `StatusBadge` on rows where `requestOrigin === 'public'`. |
+| `services/` | `client/src/api.js` | — | `getDevis(params)` already forwards arbitrary params. |
 
 **Component reuse:** MUI `Chip` / `Select` / `Tooltip` (existing primitives). No new component.
 
