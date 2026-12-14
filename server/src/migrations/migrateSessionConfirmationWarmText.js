@@ -69,7 +69,7 @@ const VOUCHER_USE_BODY_EN = [
   'See you soon at {{companyName}}.',
 ].join('\n');
 
-const { DEFAULT_TEMPLATES } = require('./defaultEmailTemplatesRegistry');
+const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
 
 const PREVIOUS = Object.freeze({
   session_booking_confirmation: Object.freeze({

@@ -4,8 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { runDepositReminderAnchorMigration } = require('../utils/migrateDepositReminderAnchor');
-const { runGuestEmailSequenceMigration } = require('../utils/migrateGuestEmailSequence');
+const { runDepositReminderAnchorMigration } = require('../migrations/migrateDepositReminderAnchor');
+const { runGuestEmailSequenceMigration } = require('../migrations/migrateGuestEmailSequence');
 const { freshDb } = require('./guestEmailSequenceFixtures');
 
 const SENTINEL = '2000-01-01 00:00:00';

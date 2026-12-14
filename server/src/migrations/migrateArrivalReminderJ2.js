@@ -13,7 +13,7 @@
  * already-populated EN row). Same overwrite intent as the FR side, for this one template.
  */
 
-const { DEFAULT_TEMPLATES } = require('./defaultEmailTemplatesRegistry');
+const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
 
 function runArrivalReminderJ2Migration(db) {
   let cols;

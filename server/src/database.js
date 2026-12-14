@@ -42,7 +42,7 @@ const SCHEMA_SQL = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
 let baselineDeferredError = null;
 // The columns schema.sql indexes that an older release's tables lack are added first, so a clean upgrade replays
 // the baseline whole and boots without the partial-baseline warning (payment_links.provider, 3.21.0 -> 4.0.0).
-require('./utils/paymentLinksProviderMigration').migratePaymentLinksToProviders(db);
+require('./migrations/paymentLinksProviderMigration').migratePaymentLinksToProviders(db);
 try {
   db.exec(SCHEMA_SQL);
 } catch (err) {
@@ -456,7 +456,7 @@ if (!appSettingsCols.includes('vatRateAccommodation')) {
 }
 
 // specs/payments/quote-full-or-installments.md rules 1-2 — the direct-stay payment policy (general « Acompte » switch, installments on a devis).
-require('./utils/directPaymentMigration').runDirectPaymentMigration(db);
+require('./migrations/directPaymentMigration').runDirectPaymentMigration(db);
 
 // ---------- TARIFF RECIPES (specs/tariff-recipes/) ----------
 // Every default reproduces the pre-recipe behaviour byte-for-byte: no recipe, per-stay extra guest,
@@ -638,7 +638,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_reservations_reservationNumber ON reservations(reservationNumber) WHERE reservationNumber IS NOT NULL');
   db.exec('CREATE INDEX IF NOT EXISTS idx_reservations_kind ON reservations(kind)');
 
-  const { migrateDevisIntoReservations, assessDevisFusion, dropLegacyDevisTables } = require('./utils/devisFusionMigration');
+  const { migrateDevisIntoReservations, assessDevisFusion, dropLegacyDevisTables } = require('./migrations/devisFusionMigration');
   // Robust boot decision (works on prod, not just the dev symptom — see assessDevisFusion). A
   // pre-migration `.bak` is written ONLY for the genuine one-time fusion, never on every boot.
   const fusion = assessDevisFusion(db);
@@ -1172,7 +1172,7 @@ db.exec(`
 
 // specs/platforms/platforms-and-ical-rework.md §5 — one-time backfill of the GLOBAL `platforms.color` from the operator's
 // per-source colours; the old built-in palette is not a custom colour (specs/planning/calendar-property-parity.md rule 6).
-require('./utils/platformColorBackfill').backfillPlatformColors(db);
+require('./migrations/platformColorBackfill').backfillPlatformColors(db);
 
 // specs/platforms/platforms-and-ical-rework.md — fold the legacy singular "Gîte de France" (slug `gitedefrance`)
 // into the canonical plural "Gîtes de France" ("GitesDeFrance"). Same brand, must show as one. Slug-based
@@ -1404,7 +1404,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'non_card_served_persons_v1';
   const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
   if (!ran) {
-    const { runServedPersonsOptionMigration } = require('./utils/servedPersonsOptionMigration');
+    const { runServedPersonsOptionMigration } = require('./migrations/servedPersonsOptionMigration');
     db.transaction(() => {
       const { migrated, skipped } = runServedPersonsOptionMigration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -1422,7 +1422,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'sas_upsell_custom_to_option_v1';
   const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
   if (!ran) {
-    const { runSasUpsellOptionMigration } = require('./utils/sasUpsellOptionMigration');
+    const { runSasUpsellOptionMigration } = require('./migrations/sasUpsellOptionMigration');
     const tx = db.transaction(() => {
       const { migrated, skipped } = runSasUpsellOptionMigration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -1508,7 +1508,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'platform_names_normalized_v1';
   const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
   if (!ran) {
-    const { runPlatformNamesNormalization } = require('./utils/normalizePlatformNamesMigration');
+    const { runPlatformNamesNormalization } = require('./migrations/normalizePlatformNamesMigration');
     const tx = db.transaction(() => {
       const { mergedCount, renamedCount } = runPlatformNamesNormalization(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -1525,7 +1525,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 // (the write hits one row, the read another). Merges operator-customised settings into the survivor.
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   try {
-    const { runPlatformSlugDedup } = require('./utils/platformSlugDedupMigration');
+    const { runPlatformSlugDedup } = require('./migrations/platformSlugDedupMigration');
     const tx = db.transaction(() => runPlatformSlugDedup(db));
     const { mergedCount, renamedCount, normalisedRefs } = tx();
     if (mergedCount || renamedCount || normalisedRefs) {
@@ -1565,7 +1565,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'force_extras_complement_on_platform_v1';
   const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
   if (!ran) {
-    const { runForceExtrasComplementOnPlatform } = require('./utils/forceExtrasComplementOnPlatformMigration');
+    const { runForceExtrasComplementOnPlatform } = require('./migrations/forceExtrasComplementOnPlatformMigration');
     const tx = db.transaction(() => {
       const { affectedReservations, affectedLines } = runForceExtrasComplementOnPlatform(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -1587,7 +1587,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'offered_resource_totals_zeroed_v1';
   const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
   if (!ran) {
-    const { runOfferedResourceTotalRepair } = require('./utils/offeredResourceTotalRepair');
+    const { runOfferedResourceTotalRepair } = require('./migrations/offeredResourceTotalRepair');
     const tx = db.transaction(() => {
       const { repairedCount } = runOfferedResourceTotalRepair(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -1607,7 +1607,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'platform_empty_to_direct_v1';
   const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
   if (!ran) {
-    const { runNormaliseEmptyPlatformMigration } = require('./utils/normaliseEmptyPlatformMigration');
+    const { runNormaliseEmptyPlatformMigration } = require('./migrations/normaliseEmptyPlatformMigration');
     const tx = db.transaction(() => {
       const { normalisedCount } = runNormaliseEmptyPlatformMigration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -1629,7 +1629,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'zero_beds_when_no_bed_linen_option_v1';
   const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
   if (!ran) {
-    const { runZeroBedsWhenNoBedLinenMigration } = require('./utils/zeroBedsWhenNoBedLinenMigration');
+    const { runZeroBedsWhenNoBedLinenMigration } = require('./migrations/zeroBedsWhenNoBedLinenMigration');
     const tx = db.transaction(() => {
       const { zeroedCount } = runZeroBedsWhenNoBedLinenMigration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -1679,7 +1679,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'backfill_property_default_options_v1';
   const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
   if (!ran) {
-    const { runBackfillPropertyDefaultOptionsMigration } = require('./utils/backfillPropertyDefaultOptionsMigration');
+    const { runBackfillPropertyDefaultOptionsMigration } = require('./migrations/backfillPropertyDefaultOptionsMigration');
     const tx = db.transaction(() => {
       const { insertedCount } = runBackfillPropertyDefaultOptionsMigration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -1880,23 +1880,23 @@ db.exec(`
 }
 
 // Provider-neutral payment links (specs/plugins/plugins-phase-3a-online-payment.md rules 6, 8, 20).
-require('./utils/paymentLinksProviderMigration').migratePaymentLinksToProviders(db);
+require('./migrations/paymentLinksProviderMigration').migratePaymentLinksToProviders(db);
 
 // Installment plan of a direct reservation (specs/payments/direct-installments.md §5): payment_links type +
 // installmentId, the manual queue's occurrence key, the stay's installment aggregates.
-require('./utils/installmentsMigration').migrateInstallmentsSchema(db);
+require('./migrations/installmentsMigration').migrateInstallmentsSchema(db);
 
 // specs/payments/quote-full-or-installments.md § 5 (lot 2): the `installment-deposit` link type and the home's devis payment events.
-require('./utils/devisPaymentsMigration').runDevisPaymentsMigration(db);
+require('./migrations/devisPaymentsMigration').runDevisPaymentsMigration(db);
 
 // One payment, several methods (specs/payments/mixed-method-payments.md §5): settlements, their tender lines, and
 // the stay's four split aggregates.
-require('./utils/paymentSettlementsMigration').migratePaymentSettlementsSchema(db);
+require('./migrations/paymentSettlementsMigration').migratePaymentSettlementsSchema(db);
 
 // After the rebuild above (it drops the triggers): the v3.18 column names stay in step (rule 31 of
 // specs/hosting/self-update-and-releases.md — an automatic rollback runs the previous code on this schema).
-require('./utils/paymentLinksProviderMigration').syncLegacyQontoColumns(db);
-require('./utils/paymentLinksProviderMigration').migrateLinkLifecycleColumns(db);
+require('./migrations/paymentLinksProviderMigration').syncLegacyQontoColumns(db);
+require('./migrations/paymentLinksProviderMigration').migrateLinkLifecycleColumns(db);
 
 // payment_links has no foreign key (a rebuild of a table other code reads is not worth it): surface the
 // paid links whose stay was deleted, which are money records without a stay. Nothing is deleted.
@@ -2053,7 +2053,7 @@ db.prepare(`
   const migrationName = 'deposit_reminder_anchor_v1';
   const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
   if (!ran) {
-    const { runDepositReminderAnchorMigration } = require('./utils/migrateDepositReminderAnchor');
+    const { runDepositReminderAnchorMigration } = require('./migrations/migrateDepositReminderAnchor');
     const tx = db.transaction(() => {
       const { action } = runDepositReminderAnchorMigration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -2070,7 +2070,7 @@ db.prepare(`
   const migrationName = 'payment_templates_manual_v1';
   const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
   if (!ran) {
-    const { runPaymentTemplatesToManualMigration } = require('./utils/migratePaymentTemplatesToManual');
+    const { runPaymentTemplatesToManualMigration } = require('./migrations/migratePaymentTemplatesToManual');
     const tx = db.transaction(() => {
       const { action, changed } = runPaymentTemplatesToManualMigration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -2103,7 +2103,7 @@ db.prepare(`
   const migrationName = 'installment_template_anchor_v1';
   const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
   if (!ran) {
-    const { runInstallmentTemplateAnchorMigration } = require('./utils/migrateInstallmentTemplateAnchor');
+    const { runInstallmentTemplateAnchorMigration } = require('./migrations/migrateInstallmentTemplateAnchor');
     const tx = db.transaction(() => {
       const { action, changed } = runInstallmentTemplateAnchorMigration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -2119,7 +2119,7 @@ db.prepare(`
   const migrationName = 'dates_unavailable_notice_anchor_v1';
   const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
   if (!ran) {
-    const { runDatesUnavailableNoticeAnchorMigration } = require('./utils/migrateDatesUnavailableNoticeAnchor');
+    const { runDatesUnavailableNoticeAnchorMigration } = require('./migrations/migrateDatesUnavailableNoticeAnchor');
     const tx = db.transaction(() => {
       const { action, changed } = runDatesUnavailableNoticeAnchorMigration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -2137,7 +2137,7 @@ db.prepare(`
   const migrationName = 'meal_portion_quantities_v1';
   const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
   if (!ran) {
-    const { runMealPortionQuantitiesMigration } = require('./utils/migrateMealPortionQuantities');
+    const { runMealPortionQuantitiesMigration } = require('./migrations/migrateMealPortionQuantities');
     const tx = db.transaction(() => {
       const { action, changed } = runMealPortionQuantitiesMigration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -2151,7 +2151,7 @@ db.prepare(`
   const migrationName = 'arrival_reminder_j2_overwrite_v2';
   const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
   if (!ran) {
-    const { runArrivalReminderJ2Migration } = require('./utils/migrateArrivalReminderJ2');
+    const { runArrivalReminderJ2Migration } = require('./migrations/migrateArrivalReminderJ2');
     const tx = db.transaction(() => {
       const { action } = runArrivalReminderJ2Migration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -2167,7 +2167,7 @@ db.prepare(`
   const migrationName = 'quote_transfer_blocks_v1';
   const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
   if (!ran) {
-    const { runTransferBlocksMigration } = require('./utils/migrateTransferBlocks');
+    const { runTransferBlocksMigration } = require('./migrations/migrateTransferBlocks');
     const tx = db.transaction(() => {
       const { action, updated } = runTransferBlocksMigration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -2182,7 +2182,7 @@ db.prepare(`
 // ran (guarded), so reach already-seeded rows with a targeted, idempotent REPLACE — insert the gated
 // `{{#if hasReservationNumber}}` line between the recap header and "- Logement". Idempotent (skipped once
 // the token is present); a no-op when the operator rewrote the recap header (the anchor won't match).
-require('./utils/reservationNumberRecapMigration').addReservationNumberToRecaps(db);
+require('./migrations/reservationNumberRecapMigration').addReservationNumberToRecaps(db);
 
 // Backfill reservation numbers (specs/reservations/reservation-number-and-search.md §5). Existing reservations
 // predate the `reservationNumber` column, so give each one a number once — grouped by the month of
@@ -2260,7 +2260,7 @@ db.exec(`
 // ---------- SAS CUSTOM LINES KEEP THEIR QUANTITY ----------
 // specs/sas/arrival-departure-sas.md rule 29 (2026-10-27 spec review): « Taie d'oreiller » × 2 was one
 // custom row carrying the total only. Column + one-shot backfill, recorded in `migrations`.
-require('./utils/sasCustomLineQuantityMigration').ensureCustomLineQuantity(db, { skipBackfill: process.env.SKIP_MIGRATIONS === 'true' });
+require('./migrations/sasCustomLineQuantityMigration').ensureCustomLineQuantity(db, { skipBackfill: process.env.SKIP_MIGRATIONS === 'true' });
 
 // « Tarifs facturables » — repair amounts (operator-managed in Réglages). Generic priced list; rows with
 // a `repairKey` are SAS-linked + protected. Seeded with the fire-extinguisher seal
@@ -2613,7 +2613,7 @@ db.exec(`
 // The push channels of the plugins (specs/platforms/platform-settings-relay-and-review.md rule 8): their toggles
 // live in a table of their own; the `neat` column above is only read once, by the migration.
 {
-  const { applyPushChannelPrefsSchema, runPushChannelPrefsMigration } = require('./utils/pushChannelPrefsMigration');
+  const { applyPushChannelPrefsSchema, runPushChannelPrefsMigration } = require('./migrations/pushChannelPrefsMigration');
   applyPushChannelPrefsSchema(db);
   if (process.env.SKIP_MIGRATIONS !== 'true') runPushChannelPrefsMigration(db);
 }
@@ -2668,7 +2668,7 @@ for (const table of ['ical_export_ranges', 'ical_export_tombstones']) {
 // idempotent (a filter — once dropped, nothing matches), so it needs no `migrations` guard and keeps
 // covering any row restored from an old backup.
 {
-  const { repairBathLinenGhosts } = require('./utils/complementDataRepairs');
+  const { repairBathLinenGhosts } = require('./migrations/complementDataRepairs');
   const repaired = repairBathLinenGhosts(db);
   if (repaired.length > 0) {
     console.log(`[migration:bath-linen-ghost] dropped the ghost line on reservation(s) ${repaired.join(', ')}`);
@@ -2683,7 +2683,7 @@ for (const table of ['ical_export_ranges', 'ical_export_tombstones']) {
   const migrationName = 'frozen_complement_midstay_repair_v1';
   const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
   if (!ran) {
-    const { repairFrozenComplements } = require('./utils/complementDataRepairs');
+    const { repairFrozenComplements } = require('./migrations/complementDataRepairs');
     const repaired = repairFrozenComplements(db);
     db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
     if (repaired.length > 0) {
@@ -2698,7 +2698,7 @@ for (const table of ['ical_export_ranges', 'ical_export_tombstones']) {
 // instead, and listed twice. A clock-started stay keeps the baseline rule 102 laid, and a baseline that carved a line out to the departure
 // stays. Naturally idempotent (a filter), and money-safe by construction: a stay that collected any complement is excluded.
 {
-  const { clearPreArrivalBaselines } = require('./utils/complementDataRepairs');
+  const { clearPreArrivalBaselines } = require('./migrations/complementDataRepairs');
   const cleared = clearPreArrivalBaselines(db);
   if (cleared.length > 0) {
     console.log(`[migration:arrival-baseline] cleared ${cleared.length} baseline(s) pinned before any check-in`);
@@ -2718,7 +2718,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'legacy_net_solde_schedule_repair_v1';
   const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
   if (!ran) {
-    const { runLegacyNetSoldeRepair } = require('./utils/legacyNetSoldeRepair');
+    const { runLegacyNetSoldeRepair } = require('./migrations/legacyNetSoldeRepair');
     const tx = db.transaction(() => {
       const { ids, skipped } = runLegacyNetSoldeRepair(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -2742,7 +2742,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'tourist_tax_freeze_backfill_v1';
   const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
   if (!ran) {
-    const { runTouristTaxFreezeBackfill } = require('./utils/touristTaxFreezeBackfill');
+    const { runTouristTaxFreezeBackfill } = require('./migrations/touristTaxFreezeBackfill');
     const tx = db.transaction(() => {
       const result = runTouristTaxFreezeBackfill(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -2763,7 +2763,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'guest_email_sequence_v1';
   const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
   if (!ran) {
-    const { runGuestEmailSequenceMigration } = require('./utils/migrateGuestEmailSequence');
+    const { runGuestEmailSequenceMigration } = require('./migrations/migrateGuestEmailSequence');
     const tx = db.transaction(() => {
       const result = runGuestEmailSequenceMigration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -2776,7 +2776,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 
 // Idempotent (loop R2, RR2-18): a stored J-7 reminder never calls the bath session « offerte » (guest-email-sequence rule 38).
 if (process.env.SKIP_MIGRATIONS !== 'true') {
-  const rewritten = require('./utils/migrateJ7BathLine').runJ7BathLineMigration(db);
+  const rewritten = require('./migrations/migrateJ7BathLine').runJ7BathLineMigration(db);
   if (rewritten) console.log('[migration:j7-bath-line] the J-7 reminder no longer says « offerte »');
 }
 
@@ -2784,7 +2784,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'j7_stay_app_line_v1';
   if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
-    const { runJ7StayAppLineMigration } = require('./utils/migrateJ7StayAppLine');
+    const { runJ7StayAppLineMigration } = require('./migrations/migrateJ7StayAppLine');
     const rewritten = db.transaction(() => {
       const count = runJ7StayAppLineMigration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -2798,7 +2798,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'j2_arrival_time_line_v1';
   if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
-    const { runJ2ArrivalTimeLineMigration } = require('./utils/migrateJ2ArrivalTimeLine');
+    const { runJ2ArrivalTimeLineMigration } = require('./migrations/migrateJ2ArrivalTimeLine');
     const rewritten = db.transaction(() => {
       const count = runJ2ArrivalTimeLineMigration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -2812,7 +2812,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'j2_custom_arrival_time_line_v1';
   if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
-    const { runJ2CustomArrivalTimeLineMigration } = require('./utils/migrateJ2CustomArrivalTimeLine');
+    const { runJ2CustomArrivalTimeLineMigration } = require('./migrations/migrateJ2CustomArrivalTimeLine');
     const rewritten = db.transaction(() => {
       const count = runJ2CustomArrivalTimeLineMigration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -2826,7 +2826,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'j2_route_line_v1';
   if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
-    const { runJ2RouteLineMigration } = require('./utils/migrateJ2RouteLine');
+    const { runJ2RouteLineMigration } = require('./migrations/migrateJ2RouteLine');
     const rewritten = db.transaction(() => {
       const count = runJ2RouteLineMigration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -2838,7 +2838,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 
 // One-shot (specs/settings/settings-input-guards.md rule 41): the Instagram URL becomes the first social link.
 if (process.env.SKIP_MIGRATIONS !== 'true') {
-  const { migrateSocialLinks } = require('./utils/socialLinksMigration');
+  const { migrateSocialLinks } = require('./migrations/socialLinksMigration');
   const { action } = migrateSocialLinks(db);
   if (action === 'copied') console.log('[migration:social-links] Instagram URL copied to the social links');
 }
@@ -2848,7 +2848,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'property_own_article_v1';
   if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
-    const { repairPropertyOwnArticles } = require('./utils/propertyOwnArticleRepair');
+    const { repairPropertyOwnArticles } = require('./migrations/propertyOwnArticleRepair');
     const repaired = db.transaction(() => {
       const n = repairPropertyOwnArticles(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -2862,7 +2862,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 // Derived email identity, per-template automatic sending, dropped settings
 // (specs/settings/settings-rationalization.md §5). Idempotent.
 {
-  const { runSettingsRationalizationMigration } = require('./utils/settingsRationalizationMigration');
+  const { runSettingsRationalizationMigration } = require('./migrations/settingsRationalizationMigration');
   const { identityNormalised, templatesSetToManual, dropped } = runSettingsRationalizationMigration(db);
   if (identityNormalised) console.log('[migration:settings-rationalization] email identity now derived from Établissement');
   if (templatesSetToManual) console.log(`[migration:settings-rationalization] ${templatesSetToManual} email template(s) set back to « manual »`);
@@ -2875,7 +2875,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'remove_lost_items_token_v1';
   const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
   if (!ran) {
-    const { runStripLostItemsTokenMigration } = require('./utils/removeLostItemsMigration');
+    const { runStripLostItemsTokenMigration } = require('./migrations/removeLostItemsMigration');
     const updated = db.transaction(() => {
       const count = runStripLostItemsTokenMigration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -2886,7 +2886,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 }
 // Idempotent: `reservations.lostItems` was empty on every production row when it was dropped.
 try {
-  if (require('./utils/removeLostItemsMigration').dropLostItemsColumn(db)) {
+  if (require('./migrations/removeLostItemsMigration').dropLostItemsColumn(db)) {
     console.log('[migration:remove-lost-items] dropped reservations.lostItems');
   }
 } catch (err) {
@@ -2900,7 +2900,7 @@ try {
 // specs/gift-vouchers/gift-voucher-campaigns.md rule 37 — one document per activity: a database from before it holds the
 // single-document tables, rebuilt here with every row kept as the `lodging` activity.
 {
-  const termsPerActivity = require('./utils/termsPerActivityMigration');
+  const termsPerActivity = require('./migrations/termsPerActivityMigration');
   if (termsPerActivity.migrateTermsPerActivity(db)) console.log('[migration:terms-per-activity] CGV tables rebuilt, existing rows kept as the lodging activity');
   // Not in schema.sql: on an older database the baseline runs before the rebuild adds these columns.
   db.exec('CREATE INDEX IF NOT EXISTS idx_terms_acceptances_subject ON terms_acceptances (activity, subjectType, subjectRef)');
@@ -2912,7 +2912,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'terms_cgv_url_confirmation_v1';
   const ran = db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName);
   if (!ran) {
-    const { runConfirmationCgvLinkMigration } = require('./utils/migrateConfirmationCgvLink');
+    const { runConfirmationCgvLinkMigration } = require('./migrations/migrateConfirmationCgvLink');
     const tx = db.transaction(() => {
       const updated = runConfirmationCgvLinkMigration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -2927,7 +2927,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 {
   const migrationName = 'cgv_link_condition_v1';
   if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
-    const { runCgvLinkConditionMigration } = require('./utils/migrateCgvLinkCondition');
+    const { runCgvLinkConditionMigration } = require('./migrations/migrateCgvLinkCondition');
     const updated = db.transaction(() => {
       const n = runCgvLinkConditionMigration(db);
       db.prepare('INSERT INTO migrations (name) VALUES (?)').run(migrationName);
@@ -2955,7 +2955,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 // After the plugins: the migration reads whether the SAS plugin is active. On an existing database it
 // writes, once, the wording the code held before phase P; a new database starts neutral.
 {
-  const { applyProductisationSchema, runProductisationMigration } = require('./utils/productisationMigration');
+  const { applyProductisationSchema, runProductisationMigration } = require('./migrations/productisationMigration');
   applyProductisationSchema(db);
   if (process.env.SKIP_MIGRATIONS !== 'true') {
     const result = runProductisationMigration(db);
@@ -2970,7 +2970,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 
 // ---------- CHORE-FREE CHANNELS — specs/platforms/airbnb-no-checkout-chores.md rule 8 ----------
 {
-  const { applyChoreFreeChannelsSchema, runChoreFreeChannelsMigration } = require('./utils/choreFreeChannelsMigration');
+  const { applyChoreFreeChannelsSchema, runChoreFreeChannelsMigration } = require('./migrations/choreFreeChannelsMigration');
   applyChoreFreeChannelsSchema(db);
   if (process.env.SKIP_MIGRATIONS !== 'true') runChoreFreeChannelsMigration(db);
   require('./utils/platformNameFormat').refreshChoreFreeChannels(db);
@@ -2978,7 +2978,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 
 // ---------- GUEST-CONTACT CHANNELS — specs/platforms/platform-settings-relay-and-review.md rules 1-6 ----------
 {
-  const { applyPlatformGuestContactSchema, runPlatformGuestContactMigration } = require('./utils/platformGuestContactMigration');
+  const { applyPlatformGuestContactSchema, runPlatformGuestContactMigration } = require('./migrations/platformGuestContactMigration');
   applyPlatformGuestContactSchema(db);
   if (process.env.SKIP_MIGRATIONS !== 'true') runPlatformGuestContactMigration(db);
   require('./utils/platformNameFormat').refreshGuestContactChannels(db);
@@ -3150,12 +3150,12 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 
 // ---------- OPEN ORPHAN PAYMENT LINKS WITHDRAWN (specs/payments/payment-link-lifecycle.md rule 5) ----------
 if (process.env.SKIP_MIGRATIONS !== 'true') {
-  require('./utils/orphanPaymentLinksMigration').runOrphanPaymentLinksMigration(db);
+  require('./migrations/orphanPaymentLinksMigration').runOrphanPaymentLinksMigration(db);
 }
 
 // ---------- OPEN LINKS GET 36 H FROM THE INSTALL (specs/payments/payment-link-lifecycle.md rule 34) ----------
 if (process.env.SKIP_MIGRATIONS !== 'true') {
-  require('./utils/paymentLinkValidityBackfill').runPaymentLinkValidityBackfill(db);
+  require('./migrations/paymentLinkValidityBackfill').runPaymentLinkValidityBackfill(db);
 }
 
 // ---------- DATES TAKEN (specs/payments/payment-link-lifecycle.md rules 10, 43) ----------
@@ -3175,19 +3175,19 @@ db.exec(`
   )
 `);
 // Review of #912 (m1) — a table created before `sending` existed is rebuilt once with it.
-require('./utils/datesTakenUpgradeMigration').widenNoticeStatuses(db);
+require('./migrations/datesTakenUpgradeMigration').widenNoticeStatuses(db);
 if (process.env.SKIP_MIGRATIONS !== 'true') {
-  require('./utils/datesTakenUpgradeMigration').runDatesTakenUpgradeMigration(db);
+  require('./migrations/datesTakenUpgradeMigration').runDatesTakenUpgradeMigration(db);
   // Rule 64 — the guest notice never follows a withdrawal older than this version.
-  require('./utils/datesTakenUpgradeMigration').runDatesTakenNoticeBacklog(db);
+  require('./migrations/datesTakenUpgradeMigration').runDatesTakenNoticeBacklog(db);
 }
 
 // ---------- REQUEST E-MAILS STATE THE LINK'S END (specs/payments/payment-link-lifecycle.md rule 36) ----------
 // Untouched default templates only; an edited side keeps its text.
 if (process.env.SKIP_MIGRATIONS !== 'true') {
-  require('./utils/migrateValidUntilSentence').runValidUntilSentenceMigration(db);
+  require('./migrations/migrateValidUntilSentence').runValidUntilSentenceMigration(db);
   // Rule 59 — then in a block a rolled-back release drops whole (never « valable jusqu'au . »).
-  require('./utils/migrateValidUntilSentence').runValidUntilBlockMigration(db);
+  require('./migrations/migrateValidUntilSentence').runValidUntilBlockMigration(db);
 }
 
 // ---------- CLIENT HISTORY (specs/resources/outside-booking-client-record.md rule 17) ----------
@@ -3215,7 +3215,7 @@ db.exec(`
 // the « Suppression iCal approuvée » row first — must survive the delete. Table rebuild, every row kept.
 {
   const migrationName = 'reservation_history_outlives_reservation_v1';
-  const { keepHistoryBeyondReservation } = require('./utils/reservationHistoryKeepMigration');
+  const { keepHistoryBeyondReservation } = require('./migrations/reservationHistoryKeepMigration');
   const copied = keepHistoryBeyondReservation(db);
   if (copied !== null) console.log(`[history] ${copied} ligne(s) d'historique conservée(s) au-delà de la suppression du séjour.`);
   db.prepare('INSERT OR IGNORE INTO migrations (name) VALUES (?)').run(migrationName);
@@ -3225,14 +3225,14 @@ db.exec(`
 // (specs/options/options-resources-ux.md rule 28). Table rebuild, every row and value kept as stored.
 {
   const migrationName = 'resource_property_price_nullable_v1';
-  const { makeResourcePriceNullable } = require('./utils/resourcePriceNullableMigration');
+  const { makeResourcePriceNullable } = require('./migrations/resourcePriceNullableMigration');
   const copied = makeResourcePriceNullable(db);
   if (copied !== null) console.log(`[resources] property_resource_prices.price accepte NULL — ${copied} ligne(s) conservée(s) telles quelles.`);
   db.prepare('INSERT OR IGNORE INTO migrations (name) VALUES (?)').run(migrationName);
 }
 
 // ---------- VAT REGIME PERIODS (specs/accounting/vat-optional-mode.md rule 22) ----------
-require('./utils/vatRegimeMigration').runVatRegimeMigration(db);
+require('./migrations/vatRegimeMigration').runVatRegimeMigration(db);
 
 // ---------- PRICING LINES (specs/pricing/pricing-components.md rules 74-79, PR B) ----------
 // Line ids, the sale columns of the lines, the refund columns and tables, the allocations: additions and backfills from stored
@@ -3241,9 +3241,9 @@ require('./utils/pricingLinesMigration').runPricingLinesMigration(db);
 // PR C: the outside-sale tables, the payment link and e-mail log targets, the true lines (and the schema floor), see pricingSalesMigration.js.
 // T10 (the true lines) waits while this release is the target of an update its helper has not verified (self-update rule 31): a rollback then
 // lands on a database the previous release runs; `index.js` runs it once the helper wrote `done`.
-require('./utils/pricingSalesMigration').runPricingSalesMigration(db, { deferTrueLines: require('./utils/updateVerification').thisReleaseAwaitsVerification() });
+require('./migrations/pricingSalesMigration').runPricingSalesMigration(db, { deferTrueLines: require('./utils/updateVerification').thisReleaseAwaitsVerification() });
 // PR C (rule 8): the extra guests and the tax a sale reads as stored; their backfill needs the models and runs from `index.js`.
-require('./utils/pricingStoredFiguresMigration').runPricingStoredFiguresMigration(db);
+require('./migrations/pricingStoredFiguresMigration').runPricingStoredFiguresMigration(db);
 
 // specs/emails/outside-stay-email-log.md §5 — what an e-mail of no stay says about itself (its kind, label, key, owner, client, place and fiche).
 // Additive and idempotent; existing rows keep NULL and behave as before.
@@ -3295,7 +3295,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'cancellation_notice_kept_sum_v1';
   if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
-    const { runCancellationNoticeKeptSumMigration } = require('./utils/migrateCancellationNoticeKeptSum');
+    const { runCancellationNoticeKeptSumMigration } = require('./migrations/migrateCancellationNoticeKeptSum');
     const updated = db.transaction(() => {
       const count = runCancellationNoticeKeptSumMigration(db);
       db.prepare('INSERT OR IGNORE INTO migrations (name) VALUES (?)').run(migrationName);
@@ -3309,7 +3309,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'cancellation_notice_neutral_opening_v1';
   if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
-    const { runCancellationNoticeNeutralOpeningMigration } = require('./utils/migrateCancellationNoticeNeutralOpening');
+    const { runCancellationNoticeNeutralOpeningMigration } = require('./migrations/migrateCancellationNoticeNeutralOpening');
     const updated = db.transaction(() => {
       const count = runCancellationNoticeNeutralOpeningMigration(db);
       db.prepare('INSERT OR IGNORE INTO migrations (name) VALUES (?)').run(migrationName);
@@ -3324,7 +3324,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'session_confirmation_warm_text_v1';
   if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
-    const { runSessionConfirmationWarmTextMigration } = require('./utils/migrateSessionConfirmationWarmText');
+    const { runSessionConfirmationWarmTextMigration } = require('./migrations/migrateSessionConfirmationWarmText');
     const updated = db.transaction(() => {
       const count = runSessionConfirmationWarmTextMigration(db);
       db.prepare('INSERT OR IGNORE INTO migrations (name) VALUES (?)').run(migrationName);
@@ -3338,7 +3338,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'session_app_link_v1';
   if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
-    const { runSessionAppLinkMigration } = require('./utils/migrateSessionAppLink');
+    const { runSessionAppLinkMigration } = require('./migrations/migrateSessionAppLink');
     const updated = db.transaction(() => {
       const count = runSessionAppLinkMigration(db);
       db.prepare('INSERT OR IGNORE INTO migrations (name) VALUES (?)').run(migrationName);
@@ -3352,7 +3352,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'session_paid_line_v1';
   if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
-    const { runSessionPaidLineMigration } = require('./utils/migrateSessionPaidLine');
+    const { runSessionPaidLineMigration } = require('./migrations/migrateSessionPaidLine');
     const updated = db.transaction(() => {
       const count = runSessionPaidLineMigration(db);
       db.prepare('INSERT OR IGNORE INTO migrations (name) VALUES (?)').run(migrationName);
@@ -3366,7 +3366,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   const migrationName = 'balance_received_amount_v1';
   if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(migrationName)) {
-    const { runBalanceReceivedAmountMigration } = require('./utils/migrateBalanceReceivedAmount');
+    const { runBalanceReceivedAmountMigration } = require('./migrations/migrateBalanceReceivedAmount');
     const updated = db.transaction(() => {
       const count = runBalanceReceivedAmountMigration(db);
       db.prepare('INSERT OR IGNORE INTO migrations (name) VALUES (?)').run(migrationName);

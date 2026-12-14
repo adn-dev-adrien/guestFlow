@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { runPlatformNamesNormalization } = require('../utils/normalizePlatformNamesMigration');
+const { runPlatformNamesNormalization } = require('../migrations/normalizePlatformNamesMigration');
 
 // specs/platforms/normalize-platform-names.md §3.3 + §7.1.
 // Drives the one-shot migration through a plain :memory: SQLite fixture, mirroring the

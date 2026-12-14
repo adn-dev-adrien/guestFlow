@@ -18,7 +18,7 @@ const { buildController: buildTemplatesController } = require('../controllers/em
 const { buildModel: buildLogModel } = require('../models/emailLogModel');
 const { buildModel: buildQueueModel } = require('../models/emailManualQueueModel');
 const { buildModel: buildTemplatesModel } = require('../models/emailTemplatesModel');
-const { migrateInstallmentsSchema } = require('../utils/installmentsMigration');
+const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
 const { createHarness, call, TODAY } = require('./directInstallmentsFixtures');
 
 function fakeProvider() {

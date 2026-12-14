@@ -4,7 +4,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const { runJ2CustomArrivalTimeLineMigration } = require('../utils/migrateJ2CustomArrivalTimeLine');
+const { runJ2CustomArrivalTimeLineMigration } = require('../migrations/migrateJ2CustomArrivalTimeLine');
 const { renderTemplate } = require('../utils/emailTemplateRenderer');
 
 const FR_LINE = '- Pouvez-vous nous dire vers quelle heure vous pensez arriver ? Un simple mot en réponse à ce mail, et nous serons là pour vous recevoir.';

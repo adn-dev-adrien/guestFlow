@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay, addLink } = require('./datesTakenFixture');
-const { runDatesTakenNoticeBacklog, BACKLOG_MIGRATION_NAME } = require('../utils/datesTakenUpgradeMigration');
+const { runDatesTakenNoticeBacklog, BACKLOG_MIGRATION_NAME } = require('../migrations/datesTakenUpgradeMigration');
 const { buildDatesTakenNotice } = require('../utils/datesTakenNotice');
 
 const quiet = { log: () => {}, warn: () => {} };
@@ -42,7 +42,7 @@ test('rule 64 — withdrawn before this version: seeded once, never mailed; an e
 
 test('rule 64 (review of #912, m1) — a table created before `sending` is rebuilt once with it, rows and ids kept', () => {
   const Database = require('better-sqlite3');
-  const { widenNoticeStatuses } = require('../utils/datesTakenUpgradeMigration');
+  const { widenNoticeStatuses } = require('../migrations/datesTakenUpgradeMigration');
   const old = new Database(':memory:');
   old.exec(`CREATE TABLE dates_taken_notices (
     id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL UNIQUE, takenByReservationId INTEGER, emailLogId INTEGER,

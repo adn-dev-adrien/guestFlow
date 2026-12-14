@@ -92,7 +92,7 @@ test('rule 5 — the platform-colour listing carries textColors, custom override
 });
 
 test('rule 27 — the boot backfill does not freeze the old palette as custom colours; a real custom colour is kept', () => {
-  const { backfillPlatformColors } = require('../utils/platformColorBackfill');
+  const { backfillPlatformColors } = require('../migrations/platformColorBackfill');
   const Database = require('better-sqlite3');
   const fs = require('fs');
   const path = require('path');

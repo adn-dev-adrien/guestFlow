@@ -11,8 +11,8 @@ const { __test: { paymentMarkRefusal } } = require('../controllers/reservationsC
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
 const prepaidReceipts = require('../utils/prepaidReceipts');
-const { migratePaymentSettlementsSchema } = require('../utils/paymentSettlementsMigration');
-const { migrateInstallmentsSchema } = require('../utils/installmentsMigration');
+const { migratePaymentSettlementsSchema } = require('../migrations/paymentSettlementsMigration');
+const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
 const { todayIso } = require('../utils/localDate');
 
 const TODAY = todayIso();

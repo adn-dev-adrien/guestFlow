@@ -21,7 +21,7 @@ const DEFAULT_TEMPLATES = CURRENT_TEMPLATES.map((t) => (PRE_TRANSFER_BODIES[t.st
 const {
   runValidUntilSentenceMigration, runValidUntilBlockMigration, withoutValidUntilSentence, withValidUntilSentence,
   rollbackSafeValidUntil, MIGRATION_NAME_V2, MIGRATED_V1,
-} = require('../utils/migrateValidUntilSentence');
+} = require('../migrations/migrateValidUntilSentence');
 const { draftTemplateFor } = require('../utils/paymentRequestDraft');
 
 const LINK_KEYS = ['deposit_request', 'balance_request', 'full_request', 'installment_request', 'deposit_reminder'];

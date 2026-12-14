@@ -22,7 +22,7 @@ function stayDb({ deposit }) {
   const db = new Database(':memory:');
   db.exec(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8'));
   require('../utils/pricingLinesMigration').runPricingLinesMigration(db);
-  require('../utils/installmentsMigration').migrateInstallmentsSchema(db);
+  require('../migrations/installmentsMigration').migrateInstallmentsSchema(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'G')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'A', 'B')").run();
   db.prepare("INSERT INTO options (id, title, price, priceType) VALUES (1, 'Dîner', 200, 'fixed')").run();

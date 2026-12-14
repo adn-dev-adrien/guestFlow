@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const { DEFAULT_TEMPLATES, sessionConfirmationBody } = require('../utils/defaultEmailTemplatesRegistry');
 const { renderTemplate } = require('../utils/emailTemplateRenderer');
-const { runSessionAppLinkMigration, PREVIOUS_BODIES } = require('../utils/migrateSessionAppLink');
+const { runSessionAppLinkMigration, PREVIOUS_BODIES } = require('../migrations/migrateSessionAppLink');
 const { VARIABLES, FLAGS } = require('../utils/templateTokens');
 
 const KEYS = ['session_booking_confirmation', 'voucher_use_confirmation'];

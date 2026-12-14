@@ -16,7 +16,7 @@ const eurosText = (cents) => `${(Number(cents || 0) / 100).toFixed(2).replace('.
 
 function runDatesTakenUpgradeMigration(database, { now = new Date(), logger = console } = {}) {
   if (database.prepare('SELECT 1 FROM migrations WHERE name = ?').get(MIGRATION_NAME)) return { ran: false, withdrawn: [], seeded: 0 };
-  const { withdrawLinksOverlapping } = require('./paymentLinkLifecycle');
+  const { withdrawLinksOverlapping } = require('../utils/paymentLinkLifecycle');
   const seed = database.prepare(`
     INSERT INTO dates_taken_notices (reservationId, takenByReservationId, noticeStatus, noticeReason, createdAt)
     VALUES (?, ?, 'not-sent', 'upgrade', ?)
@@ -44,7 +44,7 @@ const BACKLOG_MIGRATION_NAME = 'dates_taken_notice_backlog_v1';
 
 function runDatesTakenNoticeBacklog(database, { now = new Date(), logger = console } = {}) {
   if (database.prepare('SELECT 1 FROM migrations WHERE name = ?').get(BACKLOG_MIGRATION_NAME)) return { ran: false, seeded: 0 };
-  const { takenByOf } = require('./datesTaken');
+  const { takenByOf } = require('../utils/datesTaken');
   const stays = database.prepare(`
     SELECT DISTINCT COALESCE(r.convertedReservationId, r.id) AS stayId
       FROM payment_links l JOIN reservations r ON r.id = l.reservationId

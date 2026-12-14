@@ -6,7 +6,7 @@
 
 const {
   SOLIO_TEXTS, HOUSE_WITH_FILTER_COFFEE, solioMentionsFor, confirmationOrderFor,
-} = require('../utils/productisationMigration');
+} = require('../migrations/productisationMigration');
 
 /**
  * @param {object} facts  stay facts as `loadStayFacts` returns them (optionMeta + available).

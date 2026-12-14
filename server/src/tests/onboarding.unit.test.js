@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { freshDb } = require('./guestEmailSequenceFixtures');
-const { applyProductisationSchema } = require('../utils/productisationMigration');
+const { applyProductisationSchema } = require('../migrations/productisationMigration');
 const { buildController } = require('../controllers/onboardingController');
 const authController = require('../controllers/authController');
 const { skipWithout } = require('../plugins/sdk/testing');

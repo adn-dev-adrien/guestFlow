@@ -9,7 +9,7 @@ const Database = require('better-sqlite3');
 const { buildContext } = require('../utils/emailContextBuilder');
 const { renderTemplate } = require('../utils/emailTemplateRenderer');
 const { loadTermsVersion } = require('../utils/reservationEmailGraph');
-const { runConfirmationCgvLinkMigration, insertCgvParagraph } = require('../utils/migrateConfirmationCgvLink');
+const { runConfirmationCgvLinkMigration, insertCgvParagraph } = require('../migrations/migrateConfirmationCgvLink');
 const { CONFIRMATION_BODY, CGV_SENTENCE_FR } = require('../utils/guestEmailSequenceTemplates');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');

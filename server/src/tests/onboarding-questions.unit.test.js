@@ -7,7 +7,7 @@ const { skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 
 const { freshDb } = require('./guestEmailSequenceFixtures');
-const { applyProductisationSchema } = require('../utils/productisationMigration');
+const { applyProductisationSchema } = require('../migrations/productisationMigration');
 const { buildController } = require('../controllers/onboardingController');
 const { ONBOARDING_QUESTIONS } = require('../constants/onboardingQuestions');
 const { PLUGIN_IDS } = require('../constants/plugins');

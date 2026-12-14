@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, fakeRes } = require('./accountSecurityFixture');
-const { applyPushChannelPrefsSchema } = require('../utils/pushChannelPrefsMigration');
+const { applyPushChannelPrefsSchema } = require('../migrations/pushChannelPrefsMigration');
 const pushModelModule = require('../models/pushSubscriptionsModel');
 const pushControllerModule = require('../controllers/pushController');
 

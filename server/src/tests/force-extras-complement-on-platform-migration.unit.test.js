@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { runForceExtrasComplementOnPlatform } = require('../utils/forceExtrasComplementOnPlatformMigration');
+const { runForceExtrasComplementOnPlatform } = require('../migrations/forceExtrasComplementOnPlatformMigration');
 
 // specs/sas/force-extras-complement-on-platform.md §3 rule 6 + §7.1.
 // Plain :memory: fixture with the 4 tables the migration touches.

@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { runSasUpsellOptionMigration } = require('../utils/sasUpsellOptionMigration');
+const { runSasUpsellOptionMigration } = require('../migrations/sasUpsellOptionMigration');
 
 function freshDb() {
   const db = new Database(':memory:');

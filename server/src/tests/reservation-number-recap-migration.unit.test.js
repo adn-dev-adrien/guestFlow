@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const { addReservationNumberToRecaps } = require('../utils/reservationNumberRecapMigration');
+const { addReservationNumberToRecaps } = require('../migrations/reservationNumberRecapMigration');
 
 function templates() {
   const db = new Database(':memory:');

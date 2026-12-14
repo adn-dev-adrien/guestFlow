@@ -11,7 +11,7 @@ const Database = require('better-sqlite3');
 const db = require('../database');
 const model = require('../models/reservationsModel');
 const bookingLinesModel = require('../models/bookingLinesModel');
-const { ensureCustomLineQuantity } = require('../utils/sasCustomLineQuantityMigration');
+const { ensureCustomLineQuantity } = require('../migrations/sasCustomLineQuantityMigration');
 
 db.prepare("INSERT INTO properties (id, name, maxGuests) VALUES (1, 'Gîte fictif', 6)").run();
 db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Alex', 'Exemple')").run();

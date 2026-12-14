@@ -12,7 +12,7 @@ const db = require('../database');
 const extraSale = require('../utils/extraSale');
 const {
   runPricingStoredFiguresMigration, backfillSaleFigures, backfillSaleFiguresOnce, BACKFILL_MARKER,
-} = require('../utils/pricingStoredFiguresMigration');
+} = require('../migrations/pricingStoredFiguresMigration');
 const { storedSaleFiguresOfRow } = require('../utils/pricing/storedSaleFigures');
 const { todayIso } = require('../utils/localDate');
 const { addDaysToIsoDate } = require('../utils/devisHelpers');

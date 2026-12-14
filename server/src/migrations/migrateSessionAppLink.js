@@ -4,7 +4,7 @@
  * (the variable `{{sessionAppUrl}}` stays available to add by hand).
  */
 
-const { DEFAULT_TEMPLATES, sessionConfirmationBody } = require('./defaultEmailTemplatesRegistry');
+const { DEFAULT_TEMPLATES, sessionConfirmationBody } = require('../utils/defaultEmailTemplatesRegistry');
 
 const PREVIOUS_BODIES = Object.freeze({
   session_booking_confirmation: { body: sessionConfirmationBody({ en: false, voucher: false, app: false, paidLine: false }), bodyEn: sessionConfirmationBody({ en: true, voucher: false, app: false, paidLine: false }) },

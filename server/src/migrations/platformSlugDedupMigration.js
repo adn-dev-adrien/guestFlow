@@ -21,8 +21,8 @@
  * Caller wraps it in `db.transaction()`. Returns `{ mergedCount, renamedCount, normalisedRefs }`.
  */
 
-const { formatPlatformName } = require('./platformNameFormat');
-const { DEFAULT_PAYOUT_DUE_DAYS } = require('./platformPayout');
+const { formatPlatformName } = require('../utils/platformNameFormat');
+const { DEFAULT_PAYOUT_DUE_DAYS } = require('../utils/platformPayout');
 
 const OPTIONAL_COLS = [
   'commissionAccountNumber', 'hasVatOnCommission', 'commissionPercent',

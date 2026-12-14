@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { runBackfillPropertyDefaultOptionsMigration } = require('../utils/backfillPropertyDefaultOptionsMigration');
+const { runBackfillPropertyDefaultOptionsMigration } = require('../migrations/backfillPropertyDefaultOptionsMigration');
 
 function freshDb() {
   const db = new Database(':memory:');

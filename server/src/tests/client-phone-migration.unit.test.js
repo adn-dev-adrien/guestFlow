@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { migrateClientPhonesToSingle } = require('../utils/clientPhoneMigration');
+const { migrateClientPhonesToSingle } = require('../migrations/clientPhoneMigration');
 
 // Legacy schema: clients still have the multi-number `phoneNumbers` JSON column.
 const LEGACY_DDL = `

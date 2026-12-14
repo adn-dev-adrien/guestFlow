@@ -34,7 +34,7 @@ const { DEFAULT_TEMPLATES: CURRENT_TEMPLATES, PRE_TRANSFER_BODIES, VALID_UNTIL_S
 const DEFAULT_TEMPLATES = CURRENT_TEMPLATES.map((t) => (PRE_TRANSFER_BODIES[t.stableKey]
   ? { ...t, body: PRE_TRANSFER_BODIES[t.stableKey].fr, bodyEn: PRE_TRANSFER_BODIES[t.stableKey].en }
   : t));
-const { runValidUntilSentenceMigration, runValidUntilBlockMigration, MIGRATION_NAME, withoutValidUntilSentence, withValidUntilSentence, rollbackSafeValidUntil, SHIPPED, MIGRATED_V1 } = require('../utils/migrateValidUntilSentence');
+const { runValidUntilSentenceMigration, runValidUntilBlockMigration, MIGRATION_NAME, withoutValidUntilSentence, withValidUntilSentence, rollbackSafeValidUntil, SHIPPED, MIGRATED_V1 } = require('../migrations/migrateValidUntilSentence');
 const crypto = require('crypto');
 const { draftTemplateFor } = require('../utils/paymentRequestDraft');
 const { sendPaymentRequest, sendInstallmentRequest } = require('../utils/paymentRequestService');

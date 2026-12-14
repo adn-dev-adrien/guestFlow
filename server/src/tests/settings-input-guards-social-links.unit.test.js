@@ -19,7 +19,7 @@ const { shapeResponse } = require('../utils/settingsResponse');
 const {
   SOCIAL_NETWORKS, validateSocialLinks, instagramUrlOf, mergeLegacyInstagram, renderSocialLinks, publicNetworks,
 } = require('../utils/socialLinks');
-const { migrateSocialLinks } = require('../utils/socialLinksMigration');
+const { migrateSocialLinks } = require('../migrations/socialLinksMigration');
 const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
 const { MAIL } = require('../utils/guestEmailSequence');
 const { buildContext } = require('../utils/emailContextBuilder');

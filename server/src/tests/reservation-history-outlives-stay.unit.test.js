@@ -12,7 +12,7 @@ const Database = require('better-sqlite3');
 process.env.DB_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gf-history-outlives-')), 'g.db');
 const db = require('../database');
 const icalCancellationModel = require('../models/icalCancellationModel');
-const { keepHistoryBeyondReservation, historyCascadesWithReservation } = require('../utils/reservationHistoryKeepMigration');
+const { keepHistoryBeyondReservation, historyCascadesWithReservation } = require('../migrations/reservationHistoryKeepMigration');
 
 test('the booted schema keeps no foreign key from reservation_history to reservations', () => {
   assert.equal(historyCascadesWithReservation(db), false);

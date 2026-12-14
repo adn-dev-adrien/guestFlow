@@ -7,7 +7,7 @@
  *   repairPropertyOwnArticles(db) → number of properties corrected
  */
 
-const propertyArticle = require('./propertyArticle');
+const propertyArticle = require('../utils/propertyArticle');
 
 function repairPropertyOwnArticles(db) {
   const rows = db.prepare('SELECT id, name, nameArticle, nameArticleConfirmed FROM properties').all();

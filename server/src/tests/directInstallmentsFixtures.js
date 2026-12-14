@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const { migrateInstallmentsSchema } = require('../utils/installmentsMigration');
+const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
 const { registerDirectChannelSql } = require('../utils/platformNameFormat');
 const { buildModel: buildInstallmentsModel } = require('../models/installmentsModel');
 const { buildModel: buildLinksModel } = require('../models/paymentLinksModel');

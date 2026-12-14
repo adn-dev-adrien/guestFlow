@@ -17,7 +17,7 @@
  * @returns {{migrated: object[], skipped: object[]}}
  */
 
-const { partyOf, nightsOf } = require('./typedCounts');
+const { partyOf, nightsOf } = require('../utils/typedCounts');
 
 function runServedPersonsOptionMigration(db, { dryRun = false } = {}) {
   const columns = db.prepare('PRAGMA table_info(reservation_options)').all().map((c) => c.name);

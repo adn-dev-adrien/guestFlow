@@ -14,7 +14,7 @@
  * Pure: no DB, no clock.
  */
 
-const { roundMoneyOrZero: round2 } = require('./pricing/money');
+const { roundMoneyOrZero: round2 } = require('../utils/pricing/money');
 
 /**
  * @param {object} params

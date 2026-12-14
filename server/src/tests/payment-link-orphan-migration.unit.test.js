@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const { runOrphanPaymentLinksMigration, MIGRATION_NAME } = require('../utils/orphanPaymentLinksMigration');
+const { runOrphanPaymentLinksMigration, MIGRATION_NAME } = require('../migrations/orphanPaymentLinksMigration');
 
 const NOW = new Date('2026-10-30T10:00:00Z');
 

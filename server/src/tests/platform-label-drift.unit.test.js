@@ -11,7 +11,7 @@ const Database = require('better-sqlite3');
 const db = require('../database');
 const platformsModel = require('../models/platformsModel');
 const icalModel = require('../models/propertyIcalModel');
-const { runPlatformSlugDedup } = require('../utils/platformSlugDedupMigration');
+const { runPlatformSlugDedup } = require('../migrations/platformSlugDedupMigration');
 
 const propertyId = Number(db.prepare("INSERT INTO properties (name, maxGuests) VALUES ('Gîte', 8)").run().lastInsertRowid);
 

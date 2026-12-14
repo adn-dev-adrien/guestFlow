@@ -181,7 +181,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 // Self-update rule 31, pricing-components rule 85 (end review R1-2) — the true lines (T10) wait until the update helper has verified this
 // release: until then a rollback lands on a database the previous release runs unchanged. Checked now, then every 3 s until it ran.
 if (process.env.SKIP_MIGRATIONS !== 'true') {
-  const { runTrueLinesWhenVerified } = require('./utils/pricingSalesMigration');
+  const { runTrueLinesWhenVerified } = require('./migrations/pricingSalesMigration');
   const settleTrueLines = () => {
     try {
       const outcome = runTrueLinesWhenVerified(db);
@@ -202,7 +202,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 // Rule 36 — once the guest app's table exists: the order each line came from, where a line names exactly one.
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   try {
-    const orderRefs = require('./utils/pricingSalesMigration').backfillOrderRefsOnce(db);
+    const orderRefs = require('./migrations/pricingSalesMigration').backfillOrderRefsOnce(db);
     if (orderRefs > 0) console.log(`[migration:order-refs] ${orderRefs} line(s) linked to their order`);
   } catch (err) {
     logErrorMarker(`Order refs backfill failed: ${err.message}`);
@@ -215,7 +215,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   try {
     const name = 'platform_host_statement_brut_v1';
     if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(name)) {
-      const { runHostStatementBrutMigration, reversedTaxOfStoredStay, frozenAtZeroOfStoredStay } = require('./utils/hostStatementBrutMigration');
+      const { runHostStatementBrutMigration, reversedTaxOfStoredStay, frozenAtZeroOfStoredStay } = require('./migrations/hostStatementBrutMigration');
       const migrated = db.transaction(() => {
         const { migrated: ids } = runHostStatementBrutMigration(db, { reversedTaxOf: reversedTaxOfStoredStay(db), frozenAtZero: frozenAtZeroOfStoredStay(db) });
         db.prepare('INSERT INTO migrations (name) VALUES (?)').run(name);
@@ -223,7 +223,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
       })();
       console.log(`[migration:platform-host-statement] re-based the brut of ${migrated.length} platform stay(s) on the host amount`);
       // Their stored sale figures were computed on the old brut: written again, so that a sale on them reads them as stored.
-      const { backfillSaleFigures } = require('./utils/pricingStoredFiguresMigration');
+      const { backfillSaleFigures } = require('./migrations/pricingStoredFiguresMigration');
       if (migrated.length > 0) backfillSaleFigures(db, { force: true, ids: migrated });
     }
   } catch (err) {
@@ -236,7 +236,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 // Rule 8 — once, after the controller can load: the extra guests and the tax each live stay's sale reads as stored.
 if (process.env.SKIP_MIGRATIONS !== 'true') {
   try {
-    const { written, refused } = require('./utils/pricingStoredFiguresMigration').backfillSaleFiguresOnce(db);
+    const { written, refused } = require('./migrations/pricingStoredFiguresMigration').backfillSaleFiguresOnce(db);
     if (written.length > 0 || refused.length > 0) {
       console.log(`[migration:stored-sale-figures] ${written.length} stay(s) recorded; ${refused.length} left to the units (${refused.join(', ') || 'none'})`);
     }
@@ -261,7 +261,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
   try {
     const name = 'solde_tax_recapture_v1';
     if (!db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(name)) {
-      const { runSoldeTaxRecaptureMigration } = require('./utils/soldeTaxRecaptureMigration');
+      const { runSoldeTaxRecaptureMigration } = require('./migrations/soldeTaxRecaptureMigration');
       const migrated = db.transaction(() => {
         const { migrated: ids } = runSoldeTaxRecaptureMigration(db);
         db.prepare('INSERT INTO migrations (name) VALUES (?)').run(name);

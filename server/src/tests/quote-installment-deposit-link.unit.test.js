@@ -15,7 +15,7 @@ const { ensureInstallmentDepositLink } = require('../utils/paymentRequestService
 const { installmentDepositOf, installmentDepositComponents } = require('../utils/quoteInstallmentDeposit');
 const { processPaidLink } = require('../utils/paymentPollRunner');
 const { contextExtras } = require('../utils/siteQuoteMail');
-const { allowInstallmentDepositLinks } = require('../utils/devisPaymentsMigration');
+const { allowInstallmentDepositLinks } = require('../migrations/devisPaymentsMigration');
 
 const { db, inDays } = f;
 f.seed();

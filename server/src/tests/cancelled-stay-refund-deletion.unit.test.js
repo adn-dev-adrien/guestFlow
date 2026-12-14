@@ -13,7 +13,7 @@ const path = require('node:path');
 const Database = require('better-sqlite3');
 
 const { cancelReservation } = require('../utils/cancelReservation');
-const { migrateInstallmentsSchema } = require('../utils/installmentsMigration');
+const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
 const { localIsoDate } = require('../utils/localDate');
 const { buildLedger } = require('../utils/reservationLedger');
 const { refundDeletionRefusal } = require('../utils/refunds');

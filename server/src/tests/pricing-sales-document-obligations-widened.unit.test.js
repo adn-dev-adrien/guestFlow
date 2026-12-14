@@ -4,7 +4,7 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const { runPricingSalesMigration } = require('../utils/pricingSalesMigration');
+const { runPricingSalesMigration } = require('../migrations/pricingSalesMigration');
 
 test('B-1 migration — the old CHECK is widened, the rows stay, a `lineLowered` row is accepted', () => {
   const db = new Database(':memory:');

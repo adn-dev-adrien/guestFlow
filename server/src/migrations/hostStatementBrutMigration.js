@@ -11,9 +11,9 @@
  *   - `platformOptionsAmount` stays NULL (no check on history).
  * Fees inside a historical brut stay: no retroactivity.
  */
-const { isNamedChannel } = require('./saleChannel');
-const { roundMoney } = require('./pricing/money');
-const { touristTaxModeOf } = require('./platformTaxMode');
+const { isNamedChannel } = require('../utils/saleChannel');
+const { roundMoney } = require('../utils/pricing/money');
+const { touristTaxModeOf } = require('../utils/platformTaxMode');
 
 function runHostStatementBrutMigration(db, { reversedTaxOf, frozenAtZero = () => false }) {
   const rows = db.prepare(`
@@ -45,14 +45,14 @@ function runHostStatementBrutMigration(db, { reversedTaxOf, frozenAtZero = () =>
 
 /** The engine's reversed tax of a stored stay: replays it through the tax slice, frozen tax included. Required lazily — the engine opens the database. */
 function reversedTaxOfStoredStay(db) {
-  const { touristTaxFigureOfStoredReservation } = require('./storedReservationQuote');
+  const { touristTaxFigureOfStoredReservation } = require('../utils/storedReservationQuote');
   // The box is blanked: the old engine ignored it in reversed mode, and the tax base now reads it (a percentage tax would move).
   return (row) => (touristTaxFigureOfStoredReservation(db, { ...row, platformTouristTaxAmount: null }) || {}).reversedTouristTaxInBrut || 0;
 }
 
 /** A stay whose tax is frozen at 0 (priced while its platform kept the tax). Required lazily — it reads the schedule. */
 function frozenAtZeroOfStoredStay(db) {
-  const { isTouristTaxFrozen } = require('./touristTaxFreeze');
+  const { isTouristTaxFrozen } = require('../utils/touristTaxFreeze');
   return (row) => isTouristTaxFrozen(db, row) && roundMoney(Number(row.touristTaxTotal || 0)) === 0;
 }
 

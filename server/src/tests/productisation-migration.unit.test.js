@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { freshDb, seedProperty, seedReservation, seedClient } = require('./guestEmailSequenceFixtures');
-const { applyProductisationSchema, runProductisationMigration, SOLIO_TEXTS } = require('../utils/productisationMigration');
+const { applyProductisationSchema, runProductisationMigration, SOLIO_TEXTS } = require('../migrations/productisationMigration');
 const { ensurePluginsTable, ensurePluginSettingsTable } = require('../utils/pluginsSchema');
 
 function base() {

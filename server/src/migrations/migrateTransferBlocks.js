@@ -6,7 +6,7 @@
  * edited keeps their words (they can add the block with the chips). French and English sides are judged apart. Idempotent: a rewritten row no
  * longer matches the old copy.
  */
-const { DEFAULT_TEMPLATES, PRE_TRANSFER_BODIES } = require('./defaultEmailTemplatesRegistry');
+const { DEFAULT_TEMPLATES, PRE_TRANSFER_BODIES } = require('../utils/defaultEmailTemplatesRegistry');
 
 function runTransferBlocksMigration(db) {
   let cols;

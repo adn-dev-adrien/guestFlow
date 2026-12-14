@@ -8,8 +8,8 @@
  * Returns the number of fields updated.
  */
 
-const { structureError } = require('./emailTemplateRenderer');
-const { namesUsedOutside } = require('./templateTokens');
+const { structureError } = require('../utils/emailTemplateRenderer');
+const { namesUsedOutside } = require('../utils/templateTokens');
 
 function wrapCgvParagraph(body) {
   const text = String(body || '');

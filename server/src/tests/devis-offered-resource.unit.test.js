@@ -15,7 +15,7 @@ const devisModel = require('../models/devisModel');
 const { buildModel: buildBookingLines } = require('../models/bookingLinesModel');
 const { isLineOffered } = require('../utils/devisHelpers');
 const { __test: { lineAmounts } } = require('../utils/devisPdf');
-const { runOfferedResourceTotalRepair } = require('../utils/offeredResourceTotalRepair');
+const { runOfferedResourceTotalRepair } = require('../migrations/offeredResourceTotalRepair');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 

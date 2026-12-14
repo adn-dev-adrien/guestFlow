@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { runJ7BathLineMigration } = require('../utils/migrateJ7BathLine');
+const { runJ7BathLineMigration } = require('../migrations/migrateJ7BathLine');
 const sequence = require('../utils/guestEmailSequenceTemplates');
 
 const SENTINEL = '2000-01-01 00:00:00';

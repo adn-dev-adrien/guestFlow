@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { runDatesUnavailableNoticeAnchorMigration, ANCHOR } = require('../utils/migrateDatesUnavailableNoticeAnchor');
+const { runDatesUnavailableNoticeAnchorMigration, ANCHOR } = require('../migrations/migrateDatesUnavailableNoticeAnchor');
 const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
 const { templateWhen } = require('../utils/templateWhen');
 const { localIsoDate } = require('../utils/localDate');

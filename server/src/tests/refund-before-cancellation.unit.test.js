@@ -16,7 +16,7 @@ const Database = require('better-sqlite3');
 
 const { cancelReservation } = require('../utils/cancelReservation');
 const { recordInstallmentPayment } = require('../utils/installmentPayment');
-const { migrateInstallmentsSchema } = require('../utils/installmentsMigration');
+const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
 const { localIsoDate } = require('../utils/localDate');
 const reservationsModelFactory = require('../models/reservationsModel');
 const refundsModelFactory = require('../models/refundsModel');

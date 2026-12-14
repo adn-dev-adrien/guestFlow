@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { create: createAccountingModel } = require('../accountingModel');
 const { create: createAccountingController } = require('../controller');
-const { runSoldeTaxRecaptureMigration } = require('../../../utils/soldeTaxRecaptureMigration');
+const { runSoldeTaxRecaptureMigration } = require('../../../migrations/soldeTaxRecaptureMigration');
 const { reportOf, r2 } = require('../../../tests/touristTaxLoopFixture');
 const {
   db, NO_ACOMPTE, PLATFORM, fiche, put, mark,

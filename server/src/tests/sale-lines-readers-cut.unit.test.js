@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const db = require('../database');
-const { runPricingSalesMigration } = require('../utils/pricingSalesMigration');
+const { runPricingSalesMigration } = require('../migrations/pricingSalesMigration');
 const { readsSaleLines, markReadsSaleLines, hasFlagColumn } = require('../utils/saleLinesReaders');
 const reservationsModel = require('../models/reservationsModel');
 const { todayIso } = require('../utils/localDate');

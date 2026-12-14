@@ -16,7 +16,7 @@ const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { runLegacyNetSoldeRepair } = require('../utils/legacyNetSoldeRepair');
+const { runLegacyNetSoldeRepair } = require('../migrations/legacyNetSoldeRepair');
 const accountingModel = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
 const buildEntry = accountingModel.__test && accountingModel.__test.buildEntry;
 const { buildRows } = optionalPlugin(() => require('../plugins/accounting-export/accountingExport'));

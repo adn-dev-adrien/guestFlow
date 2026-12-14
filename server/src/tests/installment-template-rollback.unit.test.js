@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { runInstallmentTemplateAnchorMigration } = require('../utils/migrateInstallmentTemplateAnchor');
+const { runInstallmentTemplateAnchorMigration } = require('../migrations/migrateInstallmentTemplateAnchor');
 const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
 const { templateWhen } = require('../utils/templateWhen');
 const { freshDb, seedProperty } = require('./guestEmailSequenceFixtures');

@@ -19,7 +19,7 @@ const {
 const { calculateReservationQuote } = require('../utils/pricing');
 const { toPublicOptionLimits } = optionalPlugin(() => require('../plugins/website-booking/publicProjections'));
 const { mergePropertyDefaultsIntoPayload } = require('../utils/propertyDefaultOptions');
-const { runMealPortionQuantitiesMigration } = require('../utils/migrateMealPortionQuantities');
+const { runMealPortionQuantitiesMigration } = require('../migrations/migrateMealPortionQuantities');
 
 const BREAKFAST = { id: 6, title: 'Petit déjeuner', priceType: 'per_person_per_night', price: 8, showsPlanningCard: 1, autoOptionType: 'breakfast' };
 const TRAPPER = { id: 16, title: 'Le repas des trappeurs', priceType: 'per_person_per_night', price: 25, showsPlanningCard: 1 };

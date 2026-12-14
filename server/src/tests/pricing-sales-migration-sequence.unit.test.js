@@ -4,7 +4,7 @@ process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { runPricingSalesMigration } = require('../utils/pricingSalesMigration');
+const { runPricingSalesMigration } = require('../migrations/pricingSalesMigration');
 const { oldDatabase, seed } = require('./pricingSalesFixtures');
 
 test('rule 36 — the counters of payment_links and email_log stay integers through the rebuild', () => {

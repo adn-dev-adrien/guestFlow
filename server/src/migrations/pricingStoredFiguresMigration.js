@@ -42,7 +42,7 @@ function runPricingStoredFiguresMigration(db) {
  */
 function backfillSaleFigures(db, { force = false, ids: only = null } = {}) {
   if (!COLUMNS.every(([table, name]) => hasTable(db, table) && hasColumn(db, table, name))) return { written: [], refused: [] };
-  const { storedBody } = require('./stayOrderLines');
+  const { storedBody } = require('../utils/stayOrderLines');
   const { performUpdate } = require('../controllers/reservationsController');
   const where = force ? '' : ' AND storedExtraGuests IS NULL AND storedTouristTax IS NULL';
   const wanted = only ? new Set(only.map(Number)) : null;

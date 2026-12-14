@@ -13,7 +13,7 @@ const path = require('path');
 const Database = require('better-sqlite3');
 
 const financeModel = require('../models/financeModel');
-const { migrateInstallmentsSchema } = require('../utils/installmentsMigration');
+const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
 const { todayIso } = require('../utils/localDate');
 const { addDaysToIsoDate } = require('../utils/devisHelpers');
 

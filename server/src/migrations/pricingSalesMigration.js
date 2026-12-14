@@ -31,7 +31,7 @@
  * nullable column and relax a constraint, rows with a NULL `reservationId` being invisible to the readers that join reservations;
  * T10 is blocked by the floor, not by a shim.
  */
-const { raiseSchemaFloor } = require('./schemaFloor');
+const { raiseSchemaFloor } = require('../utils/schemaFloor');
 
 const SCHEMA_FLOOR_VERSION = '4.2.0';
 
@@ -340,7 +340,7 @@ function guardDepartureLines(db) {
 }
 
 /** T10 once the update that brought it is verified (rule 31) → `{ state: 'ran', tables }`, `{ state: 'awaiting' }` or `{ state: 'done' }` (it already ran). */
-function runTrueLinesWhenVerified(db, { awaiting = () => require('./updateVerification').thisReleaseAwaitsVerification() } = {}) {
+function runTrueLinesWhenVerified(db, { awaiting = () => require('../utils/updateVerification').thisReleaseAwaitsVerification() } = {}) {
   if (done(db, 'pricing_sales_true_lines_v1')) return { state: 'done' };
   if (awaiting()) return { state: 'awaiting' };
   return { state: 'ran', tables: dropArticleKeys(db) };

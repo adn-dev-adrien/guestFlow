@@ -15,7 +15,7 @@ const { addDaysToIsoDate } = require('../utils/devisHelpers');
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 const devisModel = require('../models/devisModel');
 const { runPaymentPoll, processPaidLink, retryPendingCancellations } = require('../utils/paymentPollRunner');
-const { migratePaymentLinksToProviders } = require('../utils/paymentLinksProviderMigration');
+const { migratePaymentLinksToProviders } = require('../migrations/paymentLinksProviderMigration');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 

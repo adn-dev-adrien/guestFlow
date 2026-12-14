@@ -5,7 +5,7 @@
  * that already holds `{{cgvUrl}}` is left alone. Returns the number of fields updated.
  */
 
-const { CGV_SENTENCE_FR, CGV_SENTENCE_EN, cgvParagraph } = require('./guestEmailSequenceTemplates');
+const { CGV_SENTENCE_FR, CGV_SENTENCE_EN, cgvParagraph } = require('../utils/guestEmailSequenceTemplates');
 
 function insertCgvParagraph(body, sentence, anchor) {
   const text = String(body || '');

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../utils/pricing').__test;
-const { runHostStatementBrutMigration } = require('../utils/hostStatementBrutMigration');
+const { runHostStatementBrutMigration } = require('../migrations/hostStatementBrutMigration');
 const {
   createDb, addPlatform, FRAISSE, DAUSQUE,
 } = require('./platformHostStatementFixture');

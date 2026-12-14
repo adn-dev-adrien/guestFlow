@@ -4,7 +4,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const { runSessionPaidLineMigration, PREVIOUS } = require('../utils/migrateSessionPaidLine');
+const { runSessionPaidLineMigration, PREVIOUS } = require('../migrations/migrateSessionPaidLine');
 const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
 
 const KEY = 'session_booking_confirmation';

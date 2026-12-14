@@ -4,7 +4,7 @@
  * byte for byte, the previous default; a reworded one is left as the operator wrote it.
  */
 
-const { DEFAULT_TEMPLATES, sessionConfirmationBody } = require('./defaultEmailTemplatesRegistry');
+const { DEFAULT_TEMPLATES, sessionConfirmationBody } = require('../utils/defaultEmailTemplatesRegistry');
 
 const STABLE_KEY = 'session_booking_confirmation';
 const PREVIOUS = Object.freeze({

@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { runArrivalReminderJ2Migration } = require('../utils/migrateArrivalReminderJ2');
+const { runArrivalReminderJ2Migration } = require('../migrations/migrateArrivalReminderJ2');
 const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
 
 const DEF = DEFAULT_TEMPLATES.find((t) => t.stableKey === 'arrival_reminder_1d');

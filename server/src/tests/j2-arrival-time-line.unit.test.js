@@ -8,7 +8,7 @@ const Database = require('better-sqlite3');
 const sequence = require('../utils/guestEmailSequenceTemplates');
 const { buildStayContent } = require('../utils/stayContentContext');
 const { renderTemplate } = require('../utils/emailTemplateRenderer');
-const { runJ2ArrivalTimeLineMigration, BLOCK } = require('../utils/migrateJ2ArrivalTimeLine');
+const { runJ2ArrivalTimeLineMigration, BLOCK } = require('../migrations/migrateJ2ArrivalTimeLine');
 const { variableOfStayText } = require('../utils/templateTokens');
 const { wordingOf } = require('../utils/stayTextCatalogue');
 

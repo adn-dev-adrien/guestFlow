@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const { migrateInstallmentsSchema } = require('../utils/installmentsMigration');
+const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
 
 // The tables as production has them before this change (CHECK without 'installment', queue keyed on the pair).
 const BEFORE = `

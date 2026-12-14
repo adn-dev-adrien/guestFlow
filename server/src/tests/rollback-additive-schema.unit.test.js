@@ -11,8 +11,8 @@ const Database = require('better-sqlite3');
 
 const db = require('../database');
 const floor = require('./fixtures/rollback-floor-v3.18.0-schema.json');
-const { migratePaymentLinksToProviders, syncLegacyQontoColumns } = require('../utils/paymentLinksProviderMigration');
-const { migrateInstallmentsSchema } = require('../utils/installmentsMigration');
+const { migratePaymentLinksToProviders, syncLegacyQontoColumns } = require('../migrations/paymentLinksProviderMigration');
+const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
 
 test('rule 39 - every column of the v3.18.0 schema survives on a current install', () => {
   const lost = [];

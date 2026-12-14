@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const db = require('../database');
 const { priceOptionSale, buildOptionOffer } = require('../utils/sasOptionSale');
 const { arrivalLineFloors } = require('../utils/midStayExtrasWindow');
-const { runServedPersonsOptionMigration } = require('../utils/servedPersonsOptionMigration');
+const { runServedPersonsOptionMigration } = require('../migrations/servedPersonsOptionMigration');
 const { typedCountOf } = require('../utils/typedCounts');
 const breakfastModel = require('../models/breakfastModel');
 

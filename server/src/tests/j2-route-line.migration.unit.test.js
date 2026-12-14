@@ -7,8 +7,8 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const sequence = require('../utils/guestEmailSequenceTemplates');
-const { runJ2RouteLineMigration, ROUTE_BLOCK } = require('../utils/migrateJ2RouteLine');
-const { BLOCK: TIME_BLOCK } = require('../utils/migrateJ2ArrivalTimeLine');
+const { runJ2RouteLineMigration, ROUTE_BLOCK } = require('../migrations/migrateJ2RouteLine');
+const { BLOCK: TIME_BLOCK } = require('../migrations/migrateJ2ArrivalTimeLine');
 
 const ADDRESS = '{{#if hasAddressParagraph}}{{addressParagraph}}\n{{/if}}';
 const OLD = '2000-01-01 00:00:00';

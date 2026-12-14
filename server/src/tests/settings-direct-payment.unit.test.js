@@ -19,7 +19,7 @@ require.cache[require.resolve('../models/settingsModel')] = {
 const Database = require('better-sqlite3');
 const { updateSettings } = require('../controllers/settingsController');
 const { shapeResponse } = require('../utils/settingsResponse');
-const { runDirectPaymentMigration } = require('../utils/directPaymentMigration');
+const { runDirectPaymentMigration } = require('../migrations/directPaymentMigration');
 
 function call(directPayment) {
   upserted = null;

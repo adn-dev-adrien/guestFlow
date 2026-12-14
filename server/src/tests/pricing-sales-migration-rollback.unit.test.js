@@ -12,7 +12,7 @@ process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { runPricingSalesMigration, runTrueLinesWhenVerified, DEPARTURE_GUARD_MESSAGE } = require('../utils/pricingSalesMigration');
+const { runPricingSalesMigration, runTrueLinesWhenVerified, DEPARTURE_GUARD_MESSAGE } = require('../migrations/pricingSalesMigration');
 const { syncDepartureChargeLines } = require('../utils/departureChargeLines');
 const { awaitingVerification } = require('../utils/updateVerification');
 const { isBelowSchemaFloor, readSchemaFloor, BELOW_FLOOR_MESSAGE } = require('../utils/schemaFloor');

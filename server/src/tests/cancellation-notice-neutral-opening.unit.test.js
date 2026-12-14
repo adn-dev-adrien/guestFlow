@@ -9,7 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../database');
 const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
-const { runCancellationNoticeNeutralOpeningMigration } = require('../utils/migrateCancellationNoticeNeutralOpening');
+const { runCancellationNoticeNeutralOpeningMigration } = require('../migrations/migrateCancellationNoticeNeutralOpening');
 
 const OLD_FR = 'Faute de règlement du solde, nous avons le regret de vous informer que votre séjour {{propertyWithArticle}} est annulé.';
 const OLD_EN = 'As the balance was not paid, we are sorry to inform you that your stay at {{propertyWithArticle}} has been cancelled.';

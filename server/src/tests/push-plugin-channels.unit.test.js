@@ -18,7 +18,7 @@ const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
 const pushController = require('../controllers/pushController');
 const { create: createModel } = require('../models/pushSubscriptionsModel');
-const { applyPushChannelPrefsSchema, runPushChannelPrefsMigration } = require('../utils/pushChannelPrefsMigration');
+const { applyPushChannelPrefsSchema, runPushChannelPrefsMigration } = require('../migrations/pushChannelPrefsMigration');
 console.log = silent;
 
 let live = new Set();

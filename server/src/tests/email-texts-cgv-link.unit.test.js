@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { setup } = require('./emailTextsFixture');
-const { wrapCgvParagraph, runCgvLinkConditionMigration } = require('../utils/migrateCgvLinkCondition');
+const { wrapCgvParagraph, runCgvLinkConditionMigration } = require('../migrations/migrateCgvLinkCondition');
 const { renderTemplate } = require('../utils/emailTemplateRenderer');
 const { buildController: buildReadiness } = require('../controllers/emailReadinessController');
 

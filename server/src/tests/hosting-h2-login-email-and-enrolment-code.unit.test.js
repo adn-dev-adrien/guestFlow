@@ -9,7 +9,7 @@ const { setup, fakeRes, fakeSession, codeAt } = require('./accountSecurityFixtur
 const authController = require('../controllers/authController');
 const { buildController } = require('../controllers/onboardingController');
 const { freshDb } = require('./guestEmailSequenceFixtures');
-const { applyProductisationSchema } = require('../utils/productisationMigration');
+const { applyProductisationSchema } = require('../migrations/productisationMigration');
 const { DEFAULT_ADMIN_EMAIL } = require('../constants/authDefaults');
 
 function call(handler, req) {

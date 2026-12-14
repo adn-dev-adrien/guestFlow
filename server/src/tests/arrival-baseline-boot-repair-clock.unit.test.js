@@ -10,7 +10,7 @@ const { db, stay, row, beer, addDaysToIsoDate } = require('./saleRound1Fixtures'
 const extraSale = require('../utils/extraSale');
 const { storedBody } = require('../utils/stayOrderLines');
 const controller = require('../controllers/reservationsController');
-const { clearPreArrivalBaselines } = require('../utils/complementDataRepairs');
+const { clearPreArrivalBaselines } = require('../migrations/complementDataRepairs');
 
 const at = (id, time, offset = 0) => new Date(`${addDaysToIsoDate(row(id).startDate, offset)}T${time}:00`);
 const cents = (value) => Math.round(Number(value || 0) * 100);

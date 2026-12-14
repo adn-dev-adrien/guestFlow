@@ -9,7 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { runVatRegimeMigration } = require('../utils/vatRegimeMigration');
+const { runVatRegimeMigration } = require('../migrations/vatRegimeMigration');
 const vatRegimeModel = require('../models/vatRegimeModel');
 const rules = require('../utils/vatRegime');
 const { todayIso, localIsoDate } = require('../utils/localDate');

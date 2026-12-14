@@ -11,10 +11,10 @@
  *    (`clearPreArrivalBaselines`). Idempotent (a filter); runs on every boot.
  */
 
-const { GHOST_SOURCE, dropBathLinenGhost } = require('./bathLinenGhostLine');
+const { GHOST_SOURCE, dropBathLinenGhost } = require('../utils/bathLinenGhostLine');
 const { repairFrozenComplement } = require('./frozenComplementRepair');
-const { MID_STAY_SOURCE, resolveMidStaySplit, storedMidStayLines } = require('./midStayExtras');
-const { notDepartureCharge, syncDepartureChargeLines } = require('./departureChargeLines');
+const { MID_STAY_SOURCE, resolveMidStaySplit, storedMidStayLines } = require('../utils/midStayExtras');
+const { notDepartureCharge, syncDepartureChargeLines } = require('../utils/departureChargeLines');
 
 // Same shape `midStayExtras` keys lines by. Unlike reservationsModel.readExtraLines (which only feeds
 // the baseline, i.e. keys + totals) this one MUST carry `inComplement`: that flag is what makes a

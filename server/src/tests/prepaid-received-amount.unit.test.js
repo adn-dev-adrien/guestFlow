@@ -19,7 +19,7 @@ const settlementModelOf = (db) => require('../models/paymentSettlementsModel').b
 const devisModel = require('../models/devisModel');
 const { budget: refundBudget } = require('../utils/pricing/refunds/refundable');
 const { createController: createRefundsController } = require('../controllers/refundsController');
-const { migratePaymentSettlementsSchema, allowPrepaidTenders, tendersAllowPrepaid } = require('../utils/paymentSettlementsMigration');
+const { migratePaymentSettlementsSchema, allowPrepaidTenders, tendersAllowPrepaid } = require('../migrations/paymentSettlementsMigration');
 const { create: createAccountingOutput } = require('../utils/accounting/accountingOutput');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');

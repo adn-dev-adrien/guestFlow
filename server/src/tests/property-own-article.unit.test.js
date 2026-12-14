@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const { freshDb } = require('./guestEmailSequenceFixtures');
 const propertiesModelModule = require('../models/propertiesModel');
 const ctrl = require('../controllers/propertiesController');
-const { repairPropertyOwnArticles } = require('../utils/propertyOwnArticleRepair');
+const { repairPropertyOwnArticles } = require('../migrations/propertyOwnArticleRepair');
 
 const articleOf = (db, id) => ({ ...db.prepare('SELECT nameArticle, nameArticleConfirmed FROM properties WHERE id = ?').get(id) });
 

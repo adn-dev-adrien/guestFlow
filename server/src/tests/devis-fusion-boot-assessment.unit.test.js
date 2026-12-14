@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { assessDevisFusion, dropLegacyDevisTables, LEGACY_DEVIS_TABLES } = require('../utils/devisFusionMigration');
+const { assessDevisFusion, dropLegacyDevisTables, LEGACY_DEVIS_TABLES } = require('../migrations/devisFusionMigration');
 
 // specs/devis/devis-reservation-fusion.md §4.1 (2026-06-17 fix) — the boot must decide robustly what to do
 // with the legacy devis_* schema so prod never floods the dir with `.pre-devis-fusion-*.bak` and never

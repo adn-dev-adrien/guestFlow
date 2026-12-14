@@ -16,7 +16,7 @@ const termsModelModule = require('../models/termsModel');
 const termsController = require('../controllers/termsController');
 const termsActivities = require('../utils/termsActivities');
 const { requireAccepted } = require('../utils/termsAcceptance');
-const { migrateTermsPerActivity } = require('../utils/termsPerActivityMigration');
+const { migrateTermsPerActivity } = require('../migrations/termsPerActivityMigration');
 const publicTerms = optionalPlugin(() => require('../plugins/website-booking/controllers/publicTermsController'));
 const termsSeed = optionalPlugin(() => require('../plugins/hourly-resources/termsSeed'));
 // The plugins this suite reads are shipped in the repository; a tree without one skips what needs it.

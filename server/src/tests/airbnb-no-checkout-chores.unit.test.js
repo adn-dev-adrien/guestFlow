@@ -16,7 +16,7 @@ const Database = require('better-sqlite3');
 const { isChoreFreeChannel, setChoreFreeChannels, refreshChoreFreeChannels } = require('../utils/platformNameFormat');
 const { buildContext } = require('../utils/emailContextBuilder');
 const { create: createReservationsModel } = require('../models/reservationsModel');
-const { applyChoreFreeChannelsSchema, runChoreFreeChannelsMigration } = require('../utils/choreFreeChannelsMigration');
+const { applyChoreFreeChannelsSchema, runChoreFreeChannelsMigration } = require('../migrations/choreFreeChannelsMigration');
 
 // The operator ticked « Sans corvées de départ » on Airbnb.
 setChoreFreeChannels(['Airbnb']);
@@ -170,7 +170,7 @@ test('departure commit: the ménage line is dropped on a chore-free channel', ()
 // specs/platforms/airbnb-no-checkout-chores.md rule 8 — the boot de-duplication of platform rows keeps the switch:
 // ticked on the duplicate it deletes means ticked on the row it keeps (countsAsDirect likewise).
 test('platform slug de-duplication keeps « Sans corvées de départ » and « Compté comme vente directe »', () => {
-  const { runPlatformSlugDedup } = require('../utils/platformSlugDedupMigration');
+  const { runPlatformSlugDedup } = require('../migrations/platformSlugDedupMigration');
   const db = new Database(':memory:');
   db.exec(`CREATE TABLE platforms (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL,
     countsAsDirect INTEGER NOT NULL DEFAULT 0, forbidsGuestChores INTEGER NOT NULL DEFAULT 0);

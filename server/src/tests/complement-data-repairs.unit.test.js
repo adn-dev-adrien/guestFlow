@@ -8,8 +8,8 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { dropBathLinenGhost } = require('../utils/bathLinenGhostLine');
-const { repairFrozenComplement } = require('../utils/frozenComplementRepair');
-const { repairBathLinenGhosts, repairFrozenComplements } = require('../utils/complementDataRepairs');
+const { repairFrozenComplement } = require('../migrations/frozenComplementRepair');
+const { repairBathLinenGhosts, repairFrozenComplements } = require('../migrations/complementDataRepairs');
 
 const GHOST = { label: 'Linge de toilette', amount: 40, qty: 5, unitPrice: 8, source: 'arrivalBathLinen' };
 const DEPARTURE = { label: 'Ménage de fin de séjour', amount: 30, qty: 1, unitPrice: 30 };

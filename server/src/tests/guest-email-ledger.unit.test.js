@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 
 const guestEmailSendsModel = require('../models/guestEmailSendsModel');
 const emailLogModel = require('../models/emailLogModel');
-const { runGuestEmailSequenceMigration } = require('../utils/migrateGuestEmailSequence');
+const { runGuestEmailSequenceMigration } = require('../migrations/migrateGuestEmailSequence');
 const { freshDb, seedProperty, seedClient, seedReservation } = require('./guestEmailSequenceFixtures');
 
 const KEY = { dedupKey: 'guest_thanks_j1:r1', stableKey: 'guest_thanks_j1', reservationId: 1, clientId: 1 };

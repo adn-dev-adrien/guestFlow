@@ -21,7 +21,7 @@ const {
   IDENTITY_MIGRATION,
   AUTO_SEND_MIGRATION,
   runSettingsRationalizationMigration,
-} = require('../utils/settingsRationalizationMigration');
+} = require('../migrations/settingsRationalizationMigration');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 

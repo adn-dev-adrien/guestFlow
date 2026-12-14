@@ -11,8 +11,8 @@ const { createContext } = require('../plugins/sdk/createContext');
 const paymentProviders = require('../utils/paymentProviders');
 const paymentsController = require('../controllers/paymentsController');
 const { buildController: buildDashboardController } = require('../controllers/dashboardController');
-const { migratePaymentLinksToProviders } = require('../utils/paymentLinksProviderMigration');
-const { migrateInstallmentsSchema } = require('../utils/installmentsMigration');
+const { migratePaymentLinksToProviders } = require('../migrations/paymentLinksProviderMigration');
+const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
 const paymentLinksModel = require('../models/paymentLinksModel');
 
 const provider = (over = {}) => ({

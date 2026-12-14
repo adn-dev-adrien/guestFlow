@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { runPlatformSlugDedup } = require('../utils/platformSlugDedupMigration');
+const { runPlatformSlugDedup } = require('../migrations/platformSlugDedupMigration');
 
 // Bug 2026-06-22: duplicate platform rows for the same slug (e.g. « Lodgify » + « lodgify ») make the
 // per-platform tourist-tax write hit one row while the read reflects the other → the change "doesn't

@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, inDays, freshProperty, addStay, addLink, linkOf } = require('./datesTakenFixture');
-const { runDatesTakenUpgradeMigration, MIGRATION_NAME } = require('../utils/datesTakenUpgradeMigration');
+const { runDatesTakenUpgradeMigration, MIGRATION_NAME } = require('../migrations/datesTakenUpgradeMigration');
 
 const quietLogger = () => { const lines = []; return { lines, log: (l) => lines.push(l) }; };
 

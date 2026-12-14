@@ -15,7 +15,7 @@ const { buildPaymentDeadlineRows } = require('../utils/paymentDeadlines');
 const financeModel = require('../models/financeModel');
 const { create: createAccountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
 const { entryToStructured } = optionalPlugin(() => require('../plugins/accounting-export/accountingExport'));
-const { migrateInstallmentsSchema } = require('../utils/installmentsMigration');
+const { migrateInstallmentsSchema } = require('../migrations/installmentsMigration');
 
 const round2 = (n) => Math.round(Number(n) * 100) / 100;
 

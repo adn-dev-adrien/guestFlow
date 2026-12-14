@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { runZeroBedsWhenNoBedLinenMigration } = require('../utils/zeroBedsWhenNoBedLinenMigration');
+const { runZeroBedsWhenNoBedLinenMigration } = require('../migrations/zeroBedsWhenNoBedLinenMigration');
 
 // specs/linen/bed-config-in-linen-card.md §5 + §7.1. Plain :memory: fixture with the 4 tables the
 // migration touches. The migration zeroes bed counts on reservations that have neither an

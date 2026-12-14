@@ -11,7 +11,7 @@ const { db, inDays, freshProperty, addStay, addLink, linkOf, bookingFeed, provid
 const paymentLinksModel = require('../models/paymentLinksModel');
 const templatesModel = require('../models/emailTemplatesModel');
 const { buildDatesTakenNotice } = require('../utils/datesTakenNotice');
-const { runDatesTakenUpgradeMigration } = require('../utils/datesTakenUpgradeMigration');
+const { runDatesTakenUpgradeMigration } = require('../migrations/datesTakenUpgradeMigration');
 const { fakeProvider } = require('./paymentLinkLifecycleFixture');
 
 const settingsModel = { read: () => ({ companyName: 'Demo' }), decryptedSmtpSettings: () => ({}) };

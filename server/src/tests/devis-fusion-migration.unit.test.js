@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { migrateDevisIntoReservations } = require('../utils/devisFusionMigration');
+const { migrateDevisIntoReservations } = require('../migrations/devisFusionMigration');
 
 // reservations already carries the post-fusion columns; legacy devis_* still present.
 const DDL = `

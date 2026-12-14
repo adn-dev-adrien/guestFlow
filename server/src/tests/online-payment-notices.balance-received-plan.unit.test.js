@@ -11,7 +11,7 @@ const { DEFAULT_TEMPLATES } = require('../utils/defaultEmailTemplatesRegistry');
 const { buildContext } = require('../utils/emailContextBuilder');
 const { loadReservationGraph } = require('../utils/reservationEmailGraph');
 const { renderTemplate } = require('../utils/emailTemplateRenderer');
-const { runBalanceReceivedAmountMigration } = require('../utils/migrateBalanceReceivedAmount');
+const { runBalanceReceivedAmountMigration } = require('../migrations/migrateBalanceReceivedAmount');
 const { buildModel: buildInstallmentsModel } = require('../models/installmentsModel');
 const { balanceReceivedRefusal } = require('../utils/paymentsReceived');
 

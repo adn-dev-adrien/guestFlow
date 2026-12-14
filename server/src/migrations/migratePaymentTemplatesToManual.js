@@ -12,7 +12,7 @@
  * deliberate switch back to `auto` is never clobbered a second time.
  */
 
-const { PAYMENT_STABLE_KEYS } = require('./defaultEmailTemplatesRegistry');
+const { PAYMENT_STABLE_KEYS } = require('../utils/defaultEmailTemplatesRegistry');
 
 function runPaymentTemplatesToManualMigration(db) {
   let cols;
