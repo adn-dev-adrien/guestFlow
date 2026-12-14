@@ -79,24 +79,24 @@ Decisions taken by Adrien on 2026-12-14 from the mock-up.
 
 | File | Change |
 |---|---|
-| `ideas.js` | `priceIdea` returns `{ label, propertyId, nights, amounts, fromCents }`. |
-| `offerService.js` | `describeLodging` adds the campaign's `fromCents` (lowest of its ideas, or null). |
-| `manifest.json` | Version bump (minor, 1.26.0) + French changelog. |
-| `tests/gift-voucher-night-at-the-domain.unit.test.js` | Rules 3, 4 and 8. |
+| `server/src/plugins/gift-vouchers/ideas.js` | `priceIdea` returns `{ label, propertyId, nights, amounts, fromCents }`. |
+| `server/src/plugins/gift-vouchers/offerService.js` | `describeLodging` adds the campaign's `fromCents` (lowest of its ideas, or null). |
+| `server/src/plugins/gift-vouchers/manifest.json` | Version bump (minor, 1.26.0) + French changelog. |
+| `server/src/plugins/gift-vouchers/tests/gift-voucher-night-at-the-domain.unit.test.js` | Rules 3, 4 and 8. |
 
 ### 4.2 WordPress plugin (`integrations/wordpress/guestflow-booking/`)
 
 | File | Change |
 |---|---|
-| `blocks/gift-voucher/block.json` | New attribute `ideaImages`: object `{ "<propertyId>": { id, url } }`. The photo is decorative (the lodging name follows it): drawn with an empty `alt`. |
-| `blocks/gift-voucher/editor.js` | Inspector panel « Photos des logements »: GuestFlow properties (from the existing `guestflow/v1/properties` proxy route), one media picker each. |
-| `blocks/gift-voucher/render.php` | Passes `ideaImages` to the view as a `data-` attribute, URLs escaped. |
-| `blocks/gift-voucher/view.js` | Rules 5, 7, 8, 9: thumbnail cards, from-price in the chooser and switcher, session link only on `resource`. |
-| `assets/style.css` | Thumbnail card styles (2 columns, small, also on a phone). |
-| `includes/class-gf-blocks.php` | New strings (`gvIntroLodging`, `gvNight`, `gvNights`, `gvFromPrice`, `gvFreeFrom`). |
+| `integrations/wordpress/guestflow-booking/blocks/gift-voucher/block.json` | New attribute `ideaImages`: object `{ "<propertyId>": { id, url } }`. The photo is decorative (the lodging name follows it): drawn with an empty `alt`. |
+| `integrations/wordpress/guestflow-booking/blocks/gift-voucher/editor.js` | Inspector panel « Photos des logements »: GuestFlow properties (from the existing `guestflow/v1/properties` proxy route), one media picker each. |
+| `integrations/wordpress/guestflow-booking/blocks/gift-voucher/render.php` | Passes `ideaImages` to the view as a `data-` attribute, URLs escaped. |
+| `integrations/wordpress/guestflow-booking/blocks/gift-voucher/view.js` | Rules 5, 7, 8, 9: thumbnail cards, from-price in the chooser and switcher, session link only on `resource`. |
+| `integrations/wordpress/guestflow-booking/assets/style.css` | Thumbnail card styles (2 columns, small, also on a phone). |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | New strings (`gvIntroLodging`, `gvNight`, `gvNights`, `gvFromPrice`, `gvFreeFrom`). |
 | `languages/guestflow-booking-en_GB.po` / `.mo` | English for the new strings. |
-| `guestflow-booking.php`, `readme.txt` | Version bump (1.36.0) + French changelog entry. |
-| `includes/class-gf-blocks.php` (script deps) | The editor script depends on `wp-api-fetch`. |
+| `integrations/wordpress/guestflow-booking/guestflow-booking.php`, `integrations/wordpress/guestflow-booking/readme.txt` | Version bump (1.36.0) + French changelog entry. |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` (script deps) | The editor script depends on `wp-api-fetch`. |
 
 ### 4.3 Client (`client/src/`)
 

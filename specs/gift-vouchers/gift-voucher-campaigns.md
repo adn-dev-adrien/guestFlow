@@ -881,76 +881,76 @@ Rules are identities: a rule is never renumbered, new rules are appended
 
 | Layer | File | New / Touched | Responsibility |
 |---|---|---|---|
-| core | `utils/pricing/articles/families/hourly*.js`, `plugins/hourly-resources/hourlyPricing.js` (`priceMinutes`, `bandsOf`) | T | Degressivity by hour rank, per band rate, rank offset for time added to a voucher (rules 43–45) |
-| core | `utils/pricing/pipelines.js`, `utils/standaloneSale.js` | T | `externalSale` prices an hourly line given `{ band, minutes, rankOffset }` (quote only, no date) or a dated session, through the hourly family with the outside context — the single price source of rules 5, 17, 26, 27 |
-| core | `models/termsModel.js`, `controllers/termsController.js`, `routes/terms.js`, `database.js` | T | Terms per activity (draft, versions, publication), acceptance with activity, subject and channel (rule 37); migration of existing rows to `lodging` |
-| core | `plugins/sdk/` + `coreModuleHistory.json` | T | `ctx.termsActivity({ key, label })`, `ctx.mail.send` attachments, `ctx.terms.requireAccepted(...)`; SDK minor |
-| core | `utils/emailService.js`, `plugins/sdk/createContext.js` | T | `ctx.mail.send` gains `attachments: [{ filename, content, contentType }]` |
-| core | `models/settingsModel.js`, `plugins/website-booking/publicInputValidation.js`, `nextAvailability.js` | T | Lodging booking horizon setting replaces the 730/365-day constants (rule 51) |
-| plugin | `plugins/hourly-resources/migrations.js`, resource form fields | T | `hourlyDegressiveTiers`, `bookingHorizonMonths` on resources |
-| plugin | `plugins/hourly-resources/index.js` | T | Declares the `resource` terms activity and a generic `resourceBookingOffer` hook: free slots in a window, hold 15 min, book an outside session with given lines and tender. No « voucher » word |
-| plugin | `plugins/hourly-resources/visitModel.js`, `visitController.js`, `routes.js` | T | Fiche passage payload and history writes (rule 53), « non pris » marking (rule 36) |
-| plugin | `plugins/hourly-resources/planningCardsModel.js`, `bookingsModel.js` | T | Options of the booking's sale and a badge from the tender source on the planning card (rule 35) |
-| plugin | `plugins/guest-app/controllers/ordersController.js`, `routes/public.js` | T | Requires the activity's terms when the cart holds such a resource; records the acceptance on the reservation (rule 37) |
-| plugin | `plugins/gift-vouchers/migrations.js` | T | `gift_voucher_campaigns`, `gift_voucher_visuals` + versions, `campaignId`, `contents`, `visualVersions` on vouchers and orders; settings → first `lodging` campaign; order terms → `terms_acceptances` |
-| plugin | `plugins/gift-vouchers/offerService.js` | C | The one path of rule 52: offer payload, pricing through the engine, order creation, issuance |
-| plugin | `plugins/gift-vouchers/extrasPricing.js` (new), `offerService.js`, `useService.js`, `controllers/publicOrdersController.js` | C/T | The price of each add-on quantity and extra-time step, asked of the engine for the outside customer (one quote per step, stopping at the first the engine refuses); `unitLabel`, `linear`, `prices` on `/offer` and `/use`; `extrasCents` on the price answer and on the use recap (rule 64) |
-| plugin | `plugins/gift-vouchers/catalogueView.js` | C/T | Every resource and option with its tariff modes and sellability reason, from the engine's articles (rule 4); an option's sellability is `articles.outsideSale` (rule 65), the price-type labels come from the core `utils/pricing/articles/priceTypeLabels.js` |
-| plugin | `plugins/gift-vouchers/controllers/campaignsController.js` | T | `withdrawn: [{ articleRef, label, reason }]` on every campaign read (rule 65) |
-| plugin | `plugins/gift-vouchers/manifest.json` | T | version 1.5.1 and its French changelog lines |
-| plugin | `plugins/gift-vouchers/campaignRules.js` | C | Composition validation (one hourly resource, band, minutes, step, sellability); shared by the form, « Sur mesure » and the recipe import |
-| plugin | `plugins/gift-vouchers/models/campaignsModel.js`, `models/visualsModel.js` | C | Campaign CRUD, slug lock, duplicate, one-shot; visual library with versions and purge (rules 47–48) |
-| plugin | `plugins/gift-vouchers/recipe.js` | C | Export / import of a campaign (`.zip`), all-or-nothing |
-| plugin | `plugins/gift-vouchers/voucherPdf.js` | T | A6 two-sided voucher, merchant card PDF with bleed and crop marks, enlarged code box, vertical legal mention, website (rules 21, 33, 49, 50) |
-| plugin | `plugins/gift-vouchers/redemption.js` | T | Kind and resource check (rule 12); settle whole; unused part (rule 15) |
-| plugin | `plugins/gift-vouchers/controllers/publicUseController.js` | C | « Mon bain »: contents, slots, recap, hold, confirmation |
-| plugin | `plugins/gift-vouchers/controllers/campaignsController.js`, `visualsController.js` | C | Admin campaigns, visuals, printer PDF |
-| plugin | `plugins/gift-vouchers/controllers/adminController.js`, `publicOrdersController.js` | T | Thin wrappers over `offerService`; « Offert », « Envoyer un lien », cancellation with refund line (rule 54) |
-| plugin | `plugins/gift-vouchers/siteVisual.js` (new), `publicOrdersController.js`, `routes/public.js` | C/T | The campaign's front for the website: `visual` on each `/offer` campaign, the web JPEG at `/campaigns/:slug/visual` (rule 62) |
-| plugin | `plugins/gift-vouchers/cardBack.js` (new), `voucherPdf.js` (`BACK_LAYOUT`, `BACK_TEXTS` exported), `publicOrdersController.js`, `routes/public.js` | C/T | The voucher's back for the website: `back` on `/offer` and on the order status, the preview QR (site home) or the real one, the logo at `/logo` (rule 66) |
-| plugin | `plugins/gift-vouchers/books.js` | T | Refund lines of cancelled vouchers in the journal contribution |
-| plugin | `plugins/gift-vouchers/receipt.js`, `mailTemplate.js` | T | Code + invoice recap + PDF attachment (rule 20); recipient confirmation (rule 31) |
+| core | `utils/pricing/articles/families/hourly*.js`, `server/src/plugins/hourly-resources/hourlyPricing.js` (`priceMinutes`, `bandsOf`) | T | Degressivity by hour rank, per band rate, rank offset for time added to a voucher (rules 43–45) |
+| core | `server/src/utils/pricing/pipelines.js`, `server/src/utils/standaloneSale.js` | T | `externalSale` prices an hourly line given `{ band, minutes, rankOffset }` (quote only, no date) or a dated session, through the hourly family with the outside context — the single price source of rules 5, 17, 26, 27 |
+| core | `server/src/models/termsModel.js`, `server/src/controllers/termsController.js`, `server/src/routes/terms.js`, `server/src/database.js` | T | Terms per activity (draft, versions, publication), acceptance with activity, subject and channel (rule 37); migration of existing rows to `lodging` |
+| core | `server/src/plugins/sdk/` + `server/src/plugins/sdk/coreModuleHistory.json` | T | `ctx.termsActivity({ key, label })`, `ctx.mail.send` attachments, `ctx.terms.requireAccepted(...)`; SDK minor |
+| core | `server/src/utils/emailService.js`, `server/src/plugins/sdk/createContext.js` | T | `ctx.mail.send` gains `attachments: [{ filename, content, contentType }]` |
+| core | `server/src/models/settingsModel.js`, `server/src/plugins/website-booking/publicInputValidation.js`, `server/src/plugins/website-booking/nextAvailability.js` | T | Lodging booking horizon setting replaces the 730/365-day constants (rule 51) |
+| plugin | `server/src/plugins/hourly-resources/migrations.js`, resource form fields | T | `hourlyDegressiveTiers`, `bookingHorizonMonths` on resources |
+| plugin | `server/src/plugins/hourly-resources/index.js` | T | Declares the `resource` terms activity and a generic `resourceBookingOffer` hook: free slots in a window, hold 15 min, book an outside session with given lines and tender. No « voucher » word |
+| plugin | `server/src/plugins/hourly-resources/visitModel.js`, `server/src/plugins/hourly-resources/visitController.js`, `server/src/plugins/hourly-resources/routes.js` | T | Fiche passage payload and history writes (rule 53), « non pris » marking (rule 36) |
+| plugin | `server/src/plugins/hourly-resources/planningCardsModel.js`, `server/src/plugins/hourly-resources/bookingsModel.js` | T | Options of the booking's sale and a badge from the tender source on the planning card (rule 35) |
+| plugin | `server/src/plugins/guest-app/controllers/ordersController.js`, `control-plane/server/src/routes/public.js` | T | Requires the activity's terms when the cart holds such a resource; records the acceptance on the reservation (rule 37) |
+| plugin | `server/src/plugins/gift-vouchers/migrations.js` | T | `gift_voucher_campaigns`, `gift_voucher_visuals` + versions, `campaignId`, `contents`, `visualVersions` on vouchers and orders; settings → first `lodging` campaign; order terms → `terms_acceptances` |
+| plugin | `server/src/plugins/gift-vouchers/offerService.js` | C | The one path of rule 52: offer payload, pricing through the engine, order creation, issuance |
+| plugin | `server/src/plugins/gift-vouchers/extrasPricing.js` (new), `server/src/plugins/gift-vouchers/offerService.js`, `server/src/plugins/gift-vouchers/useService.js`, `server/src/plugins/gift-vouchers/controllers/publicOrdersController.js` | C/T | The price of each add-on quantity and extra-time step, asked of the engine for the outside customer (one quote per step, stopping at the first the engine refuses); `unitLabel`, `linear`, `prices` on `/offer` and `/use`; `extrasCents` on the price answer and on the use recap (rule 64) |
+| plugin | `server/src/plugins/gift-vouchers/catalogueView.js` | C/T | Every resource and option with its tariff modes and sellability reason, from the engine's articles (rule 4); an option's sellability is `articles.outsideSale` (rule 65), the price-type labels come from the core `server/src/utils/pricing/articles/priceTypeLabels.js` |
+| plugin | `server/src/plugins/gift-vouchers/controllers/campaignsController.js` | T | `withdrawn: [{ articleRef, label, reason }]` on every campaign read (rule 65) |
+| plugin | `server/src/plugins/gift-vouchers/manifest.json` | T | version 1.5.1 and its French changelog lines |
+| plugin | `server/src/plugins/gift-vouchers/campaignRules.js` | C | Composition validation (one hourly resource, band, minutes, step, sellability); shared by the form, « Sur mesure » and the recipe import |
+| plugin | `server/src/plugins/gift-vouchers/models/campaignsModel.js`, `server/src/plugins/gift-vouchers/models/visualsModel.js` | C | Campaign CRUD, slug lock, duplicate, one-shot; visual library with versions and purge (rules 47–48) |
+| plugin | `server/src/plugins/gift-vouchers/recipe.js` | C | Export / import of a campaign (`.zip`), all-or-nothing |
+| plugin | `server/src/plugins/gift-vouchers/voucherPdf.js` | T | A6 two-sided voucher, merchant card PDF with bleed and crop marks, enlarged code box, vertical legal mention, website (rules 21, 33, 49, 50) |
+| plugin | `server/src/plugins/gift-vouchers/redemption.js` | T | Kind and resource check (rule 12); settle whole; unused part (rule 15) |
+| plugin | `server/src/plugins/gift-vouchers/controllers/publicUseController.js` | C | « Mon bain »: contents, slots, recap, hold, confirmation |
+| plugin | `server/src/plugins/gift-vouchers/controllers/campaignsController.js`, `server/src/plugins/gift-vouchers/controllers/visualsController.js` | C | Admin campaigns, visuals, printer PDF |
+| plugin | `server/src/plugins/gift-vouchers/controllers/adminController.js`, `server/src/plugins/gift-vouchers/controllers/publicOrdersController.js` | T | Thin wrappers over `offerService`; « Offert », « Envoyer un lien », cancellation with refund line (rule 54) |
+| plugin | `server/src/plugins/gift-vouchers/siteVisual.js` (new), `server/src/plugins/gift-vouchers/controllers/publicOrdersController.js`, `control-plane/server/src/routes/public.js` | C/T | The campaign's front for the website: `visual` on each `/offer` campaign, the web JPEG at `/campaigns/:slug/visual` (rule 62) |
+| plugin | `server/src/plugins/gift-vouchers/cardBack.js` (new), `server/src/plugins/gift-vouchers/voucherPdf.js` (`BACK_LAYOUT`, `BACK_TEXTS` exported), `server/src/plugins/gift-vouchers/controllers/publicOrdersController.js`, `control-plane/server/src/routes/public.js` | C/T | The voucher's back for the website: `back` on `/offer` and on the order status, the preview QR (site home) or the real one, the logo at `/logo` (rule 66) |
+| plugin | `server/src/plugins/gift-vouchers/books.js` | T | Refund lines of cancelled vouchers in the journal contribution |
+| plugin | `server/src/plugins/gift-vouchers/receipt.js`, `server/src/plugins/gift-vouchers/mailTemplate.js` | T | Code + invoice recap + PDF attachment (rule 20); recipient confirmation (rule 31) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | New / Touched | Responsibility |
 |---|---|---|---|
-| plugin | `plugins/gift-vouchers/CampaignsPage.jsx` | C | Campaign list (cards on xs), state, « Nouvelle campagne », « Importer une recette » |
-| plugin | `plugins/gift-vouchers/CampaignEditor.jsx` | C | `PageActionBar` + sections Général, Contenu (composition), Options proposées, Visuels, Liens, Téléchargements; server-rendered preview |
-| plugin | `plugins/gift-vouchers/CampaignEditor.jsx`, `AddOnsPicker.jsx`, `CompositionEditor.jsx`, `giftVoucherTexts.js` | T | rule 65: the warning `Alert` for `withdrawn`, the chip of a not-sellable option in the warning colour with the reason as tooltip |
-| plugin | `plugins/gift-vouchers/CompositionEditor.jsx` | C | Element picker over the server's catalogue view, tariff modes, minutes, quantities; used by the campaign editor and « Sur mesure » |
-| plugin | `plugins/gift-vouchers/NewVoucherPage.jsx` | C | Replaces the dialog: the site's steps (rule 41), « Sur mesure », the three outcomes |
-| plugin | `plugins/gift-vouchers/VisualsPage.jsx` | C | Visual library (rule 47) |
-| plugin | `plugins/gift-vouchers/GiftVouchersPage.jsx`, voucher detail | T | Columns, filters, downloads, resend, cancel with forcing dialog (rules 42, 49, 54) |
-| plugin | `plugins/hourly-resources/OutsideBookingPage.jsx` | C | Fiche passage with history (rule 53) |
-| plugin | `plugins/hourly-resources/PlanningResourceCard.jsx`, `ResourceArrivalDialog.jsx` | T | Server's option list, « Compris dans le bon cadeau », « non pris » |
+| plugin | `client/src/plugins/gift-vouchers/CampaignsPage.jsx` | C | Campaign list (cards on xs), state, « Nouvelle campagne », « Importer une recette » |
+| plugin | `client/src/plugins/gift-vouchers/CampaignEditor.jsx` | C | `PageActionBar` + sections Général, Contenu (composition), Options proposées, Visuels, Liens, Téléchargements; server-rendered preview |
+| plugin | `client/src/plugins/gift-vouchers/CampaignEditor.jsx`, `client/src/plugins/gift-vouchers/AddOnsPicker.jsx`, `client/src/plugins/gift-vouchers/CompositionEditor.jsx`, `client/src/plugins/gift-vouchers/giftVoucherTexts.js` | T | rule 65: the warning `Alert` for `withdrawn`, the chip of a not-sellable option in the warning colour with the reason as tooltip |
+| plugin | `client/src/plugins/gift-vouchers/CompositionEditor.jsx` | C | Element picker over the server's catalogue view, tariff modes, minutes, quantities; used by the campaign editor and « Sur mesure » |
+| plugin | `client/src/plugins/gift-vouchers/NewVoucherPage.jsx` | C | Replaces the dialog: the site's steps (rule 41), « Sur mesure », the three outcomes |
+| plugin | `client/src/plugins/gift-vouchers/VisualsPage.jsx` | C | Visual library (rule 47) |
+| plugin | `client/src/plugins/gift-vouchers/GiftVouchersPage.jsx`, voucher detail | T | Columns, filters, downloads, resend, cancel with forcing dialog (rules 42, 49, 54) |
+| plugin | `client/src/plugins/hourly-resources/OutsideBookingPage.jsx` | C | Fiche passage with history (rule 53) |
+| plugin | `client/src/plugins/hourly-resources/PlanningResourceCard.jsx`, `client/src/plugins/hourly-resources/ResourceArrivalDialog.jsx` | T | Server's option list, « Compris dans le bon cadeau », « non pris » |
 | plugin | hourly resource form | T | Degressivity table, booking horizon |
-| plugin | `plugins/guest-app/apps/guest/src/` (cart / order page) | T | Terms checkbox for an activity not yet accepted |
-| plugin | `plugins/gift-vouchers/CampaignsPage.jsx`, `GiftVoucherTabs.jsx` | C | Tabs « Bons / Campagnes / Visuels » in the page bar; routes `/bons-cadeaux/{nouveau,campagnes,campagnes/:id,visuels}` |
-| plugin | `plugins/gift-vouchers/ExtrasFold.jsx` (new), `NewVoucherPage.jsx`, `giftVoucherFormat.js` (`formatMinutes`), `giftVoucherTexts.js` | C/T | « Ajouter au bon » on « Nouveau bon » (rule 64): extra time and add-ons in one closed fold, each line with the server's price for its quantity, the head with `extrasCents`; no maths in the page |
-| component | `components/CollapsibleSection.jsx` | T (generic) | New `subtitle` prop (secondary line under the title); chevron on the expand/collapse curve, reduced motion respected |
-| plugin | `plugins/gift-vouchers/AddOnsPicker.jsx`, `ExtraTimeField.jsx`, `IdeasEditor.jsx`, `VisualPicker.jsx`, `VisualFormDialog.jsx`, `PriceRecap.jsx`, `FormSection.jsx`, `useCatalogue.js` | C | Pieces shared by the editor, « Sur mesure » and the settings: add-ons, extra time, lodging ideas (moved from the settings), a front picked in the library with inline upload, the server's priced lines with « dont TVA » per rate |
-| plugin | `plugins/gift-vouchers/GiftVoucherSettings.jsx` | T | Only the declared keys: `pageUrl`, `linkBase` (rule 56); validity, amounts, VAT, ideas live in the lodging campaign |
-| component | `components/ImageDropField.jsx` | C (generic) | Upload field with preview, refusal from the server (exported by the SDK) |
-| component | `components/MonthJumpCalendar.jsx` | C (generic) | Month chips + month grid with disabled days, for long horizons |
-| page | `pages/settings/TermsSettingsPage.jsx` | T | One tab per activity |
+| plugin | `server/src/plugins/guest-app/apps/guest/src/` (cart / order page) | T | Terms checkbox for an activity not yet accepted |
+| plugin | `client/src/plugins/gift-vouchers/CampaignsPage.jsx`, `client/src/plugins/gift-vouchers/GiftVoucherTabs.jsx` | C | Tabs « Bons / Campagnes / Visuels » in the page bar; routes `/bons-cadeaux/{nouveau,campagnes,campagnes/:id,visuels}` |
+| plugin | `client/src/plugins/gift-vouchers/ExtrasFold.jsx` (new), `client/src/plugins/gift-vouchers/NewVoucherPage.jsx`, `client/src/plugins/gift-vouchers/giftVoucherFormat.js` (`formatMinutes`), `client/src/plugins/gift-vouchers/giftVoucherTexts.js` | C/T | « Ajouter au bon » on « Nouveau bon » (rule 64): extra time and add-ons in one closed fold, each line with the server's price for its quantity, the head with `extrasCents`; no maths in the page |
+| component | `client/src/components/CollapsibleSection.jsx` | T (generic) | New `subtitle` prop (secondary line under the title); chevron on the expand/collapse curve, reduced motion respected |
+| plugin | `client/src/plugins/gift-vouchers/AddOnsPicker.jsx`, `client/src/plugins/gift-vouchers/ExtraTimeField.jsx`, `client/src/plugins/gift-vouchers/IdeasEditor.jsx`, `client/src/plugins/gift-vouchers/VisualPicker.jsx`, `client/src/plugins/gift-vouchers/VisualFormDialog.jsx`, `client/src/plugins/gift-vouchers/PriceRecap.jsx`, `client/src/plugins/gift-vouchers/FormSection.jsx`, `client/src/plugins/gift-vouchers/useCatalogue.js` | C | Pieces shared by the editor, « Sur mesure » and the settings: add-ons, extra time, lodging ideas (moved from the settings), a front picked in the library with inline upload, the server's priced lines with « dont TVA » per rate |
+| plugin | `client/src/plugins/gift-vouchers/GiftVoucherSettings.jsx` | T | Only the declared keys: `pageUrl`, `linkBase` (rule 56); validity, amounts, VAT, ideas live in the lodging campaign |
+| component | `client/src/components/ImageDropField.jsx` | C (generic) | Upload field with preview, refusal from the server (exported by the SDK) |
+| component | `client/src/components/MonthJumpCalendar.jsx` | C (generic) | Month chips + month grid with disabled days, for long horizons |
+| page | `client/src/pages/settings/TermsSettingsPage.jsx` | T | One tab per activity |
 | page | settings « Établissement » (`SettingsBookingSection`) | T | Lodging booking horizon |
 
 ### 4.3 WordPress (`integrations/wordpress/guestflow-booking/`)
 
 | File | New / Touched | Responsibility |
 |---|---|---|
-| `blocks/gift-voucher/view.js` | T | Campaign choice; resource campaigns render the server's lines; lodging keeps today's tunnel |
-| `blocks/gift-voucher/view.js`, `assets/style.css` | T | The campaign's front on each offer and at the head of the form (rule 62) |
-| `blocks/gift-voucher/view.js`, `assets/style.css`, `includes/class-gf-blocks.php` | T | The offer switcher replaces the back link; string `gvYourGift` replaces `gvOtherOffer` (rule 63) |
-| `includes/class-gf-api-client.php` | T | `get_raw` also relays a JPEG, with its cache header (rule 62) |
-| `assets/voucher-parts.js` (`voucherExtrasFold`, `voucherMoney` keeps cents when not whole), `blocks/gift-voucher/view.js`, `blocks/gift-voucher-use/view.js`, `assets/style.css`, `includes/class-gf-blocks.php`, `languages/*en_GB.{po,mo}`, plugin 1.21.0 | T | « Ajouter au bon » fold shared by both blocks (rule 64): prices read from the server's `prices`, `extrasCents` in the head |
-| `blocks/gift-voucher-use/` | C | « Utiliser un bon cadeau »: code, contents, month chips + slots, recap, terms, pay or confirm |
-| `blocks/booking/view.js` | T | Month chips; forward limit from the horizon the server returns |
-| `includes/class-gf-redirects.php` | C | Permanent paths (rule 9) |
-| `includes/class-gf-rest-proxy.php` | T | New routes; `PLUGIN_INACTIVE` → empty render (rule 40) |
-| `includes/class-gf-rest-proxy.php` | T | `/gift-vouchers/campaigns/<slug>/visual`: the front's bytes and cache header as they come (rule 62) |
-| `assets/voucher-card.js` (new), `assets/fonts/` (new, Latin subsets + OFL), `blocks/gift-voucher/view.js`, `assets/style.css`, `includes/class-gf-blocks.php`, `includes/class-gf-rest-proxy.php`, `languages/*en_GB.{po,mo}`, plugin 1.25.0 | C/T | The card that turns, front and back, before and after payment; the grey ticket removed; `/gift-vouchers/logo` and `/gift-vouchers/orders/:id/front` proxied (rule 66) |
+| `integrations/wordpress/guestflow-booking/blocks/gift-voucher/view.js` | T | Campaign choice; resource campaigns render the server's lines; lodging keeps today's tunnel |
+| `integrations/wordpress/guestflow-booking/blocks/gift-voucher/view.js`, `integrations/wordpress/guestflow-booking/assets/style.css` | T | The campaign's front on each offer and at the head of the form (rule 62) |
+| `integrations/wordpress/guestflow-booking/blocks/gift-voucher/view.js`, `integrations/wordpress/guestflow-booking/assets/style.css`, `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | T | The offer switcher replaces the back link; string `gvYourGift` replaces `gvOtherOffer` (rule 63) |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-api-client.php` | T | `get_raw` also relays a JPEG, with its cache header (rule 62) |
+| `integrations/wordpress/guestflow-booking/assets/voucher-parts.js` (`voucherExtrasFold`, `voucherMoney` keeps cents when not whole), `integrations/wordpress/guestflow-booking/blocks/gift-voucher/view.js`, ~~`integrations/wordpress/guestflow-booking/blocks/gift-voucher-use/view.js`~~, `integrations/wordpress/guestflow-booking/assets/style.css`, `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php`, `languages/*en_GB.{po,mo}`, plugin 1.21.0 | T | « Ajouter au bon » fold shared by both blocks (rule 64): prices read from the server's `prices`, `extrasCents` in the head |
+| `integrations/wordpress/guestflow-booking/blocks/gift-voucher-use/` | C | « Utiliser un bon cadeau »: code, contents, month chips + slots, recap, terms, pay or confirm |
+| `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T | Month chips; forward limit from the horizon the server returns |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-redirects.php` | C | Permanent paths (rule 9) |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` | T | New routes; `PLUGIN_INACTIVE` → empty render (rule 40) |
+| `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` | T | `/gift-vouchers/campaigns/<slug>/visual`: the front's bytes and cache header as they come (rule 62) |
+| `integrations/wordpress/guestflow-booking/assets/voucher-card.js` (new), `integrations/wordpress/guestflow-booking/assets/fonts/` (new, Latin subsets + OFL), `integrations/wordpress/guestflow-booking/blocks/gift-voucher/view.js`, `integrations/wordpress/guestflow-booking/assets/style.css`, `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php`, `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php`, `languages/*en_GB.{po,mo}`, plugin 1.25.0 | C/T | The card that turns, front and back, before and after payment; the grey ticket removed; `/gift-vouchers/logo` and `/gift-vouchers/orders/:id/front` proxied (rule 66) |
 
 ### 4.4 API contract
 

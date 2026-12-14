@@ -353,57 +353,57 @@ to eight per sheet, two-sided or folded.
 
 ### 4.1 Server (`server/src/`)
 
-- `database.js` / `schema.sql` — four `REAL` weekend columns on `resources`; migration of rule 4.
-- no new core module: the French public holidays are the existing `sdk.calendar.frenchPublicHolidays`; `hourlyPricing.js` of the plugin keeps the per-year set and the eve of a holiday (`isPublicHoliday`, `isEveOfPublicHoliday`), unit-tested in `hourly-public-holidays`.
-- `plugins/hourly-resources/hourlyPricing.js` — `periodOf(date, start, eveningStart)`; slices pick
+- `server/src/database.js` / `server/src/schema.sql` — four `REAL` weekend columns on `resources`; migration of rule 4.
+- no new core module: the French public holidays are the existing `sdk.calendar.frenchPublicHolidays`; `server/src/plugins/hourly-resources/hourlyPricing.js` of the plugin keeps the per-year set and the eve of a holiday (`isPublicHoliday`, `isEveOfPublicHoliday`), unit-tested in `hourly-public-holidays`.
+- `server/src/plugins/hourly-resources/hourlyPricing.js` — `periodOf(date, start, eveningStart)`; slices pick
   the week or weekend grid; no fallback between fields.
-- `plugins/hourly-resources/bookingPricing.js` — `rateGridOf(resource, { external, period })`.
-- `utils/pricing/` (engine head, `steps/externalExtras.js`) — passes the session's date/period and
+- `server/src/plugins/hourly-resources/bookingPricing.js` — `rateGridOf(resource, { external, period })`.
+- `server/src/utils/pricing/` (engine head, `server/src/utils/pricing/steps/externalExtras.js`) — passes the session's date/period and
   the audience to the family; no rate logic added in the core.
-- `plugins/hourly-resources/hourlyFamily.js` — reads date/period/audience from the request; tags
+- `server/src/plugins/hourly-resources/hourlyFamily.js` — reads date/period/audience from the request; tags
   external amounts `external`.
-- `plugins/hourly-resources/sessionQuote.js` — `quoteSession` takes `date` or `period`; called
+- `server/src/plugins/hourly-resources/sessionQuote.js` — `quoteSession` takes `date` or `period`; called
   only by the family.
-- `plugins/hourly-resources/publicSessionService.js` — prices through `engine.quote`.
-- `plugins/hourly-resources/outsideOffer.js` — `quote` prices through `engine.quote` and returns `supplementCents`, `leftoverCents`,
+- `server/src/plugins/hourly-resources/publicSessionService.js` — prices through `engine.quote`.
+- `server/src/plugins/hourly-resources/outsideOffer.js` — `quote` prices through `engine.quote` and returns `supplementCents`, `leftoverCents`,
   the supplement's cause, and whether the doubled session is free (rule 17).
-- `plugins/hourly-resources/catalogueLines.js` — week and weekend in the external line.
+- `server/src/plugins/hourly-resources/catalogueLines.js` — week and weekend in the external line.
 - Resource validation (current save path, `controllers/resourcesController.js` → moved into the
   plugin's field contribution where it is hourly-specific, §3.I) — required fields, rule 2.
-- `plugins/gift-vouchers/migrations.js` — `campaigns.periods`, `campaigns.frontPricePosition`,
+- `server/src/plugins/gift-vouchers/migrations.js` — `campaigns.periods`, `campaigns.frontPricePosition`,
   setting `leftoverDrinkArticleRef`; on-sale campaigns get both periods.
-- `plugins/gift-vouchers/voucherRules.js` — `VALIDITY_CHOICES = [3, 6, 12, 18, 24]`.
-- `plugins/gift-vouchers/campaignRules.js` — `periods`, `frontPricePosition`, validity choices.
-- `plugins/gift-vouchers/offerService.js` — period in offer, contents and pricing; validity on the
+- `server/src/plugins/gift-vouchers/voucherRules.js` — `VALIDITY_CHOICES = [3, 6, 12, 18, 24]`.
+- `server/src/plugins/gift-vouchers/campaignRules.js` — `periods`, `frontPricePosition`, validity choices.
+- `server/src/plugins/gift-vouchers/offerService.js` — period in offer, contents and pricing; validity on the
   admin path.
-- `plugins/gift-vouchers/useService.js` — tags of rule 15, drink and offered-hour lines, trace.
-- `plugins/gift-vouchers/voucherPdf.js` — both backs (rules 18–20), front price (rule 21),
+- `server/src/plugins/gift-vouchers/useService.js` — tags of rule 15, drink and offered-hour lines, trace.
+- `server/src/plugins/gift-vouchers/voucherPdf.js` — both backs (rules 18–20), front price (rule 21),
   `renderPrintSheets` (rules 24–26).
-- `plugins/gift-vouchers/printLayout.js` (new) — pure imposition (positions, mirroring, scale, page
+- `server/src/plugins/gift-vouchers/printLayout.js` (new) — pure imposition (positions, mirroring, scale, page
   count), used by the PDF and the preview; unit-tested.
-- `plugins/gift-vouchers/cardBack.js` — new back layout and texts for the website.
-- `plugins/gift-vouchers/routes/admin.js`, `controllers/campaignsController.js`,
-  `controllers/adminController.js` — print endpoints.
-- `plugins/gift-vouchers/settings.js` — drink option setting.
+- `server/src/plugins/gift-vouchers/cardBack.js` — new back layout and texts for the website.
+- `server/src/plugins/gift-vouchers/routes/admin.js`, `server/src/plugins/gift-vouchers/controllers/campaignsController.js`,
+  `server/src/plugins/gift-vouchers/controllers/adminController.js` — print endpoints.
+- `server/src/plugins/gift-vouchers/settings.js` — drink option setting.
 
 ### 4.2 Client (`client/src/`)
 
-- `plugins/hourly-resources/HourlyResourceFields.jsx` — rates leave it; a new contribution
-  `HourlyPriceGrids.jsx` (plugin) renders both grids in « Prix » (rule 1).
-- `pages/options/ResourceEditorPanel.jsx` / `resourceForm.js` — no « Prix de base » for an hourly
+- `client/src/plugins/hourly-resources/HourlyResourceFields.jsx` — rates leave it; a new contribution
+  `client/src/plugins/hourly-resources/HourlyPriceGrids.jsx` (plugin) renders both grids in « Prix » (rule 1).
+- `client/src/pages/options/ResourceEditorPanel.jsx` / `client/src/pages/options/resourceForm.js` — no « Prix de base » for an hourly
   resource; per-lodging list reduced to the offered hour; a contribution slot in « Prix ».
-- `plugins/gift-vouchers/CampaignEditor.jsx` — « Périodes proposées », validity menu, « Position du
+- `client/src/plugins/gift-vouchers/CampaignEditor.jsx` — « Périodes proposées », validity menu, « Position du
   prix » with preview, « Imprimer… ».
-- `plugins/gift-vouchers/NewVoucherPage.jsx` — « Période », validity menu, end date from the recap.
-- `plugins/gift-vouchers/GiftVoucherDetail.jsx` — « Imprimer… », trace label.
-- `plugins/gift-vouchers/GiftVoucherSettings.jsx` — « Boisson offerte sur l'écart ».
-- `components/PrintSheetsDialog.jsx` (new, generic for any A6 two-sided document) — `FormDialog`,
+- `client/src/plugins/gift-vouchers/NewVoucherPage.jsx` — « Période », validity menu, end date from the recap.
+- `client/src/plugins/gift-vouchers/GiftVoucherDetail.jsx` — « Imprimer… », trace label.
+- `client/src/plugins/gift-vouchers/GiftVoucherSettings.jsx` — « Boisson offerte sur l'écart ».
+- `client/src/components/PrintSheetsDialog.jsx` (new, generic for any A6 two-sided document) — `FormDialog`,
   `fullScreen` on xs.
 
 ### 4.3 WordPress (`integrations/wordpress/guestflow-booking/`)
 
-- `blocks/gift-voucher/view.js` — period control, new back drawing.
-- `blocks/session-booking/view.js` — the four slot tags, drink and offered-hour lines.
+- `integrations/wordpress/guestflow-booking/blocks/gift-voucher/view.js` — period control, new back drawing.
+- `integrations/wordpress/guestflow-booking/blocks/session-booking/view.js` — the four slot tags, drink and offered-hour lines.
 - Connector minor version bump.
 
 ### 4.4 API
