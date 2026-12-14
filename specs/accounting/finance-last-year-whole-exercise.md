@@ -1,0 +1,177 @@
+# Finance — last year drawn over the whole exercise
+
+| Field | Value |
+|---|---|
+| **Status** | Approved |
+| **Branch** | `feature/finance-last-year-whole-exercise` |
+| **Created** | 2026-12-14 |
+| **Author** | Adrien |
+| **Related PR** | (link once opened) |
+
+Summary for decision: `docs/specs/2026-12-14-finance-last-year-whole-exercise.html`.
+
+This spec **amends** `specs/accounting/finance-dashboard-redesign.md` rules 19-21 and 33,
+`specs/accounting/finance-revpar-year-over-year.md` rules 4, 6, 7, 10 and 12, `specs/accounting/stay-profile.md`
+rule 12 and `specs/accounting/platform-monthly-nights-and-revenue.md` (its last-year reading of months not over).
+Each amended rule carries a dated note pointing here.
+
+---
+
+## 1. Context
+
+On the Suivi financier, last year only appears on months that are already over. On 14/12/2026 the
+exercise 2026-2027 showed last year on October and November only: no bar, no dashed line, no point for
+December to September, although exercise 2025-2026 is entirely past and known (33 124 € of revenue). The
+cumulative curve showed no last-year line at all (it is drawn only once the whole window is over), and
+this year's curve stopped at today although 5 500 € of stays are already booked for the coming months.
+The same cut applies to the average basket of « Profil des séjours » and to « Plateformes par mois ».
+
+The cut came from rule 33 (2026-10-18): GuestFlow cannot yet say what last year looked like *a year ago*
+(as it stood, before the bookings that came later), so a month not over had no last year at all. The
+operator wants the year to read whole: last year as it ended, every month, next to this year.
+
+## 2. Goal
+
+- Every chart of the finance pages draws last year **over the whole exercise**, at its final figure.
+- The cumulative curve shows last year's whole curve and this year's curve up to the end of the window,
+  booked stays included.
+- The change badges compare **the whole window** on both sides (decision of 14/12/2026), with a notice
+  that says this year's coming months only count the stays already booked.
+
+## 3. Functional rules
+
+### 3.1 Last year's series
+
+1. **Final figure, every comparable month.** On every chart, last year's value of month *M* is the
+   figure of *M − 1 year* **as it ended** (stays as they are today, cancelled ones excluded, the same
+   computation as that month's own figure on last exercise's page), on every month that is comparable
+   by coverage (dashboard rule 18, unchanged). Whether *M* is over, ongoing or to come no longer matters.
+   A month before the coverage start stays a gap (`previous: null`), never 0.
+2. **Charts concerned.** « Revenu par mois » in both modes (month of payment, month of the stay's nights),
+   « Taux d'occupation » (all logements and each logement), the hero's cumulative curve, « Revenu par
+   nuit » / RevPAR monthly series where they show last year, the average basket per month of « Profil
+   des séjours », and « Plateformes par mois » (nights and net amount of last exercise's months).
+3. **No « as it stood » reading on these pages.** Dashboard rule 21 (last year read as it stood a year
+   ago for months not over) and rule 33's « a month not over has no N-1 » no longer apply to the finance
+   pages above. The booking pace keeps its own as-it-stood comparison (out of scope).
+
+### 3.2 Cumulative curve
+
+4. **Last year's whole curve.** The hero's dashed last-year line is drawn over the whole window as soon
+   as one month of the window is comparable (was: only once the whole window was over). Each point is
+   last year's final revenue attributed on or before the same day a year back; points before the
+   coverage start are gaps.
+5. **This year up to the end of the window.** After today, this year's curve goes on
+   to the window's end with the stays already booked (« à venir »), drawn in the upcoming colour
+   (`chart.upcoming`), dashed, with the « aujourd'hui » marker between the two parts. Up to today it is
+   unchanged (fir, filled area). The tooltip of a point after today reads « dont X € à venir ».
+
+### 3.3 Change badges and comparison
+
+6. **Whole window on both sides.** The hero badge, the tiles' pills, the logement table and the best-month
+   insight compare the window's figures as the page shows them (passé + à venir) with last year's final
+   figures over the same window shifted one year back, clamped to the coverage start only (dashboard
+   rule 20 keeps the coverage clamp, loses the months-over clamp). `hero.yoy.current` equals the hero's
+   revenue on a window fully covered.
+7. **Notice.** One notice per page (D-HC6), naming every reason that applies:
+   - coverage (unchanged): « Comparé à l'an dernier sur N mois sur M : les données commencent en
+     <mois année>. »;
+   - window not over (new): « Année en cours : les mois à venir ne comptent que les séjours déjà
+     réservés. ». Both may appear, joined in one sentence.
+   A window entirely past and fully covered has no notice.
+8. **Reasons.** `notYetKnown` and `comparableFrom` no longer occur on these pages (a comparable month
+   always has a final last year). `noHistory`, `noPreviousValue` and `noCurrentValue` are unchanged.
+9. **« Encaissé » last year** compares on last year's final collected amount over the shifted window
+   (all payments received for it), not on the amount received by `today − 1 year`.
+
+**Edge cases:**
+- Window starting before the coverage start: the months before it are gaps on both the chart and the
+  badge's span (« sur N mois sur M »).
+- A logement opened this exercise: no comparable month → no last-year series, no badge (unchanged).
+- Custom window up to 750 days (rule 51): same rules, last year shifted by one year.
+- 29 February compares with 28 February (`shiftYear`, unchanged).
+
+## 4. Architecture
+
+### 4.1 Server side (`server/src/`)
+
+| Layer | Path | Status | Responsibility |
+|---|---|---|---|
+| utils | `server/src/utils/financeComparison.js` | M | `comparisonWindow`: range = coverage-clamped range only (no months-over clamp); no `notYetKnown` branch; notice per rule 7 |
+| models | `server/src/models/financeDashboardModel.js` | M | Monthly `previous` read final on every comparable month (revenue both modes, occupancy, occupancyAll); cumulative `previous` over the whole window when comparable; cumulative `upcoming` after today (rule 5); comparison figures over the whole window, last year final (rules 6, 9) |
+| models | `server/src/models/stayProfileModel.js` | M | Basket `previous` final on every comparable month |
+| models | `server/src/models/platformMonthlyModel.js` | M | Last exercise's months read final |
+| utils | `server/src/utils/platformMonthly.js` | M | Its month reading: final on every month of last exercise |
+| utils | `server/src/utils/yearOverYear.js` | — | Unchanged: `clampToMonthsOver`, `lastYearReading`, `lastYearSnapshotKnown` stay exported (plugin SDK surface, `server/src/plugins/sdk/coreModules.json`); the finance pages stop calling the first two |
+| utils | `server/src/utils/bookingPace.js` | — | Unchanged (out of scope) |
+
+**Notes:** no new query: the dashboard already reads last year's stays (yoy rule 11); the « as it
+stood » subset (`staysKnownN1`) is no longer used by the dashboard.
+
+### 4.2 Client side (`client/src/`)
+
+| Layer | Path | Status | Responsibility |
+|---|---|---|---|
+| components | `client/src/components/FinanceHero.jsx` | M | Cumulative: last-year dashed line whenever present; this year's « à venir » part (dashed, `chart.upcoming`) after the today marker; tooltip « dont X € à venir » |
+| components | `client/src/components/MonthlyRevenueChart.jsx` | — | Unchanged: already draws every non-null `previous` |
+| pages | `client/src/pages/FinancePage.jsx` | — | Unchanged (occupancy charts draw non-null `previous`); verify the notice |
+| pages | `client/src/pages/StayProfilePage.jsx` | — | Unchanged; verify |
+| pages | `client/src/pages/PlatformMonthlyPage.jsx` | — | Unchanged; verify |
+
+**Component reuse declaration:** consumes `FinanceHero`, `MonthlyRevenueChart`, the existing occupancy
+chart; creates none.
+
+### 4.3 API contract
+
+- `GET /api/finance/dashboard`: `hero.cumulative[]` gains `upcoming: number|null` (this year's cumulated
+  revenue including booked stays, after today; null up to today). `previous` is filled over the whole
+  window on comparable days. `revenueMonths[].previous`, `revenueMonthsByNight[].previous`,
+  `occupancy[].months[].previous`, `occupancyAll.months[].previous`: final, every comparable month.
+  `comparison.reason` never `notYetKnown`; `comparison.comparableFrom` always null.
+- `GET /api/finance/stay-profile`: `months[].previous` final on every comparable month.
+- `GET /api/finance/platforms-monthly`: last exercise's figures final.
+
+## 5. Data model
+
+None. **Data impact:** none, read-only change.
+
+## 6. UI / UX
+
+Mock-up: `docs/specs/2026-12-14-finance-last-year-whole-exercise.html`. Desktop and mobile identical in
+structure; on `xs` the cumulative curve keeps its compact height and the « à venir » part stays
+readable (dashed honey, ≥ 3:1). Colours from `theme.palette.chart` only (`current`, `upcoming`,
+`lastYear`, `lastYearEdge`, `today`).
+
+## 7. Test plan
+
+### Server unit tests
+- New `server/src/tests/finance-last-year-whole-exercise.unit.test.js`: final previous on months to
+  come; gaps before coverage; cumulative previous over the whole window; `upcoming` after today only;
+  badge over the whole window; notices (coverage, window not over, both, none); « Encaissé » final.
+- Existing suites asserting the months-over clamp on the finance pages are updated in place
+  (`finance-comparison-window`, `finance-comparison-review-fixes`, `finance-n1-tracking-start`,
+  `stay-profile`, platform monthly), each change citing this spec.
+
+### Client tests
+- `client/src/components/__tests__/FinanceHero.whole-year.test.jsx`: the « à venir » line, the last-year
+  line on a partial window, the tooltip.
+
+### Manual UI verification
+- Exercise 2026-2027 on prod data copy: last year on all 12 months, the cumulative curves, the notice.
+- Exercise 2025-2026 (past): no notice, unchanged figures.
+- Mobile (≤ 600 px): the hero curve and the monthly chart.
+
+## 8. Out of scope
+
+- The booking pace (« Rythme de réservation ») and its as-it-stood comparison.
+- The accounting export plugin's synthesis.
+- Forecasting the months to come beyond booked stays.
+
+## 9. Open questions
+
+None.
+
+### Resolved
+- 2026-12-14 — A. This year's cumulative curve goes on after today with the stays already booked (Adrien).
+- 2026-12-14 — Badges compare the whole window on both sides (Adrien, « Courbe entière et % sur
+  l'année »).
