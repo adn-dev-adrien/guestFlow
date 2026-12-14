@@ -228,26 +228,26 @@ at the desk has its invoice too, unless its money stayed in the caisse interne.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin `hourly-resources` | `invoicing.js` | T | `issueAtPayment(id)` (rules 1-4); `attach` chooses the target from where the money arrived (rule 12) and records one attachment per credit part; `watch` retries pending issues. |
-| plugin `hourly-resources` | `publicSessionService.js` | T | Calls `issueAtPayment` after the booking commits (outside the transaction, like `announce`). |
-| plugin `hourly-resources` | `bookingsModel.js` | T | Reads/writes `invoiceAutoState`, `invoiceAutoError`; the attachment view lists its parts. |
-| plugin `hourly-resources` | `migrations.js` | T | Idempotent columns `invoiceAutoState`, `invoiceAutoError` on bookings. |
-| plugin `gift-vouchers` | `invoicing.js` | C | Voucher invoice: refusals (offered, caisse interne, issuer not ready), request (rule 9), issue, retry, cancelled detection. |
-| plugin `gift-vouchers` | `orderPaid.js`, `offerService.js` (desk sale), `useService.js` | T | Issue after an online sale and after a desk sale; `useService.paid` calls the bath's `issueAtPayment` for the remainder. |
-| plugin `gift-vouchers` | `books.js` | T | `invoiceNumber` from the voucher; nothing for a caisse-interne voucher (rules 7, 10). |
-| plugin `gift-vouchers` | `migrations.js` | T | Columns `internalCash`, `qontoInvoiceId`, `invoiceNumber`, `invoiceIssuedAt`, `invoiceState`, `invoiceError`, `invoiceCancelledAt` on vouchers. |
-| plugin `gift-vouchers` | `index.js` | T | Declares `gift-voucher-invoices-watch` (hourly). |
-| plugin `online-payment` | `reconciliation/mollieSettlements.js` | T | After pairing, joins each paired sale's invoice to the settlement's credit (rule 14). |
-| plugin `online-payment` | `reconciliation/saleInvoiceAttachments.js` | C | Finds a paired split's invoice (through the source plugins' `invoiceOf(source)`), joins it, records it; `creditsOf(paymentLinkId)` for Mollie (rule 15). |
-| plugin `online-payment` | `reconciliation/schema.js` | T | Table `sale_invoice_attachments (qontoInvoiceId, transactionId, part, state, attachmentId, attempts, lastError, attachedAt, …)`, primary key `(qontoInvoiceId, transactionId)`. |
-| plugin `online-payment` | `index.js` | T | Registers the Mollie `creditsOf` with the core payments service. |
-| `utils/` | `invoiceIssuers.js` | T | Contract adds `invoicePdf(invoiceId) → { bytes, fileName } \| null` and `invoiceAppUrl(invoiceId) → string` (rules 24-25). |
-| plugin `online-payment` | `invoiceIssuer.js` | T | Implements `invoicePdf`, `invoiceAppUrl`. |
-| `utils/` | `outsideMailTemplates.js`, `defaultEmailTemplatesSeed.js` | T | Template `outside_invoice`, FR + EN, manual; variables `invoiceNumber`, `saleLabel`, `amount`. |
-| `utils/` | `outsideStayMailLog.js` | T | Kind `invoice`, resend through the owner plugin. |
+| plugin `hourly-resources` | `server/src/plugins/hourly-resources/invoicing.js` | T | `issueAtPayment(id)` (rules 1-4); `attach` chooses the target from where the money arrived (rule 12) and records one attachment per credit part; `watch` retries pending issues. |
+| plugin `hourly-resources` | `server/src/plugins/hourly-resources/publicSessionService.js` | T | Calls `issueAtPayment` after the booking commits (outside the transaction, like `announce`). |
+| plugin `hourly-resources` | `server/src/plugins/hourly-resources/bookingsModel.js` | T | Reads/writes `invoiceAutoState`, `invoiceAutoError`; the attachment view lists its parts. |
+| plugin `hourly-resources` | `server/src/plugins/hourly-resources/migrations.js` | T | Idempotent columns `invoiceAutoState`, `invoiceAutoError` on bookings. |
+| plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/invoicing.js` | C | Voucher invoice: refusals (offered, caisse interne, issuer not ready), request (rule 9), issue, retry, cancelled detection. |
+| plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/orderPaid.js`, `server/src/plugins/gift-vouchers/offerService.js` (desk sale), `server/src/plugins/gift-vouchers/useService.js` | T | Issue after an online sale and after a desk sale; `useService.paid` calls the bath's `issueAtPayment` for the remainder. |
+| plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/books.js` | T | `invoiceNumber` from the voucher; nothing for a caisse-interne voucher (rules 7, 10). |
+| plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/migrations.js` | T | Columns `internalCash`, `qontoInvoiceId`, `invoiceNumber`, `invoiceIssuedAt`, `invoiceState`, `invoiceError`, `invoiceCancelledAt` on vouchers. |
+| plugin `gift-vouchers` | `server/src/index.js` | T | Declares `gift-voucher-invoices-watch` (hourly). |
+| plugin `online-payment` | `server/src/plugins/online-payment/reconciliation/mollieSettlements.js` | T | After pairing, joins each paired sale's invoice to the settlement's credit (rule 14). |
+| plugin `online-payment` | `server/src/plugins/online-payment/reconciliation/saleInvoiceAttachments.js` | C | Finds a paired split's invoice (through the source plugins' `invoiceOf(source)`), joins it, records it; `creditsOf(paymentLinkId)` for Mollie (rule 15). |
+| plugin `online-payment` | `server/src/plugins/online-payment/reconciliation/schema.js` | T | Table `sale_invoice_attachments (qontoInvoiceId, transactionId, part, state, attachmentId, attempts, lastError, attachedAt, …)`, primary key `(qontoInvoiceId, transactionId)`. |
+| plugin `online-payment` | `server/src/index.js` | T | Registers the Mollie `creditsOf` with the core payments service. |
+| `server/src/utils/` | `server/src/utils/invoiceIssuers.js` | T | Contract adds `invoicePdf(invoiceId) → { bytes, fileName } \| null` and `invoiceAppUrl(invoiceId) → string` (rules 24-25). |
+| plugin `online-payment` | `server/src/plugins/online-payment/invoiceIssuer.js` | T | Implements `invoicePdf`, `invoiceAppUrl`. |
+| `server/src/utils/` | `server/src/utils/outsideMailTemplates.js`, `server/src/utils/defaultEmailTemplatesSeed.js` | T | Template `outside_invoice`, FR + EN, manual; variables `invoiceNumber`, `saleLabel`, `amount`. |
+| `server/src/utils/` | `server/src/utils/outsideStayMailLog.js` | T | Kind `invoice`, resend through the owner plugin. |
 | plugins `hourly-resources`, `gift-vouchers` | `invoiceMail.js` (one each) | C | Facts of the mail (rule 26) and its send with the PDF; resend handler (rule 28). |
-| `utils/` | `basketPayments.js` (behind `sdk.core.payments`, `plugins/sdk/coreServices.js`) | T | `creditsOf(paymentLinkId)` delegating to the provider that registered it, `[]` when none. |
-| plugin `sdk` | `createContext.js` + SDK version | T | Exposes `core.payments.creditsOf` and the issuer to `gift-vouchers`; SDK minor bump. |
+| `server/src/utils/` | `server/src/utils/basketPayments.js` (behind `sdk.core.payments`, `server/src/plugins/sdk/coreServices.js`) | T | `creditsOf(paymentLinkId)` delegating to the provider that registered it, `[]` when none. |
+| plugin `sdk` | `server/src/plugins/sdk/createContext.js` + SDK version | T | Exposes `core.payments.creditsOf` and the issuer to `gift-vouchers`; SDK minor bump. |
 
 Plugin versions (`manifest.json`): `hourly-resources`, `gift-vouchers`, `online-payment` minor bumps, each with its
 French changelog line and its « Demande le SDK … » requirement.
@@ -256,19 +256,19 @@ French changelog line and its « Demande le SDK … » requirement.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin `hourly-resources` | `BookingInvoiceBlock.jsx` | T | Renders `attachment.parts` and `creditLabel` (rule 18); « Facture en attente » state. |
-| plugin `gift-vouchers` | `GiftVoucherDetail.jsx` | T | « Facture » line (rule 19), reusing `BookingInvoiceBlock` in its stored mode. |
-| plugin `gift-vouchers` | `NewVoucherPage.jsx` | T | « Caisse interne » for a cash desk sale (rule 20). |
-| plugin `gift-vouchers` | `giftVoucherTexts.js` | T | New French strings. |
-| `components/` | `InvoicePdfDialog.jsx` | C | Rule 24: the PDF in a `FormDialog` with « Télécharger »; new tab on xs. Generic: any Qonto invoice. |
-| `components/` | `InvoiceMailDialog.jsx` | C | Rule 27: recipient, language, preview, send. Generic, fed by the server's preview endpoint. |
+| plugin `hourly-resources` | `client/src/plugins/hourly-resources/BookingInvoiceBlock.jsx` | T | Renders `attachment.parts` and `creditLabel` (rule 18); « Facture en attente » state. |
+| plugin `gift-vouchers` | `client/src/plugins/gift-vouchers/GiftVoucherDetail.jsx` | T | « Facture » line (rule 19), reusing `BookingInvoiceBlock` in its stored mode. |
+| plugin `gift-vouchers` | `client/src/plugins/gift-vouchers/NewVoucherPage.jsx` | T | « Caisse interne » for a cash desk sale (rule 20). |
+| plugin `gift-vouchers` | `client/src/plugins/gift-vouchers/giftVoucherTexts.js` | T | New French strings. |
+| `client/src/components/` | `client/src/components/InvoicePdfDialog.jsx` | C | Rule 24: the PDF in a `FormDialog` with « Télécharger »; new tab on xs. Generic: any Qonto invoice. |
+| `client/src/components/` | `client/src/components/InvoiceMailDialog.jsx` | C | Rule 27: recipient, language, preview, send. Generic, fed by the server's preview endpoint. |
 
 **Component reuse declaration:**
 
 | Category | Components | Notes |
 |---|---|---|
 | **Consumed (existing generic)** | `FieldNote`, `StatusBadge`, MUI `Alert` | Already in use on both screens. |
-| **Moved to generic** | `BookingInvoiceBlock` → `components/InvoiceAttachmentBlock.jsx` (stored-invoice part only) | Two plugins now show the same invoice states; the draft part (checkbox, pending height reserve) stays in `hourly-resources`. Exposed through the SDK. |
+| **Moved to generic** | `BookingInvoiceBlock` → `client/src/components/InvoiceAttachmentBlock.jsx` (stored-invoice part only) | Two plugins now show the same invoice states; the draft part (checkbox, pending height reserve) stays in `hourly-resources`. Exposed through the SDK. |
 | **Specific** | — | — |
 
 ### 4.3 API contract

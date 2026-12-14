@@ -218,21 +218,21 @@ month's sales credited later. With that statement, the accountant no longer has 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `middleware/` | `requireSignedConnector.js` | C | Generic signed-connector guard: key + HMAC over `canonicalString` + freshness. Built with a `readSecrets(env)` reader (each binding names its own variables, so the test isolation sees them by name) and the header names, fail closed. `canonicalString` moves here unchanged. |
-| `plugins/gate-access/` | `requireConnector.js` | T | Becomes a thin binding of the generic guard (`GATE_*`, `X-Gate-*`); same exports, its pinned vectors unchanged |
-| `plugins/sdk/` | `createContext.js` | T | `mount(path, router, { public: true })` also accepts `/connector/` prefixes; new `ctx.accountingJournal(provider)` |
-| `plugins/sdk/` | `index.js`, `coreServices.js`, `registry.js` | T | `sdk.middleware.signedConnector` (the generic guard, reachable by plugins), `ctx.core.accountingJournal()` (the live provider or null) |
-| `plugins/sdk/` | `version.js` | T | SDK minor bump 2.75.0 (new public prefix, signed-connector guard, accounting journal) |
-| `plugins/accounting-export/` | `index.js`, `manifest.json` | T | Declares the accounting journal provider: `roleLinesOfMonth({ year, month })` → the month's entries with the neutral role lines of the core's `journalLines`. Read-only. Version 1.5.0 |
-| `plugins/gate-access/` | `manifest.json` | T | Version 1.8.3, SDK `^2.75.0` (its guard now comes from `sdk.middleware.signedConnector`) |
-| `index.js` | `index.js` | T | JSON 404 for an unowned `/connector` path, mounted next to the `/public/v1` one, before the SPA |
-| `plugins/online-payment/reconciliation/` | `receiptsExport.js` | C | Pure builder: stored credits, lines, sale payments, receipts, journal entries in → contract v1 body out (rules 13-28) |
-| `plugins/online-payment/reconciliation/` | `receiptsExportReader.js` | C | Read-only data access for the builder: credits of the month, lines, sale payments, outside ids, links, sales, invoices, journal entries. Never writes |
-| `plugins/online-payment/reconciliation/` | `receiptsBreakdown.js` | C | Pure: a journal entry + an amount → the breakdown, or `[]` (rules 20-21) |
-| `plugins/online-payment/reconciliation/` | `connectorRoutes.js` | C | `GET /receipts`: month validation, calls reader + builder; `buildReceiptsConnector` assembles the router (guard `ACCOUNTING_*`, public limiter, one reader per call) |
-| `plugins/online-payment/` | `index.js` | T | Mounts `/connector/accounting/v1` (public) |
-| `plugins/online-payment/` | `manifest.json` | T | Version 1.15.0, SDK `^2.75.0`, changelog line (« Demande le SDK 2.75.0 ») |
-| `plugins/online-payment/reconciliation/` | `dates.js` | T | Paris month bounds, ISO with the Paris offset (DST-correct), Paris month of an instant |
+| `server/src/middleware/` | `server/src/middleware/requireSignedConnector.js` | C | Generic signed-connector guard: key + HMAC over `canonicalString` + freshness. Built with a `readSecrets(env)` reader (each binding names its own variables, so the test isolation sees them by name) and the header names, fail closed. `canonicalString` moves here unchanged. |
+| `server/src/plugins/gate-access/` | `server/src/plugins/gate-access/requireConnector.js` | T | Becomes a thin binding of the generic guard (`GATE_*`, `X-Gate-*`); same exports, its pinned vectors unchanged |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js` | T | `mount(path, router, { public: true })` also accepts `/connector/` prefixes; new `ctx.accountingJournal(provider)` |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/index.js`, `server/src/plugins/sdk/coreServices.js`, `server/src/plugins/sdk/registry.js` | T | `sdk.middleware.signedConnector` (the generic guard, reachable by plugins), `ctx.core.accountingJournal()` (the live provider or null) |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/version.js` | T | SDK minor bump 2.75.0 (new public prefix, signed-connector guard, accounting journal) |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/index.js`, `server/src/plugins/accounting-export/manifest.json` | T | Declares the accounting journal provider: `roleLinesOfMonth({ year, month })` → the month's entries with the neutral role lines of the core's `journalLines`. Read-only. Version 1.5.0 |
+| `server/src/plugins/gate-access/` | `server/src/plugins/gate-access/manifest.json` | T | Version 1.8.3, SDK `^2.75.0` (its guard now comes from `sdk.middleware.signedConnector`) |
+| `server/src/index.js` | `server/src/index.js` | T | JSON 404 for an unowned `/connector` path, mounted next to the `/public/v1` one, before the SPA |
+| `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/receiptsExport.js` | C | Pure builder: stored credits, lines, sale payments, receipts, journal entries in → contract v1 body out (rules 13-28) |
+| `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/receiptsExportReader.js` | C | Read-only data access for the builder: credits of the month, lines, sale payments, outside ids, links, sales, invoices, journal entries. Never writes |
+| `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/receiptsBreakdown.js` | C | Pure: a journal entry + an amount → the breakdown, or `[]` (rules 20-21) |
+| `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/connectorRoutes.js` | C | `GET /receipts`: month validation, calls reader + builder; `buildReceiptsConnector` assembles the router (guard `ACCOUNTING_*`, public limiter, one reader per call) |
+| `server/src/plugins/online-payment/` | `server/src/plugins/online-payment/index.js` | T | Mounts `/connector/accounting/v1` (public) |
+| `server/src/plugins/online-payment/` | `server/src/plugins/online-payment/manifest.json` | T | Version 1.15.0, SDK `^2.75.0`, changelog line (« Demande le SDK 2.75.0 ») |
+| `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/dates.js` | T | Paris month bounds, ISO with the Paris offset (DST-correct), Paris month of an instant |
 
 **Notes:**
 - No schema change, no migration.

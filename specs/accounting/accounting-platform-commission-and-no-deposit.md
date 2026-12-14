@@ -422,40 +422,40 @@ Make every monthly CSV match the écriture model the accountant validated:
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `database.js` | T | Migrations: NEW `platforms` table (idempotent CREATE) + auto-seed `'direct'` row + auto-seed from `DISTINCT ical_sources.platform`; +2 columns on `app_settings` (`defaultCommissionAccountNumber`, `vatRateCommission` default 20); idempotent `migrations.platform_no_deposit_done` flag table. Backfill `clientGrossAmount = finalPrice` for direct rows. |
-| `models/platformsModel.js` | C | NEW: `listAll()`, `upsertByName(name)` (used by the iCal sync hook to auto-add fresh platforms), `update({id, account, hasVat, ratePercent})`, `findByName(name)` (used by `accountingModel.buildEntry` to resolve the commission config). |
+| `server/src/database.js` | T | Migrations: NEW `platforms` table (idempotent CREATE) + auto-seed `'direct'` row + auto-seed from `DISTINCT ical_sources.platform`; +2 columns on `app_settings` (`defaultCommissionAccountNumber`, `vatRateCommission` default 20); idempotent `migrations.platform_no_deposit_done` flag table. Backfill `clientGrossAmount = finalPrice` for direct rows. |
+| `server/src/models/platformsModel.js` | C | NEW: `listAll()`, `upsertByName(name)` (used by the iCal sync hook to auto-add fresh platforms), `update({id, account, hasVat, ratePercent})`, `findByName(name)` (used by `accountingModel.buildEntry` to resolve the commission config). |
 | `models/icalSourcesModel.js` | T | After successful create/update of a source whose `platform` is new, call `platformsModel.upsertByName(platform)` so the new platform appears immediately on the dedicated page (rule 2). |
-| `models/settingsModel.js` | T | Read/write `defaultCommissionAccountNumber` + `vatRateCommission`. The latter sits alongside the existing two VAT rates in the Settings → Général card. |
-| `controllers/settingsController.js` | T | Accept/validate the new `vatRateCommission` (0–100) alongside the existing VAT fields. |
-| `components/SettingsVatSection.js` | T | Add a third number field "TVA déductible commissions" (% default 20) — same shape as the existing two. |
-| `models/platformAccountsModel.js` | C | Aggregator model for the dedicated page: `getAll()` returns `{ defaultAccount, defaultHasVat, platforms: [{id, name, account, hasVat, ratePercent, isDirect}] }`; `saveAll(payload)` writes the settings row + the per-platform rows in a single SQLite transaction; ignores writes targeting the `'direct'` row (rule 18); rolls back atomically on validation failure. |
-| `controllers/platformAccountsController.js` | C | Thin GET / PUT pair. Validates 8-digit account format. Surfaces the model output. |
-| `routes/accounting.js` | T | Mount two new routes `/api/accounting/platform-accounts` (GET + PUT). Both gated by the accountant allow-list (see `middleware/enforceRoleAccess.js`). |
-| `middleware/enforceRoleAccess.js` | T | Allow-list extension: add `GET /api/accounting/platform-accounts` and `PUT /api/accounting/platform-accounts` for the accountant role. |
-| `models/reservationsModel.js` | T | Enforce `depositAmount = 0` server-side when `platform !== 'direct'` on insert/update. Populate `clientGrossAmount = finalPrice` for directs at save time. |
-| `controllers/reservationsController.js` | T | Plumb the platform → no-deposit enforcement through the create/update paths. |
+| `server/src/models/settingsModel.js` | T | Read/write `defaultCommissionAccountNumber` + `vatRateCommission`. The latter sits alongside the existing two VAT rates in the Settings → Général card. |
+| `server/src/controllers/settingsController.js` | T | Accept/validate the new `vatRateCommission` (0–100) alongside the existing VAT fields. |
+| `client/src/components/SettingsVatSection.jsx` | T | Add a third number field "TVA déductible commissions" (% default 20) — same shape as the existing two. |
+| `server/src/plugins/accounting-export/platformAccountsModel.js` | C | Aggregator model for the dedicated page: `getAll()` returns `{ defaultAccount, defaultHasVat, platforms: [{id, name, account, hasVat, ratePercent, isDirect}] }`; `saveAll(payload)` writes the settings row + the per-platform rows in a single SQLite transaction; ignores writes targeting the `'direct'` row (rule 18); rolls back atomically on validation failure. |
+| `server/src/plugins/accounting-export/platformAccountsController.js` | C | Thin GET / PUT pair. Validates 8-digit account format. Surfaces the model output. |
+| `server/src/routes/accounting.js` | T | Mount two new routes `/api/accounting/platform-accounts` (GET + PUT). Both gated by the accountant allow-list (see `server/src/middleware/enforceRoleAccess.js`). |
+| `server/src/middleware/enforceRoleAccess.js` | T | Allow-list extension: add `GET /api/accounting/platform-accounts` and `PUT /api/accounting/platform-accounts` for the accountant role. |
+| `server/src/models/reservationsModel.js` | T | Enforce `depositAmount = 0` server-side when `platform !== 'direct'` on insert/update. Populate `clientGrossAmount = finalPrice` for directs at save time. |
+| `server/src/controllers/reservationsController.js` | T | Plumb the platform → no-deposit enforcement through the create/update paths. |
 | `controllers/icalSourcesController.js` | T | Accept/validate the two new fields on PATCH. |
-| `controllers/settingsController.js` | T | Accept/validate the two new fields on PATCH. |
-| `models/accountingModel.js` | T | `buildEntry` now: (a) reads `clientGrossAmount` (defaulted to `finalPrice` if NULL) instead of `finalPrice` for the gross; (b) for the balance entry of a non-direct reservation, computes `commissionTtc = grossEntryPortion - netEntryPortion`; (c) resolves `(commissionAccount, hasVat)` from `platformsModel.findByName(reservation.platform)` with the settings fallback; (d) emits the new commission debit line(s); (e) keeps the CCLIENT debit at the net (= owner-banked) amount. |
-| `utils/accountingExport.js` | T | `buildRows` + `buildStructuredEntries`: emit the new commission debit lines between CCLIENT and the 70xxx credits. Update `accountLabel` map: `622600 → 'Frais plateforme générique'`, `62260300 → 'Frais Airbnb'`, etc.; `44566000 → 'TVA déductible commission'`. The `accountLabel` for the dynamic 622600x codes is resolved from a function (not a hard-coded map) since the operator can plug any account. |
-| `constants/accounting.js` | T | New constants: `DEFAULT_COMMISSION_ACCOUNT = '622600'`, `VAT_DEDUCTIBLE_COMMISSION_ACCOUNT = '44566000'`. Helper `commissionAccountLabel(num)` returning the human label per the well-known map + a `'Frais commission (' + num + ')'` fallback. |
-| `tests/` | C | New test files (see §7). |
+| `server/src/controllers/settingsController.js` | T | Accept/validate the two new fields on PATCH. |
+| `server/src/plugins/accounting-export/accountingModel.js` | T | `buildEntry` now: (a) reads `clientGrossAmount` (defaulted to `finalPrice` if NULL) instead of `finalPrice` for the gross; (b) for the balance entry of a non-direct reservation, computes `commissionTtc = grossEntryPortion - netEntryPortion`; (c) resolves `(commissionAccount, hasVat)` from `platformsModel.findByName(reservation.platform)` with the settings fallback; (d) emits the new commission debit line(s); (e) keeps the CCLIENT debit at the net (= owner-banked) amount. |
+| `server/src/plugins/accounting-export/accountingExport.js` | T | `buildRows` + `buildStructuredEntries`: emit the new commission debit lines between CCLIENT and the 70xxx credits. Update `accountLabel` map: `622600 → 'Frais plateforme générique'`, `62260300 → 'Frais Airbnb'`, etc.; `44566000 → 'TVA déductible commission'`. The `accountLabel` for the dynamic 622600x codes is resolved from a function (not a hard-coded map) since the operator can plug any account. |
+| `server/src/plugins/accounting-export/accountPlan.js` | T | New constants: `DEFAULT_COMMISSION_ACCOUNT = '622600'`, `VAT_DEDUCTIBLE_COMMISSION_ACCOUNT = '44566000'`. Helper `commissionAccountLabel(num)` returning the human label per the well-known map + a `'Frais commission (' + num + ')'` fallback. |
+| `server/src/tests/` | C | New test files (see §7). |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `pages/PlatformAccountsPage.js` | C | NEW dedicated `/comptabilite/plateformes` page. Top "Valeurs par défaut" card + bottom `TableCard` row-per-iCal-source. PageActionBar with Save/Cancel canonical actions. Accessible to admin + accountant. |
-| `App.js` (routing + sidebar) | T | New route `/comptabilite/plateformes`. Sidebar wiring: admin sub-item under Suivi financier; accountant gets the link in the minimal sidebar; redirect-rule allow-list extended. |
-| `components/reservation/FinanceSection.js` | T | Hide Acompte block when platform !== direct; surface the resolved commission account + computed TTC/HT/VAT under the gross field. |
-| `pages/ReservationPage.js` | T | Client-side auto-collapse deposit → balance on platform change + snackbar for the opposite direction (rule 22). |
-| `pages/AccountingPage.js` | T | Journal preview now renders the new commission debit lines (color per Q3). |
-| `api.js` | T | New `getPlatformAccounts()` / `savePlatformAccounts({…})` clients. |
+| `client/src/plugins/accounting-export/PlatformAccountsPage.jsx` | C | NEW dedicated `/comptabilite/plateformes` page. Top "Valeurs par défaut" card + bottom `TableCard` row-per-iCal-source. PageActionBar with Save/Cancel canonical actions. Accessible to admin + accountant. |
+| `client/src/App.jsx` (routing + sidebar) | T | New route `/comptabilite/plateformes`. Sidebar wiring: admin sub-item under Suivi financier; accountant gets the link in the minimal sidebar; redirect-rule allow-list extended. |
+| `client/src/components/reservation/FinanceSection.jsx` | T | Hide Acompte block when platform !== direct; surface the resolved commission account + computed TTC/HT/VAT under the gross field. |
+| `client/src/pages/ReservationPage.jsx` | T | Client-side auto-collapse deposit → balance on platform change + snackbar for the opposite direction (rule 22). |
+| `client/src/plugins/accounting-export/AccountingPage.jsx` | T | Journal preview now renders the new commission debit lines (color per Q3). |
+| `client/src/api.js` | T | New `getPlatformAccounts()` / `savePlatformAccounts({…})` clients. |
 
 **Component reuse declaration:**
 - **Consumed (existing generic)**: `PageActionBar`, `HelpedTextField`,
   `TableCard`, `DataPageScaffold`, the existing Switch pattern. Mirror the
-  shape of `SettingsAccountantAccessSection.js` for the page card layout
+  shape of ~~`client/src/components/SettingsAccountantAccessSection.js`~~ for the page card layout
   rationale.
 - **Created (new generic)**: none.
 - **Specific (kept feature-local)**: `PlatformAccountsPage` itself (the

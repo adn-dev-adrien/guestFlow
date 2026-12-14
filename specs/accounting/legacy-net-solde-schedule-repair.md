@@ -107,13 +107,13 @@ reads it.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | — | — | (none) |
-| `controllers/` | — | — | (none) |
-| `models/` | — | — | (none) |
-| `middleware/` | — | — | (none) |
-| `utils/` | `legacyNetSoldeRepair.js` | C | Detects the « solde = net » shape (mirroring the export) and puts each commission back into its bucket. Pure, `db`-injected, unit-tested. |
-| `scheduledTasks.js` | — | — | (none) |
-| `database.js` | `database.js` | T | One-shot migration block `legacy_net_solde_schedule_repair_v1`, in a transaction, logging the repaired and the skipped ids. |
+| `server/src/routes/` | — | — | (none) |
+| `server/src/controllers/` | — | — | (none) |
+| `server/src/models/` | — | — | (none) |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/utils/` | `legacyNetSoldeRepair.js` | C | Detects the « solde = net » shape (mirroring the export) and puts each commission back into its bucket. Pure, `db`-injected, unit-tested. |
+| `server/src/scheduledTasks.js` | — | — | (none) |
+| `server/src/database.js` | `server/src/database.js` | T | One-shot migration block `legacy_net_solde_schedule_repair_v1`, in a transaction, logging the repaired and the skipped ids. |
 
 No reader changes: `reservationSettlement`, the pricing engine and `accountingModel` are correct as
 written — the data was not. Teaching each reader the legacy heuristic would have meant three copies

@@ -179,23 +179,23 @@ look, how many, and opens each one from the list.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `finance.js` | T | `GET /data-checks` → the new controller. |
-| `controllers/` | `financeDataChecksController.js` | C | Thin: query → model → 200 or the model's 400. |
-| `models/` | `financeDataChecksModel.js` | C | Resolves the exercise and logement; reads the finished stays of rule 5; runs the four checks through the rules that define them (`quoteStoredReservation`, `isTouristTaxRemittedByOwner`, `getTouristTaxExtraction`, `isPlatformStay`, `isPlaceholderClient`). |
-| `utils/` | `financeDataChecks.js` | C | Pure: the catalogue (key, severity, label, hint), the cap, the order, the item labels and details. |
-| `models/` | `financeModel.js` | T | `getTouristTaxRows` rows carry a non-enumerable `declarationDay` (rule 18); nothing else changes. |
-| `models/` | `financeDashboardModel.js`, `touristTaxReportModel.js` | — | Read only (`isPlatformStay`; `utils/touristTaxReport` `ourStayRow` / `reportTotals` for « reste »). |
-| `database.js` | — | — | No schema change. |
+| `server/src/routes/` | `server/src/routes/finance.js` | T | `GET /data-checks` → the new controller. |
+| `server/src/controllers/` | `server/src/controllers/financeDataChecksController.js` | C | Thin: query → model → 200 or the model's 400. |
+| `server/src/models/` | `server/src/models/financeDataChecksModel.js` | C | Resolves the exercise and logement; reads the finished stays of rule 5; runs the four checks through the rules that define them (`quoteStoredReservation`, `isTouristTaxRemittedByOwner`, `getTouristTaxExtraction`, `isPlatformStay`, `isPlaceholderClient`). |
+| `server/src/utils/` | `server/src/utils/financeDataChecks.js` | C | Pure: the catalogue (key, severity, label, hint), the cap, the order, the item labels and details. |
+| `server/src/models/` | `server/src/models/financeModel.js` | T | `getTouristTaxRows` rows carry a non-enumerable `declarationDay` (rule 18); nothing else changes. |
+| `server/src/models/` | `server/src/models/financeDashboardModel.js`, `server/src/models/touristTaxReportModel.js` | — | Read only (`isPlatformStay`; `server/src/utils/touristTaxReport.js` `ourStayRow` / `reportTotals` for « reste »). |
+| `server/src/database.js` | — | — | No schema change. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `api.js` | `api.js` | T | `getFinanceDataChecks(params)`. |
-| `components/` | `DataChecksPanel.jsx` | C | Generic « À vérifier » list (rules 12-15): one disclosure row per non-empty check, severity words, « i » hint, items as links, « + N autres », the empty line. Renders only. |
-| `components/` | `FinanceDataChecksCard.jsx` | C | Feature-local loader (rules 16-17): reads the endpoint for the page's exercise and logement, builds the two link targets, keeps a refusal inside the panel, offers the current exercise after « Exercice inconnu. » (rule 23). |
-| `pages/` | `FinancePage.jsx` | T | One mount point under the booking pace: `<FinanceDataChecksCard fiscalYear propertyId refreshKey />`. |
-| `pages/` | `TouristTaxPage.jsx` | T | Opens the month named by `?month=YYYY-MM` when real and not to come (rule 16). |
+| `client/src/api.js` | `client/src/api.js` | T | `getFinanceDataChecks(params)`. |
+| `client/src/components/` | `client/src/components/DataChecksPanel.jsx` | C | Generic « À vérifier » list (rules 12-15): one disclosure row per non-empty check, severity words, « i » hint, items as links, « + N autres », the empty line. Renders only. |
+| `client/src/components/` | `client/src/components/FinanceDataChecksCard.jsx` | C | Feature-local loader (rules 16-17): reads the endpoint for the page's exercise and logement, builds the two link targets, keeps a refusal inside the panel, offers the current exercise after « Exercice inconnu. » (rule 23). |
+| `client/src/pages/` | `client/src/pages/FinancePage.jsx` | T | One mount point under the booking pace: `<FinanceDataChecksCard fiscalYear propertyId refreshKey />`. |
+| `client/src/pages/` | `client/src/pages/TouristTaxPage.jsx` | T | Opens the month named by `?month=YYYY-MM` when real and not to come (rule 16). |
 
 **Component reuse declaration:**
 

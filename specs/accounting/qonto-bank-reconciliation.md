@@ -420,48 +420,48 @@ a short list of the gaps to fix on the fiches.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `reservationPaymentMark.js` | C | `applyPaymentMark({ reservationId, body, user })` → `{ status, body }`: calls `updatePayment` with a request-shaped object and returns its answer, so the fiche and the plugin share one implementation (rule 34); re-exports `computePlatformCommission`. `reservationsController.js` is untouched. |
-| `plugins/sdk/` | `index.js`, `coreModules.json`, `version.js` | T | Allow `reservationLedger`, `reservationPaymentMark` and `platformDisplay` in `CORE_MODULES` (reviewed allowlist); SDK 1.6.0 (new entry points); the plugin requires `^1.6.0`. |
-| `constants/` | `plugins.js` | T | `PLUGIN_PAGES`: `/finance/rapprochement` belongs to `online-payment`. |
-| `utils/qonto/` | `qontoClient.js` | T | `listTransactions` (paginated by `meta.next_page`, completed credits, newest first). |
-| `plugins/online-payment/` | `index.js` | T | Migrations, the 8-hour read job, the attention item, mounts the reconciliation routes, `ctx.data` tables, `ctx.reservationBlock('reconciliation', …)` for the fiche (rule 27). |
-| `plugins/online-payment/` | `settingsStore.js` | T | New settings: `reconciliationBankAccountId`, `reconciliationStartDate`, `reconciliationPlatformPatterns` (JSON), `reconciliationAcquiringFee` (JSON), `reconciliationCardFeePercent`, `reconciliationLastReadAt`, `reconciliationLastError`. |
-| `plugins/online-payment/` | `manifest.json` | T | Version bump + French changelog line. |
-| `plugins/online-payment/reconciliation/` | `index.js` | C | `mountReconciliation(ctx, { store })`: migration, routes, fiche block, 8-hour job, attention subject, erasure declaration. |
-| `plugins/online-payment/reconciliation/` | `schema.js` | C | The plugin tables (§5), migration `reconciliation_v1`. |
-| `plugins/online-payment/reconciliation/` | `routes.js`, `attention.js` | C | Thin routes under `/api/payments/reconciliation`; the home subject's summary (rule 22). |
-| `plugins/online-payment/reconciliation/` | `bankTransactionsModel.js` | C | Upsert/list of the stored credits. |
-| `plugins/online-payment/reconciliation/` | `reconciliationModel.js` | C | Reconciliation lines, discarded pairs, « Hors réservation » marks. |
-| `plugins/online-payment/reconciliation/` | `transactionsReader.js` | C | Reads Qonto through `withQonto`, maps a Qonto transaction to the stored shape (rule 6). |
-| `plugins/online-payment/reconciliation/` | `expectedReceipts.js` | C | In-scope reservations → expected receipts from the core ledger (rules 2, 8–10); `platformAcompteNet` and the solde-only platform receipt (rule 44); installments through the injected `listInstallments` / core model (rule 45). |
-| `plugins/sdk/` | `index.js`, `coreModules.json`, `version.js` | T | Rule 45: `installmentsModel` (`buildModel`) exposed to plugins, SDK 2.6.0; the plugin requires `^2.6.0`. |
-| `plugins/online-payment/reconciliation/` | `matcher.js` | C | Pure: credits × receipts × decisions → proposals with confidence (rules 11–17). |
-| `plugins/online-payment/reconciliation/` | `receiptStates.js` | C | Pure: state of each receipt (rule 19) and the counts of rule 22. |
-| `plugins/online-payment/reconciliation/` | `ficheWriter.js` | C | Rules 34–38: builds the mark patch (date, payout), calls `applyPaymentMark`, stores the prior/written values, restores them on « Défaire ». Rule 44: adds the platform acompte net to the solde credit. |
-| `plugins/online-payment/reconciliation/` | `controller.js` | C | Orchestrates read → expected → match → states, shapes the page payload, validates writes, runs link + fiche write in one transaction. |
-| `server/scripts/` | `bank-transactions-from-qonto-csv.js` | C | Recette tool: loads a Qonto CSV export into the stored credits of a shadow base (§7). |
+| `server/src/utils/` | `server/src/utils/reservationPaymentMark.js` | C | `applyPaymentMark({ reservationId, body, user })` → `{ status, body }`: calls `updatePayment` with a request-shaped object and returns its answer, so the fiche and the plugin share one implementation (rule 34); re-exports `computePlatformCommission`. `server/src/controllers/reservationsController.js` is untouched. |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/index.js`, `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/version.js` | T | Allow `reservationLedger`, `reservationPaymentMark` and `platformDisplay` in `CORE_MODULES` (reviewed allowlist); SDK 1.6.0 (new entry points); the plugin requires `^1.6.0`. |
+| `server/src/constants/` | `server/src/constants/plugins.js` | T | `PLUGIN_PAGES`: `/finance/rapprochement` belongs to `online-payment`. |
+| `server/src/utils/qonto/` | `server/src/utils/qonto/qontoClient.js` | T | `listTransactions` (paginated by `meta.next_page`, completed credits, newest first). |
+| `server/src/plugins/online-payment/` | `server/src/plugins/online-payment/index.js` | T | Migrations, the 8-hour read job, the attention item, mounts the reconciliation routes, `ctx.data` tables, `ctx.reservationBlock('reconciliation', …)` for the fiche (rule 27). |
+| `server/src/plugins/online-payment/` | `server/src/plugins/online-payment/settingsStore.js` | T | New settings: `reconciliationBankAccountId`, `reconciliationStartDate`, `reconciliationPlatformPatterns` (JSON), `reconciliationAcquiringFee` (JSON), `reconciliationCardFeePercent`, `reconciliationLastReadAt`, `reconciliationLastError`. |
+| `server/src/plugins/online-payment/` | `server/src/plugins/online-payment/manifest.json` | T | Version bump + French changelog line. |
+| `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/index.js` | C | `mountReconciliation(ctx, { store })`: migration, routes, fiche block, 8-hour job, attention subject, erasure declaration. |
+| `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/schema.js` | C | The plugin tables (§5), migration `reconciliation_v1`. |
+| `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/routes.js`, `server/src/plugins/online-payment/reconciliation/attention.js` | C | Thin routes under `/api/payments/reconciliation`; the home subject's summary (rule 22). |
+| `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/bankTransactionsModel.js` | C | Upsert/list of the stored credits. |
+| `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/reconciliationModel.js` | C | Reconciliation lines, discarded pairs, « Hors réservation » marks. |
+| `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/transactionsReader.js` | C | Reads Qonto through `withQonto`, maps a Qonto transaction to the stored shape (rule 6). |
+| `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/expectedReceipts.js` | C | In-scope reservations → expected receipts from the core ledger (rules 2, 8–10); `platformAcompteNet` and the solde-only platform receipt (rule 44); installments through the injected `listInstallments` / core model (rule 45). |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/index.js`, `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/version.js` | T | Rule 45: `installmentsModel` (`buildModel`) exposed to plugins, SDK 2.6.0; the plugin requires `^2.6.0`. |
+| `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/matcher.js` | C | Pure: credits × receipts × decisions → proposals with confidence (rules 11–17). |
+| `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/receiptStates.js` | C | Pure: state of each receipt (rule 19) and the counts of rule 22. |
+| `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/ficheWriter.js` | C | Rules 34–38: builds the mark patch (date, payout), calls `applyPaymentMark`, stores the prior/written values, restores them on « Défaire ». Rule 44: adds the platform acompte net to the solde credit. |
+| `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/controller.js` | C | Orchestrates read → expected → match → states, shapes the page payload, validates writes, runs link + fiche write in one transaction. |
+| `server/scripts/` | `server/scripts/bank-transactions-from-qonto-csv.js` | C | Recette tool: loads a Qonto CSV export into the stored credits of a shadow base (§7). |
 
-No core table changes (plugin rule 6); the plugin writes to `reservations` only through the core's mark (rule 34). No change to `scheduledTasks.js` (the job is a plugin job).
+No core table changes (plugin rule 6); the plugin writes to `reservations` only through the core's mark (rule 34). No change to `server/src/scheduledTasks.js` (the job is a plugin job).
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/online-payment/` | `index.js` | T | Route `/finance/rapprochement`, `finance.menu` entry « Rapprochement bancaire » (order 60), `reservation.cards` contribution. |
-| `plugins/online-payment/` | `ReconciliationAlert.jsx` | C | The home's « Écarts de règlement » content (`dashboard.alerts`, key `bank-reconciliation`, rule 22). |
-| `plugins/online-payment/` | `ReservationReconciliationCard.jsx` | C | The fiche's card (rules 25–27), rendered from `pluginBlocks.reconciliation`. |
-| `plugins/online-payment/` | `ReconciliationLine.jsx` | C | One receipt line (expected · bank · state · actions), shared by the card and the page so both read the same. |
-| `plugins/online-payment/` | `ReconciliationPage.jsx` | C | The page: action bar, counters, tabs, rows (table on `md+`, cards on `xs`). |
-| `plugins/online-payment/` | `LinkTransactionDialog.jsx` | C | Manual linking of a credit to reservations + allocated amounts. |
-| `plugins/online-payment/` | `ReconciliationSettingsCard.jsx` | C | The settings card of rule 23. |
-| `plugins/online-payment/` | `PaymentsSettingsPage.jsx` | T | Renders the card under the Qonto connection. |
-| `constants/` | `plugins.js` | T | Route owned by the plugin (`ROUTE_PLUGINS`). |
+| `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/index.js` | T | Route `/finance/rapprochement`, `finance.menu` entry « Rapprochement bancaire » (order 60), `reservation.cards` contribution. |
+| `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/ReconciliationAlert.jsx` | C | The home's « Écarts de règlement » content (`dashboard.alerts`, key `bank-reconciliation`, rule 22). |
+| `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/ReservationReconciliationCard.jsx` | C | The fiche's card (rules 25–27), rendered from `pluginBlocks.reconciliation`. |
+| `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/ReconciliationLine.jsx` | C | One receipt line (expected · bank · state · actions), shared by the card and the page so both read the same. |
+| `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/ReconciliationPage.jsx` | C | The page: action bar, counters, tabs, rows (table on `md+`, cards on `xs`). |
+| `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/LinkTransactionDialog.jsx` | C | Manual linking of a credit to reservations + allocated amounts. |
+| `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/ReconciliationSettingsCard.jsx` | C | The settings card of rule 23. |
+| `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/PaymentsSettingsPage.jsx` | T | Renders the card under the Qonto connection. |
+| `client/src/constants/` | `client/src/constants/plugins.js` | T | Route owned by the plugin (`ROUTE_PLUGINS`). |
 
 **Component reuse declaration:**
 
 | Category | Components | Notes |
 |---|---|---|
-| **Consumed (existing generic)** | `PageActionBar`, `StatusBadge`, `EmptyState`, `ErrorAlert`, `LoadingState`, `FormDialog`, `ConfirmDialog`, `TableCard`, `PlatformChip`, `AttentionCard` | Through `plugins/sdk`. |
+| **Consumed (existing generic)** | `PageActionBar`, `StatusBadge`, `EmptyState`, `ErrorAlert`, `LoadingState`, `FormDialog`, `ConfirmDialog`, `TableCard`, `PlatformChip`, `AttentionCard` | Through `client/src/plugins/sdk`. |
 | **Created (new generic)** | — | None. |
 | **Specific (kept feature-local)** | `ReconciliationPage`, `ReservationReconciliationCard`, `ReconciliationLine`, `LinkTransactionDialog`, `ReconciliationSettingsCard` | Tied to the reconciliation payload. |
 
@@ -472,7 +472,7 @@ when Qonto is not connected — **except the read** `GET /` (2026-11-11, shadow 
 `{ connected: false, code: 'QONTO_NOT_CONNECTED', message: 'Qonto n\'est pas connecté.' }`, a state the page draws
 (« Qonto n'est pas connecté » with « Ouvrir les paiements en ligne ») without a console error, a browser logging every 4xx
 answer. The page's « Actualiser » and subtitle are off in that state; the writes still answer 409. online-payment 1.7.6.
-Test: `reconciliation-controller.unit.test.js`.
+Test: `server/src/plugins/online-payment/tests/reconciliation-controller.unit.test.js`.
 
 | Method | Endpoint | Request body | Response |
 |---|---|---|---|
