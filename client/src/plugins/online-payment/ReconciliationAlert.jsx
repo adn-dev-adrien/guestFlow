@@ -1,5 +1,5 @@
 /**
- * ReconciliationAlert — the home's « Écarts de règlement » (specs/qonto-bank-reconciliation.md rule 22):
+ * ReconciliationAlert — the home's « Écarts de règlement » (specs/accounting/qonto-bank-reconciliation.md rule 22):
  * the receipts in a gap, one line each with what to fix, a click opens what the line is about (`reservation.opens`, named by the server). Title, count and
  * severity are the server's, drawn by `AttentionCard`. Renders nothing on error: a home card never
  * breaks the page.

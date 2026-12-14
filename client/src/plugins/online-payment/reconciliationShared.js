@@ -1,4 +1,4 @@
-// Display helpers of the bank reconciliation (specs/qonto-bank-reconciliation.md §6). Every amount,
+// Display helpers of the bank reconciliation (specs/accounting/qonto-bank-reconciliation.md §6). Every amount,
 // state and wording comes from the server; this only formats cents for the eye.
 import { formatCurrency } from '../sdk';
 

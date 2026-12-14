@@ -1,7 +1,7 @@
 /**
  * ReconciliationLine — one expected receipt, as the fiche's card and the page's mobile cards draw it:
  * what the fiche expects, what the account shows (confirmed or proposed), the state, the wording of the
- * gap and the actions (specs/qonto-bank-reconciliation.md rules 25–26). Everything is the server's; the
+ * gap and the actions (specs/accounting/qonto-bank-reconciliation.md rules 25–26). Everything is the server's; the
  * line only draws it and forwards the clicks.
  *
  * Props:
@@ -20,7 +20,7 @@ import { api, PlatformChip, StatusBadge, TransactionRef, useToast } from '../sdk
 import { money, CONFIDENCE_STATUS, coveredLabel, openRowProps, OPENABLE_ROW_SX } from './reconciliationShared';
 
 /**
- * BankRefs — the identifiers of a bank credit (specs/mollie-rolling-reserve-and-incoming-payments.md rule 12): the
+ * BankRefs — the identifiers of a bank credit (specs/payments/mollie-rolling-reserve-and-incoming-payments.md rule 12): the
  * Qonto transaction reference, the Mollie settlement (« lot ») and, when a Mollie token read it, the Mollie payment.
  * Draws nothing for a credit that carries none.
  */
@@ -65,7 +65,7 @@ function RetryStatementButton({ transactionId, onRetried }) {
 
 /**
  * MollieStatementState — the state of the statement written for a Mollie credit and joined to it in Qonto
- * (specs/mollie-settlement-receipts.md rules 10-11): a chip (colour = state only), « Voir le relevé » (the PDF, in a new
+ * (specs/accounting/mollie-settlement-receipts.md rules 10-11): a chip (colour = state only), « Voir le relevé » (the PDF, in a new
  * tab) and, when it can be tried again, « Réessayer ». Draws nothing for a credit without a statement. The retry answers
  * with the new state, which replaces the one the page gave.
  */

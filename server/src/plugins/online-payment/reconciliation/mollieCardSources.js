@@ -1,5 +1,5 @@
 /**
- * The card payments that go through Mollie WITHOUT a GuestFlow payment link (specs/mollie-rolling-reserve-and-incoming-payments.md
+ * The card payments that go through Mollie WITHOUT a GuestFlow payment link (specs/payments/mollie-rolling-reserve-and-incoming-payments.md
  * rule 1, second half): a payment taken with the Qonto app (Tap to Pay) or a Qonto invoice paid by card is acquired by Mollie
  * like a link, so it reaches the account in two credits as well.
  *

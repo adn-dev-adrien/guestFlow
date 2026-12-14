@@ -16,8 +16,10 @@ function tables() {
     CREATE TABLE standalone_sales (id INTEGER PRIMARY KEY, originRef TEXT);
     CREATE TABLE resource_bookings (id INTEGER PRIMARY KEY, date TEXT NOT NULL);
     CREATE TABLE resource_session_orders (id INTEGER PRIMARY KEY, ref TEXT UNIQUE, bookingId INTEGER, date TEXT);
+    -- date-literal-ok: formatting only (dd/mm), never compared with today
     INSERT INTO resource_bookings (id, date) VALUES (7, '2026-12-23'), (9, '2026-11-30');
     INSERT INTO standalone_sales (id, originRef) VALUES (1, 'resource-booking:7'), (2, NULL);
+    -- date-literal-ok: formatting only (dd/mm), never compared with today
     INSERT INTO resource_session_orders (ref, bookingId, date) VALUES ('tok-abc', 9, '2026-11-30');`);
   return createRowTarget(db);
 }
@@ -29,22 +31,22 @@ test('rule 6 — a stay opens /reservations/<id> and shows its reservation numbe
 });
 
 test('rule 7 — a core sale from resource-booking:7 opens /passages/7 and shows the session date dd/mm', () => {
-  assert.deepEqual(tables().ofBrief({ id: null, saleKey: 'standalone:1:2026-11-30', saleDate: '2026-11-30' }), { opens: '/passages/7', number: '23/12' });
+  assert.deepEqual(tables().ofBrief({ id: null, saleKey: 'standalone:1:2026-11-30', saleDate: '2026-11-30' }), { opens: '/passages/7', number: '23/12' }); // date-literal-ok: formatting only (dd/mm), never compared with today
 });
 
 test('rule 7 — a website session paid by link (outsideSession:<ref>) opens the booking of its order', () => {
-  assert.deepEqual(tables().ofBrief({ id: null, saleKey: 'outsideSession:tok-abc:2026-11-30', saleDate: '2026-11-30' }), { opens: '/passages/9', number: '30/11' });
+  assert.deepEqual(tables().ofBrief({ id: null, saleKey: 'outsideSession:tok-abc:2026-11-30', saleDate: '2026-11-30' }), { opens: '/passages/9', number: '30/11' }); // date-literal-ok: formatting only (dd/mm), never compared with today
 });
 
 test('rule 8 — a gift voucher sale opens /bons-cadeaux?bon=<id> and shows the sale date', () => {
   const target = tables();
-  assert.deepEqual(target.ofBrief({ id: null, saleKey: 'giftVoucher:5', saleDate: '2026-12-02' }), { opens: '/bons-cadeaux?bon=5', number: '02/12' });
+  assert.deepEqual(target.ofBrief({ id: null, saleKey: 'giftVoucher:5', saleDate: '2026-12-02' }), { opens: '/bons-cadeaux?bon=5', number: '02/12' }); // date-literal-ok: formatting only (dd/mm), never compared with today
   assert.deepEqual(target.ofBrief({ id: null, saleKey: 'giftVoucher:5:2026-12-02' }), { opens: '/bons-cadeaux?bon=5', number: '02/12' });
 });
 
 test('rule 9 — a sale no rule resolves opens nothing and shows its date, or null', () => {
   const target = tables();
-  assert.deepEqual(target.ofBrief({ id: null, saleKey: 'standalone:2:2026-12-05', saleDate: '2026-12-05' }), { opens: null, number: '05/12' });
+  assert.deepEqual(target.ofBrief({ id: null, saleKey: 'standalone:2:2026-12-05', saleDate: '2026-12-05' }), { opens: null, number: '05/12' }); // date-literal-ok: formatting only (dd/mm), never compared with today
   assert.deepEqual(target.ofBrief({ id: null, saleKey: 'outsideSession:unknown' }), { opens: null, number: null });
   assert.equal(shortDate('not a day'), null);
 });
