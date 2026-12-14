@@ -113,7 +113,7 @@ export function splitTopLevel(body, sep = ',') {
   return items.map((s) => s.trim()).filter(Boolean);
 }
 
-const KEYWORDS = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'return', 'else', 'do', 'try', 'new', 'await', 'typeof', 'void', 'delete', 'throw', 'in', 'of', 'with', 'super', 'import', 'require', 'foreach', 'elseif', 'array', 'list', 'isset', 'unset', 'empty', 'exit', 'die', 'echo', 'print', 'match', 'fn']);
+const KEYWORDS = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'return', 'else', 'do', 'try', 'new', 'await', 'typeof', 'void', 'delete', 'throw', 'in', 'of', 'with', 'super', 'import', 'require']);
 
 /** Keys of an object literal body: `a, b: x, c() {}, async d() {}, ...spread` → ['a','b','c','d']. */
 export function objectKeys(body) {
@@ -309,7 +309,7 @@ export function parseSchema(sql) {
       addColumn(t, item);
     }
   }
-  for (const m of sql.matchAll(/ALTER\s+TABLE\s+["`[]?([A-Za-z_]\w*)["`\]]?\s+ADD\s+(?:COLUMN\s+)?([^;'"`]+?)(?=;|["'`]\s*[,)]|$)/gi)) {
+  for (const m of sql.matchAll(/ALTER\s+TABLE\s+["`[]?([A-Za-z_]\w*)["`\]]?\s+ADD\s+(?:COLUMN\s+)?([^;\n]+)/gi)) {
     if (tables.has(m[1])) addColumn(tables.get(m[1]), m[2].trim());
   }
   return [...tables.values()];
