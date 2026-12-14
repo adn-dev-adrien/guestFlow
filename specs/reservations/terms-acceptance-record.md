@@ -265,7 +265,7 @@ exact version accepted.
 | `client/src/pages/` | `client/src/pages/settings/TermsSettingsPage.jsx` | C | Draft editor FR/EN + preview, publish, versions, emergency switch; renders the server overview. |
 | `client/src/App.jsx`, `client/src/constants/` | `client/src/App.jsx`, `client/src/constants/settingsMenu.js`, `client/src/constants/roles.js` | T | Route `/parametres/conditions-generales` (admin), menu entry after Plateformes (Q6). |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | `TermsAcceptanceLine` in the client block, from `res.cgv` / `devis.cgv`. |
-| `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` | T | Buttons « Lien CGV » and « Si CGV publiées ». |
+| `server/src/utils/`, `client/src/components/` | `server/src/utils/templateTokens.js`, `client/src/components/EmailTemplateDialog.jsx` | T | Chips « Lien des CGV » (`{{cgvUrl}}`) and « Si CGV publiées » (`{{#if hasCgvUrl}}`), served by the token catalogue (`chipsForTemplate`) and shown in the template dialog. *Were buttons of `client/src/pages/EmailTemplatesPage.jsx`, replaced by the catalogue in #693 (`specs/emails/guest-email-texts-made-simple.md`).* |
 | `client/src/components/` | `client/src/components/reservation/TermsAcceptanceLine.jsx` | C | Line + « Détails » dialog + archived text. |
 | `client/src/components/` | `client/src/components/HistoryPanel.jsx` | T | Title « CGV acceptées en ligne » for `terms_accepted`. |
 | `client/src/components/` | `client/src/components/SandboxedHtmlFrame.jsx` | C | Generic: server HTML in an `<iframe sandbox="">` — the one way GuestFlow shows HTML it did not build as React. |

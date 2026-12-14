@@ -119,7 +119,7 @@ séance qui ne peut pas être chauffée le jour même.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/models/` | `server/src/plugins/hourly-resources/planningCardsModel.js` | T | Lit `heatUpMinutes` / `heatRetentionMinutes` (colonnes gardées) ; émet, en plus de la carte de séance, une carte `kind: 'ignition'` sur le jour d'allumage quand il est antérieur et que la ressource est froide ; `setSessionDone` accepte la coche `ignitionDone`. |
-| `server/src/controllers/` | `server/src/controllers/planningController.js` | T | Le toggle transporte le `kind` pour viser la bonne coche. |
+| plugin `hourly-resources` | `server/src/plugins/hourly-resources/controller.js` | T | Le toggle (`setResourceCardDone`, `POST /api/planning/resource-cards/done`) transporte le `kind` pour viser la bonne coche. *Passé dans le plugin ; était `server/src/controllers/planningController.js`.* |
 | `server/src/routes/` | — | — | (aucune — même endpoint) |
 | plugin `hourly-resources` | `server/src/plugins/hourly-resources/planningCardsModel.js` | T | `bookingRows` ; cartes d'allumage et voisines des réservations hors séjour ; `setBookingIgnitionDone` (règle 8). |
 | plugin `hourly-resources` | `server/src/plugins/hourly-resources/controller.js` | T | Branche `bookingId` de `setResourceCardDone` (validation, 404). |
