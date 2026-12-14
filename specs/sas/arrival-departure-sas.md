@@ -365,7 +365,7 @@ confirmation — records the caution status and the complement(s) on the reserva
 | `server/src/utils/` | `server/src/utils/bedLinenAdequacy.js` | REUSE | Same `bedLinenAlert` already used by the planning card. |
 | `server/src/utils/` | `server/src/utils/pricing.js` | REUSE | Re-price on arrival commit so `complementAmount` reflects the added inComplement items. |
 | `server/src/controllers/` | `server/src/controllers/settingsController.js` + `server/src/models/settingsModel.js` | T | Add `portalCode` to the settings columns; wire the linen-items CRUD (dedicated route) for the Blanchisserie page. |
-| `server/src/routes/` | `server/src/routes/reservations.js`, `server/src/routes/settings.js` (or ~~`linenItems.js`~~) | T | `GET /reservations/:id/sas?mode=arrival|departure`, `POST /reservations/:id/sas/arrival`, `POST /reservations/:id/sas/departure`; `GET/PUT /settings/linen-items`. |
+| `server/src/routes/` | `server/src/routes/reservations.js`, `server/src/plugins/sas/index.js` (linen items, `ctx.route`; was `server/src/routes/settings.js`) | T | `GET /reservations/:id/sas?mode=arrival|departure`, `POST /reservations/:id/sas/arrival`, `POST /reservations/:id/sas/departure`; `GET/PUT /settings/linen-items`. |
 
 ### 4.2 Client side (`client/src/`)
 

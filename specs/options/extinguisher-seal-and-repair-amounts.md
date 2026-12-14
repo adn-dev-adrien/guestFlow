@@ -116,8 +116,8 @@ guest-billable amounts live in one place.
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `server/src/models/` | `server/src/models/repairAmountsModel.js` | C | `list()` + `replaceAll(items)` on `repair_amounts`, **preserving keyed rows** + re-seeding `extinguisher_seal`. `buildModel(db)` factory (mirror of `linenItemsModel`). |
-| `server/src/controllers/` | `server/src/controllers/settingsController.js` | T | `getRepairAmounts` / `updateRepairAmounts` (mirror of the linen-items handlers). |
-| `server/src/routes/` | `server/src/routes/settings.js` | T | `GET /settings/repair-amounts`, `PUT /settings/repair-amounts`. |
+| `server/src/controllers/` | `server/src/plugins/sas/billablesController.js` | T | `getRepairAmounts` / `updateRepairAmounts` (mirror of the linen-items handlers). *Moved with the SAS into its plugin; was `server/src/controllers/settingsController.js`.* |
+| `server/src/routes/` | `server/src/plugins/sas/index.js` | T | `GET /settings/repair-amounts`, `PUT /settings/repair-amounts`, declared by the SAS plugin (`ctx.route`). *Was `server/src/routes/settings.js`.* |
 | `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas` payload gains `repairAmounts` (the list); `commitDeparture` passes `extinguisherSealOkAtDeparture` + `extinguisherCharges` through. |
 | `server/src/models/` | `server/src/models/reservationsModel.js` | T | `commitDepartureSas` **prices** `extinguisherCharges` from `repair_amounts`, appends the lines to the end-of-stay detail, and recomputes `endOfStayComplementAmount` as the authoritative sum (2026-06-17). `getByIdWithDetails` returns the seal fields via `r.*`. |
 | `server/src/models/` | `server/src/models/repairAmountsModel.js` | C | `PROTECTED_REPAIRS` (extinguisher_seal + extinguisher_use) re-seeded on `replaceAll`. |
