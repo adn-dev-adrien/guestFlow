@@ -177,7 +177,6 @@ test('A — a retired devis link paid after its dates were taken still converts 
 });
 
 // ---- Review of PR #851 and money audit finding A (2026-10-29) ----
-const { retireStaleLinksOfConvertedDevis } = require('../domains/reservations/utils/staleLinksOfStay');
 const notificationService = require('../domains/emails/utils/notificationService');
 const publicPayment = require('../domains/payments/controllers/public/publicPaymentController');
 
@@ -222,23 +221,6 @@ test('money A — retireForAmountChange on a stay also retires its devis links; 
   assert.ok(conv.ok, JSON.stringify(conv));
   assert.equal(links.findById(stale.id).status, 'cancelled');
   assert.ok(links.findById(stale.id).remoteCancelPendingAt);
-});
-
-test('money A — the boot migration retires stale links of converted devis, never a paid one, and is idempotent', () => {
-  const a = createStay();
-  const stale = convertedDevis(a, { amountCents: 777 }).link;
-  const b = createStay();
-  const paid = convertedDevis(b, { amountCents: 778 }).link;
-  links.markPaid(paid.id, { providerPaymentId: 'p' });
-  const c = createStay();
-  const fine = convertedDevis(c, { amountCents: fullCents(c) }).link;
-  const retired = retireStaleLinksOfConvertedDevis(db);
-  assert.ok(retired.some((l) => l.id === stale.id));
-  assert.equal(links.findById(stale.id).status, 'cancelled');
-  assert.ok(links.findById(stale.id).remoteCancelPendingAt);
-  assert.equal(links.findById(paid.id).status, 'paid');
-  assert.equal(links.findById(fine.id).status, 'open');
-  assert.equal(retireStaleLinksOfConvertedDevis(db).length, 0);
 });
 
 test('R1 — the retry of a retired link on an already converted devis alerts with what was booked and what is left', async () => {

@@ -55,18 +55,11 @@ const silent = console.log;
 console.log = () => {};
 const server = (relative) => require(path.join(root, 'server/src', relative));
 const db = server('database.js');
-// What `index.js` does once the application is up (rules 74 and 78): the nettings and the stay-level allocations.
-// A tree that predates them (the baseline run on `inte/plugins`) has neither module: nothing to do there.
-if (fs.existsSync(path.join(root, 'server/src/domains/pricing/models/pricingLinesMigration.js'))) {
-  const lines = server('domains/pricing/models/pricingLinesMigration.js');
-  lines.backfillRefundNettings(db);
-  lines.backfillStayLevelAllocations(db);
-  server('domains/payments/utils/paymentAllocationsSync.js').flushDirty(db);
-}
-// Rule 8 — the stored extra guests and tax of each stay, as `index.js` writes them once the controller can load.
-if (fs.existsSync(path.join(root, 'server/src/migrations/pricingStoredFiguresMigration.js'))) {
-  server('migrations/pricingStoredFiguresMigration.js').backfillSaleFiguresOnce(db);
-}
+// What `index.js` does once the application is up (rule 74): the stay-level allocations. The nettings and the stored sale figures
+// were boot backfills of releases up to v4.30.0, pruned from the product (specs/tech/migrations-baseline.md).
+const allocations = server('domains/payments/utils/paymentAllocationsSync.js');
+allocations.backfillStayLevelAllocations(db);
+allocations.flushDirty(db);
 const { capture, canonical, sha } = server('tests/vatRegimeGoldenCapture.js');
 const { optionalPlugin } = server('plugins/sdk/testing.js');
 const { figuresOfStay, fakeRes, recomputeResourceBookings } = require(path.join(root, 'scripts/price-gate/recompute.js'));

@@ -22,9 +22,6 @@ function validateOrder(ids, knownIds) {
   return { ids: wanted };
 }
 
-// Seeds the ranks from the alphabetical order the lists had before the column existed.
-const seedFromAlphabeticalOrder = propertyOrderModel.seedFromAlphabeticalOrder;
-
 // Rule 6 — the whole order, written 0..n-1 in one transaction. Lives here, not in propertiesModel, so the plugin SDK's
 // view of the model does not grow.
 function saveOrder(db, ids) {
@@ -34,4 +31,4 @@ function saveOrder(db, ids) {
   return { data: { properties: propertyOrderModel.listOrdered(db, PROPERTY_ORDER_SQL) } };
 }
 
-module.exports = { saveOrder, PROPERTY_ORDER_SQL, ORDER_CHANGED, validateOrder, seedFromAlphabeticalOrder };
+module.exports = { saveOrder, PROPERTY_ORDER_SQL, ORDER_CHANGED, validateOrder };

@@ -1,131 +1,28 @@
 /**
- * Sets aside the stays the removed « platform disabled » display filter used to hide AND that are the
- * copy of a visible stay (specs/planning/calendar-property-parity.md rules 22-24).
- *
- * The filter (specs/platforms/platforms-and-ical-rework.md rule 10) hid, from a logement's calendar only, every
- * stay whose platform had an `ical_sources` row with `disabled = 1` for that logement. Removing it makes
- * those stays visible again — which is right for the isolated ones (real past stays) and wrong for a
- * duplicate that sits on another stay. A hidden stay is a duplicate only when a visible stay of the same
- * logement overlaps its nights: nothing else can prove it is the copy. A candidate carrying money is never
- * touched, nor is one that is longer than its keeper (even by one night): both are flagged for the operator. Pure SQL on the
- * database it is given, so it runs at boot (before any read) and in tests.
+ * Stays set aside as the duplicate of another stay (specs/planning/calendar-property-parity.md rules 22-24): the operator's
+ * « Écarter comme doublon » (`setAsideOne`), its undo (`soleOverlapIs`, `flagConflictPair`). The boot pass that set aside the copies the
+ * removed « platform disabled » display filter used to hide is pruned (specs/tech/migrations-baseline.md); the stays it set aside keep
+ * their `supersededReason` and read as before.
  */
 
 const { todayIso } = require('../../../shared/localDate');
 const { heldStays } = require('./stayHolds');
 const supersededDuplicatesModel = require('../models/supersededDuplicatesModel');
-
-const REASON = 'disabled-source-duplicate';
-
-// Exactly the old SQL: the platform matches a disabled source of the same logement, by label or key.
-const HIDDEN_BY_OLD_FILTER = `
-  EXISTS (
-    SELECT 1 FROM ical_sources s
-     WHERE s.propertyId = r.propertyId AND s.disabled = 1
-       AND (lower(s.platformLabel) = lower(r.platform) OR lower(s.platformKey) = lower(r.platform))
-  )`;
-
-// specs/payments/payment-link-lifecycle.md rule 31 — one reading of « carries money », shared with the held dates.
-const { carriesMoneySql } = require('./stayMoney');
 const { withdrawSupersededLinks } = require('../../payments/utils/paymentLinkLifecycle');
 
-/**
- * A hidden stay is the copy of a visible one only when its nights sit fully inside the keeper's: a stay
- * that starts earlier or ends later would free nights for sale once set aside (audit 2026-10-28, a copy
- * one night longer than its keeper used to be set aside).
- */
-const sitsWithin = (stay, keeper) => stay.startDate >= keeper.startDate && stay.endDate <= keeper.endDate;
+const OPERATOR_REASON = 'operator-duplicate';
 
-/**
- * @returns {{
- *   superseded: Array<{id:number, byReservationId:number}>,
- *   flagged: number[],      // stays left as they are but stamped `bookingConflictAt`: the conflict alert shows them
- *   keptVisible: number[],  // hidden stays that overlap nothing: they simply reappear
- *   conflicts: Array<{id:number, otherId:number, why:'paid'|'longer'|'hidden-overlap'}>,
- * }}
- */
-function findCandidates(db) {
-  const hidden = supersededDuplicatesModel.listReservationsByKind(db, carriesMoneySql(db, 'r'), HIDDEN_BY_OLD_FILTER);
-  const earliestVisibleOverlap = supersededDuplicatesModel.prepareSelectReservationsByKindAndPropertyId(db, HIDDEN_BY_OLD_FILTER);
-  const hiddenOverlap = supersededDuplicatesModel.prepareOverlappingStaysQuery(db, HIDDEN_BY_OLD_FILTER);
-
-  const result = { superseded: [], flagged: [], keptVisible: [], conflicts: [] };
-  const conflict = (id, otherId, why) => result.conflicts.push({ id, otherId, why });
-  for (const stay of hidden) {
-    const keeper = earliestVisibleOverlap.get(stay.propertyId, stay.id, stay.endDate, stay.startDate);
-    if (!keeper) {
-      // Nothing visible proves it is a copy, but two hidden stays on the same nights would be a double
-      // booking the moment they reappear.
-      const other = hiddenOverlap.get(stay.propertyId, stay.id, stay.endDate, stay.startDate);
-      if (other) conflict(stay.id, other.id, 'hidden-overlap');
-      else result.keptVisible.push(stay.id);
-    } else if (Number(stay.carriesMoney) === 1) conflict(stay.id, keeper.id, 'paid');
-    else if (!sitsWithin(stay, keeper)) conflict(stay.id, keeper.id, 'longer');
-    else result.superseded.push({ id: stay.id, byReservationId: keeper.id });
-  }
-  result.flagged = [...new Set(result.conflicts.flatMap((c) => [c.id, c.otherId]))].sort((a, b) => a - b);
-  return result;
-}
+const frDate = (iso) => String(iso).slice(0, 10).split('-').reverse().join('/');
 
 function numberOf(db, id) {
   const row = supersededDuplicatesModel.findReservationsReservationNumberById(db, id);
   return (row && row.reservationNumber) || `#${id}`;
 }
 
-/** The audit entry of a stay set aside (rule 24), as ready-to-print rows. */
-function supersededHistory(db, byReservationId) {
-  return [
-    { field: 'kind', label: 'Statut', fromText: 'Réservation', toText: 'Doublon écarté' },
-    { field: 'supersededByReservationId', label: 'Doublon de', fromText: null, toText: `Réservation ${numberOf(db, byReservationId)}` },
-    { field: 'supersededReason', label: 'Motif', fromText: null, toText: "Copie d'un séjour visible" },
-    { field: 'actor', label: 'Auteur', fromText: null, toText: 'migration' },
-  ];
-}
-
-const CONFLICT_WHY = {
-  paid: 'un paiement est enregistré sur la copie présumée',
-  longer: 'les dates dépassent celles du séjour visible',
-  'hidden-overlap': 'deux séjours masqués sur les mêmes nuits',
-};
-
-/**
- * Sets the true copies aside, each with its audit entry, and stamps the ambiguous cases with
- * `bookingConflictAt` so the existing conflict alert shows them — all in one transaction. The open payment
- * links of a copy set aside are withdrawn (specs/payments/payment-link-lifecycle.md rule 12, `superseded`), their
- * deactivation owed to the poll. Returns what the boot log prints.
- */
-function setAsideDuplicates(db) {
-  const found = findCandidates(db);
-  const mark = supersededDuplicatesModel.prepareUpdateReservationsKind(db);
-  const flag = supersededDuplicatesModel.prepareUpdateReservationsBookingConflictAt(db);
-  const audit = supersededDuplicatesModel.prepareInsertReservationHistory(db);
-  const now = new Date().toISOString();
-  db.transaction(() => {
-    for (const { id, byReservationId } of found.superseded) {
-      if (mark.run(byReservationId, REASON, id).changes > 0) withdrawSupersededLinks(db, id);
-      audit.run(id, 'superseded', JSON.stringify(supersededHistory(db, byReservationId)));
-    }
-    for (const { id, otherId, why } of found.conflicts) {
-      for (const [stayId, otherStayId] of [[id, otherId], [otherId, id]]) {
-        if (flag.run(now, stayId).changes === 0) continue;
-        audit.run(stayId, 'update', JSON.stringify([{
-          field: 'bookingConflictAt', label: 'Conflit de dates', fromText: null,
-          toText: `Chevauche la réservation ${numberOf(db, otherStayId)} : ${CONFLICT_WHY[why]} (migration)`,
-        }]));
-      }
-    }
-  })();
-  return found;
-}
-
-const OPERATOR_REASON = 'operator-duplicate';
-
-const frDate = (iso) => String(iso).slice(0, 10).split('-').reverse().join('/');
-
 /**
  * « Écarter comme doublon » on the fiche (loop r1 prod-data-2): the operator sets a stay aside as the copy of the other stay that sits on
- * its nights — the case the boot pass above refuses to judge (a copy carrying money). The keeper is the ONE other stay of the same logement
- * whose nights overlap; none or several → refused with a reason. Open payment links of the copy are withdrawn, as for the boot pass, and the
+ * its nights — including a copy carrying money. The keeper is the ONE other stay of the same logement
+ * whose nights overlap; none or several → refused with a reason. Open payment links of the copy are withdrawn, and the
  * money recorded on it stops being counted (superseded stays are outside the books and the finance pages).
  * @returns {{ ok: true, byReservationId: number } | { ok: false, status: number, error: string, code: string }}
  */
@@ -137,8 +34,7 @@ function setAsideOne(db, id, { actor = 'administrateur' } = {}) {
   if (others.length === 0) return { ok: false, status: 409, error: 'Aucun autre séjour ne chevauche ces nuits : rien à écarter.', code: 'NO_KEEPER' };
   if (others.length > 1) return { ok: false, status: 409, error: 'Plusieurs séjours chevauchent ces nuits : écarter le doublon depuis le bon séjour.', code: 'AMBIGUOUS_KEEPER' };
   const keeperId = others[0].id;
-  // Calendar-property-parity rule 33 — a night the keeper does not hold would go back on sale: refused when it is today or later (the same
-  // reading as the boot pass's « longer » case); nights already past are only history.
+  // Calendar-property-parity rule 33 — a night the keeper does not hold would go back on sale: refused when it is today or later (a copy longer than its keeper); nights already past are only history.
   const keeper = others[0];
   const today = todayIso();
   const reachesToday = (lastDay) => lastDay > today;
@@ -190,4 +86,4 @@ function flagConflictPair(db, id, otherId) {
   }
 }
 
-module.exports = { REASON, OPERATOR_REASON, findCandidates, setAsideDuplicates, setAsideOne, soleOverlapIs, flagConflictPair };
+module.exports = { OPERATOR_REASON, setAsideOne, soleOverlapIs, flagConflictPair };

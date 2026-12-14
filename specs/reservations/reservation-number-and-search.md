@@ -190,7 +190,7 @@ The number is also **recalled to the guest in the J-7 and J-2 reminder emails**.
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `search({ q })` (the 5-way LIKE query, shaped + capped). `insertReservation`/`updateReservation` persist `reservationNumber` (`persistReservationNumber`: override verbatim, else keep/generate). `isReservationNumberTaken(number, exceptId)` + `getReservationNumber(id)`. |
 | `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | `convertToReservation` calls `assignReservationNumberIfMissing` so a converted devis gets a number (rule 5). |
 | `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/propertyIcalModel.js` | T | Each iCal-imported reservation calls `assignReservationNumberIfMissing` so iCal bookings are numbered too. |
-| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationNumber.js` | C | Pure helpers: `monthPrefix`, `nextNumberForPrefix` (every numbered row counts, numeric max — rule 13), `repairNumberlessReservations(db)` (rule 14), `generateReservationNumber(db,{now})`, `assignReservationNumberIfMissing(db,id)` (the shared "number any reservation that lacks one" used by the side insert paths), `backfillReservationNumbers(db)`, `dehyphenateReservationNumbers(db)` (the one-shot format reformat). Mirrors `generateDevisNumber` but scoped to `reservationNumber`. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationNumber.js` | C | Pure helpers: `monthPrefix`, `nextNumberForPrefix` (every numbered row counts, numeric max — rule 13), `generateReservationNumber(db,{now})`, `assignReservationNumberIfMissing(db,id)` (the shared "number any reservation that lacks one" used by the side insert paths). The boot backfill, the numberless-stay repair (rule 14) and the hyphen reformat ran up to v4.30.0 and are pruned (`specs/tech/migrations-baseline.md`). Mirrors `generateDevisNumber` but scoped to `reservationNumber`. |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | New `vars.reservationNumber` + `flags.hasReservationNumber` (from the reservation row — both email loaders `SELECT *`). |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | J-7 + J-2 bodies gain the gated `{{#if hasReservationNumber}}- N° de réservation : {{reservationNumber}}{{/if}}` recap line. |
 | `server/src/domains/dashboard/controllers/` | `server/src/domains/dashboard/controllers/dashboardController.js` | T | Rule 15 — `repairedReservationNumbers` (list) and `acknowledgeRepairedReservationNumber` (« Vu », 404 when not listed). |
@@ -317,8 +317,7 @@ numbers, never a value that would collide). Devis rows are never touched.
 
 ### Server unit tests (all green — 1664 total)
 - [x] `tests/reservation-number.unit.test.js` (+8) — `monthPrefix`; `generateReservationNumber` first→`001`,
-  increments, month reset, independent from `devisNumber`, >9 padding; `backfillReservationNumbers` per-month
-  ordered by `createdAt,id`, leaves numbered rows, ignores devis, idempotent.
+  increments, month reset, independent from `devisNumber`, >9 padding.
 - [x] `tests/reservations-search.unit.test.js` (+8, model) — matches by number, firstName, lastName,
   "first last", "last first", email; case-insensitive; reservations only; capped at 20; blank `q` → `[]`; shape.
 - [x] `tests/reservations-number-assignment.unit.test.js` (+7, model on the real schema) — insert generates;

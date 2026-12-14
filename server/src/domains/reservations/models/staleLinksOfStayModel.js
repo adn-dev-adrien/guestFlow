@@ -18,18 +18,9 @@ function listOpenInstallmentDepositLinks(db, id) {
   return db.prepare("SELECT * FROM payment_links WHERE reservationId = ? AND status = 'open' AND type = 'installment-deposit' ORDER BY id").all(id);
 }
 
-function listReservationsByKindAndConvertedReservationId(db) {
-  return db.prepare(`
-    SELECT DISTINCT d.convertedReservationId AS id FROM reservations d
-      JOIN payment_links l ON l.reservationId = d.id AND l.status = 'open'
-     WHERE d.kind = 'devis' AND d.convertedReservationId IS NOT NULL
-  `).all();
-}
-
 module.exports = {
   findSqliteMasterByTypeAndName,
   findReservationsById,
   listPaymentLinksByReservationIdAndStatus,
   listOpenInstallmentDepositLinks,
-  listReservationsByKindAndConvertedReservationId,
 };

@@ -3,9 +3,9 @@
  *
  * Human-readable identifier for `kind = 'reservation'` rows, format `AAAAMM###` (year + month + a
  * per-month counter, NO separators) — an INDEPENDENT sequence (it scans `reservationNumber`, never
- * `devisNumber`). Pure helpers: they take the `db` handle (so the model, the boot backfill, and tests
- * all share one implementation) and never assume a clock — `now` is injectable. Generation does NOT
- * write; the backfill, repair, assign and reformat helpers are the only writers here.
+ * `devisNumber`). Pure helpers: they take the `db` handle (so the model and tests share one
+ * implementation) and never assume a clock — `now` is injectable. Generation does NOT write;
+ * `assignReservationNumberIfMissing` is the only writer here.
  */
 
 const reservationNumberModel = require('../models/reservationNumberModel');
@@ -68,70 +68,9 @@ function assignReservationNumberIfMissing(db, reservationId) {
   return true;
 }
 
-// One-shot boot backfill: give a number to every `kind = 'reservation'` row that lacks one, grouped
-// by the month of its `createdAt`, sequential within the month ordered by `createdAt, id`. Idempotent
-// (only NULL/empty rows are touched); re-querying the max after each write keeps multi-month batches
-// correct. Returns the count assigned.
-function backfillReservationNumbers(db) {
-  const rows = reservationNumberModel.listReservationsIdCreatedAtByKindAndReservationNumber(db);
-  const stamps = reservationNumberModel.pragmaTableInfo(db).some((c) => c.name === 'numberRepairedAt');
-  // Rule 15 — stamped, so the dashboard lists the stay until the operator has checked it.
-  const update = stamps
-    ? reservationNumberModel.prepareUpdateReservationsReservationNumber(db)
-    : reservationNumberModel.prepareSetReservationNumber(db);
-  let assigned = 0;
-  for (const row of rows) {
-    const number = nextNumberForPrefix(db, monthPrefix(row.createdAt || new Date()));
-    update.run(number, row.id);
-    assigned += 1;
-  }
-  return assigned;
-}
-
-// One-shot reformat: strip the separators from numbers still in the ORIGINAL `AAAA-MM-###` shape
-// (e.g. `2026-06-001` → `202606001`). Operator-customised or otherwise non-conforming numbers are left
-// untouched (the GLOB matches the original format exactly). A row is skipped when its de-hyphenated
-// value would collide with an existing number (the partial unique index stays satisfied). Returns the
-// count reformatted. Idempotent (after the run, no value matches the hyphenated GLOB any more).
-function dehyphenateReservationNumbers(db) {
-  const info = reservationNumberModel.prepareStripNumberDashes(db);
-  return info.changes;
-}
-
-// One-shot repair (specs/reservations/reservation-number-and-search.md rule 14): a stay left without a number by
-// the collision of rule 13 gets one now, and is reported so the operator can check it. Such a row may
-// be a ghost — an insert that went through while the request failed — so it is listed (and its
-// history says so), never deleted: only the operator can tell a ghost from a real stay. Idempotent (only numberless rows are touched).
-// Returns the repaired rows `{ id, reservationNumber, propertyId, startDate, endDate }`.
-function repairNumberlessReservations(db) {
-  const rows = reservationNumberModel.listStaysWithoutNumber(db);
-  const stamps = reservationNumberModel.pragmaTableInfo(db).some((c) => c.name === 'numberRepairedAt');
-  // Rule 15 — stamped, so the dashboard lists the stay until the operator has checked it.
-  const update = stamps
-    ? reservationNumberModel.prepareUpdateReservationsReservationNumber(db)
-    : reservationNumberModel.prepareSetReservationNumber(db);
-  const hasHistory = Boolean(reservationNumberModel.findSqliteMasterByTypeAndName(db));
-  const history = hasHistory
-    ? reservationNumberModel.prepareInsertReservationHistory(db)
-    : null;
-  return rows.map((row) => {
-    const number = nextNumberForPrefix(db, monthPrefix(row.createdAt || new Date()));
-    update.run(number, row.id);
-    if (history) {
-      history.run(row.id, JSON.stringify([
-        { field: 'reservationNumber', label: 'N° de réservation', from: null, to: `${number} (attribué par réparation)` },
-      ]));
-    }
-    return { id: row.id, reservationNumber: number, propertyId: row.propertyId, startDate: row.startDate, endDate: row.endDate };
-  });
-}
-
 module.exports = {
-  repairNumberlessReservations,
   monthPrefix,
   nextNumberForPrefix,
   generateReservationNumber,
   assignReservationNumberIfMissing,
-  backfillReservationNumbers,
-  dehyphenateReservationNumbers,
 };

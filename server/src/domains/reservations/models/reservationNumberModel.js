@@ -22,54 +22,10 @@ function updateReservationsReservationNumber(db, generateReservationNumber, rese
   return db.prepare('UPDATE reservations SET reservationNumber = ? WHERE id = ?').run(generateReservationNumber, reservationId);
 }
 
-function listReservationsIdCreatedAtByKindAndReservationNumber(db) {
-  return db.prepare("SELECT id, createdAt FROM reservations WHERE kind = 'reservation' AND (reservationNumber IS NULL OR reservationNumber = '') ORDER BY datetime(createdAt), id").all();
-}
-
-function prepareUpdateReservationsReservationNumber(db) {
-  return db.prepare("UPDATE reservations SET reservationNumber = ?, numberRepairedAt = datetime('now') WHERE id = ?");
-}
-
-function prepareSetReservationNumber(db) {
-  return db.prepare('UPDATE reservations SET reservationNumber = ? WHERE id = ?');
-}
-
-function prepareStripNumberDashes(db) {
-  return db.prepare(`
-    UPDATE reservations
-       SET reservationNumber = REPLACE(reservationNumber, '-', ''), updatedAt = datetime('now')
-     WHERE kind = 'reservation'
-       AND reservationNumber GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9][0-9]'
-       AND NOT EXISTS (
-         SELECT 1 FROM reservations r2
-         WHERE r2.reservationNumber = REPLACE(reservations.reservationNumber, '-', '')
-       )
-  `).run();
-}
-
-function listStaysWithoutNumber(db) {
-  return db.prepare("SELECT id, createdAt, propertyId, startDate, endDate FROM reservations WHERE kind = 'reservation' AND (reservationNumber IS NULL OR reservationNumber = '') ORDER BY datetime(createdAt), id").all();
-}
-
-function findSqliteMasterByTypeAndName(db) {
-  return db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'reservation_history'").get();
-}
-
-function prepareInsertReservationHistory(db) {
-  return db.prepare("INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, 'update', ?)");
-}
-
 module.exports = {
   listReservationsByReservationNumber,
   findReservationNumberRetiredByPrefix,
   pragmaTableInfo,
   findReservationsById,
   updateReservationsReservationNumber,
-  listReservationsIdCreatedAtByKindAndReservationNumber,
-  prepareUpdateReservationsReservationNumber,
-  prepareSetReservationNumber,
-  prepareStripNumberDashes,
-  listStaysWithoutNumber,
-  findSqliteMasterByTypeAndName,
-  prepareInsertReservationHistory,
 };

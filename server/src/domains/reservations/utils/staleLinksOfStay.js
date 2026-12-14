@@ -44,10 +44,4 @@ function retireStaleLinksOfStay(database, stayId) {
   return retired;
 }
 
-/** Boot migration body: every stay converted from a devis. Returns the retired links. */
-function retireStaleLinksOfConvertedDevis(database) {
-  const stays = staleLinksOfStayModel.listReservationsByKindAndConvertedReservationId(database);
-  return stays.flatMap((s) => retireStaleLinksOfStay(database, s.id));
-}
-
-module.exports = { retireStaleLinksOfStay, retireStaleLinksOfConvertedDevis };
+module.exports = { retireStaleLinksOfStay };
