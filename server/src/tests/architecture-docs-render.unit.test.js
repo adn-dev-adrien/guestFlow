@@ -37,10 +37,20 @@ test('rule 6 — the built HTML fetches nothing from the network: no http(s) src
   assert.doesNotMatch(html, /<script[^>]+\bsrc=/i);
 });
 
-test('rule 6 — the data cannot close its own script tag', async () => {
-  const { html, site: s } = await site();
-  const data = html.match(/<script id="data" type="application\/json">([\s\S]*?)<\/script>/)[1];
-  assert.deepEqual(JSON.parse(data).meta.counts, s.meta.counts);
+test('rule 6 — the data cannot close its own script tag: a spec title holding </script><b> and U+2028 round-trips and the HTML has one data script', async () => {
+  const { site: real } = await site();
+  const { renderHtml } = await load('scripts/architecture/render.mjs');
+  const nasty = 'Evil </script><b>bold</b> <!-- \u2028 and \u2029 end';
+  const fixture = { ...real, specs: real.specs.map((x, i) => (i === 0 ? { ...x, title: nasty } : x)) };
+  const html = renderHtml(fixture);
+  const blocks = [...html.matchAll(/<script id="data" type="application\/json">([\s\S]*?)<\/script>/g)];
+  assert.equal(blocks.length, 1, 'exactly one data script, closed exactly once');
+  const raw = blocks[0][1];
+  assert.ok(!raw.includes('</script'), 'no closing tag inside the data');
+  assert.ok(!raw.includes('\u2028') && !raw.includes('\u2029'), 'line separators are escaped');
+  assert.equal(JSON.parse(raw).specs[0].title, nasty);
+  assert.equal((html.match(/<\/script>/g) || []).length, (html.match(/<script\b/g) || []).length, 'every script tag is closed once');
+  assert.deepEqual(JSON.parse(raw).meta.counts, real.meta.counts);
 });
 
 test('rule 8 — the stamp carries the version of package.json and the build date; the snapshot is committed', async () => {
