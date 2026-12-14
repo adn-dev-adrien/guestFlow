@@ -114,7 +114,7 @@ test('rule 4 — an abbreviated path on an INDEX.md `Code:` line fails for an Im
   const { parseSpec, parseIndexCitations, buildTree, checkSpecs } = await fx();
   const tree = buildTree(TREE);
   const cited = parseIndexCitations('fixture', '# x\n\n- `done` — summary. Code: `routes/clients.js`, `server/src/routes/clients.js`, ~~`routes/gone.js`~~.\n- `wip` — summary. Code: `routes/clients.js`.\n');
-  const specs = [parseSpec('specs/fixture/done.md', spec('Implemented', '')), parseSpec('specs/fixture/wip.md', spec('Draft', ''))];
+  const specs = [parseSpec('fixture/done.md', spec('Implemented', '')), parseSpec('fixture/wip.md', spec('Draft', ''))];
   const r = checkSpecs(specs, tree, cited);
   assert.equal(r.errors.length, 1);
   assert.match(r.errors[0], /specs\/fixture\/INDEX\.md \(fixture\/done\)/);
@@ -268,7 +268,7 @@ test('specs/tech/architecture-docs-site.md rule 4 exemption — host runtime fol
 test('specs/tech/architecture-docs-site.md rule 4 — an INDEX.md `Code:` line whose id matches no spec is an error that names the line', async () => {
   const { parseSpec, parseIndexCitations, buildTree, checkSpecs } = await fx();
   const cited = parseIndexCitations('fixture', '# x\n\n- `done` — ok. Code: `server/src/routes/clients.js`.\n- `typo` — no spec. Code: `server/src/routes/clients.js`.\n');
-  const r = checkSpecs([parseSpec('specs/fixture/done.md', spec('Implemented', ''))], buildTree(TREE), cited);
+  const r = checkSpecs([parseSpec('fixture/done.md', spec('Implemented', ''))], buildTree(TREE), cited);
   assert.equal(r.errors.length, 1);
   assert.match(r.errors[0], /specs\/fixture\/INDEX\.md/);
   assert.match(r.errors[0], /typo/);
