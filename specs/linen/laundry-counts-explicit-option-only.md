@@ -143,22 +143,22 @@ counted stay has **no quantity filled in yet**, instead of silently contributing
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `models/` | `laundryModel.js` | T | `sumStmt` / `sumBathroomStmt`: the UNION ALL property-default source is narrowed to internal options (`o.displayToClient = 0`), guarded by a PRAGMA probe on the column. `sumBathMatStmt` unchanged. NEW `incompleteBedConfigForWindow(startExclusive, endInclusive)` → the rule-7 list. |
-| `utils/` | `linenInventory.js` | T | `computeReservationContract` / `buildContractsByReservationId`: the bed + bathroom property-default fallback applies only to internal options. Bath-mat path unchanged. |
-| `models/` | `linenInventoryModel.js` | T | Carries `displayToClient` on the options row set it feeds to the engine. |
-| `controllers/` | `planningController.js` | T | `laundrySummary` adds `incomplete: [...]` to each non-skipped laundry day's drop-off. Skipped days emit `[]` like their zeroed blocks. |
-| `tests/` | `laundry-model.unit.test.js` | T | Property-default cases flip to "not counted" unless the option is internal; new cases for `incompleteBedConfigForWindow`. |
-| `tests/` | `laundry-end-to-end.regression.test.js` | T | Same flip on the end-to-end fallback cases. |
-| `tests/` | `linen-inventory.unit.test.js` + `linen-inventory-model.unit.test.js` | T | Same flip on the projection side. |
-| `tests/` | `planning-laundry-controller.unit.test.js` | T | 3 new cases pinning the `incomplete` payload (present on drop-off only, `[]` on a skipped day, graceful degradation when the injected model lacks the method). |
+| `server/src/models/` | `server/src/plugins/linen/laundryModel.js` | T | `sumStmt` / `sumBathroomStmt`: the UNION ALL property-default source is narrowed to internal options (`o.displayToClient = 0`), guarded by a PRAGMA probe on the column. `sumBathMatStmt` unchanged. NEW `incompleteBedConfigForWindow(startExclusive, endInclusive)` → the rule-7 list. |
+| `server/src/utils/` | `server/src/plugins/linen/linenInventory.js` | T | `computeReservationContract` / `buildContractsByReservationId`: the bed + bathroom property-default fallback applies only to internal options. Bath-mat path unchanged. |
+| `server/src/models/` | `server/src/plugins/linen/linenInventoryModel.js` | T | Carries `displayToClient` on the options row set it feeds to the engine. |
+| `server/src/controllers/` | `server/src/controllers/planningController.js` | T | `laundrySummary` adds `incomplete: [...]` to each non-skipped laundry day's drop-off. Skipped days emit `[]` like their zeroed blocks. |
+| `server/src/tests/` | `server/src/plugins/linen/tests/laundry-model.unit.test.js` | T | Property-default cases flip to "not counted" unless the option is internal; new cases for `incompleteBedConfigForWindow`. |
+| `server/src/tests/` | `server/src/plugins/linen/tests/laundry-end-to-end.regression.test.js` | T | Same flip on the end-to-end fallback cases. |
+| `server/src/tests/` | `server/src/plugins/linen/tests/linen-inventory.unit.test.js` + `linen-inventory-model.unit.test.js` | T | Same flip on the projection side. |
+| `server/src/tests/` | `server/src/plugins/linen/tests/planning-laundry-controller.unit.test.js` | T | 3 new cases pinning the `incomplete` payload (present on drop-off only, `[]` on a skipped day, graceful degradation when the injected model lacks the method). |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `components/` | `LaundryDayCard.jsx` | T | New warning block under « À apporter » (rule 9): caption + clickable chips. Hidden when the list is empty. New `onOpenReservation(id)` prop — a callback rather than an inner `useNavigate`, so the card stays a pure renderer mountable without a Router (its whole test suite renders it bare). |
-| `pages/` | `PlanningPage.jsx` | T | `dropOff.incomplete` already rides the stored `{ dropOff, pickUp }` (initial load + infinite-scroll merge). Passes `onOpenReservation` and adds the incompleteness clause to the day-set filter that mirrors the card's silence rule — otherwise a Tuesday whose only departures lack quantities never enters the date set and the card never mounts. |
-| `tests/` | `LaundryDayCard.incomplete.test.jsx` | C | 6 cases: warning + chips, pluralisation, hidden when empty/absent, all-zero week still renders, chip callback, skipped trip shows its own caption instead. |
+| `client/src/components/` | `client/src/plugins/linen/LaundryDayCard.jsx` | T | New warning block under « À apporter » (rule 9): caption + clickable chips. Hidden when the list is empty. New `onOpenReservation(id)` prop — a callback rather than an inner `useNavigate`, so the card stays a pure renderer mountable without a Router (its whole test suite renders it bare). |
+| `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | `dropOff.incomplete` already rides the stored `{ dropOff, pickUp }` (initial load + infinite-scroll merge). Passes `onOpenReservation` and adds the incompleteness clause to the day-set filter that mirrors the card's silence rule — otherwise a Tuesday whose only departures lack quantities never enters the date set and the card never mounts. |
+| `server/src/tests/` | `client/src/plugins/linen/__tests__/LaundryDayCard.incomplete.test.jsx` | C | 6 cases: warning + chips, pluralisation, hidden when empty/absent, all-zero week still renders, chip callback, skipped trip shows its own caption instead. |
 
 **Component reuse declaration:**
 

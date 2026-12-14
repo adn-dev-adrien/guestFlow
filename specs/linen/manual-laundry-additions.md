@@ -81,22 +81,22 @@ trip date** (one human, one trip per day — same scope as skips).
 
 | Layer | File | C/T | Responsibility |
 |---|---|---|---|
-| database | `database.js` | T | Idempotent `CREATE TABLE IF NOT EXISTS laundry_trip_manual_additions` (PK `tripDate`, the six integer columns, `updatedAt`). |
-| models | `models/laundryManualAdditionsModel.js` | C | `get(date)→{6 types}` (zeros if no row); `set(date, counts)` (clamp ≥0, upsert, delete-when-all-zero); `listAll()→{date: counts}` + `sumForWindow(startExcl, endIncl)→{6 types}`. Factory `create(db)` + default. Mirrors `laundryTripSkipsModel`. |
-| models | `models/linenInventoryModel.js` | T | `simulate()` also loads the manual additions (as a `Map<date,counts>`) and passes them to `simulateInventory`. |
-| utils | `utils/linenInventory.js` | T | `simulateInventory` accepts `manualAdditionsByDate` (default empty Map). On each non-skipped laundry-day drop, the manual additions for the laundry days covered by that drop are washed (clean → at-laundry → clean on pick-up, rule 4 + 5). |
-| controllers | `controllers/planningController.js` | T | `laundrySummary` adds `laundryManualAdditionsModel.sumForWindow(startExcl, endIncl)` into each `buildBlock` (rule 2/3). |
-| controllers | `controllers/laundryManualAdditionsController.js` | C | `GET /api/laundry/manual-additions` (list, optional `?from&to`) + `PUT /api/laundry/manual-additions/:date` (set). Thin, mirrors `laundryTripSkipsController`. |
-| routes | `routes/*` (laundry) | T | Wire the two endpoints next to the existing `/api/laundry/skips`. |
+| database | `server/src/database.js` | T | Idempotent `CREATE TABLE IF NOT EXISTS laundry_trip_manual_additions` (PK `tripDate`, the six integer columns, `updatedAt`). |
+| models | `server/src/plugins/linen/manualAdditionsModel.js` | C | `get(date)→{6 types}` (zeros if no row); `set(date, counts)` (clamp ≥0, upsert, delete-when-all-zero); `listAll()→{date: counts}` + `sumForWindow(startExcl, endIncl)→{6 types}`. Factory `create(db)` + default. Mirrors `laundryTripSkipsModel`. |
+| models | `server/src/plugins/linen/linenInventoryModel.js` | T | `simulate()` also loads the manual additions (as a `Map<date,counts>`) and passes them to `simulateInventory`. |
+| utils | `server/src/plugins/linen/linenInventory.js` | T | `simulateInventory` accepts `manualAdditionsByDate` (default empty Map). On each non-skipped laundry-day drop, the manual additions for the laundry days covered by that drop are washed (clean → at-laundry → clean on pick-up, rule 4 + 5). |
+| controllers | `server/src/controllers/planningController.js` | T | `laundrySummary` adds `laundryManualAdditionsModel.sumForWindow(startExcl, endIncl)` into each `buildBlock` (rule 2/3). |
+| controllers | `server/src/plugins/linen/manualAdditionsController.js` | C | `GET /api/laundry/manual-additions` (list, optional `?from&to`) + `PUT /api/laundry/manual-additions/:date` (set). Thin, mirrors `laundryTripSkipsController`. |
+| routes | `server/src/routes/*` (laundry) | T | Wire the two endpoints next to the existing `/api/laundry/skips`. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | C/T | Responsibility |
 |---|---|---|---|
-| components | `components/LaundryDayCard.js` | T | Header gains an **edit (pencil) IconButton** (next to the skip toggle) → opens the editor. The drop-off / pick-up / inventory totals already render whatever the server sends (manual folded in). A subtle indicator (the pencil filled / a small « ✎ » caption) shows when manual additions exist. |
-| components | `components/LaundryManualAdditionsDialog.js` | C | Small dialog: six steppers grouped « Draps » (simple / double / bébé) + « Serviettes » (grande / moyenne / petite), pre-filled with the trip's current values; Save / Annuler. `fullScreen` on `xs`. Reuses existing patterns (no new generic needed beyond this feature dialog). |
-| pages | `pages/PlanningPage.js` | T | Fetch the manual additions alongside the laundry summary; pass each card its values + an `onEditManual(date, counts)` handler that PUTs then reloads the planning (same optimistic-reload pattern as `onToggleSkip`). |
-| services | `api.js` | T | `getLaundryManualAdditions({from,to})` + `setLaundryManualAddition(date, counts)`. |
+| components | `client/src/plugins/linen/LaundryDayCard.jsx` | T | Header gains an **edit (pencil) IconButton** (next to the skip toggle) → opens the editor. The drop-off / pick-up / inventory totals already render whatever the server sends (manual folded in). A subtle indicator (the pencil filled / a small « ✎ » caption) shows when manual additions exist. |
+| components | ~~`client/src/plugins/linen/LaundryManualAdditionsDialog.jsx`~~ | C | Small dialog: six steppers grouped « Draps » (simple / double / bébé) + « Serviettes » (grande / moyenne / petite), pre-filled with the trip's current values; Save / Annuler. `fullScreen` on `xs`. Reuses existing patterns (no new generic needed beyond this feature dialog). |
+| pages | `client/src/pages/PlanningPage.jsx` | T | Fetch the manual additions alongside the laundry summary; pass each card its values + an `onEditManual(date, counts)` handler that PUTs then reloads the planning (same optimistic-reload pattern as `onToggleSkip`). |
+| services | `client/src/api.js` | T | `getLaundryManualAdditions({from,to})` + `setLaundryManualAddition(date, counts)`. |
 
 ### 4.3 API contract
 

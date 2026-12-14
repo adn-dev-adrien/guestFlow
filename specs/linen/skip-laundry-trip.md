@@ -158,18 +158,18 @@ reflect the skip immediately.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `database.js` | `database.js` | T | NEW table `CREATE TABLE IF NOT EXISTS laundry_trip_skips (tripDate TEXT PRIMARY KEY NOT NULL CHECK (length(tripDate) = 10))`. No migration of existing data needed (table starts empty). |
-| `models/` | `models/laundryTripSkipsModel.js` | C | NEW — thin model with `listAll() → string[]`, `isSkipped(date) → boolean`, `add(date)`, `remove(date)`, `count() → number`. Factory `create(db)` mirroring the other models. |
-| `models/` | `models/laundryModel.js` | — | **Stays untouched.** The pure-SQL aggregator `dropOffForWindow(start, end)` already sums any half-open `(start, end]` window — the skip semantics are achieved by widening the window upstream (in the controller) rather than mutating the SQL. Decision: keeps the model boring + the skip math co-located with the rest of the controller wiring. |
-| `utils/laundryWindow.js` | `utils/laundryWindow.js` | T | NEW helper `previousNonSkippedLaundryDay(iso, skippedDates, maxLookbackDays = 28)` — walks back in 7-day jumps over any skipped Tuesdays, returns `null` past the lookback. Used by the controller to derive the widened drop-off / pick-up windows. |
-| `utils/` | `utils/linenInventory.js` | T | Inject `skippedDates: Set<string>` into `simulateInventory`. Rules §3.2 / 5–7 implemented inside the daily transition loop. Conservation invariant (`clean + inCirculation + dirty + atLaundry = totalStock`) STAYS — we just defer transitions, never lose linen. |
-| `controllers/` | `controllers/laundryController.js` | T (or C if doesn't exist) | NEW handlers `listSkips`, `addSkip`, `removeSkip`. Admin-only. |
-| `routes/` | `routes/laundry.js` | T (or C if doesn't exist) | `GET  /api/laundry/skips`, `POST /api/laundry/skips`, `DELETE /api/laundry/skips/:date`. All admin-only. |
-| `controllers/` | `controllers/planningController.js` + `dashboardController.js` | T | Two distinct skip wirings: (1) `linenInventory` + `linenShortage` thread the skip set through `simulateInventory` (drives the "Disponible après ce dépôt" line). (2) `laundrySummary` ALSO loads the skip set and feeds it to `previousNonSkippedLaundryDay` so the drop-off window of every non-skipped trip widens backward across skipped Tuesdays (drives "À apporter" / "À récupérer"). A skipped trip itself emits zero blocks — the client masks them with the "Voyage non réalisé" caption. **Both wirings are mandatory:** missing the second one is what produced the bug "la carte blanchisserie suivante ne change pas" caught on 2026-06-05 (fix in same PR). |
-| `tests/` | 4 new test files | C | See §7. |
+| `server/src/database.js` | `server/src/database.js` | T | NEW table `CREATE TABLE IF NOT EXISTS laundry_trip_skips (tripDate TEXT PRIMARY KEY NOT NULL CHECK (length(tripDate) = 10))`. No migration of existing data needed (table starts empty). |
+| `server/src/models/` | `server/src/plugins/linen/skipsModel.js` | C | NEW — thin model with `listAll() → string[]`, `isSkipped(date) → boolean`, `add(date)`, `remove(date)`, `count() → number`. Factory `create(db)` mirroring the other models. |
+| `server/src/models/` | `server/src/plugins/linen/laundryModel.js` | — | **Stays untouched.** The pure-SQL aggregator `dropOffForWindow(start, end)` already sums any half-open `(start, end]` window — the skip semantics are achieved by widening the window upstream (in the controller) rather than mutating the SQL. Decision: keeps the model boring + the skip math co-located with the rest of the controller wiring. |
+| `server/src/plugins/linen/laundryWindow.js` | `server/src/plugins/linen/laundryWindow.js` | T | NEW helper `previousNonSkippedLaundryDay(iso, skippedDates, maxLookbackDays = 28)` — walks back in 7-day jumps over any skipped Tuesdays, returns `null` past the lookback. Used by the controller to derive the widened drop-off / pick-up windows. |
+| `server/src/utils/` | `server/src/plugins/linen/linenInventory.js` | T | Inject `skippedDates: Set<string>` into `simulateInventory`. Rules §3.2 / 5–7 implemented inside the daily transition loop. Conservation invariant (`clean + inCirculation + dirty + atLaundry = totalStock`) STAYS — we just defer transitions, never lose linen. |
+| `server/src/controllers/` | `controllers/laundryController.js` | T (or C if doesn't exist) | NEW handlers `listSkips`, `addSkip`, `removeSkip`. Admin-only. |
+| `server/src/routes/` | ~~`server/src/routes/laundry.js`~~ | T (or C if doesn't exist) | `GET  /api/laundry/skips`, `POST /api/laundry/skips`, `DELETE /api/laundry/skips/:date`. All admin-only. |
+| `server/src/controllers/` | `server/src/controllers/planningController.js` + `server/src/controllers/dashboardController.js` | T | Two distinct skip wirings: (1) `linenInventory` + `linenShortage` thread the skip set through `simulateInventory` (drives the "Disponible après ce dépôt" line). (2) `laundrySummary` ALSO loads the skip set and feeds it to `previousNonSkippedLaundryDay` so the drop-off window of every non-skipped trip widens backward across skipped Tuesdays (drives "À apporter" / "À récupérer"). A skipped trip itself emits zero blocks — the client masks them with the "Voyage non réalisé" caption. **Both wirings are mandatory:** missing the second one is what produced the bug "la carte blanchisserie suivante ne change pas" caught on 2026-06-05 (fix in same PR). |
+| `server/src/tests/` | 4 new test files | C | See §7. |
 
 **Reuse:**
-- The existing settings model pattern (`models/settingsModel.js`) for the skip model's factory shape.
+- The existing settings model pattern (`server/src/models/settingsModel.js`) for the skip model's factory shape.
 - The existing `simulateInventory` daily loop — the change is local to two `if (skippedDates.has(date)) { /* defer */ }` branches inside that loop.
 - The existing `LaundryDayCard` props bag — adds one boolean and one mutation callback, no structural change.
 
@@ -177,10 +177,10 @@ reflect the skip immediately.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `pages/` | `pages/PlanningPage.js` | T | Thread the skip set into the `LaundryDayCard` props. After a skip toggle, refetch the linen inventory (already done on linen-affecting changes). |
-| `components/` | `components/LaundryDayCard.js` | T | NEW prop `isSkipped: boolean`. NEW prop `onToggleSkip(date, nextValue) → Promise<void>`. Header: `IconButton` swapping `EventBusyIcon` ↔ `EventAvailableIcon` based on `isSkipped`. Body: `opacity: 0.45` + strikethrough when skipped + replaces "Disponible après ce dépôt" with the muted caption. |
-| `api.js` | `api.js` | T | NEW: `listLaundrySkips()`, `addLaundrySkip(date)`, `removeLaundrySkip(date)`. |
-| `tests/` | 1 new Vitest file | C | See §7. |
+| `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | Thread the skip set into the `LaundryDayCard` props. After a skip toggle, refetch the linen inventory (already done on linen-affecting changes). |
+| `client/src/components/` | `client/src/plugins/linen/LaundryDayCard.jsx` | T | NEW prop `isSkipped: boolean`. NEW prop `onToggleSkip(date, nextValue) → Promise<void>`. Header: `IconButton` swapping `EventBusyIcon` ↔ `EventAvailableIcon` based on `isSkipped`. Body: `opacity: 0.45` + strikethrough when skipped + replaces "Disponible après ce dépôt" with the muted caption. |
+| `client/src/api.js` | `client/src/api.js` | T | NEW: `listLaundrySkips()`, `addLaundrySkip(date)`, `removeLaundrySkip(date)`. |
+| `server/src/tests/` | 1 new Vitest file | C | See §7. |
 
 **Component reuse declaration (mandatory):**
 
@@ -188,7 +188,7 @@ reflect the skip immediately.
 |---|---|---|
 | **Consumed (existing generic)** | `Tooltip`, `IconButton`, `Box`, `Typography` (MUI) — `LaundryDayCard` (already feature-specific) | All pre-existing. |
 | **Created (new generic)** | — | None. |
-| **Specific (kept feature-local)** | `LaundryDayCard` extension | Stays in `components/`; the skip toggle is intrinsically tied to the laundry day model. |
+| **Specific (kept feature-local)** | `LaundryDayCard` extension | Stays in `client/src/components/`; the skip toggle is intrinsically tied to the laundry day model. |
 
 ### 4.3 API contract
 

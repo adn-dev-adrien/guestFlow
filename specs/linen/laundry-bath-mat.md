@@ -127,32 +127,32 @@ added on the Blanchisserie page.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `database.js` | `database.js` | T | Idempotent migrations: `options.countsAsBathMat` (INT def 0); `app_settings.towelStockBathMat` (INT def 0); new table `property_option_bath_mats (propertyId, optionId, quantity, PK(propertyId, optionId))`; call the new bath-mat seed at boot (next to `ensureDefaultBathroomLinenOption`). |
-| `utils/` | `bathMatSeed.js` | C | `ensureDefaultBathMatOption(db)` — strict mirror of `bathroomLinenSeed.js`: seed/promote "Tapis de bain" with `autoOptionType='bath_mat'`, `countsAsBathMat=1`, EN title "Bath mat". |
-| `models/` | `optionsModel.js` | T | Round-trip `countsAsBathMat`; read/write the per-property quantity map (`propertyBathMats`) through the option payload, mirroring the existing `propertyPrices` handling against `property_option_bath_mats`. |
-| `models/` | `settingsModel.js` | T | Add `towelStockBathMat` to the persisted columns + defaults. |
-| `utils/` | `settingsResponse.js` | T | Surface `linenStock.towelBathMat`. |
-| `controllers/` | `settingsController.js` | T | Map `linenStock.towelBathMat` → `towelStockBathMat` (reuse `validateLinenStockCount`). |
-| `utils/` | `linenInventory.js` | T | Add `bathMat` to `TOWEL_TYPES`/`ALL_TYPES`/`zeroByType`; `computeReservationContract` takes a `bathMatContext { quantity, active }` → `out.bathMat`; `buildContractsByReservationId` resolves the active bath-mat option (explicit/default) per reservation and reads its property quantity. |
-| `models/` | `linenInventoryModel.js` | T | Read `towelStockBathMat` into `stock.bathMat`; widen option/reservation-option/property-default fetches to include `countsAsBathMat = 1`; load `property_option_bath_mats` into a `bathMatQtyByProperty` map; pass through. Widen the reservations query so stays whose only linen is bath mats are simulated. |
-| `models/` | `laundryModel.js` | T | New `dropOffBathMatForWindow(start, end)` → `{ bathMats }`: sum the active reservation's property bath-mat quantity for check-outs in `(start, end]`, gated by the active-option resolution (same UNION ALL / `NOT EXISTS` pattern as the bathroom query, joining `property_option_bath_mats`). |
-| `controllers/` | `planningController.js` | T | `EMPTY_LAUNDRY_BLOCK.bathMats = 0`; `buildBlock` merges `dropOffBathMatForWindow`. `linenInventory` now projects the per-day `clean` snapshot to only the **tracked** types (stock > 0), realising the LaundryDayCard contract — a stock-0 type (incl. bath mats when untracked) no longer surfaces a misleading figure/shortage in « Disponible après ce dépôt » (§3 rule 7). |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent migrations: `options.countsAsBathMat` (INT def 0); `app_settings.towelStockBathMat` (INT def 0); new table `property_option_bath_mats (propertyId, optionId, quantity, PK(propertyId, optionId))`; call the new bath-mat seed at boot (next to `ensureDefaultBathroomLinenOption`). |
+| `server/src/utils/` | `server/src/utils/bathMatSeed.js` | C | `ensureDefaultBathMatOption(db)` — strict mirror of `server/src/utils/bathroomLinenSeed.js`: seed/promote "Tapis de bain" with `autoOptionType='bath_mat'`, `countsAsBathMat=1`, EN title "Bath mat". |
+| `server/src/models/` | `server/src/models/optionsModel.js` | T | Round-trip `countsAsBathMat`; read/write the per-property quantity map (`propertyBathMats`) through the option payload, mirroring the existing `propertyPrices` handling against `property_option_bath_mats`. |
+| `server/src/models/` | `server/src/models/settingsModel.js` | T | Add `towelStockBathMat` to the persisted columns + defaults. |
+| `server/src/utils/` | `server/src/utils/settingsResponse.js` | T | Surface `linenStock.towelBathMat`. |
+| `server/src/controllers/` | `server/src/controllers/settingsController.js` | T | Map `linenStock.towelBathMat` → `towelStockBathMat` (reuse `validateLinenStockCount`). |
+| `server/src/utils/` | `server/src/plugins/linen/linenInventory.js` | T | Add `bathMat` to `TOWEL_TYPES`/`ALL_TYPES`/`zeroByType`; `computeReservationContract` takes a `bathMatContext { quantity, active }` → `out.bathMat`; `buildContractsByReservationId` resolves the active bath-mat option (explicit/default) per reservation and reads its property quantity. |
+| `server/src/models/` | `server/src/plugins/linen/linenInventoryModel.js` | T | Read `towelStockBathMat` into `stock.bathMat`; widen option/reservation-option/property-default fetches to include `countsAsBathMat = 1`; load `property_option_bath_mats` into a `bathMatQtyByProperty` map; pass through. Widen the reservations query so stays whose only linen is bath mats are simulated. |
+| `server/src/models/` | `server/src/plugins/linen/laundryModel.js` | T | New `dropOffBathMatForWindow(start, end)` → `{ bathMats }`: sum the active reservation's property bath-mat quantity for check-outs in `(start, end]`, gated by the active-option resolution (same UNION ALL / `NOT EXISTS` pattern as the bathroom query, joining `property_option_bath_mats`). |
+| `server/src/controllers/` | `server/src/controllers/planningController.js` | T | `EMPTY_LAUNDRY_BLOCK.bathMats = 0`; `buildBlock` merges `dropOffBathMatForWindow`. `linenInventory` now projects the per-day `clean` snapshot to only the **tracked** types (stock > 0), realising the LaundryDayCard contract — a stock-0 type (incl. bath mats when untracked) no longer surfaces a misleading figure/shortage in « Disponible après ce dépôt » (§3 rule 7). |
 
 **Client-visibility flag (§3 rules 11-12) — touched files:**
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `database.js` | `database.js` | T | Migration `options.displayToClient` (INT, def 1); bath mat seed sets 0. |
-| `utils/` | `bathMatSeed.js` | T | Insert the seed with `displayToClient = 0`. |
-| `utils/` | `optionVisibility.js` | C | Tiny shared `isClientVisibleOption(o)` helper, reused by every filter site. |
-| `models/` | `optionsModel.js` | T | Round-trip `displayToClient`; expose it in list/get. |
-| `models/` | `propertyIcalModel.js` | T | When materialising property defaults onto an iCal reservation, skip internal **linen** options only (non-linen internal options still materialise → keep their planning card). |
-| `models/` | `reservationsModel.js` | T | Carry `displayToClient` on each `reservation.options` row (guarded SELECT) for the fiche; and never persist internal **linen** options to `reservation_options` in `insertOptions` (laundry/stock fallback counts them; keeps them off chips/totals). Non-linen internal options are still persisted so their planning card survives. |
-| `utils/` | `emailContextBuilder.js` | T | Drop internal options from `optionsList` / `reservedOptionsList` / complement breakdown. |
-| `utils/` | `devisPdf.js` | T | Skip internal options in the PDF line-item loop. |
-| `controllers/` `utils/` | `publicCatalogController.js` / `publicProjections.js` | T | Exclude internal options from the public options catalog + quote lines. |
-| `components/` | `ExtrasSection.js` | T | Hide internal options from the fiche's selectable extras list (`visiblePropertyOptions`). The dashboard/planning chips need no change — internal options are never in `reservation_options` (see `reservationsModel.insertOptions`). |
-| `pages/` | `OptionsPage.js` | T | Generic « Afficher côté client (fiches & emails) » switch on every option (default on; bath mat ships off). |
+| `server/src/database.js` | `server/src/database.js` | T | Migration `options.displayToClient` (INT, def 1); bath mat seed sets 0. |
+| `server/src/utils/` | `server/src/utils/bathMatSeed.js` | T | Insert the seed with `displayToClient = 0`. |
+| `server/src/utils/` | `server/src/utils/optionVisibility.js` | C | Tiny shared `isClientVisibleOption(o)` helper, reused by every filter site. |
+| `server/src/models/` | `server/src/models/optionsModel.js` | T | Round-trip `displayToClient`; expose it in list/get. |
+| `server/src/models/` | `server/src/models/propertyIcalModel.js` | T | When materialising property defaults onto an iCal reservation, skip internal **linen** options only (non-linen internal options still materialise → keep their planning card). |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Carry `displayToClient` on each `reservation.options` row (guarded SELECT) for the fiche; and never persist internal **linen** options to `reservation_options` in `insertOptions` (laundry/stock fallback counts them; keeps them off chips/totals). Non-linen internal options are still persisted so their planning card survives. |
+| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | Drop internal options from `optionsList` / `reservedOptionsList` / complement breakdown. |
+| `server/src/utils/` | `server/src/utils/devisPdf.js` | T | Skip internal options in the PDF line-item loop. |
+| `server/src/controllers/` `server/src/utils/` | `server/src/plugins/website-booking/controllers/publicCatalogController.js` / `server/src/plugins/website-booking/publicProjections.js` | T | Exclude internal options from the public options catalog + quote lines. |
+| `client/src/components/` | `client/src/components/reservation/ExtrasSection.jsx` | T | Hide internal options from the fiche's selectable extras list (`visiblePropertyOptions`). The dashboard/planning chips need no change — internal options are never in `reservation_options` (see `reservationsModel.insertOptions`). |
+| `client/src/pages/` | `client/src/pages/OptionsPage.jsx` | T | Generic « Afficher côté client (fiches & emails) » switch on every option (default on; bath mat ships off). |
 
 **Notes:** the engine stays pure (quantities + active flags passed in). `optionsModel` is the only
 place that writes the per-property quantity, through the same code path as per-property prices —
@@ -162,10 +162,10 @@ no new endpoint, the existing `PUT /api/options/:id` carries it.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `OptionsPage.js` | T | New `BathMatPerPropertyField` block (per-property quantity, mirrors `OptionPriceSection`'s per-property UX), rendered when `form.countsAsBathMat`. `countsAsBathMat` stays hidden (seed-set), round-tripped via `fromItem`/`toPayload`. Add `propertyBathMats` to the form shape + payload. Price / defaults / mirror sections already render generically — no change. |
-| `pages/` | `LinenStockPage.js` | T | Add « Tapis de bain » stock field in the Serviettes card (`towelBathMat`). No per-property list, no mode selector. |
-| `components/` | `LaundryDayCard.js` | T | Include `bathMats` in `formatTowels` (`… · N tapis`) and the availability towel line (`TOWEL_LABELS.bathMat`). |
-| `api.js` | `api.js` | T/— | `linenStock.towelBathMat` flows through existing `getSettings`/`updateSettings`; `propertyBathMats` flows through existing option create/update. |
+| `client/src/pages/` | `client/src/pages/OptionsPage.jsx` | T | New `BathMatPerPropertyField` block (per-property quantity, mirrors `OptionPriceSection`'s per-property UX), rendered when `form.countsAsBathMat`. `countsAsBathMat` stays hidden (seed-set), round-tripped via `fromItem`/`toPayload`. Add `propertyBathMats` to the form shape + payload. Price / defaults / mirror sections already render generically — no change. |
+| `client/src/pages/` | `client/src/plugins/linen/LinenStockPage.jsx` | T | Add « Tapis de bain » stock field in the Serviettes card (`towelBathMat`). No per-property list, no mode selector. |
+| `client/src/components/` | `client/src/plugins/linen/LaundryDayCard.jsx` | T | Include `bathMats` in `formatTowels` (`… · N tapis`) and the availability towel line (`TOWEL_LABELS.bathMat`). |
+| `client/src/api.js` | `client/src/api.js` | T/— | `linenStock.towelBathMat` flows through existing `getSettings`/`updateSettings`; `propertyBathMats` flows through existing option create/update. |
 
 **Component reuse declaration (mandatory):**
 

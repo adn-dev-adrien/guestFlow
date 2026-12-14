@@ -162,11 +162,11 @@ option step.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `models/` | `models/reservationsModel.js` | T | New `getBathLinenOfferForReservation(reservation)` — resolves the `bathroom_linen` option, per-property override, engine `priceType` multiplier, `persons`, returns `{ available, unitPrice, priceType, persons, nights, amount, label }`. `commitArrivalSas` gains an `endOfStayBathLinen` input: remove any `source='arrivalBathLinen'` line from `endOfStayComplementDetail`, optionally re-insert the current one, recompute `endOfStayComplementAmount`. |
-| `controllers/` | `plugins/sas/controller.js` | T | `getSas` adds `bathLinen: model.getBathLinenOfferForReservation(reservation)` to the payload. `commitArrival` forwards the new `endOfStayBathLinen` field (label + amount or null). |
-| `utils/` | `utils/pricing.js` | REUSE | `getTypeMultiplier` reused by the offer resolver so the per-person math never diverges from the engine. |
-| `models/` | `models/optionsModel.js` / `property_option_prices` | REUSE | Same per-property override lookup pattern as `getCleaningPriceForProperty`. |
-| `database.js` | `database.js` | — | **No migration** — reuses existing columns (`endOfStayComplementAmount/Detail`, `reservation_custom_options.inComplement/sasArrivalOrigin`). |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | New `getBathLinenOfferForReservation(reservation)` — resolves the `bathroom_linen` option, per-property override, engine `priceType` multiplier, `persons`, returns `{ available, unitPrice, priceType, persons, nights, amount, label }`. `commitArrivalSas` gains an `endOfStayBathLinen` input: remove any `source='arrivalBathLinen'` line from `endOfStayComplementDetail`, optionally re-insert the current one, recompute `endOfStayComplementAmount`. |
+| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas` adds `bathLinen: model.getBathLinenOfferForReservation(reservation)` to the payload. `commitArrival` forwards the new `endOfStayBathLinen` field (label + amount or null). |
+| `server/src/utils/` | `server/src/utils/pricing.js` | REUSE | `getTypeMultiplier` reused by the offer resolver so the per-person math never diverges from the engine. |
+| `server/src/models/` | `server/src/models/optionsModel.js` / `property_option_prices` | REUSE | Same per-property override lookup pattern as `getCleaningPriceForProperty`. |
+| `server/src/database.js` | `server/src/database.js` | — | **No migration** — reuses existing columns (`endOfStayComplementAmount/Detail`, `reservation_custom_options.inComplement/sasArrivalOrigin`). |
 
 **Notes:**
 - `getBathLinenOfferForReservation` is a pure-ish read (DB lookups only, no writes), unit-testable with a
@@ -177,7 +177,7 @@ option step.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `plugins/sas/ReservationSasDialog.jsx` | T | `bathLinen` step in `activeKeys` (arrival, after `cleaning`, when `data.bathLinen?.available`); page render + **2 buttons** (« Ajouter le linge de toilette » / « Non merci »); in-memory `bathLinenAdded` boolean; when added, pushes a line into `arrivalAddedLines` (arrival complement); the arrival commit always sends `endOfStayBathLinen: false` when the step is shown (drops legacy deferred lines). **Departure recap** (rule 9, legacy): read `source='arrivalBathLinen'` into a displayed `carriedEndOfStayLines` bucket, add to `endOfStayTotal`, re-send on commit. Re-open pre-fill: « added » is set from the `sasArrivalOrigin` line OR a legacy deferred line. |
+| `client/src/components/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | `bathLinen` step in `activeKeys` (arrival, after `cleaning`, when `data.bathLinen?.available`); page render + **2 buttons** (« Ajouter le linge de toilette » / « Non merci »); in-memory `bathLinenAdded` boolean; when added, pushes a line into `arrivalAddedLines` (arrival complement); the arrival commit always sends `endOfStayBathLinen: false` when the step is shown (drops legacy deferred lines). **Departure recap** (rule 9, legacy): read `source='arrivalBathLinen'` into a displayed `carriedEndOfStayLines` bucket, add to `endOfStayTotal`, re-send on commit. Re-open pre-fill: « added » is set from the `sasArrivalOrigin` line OR a legacy deferred line. |
 | `services/` | `services/api.js` | — | `commitArrivalSas` already passes the whole payload object through; the new field rides along. |
 
 **Component reuse declaration (mandatory):**
