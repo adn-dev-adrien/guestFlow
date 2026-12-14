@@ -196,16 +196,16 @@ the same amount.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | — | — | (none) |
-| `controllers/` | `reservationsController.js` | T | Rule 5 — on update, re-injects into `selectedOptions` / `offeredOptionIds` a property default `offered = 1` that the stored reservation carries and the payload dropped. Rule 16 — `calculatePrice` forwards `babies` to the engine |
-| `utils/` | `pricing.js` | T | 2026-10-27 (rule 17) — `touristTaxBaseBeforeDeduction` is the paid base (brut − extras − taxe retenue − supplément) when a brut is pinned. |
-| `models/` | `financeModel.js` | T | Rules 14-15 — `getTouristTaxExtraction` drops its own pricing arithmetic and replays the engine per stay (freeze included); exposes `nightPricePerOccupantHt` + `includedServicesDeduction` |
-| `utils/` | `reservationEngineInput.js` | C | `buildReservationEngineInput` — the persisted booking in the shape the engine expects. Moved out of `forceItemContribsCapture.js`, which now imports it: two callers, one replay |
-| `utils/` | `financeCalcs.js` | T | `computeAccommodationAmountAfterDiscount` **removed** — the declaration was its only caller and it is the arithmetic rule 14 replaces (CLAUDE.md §7, no dead code) |
-| `middleware/` | — | — | (none) |
-| `utils/` | `pricing.js` | T | Rules 1-3 — `sumIncludedServicesDeduction` (exported, shared with `financeModel` per rule 14) computes the forfait; `taxBaseAccommodation` = the accommodation charged minus it; re-exposes `touristTaxBaseBeforeDeduction` |
-| `scheduledTasks.js` | — | — | (none) |
-| `database.js` | — | — | (none) |
+| `server/src/routes/` | — | — | (none) |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Rule 5 — on update, re-injects into `selectedOptions` / `offeredOptionIds` a property default `offered = 1` that the stored reservation carries and the payload dropped. Rule 16 — `calculatePrice` forwards `babies` to the engine |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | 2026-10-27 (rule 17) — `touristTaxBaseBeforeDeduction` is the paid base (brut − extras − taxe retenue − supplément) when a brut is pinned. |
+| `server/src/models/` | `server/src/models/financeModel.js` | T | Rules 14-15 — `getTouristTaxExtraction` drops its own pricing arithmetic and replays the engine per stay (freeze included); exposes `nightPricePerOccupantHt` + `includedServicesDeduction` |
+| `server/src/utils/` | `server/src/utils/reservationEngineInput.js` | C | `buildReservationEngineInput` — the persisted booking in the shape the engine expects. Moved out of `forceItemContribsCapture.js`, which now imports it: two callers, one replay |
+| `server/src/utils/` | `server/src/utils/financeCalcs.js` | T | `computeAccommodationAmountAfterDiscount` **removed** — the declaration was its only caller and it is the arithmetic rule 14 replaces (CLAUDE.md §7, no dead code) |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | Rules 1-3 — `sumIncludedServicesDeduction` (exported, shared with `financeModel` per rule 14) computes the forfait; `taxBaseAccommodation` = the accommodation charged minus it; re-exposes `touristTaxBaseBeforeDeduction` |
+| `server/src/scheduledTasks.js` | — | — | (none) |
+| `server/src/database.js` | — | — | (none) |
 
 **Notes:**
 - The whole pricing change sits in the block at
@@ -226,16 +226,16 @@ the same amount.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `ReservationPage.jsx` | T | Computes the set of options locked ON (offered property defaults; in edit mode, restricted to those the reservation carries) and passes it through the form context. Rule 16 — sends `babies` in the live-quote payload and in its memo signature |
-| `pages/` | `TouristTaxPage.jsx` | T | Rule 15 — new « Nuit HT / occupant » column (table + mobile card), `minWidth` 980 → 1080 |
-| `components/` | `reservation/OptionRow.jsx` | T | Disables the Switch + shows « Inclus » for a locked-included option (today: bed-linen defaults on creation only) |
-| `components/` | `PricingSummary.jsx` | T | Rule 13 — renders the « Base : X − Y de prestations comprises » caption again |
-| `hooks/` | — | — | (none) |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Computes the set of options locked ON (offered property defaults; in edit mode, restricted to those the reservation carries) and passes it through the form context. Rule 16 — sends `babies` in the live-quote payload and in its memo signature |
+| `client/src/pages/` | `client/src/pages/TouristTaxPage.jsx` | T | Rule 15 — new « Nuit HT / occupant » column (table + mobile card), `minWidth` 980 → 1080 |
+| `client/src/components/` | `client/src/components/reservation/OptionRow.jsx` | T | Disables the Switch + shows « Inclus » for a locked-included option (today: bed-linen defaults on creation only) |
+| `client/src/components/` | `client/src/components/PricingSummary.jsx` | T | Rule 13 — renders the « Base : X − Y de prestations comprises » caption again |
+| `client/src/hooks/` | — | — | (none) |
 | `services/` | — | — | (none) |
-| `utils/` | — | — | (none) |
-| `constants/` | — | — | (none) |
+| `client/src/utils/` | — | — | (none) |
+| `client/src/constants/` | — | — | (none) |
 | `styles/` | — | — | (none) |
-| `api.js` | — | — | (none) |
+| `client/src/api.js` | — | — | (none) |
 
 **Component reuse declaration:**
 

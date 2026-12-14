@@ -299,24 +299,24 @@ Nothing the guest has already paid moves. What is still to be collected is corre
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `pricing.js` | T | `computeTouristTaxBreakdown`: occupants exclude babies; returns the base it used. `calculateReservationQuote`: base per rules 1-7 (brut minus non-complement extras, minus inclusions, minus surcharge); accepts the frozen base/occupants and returns them verbatim when frozen; emits the rule-16 inconsistency flag. |
-| `utils/` | `pricing.js` | T | 2026-10-27 (rule 18) — `frenchEuros` / `frenchPercent`; the caption follows rule 15's shape with French figures. |
-| `utils/` | `reservationEngineInput.js` | T | Carries `platformGrossAmount` and the three frozen columns, so the declaration and the contrib capture replay exactly what the fiche shows. |
-| `utils/` | `touristTaxFreeze.js` | C | Pure helpers: `carriesTaxInBalance(routing)`, `shouldFreeze(reservation, routing)` (rules 10-11), `reconstructFrozenBase(stored, property)` (rule 14). Unit-testable, and shared by the save path, the declaration and the migration so the three can never disagree. |
-| `controllers/` | `reservationsController.js` | T | `calculatePrice` / `create` / `update`: pass the frozen inputs; on save, freeze when rule 10's instalment flips to paid. |
-| `models/` | `reservationsModel.js` | T | Writes `touristTaxFrozenAt` + base + occupants + unit amount at the freeze; never clears them on un-collect. |
-| `models/` | `financeModel.js` | T | `getTouristTaxExtraction`: `accommodationAmount` and `nightPricePerOccupantHt` come from the frozen columns when set, from the quote otherwise. The row becomes self-consistent again. |
-| `database.js` | `database.js` | T | Idempotent migration: three columns + the backfill of rule 13. |
-| `utils/` + `models/` | `touristTaxFreeze.js`, `vatRegimeSwitchModel.js` | T | Rule 19: `installmentPlanState`, `isTouristTaxFrozen` reads the plan, `isTouristTaxFrozenAsidePlan` for the VAT switch's own filter. |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | `computeTouristTaxBreakdown`: occupants exclude babies; returns the base it used. `calculateReservationQuote`: base per rules 1-7 (brut minus non-complement extras, minus inclusions, minus surcharge); accepts the frozen base/occupants and returns them verbatim when frozen; emits the rule-16 inconsistency flag. |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | 2026-10-27 (rule 18) — `frenchEuros` / `frenchPercent`; the caption follows rule 15's shape with French figures. |
+| `server/src/utils/` | `server/src/utils/reservationEngineInput.js` | T | Carries `platformGrossAmount` and the three frozen columns, so the declaration and the contrib capture replay exactly what the fiche shows. |
+| `server/src/utils/` | `server/src/utils/touristTaxFreeze.js` | C | Pure helpers: `carriesTaxInBalance(routing)`, `shouldFreeze(reservation, routing)` (rules 10-11), `reconstructFrozenBase(stored, property)` (rule 14). Unit-testable, and shared by the save path, the declaration and the migration so the three can never disagree. |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `calculatePrice` / `create` / `update`: pass the frozen inputs; on save, freeze when rule 10's instalment flips to paid. |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | Writes `touristTaxFrozenAt` + base + occupants + unit amount at the freeze; never clears them on un-collect. |
+| `server/src/models/` | `server/src/models/financeModel.js` | T | `getTouristTaxExtraction`: `accommodationAmount` and `nightPricePerOccupantHt` come from the frozen columns when set, from the quote otherwise. The row becomes self-consistent again. |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: three columns + the backfill of rule 13. |
+| `server/src/utils/` + `server/src/models/` | `server/src/utils/touristTaxFreeze.js`, `server/src/models/vatRegimeSwitchModel.js` | T | Rule 19: `installmentPlanState`, `isTouristTaxFrozen` reads the plan, `isTouristTaxFrozenAsidePlan` for the VAT switch's own filter. |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `ReservationPage.jsx` | T | Nothing new to send (`platformGrossAmount` is already in the quote signature). `freezeTouristTax` stops being derived from the dates on the client and is read from the quote instead — the server owns the freeze (rules 10-11), which retires the `isPastReservation` computation and its quote-signature entry. |
-| `pages/` | `TouristTaxPage.jsx` | T | The base column is labelled « Montant du séjour HT » to match the office's field; the warning of rule 16 shows on the row. |
-| `components/` | `PricingSummary.jsx` | T | Renders the rule-15 caption and the rule-16 warning. Still dumb: both come from the quote. |
-| `components/reservation/` | `FinanceSection.jsx` | T | Helper text under « Brut plateforme »: it now drives the tourist-tax base. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Nothing new to send (`platformGrossAmount` is already in the quote signature). `freezeTouristTax` stops being derived from the dates on the client and is read from the quote instead — the server owns the freeze (rules 10-11), which retires the `isPastReservation` computation and its quote-signature entry. |
+| `client/src/pages/` | `client/src/pages/TouristTaxPage.jsx` | T | The base column is labelled « Montant du séjour HT » to match the office's field; the warning of rule 16 shows on the row. |
+| `client/src/components/` | `client/src/components/PricingSummary.jsx` | T | Renders the rule-15 caption and the rule-16 warning. Still dumb: both come from the quote. |
+| `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx` | T | Helper text under « Brut plateforme »: it now drives the tourist-tax base. |
 
 **Component reuse declaration**
 
