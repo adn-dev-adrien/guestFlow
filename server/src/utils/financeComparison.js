@@ -10,6 +10,13 @@
 
 const yoy = require('./yearOverYear');
 const { monthLabel } = require('./financeWindow');
+const { formatDateLongFr: longDate } = require('./dateFr');
+
+// The first day of the month after `ym`.
+function firstDayAfter(ym) {
+  const [y, m] = [Number(ym.slice(0, 4)), Number(ym.slice(5, 7))];
+  return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`;
+}
 
 const REASONS = ['noHistory', 'notYetKnown', 'noPreviousValue', 'noCurrentValue'];
 
@@ -17,20 +24,24 @@ const REASONS = ['noHistory', 'notYetKnown', 'noPreviousValue', 'noCurrentValue'
  * Rules 4-7 — the comparable range of a window and what the page says about it. The range is clamped to
  * the coverage only (finance-last-year-whole-exercise rule 6); the notice names the coverage reason and/or
  * the stays still to come (rule 7).
- * @param {{ window: {from,to}, coverage: string|null, today: string, trackingStart: string|null }}
+ * `asItStood` is the accounting synthesis's opt-in (finance-last-year-whole-exercise rule 8): it keeps its former
+ * reading, last year « as it stood » — while that snapshot is unknown only the months already over compare
+ * (`notYetKnown`, `comparableFrom`). The dashboard leaves it off.
+ * @param {{ window: {from,to}, coverage: string|null, today: string, trackingStart: string|null, asItStood?: boolean }}
  * @returns {{ range, snapshotKnown, knownAt, status: { comparable, reason, notice, months, totalMonths,
  *   complete, comparableFrom, current, previous } }}
  */
-function comparisonWindow({ window, coverage, today, trackingStart }) {
+function comparisonWindow({ window, coverage, today, trackingStart, asItStood = false }) {
   const snapshotKnown = yoy.lastYearSnapshotKnown(today, trackingStart);
-  const range = yoy.comparableRange(window, coverage);
+  const natural = yoy.comparableRange(window, coverage);
+  const range = natural && asItStood && !snapshotKnown ? yoy.clampToMonthsOver(natural, today) : natural;
   const totalMonths = yoy.monthsTouched(window.from, window.to);
   const base = {
     comparable: false, reason: null, notice: null, months: 0, totalMonths, complete: false,
     comparableFrom: null, current: null, previous: null,
   };
   let status;
-  if (!range) {
+  if (!natural) {
     status = {
       ...base,
       reason: 'noHistory',
@@ -38,15 +49,54 @@ function comparisonWindow({ window, coverage, today, trackingStart }) {
         ? `Pas de comparaison avec l'an dernier : les données commencent en ${monthLabel(coverage)}.`
         : "Pas de comparaison avec l'an dernier : aucun séjour enregistré.",
     };
+  } else if (!range) {
+    // Synthesis only — the first day a part of the window compares: its first month is over, or a year of
+    // booking dates is reached (the booking pace's own `comparableFrom`), whichever comes first.
+    const monthOver = firstDayAfter(natural.current.from.slice(0, 7));
+    const snapshotFrom = yoy.snapshotKnownFrom(trackingStart);
+    const bySnapshot = Boolean(snapshotFrom) && snapshotFrom < monthOver;
+    const comparableFrom = bySnapshot ? snapshotFrom : monthOver;
+    status = {
+      ...base,
+      reason: 'notYetKnown',
+      comparableFrom,
+      notice: bySnapshot
+        ? `Comparaison avec l'an dernier à partir du ${longDate(comparableFrom)}, avec un an de dates de réservation.`
+        : `Comparaison avec l'an dernier une fois le premier mois terminé, à partir du ${longDate(comparableFrom)}.`,
+    };
+  } else if (asItStood) {
+    let notice = null;
+    if (!range.complete) {
+      const byCoverage = !natural.complete;
+      const byMonthsOver = range.months < natural.months;
+      const reasons = [
+        ...(byCoverage ? [`les données commencent en ${monthLabel(coverage)}`] : []),
+        ...(byMonthsOver ? ['un mois en cours se compare une fois terminé'] : []),
+      ];
+      notice = `Comparé à l'an dernier sur ${range.months} mois sur ${totalMonths} : ${reasons.join(', et ')}.`;
+    }
+    status = {
+      ...base,
+      comparable: true,
+      notice,
+      months: range.months,
+      complete: range.complete,
+      current: { ...range.current },
+      previous: { ...range.previous },
+    };
   } else {
     // Rule 7 — « sur N mois sur M » is said here, once, never in the pills (finance-revpar-year-over-year rule 27).
     const reasons = [
       ...(range.complete ? [] : [`les données commencent en ${monthLabel(coverage)}`]),
-      ...(window.to >= today ? ['les mois à venir ne comptent que les séjours déjà réservés'] : []),
+      ...(window.to > today ? ['les mois à venir ne comptent que les séjours déjà réservés'] : []),
     ];
     let notice = null;
     if (!range.complete) notice = `Comparé à l'an dernier sur ${range.months} mois sur ${totalMonths} : ${reasons.join(', et ')}.`;
-    else if (reasons.length) notice = 'Année en cours : les mois à venir ne comptent que les séjours déjà réservés.';
+    else if (reasons.length) {
+      notice = window.kind && window.kind !== 'fy'
+        ? 'Période en cours : les jours à venir ne comptent que les séjours déjà réservés.'
+        : 'Année en cours : les mois à venir ne comptent que les séjours déjà réservés.';
+    }
     status = {
       ...base,
       comparable: true,
@@ -83,4 +133,4 @@ function compare(current, previous, unit, status) {
   return { ...out, change, comparable: true };
 }
 
-module.exports = { comparisonWindow, compare, pointsChange, REASONS };
+module.exports = { comparisonWindow, compare, pointsChange, firstDayAfter, REASONS };
