@@ -111,3 +111,19 @@ test('rule 22 — the slug comes from the licence when the hosting does not set 
   slug = 'domaine-ombre';
   assert.equal(ctl.consumeLink(link()).user.isSupport, true);
 });
+
+test('rule 21 — the support account is told by its flag: a changed email neither hides it nor escapes the guard', () => {
+  const h = withSupportRequest();
+  const accessId = openSupportAccess(h);
+  const opened = h.supportAccess.consumeLink(supportLink(h, accessId));
+  assert.equal(opened.user.isSupport, true);
+  h.db.prepare('UPDATE users SET email = ? WHERE isSupportAccount = 1').run('renamed@example.com');
+  const fresh = h.users.findById(opened.user.id);
+  assert.equal(fresh.isSupport, true);
+  assert.ok(!h.users.list().some((u) => u.id === fresh.id), 'still never listed');
+
+  const session = fakeSession({ user: { ...fresh, isSupport: false }, supportAccessId: accessId });
+  const res = fakeRes();
+  createSupportAudit({ controller: h.supportAccess })({ method: 'PUT', path: '/Users/me/', body: {}, session }, res, () => assert.fail('must not pass'));
+  assert.equal(res.statusCode, 403, 'the session marker is enough');
+});

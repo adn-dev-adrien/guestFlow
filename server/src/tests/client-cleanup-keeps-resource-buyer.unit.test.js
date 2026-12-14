@@ -44,8 +44,6 @@ function seed() {
 
 const exists = (db, id) => Boolean(db.prepare('SELECT 1 FROM clients WHERE id = ?').get(id));
 
-
-
 test('R36-RES-L1 — the iCal sync cleanups keep a client a booking names', needs, () => {
   const { db, book, client } = seed();
   const imported = client('Marie', 'Lac', 'iCal {"uid":"x"}');
@@ -84,4 +82,36 @@ test('R36-RES-L1 — a real iCal sync pass keeps the iCal client a booking names
     global.fetch = saved;
   }
   assert.deepEqual([imported, importedAlone, placeholder, placeholderAlone].map((id) => exists(db, id)), [true, false, true, false]);
+});
+
+test('R36-DB-M1 — a logement delete keeps the client of its stays who bought a session elsewhere; his booking keeps him', needs, () => {
+  const { db, book, stay, client } = seed();
+  const buyer = client('Ana', 'Lune');
+  const plain = client('Noé', 'Vent');
+  stay(buyer, 2);
+  stay(plain, 2);
+  const booking = book(buyer);
+  const model = propertiesModel.buildModel(db);
+  assert.equal(model.deletionBlocker(2), null, 'nothing on the logement itself is money');
+  assert.deepEqual(model.removeGuarded(2), { ok: true });
+  assert.equal(exists(db, buyer), true, 'the buyer of a paid session stays');
+  assert.equal(exists(db, plain), false, 'a client with nothing left still goes');
+  assert.equal(db.prepare('SELECT clientId FROM resource_bookings WHERE id = ?').get(booking).clientId, buyer);
+});
+
+test('R36-DB-M1 — an unpaid session keeps its client too, as the orphan popup does', needs, () => {
+  const { db, book, stay, client } = seed();
+  const buyer = client('Ana', 'Lune');
+  stay(buyer, 2);
+  book(buyer, { paid: 0, paidAt: null, propertyId: null });
+  assert.deepEqual(propertiesModel.buildModel(db).removeGuarded(2), { ok: true });
+  assert.equal(exists(db, buyer), true);
+});
+
+test('R36-DB-M1 — without the plugin table the condition reads nothing', () => {
+  const db = new Database(':memory:');
+  db.exec(SCHEMA);
+  assert.doesNotMatch(noResourceBookingSql(db, 'clients'), /resource_bookings/);
+  db.prepare("INSERT INTO clients (firstName, lastName, notes) VALUES ('Paul', 'Mer', 'iCal {}')").run();
+  assert.equal(removeOrphanIcalImportClients(db), 1);
 });

@@ -7,6 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const bookingLines = require('../domains/reservations/models/bookingLinesModel');
+const { todayIso } = require('../shared/localDate');
 
 const DDL = `
   INSERT INTO options (id, title, priceType) VALUES (1, 'A', 'per_stay'), (2, 'B', 'per_stay'), (3, 'C', 'per_stay');
@@ -70,6 +71,25 @@ test('rule 79: the other booking is never touched, and the SAS marker of a line 
   store.replaceOptions(1, [opt(2, 25)]);
   assert.deepEqual(options(db).map((r) => [r.optionId, r.sasArrivalOrigin, r.totalPrice]), [[2, 1, 25]]);
   assert.equal(db.prepare('SELECT totalPrice FROM reservation_options WHERE reservationId = 2').get().totalPrice, 99);
+});
+
+test('rule 79: a save writes exactly the values it is given, column by column', () => {
+  const { db, store } = build();
+  const day = todayIso();
+  const lines = [opt(1, 10, { cardOccurrences: [{ date: day }], cardPersons: 2, inComplement: 1, acompteContribTtc: 3 }), opt(2, 0, { offered: true }), opt(3, 7, { acompteContribTtc: 2, soldeContribTtc: 5 })];
+  store.replaceOptions(1, [opt(1, 1), opt(3, 1)]);
+  store.replaceOptions(1, lines);
+  const rows = options(db);
+  assert.deepEqual(rows.map((r) => r.optionId), [1, 2, 3]);
+  rows.forEach((row, i) => {
+    const line = lines[i];
+    assert.deepEqual(
+      { quantity: row.quantity, unitPrice: row.unitPrice, billedUnits: row.billedUnits, priceType: row.priceType, totalPrice: row.totalPrice, offered: row.offered, inComplement: row.inComplement },
+      { quantity: line.quantity, unitPrice: line.unitPrice, billedUnits: line.billedUnits, priceType: line.priceType, totalPrice: line.totalPrice, offered: line.offered ? 1 : 0, inComplement: line.inComplement || 0 },
+    );
+    assert.equal(row.cardPersons, line.cardPersons ?? null);
+  });
+  assert.deepEqual(JSON.parse(rows[0].cardOccurrences), [{ date: day }]);
 });
 
 test('rule 79: the rows come back in the order of the save, as the old DELETE + INSERT left them (readers that sort nothing)', () => {
