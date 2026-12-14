@@ -172,7 +172,7 @@ of breakfasts to prepare.
 | `components/` | `components/BreakfastDayCard.js` | C | NEW — pure renderer. Props: `data: { items: [{ reservationId, clientName, propertyName, persons }], totalPersons }`. Returns `null` when `items.length === 0`. |
 | `pages/` | `pages/PlanningPage.js` | T | (1) New state `breakfastByDate: { [iso]: { items, totalPersons } }`. (2) In the `loadPlanning` `Promise.all` (after the existing laundry/inventory calls), add `api.getBreakfastPlanningSummary({ from, to })`. Same incremental-loading wiring in the infinite-scroll handler. (3) Extend the merged date-set ([PlanningPage.js:830-843](client/src/pages/PlanningPage.jsx#L830-L843)) with `Object.keys(breakfastByDate).filter(d => breakfastByDate[d].totalPersons > 0)`. (4) Mount `<BreakfastDayCard data={breakfastByDate[date]} />` in the day-cell render block, right after the `<LaundryDayCard>` and before the departures block. |
 | `api.js` | `api.js` | T | NEW: `getBreakfastPlanningSummary({ from, to })`. Same shape as `getLaundryPlanningSummary`. |
-| `tests/` | `client/src/components/__tests__/BreakfastDayCard.test.js` | C | 4 Vitest cases (see §7). |
+| `tests/` | `client/src/components/__tests__/OptionDayCard.served-persons.test.jsx` | C | 4 Vitest cases (see §7). |
 
 **Component reuse declaration (mandatory):**
 
