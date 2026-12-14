@@ -99,3 +99,10 @@ test('rule 13 — a module box lists routes and exports, folds the rest behind �
   assert.ok(rows.some((r) => /^\+ \d+ more$/.test(r)), 'the folded exports are counted');
   assert.ok(!rows.join(' ').includes('fn29()'));
 });
+
+test('rule 1 — a regular-expression literal holding // is not a comment (the rest of its line is kept)', async () => {
+  const { analyseSource } = await load('scripts/architecture/extract.mjs');
+  const a = analyseSource('server/src/r.js', "function f(url) { if (!/^https?:\\/\\//i.test(url)) return { bad: 1 }; return ok; }\nconst base = a / b; // trailing comment\nmodule.exports = { f, g };\n");
+  assert.deepEqual(a.exports, ['f', 'g']);
+  assert.ok(a.functions.includes('f'));
+});

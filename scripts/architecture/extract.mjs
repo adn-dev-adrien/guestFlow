@@ -51,6 +51,13 @@ export function stripComments(src, opts = {}) {
   while (i < n) {
     const c = src[i];
     const d = src[i + 1];
+    if (c === '/' && d !== '/' && d !== '*' && !opts.php && /(?:^|[(,=:[!&|?{};+\-*%<>~^])\s*$|\breturn\s*$/.test(out.slice(-12))) {
+      // a regular-expression literal: copied whole, so a `//` inside it is not taken for a comment
+      let j = i + 1;
+      let cls = false;
+      while (j < n && src[j] !== '\n' && (cls || src[j] !== '/')) { if (src[j] === '\\') j += 1; else if (src[j] === '[') cls = true; else if (src[j] === ']') cls = false; j += 1; }
+      if (src[j] === '/') { out += src.slice(i, j + 1); i = j + 1; continue; }
+    }
     if (c === '/' && d === '/') { while (i < n && src[i] !== '\n') i += 1; continue; }
     if (opts.php && c === '#' && d !== '[') { while (i < n && src[i] !== '\n') i += 1; continue; }
     if (c === '/' && d === '*') {

@@ -138,7 +138,7 @@ blue, externals grey, modules blue outline, tables amber outline), detail panel 
 - Rule 6: built HTML holds no `http(s)://` resource reference (`src=`, `href=` for stylesheets, `@import`, `url(`).
 - `docs:check` passes on the real repository.
 
-Implemented: 5 files, 36 tests (`architecture-docs-extraction` 8, `-mapping` 6, `-specs` 7, `-sequences` 6, `-render` 10 — the counts of the last run are in the PR).
+Implemented: 5 files, 37 tests (`architecture-docs-extraction` 9, `-mapping` 6, `-specs` 7, `-sequences` 6, `-render` 10 — the counts of the last run are in the PR).
 
 ### Manual verification
 Build, open from disk offline in Safari at desktop and 390 px widths: drill L1 → L4 on three
