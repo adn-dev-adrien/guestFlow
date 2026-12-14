@@ -75,8 +75,8 @@ test('specs/accounting/platform-monthly-nights-and-revenue.md rule 16 — the gr
   insert(env.db, { platform: 'Airbnb', startDate: `${THIS_YEAR}-01-10`, endDate: `${THIS_YEAR}-01-12`, createdAt: `${TODAY} 08:00:00`, balanceAmount: 100 });
   const data = env.model.getPlatformsMonthly({ exercice: THIS_YEAR }).data;
   const now = group(data, THIS_YEAR);
-  // specs/accounting/finance-last-year-whole-exercise.md rule 1 — December of this exercise is not over, yet it compares on last December's final figure: the group has a change.
-  assert.notEqual(now.change, null);
+  // specs/accounting/finance-last-year-whole-exercise.md rule 1 — December of this exercise is not over, yet it compares on last December's final figure: the group has a change (both measures down 100 %: nothing sold this December).
+  assert.deepEqual(now.change, { nights: -100, net: -100 });
   assert.equal(group(data, THIS_YEAR - 1).changeNote, "pas d'an dernier");
 });
 

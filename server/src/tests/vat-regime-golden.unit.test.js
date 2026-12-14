@@ -55,6 +55,8 @@
 // complement moved: checked key by key.
 // On 2026-12-14 for the 10 `quote/*` captures: the quote gains `stayAccommodationPaid` (specs/tourist-tax/tourist-tax-list-readable-columns.md
 // rule 5), additive, nothing else moved: checked key by key (every differing path is that key alone, in 10 of 188 artefacts).
+// On 2026-12-14 for the 4 `finance/dashboard/*` and `finance/detail/2028/properties` (specs/accounting/finance-last-year-whole-exercise.md rules 1-6: last year read
+// final and over the whole window, `hero.cumulative[]` gains `upcoming` and `toCome`, a point sits on today): checked key by key: the 2028 detail compares its months with last year final, the dashboards only gain the curve fields.
 // `GOLDEN_UPDATE=1` rewrites the capture, which is only ever legitimate on that code (Lot 0).
 
 const test = require('node:test');

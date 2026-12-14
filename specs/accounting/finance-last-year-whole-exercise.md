@@ -65,6 +65,10 @@ operator wants the year to read whole: last year as it ended, every month, next 
    to the window's end with the stays already booked (« à venir »), drawn in the upcoming colour
    (`chart.upcoming`), dashed, with the « aujourd'hui » marker between the two parts. Up to today it is
    unchanged (fir, filled area). The tooltip of a point after today reads « dont X € à venir ».
+   The marker sits on today itself: on a window wider than 62 days the curve is sampled every 7 days,
+   and the server always adds a point on `asOf` when it falls inside the window off that grid, so the
+   marker and the share « à venir » are never off by up to 6 days. The marker carries the small label
+   « aujourd'hui » (hidden on `xs`).
 
 ### 3.3 Change badges and comparison
 
@@ -76,13 +80,19 @@ operator wants the year to read whole: last year as it ended, every month, next 
 7. **Notice.** One notice per page (D-HC6), naming every reason that applies:
    - coverage (unchanged): « Comparé à l'an dernier sur N mois sur M : les données commencent en
      <mois année>. »;
-   - window not over (new): « Année en cours : les mois à venir ne comptent que les séjours déjà
-     réservés. ». Both may appear, joined in one sentence.
-   A window entirely past and fully covered has no notice.
+   - window not over (new, only when the window ends **after** today): « Année en cours : les mois à
+     venir ne comptent que les séjours déjà réservés. » for an exercise window, « Période en cours : les
+     jours à venir ne comptent que les séjours déjà réservés. » for a month or custom window. Both
+     reasons may appear, joined in one sentence.
+   A window entirely past (or ending today) and fully covered has no notice.
 8. **Reasons.** `notYetKnown` and `comparableFrom` no longer occur on these pages (a comparable month
    always has a final last year). `noHistory`, `noPreviousValue` and `noCurrentValue` are unchanged.
 9. **« Encaissé » last year** compares on last year's final collected amount over the shifted window
    (all payments received for it), not on the amount received by `today − 1 year`.
+10. **The accounting synthesis keeps its months-over comparison.** It reads `dashboard.lastYearRange`
+   with `asItStood: true`: last year as it stood, months-over clamp, `notYetKnown` and `comparableFrom`
+   as before. Its output is byte-identical to before this spec; on an ongoing window the synthesis and
+   the dashboard may therefore differ (`specs/accounting/accounting-synthesis.md` rule 9).
 
 **Edge cases:**
 - Window starting before the coverage start: the months before it are gaps on both the chart and the
@@ -97,8 +107,9 @@ operator wants the year to read whole: last year as it ended, every month, next 
 
 | Layer | Path | Status | Responsibility |
 |---|---|---|---|
-| utils | `server/src/utils/financeComparison.js` | M | `comparisonWindow`: range = coverage-clamped range only (no months-over clamp); no `notYetKnown` branch; notice per rule 7. It still returns `snapshotKnown` / `knownAt` for the accounting synthesis, which reads them through `lastYearRange` (out of scope; its range is no longer clamped to the months over when the snapshot is unknown) |
-| models | `server/src/models/financeDashboardModel.js` | M | Monthly `previous` read final on every comparable month (revenue both modes, occupancy, occupancyAll); cumulative `previous` over the whole window when comparable; cumulative `upcoming` after today (rule 5); comparison figures over the whole window, last year final (rules 6, 9) |
+| utils | `server/src/utils/financeComparison.js` | M | `comparisonWindow`: by default the range is the coverage-clamped range only (no months-over clamp), no `notYetKnown` branch, notice per rule 7. Its opt-in `asItStood: true` restores the former reading byte for byte (months-over clamp while the snapshot is unknown, `notYetKnown` + `comparableFrom`, former notices): only the accounting synthesis passes it (rule 10) |
+| models | `server/src/models/financeDashboardModel.js` | M | `lastYearRange` forwards `asItStood` (return shape unchanged, exported to plugins); cumulative gets a point on `asOf` and each point after today its `toCome`; monthly `previous` read final on every comparable month (revenue both modes, occupancy, occupancyAll); cumulative `previous` over the whole window when comparable; cumulative `upcoming` after today (rule 5); comparison figures over the whole window, last year final (rules 6, 9) |
+| plugins | `server/src/plugins/accounting-export/synthesisModel.js` | M | Passes `asItStood: true` to `lastYearRange`: the synthesis keeps its own comparison (rule 10) |
 | models | `server/src/models/stayProfileModel.js` | M | Basket `previous` final on every comparable month |
 | models | `server/src/models/platformMonthlyModel.js` | M | Last exercise's months read final |
 | utils | `server/src/utils/platformMonthly.js` | M | Its month reading: final on every month of last exercise; no `knownAt` input, no `asOf` flag on a month or on the ranking's `change` |
@@ -112,7 +123,7 @@ stood » subset (`staysKnownN1`) is no longer used by the dashboard.
 
 | Layer | Path | Status | Responsibility |
 |---|---|---|---|
-| components | `client/src/components/FinanceHero.jsx` | M | Cumulative: last-year dashed line whenever present; this year's « à venir » part (dashed, `chart.upcoming`, joined to the solid curve at today's point) after a `chart.today` marker; tooltip « dont X € à venir » (the share still to come is the point's `upcoming` minus today's `current`, a presentational difference of two server figures); legend « À venir » only when drawn; the « Courbe de l'an dernier dès que… » sentence is gone (a compared window always has its curve) |
+| components | `client/src/components/FinanceHero.jsx` | M | Cumulative: last-year dashed line whenever present; this year's « à venir » part (dashed, `chart.upcoming`, joined to the solid curve at today's point) after a `chart.today` marker; the `ReferenceLine` sits on the `asOf` point with an « aujourd'hui » label (`chart.today`, hidden on `xs`); tooltip « dont X € à venir » reads the point's server `toCome`; legend « À venir » only when drawn; the « Courbe de l'an dernier dès que… » sentence is gone (a compared window always has its curve) |
 | components | `client/src/components/PlatformMonthlyTable.jsx`, `client/src/components/PlatformRanking.jsx`, `client/src/constants/platformMonthly.js` | M | The « à la même date » wording dropped with the `asOf` flags (last year is read final) |
 | components | `client/src/components/MonthlyRevenueChart.jsx` | — | Unchanged: already draws every non-null `previous` |
 | pages | `client/src/pages/FinancePage.jsx` | — | Unchanged (occupancy charts draw non-null `previous`); verify the notice |
@@ -125,10 +136,12 @@ chart; creates none.
 ### 4.3 API contract
 
 - `GET /api/finance/dashboard`: `hero.cumulative[]` gains `upcoming: number|null` (this year's cumulated
-  revenue including booked stays, after today; null up to today; like `current` it adds the plugin cards' entries, so its last point equals `hero.revenue`). `previous` is filled over the whole
+  revenue including booked stays, after today; null up to today; like `current` it adds the plugin cards' entries, so its last point equals `hero.revenue`)
+  and `toCome: number|null` (this year's booked stays still to come: `upcoming` minus `current` on the `asOf` point, cents; null up to today). A point sits on `asOf` whenever it falls strictly inside the window, even off the 7-day grid of a window wider than 62 days (`current` set, `upcoming` and `toCome` null there). `previous` is filled over the whole
   window on comparable days. `revenueMonths[].previous`, `revenueMonthsByNight[].previous`,
   `occupancy[].months[].previous`, `occupancyAll.months[].previous`: final, every comparable month.
-  `comparison.reason` never `notYetKnown`; `comparison.comparableFrom` always null.
+  `comparison.reason` never `notYetKnown`; `comparison.comparableFrom` always null. The accounting
+  synthesis payload is unchanged (rule 10).
 - `GET /api/finance/stay-profile`: `months[].previous` final on every comparable month.
 - `GET /api/finance/platforms-monthly`: last exercise's figures final.
 
@@ -146,9 +159,12 @@ readable (dashed honey, ≥ 3:1). Colours from `theme.palette.chart` only (`curr
 ## 7. Test plan
 
 ### Server unit tests
-- New `server/src/tests/finance-last-year-whole-exercise.unit.test.js` (11): final previous on months to
-  come; gaps before coverage; cumulative previous over the whole window; `upcoming` after today only;
-  badge over the whole window; notices (coverage, window not over, both, none); « Encaissé » final.
+- New `server/src/tests/finance-last-year-whole-exercise.unit.test.js` (15): final previous on months to
+  come; a last-year stay created after the same day a year ago counted everywhere (revenue both modes,
+  occupancy, badge, basket); gaps before coverage; cumulative previous over the whole window; `upcoming`
+  after today only; the point on today and `toCome`; badge over the whole window; notices (coverage,
+  window not over for an exercise / a month, ending today, both, none); « Encaissé » final; the
+  synthesis's `asItStood` clamp kept (`comparisonWindow` and `lastYearRange`).
 - Existing suites asserting the months-over clamp on the finance pages are updated in place
   (`finance-comparison-window`, `finance-comparison-review-fixes`, `finance-n1-tracking-start`,
   `stay-profile`, platform monthly), each change citing this spec.
@@ -166,7 +182,7 @@ readable (dashed honey, ≥ 3:1). Colours from `theme.palette.chart` only (`curr
 ## 8. Out of scope
 
 - The booking pace (« Rythme de réservation ») and its as-it-stood comparison.
-- The accounting export plugin's synthesis.
+- The accounting synthesis keeps its months-over comparison (`asItStood`): its output does not move.
 - Forecasting the months to come beyond booked stays.
 
 ## 9. Open questions

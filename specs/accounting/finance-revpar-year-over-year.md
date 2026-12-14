@@ -78,7 +78,7 @@ server.
    over (`clampToMonthsOver`). `utils/financeComparison.comparisonWindow` computes it once per request
    and the dashboard's `figures()` reads it from there, so the badge and every comparison share it.
    29 February compares with 28 February (`shiftYear`).
-   > 2026-12-14: amended by specs/accounting/finance-last-year-whole-exercise.md rule 6 — the months-over clamp (`clampToMonthsOver`) is no longer applied: the range is clamped to the coverage start only.
+   > 2026-12-14: amended by specs/accounting/finance-last-year-whole-exercise.md rule 6 — the months-over clamp (`clampToMonthsOver`) is no longer applied: the range is clamped to the coverage start only. (The accounting synthesis keeps the clamp through `asItStood`, rule 10 of that spec.)
 5. **No data a year back → `reason: 'noHistory'`.** When no part of the window a year back is on or
    after the coverage start, nothing compares: `comparable: false`, and the notice reads « Pas de
    comparaison avec l'an dernier : les données commencent en <mois année>. » (« … : aucun séjour
@@ -88,7 +88,7 @@ server.
    day a part of the window will compare: the day after the window's first month ends, or the booking
    pace's `comparableFrom` (tracking start + 1 year) when that comes first. Notice: « Comparaison avec
    l'an dernier à partir du <date>. »
-   > 2026-12-14: amended by specs/accounting/finance-last-year-whole-exercise.md rule 8 — `notYetKnown` is no longer produced (`comparableFrom` is always null); a comparable month always has a final last year.
+   > 2026-12-14: amended by specs/accounting/finance-last-year-whole-exercise.md rule 8 — `notYetKnown` is no longer produced (`comparableFrom` is always null); a comparable month always has a final last year. (The synthesis still produces it through `asItStood`, rule 10.)
 7. **Partial range → a notice, still comparable.** When only part of the window compares, the
    comparison holds on that part on both sides (`months` of `totalMonths`) and the notice says why:
    « Comparaison sur N mois sur M : les données commencent en <mois année>. » (coverage), or « … : un
@@ -235,6 +235,7 @@ server.
 - Stay across the window's end → only its nights inside the window are occupied nights.
 - Exercise not started (future) → the range compares on « as it stood » once the snapshot is known,
   otherwise `notYetKnown`.
+  > 2026-12-14: amended by specs/accounting/finance-last-year-whole-exercise.md rule 8 — the dashboard no longer produces `notYetKnown`: an exercise not started compares on last year's final figures; only the accounting synthesis (`asItStood`) still does.
 
 ---
 
@@ -298,6 +299,7 @@ The UI round (2026-11-05, rules 15-18) renders the fields with lot 0's report gr
   "comparison": {
     "comparable": true, "reason": null | "noHistory" | "notYetKnown",
     "notice": "Comparaison sur 8 mois sur 12 : les données commencent en mai 2023." | null,
+    // 2026-12-14: amended by specs/accounting/finance-last-year-whole-exercise.md rule 8 — the dashboard no longer returns "notYetKnown" (the synthesis still may).
     "months": 8, "totalMonths": 12, "complete": false,
     "comparableFrom": null | "2026-12-01",
     "current": { "from": "2024-05-01", "to": "2024-12-31" } | null,
@@ -316,6 +318,7 @@ The UI round (2026-11-05, rules 15-18) renders the fields with lot 0's report gr
 ```
 
 `reason` of a metric ∈ `noHistory | notYetKnown | noPreviousValue | noCurrentValue | null`.
+> 2026-12-14: amended by specs/accounting/finance-last-year-whole-exercise.md rule 8 — the dashboard no longer produces `notYetKnown`; the accounting synthesis (`asItStood`) still may.
 
 ---
 

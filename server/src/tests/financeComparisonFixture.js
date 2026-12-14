@@ -66,9 +66,9 @@ function withoutAdded(data) {
   for (const k of ADDED.hero) delete copy.hero[k];
   for (const k of ADDED.data) delete copy[k];
   delete copy.fiscalYears;
-  // specs/accounting/finance-last-year-whole-exercise.md rules 4-5 — `hero.cumulative[].upcoming` is new, and `previous` is drawn from
+  // specs/accounting/finance-last-year-whole-exercise.md rules 4-5 — `hero.cumulative[].upcoming` and `.toCome` are new, a point sits on today, and `previous` is drawn from
   // the first comparable day instead of only on a fully comparable window (pinned by finance-last-year-whole-exercise.unit.test.js).
-  if (copy.hero && copy.hero.cumulative) copy.hero.cumulative.forEach((p) => { delete p.upcoming; delete p.previous; });
+  if (copy.hero && copy.hero.cumulative) copy.hero.cumulative.forEach((p) => { delete p.upcoming; delete p.toCome; delete p.previous; });
   withoutCash(copy);
   // specs/payments/mollie-rolling-reserve-and-incoming-payments.md rule 21 — the « Versements à venir » tile.
   if (copy.tiles) delete copy.tiles.incoming;

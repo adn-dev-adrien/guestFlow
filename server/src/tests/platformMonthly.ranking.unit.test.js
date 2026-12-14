@@ -77,8 +77,8 @@ test('specs/accounting/platform-monthly-nights-and-revenue.md rule 16 — the gr
   const data = env.read({ exercice: THIS_YEAR });
   const now = data.ranking.exercises[0];
   assert.equal(now.current, true);
-  // specs/accounting/finance-last-year-whole-exercise.md rule 1 — no « as it stood » flag any more: last year is read final.
-  assert.equal('asOf' in now.change, false);
+  // specs/accounting/finance-last-year-whole-exercise.md rule 1 — no « as it stood » flag any more: last year is read final, and the change is pinned.
+  assert.deepEqual(now.change, { nights: -50, net: -62.5 });
   assert.equal(now.previousLabel, data.ranking.exercises[1].label);
   assert.equal(typeof env.read().ranking.exercises[0].change.net, 'number');
 });

@@ -35,6 +35,17 @@ function setup() {
   return env;
 }
 
+// A stay of last exercise that GuestFlow learnt about AFTER the same day a year ago (2025-10-18): « as it stood »
+// would leave it out, the final figure counts it (rule 1) — what separates the two readings.
+function setupWithLateStay() {
+  const env = setup();
+  insert(env.db, {
+    id: 9100, propertyId: 1, startDate: '2025-11-20', endDate: '2025-11-22', balanceAmount: 70, balancePaid: 1,
+    balancePaidDate: '2025-11-22', createdAt: '2025-12-01 10:00:00', // date-literal-ok: written after the same day a year ago
+  });
+  return env;
+}
+
 const monthOf = (rows, ym) => rows.find((m) => m.month === ym);
 
 test('rules 1-2 — « Revenu par mois »: last year is final on a month to come, in both modes', () => {
@@ -45,6 +56,38 @@ test('rules 1-2 — « Revenu par mois »: last year is final on a month to come
   assert.equal(monthOf(d.revenueMonths, '2026-10').previous, 300, 'the ongoing month too');
   assert.equal(monthOf(d.revenueMonthsByNight, '2026-11').previous, 400);
   assert.equal(monthOf(d.revenueMonthsByNight, '2026-12').previous, 200);
+});
+
+test('rule 1 — a last-year stay created after the same day a year ago counts everywhere (final, not as it stood)', () => {
+  const base = setup().dashboard.getDashboard({ fiscalYear: 2026 }).data;
+  const { dashboard } = setupWithLateStay();
+  const d = dashboard.getDashboard({ fiscalYear: 2026 }).data;
+  assert.equal(monthOf(d.revenueMonths, '2026-11').previous, 470);
+  assert.equal(monthOf(d.revenueMonthsByNight, '2026-11').previous, 470);
+  assert.ok(monthOf(d.occupancyAll.months, '2026-11').previous > monthOf(base.occupancyAll.months, '2026-11').previous);
+  assert.ok(monthOf(d.occupancy[0].months, '2026-11').previous > monthOf(base.occupancy[0].months, '2026-11').previous);
+  assert.equal(d.hero.yoy.previous, 1070);
+  assert.equal(d.hero.cumulative[d.hero.cumulative.length - 1].previous, 1070);
+  const profile = stayProfileModel.buildModel(setupWithLateStay().db).getStayProfile({ fiscalYear: 2026 }).data.basket;
+  const november = profile.rows.find((r) => r.month === '2026-11');
+  assert.equal(november.previous.stays, 2);
+  assert.equal(november.previous.average, 235);
+});
+
+test('rule 4 — cumulative: a point sits on today itself, off the 7-day grid, with the share still to come', () => {
+  const { dashboard } = setup();
+  const h = dashboard.getDashboard({ fiscalYear: 2026 }).data.hero;
+  const today = h.cumulative.find((p) => p.day === '2026-10-18'); // date-literal-ok: the pinned clock
+  assert.ok(today, 'a point on the pinned today');
+  assert.equal(today.current, 150);
+  assert.equal(today.upcoming, null);
+  assert.equal(today.toCome, null);
+  assert.equal(h.cumulative.filter((p) => p.current != null).every((p) => p.toCome == null), true);
+  const after = h.cumulative.filter((p) => p.upcoming != null);
+  assert.ok(after.length > 0);
+  assert.equal(after.every((p) => p.toCome === Math.round((p.upcoming - 150) * 100) / 100), true);
+  assert.equal(h.cumulative[h.cumulative.length - 1].toCome, 250, 'the stay booked in December is the share to come');
+  assert.deepEqual(h.cumulative.map((p) => p.x), [...h.cumulative.map((p) => p.x)].sort((a, b) => a - b), 'the points stay in order');
 });
 
 test('rule 1 — a month whose twin is before the coverage start stays a gap, never 0', () => {
@@ -126,11 +169,15 @@ test('rules 7-8 — the notice: coverage, window not over, both, none; never not
   }
 });
 
-test('rule 7 — a month window ending today or later is « not over »; one that ended is not', () => {
+test('rule 7 — a window is « not over » only when it ends after today; the sentence names the span', () => {
   const cover = '2024-01';
-  const ongoing = comparisonWindow({ window: { from: '2026-10-01', to: '2026-10-31' }, coverage: cover, today: '2026-10-18', trackingStart: '2024-01-03' }).status;
+  const ongoing = comparisonWindow({ window: { kind: 'month', from: '2026-10-01', to: '2026-10-31' }, coverage: cover, today: '2026-10-18', trackingStart: '2024-01-03' }).status;
   assert.equal(ongoing.comparable, true, 'a window whose first month is not over compares now');
-  assert.match(ongoing.notice, /^Année en cours/);
+  assert.equal(ongoing.notice, 'Période en cours : les jours à venir ne comptent que les séjours déjà réservés.');
+  const fy = comparisonWindow({ window: { kind: 'fy', from: '2026-01-01', to: '2026-12-31' }, coverage: cover, today: '2026-10-18', trackingStart: '2024-01-03' }).status;
+  assert.equal(fy.notice, 'Année en cours : les mois à venir ne comptent que les séjours déjà réservés.');
+  const endsToday = comparisonWindow({ window: { kind: 'month', from: '2026-10-01', to: '2026-10-18' }, coverage: cover, today: '2026-10-18', trackingStart: '2024-01-03' }).status;
+  assert.equal(endsToday.notice, null, 'nothing to come when the window ends today');
   const past = comparisonWindow({ window: { from: '2026-09-01', to: '2026-09-30' }, coverage: cover, today: '2026-10-18', trackingStart: '2024-01-03' }).status;
   assert.equal(past.notice, null);
 });
@@ -159,4 +206,28 @@ test('rules 1-2 — platforms per month: last exercise\'s months are read final 
   assert.equal('asOf' in november, false, 'no « as it stood » flag any more');
   assert.equal(november.total.previous.net, 400);
   assert.equal(out.data.ranking.exercises.every((g) => !g.change || !('asOf' in g.change)), true);
+});
+
+test('rule 8 — the synthesis keeps its months-over comparison (asItStood), the dashboard does not', () => {
+  const args = { window: { kind: 'month', from: '2026-10-01', to: '2026-10-31' }, coverage: '2024-12', today: '2026-10-18', trackingStart: '2026-06-01' }; // date-literal-ok
+  const dash = comparisonWindow(args);
+  assert.equal(dash.status.comparable, true);
+  assert.notEqual(dash.status.reason, 'notYetKnown');
+  const synth = comparisonWindow({ ...args, asItStood: true });
+  assert.equal(synth.status.comparable, false);
+  assert.equal(synth.status.reason, 'notYetKnown');
+  assert.equal(synth.status.comparableFrom, '2026-11-01');
+  assert.match(synth.status.notice, /une fois le premier mois terminé/);
+  const year = comparisonWindow({ ...args, window: { kind: 'fy', from: '2026-01-01', to: '2026-12-31' }, asItStood: true });
+  assert.equal(year.status.months, 9);
+  assert.match(year.status.notice, /un mois en cours se compare une fois terminé/);
+});
+
+test('rule 8 — dashboard.lastYearRange(asItStood) is the synthesis\'s clamped reading', () => {
+  const { dashboard } = setup();
+  const win = { kind: 'fy', from: '2025-01-01', to: '2025-12-31' };
+  const read = (asItStood) => dashboard.lastYearRange({ window: win, today: '2025-11-15', asItStood }); // date-literal-ok: a year is not yet reached since the tracking start
+  assert.equal(read(false).range.months, 1, 'the dashboard compares December 2025 with December 2024');
+  assert.equal(read(true).range, null, 'the synthesis waits for that month to be over');
+  assert.equal(read(true).status.reason, 'notYetKnown');
 });
