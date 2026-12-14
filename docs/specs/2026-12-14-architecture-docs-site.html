@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GuestFlow — documentation d'architecture (proposition)</title>
+<meta name="claude:search" content="Interactive proposal for a C4 architecture documentation of a lodging management web app. Click boxes to zoom from system context to containers, components and code modules with database tables, search across them, simulate the documentation check, and answer multiple-choice decisions with a copyable summary.">
+<style>.lvl,.btn{min-height:44px}</style>
+<style>
+:root{
+  --bg:#f5f5f7;--card:#fff;--ink:#1d1d1f;--muted:#6e6e73;--line:#d2d2d7;--soft:#e8e8ed;
+  --person:#1f3b73;--system:#2d6bd0;--container:#4a8be0;--component:#cfe2fb;--component-ink:#0f2c57;
+  --ext:#8e8e93;--module:#2d6bd0;--table:#a15c00;--ok:#1a7f37;--ko:#c62828;--focus:#0071e3;
+  --r:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#000;--card:#1c1c1e;--ink:#f5f5f7;--muted:#a1a1a6;--line:#3a3a3c;--soft:#2c2c2e;
+    --component:#1d3a63;--component-ink:#dbe9ff;--ext:#636366}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+code,.mono{overflow-wrap:anywhere;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.88em}
+main{max-width:1180px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 20px 80px}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.1;letter-spacing:-.02em;margin:8px 0 6px}
+h2{font-size:22px;letter-spacing:-.01em;margin:44px 0 12px}
+h3{font-size:16px;margin:0 0 6px}
+p{margin:0 0 10px}
+.lead{color:var(--muted);font-size:17px;max-width:760px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--card);border-radius:var(--r);padding:20px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 0 0 1px var(--soft)}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:900px){.grid4{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.grid4{grid-template-columns:1fr}}
+.grid4 .card p{font-size:14px;color:var(--muted);margin:0}
+.grid4 .card ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--muted)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--muted)}
+.tag.ok{background:rgba(26,127,55,.12);color:var(--ok)}
+.tag.warn{background:rgba(198,40,40,.1);color:var(--ko)}
+table.levels{width:100%;border-collapse:collapse;font-size:14px}
+table.levels td,table.levels th{padding:8px 10px;border-bottom:1px solid var(--soft);text-align:left;vertical-align:top}
+table.levels th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+
+/* Explorer */
+.explorer{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;margin-top:14px}
+@media (max-width:900px){.explorer{grid-template-columns:minmax(0,1fr)}}
+.explorer>*{min-width:0}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.levels-nav{display:flex;gap:6px;flex-wrap:wrap}
+.lvl{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;min-height:36px}
+.lvl[aria-current="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lvl:disabled{opacity:.4;cursor:default}
+.crumbs{font-size:13px;color:var(--muted);margin:0 0 8px;min-height:20px}
+.crumbs button{border:0;background:none;color:var(--focus);font:inherit;cursor:pointer;padding:2px 0}
+.crumbs span.sep{margin:0 6px;color:var(--line)}
+.search{position:relative;flex:1;min-width:220px;max-width:360px}
+.search input{width:100%;font:inherit;font-size:16px;padding:8px 12px 8px 34px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.search svg{position:absolute;left:10px;top:11px}
+.search kbd{position:absolute;right:8px;top:8px;font:12px ui-monospace,Menlo,monospace;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 5px}
+.results{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 6px);background:var(--card);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.18),0 0 0 1px var(--soft);max-height:340px;overflow:auto;display:none}
+.results.open{display:block}
+.results button{display:flex;width:100%;gap:10px;align-items:baseline;text-align:left;border:0;background:none;padding:9px 12px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+.results button:hover,.results button.active{background:var(--soft)}
+.results small{color:var(--muted);margin-left:auto;white-space:nowrap}
+.stage{position:relative;background:var(--card);border-radius:var(--r);box-shadow:0 0 0 1px var(--soft);overflow:hidden}
+.stage svg{display:block;width:100%;height:auto;transition:opacity .18s ease}
+.stage svg.fading{opacity:0}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);padding:10px 14px;border-top:1px solid var(--soft)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.node{cursor:default}
+.node.drill{cursor:pointer}
+.node .box{transition:stroke-width .15s ease}
+.node.drill:hover .box,.node.sel .box{stroke:var(--focus);stroke-width:3}
+.node:focus{outline:none}
+.node:focus-visible .box{stroke:var(--focus);stroke-width:3}
+.edge line{stroke:var(--muted);stroke-width:1.3}
+.edge text{font-size:11px;fill:var(--muted)}
+.edge rect{fill:var(--card)}
+.panel{display:flex;flex-direction:column;gap:12px}
+.panel .card{padding:16px}
+.panel h3{font-size:17px}
+.kv{font-size:13px;color:var(--muted);margin:0 0 8px}
+.kv b{color:var(--ink);font-weight:600}
+.specs{list-style:none;margin:0;padding:0;font-size:13px}
+.specs li{display:flex;gap:8px;align-items:baseline;padding:6px 0;border-top:1px solid var(--soft)}
+.specs li:first-child{border-top:0}
+.specs .tag{flex:none}
+.btn{appearance:none;border:0;border-radius:10px;background:var(--focus);color:#fff;font:inherit;font-weight:600;font-size:14px;padding:9px 14px;cursor:pointer;min-height:40px}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.note{font-size:12px;color:var(--muted)}
+
+/* Check simulator */
+.sim{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:800px){.sim{grid-template-columns:1fr}}
+.sim>*{min-width:0}.field input,.field select{width:100%;min-width:0}
+@media (max-width:700px){.stage .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}.stage .scroll svg{width:760px;max-width:none}}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;font-size:13px;color:var(--muted)}
+.field input,.field select{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.field input[aria-invalid="true"]{border-color:var(--ko)}
+.check{display:block;padding-left:26px;text-indent:-26px;font-size:14px;margin-bottom:8px}.check input{width:18px;margin:0 8px 0 0;vertical-align:-3px}
+.term{background:#111;color:#e5e5ea;border-radius:12px;padding:14px;font:13px/1.55 ui-monospace,Menlo,monospace;min-height:190px;white-space:pre-wrap;overflow:auto}
+.term .k{color:#ff6b6b}.term .o{color:#5ad97a}.term .d{color:#8e8e93}
+
+/* Questions */
+.q{margin-bottom:14px}
+.q fieldset{border:0;margin:0;padding:0}
+.q legend{font-weight:600;font-size:16px;margin-bottom:4px;padding:0}
+.q .why{font-size:13px;color:var(--muted);margin-bottom:10px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;cursor:pointer;font-size:14px}
+.opt:has(input:checked){border-color:var(--focus);box-shadow:0 0 0 1px var(--focus)}
+.opt input{margin-top:3px}
+.opt b{display:block}
+.opt span{color:var(--muted)}
+.rec{color:var(--ok);font-weight:600;font-size:12px;margin-left:4px}
+textarea#summary{width:100%;min-height:170px;font:13px/1.5 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card);color:var(--ink)}
+.copyrow{display:flex;gap:10px;align-items:center;margin-top:10px}
+@media (prefers-reduced-motion:reduce){.stage svg{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<div class="eyebrow">Proposition · spec <code>specs/architecture-docs-site.md</code> · 14/12/2026</div>
+<h1>La carte de GuestFlow, du système jusqu'au code</h1>
+<p class="lead">Le modèle que tu cherches s'appelle le <b>modèle C4</b> (Simon Brown). Il a quatre niveaux, pas trois : ton « L3 implémentation » est son niveau 4, <i>Code</i>. On clique sur une boîte et on descend d'un niveau. Chaque boîte affiche les specs qui l'ont façonnée.</p>
+
+<h2>Le résumé</h2>
+<div class="grid4">
+  <div class="card"><h3>Constat</h3><p>330 specs, 37 routes, 58 contrôleurs, 72 modèles, 440 utilitaires, 20 plugins. Les specs disent <i>pourquoi</i>. Aucun document ne dit <i>où</i> se trouve une fonctionnalité ni <i>à quoi elle parle</i>.</p></div>
+  <div class="card"><h3>Proposition</h3><ul><li>Un fichier HTML autonome, ouvrable hors ligne, comme cette page.</li><li>Niveaux 1 et 2 écrits à la main dans un <code>model.yaml</code> ; niveaux 3 et 4 générés depuis le code.</li><li>Chaque spec est rattachée aux boîtes par les chemins cités dans sa §4.</li><li>Un contrôle bloquant dans <code>verify</code> et <code>ci lite</code>.</li></ul></div>
+  <div class="card"><h3>Ce qu'on ne fait pas</h3><ul><li>Pas de diagrammes de classes UML stricts : le code est fait de modules de fonctions, donc le niveau 4 montre des modules et le schéma de base.</li><li>Pas d'outil externe (Structurizr, Java, Docker).</li><li>On ne réécrit pas les specs.</li></ul></div>
+  <div class="card"><h3>Risque</h3><ul><li><b>GitHub Pages ne peut pas publier aujourd'hui</b> : Actions est bloqué depuis le 12/12 et le dépôt renvoie une 404 aux visiteurs anonymes.</li><li>Un niveau 4 trop dense devient illisible : on montre les exports, le reste se replie.</li></ul></div>
+</div>
+
+<h2>Les quatre niveaux appliqués à GuestFlow</h2>
+<div class="card" style="padding:6px 10px;overflow:auto">
+<table class="levels">
+<tr><th>Niveau</th><th>Nom C4</th><th>Ce qu'on y voit</th><th>Source</th></tr>
+<tr><td><b>L1</b></td><td>Contexte</td><td>GuestFlow, l'exploitant, le voyageur, le comptable, et les systèmes extérieurs : plateformes, Qonto, Mollie, Google, SMTP, Sowel, GitHub, site WordPress.</td><td>écrit à la main</td></tr>
+<tr><td><b>L2</b></td><td>Conteneurs</td><td>Appli de gestion, API, base SQLite, tâches planifiées, plugins, appli séjour, control plane, plugin WordPress.</td><td>écrit à la main</td></tr>
+<tr><td><b>L3</b></td><td>Composants</td><td>Un composant par domaine métier (Réservations, Finance…) : une tranche route → contrôleur → modèle.</td><td>regroupement à la main, contenu généré</td></tr>
+<tr><td><b>L4</b></td><td>Code</td><td>Modules : routes servies, fonctions exportées, dépendances, tables lues ou écrites, et le schéma de base du domaine.</td><td>généré</td></tr>
+</table>
+</div>
+
+<h2>Essaie : descends jusqu'au code des réservations</h2>
+<p class="note">Une seule branche est modélisée de bout en bout dans cette maquette : <b>GuestFlow → API → Réservations</b>. Toutes les données sont réelles (commit 9940ad5). Les autres boîtes ouvrent leur fiche.</p>
+<div class="toolbar">
+  <div class="levels-nav" id="levelsNav" role="tablist" aria-label="Niveau"></div>
+  <div class="search">
+    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".55"/><path d="M11 11l4 4" stroke="currentColor" stroke-width="1.6" opacity=".55"/></svg>
+    <input id="q" type="search" placeholder="Boîte, fonction, table, spec…" autocomplete="off" aria-label="Rechercher dans l'architecture" aria-controls="results">
+    <kbd>⌘K</kbd>
+    <div class="results" id="results" role="listbox"></div>
+  </div>
+</div>
+<div class="explorer">
+  <div>
+    <div class="crumbs" id="crumbs"></div>
+    <div class="stage">
+      <div class="scroll"><svg id="svg" viewBox="0 0 1000 640" role="img" aria-label="Diagramme d'architecture"></svg></div>
+      <div class="legend">
+        <span><i style="background:var(--person)"></i>Personne</span>
+        <span><i style="background:var(--system)"></i>Système</span>
+        <span><i style="background:var(--container)"></i>Conteneur</span>
+        <span><i style="background:var(--component);box-shadow:inset 0 0 0 1px var(--container)"></i>Composant</span>
+        <span><i style="background:var(--ext)"></i>Externe</span>
+        <span><i style="border:2px solid var(--module)"></i>Module</span>
+        <span><i style="border:2px solid var(--table)"></i>Table</span>
+        <span>⤓ = cliquer pour descendre</span>
+      </div>
+    </div>
+  </div>
+  <aside class="panel" id="panel" aria-live="polite"></aside>
+</div>
+
+<h2>L'étape obligatoire : ce que dit le contrôle</h2>
+<p class="lead" style="font-size:15px">À chaque <code>npm run verify</code> et dans <code>ci lite</code>, <code>npm run docs:check</code> refuse un changement qui laisse la carte fausse. Le HTML se régénère tout seul ; seul le rattachement d'un nouveau module demande une ligne dans <code>model.yaml</code>. Simule un ajout :</p>
+<div class="sim">
+  <div class="card">
+    <label class="field">Fichier ajouté dans la PR
+      <input id="simPath" value="server/src/controllers/giftVoucherRefundController.js" spellcheck="false">
+    </label>
+    <label class="field">Rattaché dans <code>model.yaml</code> au composant
+      <select id="simComp">
+        <option value="">— aucun —</option>
+        <option>Réservations</option><option>Finance & compta</option><option>Paiements</option><option>Bons cadeaux</option><option>E-mails</option>
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" id="simSpec" checked> La spec de la PR cite ce fichier dans sa §4</label>
+    <label class="check"><input type="checkbox" id="simDeleted"> La PR supprime <code>models/upcomingReservationsModel.js</code>, encore cité par une spec <i>Implemented</i></label>
+    <label class="check"><input type="checkbox" id="simBuilt" checked> <code>npm run docs:build</code> lancé avant le commit</label>
+    <button class="btn" id="simRun">Lancer npm run docs:check</button>
+  </div>
+  <div class="term" id="simOut" aria-live="polite"><span class="d">$ npm run docs:check</span></div>
+</div>
+
+<h2>Les arbitrages</h2>
+<p class="note">Une réponse par question, la recommandée est cochée d'avance. Le résumé en bas se met à jour : copie-le et colle-le dans le dialogue.</p>
+<form id="qs"></form>
+<div class="card">
+  <h3>Résumé des choix</h3>
+  <textarea id="summary" readonly aria-label="Résumé des choix à copier"></textarea>
+  <div class="copyrow"><button class="btn" id="copy" type="button">Copier</button><span class="note" id="copied" aria-live="polite"></span></div>
+</div>
+</main>
+
+<script>
+(() => {
+'use strict';
+const NS = 'http://www.w3.org/2000/svg';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const RES_SPECS = [
+  ['Implemented','arrival-departure-sas','Arrival & departure SAS (guided check-in / check-out wizard)'],
+  ['Implemented','arrival-moment-is-the-check-in','The arrival moment is the check-in, not the calendar date'],
+  ['Implemented','arrival-payment-detail-and-adjustment','The single arrival payment, detailed and adjustable'],
+  ['Implemented','baby-bed-supplement','Baby-bed supplement — 5 € per cot, for the whole stay'],
+  ['Implemented','booking-extranet-intake','Booking.com — fill the reservation fiche while the operator opens the extranet page'],
+  ['Implemented','accounting-platform-commission-and-no-deposit','Platform-commission accounting + no-deposit-on-platform'],
+  ['Superseded','admin-unlock-past-reservations','Admin unlock of past reservations'],
+];
+
+/* ---------- Model (one real branch) ---------- */
+const VIEWS = {
+  context: {
+    level: 1, title: 'GuestFlow', parent: null,
+    desc: 'Le système et tout ce qui l’entoure : les personnes qui s’en servent et les systèmes avec lesquels il échange.',
+    nodes: [
+      {id:'operator',kind:'person',name:'Exploitant',tech:'Personne',desc:'Gère réservations, devis, finances, appli séjour.',x:110,y:24,w:190,h:96},
+      {id:'guest',kind:'person',name:'Voyageur',tech:'Personne',desc:'Réserve, paie, utilise l’appli séjour.',x:405,y:24,w:190,h:96},
+      {id:'accountant',kind:'person',name:'Comptable',tech:'Personne',desc:'Reçoit les exports comptables.',x:700,y:24,w:190,h:96},
+      {id:'guestflow',kind:'system',name:'GuestFlow',tech:'Système logiciel',desc:'Gestion des hébergements : réservations, clients, finances, devis, synchronisations, appli séjour.',x:370,y:250,w:260,h:130,drill:'containers'},
+      {id:'ota',kind:'ext',name:'Plateformes',tech:'Booking, Airbnb, Gîtes de France…',desc:'Calendriers iCal et e-mails de réservation.',x:24,y:190,w:200,h:100},
+      {id:'google',kind:'ext',name:'Google Calendar',tech:'API Google',desc:'Agenda synchronisé.',x:24,y:330,w:200,h:90},
+      {id:'wp',kind:'ext',name:'Site WordPress',tech:'domainesolio.com',desc:'Réservation en ligne, bons cadeaux.',x:24,y:460,w:200,h:100},
+      {id:'qonto',kind:'ext',name:'Qonto',tech:'Banque · API',desc:'Liens de paiement, relevés, rapprochement.',x:776,y:190,w:200,h:100},
+      {id:'mollie',kind:'ext',name:'Mollie',tech:'Paiement en ligne',desc:'Encaissements, relevés de versement.',x:776,y:330,w:200,h:90},
+      {id:'smtp',kind:'ext',name:'Serveur e-mail',tech:'SMTP',desc:'Envoi des e-mails aux voyageurs.',x:776,y:460,w:200,h:100},
+      {id:'sowel',kind:'ext',name:'Sowel',tech:'Domotique',desc:'Bain nordique, chauffage, portail.',x:290,y:500,w:190,h:96},
+      {id:'github',kind:'ext',name:'GitHub Releases',tech:'Mises à jour',desc:'Versions publiées et signées.',x:520,y:500,w:190,h:96},
+    ],
+    edges: [
+      ['operator','guestflow','Utilise (web, mobile)'],['guest','guestflow','Appli séjour'],['guestflow','accountant','Exports comptables'],
+      ['ota','guestflow','iCal, e-mails'],['guestflow','google','Synchronise'],['wp','guestflow','API /public/v1'],
+      ['guestflow','qonto','Liens, relevés'],['guestflow','mollie','Paiements'],['guestflow','smtp','Envoie'],
+      ['guestflow','sowel','Pilote'],['guestflow','github','Vérifie, installe'],
+    ],
+  },
+  containers: {
+    level: 2, title: 'GuestFlow', parent: 'context', focus: 'guestflow',
+    desc: 'Les programmes qui composent GuestFlow et la façon dont ils se parlent.',
+    boundary: {x:20,y:120,w:740,h:500,label:'GuestFlow [système]'},
+    nodes: [
+      {id:'operator',kind:'person',name:'Exploitant',tech:'Personne',x:60,y:12,w:170,h:80},
+      {id:'guest',kind:'person',name:'Voyageur',tech:'Personne',x:320,y:12,w:170,h:80},
+      {id:'spa',kind:'container',name:'Appli de gestion',tech:'React 18 · MUI 5',path:'client/',desc:'51 pages, 222 composants. Rendu et interaction seulement.',x:50,y:160,w:210,h:110},
+      {id:'guestapp',kind:'container',name:'Appli séjour',tech:'PWA · plugin guest-app',path:'server/src/plugins/guest-app/',desc:'Livret, bain, chauffage, boutique du voyageur.',x:300,y:160,w:210,h:110},
+      {id:'wpplugin',kind:'container',name:'Plugin guestflow-booking',tech:'PHP · dans WordPress',path:'integrations/wordpress/',desc:'Tiroir de réservation du site.',x:540,y:160,w:200,h:110},
+      {id:'tasks',kind:'container',name:'Tâches planifiées',tech:'scheduledTasks.js',path:'server/src/scheduledTasks.js',desc:'Synchro iCal, relances, recherche de mises à jour.',x:50,y:320,w:210,h:110},
+      {id:'api',kind:'container',name:'API GuestFlow',tech:'Node.js · Express 4',path:'server/src/',desc:'Toute la logique métier : prix, soldes, dates, validation.',x:300,y:320,w:210,h:110,drill:'api'},
+      {id:'plugins',kind:'container',name:'Plugins serveur',tech:'loader + SDK',path:'server/src/plugins/',desc:'20 plugins : intakes plateformes, paiement en ligne, linge, alertes météo…',x:540,y:320,w:200,h:110},
+      {id:'control',kind:'container',name:'Control plane',tech:'Node.js · console opérateur',path:'control-plane/',desc:'Un processus par client ; licence signée (Ed25519), plans et accès.',x:50,y:480,w:210,h:110},
+      {id:'db',kind:'db',name:'Base SQLite',tech:'better-sqlite3',path:'server/src/schema.sql',desc:'61 tables, migrées au démarrage. Secrets chiffrés AES-256-GCM.',x:300,y:476,w:210,h:124},
+      {id:'ext',kind:'ext',name:'Systèmes externes',tech:'OTA, Qonto, Mollie…',desc:'Voir le niveau 1.',x:790,y:320,w:190,h:110},
+    ],
+    edges: [
+      ['operator','spa','HTTPS'],['guest','guestapp','HTTPS'],['spa','api','JSON /api'],['guestapp','api','JSON'],
+      ['wpplugin','api','/public/v1'],['api','db','SQL'],['tasks','api','appelle'],['api','plugins','charge'],
+      ['control','api','licence'],['api','ext','HTTPS'],
+    ],
+  },
+  api: {
+    level: 3, title: 'API GuestFlow', parent: 'containers', focus: 'api',
+    desc: 'Les composants de l’API, un par domaine métier. Chacun est une tranche route → contrôleur → modèle.',
+    boundary: {x:20,y:20,w:960,h:600,label:'API GuestFlow [conteneur : Node.js · Express]'},
+    nodes: [
+      {id:'http',kind:'component',name:'Entrée HTTP',tech:'index.js · middleware',desc:'Authentification, rôles, chiffrement, montage des routes.',x:390,y:50,w:220,h:84},
+      {id:'reservations',kind:'component',name:'Réservations',tech:'1 route · 3 contrôleurs · 2 modèles',desc:'Fiche, prix, capacité, sas d’arrivée, annulation.',x:40,y:200,w:210,h:96,drill:'reservations'},
+      {id:'clients',kind:'component',name:'Clients',tech:'routes/clients',desc:'Fiches clients, doublons.',x:280,y:200,w:200,h:96},
+      {id:'finance',kind:'component',name:'Finance & compta',tech:'accounting · finance · payments',desc:'Grand livre, encaissements, exports.',x:510,y:200,w:210,h:96},
+      {id:'calendar',kind:'component',name:'Calendrier & iCal',tech:'calendar · ical · planning',desc:'Synchro anti-surréservation.',x:750,y:200,w:210,h:96},
+      {id:'devis',kind:'component',name:'Devis',tech:'routes/devis',desc:'Devis PDF.',x:40,y:340,w:210,h:96},
+      {id:'emails',kind:'component',name:'E-mails',tech:'emails · templates · séquences',desc:'Modèles, envois, journal.',x:280,y:340,w:200,h:96},
+      {id:'settings',kind:'component',name:'Réglages & système',tech:'settings · system · users · auth',desc:'Réglages chiffrés, mises à jour.',x:510,y:340,w:210,h:96},
+      {id:'pluginhost',kind:'component',name:'Hôte des plugins',tech:'plugins/loader · sdk',desc:'Charge et isole les plugins.',x:750,y:340,w:210,h:96},
+      {id:'utils',kind:'component',name:'Utilitaires métier',tech:'utils/ · 443 modules',desc:'Prix, dates, taxe de séjour. Utilisés par tous.',x:280,y:490,w:200,h:96},
+      {id:'db',kind:'db',name:'Base SQLite',tech:'conteneur',desc:'61 tables.',x:600,y:490,w:200,h:96},
+    ],
+    edges: [
+      ['http','reservations',''],['http','clients',''],['http','finance',''],['http','calendar',''],
+      ['reservations','db','SQL'],['finance','db','SQL'],
+    ],
+  },
+  reservations: {
+    level: 4, title: 'Réservations', parent: 'api', focus: 'reservations', specs: RES_SPECS, specCount: 148,
+    desc: 'Les modules du composant Réservations, ce qu’ils exposent et les tables qu’ils touchent.',
+    nodes: [
+      {id:'r_route',kind:'module',name:'routes/reservations.js',tech:'93 lignes · 31 routes',path:'server/src/routes/reservations.js',
+        rows:['GET  /api/reservations','GET  /search · /upcoming','GET  /:id · /:id/history','POST /calculate-price','POST / · PUT /:id','POST /:id/cancel','POST /:id/arrival-payment','+ 24 autres'],x:20,y:20,w:250,h:0},
+      {id:'r_ctrl',kind:'module',name:'reservationsController.js',tech:'3 249 lignes · 80 fonctions · 16 exportées',path:'server/src/controllers/reservationsController.js',
+        rows:['list()  search()  getById()','calculatePrice()','create()  update()','updatePayment()','settleArrivalPayment()','remove()  restoreSuperseded()','─ internes ─','checkCapacity()  checkBabyBeds()','liveOverpayment()  ledgerFor()'],x:300,y:20,w:290,h:0},
+      {id:'r_cancel',kind:'module',name:'reservationCancellationController.js',tech:'4 fonctions',path:'server/src/controllers/reservationCancellationController.js',
+        rows:['preview()  cancel()'],x:300,y:330,w:290,h:0},
+      {id:'r_upc',kind:'module',name:'upcomingReservations*.js',tech:'2 + 2 fonctions',path:'server/src/controllers/upcomingReservationsController.js',
+        rows:['upcoming()'],x:20,y:330,w:250,h:0},
+      {id:'r_model',kind:'module',name:'reservationsModel.js',tech:'4 196 lignes · fabrique createReservationsModel()',path:'server/src/models/reservationsModel.js',
+        rows:['createReservationsModel(db)','arrivalComplementDetailFromReservation()','deriveCommissionAmount()','resolveEffectiveCaution()'],x:620,y:20,w:360,h:0},
+      {id:'t_res',kind:'table',name:'reservations',tech:'table · ~90 colonnes',path:'server/src/schema.sql',
+        rows:['id  PK','propertyId → properties','clientId → clients','startDate · endDate','platform · finalPrice','depositAmount · balanceAmount','+ ~80 colonnes'],x:620,y:240,w:230,h:0},
+      {id:'t_children',kind:'table',name:'tables filles (10)',tech:'FK → reservations ON DELETE CASCADE',
+        rows:['reservation_history','reservation_custom_options','payment_settlements','documents · email_log','ical_import_events','+ 5 autres'],x:620,y:460,w:230,h:0},
+      {id:'t_props',kind:'table',name:'properties',tech:'+ clients',rows:['id  PK'],x:870,y:300,w:110,h:0},
+    ],
+    edges: [
+      ['r_route','r_ctrl','appelle'],['r_route','r_cancel',''],['r_route','r_upc',''],
+      ['r_ctrl','r_model','lit / écrit'],['r_model','t_res','SQL'],['t_children','t_res','FK'],['t_res','t_props','FK'],
+    ],
+  },
+};
+const ORDER = ['context','containers','api','reservations'];
+const LVLNAMES = {1:'L1 · Contexte',2:'L2 · Conteneurs',3:'L3 · Composants',4:'L4 · Code'};
+const FILL = {person:'var(--person)',system:'var(--system)',container:'var(--container)',db:'var(--container)',component:'var(--component)',ext:'var(--ext)'};
+const INK = {component:'var(--component-ink)'};
+const KINDNAME = {person:'Personne',system:'Système',container:'Conteneur',db:'Base de données',component:'Composant',ext:'Système externe',module:'Module',table:'Table'};
+
+for (const v of Object.values(VIEWS)) for (const n of v.nodes) if (n.rows) n.h = 70 + n.rows.length * 19;
+
+/* ---------- SVG helpers ---------- */
+const svg = document.getElementById('svg');
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+function wrap(text, max) {
+  const words = String(text || '').split(' '); const lines = []; let cur = '';
+  for (const w of words) { if ((cur + ' ' + w).trim().length > max) { if (cur) lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }
+  if (cur) lines.push(cur); return lines;
+}
+function clip(a, b) {
+  const ax = a.x + a.w/2, ay = a.y + a.h/2, bx = b.x + b.w/2, by = b.y + b.h/2;
+  const dx = bx - ax, dy = by - ay;
+  const f = (n) => { const tx = dx ? (n.w/2 + 4) / Math.abs(dx) : Infinity, ty = dy ? (n.h/2 + 4) / Math.abs(dy) : Infinity; return Math.min(tx, ty); };
+  const ta = f(a), tb = f(b);
+  return [ax + dx*ta, ay + dy*ta, bx - dx*tb, by - dy*tb];
+}
+
+let current = 'context', selected = null;
+
+function render(id) {
+  const v = VIEWS[id];
+  svg.textContent = '';
+  const defs = el('defs', {}, svg);
+  const m = el('marker', {id:'arr',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'}, defs);
+  el('path', {d:'M0,0 L10,5 L0,10 z',fill:'var(--muted)'}, m);
+  if (v.boundary) {
+    const b = v.boundary;
+    el('rect', {x:b.x,y:b.y,width:b.w,height:b.h,rx:16,fill:'none',stroke:'var(--muted)','stroke-dasharray':'6 6','stroke-width':1.2}, svg);
+    const t = el('text', {x:b.x+14,y:b.y+b.h-12,'font-size':12,'font-weight':600,fill:'var(--muted)'}, svg); t.textContent = b.label;
+  }
+  const byId = Object.fromEntries(v.nodes.map(n => [n.id, n]));
+  const eg = el('g', {}, svg);
+  for (const [f, t, label] of v.edges) {
+    const [x1,y1,x2,y2] = clip(byId[f], byId[t]);
+    const g = el('g', {class:'edge'}, eg);
+    el('line', {x1,y1,x2,y2,'marker-end':'url(#arr)'}, g);
+    if (label && Math.hypot(x2-x1, y2-y1) > label.length*6.1 + 16) {
+      const mx = (x1+x2)/2, my = (y1+y2)/2, w = label.length*6.1 + 10;
+      el('rect', {x:mx-w/2,y:my-9,width:w,height:17,rx:4}, g);
+      const tx = el('text', {x:mx,y:my+4,'text-anchor':'middle'}, g); tx.textContent = label;
+    }
+  }
+  for (const n of v.nodes) drawNode(n);
+  renderChrome();
+}
+
+function drawNode(n) {
+  const g = el('g', {class:'node' + (n.drill ? ' drill' : '') + (selected === n.id ? ' sel' : ''), transform:`translate(${n.x},${n.y})`, tabindex:0, role:'button',
+    'aria-label': `${KINDNAME[n.kind]} ${n.name}${n.drill ? ', ouvrir le niveau suivant' : ''}`, 'data-id':n.id}, svg);
+  const tall = n.kind === 'module' || n.kind === 'table';
+  if (tall) {
+    const c = n.kind === 'module' ? 'var(--module)' : 'var(--table)';
+    el('rect', {class:'box',width:n.w,height:n.h,rx:10,fill:'var(--card)',stroke:c,'stroke-width':1.6}, g);
+    el('rect', {width:n.w,height:44,rx:10,fill:c,opacity:.12}, g);
+    const st = el('text', {x:12,y:17,'font-size':10.5,fill:c,'font-weight':600}, g); st.textContent = n.kind === 'module' ? '«module»' : '«table»';
+    const t = el('text', {x:12,y:34,'font-size':13.5,'font-weight':700,fill:'var(--ink)'}, g); t.textContent = n.name;
+    el('line', {x1:0,y1:44,x2:n.w,y2:44,stroke:c,'stroke-width':1,opacity:.5}, g);
+    const s = el('text', {x:12,y:60,'font-size':10.5,fill:'var(--muted)'}, g); s.textContent = n.tech;
+    n.rows.forEach((r, i) => { const tx = el('text', {x:12,y:80+i*19,'font-size':11.5,fill:'var(--ink)','font-family':'ui-monospace,Menlo,monospace'}, g); tx.textContent = r; });
+  } else {
+    const fill = FILL[n.kind], ink = INK[n.kind] || '#fff';
+    if (n.kind === 'db') {
+      const w = n.w, h = n.h, ry = 12;
+      el('path', {class:'box',d:`M0,${ry} a${w/2},${ry} 0 0,0 ${w},0 v${h-2*ry} a${w/2},${ry} 0 0,1 -${w},0 z M0,${ry} a${w/2},${ry} 0 0,1 ${w},0`,fill,stroke:'rgba(0,0,0,.15)','stroke-width':1}, g);
+    } else if (n.kind === 'person') {
+      el('rect', {class:'box',width:n.w,height:n.h,rx:n.h/2.4,fill,stroke:'rgba(0,0,0,.15)','stroke-width':1}, g);
+    } else {
+      el('rect', {class:'box',width:n.w,height:n.h,rx:12,fill,stroke:n.kind === 'component' ? 'var(--container)' : 'rgba(0,0,0,.15)','stroke-width':1}, g);
+    }
+    const top = n.kind === 'db' ? 46 : 26;
+    const t = el('text', {x:n.w/2,y:top,'text-anchor':'middle','font-size':15,'font-weight':700,fill:ink}, g); t.textContent = n.name;
+    const tt = el('text', {x:n.w/2,y:top+17,'text-anchor':'middle','font-size':11,fill:ink,opacity:.8}, g); tt.textContent = '[' + n.tech + ']';
+    if (n.desc) wrap(n.desc, Math.floor(n.w/6.6)).slice(0, Math.max(1, Math.floor((n.h - top - 26)/15))).forEach((l, i) => {
+      const d = el('text', {x:n.w/2,y:top+38+i*15,'text-anchor':'middle','font-size':11.5,fill:ink,opacity:.92}, g); d.textContent = l; });
+    if (n.drill) { const k = el('text', {x:n.w-16,y:18,'text-anchor':'middle','font-size':14,fill:ink,'font-weight':700}, g); k.textContent = '⤓'; }
+  }
+  const act = () => n.drill ? drill(n.drill, n) : select(n.id);
+  g.addEventListener('click', act);
+  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
+}
+
+/* ---------- Navigation with zoom ---------- */
+const FULL = [0, 0, 1000, 640];
+function animateVB(from, to, ms) {
+  return new Promise(res => {
+    if (reduce) { svg.setAttribute('viewBox', to.join(' ')); return res(); }
+    const t0 = performance.now(); const ease = t => 1 - Math.pow(1 - t, 3);
+    const step = now => { const p = Math.min(1, (now - t0) / ms), k = ease(p);
+      svg.setAttribute('viewBox', from.map((f, i) => f + (to[i] - f) * k).join(' '));
+      p < 1 ? requestAnimationFrame(step) : res(); };
+    requestAnimationFrame(step);
+  });
+}
+const rectOf = n => { const pad = 30, w = n.w + pad*2, h = Math.max(n.h + pad*2, w * .64); return [n.x - pad, n.y + n.h/2 - h/2, w, h]; };
+let busy = false;
+async function drill(target, fromNode) {
+  if (busy) return; busy = true;
+  await animateVB(FULL, rectOf(fromNode), 360);
+  svg.classList.add('fading'); await wait(reduce ? 0 : 150);
+  current = target; selected = null; render(target); svg.setAttribute('viewBox', FULL.join(' '));
+  svg.classList.remove('fading'); busy = false; syncHash();
+}
+async function goUp(target) {
+  if (busy || target === current) return; busy = true;
+  let child = current; while (VIEWS[child].parent && VIEWS[child].parent !== target) child = VIEWS[child].parent;
+  const focusId = VIEWS[child].focus;
+  svg.classList.add('fading'); await wait(reduce ? 0 : 150);
+  current = target; selected = focusId; render(target);
+  const n = VIEWS[target].nodes.find(x => x.id === focusId);
+  if (n) svg.setAttribute('viewBox', rectOf(n).join(' '));
+  svg.classList.remove('fading');
+  if (n) await animateVB(rectOf(n), FULL, 360);
+  busy = false; syncHash();
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function select(id) { selected = id; render(current); }
+function syncHash() { history.replaceState(null, '', '#/' + current + (selected ? '/' + selected : '')); }
+
+/* ---------- Chrome: levels, breadcrumb, panel ---------- */
+function chain(id) { const c = []; while (id) { c.unshift(id); id = VIEWS[id].parent; } return c; }
+function renderChrome() {
+  const v = VIEWS[current], path = chain(current);
+  const nav = document.getElementById('levelsNav'); nav.textContent = '';
+  [1,2,3,4].forEach(l => {
+    const b = document.createElement('button'); b.className = 'lvl'; b.textContent = LVLNAMES[l]; b.type = 'button';
+    const target = path.find(p => VIEWS[p].level === l);
+    b.setAttribute('aria-current', String(l === v.level)); b.disabled = !target;
+    if (target) b.onclick = () => goUp(target);
+    nav.appendChild(b);
+  });
+  const cr = document.getElementById('crumbs'); cr.textContent = '';
+  path.forEach((p, i) => {
+    if (i) { const s = document.createElement('span'); s.className = 'sep'; s.textContent = '›'; cr.appendChild(s); }
+    const label = p === 'context' ? 'Contexte' : VIEWS[p].title;
+    if (p === current) { const s = document.createElement('b'); s.textContent = label; cr.appendChild(s); }
+    else { const b = document.createElement('button'); b.textContent = label; b.onclick = () => goUp(p); cr.appendChild(b); }
+  });
+  renderPanel();
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function specList(specs, count) {
+  return `<div class="card"><div class="eyebrow">Specs liées · ${count}</div><ul class="specs">` +
+    specs.map(([st, f, t]) => `<li><span class="tag ${st === 'Implemented' ? 'ok' : ''}">${st}</span><span><b>${esc(t)}</b><br><code>specs/${f}.md</code></span></li>`).join('') +
+    `</ul>${count > specs.length ? `<p class="note" style="margin-top:8px">+ ${count - specs.length} autres, filtrables par statut dans la vraie doc. Le lien vient des chemins cités dans la §4 de chaque spec.</p>` : ''}</div>`;
+}
+function renderPanel() {
+  const v = VIEWS[current], p = document.getElementById('panel');
+  const n = selected && v.nodes.find(x => x.id === selected);
+  let html = '';
+  if (n) {
+    html += `<div class="card"><div class="eyebrow">${KINDNAME[n.kind]}</div><h3>${esc(n.name)}</h3>
+      <p class="kv">${esc(n.tech || '')}</p>${n.path ? `<p class="kv">Code : <b class="mono">${esc(n.path)}</b></p>` : ''}
+      ${n.desc ? `<p style="font-size:14px">${esc(n.desc)}</p>` : ''}
+      ${n.drill ? `<button class="btn" id="go">Ouvrir le niveau ${v.level + 1}</button>` :
+        (v.level < 4 ? `<p class="note">Dans la vraie doc, cette boîte s'ouvre elle aussi. La maquette ne détaille que la branche Réservations.</p>` : '')}</div>`;
+  }
+  const parentNode = v.parent && VIEWS[v.parent].nodes.find(x => x.id === v.focus);
+  html += `<div class="card"><div class="eyebrow">${LVLNAMES[v.level]}</div><h3>${esc(v.level === 1 ? 'Contexte du système' : v.title)}</h3>
+    <p style="font-size:14px">${esc(v.desc)}</p>${parentNode && parentNode.path ? `<p class="kv">Code : <b class="mono">${esc(parentNode.path)}</b></p>` : ''}
+    <p class="note">Généré depuis master @ 9940ad5 · 14/12/2026</p></div>`;
+  if (v.specs) html += specList(v.specs, v.specCount);
+  else if (current === 'api' && selected === 'reservations') html += specList(RES_SPECS, 148);
+  p.innerHTML = html;
+  const go = document.getElementById('go'); if (go) go.onclick = () => drill(n.drill, n);
+}
+
+/* ---------- Search (⌘K) ---------- */
+const INDEX = [];
+for (const [vid, v] of Object.entries(VIEWS)) for (const n of v.nodes) {
+  INDEX.push({label:n.name, sub:LVLNAMES[v.level] + ' · ' + KINDNAME[n.kind], view:vid, id:n.id});
+  (n.rows || []).forEach(r => { const fn = r.match(/[a-zA-Z_]\w+\(\)/g); (fn || []).forEach(f => INDEX.push({label:f, sub:'fonction · ' + n.name, view:vid, id:n.id})); });
+}
+RES_SPECS.forEach(([, f, t]) => INDEX.push({label:t, sub:'spec · Réservations', view:'reservations', id:null, spec:f}));
+const q = document.getElementById('q'), results = document.getElementById('results');
+let hits = [], hi = 0;
+function norm(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+function showResults() {
+  const s = norm(q.value.trim());
+  hits = s ? INDEX.filter(i => norm(i.label + ' ' + i.sub).includes(s)).slice(0, 12) : [];
+  hi = 0;
+  results.innerHTML = hits.length ? hits.map((h, i) => `<button type="button" role="option" class="${i === hi ? 'active' : ''}" data-i="${i}">${esc(h.label)}<small>${esc(h.sub)}</small></button>`).join('')
+    : (s ? `<button type="button" disabled>Aucun résultat<small>essaie « cancel » ou « Qonto »</small></button>` : '');
+  results.classList.toggle('open', !!s);
+}
+async function jump(h) {
+  results.classList.remove('open'); q.value = ''; q.blur();
+  if (h.view !== current) {
+    svg.classList.add('fading'); await wait(reduce ? 0 : 150);
+  }
+  current = h.view; selected = h.id; render(current); svg.setAttribute('viewBox', FULL.join(' '));
+  svg.classList.remove('fading'); syncHash();
+}
+q.addEventListener('input', showResults);
+q.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!hits.length) return; hi = (hi + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length;
+    [...results.children].forEach((b, i) => b.classList.toggle('active', i === hi)); }
+  if (e.key === 'Enter' && hits[hi]) { e.preventDefault(); jump(hits[hi]); }
+  if (e.key === 'Escape') { q.value = ''; showResults(); q.blur(); }
+});
+results.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) jump(hits[+b.dataset.i]); });
+document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); q.focus(); q.select(); } });
+document.addEventListener('click', e => { if (!e.target.closest('.search')) results.classList.remove('open'); });
+
+/* ---------- Deep link ---------- */
+const [, hv, hs] = (location.hash.match(/^#\/(\w+)(?:\/(\w+))?/) || []);
+if (hv && VIEWS[hv]) { current = hv; selected = hs || null; }
+render(current);
+
+/* ---------- docs:check simulator ---------- */
+const simPath = document.getElementById('simPath'), simOut = document.getElementById('simOut');
+document.getElementById('simRun').onclick = () => {
+  const path = simPath.value.trim(), comp = document.getElementById('simComp').value;
+  const lines = ['<span class="d">$ npm run docs:check</span>', '<span class="d">› extraction : 37 routes · 59 contrôleurs · 72 modèles · 443 utilitaires · 331 specs</span>'];
+  const errs = [];
+  const inScope = /^server\/src\/[\w\/.-]+\.js$/.test(path);
+  simPath.setAttribute('aria-invalid', String(!inScope));
+  if (!inScope) errs.push(`✗ « ${esc(path) || '(vide)'} » est hors du périmètre analysé (server/src/**/*.js).\n  Rien à rattacher : corrige le chemin.`);
+  else if (!comp) errs.push(`✗ ${esc(path)}\n  n'appartient à aucun composant.\n  → ajoute-le à un glob de docs/architecture/model.yaml\n    (ex. components.finance.paths)`);
+  if (inScope && !document.getElementById('simSpec').checked) lines.push('<span class="d">! aucune spec ne cite ' + esc(path.split('/').pop()) + ' (avertissement, non bloquant)</span>');
+  if (document.getElementById('simDeleted').checked) errs.push('✗ specs/upcoming-reservations.md (Implemented) cite\n  server/src/models/upcomingReservationsModel.js, supprimé.\n  → mets à jour la §4 de la spec dans la même PR');
+  if (!document.getElementById('simBuilt').checked) errs.push('✗ docs/architecture/index.html est périmé.\n  → npm run docs:build, puis committe le fichier');
+  if (errs.length) { lines.push(...errs.map(e => `<span class="k">${e}</span>`)); lines.push(`<span class="k">docs:check a échoué (${errs.length} erreur${errs.length > 1 ? 's' : ''}) — verify et ci lite restent rouges</span>`); }
+  else lines.push(`<span class="o">✓ ${esc(path.split('/').pop())} → ${esc(comp)}\n✓ 331 specs relues, aucun chemin mort\n✓ index.html à jour\ndocs:check OK</span>`);
+  simOut.innerHTML = lines.join('\n');
+};
+simPath.addEventListener('input', () => simPath.removeAttribute('aria-invalid'));
+
+/* ---------- Questions ---------- */
+const QUESTIONS = [
+  {k:'hosting', t:'Où héberger la doc ?', why:'Actions est bloqué depuis le 12/12, et le dépôt est en 404 pour les visiteurs anonymes : aucune publication GitHub ne marche tant que le ticket n’est pas réglé.', o:[
+    ['GitHub Pages + fichier committé', 'Publiée depuis master par le job ci lite dès le retour des runners. En attendant, docs/architecture/index.html s’ouvre depuis le disque. Publique, comme le code.', true],
+    ['Servie par GuestFlow', 'Réglages → Système → Architecture. Privée, consultable partout où l’appli l’est, mais elle montre la version installée, pas master.'],
+    ['Les deux', 'Pages pour le dépôt, et la page dans l’appli pour la version installée.']]},
+  {k:'enforce', t:'À quel point l’étape doit-elle être obligatoire ?', why:'Ta demande : une étape obligatoire à chaque développement.', o:[
+    ['Contrôle bloquant', 'docs:check dans npm run verify et ci lite, plus une ligne dans CLAUDE.md §3.1 et TEMPLATE §4. Une PR qui laisse la carte fausse reste rouge.', true],
+    ['Règle écrite seule', 'CLAUDE.md et checklist, sans contrôle automatique. La carte dérivera.'],
+    ['Régénérée à la release', 'Le skill de release reconstruit la doc. Rien n’oblige à rattacher les nouveaux modules.']]},
+  {k:'l4', t:'Que montre le niveau 4 (code) ?', why:'Le code est fait de modules de fonctions, pas de classes : un diagramme de classes UML strict serait vide.', o:[
+    ['Modules + schéma de base', 'Routes servies, fonctions exportées, dépendances, tables lues/écrites, et le diagramme entité-relation des tables du domaine. Entièrement généré.', true],
+    ['Modules seulement', 'Plus léger, sans le schéma de base.'],
+    ['Modules + schéma + séquences', 'Plus 4 diagrammes de séquence écrits à la main : réservation directe, paiement en ligne, synchro iCal, mise à jour. À tenir à jour à la main.']]},
+  {k:'scope', t:'Quel périmètre pour la première version ?', why:'Le dépôt contient aussi l’appli séjour, le control plane et deux plugins WordPress.', o:[
+    ['Tout le dépôt', 'Appli de gestion, API, base, plugins serveur, appli séjour, control plane, plugins WordPress.', true],
+    ['Le cœur d’abord', 'Appli de gestion + API + base ; le reste en boîtes fermées, détaillées dans une seconde PR.']]},
+  {k:'lang', t:'Dans quelle langue ?', why:'CLAUDE.md §2 : docs et specs en anglais. Les noms de code restent en anglais dans tous les cas.', o:[
+    ['Anglais', 'Comme les specs : le lien spec ↔ boîte se lit d’un seul tenant.', true],
+    ['Français', 'Exception à §2, comme le digest de release.']]},
+  {k:'specs', t:'Comment rattacher les specs aux boîtes ?', why:'148 specs touchent déjà les réservations : le rattachement doit être automatique pour tenir.', o:[
+    ['Automatique par les chemins', 'Une spec est liée à une boîte quand sa §4 cite un fichier de cette boîte. Un chemin mort fait échouer le contrôle (specs Approved/Implemented).', true],
+    ['Champ explicite', 'Une ligne « Components: » dans l’en-tête de chaque spec. Précis, mais 330 specs à compléter à la main.']]},
+];
+const form = document.getElementById('qs');
+form.innerHTML = QUESTIONS.map((qq, qi) => `<div class="card q"><fieldset><legend>${qi + 1}. ${esc(qq.t)}</legend><div class="why">${esc(qq.why)}</div>` +
+  qq.o.map(([l, d, rec], oi) => `<label class="opt"><input type="radio" name="${qq.k}" value="${oi}" ${rec ? 'checked' : ''}><div><b>${esc(l)}${rec ? '<span class="rec">Recommandé</span>' : ''}</b><span>${esc(d)}</span></div></label>`).join('') +
+  `</fieldset></div>`).join('');
+const summary = document.getElementById('summary');
+function updateSummary() {
+  const lines = ['Doc d’architecture C4 : mes choix'];
+  QUESTIONS.forEach((qq, qi) => { const v = form.querySelector(`input[name="${qq.k}"]:checked`); const o = qq.o[+v.value];
+    lines.push(`${qi + 1}. ${qq.t} → ${o[0]}${o[2] ? ' (recommandé)' : ''}`); });
+  summary.value = lines.join('\n');
+}
+form.addEventListener('change', updateSummary); updateSummary();
+document.getElementById('copy').onclick = async () => {
+  const msg = document.getElementById('copied');
+  try { await navigator.clipboard.writeText(summary.value); }
+  catch { summary.select(); document.execCommand('copy'); }
+  msg.textContent = 'Copié. Colle-le dans le dialogue.';
+  setTimeout(() => { msg.textContent = ''; }, 2500);
+};
+})();
+</script>
+</body>
+</html>

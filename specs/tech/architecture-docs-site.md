@@ -1,0 +1,152 @@
+# Architecture documentation site — C4 model, coupled with the specs
+
+| Field | Value |
+|---|---|
+| **Status** | Approved |
+| **Branch** | `feature/architecture-docs-site` |
+| **Created** | 2026-12-14 |
+| **Author** | Adrien |
+| **Related PR** | (link once opened) |
+| **Summary for review** | `docs/specs/2026-12-14-architecture-docs-site.html` (interactive mock-up, choices made 2026-12-14) |
+
+---
+
+## 1. Context
+
+GuestFlow has grown to ~390 specs, 37 route files, 58 controllers, 72 models, 440+ utils, a server
+plugin system (~20 plugins), a guest app, a studio app, a control plane and WordPress plugins.
+Nothing shows how these pieces fit together. The specs answer *why* a feature exists; no document
+answers *where* it lives and *what it talks to*. Finding the code of a feature means grep or the
+local graphify graph, which is neither human-readable nor committed.
+
+## 2. Goal
+
+One browsable architecture documentation of the whole repository, following the **C4 model**
+(Simon Brown). A click on a box opens the level below:
+
+| Level | C4 name | What it shows |
+|---|---|---|
+| L1 | System context | GuestFlow, its people (operator, guest, accountant) and the outside systems (OTAs, Qonto, Mollie, Google, SMTP, Sowel, GitHub Releases, WordPress site). |
+| L2 | Containers | Management app, API, SQLite, scheduled tasks, server plugins, guest app, studio app, control plane (server + client), WordPress plugins. |
+| L3 | Components | Inside a container: one component per business domain (API: Reservations, Finance… ; client: page groups ; plugins: one per plugin). |
+| L4 | Code | Module diagrams (routes served, exported functions, `require`/`import` edges, DB tables read/written), the entity-relationship diagram of the component's tables, and hand-written sequence diagrams of the key flows. |
+
+Every box links to the specs that shaped it; every spec lists the boxes it touches. The
+documentation stays current by construction: what code can tell is generated, and a blocking check
+refuses a change that leaves the hand-written part wrong.
+
+## 3. Functional rules
+
+1. **Two sources, one site.** `docs/architecture/model.mjs` (a plain ES module, commented, no
+   dependency) holds what code cannot tell: L1 people and external systems, L2 containers and their
+   protocols, the L3 grouping of files into components with a one-line responsibility each, and the
+   sequence diagrams. Everything else (modules, exports, dependency edges, tables touched, ER
+   diagram, line counts) is extracted from the code by `scripts/architecture/`.
+2. **Every analysed file belongs to exactly one L3 component.** Mapping is by path globs in
+   `model.mjs`. A file matched by no glob, or by two components, fails the check with the file path
+   and the fix to make. Analysed files: `server/src/**/*.js`, `client/src/**/*.{js,jsx}`, the guest
+   and studio apps' sources, `control-plane/{server,client}/src/**`, `integrations/wordpress/**/*.php`,
+   excluding tests, `node_modules`, build output and vendored code.
+3. **Specs are coupled automatically.** A spec is linked to a component when its §4 Architecture
+   section (or its domain `INDEX.md` line's `Code:` paths) cites a file of that component.
+4. **A dead spec path fails the check** when the spec's status is `Approved` or `Implemented` and a
+   path it cites in §4 matches no file and no directory. Specs in `Draft`, `Superseded` or other
+   statuses only show a warning in the site.
+5. **Sequence diagrams are checked, not trusted.** Each sequence in `model.mjs` names its
+   participants by model id (person, external system, container, component) or by file path, and
+   each message by the function it calls when there is one. An unknown id, a missing file or a
+   function no longer exported by that file fails the check. First four sequences: direct booking
+   from the website, online payment of a link, iCal import with the anti-overbooking guard, self-update
+   from a GitHub release.
+6. **Output is one self-contained HTML file**: no font, script, style or image fetched from the
+   network; it opens from disk, offline, in Safari, Chrome and Firefox.
+7. **The check is blocking.** `npm run docs:check` (rules 2–5) runs as a gate of `npm run prepush`
+   (therefore of `npm run verify`) and as a step of the `ci lite` job. It does not compare the HTML
+   with the code: the committed HTML is a release snapshot (rule 8), so two parallel PRs never
+   conflict on it.
+8. **The committed snapshot is refreshed at each release.** `docs/architecture/index.html` is
+   rebuilt by the `/guestflow-release` skill (folded into the release PR) and shows the version and
+   date it was built from.
+9. **Local reading, always current, without GitHub.** `npm run docs:open` builds the site from the
+   working tree into a git-ignored file and opens it in the default browser (`open` on macOS,
+   `xdg-open` on Linux, `start` on Windows). `npm run docs:build` builds without opening.
+10. **GitHub Pages publication is ready but dormant.** A workflow publishes the site built from
+    `master` on pushes to `master` that touch analysed files, `docs/architecture/` or `specs/`. It is
+    gated on the repository variable `ARCH_DOCS_PAGES == 'true'`, so it never runs (and costs no
+    Actions minutes) until Pages is enabled after the GitHub ticket is resolved.
+11. **Navigation.** Click a box → animated zoom into its level; breadcrumb and level pills to go
+    back; `⌘K`/`Ctrl+K` search across boxes, modules, functions, tables, sequences and specs; deep
+    links in the URL hash (`#/api/reservations`) restored on load and on `hashchange`; spec pages
+    rendered inside the site (status, title, rules list, linked boxes).
+12. **Mobile.** The diagram keeps its legibility: on narrow screens it scrolls horizontally inside its
+    frame; the detail panel moves below. No horizontal scroll of the page itself.
+13. **Readable at scale.** A level never draws more boxes than fit legibly: components with many
+    modules list them in a collapsible panel and draw only the top modules by inbound edges; a module
+    shows its exports, internal functions fold behind "+ N more".
+14. **The delivery loop gains a step.** `CLAUDE.md` (§3.1 standard loop and §10 documentation) and
+    `specs/TEMPLATE.md` §4 state it: when a file, component or container is added, moved or removed,
+    update `docs/architecture/model.mjs`; run `npm run docs:check`.
+
+## 4. Architecture
+
+### 4.1 Build tooling (new, `scripts/architecture/`)
+- `scripts/architecture/build.mjs` — CLI: `--check` (rules 2–5, exit code), `--out <file>`, `--open`; orchestrates load → extract → link → render.
+- `scripts/architecture/extract.mjs` — static parse (no `require` of app code): CommonJS/ESM exports and imports, Express route declarations, SQL table names in statements, PHP classes and methods, `server/src/schema.sql` + `database.js` tables, columns and foreign keys.
+- `scripts/architecture/specs.mjs` — reads `specs/**/*.md` (title, status, numbered §3 rules, §4 paths) and `specs/*/INDEX.md` `Code:` paths.
+- `scripts/architecture/check.mjs` — pure functions for rules 2–5, returning actionable messages.
+- `scripts/architecture/render.mjs` + `scripts/architecture/template/` — HTML, CSS and client JS of the site (layout of the SVG diagrams, zoom, search, panels), data embedded as JSON.
+- `scripts/architecture/tests/` — unit tests (node --test) citing this spec's rules.
+
+### 4.2 Documentation (new, `docs/architecture/`)
+- `docs/architecture/model.mjs` — the hand-written model (rule 1).
+- `docs/architecture/index.html` — release snapshot (rule 8).
+- `docs/architecture/README.md` — how to read, how to update the model.
+
+### 4.3 Repository wiring
+- `package.json` — `docs:build`, `docs:check`, `docs:open`.
+- `scripts/prepush.mjs` — gate `docs:check`.
+- `.github/workflows/ci-lite.yml` — step `docs:check`.
+- `.github/workflows/architecture-docs.yml` — dormant Pages publication (rule 10).
+- `.claude/skills/guestflow-release/SKILL.md` — rebuild the snapshot in the release PR (rule 8).
+- `CLAUDE.md`, `specs/TEMPLATE.md` — the new step (rule 14). `specs/tech/INDEX.md` — this spec's line.
+- `.gitignore` — the local build output of `docs:open`.
+
+### 4.4 Server / client
+No runtime change.
+
+## 5. Data model
+None.
+
+## 6. UI / UX
+See the mock-up in `docs/specs/2026-12-14-architecture-docs-site.html`: sober, light and dark,
+system fonts, C4 colour code (people dark blue, system blue, containers mid blue, components light
+blue, externals grey, modules blue outline, tables amber outline), detail panel on the right
+(below on mobile) with the linked specs.
+
+## 7. Test plan
+### Unit tests (`scripts/architecture/tests/`)
+- Extraction on fixtures: CommonJS and ESM exports, Express routes, SQL tables, PHP classes, schema foreign keys.
+- Rule 2: unmapped file and doubly-mapped file fail with their path.
+- Rules 3–4: spec linked through §4 and through `INDEX.md`; dead path fails for `Implemented`, warns for `Draft`.
+- Rule 5: unknown participant, missing file, function no longer exported each fail.
+- Rule 6: built HTML holds no `http(s)://` resource reference (`src=`, `href=` for stylesheets, `@import`, `url(`).
+- `docs:check` passes on the real repository.
+
+### Manual verification
+Build, open from disk offline in Safari at desktop and 390 px widths: drill L1 → L4 on three
+branches (API Reservations, a client page group, a plugin), back through the breadcrumb, `⌘K`
+search, a deep link, a sequence diagram, a spec page.
+
+## 8. Out of scope
+- Documenting the Sowel repository or the solio-site theme internals (external boxes only).
+- Rewriting existing specs, beyond fixing dead paths the check reveals.
+- Enabling GitHub Pages (after the GitHub ticket).
+
+## 9. Open questions
+Resolved 2026-12-14 (mock-up choices + follow-up):
+- Hosting → GitHub Pages + committed file; Pages workflow ready, enabled later; local `docs:open`.
+- Enforcement → blocking check in prepush/verify and `ci lite`.
+- L4 → modules + ER schema + hand-written, checked sequences.
+- Scope → the whole repository. Language → English. Spec coupling → automatic by paths.
+- Committed HTML refresh → at each release (no conflicts between parallel PRs).
+- Model format → `model.mjs` rather than YAML: no new dependency, comments allowed.
