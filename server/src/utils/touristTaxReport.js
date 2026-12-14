@@ -72,6 +72,8 @@ function ourStayRow(row, { babies = 0, platformLabel = '' } = {}) {
     // Rule 16 — what the commune's percentage form asks for, as the extraction row carries it.
     nightPricePerOccupantHt: row.nightPricePerOccupantHt == null ? null : euros(cents(row.nightPricePerOccupantHt)),
     accommodationAmount: euros(cents(row.accommodationAmount)),
+    // specs/tourist-tax/tourist-tax-list-readable-columns.md rule 5 — what the stay's nights cost, HT, without options nor supplement; none on a row of added guests.
+    stayAmount: row.stayAmount == null ? null : euros(cents(row.stayAmount)),
   };
 }
 
@@ -107,6 +109,7 @@ function platformStayRow(row) {
     declarable: false,
     nightPricePerOccupantHt: null,
     accommodationAmount: null,
+    stayAmount: row.stayAmount == null ? null : euros(cents(row.stayAmount)),
   };
 }
 
@@ -184,6 +187,7 @@ function splitRows(row, parts, { platform = false } = {}) {
   const amounts = scaleToShares(cents(row.taxAmount), parts);
   const refunds = scaleToShares(cents(row.refundedTaxAmount), parts);
   const accommodation = row.accommodationAmount == null ? parts.map(() => null) : scaleToShares(cents(row.accommodationAmount), parts);
+  const stayShares = row.stayAmount == null ? parts.map(() => null) : scaleToShares(cents(row.stayAmount), parts);
   return parts.map((part, i) => {
     // Rule 19bis — a ticked part whose share moved since keeps what it declared: its figures, never the new ones.
     const keptFigures = !platform && part.declaredAt && part.declared && cents(part.share) !== Number(part.declared.shareCents) ? part.declared : null;
@@ -204,6 +208,7 @@ function splitRows(row, parts, { platform = false } = {}) {
       taxAmount: euros(keptFigures ? Number(keptFigures.shareCents) : amounts[i]),
       refundedTaxAmount: euros(refunds[i]),
       accommodationAmount: accommodation[i] == null ? null : euros(accommodation[i]),
+      stayAmount: stayShares[i] == null ? null : euros(stayShares[i]),
       // One rate per property: the stay's single « night price per occupant » means nothing across them.
       nightPricePerOccupantHt: null,
       touristTaxDeclaredAt: declaredAt,
@@ -301,6 +306,8 @@ function propertyTotals(ours, platform) {
       propertyId,
       propertyName,
       ...reportTotals(ours.filter((r) => r.propertyId === propertyId), platform.filter((r) => r.propertyId === propertyId)),
+      // specs/tourist-tax/tourist-tax-list-readable-columns.md rule 6 — « Hébergement HT » of the logement's total row, summed here so the page adds nothing.
+      stayAmount: euros([...ours, ...platform].filter((r) => r.propertyId === propertyId).reduce((total, r) => total + cents(r.stayAmount || 0), 0)),
       // What « Marquer {logement} déclaré » would tick: the rows of ours not declared yet that can be (the button's state).
       declarableRowsCount: ours.filter((r) => r.propertyId === propertyId && !r.declared && r.declarable).length,
     }));

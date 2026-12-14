@@ -1347,6 +1347,12 @@ function createFinanceModel(database) {
             accommodationAmount: addedOnly ? 0 : isPercentageMode
               ? round2(Number(quote.touristTaxBaseHt || 0))
               : netFirst(Number(quote.totalPrice || 0), Number(quote.vatPercentageAccommodation || 0)).net,
+            // specs/tourist-tax/tourist-tax-list-readable-columns.md rule 5 — what the stay's nights cost the guest, HT, without options nor
+            // extra-guest supplement: the tax base before its deductions, net of the accommodation VAT, pro-rated on the declared nights.
+            stayAmount: addedOnly ? null : round2(
+              netFirst(Number(quote.touristTaxBaseBeforeDeduction || 0), Number(quote.vatPercentageAccommodation || 0)).net
+                * (nightsCount > 0 ? declaredNights / nightsCount : 1),
+            ),
             // What the rate covered and therefore left the BASE. Zero outside percentage mode, where
             // there is no base for it to leave: the engine still computes it, it just plays no part.
             includedServicesDeduction: isPercentageMode && !addedOnly

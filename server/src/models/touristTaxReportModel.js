@@ -5,7 +5,8 @@
 
 const db = require('../database');
 const financeModel = require('./financeModel');
-const { touristTaxFigureOfStoredReservation } = require('../utils/storedReservationQuote');
+const { touristTaxFigureOfStoredReservation, quoteStoredReservation } = require('../utils/storedReservationQuote');
+const { netFirst } = require('../utils/pricing/vat');
 const { platformDisplayName } = require('../utils/attributionChannel');
 const { isDirectChannel } = require('../utils/platformNameFormat');
 const { resolveTaxPeriod, periodChoices } = require('../utils/touristTaxPeriod');
@@ -133,6 +134,13 @@ function createTouristTaxReportModel(database, finance) {
     return row && row.d ? String(row.d).slice(0, 7) : null;
   };
 
+  // specs/tourist-tax/tourist-tax-list-readable-columns.md rule 5 — the accommodation a platform-remitted stay cost, HT, as the extraction rows read it; null when the stay cannot be priced.
+  const stayAmountOf = (stay) => {
+    const quote = quoteStoredReservation(database, stay);
+    if (!quote || quote.error) return null;
+    return round2(netFirst(Number(quote.touristTaxBaseBeforeDeduction || 0), Number(quote.vatPercentageAccommodation || 0)).net);
+  };
+
   // Rule 6 — attributed at the last night: no payment of ours gates a tax we never collect.
   function platformRemittedRows({ start, endExclusive }) {
     const rows = database.prepare(`
@@ -173,6 +181,7 @@ function createTouristTaxReportModel(database, finance) {
         teens: r.teens,
         babies: r.babies,
         taxAmount: round2(amount),
+        stayAmount: stayAmountOf(r),
       }));
     });
   }
@@ -213,6 +222,7 @@ function createTouristTaxReportModel(database, finance) {
         teens: r.teens,
         babies: r.babies,
         taxAmount: round2(r.platformTouristTaxAmount),
+        stayAmount: stayAmountOf(r),
       })));
   }
 
