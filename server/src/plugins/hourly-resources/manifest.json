@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.41.0",
+  "version": "1.41.1",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -18,8 +18,12 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.78.0",
+  "sdk": "^2.81.0",
   "changelog": {
+    "1.41.1": [
+      "Aucun changement visible : les écritures passent par le cœur.",
+      "Demande le SDK 2.81.0 de GuestFlow."
+    ],
     "1.41.0": [
       "Une séance de bain commandée sur le site s’achète avec un code promo : la remise est répartie sur les lignes de la vente (séance, personnes en plus, options), la TVA et le journal sont calculés sur le net, la facture Qonto porte le code comme remise, et la fiche de la séance dit « Code promo NOEL25 : −12,00 € ».",
       "Le code est jugé à la commande, puis la remise suit la commande jusqu’au paiement, même si le code a pris fin entre-temps. Une séance rendue gratuite par un code est réservée aussitôt, sans paiement.",

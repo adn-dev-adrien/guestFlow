@@ -1,5 +1,5 @@
 /**
- * A plugin's own tables (specs/plugins-phase-1-sdk.md rule 6). Each migration runs once, in a
+ * A plugin's own tables (specs/plugins/plugins-phase-1-sdk.md rule 6). Each migration runs once, in a
  * transaction, and is recorded in the core `migrations` ledger as `plugin:<id>:<name>`. Every `up`
  * must be idempotent: on a database that predates the plugin module the tables already exist and the
  * first run only records the ledger row.

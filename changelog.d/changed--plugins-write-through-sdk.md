@@ -1,0 +1,1 @@
+- Plugins no longer write core tables themselves: every write goes through a named SDK service implemented by the table's owner (SDK 2.81.0), and the architecture ratchet no longer tolerates a plugin write on a core table.

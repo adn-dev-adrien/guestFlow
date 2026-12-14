@@ -70,8 +70,12 @@ do not change.
 7. Plugins write core data only through SDK services (`server/src/plugins/sdk/coreServices.js`): the public-request
    origin and attribution of a quote (website-booking), the bed counts of a privatised stay and its fee option
    (domain-privatization), the platform payout and commission of a stay (online-payment), a history line (guest-app),
-   the tariff-recipe columns of a property (tariff-recipes). The guest-app demo writes its demo stay through the core
-   models bound to the demo database. A plugin's one-shot copy of legacy `app_settings` columns stays a plugin
+   the `sessions` of a resource line (hourly-resources: `reservation_resources` stays core-owned, the core writes its
+   rows), the tariff-recipe columns of a property (tariff-recipes), the platform commission accounts and the legacy
+   `app_settings` columns reset at a plugin's erasure (accounting-export, online-payment, website-booking). Every service
+   takes the caller's handle first and is implemented by the table's owner (`models/*WritesModel.js`); the plugin host
+   records its migrations through `utils/migrationLedger.js`. The guest-app demo writes its demo stay through the same
+   services, on the demo's transient copy. A plugin's one-shot copy of legacy `app_settings` columns stays a plugin
    migration (`ctx.migrations`), in the plugin's `migrations.js`. Each service keeps the caller's transaction. The SDK
    minor and every touched plugin's version go up, with their French changelog line and the SDK they now require.
 8. `server/src/database.js` opens the handle (pragmas, immediate transactions, test isolation) and nothing else.

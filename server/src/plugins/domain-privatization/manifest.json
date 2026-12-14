@@ -1,7 +1,7 @@
 {
   "id": "domain-privatization",
   "name": "Privatisation du domaine",
-  "version": "1.6.12",
+  "version": "1.6.13",
   "description": "Un devis et une réservation pour tout le domaine : chaque logement et chaque ressource sont fermés aux autres pendant l’événement.",
   "icon": "domain",
   "surfaces": [
@@ -13,8 +13,12 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.70.0",
+  "sdk": "^2.81.0",
   "changelog": {
+    "1.6.13": [
+      "Aucun changement visible : les écritures passent par le cœur.",
+      "Demande le SDK 2.81.0 de GuestFlow."
+    ],
     "1.6.12": [
       "Sur un séjour de plusieurs logements, une ligne de taxe de séjour cochée « Déclaré » garde ce qui a été déclaré quand la taxe change ensuite ; la hausse encaissée depuis devient une ligne « Complément de taxe de séjour » par logement, à cocher et rappelée.",
       "Une remise en euros ancienne sur les nuits ou sur tout le séjour baisse aussi la taxe de séjour au pourcentage du séjour, comme sur chaque fiche prise seule.",

@@ -53,11 +53,10 @@ function create(database) {
         .run(reservationId, resourceId, reservationId, resourceId);
     },
 
-    /** The platform's payout and commission of a stay, set or put back (online-payment's reconciliation); the payment allocations follow the write. */
+    /** The platform's payout and commission of a stay, set or put back (online-payment's reconciliation); the caller syncs the payment allocations. */
     setPlatformPayout(reservationId, payout, commission) {
       database.prepare("UPDATE reservations SET platformPayoutAmount = ?, platformCommissionAmount = ?, updatedAt = datetime('now') WHERE id = ?")
         .run(payout, commission, reservationId);
-      require('../utils/paymentAllocationsSync').syncStay(database, reservationId);
     },
 
     /**

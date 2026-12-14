@@ -1,5 +1,5 @@
 /**
- * Recettes tarifaires (specs/tariff-recipes/spec.md; module per specs/plugins-phase-1-sdk.md).
+ * Recettes tarifaires (specs/pricing/tariff-recipes.md; module per specs/plugins/plugins-phase-1-sdk.md).
  * A recipe generates a property's seasons, prices and closures; a daily pass extends the horizon.
  *
  * The recipe columns on `properties` and `pricing_rules` stay declared by the core, which prices with
@@ -49,7 +49,7 @@ function register(ctx) {
     return model;
   };
 
-  // specs/google-vacation-rentals-feed.md rule 12 — a recipe that wrote prices says so.
+  // specs/site/google-vacation-rentals-feed.md rule 12 — a recipe that wrote prices says so.
   const announce = (propertyId) => ctx.events.emit('pricing.changed', { propertyId: Number(propertyId), source: 'tariff-recipes' });
 
   const controller = createController({
@@ -105,7 +105,7 @@ function register(ctx) {
       return lines;
     },
     purge: (db) => {
-      // specs/tariff-recipe-platform-cleaning-fee.md rule 14 — the cleaning fees are recipe-owned, edited by nothing else.
+      // specs/pricing/tariff-recipe-platform-cleaning-fee.md rule 14 — the cleaning fees are recipe-owned, edited by nothing else.
       sdk.core.catalogue.resetTariffRecipeLinks(db);
       model = null;
     },

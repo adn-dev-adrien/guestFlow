@@ -261,7 +261,11 @@ module.exports = Object.freeze({
     setBedCounts: (db, reservationId, counts) => reservationWrites(db).setBedCounts(reservationId, counts),
     // guest-app: one history line (`changes` = `[{ field, label, from, to }]`).
     // online-payment: the platform payout and commission of a stay, set or put back by the bank reconciliation.
-    setPlatformPayout: (db, reservationId, payout, commission) => reservationWrites(db).setPlatformPayout(reservationId, payout, commission),
+    // The payment allocations of the stay follow the write, as they did when the plugin went through `updatePaymentField`.
+    setPlatformPayout: (db, reservationId, payout, commission) => {
+      reservationWrites(db).setPlatformPayout(reservationId, payout, commission);
+      require('../../utils/paymentAllocationsSync').syncStay(db || database(), reservationId);
+    },
     addHistory: (db, reservationId, eventType, changes) => reservationWrites(db).addHistory(reservationId, eventType, changes),
     // hourly-resources: the sessions (JSON text) of a resource line, or of a resource's lines as a whole.
     setSessionsOfLine: (db, target, sessions) => reservationWrites(db).setSessionsOfLine(target, sessions),
