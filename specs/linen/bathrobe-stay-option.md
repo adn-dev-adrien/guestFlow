@@ -143,7 +143,7 @@ Plugins touched (`linen`, `sas`, `hourly-resources`, `website-booking`, `guest-a
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `client/src/pages/options/` | `client/src/pages/options/OptionEditorPanel.jsx`, `client/src/pages/options/OptionSpecialSections.jsx`, `client/src/pages/options/optionForm.js` | T | Switch « Peignoir » (count UI in `client/src/pages/options/OptionRow.jsx`) |
+| `client/src/pages/options/` | `client/src/pages/options/OptionEditorPanel.jsx`, `client/src/pages/options/OptionSpecialSections.jsx`, `client/src/pages/options/optionForm.js` | T | Switch « Peignoir » (count UI in `client/src/components/reservation/OptionRow.jsx`) |
 | `client/src/plugins/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx`, `client/src/plugins/sas/arrivalDraft.js`, `client/src/plugins/sas/SettingsBillableAmountsSection.jsx` | T | Rules 7, 9, 10 |
 | `client/src/plugins/linen/` | `client/src/plugins/linen/LinenStockPage.jsx`, `client/src/plugins/linen/LaundryDayCard.jsx`, `client/src/plugins/linen/LaundryExtraTripDialog.jsx`, ~~`client/src/plugins/linen/LaundryManualAdditionsDialog.jsx`~~, `client/src/plugins/linen/LinenShortageAlert.jsx`, `client/src/plugins/linen/formatLinen.js` | T | Eighth type |
 | `client/src/components/` | `client/src/components/EmailMentionsPanel.jsx` | T | Label of the new confirmation item |

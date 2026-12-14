@@ -231,7 +231,7 @@ the top bar says which page is open.
 | `server/src/plugins/gites-de-france-intake/` | `server/src/plugins/gites-de-france-intake/index.js`, `server/src/plugins/gites-de-france-intake/attention.js`, `server/src/plugins/gites-de-france-intake/manifest.json` | T | Subject `gdf-intake` |
 | `server/src/plugins/booking-intake/` | `server/src/plugins/booking-intake/index.js`, `server/src/plugins/booking-intake/attention.js`, `server/src/plugins/booking-intake/manifest.json` | T | Subjects `booking-intake`, `booking-intake-urgent` |
 | `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/index.js`, `server/src/plugins/website-booking/attention.js`, `server/src/plugins/website-booking/manifest.json` | T | Subject `site-requests` |
-| `server/src/plugins/hourly-resources/`, `server/src/plugins/online-payment/`, `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/manifest.json` | T | Version bump only (their client pages drop `titleOnXs`) |
+| `server/src/plugins/hourly-resources/`, `server/src/plugins/online-payment/`, `server/src/plugins/accounting-export/` | `server/src/plugins/hourly-resources/manifest.json`, `server/src/plugins/online-payment/manifest.json`, `server/src/plugins/accounting-export/manifest.json` | T | Version bump only (their client pages drop `titleOnXs`) |
 
 ### 4.2 Client side (`client/src/`)
 

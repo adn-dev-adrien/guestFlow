@@ -243,7 +243,7 @@ a key could not be made or when Sowel stopped asking.
 | `server/src/middleware/` | `server/src/plugins/gate-access/signResponse.js` | C | Signs every 2xx answer of the gate router over the exact bytes sent |
 | `server/src/controllers/` | `server/src/plugins/gate-access/controller.js` | C | `keys`, `results`, `ping`, the dashboard and settings reads, the secrets for the plugin |
 | `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/gate.js` | C | The `/public/v1/gate` tree, **beside** the public tree |
-| `server/src/routes/` | `server/src/routes/dashboard.js`, `server/src/routes/settings.js` | T | `GET /api/dashboard/gate-keys`, `GET /api/settings/gate-connector` |
+| `server/src/routes/` | `server/src/routes/dashboard.js`, `server/src/plugins/gate-access/index.js` (`ctx.route`) | T | `GET /api/dashboard/gate-keys`, `GET /api/settings/gate-connector` |
 | `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | `GET /reservations/:id/gate-access` (card + SAS step) |
 | `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `gateAccess.available` in the SAS payload |
 | `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | `gateAccessCode`, `gateAccessUrl`, `hasGateAccess` |

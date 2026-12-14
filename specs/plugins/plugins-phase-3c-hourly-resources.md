@@ -444,9 +444,9 @@ This phase moves the fixed behaviour into the plugin; it does not fix it again.
 | `server/src/utils/` | `server/src/utils/resourceOffer.js` | C | Rule 18: hide `per_hour` resources; keep a stored line as stored; 422 on an addition; `frozenResources` |
 | `server/src/utils/` | `server/src/utils/reservationEngineInput.js` | T | Sessions in replays (rule 5) |
 | `server/src/utils/` | `server/src/utils/sasCommitHooks.js` | C | Rules 6–8: validate, complement items, write inside the transaction |
-| `server/src/utils/` | `server/src/plugins/hourly-resources/hourlyPricing.js`, `server/src/plugins/hourly-resources/availability.js` | M | → `server/src/plugins/hourly-resources/` |
+| `server/src/utils/` | ~~`server/src/utils/resourceHourlyPricing.js`~~, ~~`server/src/utils/resourceAvailability.js`~~ | M | → `server/src/plugins/hourly-resources/` |
 | `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | Slots from the stay's `per_hour` lines, only while the plugin is live (rule 15) |
-| `server/src/models/` | `server/src/plugins/hourly-resources/bookingsModel.js`, `server/src/plugins/hourly-resources/occupancyModel.js`, `server/src/plugins/hourly-resources/schedulingModel.js`, `server/src/plugins/hourly-resources/planningCardsModel.js` | M | → `server/src/plugins/hourly-resources/` |
+| `server/src/models/` | ~~`server/src/models/resourceBookingsModel.js`~~, ~~`server/src/models/resourceOccupancyModel.js`~~, ~~`server/src/models/resourceSchedulingModel.js`~~, ~~`server/src/models/planningResourceCardsModel.js`~~ | M | → `server/src/plugins/hourly-resources/` |
 | `server/src/models/` | `server/src/models/reservationsModel.js` | T | `commitArrivalSas`: hooks in the transaction, `sasLineKey`, no `resourceBlocks` (rules 6–7, 12) |
 | `server/src/models/` | `server/src/models/resourcesModel.js` | T | `getDeleteImpact` guarded (rule 16) |
 | `server/src/models/` | `server/src/models/propertiesModel.js` | T | The property's resources without `per_hour` while off (rule 18) |

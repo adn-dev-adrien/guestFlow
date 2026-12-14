@@ -307,7 +307,7 @@ reach `master` before it has proven it is stable.
 |---|---|---|---|
 | `deploy/hosting/test/` | `deploy/hosting/test/world.js` (planned) | C | `vi.setSystemTime` at the world instant, seeded rand, `apiFixture()` |
 | `deploy/hosting/test/` | `deploy/hosting/test/apiFixture.js` (planned) | C | Builds payloads from `server/src/tests/contracts/api/*.json` (planned), validates overrides (rule 23) |
-| config | `client/vitest.config.js`, both apps' `client/vite.config.js` | T | Rule 14 harness, `sequence.shuffle` in CI, unhandled-rejection naming |
+| config | `client/vitest.config.js`, both apps' `server/src/plugins/guest-app/apps/{guest,studio}/vite.config.js` | T | Rule 14 harness, `sequence.shuffle` in CI, unhandled-rejection naming |
 | lint | `.eslintrc` (tests only) | T | `eslint-plugin-testing-library`: `prefer-find-by`, `await-async-events`, `no-wait-for-side-effects`, `prefer-presence-queries`; a local rule « no sync query for a value an effect sets » (heuristic: `getBy*` right after `render` on an element whose prop is set in `useEffect`) — advisory first |
 | `client/src/pages/ReservationPage.jsx` | `refreshBasePrice` | T | Cancel the quote debounce on unmount (F-LEAK, a real app cleanup) |
 
