@@ -197,18 +197,18 @@ which « Enregistrer » writes which field.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `payments.js` | T | Drops `POST /qonto/webhook/register` (rule 7 removes its reason to exist) |
-| `controllers/` | `paymentsController.js` | T | Drops `registerQontoWebhook`; the OAuth callback verifies the connection (rule 14) then triggers the webhook check (rule 11) |
-| `controllers/` | `settingsController.js` | T | Drops `port` from the SMTP field map and derives `smtpPort` from `secure` (rule 5) _(2026-10-27: nothing is written any more — the port is derived at read time in `settingsModel`)_ |
-| `models/` | `settingsModel.js` | T | Reads/writes the subscription record; stores a generated webhook secret (rules 9, 10) |
-| `utils/` | `qontoWebhookRegistrar.js` | C | `ensureWebhookSubscription()` — the whole of rules 7–11, pure of HTTP, client injected, single-flight per settings store; `forgetWebhookSubscription()` — rule 10's reading, after any check in flight |
-| `utils/` | `settingsValidation.js` | T | `smtpPortForSecure(secure)` — the pure derivation of rule 5; `validateSmtpPort` stays for the stored value _(2026-10-27: there is no stored value left and `validateSmtpPort` no longer exists; `smtpPortForSecure` is the one in use)_ |
-| `utils/` | `paymentPollSchedule.js` | C | `resolvePaymentPollTickMs(env)` — the tick of `payment-polling-fair-use` rule 11 |
-| `scheduledTasks.js` | `scheduledTasks.js` | T | Poll tick 15 min → 8 h; calls the registrar at the start of a pass (rule 11) |
-| `database.js` | `database.js` | T | Idempotent block adding the two subscription columns |
+| `server/src/routes/` | `server/src/routes/payments.js` | T | Drops `POST /qonto/webhook/register` (rule 7 removes its reason to exist) |
+| `server/src/controllers/` | `server/src/controllers/paymentsController.js` | T | Drops `registerQontoWebhook`; the OAuth callback verifies the connection (rule 14) then triggers the webhook check (rule 11) |
+| `server/src/controllers/` | `server/src/controllers/settingsController.js` | T | Drops `port` from the SMTP field map and derives `smtpPort` from `secure` (rule 5) _(2026-10-27: nothing is written any more — the port is derived at read time in `settingsModel`)_ |
+| `server/src/models/` | `server/src/models/settingsModel.js` | T | Reads/writes the subscription record; stores a generated webhook secret (rules 9, 10) |
+| `server/src/utils/` | `server/src/utils/qonto/qontoWebhookRegistrar.js` | C | `ensureWebhookSubscription()` — the whole of rules 7–11, pure of HTTP, client injected, single-flight per settings store; `forgetWebhookSubscription()` — rule 10's reading, after any check in flight |
+| `server/src/utils/` | `server/src/utils/settingsValidation.js` | T | `smtpPortForSecure(secure)` — the pure derivation of rule 5; `validateSmtpPort` stays for the stored value _(2026-10-27: there is no stored value left and `validateSmtpPort` no longer exists; `smtpPortForSecure` is the one in use)_ |
+| `server/src/utils/` | `server/src/plugins/online-payment/paymentPollSchedule.js` | C | `resolvePaymentPollTickMs(env)` — the tick of `payment-polling-fair-use` rule 11 |
+| `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | Poll tick 15 min → 8 h; calls the registrar at the start of a pass (rule 11) |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent block adding the two subscription columns |
 
 **Notes:**
-- `qontoWebhookRegistrar.js` takes its Qonto client and its settings model as arguments, so its six
+- `server/src/utils/qonto/qontoWebhookRegistrar.js` takes its Qonto client and its settings model as arguments, so its six
   branches (recorded-and-matching, recorded-and-stale, adopt, create, no-public-url, failure) are unit
   tested without a network or a database.
 - No new dependency: `crypto.randomBytes(32).toString('hex')` generates the secret.
@@ -219,13 +219,13 @@ which « Enregistrer » writes which field.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `SettingsPage.jsx` | T | Bar Save also saves the Neat card; tracks its dirty state for the bar and the guard (rules 1–4) |
-| `pages/` | `PaymentsSettingsPage.jsx` | T | Owns the credentials draft; bar Save writes credentials + timings; drops the old status card and the webhook action |
-| `components/` | `SettingsNeatSection.jsx` | T | Loses its three Save buttons; reports dirtiness and exposes `save()` to the page (rules 1–3) |
-| `components/` | `SettingsSmtpSection.jsx` | T | Loses the Port field; the security select carries the port in its helper (rule 5) |
-| `components/` | `QontoConnectionCard.jsx` | C | Renamed from `QontoApplicationCard.jsx`: the single « Connexion bancaire » card of rules 12–13 |
-| `components/` | `QontoApplicationCard.jsx` | — | Removed (renamed) |
-| `api.js` | `api.js` | T | Drops `registerQontoWebhook` |
+| `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | T | Bar Save also saves the Neat card; tracks its dirty state for the bar and the guard (rules 1–4) |
+| `client/src/pages/` | `client/src/plugins/online-payment/PaymentsSettingsPage.jsx` | T | Owns the credentials draft; bar Save writes credentials + timings; drops the old status card and the webhook action |
+| `client/src/components/` | `client/src/plugins/neat/SettingsNeatSection.jsx` | T | Loses its three Save buttons; reports dirtiness and exposes `save()` to the page (rules 1–3) |
+| `client/src/components/` | `client/src/components/SettingsSmtpSection.jsx` | T | Loses the Port field; the security select carries the port in its helper (rule 5) |
+| `client/src/components/` | `client/src/plugins/online-payment/QontoConnectionCard.jsx` | C | Renamed from `QontoApplicationCard.jsx`: the single « Connexion bancaire » card of rules 12–13 |
+| `client/src/components/` | ~~`client/src/components/QontoApplicationCard.jsx`~~ | — | Removed (renamed) |
+| `client/src/api.js` | `client/src/api.js` | T | Drops `registerQontoWebhook` |
 
 `SettingsNeatSection` keeps its own data and its own three endpoints — moving them into
 `SettingsPage`'s form draft would put a second feature's shape inside the general settings payload. It

@@ -99,11 +99,11 @@ Connect GuestFlow to a Google account in one click ("Connecter mon compte Google
 
 > **Moved to plugin `google-calendar` (phase 1, `specs/plugins/plugins-phase-1-sdk.md`) — current file map
 > (audit 2026-10-27).** The tables below are the map at implementation time. The code lives in
-> `server/src/plugins/google-calendar/`: `controller.js` (OAuth connect, calendar choice, status, test,
-> sync) · `oauthClient.js` · `client.js` (connection test, French errors) · `events.js` (pure event
-> builders) · `model.js` (reservations to push) · `sync.js` (rules 16–24) · `settings.js` (the connection
-> in `plugin_settings`, encrypted) · `index.js` (mount `/api/google-calendar`, job). Client
-> `client/src/plugins/google-calendar/`: `SettingsGoogleCalendarSection.jsx`, `index.js`.
+> `server/src/plugins/google-calendar/`: `server/src/plugins/google-calendar/controller.js` (OAuth connect, calendar choice, status, test,
+> sync) · `server/src/plugins/google-calendar/oauthClient.js` · `server/src/plugins/google-calendar/client.js` (connection test, French errors) · `server/src/plugins/google-calendar/events.js` (pure event
+> builders) · `server/src/plugins/google-calendar/model.js` (reservations to push) · `server/src/plugins/google-calendar/sync.js` (rules 16–24) · `server/src/plugins/google-calendar/settings.js` (the connection
+> in `plugin_settings`, encrypted) · `server/src/index.js` (mount `/api/google-calendar`, job). Client
+> `client/src/plugins/google-calendar/`: `client/src/plugins/google-calendar/SettingsGoogleCalendarSection.jsx`, `client/src/plugins/google-calendar/index.js`.
 
 > Fat backend, thin frontend: OAuth flow, token lifecycle, calendar listing, diffing, status labels — all server-side. The client renders payloads and triggers actions.
 
@@ -111,22 +111,22 @@ Connect GuestFlow to a Google account in one click ("Connecter mon compte Google
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | `googleCalendar.js` | T | Thin routes: keep `GET /status`, `POST /test-connection`; add `GET /oauth/authorize`, `GET /oauth/callback`, `POST /oauth/disconnect`, `GET /calendars`, `PUT /calendar`, `POST /sync-now`; remove `POST /sync-reservations` |
-| `controllers/` | `googleCalendarController.js` | T | OAuth orchestration (authorize/callback/disconnect, Qonto pattern), calendar list & selection, sync-now, reworked status/test-connection |
-| `controllers/` | `reservationsController.js` | T | Fire-and-forget push/delete hooks after create/update/remove |
-| `controllers/` | devis + dashboard controllers (conversion, drift approve, cancellation approve) | T | Same fire-and-forget hooks at the relevant endpoints (after `res.json`) |
-| `models/` | `propertyIcalModel.js` | T | Debounced reconcile trigger inside `syncSourceAndRecord` (covers manual sync, sync-all and the 5-min pass) |
-| `utils/` | `paymentPollRunner.js` | T | Push hook on devis→reservation conversion inside `processPaidLink` (covers webhook + manual refresh + cron poll) |
-| `models/` | `googleCalendarModel.js` | T | `listReservationsForSync()` gains `propertyId` (color) + single-id variant for targeted pushes |
-| `models/` | `settingsModel.js` | T | New encrypted column + accessors: `storeGoogleTokens`, `googleTokens`, `googleConnected`, `storeGoogleCalendarSelection`, `recordGoogleSyncResult`; legacy SA columns removed from `COLUMNS`/`ENCRYPTED_COLUMNS` |
-| `middleware/` | — | — | (none — callback rides the session cookie like the Qonto callback) |
-| `utils/` | `googleOAuthClient.js` | C | OAuth2 client factory: authorize URL, code exchange, revoke, `getAuthedCalendar()` from stored refresh token; env + redirect-URI resolution |
-| `utils/` | `googleCalendarClient.js` | T | Service-account JWT & 3-field config removed; keeps the French Google-error mapping + `testConnection` on the OAuth client |
-| `utils/` | `googleCalendarEvents.js` | T | New event id `gfres<id>`, `colorId`, `status:'confirmed'`; upsert becomes update→404→insert; delete helper |
-| `utils/` | `googleCalendarSync.js` | C | Sync engine: `pushReservation`, `deleteReservationEvent`, `reconcile` (diff + orphan purge + fault isolation), debounced hook entrypoints, last-sync recording |
-| `utils/` | `settingsResponse.js` | T | `googleCalendar` block removed from `GET /api/settings` (feature now self-served by `/api/google-calendar/status`) |
-| `scheduledTasks.js` | `scheduledTasks.js` | T | `runGoogleSyncPass` every 15 min + boot stagger, idiom copied from the payment poll (guard + connected no-op) |
-| `database.js` | `database.js` (+ `schema.sql`) | T | Idempotent new `app_settings` columns; one-shot clear of legacy SA columns |
+| `server/src/routes/` | ~~`server/src/routes/googleCalendar.js`~~ | T | Thin routes: keep `GET /status`, `POST /test-connection`; add `GET /oauth/authorize`, `GET /oauth/callback`, `POST /oauth/disconnect`, `GET /calendars`, `PUT /calendar`, `POST /sync-now`; remove `POST /sync-reservations` |
+| `server/src/controllers/` | `server/src/plugins/google-calendar/controller.js` | T | OAuth orchestration (authorize/callback/disconnect, Qonto pattern), calendar list & selection, sync-now, reworked status/test-connection |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Fire-and-forget push/delete hooks after create/update/remove |
+| `server/src/controllers/` | devis + dashboard controllers (conversion, drift approve, cancellation approve) | T | Same fire-and-forget hooks at the relevant endpoints (after `res.json`) |
+| `server/src/models/` | `server/src/models/propertyIcalModel.js` | T | Debounced reconcile trigger inside `syncSourceAndRecord` (covers manual sync, sync-all and the 5-min pass) |
+| `server/src/utils/` | `server/src/utils/paymentPollRunner.js` | T | Push hook on devis→reservation conversion inside `processPaidLink` (covers webhook + manual refresh + cron poll) |
+| `server/src/models/` | `server/src/plugins/google-calendar/model.js` | T | `listReservationsForSync()` gains `propertyId` (color) + single-id variant for targeted pushes |
+| `server/src/models/` | `server/src/models/settingsModel.js` | T | New encrypted column + accessors: `storeGoogleTokens`, `googleTokens`, `googleConnected`, `storeGoogleCalendarSelection`, `recordGoogleSyncResult`; legacy SA columns removed from `COLUMNS`/`ENCRYPTED_COLUMNS` |
+| `server/src/middleware/` | — | — | (none — callback rides the session cookie like the Qonto callback) |
+| `server/src/utils/` | `server/src/plugins/google-calendar/oauthClient.js` | C | OAuth2 client factory: authorize URL, code exchange, revoke, `getAuthedCalendar()` from stored refresh token; env + redirect-URI resolution |
+| `server/src/utils/` | `server/src/plugins/google-calendar/client.js` | T | Service-account JWT & 3-field config removed; keeps the French Google-error mapping + `testConnection` on the OAuth client |
+| `server/src/utils/` | `server/src/plugins/google-calendar/events.js` | T | New event id `gfres<id>`, `colorId`, `status:'confirmed'`; upsert becomes update→404→insert; delete helper |
+| `server/src/utils/` | `server/src/plugins/google-calendar/sync.js` | C | Sync engine: `pushReservation`, `deleteReservationEvent`, `reconcile` (diff + orphan purge + fault isolation), debounced hook entrypoints, last-sync recording |
+| `server/src/utils/` | `server/src/utils/settingsResponse.js` | T | `googleCalendar` block removed from `GET /api/settings` (feature now self-served by `/api/google-calendar/status`) |
+| `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | `runGoogleSyncPass` every 15 min + boot stagger, idiom copied from the payment poll (guard + connected no-op) |
+| `server/src/database.js` | `server/src/database.js` (+ `server/src/schema.sql`) | T | Idempotent new `app_settings` columns; one-shot clear of legacy SA columns |
 
 **Notes:** no new dependency (`googleapis` already present). Docs updated in the same PR: README §3 rewritten for the OAuth client setup (consent screen **Internal** on Workspace), `specs/settings/settings.md` Google rules replaced by a pointer to this spec, the former `integrations-mvc` spec Google rows marked superseded, CLAUDE.md §8 stale "stored in clear" note fixed.
 
@@ -134,9 +134,9 @@ Connect GuestFlow to a Google account in one click ("Connecter mon compte Google
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `SettingsPage.js` | T | Google section removed from the global settings draft/dirty-diff/save; section becomes self-contained |
-| `components/` | `SettingsGoogleCalendarSection.js` | T | Full rework: connect/connected states, calendar picker, sync-now, disconnect, `?google=` toasts (mirrors `PaymentsSettingsPage` Qonto card) |
-| `api.js` | `api.js` | T | New endpoints (status, calendars, calendar, disconnect, sync-now); `syncGoogleCalendarReservations` removed |
+| `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | T | Google section removed from the global settings draft/dirty-diff/save; section becomes self-contained |
+| `client/src/components/` | `client/src/plugins/google-calendar/SettingsGoogleCalendarSection.jsx` | T | Full rework: connect/connected states, calendar picker, sync-now, disconnect, `?google=` toasts (mirrors `PaymentsSettingsPage` Qonto card) |
+| `client/src/api.js` | `client/src/api.js` | T | New endpoints (status, calendars, calendar, disconnect, sync-now); `syncGoogleCalendarReservations` removed |
 
 **Component reuse declaration:**
 
