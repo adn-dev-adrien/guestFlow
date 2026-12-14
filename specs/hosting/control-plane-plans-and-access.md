@@ -743,62 +743,62 @@ Operators are created with `npm run create-operator -- --email … --name …` (
 
 | Layer | File | Responsibility |
 |---|---|---|
-| database | `database.js` | Tables of §5, idempotent; seeds the catalogue decided on 2026-09-29 (rule 3). |
-| models | `catalogueModel.js` | Plans, prices, quotas, the lowest plan of each plugin, add-ons, versions (rules 1–6). |
-| models | `customersModel.js` | Customers, their subscription, add-ons and grandfathered plugins. |
-| models | `invoicesModel.js` | Invoices: `manual` (a payment recorded by the operator) and, from C2b, `qonto` with their number, pages, link and payment state. |
-| models | `emailsModel.js` (C2b) | The templates and their mode, and every customer email with its status (`reminders`, rules 17, 33). |
-| models | `auditModel.js` | The journal (catalogue changes, state transitions, overrides, deprovisioning) and the overrides with their reason. |
-| models | `provisioningModel.js` | The creation and deprovisioning steps, and the export links. |
-| models | `operatorsModel.js`, `metaModel.js` | Operator accounts and their second factor (rule 31); the last daily run. |
-| models | `directoryModel.js` (C3) | HMAC email → customer pairs, replaced per customer (rule 26); the reserved old slugs (rule 22). |
-| controllers | `catalogueController.js` | The matrix, one click at a time with the nesting refusal (rule 2), the impact (rule 5), the save with its version and the grandfathering (rules 5–6). |
-| controllers | `customersController.js` | Onboarding and its steps (rule 7), the fleet (rule 8), payment and overrides (rules 15, 19), plan change, the licence (rule 9), deprovisioning and erasure (rule 20). C3: slug rename with its checklist (rule 22). |
-| controllers | `alertsController.js` | The home page alerts (rule 18). |
-| controllers | `authController.js` | Password, then TOTP, email or backup code; the lockout; the method change (rule 31). |
-| controllers | `loginController.js` (C3) | The lookup: an email → one space, several, or none; the remembered space; the instance login URL with its hint (rules 24, 25); `readDirectory`, each instance's active accounts into the directory (rule 26). |
-| utils | `directory.js` (C3) | The normalised email and its HMAC under the console's key (rule 26). `instances.readActiveEmails` reads the accounts, read-only. |
-| utils | `loginPage.js` (C3) | The HTML of `app.<domain>`: the form, the list, the neutral answer, the remembered space, the 429; every value escaped (rules 24, 27). |
-| routes | `public.js` (C3) | Mounted for the host `app.<domain>` only: `GET /`, `POST /lookup` (rate-limited), `POST /go`, `POST /forget` (rules 24, 27). |
-| middleware | `requireOperator.js` | Every console route but the login needs the second factor; 12 h / 30 min idle session. |
-| utils | `lifecycle.js` | Pure state machine on Paris days: `(endsAt, trialEndsAt, billing, forceActiveUntil, archivedAt, today) → state`; the renewal (rules 14, 15, 19). |
-| utils | `licenceIssuer.js` | Builds the rule 9 payload, signs it with GuestFlow's own `signLicence`, writes it atomically to the instance. |
-| utils | `instances.js` | Where an instance lives; reads its `plugins` table read-only. |
-| utils | `firstAdmin.js` | Runs the instance's `server/scripts/create-first-admin.js` against its database (rule 7). |
-| utils | `exporter.js`, `eraser.js` | The deprovisioning export; the erasure that only ever removes `<root>/<slug>` (rule 20). |
-| utils | `totp.js`, `secrets.js`, `mailer.js`, `slug.js`, `days.js`, `clock.js`, `gf.js` | RFC 6238; AES-256-GCM for the TOTP seeds; SMTP; rule 21; Paris days; `CP_NOW`; the GuestFlow modules shared by path. |
-| models | `qontoSettingsModel.js` (C2b) | The settings interface GuestFlow's Qonto module expects (`qontoCredentials`, `qontoTokens`, `recordQontoHealth`…), on the console's own table, secrets encrypted (rule 32). |
-| utils | `qontoBilling.js` (C2b) | The renewal in Qonto terms: the client, the invoice and its lines, the attached link, their payment state, cancel and deactivate — every call through GuestFlow's `withQonto`. |
-| utils | `templates.js` (C2b) | Placeholder rendering and validation (rule 33). |
-| controllers | `billingController.js` (C2b) | The invoice of a period, the emails due that day, the approval queue, « Relancer maintenant », payment detection (rules 17, 33, 34). |
-| controllers | `templatesController.js` (C2b) | The email templates, their mode and their preview (rule 33). |
-| routes | `payments.js` (C2b) | GuestFlow's `/api/payments/qonto/*` and `/api/payments/settings`, built by the shared `createQontoSettingsController` over the console's settings; the webhook is public, the rest behind `requireOperator` (rule 32). |
-| tasks | `scheduler.js` | Daily at 04:00 Paris time, catching up a missed day: states, licence re-issue, the 90-day erasure, then (C2b) invoices, emails and the operator's email. Every 15 minutes (C2b): payment detection. Every minute (C3): the directory read. |
-| routes | `auth.js`, `console.js`, `exports.js` | Thin. `/api/auth/*` (rate-limited), `/api/*` behind `requireOperator`, `/exports/:token` public (the token is the credential). |
-| — | `app.js`, `context.js`, `index.js` | The Express app, the wiring with every external injected (tests use an in-memory database), the entry point. |
+| database | `server/src/database.js` | Tables of §5, idempotent; seeds the catalogue decided on 2026-09-29 (rule 3). |
+| models | `control-plane/server/src/models/catalogueModel.js` | Plans, prices, quotas, the lowest plan of each plugin, add-ons, versions (rules 1–6). |
+| models | `control-plane/server/src/models/customersModel.js` | Customers, their subscription, add-ons and grandfathered plugins. |
+| models | `control-plane/server/src/models/invoicesModel.js` | Invoices: `manual` (a payment recorded by the operator) and, from C2b, `qonto` with their number, pages, link and payment state. |
+| models | `control-plane/server/src/models/emailsModel.js` (C2b) | The templates and their mode, and every customer email with its status (`reminders`, rules 17, 33). |
+| models | `control-plane/server/src/models/auditModel.js` | The journal (catalogue changes, state transitions, overrides, deprovisioning) and the overrides with their reason. |
+| models | `control-plane/server/src/models/provisioningModel.js` | The creation and deprovisioning steps, and the export links. |
+| models | `control-plane/server/src/models/operatorsModel.js`, `control-plane/server/src/models/metaModel.js` | Operator accounts and their second factor (rule 31); the last daily run. |
+| models | `control-plane/server/src/models/directoryModel.js` (C3) | HMAC email → customer pairs, replaced per customer (rule 26); the reserved old slugs (rule 22). |
+| controllers | `control-plane/server/src/controllers/catalogueController.js` | The matrix, one click at a time with the nesting refusal (rule 2), the impact (rule 5), the save with its version and the grandfathering (rules 5–6). |
+| controllers | `control-plane/server/src/controllers/customersController.js` | Onboarding and its steps (rule 7), the fleet (rule 8), payment and overrides (rules 15, 19), plan change, the licence (rule 9), deprovisioning and erasure (rule 20). C3: slug rename with its checklist (rule 22). |
+| controllers | `control-plane/server/src/controllers/alertsController.js` | The home page alerts (rule 18). |
+| controllers | `server/src/controllers/authController.js` | Password, then TOTP, email or backup code; the lockout; the method change (rule 31). |
+| controllers | `control-plane/server/src/controllers/loginController.js` (C3) | The lookup: an email → one space, several, or none; the remembered space; the instance login URL with its hint (rules 24, 25); `readDirectory`, each instance's active accounts into the directory (rule 26). |
+| utils | `control-plane/server/src/utils/directory.js` (C3) | The normalised email and its HMAC under the console's key (rule 26). `instances.readActiveEmails` reads the accounts, read-only. |
+| utils | `control-plane/server/src/utils/loginPage.js` (C3) | The HTML of `app.<domain>`: the form, the list, the neutral answer, the remembered space, the 429; every value escaped (rules 24, 27). |
+| routes | `control-plane/server/src/routes/public.js` (C3) | Mounted for the host `app.<domain>` only: `GET /`, `POST /lookup` (rate-limited), `POST /go`, `POST /forget` (rules 24, 27). |
+| middleware | `control-plane/server/src/middleware/requireOperator.js` | Every console route but the login needs the second factor; 12 h / 30 min idle session. |
+| utils | `control-plane/server/src/utils/lifecycle.js` | Pure state machine on Paris days: `(endsAt, trialEndsAt, billing, forceActiveUntil, archivedAt, today) → state`; the renewal (rules 14, 15, 19). |
+| utils | `control-plane/server/src/utils/licenceIssuer.js` | Builds the rule 9 payload, signs it with GuestFlow's own `signLicence`, writes it atomically to the instance. |
+| utils | `control-plane/server/src/utils/instances.js` | Where an instance lives; reads its `plugins` table read-only. |
+| utils | `server/src/utils/firstAdmin.js` | Runs the instance's `server/scripts/create-first-admin.js` against its database (rule 7). |
+| utils | `control-plane/server/src/utils/exporter.js`, `control-plane/server/src/utils/eraser.js` | The deprovisioning export; the erasure that only ever removes `<root>/<slug>` (rule 20). |
+| utils | `server/src/utils/totp.js`, `control-plane/server/src/utils/secrets.js`, `control-plane/server/src/utils/mailer.js`, `control-plane/server/src/utils/slug.js`, `control-plane/server/src/utils/days.js`, `control-plane/server/src/utils/clock.js`, `control-plane/server/src/utils/gf.js` | RFC 6238; AES-256-GCM for the TOTP seeds; SMTP; rule 21; Paris days; `CP_NOW`; the GuestFlow modules shared by path. |
+| models | `control-plane/server/src/models/qontoSettingsModel.js` (C2b) | The settings interface GuestFlow's Qonto module expects (`qontoCredentials`, `qontoTokens`, `recordQontoHealth`…), on the console's own table, secrets encrypted (rule 32). |
+| utils | `control-plane/server/src/utils/qontoBilling.js` (C2b) | The renewal in Qonto terms: the client, the invoice and its lines, the attached link, their payment state, cancel and deactivate — every call through GuestFlow's `withQonto`. |
+| utils | `control-plane/server/src/utils/templates.js` (C2b) | Placeholder rendering and validation (rule 33). |
+| controllers | `control-plane/server/src/controllers/billingController.js` (C2b) | The invoice of a period, the emails due that day, the approval queue, « Relancer maintenant », payment detection (rules 17, 33, 34). |
+| controllers | `control-plane/server/src/controllers/templatesController.js` (C2b) | The email templates, their mode and their preview (rule 33). |
+| routes | `server/src/routes/payments.js` (C2b) | GuestFlow's `/api/payments/qonto/*` and `/api/payments/settings`, built by the shared `createQontoSettingsController` over the console's settings; the webhook is public, the rest behind `requireOperator` (rule 32). |
+| tasks | `control-plane/server/src/tasks/scheduler.js` | Daily at 04:00 Paris time, catching up a missed day: states, licence re-issue, the 90-day erasure, then (C2b) invoices, emails and the operator's email. Every 15 minutes (C2b): payment detection. Every minute (C3): the directory read. |
+| routes | `server/src/routes/auth.js`, `control-plane/server/src/routes/console.js`, `control-plane/server/src/routes/exports.js` | Thin. `/api/auth/*` (rate-limited), `/api/*` behind `requireOperator`, `/exports/:token` public (the token is the credential). |
+| — | `control-plane/server/src/app.js`, `control-plane/server/src/context.js`, `server/src/index.js` | The Express app, the wiring with every external injected (tests use an in-memory database), the entry point. |
 | scripts | `control-plane/server/scripts/create-operator.js` | Creates an operator; there is no sign-up page (rule 31). |
 
 **GuestFlow instance (`server/src/`) — touched:**
 
 | Layer | File | Responsibility |
 |---|---|---|
-| utils | `licence.js` (new, C1) | Reads and verifies `<dataDir>/licence.jws`, caches it for one minute, falls back to read-only; `allowsPlugin`, `quota`, `planFor`, `banner` (rules 9–10, 29–30). |
-| utils | `planQuota.js` (new, C1) | The `QUOTA_REACHED` refusal; counts only when the plan has a limit (rule 13). |
-| plugins/sdk | `registry.js` (C1) | `isLive` also asks the licence, so routes, public mounts, jobs and `requirePlugin` all drop a plugin outside the plan (rule 12). |
-| middleware | `enforceSubscription.js` (new, C1) | `enforceSubscription()`: read-only → 402 on writes except the allow-list of rule 14, mounted on `/api` after the role guard. `closedWhenReadOnly()`: the website booking 503. |
-| controllers | `pluginsController.js` (C1) | 402 `PLAN_REQUIRED` on install and activate; `outOfPlan`, `planChip`, `planHint` in the list payload (rules 11–12). |
-| controllers | `authController.js` (C1) | `enabledPlugins` leaves out the plugins outside the licence (rule 12). |
-| controllers | `neatController.js` (C1; now `plugins/neat/controller.js`) | Its job asks `isLive`, like every other plugin gate. |
-| controllers, models | `propertiesController.js` + `propertiesModel.count()`, `usersController.js` + `usersModel.countActive()` (C1) | 402 `QUOTA_REACHED` (rule 13), for users before the welcome email. |
-| routes | `public/bookingRequests.js` (C1) | Booking endpoint closed in `read_only` (rule 14). |
-| routes | `subscription.js` (new, C1) | `GET /api/subscription` gives the banner payload; admin-only through the role guard. |
+| utils | `server/src/utils/licence.js` (new, C1) | Reads and verifies `<dataDir>/licence.jws`, caches it for one minute, falls back to read-only; `allowsPlugin`, `quota`, `planFor`, `banner` (rules 9–10, 29–30). |
+| utils | `server/src/utils/planQuota.js` (new, C1) | The `QUOTA_REACHED` refusal; counts only when the plan has a limit (rule 13). |
+| plugins/sdk | `server/src/plugins/sdk/registry.js` (C1) | `isLive` also asks the licence, so routes, public mounts, jobs and `requirePlugin` all drop a plugin outside the plan (rule 12). |
+| middleware | `server/src/middleware/enforceSubscription.js` (new, C1) | `enforceSubscription()`: read-only → 402 on writes except the allow-list of rule 14, mounted on `/api` after the role guard. `closedWhenReadOnly()`: the website booking 503. |
+| controllers | `server/src/controllers/pluginsController.js` (C1) | 402 `PLAN_REQUIRED` on install and activate; `outOfPlan`, `planChip`, `planHint` in the list payload (rules 11–12). |
+| controllers | `server/src/controllers/authController.js` (C1) | `enabledPlugins` leaves out the plugins outside the licence (rule 12). |
+| controllers | `server/src/plugins/neat/controller.js` (C1; now `server/src/plugins/neat/controller.js`) | Its job asks `isLive`, like every other plugin gate. |
+| controllers, models | `server/src/controllers/propertiesController.js` + `propertiesModel.count()`, `server/src/controllers/usersController.js` + `usersModel.countActive()` (C1) | 402 `QUOTA_REACHED` (rule 13), for users before the welcome email. |
+| routes | ~~`server/src/routes/public/bookingRequests.js`~~ (C1) | Booking endpoint closed in `read_only` (rule 14). |
+| routes | `server/src/routes/subscription.js` (new, C1) | `GET /api/subscription` gives the banner payload; admin-only through the role guard. |
 | index.js | | Session cookie stays host-only; a test pins it (rule 23). |
-| controllers | `qontoSettingsController.js` (new, C2b) | `createQontoSettingsController({ settings, env, scopes, … })`: the Qonto settings handlers moved out of `paymentsController.js` unchanged, so the console mounts the same ones over its own settings (rule 32). |
-| controllers | `paymentsController.js`, `qontoWebhookController.js` (C2b) | Use the factory above and the shared signature check; behaviour unchanged. |
-| utils | `qontoClient.js` (C2b) | Gains the invoicing calls: client, client invoice, invoice payment link, cancel, link deactivation; `getAuthorizeUrl` already takes the scopes. |
-| utils | `qontoWebhookSignature.js` (new, C2b) | `verifySignature` and `extractPaymentLinkId`, out of the webhook controller. |
-| utils | `qontoService.js`, `qontoWebhookRegistrar.js` (C2b) | Load GuestFlow's settings model only when no `settings` is passed, so the console can require them without opening an instance database. |
-| utils, scripts | `firstAdmin.js` + `server/scripts/create-first-admin.js` (new, C2a) | The first administrator of a hosted instance, created through the instance's own `usersModel`; prints the temporary password for the console's invitation; removes the unused bootstrap account (rule 7). |
+| controllers | `server/src/utils/qonto/qontoSettingsController.js` (new, C2b) | `createQontoSettingsController({ settings, env, scopes, … })`: the Qonto settings handlers moved out of `paymentsController.js` unchanged, so the console mounts the same ones over its own settings (rule 32). |
+| controllers | `server/src/controllers/paymentsController.js`, ~~`server/src/controllers/qontoWebhookController.js`~~ (C2b) | Use the factory above and the shared signature check; behaviour unchanged. |
+| utils | `server/src/utils/qonto/qontoClient.js` (C2b) | Gains the invoicing calls: client, client invoice, invoice payment link, cancel, link deactivation; `getAuthorizeUrl` already takes the scopes. |
+| utils | `server/src/utils/qonto/qontoWebhookSignature.js` (new, C2b) | `verifySignature` and `extractPaymentLinkId`, out of the webhook controller. |
+| utils | `server/src/utils/qonto/qontoService.js`, `server/src/utils/qonto/qontoWebhookRegistrar.js` (C2b) | Load GuestFlow's settings model only when no `settings` is passed, so the console can require them without opening an instance database. |
+| utils, scripts | `server/src/utils/firstAdmin.js` + `server/scripts/create-first-admin.js` (new, C2a) | The first administrator of a hosted instance, created through the instance's own `usersModel`; prints the temporary password for the console's invitation; removes the unused bootstrap account (rule 7). |
 
 ### 4.2 Client side
 
@@ -810,24 +810,24 @@ React, MUI and the router from its own `node_modules` so both trees share one co
 
 | Layer | File | Responsibility |
 |---|---|---|
-| pages | `LoginPage.jsx` | Password, then the second factor or a backup code (rule 31). |
-| pages | `ProfilePage.jsx` | The second-factor method, its QR code, the backup codes shown once (rule 31). |
-| pages | `FleetPage.jsx` | Rules 8 and 18: alerts, counters as filters, a table on `sm+`, cards on `xs`. |
-| pages | `NewCustomerPage.jsx` | Rule 7 form, checked by the server as it is typed. |
-| pages | `CustomerPage.jsx` | Subscription, creation and deprovisioning steps, invoices, history, and the actions of rules 15, 19, 20. |
-| pages | `CataloguePage.jsx` | The matrix, prices, quotas, add-ons, the impact before saving and the versions (rules 1–6). |
-| pages | `EmailTemplatesPage.jsx` (C2b) | The five templates, their mode and the server's preview (rule 33). |
-| components | `EmailQueue.jsx` (C2b) | Specific: the emails awaiting approval, with their preview, « Envoyer » and « Ignorer »; on the home page and the customer page. |
-| components | `PlanMatrix.jsx` | Specific: the matrix, one card per plan on `xs`. |
-| components | `ProvisioningSteps.jsx` | Specific: steps green, red, to do or skipped, with their one action. |
-| components | `ConsoleNav.jsx` | Specific: the top menu, with « Plus » on a phone (rule 36). |
-| components | `LifecycleChip.jsx` | Generic: a subscription state as a `StatusBadge`. |
-| components | `KeyValues.jsx` | Generic: a « label : value » list, stacked on `xs`. |
+| pages | `client/src/pages/LoginPage.jsx` | Password, then the second factor or a backup code (rule 31). |
+| pages | `control-plane/client/src/pages/ProfilePage.jsx` | The second-factor method, its QR code, the backup codes shown once (rule 31). |
+| pages | `control-plane/client/src/pages/FleetPage.jsx` | Rules 8 and 18: alerts, counters as filters, a table on `sm+`, cards on `xs`. |
+| pages | `control-plane/client/src/pages/NewCustomerPage.jsx` | Rule 7 form, checked by the server as it is typed. |
+| pages | `control-plane/client/src/pages/CustomerPage.jsx` | Subscription, creation and deprovisioning steps, invoices, history, and the actions of rules 15, 19, 20. |
+| pages | `control-plane/client/src/pages/CataloguePage.jsx` | The matrix, prices, quotas, add-ons, the impact before saving and the versions (rules 1–6). |
+| pages | `client/src/pages/EmailTemplatesPage.jsx` (C2b) | The five templates, their mode and the server's preview (rule 33). |
+| components | `control-plane/client/src/components/EmailQueue.jsx` (C2b) | Specific: the emails awaiting approval, with their preview, « Envoyer » and « Ignorer »; on the home page and the customer page. |
+| components | `control-plane/client/src/components/PlanMatrix.jsx` | Specific: the matrix, one card per plan on `xs`. |
+| components | `control-plane/client/src/components/ProvisioningSteps.jsx` | Specific: steps green, red, to do or skipped, with their one action. |
+| components | `control-plane/client/src/components/ConsoleNav.jsx` | Specific: the top menu, with « Plus » on a phone (rule 36). |
+| components | `control-plane/client/src/components/LifecycleChip.jsx` | Generic: a subscription state as a `StatusBadge`. |
+| components | `control-plane/client/src/components/KeyValues.jsx` | Generic: a « label : value » list, stacked on `xs`. |
 
 The console also mounts GuestFlow's `PaymentsSettingsPage` at `/parametres/paiements` (rule 32);
-its `api.js` calls land on the console's identical `/api/payments/*` routes.
+its `client/src/api.js` calls land on the console's identical `/api/payments/*` routes.
 
-**Login page (`app.<domain>`) — C3:** rendered by the server (`utils/loginPage.js`), no client
+**Login page (`app.<domain>`) — C3:** rendered by the server (`control-plane/server/src/utils/loginPage.js`), no client
 code. The customer page gains « Changer l'adresse », a `FormDialog` with the new slug checked as
 it is typed and the rule 22 checklist, and « Anciennes adresses » in its subscription card
 (`formerAddresses` in the customer payload).
@@ -836,10 +836,10 @@ it is typed and the rule 22 checklist, and « Anciennes adresses » in its subsc
 
 | Layer | File | Responsibility |
 |---|---|---|
-| components | `SubscriptionBanner.jsx` (new, generic, C1) | The `trial`, `due`, `grace` and read-only banners, admins only, mounted in `App.jsx` next to `EmailVerifyBanner`; for every role, the toast of a write refused for the subscription. |
-| pages | `LoginPage.jsx` (C1) | Reads `login_hint`, fills the email, focuses the password. |
-| components | `PluginCard.jsx` (C1) | Plan chip and disabled Install with `planHint`; « Désactivé — hors forfait » (rules 11–12). |
-| api | `api.js` (C1) | `getSubscription()`; fires `guestflow:read-only` on a 402 SUBSCRIPTION_READ_ONLY. The 402 bodies carry a French `message`, which the existing error path shows: no code-to-text mapping is added. |
+| components | `client/src/components/SubscriptionBanner.jsx` (new, generic, C1) | The `trial`, `due`, `grace` and read-only banners, admins only, mounted in `client/src/App.jsx` next to `EmailVerifyBanner`; for every role, the toast of a write refused for the subscription. |
+| pages | `client/src/pages/LoginPage.jsx` (C1) | Reads `login_hint`, fills the email, focuses the password. |
+| components | `client/src/components/PluginCard.jsx` (C1) | Plan chip and disabled Install with `planHint`; « Désactivé — hors forfait » (rules 11–12). |
+| api | `client/src/api.js` (C1) | `getSubscription()`; fires `guestflow:read-only` on a 402 SUBSCRIPTION_READ_ONLY. The 402 bodies carry a French `message`, which the existing error path shows: no code-to-text mapping is added. |
 
 ### 4.3 API contract
 
