@@ -8,6 +8,8 @@
  * check reads the stay AND the devis converted into it.
  */
 
+const deletionGuardModel = require('../models/deletionGuardModel');
+
 const MONEY_MESSAGE = 'Un paiement est enregistré sur ce séjour : l’annuler plutôt que le supprimer.';
 const CLIENT_MONEY_MESSAGE = 'Un paiement est enregistré sur une réservation de ce client : l’annuler plutôt que la supprimer.';
 const PROPERTY_MONEY_MESSAGE = 'Un paiement est enregistré sur une réservation de ce logement : l’annuler plutôt que la supprimer.';
@@ -42,8 +44,7 @@ function withConvertedDevis(database, ids) {
   if (base.length === 0) return [];
   let devis = [];
   try {
-    devis = database.prepare(`SELECT id FROM reservations WHERE kind = 'devis' AND convertedReservationId IN (${placeholders(base)})`)
-      .all(...base).map((r) => r.id);
+    devis = deletionGuardModel.listReservationsByKindAndConvertedReservationId(database, placeholders(base), ...base).map((r) => r.id);
   } catch { devis = []; }
   return [...new Set([...base, ...devis])];
 }
@@ -53,20 +54,18 @@ function carriesMoney(database, ids) {
   const all = withConvertedDevis(database, ids);
   if (all.length === 0) return false;
   const marks = placeholders(all);
-  const exists = (sql) => {
-    try { return Boolean(database.prepare(sql).get(...all)); } catch { return false; }
+  const exists = (query) => {
+    try { return Boolean(query(database, marks, all)); } catch { return false; }
   };
-  return exists(`SELECT 1 FROM reservations WHERE id IN (${marks})
-                  AND (depositPaid = 1 OR balancePaid = 1 OR complementPaid = 1 OR endOfStayComplementPaid = 1)`)
-    || exists(`SELECT 1 FROM payment_links WHERE reservationId IN (${marks}) AND (status = 'paid' OR paidAt IS NOT NULL)`)
-    || exists(`SELECT 1 FROM reservation_installments WHERE reservationId IN (${marks}) AND paid = 1`)
-    || exists(`SELECT 1 FROM reservation_refunds WHERE reservationId IN (${marks})`)
-    || exists(`SELECT 1 FROM reservation_platform_penalties WHERE reservationId IN (${marks})`)
-    || exists(`SELECT 1 FROM cancellation_compensations WHERE reservationId IN (${marks})`)
+  return exists(deletionGuardModel.findReservationsPaidFlag)
+    || exists(deletionGuardModel.findPaymentLinksPaid)
+    || exists(deletionGuardModel.findPaidInstallments)
+    || exists(deletionGuardModel.findRefunds)
+    || exists(deletionGuardModel.findPlatformPenalties)
+    || exists(deletionGuardModel.findCancellationCompensations)
     // R36-DB-M2 — a settled mid-stay note is money of the journal even when no paid flag is ticked (a platform stay
     // whose payout comes later): the note's sale would leave an exported month.
-    || exists(`SELECT 1 FROM reservations WHERE id IN (${marks})
-                  AND midStaySettledNotes IS NOT NULL AND trim(midStaySettledNotes) NOT IN ('', '[]')`);
+    || exists(deletionGuardModel.findReservationsSettledNotes);
 }
 
 /** R36-DB-L1 — the refusal when one of the rows `ids` holds a caution not returned yet, or null. */
@@ -74,14 +73,13 @@ function cautionBlocker(database, ids, owner = 'reservation') {
   const all = withConvertedDevis(database, ids);
   if (all.length === 0) return null;
   try {
-    const held = database.prepare(`SELECT 1 FROM reservations WHERE id IN (${placeholders(all)})
-      AND COALESCE(cautionReceived, 0) = 1 AND COALESCE(cautionReturned, 0) = 0 LIMIT 1`).get(...all);
+    const held = deletionGuardModel.findReservationsById(database, placeholders(all), ...all);
     return held ? CAUTION_MESSAGES[owner] : null;
   } catch { return null; }
 }
 
-const hasTable = (database, name) => Boolean(database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
-const hasColumn = (database, table, name) => database.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === name);
+const hasTable = (database, name) => Boolean(deletionGuardModel.findSqliteMasterExistsByTypeAndName(database, name));
+const hasColumn = (database, table, name) => deletionGuardModel.pragmaTableInfo(database, table).some((c) => c.name === name);
 
 /**
  * R36-DB-M1 — the SQL condition « no resource booking names this client » on the clients row `alias`, empty when
@@ -103,9 +101,9 @@ const PASSAGE_CLIENT_MESSAGE = 'Le client « Passage » porte les ventes sans no
 /** End review R1-3 — the refusal when the client is the shared « Passage » client or owns a sale outside a stay, or null. */
 function standaloneSaleBlocker(database, clientId) {
   if (hasColumn(database, 'clients', 'isPassage')
-    && database.prepare('SELECT 1 FROM clients WHERE id = ? AND COALESCE(isPassage, 0) = 1').get(Number(clientId))) return PASSAGE_CLIENT_MESSAGE;
+    && deletionGuardModel.findClientsById(database, Number(clientId))) return PASSAGE_CLIENT_MESSAGE;
   if (hasTable(database, 'standalone_sales')
-    && database.prepare('SELECT 1 FROM standalone_sales WHERE clientId = ? LIMIT 1').get(Number(clientId))) return SALE_CLIENT_MESSAGE;
+    && deletionGuardModel.findStandaloneSalesByClientId(database, Number(clientId))) return SALE_CLIENT_MESSAGE;
   return null;
 }
 
@@ -117,7 +115,7 @@ const OUTSIDE_SESSION_CLIENT_MESSAGE = 'Ce client a une séance hors séjour : c
  */
 function outsideSessionClientBlocker(database, clientId) {
   if (!hasTable(database, 'resource_bookings') || !hasColumn(database, 'resource_bookings', 'reservationId')) return null;
-  return database.prepare('SELECT 1 FROM resource_bookings WHERE clientId = ? AND reservationId IS NULL LIMIT 1').get(Number(clientId)) ? OUTSIDE_SESSION_CLIENT_MESSAGE : null;
+  return deletionGuardModel.findResourceBookingsByClientIdAndReservationId(database, Number(clientId)) ? OUTSIDE_SESSION_CLIENT_MESSAGE : null;
 }
 
 /**
@@ -126,9 +124,9 @@ function outsideSessionClientBlocker(database, clientId) {
  */
 function bookingMoneyBlocker(database, column, id) {
   if (!Object.prototype.hasOwnProperty.call(BOOKING_MONEY_MESSAGES, column)) throw new Error('unsupported booking column');
-  const table = database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'resource_bookings'").get();
+  const table = deletionGuardModel.findSqliteMasterExistsByTypeAndName2(database);
   if (!table) return null;
-  const columns = new Set(database.prepare('PRAGMA table_info(resource_bookings)').all().map((c) => c.name));
+  const columns = new Set(deletionGuardModel.pragmaTableInfo2(database).map((c) => c.name));
   if (!columns.has('paid')) return null;
   const invoiced = columns.has('qontoInvoiceId') && columns.has('invoiceCancelledAt')
     ? ' OR (qontoInvoiceId IS NOT NULL AND invoiceCancelledAt IS NULL)'
@@ -140,7 +138,7 @@ function bookingMoneyBlocker(database, column, id) {
         OR EXISTS (SELECT 1 FROM standalone_sale_payments p WHERE p.saleId = s.id AND p.receivedCents > 0)
         OR EXISTS (SELECT 1 FROM standalone_sale_obligations o WHERE o.saleId = s.id AND o.status = 'open'))))`
     : '';
-  const held = database.prepare(`SELECT 1 FROM resource_bookings WHERE ${column} = ? AND (paid = 1${invoiced}${onDocument}) LIMIT 1`).get(Number(id));
+  const held = deletionGuardModel.findResourceBookingsByColumnAndPaid(database, column, invoiced, onDocument, Number(id));
   return held ? BOOKING_MONEY_MESSAGES[column] : null;
 }
 
@@ -154,20 +152,19 @@ function historyBlocker(database, ids, owner) {
   const all = withConvertedDevis(database, ids);
   if (all.length === 0) return null;
   const marks = placeholders(all);
-  const exists = (sql) => {
-    try { return Boolean(database.prepare(sql).get(...all)); } catch { return false; }
+  const exists = (query) => {
+    try { return Boolean(query(database, marks, all)); } catch { return false; }
   };
-  if (exists(`SELECT 1 FROM reservations WHERE id IN (${marks}) AND kind = 'cancelled'`)) return HISTORY_MESSAGES[owner].cancelled;
-  if (exists(`SELECT 1 FROM reservations WHERE id IN (${marks}) AND kind = 'superseded'`)) return HISTORY_MESSAGES[owner].superseded;
-  if (exists(`SELECT 1 FROM reservations r WHERE r.id IN (${marks}) AND r.kind = 'devis' AND r.convertedReservationId IS NOT NULL
-                AND EXISTS (SELECT 1 FROM terms_acceptances a WHERE a.reservationId = r.id)`)) return HISTORY_MESSAGES[owner].cgv;
+  if (exists(deletionGuardModel.findCancelledReservations)) return HISTORY_MESSAGES[owner].cancelled;
+  if (exists(deletionGuardModel.findSupersededReservations)) return HISTORY_MESSAGES[owner].superseded;
+  if (exists(deletionGuardModel.findConvertedDevisWithTermsAcceptance)) return HISTORY_MESSAGES[owner].cgv;
   return null;
 }
 
 /** Every reservations row (stay, devis, cancelled…) of a client or of a property. */
 function idsOfOwner(database, column, ownerId) {
   if (!['clientId', 'propertyId'].includes(column)) throw new Error('unsupported owner column');
-  return database.prepare(`SELECT id FROM reservations WHERE ${column} = ?`).all(Number(ownerId)).map((r) => r.id);
+  return deletionGuardModel.listReservationsByColumn(database, column, Number(ownerId)).map((r) => r.id);
 }
 
 module.exports = {
