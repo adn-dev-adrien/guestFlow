@@ -867,7 +867,6 @@ function createReconciliationController({ db, settings, transactions, model, wri
    */
   function devisPass() {
     const events = quoteTransfers.events(db);
-    if (quoteTransfers.candidatesOf(db).length === 0) { if (events.listTransfers().length > 0) settleTransfers(compute(), events); return; }
     const first = compute();
     const windowStart = addDays(first.startDate, -CREDIT_WINDOW_DAYS);
     const cfg = matcherSettings();
@@ -908,6 +907,9 @@ function createReconciliationController({ db, settings, transactions, model, wri
       const tx = data.txById.get(row.creditId);
       const gone = !tx || (data.allocatedOf.get(tx.id) || 0) > 0 || model.outsideIds().has(tx.id);
       const devis = db.prepare("SELECT kind, convertedReservationId FROM reservations WHERE id = ?").get(row.devisId);
+      // A row of a paid link (`link:<id>`, no bank credit) leaves only when its devis is converted; one of a deleted devis (no row to look at), when its credit is reconciled.
+      if (String(row.creditId).startsWith('link:')) { if (devis && devis.convertedReservationId) events.resolveTransfer(row.creditId, row.devisId); return; }
+      if (row.reason === 'deleted') { if (gone) events.resolveTransfersOfCredit(row.creditId); return; }
       if (gone) events.resolveTransfersOfCredit(row.creditId);
       else if (!devis || devis.kind !== 'devis' || devis.convertedReservationId) events.resolveTransfer(row.creditId, row.devisId);
     });

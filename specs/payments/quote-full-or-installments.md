@@ -126,22 +126,34 @@ needed, chases each remaining installment by itself.
       stored amounts (like the paid « full » link), both marked paid;
     - acompte → convert, create the three-installment plan of rule 6 (dates and amounts **as printed**),
       record installment 1 paid. The printed offer (`quoteOfferSnapshot`) is recorded when the devis is
-      **sent** (the site-quote mail, the status set to « sent »); a PDF download only records a first
+      **sent**: the status set to « sent », or a quote mail the SMTP **accepted** (never before: a failed send
+      leaves the offer the guest holds untouched); a PDF download only records a first
       snapshot when none exists, never rewrites the one the guest holds. When the printed Acompte date is
       before the conversion day, the amounts stay as printed and the dates are drawn again from the
-      conversion day with the same rule (anchor today, A + round(T/3), A + round(2T/3)), so no
-      installment is born overdue.
+      conversion day with the same rule (anchor today, A + round(k·T/N)), so no
+      installment is born overdue and none shares a day with another (`direct-installments` rule 3: N
+      installments need N days before the arrival). Three days or more: three installments; two days: two
+      (the last takes the amounts of the dropped ones); closer than that, no plan can be built and the devis
+      answers `no-offer` (rule 19's home row).
     The credit is reconciled on that row (`auto = 1`). **« Défaire »** takes the credit link and the paid mark
     back (installment 1 or the solde returns to unpaid, the line is discarded so it is never confirmed again);
     the reservation and its plan stay — a conversion is a real stay, the operator cancels or deletes it from its
     fiche if the credit was a mistake. The home row « Devis confirmés » stays its 7 days.
 17. A paid Qonto link on a devis does the same: the « Payer la totalité » link → full; the « Payer
     l'acompte » link (`payment_links.type = 'installment-deposit'`) → convert + plan + installment 1 paid.
+    That link charges installment 1 of the offer as it stands: a re-price of the devis (or an offer that no
+    longer exists) **retires** the open link like the others (`amount-changed`), and converting the devis by
+    hand withdraws it too (`settled`, deactivated at the provider): paid later it would land on a stay with
+    no Acompte to mark. A link paid anyway whose amount is no longer installment 1 of the current offer, or
+    on a devis re-priced since its printed offer, is **not** converted: the money goes to the home row of
+    rule 19 (reason « Le devis a changé depuis son envoi », not confirmable) and the operator is told.
 18. The amount decides the choice; the suffix only confirms it. A credit with the devis number but another amount, or with the right amount and the guest's name but no
     number → **not** converted; a home row « Virement à rattacher à un devis » proposes it (one click
     « Confirmer », which runs rule 16). The guest's name is matched as **whole words** (« Martin » never matches « MARTINEZ »).
 19. A certain match is not converted, and goes to the same home row with its reason, when: the dates are
-    no longer free, the devis was refused or deleted. An **expired** devis whose dates are still free
+    no longer free, the devis was refused or deleted. A credit whose reference carries a devis number that no
+    row holds any more (deleted) becomes a home row « Le devis n'existe plus » (never confirmable; it leaves
+    when its credit is reconciled). An **expired** devis whose dates are still free
     **is** converted (the guest paid what they were shown).
 20. Every automatic conversion adds a home row **« Devis confirmés »** (info, one per devis, 7 days):
     « Devis 2026-12-004 — Martin — confirmé par l'acompte (3 fois) » / « … paiement intégral », opening
@@ -172,10 +184,12 @@ needed, chases each remaining installment by itself.
 26. Both templates ship **`auto`** and become the third and fourth named exceptions of
     `no-automatic-email-without-approval` (with `site_quote` and `balance_received`). The operator can set
     either to « Manuel » in Paramètres › E-mails; they then go to the « à valider » queue.
-27. Each is sent **once per installment** (occurrence key `installment-<id>`), by the 08:00 pass, which runs
+27. Each is sent **once per installment** (occurrence key `installment:<id>`), by the 08:00 pass, which runs
     **after** the morning bank sync and auto-reconciliation. Not sent if the installment is paid, the stay
     is cancelled, the guest has arrived, the plan was removed, or the due date moved past today+7 (upcoming)
-    / is no longer 3 days past (overdue: it re-arms on the new date).
+    / is no longer 3 days past (overdue). `installment_upcoming` is sent at most once per installment
+    whatever its date; `installment_overdue` re-arms on a new due date, in the automatic ledger and in the
+    « Manuel » queue alike. A mail the operator sent by hand (« Manuel ») counts as sent.
 28. Each mail creates (or reuses) the installment's Qonto link at send time (`ensureInstallmentLink`).
 29. No automatic cancellation for non-payment (unchanged).
 
@@ -281,6 +295,10 @@ in the installment card header. Mobile: the card stacks; switches full width; PD
   `installment-notice-runner.unit.test.js` (8: policy, plan of the day, once, exclusions, re-arm, manual queue, content FR / EN with link and transfer block, no provider),
   `devis-payment-home-subjects.unit.test.js` (5), `property-limits-general-deposit.unit.test.js` (1), `quote-installment-plan-dates.unit.test.js` (rule 9).
 - Server unit, **accounting end to end**: `online-payment/tests/quote-payment-accounting.e2e.unit.test.js` (7: full transfer = one balanced sale on the credit day with the VAT split and tax of the stay marked paid by hand; full credit on a stay keeping an acompte = deposit + balance once each; Acompte then `ECH2` / `ECH3` in later months = each installment on its credit day, Σ = the stay; the plan's tax declared at the stay month with 2 and 3 unpaid (`direct-installments` rule 51); « Défaire » on a full and on an Acompte credit; the `installment-deposit` link paid = installment 1 dated the next day like the Acompte credit, `journal-on-bank-credit-day` rule 12).
+- Server unit, **review fixes 2026-12-14**: `quote-installment-deposit-reprice.unit.test.js` (4: re-price retires the Acompte link, manual conversion withdraws it, a stale paid link goes to the home row, a holding link converts),
+  `quote-installment-conversion-room.unit.test.js` (3: no two installments on one day, amounts folded, 2 days → two installments / 1 day → `no-offer`),
+  `site-quote-snapshot-after-send.unit.test.js` (2: failed send keeps the snapshot, accepted send records it), `installment-notice-once.unit.test.js` (4: notice once, reminder re-arms, hand-sent counts, « Manuel » re-arm),
+  `reconciliation-devis-deleted.unit.test.js` (3: `deleted` proposal, existing devis never deleted, home row kept); `installment-notice-runner.unit.test.js` (the moved-date test now says once).
 - Server unit, **review fixes**: `transferReference.tokens.unit.test.js` (4: compact devis number never matches, reservation number compact, separators, neighbouring digits),
   `reconciliation-devis-compact-number.unit.test.js` (2: `202612004 ECH2` neither proposes nor converts; separated and printed forms still do),
   `reconciliation-devis-full-with-deposit.unit.test.js` (1: a full credit on a stay keeping an acompte links deposit + balance), `quote-transfer-name-match.unit.test.js` (2: whole-word name), `general-deposit-moved-arrival.unit.test.js` (2: stored date kept, arrival moved),
@@ -318,6 +336,12 @@ None open.
 22. The 08:00 pass awaits the plugin event `morning.before-notices` (the plugin reads the account and confirms its certain matches) before the installment runner; without the plugin the runner just runs.
 23. The two templates are `EVENT_TRIGGERED` for the date-driven pass and queue; a « Manuel » one is queued explicitly (`email_manual_queue`, key `installment:<id>`) by the pass and on every read of the pending list.
 24. The route is the plugin's own: `POST /api/payments/reconciliation/devis-match/:creditId/confirm`.
+
+**Resolved after review (2026-12-14, Claude, within the approved rules):**
+25. Installments redrawn at conversion (rule 16) follow `direct-installments` rule 3: 3 installments from three days before the arrival, 2 with two days (amounts 2 and 3 folded into the last), and none closer: the entry point answers `no-offer` (the paid link or the credit goes to the home row, nothing converted). Chosen over bumping dates past the arrival, which would print a plan no fiche could hold.
+26. A paid « Payer l'acompte » link the current offer no longer matches is judged like a transfer `repriced` (rule 17); its home row is keyed `link:<id>` and leaves when its devis is converted.
+27. A deleted devis has no row: the home row carries `devisId` 0 and the number in its detail (rule 19).
+28. « Manuel » overdue re-arm is read from `email_log.sentAt` against the reminder's day (due + 3), so the queue key stays `installment:<id>` (read by the installment request resolver).
 
 **Resolved (2026-12-13, Adrien, summary page):**
 1. General acompte: one switch; off hides the logement's acompte block and the fiche's « Sans acompte » (rules 1–2).

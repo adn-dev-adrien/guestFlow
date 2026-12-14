@@ -89,17 +89,38 @@ function buildPaymentOffer(facts) {
 }
 
 /**
+ * Rule 16 — how many installments a printed plan keeps at the day it is converted. As printed (3) while the printed Acompte date still holds; once it is past
+ * the dates are drawn again from the conversion day, and `direct-installments` rule 3 (two installments never share a day, so N need N days before the
+ * arrival) decides what fits: 3 from three days out, 2 with two days, none closer (0: the devis no longer offers the installments).
+ */
+function countAtConversion({ printedDates, startDate, today }) {
+  const printed = (printedDates || []).map(day);
+  const now = day(today);
+  if (!now || !printed[0] || printed[0] >= now) return printed.length;
+  const span = daysBetween(now, day(startDate));
+  if (span === null || span < 2) return 0;
+  return span >= COUNT ? COUNT : 2;
+}
+
+/**
  * Rule 16 — the due dates of a printed plan at the day it is converted. The amounts stay as printed; when the printed Acompte date is already past, the dates
- * are drawn again from the conversion day with the same rule (anchor today, A + round(T/3), A + round(2T/3)) so no installment is born overdue.
- * Returns the three ISO dates; the printed ones when they still hold or the arrival leaves no room.
+ * are drawn again from the conversion day with the same rule (anchor today, A + round(k·T/N)) so no installment is born overdue and none shares a day with another.
+ * Returns `countAtConversion` ISO dates (the printed ones while they still hold).
  */
 function datesAtConversion({ printedDates, startDate, today }) {
   const printed = (printedDates || []).map(day);
+  const count = countAtConversion({ printedDates, startDate, today });
+  if (printed[0] >= day(today) || count === 0) return printed.slice(0, count);
   const now = day(today);
-  if (!now || !printed[0] || printed[0] >= now) return printed;
   const span = daysBetween(now, day(startDate));
-  if (span === null || span <= 0) return printed;
-  return [0, Math.round(span / COUNT), Math.round((2 * span) / COUNT)].map((offset) => addDaysToIsoDate(now, offset));
+  return Array.from({ length: count }, (_, k) => addDaysToIsoDate(now, Math.round((span * k) / count)));
 }
 
-module.exports = { COUNT, MIN_DAYS_TO_ARRIVAL, anchorOf, offerInstallments, buildPaymentOffer, datesAtConversion };
+/** Rule 16 — the printed amounts folded into `count` installments: the last one takes what the dropped ones asked. */
+function amountsAtConversion(printedCents, count) {
+  const list = (printedCents || []).slice();
+  if (count >= list.length) return list;
+  return [...list.slice(0, count - 1), list.slice(count - 1).reduce((sum, c) => sum + c, 0)];
+}
+
+module.exports = { COUNT, MIN_DAYS_TO_ARRIVAL, anchorOf, offerInstallments, buildPaymentOffer, datesAtConversion, countAtConversion, amountsAtConversion };

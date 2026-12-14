@@ -88,4 +88,21 @@ function parseReference(texts, number) {
   return found;
 }
 
-module.exports = { KINDS, installmentSuffix, buildReference, referenceNumberOf, normalize, parseReference };
+/**
+ * The devis numbers (`AAAA-MM-###`, separators of rule 15 required) a bank text names, in the canonical written form — whether or not such a devis exists.
+ * `null`-safe, in order of appearance, each once.
+ */
+function devisNumbersIn(texts) {
+  const list = Array.isArray(texts) ? texts : [texts];
+  const found = [];
+  for (const text of list) {
+    const pattern = new RegExp(`(?<![0-9])(20[0-9]{2})${SEP}([0-9]{2})${SEP}([0-9]{3})(?![0-9])`, 'g');
+    for (const match of strip(text).matchAll(pattern)) {
+      const number = `${match[1]}-${match[2]}-${match[3]}`;
+      if (!found.includes(number)) found.push(number);
+    }
+  }
+  return found;
+}
+
+module.exports = { devisNumbersIn, KINDS, installmentSuffix, buildReference, referenceNumberOf, normalize, parseReference };

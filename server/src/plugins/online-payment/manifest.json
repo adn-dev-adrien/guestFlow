@@ -25,6 +25,8 @@
       "Un séjour né d’un devis garde le numéro du devis dans ses libellés : « <numéro> ECH2 » plus le montant exact de l’échéance 2 est un rapprochement sûr.",
       "Le rapprochement du matin se fait avant l’envoi des rappels d’échéance : un virement arrivé pendant la nuit n’est jamais relancé.",
       "Un numéro de devis écrit sans séparateur (202612004) n’est plus pris pour celui du devis 2026-12-004 ; un virement du paiement intégral sur un séjour qui garde un acompte règle l’acompte puis le solde.",
+      "Le lien « Payer l’acompte » suit le devis : retiré quand le devis est modifié ou converti à la main ; payé après une modification, il ne convertit rien et apparaît sur l’accueil dans « Virement à rattacher à un devis ».",
+      "Un virement qui porte le numéro d’un devis supprimé apparaît sur l’accueil avec « Le devis n’existe plus ».",
       "Demande le SDK 2.80.0 de GuestFlow."
     ],
     "1.16.0": [

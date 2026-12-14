@@ -12,6 +12,7 @@
  *
  * `markPaid: false` is the reconciliation's: the money is written by its own fiche writer (flag, date, « Défaire »), the entry point converts and builds the plan only.
  * `paidAmountCents` is the money a paid link really charged when it differs from the printed Acompte (the installment then takes it, pinned).
+ * `verifyOffer` is the paid link's too: the link names no amount to judge by, but a devis re-priced since its printed offer is still not certain (`repriced`).
  * `allowConflict` is the paid link's: the money is in, the stay is made anyway and the caller flags the clash (it announces and emits `reservation.created`
  * itself: `announce: false`, `emitCreated: false`).
  */
@@ -21,7 +22,7 @@ const INSTALLMENT_COUNT = 3;
 
 const parse = (raw) => { try { return raw ? JSON.parse(raw) : null; } catch { return null; } };
 const { toCents: cents } = require('./pricing/money');
-const { datesAtConversion } = require('./quoteInstallmentOffer');
+const { datesAtConversion, countAtConversion, amountsAtConversion } = require('./quoteInstallmentOffer');
 const refuse = (reason, extra = {}) => ({ ok: false, reason, ...extra });
 
 /** What the guest was shown: the snapshot of the offer last printed or sent, else the live offer of the devis. */
@@ -52,7 +53,7 @@ function offerStillHolds(db, row, offer) {
 }
 
 /** The rules 16-19 judgement alone — nothing converted: what a credit of `amountCents` naming this devis would confirm. */
-function judge(db, devisId, { amountCents = null, choice = null, allowRefused = false } = {}) {
+function judge(db, devisId, { amountCents = null, choice = null, allowRefused = false, verifyOffer = false } = {}) {
   const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(devisId));
   if (!row || row.kind !== 'devis') return refuse('deleted');
   if (row.convertedReservationId || row.devisStatus === 'converted') return refuse('converted', { reservationId: row.convertedReservationId || null });
@@ -69,7 +70,11 @@ function judge(db, devisId, { amountCents = null, choice = null, allowRefused = 
   if (!chosen || (chosen === 'installments' && !amounts.installments)) return refuse(chosen ? 'no-offer' : 'amount', { row, amounts });
   // Rule 19 — a devis refused after sending is not converted, however sure the credit is.
   if (!allowRefused && DEVIS_REFUSED.has(String(row.devisStatus || ''))) return refuse('refused', { row, amounts, choice: chosen });
-  if (amountCents != null && !offerStillHolds(db, row, offer)) return refuse('repriced', { row, amounts, choice: chosen });
+  // Rule 16 — redrawn from the conversion day, three installments need three days (`direct-installments` rule 3): closer than two days there is no plan to build.
+  if (chosen === 'installments' && countAtConversion({ printedDates: offer.installments.map((i) => i.dueDate), startDate: row.startDate, today: require('./localDate').todayIso() }) < 2) {
+    return refuse('no-offer', { row, amounts, choice: chosen });
+  }
+  if ((amountCents != null || verifyOffer) && !offerStillHolds(db, row, offer)) return refuse('repriced', { row, amounts, choice: chosen });
   return { ok: true, row, offer, amounts, choice: chosen };
 }
 
@@ -113,9 +118,9 @@ function operatorNotice({ devisNumber, clientName, choice, reservationId, amount
 function confirmDevisPayment(db, opts, deps = null) {
   const {
     devisId, choice = null, amountCents = null, paidDate = null, method = 'transfer', source = 'transfer', markPaid = true, allowConflict = false, announce = true,
-    paidAmountCents = null, emitCreated = true,
+    paidAmountCents = null, emitCreated = true, verifyOffer = false,
   } = opts;
-  const judged = judge(db, devisId, { amountCents, choice, allowRefused: source === 'link' });
+  const judged = judge(db, devisId, { amountCents, choice, allowRefused: source === 'link', verifyOffer });
   if (!judged.ok) return judged;
   const { row, amounts, offer } = judged;
   const wiring = deps || defaultDeps(db);
@@ -133,7 +138,8 @@ function confirmDevisPayment(db, opts, deps = null) {
 
   if (judged.choice === 'installments') {
     const dates = datesAtConversion({ printedDates: offer.installments.map((i) => i.dueDate), startDate: row.startDate, today: require('./localDate').todayIso() });
-    const rows = offer.installments.map((i, index) => ({ number: Number(i.number || index + 1), dueDate: dates[index], amountCents: amounts.installments[index] }));
+    const planned = amountsAtConversion(amounts.installments, dates.length);
+    const rows = dates.map((dueDate, index) => ({ number: index + 1, dueDate, amountCents: planned[index] }));
     require('../controllers/installmentsController').createFromSchedule(reservationId, rows, amounts.installments.reduce((sum, c) => sum + c, 0));
     out.ledgerKey = 'installment-1';
     out.ledgerPairs = [{ ledgerKey: 'installment-1', amountCents: paidCents }];
@@ -194,5 +200,5 @@ function recordConfirmedByLink(db, { devisId, reservationId, linkType, amountCen
 }
 
 module.exports = {
-  confirmDevisPayment, recordPaid, judge, offerOf, amountsOf, confirmedWords, operatorNotice, recordConfirmedByLink, announceConfirmation, defaultDeps, DEVIS_REFUSED,
+  confirmDevisPayment, recordPaid, judge, offerOf, clientNameOf, amountsOf, confirmedWords, operatorNotice, recordConfirmedByLink, announceConfirmation, defaultDeps, DEVIS_REFUSED,
 };

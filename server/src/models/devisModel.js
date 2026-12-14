@@ -1360,6 +1360,13 @@ function createModel(database) {
     const open = database.prepare("SELECT * FROM payment_links WHERE reservationId = ? AND status = 'open' ORDER BY id").all(devisId);
     const hasSplit = row && row.depositAmount != null && row.balanceAmount != null;
     let stale = hasSplit ? staleLinks(open, row) : [];
+    // « Payer l'acompte » charges installment 1 of the offer as it stands: a devis re-priced (or no longer offering installments) retires it
+    // (specs/payments/quote-full-or-installments.md rule 17).
+    const depositLinks = open.filter((l) => l.type === 'installment-deposit');
+    if (depositLinks.length > 0) {
+      const current = require('../utils/quoteInstallmentDeposit').installmentDepositOf(database, devisId);
+      stale = stale.concat(depositLinks.filter((l) => !current || Number(l.amountCents) !== current.amountCents));
+    }
     // Prepaid money held (a gift voucher) lowers what the site's « Payer » charges below the devis's own acompte: the public
     // links are then judged by that amount, so a link already reduced is kept (site-quote-email rule 14d).
     const pay = require('../utils/publicDevisPaymentLink');

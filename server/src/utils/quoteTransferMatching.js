@@ -13,7 +13,7 @@
  * Acompte), and its suffix, if any, agrees. The amount decides, the suffix only confirms (rule 18). Everything else that names a devis is a proposal.
  */
 
-const { parseReference, KINDS } = require('./transferReference');
+const { parseReference, devisNumbersIn, KINDS } = require('./transferReference');
 const { referenceNumberOfStay } = require('./stayTransferReference');
 const confirmation = require('./devisPaymentConfirmation');
 
@@ -70,7 +70,8 @@ function decide(db, credit, { devis = null } = {}) {
     if (!ref && !named) return;
     hits.push({ d, ref, named, judged: confirmation.judge(db, d.id, { amountCents: credit.amountCents }) });
   });
-  if (hits.length === 0) return null;
+  const deleted = deletedProposals(db, credit);
+  if (hits.length === 0) return deleted.length ? { kind: 'proposal', proposals: deleted } : null;
 
   const sure = hits.filter((h) => h.ref && h.judged.ok && suffixAgrees(h.ref, h.judged.choice));
   const numbered = hits.filter((h) => h.ref);
@@ -92,7 +93,18 @@ function decide(db, credit, { devis = null } = {}) {
       proposals.push({ ...base, choice: h.judged.choice, reason: 'name-only', confirmable: true });
     }
   });
+  proposals.push(...deleted);
   return proposals.length ? { kind: 'proposal', proposals } : null;
+}
+
+/**
+ * Rule 19 — a credit that carries a devis number no row of the base holds any more (the devis was deleted) is not lost: it is a proposal of the home,
+ * reason `deleted`, never confirmable. `devisId` is 0 (no row); the number is kept in the detail.
+ */
+function deletedProposals(db, credit) {
+  return devisNumbersIn(credit.texts)
+    .filter((number) => !db.prepare('SELECT 1 FROM reservations WHERE devisNumber = ? LIMIT 1').get(number))
+    .map((devisNumber) => ({ devisId: 0, devisNumber, clientName: '', choice: null, reason: 'deleted', confirmable: false }));
 }
 
 module.exports = {

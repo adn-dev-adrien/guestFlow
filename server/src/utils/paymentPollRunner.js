@@ -194,9 +194,20 @@ function applyPaidEffect({ database, devisModel, link, checkConflict, paidDate =
 function applyInstallmentDepositEffect({ database, link, row, convertedRow, checkConflict, paidDate }) {
   const { confirmDevisPayment } = require('./devisPaymentConfirmation');
   if (row.kind === 'devis' && !row.convertedReservationId) {
-    const done = confirmDevisPayment(database, {
-      devisId: row.id, choice: 'installments', paidDate, method: 'link', source: 'link', allowConflict: true, announce: false, emitCreated: false, paidAmountCents: Number(link.amountCents),
+    // A link that no longer asks installment 1 of the offer as it stands, or a devis re-priced since its printed offer: the match is not certain
+    // (rule 17, edge case « Devis re-priced »). The money is real: the operator's home row « Virement à rattacher à un devis » takes it.
+    const current = require('./quoteInstallmentDeposit').installmentDepositOf(database, row.id);
+    const moved = !current || current.amountCents !== Number(link.amountCents);
+    const done = moved ? { ok: false, reason: 'repriced' } : confirmDevisPayment(database, {
+      devisId: row.id, choice: 'installments', paidDate, method: 'link', source: 'link', allowConflict: true, announce: false, emitCreated: false, paidAmountCents: Number(link.amountCents), verifyOffer: true,
     });
+    if (!done.ok && (done.reason === 'repriced' || done.reason === 'no-offer')) {
+      require('../models/devisPaymentEventsModel').buildModel(database).upsertTransfer({
+        devisId: row.id, creditId: `link:${link.id}`, choice: 'installments', amountCents: Number(link.amountCents), reason: done.reason,
+        detail: { devisNumber: row.devisNumber || '', clientName: require('./devisPaymentConfirmation').clientNameOf(database, row.id), confirmable: false, counterparty: 'Lien « Payer l’acompte »', settledAt: paidDate || null },
+      });
+      return { effect: 'devis-repriced', reservationId: null, reason: done.reason };
+    }
     if (!done.ok) return { effect: 'convert-failed', error: done.message || done.reason };
     const conflict = flagConflictIfAny({ database, checkConflict, reservationId: done.reservationId });
     return { effect: 'converted', reservationId: done.reservationId, conflict, closed: closedNightsOf(database, done.reservationId) };
@@ -551,7 +562,7 @@ async function processPaidLink({ database, devisModel, paymentLinksModel, link, 
     return { id: link.id, reservationId: link.reservationId, type: link.type, status: 'paid', ...effect };
   }
   if (effect.effect === 'reservation-cancelled' || effect.effect === 'installment-unallocated' || effect.effect === 'installment-double-payment'
-    || effect.effect === 'basket-unallocated') {
+    || effect.effect === 'basket-unallocated' || effect.effect === 'devis-repriced') {
     if (notifyPaidAfterCancel) { try { await notifyPaidAfterCancel(link); } catch { /* best effort */ } }
     return { id: link.id, reservationId: link.reservationId, type: link.type, status: 'paid', ...effect };
   }
