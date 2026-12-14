@@ -1,6 +1,8 @@
 // The prepared reads of the automatic e-mail runner (utils/emailAutoSendRunner.js): the stays whose anchor date falls on
 // the day, and what each one needs to render its e-mail. Each factory returns a statement bound to the handle given.
 
+const { notDepartureCharge } = require('../../reservations/utils/departureChargeLines');
+
 function staysByStartStatement(database) {
   return database.prepare(`
     SELECT * FROM reservations
@@ -47,9 +49,9 @@ function resourcesStatement(database) {
   `);
 }
 
-function customOptionsStatement(database, notDepartureChargeSql) {
+function customOptionsStatement(database) {
   return database.prepare(`
-    SELECT * FROM reservation_custom_options WHERE reservationId = ?${notDepartureChargeSql}
+    SELECT * FROM reservation_custom_options WHERE reservationId = ?${notDepartureCharge(database)}
   `);
 }
 

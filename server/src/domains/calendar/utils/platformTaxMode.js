@@ -6,7 +6,6 @@
  * `touristTaxModeOf(db, platform)` turns its row into `'platform' | 'platform_reversed' | 'owner'`.
  * Pure over the database it is given: it requires nothing that opens one.
  */
-const platformTaxRowModel = require('../models/platformTaxRowModel');
 const { isNamedChannel } = require('../../catalogue/utils/saleChannel');
 
 // GLOBAL per-platform tourist-tax mode resolver (specs/tourist-tax/per-platform-tourist-tax-three-way.md). The
@@ -22,11 +21,17 @@ function resolveGlobalPlatformTaxRow(db, platform) {
   if (!isNamedChannel(platform)) return null;
   const needle = String(platform).toLowerCase();
   try {
-    let row = platformTaxRowModel.byName(db, needle);
+    let row = db.prepare(
+      'SELECT collectsTouristTax AS c, touristTaxRemittedByPlatform AS r FROM platforms WHERE lower(name) = ? LIMIT 1'
+    ).get(needle);
     if (row) return row;
     // Bridge: an iCal-imported reservation stores the hyphenated key; map it to the canonical label
     // via any ical_sources row, then read the global mode for that label.
-    row = platformTaxRowModel.bySourceKeyOrLabel(db, needle);
+    row = db.prepare(`
+      SELECT pl.collectsTouristTax AS c, pl.touristTaxRemittedByPlatform AS r
+      FROM ical_sources s JOIN platforms pl ON lower(pl.name) = lower(s.platformLabel)
+      WHERE lower(s.platformKey) = ? OR lower(s.platformLabel) = ? LIMIT 1
+    `).get(needle, needle);
     return row || null;
   } catch (_) {
     // `platforms`/`ical_sources` table or the tax columns may be absent in minimal test DBs.

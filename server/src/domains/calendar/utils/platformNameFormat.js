@@ -21,8 +21,6 @@
  * The formatter is a mechanical case-normalizer, NOT a spell-checker — typos like `logify`
  * survive as `Logify`. Operator cleans these up manually from the dedicated config page.
  */
-const platformChannelsModel = require('../models/platformChannelsModel');
-
 
 function formatPlatformName(input) {
   if (input === null || input === undefined) return null;
@@ -74,7 +72,7 @@ function setDirectChannels(names = []) {
 function refreshDirectChannels(database) {
   let names = [];
   try {
-    names = platformChannelsModel.directNames(database);
+    names = database.prepare('SELECT name FROM platforms WHERE countsAsDirect = 1').all().map((r) => r.name);
   } catch {
     names = [];
   }
@@ -116,7 +114,7 @@ function setChoreFreeChannels(names = []) {
 function refreshChoreFreeChannels(database) {
   let names = [];
   try {
-    names = platformChannelsModel.choreFreeRows(database)
+    names = database.prepare('SELECT name FROM platforms WHERE forbidsGuestChores = 1').all()
       .map((r) => r.name).filter((name) => !isDirectChannel(name));
   } catch {
     names = [];
@@ -170,7 +168,7 @@ function setPlatformReviewWhere(map = {}) {
 function refreshGuestContactChannels(database) {
   let rows = [];
   try {
-    rows = platformChannelsModel.guestContactRows(database)
+    rows = database.prepare('SELECT name, relaysGuestEmail, reviewWhereFr, reviewWhereEn FROM platforms').all()
       .filter((r) => !isDirectChannel(r.name));
   } catch {
     rows = [];

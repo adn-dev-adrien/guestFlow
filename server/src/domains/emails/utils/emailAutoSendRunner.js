@@ -25,7 +25,6 @@ const { SEQUENCE_STABLE_KEYS } = require('./guestEmailSequence');
 const { EVENT_TRIGGERED_STABLE_KEYS } = require('./defaultEmailTemplatesRegistry');
 const { todayIso } = require('../../../shared/localDate');
 const { guestEmailMessage } = require('./guestEmailHtml');
-const { notDepartureCharge } = require('../../reservations/utils/departureChargeLines');
 
 /**
  * @param {{ database, templatesModel, logModel, settingsModel, emailServiceFactory,
@@ -95,7 +94,7 @@ async function performAutoEmailPass(deps) {
   const findProperty = reads.propertyStatement(database);
   const findOptions  = reads.optionsStatement(database);
   const findResources = reads.resourcesStatement(database);
-  const findCustomOptions = reads.customOptionsStatement(database, notDepartureCharge(database));
+  const findCustomOptions = reads.customOptionsStatement(database);
   // Property provides bed linen by default? (specs/emails/j1-linen-default-message.md §3 rule 1)
   const findBedLinenDefault = reads.bedLinenDefaultStatement(database);
 

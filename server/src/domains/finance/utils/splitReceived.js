@@ -23,7 +23,6 @@ const AMOUNT_COLUMN = {
   deposit: 'depositAmount', balance: 'balanceAmount', complement: 'complementAmount', endOfStayComplement: 'endOfStayComplementAmount',
 };
 
-const financeReadsModel = require('../models/financeReadsModel');
 const { toCentsOrZero: toCents } = require('../../../shared/money');
 
 function parseParts(raw) {
@@ -37,7 +36,8 @@ function parseParts(raw) {
 
 function readAmounts(db, reservationId) {
   try {
-    return financeReadsModel.stayAmounts(db, reservationId) || null;
+    return db.prepare('SELECT depositAmount, balanceAmount, complementAmount, endOfStayComplementAmount FROM reservations WHERE id = ?')
+      .get(Number(reservationId)) || null;
   } catch {
     return null;
   }
@@ -62,7 +62,11 @@ function readSplitReceived(db, reservationId) {
   if (!db || !reservationId || Number(reservationId) <= 0) return null;
   let rows;
   try {
-    rows = financeReadsModel.settlementTotals(db, reservationId);
+    rows = db.prepare(`
+      SELECT s.targetKind, s.targetKey, s.parts, COALESCE(SUM(t.amountCents), 0) AS receivedCents
+        FROM payment_settlements s LEFT JOIN payment_tenders t ON t.settlementId = s.id
+       WHERE s.reservationId = ?
+       GROUP BY s.id ORDER BY s.id`).all(Number(reservationId));
   } catch {
     return null;
   }
