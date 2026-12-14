@@ -87,8 +87,9 @@ do not change.
    backfills of `index.js`) and `schema.sql` is the full schema; what stays is the seeds a fresh install needs
    (`server/src/migrations/steps/baselineSeeds.js`) and the migrations of the changes made since v4.30.0
    (`server/src/migrations/steps/sinceV4300.js`), pruned once production has run them. A database that has core tables
-   but no `balance_received_amount_v1` in `migrations` (the last migration v4.30.0 records, which a database born here
-   records too) is refused before anything runs: « Database older than v4.30.0: install v4.30.0 first, then this version. »
+   but lacks any of the 77 migration names a production v4.30.0 database has recorded (`server/src/db/releaseFloor.js`; a database
+   born here records them all) is refused before anything runs, the message listing the missing names: « Database older than
+   v4.30.0: install v4.30.0 first, then this version. Missing migrations: … »
    A database already at v4.30.0 runs none of the old migrations when it boots on this code.
 
 ### Size

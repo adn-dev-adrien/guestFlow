@@ -6,11 +6,12 @@
  * statement at load time finds its tables.
  *
  * The only GuestFlow database that exists is production, so a boot migration is pruned once production has run it: this
- * version carries none of the releases up to v4.30.0, and refuses a database older than that (`refuseOlderDatabase`).
+ * version carries none of the releases up to v4.30.0, and refuses a database that has not recorded every migration of that release (`db/releaseFloor.js`, `refuseOlderDatabase`).
  */
 const fs = require('fs');
 const path = require('path');
 const { raiseSchemaFloor } = require('./schemaFloor');
+const { RELEASE_V4_30_0_MIGRATIONS, missingReleaseMigrations } = require('./releaseFloor');
 
 const baselineSeeds = require('../migrations/steps/baselineSeeds');
 const sinceV4300 = require('../migrations/steps/sinceV4300');
@@ -20,12 +21,6 @@ const STEPS = [baselineSeeds, sinceV4300];
 
 const SCHEMA_SQL = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
-/**
- * The last migration recorded by v4.30.0 (the ledger of every database that release left behind holds it, and it is the
- * last text migration it ran). A database born by this version records it too, so it is the mark of « at least v4.30.0 ».
- */
-const V4_30_0_MARKER = 'balance_received_amount_v1';
-
 const OLDER_DATABASE_MESSAGE = 'Database older than v4.30.0: install v4.30.0 first, then this version.';
 
 const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
@@ -34,13 +29,14 @@ const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master W
 const isFreshDatabase = (db) => !hasTable(db, 'reservations');
 
 /**
- * A database that has core tables but never recorded v4.30.0 was left by an older release: none of the migrations that
- * would bring it up to date ships any more, so booting it would run on a schema this code does not expect.
+ * A database that has core tables but lacks a migration v4.30.0 recorded was left by an older release: none of the migrations that
+ * would bring it up to date ships any more, so booting it would run on a schema this code does not expect. The refusal lists
+ * the missing names (`db/releaseFloor.js`).
  */
 function refuseOlderDatabase(db) {
   if (isFreshDatabase(db)) return;
-  const recorded = hasTable(db, 'migrations') && db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(V4_30_0_MARKER);
-  if (!recorded) throw new Error(OLDER_DATABASE_MESSAGE);
+  const missing = missingReleaseMigrations(db);
+  if (missing.length) throw new Error(`${OLDER_DATABASE_MESSAGE} Missing migrations: ${missing.join(', ')}.`);
 }
 
 /**
@@ -59,8 +55,9 @@ function bootstrap(db) {
     const fresh = isFreshDatabase(db);
     db.exec(SCHEMA_SQL);
     if (fresh) {
-      // A database born here starts at the schema floor and the v4.30.0 mark of the releases it never ran.
-      db.prepare('INSERT OR IGNORE INTO migrations (name) VALUES (?)').run(V4_30_0_MARKER);
+      // A database born here starts at the schema floor and the v4.30.0 names of the releases it never ran.
+      const record = db.prepare('INSERT OR IGNORE INTO migrations (name) VALUES (?)');
+      for (const name of RELEASE_V4_30_0_MIGRATIONS) record.run(name);
       raiseSchemaFloor(db, '4.2.0');
     }
     for (const step of STEPS) step.run(db, { fresh });
@@ -78,4 +75,4 @@ function bootstrap(db) {
   return db;
 }
 
-module.exports = { bootstrap, STEPS, V4_30_0_MARKER, OLDER_DATABASE_MESSAGE };
+module.exports = { bootstrap, STEPS, OLDER_DATABASE_MESSAGE };

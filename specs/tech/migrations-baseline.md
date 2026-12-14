@@ -74,8 +74,11 @@ Done against a **read-only copy of the live production DB** pulled to dev:
   one installed at the owner's). When a release is installed and verified, the migrations of the changes it carried are deleted (file, entry in
   `bootstrap.js`, tests), `schema.sql` stays the full schema, and the guard below moves up to that release.
 - **Guard**: `server/src/db/bootstrap.js` refuses a database that has core tables (`reservations`) but whose `migrations` ledger lacks
-  `balance_received_amount_v1` — the last migration v4.30.0 records, which a database born on a later version records too: « Database
-  older than v4.30.0: install v4.30.0 first, then this version. ». An empty file takes the normal path.
+  any of the 77 names of `server/src/db/releaseFloor.js` — every migration a production v4.30.0 database has recorded (the 72 of a
+  fresh v4.30.0 ledger, `server/src/tests/fixtures/release-v4.30.0-schema.json`, plus the 5 its `index.js` recorded after the boot:
+  `pricing_order_refs_v1`, `pricing_refund_nettings_v1`, `pricing_stored_sale_figures_v1`, `platform_host_statement_brut_v1`,
+  `solde_tax_recapture_v1`); a database born on a later version records them all at creation. The message names the missing ones:
+  « Database older than v4.30.0: install v4.30.0 first, then this version. Missing migrations: … ». An empty file takes the normal path.
 - Never rely on "no link / empty = …" implicit schema; `schema.sql` is the contract.
 
 ## 6. Out of scope
