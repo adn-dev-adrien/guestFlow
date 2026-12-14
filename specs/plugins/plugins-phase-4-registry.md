@@ -628,8 +628,8 @@ reused; `PluginUpdateDialog` is plugin-specific.
 | server `control-plane/server/src/utils/` | `control-plane/server/src/utils/registryStore.js` | C | Store packages, validate, sign the index |
 | server `control-plane/server/src/routes/` | `control-plane/server/src/routes/registry.js` | C | Public `/registry/v1/*`, operator upload and withdraw |
 | client `control-plane/client/src/pages/` | `control-plane/client/src/pages/RegistryPage.jsx` | C | Upload, list, withdraw |
-| server | `server/src/database.js`, `control-plane/server/src/context.js`, `control-plane/server/src/app.js`, `control-plane/server/src/utils/gf.js` | T | _(added 2026-10-08)_ `registry_packages`, the store in the context, the public mount before the session, the instance's package checks shared |
-| client | `client/src/App.jsx`, `client/src/api.js` | T | _(added 2026-10-08)_ « Registre » in the navigation; list, upload (one request per file, raw body), withdraw |
+| server | `control-plane/server/src/database.js`, `control-plane/server/src/context.js`, `control-plane/server/src/app.js`, `control-plane/server/src/utils/gf.js` | T | _(added 2026-10-08)_ `registry_packages`, the store in the context, the public mount before the session, the instance's package checks shared |
+| client | `control-plane/client/src/App.jsx`, `control-plane/client/src/api.js` | T | _(added 2026-10-08)_ « Registre » in the navigation; list, upload (one request per file, raw body), withdraw |
 
 ### 4.4 Tooling
 

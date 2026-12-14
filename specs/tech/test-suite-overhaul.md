@@ -287,11 +287,11 @@ reach `master` before it has proven it is stable.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `control-plane/server/src/utils/` | `control-plane/server/src/utils/clock.js` | C | Only reader of the wall clock in `server/src/`: `now()`, `todayParis()`, `nowParis()`; honours `GUESTFLOW_TEST_NOW` under test only |
-| `control-plane/server/src/utils/` | 219 files reading `new Date()`/`Date.now()` | T (ratchet) | Move to `control-plane/server/src/utils/clock.js`, family by family as they are touched; guard keeps the count falling |
+| `server/src/utils/` | ~~`server/src/utils/clock.js`~~ | C | Only reader of the wall clock in `server/src/`: `now()`, `todayParis()`, `nowParis()`; honours `GUESTFLOW_TEST_NOW` under test only |
+| `server/src/utils/` | 219 files reading `new Date()`/`Date.now()` | T (ratchet) | Move to ~~`server/src/utils/clock.js`~~, family by family as they are touched; guard keeps the count falling |
 | `server/src/database.js` | `server/src/database.js` | T | Test-only branch: open template copy, skip migrations (rule 7); refused in production |
-| ~~`server/src/tests/world/`~~ | `server/src/index.js` | C | `world()` factory: clock, rand, env, db, outbound, builders, `call`, `http` |
-| ~~`server/src/tests/world/`~~ | `server/src/utils/pricing/steps/clock.js`, ~~`rand.js`~~, ~~`env.js`~~ | C | Frozen clock (mock.timers), seeded PRNG + `wrongNonce`, env set/restore |
+| ~~`server/src/tests/world/`~~ | ~~`server/src/tests/world/index.js`~~ | C | `world()` factory: clock, rand, env, db, outbound, builders, `call`, `http` |
+| ~~`server/src/tests/world/`~~ | ~~`server/src/tests/world/clock.js`~~, ~~`server/src/tests/world/rand.js`~~, ~~`server/src/tests/world/env.js`~~ | C | Frozen clock (mock.timers), seeded PRNG + `wrongNonce`, env set/restore |
 | ~~`server/src/tests/world/`~~ | ~~`db.js`~~ | C | Opens the file's own copy of the migrated template (rule 7) |
 | ~~`server/src/tests/world/`~~ | ~~`outbound.js`~~ + `contracts/<service>/` | C | Generalised `realQontoGuard`; contract-matching stubs (Qonto, Mollie, Google, SMTP, Météo-France, GitHub, Sowel) |
 | ~~`server/src/tests/world/builders/`~~ | ~~`property.js`~~, ~~`client.js`~~, ~~`stay.js`~~, ~~`payment.js`~~, ~~`plugin.js`~~ | C | Fixtures through controllers/models (rule 8); absorb `FAR_YEAR`/`farDay` and the 37 `*Fixture.js` helpers progressively |

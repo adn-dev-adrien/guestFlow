@@ -382,7 +382,7 @@ brought it; and the accountant receives entries that explain every Mollie credit
 | | `server/src/plugins/online-payment/reconciliation/matcher.js` | T | Rule 9 replaces `acquiringProposals`; rule 10 consumes settlement details; `classify` Mollie by counterparty whatever the type. |
 | | `server/src/plugins/online-payment/reconciliation/mollieSettlements.js` | C | Rules 10, 16: normalise the reference, store settlements and balance transactions, compose a settlement from them, attach payments, correct the reserve (rule 4). |
 | | `server/src/plugins/online-payment/reconciliation/transactionsReader.js`, `server/src/plugins/online-payment/reconciliation/bankTransactionsModel.js` | T | Rule 12: store Qonto `transaction_id` as `qontoReference`. |
-| | ~~`server/src/plugins/online-payment/reconciliation/controller.js`~~ | T | Tranche states and identifiers in the fiche/page payloads; attention item (rule 13). |
+| | `server/src/plugins/online-payment/reconciliation/controller.js` | T | Tranche states and identifiers in the fiche/page payloads; attention item (rule 13). |
 | | `server/src/plugins/online-payment/reconciliation/schema.js` | T | Tables of §5, `reconciliation_v3` and the remediation `reconciliation_v3b` (final schema from any state). |
 | | `server/src/plugins/online-payment/reconciliation/mollieTranches.js`, `server/src/plugins/online-payment/reconciliation/mollieJournal.js` | C | Rules 18-19 (the words and states of a tranche, the recap line); rules 28-31 (the Mollie facts a month books). Pure. |
 | | `server/src/plugins/online-payment/reconciliation/receiptStates.js` | T | `trancheDaysLate`: the one definition of a late tranche (rule 4). |

@@ -255,7 +255,7 @@ _(2026-11-09: the ceiling is gone; registry rule 62 (D24) has `guestflow` writte
 | models | `server/src/plugins/linen/laundryScheduleModel.js` | C | `laundry_schedule_versions`: `listAll()`, `upsert(effectiveFrom, schedule)`, `remove(effectiveFrom)`. |
 | models | `server/src/plugins/linen/linenInventoryModel.js` | T | Reads the schedule model; fetch lookback 35 → 42 days. |
 | controllers | `server/src/plugins/linen/laundryScheduleController.js` | C | `GET` (current + pending), `PUT` (validate → upsert or delete the pending version), `POST preview` (validate → `describeCycle`). |
-| controllers | `server/src/controllers/planningController.js` | T | New `laundryDays(req, res)` composing ledger + engine + skips + manual lines + extra trips into the per-day cards and the `shown` decision (rule 13). `laundrySummary` and `linenInventory` are removed with their last consumer. |
+| controllers | `server/src/plugins/linen/planningController.js` | T | New `laundryDays(req, res)` composing ledger + engine + skips + manual lines + extra trips into the per-day cards and the `shown` decision (rule 13). `laundrySummary` and `linenInventory` are removed with their last consumer. |
 | controllers | `server/src/plugins/linen/extraTripsController.js` | T | « Regular day » check through the schedule of the trip's date (rule 12). |
 | controllers | `server/src/plugins/linen/shortageController.js` | T | `lastShortageDate`, `laterShortage`, bath-mat label (rule 18). |
 | routes | `server/src/plugins/linen/routes.js` | T | `GET/PUT /schedule`, `POST /schedule/preview` under `/api/laundry`. |

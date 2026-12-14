@@ -209,7 +209,7 @@ heating joins that pattern.
 |---|---|---|---|
 | `server/src/models/` | `server/src/plugins/guest-app/models/demoLinkModel.js` | C | The demo link: create on first need, read back for the Studio, regenerate (revoke + new), `isLive`, find by token hash |
 | `server/src/models/` | `server/src/plugins/guest-app/models/lodgingsModel.js` | T | `listEnabled` (the Studio's order), `checkTimes` (the lodging's own check-in / check-out) |
-| `server/src/models/` | `server/src/models/sessionsModel.js` | T | `create` accepts `origin: 'demo'`, `demoLinkId`, `demoMoment`; `switchDemo(id, { propertyId, moment })`; `endDemoSessions(linkId)` |
+| `server/src/models/` | `server/src/plugins/guest-app/models/sessionsModel.js` | T | `create` accepts `origin: 'demo'`, `demoLinkId`, `demoMoment`; `switchDemo(id, { propertyId, moment })`; `endDemoSessions(linkId)` |
 | — | `server/src/plugins/guest-app/demoStay.js` | C | Pure: `demoStay(lodging, moment, now, lang)` → the fictitious stay (rule 5) |
 | — | `server/src/plugins/guest-app/demoOrders.js` | C | Bounded in-memory store of simulated orders per session (rule 11) |
 | — | `server/src/plugins/guest-app/demoCommands.js` | C | Bounded in-memory store of the simulated light commands per session (rule 13) |
@@ -234,7 +234,7 @@ heating joins that pattern.
 | `server/src/middleware/` | `server/src/plugins/guest-app/middleware/guestSession.js` | T | _(2026-12-08)_ `loadDemo` builds a session guest when `demoResourceId` is set (rule 26) |
 | `server/src/controllers/` | `server/src/plugins/guest-app/controllers/sessionController.js` | T | _(2026-12-08)_ switch with `resourceId`; `/me` `demo.bathSpaces`, `demo.target` (rule 27) |
 | `server/src/controllers/` | `server/src/plugins/guest-app/controllers/bathSessionController.js` | T | _(2026-12-08)_ Demo branches: orders and abandon from `demoOrders`, extension simulated on the real quote, gate sheet (rules 28-32) |
-| `server/src/models/` | `server/src/models/sessionsModel.js`, `server/src/plugins/guest-app/models/bathSpacesModel.js` | T | _(2026-12-08)_ `switchDemo` with a resource; `listEnabled` of the bath spaces in the Studio's order |
+| `server/src/models/` | `server/src/plugins/guest-app/models/sessionsModel.js`, `server/src/plugins/guest-app/models/bathSpacesModel.js` | T | _(2026-12-08)_ `switchDemo` with a resource; `listEnabled` of the bath spaces in the Studio's order |
 | — | `server/src/plugins/guest-app/migrations.js` | T | _(2026-12-08)_ `guest_sessions.demoResourceId INTEGER NULL` (ADD COLUMN, idempotent) |
 | `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/sessionAccess.js` | T | _(2026-12-08)_ `extendQuote({ session, now })` accepts a fictitious session (no booking id, nothing excluded) — SDK optional member widened |
 
@@ -244,7 +244,7 @@ No core file is touched. No new dependency. _(2026-12-08)_ The `resourceBookingO
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| guest `client/src/App.jsx` | — | T | Route `/d/:token` → `EntryPage kind="demo"` |
+| guest `server/src/plugins/guest-app/apps/guest/src/App.jsx` | — | T | Route `/d/:token` → `EntryPage kind="demo"` |
 | guest `server/src/plugins/guest-app/apps/guest/src/pages/EntryPage.jsx` | — | T | Exchanges a demo token, stores it like a stay link |
 | guest `server/src/plugins/guest-app/apps/guest/src/components/DemoBar.jsx` | — | C | The bar + its sheet (rule 16), reusing `BottomSheet` |
 | guest `server/src/plugins/guest-app/apps/guest/src/components/AppShell.jsx` | — | T | Renders `DemoBar` when `me.demo` is set |

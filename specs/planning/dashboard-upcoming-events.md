@@ -88,7 +88,7 @@ A bath outside a stay works like a stay: an arrival and a departure.
 | controllers | `server/src/controllers/planningController.js` (`today`) | Build `events` from the stays of the day + the plugin day events, sort them (rule 4). |
 | utils | `server/src/utils/dayEvents.js` (new) | Pure: merge + sort the events (rule 4), unit-tested. |
 | plugins/sdk | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/coreServices.js` | New `ctx.dayEvents(source)` contributor and its safe collector. SDK minor bump. |
-| plugins | `server/src/plugins/hourly-resources/dayEvents.js` (new), `server/src/plugins/index.js` | Declares `ctx.dayEvents`: two events per outside booking (`bookingsModel.listPlanningEvents`) and one per stay session (`planningCardsModel.cardsInRange`) of the window; reception gets the `toReceptionPlanningEvent` whitelist minus `cardState`; plugin 1.30.0 + changelog. The old `ctx.dayArrivals` declaration, ~~`server/src/utils/dayArrivals.js`~~ and ~~`server/src/plugins/hourly-resources/dayArrivals.js`~~ are gone (the SDK entry stays declared, unread). |
+| plugins | `server/src/plugins/hourly-resources/dayEvents.js` (new), `server/src/plugins/hourly-resources/index.js` | Declares `ctx.dayEvents`: two events per outside booking (`bookingsModel.listPlanningEvents`) and one per stay session (`planningCardsModel.cardsInRange`) of the window; reception gets the `toReceptionPlanningEvent` whitelist minus `cardState`; plugin 1.30.0 + changelog. The old `ctx.dayArrivals` declaration, ~~`server/src/utils/dayArrivals.js`~~ and ~~`server/src/plugins/hourly-resources/dayArrivals.js`~~ are gone (the SDK entry stays declared, unread). |
 
 ### 4.2 Client side (`client/src/`)
 

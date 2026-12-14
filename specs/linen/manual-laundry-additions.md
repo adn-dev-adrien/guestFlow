@@ -85,7 +85,7 @@ trip date** (one human, one trip per day — same scope as skips).
 | models | `server/src/plugins/linen/manualAdditionsModel.js` | C | `get(date)→{6 types}` (zeros if no row); `set(date, counts)` (clamp ≥0, upsert, delete-when-all-zero); `listAll()→{date: counts}` + `sumForWindow(startExcl, endIncl)→{6 types}`. Factory `create(db)` + default. Mirrors `laundryTripSkipsModel`. |
 | models | `server/src/plugins/linen/linenInventoryModel.js` | T | `simulate()` also loads the manual additions (as a `Map<date,counts>`) and passes them to `simulateInventory`. |
 | utils | `server/src/plugins/linen/linenInventory.js` | T | `simulateInventory` accepts `manualAdditionsByDate` (default empty Map). On each non-skipped laundry-day drop, the manual additions for the laundry days covered by that drop are washed (clean → at-laundry → clean on pick-up, rule 4 + 5). |
-| controllers | `server/src/controllers/planningController.js` | T | `laundrySummary` adds `laundryManualAdditionsModel.sumForWindow(startExcl, endIncl)` into each `buildBlock` (rule 2/3). |
+| controllers | `server/src/plugins/linen/planningController.js` | T | `laundrySummary` adds `laundryManualAdditionsModel.sumForWindow(startExcl, endIncl)` into each `buildBlock` (rule 2/3). |
 | controllers | `server/src/plugins/linen/manualAdditionsController.js` | C | `GET /api/laundry/manual-additions` (list, optional `?from&to`) + `PUT /api/laundry/manual-additions/:date` (set). Thin, mirrors `laundryTripSkipsController`. |
 | routes | `server/src/routes/*` (laundry) | T | Wire the two endpoints next to the existing `/api/laundry/skips`. |
 

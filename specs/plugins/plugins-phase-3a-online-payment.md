@@ -552,7 +552,7 @@ Other facts the design rests on:
 
 It reuses `PageActionBar`, `StatusBadge`, `HelpedTextField` and `ErrorAlert`.
 
-`control-plane/`: `server/src/utils/gf.js` points at the moved files, and `client/src/App.jsx` imports
+`control-plane/`: `control-plane/server/src/utils/gf.js` points at the moved files, and `control-plane/client/src/App.jsx` imports
 the moved page. No behaviour change.
 
 ### 4.3 API contract

@@ -89,7 +89,7 @@ Until heating starts, guests move any bath session of their stay to any free slo
 
 ### 4.2 Client
 
-Guest app: `server/src/plugins/guest-app/apps/guest/src/components/BathShiftSheet.jsx` (targets on the existing `SlotGrid`, day chips), `server/src/plugins/guest-app/apps/guest/src/components/ArrivalTimeSheet.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx`, `client/src/api.js`, `server/src/plugins/guest-app/apps/guest/src/i18n/fr.json`, `server/src/plugins/guest-app/apps/guest/src/i18n/en.json`.
+Guest app: `server/src/plugins/guest-app/apps/guest/src/components/BathShiftSheet.jsx` (targets on the existing `SlotGrid`, day chips), `server/src/plugins/guest-app/apps/guest/src/components/ArrivalTimeSheet.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx`, `server/src/plugins/guest-app/apps/guest/src/services/api.js`, `server/src/plugins/guest-app/apps/guest/src/i18n/fr.json`, `server/src/plugins/guest-app/apps/guest/src/i18n/en.json`.
 Admin: `client/src/components/property/PropertyGeneralTab.jsx`, `client/src/pages/PropertyDetail.jsx` (17:00); rule 8's confirmation wherever a save meets `SESSION_MOVE_LOCKED` (fiche, SAS, outside booking), on `ConfirmDialog`. No new component.
 
 ### 4.3 API contract

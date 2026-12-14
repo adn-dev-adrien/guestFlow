@@ -344,7 +344,7 @@ These are the recommended options, taken under the owner's instruction to run th
 | `control-plane/server/src/controllers/` | `control-plane/server/src/controllers/customersController.js` | T | Steps become `auto`, resume, restore |
 | `control-plane/server/src/controllers/` | `control-plane/server/src/controllers/fleetController.js` | C | Versions, fleet update, monitoring values |
 | `control-plane/server/src/routes/` | `control-plane/server/src/routes/fleet.js` | C | Thin |
-| `server/src/database.js` | — | T | `instances` (port, version, unit state), `fleet_updates`, `backup_checks`, `mail_counters`, `host_redirects`, `host_alerts` — in their own block |
+| `control-plane/server/src/database.js` | — | T | `instances` (port, version, unit state), `fleet_updates`, `backup_checks`, `mail_counters`, `host_redirects`, `host_alerts` — in their own block |
 | `control-plane/server/src/utils/drivers/` | `control-plane/server/src/utils/drivers/mail-platform.js`, `control-plane/server/src/utils/drivers/exec.js` | C | The `platform` / `local` mail drivers; the one injectable way to run a host command |
 | `control-plane/server/src/utils/` | `control-plane/server/src/utils/instanceEnv.js`, `control-plane/server/src/utils/health.js`, `control-plane/server/src/utils/sqliteBackup.js`, `control-plane/server/src/utils/hostAlerts.js`, `control-plane/server/src/utils/hostView.js` | C | Env file build/parse (mode 600); health polling; SQLite online backup and integrity check; alerts sent once then every 24 h; ready-to-render fleet columns |
 | `control-plane/server/src/models/` | `control-plane/server/src/models/hostingModel.js` | C | The tables above |

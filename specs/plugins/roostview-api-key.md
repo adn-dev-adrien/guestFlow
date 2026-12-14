@@ -62,7 +62,7 @@ Roostview connects with its own key, which can only read; the site's key is unto
 
 > *On `inte/plugins` (master sync of 2026-10-26):* the public API belongs to the `website-booking`
 > plugin. The two middlewares live in `server/src/plugins/website-booking/` (`server/src/plugins/website-booking/requirePublicApiKey.js`,
-> `server/src/middleware/visitorContext.js`), and the key is created by that plugin's `onInstall` / `onBoot`
+> `server/src/plugins/website-booking/visitorContext.js`), and the key is created by that plugin's `onInstall` / `onBoot`
 > (`sdk.secrets.getOrCreate('ROOSTVIEW_API_KEY', 32)`) next to `PUBLIC_API_KEY`, not by the core boot.
 
 ### Client

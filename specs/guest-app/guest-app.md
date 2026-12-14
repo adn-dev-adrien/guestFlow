@@ -1358,7 +1358,7 @@ site's own Marcellus 400 and Karla variable woff2 in `server/src/plugins/guest-a
 | `client/src/hooks/` | `useSession`, `useCart`, `useLineQuote`, `useOrderStatus`, `useLoad`, `useLayout`, `useOnline`, `useActions` | C | UI state: the session and its re-exchange (rules 4, 9), the cart and its quotes (rule 32), the price of one prospective line (§6.5 rule 4), the order poll, the layout of rule 51, the network, what a tile / button opens |
 | `client/src/utils/` | `server/src/plugins/guest-app/apps/guest/src/utils/format.js` | C | Presentational only: a clock time `HH:MM` or an instant as the guest reads it, the stay card's « 6 → 9 nov. », copy to the clipboard |
 | `server/src/plugins/guest-app/apps/guest/src/i18n/` | `server/src/plugins/guest-app/apps/guest/src/i18n/index.js`, `server/src/plugins/guest-app/apps/guest/src/i18n/fr.json`, `server/src/plugins/guest-app/apps/guest/src/i18n/en.json` | C | App chrome strings (booklet content, titles, prices and order words come from the server) |
-| `client/public/` | `client/public/sw.js`, `server/src/plugins/guest-app/apps/guest/public/icons/`, `server/src/plugins/guest-app/apps/guest/public/fonts/`, `img/hero-domaine.jpg` | C | Offline shell + booklet (rule 21; same-name fonts/img/icons revalidated, `/assets/*` cache-first), install icons (sapin ground, the site's Marcellus « S »), the default lodging photo (the site's home hero). The manifest is the server's `GET /public/v1/guest/manifest.webmanifest` |
+| `client/public/` | `server/src/plugins/guest-app/apps/guest/public/sw.js`, `server/src/plugins/guest-app/apps/guest/public/icons/`, `server/src/plugins/guest-app/apps/guest/public/fonts/`, `server/src/plugins/guest-app/apps/guest/public/img/hero-domaine.jpg` | C | Offline shell + booklet (rule 21; same-name fonts/img/icons revalidated, `/assets/*` cache-first), install icons (sapin ground, the site's Marcellus « S »), the default lodging photo (the site's home hero). The manifest is the server's `GET /public/v1/guest/manifest.webmanifest` |
 
 Built to `apps/guest/dist` (`npm run build`), checked by `node scripts/check-bundle-budget.mjs --dist
 server/src/plugins/guest-app/apps/guest/dist --budget 200000` (151 kB gzip on 2026-11-09). Development: `cd
@@ -1368,7 +1368,7 @@ server/src/plugins/guest-app/apps/guest && GUEST_API=http://localhost:4000 npm s
 **`server/src/plugins/guest-app/apps/studio/` — the booklet studio** (React, MUI using GuestFlow's `client/src/theme.js` and shared components,
 read-only through the `@guestflow` alias; the guest app's renderers and styles through `@guest` / `@guest-public`; its
 dependencies deduplicated to its own copy, so it tests and builds with its own install only). Base `/studio/`, two
-pages: `client/index.html` (the studio) and `server/src/plugins/guest-app/apps/studio/preview.html` (the phone preview, isolated in an iframe so neither app's CSS
+pages: `server/src/plugins/guest-app/apps/studio/index.html` (the studio) and `server/src/plugins/guest-app/apps/studio/preview.html` (the phone preview, isolated in an iframe so neither app's CSS
 reaches the other, rule 49). Development: `STUDIO_API=http://localhost:4000 npm start` (port 5176).
 
 | Layer | File | T/C | Responsibility |
@@ -1463,9 +1463,9 @@ Rate limits: sessions 30/h/IP, lookup 5/15 min/IP, orders 10/h/session, card ord
 reads under the existing `publicApiLimiter` budget. Every refusal answers in the request's language (rule 56).
 
 **The two apps' pages** (plan step 50, through `ctx.webApp`): on the guest host, every path but `/api`, `/public`,
-`/uploads` and `/plugin-assets` is the guest app — a file of its build, else its `client/index.html` (`/`, `/s/<token>`,
+`/uploads` and `/plugin-assets` is the guest app — a file of its build, else its `server/src/plugins/guest-app/apps/guest/index.html` (`/`, `/s/<token>`,
 `/l/<code>`, `/retrouver`, `/commande/<id>`, `/livret/…`); a missing file with an extension is a 404. `/assets/*` is
-`Cache-Control: public, max-age=31536000, immutable`, every `.html` page of a build (`client/index.html`, the studio's
+`Cache-Control: public, max-age=31536000, immutable`, every `.html` page of a build (`server/src/plugins/guest-app/apps/guest/index.html`, the studio's
 `server/src/plugins/guest-app/apps/studio/preview.html`), `server/src/plugins/guest-app/apps/guest/public/sw.js` and `manifest.webmanifest` `no-cache`, the rest a day _(2026-12-08: a day-cached `server/src/plugins/guest-app/apps/studio/preview.html`
 kept the 4.21 preview after 4.22.0, and the bath's Studio preview drew an empty phone)_. Policy: `default-src 'self'`, styles `'self' 'unsafe-inline'` (MUI), images `'self' data: blob:`,
 `frame-src` the Soliomap origin only while « Intégrer dans l'app » is on, else `'none'`, `frame-ancestors 'none'`. The

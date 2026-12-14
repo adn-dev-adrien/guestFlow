@@ -743,7 +743,7 @@ Operators are created with `npm run create-operator -- --email … --name …` (
 
 | Layer | File | Responsibility |
 |---|---|---|
-| database | `server/src/database.js` | Tables of §5, idempotent; seeds the catalogue decided on 2026-09-29 (rule 3). |
+| database | `control-plane/server/src/database.js` | Tables of §5, idempotent; seeds the catalogue decided on 2026-09-29 (rule 3). |
 | models | `control-plane/server/src/models/catalogueModel.js` | Plans, prices, quotas, the lowest plan of each plugin, add-ons, versions (rules 1–6). |
 | models | `control-plane/server/src/models/customersModel.js` | Customers, their subscription, add-ons and grandfathered plugins. |
 | models | `control-plane/server/src/models/invoicesModel.js` | Invoices: `manual` (a payment recorded by the operator) and, from C2b, `qonto` with their number, pages, link and payment state. |
@@ -755,7 +755,7 @@ Operators are created with `npm run create-operator -- --email … --name …` (
 | controllers | `control-plane/server/src/controllers/catalogueController.js` | The matrix, one click at a time with the nesting refusal (rule 2), the impact (rule 5), the save with its version and the grandfathering (rules 5–6). |
 | controllers | `control-plane/server/src/controllers/customersController.js` | Onboarding and its steps (rule 7), the fleet (rule 8), payment and overrides (rules 15, 19), plan change, the licence (rule 9), deprovisioning and erasure (rule 20). C3: slug rename with its checklist (rule 22). |
 | controllers | `control-plane/server/src/controllers/alertsController.js` | The home page alerts (rule 18). |
-| controllers | `server/src/controllers/authController.js` | Password, then TOTP, email or backup code; the lockout; the method change (rule 31). |
+| controllers | `control-plane/server/src/controllers/authController.js` | Password, then TOTP, email or backup code; the lockout; the method change (rule 31). |
 | controllers | `control-plane/server/src/controllers/loginController.js` (C3) | The lookup: an email → one space, several, or none; the remembered space; the instance login URL with its hint (rules 24, 25); `readDirectory`, each instance's active accounts into the directory (rule 26). |
 | utils | `control-plane/server/src/utils/directory.js` (C3) | The normalised email and its HMAC under the console's key (rule 26). `instances.readActiveEmails` reads the accounts, read-only. |
 | utils | `control-plane/server/src/utils/loginPage.js` (C3) | The HTML of `app.<domain>`: the form, the list, the neutral answer, the remembered space, the 429; every value escaped (rules 24, 27). |
@@ -764,7 +764,7 @@ Operators are created with `npm run create-operator -- --email … --name …` (
 | utils | `control-plane/server/src/utils/lifecycle.js` | Pure state machine on Paris days: `(endsAt, trialEndsAt, billing, forceActiveUntil, archivedAt, today) → state`; the renewal (rules 14, 15, 19). |
 | utils | `control-plane/server/src/utils/licenceIssuer.js` | Builds the rule 9 payload, signs it with GuestFlow's own `signLicence`, writes it atomically to the instance. |
 | utils | `control-plane/server/src/utils/instances.js` | Where an instance lives; reads its `plugins` table read-only. |
-| utils | `server/src/utils/firstAdmin.js` | Runs the instance's `server/scripts/create-first-admin.js` against its database (rule 7). |
+| utils | `control-plane/server/src/utils/firstAdmin.js` | Runs the instance's `server/scripts/create-first-admin.js` against its database (rule 7). |
 | utils | `control-plane/server/src/utils/exporter.js`, `control-plane/server/src/utils/eraser.js` | The deprovisioning export; the erasure that only ever removes `<root>/<slug>` (rule 20). |
 | utils | `server/src/utils/totp.js`, `control-plane/server/src/utils/secrets.js`, `control-plane/server/src/utils/mailer.js`, `control-plane/server/src/utils/slug.js`, `control-plane/server/src/utils/days.js`, `control-plane/server/src/utils/clock.js`, `control-plane/server/src/utils/gf.js` | RFC 6238; AES-256-GCM for the TOTP seeds; SMTP; rule 21; Paris days; `CP_NOW`; the GuestFlow modules shared by path. |
 | models | `control-plane/server/src/models/qontoSettingsModel.js` (C2b) | The settings interface GuestFlow's Qonto module expects (`qontoCredentials`, `qontoTokens`, `recordQontoHealth`…), on the console's own table, secrets encrypted (rule 32). |
@@ -772,9 +772,9 @@ Operators are created with `npm run create-operator -- --email … --name …` (
 | utils | `control-plane/server/src/utils/templates.js` (C2b) | Placeholder rendering and validation (rule 33). |
 | controllers | `control-plane/server/src/controllers/billingController.js` (C2b) | The invoice of a period, the emails due that day, the approval queue, « Relancer maintenant », payment detection (rules 17, 33, 34). |
 | controllers | `control-plane/server/src/controllers/templatesController.js` (C2b) | The email templates, their mode and their preview (rule 33). |
-| routes | `server/src/routes/payments.js` (C2b) | GuestFlow's `/api/payments/qonto/*` and `/api/payments/settings`, built by the shared `createQontoSettingsController` over the console's settings; the webhook is public, the rest behind `requireOperator` (rule 32). |
+| routes | `control-plane/server/src/routes/payments.js` (C2b) | GuestFlow's `/api/payments/qonto/*` and `/api/payments/settings`, built by the shared `createQontoSettingsController` over the console's settings; the webhook is public, the rest behind `requireOperator` (rule 32). |
 | tasks | `control-plane/server/src/tasks/scheduler.js` | Daily at 04:00 Paris time, catching up a missed day: states, licence re-issue, the 90-day erasure, then (C2b) invoices, emails and the operator's email. Every 15 minutes (C2b): payment detection. Every minute (C3): the directory read. |
-| routes | `server/src/routes/auth.js`, `control-plane/server/src/routes/console.js`, `control-plane/server/src/routes/exports.js` | Thin. `/api/auth/*` (rate-limited), `/api/*` behind `requireOperator`, `/exports/:token` public (the token is the credential). |
+| routes | `control-plane/server/src/routes/auth.js`, `control-plane/server/src/routes/console.js`, `control-plane/server/src/routes/exports.js` | Thin. `/api/auth/*` (rate-limited), `/api/*` behind `requireOperator`, `/exports/:token` public (the token is the credential). |
 | — | `control-plane/server/src/app.js`, `control-plane/server/src/context.js`, `control-plane/server/src/index.js` | The Express app, the wiring with every external injected (tests use an in-memory database), the entry point. |
 | scripts | `control-plane/server/scripts/create-operator.js` | Creates an operator; there is no sign-up page (rule 31). |
 
@@ -810,13 +810,13 @@ React, MUI and the router from its own `node_modules` so both trees share one co
 
 | Layer | File | Responsibility |
 |---|---|---|
-| pages | `client/src/pages/LoginPage.jsx` | Password, then the second factor or a backup code (rule 31). |
+| pages | `control-plane/client/src/pages/LoginPage.jsx` | Password, then the second factor or a backup code (rule 31). |
 | pages | `control-plane/client/src/pages/ProfilePage.jsx` | The second-factor method, its QR code, the backup codes shown once (rule 31). |
 | pages | `control-plane/client/src/pages/FleetPage.jsx` | Rules 8 and 18: alerts, counters as filters, a table on `sm+`, cards on `xs`. |
 | pages | `control-plane/client/src/pages/NewCustomerPage.jsx` | Rule 7 form, checked by the server as it is typed. |
 | pages | `control-plane/client/src/pages/CustomerPage.jsx` | Subscription, creation and deprovisioning steps, invoices, history, and the actions of rules 15, 19, 20. |
 | pages | `control-plane/client/src/pages/CataloguePage.jsx` | The matrix, prices, quotas, add-ons, the impact before saving and the versions (rules 1–6). |
-| pages | `client/src/pages/EmailTemplatesPage.jsx` (C2b) | The five templates, their mode and the server's preview (rule 33). |
+| pages | `control-plane/client/src/pages/EmailTemplatesPage.jsx` (C2b) | The five templates, their mode and the server's preview (rule 33). |
 | components | `control-plane/client/src/components/EmailQueue.jsx` (C2b) | Specific: the emails awaiting approval, with their preview, « Envoyer » and « Ignorer »; on the home page and the customer page. |
 | components | `control-plane/client/src/components/PlanMatrix.jsx` | Specific: the matrix, one card per plan on `xs`. |
 | components | `control-plane/client/src/components/ProvisioningSteps.jsx` | Specific: steps green, red, to do or skipped, with their one action. |
