@@ -444,7 +444,7 @@ one place.
 | `client/src/pages/` | `client/src/pages/settings/EstablishmentSettingsPage.jsx` (incl. devis), `client/src/pages/settings/VatFiscalSettingsPage.jsx`, `client/src/pages/settings/EmailSettingsPage.jsx`, `client/src/pages/settings/IntegrationsSettingsPage.jsx`, `client/src/pages/settings/SystemSettingsPage.jsx`, `client/src/pages/settings/PlatformsSettingsPage.jsx` | C | One page per group, each with its own `PageActionBar` and save; they compose the existing `Settings*Section` cards |
 | `client/src/pages/` | `client/src/pages/AccountPage.jsx` | C | « Mon compte » split out of `UserManagementPage` |
 | `client/src/pages/` | `client/src/pages/PropertyDetail.jsx` | T | Tabs kept in `?tab=`, dots per tab, one save; field → tab map (`FIELD_TAB`) |
-| `client/src/components/` | `property/Property{General,Tariff,Payment,Stay,Platforms,Documents}Tab.jsx` | C | One file per tab (specific to the property page); Platforms and Documents load and save on their own |
+| `client/src/components/` | `client/src/components/property/Property{General,Tariff,Payment,Stay,Platforms,Documents}Tab.jsx` | C | One file per tab (specific to the property page); Platforms and Documents load and save on their own |
 | `client/src/components/` | ~~`client/src/components/PropertyHooksEditor.jsx`~~ | C | FR / EN hook per property, used in the J-7 template dialog |
 | `client/src/components/` | `client/src/components/PlatformPriceCard.jsx` | T | Commission read-only with a link to Plateformes |
 | `client/src/hooks/` + `client/src/components/` | `client/src/hooks/useSettingsForm.js`, `client/src/components/SettingsFormPage.jsx` | C | Load / diff / save / cancel of the settings a page owns, with the dirty-form guard |
@@ -459,7 +459,7 @@ one place.
 | `client/src/constants/` | `client/src/constants/settingsMenu.js` | C | The ordered submenu entries and their family breaks, read by the sidebar |
 | routing | `client/src/App.jsx`, `client/src/constants/roles.js` | T | Settings routes, redirects, reordered submenu with dividers, Clients + Mon compte entries; favicon read fixed |
 | `client/src/pages/` | `client/src/pages/settings/SettingsHomePage.jsx` | C | Rules 24–27 — the summary: groups, rows with state lines, search, `#group` |
-| `client/src/constants/` | `client/src/constants/settingsMenu.js` | T | Rules 26–27 — `SETTINGS_GROUPS`, `visibleSettingsGroups`, `settingsGroupOf`, summary-only rows; `SETTINGS_KEYWORDS` moved to `constants/settingsKeywords.js` (2026-12-13, specs/tech/inte-performance.md rule 4) |
+| `client/src/constants/` | `client/src/constants/settingsMenu.js` | T | Rules 26–27 — `SETTINGS_GROUPS`, `visibleSettingsGroups`, `settingsGroupOf`, summary-only rows; `SETTINGS_KEYWORDS` moved to `client/src/constants/settingsKeywords.js` (2026-12-13, specs/tech/inte-performance.md rule 4) |
 | `client/src/utils/` | `client/src/utils/settingsSearch.js` | C | Rule 27 — accent-insensitive word match, the keyword that matched |
 | `client/src/hooks/` | `client/src/hooks/useSmtpDetection.js` | C | Rule 28 — asks the server what it proposes for the address, debounced, while no host is saved |
 | `client/src/components/` | `client/src/components/SettingsSmtpSection.jsx`, `client/src/components/SettingsFormPage.jsx` | T | Rule 28 — address + password first, the found server said, manual fields under « Réglages avancés », test button reasons; back arrow to the summary (rule 24) |

@@ -207,7 +207,7 @@ still gets its true earliest departure; only `[from, to)` is returned in `blocke
 
 > **On `inte/plugins` (merge of 2026-10-22):** the public API lives in the `website-booking` plugin.
 > `server/src/plugins/website-booking/publicProjections.js` and `server/src/plugins/website-booking/controllers/publicCatalogController.js` are under
-> `server/src/plugins/website-booking/`, `publicArrivalWindows.js` moved there with them, and the pricing
+> `server/src/plugins/website-booking/`, `server/src/plugins/website-booking/publicArrivalWindows.js` moved there with them, and the pricing
 > helpers are read through `sdk.coreModule('pricing')`. `toPublicAvailability` keeps the plugin's
 > `nextAvailableDate` beside `arrivals` and `nightPrices`. The tests moved to
 > `server/src/plugins/website-booking/tests/booking-drawer-friction.unit.test.js`.
@@ -235,7 +235,7 @@ The plugin version is **not** bumped here: the release chooses it (`guestflow-re
 | `integrations/wordpress/solio-site/mu-plugins/gf-i18n.php` | T | `resa_barre_des`, `resa_barre_capacite` (FR + EN) |
 
 The three SEO snippets (rule 18) are a content change, applied by
-`solio-site/rapports/seo-2026-10-19/deploy-snippets.sh`, which Adrien runs — never from this
+`integrations/wordpress/solio-site/rapports/seo-2026-10-19/deploy-snippets.sh`, which Adrien runs — never from this
 repository's CI. The script finds each page by its address and writes nothing when its current
 description differs from the one read on 2026-10-19.
 

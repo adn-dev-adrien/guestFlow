@@ -345,7 +345,7 @@ None (rule 32).
 | `integrations/wordpress/solio-site/mu-plugins/gf-site-style.php` | T | Medallion section styles (8). |
 | `integrations/wordpress/solio-site/mu-plugins/gf-contact.php` | T | Form styles (35). |
 | `integrations/wordpress/solio-site/template-parts/footer.html` | T | « Nous écrire » (19). |
-| `assets/badges/*.webp` | C | The three images (7), copied to `uploads/gf/badges/`. |
+| `assets/badges/*.webp` | C | The three images (7), copied to the WordPress uploads folder (`gf/badges`). |
 | `integrations/wordpress/solio-site/rapports/2026-11-30-…-deploy/deploy.sh` | C | Controlled deployment (§7), not versioned, like the bath deployment. |
 | `server/src/tests/*.test.js` | T/C | Facts, FAQ keys, badges shortcode, contact wrapper. |
 

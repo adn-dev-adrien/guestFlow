@@ -222,7 +222,7 @@ a key could not be made or when Sowel stopped asking.
 > (audit 2026-10-27).** The tables below are the map at implementation time; the core files they name
 > no longer exist. The code lives in `server/src/plugins/gate-access/`:
 > `server/src/plugins/gate-access/keys.js` (the key list the house reads, and its wording) · `server/src/plugins/gate-access/results.js` (the house's outcomes, admin
-> alerts) · core `utils/stayWindow.js` (validity window, rule 4 — moved out of the plugin by `specs/guest-app/guest-app.md`) · `invitationView.js` (what the fiche shows of a key) ·
+> alerts) · core `server/src/utils/stayWindow.js` (validity window, rule 4 — moved out of the plugin by `specs/guest-app/guest-app.md`) · `server/src/plugins/gate-access/invitationView.js` (what the fiche shows of a key) ·
 > `server/src/plugins/gate-access/keysModel.js` (storage, §5) · `server/src/plugins/gate-access/requireConnector.js` (the connector's key + request signature, rules 19–22) · `server/src/plugins/gate-access/signResponse.js`
 > (signed answers to the house) · `server/src/plugins/gate-access/controller.js` (admin side) · `server/src/plugins/gate-access/publicRoutes.js` (`/public/v1/gate`) ·
 > `server/src/plugins/gate-access/emailContext.js` (the key in the guest emails, rule 23) · `server/src/plugins/gate-access/attention.js` (home subject) · `server/src/plugins/gate-access/index.js`

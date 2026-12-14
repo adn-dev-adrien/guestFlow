@@ -368,7 +368,7 @@ to eight per sheet, two-sided or folded.
 - `server/src/plugins/hourly-resources/outsideOffer.js` — `quote` prices through `engine.quote` and returns `supplementCents`, `leftoverCents`,
   the supplement's cause, and whether the doubled session is free (rule 17).
 - `server/src/plugins/hourly-resources/catalogueLines.js` — week and weekend in the external line.
-- Resource validation (current save path, `controllers/resourcesController.js` → moved into the
+- Resource validation (current save path, `server/src/controllers/resourcesController.js` → moved into the
   plugin's field contribution where it is hourly-specific, §3.I) — required fields, rule 2.
 - `server/src/plugins/gift-vouchers/migrations.js` — `campaigns.periods`, `campaigns.frontPricePosition`,
   setting `leftoverDrinkArticleRef`; on-sale campaigns get both periods.

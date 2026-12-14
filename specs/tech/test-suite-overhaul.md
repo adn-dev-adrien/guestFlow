@@ -287,26 +287,26 @@ reach `master` before it has proven it is stable.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/utils/` | ~~`server/src/utils/clock.js`~~ | C | Only reader of the wall clock in `server/src/`: `now()`, `todayParis()`, `nowParis()`; honours `GUESTFLOW_TEST_NOW` under test only |
-| `server/src/utils/` | 219 files reading `new Date()`/`Date.now()` | T (ratchet) | Move to ~~`server/src/utils/clock.js`~~, family by family as they are touched; guard keeps the count falling |
+| `server/src/utils/` | `server/src/utils/clock.js` (planned) | C | Only reader of the wall clock in `server/src/`: `now()`, `todayParis()`, `nowParis()`; honours `GUESTFLOW_TEST_NOW` under test only |
+| `server/src/utils/` | 219 files reading `new Date()`/`Date.now()` | T (ratchet) | Move to `server/src/utils/clock.js` (planned), family by family as they are touched; guard keeps the count falling |
 | `server/src/database.js` | `server/src/database.js` | T | Test-only branch: open template copy, skip migrations (rule 7); refused in production |
-| ~~`server/src/tests/world/`~~ | ~~`server/src/tests/world/index.js`~~ | C | `world()` factory: clock, rand, env, db, outbound, builders, `call`, `http` |
-| ~~`server/src/tests/world/`~~ | ~~`server/src/tests/world/clock.js`~~, ~~`server/src/tests/world/rand.js`~~, ~~`server/src/tests/world/env.js`~~ | C | Frozen clock (mock.timers), seeded PRNG + `wrongNonce`, env set/restore |
-| ~~`server/src/tests/world/`~~ | ~~`db.js`~~ | C | Opens the file's own copy of the migrated template (rule 7) |
-| ~~`server/src/tests/world/`~~ | ~~`outbound.js`~~ + `contracts/<service>/` | C | Generalised `realQontoGuard`; contract-matching stubs (Qonto, Mollie, Google, SMTP, Météo-France, GitHub, Sowel) |
-| ~~`server/src/tests/world/builders/`~~ | ~~`property.js`~~, ~~`client.js`~~, ~~`stay.js`~~, ~~`payment.js`~~, ~~`plugin.js`~~ | C | Fixtures through controllers/models (rule 8); absorb `FAR_YEAR`/`farDay` and the 37 `*Fixture.js` helpers progressively |
-| ~~`server/src/tests/probes/`~~ | `<invariant>/run.unit.test.js` + `<invariant>/<subject>.rows.js` | C | Rule 21 probes, one row module per subject |
-| `server/src/tests/` | `contracts-api.<area>.unit.test.js` | C | Records ~~`contracts/api/*.json`~~ from real responses (rule 23) |
-| `server/src/tests/` | guards: ~~`test-hygiene.unit.test.js`~~ (report), ~~`test-ratchets.unit.test.js`~~, ~~`test-no-literal-nonce.unit.test.js`~~, `check-test-clock` | C | Rules 2, 5, 8, 12, 23, 27 ratchets and checks (T0) |
-| `server/src/tests/setup/` | `server/src/tests/setup/realQontoGuard.js` → ~~`outboundGuard.js`~~ | T | Rule 6 |
+| `server/src/tests/world/` (planned) | `server/src/tests/world/index.js` (planned) | C | `world()` factory: clock, rand, env, db, outbound, builders, `call`, `http` |
+| `server/src/tests/world/` (planned) | `server/src/tests/world/clock.js` (planned), `server/src/tests/world/rand.js` (planned), `server/src/tests/world/env.js` (planned) | C | Frozen clock (mock.timers), seeded PRNG + `wrongNonce`, env set/restore |
+| `server/src/tests/world/` (planned) | `server/src/tests/world/db.js` (planned) | C | Opens the file's own copy of the migrated template (rule 7) |
+| `server/src/tests/world/` (planned) | `server/src/tests/world/outbound.js` (planned) + `contracts/<service>/` | C | Generalised `realQontoGuard`; contract-matching stubs (Qonto, Mollie, Google, SMTP, Météo-France, GitHub, Sowel) |
+| `server/src/tests/world/builders/` (planned) | `server/src/tests/world/builders/property.js` (planned), `server/src/tests/world/builders/client.js` (planned), `server/src/tests/world/builders/stay.js` (planned), `server/src/tests/world/builders/payment.js` (planned), `server/src/tests/world/builders/plugin.js` (planned) | C | Fixtures through controllers/models (rule 8); absorb `FAR_YEAR`/`farDay` and the 37 `*Fixture.js` helpers progressively |
+| `server/src/tests/probes/` (planned) | `<invariant>/run.unit.test.js` + `<invariant>/<subject>.rows.js` | C | Rule 21 probes, one row module per subject |
+| `server/src/tests/` | `contracts-api.<area>.unit.test.js` | C | Records `server/src/tests/contracts/api/*.json` (planned) from real responses (rule 23) |
+| `server/src/tests/` | guards: `server/src/tests/test-hygiene.unit.test.js` (planned) (report), `server/src/tests/test-ratchets.unit.test.js` (planned), `server/src/tests/test-no-literal-nonce.unit.test.js` (planned), `check-test-clock` | C | Rules 2, 5, 8, 12, 23, 27 ratchets and checks (T0) |
+| `server/src/tests/setup/` | `server/src/tests/setup/realQontoGuard.js` → `server/src/tests/setup/outboundGuard.js` (planned) | T | Rule 6 |
 | `package.json` | `scripts.test` | T | Unchanged shape: per-file processes; the template is built before the shards |
 
 ### 4.2 Client side (`client/src/`, `server/src/plugins/guest-app/apps/{guest,studio}`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `deploy/hosting/test/` | ~~`world.js`~~ | C | `vi.setSystemTime` at the world instant, seeded rand, `apiFixture()` |
-| `deploy/hosting/test/` | ~~`apiFixture.js`~~ | C | Builds payloads from ~~`contracts/api/*.json`~~, validates overrides (rule 23) |
+| `deploy/hosting/test/` | `deploy/hosting/test/world.js` (planned) | C | `vi.setSystemTime` at the world instant, seeded rand, `apiFixture()` |
+| `deploy/hosting/test/` | `deploy/hosting/test/apiFixture.js` (planned) | C | Builds payloads from `server/src/tests/contracts/api/*.json` (planned), validates overrides (rule 23) |
 | config | `client/vitest.config.js`, both apps' `client/vite.config.js` | T | Rule 14 harness, `sequence.shuffle` in CI, unhandled-rejection naming |
 | lint | `.eslintrc` (tests only) | T | `eslint-plugin-testing-library`: `prefer-find-by`, `await-async-events`, `no-wait-for-side-effects`, `prefer-presence-queries`; a local rule « no sync query for a value an effect sets » (heuristic: `getBy*` right after `render` on an element whose prop is set in `useEffect`) — advisory first |
 | `client/src/pages/ReservationPage.jsx` | `refreshBasePrice` | T | Cancel the quote debounce on unmount (F-LEAK, a real app cleanup) |
@@ -317,19 +317,19 @@ No new UI component. No business logic moves to the client (§6.0 untouched).
 
 | Area | File | T/C | Responsibility |
 |---|---|---|---|
-| `e2e/fixtures/` | ~~`tenant.js`~~ | C | Rule 16 tenant per spec |
+| `e2e/fixtures/` | `e2e/fixtures/tenant.js` (planned) | C | Rule 16 tenant per spec |
 | `e2e/` | `playwright*.config.js` (4) | T | `trace: 'retain-on-failure'`, `page.clock`, `chromium` 2 workers after rule 16 lands |
-| `scripts/test-runner/` | ~~`build-db-template.mjs`~~ | C | Rule 7 template, hash-keyed cache |
+| `scripts/test-runner/` | `scripts/test-runner/build-db-template.mjs` (planned) | C | Rule 7 template, hash-keyed cache |
 | `scripts/test-runner/` | `scripts/test-runner/burn-in.mjs` | C | Rule 18 (added tests → 2 replays with different seeds) |
-| `scripts/test-runner/` | ~~`select-by-rule.mjs`~~ | C | Rule 25 (diff → specs → citing tests; source → importing tests) |
-| `scripts/test-runner/` | ~~`budget-reporter.mjs`~~ | C | Rule 15 tier budgets |
-| `scripts/test-runner/` | ~~`mutate-diff.mjs`~~ | C | Rule 26 diff-scoped mutation |
-| `scripts/` | ~~`check-test-clock.mjs`~~ | C | Rule 27 gate |
+| `scripts/test-runner/` | `scripts/test-runner/select-by-rule.mjs` (planned) | C | Rule 25 (diff → specs → citing tests; source → importing tests) |
+| `scripts/test-runner/` | `scripts/test-runner/budget-reporter.mjs` (planned) | C | Rule 15 tier budgets |
+| `scripts/test-runner/` | `scripts/test-runner/mutate-diff.mjs` (planned) | C | Rule 26 diff-scoped mutation |
+| `scripts/` | `scripts/check-test-clock.mjs` (planned) | C | Rule 27 gate |
 | `scripts/` | `scripts/prepush.mjs` (`npm run prepush`) | C | T0 guards + burn-in of added tests + affected e2e (run by Claude before every push and by the release skill; no git hook) |
 | `.github/workflows/` | `.github/workflows/node-canary.yml` | C | Rule 28 daily Node canary (latest 24.x), one issue when red |
 | `.github/` | `.github/dependabot.yml` | T | Rule 28 monthly batches, one group per app folder |
 | `.github/workflows/` | `.github/workflows/unit-tests.yml` | T | Guards first job; template build step; burn-in job; npm cache + `npm ci` retry |
-| `.github/workflows/` | ~~`nightly-clock-sweep.yml`~~ | C | Rule 4 clock sweep + rule 12 each-test-alone sample |
+| `.github/workflows/` | `.github/workflows/nightly-clock-sweep.yml` (planned) | C | Rule 4 clock sweep + rule 12 each-test-alone sample |
 | `.github/workflows/` | `.github/workflows/e2e.yml` | T | Browser cache, `install-deps` retry or Playwright container |
 
 ## 5. Data model

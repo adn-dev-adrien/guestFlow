@@ -461,7 +461,7 @@ including the ones added later.
 | `server/src/plugins/` | `server/src/plugins/host.js` | T | Rule 1 — `order` = catalogue ∪ installed rows; an installed row without a module is `PACKAGE_MISSING` in both modes |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/registry.js` | T | Rule 2 — no record, not live: `requireRecord` removed |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/testing.js` | T | Rules 4, 13 — `listPlugins`, `missingPlugins`, `requirePlugins`, `skipWithout` |
-| `plugins/<id>/tests/` | `removalSeed.js` (×16) | C | Rule 11 — the plugin's part of the seed, or `seed: null` and a reason |
+| `plugins/<id>/tests/` | `server/src/plugins/*/tests/removalSeed.js` (×16) | C | Rule 11 — the plugin's part of the seed, or `seed: null` and a reason |
 | `plugins/<id>/tests/` | `mount-wiring`, `inactive-plugin`, `attention-summary` | C | Rule 3 — assertions that read one plugin's sources, moved out of core suites |
 | `server/src/plugins/google-calendar/tests/`, `server/src/plugins/neat/tests/` | `catch-up-after-reactivation` | C | Rule 17 — a change made while the plugin was off is handled by its next pass |
 | `server/src/plugins/google-vacation-rentals/` | `server/src/plugins/google-vacation-rentals/pushService.js`, `server/src/plugins/google-vacation-rentals/manifest.json` (1.0.2) | T | Rule 17 — the hourly tick re-sends everything after a silence of more than 90 minutes |
@@ -489,9 +489,9 @@ the `PACKAGE_MISSING` state (phase 4 rule 14) with `StatusBadge`; rule 1 only fe
 
 | Area | File | T/C | Responsibility |
 |---|---|---|---|
-| `scripts/` | `plugin-removal.mjs` | C | `list` (rule 13), `remove <id>` with the requirement cascade (rules 7, 14), `routes <id>`, `cell <id>` (rule 7), `sweep` (rule 15) |
-| `.github/workflows/` | `plugin-removal.yml` | C | Jobs `list`, `removal: <id>` (matrix), `plugin toggle sweep` (2 shards), `alert` — rules 7, 13, 15, 18 |
-| `e2e/removal/` | `removal.spec.js`, `coreContract.js`, `smoke.js`, `money.js`, `helpers.js` | C | Rules 8–10, 12 |
+| `scripts/` | `scripts/plugin-removal.mjs` | C | `list` (rule 13), `remove <id>` with the requirement cascade (rules 7, 14), `routes <id>`, `cell <id>` (rule 7), `sweep` (rule 15) |
+| `.github/workflows/` | `.github/workflows/plugin-removal.yml` | C | Jobs `list`, `removal: <id>` (matrix), `plugin toggle sweep` (2 shards), `alert` — rules 7, 13, 15, 18 |
+| `e2e/removal/` | `e2e/removal/removal.spec.js`, `e2e/removal/coreContract.js`, `e2e/removal/smoke.js`, `e2e/removal/money.js`, `e2e/removal/helpers.js` | C | Rules 8–10, 12 |
 | `e2e/removal/` | `e2e/removal/snapshot.js` | C | Rule 12 — the money of the seeded stays, settled with every plugin present |
 | `e2e/removal/` | `e2e/removal/toggle-sweep.spec.js` | C | Rules 15–17 |
 | `e2e/removal/` | `e2e/removal/serve.js`, `e2e/removal/global-setup.js` | C | Production server on the seeded DB, supervised, with a restart and a passes endpoint on the next port |

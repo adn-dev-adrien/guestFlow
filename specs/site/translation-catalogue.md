@@ -155,7 +155,7 @@ column rather than a schema change.
 
 ### 4.1 Server side (`server/src/`)
 
-> **Current file map (2026-11-26).** The public-API files named below (`server/src/plugins/website-booking/routes/*`, `controllers/public/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/publicInputValidation.js`) now live in `server/src/plugins/website-booking/` (`server/src/routes/`, `server/src/controllers/`, and the plugin root); `server/src/controllers/public/publicPaymentController.js` stays in the core.
+> **Current file map (2026-11-26).** The public-API files named below (`server/src/plugins/website-booking/routes/*`, `server/src/plugins/website-booking/controllers/public{Catalog,Quote,BookingRequest,Terms}Controller.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/publicInputValidation.js`) now live in `server/src/plugins/website-booking/` (`server/src/routes/`, `server/src/controllers/`, and the plugin root); `server/src/controllers/public/publicPaymentController.js` stays in the core.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|

@@ -45,7 +45,7 @@ Goal: a reader should be able to picture the full code map of the change before 
 > The client only renders ready-to-use payloads and handles local UI state.
 > If a piece of logic in this spec ends up in `client/`, justify it explicitly here.
 
-> **Architecture map.** Every path cited in this section must exist once the spec is `Approved` or `Implemented` (`npm run docs:check` fails otherwise). Write each path from the repository root (`server/src/utils/x.js`, never `utils/x.js` or `x.js`): `docs:check` fails on an abbreviated path too; the layer names in the first column are labels, not paths. When the change adds, moves or removes a file, component or container, say here that `docs/architecture/model.mjs` is updated (`specs/tech/architecture-docs-site.md` rule 14).
+> **Architecture map.** Every path cited in this section must exist once the spec is `Approved` or `Implemented` (`npm run docs:check` fails otherwise). Write each path from the repository root (`server/src/utils/x.js`, never `utils/x.js` or `x.js`): `docs:check` fails on an abbreviated path too; the layer names in the first column are labels, not paths. A file a later phase will create is written `` `server/src/utils/x.js` (planned) `` (accepted while the file is missing, fails once it exists: drop the marker then); a deleted one is struck through. When the change adds, moves or removes a file, component or container, say here that `docs/architecture/model.mjs` is updated (`specs/tech/architecture-docs-site.md` rule 14).
 
 ### 4.1 Server side (`server/src/`)
 

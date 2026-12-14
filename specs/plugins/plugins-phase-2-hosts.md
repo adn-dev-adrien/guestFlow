@@ -463,7 +463,7 @@ without the core knowing it.
 | `client/src/pages/` | `client/src/pages/ReservationsUpcomingPage.jsx` | T | SAS buttons behind `usePlugin(SAS)`; `sas.dialog` |
 | `client/src/pages/` | `client/src/pages/Dashboard.jsx`, `client/src/pages/OptionsResourcesPage.jsx`, `client/src/pages/settings/TermsSettingsPage.jsx`, `client/src/pages/settings/PlatformsSettingsPage.jsx`, `client/src/pages/settings/VatFiscalSettingsPage.jsx` | T | Slots instead of phase 0 gates |
 | `client/src/App.jsx` | | T | Suivi financier from `financeMenu`; `/finance/indemnites`; accountant landing by plugin state |
-| `client/src/constants/` | `client/src/constants/plugins.js`, `client/src/constants/roles.js`, `client/src/constants/settingsMenu.js` | T | Hand-written entries of the four removed; `constants/weekdays.js` moved to the linen plugin |
+| `client/src/constants/` | `client/src/constants/plugins.js`, `client/src/constants/roles.js`, `client/src/constants/settingsMenu.js` | T | Hand-written entries of the four removed; ~~`client/src/constants/weekdays.js`~~ moved to `client/src/plugins/linen/weekdays.js` |
 | `client/src/utils/` | `client/src/utils/planningDayOrder.js`, `client/src/utils/planningDayTasks.js` | T | Contributed cards ranked; `countTasks` |
 | `client/src/api.js` | | T | `getOnlineBooking`; the other wrappers stay until phase 4 (phase 1 rule 16) |
 

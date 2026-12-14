@@ -150,7 +150,7 @@ flow if needed.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `client/src/components/` | `client/src/components/ClientFormFields.jsx` | T | Address block promoted to an editable, droppable field at the top of the address group; drop handlers on Email and Téléphone; calls `api.parseClientContact` and writes the returned values into `form`. Holds only local UI state (the block draft + a per-field "analyse impossible" flag). |
-| `client/src/components/` | `DroppableTextField.jsx` | C | **NEW generic.** `TextField` wrapper that intercepts `dragover`/`drop`, extracts the dropped payload (`text/uri-list` then `text/plain`), calls `onDropText(raw)` instead of the browser's default insert, and shows a highlighted border while a drag hovers. Purely presentational + event plumbing, no parsing. |
+| `client/src/components/` | `client/src/components/DroppableTextField.jsx` | C | **NEW generic.** `TextField` wrapper that intercepts `dragover`/`drop`, extracts the dropped payload (`text/uri-list` then `text/plain`), calls `onDropText(raw)` instead of the browser's default insert, and shows a highlighted border while a drag hovers. Purely presentational + event plumbing, no parsing. |
 | `client/src/pages/` | `client/src/pages/ClientsPage.jsx` | — | Unchanged — it already passes `form` / `setForm`; it inherits the behavior. |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | — | Unchanged, inherits (inline create-client dialog). |
 | `client/src/pages/` | `client/src/pages/EmailTemplatesPage.jsx` | — | Unchanged, inherits (preview client). |

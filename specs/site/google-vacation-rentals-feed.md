@@ -195,11 +195,11 @@ Core — one generic brick, inert without a listener:
 | `server/src/controllers/propertiesController.js` (pricing, update, options) | `emit('pricing.changed', { propertyId, source })` after a successful write. |
 | `server/src/controllers/propertyOptionDefaultsController.js` (or wherever `option-defaults` lives) | same. |
 | `server/src/controllers/establishmentClosuresController.js` | same, `propertyId: null` for an establishment-wide closure. |
-| `plugins/tariff-recipes/{model,index}.js` | emit after apply and after the daily horizon extension. |
+| `server/src/plugins/tariff-recipes/{model,index}.js` | emit after apply and after the daily horizon extension. |
 | `server/src/tests/pricing-changed-event.unit.test.js` | every write path above emits exactly once; a failed write emits nothing. |
 | `server/src/utils/pricingChanged.js` (new) | `emitPricingChanged(propertyId, source)` and the price-bearing columns a property update is compared on. |
 | `server/src/controllers/optionsController.js` | emits `null` after an option update or delete. |
-| `server/src/utils/directQuote.js` (new) | The website's quote (`buildEngineQuote`, default options merged), moved unchanged out of `website-booking/controllers/publicQuoteController.js`. A factory `createDirectQuote(deps)`: website-booking binds it to the modules it reaches through the SDK (its tests mock them there), the feed binds it to its own database (a per-run statement cache until 2026-11-18, now the core's, pricing-components rule 48); `buildEngineQuote` is the core-bound default. On the SDK allowlist as `directQuote` (`server/src/plugins/sdk/index.js`, `server/src/plugins/sdk/coreModules.json`). |
+| `server/src/utils/directQuote.js` (new) | The website's quote (`buildEngineQuote`, default options merged), moved unchanged out of `server/src/plugins/website-booking/controllers/publicQuoteController.js`. A factory `createDirectQuote(deps)`: website-booking binds it to the modules it reaches through the SDK (its tests mock them there), the feed binds it to its own database (a per-run statement cache until 2026-11-18, now the core's, pricing-components rule 48); `buildEngineQuote` is the core-bound default. On the SDK allowlist as `directQuote` (`server/src/plugins/sdk/index.js`, `server/src/plugins/sdk/coreModules.json`). |
 | `server/src/controllers/pluginsController.js` | A declared setting's `validate(value, body)` receives the whole write as a second argument, for a key that depends on another sent with it (Envoi needs the partner id, rule 16). Additive. |
 | `server/src/plugins/sdk/version.js` | SDK 2.4.0 (two entry points added: `ctx.events.emit`, `coreModule('directQuote')`). tariff-recipes 1.2.0 and website-booking 1.7.1 declare `^2.4.0`. |
 

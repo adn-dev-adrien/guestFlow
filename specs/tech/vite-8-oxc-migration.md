@@ -95,7 +95,7 @@ Aucun changement.
 ### 4.3 CI / déploiement
 
 Aucun changement attendu. ~~`.github/workflows/deploy.yml`~~ construit le client (`npm run build`) : la sortie doit rester
-dans `dist/`.
+dans `client/dist/`.
 
 ## 5. Data model
 

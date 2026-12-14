@@ -155,7 +155,7 @@ None.
 | workflows | `.github/workflows/ci-lite.yml` | C | Rules 10-11 |
 | workflows | `.github/workflows/unit-tests.yml` | T | Rule 12: triggers, `spec-rules` and `burn-in` jobs removed |
 | workflows | `.github/workflows/e2e.yml` | T | Rule 12: triggers, burn-in step removed |
-| workflows | `.github/workflows/node-canary.yml`, `plugin-removal.yml` | T | Rule 13: weekly |
+| workflows | `.github/workflows/node-canary.yml`, `.github/workflows/plugin-removal.yml` | T | Rule 13: weekly |
 | docs | `CLAUDE.md`, `docs/agent/*.md` naming prepush / CI checks | T | Rules 16-17 |
 | specs | `specs/tech/test-suite-overhaul.md` rule 28, `specs/tech/INDEX.md` | T | Rule 17, index line |
 | changelog | `changelog.d/changed--ci-lite-local-proof.md` | C | One bullet |

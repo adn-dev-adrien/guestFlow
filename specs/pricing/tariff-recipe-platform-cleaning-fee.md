@@ -130,7 +130,7 @@ The recipe declares what a ménage costs and which channels bill it as a separat
 ### 4.1 Server side (`server/src/`)
 
 On `inte/plugins` the recipe engine is the `tariff-recipes` plugin: its files live under
-`plugins/tariff-recipes/` (moved there at the 2026-10-27 sync). The stored column and the « Prix
+`server/src/plugins/tariff-recipes/` (moved there at the 2026-10-27 sync). The stored column and the « Prix
 plateformes » grid stay in the core, inert without a recipe (an empty list, no column).
 
 | Layer | File | T/C | Responsibility in this change |

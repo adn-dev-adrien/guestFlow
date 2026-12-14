@@ -272,7 +272,7 @@ No GuestFlow server or client code changes: everything lives in the WordPress si
 
 **Component reuse declaration:** not applicable (no GuestFlow UI).
 
-### 4.3 WordPress site (`solio-site/mu-plugins/`)
+### 4.3 WordPress site (`integrations/wordpress/solio-site/mu-plugins/`)
 
 | File | T/C | Responsibility |
 |---|---|---|

@@ -339,7 +339,7 @@ This is a standalone PHP/JS codebase, not part of GuestFlow's Node app. Layout:
 **Files added after this spec (current layout, verified 2026-11-26):** `integrations/wordpress/guestflow-booking/includes/class-gf-language.php` (language of the page, `specs/site/site-english-version.md`), `integrations/wordpress/guestflow-booking/includes/class-gf-redirects.php` (the two printed gift-voucher links, `specs/gift-vouchers/gift-voucher-campaigns.md` rule 9), `integrations/wordpress/guestflow-booking/includes/class-gf-shortcodes.php` (`[guestflow_cgv]`, `specs/reservations/terms-acceptance-record.md`), `integrations/wordpress/guestflow-booking/includes/class-gf-updater.php` (`specs/site/wordpress-plugin-self-update.md`); `integrations/wordpress/guestflow-booking/assets/pow.js` + `integrations/wordpress/guestflow-booking/assets/pow-worker.js` (rule 31), `integrations/wordpress/guestflow-booking/assets/attribution.js` (`specs/site/site-traffic-analytics.md`), `integrations/wordpress/guestflow-booking/assets/voucher-code.js` + `integrations/wordpress/guestflow-booking/assets/voucher-parts.js` (gift-voucher blocks).
 
 **Notes:**
-- **No build toolchain** (Rule 8): no `package.json`, no `node_modules/`, no `build/`. Block editor +
+- **No build toolchain** (Rule 8): no `package.json`, no `node_modules/`, no build directory. Block editor +
   frontend JS is plain ES (`wp.blocks`, `wp.element.createElement`, `wp.apiFetch`), loaded directly.
 - PHP only; no Composer dependency required (uses WP core `wp_remote_*`, REST, transients, i18n).
 - The proxy is the trust boundary: reads = `permission_callback` open (public site) but param-validated

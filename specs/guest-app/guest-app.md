@@ -1314,7 +1314,7 @@ plugins only through the functions they export to other plugins (no direct table
 | `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/webManifest.js` | C | The install manifest (rule 52) |
 | `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/appHosting.js` | C | Serves the guest build on the guest host and the studio build at `/studio` for an admin (caching, SPA fallback, CSP, 503 without a build) — plan step 50 |
 | `server/src/plugins/sdk/createContext.js` · `server/src/plugins/sdk/registry.js` · `server/src/plugins/loader.js` | — | T | `ctx.webApp({ key, path?, host?, handler })` and `mountWebApps` (`specs/plugins/plugins-phase-1-sdk.md` rule 48): a web app on the plugin's own host or path, the core's trees kept |
-| `server/src/utils/` | `server/src/utils/publicCatalogProjection.js` | C | `toPublicOption` / `toPublicResource` moved out of `website-booking/publicProjections.js` (which imports them back) so the guest app does not depend on the website plugin |
+| `server/src/utils/` | `server/src/utils/publicCatalogProjection.js` | C | `toPublicOption` / `toPublicResource` moved out of `server/src/plugins/website-booking/publicProjections.js` (which imports them back) so the guest app does not depend on the website plugin |
 | `server/src/plugins/sdk/createContext.js` · `server/src/plugins/sdk/coreServices.js` | — | T | Three generic SDK hooks: `ctx.resourceScheduler(provider)` (one provider app-wide, like `paymentProvider`), `ctx.resourceHolds(fn)` (a hold may carry the planning's `label`) and `ctx.paymentBasket({ source, paid, labels })` (rules 35-36; `labels` = the owner's refund words); the core exposes `coreServices.resourceScheduler()` and `coreServices.payments` — plugins never `require` each other |
 | `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/index.js` | T | Declares the scheduler: `slotsForStay` (occupancy + `buildDays` + `priceSessions`, rule 28), `validateSessions`; reads every holds source as pending occupancy in **every** consumer (planning page, SAS picker, outside bookings) |
 | `server/src/plugins/gate-access/` | `server/src/plugins/gate-access/index.js` | T | `server/src/utils/stayWindow.js` moves to core `server/src/utils/stayWindow.js`; no new hook: the guest app reads the stay's key link from the e-mail context this plugin already declares (`gateAccessUrl`, rules 12-13) |
@@ -1324,7 +1324,7 @@ plugins only through the functions they export to other plugins (no direct table
 | `server/src/utils/paymentPollRunner.js` | — | T | `applyPaidEffect` `complement` branch → the basket owner's `paid` (`ctx.paymentBasket`) |
 | `server/src/utils/` | `server/src/plugins/sdk/midStayOrderCommit.js` | C → removed (C30) | **Removed 2026-11-13**: `extraSale` + `utils/stayOrderLines.js` carry it; `coreModule('midStayOrderCommit')` stays a thin SDK alias (`server/src/plugins/sdk/midStayOrderCommit.js`). Was: commits a plugin's order lines (options + resource sessions) as mid-stay extras, records a card payment as a settled note `{ source, ref }`, the history entry in the caller's words — one transaction (rules 30, 34, 35). The guest app names its orders « Commande client #N » |
 | `server/src/utils/` | `server/src/utils/extraSale.js` | T | `sell(…, { atArrival: true })` re-sells an unpaid order line into the arrival complement whatever the clock — the arrival SAS's change of an order before the arrival is validated (rule 110 a) |
-| `server/src/utils/` | `server/src/utils/stayWindow.js` | C | The stay window, moved from `gate-access/window.js` (rule 2) |
+| `server/src/utils/` | `server/src/utils/stayWindow.js` | C | The stay window, moved from ~~`server/src/plugins/gate-access/window.js`~~ (rule 2) |
 | `server/src/plugins/sdk/index.js` | — | T | Add `stayWindow`, `encryption` (SDK 2.26.0), `midStayOrderCommit`, `pricing` free-units helper, `midStayExtrasWindow` to `CORE_MODULES` (one reviewed line each) |
 | `server/src/index.js` | — | T | `pluginLoader.mountWebApps(app)` before the favicon and the client: the plugin serves its guest app on the guest host and its studio at `/studio`, only while it is live |
 | `server/src/database.js` | — | T | `payment_links.basketJson` (nullable), through `server/src/utils/paymentLinksProviderMigration.js`: the only core column, the link's own basket (rule 35); everything else is in plugin migrations |
@@ -1336,7 +1336,7 @@ devis PDF.
 
 Two new Vite apps, kept in the plugin's own folder (`server/src/plugins/guest-app/apps/guest/` and `…/apps/studio/`,
 2026-11-09: everything the feature needs lives in its plugin). `scripts/build-plugin-packages.mjs` finds any plugin's
-`apps/<name>/` (its own `package.json`), never ships its sources, and copies its `dist/` into the package's
+`apps/<name>/` (its own `package.json`), never ships its sources, and copies its build output (the `dist` folder) into the package's
 `server/assets/<name>` (`specs/plugins/plugins-phase-1-sdk.md` rule 48); a build not made is skipped with a warning and that
 app answers 503. The release builds every plugin app first. Below, `apps/<name>` is short for that folder. Plus plugin
 contributions to the GuestFlow admin client.
@@ -1466,7 +1466,7 @@ reads under the existing `publicApiLimiter` budget. Every refusal answers in the
 `/uploads` and `/plugin-assets` is the guest app — a file of its build, else its `server/src/plugins/guest-app/apps/guest/index.html` (`/`, `/s/<token>`,
 `/l/<code>`, `/retrouver`, `/commande/<id>`, `/livret/…`); a missing file with an extension is a 404. `/assets/*` is
 `Cache-Control: public, max-age=31536000, immutable`, every `.html` page of a build (`server/src/plugins/guest-app/apps/guest/index.html`, the studio's
-`server/src/plugins/guest-app/apps/studio/preview.html`), `server/src/plugins/guest-app/apps/guest/public/sw.js` and `manifest.webmanifest` `no-cache`, the rest a day _(2026-12-08: a day-cached `server/src/plugins/guest-app/apps/studio/preview.html`
+`server/src/plugins/guest-app/apps/studio/preview.html`), `server/src/plugins/guest-app/apps/guest/public/sw.js` and `client/public/manifest.webmanifest` `no-cache`, the rest a day _(2026-12-08: a day-cached `server/src/plugins/guest-app/apps/studio/preview.html`
 kept the 4.21 preview after 4.22.0, and the bath's Studio preview drew an empty phone)_. Policy: `default-src 'self'`, styles `'self' 'unsafe-inline'` (MUI), images `'self' data: blob:`,
 `frame-src` the Soliomap origin only while « Intégrer dans l'app » is on, else `'none'`, `frame-ancestors 'none'`. The
 studio is the same at `/studio` on any other host, for an admin session: none → 302 `/login?next=/studio…`, another role

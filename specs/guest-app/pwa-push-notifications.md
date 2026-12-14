@@ -217,7 +217,7 @@ reservation's **check-out time** is reached (departure) — only to the users (a
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `client/public/` | `manifest.webmanifest` | C | PWA manifest (name « GuestFlow », icons = existing logo SVG/PNG, `display: standalone`, theme/bg color). Linked from `client/index.html`. |
+| `client/public/` | `client/public/manifest.webmanifest` | C | PWA manifest (name « GuestFlow », icons = existing logo SVG/PNG, `display: standalone`, theme/bg color). Linked from `client/index.html`. |
 | `client/public/` | `client/public/sw.js` | C | Service worker: `push` → `showNotification(title, { body, icon, data.url })`; `notificationclick` → focus/open `data.url`. No offline caching (push-only). |
 | `client/src/` | `client/src/push/registerPush.js` | C | Register the SW; `enablePush()` (permission → subscribe → POST), `disablePush()`, `getState()`; reads the VAPID public key from `GET /push/public-key`. |
 | `client/src/components/` | `client/src/components/SettingsPushNotificationsSection.jsx` | C | « Notifications push » card: device enable/disable button + 3 preference switches (nouvelle réservation / arrivées / départs). Mirrors `SettingsNotificationsSection`. |

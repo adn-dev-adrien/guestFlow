@@ -296,7 +296,7 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
 | `server/src/utils/` | `server/src/utils/sequenceRenderContext.js` | C | Last-minute flag, season send date, gift deadline, unsubscribe link |
 | `server/src/utils/` | `server/src/utils/reservationEmailGraph.js` | C | The reservation graph every guest email renders from (moved out of `emailsController`, + stay facts) |
 | `server/src/utils/` | `server/src/utils/guestEmailSequenceTemplates.js` | C | The six templates, FR + EN |
-| `server/src/utils/` | `removeLostItemsMigration.js` | C | Rule 33 removal: strips `{{lostItemsParagraph}}` from stored templates, drops `reservations.lostItems` (both idempotent) |
+| `server/src/utils/` | `server/src/utils/removeLostItemsMigration.js` | C | Rule 33 removal: strips `{{lostItemsParagraph}}` from stored templates, drops `reservations.lostItems` (both idempotent) |
 | `server/src/utils/` | `server/src/utils/defaultEmailTemplatesRegistry.js` | T | Mails 1–3 rewired on the new copy, mails 4–6 added, anchors `created` / `start` / `end` / `season` |
 | `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | Merges the stay content into `{ vars, flags }` |
 | `server/src/utils/` | `server/src/utils/reservationEmailSender.js` | T | The payment confirmation goes through the sequence plan and the ledger |

@@ -225,7 +225,7 @@ No GuestFlow server or client change: the WordPress site (`solio-site`) and page
 |---|---|---|---|
 | — | — | — | None. **Component reuse declaration:** not applicable. |
 
-### 4.3 WordPress site (`solio-site/`)
+### 4.3 WordPress site (`integrations/wordpress/solio-site/`)
 
 | File | T/C | Responsibility |
 |---|---|---|

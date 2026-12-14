@@ -225,7 +225,7 @@ The SDK minor bumps to 2.72.0 (`fillEmpty`, `rename`, `source` options); `hourly
 | plugin | `client/src/plugins/hourly-resources/ResourceArrivalDialog.jsx` | T | No typed e-mail / register box (rule 20) |
 | plugin | ~~`client/src/plugins/hourly-resources/BillingAddressFields.jsx`~~, `client/src/plugins/hourly-resources/BookingInvoiceBlock.jsx` | T / removed | Typed billing address removed; the invoice block reads the client's address |
 | `client/src/components/fiche/` | `client/src/components/fiche/ClientDialog.jsx` | T | New prop `emailRequired` (label « Email * », helper, submit disabled); in edit mode, the history card at the bottom (rule 18) |
-| `client/src/components/` | `HistoryPanel.jsx` (moved from `components/fiche/`) | T | Rule 19: generic — `title`, `emptyText`, `variant`, entry `title` / `source`; reservation and session fiches keep their look |
+| `client/src/components/` | `client/src/components/HistoryPanel.jsx` (moved from `client/src/components/fiche/`) | T | Rule 19: generic — `title`, `emptyText`, `variant`, entry `title` / `source`; reservation and session fiches keep their look |
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Import path of `HistoryPanel` only |
 | `client/src/components/` | `client/src/components/ClientFormFields.jsx` | T | `emailRequired` → required label + helper |
 | `client/src/api.js` | `client/src/api.js` | T | `issueResourceBookingInvoice` without `billing` |

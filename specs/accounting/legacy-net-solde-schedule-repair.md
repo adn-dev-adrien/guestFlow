@@ -111,7 +111,7 @@ reads it.
 | `server/src/controllers/` | — | — | (none) |
 | `server/src/models/` | — | — | (none) |
 | `server/src/middleware/` | — | — | (none) |
-| `server/src/utils/` | `legacyNetSoldeRepair.js` | C | Detects the « solde = net » shape (mirroring the export) and puts each commission back into its bucket. Pure, `db`-injected, unit-tested. |
+| `server/src/utils/` | `server/src/utils/legacyNetSoldeRepair.js` | C | Detects the « solde = net » shape (mirroring the export) and puts each commission back into its bucket. Pure, `db`-injected, unit-tested. |
 | `server/src/scheduledTasks.js` | — | — | (none) |
 | `server/src/database.js` | `server/src/database.js` | T | One-shot migration block `legacy_net_solde_schedule_repair_v1`, in a transaction, logging the repaired and the skipped ids. |
 

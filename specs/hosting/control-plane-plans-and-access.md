@@ -793,7 +793,7 @@ Operators are created with `npm run create-operator -- --email … --name …` (
 | routes | ~~`server/src/routes/public/bookingRequests.js`~~ (C1) | Booking endpoint closed in `read_only` (rule 14). |
 | routes | `server/src/routes/subscription.js` (new, C1) | `GET /api/subscription` gives the banner payload; admin-only through the role guard. |
 | index.js | | Session cookie stays host-only; a test pins it (rule 23). |
-| controllers | `server/src/utils/qonto/qontoSettingsController.js` (new, C2b) | `createQontoSettingsController({ settings, env, scopes, … })`: the Qonto settings handlers moved out of `paymentsController.js` unchanged, so the console mounts the same ones over its own settings (rule 32). |
+| controllers | `server/src/utils/qonto/qontoSettingsController.js` (new, C2b) | `createQontoSettingsController({ settings, env, scopes, … })`: the Qonto settings handlers moved out of `server/src/controllers/paymentsController.js` unchanged, so the console mounts the same ones over its own settings (rule 32). |
 | controllers | `server/src/controllers/paymentsController.js`, ~~`server/src/controllers/qontoWebhookController.js`~~ (C2b) | Use the factory above and the shared signature check; behaviour unchanged. |
 | utils | `server/src/utils/qonto/qontoClient.js` (C2b) | Gains the invoicing calls: client, client invoice, invoice payment link, cancel, link deactivation; `getAuthorizeUrl` already takes the scopes. |
 | utils | `server/src/utils/qonto/qontoWebhookSignature.js` (new, C2b) | `verifySignature` and `extractPaymentLinkId`, out of the webhook controller. |
