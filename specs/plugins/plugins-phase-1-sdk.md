@@ -1061,36 +1061,36 @@ Optional: a plugin that declares nothing reads « Actif ».
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `plugins/sdk/` | `registry.js` | C | What each module registered; `isLive(id)` = installed, active and registered without throwing |
-| `plugins/sdk/` | `createContext.js` | C | A plugin's `ctx`: mount, route, reception, migrations, settings, jobs, events, emailContext, sasData, onInstall, onBoot, data, core, db, log |
-| `plugins/sdk/` | `eventBus.js` | C | `emit` after commit (async, isolated per handler, live plugins only); `emailContext(id)` and `sasData(id)` merge live contributions |
-| `plugins/sdk/` | `coreServices.js` | C | `ctx.core`, the running app's services a plugin may call (rule 11) |
-| `plugins/sdk/` | `index.js` | C | What plugin files may `require`: `core`, db-bound core models, pricing and holiday helpers, roles, the public-API limiter, `.env.local` secrets |
-| `plugins/sdk/` | `pluginMigrations.js` | C | Runs a module's migrations against the `plugin:<id>:<name>` ledger; forgets them on erasure |
-| `plugins/sdk/` | `testing.js` | C | `applyPluginSchema(db, id)` — a module's tables on a bare test database |
-| `plugins/` | `index.js` | C | The list of built-in modules |
-| `plugins/` | `loader.js` | C | `registerAll` (failure → failed state; migrations + boot hooks of installed modules), `migrate`, `runInstallHooks`, `mountPublic`, `mountApi`, `startJobs`, `receptionMatchers` |
-| `plugins/weather-alerts/` | `index.js`, `controller.js`, `meteoVigilance.js`, `meteoVigilanceLabels.js`, `cacheModel.js`, `tests/` | C (moved) | Météo-France |
-| `plugins/school-holidays/` | `index.js`, `routes.js`, `controller.js`, `model.js`, `sync.js`, `educationGouvClient.js`, `validation.js`, `tests/` | C (moved) | School holidays; the sync fixes of rule 27 |
-| `plugins/google-calendar/` | `index.js`, `controller.js`, `model.js`, `sync.js`, `events.js`, `client.js`, `oauthClient.js`, `settings.js`, `tests/` | C (moved) | Google Agenda; `settings.js` gives the old accessors' API over `plugin_settings`; subscribes to the 5 events |
-| `plugins/tariff-recipes/` | `index.js`, `controller.js`, `model.js`, `store.js`, `seasonPlan.js`, `horizon.js`, `recipes/*.json`, `tests/` | C (moved) | Recipes; the horizon pass left `scheduledTasks.js` |
-| `plugins/gate-access/` | `index.js`, `controller.js`, `publicRoutes.js`, `requireConnector.js`, `signResponse.js`, `keysModel.js`, `keys.js`, `results.js`, `window.js`, `invitationView.js`, `emailContext.js`, `tests/` | C (moved) | Sowel connector; email variables; SAS data |
-| `models/` | `pluginSettingsModel.js` | C | `plugin_settings`: get/set (secrets encrypted), raw, deleteAll, HTTP view |
-| `models/` | `settingsModel.js` | T | Google and Météo columns out of `COLUMNS`, `ENCRYPTED_COLUMNS`, masks and accessors |
-| `controllers/` | `pluginsController.js` | T | `failed` state, `hasModule`, `erasable`, `data`; migrations + install hooks on install; `DELETE ?purge=1`; settings endpoints |
-| `controllers/` | `reservationsController.js`, `reservationCancellationController.js`, `dashboardController.js`, `devisController.js` | T | Events instead of Google calls; the gate endpoint left `reservationsController` |
-| `controllers/` | `sasController.js` | T | `pluginData` instead of `gateAccess` |
-| `controllers/` | `settingsController.js`, `emailsController.js` | T | `weather` group removed; email context from `eventBus.emailContext` |
-| `utils/` | `emailContextBuilder.js` | T | `pluginContext` (`{ tokens, flags }`) instead of `gateInvitation` |
-| `utils/` | `emailAutoSendRunner.js`, `guestEmailSequenceRunner.js`, `reservationEmailSender.js`, `paymentPollRunner.js` | T | Plugin email context; an event instead of the Google push |
-| `utils/` | `pluginsSchema.js`, `settingsResponse.js`, `dbHygiene.js` | T | `plugin_settings` + copy migration; `weather` block and the school-holiday index removed |
-| `utils/` | `pluginScheduling.js` | T | Checks `registry.isLive` |
-| `middleware/` | `requirePlugin.js`, `enforceRoleAccess.js` | T | `registry.isLive`; plugin reception entries |
-| `models/` | `propertyIcalModel.js` | T | `ical.imported` instead of the Google reconcile |
-| `routes/` | `reservations.js`, `properties.js`, `dashboard.js`, `settings.js`, `plugins.js` | T | Plugin routes out; `GET/PUT /:id/settings` in |
-| `scheduledTasks.js`, `index.js` | | T | The 4 plugin jobs, their mounts and the connector secrets move to the modules; the loader is called |
-| `database.js`, `schema.sql` | | T | Tables of the five and the 15-period seed out of the baseline; `plugin_settings` in |
-| `package.json` | | T | Test glob adds `src/plugins/**/tests/*.test.js` |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/registry.js` | C | What each module registered; `isLive(id)` = installed, active and registered without throwing |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js` | C | A plugin's `ctx`: mount, route, reception, migrations, settings, jobs, events, emailContext, sasData, onInstall, onBoot, data, core, db, log |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/eventBus.js` | C | `emit` after commit (async, isolated per handler, live plugins only); `emailContext(id)` and `sasData(id)` merge live contributions |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/coreServices.js` | C | `ctx.core`, the running app's services a plugin may call (rule 11) |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/index.js` | C | What plugin files may `require`: `core`, db-bound core models, pricing and holiday helpers, roles, the public-API limiter, `.env.local` secrets |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/pluginMigrations.js` | C | Runs a module's migrations against the `plugin:<id>:<name>` ledger; forgets them on erasure |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/testing.js` | C | `applyPluginSchema(db, id)` — a module's tables on a bare test database |
+| `server/src/plugins/` | `server/src/plugins/index.js` | C | The list of built-in modules |
+| `server/src/plugins/` | `server/src/plugins/loader.js` | C | `registerAll` (failure → failed state; migrations + boot hooks of installed modules), `migrate`, `runInstallHooks`, `mountPublic`, `mountApi`, `startJobs`, `receptionMatchers` |
+| `server/src/plugins/weather-alerts/` | `server/src/plugins/weather-alerts/index.js`, `server/src/plugins/weather-alerts/controller.js`, `server/src/plugins/weather-alerts/meteoVigilance.js`, `server/src/plugins/weather-alerts/meteoVigilanceLabels.js`, `server/src/plugins/weather-alerts/cacheModel.js`, `server/src/tests/` | C (moved) | Météo-France |
+| `server/src/plugins/school-holidays/` | `server/src/plugins/school-holidays/index.js`, `server/src/plugins/school-holidays/routes.js`, `server/src/plugins/school-holidays/controller.js`, `server/src/plugins/school-holidays/model.js`, `server/src/plugins/school-holidays/sync.js`, `server/src/plugins/school-holidays/educationGouvClient.js`, `server/src/plugins/school-holidays/validation.js`, `server/src/tests/` | C (moved) | School holidays; the sync fixes of rule 27 |
+| `server/src/plugins/google-calendar/` | `server/src/plugins/google-calendar/index.js`, `server/src/plugins/google-calendar/controller.js`, `server/src/plugins/google-calendar/model.js`, `server/src/plugins/google-calendar/sync.js`, `server/src/plugins/google-calendar/events.js`, `server/src/plugins/google-calendar/client.js`, `server/src/plugins/google-calendar/oauthClient.js`, `server/src/plugins/google-calendar/settings.js`, `server/src/tests/` | C (moved) | Google Agenda; `server/src/plugins/google-calendar/settings.js` gives the old accessors' API over `plugin_settings`; subscribes to the 5 events |
+| `server/src/plugins/tariff-recipes/` | `server/src/plugins/tariff-recipes/index.js`, `server/src/plugins/tariff-recipes/controller.js`, `server/src/plugins/tariff-recipes/model.js`, `server/src/plugins/tariff-recipes/store.js`, `server/src/plugins/tariff-recipes/seasonPlan.js`, `server/src/plugins/tariff-recipes/horizon.js`, `server/src/plugins/tariff-recipes/recipes/*.json`, `server/src/tests/` | C (moved) | Recipes; the horizon pass left `server/src/scheduledTasks.js` |
+| `server/src/plugins/gate-access/` | `server/src/plugins/gate-access/index.js`, `server/src/plugins/gate-access/controller.js`, `server/src/plugins/gate-access/publicRoutes.js`, `server/src/plugins/gate-access/requireConnector.js`, `server/src/plugins/gate-access/signResponse.js`, `server/src/plugins/gate-access/keysModel.js`, `server/src/plugins/gate-access/keys.js`, `server/src/plugins/gate-access/results.js`, `server/src/utils/stayWindow.js`, `server/src/plugins/gate-access/invitationView.js`, `server/src/plugins/gate-access/emailContext.js`, `server/src/tests/` | C (moved) | Sowel connector; email variables; SAS data |
+| `server/src/models/` | `server/src/models/pluginSettingsModel.js` | C | `plugin_settings`: get/set (secrets encrypted), raw, deleteAll, HTTP view |
+| `server/src/models/` | `server/src/models/settingsModel.js` | T | Google and Météo columns out of `COLUMNS`, `ENCRYPTED_COLUMNS`, masks and accessors |
+| `server/src/controllers/` | `server/src/controllers/pluginsController.js` | T | `failed` state, `hasModule`, `erasable`, `data`; migrations + install hooks on install; `DELETE ?purge=1`; settings endpoints |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js`, `server/src/controllers/reservationCancellationController.js`, `server/src/controllers/dashboardController.js`, `server/src/controllers/devisController.js` | T | Events instead of Google calls; the gate endpoint left `reservationsController` |
+| `server/src/controllers/` | `server/src/plugins/sas/controller.js` | T | `pluginData` instead of `gateAccess` |
+| `server/src/controllers/` | `server/src/controllers/settingsController.js`, `server/src/controllers/emailsController.js` | T | `weather` group removed; email context from `eventBus.emailContext` |
+| `server/src/utils/` | `server/src/utils/emailContextBuilder.js` | T | `pluginContext` (`{ tokens, flags }`) instead of `gateInvitation` |
+| `server/src/utils/` | `server/src/utils/emailAutoSendRunner.js`, `server/src/utils/guestEmailSequenceRunner.js`, `server/src/utils/reservationEmailSender.js`, `server/src/utils/paymentPollRunner.js` | T | Plugin email context; an event instead of the Google push |
+| `server/src/utils/` | `server/src/utils/pluginsSchema.js`, `server/src/utils/settingsResponse.js`, `server/src/utils/dbHygiene.js` | T | `plugin_settings` + copy migration; `weather` block and the school-holiday index removed |
+| `server/src/utils/` | `server/src/utils/pluginScheduling.js` | T | Checks `registry.isLive` |
+| `server/src/middleware/` | `server/src/middleware/requirePlugin.js`, `server/src/middleware/enforceRoleAccess.js` | T | `registry.isLive`; plugin reception entries |
+| `server/src/models/` | `server/src/models/propertyIcalModel.js` | T | `ical.imported` instead of the Google reconcile |
+| `server/src/routes/` | `server/src/routes/reservations.js`, `server/src/routes/properties.js`, `server/src/routes/dashboard.js`, `server/src/routes/settings.js`, `server/src/routes/plugins.js` | T | Plugin routes out; `GET/PUT /:id/settings` in |
+| `server/src/scheduledTasks.js`, `server/src/index.js` | | T | The 4 plugin jobs, their mounts and the connector secrets move to the modules; the loader is called |
+| `server/src/database.js`, `server/src/schema.sql` | | T | Tables of the five and the 15-period seed out of the baseline; `plugin_settings` in |
+| `package.json` | | T | Test glob adds `server/src/plugins/**/tests/*.test.js` |
 | `server/scripts/seed-e2e.js` | | T | Creates the modules' tables of the seeded plugins |
 
 No new npm dependency. `googleapis` and `qrcode` stay in `server/package.json`.
@@ -1099,26 +1099,26 @@ No new npm dependency. `googleapis` and `qrcode` stay in `server/package.json`.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `plugins/sdk/` | `index.js` | C | What a plugin may import (rule 16); the four sale blocks re-pointed to their lazy wrappers and `useSaleComponentsReady` (rule 54, readings of 2026-11-18, loops t19 A19-1 and t20 UI20-1) |
-| `components/` | `LazySaleComponents.jsx` | C | The four sale blocks as the SDK hands them out, their code apart from the first page; `preloadSaleComponents()` (once per session) and `useSaleComponentsReady(active)`; a block already loaded renders without suspending (rule 54, readings of 2026-11-18) |
-| `plugins/hourly-resources/`, `plugins/sas/` | `ResourceArrivalDialog.jsx`, `ReservationSasDialog.jsx` | T | Start the sale blocks' code on open and show their content once it is there (rule 54, reading of 2026-11-18, loop t20 UI20-1) |
-| `plugins/hourly-resources/`, `plugins/sas/`, `components/` | `ResourceArrivalDialog.jsx`, `ResourceBookingDialog.jsx`, `BookingInvoiceBlock.jsx`, `ReservationSasDialog.jsx`, `SasStayPaymentPage.jsx`, `StandaloneSaleDialog.jsx` | T | A block that waits for a second request is drawn pending with the content and filled by the answer (rule 54, reading of 2026-11-18, loop t21 UI21-1) |
-| `components/` | `FocusKeeper.jsx`, `FormDialog.jsx` (prop `sheet`) | C | A region that keeps the focus when an answer removes, disables or hides the control holding it; a form dialog that hangs from the top at full height so an answer adds content without moving anything (rule 54, reading of 2026-11-18, loop t22) |
-| `plugins/sdk/` | `registry.js`, `useSlot.js`, `Slot.jsx` | C | Contributions by slot; the active ones (`usePlugin` once per module); lazy rendering in place |
-| `plugins/` | `index.js` | C | The list of client modules |
-| `plugins/weather-alerts/` | `index.js`, `SettingsWeatherSection.jsx`, `SasWeatherAlertPage.jsx`, `sasStep.jsx`, `__tests__/` | C (moved) | The settings card saves through `/api/plugins/weather-alerts/settings`; the SAS step loads its alerts |
-| `plugins/school-holidays/` | `index.js`, `SchoolHolidaysPage.jsx`, 5 components, `markers.js`, `holidayInfo.js`, `zoneColors.js`, `schoolYear.js` | C (moved) | Route, tab, calendar markers |
-| `plugins/google-calendar/` | `index.js`, `SettingsGoogleCalendarSection.jsx`, `__tests__/` | C (moved) | |
-| `plugins/tariff-recipes/` | `index.js`, `TariffRecipesPage.jsx`, `TariffRecipeCard.jsx`, `TariffRecipeRunsAlert.jsx`, `TariffChangeJournal.jsx`, `__tests__/` | C (moved) | |
-| `plugins/gate-access/` | `index.js`, `GateAccessCard.jsx`, `GateKeysAlert.jsx`, `SettingsGateAccessSection.jsx`, `SasGateAccessStep.jsx`, `__tests__/` | C (moved) | |
-| `components/sas/` | `SasKeypadCode.jsx` | C | The keypad code, large and dictable (generic within the SAS; exported by the SDK) |
-| `hooks/` | `useDayMarkers.js` | C | Loads the plugins' day markers; `markersFor`, `legend`, `captions` |
-| `App.jsx` | | T | Routes of modules, lazily loaded behind the phase 0 guard |
-| `pages/` | `Dashboard.jsx`, `ReservationPage.jsx`, `CalendarPage.jsx`, `PropertyPricingSeasonsPage.jsx`, `SeasonsClosuresPage.jsx`, `EmailTemplatesPage.jsx`, `settings/IntegrationsSettingsPage.jsx`, `PluginsPage.jsx` | T | Slots instead of the phase 0 gates of the five |
-| `components/` | `CalendarDayCell.jsx`, `CalendarWeekView.jsx`, `sas/ReservationSasDialog.jsx`, `SettingsCompanySection.jsx`, `PluginCard.jsx` | T | Markers; plugin steps and the portal step; portal code under `sas`; erasure and failed state |
-| `constants/` | `plugins.js`, `roles.js`, `settingsMenu.js` | T | Routes, roles and menu entries of modules merged in |
-| `hooks/`, `utils/` | `useSettingsForm.js`, `calendarVisuals.js` | T | `weather` group and `ZONE_COLORS` re-export removed |
-| `api.js` | | T | `getPluginSettings`, `savePluginSettings`, `uninstallPlugin(id, { purge })` |
+| `client/src/plugins/sdk/` | `client/src/plugins/sdk/index.js` | C | What a plugin may import (rule 16); the four sale blocks re-pointed to their lazy wrappers and `useSaleComponentsReady` (rule 54, readings of 2026-11-18, loops t19 A19-1 and t20 UI20-1) |
+| `client/src/components/` | `client/src/components/LazySaleComponents.jsx` | C | The four sale blocks as the SDK hands them out, their code apart from the first page; `preloadSaleComponents()` (once per session) and `useSaleComponentsReady(active)`; a block already loaded renders without suspending (rule 54, readings of 2026-11-18) |
+| `client/src/plugins/hourly-resources/`, `client/src/plugins/sas/` | `client/src/plugins/hourly-resources/ResourceArrivalDialog.jsx`, `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Start the sale blocks' code on open and show their content once it is there (rule 54, reading of 2026-11-18, loop t20 UI20-1) |
+| `client/src/plugins/hourly-resources/`, `client/src/plugins/sas/`, `client/src/components/` | `client/src/plugins/hourly-resources/ResourceArrivalDialog.jsx`, ~~`client/src/plugins/hourly-resources/ResourceBookingDialog.jsx`~~, `client/src/plugins/hourly-resources/BookingInvoiceBlock.jsx`, `client/src/plugins/sas/ReservationSasDialog.jsx`, ~~`client/src/plugins/sas/SasStayPaymentPage.jsx`~~, `client/src/components/StandaloneSaleDialog.jsx` | T | A block that waits for a second request is drawn pending with the content and filled by the answer (rule 54, reading of 2026-11-18, loop t21 UI21-1) |
+| `client/src/components/` | `client/src/components/FocusKeeper.jsx`, `client/src/components/FormDialog.jsx` (prop `sheet`) | C | A region that keeps the focus when an answer removes, disables or hides the control holding it; a form dialog that hangs from the top at full height so an answer adds content without moving anything (rule 54, reading of 2026-11-18, loop t22) |
+| `client/src/plugins/sdk/` | `client/src/plugins/sdk/registry.js`, `client/src/plugins/sdk/useSlot.js`, `client/src/plugins/sdk/Slot.jsx` | C | Contributions by slot; the active ones (`usePlugin` once per module); lazy rendering in place |
+| `client/src/plugins/` | `client/src/plugins/index.js` | C | The list of client modules |
+| `client/src/plugins/weather-alerts/` | `client/src/plugins/weather-alerts/index.js`, `client/src/plugins/weather-alerts/SettingsWeatherSection.jsx`, `client/src/plugins/weather-alerts/SasWeatherAlertPage.jsx`, `client/src/plugins/weather-alerts/sasStep.jsx`, `client/src/__tests__/` | C (moved) | The settings card saves through `/api/plugins/weather-alerts/settings`; the SAS step loads its alerts |
+| `client/src/plugins/school-holidays/` | `client/src/plugins/school-holidays/index.js`, `client/src/plugins/school-holidays/SchoolHolidaysPage.jsx`, 5 components, `client/src/plugins/school-holidays/markers.js`, `client/src/plugins/school-holidays/holidayInfo.js`, `client/src/plugins/school-holidays/zoneColors.js`, `client/src/plugins/school-holidays/schoolYear.js` | C (moved) | Route, tab, calendar markers |
+| `client/src/plugins/google-calendar/` | `client/src/plugins/google-calendar/index.js`, `client/src/plugins/google-calendar/SettingsGoogleCalendarSection.jsx`, `client/src/__tests__/` | C (moved) | |
+| `client/src/plugins/tariff-recipes/` | `client/src/plugins/tariff-recipes/index.js`, `client/src/plugins/tariff-recipes/TariffRecipesPage.jsx`, `client/src/plugins/tariff-recipes/TariffRecipeCard.jsx`, `client/src/plugins/tariff-recipes/TariffRecipeRunsAlert.jsx`, `client/src/plugins/tariff-recipes/TariffChangeJournal.jsx`, `client/src/__tests__/` | C (moved) | |
+| `client/src/plugins/gate-access/` | `client/src/plugins/gate-access/index.js`, ~~`client/src/plugins/gate-access/GateAccessCard.jsx`~~, `client/src/plugins/gate-access/GateKeysAlert.jsx`, `client/src/plugins/gate-access/SettingsGateAccessSection.jsx`, `client/src/plugins/gate-access/SasGateAccessStep.jsx`, `client/src/__tests__/` | C (moved) | |
+| `client/src/components/sas/` | `client/src/components/sas/SasKeypadCode.jsx` | C | The keypad code, large and dictable (generic within the SAS; exported by the SDK) |
+| `client/src/hooks/` | `client/src/hooks/useDayMarkers.js` | C | Loads the plugins' day markers; `markersFor`, `legend`, `captions` |
+| `client/src/App.jsx` | | T | Routes of modules, lazily loaded behind the phase 0 guard |
+| `client/src/pages/` | `client/src/pages/Dashboard.jsx`, `client/src/pages/ReservationPage.jsx`, `client/src/pages/CalendarPage.jsx`, `client/src/pages/PropertyPricingSeasonsPage.jsx`, `client/src/pages/SeasonsClosuresPage.jsx`, `client/src/pages/EmailTemplatesPage.jsx`, `client/src/pages/settings/IntegrationsSettingsPage.jsx`, `client/src/pages/PluginsPage.jsx` | T | Slots instead of the phase 0 gates of the five |
+| `client/src/components/` | `client/src/components/CalendarDayCell.jsx`, ~~`client/src/components/CalendarWeekView.jsx`~~, `client/src/plugins/sas/ReservationSasDialog.jsx`, `client/src/components/SettingsCompanySection.jsx`, `client/src/components/PluginCard.jsx` | T | Markers; plugin steps and the portal step; portal code under `sas`; erasure and failed state |
+| `client/src/constants/` | `client/src/constants/plugins.js`, `client/src/constants/roles.js`, `client/src/constants/settingsMenu.js` | T | Routes, roles and menu entries of modules merged in |
+| `client/src/hooks/`, `client/src/utils/` | `client/src/hooks/useSettingsForm.js`, `client/src/utils/calendarVisuals.js` | T | `weather` group and `ZONE_COLORS` re-export removed |
+| `client/src/api.js` | | T | `getPluginSettings`, `savePluginSettings`, `uninstallPlugin(id, { purge })` |
 
 **Component reuse declaration:** `Slot` and `useDayMarkers` are generic. `SasKeypadCode` is shared by
 the SAS and the gate plugin. The erasure confirmation stays inside `PluginCard`, its only user.

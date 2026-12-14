@@ -56,13 +56,13 @@ Roostview connects with its own key, which can only read; the site's key is unto
 ### Server
 | Layer | File | Change |
 |---|---|---|
-| `middleware/` | `middleware/requirePublicApiKey.js` | Recognises the caller (`site` / `roostview`), sets `req.publicApiCaller`, enforces rule 2 on the full path (rule 6). |
-| `middleware/` | `middleware/visitorContext.js` | Rule 4: no relayed visitor for Roostview. |
-| entry | `index.js` | `getOrCreateSecret('ROOSTVIEW_API_KEY')` at boot. |
+| `server/src/middleware/` | `server/src/middleware/requirePublicApiKey.js` | Recognises the caller (`site` / `roostview`), sets `req.publicApiCaller`, enforces rule 2 on the full path (rule 6). |
+| `server/src/middleware/` | `server/src/middleware/visitorContext.js` | Rule 4: no relayed visitor for Roostview. |
+| entry | `server/src/index.js` | `getOrCreateSecret('ROOSTVIEW_API_KEY')` at boot. |
 
 > *On `inte/plugins` (master sync of 2026-10-26):* the public API belongs to the `website-booking`
-> plugin. The two middlewares live in `plugins/website-booking/` (`requirePublicApiKey.js`,
-> `visitorContext.js`), and the key is created by that plugin's `onInstall` / `onBoot`
+> plugin. The two middlewares live in `server/src/plugins/website-booking/` (`server/src/plugins/website-booking/requirePublicApiKey.js`,
+> `server/src/middleware/visitorContext.js`), and the key is created by that plugin's `onInstall` / `onBoot`
 > (`sdk.secrets.getOrCreate('ROOSTVIEW_API_KEY', 32)`) next to `PUBLIC_API_KEY`, not by the core boot.
 
 ### Client

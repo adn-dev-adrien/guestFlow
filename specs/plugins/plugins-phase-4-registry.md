@@ -577,46 +577,46 @@ below are the recommended ones; each is reversible in a later spec.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/sdk/` | `version.js` | C | SDK semver |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/version.js` | C | SDK semver |
 | `plugins/<id>/` | `manifest.json` (×12) | C | Rule 2 |
-| `plugins/` | `index.js` | T | Development list only; production goes through `packageStore` |
-| `plugins/` | `loader.js` | T | Load from a package directory, resolve `guestflow/sdk`, live register on install, compatibility at boot |
-| `plugins/` | `packageStore.js` | C | Unpack, verify, `current` pointer, keep two versions, rollback window, `dataDir` |
-| `plugins/` | `registryClient.js` | C | Fetch + verify the signed index, merge with `plugins-dist`, 6 h poll |
-| `utils/` | `semverRange.js` | C | Range checks (dependency `semver`) |
-| `utils/` | `pluginsSchema.js` | T | `manifest`, `pinned_sha256` columns |
-| `models/` | `pluginsModel.js` | T | Version, source, manifest, hash |
-| `controllers/` | `pluginsController.js` | T | Offers, install, update, rollback, uninstall checks (rules 10–16); deactivation refused while an active plugin requires it (rule 36), activation refused while a requirement is inactive (rule 37) |
-| `routes/` | `plugins.js` | T | `POST /api/plugins/:id/update`, `/rollback`, `POST /api/plugins/refresh` |
-| `index.js` | `index.js` | T | `/plugin-assets` static mount |
-| `constants/` | `plugins.js` | T | Catalogue built from the manifests |
-| `plugins/` | `manifest.js` | C | _(added 2026-10-08)_ Rule 2 validation, shared by the catalogue, the store, the registry client, the package build and the console |
-| `plugins/` | `host.js` | C | _(added 2026-10-08)_ The mode (rule 19), the boot of the packages (rules 14, 17, 25), the housekeeping (rule 16), `/plugin-assets` and its entries (rule 18) |
-| `utils/` | `pluginOffers.js` | C | _(added 2026-10-08)_ Pure offer logic: best compatible version, refusals in French, requirement plan, changelog lines (rules 10, 12, 20, 22) |
-| `utils/` | `processRestart.js` | C | _(added 2026-10-08)_ The clean exit a supervisor turns into a restart (rule 13) |
-| `middleware/` | `sameOriginWrites.js` | C | _(added 2026-10-17)_ Rule 31 |
-| `plugins/sdk/` | `createContext.js`, `registry.js` | T | _(added 2026-10-08)_ `ctx.dataDir` (rule 15); a plugin with no record is not live in the package mode |
-| `models/` | `pluginsModel.js` | T | _(added 2026-10-08)_ `switchVersion`, `rollBack`, `expireRollback`, `syncBundled` |
-| `scripts/` | `seed-e2e.js` | T | _(added 2026-10-08)_ `E2E_SEED_PLUGINS` picks the installed plugins; rows are `bundled` |
-| `plugins/sdk/` | `coreModules.json` | C | _(added 2026-10-18)_ The modules and names `coreModule()` exposes (rule 35) |
-| `utils/` | `semverRange.js` | T | _(added 2026-10-18)_ `coreFloor`, `isFloorRange` (rule 62; `hasUpperBound` and `boundedRange` of rule 34 removed 2026-11-09) |
+| `server/src/plugins/` | `server/src/plugins/index.js` | T | Development list only; production goes through `packageStore` |
+| `server/src/plugins/` | `server/src/plugins/loader.js` | T | Load from a package directory, resolve `guestflow/sdk`, live register on install, compatibility at boot |
+| `server/src/plugins/` | `server/src/plugins/packageStore.js` | C | Unpack, verify, `current` pointer, keep two versions, rollback window, `dataDir` |
+| `server/src/plugins/` | `server/src/plugins/registryClient.js` | C | Fetch + verify the signed index, merge with `plugins-dist`, 6 h poll |
+| `server/src/utils/` | `server/src/utils/semverRange.js` | C | Range checks (dependency `semver`) |
+| `server/src/utils/` | `server/src/utils/pluginsSchema.js` | T | `manifest`, `pinned_sha256` columns |
+| `server/src/models/` | `server/src/models/pluginsModel.js` | T | Version, source, manifest, hash |
+| `server/src/controllers/` | `server/src/controllers/pluginsController.js` | T | Offers, install, update, rollback, uninstall checks (rules 10–16); deactivation refused while an active plugin requires it (rule 36), activation refused while a requirement is inactive (rule 37) |
+| `server/src/routes/` | `server/src/routes/plugins.js` | T | `POST /api/plugins/:id/update`, `/rollback`, `POST /api/plugins/refresh` |
+| `server/src/index.js` | `server/src/index.js` | T | `/plugin-assets` static mount |
+| `server/src/constants/` | `server/src/constants/plugins.js` | T | Catalogue built from the manifests |
+| `server/src/plugins/` | `server/src/plugins/manifest.js` | C | _(added 2026-10-08)_ Rule 2 validation, shared by the catalogue, the store, the registry client, the package build and the console |
+| `server/src/plugins/` | `server/src/plugins/host.js` | C | _(added 2026-10-08)_ The mode (rule 19), the boot of the packages (rules 14, 17, 25), the housekeeping (rule 16), `/plugin-assets` and its entries (rule 18) |
+| `server/src/utils/` | `server/src/utils/pluginOffers.js` | C | _(added 2026-10-08)_ Pure offer logic: best compatible version, refusals in French, requirement plan, changelog lines (rules 10, 12, 20, 22) |
+| `server/src/utils/` | `server/src/utils/processRestart.js` | C | _(added 2026-10-08)_ The clean exit a supervisor turns into a restart (rule 13) |
+| `server/src/middleware/` | `server/src/middleware/sameOriginWrites.js` | C | _(added 2026-10-17)_ Rule 31 |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js` | T | _(added 2026-10-08)_ `ctx.dataDir` (rule 15); a plugin with no record is not live in the package mode |
+| `server/src/models/` | `server/src/models/pluginsModel.js` | T | _(added 2026-10-08)_ `switchVersion`, `rollBack`, `expireRollback`, `syncBundled` |
+| `scripts/` | `server/scripts/seed-e2e.js` | T | _(added 2026-10-08)_ `E2E_SEED_PLUGINS` picks the installed plugins; rows are `bundled` |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/coreModules.json` | C | _(added 2026-10-18)_ The modules and names `coreModule()` exposes (rule 35) |
+| `server/src/utils/` | `server/src/utils/semverRange.js` | T | _(added 2026-10-18)_ `coreFloor`, `isFloorRange` (rule 62; `hasUpperBound` and `boundedRange` of rule 34 removed 2026-11-09) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/sdk/` | `index.js`, `ui.js` | T | Re-export everything a plugin needs from the core (rule 4) |
-| `plugins/` | `runtime.js` | C | Expose the host modules to bundles; import active entries before render |
-| `plugins/` | `index.js` | T | Development only |
-| `pages/` | `PluginsPage.jsx` | T | Versions, update chip, banner, dialogs, refusals |
-| `components/` | `PluginUpdateDialog.jsx` | C | Changelog between versions + action; generic enough for the core update dialog later |
-| `components/` | `PluginCard.jsx` | T | _(added 2026-10-08)_ Version, « Mise à jour x.y.z » chip, « Incompatible avec cette version », « Installer la version x.y.z », the requirements confirmation, « Revenir à la version précédente », « Échec du chargement. » |
-| `plugins/` | `runtimeModules.js`, `hostModules.json` | C | _(added 2026-10-08)_ The module list of a production build, the failed bundles, the host module names |
-| `plugins/` | `hostModules.js` | C | _(added 2026-10-17)_ Generated: the exact host names the plugins import (rule 26) |
-| `components/` | `PluginLoadBanner.jsx` | C | _(added 2026-10-17)_ « Modules indisponibles. » (rule 18) |
-| `index.jsx`, `vite.config.js` | — | T | _(added 2026-10-08)_ The build redirects `plugins/index.js` to the runtime list; the bundles load before `App` is imported |
-| `constants/`, `plugins/sdk/`, `utils/` | `plugins.js`, `roles.js`, `useSlot.js`, `liveRecord.js` | T/C | _(added 2026-10-08)_ The maps derived from the module list read it live (rule 18) |
-| `api.js` | — | T | _(added 2026-10-08)_ status, refresh, update, update-all, rollback, `withRequirements` |
+| `client/src/plugins/sdk/` | `client/src/plugins/sdk/index.js`, `client/src/plugins/sdk/ui.js` | T | Re-export everything a plugin needs from the core (rule 4) |
+| `client/src/plugins/` | `client/src/plugins/runtime.js` | C | Expose the host modules to bundles; import active entries before render |
+| `client/src/plugins/` | `client/src/plugins/index.js` | T | Development only |
+| `client/src/pages/` | `client/src/pages/PluginsPage.jsx` | T | Versions, update chip, banner, dialogs, refusals |
+| `client/src/components/` | `client/src/components/PluginUpdateDialog.jsx` | C | Changelog between versions + action; generic enough for the core update dialog later |
+| `client/src/components/` | `client/src/components/PluginCard.jsx` | T | _(added 2026-10-08)_ Version, « Mise à jour x.y.z » chip, « Incompatible avec cette version », « Installer la version x.y.z », the requirements confirmation, « Revenir à la version précédente », « Échec du chargement. » |
+| `client/src/plugins/` | `client/src/plugins/runtimeModules.js`, `client/src/plugins/hostModules.json` | C | _(added 2026-10-08)_ The module list of a production build, the failed bundles, the host module names |
+| `client/src/plugins/` | `client/src/plugins/hostModules.js` | C | _(added 2026-10-17)_ Generated: the exact host names the plugins import (rule 26) |
+| `client/src/components/` | `client/src/components/PluginLoadBanner.jsx` | C | _(added 2026-10-17)_ « Modules indisponibles. » (rule 18) |
+| `client/src/index.jsx`, `client/vite.config.js` | — | T | _(added 2026-10-08)_ The build redirects `client/src/plugins/index.js` to the runtime list; the bundles load before `App` is imported |
+| `client/src/constants/`, `client/src/plugins/sdk/`, `client/src/utils/` | `client/src/constants/plugins.js`, `client/src/constants/roles.js`, `client/src/plugins/sdk/useSlot.js`, `client/src/utils/liveRecord.js` | T/C | _(added 2026-10-08)_ The maps derived from the module list read it live (rule 18) |
+| `client/src/api.js` | — | T | _(added 2026-10-08)_ status, refresh, update, update-all, rollback, `withRequirements` |
 
 **Component reuse declaration:** `FormDialog`, `ConfirmDialog`, `StatusBadge`, `PageActionBar`
 reused; `PluginUpdateDialog` is plugin-specific.
@@ -625,11 +625,11 @@ reused; `PluginUpdateDialog` is plugin-specific.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| server `utils/` | `registryStore.js` | C | Store packages, validate, sign the index |
-| server `routes/` | `registry.js` | C | Public `/registry/v1/*`, operator upload and withdraw |
-| client `pages/` | `RegistryPage.jsx` | C | Upload, list, withdraw |
-| server | `database.js`, `context.js`, `app.js`, `utils/gf.js` | T | _(added 2026-10-08)_ `registry_packages`, the store in the context, the public mount before the session, the instance's package checks shared |
-| client | `App.jsx`, `api.js` | T | _(added 2026-10-08)_ « Registre » in the navigation; list, upload (one request per file, raw body), withdraw |
+| server `control-plane/server/src/utils/` | `control-plane/server/src/utils/registryStore.js` | C | Store packages, validate, sign the index |
+| server `control-plane/server/src/routes/` | `control-plane/server/src/routes/registry.js` | C | Public `/registry/v1/*`, operator upload and withdraw |
+| client `control-plane/client/src/pages/` | `control-plane/client/src/pages/RegistryPage.jsx` | C | Upload, list, withdraw |
+| server | `server/src/database.js`, `control-plane/server/src/context.js`, `control-plane/server/src/app.js`, `control-plane/server/src/utils/gf.js` | T | _(added 2026-10-08)_ `registry_packages`, the store in the context, the public mount before the session, the instance's package checks shared |
+| client | `client/src/App.jsx`, `client/src/api.js` | T | _(added 2026-10-08)_ « Registre » in the navigation; list, upload (one request per file, raw body), withdraw |
 
 ### 4.4 Tooling
 

@@ -451,36 +451,36 @@ including the ones added later.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `routes/` | — | — | (none) |
-| `controllers/` | `emailsController.js` | T | Rule 6 — payment link injected only while a payment provider is live |
-| `controllers/` | `pluginsController.js` | T | Rule 1 — lists, resolves and uninstalls an installed id outside the catalogue (name from its row's manifest) |
-| `models/` | — | — | (none) |
-| `middleware/` | — | — | (none) |
-| `utils/` | — | — | (none) |
-| `constants/` | `plugins.js` | T | Rule 1 — `readCatalogue()`: the catalogue from the manifests that exist, one log line per missing id |
-| `plugins/` | `host.js` | T | Rule 1 — `order` = catalogue ∪ installed rows; an installed row without a module is `PACKAGE_MISSING` in both modes |
-| `plugins/sdk/` | `registry.js` | T | Rule 2 — no record, not live: `requireRecord` removed |
-| `plugins/sdk/` | `testing.js` | T | Rules 4, 13 — `listPlugins`, `missingPlugins`, `requirePlugins`, `skipWithout` |
+| `server/src/routes/` | — | — | (none) |
+| `server/src/controllers/` | `server/src/controllers/emailsController.js` | T | Rule 6 — payment link injected only while a payment provider is live |
+| `server/src/controllers/` | `server/src/controllers/pluginsController.js` | T | Rule 1 — lists, resolves and uninstalls an installed id outside the catalogue (name from its row's manifest) |
+| `server/src/models/` | — | — | (none) |
+| `server/src/middleware/` | — | — | (none) |
+| `server/src/utils/` | — | — | (none) |
+| `server/src/constants/` | `server/src/constants/plugins.js` | T | Rule 1 — `readCatalogue()`: the catalogue from the manifests that exist, one log line per missing id |
+| `server/src/plugins/` | `server/src/plugins/host.js` | T | Rule 1 — `order` = catalogue ∪ installed rows; an installed row without a module is `PACKAGE_MISSING` in both modes |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/registry.js` | T | Rule 2 — no record, not live: `requireRecord` removed |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/testing.js` | T | Rules 4, 13 — `listPlugins`, `missingPlugins`, `requirePlugins`, `skipWithout` |
 | `plugins/<id>/tests/` | `removalSeed.js` (×16) | C | Rule 11 — the plugin's part of the seed, or `seed: null` and a reason |
 | `plugins/<id>/tests/` | `mount-wiring`, `inactive-plugin`, `attention-summary` | C | Rule 3 — assertions that read one plugin's sources, moved out of core suites |
-| `plugins/google-calendar/tests/`, `plugins/neat/tests/` | `catch-up-after-reactivation` | C | Rule 17 — a change made while the plugin was off is handled by its next pass |
-| `plugins/google-vacation-rentals/` | `pushService.js`, `manifest.json` (1.0.2) | T | Rule 17 — the hourly tick re-sends everything after a silence of more than 90 minutes |
-| `constants/plugins.js`, `controllers/pluginsController.js` | `PLUGIN_DISPLAY_NAMES` | T | Rule 1 — a page names a plugin this release never shipped and no row remembers |
-| `tests/` | ~45 existing files | T | Rules 3–5 — `requirePlugins` / `skipWithout`; catalogue and module counts read from the folders |
-| `tests/` | `plugin-removal-fixes`, `plugin-removal-matrix`, `plugin-removal-workflow`, `plugin-engine-fixture` | C | Rules 1, 2, 6 · 3, 4, 13, 14 · 7, 18 · 5 |
-| `scripts/` (server) | `seed-plugin-data.js` | C | Rule 11 — runs every shipped plugin's seed on the E2E database, writes `seed.json` |
-| `scripts/` (server) | `run-scheduled-passes.js` | C | Rules 9, 17 — one run of every scheduled pass and live plugin job, same database |
-| `database.js` | — | — | (none) |
+| `server/src/plugins/google-calendar/tests/`, `server/src/plugins/neat/tests/` | `catch-up-after-reactivation` | C | Rule 17 — a change made while the plugin was off is handled by its next pass |
+| `server/src/plugins/google-vacation-rentals/` | `server/src/plugins/google-vacation-rentals/pushService.js`, `server/src/plugins/google-vacation-rentals/manifest.json` (1.0.2) | T | Rule 17 — the hourly tick re-sends everything after a silence of more than 90 minutes |
+| `server/src/constants/plugins.js`, `server/src/controllers/pluginsController.js` | `PLUGIN_DISPLAY_NAMES` | T | Rule 1 — a page names a plugin this release never shipped and no row remembers |
+| `server/src/tests/` | ~45 existing files | T | Rules 3–5 — `requirePlugins` / `skipWithout`; catalogue and module counts read from the folders |
+| `server/src/tests/` | `plugin-removal-fixes`, `plugin-removal-matrix`, `plugin-removal-workflow`, `plugin-engine-fixture` | C | Rules 1, 2, 6 · 3, 4, 13, 14 · 7, 18 · 5 |
+| `scripts/` (server) | `server/scripts/seed-plugin-data.js` | C | Rule 11 — runs every shipped plugin's seed on the E2E database, writes `seed.json` |
+| `scripts/` (server) | `server/scripts/run-scheduled-passes.js` | C | Rules 9, 17 — one run of every scheduled pass and live plugin job, same database |
+| `server/src/database.js` | — | — | (none) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `pages/` | `__tests__/Dashboard.server-today.test.jsx`, `Dashboard.beds-empty.test.jsx` | T | Rule 3 — no longer mock a plugin's component |
-| `plugins/sdk/` | `testing.js` | C | Rule 4 — `shippedPlugins()`, `lacksPlugins(ids)` for `test.skipIf` |
-| `plugins/sdk/__tests__/` | `registry.test.jsx`, `settingsIntegrations.contributions.test.js` | T | Rule 5 — compare to the shipped folders, not to a literal |
-| `plugins/sas/__tests__/` | `ReservationSasDialog.plugins.test.jsx` | T | Rule 4 — the gate and weather cases skip when their plugin is not shipped |
-| `components/`, `hooks/`, `services/`, `utils/`, `constants/`, `api.js` | — | — | (none) |
+| `client/src/pages/` | `client/src/pages/__tests__/Dashboard.server-today.test.jsx`, `client/src/pages/__tests__/Dashboard.beds-empty.test.jsx` | T | Rule 3 — no longer mock a plugin's component |
+| `client/src/plugins/sdk/` | `client/src/plugins/sdk/testing.js` | C | Rule 4 — `shippedPlugins()`, `lacksPlugins(ids)` for `test.skipIf` |
+| `client/src/plugins/sdk/__tests__/` | `client/src/plugins/sdk/__tests__/registry.test.jsx`, `client/src/plugins/sdk/__tests__/settingsIntegrations.contributions.test.js` | T | Rule 5 — compare to the shipped folders, not to a literal |
+| `client/src/plugins/sas/__tests__/` | `client/src/plugins/sas/__tests__/ReservationSasDialog.plugins.test.jsx` | T | Rule 4 — the gate and weather cases skip when their plugin is not shipped |
+| `client/src/components/`, `client/src/hooks/`, `services/`, `client/src/utils/`, `client/src/constants/`, `client/src/api.js` | — | — | (none) |
 
 **Component reuse declaration:** no component is created or changed. The Plugins page already renders
 the `PACKAGE_MISSING` state (phase 4 rule 14) with `StatusBadge`; rule 1 only feeds it one more case.
@@ -492,9 +492,9 @@ the `PACKAGE_MISSING` state (phase 4 rule 14) with `StatusBadge`; rule 1 only fe
 | `scripts/` | `plugin-removal.mjs` | C | `list` (rule 13), `remove <id>` with the requirement cascade (rules 7, 14), `routes <id>`, `cell <id>` (rule 7), `sweep` (rule 15) |
 | `.github/workflows/` | `plugin-removal.yml` | C | Jobs `list`, `removal: <id>` (matrix), `plugin toggle sweep` (2 shards), `alert` — rules 7, 13, 15, 18 |
 | `e2e/removal/` | `removal.spec.js`, `coreContract.js`, `smoke.js`, `money.js`, `helpers.js` | C | Rules 8–10, 12 |
-| `e2e/removal/` | `snapshot.js` | C | Rule 12 — the money of the seeded stays, settled with every plugin present |
-| `e2e/removal/` | `toggle-sweep.spec.js` | C | Rules 15–17 |
-| `e2e/removal/` | `serve.js`, `global-setup.js` | C | Production server on the seeded DB, supervised, with a restart and a passes endpoint on the next port |
+| `e2e/removal/` | `e2e/removal/snapshot.js` | C | Rule 12 — the money of the seeded stays, settled with every plugin present |
+| `e2e/removal/` | `e2e/removal/toggle-sweep.spec.js` | C | Rules 15–17 |
+| `e2e/removal/` | `e2e/removal/serve.js`, `e2e/removal/global-setup.js` | C | Production server on the seeded DB, supervised, with a restart and a passes endpoint on the next port |
 | root | `playwright.removal.config.js` | C | Its own port and work directory, report `playwright-report-removal` |
 | root | `.gitignore` | T | `playwright-report-removal/` |
 

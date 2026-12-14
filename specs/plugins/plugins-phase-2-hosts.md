@@ -424,48 +424,48 @@ without the core knowing it.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `plugins/sdk/` | `index.js` | T | `coreModule(name)` over the reviewed `CORE_MODULES` list, one block per plugin (rule 2) |
-| `plugins/sdk/` | `createContext.js`, `registry.js` | T | `roleAccess(role, entries)`; `reception` as its shorthand |
-| `plugins/` | `loader.js` | T | `roleMatchers(role)`; public mounts in list order, `gate-access` before `website-booking` |
-| `plugins/` | `index.js` | T | + `sas`, `website-booking`, `accounting-export`, `linen` |
-| `plugins/linen/` | `index.js`, `routes.js`, `migrations.js`, `settings.js`, `planningController.js`, `shortageController.js`, `skipsController.js`, `manualAdditionsController.js`, `extraTripsController.js`, `laundryModel.js`, `linenInventoryModel.js`, `skipsModel.js`, `manualAdditionsModel.js`, `extraTripsModel.js`, `reservationNamesModel.js`, `linenInventory.js`, `laundryTripLedger.js`, `laundryWindow.js`, `tests/` | C (moved) | Laundry, stock, shortage; models built on `ctx.db` and rebuilt after a purge; validated settings |
-| `plugins/accounting-export/` | `index.js`, `controller.js`, `platformAccountsController.js`, `accountingModel.js`, `platformAccountsModel.js`, `accountingExport.js`, `accountPlan.js`, `settings.js`, `tests/` | C (moved) | Journal, CSV, account plan; accountant access; erasure |
-| `plugins/website-booking/` | `index.js`, `routes/*.js`, `controllers/*.js`, `requirePublicApiKey.js`, `visitorContext.js`, `publicInputValidation.js`, `publicProjections.js`, `settings.js`, `enforcementController.js`, `pendingController.js`, `tests/` | C (moved) | `/public/v1` (except gate), API key, dashboard alert, online-booking view and enforcement; erasure |
-| `plugins/sas/` | `index.js`, `controller.js`, `sasAudit.js`, `billablesController.js`, `tests/` | C (moved) | SAS routes and controller, linen gating, « Facturables » prices, reception entries |
-| `controllers/` | `pluginsController.js` | T | Declared settings may carry `validate`; 400 `INVALID_SETTING` |
-| `models/` | `reservationsModel.js` | T | `bedLinenAlert` only while `linen` is live |
-| `models/` | `settingsModel.js` | T | The fourteen moved settings leave `COLUMNS` and the defaults; `termsSettings()` removed |
-| `controllers/` | `planningController.js`, `dashboardController.js`, `settingsController.js`, `termsController.js` | T | Laundry, shortage, pending requests, `laundry`/`linenStock` groups, « Facturables » handlers, enforcement fields removed |
-| `controllers/public/` | `publicPaymentController.js`, `publicHttp.js` | T / — | Stay core (online-payment, phase 3); blocked dates from `utils/blockedDates.js` |
-| `middleware/` | `enforceRoleAccess.js` | T | The accountant keeps the compensations read; the export, the SAS and the laundry entries come from live plugins |
-| `utils/` | `arrivalDeparturePushRunner.js` | T | Deep link by `sas` state (rule 12) |
-| `utils/` | `blockedDates.js`, `dateDays.js` | C | Availability shared by the public quote and the public payment; `addDays`, used by `breakfastModel` |
-| `utils/` | `sasEditWindow.js`, `publicPaymentMode.js`, `csv.js` | — | Stay core, reached through `coreModule` |
-| `routes/` | `accounting.js`, `planning.js`, `dashboard.js`, `settings.js`, `reservations.js`, `terms.js` | T | Plugin routes out; `accounting.js` keeps the compensations only |
-| `index.js` | | T | `/public/v1` and `/api/laundry` mounts and the API key out; JSON 404 for an unowned `/public/v1` path |
-| `database.js`, `schema.sql` | | T | Laundry tables out of the baseline |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/index.js` | T | `coreModule(name)` over the reviewed `CORE_MODULES` list, one block per plugin (rule 2) |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js` | T | `roleAccess(role, entries)`; `reception` as its shorthand |
+| `server/src/plugins/` | `server/src/plugins/loader.js` | T | `roleMatchers(role)`; public mounts in list order, `gate-access` before `website-booking` |
+| `server/src/plugins/` | `server/src/plugins/index.js` | T | + `sas`, `website-booking`, `accounting-export`, `linen` |
+| `server/src/plugins/linen/` | `server/src/plugins/linen/index.js`, `server/src/plugins/linen/routes.js`, `server/src/plugins/linen/migrations.js`, `server/src/plugins/linen/settings.js`, `server/src/plugins/linen/planningController.js`, `server/src/plugins/linen/shortageController.js`, `server/src/plugins/linen/skipsController.js`, `server/src/plugins/linen/manualAdditionsController.js`, `server/src/plugins/linen/extraTripsController.js`, `server/src/plugins/linen/laundryModel.js`, `server/src/plugins/linen/linenInventoryModel.js`, `server/src/plugins/linen/skipsModel.js`, `server/src/plugins/linen/manualAdditionsModel.js`, `server/src/plugins/linen/extraTripsModel.js`, `server/src/plugins/linen/reservationNamesModel.js`, `server/src/plugins/linen/linenInventory.js`, `server/src/plugins/linen/laundryTripLedger.js`, `server/src/plugins/linen/laundryWindow.js`, `server/src/tests/` | C (moved) | Laundry, stock, shortage; models built on `ctx.db` and rebuilt after a purge; validated settings |
+| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/index.js`, `server/src/plugins/accounting-export/controller.js`, `server/src/plugins/accounting-export/platformAccountsController.js`, `server/src/plugins/accounting-export/accountingModel.js`, `server/src/plugins/accounting-export/platformAccountsModel.js`, `server/src/plugins/accounting-export/accountingExport.js`, `server/src/plugins/accounting-export/accountPlan.js`, `server/src/plugins/accounting-export/settings.js`, `server/src/tests/` | C (moved) | Journal, CSV, account plan; accountant access; erasure |
+| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/index.js`, `server/src/plugins/website-booking/routes/*.js`, `server/src/plugins/website-booking/controllers/*.js`, `server/src/plugins/website-booking/requirePublicApiKey.js`, `server/src/plugins/website-booking/visitorContext.js`, `server/src/plugins/website-booking/publicInputValidation.js`, `server/src/plugins/website-booking/publicProjections.js`, `server/src/plugins/website-booking/settings.js`, `server/src/plugins/website-booking/enforcementController.js`, `server/src/plugins/website-booking/pendingController.js`, `server/src/tests/` | C (moved) | `/public/v1` (except gate), API key, dashboard alert, online-booking view and enforcement; erasure |
+| `server/src/plugins/sas/` | `server/src/plugins/sas/index.js`, `server/src/plugins/sas/controller.js`, `server/src/plugins/sas/sasAudit.js`, `server/src/plugins/sas/billablesController.js`, `server/src/tests/` | C (moved) | SAS routes and controller, linen gating, « Facturables » prices, reception entries |
+| `server/src/controllers/` | `server/src/controllers/pluginsController.js` | T | Declared settings may carry `validate`; 400 `INVALID_SETTING` |
+| `server/src/models/` | `server/src/models/reservationsModel.js` | T | `bedLinenAlert` only while `linen` is live |
+| `server/src/models/` | `server/src/models/settingsModel.js` | T | The fourteen moved settings leave `COLUMNS` and the defaults; `termsSettings()` removed |
+| `server/src/controllers/` | `server/src/controllers/planningController.js`, `server/src/controllers/dashboardController.js`, `server/src/controllers/settingsController.js`, `server/src/controllers/termsController.js` | T | Laundry, shortage, pending requests, `laundry`/`linenStock` groups, « Facturables » handlers, enforcement fields removed |
+| `server/src/controllers/public/` | `server/src/controllers/public/publicPaymentController.js`, `server/src/controllers/public/publicHttp.js` | T / — | Stay core (online-payment, phase 3); blocked dates from `server/src/utils/blockedDates.js` |
+| `server/src/middleware/` | `server/src/middleware/enforceRoleAccess.js` | T | The accountant keeps the compensations read; the export, the SAS and the laundry entries come from live plugins |
+| `server/src/utils/` | `server/src/utils/arrivalDeparturePushRunner.js` | T | Deep link by `sas` state (rule 12) |
+| `server/src/utils/` | `server/src/utils/blockedDates.js`, `server/src/utils/dateDays.js` | C | Availability shared by the public quote and the public payment; `addDays`, used by `breakfastModel` |
+| `server/src/utils/` | `server/src/utils/sasEditWindow.js`, `server/src/utils/publicPaymentMode.js`, `server/src/utils/csv.js` | — | Stay core, reached through `coreModule` |
+| `server/src/routes/` | `server/src/routes/accounting.js`, `server/src/routes/planning.js`, `server/src/routes/dashboard.js`, `server/src/routes/settings.js`, `server/src/routes/reservations.js`, `server/src/routes/terms.js` | T | Plugin routes out; `server/src/routes/accounting.js` keeps the compensations only |
+| `server/src/index.js` | | T | `/public/v1` and `/api/laundry` mounts and the API key out; JSON 404 for an unowned `/public/v1` path |
+| `server/src/database.js`, `server/src/schema.sql` | | T | Laundry tables out of the baseline |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `plugins/` | `index.js` | T | + the four modules |
-| `plugins/linen/` | `index.js`, `LinenStockPage.jsx`, `SettingsLaundrySection.jsx`, `LinenShortageAlert.jsx`, `LaundryDayCard.jsx`, `PlanningLaundryCard.jsx`, `DropOffLines.jsx`, `LaundryExtraTripDialog.jsx`, `ExtraTripButton.jsx`, `planningDays.js`, `formatLinen.js`, `weekdays.js`, `__tests__/` | C (moved) | Route, menu, dashboard alert, planning card and button |
-| `plugins/accounting-export/` | `index.js`, `AccountingPage.jsx`, `PlatformAccountsPage.jsx`, `PlatformAccountsLink.jsx`, `__tests__/` | C (moved) | Routes, `finance.menu` entries, `settings.platforms.links` |
-| `plugins/website-booking/` | `index.js`, `DevisPublicRequestAlert.jsx`, `OnlineBookingCard.jsx`, `useOnlineBooking.js`, `__tests__/` | C (moved) | Dashboard alert, `terms.settings` (alerts and card share one state) |
-| `plugins/sas/` | `index.js`, `ReservationSasDialog.jsx`, `SasResourceSchedulingPage.jsx`, `SasStayPaymentPage.jsx`, `OfferableLine.jsx`, `BillableAmountsTab.jsx`, `SettingsBillableAmountsSection.jsx`, `placePluginSteps.js`, `__tests__/` | C (moved) | `sas.dialog`, step placement (`after`), `optionsResources.tabs` |
-| `plugins/sdk/` | `index.js` | T | + `Slot`, `useSlot` and the components, hooks and formatters the moved pages use, one block per plugin |
-| `components/sas/` | `SasKeypadCode.jsx` | — | Stays, exported by the SDK |
-| `components/` | `CancellationCompensationsSection.jsx` | T | `openCreate()` for the page's « Ajouter »; « Supprimer » on a pending row |
-| `constants/` | `financeMenu.js` | C | The core Suivi financier entries (orders 10-30) merged with `finance.menu` |
-| `pages/` | `CompensationsPage.jsx` | C | « Indemnités d'annulation » (rule 21) |
-| `pages/` | `PlanningPage.jsx` | T | `planning.days` and `planning.actions`; laundry code out; `sas.dialog` |
-| `pages/` | `ReservationsUpcomingPage.jsx` | T | SAS buttons behind `usePlugin(SAS)`; `sas.dialog` |
-| `pages/` | `Dashboard.jsx`, `OptionsResourcesPage.jsx`, `settings/TermsSettingsPage.jsx`, `settings/PlatformsSettingsPage.jsx`, `settings/VatFiscalSettingsPage.jsx` | T | Slots instead of phase 0 gates |
-| `App.jsx` | | T | Suivi financier from `financeMenu`; `/finance/indemnites`; accountant landing by plugin state |
-| `constants/` | `plugins.js`, `roles.js`, `settingsMenu.js` | T | Hand-written entries of the four removed; `constants/weekdays.js` moved to the linen plugin |
-| `utils/` | `planningDayOrder.js`, `planningDayTasks.js` | T | Contributed cards ranked; `countTasks` |
-| `api.js` | | T | `getOnlineBooking`; the other wrappers stay until phase 4 (phase 1 rule 16) |
+| `client/src/plugins/` | `client/src/plugins/index.js` | T | + the four modules |
+| `client/src/plugins/linen/` | `client/src/plugins/linen/index.js`, `client/src/plugins/linen/LinenStockPage.jsx`, ~~`client/src/plugins/linen/SettingsLaundrySection.jsx`~~, `client/src/plugins/linen/LinenShortageAlert.jsx`, `client/src/plugins/linen/LaundryDayCard.jsx`, `client/src/plugins/linen/PlanningLaundryCard.jsx`, `client/src/plugins/linen/DropOffLines.jsx`, `client/src/plugins/linen/LaundryExtraTripDialog.jsx`, `client/src/plugins/linen/ExtraTripButton.jsx`, `client/src/plugins/linen/planningDays.js`, `client/src/plugins/linen/formatLinen.js`, `client/src/plugins/linen/weekdays.js`, `client/src/__tests__/` | C (moved) | Route, menu, dashboard alert, planning card and button |
+| `client/src/plugins/accounting-export/` | `client/src/plugins/accounting-export/index.js`, `client/src/plugins/accounting-export/AccountingPage.jsx`, `client/src/plugins/accounting-export/PlatformAccountsPage.jsx`, `client/src/plugins/accounting-export/PlatformAccountsLink.jsx`, `client/src/__tests__/` | C (moved) | Routes, `finance.menu` entries, `settings.platforms.links` |
+| `client/src/plugins/website-booking/` | `client/src/plugins/website-booking/index.js`, `client/src/plugins/website-booking/DevisPublicRequestAlert.jsx`, `client/src/plugins/website-booking/OnlineBookingCard.jsx`, `client/src/plugins/website-booking/useOnlineBooking.js`, `client/src/__tests__/` | C (moved) | Dashboard alert, `terms.settings` (alerts and card share one state) |
+| `client/src/plugins/sas/` | `client/src/plugins/sas/index.js`, `client/src/plugins/sas/ReservationSasDialog.jsx`, ~~`client/src/plugins/hourly-resources/SasResourceSchedulingPage.jsx`~~, ~~`client/src/plugins/sas/SasStayPaymentPage.jsx`~~, `client/src/plugins/sas/OfferableLine.jsx`, `client/src/plugins/sas/BillableAmountsTab.jsx`, `client/src/plugins/sas/SettingsBillableAmountsSection.jsx`, `client/src/plugins/sas/placePluginSteps.js`, `client/src/__tests__/` | C (moved) | `sas.dialog`, step placement (`after`), `optionsResources.tabs` |
+| `client/src/plugins/sdk/` | `client/src/plugins/sdk/index.js` | T | + `Slot`, `useSlot` and the components, hooks and formatters the moved pages use, one block per plugin |
+| `client/src/components/sas/` | `client/src/components/sas/SasKeypadCode.jsx` | — | Stays, exported by the SDK |
+| `client/src/components/` | `client/src/components/CancellationCompensationsSection.jsx` | T | `openCreate()` for the page's « Ajouter »; « Supprimer » on a pending row |
+| `client/src/constants/` | `client/src/constants/financeMenu.js` | C | The core Suivi financier entries (orders 10-30) merged with `finance.menu` |
+| `client/src/pages/` | `client/src/pages/CompensationsPage.jsx` | C | « Indemnités d'annulation » (rule 21) |
+| `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | `planning.days` and `planning.actions`; laundry code out; `sas.dialog` |
+| `client/src/pages/` | `client/src/pages/ReservationsUpcomingPage.jsx` | T | SAS buttons behind `usePlugin(SAS)`; `sas.dialog` |
+| `client/src/pages/` | `client/src/pages/Dashboard.jsx`, `client/src/pages/OptionsResourcesPage.jsx`, `client/src/pages/settings/TermsSettingsPage.jsx`, `client/src/pages/settings/PlatformsSettingsPage.jsx`, `client/src/pages/settings/VatFiscalSettingsPage.jsx` | T | Slots instead of phase 0 gates |
+| `client/src/App.jsx` | | T | Suivi financier from `financeMenu`; `/finance/indemnites`; accountant landing by plugin state |
+| `client/src/constants/` | `client/src/constants/plugins.js`, `client/src/constants/roles.js`, `client/src/constants/settingsMenu.js` | T | Hand-written entries of the four removed; `constants/weekdays.js` moved to the linen plugin |
+| `client/src/utils/` | `client/src/utils/planningDayOrder.js`, `client/src/utils/planningDayTasks.js` | T | Contributed cards ranked; `countTasks` |
+| `client/src/api.js` | | T | `getOnlineBooking`; the other wrappers stay until phase 4 (phase 1 rule 16) |
 
 **Component reuse declaration:** `CompensationsPage` reuses `CancellationCompensationsSection` and
 `PageActionBar`; the compact month picker is page-specific, as on the Dashboard (`MonthYearPicker` is a

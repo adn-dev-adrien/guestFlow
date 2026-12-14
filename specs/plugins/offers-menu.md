@@ -72,12 +72,12 @@ that would vanish from its menu (review of 2026-12-13).
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `constants/` | `offersMenu.js` | C | `offersMenu(modules)` (entries of `offers.menu`, ranked), `OFFERS_MENU`, `OFFERS_PATH`, `isOffersPath(pathname)` |
-| `App.jsx` | `App.jsx` | T | Core item « Offres » after « Devis », its visibility (rule 2), its `Collapse` and open/fold state (rules 6-7) |
-| `plugins/gift-vouchers/` | `index.js` | T | `nav.items` → `offers.menu` (order 10) |
-| `plugins/promo-codes/` | `index.js` | T | `nav.items` → `offers.menu` (order 20) |
-| `server/src/plugins/sdk/` | `version.js` | T | SDK 2.79.0 — the core that reads `offers.menu`; the slot is documented in the slot table of plugins-phase-1-sdk.md rule 13 |
-| `constants/` | `navMenu.js` | — | Unchanged (guest-app keeps « Commandes clients » at the top level) |
+| `client/src/constants/` | `client/src/constants/offersMenu.js` | C | `offersMenu(modules)` (entries of `offers.menu`, ranked), `OFFERS_MENU`, `OFFERS_PATH`, `isOffersPath(pathname)` |
+| `client/src/App.jsx` | `client/src/App.jsx` | T | Core item « Offres » after « Devis », its visibility (rule 2), its `Collapse` and open/fold state (rules 6-7) |
+| `client/src/plugins/gift-vouchers/` | `client/src/plugins/gift-vouchers/index.js` | T | `nav.items` → `offers.menu` (order 10) |
+| `client/src/plugins/promo-codes/` | `client/src/plugins/promo-codes/index.js` | T | `nav.items` → `offers.menu` (order 20) |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/version.js` | T | SDK 2.79.0 — the core that reads `offers.menu`; the slot is documented in the slot table of plugins-phase-1-sdk.md rule 13 |
+| `client/src/constants/` | `client/src/constants/navMenu.js` | — | Unchanged (guest-app keeps « Commandes clients » at the top level) |
 
 **Component reuse declaration:** the group reuses the side menu's existing pieces (`NavChevron`, `Collapse`,
 `ListItemButton` child rows styled like « Suivi financier »). No new component.

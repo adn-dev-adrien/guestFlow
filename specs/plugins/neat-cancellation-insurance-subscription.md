@@ -221,11 +221,11 @@ through.
 
 > **Moved to plugin `neat` (phase 3b, `specs/plugins/plugins-phase-3b-neat.md`) — current file map (audit
 > 2026-10-27).** The tables below are the map at implementation time. The code lives in
-> `server/src/plugins/neat/`: `client.js` (partner API client) · `controller.js` · `routes.js` (thin) ·
-> `fieldMapping.js` (rule 4) · `pricing.js` (guest pricing, rule 13, a quote post-processor) ·
-> `subscriptionRunner.js` (worker, §3.2) · `subscriptionsModel.js` (jobs + premium cache, §5) ·
-> `settingsStore.js` (settings in `plugin_settings`) · `migrations.js` · `index.js`. Client
-> `client/src/plugins/neat/`: `NeatInsuranceStatus.jsx`, `SettingsNeatSection.jsx`, `index.js`.
+> `server/src/plugins/neat/`: `server/src/plugins/neat/client.js` (partner API client) · `server/src/plugins/neat/controller.js` · `server/src/plugins/neat/routes.js` (thin) ·
+> `server/src/plugins/neat/fieldMapping.js` (rule 4) · `server/src/plugins/neat/pricing.js` (guest pricing, rule 13, a quote post-processor) ·
+> `server/src/plugins/neat/subscriptionRunner.js` (worker, §3.2) · `server/src/plugins/neat/subscriptionsModel.js` (jobs + premium cache, §5) ·
+> `server/src/plugins/neat/settingsStore.js` (settings in `plugin_settings`) · `server/src/plugins/neat/migrations.js` · `server/src/index.js`. Client
+> `client/src/plugins/neat/`: `client/src/plugins/neat/NeatInsuranceStatus.jsx`, `client/src/plugins/neat/SettingsNeatSection.jsx`, `client/src/plugins/neat/index.js`.
 
 > **Fat backend, thin frontend — holds.** Discovery, mapping validation, payload construction,
 > pricing, retries, idempotency and status derivation are all server-side. The client renders
@@ -235,33 +235,33 @@ through.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `neatClient.js` | C | Pure HTTP client for the Neat API (injectable `fetch`): auth + token cache with re-auth-once-on-401, stores / sales channels / contracts discovery, `price`, `subscribe`, `getByExternalId`, `void`. Base URL from the environment setting. Never logs secrets. |
-| `utils/` | `neatFieldMapping.js` | C | Pure functions: validate a mapping JSON against a contract's `serviceFields` schema (completeness + type compatibility) and build `serviceFieldValues` from a reservation snapshot (dates, nights, guests, amounts, property, reference, constants). |
-| `utils/` | `neatGuestPricing.js` | C | Rule 13: pure `computeGuestPrice(premium, marginPercent)` (euro ceil) + async `resolveInsurancePricing` (Neat price through `neat_price_cache`, fallback ladder). |
-| `utils/` | `pricing.js` | T | Optional `cancellationInsurancePriceOverride` input: when present, the flagged insurance line is priced at that unit price (quantity 1) instead of its catalogue tariff. |
-| `controllers/public/` | `publicCatalogController.js`, `publicQuoteController.js`, `publicBookingRequestController.js` | T | Resolve the Neat-derived price before invoking the engine (rule 13); catalog label when no dates. |
-| `models/` | `neatSubscriptionsModel.js` | C | CRUD on `neat_subscriptions`; `findEligibleWithoutJob()` (the rule-7 scan query); `listDue(now)` for the worker; status counters for Réglages. |
-| `models/` | `settingsModel.js` | T | New columns (rule-1 settings + channel/contract/paymentMethod ids + mapping JSON); `neatClientSecretEncrypted` joins `ENCRYPTED_COLUMNS`, masked to a boolean on read. |
-| `utils/` | `neatSubscriptionRunner.js` | C | The pass itself (rules 8-11): scan → enqueue/drop → process due jobs (idempotency, price, subscribe, backoff, push throttle). Fully dependency-injected. |
-| `controllers/` | `neatController.js` | C | Orchestrates: settings (secret 3-way), test-connection, discovery, selection (labels + contract schema resolved from Neat), mapping save (validated), `runPass()` with a re-entrancy guard, retry-now, void, and the fiche `neat` block. |
-| `models/` | `pushSubscriptionsModel.js` | T | `neat` joins `PREF_KEYS` (default ON) — the « Souscriptions Neat » push preference (rule 11). |
-| `models/` | `devisModel.js` | T | `computeQuote` repriced through the sync cache wrapper (rule 13) — the booking-request devis bills what the funnel preview announced. |
-| `routes/` | `neat.js` | C | Thin admin routes → controller (see §4.3); mounted in `index.js`. |
-| `scheduledTasks.js` | `scheduledTasks.js` | T | 5-min tick → `runNeatSubscriptionPass('cron')`; the Qonto payment poll pass kicks it after marking payments. |
-| `controllers/` | `reservationsController.js` | T | Includes the Neat status block in the fiche payload; kicks the pass after a save that flips a paid flag. |
-| `database.js` | `database.js` | T | Idempotent `CREATE TABLE neat_subscriptions` + settings columns migration. |
+| `server/src/utils/` | `server/src/plugins/neat/client.js` | C | Pure HTTP client for the Neat API (injectable `fetch`): auth + token cache with re-auth-once-on-401, stores / sales channels / contracts discovery, `price`, `subscribe`, `getByExternalId`, `void`. Base URL from the environment setting. Never logs secrets. |
+| `server/src/utils/` | `server/src/plugins/neat/fieldMapping.js` | C | Pure functions: validate a mapping JSON against a contract's `serviceFields` schema (completeness + type compatibility) and build `serviceFieldValues` from a reservation snapshot (dates, nights, guests, amounts, property, reference, constants). |
+| `server/src/utils/` | `server/src/plugins/neat/pricing.js` | C | Rule 13: pure `computeGuestPrice(premium, marginPercent)` (euro ceil) + async `resolveInsurancePricing` (Neat price through `neat_price_cache`, fallback ladder). |
+| `server/src/utils/` | `server/src/utils/pricing.js` | T | Optional `cancellationInsurancePriceOverride` input: when present, the flagged insurance line is priced at that unit price (quantity 1) instead of its catalogue tariff. |
+| `server/src/controllers/public/` | `server/src/plugins/website-booking/controllers/publicCatalogController.js`, `server/src/plugins/website-booking/controllers/publicQuoteController.js`, `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | Resolve the Neat-derived price before invoking the engine (rule 13); catalog label when no dates. |
+| `server/src/models/` | `server/src/plugins/neat/subscriptionsModel.js` | C | CRUD on `neat_subscriptions`; `findEligibleWithoutJob()` (the rule-7 scan query); `listDue(now)` for the worker; status counters for Réglages. |
+| `server/src/models/` | `server/src/models/settingsModel.js` | T | New columns (rule-1 settings + channel/contract/paymentMethod ids + mapping JSON); `neatClientSecretEncrypted` joins `ENCRYPTED_COLUMNS`, masked to a boolean on read. |
+| `server/src/utils/` | `server/src/plugins/neat/subscriptionRunner.js` | C | The pass itself (rules 8-11): scan → enqueue/drop → process due jobs (idempotency, price, subscribe, backoff, push throttle). Fully dependency-injected. |
+| `server/src/controllers/` | `server/src/plugins/neat/controller.js` | C | Orchestrates: settings (secret 3-way), test-connection, discovery, selection (labels + contract schema resolved from Neat), mapping save (validated), `runPass()` with a re-entrancy guard, retry-now, void, and the fiche `neat` block. |
+| `server/src/models/` | `server/src/models/pushSubscriptionsModel.js` | T | `neat` joins `PREF_KEYS` (default ON) — the « Souscriptions Neat » push preference (rule 11). |
+| `server/src/models/` | `server/src/models/devisModel.js` | T | `computeQuote` repriced through the sync cache wrapper (rule 13) — the booking-request devis bills what the funnel preview announced. |
+| `server/src/routes/` | ~~`server/src/routes/neat.js`~~ | C | Thin admin routes → controller (see §4.3); mounted in `server/src/index.js`. |
+| `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | 5-min tick → `runNeatSubscriptionPass('cron')`; the Qonto payment poll pass kicks it after marking payments. |
+| `server/src/controllers/` | `server/src/controllers/reservationsController.js` | T | Includes the Neat status block in the fiche payload; kicks the pass after a save that flips a paid flag. |
+| `server/src/database.js` | `server/src/database.js` | T | Idempotent `CREATE TABLE neat_subscriptions` + settings columns migration. |
 
-**Notes:** no new dependency (Node ≥18 global `fetch`). All Neat calls live in `neatClient.js` only.
+**Notes:** no new dependency (Node ≥18 global `fetch`). All Neat calls live in `server/src/plugins/neat/client.js` only.
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `components/` | `SettingsNeatSection.jsx` | C | « Assurance annulation (Neat) » card, owning its own data and its three endpoints: env select, credentials (MaskedTextField), margin %, test button, discovery selects, mapping table, status summary + counters. Mounted in `SettingsPage.jsx`. **Amended 2026-09-16** (`specs/settings/settings-one-save-and-automatic-webhook.md` rules 1-3): its three « Enregistrer » buttons are gone — the card reports its dirty state through `onDirtyChange` and is written by the page's action bar through an imperative `save()`, which posts only the blocks that changed. |
-| `components/` | `SettingsPushNotificationsSection.jsx` | T | « Souscriptions Neat » preference row. |
-| `components/reservation/` | `OptionRow.jsx` | T | Renders the server-provided Neat status chip + « Réessayer » / « Résilier » actions on the flagged insurance card. No status derivation client-side. |
-| `pages/` | `ReservationPage.jsx` | T | Unpacks `res.neat`, owns the two actions (retry, confirmed void) and exposes them on the form context. `mockReservationForm.js` mirrors the new keys. |
-| `services/` | `api.js` | T | Passthrough for the new endpoints. |
+| `client/src/components/` | `client/src/plugins/neat/SettingsNeatSection.jsx` | C | « Assurance annulation (Neat) » card, owning its own data and its three endpoints: env select, credentials (MaskedTextField), margin %, test button, discovery selects, mapping table, status summary + counters. Mounted in ~~`client/src/pages/SettingsPage.jsx`~~. **Amended 2026-09-16** (`specs/settings/settings-one-save-and-automatic-webhook.md` rules 1-3): its three « Enregistrer » buttons are gone — the card reports its dirty state through `onDirtyChange` and is written by the page's action bar through an imperative `save()`, which posts only the blocks that changed. |
+| `client/src/components/` | `client/src/components/SettingsPushNotificationsSection.jsx` | T | « Souscriptions Neat » preference row. |
+| `client/src/components/reservation/` | `client/src/components/reservation/OptionRow.jsx` | T | Renders the server-provided Neat status chip + « Réessayer » / « Résilier » actions on the flagged insurance card. No status derivation client-side. |
+| `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Unpacks `res.neat`, owns the two actions (retry, confirmed void) and exposes them on the form context. `client/src/components/reservation/__tests__/mockReservationForm.js` mirrors the new keys. |
+| `services/` | `client/src/api.js` | T | Passthrough for the new endpoints. |
 
 **Component reuse declaration (mandatory):**
 
