@@ -246,10 +246,13 @@ Interactive summary: `docs/specs/arrival-complement-gap-lines.html`.
   installment; plan stopping at the stay price → no tax; frozen earlier splits counted; Σ tax never above the tax);
   rule 11 rest booking (Veillas-like fixture with pro-rata frozen splits → rest books stay; same plan collected under
   rule 10 → rest books tax); rule 12 lines (label « Taxe de séjour » + detail, bucket from the books) and the
-  adjustment floor never booking the tax twice. Changed on purpose: the 18 tests that asserted proportional tax shares
+  adjustment floor never booking the tax twice. Changed on purpose: the 23 tests that asserted proportional tax shares
   (`direct-installments-guards`, `direct-installments-money`, `direct-installments-cancellation`, `installment-cancellation-buckets`,
   `cancelled-stay-refund-from-indemnity`, `refund-before-cancellation`, and the accounting-export plugin's
-  `accounting-collected-money-frozen`, `added-guests-tax-pre-arrival-readers`) now assert the tax in the last installment.
+  `accounting-collected-money-frozen`, `added-guests-tax-pre-arrival-readers`, `tourist-tax-freeze-plan`, `tax-in-complement-locked`,
+  `live-refund-per-line`) now assert the tax in the last installment (the tax is pinned and the arrival switch locked once the installment
+  carrying it is collected, no longer by the first one); the two golden captures (`vat-regime/golden.json`, `accounting-output/baseline.json`) moved
+  for their plan stay only.
 
 ### Manual UI verification
 - Fiche 202611001 on a prod copy: « Détail » of the complement row, adjustment field floor 52,40 €, J-2 e-mail

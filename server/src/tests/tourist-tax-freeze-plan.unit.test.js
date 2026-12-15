@@ -56,8 +56,12 @@ test('rule 19: a paid installment holding a tax share pins it, an installment st
   const stay = fiche(NO_ACOMPTE, 'direct');
   const plan = await planOf(stay.id);
   assert.equal(frozen(stay.id), false, 'nothing paid: live');
+  // Stay first, tax last (arrival-complement-gap-lines rule 10): the first installment holds stay only and pins nothing.
   payInstallment(stay.id, plan[0]);
-  assert.ok(JSON.parse(db.prepare('SELECT paidSplit FROM reservation_installments WHERE id = ?').get(plan[0].id).paidSplit).taxCents > 0);
+  assert.equal(JSON.parse(db.prepare('SELECT paidSplit FROM reservation_installments WHERE id = ?').get(plan[0].id).paidSplit).taxCents, 0);
+  assert.equal(frozen(stay.id), false, 'the tax is not collected yet: live');
+  payInstallment(stay.id, plan[1]);
+  assert.ok(JSON.parse(db.prepare('SELECT paidSplit FROM reservation_installments WHERE id = ?').get(plan[1].id).paidSplit).taxCents > 0);
   assert.equal(frozen(stay.id), true);
   moveRate(t);
   assert.equal(preview(stay.id).touristTaxTotal, 4.8);
@@ -70,6 +74,9 @@ test('rule 19: an older paid installment with no frozen split reads its share fr
   const plan = await planOf(stay.id);
   payInstallment(stay.id, plan[0]);
   db.prepare('UPDATE reservation_installments SET paidSplit = NULL WHERE id = ?').run(plan[0].id);
+  assert.equal(frozen(stay.id), false, 'the first installment holds stay only');
+  payInstallment(stay.id, plan[1]);
+  db.prepare('UPDATE reservation_installments SET paidSplit = NULL WHERE id = ?').run(plan[1].id);
   assert.equal(frozen(stay.id), true);
 });
 

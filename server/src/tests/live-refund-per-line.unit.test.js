@@ -185,7 +185,8 @@ test('a plan: two lines of one bucket share its money', async () => {
   const res = refund(stay.id, [{ key: 'custom:une', amountTtc: available }, { key: 'custom:deux', amountTtc: 1 }]);
   assert.equal(res.body.code, CODE);
   assert.equal(refund(stay.id, [{ key: 'custom:une', amountTtc: available - 1 }, { key: 'custom:deux', amountTtc: 1 }]).statusCode, 201);
-  assert.equal(line(stay.id, 'custom:deux').availableTtc, 0);
+  // Stay first, tax last: the first installment, stay only, collected 100,50 € of the options bucket (not 100 €): 0,50 € stay shared by the two lines.
+  assert.equal(line(stay.id, 'custom:deux').availableTtc, 0.5);
 });
 
 test('legacy money no contrib describes keeps the total as its judge', () => {
