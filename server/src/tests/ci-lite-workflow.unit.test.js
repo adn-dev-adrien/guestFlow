@@ -123,14 +123,13 @@ test('ci-lite-local-proof rule 14: release.yml still runs only on a release tag'
 });
 
 // specs/tech/ci-lite-local-proof.md rules 15-17
-test('ci-lite-local-proof rules 15-17: CLAUDE.md names `npm run verify`, the two checks, the weekly runs, and the temporary merge-on-proof exception with its start date', () => {
+test('ci-lite-local-proof rules 15-17: CLAUDE.md names `npm run verify`, the two checks and the weekly runs; the temporary merge-on-proof exception (rule 16) has ended and is gone', () => {
   const claude = read('CLAUDE.md');
   assert.match(claude, /npm run verify/);
   assert.match(claude, /`ci lite`/);
   assert.match(claude, /`local\/verify`/);
-  assert.match(claude, /2026-12-12/);
-  assert.match(claude, /Temporary exception/i);
-  assert.match(claude, /first green `ci lite`/);
+  assert.doesNotMatch(claude, /Temporary exception/i);
+  assert.match(read('specs', 'tech', 'ci-lite-local-proof.md'), /16\. \*\*Ended 2026-12-15\.\*\*/);
   assert.doesNotMatch(claude, /\*\*Run `npm run prepush`\*\*/, 'prepush is no longer the step before a push');
   const overhaul = read('specs', 'tech', 'test-suite-overhaul.md');
   assert.match(overhaul, /28\. \*\*Process and tooling decisions[\s\S]*?npm run verify/);
