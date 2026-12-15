@@ -17,6 +17,7 @@
 const { buildPerLineData } = require('./storedMoneySplit');
 const { parseComplementAllocation } = require('./complementAllocation');
 const { extraLineKey } = require('./midStayExtras');
+const { gapParts } = require('../../catalogue/utils/complementGapLines');
 const { taxRidesTheComplement } = require('../../pricing/utils/touristTaxFreeze');
 const { readingOf, fallCents, booksOfDeclared } = require('../../pricing/utils/touristTaxFall');
 const { soldeBooksShare, soldeTaxOnBooksCents } = require('../../pricing/utils/touristTaxBooksHeld');
@@ -99,20 +100,15 @@ function collectedNetByLine(perLine, lines) {
 // apart), the others' growth since the acompte and the solde, the accommodation's too.
 function contribSplit(row, perLine, lines, revenueCents) {
   if (!perLine.hasContribs) return null;
-  const midStayLeft = { ...(perLine.midStayByKey || {}) };
-  const collected = [];
-  for (const line of lines) {
-    if (Number(line.offered || 0) === 1) continue;
-    const key = extraLineKey(line);
-    if (!key) continue;
-    const total = nz(line.totalPrice);
-    const midStay = Math.min(nz(midStayLeft[key]), Math.max(0, total));
-    if (midStay > 0) midStayLeft[key] = nz(midStayLeft[key]) - midStay;
-    const net = Math.max(0, total - midStay);
-    const amount = cents(Number(line.inComplement || 0) === 1 ? net : Math.max(0, net - nz(line.acompteContribTtc) - nz(line.soldeContribTtc)));
-    if (amount > 0) collected.push({ key, label: String(line.label || ''), bucket: line.bucket, cents: amount });
-  }
-  const accommodationCents = cents(Math.max(0, perLine.accommodationTtcCurrent - nz(row.accommodationAcompteContribTtc) - nz(row.accommodationSoldeContribTtc)));
+  // The per-line reading is the catalogue's `gapParts`: the fiche and the e-mails itemise the arrival complement's gap with the same function.
+  const parts = gapParts({
+    lines,
+    midStayByKey: perLine.midStayByKey,
+    keyOf: extraLineKey,
+    accommodation: { currentTtc: perLine.accommodationTtcCurrent, acompteContribTtc: row.accommodationAcompteContribTtc, soldeContribTtc: row.accommodationSoldeContribTtc },
+  });
+  const collected = parts.items.map(({ key, label, bucket, cents: amount }) => ({ key, label, bucket, cents: amount }));
+  const accommodationCents = parts.accommodationCents;
   const linesCents = collected.reduce((sum, line) => sum + line.cents, 0);
   if (Math.abs(accommodationCents + linesCents - revenueCents) > RESIDUE_TOLERANCE_CENTS) return null;
   return { accommodationCents, collected };
@@ -300,4 +296,4 @@ function soldeCaptureTrusted(db, row) {
   return soldeFrozenTax(row, allLines(db, buildPerLineData(db, row))) != null;
 }
 
-module.exports = { computeComplementPaidSplit, stampComplementPaidSplit, readComplementPaidSplit, soldeCaptureTrusted, soldeCapturedCents };
+module.exports = { allLines, computeComplementPaidSplit, stampComplementPaidSplit, readComplementPaidSplit, soldeCaptureTrusted, soldeCapturedCents };
