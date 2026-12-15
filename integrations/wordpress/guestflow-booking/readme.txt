@@ -3,7 +3,7 @@ Contributors: adrien
 Tags: booking, availability, quote, gutenberg
 Requires at least: 6.4
 Requires PHP: 8.0
-Stable tag: 1.37.0
+Stable tag: 1.38.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -38,8 +38,11 @@ Non. Elle crée un devis « brouillon » côté GuestFlow, que l'administrateur 
 
 == Changelog ==
 
-= 1.37.0 =
+= 1.38.0 =
 * Options à quatre prix (journée ou soirée, semaine ou week-end) : sur le site, avant le choix du créneau, la liste des ajouts affiche « dès » devant le prix le plus bas ; sur un bon cadeau, les ajouts sont affichés au prix de la tranche du bon et de la période choisie (semaine ou week-end). Les montants viennent de GuestFlow.
+
+= 1.37.0 =
+* Séance de bain : « Ajouter à la séance » n’est plus un repli unique. Les options sans catégorie s’affichent d’emblée, puis chaque catégorie (« Boissons », « Restauration »…) forme une section repliée, comme pour un logement, avec le nombre d’options choisies ; une option choisie reste toujours visible. Même présentation avec un bon cadeau. Les prix restent ceux de GuestFlow.
 
 = 1.36.0 =
 * Bon cadeau « Séjour » : le formulaire explique le montant libre (une nuit ou plus, dans le logement et aux dates de son choix) et, sous « Pour se repérer », montre une petite carte par logement avec sa photo, la durée et « à partir de X € » ; un clic remplit le montant. Les photos se choisissent dans les réglages du bloc (« Photos des logements »). Le sélecteur de bons annonce « Montant libre · à partir de X € ». Le lien « Réserver votre séance » n’apparaît plus que sous un bon de bain.

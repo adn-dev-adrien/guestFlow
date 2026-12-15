@@ -103,7 +103,7 @@ meals…), although one article at most can be the bathrobe (`specs/linen/bathro
 | port | `server/src/domains/reservations/ports/settingsProvider.js`, `server/src/domains/reservations/ports/catalogueProvider.js` | Same rule for the `articles` layer and `optionPriceOverride`. |
 | util | `server/src/domains/catalogue/utils/optionValidation.js` | Rules 1-3: allowed price types, four cells required ≥ 0 with 2 decimals (comma accepted), known hourly resource; details on `momentPricing`, `momentPrices.<cell>`, `momentClockResourceId`. |
 | util | `server/src/domains/catalogue/utils/optionMoment.js` | Pure: the cell of a moment, `momentPriceOf(row, moment)`, `momentOfOccurrence` (through the port), the French moment labels. |
-| port | `server/src/domains/catalogue/ports/momentClockProvider.js` | The clock (evening switch, weekend window) as a port: declared by `hourly-resources` through `ctx.momentClock` (SDK 2.82.0), read by the catalogue and the pricing — below the plugin host. No clock (plugin off) → Journée · Semaine. |
+| port | `server/src/domains/catalogue/ports/momentClockProvider.js` | The clock (evening switch, weekend window) as a port: declared by `hourly-resources` through `ctx.momentClock` (SDK 2.83.0), read by the catalogue and the pricing — below the plugin host. No clock (plugin off) → Journée · Semaine. |
 | pricing | `server/src/domains/pricing/utils/pricing/articles/makeArticle.js` | The article's config carries the four prices and the clock's resource; its plain `price` is the Journée · Semaine one. |
 | pricing | `server/src/domains/pricing/utils/pricing/articles/index.js` (`priceCard`) | Price each card occurrence at its own moment, store `unitPrice` per occurrence in `cardOccurrences` (the lock: an occurrence kept at the same date and time keeps it), free units taken on the first units, `priceDetail` / `priceMoment` on the line. |
 | sale | `server/src/domains/payments/utils/standaloneSale.js` | `externalSale` lines take `moment: { band, period }`, set by the server that composes the line; the option is priced at that cell. |
@@ -116,7 +116,7 @@ meals…), although one article at most can be the bathrobe (`specs/linen/bathro
 | util | `server/src/domains/devis/utils/devisPdf.js` | Rule 10: the detail after the option's name (FR / EN). |
 | plugin | `server/src/plugins/guest-app/controllers/bathSessionController.js`, `server/src/plugins/guest-app/orderLabels.js` | Rule 10 bis: « Mon bain » shop at the session's price, « dès » words. |
 | connector | `integrations/wordpress/guestflow-booking/assets/voucher-parts.js`, `integrations/wordpress/guestflow-booking/blocks/gift-voucher/view.js` | « dès » before a `fromPrice` add-on; the voucher's add-on table follows the period picked. |
-| sdk | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/version.js` | `ctx.momentClock(provider)`, SDK 2.82.0. |
+| sdk | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/version.js` | `ctx.momentClock(provider)`, SDK 2.83.0. |
 | migration | `server/src/migrations/steps/sinceV4300.js`, `server/src/schema.sql` | Three columns, defaults off. |
 
 Deviation from the first plan: the clock reaches the catalogue through the plugin SDK (`ctx.momentClock`) rather than a direct wiring by a composition root; no plugin file is imported by the core.

@@ -147,7 +147,7 @@ function register(ctx) {
   // Rules 18, A2 — the attachments still to join, the invoices cancelled by hand in Qonto.
   ctx.jobs.every({ name: 'resource-invoices-watch', intervalMs: 60 * 60 * 1000, bootDelayMs: 5 * 60 * 1000, run: () => invoicing().watch() });
 
-  // specs/options/option-day-evening-prices.md rule 3 (SDK 2.82.0) — the bath's evening switch and weekend window are the clock of the options priced by moment.
+  // specs/options/option-day-evening-prices.md rule 3 (SDK 2.83.0) — the bath's evening switch and weekend window are the clock of the options priced by moment.
   ctx.momentClock(createMomentClock(() => ctx.db));
   // Rule 11 — the `per_hour` lines of a quote.
   const hourlyContributor = createHourlyContributor();

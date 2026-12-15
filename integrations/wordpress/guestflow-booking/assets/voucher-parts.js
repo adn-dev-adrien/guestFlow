@@ -11,6 +11,11 @@
  *                                        a number shows « + Y € » once something is chosen, null shows « … » (the price is being asked), undefined shows nothing. Every amount is
  *                                        looked up in the server's `prices`; the page multiplies and adds nothing. `.updateExtraTimePrices(prices)` swaps the extra-time table for the
  *                                        one the server priced at a chosen start (`null` brings the offer's back); a step with `cents: null` has no price before a slot is chosen.
+ *   GFBooking.addOnCategories(opts)      « Ajouter à la séance » (specs/site/site-outside-resource-booking.md §3.L rules 46-49): the offered add-ons drawn like the lodging's options, without a title:
+ *                                        the ungrouped ones as `.gf-line` rows, then one collapsible `.gf-group` per category (collapsed; a picked line is pinned above the fold, an
+ *                                        `alwaysVisible` one too without counting). { addOns, addOnGroups, onAddOn(articleRef, qty), foot?, maxKey? } → node, or null when nothing is offered.
+ *                                        The grouping is the server's `addOnGroups` (a missing one reads as a single ungrouped list); the text of a line is `addOnLineText`, the fold's own.
+ *   GFBooking.addOnLineText(addOn, qty, maxKey)  the figure under an add-on's name: « 6,50 € l’unité », « 2 × 6,50 € = 13 € », « n : total » (non-linear), « N au maximum par … »
  *   GFBooking.voucherInactive(res)       true when GuestFlow says the gift voucher plugin is off (specs/gift-vouchers/gift-voucher-campaigns.md rule 40)
  *   GFBooking.voucherHide(container)     the block renders nothing
  *   GFBooking.voucherGo(url)             leave for another page (the bank, the booking engine): one place, so a suite can watch it
@@ -108,6 +113,19 @@
     return null;
   }
 
+  /** The server's figures for one add-on at `n` units: the unit price when none is taken, then the total looked up in its table (the page multiplies nothing). */
+  // `table` is the period's own price table when a voucher sells two periods; `a.fromPrice` (option prices by moment, rule 10 bis) puts « dès »
+  // before a figure that is only the lowest of its four prices, until the slot is known.
+  GF.addOnLineText = function (a, n, maxKey, table) {
+    var prices = table || a.prices;
+    function unit() { return a.unitLabel === 'par personne' ? GF.t('gvUnitPerson') : GF.t('gvUnitEach'); }
+    function money(cents) { return a.fromPrice ? GF.t('gvExtrasFrom', GF.voucherMoney(cents)) : GF.voucherMoney(cents); }
+    if (!n) return money(prices[0].cents) + ' ' + unit();
+    var total = money(priceAt(prices, 'qty', n));
+    var text = a.linear === false ? n + ' : ' + total : n + ' × ' + money(prices[0].cents) + ' = ' + total;
+    return n >= Math.min(a.maxQty, prices[prices.length - 1].qty) ? text + ' · ' + GF.t(maxKey || 'gvExtrasMax', String(n)) : text;
+  };
+
   GF.voucherExtrasFold = function (o) {
     var maxKey = o.maxKey || 'gvExtrasMax';
     var extra = o.extraTime && o.extraTime.prices && o.extraTime.prices.length ? o.extraTime : null;
@@ -144,8 +162,6 @@
       if (open) inner.removeAttribute('inert'); else inner.setAttribute('inert', 'inert');
     });
 
-    function unitText(unitLabel) { return unitLabel === 'par personne' ? GF.t('gvUnitPerson') : GF.t('gvUnitEach'); }
-
     var lines = [];
     function line(label, subText, stepper) {
       var small = GF.el('small', { class: 'gf-fold-line-sub' }, subText);
@@ -178,22 +194,14 @@
       };
       lines.push(xLine);
     }
-    // Per-period add-on tables (a voucher that sells two periods): `updateAddOnPrices` swaps them; `a.fromPrice` (rule 10 bis) puts « dès » before a figure that is only the lowest one.
+    // Per-period add-on tables (a voucher that sells two periods): `updateAddOnPrices` swaps them; `addOnLineText` reads them and `a.fromPrice`.
     var addOnTables = {};
     function pricesOf(a) { return addOnTables[a.articleRef] || a.prices; }
-    function figure(a, cents) { return a.fromPrice ? GF.t('gvExtrasFrom', GF.voucherMoney(cents)) : GF.voucherMoney(cents); }
     addOns.forEach(function (a) {
       var aView = line(a.label, '', GF.el('span'));
       var aLine = {
         small: aView.small,
-        text: function () {
-          var n = state.qty[a.articleRef] || 0;
-          var table = pricesOf(a);
-          if (!n) return figure(a, table[0].cents) + ' ' + unitText(a.unitLabel);
-          var total = figure(a, priceAt(table, 'qty', n));
-          var line = a.linear === false ? n + ' : ' + total : n + ' × ' + figure(a, table[0].cents) + ' = ' + total;
-          return n >= Math.min(a.maxQty, table[table.length - 1].qty) ? line + ' · ' + GF.t(maxKey, String(n)) : line;
-        },
+        text: function () { return GF.addOnLineText(a, state.qty[a.articleRef] || 0, maxKey, pricesOf(a)); },
         chosen: function () { return (state.qty[a.articleRef] || 0) > 0; },
         name: function () { var n = state.qty[a.articleRef]; return a.label + (n > 1 ? ' ×' + n : ''); },
       };
@@ -239,6 +247,104 @@
     };
     lines.forEach(paintLine);
     paintHead();
+    return node;
+  };
+
+  GF.addOnCategories = function (o) {
+    var maxKey = o.maxKey || 'gvExtrasMax';
+    var offered = (o.addOns || []).filter(function (a) { return a.prices && a.prices.length; });
+    if (!offered.length) return null;
+    var byRef = {};
+    offered.forEach(function (a) { byRef[a.articleRef] = a; });
+    var placed = {};
+    var groups = [];
+    (Array.isArray(o.addOnGroups) ? o.addOnGroups : []).forEach(function (g) {
+      var list = (g.articleRefs || []).filter(function (ref) { return byRef[ref] && !placed[ref]; });
+      list.forEach(function (ref) { placed[ref] = true; });
+      if (list.length) groups.push({ category: g.category || '', refs: list });
+    });
+    // An entry the server's groups do not name (an older server sends none) stays visible, ungrouped.
+    var loose = offered.map(function (a) { return a.articleRef; }).filter(function (ref) { return !placed[ref]; });
+    if (loose.length) {
+      var first = groups.length && groups[0].category === '' ? groups[0] : null;
+      if (first) first.refs = first.refs.concat(loose); else groups.unshift({ category: '', refs: loose });
+    }
+
+    var qty = {};
+    var node = GF.el('div', { class: 'gf-addons' });
+
+    function row(a, onChange) {
+      var small = GF.el('div', { class: 'gf-line-sub' });
+      var wrap = GF.el('div', { class: 'gf-line gf-addon' });
+      function paint() {
+        small.textContent = GF.addOnLineText(a, qty[a.articleRef] || 0, maxKey);
+        wrap.classList.toggle('is-on', (qty[a.articleRef] || 0) > 0);
+      }
+      var step = GF.voucherStepper({
+        value: 0, min: 0, max: Math.min(a.maxQty, a.prices[a.prices.length - 1].qty), name: a.label,
+        onChange: function (n) { qty[a.articleRef] = n; paint(); if (onChange) onChange(); if (o.onAddOn) o.onAddOn(a.articleRef, n); },
+      });
+      wrap.appendChild(GF.el('div', { class: 'gf-line-head' }, GF.el('div', { class: 'gf-line-main' }, GF.el('div', { class: 'gf-line-title' }, a.label), small), step));
+      paint();
+      return wrap;
+    }
+
+    var isPicked = function (a) { return (qty[a.articleRef] || 0) > 0; };
+
+    groups.forEach(function (g) {
+      var list = g.refs.map(function (ref) { return byRef[ref]; });
+      if (g.category === '') {
+        var plain = GF.el('div', { class: 'gf-lines' });
+        list.forEach(function (a) { plain.appendChild(row(a)); });
+        node.appendChild(plain);
+        return;
+      }
+      var open = false;
+      var countNode = GF.el('span', { class: 'gf-group-count' });
+      var head = GF.el('button', { type: 'button', class: 'gf-group-head', 'aria-expanded': 'false', 'aria-label': GF.t('categoryAria', g.category) },
+        GF.el('span', { class: 'gf-group-title' }, g.category), countNode, GF.el('span', { class: 'gf-group-chevron' }));
+      var pinnedBox = GF.el('div', { class: 'gf-lines' });
+      var bodyLines = GF.el('div', { class: 'gf-lines' });
+      var body = GF.el('div', { class: 'gf-group-body', inert: 'inert' }, bodyLines);
+      var toggle = GF.el('button', { type: 'button', class: 'gf-group-toggle' });
+      var nodes = {};
+      list.forEach(function (a) { nodes[a.articleRef] = row(a, sync); });
+      function pinned(a) { return a.alwaysVisible === true || isPicked(a); }
+      // Only the nodes out of position move, so the stepper being clicked keeps its place; the focus is given back after a move.
+      function place(container, items) {
+        items.forEach(function (a, i) {
+          var n = nodes[a.articleRef];
+          if (container.children[i] !== n) container.insertBefore(n, container.children[i] || null);
+        });
+      }
+      function sync() {
+        var active = document.activeElement;
+        var refocus = active && node.contains(active) ? active : null;
+        place(pinnedBox, list.filter(pinned));
+        place(bodyLines, list.filter(function (a) { return !pinned(a); }));
+        if (refocus && document.activeElement !== refocus) refocus.focus();
+        var picked = list.filter(isPicked).length;
+        countNode.textContent = picked ? String(picked) : '';
+        var rest = list.filter(function (a) { return !pinned(a); }).length;
+        var hasPinned = list.length - rest > 0;
+        toggle.style.display = rest === 0 ? 'none' : '';
+        toggle.textContent = open ? GF.t('collapse')
+          : GF.t(hasPinned ? (rest === 1 ? 'showOneOther' : 'showOthers') : (rest === 1 ? 'showOneCategory' : 'showCategory'), String(rest));
+      }
+      function flip() {
+        open = !open;
+        head.setAttribute('aria-expanded', open ? 'true' : 'false');
+        body.className = 'gf-group-body' + (open ? ' is-open' : '');
+        if (open) body.removeAttribute('inert'); else body.setAttribute('inert', 'inert');
+        sync();
+      }
+      head.addEventListener('click', flip);
+      toggle.addEventListener('click', flip);
+      sync();
+      node.appendChild(GF.el('div', { class: 'gf-group' }, head, pinnedBox, body, toggle));
+    });
+
+    node.appendChild(GF.el('p', { class: 'gf-fold-foot' }, o.foot || GF.t('gvExtrasFoot')));
     return node;
   };
 

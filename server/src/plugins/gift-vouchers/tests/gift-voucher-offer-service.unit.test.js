@@ -44,7 +44,7 @@ test('the offer lists the campaigns on sale only, each with its title, its band 
       ],
     },
     addOns: [{
-      articleRef: `option:${ids.drink}`, label: 'Boisson', maxQty: 20, unitLabel: 'l’unité', linear: true, prices: Array.from({ length: 20 }, (_, i) => ({ qty: i + 1, cents: (i + 1) * 650 })),
+      articleRef: `option:${ids.drink}`, label: 'Boisson', maxQty: 20, unitLabel: 'l’unité', linear: true, category: '', alwaysVisible: false, prices: Array.from({ length: 20 }, (_, i) => ({ qty: i + 1, cents: (i + 1) * 650 })),
     }],
     addOnsByPeriod: {
       week: [{

@@ -22,12 +22,12 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.82.0",
+  "sdk": "^2.83.0",
   "changelog": {
     "1.27.0": [
       "Les options commandées depuis « Mon bain » sont chiffrées au moment de la séance (journée ou soirée, semaine ou week-end) quand l’option a quatre prix.",
       "La boutique de « Mon bain » affiche chaque option à quatre prix au tarif du créneau de la séance ; sans séance lisible (démo), elle affiche « dès » devant le prix le plus bas.",
-      "Demande le SDK 2.82.0 de GuestFlow."
+      "Demande le SDK 2.83.0 de GuestFlow."
     ],
     "1.26.1": [
       "Aucun changement visible : les écritures passent par le cœur.",

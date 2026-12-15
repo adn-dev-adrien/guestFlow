@@ -76,7 +76,7 @@ function createSessionAccess({
       .all(String(from), String(to)).map(view);
   }
 
-  // `bookingId` (SDK 2.82.0, specs/options/option-day-evening-prices.md rule 5): the lines are priced at the moment of that session.
+  // `bookingId` (SDK 2.83.0, specs/options/option-day-evening-prices.md rule 5): the lines are priced at the moment of that session.
   function priceLines({ lines, bookingId = null }) {
     const booking = bookingId ? db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(Number(bookingId)) : null;
     const resource = booking ? db.prepare('SELECT * FROM resources WHERE id = ?').get(booking.resourceId) : null;

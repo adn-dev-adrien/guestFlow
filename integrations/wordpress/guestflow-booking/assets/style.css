@@ -649,6 +649,11 @@ button.gf-cal-day.gf-shake { animation: gf-shake .32s cubic-bezier(.36, .07, .19
 .gf-fold-line-sub { font-variant-numeric: tabular-nums; transition: color .15s ease-out; }
 .gf-fold-row.is-on .gf-fold-line-sub { color: var(--gfb-fill); }
 .gf-fold-foot { margin: 0; padding: .2rem 0 .5rem; font-size: .8rem; color: var(--gfb-muted); }
+/* The session's add-ons (specs/site/site-outside-resource-booking.md §3.L): the lodging's .gf-line / .gf-group, no heading; a closed category hides its body from sight and the tab order. */
+.gf-addons .gf-line-sub { font-style: normal; font-variant-numeric: tabular-nums; transition: color .15s ease-out; }
+.gf-addons .gf-addon.is-on .gf-line-sub { color: var(--gfb-fill); }
+.gf-addons .gf-group:first-child { margin-top: 0; }
+@media (prefers-reduced-motion: reduce) { .gf-addons .gf-line-sub { transition: none; } }
 @media (prefers-reduced-motion: reduce) {
   .gf-fold-body, .gf-fold-chev-wrap, .gf-fold-pad { transition: none; }
   .gf-fold-pad { transform: none; }

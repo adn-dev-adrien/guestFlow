@@ -287,7 +287,7 @@ function createContext(id, {
       articleFulfilment.register(fulfilmentId, adapter, { owner: id, isLive: () => registry.isLive(id) });
       record.articleFulfilments.push(fulfilmentId);
     },
-    // SDK 2.82.0 (specs/options/option-day-evening-prices.md rule 3) — where the evening and the weekend start, for the options priced by moment:
+    // SDK 2.83.0 (specs/options/option-day-evening-prices.md rule 3) — where the evening and the weekend start, for the options priced by moment:
     // `momentOf({ resourceId, date, time })` → `{ band: 'day' | 'evening', period: 'week' | 'weekend' }` or null (`resourceId` null = the default clock).
     // The catalogue and the pricing read it through their own port; one per instance, ignored once the plugin is off.
     momentClock(provider) {
