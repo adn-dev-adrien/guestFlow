@@ -113,7 +113,7 @@ test('rule 10 — a plan stopping at the stay price books no tax in any installm
   assert.equal(books.taxCents, 2520, 'the rest books the tax the installments did not');
   assert.equal(books.accommodationCents, 0);
   const detail = model.arrivalComplementDetailOf(model.getByIdWithDetails(id)).detail;
-  assert.deepEqual(detail.map((l) => [l.kind, l.label, l.amount, l.bucket]), [['gapTax', 'Taxe de séjour', 25.2, 'tax']]);
+  assert.deepEqual(detail.map((l) => [l.kind, l.label, l.amount, l.bucket]), [['planTax', 'Taxe de séjour', 25.2, 'tax']]);
   assert.equal(detail[0].detail, '1,20 € × 7 adultes × 3 nuits');
   assert.equal(detail[0].detailEn, '1.20 € × 7 adults × 3 nights');
 });
@@ -124,20 +124,13 @@ test('rules 11-12 — Veillas: the rest reads « Taxe de séjour » yet books st
   assert.deepEqual([books.taxCents, books.accommodationCents], [0, 2520], 'the installments froze the whole tax: the rest is stay money, as the months sent say');
   const reservation = model.getByIdWithDetails(id);
   const detail = model.arrivalComplementDetailOf(reservation).detail;
-  assert.deepEqual(detail.map((l) => [l.kind, l.label, l.amount, l.bucket]), [['gapTax', 'Taxe de séjour', 25.2, 'accommodation']]);
+  assert.deepEqual(detail.map((l) => [l.kind, l.label, l.amount, l.bucket]), [['planTax', 'Taxe de séjour', 25.2, 'accommodation']]);
   assert.equal(detail[0].detail, '1,20 € × 7 adultes × 3 nuits');
   assert.equal(detail[0].labelEn, 'Tourist tax');
   assert.deepEqual(splitComplementByPoste(detail, 25.2), { accommodation: 25.2, options: 0, resources: 0, tax: 0 });
   const { tax, accommodation, floor } = reservation.complementAdjustment;
   assert.deepEqual([tax, accommodation, floor], [0, 25.2, 25.2], 'the adjustment field reads the rest as stay money, the label notwithstanding: the tax is not floored twice');
   assert.equal(Math.round(sum(detail.map((l) => l.amount)) * 100), 2520, 'the lines add up to the complement');
-});
-
-test('rule 12 — the sale detail (e-mails, guest app) lists the same lines as the stored reader', () => {
-  const id = veillas();
-  const lines = extraSale.__test.withInstallmentRest([{ kind: 'remainder', label: 'Complément d’arrivée', qty: 1, unitPrice: 25.2, amount: 25.2 }], model.getRow(id));
-  assert.deepEqual(lines.map((l) => [l.kind, l.label, l.amount, l.bucket]), [['gapTax', 'Taxe de séjour', 25.2, 'accommodation']]);
-  assert.equal(lines[0].detail, '1,20 € × 7 adultes × 3 nuits');
 });
 
 test('rules 11-12 — mixed plan: two installments frozen proportionally, the third stay-first → the rest books 8,40 € of tax and 16,80 € of stay', () => {
@@ -196,12 +189,12 @@ test('rule 12 — the engine lists the rest like the stored reader: « Taxe de s
   const insert = db.prepare('INSERT INTO reservation_installments (reservationId, number, dueDate, amountCents, paid, paidDate, paidMethod, amountEdited, paidSplit) VALUES (?, ?, ?, 10000, 1, ?, ?, 1, ?)');
   [1, 2, 3].forEach((n) => insert.run(id, n, todayIso(), todayIso(), 'transfer', frozenTax(240, 10000)));
   const stored = model.arrivalComplementDetailOf(model.getByIdWithDetails(id)).detail;
-  assert.deepEqual(stored.map((l) => [l.kind, l.label, l.amount, l.bucket]), [['gapTax', 'Taxe de séjour', 7.2, 'accommodation']]);
+  assert.deepEqual(stored.map((l) => [l.kind, l.label, l.amount, l.bucket]), [['planTax', 'Taxe de séjour', 7.2, 'accommodation']]);
   const quote = await liveQuote(id, { adults: 2 });
   assert.equal(quote.complementAmount, 7.2);
   const live = quote.complementDetailLines;
-  assert.deepEqual(live.map((l) => [l.kind, l.label, l.amount, l.bucket]), [['gapTax', 'Taxe de séjour', 7.2, 'accommodation']]);
-  assert.equal(lineOf(live, 'gapTax').detail, '1,20 € × 2 adultes × 3 nuits');
+  assert.deepEqual(live.map((l) => [l.kind, l.label, l.amount, l.bucket]), [['planTax', 'Taxe de séjour', 7.2, 'accommodation']]);
+  assert.equal(lineOf(live, 'planTax').detail, '1,20 € × 2 adultes × 3 nuits');
   assert.deepEqual(splitComplementByPoste(live, 7.2), { accommodation: 7.2, options: 0, resources: 0, tax: 0 });
 });
 

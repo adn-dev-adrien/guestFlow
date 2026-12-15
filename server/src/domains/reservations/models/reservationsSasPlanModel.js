@@ -140,10 +140,10 @@ function build(ctx) {
       }
 
       // Rule 58 — and what a closed installment plan leaves to the arrival, on the line the complement's detail names.
-      const planRestLine = withExistingLines ? arrivalComplementDetailFromReservation(r).detail.find((l) => l.kind === 'installmentRest') : null;
-      if (planRestLine) {
+      const planRestLines = withExistingLines ? arrivalComplementDetailFromReservation(r).detail.filter((l) => l.kind === 'installmentRest' || l.kind === 'planTax') : [];
+      for (const planRestLine of planRestLines) {
         lines.push({
-          key: null, group: 'existing', label: planRestLine.label, qty: 1, unitPrice: planRestLine.amount,
+          key: null, group: 'existing', label: planRestLine.label, ...(planRestLine.detail ? { detail: planRestLine.detail, detailEn: planRestLine.detailEn } : {}), qty: 1, unitPrice: planRestLine.amount,
           real: planRestLine.amount, billed: planRestLine.amount, offerable: false, offered: false,
         });
       }
@@ -289,7 +289,7 @@ function build(ctx) {
     },
     // specs/sas/arrival-complement-gap-lines.md rule 12 — the lines of a closed plan's rest of `rest` euros, for the sale detail's e-mail path.
     installmentRestLinesOf(row, rest, taxEuros) {
-      const r = model.getByIdWithDetails(row.id);
+      const r = row.id != null ? model.getByIdWithDetails(row.id) : null;
       return installmentRestLines({ ...row, ...(r ? { installmentsBookedTaxCents: r.installmentsBookedTaxCents, nights: r.nights } : {}) }, rest, taxEuros);
     },
     // specs/sas/recall-unpaid-arrival-complement-at-checkout.md §3 rule 6 — itemise the arrival complement so

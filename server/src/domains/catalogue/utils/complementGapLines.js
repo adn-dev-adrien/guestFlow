@@ -180,7 +180,7 @@ function planRestLines({ restCents, planTaxCents, stayCents, paidCents, bookedTa
   const exact = Number.isInteger(adults) && adults >= 1;
   const taxBooks = bookedAs(labelCents, onLabel);
   const taxLine = {
-    kind: 'gapTax', key: 'gap:planTax', label: PLAN_TAX_LABEL, labelEn: 'Tourist tax',
+    kind: 'planTax', key: 'gap:planTax', label: PLAN_TAX_LABEL, labelEn: 'Tourist tax',
     ...(exact ? {
       detail: `${eurosText(rateCents)} × ${adults} adulte${adults > 1 ? 's' : ''} × ${nightsText(nights, 'fr')}`,
       detailEn: `${eurosText(rateCents, 'en')} × ${adults} adult${adults > 1 ? 's' : ''} × ${nightsText(nights, 'en')}`,
@@ -225,4 +225,4 @@ function itemiseGap({ gapCents, basis }) {
   return lines;
 }
 
-module.exports = { planRestLines, GAP_KINDS, GAP_TAX_LABEL, RESIDUE_TOLERANCE_CENTS, extraGuestFactsOf, gapBasis, gapParts, itemiseGap };
+module.exports = { planRestLines, ARRIVAL_COMPLEMENT_LABEL, GAP_KINDS, GAP_TAX_LABEL, RESIDUE_TOLERANCE_CENTS, extraGuestFactsOf, gapBasis, gapParts, itemiseGap };

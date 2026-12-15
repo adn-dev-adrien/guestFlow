@@ -36,6 +36,7 @@ const POSTE_BY_KIND = {
   gapOption: 'options',
   gapResource: 'resources',
   gapTax: 'tax',
+  planTax: 'tax',
   // specs/payments/direct-installments.md rules 58-59 — what a closed installment plan leaves to the arrival is stay money, booked like the auto-gap.
   installmentRest: 'accommodation',
 };

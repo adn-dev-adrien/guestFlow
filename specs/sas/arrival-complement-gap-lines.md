@@ -118,8 +118,8 @@ inchangée ».
     stay like Veillas (label tax, books stay) is never booked as tax twice. For every plan collected under rule 10
     the label and the bucket agree.
 
-    *Shape of the lines (implementation):* the tax part is a `gapTax` line (key `gap:planTax`, label « Taxe de séjour » / « Tourist tax »)
-    so every reader that lists the gap lines carries it; its `bucket` is the books' poste, or `postes` (`{ tax, accommodation }`) when
+    *Shape of the lines (implementation):* the tax part is a `planTax` line (key `gap:planTax`, label « Taxe de séjour » / « Tourist tax »),
+    of its own kind so it is never taken for the auto-gap (`gapTax`, « Complément de taxe de séjour »): the sale detail's e-mail path lists it with the rest, once, and the gap lines never carry it; its `bucket` is the books' poste, or `postes` (`{ tax, accommodation }`) when
     the books split that one line (a plan partly frozen under the proportional rule).
 
 **Edge cases:**
@@ -176,10 +176,10 @@ consumers, so `pricing`, `reservations` and `emails` import it downward.
 | `utils/` | `server/src/domains/pricing/utils/pricing/settlement.js` | T | The engine's « Reste de l'échéancier » line splits into a tax line and a rest line, each with its books bucket (rule 12) |
 | `models/` | `server/src/domains/reservations/models/reservationsModelShared.js` | T | Same split in the stored reader (e-mails, SAS, check-out card) |
 | `utils/` | `server/src/domains/reservations/utils/complementAllocation.js` | T | Postes read a line's books `bucket` before its kind (rule 12) |
-| `utils/` | `server/src/domains/catalogue/utils/complementGapLines.js` | T | `planRestLines`: pure — the rest R split into the « Taxe de séjour » line (kind `gapTax`, key `gap:planTax`, with its `detail`) and the rest, each carrying the books' `bucket` (or `postes` `{ tax, accommodation }` when one line is booked on both) |
-| `utils/` | `server/src/domains/payments/utils/installmentSummary.js` | T | The ledger's plan summary offers `bookedTaxCents(planTaxCents, stayCents)`: the tax the plan's installments book (frozen split, else the rule-10 share) |
-| `models/` | `server/src/domains/payments/models/installmentSummaryModel.js` | T | One statement: the plan's rows (`amountCents`, `paid`, `paidSplit`) for those shares |
-| `models/` | `server/src/domains/reservations/models/reservationsSasPlanModel.js` | T | `installmentRestLinesOf`: the rest's lines for the sale detail's e-mail path (`withInstallmentRest` of `server/src/domains/pricing/utils/extraSale.js`) |
+| `utils/` | `server/src/domains/catalogue/utils/complementGapLines.js` | T | `planRestLines`: pure — the rest R split into the « Taxe de séjour » line (kind `planTax`, key `gap:planTax`, with its `detail`) and the rest, each carrying the books' `bucket` (or `postes` `{ tax, accommodation }` when one line is booked on both) |
+| `utils/` | `server/src/domains/payments/utils/installmentSummary.js` | T | `readPlanTaxBooks`: the tax the plan's installments book (frozen split, else the rule-10 share), the stay price its target asks and the stay's frozen rate — one reading for the books, the stored readers and the engine (`planTaxBooks` of the payment-ledger port) |
+| `models/` | `server/src/domains/payments/models/installmentSummaryModel.js` | T | Two statements: the plan's rows (`amountCents`, `paid`, `paidSplit`) for those shares, and the stay's `installmentsTarget` / `touristTaxRate` |
+| `models/` | `server/src/domains/reservations/models/reservationsSasPlanModel.js` | T | `installmentRestLinesOf`: the rest's lines for the sale detail's e-mail path (`withInstallmentRest` of `server/src/domains/pricing/utils/extraSale.js` lists them after the gap lines, since the sale detail holds the rest out of its adjustment, and names any plan money no gap line explains « Complément d'arrivée »: the lines sum to the complement) |
 | plugin | `server/src/plugins/accounting-export/accountingModel.js` | T | The export's stay rows carry `installmentsTarget` so it computes the rule-10 shares (plugin 1.6.1) |
 
 No route, controller, migration or column: the payload fields keep their names (`complementDetailLines`,
@@ -208,7 +208,7 @@ Nothing is computed client-side.
 
 `GET /api/reservations/:id` and the pricing quote: unchanged fields; each complement line may carry
 `detail` (French, server-shaped, e.g. « 1 × 25 € × 2 nuits »). Kinds added: `gapAccommodation`,
-`gapOption`, `gapResource` (an activity that rose, booked on « Activités »), `gapTax` (the remainder keeps `remainder`). Lines also carry `labelEn` and `detailEn`
+`gapOption`, `gapResource` (an activity that rose, booked on « Activités »), `gapTax` (the remainder keeps `remainder`); a closed plan's rest adds `planTax` (« Taxe de séjour ») beside `installmentRest`. Lines also carry `labelEn` and `detailEn`
 (the e-mails); the hydrated stay carries `complementGapBasis` (the parts, in cents, that name the gap).
 
 ## 5. Data model
@@ -242,7 +242,8 @@ Interactive summary: `docs/specs/arrival-complement-gap-lines.html`.
 - Proof on a fresh prod copy: `computeComplementPaidSplit` identical for every stay before/after (rule 8); list of
   stays whose display changes.
 
-- `server/src/tests/installmentTaxLast.unit.test.js` (C, 18 tests, pure shares + real schema + the engine's live quote + the e-mail notice): rule 10 shares (full plan → tax in the last
+- `server/src/tests/installmentRestEmailPath.unit.test.js` (C, 5 tests): the e-mail path through the real `extraSale.arrivalComplementDetailOf` — the reference stay lists « Taxe de séjour 25,20 € » with its arithmetic (FR/EN notice); a 50 € gap beside the 25,20 € rest names the tax once and the gap as « Complément d'arrivée », summing to the complement; a stay-first plan with a 40 € complement names no more tax than the plan carries; engine and stored reader agree on kinds, buckets, postes and floor when the rest is capped by the complement.
+- `server/src/tests/installmentTaxLast.unit.test.js` (C, 17 tests, pure shares + real schema + the engine's live quote + the e-mail notice): rule 10 shares (full plan → tax in the last
   installment; plan stopping at the stay price → no tax; frozen earlier splits counted; Σ tax never above the tax);
   rule 11 rest booking (Veillas-like fixture with pro-rata frozen splits → rest books stay; same plan collected under
   rule 10 → rest books tax); rule 12 lines (label « Taxe de séjour » + detail, bucket from the books) and the

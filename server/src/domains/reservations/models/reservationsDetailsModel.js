@@ -33,9 +33,8 @@ function planBookedTaxCentsOf(database, reservation) {
   if (Number(reservation.installmentsClosed || 0) !== 1 || !(Number(reservation.installmentsTarget || 0) > 0)) return null;
   const planTaxCents = Math.max(0, toCents(reservation.touristTaxTotal || 0) - toCents(reservation.touristTaxInComplementAmount || 0));
   if (planTaxCents <= 0) return null;
-  const summary = paymentLedger.create(database).installments(reservation.id);
-  if (!summary || typeof summary.bookedTaxCents !== 'function') return null;
-  return summary.bookedTaxCents(planTaxCents, Math.max(0, toCents(reservation.installmentsTarget) - planTaxCents));
+  const books = paymentLedger.create(database).planTaxBooks(reservation.id, planTaxCents);
+  return books ? books.bookedTaxCents : null;
 }
 
 function build(ctx) {

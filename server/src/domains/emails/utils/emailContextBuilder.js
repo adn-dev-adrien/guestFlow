@@ -367,7 +367,7 @@ function buildContext({ reservation, client, property, options = [], resources =
   const complementLineText = (l) => {
     const label = localizedComplementLabel(l);
     // The accommodation and the tax of a gap name their arithmetic (« 1 × 25 € × 2 nuits ») instead of a quantity.
-    if ((l.kind === 'gapAccommodation' || l.kind === 'gapTax') && l.detail) return `- ${label}${complementSep}${isEn ? l.detailEn : l.detail} = ${money(l.amount)}`;
+    if ((l.kind === 'gapAccommodation' || l.kind === 'gapTax' || l.kind === 'planTax') && l.detail) return `- ${label}${complementSep}${isEn ? l.detailEn : l.detail} = ${money(l.amount)}`;
     const units = new Set(l.parts.map(([, unit]) => unit));
     if (l.parts.length > 1 && l.parts.every(([, unit]) => unit > 0)) {
       const shown = units.size === 1 ? [[l.parts.reduce((sum, [qty]) => sum + qty, 0), l.parts[0][1]]] : l.parts;

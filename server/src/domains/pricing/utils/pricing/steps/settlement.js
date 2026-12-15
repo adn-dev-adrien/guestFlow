@@ -49,20 +49,14 @@ function gapBasisOf(ctx) {
 }
 
 // specs/sas/arrival-complement-gap-lines.md rules 11-12 — what names the tax inside a closed plan's rest: the tax the plan carries, what it asks for the
-// stay, what it collected, and the tax its installments book (read from the ledger's summary, only when there is a rest).
+// stay, what it collected, the tax its installments book and the stay's frozen rate — the stored plan's reading, the same as the books' and the stored readers'.
 function planRestFactsOf(ctx) {
-  const { installmentPlan, installmentRest, planScheduled, touristTaxTotal, taxInComplement, nights, settings } = ctx;
-  if (!installmentPlan || !(installmentRest > 0)) return null;
+  const { installmentPlan, installmentRest, touristTaxTotal, taxInComplement, nights, paymentLedger, bookingId } = ctx;
+  if (!installmentPlan || !(installmentRest > 0) || !paymentLedger) return null;
   const planTaxCents = Math.max(0, toCents(touristTaxTotal) - toCents(taxInComplement));
-  const stayCents = Math.max(0, toCents(planScheduled) + toCents(installmentRest) - planTaxCents);
-  return {
-    planTaxCents,
-    stayCents,
-    paidCents: toCents(installmentPlan.paid),
-    bookedTaxCents: planTaxCents > 0 && typeof installmentPlan.bookedTaxCents === 'function' ? installmentPlan.bookedTaxCents(planTaxCents, stayCents) : null,
-    rateCents: toCents(settings && settings.touristTax ? settings.touristTax.perPersonNight : 0),
-    nights,
-  };
+  const books = planTaxCents > 0 ? paymentLedger.planTaxBooks(bookingId, planTaxCents) : null;
+  if (!books) return null;
+  return { planTaxCents, stayCents: books.stayCents, paidCents: toCents(installmentPlan.paid), bookedTaxCents: books.bookedTaxCents, rateCents: books.rateCents, nights };
 }
 
 const step = {
@@ -73,7 +67,7 @@ const step = {
     'isTouristTaxCollectedOnArrival', 'isTouristTaxForcedToComplement', 'midStayExtras', 'midStaySettledAll',
     'resolvedComplementAmount', 'resourceLines', 'taxInComplement',
     'gapContribs', 'finalPrice', 'stayDiscount', 'nights', 'persons', 'lockedTariff', 'settings', 'touristTaxTotal', 'includedGuests',
-    'extraGuestUnitPrice', 'extraGuestPriceUnit', 'extraGuestCalc', 'installmentPlan', 'planScheduled',
+    'extraGuestUnitPrice', 'extraGuestPriceUnit', 'extraGuestCalc', 'installmentPlan', 'paymentLedger', 'bookingId',
   ],
   provides: ['complementDetailLines', 'complementSplit'],
   apply(ctx) {
