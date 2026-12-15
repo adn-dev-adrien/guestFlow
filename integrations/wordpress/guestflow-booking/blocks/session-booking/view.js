@@ -481,13 +481,13 @@
     main.appendChild(promo.el);
     var fold = null;
 
-    function addOnsOffered() { return st.voucher || st.res || {}; }
+    function offerOf() { return st.voucher || st.res || {}; }
 
     function paintFold() {
       addHost.innerHTML = '';
       st.qty = {};
       fold = GF.addOnCategories({
-        addOns: addOnsOffered().addOns, addOnGroups: addOnsOffered().addOnGroups, foot: GF.t('sbAddFoot'), maxKey: 'sbAddMax',
+        addOns: offerOf().addOns, addOnGroups: offerOf().addOnGroups, foot: GF.t('sbAddFoot'), maxKey: 'sbAddMax',
         onAddOn: function (ref, n) { st.qty[ref] = n; if (st.slot) requote(); },
       });
       addHost.hidden = !fold;

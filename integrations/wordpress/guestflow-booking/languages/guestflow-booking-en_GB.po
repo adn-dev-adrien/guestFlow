@@ -453,11 +453,11 @@ msgstr "See the other %d"
 msgid "Voir les %d options"
 msgstr "See the %d options"
 
-#: includes/class-gf-blocks.php:179
+#: includes/class-gf-blocks.php:257
 msgid "Voir l’option"
 msgstr "See the option"
 
-#: includes/class-gf-blocks.php:180
+#: includes/class-gf-blocks.php:258
 msgid "Voir l’autre"
 msgstr "See the other one"
 
