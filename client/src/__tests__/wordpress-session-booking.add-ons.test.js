@@ -1,4 +1,4 @@
-// specs/site/site-outside-resource-booking.md §3.H rule 37 — « Ajouter à la séance »: each add-on shows the server's `unitLabel` and prices, the limit reads « N au maximum par séance »
+// specs/site/site-outside-resource-booking.md §3.H rule 37 and §3.L rule 49 — the session's add-ons: each add-on shows the server's `unitLabel` and prices, the limit reads « N au maximum par séance »
 // (never « par bon »), and the gift voucher's own fold keeps « par bon ».
 import { fireEvent, screen } from '@testing-library/react';
 import { loadBlock } from './wordpressBookingFixtures';
@@ -20,13 +20,12 @@ const WITH_ADD_ONS = {
     },
   ],
 };
-const row = (name) => [...document.querySelectorAll('.gf-fold-row')].find((r) => r.textContent.includes(name));
+const row = (name) => [...document.querySelectorAll('.gf-addon, .gf-fold-row')].find((r) => r.textContent.includes(name));
 const more = (name) => screen.getByLabelText(`Ajouter : ${name}`);
 
-test('rule 37 — the fold of the session reads each entry\'s unit label and price table, and announces the limit « au maximum par séance »', async () => {
+test('rule 37 — the session\'s lines read each entry\'s unit label and price table, and announce the limit « au maximum par séance »', async () => {
   setup({ resources: [WITH_ADD_ONS] });
-  await screen.findByText('Ajouter à la séance');
-  fireEvent.click(document.querySelector('.gf-fold-head'));
+  await screen.findByLabelText('Ajouter : Boisson');
   expect(flat(row('Boisson').textContent)).toContain('6,50 € l’unité');
   expect(flat(row('Peignoir').textContent)).toContain('5 € par personne');
   for (let i = 0; i < 3; i += 1) fireEvent.click(more('Boisson'));
