@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented (§3.G and §3.H implemented 2026-11-26; §3.I implemented 2026-11-26) |
+| **Status** | Implemented (§3.G and §3.H implemented 2026-11-26; §3.I implemented 2026-11-26) — §3.L Approved (2026-12-15) |
 | **Branch** | `feature/outside-resource-booking-site` |
 | **Created** | 2026-11-25 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Mock-up** | `site-outside-resource-booking.html` (folded into this spec, deleted 2026-11-26) · §3.G: [`docs/specs/2026-11-26-session-booking-voucher-prefill.html`](../../docs/specs/2026-11-26-session-booking-voucher-prefill.html) · §3.H: [`docs/specs/2026-11-26-session-online-add-ons.html`](../../docs/specs/2026-11-26-session-online-add-ons.html) |
+| **Mock-up** | `site-outside-resource-booking.html` (folded into this spec, deleted 2026-11-26) · §3.G: [`docs/specs/2026-11-26-session-booking-voucher-prefill.html`](../../docs/specs/2026-11-26-session-booking-voucher-prefill.html) · §3.H: [`docs/specs/2026-11-26-session-online-add-ons.html`](../../docs/specs/2026-11-26-session-online-add-ons.html) · §3.L: [`docs/specs/2026-12-15-session-add-ons-by-category.html`](../../docs/specs/2026-12-15-session-add-ons-by-category.html) |
 
 ---
 
@@ -316,6 +316,35 @@ lets a voucher fill the form (§3.G).
     back: a slot another booking took and a changed price. Tests: `hourly-resources/tests/public-session-add-ons-paid.unit.test.js` (4),
     `gift-vouchers/tests/gift-voucher-paid-add-ons.unit.test.js` (2) and `tests/suggested-articles-row-reasons.unit.test.js` (4, rule 36 reasons of the rows).
 
+### 3.L The session's options grouped by category, like the lodging's (amendment 2026-12-15)
+
+Owner request of 2026-12-15: on the « Bain nordique » page, replace the single fold « Ajouter à la séance » by the lodging
+presentation, the options grouped under « Boissons », « Restauration »… Measured before: the 11 options of the bath (rule 34 list)
+sit flat in one fold closed by default (`GF.voucherExtrasFold`); 10 of them carry a catalogue category (7 « Boissons », 3
+« Restauration »), which `GET /sessions/resources` does not send; the lodging tunnel shows its ungrouped options, then one
+collapsible section per category (`specs/options/option-categories.md` rules 15-16). Owner choices (mock-up
+[`docs/specs/2026-12-15-session-add-ons-by-category.html`](../../docs/specs/2026-12-15-session-add-ons-by-category.html)): the
+operator's order, the session page in both modes, **no section title** (the category headers say it), the server's price line.
+
+46. **Grouped by the server, in the operator's order.** Each entry of `addOns` — `GET /sessions/resources` and the voucher's `addOns`
+    when a code is accepted (`POST /gift-vouchers/use`) — carries `category` (trimmed, `''` when none) and `alwaysVisible`
+    (boolean), read from the catalogue; a resource article (`resource:<id>`) has `''` and `false`. Beside `addOns` the payload
+    carries `addOnGroups: [{ category, articleRefs }]`, ready to draw: the group of `''` first (omitted when empty), then one group
+    per category, **placed where its first article sits in the list** (the ↑ ↓ order of « Options proposées » for a resource, the
+    campaign's order for a voucher), each listing its articles in that same order. The page groups, sorts and counts nothing (§6.0).
+47. **Drawn like the lodging's options, without a title.** The single fold is replaced by an open block with **no heading**: the
+    ungrouped options as `.gf-line` rows, always visible, then each category as `.gf-group` — header with the label, a soft count
+    of the **picked** options, a chevron; **collapsed by default**; « Voir les N options » / « Voir les N autres » / « Réduire »
+    (and the singular forms, option-categories rule 10), the lodging's strings. The foot « Prix TTC, ajoutés au montant de la
+    séance. » stays under the block. No add-ons offered → no block, as before.
+48. **A picked line is never hidden.** Taking a line from 0 to 1 moves it above the fold at once (node moved, focus restored, as
+    option-categories rule 16); `alwaysVisible` pins it too without counting it. Folding a category never hides a charge.
+49. **The figures stay the server's.** Each row keeps the quantity stepper (44 px) and, under the name, the server's figure: « 7,50 €
+    l’unité », then « 2 × 7,50 € = 15 € » (or « n : total » for a non-linear table), and « N au maximum par séance » at the limit
+    (rule 37) — the same text as the fold's lines. The page multiplies nothing.
+50. **Everything else unchanged.** The recap (`gf-summary`) stays a flat list of the chosen lines; the quote, confirm and payment
+    calls send the same `addOns`; the list is still chosen on « Options proposées » (rule 34), the category in the catalogue. The
+    gift-voucher purchase page keeps its « Ajouter au bon » fold (`GF.voucherExtrasFold`, campaigns rule 64), unchanged.
 
 ## 4. Architecture
 
@@ -352,6 +381,8 @@ lets a voucher fill the form (§3.G).
 | sdk | `server/src/plugins/sdk/createContext.js` / `server/src/plugins/sdk/index.js` / `server/src/plugins/sdk/version.js` / `server/src/plugins/sdk/coreModules.json` / `server/src/plugins/sdk/coreModuleHistory.json` | T | §3.H rule 35: `suggestionContexts` accepts the optional `shownOnSite` (a function, or refused); the `addOnPricing` core module; SDK 2.36.0 (manifests of `hourly-resources` 1.12.0 and `gift-vouchers` 1.9.0 ask `^2.36.0`) |
 | utils | `server/src/domains/emails/utils/suggestedArticles.js` | T | §3.H rules 35-36: `kinds()` contexts carry `shownOn`; `catalogue({ customerContext, q, all })` lists refused articles with `sellable: false` and `reason`; `save` refuses `ARTICLE_NEEDS_STAY` for an external-customer kind |
 | controller | `server/src/domains/emails/controllers/suggestedArticlesController.js` | T | §3.H: `context` and `all` on the catalogue read; the new refusal |
+| utils | `server/src/domains/pricing/utils/addOnPricing.js` | T | §3.L rule 46: `priced()` entries also carry `category` and `alwaysVisible` from the catalogue row; new `groupsOf(entries)` → `addOnGroups` in the list's order (a category placed at its first article) |
+| plugin | `server/src/plugins/hourly-resources/publicSessionService.js` / `server/src/plugins/gift-vouchers/useService.js` | T | §3.L rule 46: `resources()` and the voucher opening answer `addOnGroups` beside `addOns` |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -385,6 +416,7 @@ Reused: `ExternalSaleFields`, existing fiche components. No new generic componen
 | `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` | T | Proxies `/sessions/*`; forwards `recipientFirstName` and `recipientLastName` of an order |
 | `integrations/wordpress/guestflow-booking/includes/class-gf-redirects.php` | T | `/utiliser` → page holding either block |
 | `integrations/wordpress/guestflow-booking/includes/class-gf-shortcodes.php` | T | `[guestflow_session_booking]` |
+| `integrations/wordpress/guestflow-booking/assets/voucher-parts.js` / `integrations/wordpress/guestflow-booking/blocks/session-booking/view.js` / `integrations/wordpress/guestflow-booking/assets/style.css` | T | §3.L rules 47-49: new `GF.addOnCategories(opts)` (ungrouped `.gf-line` rows + one `.gf-group` per category, collapsed, picked lines pinned, no heading) drawn from `addOnGroups`, replacing the fold on the session block; the line figures shared with `voucherExtrasFold`; connector minor bump |
 
 ### 4.4 API contract (public, `/public/v1/sessions`)
 
