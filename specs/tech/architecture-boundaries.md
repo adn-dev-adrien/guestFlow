@@ -268,6 +268,17 @@ None: every screen, mobile and desktop, is identical.
   `server/src/domains/reservations/models/touristTaxFreezeWritesModel.js`. `reservations/ports/settingsProvider.js` reads the platform tax row from the
   catalogue instead of through `pricingInputModel`. Left in pricing: nothing upward. Spec paths cited by specs follow the earlier lot-7 moves.
 
+- 2026-12-15 — lot 7, the side edges of reservations: every `reservations -> plugin-host | calendar | emails | devis | http-entry` import entry and the cycles they closed
+  (`icalDateDriftModel`, `cancellationKeptForEmail`, `guestEmailSequenceRunner`) removed from the ratchet (baseline 143 → 134 entries); no behaviour change. Reservations read the
+  plugin registry, the event bus and the plugins' e-mail context through `settings/ports/pluginHost.js` (`emailContext` added, wired by the event bus and
+  `server/src/db/bootstrap.js`); `pluginReservationBlocks` moved to `server/src/domains/settings/utils/` (a pure reader of that port, shared with devis). Pure helpers moved down:
+  `planningDateRange`, `calendarInvitation`, `emailTemplateRenderer` and `emailTemplateLanguage` to `server/src/shared/`, `planningDays`, `ficheVersionHeaders` and `guestEmailSequence`
+  to reservations (the SDK name `planningDateRange` keeps its name, its path follows). Ports, wired lazily by `db/bootstrap.js`: `reservations/ports/calendar.js` (platform rows, establishment
+  closures, the iCal drift entry), `reservations/ports/devis.js` (the convert-to-devis lock) and `reservations/ports/emails.js` (render context, sequence runner, HTML message, send policy,
+  e-mail models, operator push, stay texts): a sequence still starts at the same call, in the same order, synchronous or asynchronous as before. Two try/catch that already existed around
+  a port call are kept as they were (`reservationQuoteContext` platform deposit and payout reads, `stayFactsModel` stay texts and mentions); the cancellation controller resolves the e-mail
+  models before its own try block. Left: `reservations -> payments | finance` (the next PR).
+
 ## 9. Open questions
 
 None.
