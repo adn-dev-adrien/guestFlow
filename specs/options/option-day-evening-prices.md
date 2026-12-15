@@ -1,6 +1,6 @@
 # Option prices by moment — day / evening, week / weekend
 
-- **Status:** Implemented
+- **Status:** Approved
 - **Date:** 2026-12-15
 - **Domain:** options (amends `per-property-option-prices`, `option-planning-card`, `bathrobe-stay-option`, `gift-voucher-week-weekend-and-print`)
 - **Summary for decision:** `docs/specs/option-day-evening-prices.html`
@@ -73,6 +73,13 @@ meals…), although one article at most can be the bathrobe (`specs/linen/bathro
     detail under the line (fiche, devis PDF, invoice, guest app) groups them by price:
     « 3 × 12,00 € · 1 × 18,00 € ».
 
+10 bis. **A price shown before the moment is known** *(Adrien, 2026-12-15)*. A list of options offered
+    before the slot is chosen (site booking, « Mon bain », guest-app shop) shows « dès <lowest of the four
+    prices> » for a moment-priced option; once the slot is chosen, every figure shown is the exact price of
+    that slot's band and period. A gift voucher campaign has its band and period: its options are shown at
+    that band and period (a day voucher shows the Journée price, a weekend voucher the Week-end price), and
+    follow the period the buyer picks when the campaign offers both. Never a figure the guest will not pay.
+
 ### 3.C The bathrobe switch
 
 11. « Peignoir » leaves « Général ». A section « Linge » is listed for **every** option when the `linen`
@@ -126,7 +133,7 @@ No price is computed on the client: the grid is edited, the server prices.
   422 details on `momentPricing`, `momentPrices.<cell>`, `momentClockResourceId`.
 - Quote / sale lines: an option line may carry `moment: { band, period }` (outside) — set by the server
   from the session, never trusted from a public client.
-- Option line payload: `priceDetail: [{ label, count, unitPrice }]` when occurrences differ (`count` in billed units); `priceMoment` (« Journée · semaine (à planifier) ») while the card is not planned. The devis PDF and the invoice read the stored lines: they show the line total and `cardOccurrences[].unitPrice`; the grouped detail is printed by the summary only (see « Out of scope »).
+- Option line payload: `priceDetail: [{ label, count, unitPrice }]` when occurrences differ (`count` in billed units); `priceMoment` (« Journée · semaine (à planifier) ») while the card is not planned. The devis PDF and the invoice read the stored lines: the devis PDF, the invoice and the guest app print the grouped detail under the line (rule 10).
 
 ## 5. Data model
 
@@ -172,8 +179,6 @@ own row with its caption (like `HourlyPriceGrids`). « Linge » is the last sect
 
 ## 8. Out of scope
 
-- The grouped « 3 × 12,00 € · 1 × 18,00 € » detail on the devis PDF, the invoice and the guest app: only the pricing summary prints it for now; the stored occurrences carry their price for a later pass.
-- The price tables shown before a slot is chosen (the site's add-on list, a voucher campaign's add-ons): dateless, they read Journée · Semaine; the quote after the slot gives the real figure.
 - First hour / following hours for options (an option is per unit, not per hour).
 - Per-property four-price grids (rule 4).
 - Merging the existing « Plateau en soirée » into « Plateau »: the operator does it by hand once shipped.
