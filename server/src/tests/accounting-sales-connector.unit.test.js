@@ -171,6 +171,15 @@ test('rules 12, 25 — the contract fixture: the 200 body of the golden Septembe
   assert.deepEqual([platform.paymentIds, platform.reservationId], [[], 'GF-2027-102']);
 });
 
+test('rules 18b, 26 — GuestFlow renders no invoice: no PDF route, and every invoice says hasPdf false', async () => {
+  const answer = await call('/connector/accounting/v1/sales/F-2026-020/pdf', { headers: headersFor('/connector/accounting/v1/sales/F-2026-020/pdf') });
+  assert.equal(answer.status, 404);
+  const contract = JSON.parse(fs.readFileSync(CONTRACT, 'utf8'));
+  contract.entries.filter((entry) => entry.invoice).forEach((entry) => assert.equal(entry.invoice.hasPdf, false));
+  const source = fs.readFileSync(path.join(__dirname, '..', 'plugins', 'online-payment', 'reconciliation', 'salesExport.js'), 'utf8');
+  assert.match(source, /hasPdf: false/);
+});
+
 // ---- read only --------------------------------------------------------------------------------------------------------
 
 function snapshot() {

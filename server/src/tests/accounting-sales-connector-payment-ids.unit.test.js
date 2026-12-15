@@ -147,7 +147,7 @@ test('rule 18 — an entry no bank credit carries (a refund, a discount, a tip, 
   salesOf(entries).forEach((entry) => assert.deepEqual([entry.ledgerKey, entry.paymentIds], [null, []]));
 });
 
-test('rule 17 — a stay with no reservation number reads R<id>, and a stay that is gone reads null', () => {
+test('rules 16, 17 — a stay with no reservation number reads R<id>, and a stay that is gone reads null', () => {
   stay(1005, { reservationNumber: null });
   const [legacy, gone] = salesOf([stayEntry(1005), { ...stayEntry(987654), identity: { ...stayEntry(987654).identity, kind: 'compensation', direction: 'compensation', compensationId: 3 } }]);
   assert.equal(legacy.reservationId, 'R1005');

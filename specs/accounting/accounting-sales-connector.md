@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/accounting-sales-connector` |
 | **Created** | 2026-12-15 |
 | **Author** | Adrien |
@@ -52,8 +52,12 @@ same cents — with a stable piece reference, the client's auxiliary account and
    that method → `503 { error: { code: 'JOURNAL_UNAVAILABLE' } }`: never an empty month that would read as « no sales ».
 4. **The CSV's own refusal.** When the CSV export of the month is refused (drinks sold with no drinks revenue account,
    `drinksGuard`), the route answers the same status and body: the FEC never carries an entry the CSV would not.
-5. **Frozen vectors** (secret `test-accounting-secret`, timestamp `1796112000000`), captured at implementation and
-   pinned in the tests and here, for `/connector/accounting/v1/sales?month=2026-12`.
+5. **Frozen vector** (secret `test-accounting-secret`, timestamp `1796112000000`), captured at implementation and
+   pinned in the tests and here:
+
+   | Path | Signature |
+   |---|---|
+   | `/connector/accounting/v1/sales?month=2026-12` | `12a2c0c11b19a1d796fe8e86bb8985b380af3d83183069ea63cdc9be276770af` |
 6. **Strictly read-only.** A call writes nothing (no table, no setting, no « last CSV export » stamp, no frozen month)
    and makes no external call (no Qonto, no Mollie read).
 
@@ -183,17 +187,18 @@ Data flow: Qonto tool → signed router (`online-payment`) → `salesExportReade
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | plugin routes | `server/src/plugins/online-payment/reconciliation/connectorRoutes.js` | T | Adds `GET /sales` to the connector router (same limiter, guard, `validMonth`) |
-| plugin utils | `server/src/plugins/online-payment/reconciliation/salesExport.js` (planned) | C | Pure: provider entries + payment ids + ledger keys + invoices in, contract v1 body out (411/aux split, cents, latin-1 labels, `pieceRef` rules 20-24, exclusion rule 19) |
-| plugin models | `server/src/plugins/online-payment/reconciliation/salesExportReader.js` (planned) | C | Reads the month from the journal provider, resolves `reservationNumber`, payment ids, ledger keys, live invoices and a document's paid days |
-| plugin models | `server/src/plugins/online-payment/reconciliation/paymentIds.js` (planned) | C | `stayPaymentId` / `salePaymentId` moved out of the receipts reader, shared by both readers (receipts output unchanged) |
-| plugin models | `server/src/plugins/online-payment/reconciliation/receiptsExportReader.js` | T | Uses `paymentIds.js` instead of its own copies |
-| plugin entry | `server/src/plugins/accounting-export/index.js` | T | Journal provider gains `salesOfMonth({ year, month })`: the CSV stream of the month (`monthEntries` with the plan, Mollie journal included) as `{ identity, rows }`, each row the CSV's tuple, plus the drinks refusal |
-| plugin controller | `server/src/plugins/accounting-export/controller.js` | — | Read only: `monthEntries` (exported already) |
-| core exporters | `server/src/domains/finance/utils/accounting/exporters/csvJournal.js` | — | Read only: `entryToRows`, `libelleFor`; unchanged so the CSV keeps its bytes |
+| plugin utils | `server/src/plugins/online-payment/reconciliation/salesExport.js` | C | Pure: provider entries + payment ids + ledger keys + invoices in, contract v1 body out (411/aux split, cents, latin-1 labels, `pieceRef` rules 20-24, exclusion rule 19) |
+| plugin models | `server/src/plugins/online-payment/reconciliation/salesExportReader.js` | C | Reads the month from the journal provider, resolves `reservationNumber`, payment ids, ledger keys, live invoices and a document's paid days |
+| plugin models | `server/src/plugins/online-payment/reconciliation/paymentIds.js` | C | `stayPaymentId` / `salePaymentId` moved out of the receipts reader, shared by both readers (receipts output unchanged) |
+| plugin models | `server/src/plugins/online-payment/reconciliation/receiptsExportReader.js` | T | Uses `server/src/plugins/online-payment/reconciliation/paymentIds.js` instead of its own copies; also hands out `saleOf` / `linkSaleOf` (the sale documents) to the sales reader |
+| plugin entry | `server/src/plugins/accounting-export/index.js` | T | Journal provider gains `salesOfMonth({ year, month })`, delegated to `server/src/plugins/accounting-export/salesOfMonth.js` |
+| plugin utils | `server/src/plugins/accounting-export/salesOfMonth.js` | C | The CSV stream of the month (`monthEntries` with the plan, Mollie journal included) as `{ identity, rows }`, each row the CSV's tuple with its role, cells in latin-1, plus the drinks refusal |
+| plugin controller | `server/src/plugins/accounting-export/controller.js` | T | `mollieEntries` also carries the paid link's `ledgerKey` and `saleKey` on its entry (no writer of the journal reads them) |
+| core exporters | `server/src/domains/finance/utils/accounting/exporters/csvJournal.js` | T | Exposes `toLatin1Text` beside `entryToRows`; no row, no byte of the CSV changes |
 | core utils | `server/src/domains/finance/utils/accounting/latin1.js` | — | Read only: `toLatin1Text` |
 | middleware | `server/src/middleware/requireSignedConnector.js` | — | Reused unchanged |
 | plugin manifests | `server/src/plugins/online-payment/manifest.json`, `server/src/plugins/accounting-export/manifest.json` | T | Version bump + French changelog line |
-| docs | `docs/architecture/model.mjs` | T | Maps the three new files |
+| docs | `docs/architecture/model.mjs` | T | Maps the new files (by folder: nothing to add when `npm run docs:check` is green) |
 
 No migration, no new table, no new secret, no new dependency.
 
@@ -204,7 +209,7 @@ None. The connector has no screen.
 ### 4.3 API contract
 
 `GET /connector/accounting/v1/sales?month=YYYY-MM` → §3.C. No PDF route (§3.F).
-The 200 body of a fixture month is pinned in `server/src/tests/fixtures/accounting-sales-contract-v1.json` (planned) and given
+The 200 body of a fixture month is pinned in `server/src/tests/fixtures/accounting-sales-contract-v1.json` and given
 to the Qonto tool.
 
 ### 4.4 Deployment
@@ -224,20 +229,21 @@ None.
 
 Server unit tests, each subject in its own file:
 
-- `accounting-sales-connector.unit.test.js` — rules 1-6: signed 200, 401 (no key, bad signature, stale timestamp, no
+- `accounting-sales-connector.unit.test.js` (14 tests) — rules 1-6: signed 200, 401 (no key, bad signature, stale timestamp, no
   secret), 400 (malformed, before 2000, future month), auth before parameter, 503 without the journal provider, the
-  drinks refusal mirrored, frozen vectors, nothing written (table counts before/after).
-- `accounting-sales-connector-engine.unit.test.js` — rules 7-11, 19: on every month of the golden database
+  drinks refusal mirrored, frozen vector, nothing written (every table byte-identical), the contract fixture, no PDF route.
+- `accounting-sales-connector-engine.unit.test.js` (9 tests) — rules 7-11, 19: on every month of the golden database
   (`buildVatGoldenDb`), the `/sales` lines are the CSV rows one for one (client code ↔ `411` + aux), every entry
   balanced, integer cents ≥ 0, every line with an account, dates in the month; a platform-paid stay carries its
   `6226xx` commission line; the Mollie entries carry their journal code and follow the bank-line setting; the replay
   baseline is not touched.
-- `accounting-sales-connector-pieces.unit.test.js` — rules 20-24: every `pieceRef` unique over all golden months, same
+- `accounting-sales-connector-pieces.unit.test.js` (11 tests) — rules 20-24: every `pieceRef` unique over all golden months, same
   on two calls, each form of the table, the ordinal of a twice-paid balance, an invoice paid on two days, latin-1 and
   length.
-- `accounting-sales-connector-payment-ids.unit.test.js` — rules 17-18: a Mollie-paid stay and a Qonto-link sale give
+- `accounting-sales-connector-payment-ids.unit.test.js` (8 tests) — rules 17-18: a Mollie-paid stay and a Qonto-link sale give
   the same id in `/sales.paymentIds` as in `/receipts.allocations[].paymentId`; a platform payout gives `[]` and the
-  same `ledgerKey` + `reservationId` as its `/receipts` allocation; the receipts contract fixture unchanged.
+  same `ledgerKey` as its `/receipts` allocation, on the same stay (`/receipts` names it by its numeric id, `/sales` by its `reservationNumber`,
+  rule 16); the receipts contract fixture unchanged.
 
 Manual: one signed call per month on a copy of the production database (`copy-prod-db-to-dev`), October to December
 2026: balanced, count of entries = the CSV's, and the Qonto tool's own parser accepts every entry.
@@ -262,6 +268,17 @@ None.
 ## 10. Implementation progress
 
 - [x] Spec approved (2026-12-15)
-- [ ] Provider `salesOfMonth`, reader, builder, routes
-- [ ] Tests
+- [x] Provider `salesOfMonth`, reader, builder, route (2026-12-15)
+- [x] Tests: 42 server tests in four files, over every month of the golden database
 - [ ] Review, PR, merge
+
+Implementation notes (2026-12-15):
+
+- `reservationId` is the `reservationNumber` (rule 16) while `/receipts` publishes the stay's numeric id: the tool joins the two through `paymentIds`
+  or `ledgerKey` and the stay's number, never through `reservationId` alone.
+- An entry with no customer row (a Mollie credit or its fees) still carries `client`: its `account` is the plan's `buildClientAccount` of the entry's
+  last name (`CXXXXX` when unknown) and its `label` the entry's own, so the object is never missing.
+- A sale outside a stay with no invoice reads `VHS<id>` (a session sold on the plugin's own bookings, `VRB<id>`); its avoir `VHS<id>-AV-<YYMMDD>`,
+  its tip `VHS<id>-PB<tipId>`. A paid link of the Mollie journal on a sale reads the invoice number or that code, then `-MOLL-<YYMM>`; a Mollie
+  credit with no settlement reference reads the last 8 characters of Qonto's reference.
+- A paid link of the Mollie journal carries the ledger key and payment ids of the receipt it paid, like the sale entry beside it.

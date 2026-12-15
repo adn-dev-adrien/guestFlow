@@ -155,7 +155,7 @@ function standaloneEntry(saleId, day, over = {}) {
   };
 }
 
-test('rule 21 — an invoice paid on two days: the first day keeps the bare number, the next -2, whatever the order the entries come in', () => {
+test('rules 18b, 21 — an invoice paid on two days: the first day keeps the bare number, the next -2, whatever the order the entries come in', () => {
   insertSale(901, 'F-2026-020');
   insertPayment(9011, 901, `${DAY}T09:00:00Z`);
   insertPayment(9012, 901, `${DAY_TWO}T09:00:00Z`);

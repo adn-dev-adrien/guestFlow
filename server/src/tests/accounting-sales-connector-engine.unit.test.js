@@ -92,7 +92,7 @@ test('rules 7, 25 — one entry per CSV entry, in the stream\'s order, with the 
   });
 });
 
-test('rules 9, 10, 19 — every entry is balanced, in integer cents, no negative, every line with an account, a date in its month; none is left out', () => {
+test('rules 9, 10, 13, 19 — every entry is balanced, in integer cents, no negative, every line with an account, a date in its month; none is left out', () => {
   const left = [];
   let entries = 0;
   months.forEach((month) => {
