@@ -1193,7 +1193,8 @@
     "undoOnStay"
   ],
   "addOnPricing": [
-    "createAddOnPricing"
+    "createAddOnPricing",
+    "groupsOf"
   ],
   "guestAppLinkMail": [
     "sendStayAppLink",

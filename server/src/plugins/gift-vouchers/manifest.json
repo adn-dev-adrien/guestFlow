@@ -17,11 +17,11 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.79.0",
+  "sdk": "^2.82.0",
   "changelog": {
     "1.27.0": [
       "« Mon bain » regroupe les options à ajouter au bon par catégorie, dans l’ordre de la campagne : chaque option porte sa catégorie et son affichage permanent, et la réponse d’ouverture donne les groupes déjà prêts à dessiner.",
-      "Demande le SDK 2.79.0 de GuestFlow."
+      "Demande le SDK 2.82.0 de GuestFlow."
     ],
     "1.26.0": [
       "Le bon « Séjour » s’explique : un montant libre à valoir sur une nuit ou plus, dans le logement et aux dates de son choix.",

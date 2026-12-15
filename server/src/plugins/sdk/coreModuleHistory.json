@@ -697,6 +697,15 @@
           "referenceNumberOfStay"
         ]
       }
+    },
+    {
+      "version": "2.82.0",
+      "modules": [],
+      "names": {
+        "addOnPricing": [
+          "groupsOf"
+        ]
+      }
     }
   ]
 }
