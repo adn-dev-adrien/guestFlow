@@ -6,9 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { db, bath, stayWithTwoSales } = require('./trueLinesFixture');
-const extraSale = require('../domains/pricing/utils/extraSale');
+const extraSale = require('../domains/reservations/utils/extraSale');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const lines = (id) => db.prepare('SELECT lineId, optionId, quantity, unitPrice, totalPrice, source, collectAt, soldAt FROM reservation_options WHERE reservationId = ? ORDER BY lineId').all(id);
 const sale = (quantity = 2) => [{ articleRef: `option:${bath}`, quantity }];

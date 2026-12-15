@@ -25,7 +25,7 @@ const { createController } = require('../../hostSupport/pluginsController');
 const { ensurePluginsTable, ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema');
 const { applyPluginSchema } = require('../../sdk/testing');
 const { horizonStart, horizonEnd } = require('../../../shared/stayDates');
-const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 
 const ID = 'online-payment';
 const KEY = 'reconciliationStartDate';

@@ -10,7 +10,7 @@
  */
 
 const { pricedProjection } = require('../../reservations/utils/storedReservationQuote');
-const { round2 } = require('../../reservations/utils/reservationSettlement');
+const { round2 } = require('../../pricing/utils/reservationSettlement');
 const { storedPreArrival, storedNet, totalCommission, taxPaidWithPayout } = require('../../pricing/utils/pricing/platformPayment');
 
 const HALF_CENT = 0.005;

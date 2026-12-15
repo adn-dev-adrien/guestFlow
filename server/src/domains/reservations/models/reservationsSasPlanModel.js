@@ -6,7 +6,7 @@
 
 const { isChoreFreeChannel } = require('../../catalogue/utils/platformNameFormat');
 const { END_OF_STAY_CLEANING_LABEL } = require('../utils/checkoutComplement');
-const { extraLineKey, settledByKey } = require('../utils/midStayExtras');
+const { extraLineKey, settledByKey } = require('../../pricing/utils/midStayExtras');
 const { reconcileEndOfStayLines } = require('../utils/endOfStayAdjustment');
 const { realOfStoredLine, storeLine, keepRealLines, recalledArrivalAfter, isRecalled } = require('../utils/departureSasPlan');
 const { ADDED_GUESTS_TAX_LABEL } = require('../../../shared/platformPaidGuests');
@@ -70,7 +70,7 @@ function build(ctx) {
         : {};
       const noteKeyOf = (x) => (x.refKind === 'custom'
         ? extraLineKey({ isCustom: true, description: x.title || x.description })
-        : require('../../catalogue/models/extraSalesModel').keyOfLine(reservationId, x.refKind, x.lineId));
+        : require('./extraSalesModel').keyOfLine(reservationId, x.refKind, x.lineId));
       // Rule 108 (loop t7 D7-1) — an offered paid line whose money a refund gave back is not put back: the dialog shows it offered, no toggle.
       const refundedKeys = withExistingLines && HAS_MID_STAY_NOTES
         ? new Set(require('../../payments/utils/paidLineJudgment').refundedLoweredLines(database, reservationId).map((line) => line.key)) : new Set();
@@ -249,7 +249,7 @@ function build(ctx) {
             // Loop t9 A9-1 — the rule-104 credit THIS plan takes (a sale paid by note money owed back): read on the row the commit leaves, so
             // the recap's « Déjà réglé » line explains the complement the plan asks, not the stored one.
             try {
-              planCredits = (require('../../pricing/utils/extraSale').saleDetailOf(reservationId) || {}).credits || null;
+              planCredits = (require('../utils/extraSale').saleDetailOf(reservationId) || {}).credits || null;
             } catch {
               planCredits = null;
             }
@@ -421,7 +421,7 @@ function build(ctx) {
             for (const key of Object.keys(require('../../payments/utils/paidLineJudgment').owedBackByKey(database, reservationId))) refundedKeys.add(key);
           }
           const refundedRef = (ref) => Boolean(ref && ref.lineId != null && refundedKeys.size
-            && refundedKeys.has(ref.kind === 'custom' ? null : require('../../catalogue/models/extraSalesModel').keyOfLine(reservationId, ref.kind, ref.lineId)));
+            && refundedKeys.has(ref.kind === 'custom' ? null : require('./extraSalesModel').keyOfLine(reservationId, ref.kind, ref.lineId)));
           recalledLines = model.buildArrivalComplementDetail(reservationId, { includeOffered: true, withLineIds: true }).detail.map((l) => {
             const key = l.ref ? keyOf(l.ref) : null;
             const real = realOfStoredLine(l);

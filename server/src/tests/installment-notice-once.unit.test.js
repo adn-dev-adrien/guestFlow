@@ -14,7 +14,7 @@ const emailManualQueueModel = require('../domains/emails/models/emailManualQueue
 const guestEmailSendsModel = require('../domains/emails/models/guestEmailSendsModel');
 const { confirmDevisPayment } = require('../domains/devis/utils/devisPaymentConfirmation');
 const { runInstallmentNotices, syncQueue } = require('../domains/payments/utils/installmentNoticeRunner');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const { db, inDays } = f;
 f.seed();

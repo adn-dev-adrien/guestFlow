@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { formatDateEN, formatDateFR, formatDateLocalised } = require('../domains/devis/utils/devisHelpers');
+const { formatDateEN, formatDateFR, formatDateLocalised } = require('../domains/pricing/utils/devisHelpers');
 
 test('formatDateEN: regular dates render as "D MMMM YYYY" with English month names', () => {
   assert.equal(formatDateEN('2026-06-05'), '5 June 2026');

@@ -54,7 +54,7 @@ function freshModel({ quoteValidityDays = 30 } = {}) {
 }
 
 // The validity window opens on the operator's day, not the UTC one (rule 23).
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const { todayIso } = require('../shared/localDate');
 // A stay far enough ahead that today + validity never reaches the rule 6 cap (start - 2 days).
 const inDays = (n) => addDaysToIsoDate(todayIso(), n);

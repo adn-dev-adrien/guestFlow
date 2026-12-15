@@ -9,7 +9,7 @@ const fx = require('./guestOrderFixtures');
 const { addOption, db, fakeProvider, openOrdering, seedStay, sell } = fx;
 const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
 const reservationsModel = require('../../../domains/reservations/models/reservationsModel');
-const { bucketStates } = require('../../../domains/reservations/utils/reservationSettlement');
+const { bucketStates } = require('../../../domains/pricing/utils/reservationSettlement');
 
 addOption({ id: 9610, title: 'Cidre carte', price: 6 });
 sell('option', 9610);

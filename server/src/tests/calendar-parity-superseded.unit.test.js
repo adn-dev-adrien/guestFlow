@@ -15,7 +15,7 @@ const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel'
 const accountingModelFactory = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
 const reservationsController = require('../domains/reservations/controllers/reservationsController');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 // The future stays hang on a day 370 days out (specs/tech/server-test-isolation.md rule 6): `day(n)` is n days after
 // it, `compact(n)` the same day as an iCal DATE.

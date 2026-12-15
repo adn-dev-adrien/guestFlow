@@ -10,7 +10,7 @@
  * without pulling a DB handle along.
  */
 
-const { addDaysToIsoDate } = require('./devisHelpers');
+const { addDaysToIsoDate } = require('../../pricing/utils/devisHelpers');
 const devisValidityModel = require('../models/devisValidityModel');
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;

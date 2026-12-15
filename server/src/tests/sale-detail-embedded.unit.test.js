@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const { db, createStay, seed } = require('./ledgerFixture');
 const model = require('../domains/reservations/models/reservationsModel');
 const controller = require('../domains/reservations/controllers/reservationsController');
-const extraSale = require('../domains/pricing/utils/extraSale');
+const extraSale = require('../domains/reservations/utils/extraSale');
 
 const fetchFiche = (id, user = { role: 'admin' }) => {
   const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };

@@ -4,7 +4,7 @@ require('./isolatedDb');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01'; // date-literal-ok: nothing compares it with today
+require('../../../domains/pricing/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01'; // date-literal-ok: nothing compares it with today
 const db = require('../../../database');
 require('../settings').termsSettings = () => ({ requireTermsAcceptance: false });
 const bookingCtl = require('../controllers/publicBookingRequestController');

@@ -15,8 +15,8 @@ const reservationsModel = require('../../../domains/reservations/models/reservat
 const { create: createAccountingModel } = require('../accountingModel');
 const { create: createAccountingController } = require('../controller');
 const { captureBucketSplit } = require('../../../domains/payments/utils/forceItemContribsCapture');
-const { getTodayIsoDate } = require('../../../domains/reservations/utils/reservationHelpers');
-const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+const { getTodayIsoDate } = require('../../../domains/pricing/utils/reservationHelpers');
+const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 
 const TODAY = getTodayIsoDate();
 const ADMIN = { role: 'admin' };

@@ -26,7 +26,7 @@
  */
 
 const { toUpdateBody } = require('./reservationUpdateBody');
-const { storedMidStayLines } = require('./midStayExtras');
+const { storedMidStayLines } = require('../../pricing/utils/midStayExtras');
 const { normalizeOccurrences } = require('./cardOccurrences');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 

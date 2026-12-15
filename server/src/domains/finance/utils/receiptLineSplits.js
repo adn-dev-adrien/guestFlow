@@ -31,7 +31,7 @@ const frozenLine = (line) => ({ ref: line.ref || null, kind: line.kind, vatClass
 
 // null when the stay cannot be read as a sale: nothing is frozen then, the day keeps the fallback cut.
 const defaultLinesOf = (id) => {
-  const detail = require('../../pricing/utils/extraSale').saleDetailOf(id);
+  const detail = require('../../reservations/utils/extraSale').saleDetailOf(id);
   return detail && Array.isArray(detail.lines) ? detail.lines : null;
 };
 

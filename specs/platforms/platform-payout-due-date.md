@@ -32,7 +32,7 @@ affairs, not something to chase. But it left a real hole open on the other side 
    their own, that a séjour finished six weeks ago was never settled.
 2. **The stored due date is meaningless for a platform.** The engine derives
    `balanceDueDate = startDate − property.balanceDaysBefore` (30) for every reservation
-   ([paymentSchedule.js:68-84](../../server/src/domains/payments/utils/paymentSchedule.js#L68-L84)), platform included. So
+   ([paymentSchedule.js:68-84](../../server/src/domains/pricing/utils/paymentSchedule.js#L68-L84)), platform included. So
    a platform solde is « due » a month *before* the guest even arrives — a date on which the platform
    could not possibly have paid, and which describes nothing real.
 
@@ -295,7 +295,7 @@ that deadline passes with the money still not in.
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Candidates read widened to `endDate >= date(@today, '-60 days')`, plus an unbounded OR branch for a platform booking carrying no figures at all (§3.2bis, own channels excluded via named binds); selects `finalPrice`; new `getPlatform(id)` for the dunning guard |
 | `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | — | (none — rule 3 neutralises the platform on a devis inside the engine) |
 | `server/src/middleware/` | — | — | (none) |
-| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentSchedule.js` | T | `resolveBalanceDueDate` gains `platform` / `endDate` / `platformPayoutDueDays`: non-direct → `endDate + N`, direct → unchanged |
+| `server/src/domains/payments/utils/` | `server/src/domains/pricing/utils/paymentSchedule.js` | T | `resolveBalanceDueDate` gains `platform` / `endDate` / `platformPayoutDueDays`: non-direct → `endDate + N`, direct → unchanged |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentDeadlines.js` | T | The `platform_payout_overdue` and `platform_amount_missing` branches, their actions, the per-channel visibility windows |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | New `platformPayoutDueDays` input, forwarded with `endDate` + `platform` to `resolveBalanceDueDate` |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailAutoSendRunner.js` | T | Direct-channel filter on the two payment anchors (rule 33) |
@@ -305,7 +305,7 @@ that deadline passes with the money still not in.
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent `ALTER TABLE platforms ADD COLUMN payoutDueDays INTEGER NOT NULL DEFAULT 10`. **No reservation backfill** (rule 10). |
 
 **Notes:**
-- `server/src/domains/payments/utils/paymentSchedule.js` and `server/src/domains/payments/utils/paymentDeadlines.js` stay **pure** (no DB, no clock): every input injected,
+- `server/src/domains/pricing/utils/paymentSchedule.js` and `server/src/domains/payments/utils/paymentDeadlines.js` stay **pure** (no DB, no clock): every input injected,
   everything unit-tested. The platform delay is resolved by the caller, never looked up inside them.
 - `resolveBalanceDueDate` keeps its current signature working: absent `platform` → direct behaviour, so
   no call site breaks silently.

@@ -12,7 +12,7 @@
 
 const { validateMonthDay } = require('../../settings/utils/settingsValidation');
 const { PROPERTY_LIMITS, parseBoundedNumber } = require('../../settings/utils/inputLimits');
-const { MODES, poolSeasonModeOf } = require('../../pricing/utils/poolSeason');
+const { MODES, poolSeasonModeOf } = require('./poolSeason');
 const { isClockTime, isOptionalText, cleanedBody } = require('../../../shared/bodyText');
 const { MAX_STAY_NIGHTS } = require('../../../shared/stayDates');
 const { numberRefused, usableNumber, nonNegative, wholeFrom, rowsOf } = require('../../pricing/utils/lineInputBounds');

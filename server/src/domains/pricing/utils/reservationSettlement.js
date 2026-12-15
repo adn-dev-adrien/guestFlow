@@ -13,8 +13,8 @@
  */
 
 const { parseNotes } = require('./midStayExtras');
-const { parseGroup } = require('../../pricing/utils/arrivalPaymentGroup');
-const { netOfCommission } = require('../../pricing/utils/pricing/platformPayment');
+const { parseGroup } = require('./arrivalPaymentGroup');
+const { netOfCommission } = require('./pricing/platformPayment');
 
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 
@@ -276,5 +276,5 @@ module.exports = {
   midStayNotesTotal, refundsBook, comptaCollected, arrivalPaymentAdjustment, round2,
   splitAdjustment, splitBooksDeduction, soldeCommissionOnBooks,
   // specs/pricing/pricing-components.md §3 rule 72 — SETTLEMENT's face outside the pricing folder re-exports what is owed back (REFUNDS' `owed`).
-  refundsOwed: require('../../pricing/utils/pricing/refunds/owed'),
+  refundsOwed: require('./pricing/refunds/owed'),
 };

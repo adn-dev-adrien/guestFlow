@@ -15,7 +15,7 @@ const assert = require('node:assert/strict');
 const {
   db, controller, respond, ADMIN, TODAY, rowOf, mark, NO_ACOMPTE, forced, fiche, register, cancel, giveAll,
 } = require('./moneyLedgerFixture');
-const { comptaCollected, cashCollected } = require('../domains/reservations/utils/reservationSettlement');
+const { comptaCollected, cashCollected } = require('../domains/pricing/utils/reservationSettlement');
 const { bucketSharesOf } = require('../domains/payments/utils/paymentTenders');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 

@@ -9,7 +9,7 @@ const db = require('../../../database');
 require('../../sdk/registry').configure({ isActive: () => true, allows: () => true });
 const sas = require('../controller');
 const settlements = require('../../../domains/payments/models/paymentSettlementsModel');
-const { getTodayIsoDate } = require('../../../domains/reservations/utils/reservationHelpers');
+const { getTodayIsoDate } = require('../../../domains/pricing/utils/reservationHelpers');
 
 const TODAY = getTodayIsoDate();
 db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled) VALUES (1, 'Gîte', 8, 0)").run();

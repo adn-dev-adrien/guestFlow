@@ -14,7 +14,7 @@
  */
 
 const { exerciseMonths, MONTH_SHORT } = require('./exerciseOverview');
-const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../pricing/utils/devisHelpers');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 
 const AFTER_DAYS = 31;

@@ -56,7 +56,7 @@ router.get('/:id/refunds', refundsController.list);
 router.post('/:id/refunds', stayId, noWriteOnDuplicate, refundsController.create);
 router.delete('/:id/refunds/:refundId', stayId, noWriteOnDuplicate, refundsController.remove);
 // Vente d'un produit sur un séjour existant (specs/pricing/pricing-components.md §4.3, rules 27-31, 37, 39).
-const extraSalesController = require('../../catalogue/controllers/extraSalesController');
+const extraSalesController = require('../controllers/extraSalesController');
 router.get('/:id/sale-detail', stayId, extraSalesController.saleDetail);
 router.post('/:id/extras/quote', stayId, notDevis, noWriteOnClosedStay, notReception(extraSalesController.quote));
 router.post('/:id/extras', stayId, notDevis, noWriteOnClosedStay, notReception(extraSalesController.sell));
@@ -103,7 +103,7 @@ module.exports = router;
 
 // Backward-compatible test surface (helpers now live in utils; re-exported so existing tests pass).
 const { buildOccupiedDatesFromReservations, getNightBlocksFromTimes } = require('../utils/occupancy');
-const { computeNextIcalSyncLocked, inferCustomAccommodationPrice } = require('../utils/reservationHelpers');
+const { computeNextIcalSyncLocked, inferCustomAccommodationPrice } = require('../../pricing/utils/reservationHelpers');
 const { suggestBedDistribution } = require('../utils/bedDistribution');
 module.exports.__test = {
   buildOccupiedDatesFromReservations,

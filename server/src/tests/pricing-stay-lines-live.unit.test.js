@@ -10,7 +10,7 @@ const controller = require('../domains/reservations/controllers/reservationsCont
 const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 const { syncStayLines } = require('../domains/pricing/models/pricingStayLines');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled) VALUES (9401, 'Lignes', 8, 0)").run();
 db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (9401, 'Camille', 'Lignes')").run();

@@ -63,7 +63,7 @@ function liveKeptOf(database, reservation) {
     refundsModel: require('../../finance/models/refundsModel').createModel(database),
     installmentsModel: require('../../payments/models/installmentsModel').buildModel(database),
   };
-  const { getTodayIsoDate } = require('../../reservations/utils/reservationHelpers');
+  const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
   const vatRate = require('../../finance/models/vatRegimeModel').rateForRow(database, { id: Number(reservation.id) });
   const preview = cancellationPreview(deps, reservation.id, { today: getTodayIsoDate(), vatRate });
   return preview.ok ? Math.max(0, round2(preview.keptFromGuest)) : 0;

@@ -4,7 +4,7 @@ process.env.TZ = 'Europe/Paris';
 const db = require('../database');
 const { buildReservationEngineInput } = require('../domains/reservations/utils/reservationEngineInput');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const { todayIso } = require('../shared/localDate');
 
 db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled) VALUES (9301, 'Doublons', 8, 0)").run();

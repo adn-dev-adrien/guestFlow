@@ -27,7 +27,7 @@ const {
   buildCancellationRequalification, resolveCancellationReason, givenBackByBucket, keptSignature, cashDepositKeptOf, cancellationFigures,
 } = require('../../pricing/utils/pricing/refunds/cancellation');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
-const { taxShares, planStayCents } = require('../../payments/utils/installmentPlan');
+const { taxShares, planStayCents } = require('../../pricing/utils/installmentPlan');
 const { computeInstallmentPaidSplit } = require('../../payments/utils/installmentPaidSplit');
 const { isOffBooks, isRetainedDeposit } = require('../../finance/utils/refunds');
 const { storedMoneyBuckets } = require('./storedMoneySplit');

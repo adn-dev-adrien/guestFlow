@@ -9,7 +9,7 @@ const {
 } = require('./ledgerFixture');
 const model = require('../domains/reservations/models/reservationsModel');
 const { arrivalLineFloors, arrivalExtrasViolations } = require('../domains/reservations/utils/midStayExtrasWindow');
-const { extraLineKey } = require('../domains/reservations/utils/midStayExtras');
+const { extraLineKey } = require('../domains/pricing/utils/midStayExtras');
 
 seed();
 db.prepare("INSERT INTO options (id, title, priceType, price, showsPlanningCard) VALUES (70, 'Dîner', 'per_person', 25, 1)").run();

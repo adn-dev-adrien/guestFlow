@@ -103,6 +103,8 @@ function wirePorts() {
       get: (id) => require('../plugins/sdk/registry').get(id),
       isLive: (id) => require('../plugins/sdk/registry').isLive(id),
     },
+    emit: (name, payload) => require('../plugins/sdk/eventBus').emit(name, payload),
+    resourceHolds: (query) => require('../plugins/sdk/coreServices').resourceHolds(query),
   });
   require('../domains/settings/ports/foreignTables').wire({
     addReservationHistory: (db, reservationId, eventType, json) => require('../domains/reservations/models/financeWritesModel').addHistory(db, reservationId, eventType, json),

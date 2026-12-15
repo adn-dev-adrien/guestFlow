@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const { planSchedule } = require('../domains/pricing/utils/pricing/schedule');
-const { isGeneralDepositOff, areQuoteInstallmentsEnabled } = require('../domains/payments/utils/directPaymentPolicy');
+const { isGeneralDepositOff, areQuoteInstallmentsEnabled } = require('../domains/settings/utils/directPaymentPolicy');
 const { resolvePublicPaymentMode } = require('../domains/payments/utils/publicPaymentMode');
 
 const DATES = { booking: '2027-01-04', start: '2027-04-10', end: '2027-04-14' }; // date-literal-ok: pure date arithmetic, nothing compares with today

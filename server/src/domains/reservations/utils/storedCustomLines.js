@@ -6,7 +6,7 @@
  * (pricing-components rule 94 reading, loop t16 S16-3 b): a line removed and typed again under the same label in one
  * save is a new line, never the removed row with its number, discount and money.
  */
-const { extraLineKey } = require('./midStayExtras');
+const { extraLineKey } = require('../../pricing/utils/midStayExtras');
 const { isPricedCustomLine } = require('../../pricing/utils/pricing/storedLines');
 
 const textKey = (description) => extraLineKey({ isCustom: true, title: description });

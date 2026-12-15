@@ -9,7 +9,7 @@ const {
   db, respond, NO_ACOMPTE, WITH_ACOMPTE, S, fiche, pay,
 } = require('../../../tests/moneyLedgerFixture');
 const { requirePlugins, applyPluginSchema } = require('../../sdk/testing');
-const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 
 if (requirePlugins(['domain-privatization'])) {
   const registry = require('../../sdk/registry');

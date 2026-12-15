@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const {
   controller, respond, ADMIN, TODAY, rowOf, mark, NO_ACOMPTE, forced, fiche, ficheView, S,
 } = require('./moneyLedgerFixture');
-const { remainingToPay, comptaCollected } = require('../domains/reservations/utils/reservationSettlement');
+const { remainingToPay, comptaCollected } = require('../domains/pricing/utils/reservationSettlement');
 
 const cents = (euros) => Math.round(Number(euros) * 100);
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -104,7 +104,7 @@ test('specs/payments/mixed-method-payments.md rule 47 — the trop-perçu split 
 // A paid solde, then one more buy billed at the check-out (`kind` 'eos': the end-of-stay complement, 'note': a mid-stay
 // note), 50 €, paid by card for 40 € with a 10 € geste, then the stay's price lowered by 5 €: received 644,80 € for a
 // stay now worth 649,80 € — no trop-perçu. Read at its marked 50 €, the payment would show a false 5 € one.
-const { MID_STAY_SOURCE } = require('../domains/reservations/utils/midStayExtras');
+const { MID_STAY_SOURCE } = require('../domains/pricing/utils/midStayExtras');
 
 function laterBuyWithGeste(kind) {
   const { db } = require('./moneyLedgerFixture');

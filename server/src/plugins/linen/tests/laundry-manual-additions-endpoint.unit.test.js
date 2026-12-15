@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 // specs/linen/manual-laundry-additions.md §4.3 — GET list behind /api/laundry/manual-additions (the PUT is superseded by PUT /drop-off, see laundry-inline-quantities).
 const { create } = require('../manualAdditionsController');
 const { todayIso } = require('../../../shared/localDate');
-const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 
 /** `YYYY-MM-DD`, `days` after today: the dates of this suite hang on it (specs/tech/server-test-isolation.md rule 6). */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);

@@ -10,7 +10,7 @@
  *   → null unless two properties or more sell a cleaning (one cleaning needs no merging).
  */
 
-const { isCleaningOption } = require('../../pricing/utils/cleaningOption');
+const { isCleaningOption } = require('./cleaningOption');
 const { roundMoney } = require('../../../shared/money');
 
 function cleaningSummaryOf({ optionLines, optionsByProperty, groups }) {

@@ -5,9 +5,9 @@
  *   seedStayWideOptions(db)        the one-shot seed: drinks, activities, food, early arrival, late departure, the cancellation insurance → the number of rows ticked
  *   stayWideCategoriesOf(options)  the categories that already hold a stay-wide option (the form's default for a new option)
  */
-const { normalizeCategory } = require('../../catalogue/utils/optionGrouping');
+const { normalizeCategory } = require('./optionGrouping');
 const stayWideOptionsModel = require('../models/stayWideOptionsModel');
-const stayWideOptionsWritesModel = require('../../catalogue/models/stayWideOptionsWritesModel');
+const stayWideOptionsWritesModel = require('../models/stayWideOptionsWritesModel');
 
 const SEEDED_CATEGORIES = ['boissons', 'animations', 'restauration'];
 const SEEDED_TYPES = ['early_check_in', 'late_check_out'];

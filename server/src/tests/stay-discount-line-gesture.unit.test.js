@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const J = optionalPlugin(() => require('../plugins/accounting-export/tests/journalFixture'));
-const extraSale = require('../domains/pricing/utils/extraSale');
+const extraSale = require('../domains/reservations/utils/extraSale');
 const { buildStoredSummary } = require('../domains/reservations/utils/storedSummary');
 const vatRegimeModel = require('../domains/finance/models/vatRegimeModel');
 

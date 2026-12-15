@@ -6,7 +6,7 @@
  */
 
 const router = require('express').Router();
-const { getTodayIsoDate } = require('../utils/reservationHelpers');
+const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
 
 router.get('/', (req, res) => res.json({ today: getTodayIsoDate() }));
 

@@ -10,7 +10,7 @@ if (requirePlugins(['domain-privatization'])) {
   const fx = require('./saveFixture');
   const devisModel = require('../../../domains/devis/models/devisModel');
   const reservationsController = require('../../../domains/reservations/controllers/reservationsController');
-  const stayHolds = require('../../../domains/reservations/utils/stayHolds');
+  const stayHolds = require('../../../domains/catalogue/utils/stayHolds');
 
   const { db } = fx;
   fx.install();

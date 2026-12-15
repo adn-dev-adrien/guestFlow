@@ -12,7 +12,7 @@
  *   (specs/settings/settings-rationalization.md rule 35, D21 and its 2026-11-13 reading).
  */
 const { formatEuros } = require('./reservationLedger');
-const { extraLineKey } = require('./midStayExtras');
+const { extraLineKey } = require('../../pricing/utils/midStayExtras');
 
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { saleChannel } = require('../../catalogue/utils/saleChannel');

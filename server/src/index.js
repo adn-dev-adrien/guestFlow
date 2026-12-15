@@ -277,6 +277,8 @@ app.use('/api', enforceSubscription());
 app.use('/api/clients', require('./domains/clients/routes/clients'));
 app.use('/api/properties', require('./domains/reservations/routes/welcomePack'));
 app.use('/api/properties', require('./domains/catalogue/routes/properties'));
+app.use('/api/properties', require('./domains/calendar/routes/propertyIcal'));
+app.use('/api/properties', require('./domains/reservations/routes/propertyArrivalFacts'));
 app.use('/api/options', require('./domains/catalogue/routes/options'));
 app.use('/api/resources', require('./domains/catalogue/routes/resources'));
 app.use('/api/reservations', require('./domains/reservations/routes/reservations'));

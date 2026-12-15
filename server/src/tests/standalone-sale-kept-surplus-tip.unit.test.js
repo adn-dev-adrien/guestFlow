@@ -12,7 +12,7 @@ const links = require('../domains/payments/utils/standaloneSaleLinks');
 const sales = require('../domains/payments/models/standaloneSalesModel');
 const standaloneSales = require('../domains/payments/utils/standaloneSales');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const { skipWithout } = require('../plugins/sdk/testing');
 
 const NEEDS_PLAN = { skip: skipWithout(['accounting-export']) };

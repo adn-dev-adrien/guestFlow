@@ -15,7 +15,7 @@ const reservationsModel = require('../domains/reservations/models/reservationsMo
 const { buildReservationEngineInput } = require('../domains/reservations/utils/reservationEngineInput');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const TOWEL = 109;
 const FIREWOOD = 121;

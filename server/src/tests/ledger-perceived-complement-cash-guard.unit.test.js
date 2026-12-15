@@ -7,7 +7,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, inDays, createStay, rowOf, mark } = require('./ledgerFixture');
-const { getTodayIsoDate } = require('../domains/reservations/utils/reservationHelpers');
+const { getTodayIsoDate } = require('../domains/pricing/utils/reservationHelpers');
 
 const TODAY = getTodayIsoDate();
 

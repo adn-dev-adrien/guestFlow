@@ -13,7 +13,7 @@
  */
 
 const pricingReads = require('../models/pricingReadsModel');
-const registry = require('../../../plugins/sdk/registry');
+const { registry } = require('../../settings/ports/pluginHost');
 
 const OUTPUT_KEY = 'cancellationInsurancePrice';
 

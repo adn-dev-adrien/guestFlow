@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { buildController } = require('../planningController');
 const { fakeScheduleModel } = require('./laundry-schedule-fixtures');
 const { todayIso } = require('../../../shared/localDate');
-const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 
 const TRIP = addDaysToIsoDate(todayIso(), -30);
 const WEEKDAY = new Date(`${TRIP}T12:00:00Z`).getUTCDay();

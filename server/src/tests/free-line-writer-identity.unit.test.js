@@ -14,7 +14,7 @@ const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 const { extraLineKey } = require('../domains/pricing/utils/pricing/storedLines');
 const { matchStoredCustomLines, pricedCustomLinesNamingRows } = require('../domains/reservations/utils/storedCustomLines');
 const { isPricedCustomLine } = require('../domains/pricing/utils/pricing/storedLines');
-const { changeLine } = require('../domains/pricing/utils/extraSale');
+const { changeLine } = require('../domains/reservations/utils/extraSale');
 
 const keyOf = (label) => extraLineKey({ isCustom: true, title: label });
 const swapCase = (text) => [...text].map((c) => (c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase())).join('');

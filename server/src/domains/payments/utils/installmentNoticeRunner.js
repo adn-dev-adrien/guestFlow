@@ -15,7 +15,7 @@
 
 const { INSTALLMENT_NOTICE_KEYS } = require('../../emails/utils/defaultEmailTemplatesRegistry');
 const { templateAutoSends } = require('../../emails/utils/autoSendPolicy');
-const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../pricing/utils/devisHelpers');
 const { todayIso } = require('../../../shared/localDate');
 const { registerDirectChannelSql } = require('../../catalogue/utils/platformNameFormat');
 const installmentNoticeRunnerModel = require('../models/installmentNoticeRunnerModel');
@@ -120,7 +120,7 @@ async function runInstallmentNotices(deps, { today = todayIso() } = {}) {
 function defaultSendNotice({ database, templatesModel, logModel, settingsModel, emailServiceFactory, ensureLink = null }) {
   return async (entry) => {
     const { sendReservationTemplateEmail } = require('../../reservations/utils/reservationEmailSender');
-    const { requestContext } = require('./installmentPlan');
+    const { requestContext } = require('../../pricing/utils/installmentPlan');
     const installmentsModel = require('../models/installmentsModel');
     let link = null;
     try {

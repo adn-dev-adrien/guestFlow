@@ -7,7 +7,7 @@
  * An override sent back unchanged, or cleared, is always accepted.
  */
 const { readInstallmentSummary } = require('./installmentSummary');
-const { planShortfall } = require('./installmentPlan');
+const { planShortfall } = require('../../pricing/utils/installmentPlan');
 const installmentOverrideGuardModel = require('../models/installmentOverrideGuardModel');
 const stayInstallmentWritesModel = require('../../reservations/models/stayInstallmentWritesModel');
 

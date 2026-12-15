@@ -32,8 +32,8 @@ const { toCents, roundMoney } = require('../../../shared/money');
 const { extraLineKey } = require('../../pricing/utils/pricing/storedLines');
 const { vatOf } = require('../../pricing/utils/pricing/vat');
 const { extrasShareCentsOf } = require('../../pricing/utils/stayDiscountStored');
-const { remainingToPay } = require('../../reservations/utils/reservationSettlement');
-const { GAP_KINDS, RESIDUE_TOLERANCE_CENTS } = require('./complementGapLines');
+const { remainingToPay } = require('../../pricing/utils/reservationSettlement');
+const { GAP_KINDS, RESIDUE_TOLERANCE_CENTS } = require('../../catalogue/utils/complementGapLines');
 
 const SOURCE_LABELS = Object.freeze({ fiche: 'Fiche', shop: 'Boutique', sas: 'SAS', intake: 'Plateforme', devis: 'Devis' });
 const STAY_DISCOUNT_LABEL = 'Réduction sur le séjour';

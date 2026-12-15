@@ -9,10 +9,10 @@ const { requirePlugins } = require('../plugins/sdk/testing');
 if (!requirePlugins(['hourly-resources', 'linen'])) return;
 
 const fx = require('../plugins/hourly-resources/tests/outsideBookingFixture');
-const extraSale = require('../domains/pricing/utils/extraSale');
+const extraSale = require('../domains/reservations/utils/extraSale');
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const { db } = fx;
 db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled) VALUES (9291, 'Bain', 8, 0)").run();

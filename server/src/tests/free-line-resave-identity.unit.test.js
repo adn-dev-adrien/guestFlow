@@ -94,7 +94,7 @@ for (const [moment, m] of Object.entries({ beforeArrival: MOMENTS.beforeArrival,
       assert.equal(rowId, db.prepare('SELECT id FROM reservation_custom_options WHERE reservationId = ?').get(id).id, 'the stored row id');
       const stored = factsOf(id)[0];
       if (!m.offered) {
-        const { changeLine } = require('../domains/pricing/utils/extraSale');
+        const { changeLine } = require('../domains/reservations/utils/extraSale');
         assert.equal(changeLine(id, `custom:${stored.lineId}`, { discount: { amount: 2 } }, { now: new Date() }).status, 200);
       }
       const before = factsOf(id)[0];

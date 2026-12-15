@@ -12,7 +12,7 @@ const propertiesModel = require('../domains/catalogue/models/propertiesModel');
 const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const { globalFetch } = require('./icalFetchFixture');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const { removeOrphanIcalPlaceholders, removeOrphanIcalImportClients } = require('../domains/calendar/models/icalPlaceholderClientsMigration');
 const { noResourceBookingSql } = require('../domains/clients/utils/deletionGuard');
 const hourly = optionalPlugin(() => require('../plugins/hourly-resources/migrations'));

@@ -17,7 +17,7 @@ const { runPaymentPoll } = require('../domains/payments/utils/paymentPollRunner'
 const { staleLinks, linkAmountCents } = require('../domains/finance/utils/ledgerLinks');
 const { formatEuros: eur } = require('../domains/reservations/utils/reservationLedger');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 /** `YYYY-MM-DD`, `days` after today: the dates of this suite hang on it (specs/tech/server-test-isolation.md rule 6). */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
@@ -209,7 +209,7 @@ test('rule 31 — perceived another way meanwhile: a double payment, nothing rec
 // solde, the rest is owed (arrival complement) or given back (trop-perçu), and a later save keeps it.
 const { bookPaidAfterAmountChange } = require('../domains/finance/utils/ledgerLinks');
 const { recordStayPayment, depsFor } = require('../domains/reservations/utils/stayPaymentRecorder');
-const { remainingToPay } = require('../domains/reservations/utils/reservationSettlement');
+const { remainingToPay } = require('../domains/pricing/utils/reservationSettlement');
 const recordReal = (p) => recordStayPayment(depsFor(db), { ...p, keepPaymentOnCaptureFailure: true });
 
 test('rules 31 + 36 — paid SHORT of the new solde: the shortfall is owed as the arrival complement, and stays owed after a save', async () => {

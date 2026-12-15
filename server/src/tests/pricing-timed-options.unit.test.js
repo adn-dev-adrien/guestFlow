@@ -101,5 +101,5 @@ test('timeToDecimalHour reads H:MM and HH:MM:SS like the stay clock resolver', (
 });
 
 test('the devis helpers share the one timeToDecimalHour (rule 65)', () => {
-  assert.equal(require('../domains/devis/utils/devisHelpers').timeToDecimalHour, timeToDecimalHour);
+  assert.equal(require('../domains/pricing/utils/devisHelpers').timeToDecimalHour, timeToDecimalHour);
 });

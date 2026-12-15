@@ -317,7 +317,7 @@ async function dispatch(devisId, deps = defaultDeps(), { superseded = false } = 
   const template = deps.templatesModel.findByStableKey(STABLE_KEY);
   const row = loadRow(devisId);
   const client = loadClient(row);
-  const refusal = siteQuoteRefusal(row, client, require('../../reservations/utils/reservationHelpers').getTodayIsoDate(), { needsAddress: true });
+  const refusal = siteQuoteRefusal(row, client, require('../../pricing/utils/reservationHelpers').getTodayIsoDate(), { needsAddress: true });
   if (refusal || !template || !template.enabled) {
     if (template) queueModel.remove(template.id, Number(devisId));
     return { outcome: 'dropped', reason: refusal ? refusal.reason : 'disabled' };
@@ -364,7 +364,7 @@ function pruneQueue(deps = {}) {
   const template = templatesModel.findByStableKey(STABLE_KEY);
   if (!template) return 0;
   const db = database();
-  const gone = siteQuoteMailModel.pruneGoneDevis(db, template.id, require('../../reservations/utils/reservationHelpers').getTodayIsoDate());
+  const gone = siteQuoteMailModel.pruneGoneDevis(db, template.id, require('../../pricing/utils/reservationHelpers').getTodayIsoDate());
   // Rule 5 — a queued quote whose dates can no longer be booked leaves the queue too.
   const { payRefusal } = require('../../payments/utils/publicDevisPaymentLink');
   const remove = siteQuoteMailModel.removeFromQueueStatement(db);

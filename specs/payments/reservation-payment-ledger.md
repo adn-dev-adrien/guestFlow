@@ -941,7 +941,7 @@ tariff would fire on every platform stay (the brut is grossed up by the commissi
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationLedger.js` | C | Pure shaper: `(reservation or live quote, links, refund register, arrival group, today) → { rows, remaining }` (rules 1-7, 24, 28). `remaining` comes from `reservationSettlement.remainingToPay`. |
-| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationSettlement.js` | — | Reused as is: `bucketStates`, `remainingToPay` (rule 5). |
+| `server/src/domains/reservations/utils/` | `server/src/domains/pricing/utils/reservationSettlement.js` | — | Reused as is: `bucketStates`, `remainingToPay` (rule 5). |
 | `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/ledgerAmountEdit.js` | C | Validates a typed acompte / solde against P, H, T and the paid flags; returns `{ ok, reason }` or `{ ok, effects, formPatch }` (rules 15-21). The solde-to-price solver takes the engine as an injected callback (rule 18). |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/arrivalPaymentDate.js` | T | `validateCollectionDate` — the « not in the future » half, used by every ledger mark (rule 9); the arrival payment keeps both halves. |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/moneyExpression.js` | C | Server twin of the client's arithmetic parser, so « 12,5 », « 100+20 » or « −5 » typed in a row editor are read by the server as typed (rule 21). |

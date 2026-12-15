@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 // payouts were overdue).
 const { freshDb, insert, TODAY } = require('./financeDashboardFixture');
 const { refreshDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const daysAgo = (n) => addDaysToIsoDate(TODAY, -n);
 

@@ -13,7 +13,7 @@ const { calculateReservationQuote } = require('../domains/pricing/utils/pricing'
 const controller = require('../domains/reservations/controllers/reservationsController');
 const model = require('../domains/reservations/models/reservationsModel');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
 
 const { db } = fx;

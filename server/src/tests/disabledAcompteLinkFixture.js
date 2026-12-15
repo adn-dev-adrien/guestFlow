@@ -12,7 +12,7 @@ const devisModel = require('../domains/devis/models/devisModel');
 const { processPaidLink, retryPendingCancellations } = require('../domains/payments/utils/paymentPollRunner');
 const { create: createAccountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 // Every date hangs on today (specs/tech/server-test-isolation.md rule 6): the stays start 60 days out and more,
 // beyond the acompte window; the solde was ticked eight days ago and the link paid the day after, both past.

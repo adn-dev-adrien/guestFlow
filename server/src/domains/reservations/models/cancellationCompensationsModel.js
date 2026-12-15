@@ -18,7 +18,7 @@
  * Factory `buildModel(database)` (+ a default bound to the production DB), like the other models.
  */
 
-const { getTodayIsoDate } = require('../utils/reservationHelpers');
+const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
 
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 

@@ -12,7 +12,7 @@ const { load, resolveGlobalPlatformTaxRow } = require('../domains/reservations/m
 const { platformCollectsTouristTax, touristTaxRemittedByOwner } = require('../domains/pricing/utils/pricing/touristTax');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const START = addDaysToIsoDate(todayIso(), 120);
 const END = addDaysToIsoDate(START, 3);

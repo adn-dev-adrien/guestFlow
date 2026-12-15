@@ -12,7 +12,7 @@ if (requirePlugins(['hourly-resources'])) {
   const { createContext } = require('../../sdk/createContext');
   const occupancyModel = require('../occupancyModel');
   const { todayIso } = require('../../../shared/localDate');
-  const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+  const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 
   const ID = 'fake-event-holder';
   const DAY = addDaysToIsoDate(todayIso(), 20);

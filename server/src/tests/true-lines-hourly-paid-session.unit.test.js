@@ -14,7 +14,7 @@ const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 
 const resourceId = Number(db.prepare("INSERT INTO resources (name, priceType, price, showsPlanningCard, quantity, propertyId) VALUES ('Bain', 'per_hour', 40, 1, 1, 9301)").run().lastInsertRowid);
 db.prepare('INSERT INTO resource_properties (resourceId, propertyId) VALUES (?, 9301)').run(resourceId);
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 // The sessions follow the stay they belong to: the first and the second day.
 let day;

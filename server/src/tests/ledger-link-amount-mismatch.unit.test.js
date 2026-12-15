@@ -14,9 +14,9 @@ const devisModel = require('../domains/devis/models/devisModel');
 const { runPaymentPoll } = require('../domains/payments/utils/paymentPollRunner');
 const { bookPaidAfterAmountChange } = require('../domains/finance/utils/ledgerLinks');
 const { recordStayPayment, depsFor } = require('../domains/reservations/utils/stayPaymentRecorder');
-const { remainingToPay } = require('../domains/reservations/utils/reservationSettlement');
+const { remainingToPay } = require('../domains/pricing/utils/reservationSettlement');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 /** `YYYY-MM-DD`, `days` after today: the dates of this suite hang on it (specs/tech/server-test-isolation.md rule 6). */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);

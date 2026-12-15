@@ -8,7 +8,7 @@
  *   GET   /api/reservations/:id/sale-detail         the saleDetail payload
  * `ref` is `option:<lineId>`, `resource:<lineId>` or `custom:<lineId>`. Thin: parse, call the service, answer.
  */
-const extraSale = require('../../pricing/utils/extraSale');
+const extraSale = require('../utils/extraSale');
 
 const answer = (res, result) => (result.status === 200 ? res.json(result.saleDetail ? { saleDetail: result.saleDetail } : (({ status, ...rest }) => rest)(result)) : res.status(result.status).json(result.body));
 

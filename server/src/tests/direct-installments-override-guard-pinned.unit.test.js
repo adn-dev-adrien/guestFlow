@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const { db, stay, row, beer, todayIso, addDaysToIsoDate } = require('./saleRound1Fixtures');
 const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 const controller = require('../domains/reservations/controllers/reservationsController');
-const { buildPlanPayload } = require('../domains/payments/utils/installmentPlan');
+const { buildPlanPayload } = require('../domains/pricing/utils/installmentPlan');
 
 // A closed plan (all rows typed) of 3 × 90 on a 300 € stay: a 30 € rest, with a hand-set arrival complement of 30 €.
 function closedPlanWithOverride() {

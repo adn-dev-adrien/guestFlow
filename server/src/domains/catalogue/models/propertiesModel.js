@@ -5,7 +5,7 @@ const db = require('../../../database');
 const optionsModel = require('./optionsModel');
 const resourcesModel = require('./resourcesModel');
 const { sentenceCase } = require('../../../shared/textFormatters');
-const { heldStays, EVER } = require('../../reservations/utils/stayHolds');
+const { heldStays, EVER } = require('../utils/stayHolds');
 const { groupOptionsByCategory } = require('../utils/optionGrouping');
 const { isClientVisibleOption } = require('../utils/optionVisibility');
 const {
@@ -43,7 +43,7 @@ const { publicDocument, removeDocumentFile, downloadUrl, PRIVATE_PREFIX } = requ
 const { answeredFlag, withoutPending } = require('../utils/propertyFacts');
 const { documentFieldsRefusal, documentDisplayName, EMAIL_HOOK_MAX_LENGTH } = require('../utils/propertyValidation');
 const propertyArticle = require('../utils/propertyArticle');
-const { resolvePoolSeason, poolSeasonModeOf } = require('../../pricing/utils/poolSeason');
+const { resolvePoolSeason, poolSeasonModeOf } = require('../utils/poolSeason');
 const { PROPERTY_LIMITS, parseBoundedNumber } = require('../../settings/utils/inputLimits');
 const {
   carriesMoney, historyBlocker, idsOfOwner, withConvertedDevis, bookingMoneyBlocker, PROPERTY_MONEY_MESSAGE,

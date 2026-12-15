@@ -18,7 +18,7 @@ const { emailAmount } = require('../../../shared/emailMoney');
 const { isClientVisibleOption, isListedInEmail } = require('../../catalogue/utils/optionVisibility');
 const { isCleaningOption } = require('../../pricing/utils/cleaningOption');
 const { isChoreFreeChannel } = require('../../catalogue/utils/platformNameFormat');
-const { resolveCancelOn } = require('../../payments/utils/paymentSchedule');
+const { resolveCancelOn } = require('../../pricing/utils/paymentSchedule');
 const { buildStayContent } = require('./stayContentContext');
 const { displayOfStay, cautionOfStay } = require('../../reservations/utils/stayComposers');
 const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
@@ -27,7 +27,7 @@ const { roundMoneyOrZero, roundMoneyOrZero: round2c } = require('../../../shared
 const { modeOf: publicPaymentModeOf } = require('../../payments/utils/publicPaymentMode');
 const { buildPaymentOffer } = require('../../pricing/utils/quoteInstallmentOffer');
 const { installmentSuffix, buildReference } = require('../../pricing/utils/transferReference');
-const reservationHelpers = require('../../reservations/utils/reservationHelpers');
+const reservationHelpers = require('../../pricing/utils/reservationHelpers');
 
 function safeStr(v) {
   return v == null ? '' : String(v);

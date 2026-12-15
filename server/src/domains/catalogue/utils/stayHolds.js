@@ -9,7 +9,7 @@
  * `reservations` rows read these too.
  */
 
-const registry = require('../../../plugins/sdk/registry');
+const { registry } = require('../../settings/ports/pluginHost');
 
 function holdsOf({ propertyId = null, from, to }) {
   return registry.all()

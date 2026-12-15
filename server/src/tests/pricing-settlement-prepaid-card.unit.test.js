@@ -40,10 +40,10 @@ test('rule 21 — a collected end-of-stay complement is read back from its store
 
 test('rules 21, 31 — end to end: a sale card-paid on a stay not started asks nothing more at arrival', () => {
   const db = require('../database');
-  const extraSale = require('../domains/pricing/utils/extraSale');
+  const extraSale = require('../domains/reservations/utils/extraSale');
   const { quoteStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
   const { todayIso } = require('../shared/localDate');
-  const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+  const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
   db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled) VALUES (9501, 'Carte', 8, 0)").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (9501, 'Camille', 'Carte')").run();
   db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight) VALUES (9501, 'Standard', 100)").run();

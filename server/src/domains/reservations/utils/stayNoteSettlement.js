@@ -12,7 +12,7 @@
  */
 
 const { pendingOf } = require('./pendingStayItems');
-const { storedMidStayLines, extraLineKey, parseNotes } = require('./midStayExtras');
+const { storedMidStayLines, extraLineKey, parseNotes } = require('../../pricing/utils/midStayExtras');
 const { roundMoneyOrZero: round2, toCents } = require('../../../shared/money');
 const stayNoteSettlementModel = require('../models/stayNoteSettlementModel');
 

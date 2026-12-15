@@ -586,7 +586,7 @@ below was already shipped and already wrong; none of it could have been seen fro
 | `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailsController.js` | — | **(unchanged)** — it already accepts a `lang` override; only the dialog was not sending it |
 | `server/src/domains/devis/utils/` | `server/src/domains/catalogue/utils/publicLabels.js` | **C** | The single FR/EN dictionary for public labels **and** error messages; loud failure on a missing key |
 | `server/src/domains/devis/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | Every projection takes `lang`: resolves `title`/`name`, calls `publicLabels`, empties `nameArticle` in English, drops the French `description` |
-| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/mealPortions.js` | T | `priceUnitLabel`, `quantityLabel` and `hint` move into the dictionary |
+| `server/src/domains/reservations/utils/` | `server/src/domains/catalogue/utils/mealPortions.js` | T | `priceUnitLabel`, `quantityLabel` and `hint` move into the dictionary |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | `touristTaxLabel` is composed in the requested language |
 | `server/src/domains/devis/utils/` | `server/src/plugins/website-booking/publicInputValidation.js` | T | Normalises `lang`, never rejects it |
 | `server/src/middleware/` | — | — | (none — `lang` is an ordinary input, not a request-wide context) |

@@ -146,7 +146,7 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
    - **`accommodation`** — one aggregated line = `finalPrice − Σ options − Σ custom − Σ resources`
      (the same accommodation TTC the accounting model derives, `accountingModel.buildPerLineData`);
    - one line per **option** (`opt:<id>`), **custom option** (`custom:<label>`) and **resource**
-     (`res:<id>`), keyed exactly like [midStayExtras.js](../../server/src/domains/reservations/utils/midStayExtras.js)
+     (`res:<id>`), keyed exactly like [midStayExtras.js](../../server/src/domains/pricing/utils/midStayExtras.js)
      (`extraLineKey`) so the two features never disagree on identity;
    - **`touristTax`** when `touristTaxTotal > 0`.
 
@@ -805,7 +805,7 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
 | `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountingModel.js`, `server/src/plugins/accounting-export/accountingExport.js` | T | Rule 48 — `buildRefundEntry` carries `indemnity` (account + rate of the compensation settings); `refundEntryToRows` debits it |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationLedger.js` | T | Rule 46 reading of 2026-11-02 — « Acompte conservé » / « Échéances conservées » row, « Rendu sur l'indemnité » |
 | `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/refunds.js` | T | Rule 6 reading (R15-C1) — `refundDeletionRefusal`, `madeAfterCancellation`; rule 48 readings — `cancelledRefundBudget({ cashCollectedTtc })` (`cashLeftTtc`, the `commission` lines out of `indemnityLeftTtc`), `collectedByLine({ cash })`, the lines' `cashTtc`, `splitOnIndemnity` per method (`REFUND_CASH_ONLY_IN_CASH`) |
-| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationSettlement.js` | T | Rule 48 reading (R15-L1) — `cashCollected(row)`: what the caisse interne collected on a stay |
+| `server/src/domains/reservations/utils/` | `server/src/domains/pricing/utils/reservationSettlement.js` | T | Rule 48 reading (R15-L1) — `cashCollected(row)`: what the caisse interne collected on a stay |
 | `server/src/domains/finance/controllers/` | `server/src/domains/finance/controllers/refundsController.js` | T | Rule 6 reading — `remove` answers `refundDeletionRefusal` (409); rule 48 reading — the caisse-interne budget and per-line reading, `collectedTtc` = book money left + `cashLeftTtc`, capped at what the lines carry in caisse interne (review of PR #929, F4) |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationLedger.js` | T | Rule 6 reading — on a cancelled stay, `deleteRefund` on every refund `refundDeletionRefusal` lets through (review of PR #929: a refund before a cancellation that had nothing to keep, a caisse-interne refund before it) |
 | `server/src/domains/finance/models/` | `server/src/domains/finance/models/refundsModel.js` | T | Rule 6 reading (review of PR #929) — `create` records `afterCancellation` from the stay's `kind`; the register reads it |
@@ -819,7 +819,7 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
 | `server/src/domains/finance/utils/` | `server/src/plugins/accounting-export/accountingExport.js` | T | `refundEntryToRows()` (credit client / debit revenue+VAT+pass-through, residue on the last debit) routed from `entryToRows` on `entry.direction === 'refund'`; `entryToStructured` inherits it for free |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | New input `refundsTotal`; new output `refundsTotal` + `sejourNetTotal` net of refunds (single subtraction, no other engine change) |
 | `server/src/domains/finance/constants/` | `server/src/domains/finance/routes/accounting.js` | T | `REFUND_BUCKET_TO_ACCOUNT` (adds `touristTax → 46710000` on top of the existing `BUCKET_TO_ACCOUNT`) |
-| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationSettlement.js` | T | Gains `comptaCollected` / `midStayNotesTotal` / `refundsBook` (extracted from `financeModel` so the fiche's « encaissé » caption and the finance views share ONE authority), all three net of refunds |
+| `server/src/domains/reservations/utils/` | `server/src/domains/pricing/utils/reservationSettlement.js` | T | Gains `comptaCollected` / `midStayNotesTotal` / `refundsBook` (extracted from `financeModel` so the fiche's « encaissé » caption and the finance views share ONE authority), all three net of refunds |
 | `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/overpayment.js` | C | Rule 34 — **pure** `collectedOnSchedule` / `overpaymentOf`: collected on acompte + solde (captured contribs), minus refunds, minus the schedule, or the engine's `overCollectedTtc` when larger. Rule 35 — `overpaymentLinesOf` / `currentByPoste`: the same amount split by poste |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Rule 34 — new output `overCollectedTtc`: what a paid acompte and solde hold beyond what the reduced stay now owes |
 | `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | Rule 34 — `overpaymentIntroducedBy` (409 `OVERPAID` unless `forceOverpayment`) on update; `calculatePrice` returns `overpaymentTtc` for a stored reservation. Rule 35 — both also return `overpaymentLines` |
@@ -829,7 +829,7 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
 
 **Notes:**
 - `server/src/domains/finance/utils/refunds.js` is pure (no DB, no clock) so every cap, every VAT split and every
-  refundable-line derivation is unit-testable in isolation — same shape as `server/src/domains/reservations/utils/midStayExtras.js`.
+  refundable-line derivation is unit-testable in isolation — same shape as `server/src/domains/pricing/utils/midStayExtras.js`.
 - No new dependency.
 
 ### 4.2 Client side (`client/src/`)

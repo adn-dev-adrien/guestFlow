@@ -93,7 +93,7 @@ booking is settled by the platform and carries no such promise.
    but for `keepsDevisPromise` (rule 22), and still loses to a manual acompte when the switch is ON.)*
 7. **Deadline of the single payment.** A **devis** owes it on its **validity date** (`validUntil`) —
    the day up to which the quote promises the dates, exactly as the acompte does today
-   ([paymentSchedule.js](../../server/src/domains/payments/utils/paymentSchedule.js) rule 5. Printing the quote's issue day
+   ([paymentSchedule.js](../../server/src/domains/pricing/utils/paymentSchedule.js) rule 5. Printing the quote's issue day
    instead, which the raw solde clamp would produce, would contradict the « Valable jusqu'au » pill on
    the same page). A **reservation** keeps the current solde derivation (`startDate −
    balanceDaysBefore`, clamped to the booking day).
@@ -322,7 +322,7 @@ booking is settled by the platform and carries no such promise.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentSchedule.js` | T | New pure `isLastMinuteStay({ bookingDate, startDate, balanceDaysBefore })` (rule 4, threshold inclusive); `resolveBalanceDueDate` gains a caller-set `dueOnValidUntil` flag (rule 7) — the caller decides, because only it knows the channel. |
+| `server/src/domains/payments/utils/` | `server/src/domains/pricing/utils/paymentSchedule.js` | T | New pure `isLastMinuteStay({ bookingDate, startDate, balanceDaysBefore })` (rule 4, threshold inclusive); `resolveBalanceDueDate` gains a caller-set `dueOnValidUntil` flag (rule 7) — the caller decides, because only it knows the channel. |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | The switch itself: one branch in the direct deposit chain, placed after the override branch (rule 6). |
 | `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisPdf.js` | T | Payment block: mention under the acompte, « Paiement intégral » line + mention when there is no acompte, both gated on `isDirectChannel(full.platform)`. Row drawing factored into one geometry (label-relative amount column, rule 9); the direct/full decision extracted as the pure `__resolvePaymentBlock` for testing. |
 | `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisPdfLabels.js` | T | 3 new keys × FR/EN: `depositSecuresDates`, `fullPaymentLabel`, `fullPaymentSecuresDates`. |
@@ -333,7 +333,7 @@ booking is settled by the platform and carries no such promise.
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentPollRunner.js` | T | Rule 18: a paid `full` link on a reservation records the acompte too when there is one; the amount-changed check reads acompte + solde. |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | New `{{paymentAmount}}` variable, overridden per-send by the sender (rule 13). |
 | `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | `resolvePaymentSchedule` mirrors rule 7 for a stored deposit-less **direct** devis (the enriched fiche and the PDF must not disagree with the engine). |
-| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentSchedule.js` | T | Rule 19: pure `owesSinglePaymentByValidity({ startDate, validUntil, balanceDaysBefore })` (the D23 condition) and `devisPromiseDueDate` (the converted single payment's deadline, never before the booking day). |
+| `server/src/domains/payments/utils/` | `server/src/domains/pricing/utils/paymentSchedule.js` | T | Rule 19: pure `owesSinglePaymentByValidity({ startDate, validUntil, balanceDaysBefore })` (the D23 condition) and `devisPromiseDueDate` (the converted single payment's deadline, never before the booking day). |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Rule 19: the devis branch at the head of the deposit chain; the converted reservation keeps the devis's single payment (`devisPromise`) next to the last-minute switch. |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationQuoteContext.js` | T | Rule 19: `scheduleQuoteInputs` prices a new devis as a devis (`newDevis`) and hands a reservation its devis's `{ startDate, validUntil }`. |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/directQuote.js` | T | Rule 19: the site's quote is the devis its request creates (`kind: 'devis'` + the validity it will store). |
@@ -344,7 +344,7 @@ booking is settled by the platform and carries no such promise.
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentPollRunner.js` | T | Rule 20: the paid-link conversion names the link type (`paidLinkType`). |
 | `server/src/index.js` | — | T | Rule 20: the re-store at every boot, before the server listens (skipped with `SKIP_MIGRATIONS=true`). |
 | `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | Rules 21 and 23: `removeRefusal` refuses a converted devis while its stay exists (409 `DEVIS_HOLDS_PROMISE`), unless that stay is cancelled. |
-| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentSchedule.js`, `server/src/domains/pricing/utils/pricing.js` | T | Rule 26: `devisPromiseHeld({ devisPromise, balanceDaysBefore })` (direct devis + `devisPromisesOnePayment`) is the one condition of the engine's `keepsDevisPromise` and of `devisModel.removeRefusal`, both fed the delay of the stay's logement. |
+| `server/src/domains/payments/utils/` | `server/src/domains/pricing/utils/paymentSchedule.js`, `server/src/domains/pricing/utils/pricing.js` | T | Rule 26: `devisPromiseHeld({ devisPromise, balanceDaysBefore })` (direct devis + `devisPromisesOnePayment`) is the one condition of the engine's `keepsDevisPromise` and of `devisModel.removeRefusal`, both fed the delay of the stay's logement. |
 | `server/src/domains/payments/routes/` | — | — | (none — the endpoint keeps its shape) |
 | `server/src/database.js` | — | — | (none — no schema change; the email template arrives through the existing boot seed) |
 | `server/src/scheduledTasks.js` | — | — | (none) |

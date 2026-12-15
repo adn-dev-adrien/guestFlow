@@ -2,7 +2,7 @@ const {
   MID_STAY_SOURCE, ARRIVAL_COMPLEMENT_EXCESS_KEY, ARRIVAL_COMPLEMENT_EXCESS_LABEL, extraLineKey, buildExtrasBaseline, arrivalBaselineOf,
   splitMidStayExtras, splitFromStoredLines, resolveMidStaySplit, buildMidStayLine, parseNotes, parseDetail, settledByKey,
   notesTotal, nextNoteId, mergeMidStayIntoDetail, sasDetailAmount, sasDetailAmountAuto, storedMidStayLines, parseBaseline,
-} = require('../../pricing/utils/pricing/settlement');
+} = require('./pricing/settlement');
 
 // guest-app rule 113 a, pricing-components rule 23 (loop t5 A5-1, t6 A6-2) — a note paid online (an app or shop card order, a payment link:
 // `method 'card'`) is money the register gives back: never put back to the departure, its amount and its means never changed (only its date).

@@ -11,7 +11,7 @@ const financeModel = require('../domains/finance/models/financeModel');
 const dataChecks = require('../domains/finance/models/financeDataChecksModel');
 const financeDashboardModel = require('../domains/finance/models/financeDashboardModel');
 const controller = require('../domains/finance/controllers/financeDataChecksController');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const { ITEM_LIMIT } = require('../domains/finance/utils/financeDataChecks');
 
 seed();

@@ -15,7 +15,7 @@
  * `extra` is closed: the head copies `sessions`, `scheduledHours` and `detail`, nothing else.
  */
 
-const registry = require('../../../plugins/sdk/registry');
+const { registry } = require('../../settings/ports/pluginHost');
 
 // The contributor of a live plugin for this price type, or null.
 function contributorFor(priceType) {

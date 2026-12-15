@@ -7,11 +7,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const extraSale = require('../domains/pricing/utils/extraSale');
-const extraSalesModel = require('../domains/catalogue/models/extraSalesModel');
+const extraSale = require('../domains/reservations/utils/extraSale');
+const extraSalesModel = require('../domains/reservations/models/extraSalesModel');
 const { arrivalLineFloors } = require('../domains/reservations/utils/midStayExtrasWindow');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const PROPERTY = 9614;
 db.prepare(`INSERT INTO properties (id, name, maxGuests, depositEnabled, touristTaxMode, touristTaxPerDayPerPerson, basePriceIncludedGuests, extraGuestPrice, extraGuestPriceUnit)

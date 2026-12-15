@@ -33,20 +33,20 @@ const {
 } = require('./stayOrderLines');
 const { toCents } = require('../../../shared/money');
 const { settledByKey } = require('../../pricing/utils/pricing/storedLines');
-const { parseNotes } = require('./midStayExtras');
+const { parseNotes } = require('../../pricing/utils/midStayExtras');
 const { earlierTime } = require('../../pricing/utils/pricing/timedOptions');
 const { isArrivalValidated, dayReached, dayPassed } = require('../../pricing/utils/pricing/stayClock');
 const { localNow } = require('../../../shared/localDate');
 const { getNightBlocksFromTimes } = require('./occupancy');
 const { nextLineId } = require('./lineRowTarget');
-const extraSale = require('../../pricing/utils/extraSale');
+const extraSale = require('./extraSale');
 const { notDepartureCharge } = require('./departureChargeLines');
 
 const database = () => require('../../../database');
 const reservations = () => require('../models/reservationsModel');
 const controller = () => require('../controllers/reservationsController');
 const stayClock = () => require('../models/stayClockModel');
-const extraSalesModel = () => require('../../catalogue/models/extraSalesModel');
+const extraSalesModel = () => require('../models/extraSalesModel');
 const arrivalTimeChangeModel = require('../models/arrivalTimeChangeModel');
 const eveningLabelOf = (resourceId) => {
   const row = arrivalTimeChangeModel.findResourcesById(database(), Number(resourceId));

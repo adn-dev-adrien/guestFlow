@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const {
   db, fiche, mark, rowOf, ficheView, inDays, NO_ACOMPTE, S, C, TODAY,
 } = require('./moneyLedgerFixture');
-const extraSale = require('../domains/pricing/utils/extraSale');
+const extraSale = require('../domains/reservations/utils/extraSale');
 const { buildModel } = require('../domains/payments/models/installmentsModel');
 const { recordInstallmentPayment } = require('../domains/payments/utils/installmentPayment');
 

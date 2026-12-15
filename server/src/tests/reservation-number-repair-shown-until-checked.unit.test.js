@@ -13,7 +13,7 @@ const { monthPrefix } = require('../domains/reservations/utils/reservationNumber
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
 const { buildController } = require('../domains/dashboard/controllers/dashboardController');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const fakeRes = () => ({ statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } });
 

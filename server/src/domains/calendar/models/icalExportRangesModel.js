@@ -14,7 +14,7 @@
  */
 const db = require('../../../database');
 const { effectiveRange, timeColumnsOf } = require('../../reservations/utils/occupancy');
-const { heldStays, EVER } = require('../../reservations/utils/stayHolds');
+const { heldStays, EVER } = require('../../catalogue/utils/stayHolds');
 
 const TOMBSTONE_COVER_HOURS = 72;
 const TOMBSTONE_PURGE_DAYS = 7;

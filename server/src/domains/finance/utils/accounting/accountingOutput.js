@@ -8,8 +8,8 @@
  * neutral role lines (`journalLines.entryLines`), which the books of a split stay close on.
  */
 
-const { taxShares, frozenTaxOf, planStayCents } = require('../../../payments/utils/installmentPlan');
-const { parseNotes } = require('../../../reservations/utils/midStayExtras');
+const { taxShares, frozenTaxOf, planStayCents } = require('../../../pricing/utils/installmentPlan');
+const { parseNotes } = require('../../../pricing/utils/midStayExtras');
 const { parseGroup } = require('../../../pricing/utils/arrivalPaymentGroup');
 const { storedMoneyCollected } = require('../../../reservations/utils/storedMoneySplit');
 const { parseComplementAllocation } = require('../../../reservations/utils/complementAllocation');

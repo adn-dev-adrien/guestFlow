@@ -11,7 +11,7 @@ const f = require('./reservationSaveFixture');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const { create: accountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const { validateCollectionDate } = require('../domains/reservations/utils/arrivalPaymentDate');
 
 const TODAY = todayIso();

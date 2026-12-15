@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
 const propertiesController = require('../domains/catalogue/controllers/propertiesController');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const inDays = (n) => addDaysToIsoDate(todayIso(), n);
 const call = (handler, req) => { const res = f.respond(); handler({ user: f.ADMIN, params: {}, query: {}, ...req }, res); return res; };

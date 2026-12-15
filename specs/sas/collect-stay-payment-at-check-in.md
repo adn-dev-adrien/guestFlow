@@ -15,7 +15,7 @@
 ## 1. Context
 
 A reservation is paid through four buckets — **acompte**, **solde**, **complément d'arrivée**,
-**complément de fin de séjour** ([reservationSettlement.js](../../server/src/domains/reservations/utils/reservationSettlement.js)).
+**complément de fin de séjour** ([reservationSettlement.js](../../server/src/domains/pricing/utils/reservationSettlement.js)).
 The arrival SAS only ever talks about the last two, plus the caution: it lists what to collect **at the
 door** and settles it with the « CB / Chèque · Payé en liquide · En fin de séjour » buttons of
 [sas-recap-payment-buttons.md](sas-recap-payment-buttons.md).
@@ -51,7 +51,7 @@ wizard.
    `stayDue` is the whole solde.
 2. **`stayDue` is the GROSS amount** — what the guest physically hands over — **not** netted of the
    platform commission. `remainingToPay` in
-   [reservationSettlement.js](../../server/src/domains/reservations/utils/reservationSettlement.js) deliberately nets it (it
+   [reservationSettlement.js](../../server/src/domains/pricing/utils/reservationSettlement.js) deliberately nets it (it
    answers « what will I actually receive? »); this step answers « how much do I ask the guest for? ».
    The commission stays owed to the platform and is unaffected.
 3. The **taxe de séjour** rides inside the solde for a direct booking, so it is collected with it and
@@ -263,7 +263,7 @@ wizard.
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/forceItemContribsCapture.js` | T | `captureBucketSplit` (engine split → stored-amount split when the reservation is already on the per-line path → none; savepoints, never throws) and `captureStoredSplit` — rule 26. `captureStayContribs` delegates to it. |
 | `server/src/domains/reservations/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | `encaissementsByMonth`: exclude a cash-flagged acompte / solde, in the SQL `WHERE` **and** in the per-entry `inMonth(...)` guards — same shape as the two complements. |
 | `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | `totalSejour` drops a cash-paid acompte / solde (rule 17); the summary SQL selects the two new cash columns. |
-| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationSettlement.js` | T | `bucketStates` marks a cash-settled bucket `settled`; `remainingToPay` and `comptaCollected` exclude it; new pure `stayDueAtArrival(r)` returning `{ total, deposit, balance }` — the single source of truth shared by the SAS payload and the tests. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/pricing/utils/reservationSettlement.js` | T | `bucketStates` marks a cash-settled bucket `settled`; `remainingToPay` and `comptaCollected` exclude it; new pure `stayDueAtArrival(r)` returning `{ total, deposit, balance }` — the single source of truth shared by the SAS payload and the tests. |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/stayPayment.js` | C | Pure `resolveStayPayment({ paidInput, cashInput, prev… , today })` → `{ paid, cash, date }` per bucket, mirroring `server/src/domains/reservations/utils/complementPayment.js`. Unit-testable, no DB. |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/receptionView.js` | T | New `toReceptionStayPayment()` (returns the `{ applicable: false }` shell) + `toReceptionSasCommit()` dropping `stayPaid` / `stayPaidCash`. |
 | `server/src/domains/reservations/utils/` | `server/src/plugins/sas/sasAudit.js` | T | Two new labelled fields (« Acompte encaissé », « Solde encaissé ») in `SAS_FIELD_LABELS` + `buildSasSnapshot`, with the caisse-interne mention in the text. |

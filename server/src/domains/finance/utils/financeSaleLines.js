@@ -24,7 +24,7 @@ function create(database, { detailOf = null } = {}) {
       const row = financeReadsModel.stayRow(database, id);
       if (row && row.kind === 'reservation' && readsSaleLines(row)) {
         let detail = null;
-        try { detail = (detailOf || require('../../pricing/utils/extraSale').saleDetailOf)(row.id); } catch { detail = null; }
+        try { detail = (detailOf || require('../../reservations/utils/extraSale').saleDetailOf)(row.id); } catch { detail = null; }
         if (detail && Array.isArray(detail.lines)) view = { row, lines: detail.lines };
       }
       stays.set(id, view);

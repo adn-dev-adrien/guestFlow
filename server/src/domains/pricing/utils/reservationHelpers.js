@@ -1,7 +1,7 @@
 /**
  * Small pure helpers for the reservations domain (no DB access).
  */
-const { allocateDiscount } = require('../../pricing/utils/pricing/discounts');
+const { allocateDiscount } = require('./pricing/discounts');
 
 function parseJsonArray(raw) {
   if (!raw) return [];

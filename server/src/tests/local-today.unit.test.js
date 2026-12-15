@@ -7,7 +7,7 @@ const path = require('node:path');
 // process's time zone), never the UTC one: at 01:56 CEST on 18 Oct the finance page said « au 17 oct. »
 // (mega review #5, m1).
 const { localIsoDate, todayIso } = require('../shared/localDate');
-const { getTodayIsoDate } = require('../domains/reservations/utils/reservationHelpers');
+const { getTodayIsoDate } = require('../domains/pricing/utils/reservationHelpers');
 const financeModel = require('../domains/finance/models/financeModel');
 
 test('rule 37 — a local instant just after midnight is that day, not the UTC one', () => {

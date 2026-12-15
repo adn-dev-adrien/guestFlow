@@ -16,12 +16,12 @@
 
 const { buildPerLineData } = require('./storedMoneySplit');
 const { parseComplementAllocation } = require('./complementAllocation');
-const { extraLineKey } = require('./midStayExtras');
+const { extraLineKey } = require('../../pricing/utils/midStayExtras');
 const { gapParts } = require('../../catalogue/utils/complementGapLines');
 const { taxRidesTheComplement } = require('../../pricing/utils/touristTaxFreeze');
 const { readingOf, fallCents, booksOfDeclared } = require('../../pricing/utils/touristTaxFall');
 const { soldeBooksShare, soldeTaxOnBooksCents } = require('../../pricing/utils/touristTaxBooksHeld');
-const { planShortfall } = require('../../payments/utils/installmentPlan');
+const { planShortfall } = require('../../pricing/utils/installmentPlan');
 const { planBaseCents, computeInstallmentPaidSplit, parsePaidSplit } = require('../../payments/utils/installmentPaidSplit');
 const complementPaidSplitModel = require('../models/complementPaidSplitModel');
 

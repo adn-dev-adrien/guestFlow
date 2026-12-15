@@ -17,7 +17,7 @@ const establishmentClosuresModel = require('./establishmentClosuresModel');
 const { platformDisplay } = require('../../catalogue/utils/platformDisplay');
 const { textColorFor } = require('../../../shared/colorContrast');
 const { todayIso, stayHasEnded } = require('../../../shared/localDate');
-const { heldStays } = require('../../reservations/utils/stayHolds');
+const { heldStays } = require('../../catalogue/utils/stayHolds');
 
 const DEFAULT_CLOSURE_LABEL = 'Fermeture établissement';
 

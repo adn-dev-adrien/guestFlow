@@ -17,7 +17,7 @@
  */
 
 const propertyOptionDefaultsModel = require('../models/propertyOptionDefaultsModel');
-const { emitPricingChanged } = require('../../pricing/utils/pricingChanged');
+const { emitPricingChanged } = require('../utils/pricingChanged');
 
 function parseIdParam(value) {
   const n = Number(value);

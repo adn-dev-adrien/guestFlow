@@ -12,7 +12,7 @@
  */
 
 const vatRegimeModel = require('../../finance/models/vatRegimeModel');
-const { isGeneralDepositOff } = require('./directPaymentPolicy');
+const { isGeneralDepositOff } = require('../../settings/utils/directPaymentPolicy');
 const publicPaymentModeModel = require('../models/publicPaymentModeModel');
 
 // RAW stored deposit amount (cents) for a devis — the amount the guest agreed to on the quote.

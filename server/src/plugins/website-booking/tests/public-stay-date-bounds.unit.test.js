@@ -59,7 +59,7 @@ test('an end on the horizon is accepted, one day past it is refused', () => {
 });
 
 // Both public controllers apply the bounds with the accommodations' day, before any engine call.
-require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => TODAY;
+require('../../../domains/pricing/utils/reservationHelpers').getTodayIsoDate = () => TODAY;
 
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;

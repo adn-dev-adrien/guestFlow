@@ -24,15 +24,15 @@ const penaltyColumn = (database) => (database.prepare('PRAGMA table_info(reserva
   ? 'r.platformPenaltyAmount' : '0 AS platformPenaltyAmount');
 const {
   isSettled, remainingToPay, midStayNotesTotal, refundsBook, comptaCollected, arrivalPaymentAdjustment, platformPenalty, splitAdjustment, soldeCommissionOnBooks,
-} = require('../../reservations/utils/reservationSettlement');
+} = require('../../pricing/utils/reservationSettlement');
 const fiscalYearUtil = require('../utils/fiscalYear');
 const { bookingChannelOf, platformDisplayName } = require('../../../shared/attributionChannel');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { DEFAULT_PAYOUT_DUE_DAYS, normalizePayoutDueDays } = require('../../../shared/platformPayout');
-const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../pricing/utils/devisHelpers');
 const { exerciseMonths } = require('../utils/exerciseOverview');
 const { internalCashOf } = require('../utils/internalCash');
-const installmentPlan = require('../../payments/utils/installmentPlan');
+const installmentPlan = require('../../pricing/utils/installmentPlan');
 const vatRegimeModel = require('./vatRegimeModel');
 const { bookingDayOf } = require('../../settings/utils/vatRegime');
 const { paceStartOf } = require('../utils/bookingPace');

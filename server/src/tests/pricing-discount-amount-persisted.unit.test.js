@@ -10,7 +10,7 @@ const { discountAmountCentsOf, fixedDiscountEuros } = require('../domains/pricin
 const { quoteStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
 const { buildAuditSnapshotFromPayload, computeAuditChanges } = require('../domains/reservations/utils/reservationAudit');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 db.prepare("INSERT INTO properties (id, name) VALUES (9401, 'Montant')").run();
 db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (9401, 'Camille', 'Montant')").run();

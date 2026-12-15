@@ -7,7 +7,7 @@
  *     devis price lock has expired.
  */
 
-const { insuranceOffered } = require('../../pricing/utils/quotePostProcessors');
+const { insuranceOffered } = require('../../catalogue/utils/quotePostProcessors');
 const bookingLinesModel = require('../models/bookingLinesModel');
 const insuranceOfferModel = require('../models/insuranceOfferModel');
 

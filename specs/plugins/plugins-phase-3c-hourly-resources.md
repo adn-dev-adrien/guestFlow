@@ -439,7 +439,7 @@ This phase moves the fixed behaviour into the plugin; it does not fix it again.
 
 | Layer | File | Status | Responsibility |
 |---|---|---|---|
-| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/priceLineContributors.js` | C | Rules 1–2, 18: the declared contributors, `contributorFor`, `offered` |
+| `server/src/domains/pricing/utils/` | `server/src/domains/catalogue/utils/priceLineContributors.js` | C | Rules 1–2, 18: the declared contributors, `contributorFor`, `offered` |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Contributed lines in the resource loop, through the lock (rules 2–4); sessions branch removed |
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/resourceOffer.js` | C | Rule 18: hide `per_hour` resources; keep a stored line as stored; 422 on an addition; `frozenResources` |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationEngineInput.js` | T | Sessions in replays (rule 5) |

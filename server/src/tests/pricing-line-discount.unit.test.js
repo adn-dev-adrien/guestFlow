@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const db = require('../database');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const START = addDaysToIsoDate(todayIso(), 150);
 const END = addDaysToIsoDate(START, 2);

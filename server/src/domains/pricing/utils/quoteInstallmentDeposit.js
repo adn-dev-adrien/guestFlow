@@ -5,7 +5,7 @@
  *   installmentDepositOf(db, devisId)           { amountCents, shares, totalCents } | null   — null: the devis offers no installments now
  *   installmentDepositComponents(db, devisId)   { components, vatRatePercent } | null        — null: the single 0 %-VAT line stays
  */
-const { taxShares } = require('../../payments/utils/installmentPlan');
+const { taxShares } = require('./installmentPlan');
 const { toCents } = require('../../../shared/money');
 
 function installmentDepositOf(db, devisId) {

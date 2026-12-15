@@ -13,7 +13,7 @@ const PDFDocument = require("pdfkit");
 const {
   roundMoney, formatDateFR, formatDateLocalised, formatCurrency, isLineOffered,
   resolveExtraGuestPdfRow, timeToDecimalHour, formatHoursLabel, diffDays, formatDate,
-} = require("./devisHelpers");
+} = require("../../pricing/utils/devisHelpers");
 const { labels } = require("./devisPdfLabels");
 const { priceDetailText } = require("../../../shared/priceDetailText");
 const { isDirectChannel } = require("../../catalogue/utils/platformNameFormat");

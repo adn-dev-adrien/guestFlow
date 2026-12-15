@@ -146,9 +146,9 @@ are shown as plain information, never as an alert.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationSettlement.js` | C | Extracted from `server/src/domains/finance/models/financeModel.js`: the single source of truth for per-bucket settlement (`bucketStates`, `isSettled`, `remainingToPay`, `platformCommission`). Pure. |
+| `server/src/domains/reservations/utils/` | `server/src/domains/pricing/utils/reservationSettlement.js` | C | Extracted from `server/src/domains/finance/models/financeModel.js`: the single source of truth for per-bucket settlement (`bucketStates`, `isSettled`, `remainingToPay`, `platformCommission`). Pure. |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/operationalCollection.js` | C | Builds the day-of-operations collection block: `{ arrival, departure, platformSettled }` from a detailed reservation + its `checkoutComplement`. Pure. |
-| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | Drops its private `isSettled` / `remainingToPay` / `platformCommission` copies and consumes `server/src/domains/reservations/utils/reservationSettlement.js` — behavior identical (the 38-test finance suite is untouched and green), one implementation. `totalSejour` / `comptaCollected` stay local: they are finance-specific shaping, not settlement rules. |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | Drops its private `isSettled` / `remainingToPay` / `platformCommission` copies and consumes `server/src/domains/pricing/utils/reservationSettlement.js` — behavior identical (the 38-test finance suite is untouched and green), one implementation. `totalSejour` / `comptaCollected` stay local: they are finance-specific shaping, not settlement rules. |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `getByIdWithDetails` attaches `reservation.operationalCollection` right after `checkoutComplement`. |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/receptionView.js` | — | **No change** — the whitelist drops `operationalCollection` automatically (rule 14). |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentStatus.js` | — | **No change** — `remainingDue` / `paymentComplete` keep their current semantics for their other consumers (list payload, planning, emails). |
@@ -157,7 +157,7 @@ are shown as plain information, never as an alert.
 **Notes:**
 - `server/src/domains/payments/utils/operationalCollection.js` never re-derives amounts: it reads `complementAmount`,
   `endOfStayComplementAmount` and the already-built `checkoutComplement`. No pricing logic moves.
-- Extracting `server/src/domains/reservations/utils/reservationSettlement.js` is required by the "touch it, extract it" policy (CLAUDE.md
+- Extracting `server/src/domains/pricing/utils/reservationSettlement.js` is required by the "touch it, extract it" policy (CLAUDE.md
   §6.1) and prevents a second divergent copy of the settlement rules.
 - `remainingToPay` deliberately keeps the **raw-flag** arithmetic of the original rather than gating
   on `bucketStates().applicable`: the commission of a zero-amount échéance must still be subtracted,

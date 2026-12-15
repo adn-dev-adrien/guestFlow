@@ -14,7 +14,7 @@ const { fakeProvider } = require('./paymentLinkLifecycleFixture');
 const { runLastLooks, retryPendingCancellations, bookLateWithdrawnPaid } = require('../domains/payments/utils/paymentPollRunner');
 const { settleWithdrawnPayment, unsettledWithdrawnRefusal } = require('../domains/payments/utils/withdrawnPayments');
 const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const devisModel = require('../domains/devis/models/devisModel');
 
 const MINUTE = 60 * 1000;

@@ -22,7 +22,7 @@
 const { roundMoney } = require('../../../../shared/money');
 const {
   resolveDepositDueDate, resolveBalanceDueDate, isLastMinuteStay, owesSinglePaymentByValidity, devisPromiseHeld, devisPromiseDueDate, toIsoDay,
-} = require('../../../payments/utils/paymentSchedule');
+} = require('../paymentSchedule');
 const { unreceivedOf } = require('../splitReceived');
 const {
   settledByKey, buildMidStayLine, scheduleExcess, ARRIVAL_COMPLEMENT_EXCESS_KEY, ARRIVAL_COMPLEMENT_EXCESS_LABEL,

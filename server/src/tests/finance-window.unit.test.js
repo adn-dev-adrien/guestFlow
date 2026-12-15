@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 // of its months, or a custom du / au; an invalid custom window is refused with the page's message.
 const { resolveWindow, MESSAGES } = require('../domains/pricing/utils/financeWindow');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 /** `YYYY-MM-DD`, `days` after today: a custom window lies within five years of today (rule 13 of reservations-backend-mvc). */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);

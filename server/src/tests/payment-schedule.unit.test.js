@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 
 const {
   resolveDepositDueDate, resolveBalanceDueDate, resolveCancelOn, daysBetween,
-} = require('../domains/payments/utils/paymentSchedule');
+} = require('../domains/pricing/utils/paymentSchedule');
 
 // specs/payments/payment-schedule-and-cancellation.md rule 3
 // Lodgify counted as a direct sale, as productisation_v1 sets it on Solio (specs/plugins/plugins-phase-p-productisation.md rule 19).

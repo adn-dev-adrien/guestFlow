@@ -113,7 +113,7 @@ arrives.
      registration, as with the payment provider (3a rule 4).
    - A processor that throws, or a live call that fails, leaves the quote as computed (static tariff).
      The error is logged with the plugin id. Pricing never fails because of a plugin.
-2. **The core applies it.** `server/src/domains/pricing/utils/quotePostProcessors.js` exposes:
+2. **The core applies it.** `server/src/domains/catalogue/utils/quotePostProcessors.js` exposes:
    - `applySync({ engineInput, quote, calculate })` and `applyLive(...)`.
      - Each builds the snapshot from the first engine run (today's `prepareReprice` and
        `buildQuoteSnapshot`: the insurance option, its line excluded from `totalAmount`, the property
@@ -346,7 +346,7 @@ arrives.
 
 | Layer | File | Status | Responsibility |
 |---|---|---|---|
-| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/quotePostProcessors.js` | C | Rules 1–6: the declared processor, `applySync`, `applyLive`, `dynamicInsurance`, `insuranceOffered`, the snapshot |
+| `server/src/domains/pricing/utils/` | `server/src/domains/catalogue/utils/quotePostProcessors.js` | C | Rules 1–6: the declared processor, `applySync`, `applyLive`, `dynamicInsurance`, `insuranceOffered`, the snapshot |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/insuranceOffer.js` | C | Rules 5, 21–22: hide the insurance from option lists; keep a stored line as stored; 422 on an addition; `frozenOptions` |
 | `server/src/domains/reservations/utils/` | ~~`server/src/utils/neatGuestPricing.js`~~ | D | Split: snapshot → `quotePostProcessors`, the rest → `server/src/plugins/neat/pricing.js` |
 | `server/src/domains/reservations/utils/` | ~~`server/src/utils/neatClient.js`~~, ~~`server/src/utils/neatFieldMapping.js`~~, ~~`server/src/utils/neatSubscriptionRunner.js`~~ | M | → `server/src/plugins/neat/` |

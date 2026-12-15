@@ -8,7 +8,7 @@ const db = require('../../../database');
 const { cautionDefaultOf } = require('../utils/stayComposers');
 const { validateFinanceInputs, financeErrorBody } = require('../../finance/utils/financeValidation');
 const { endOfStaySettled, endOfStayCollectRefusal } = require('../utils/endOfStayCheckout');
-const { getTodayIsoDate } = require('../utils/reservationHelpers');
+const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
 const { taxPaidOf } = require('../../finance/utils/platformCommission');
 const platformsModel = require('../../calendar/models/platformsModel');
 const { paymentMarkEntries } = require('../../payments/utils/paymentMarkHistory');
@@ -29,7 +29,7 @@ const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { stampComplementPaidSplit } = require('../utils/complementPaidSplit');
 const { untickRefusal } = require('../../finance/utils/refundUntickGuard');
 const { validateCollectionDate } = require('../utils/arrivalPaymentDate');
-const { parseNotes: parseMidStayNotes } = require('../utils/midStayExtras');
+const { parseNotes: parseMidStayNotes } = require('../../pricing/utils/midStayExtras');
 const paymentSettlementsModel = require('../../payments/models/paymentSettlementsModel');
 const paymentSettlementService = require('../../payments/utils/paymentSettlementService');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
@@ -630,7 +630,7 @@ function updatePaymentCore(req, res) {
   if (checkInDone !== undefined) {
     // specs/pricing/pricing-components.md rule 103 — unticking undoes the false start the tick made (its baseline, the lines it carved out).
     if (checkInDone) model.updatePaymentField('UPDATE reservations SET checkInDone = ?, updatedAt = datetime(\'now\') WHERE id = ?', 1, id);
-    else require('../../pricing/utils/extraSale').unmarkArrival(Number(id));
+    else require('../utils/extraSale').unmarkArrival(Number(id));
   }
   if (checkOutDone !== undefined) {
     model.updatePaymentField('UPDATE reservations SET checkOutDone = ?, updatedAt = datetime(\'now\') WHERE id = ?', checkOutDone ? 1 : 0, id);

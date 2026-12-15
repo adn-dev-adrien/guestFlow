@@ -26,7 +26,7 @@ const { applyPaymentMark, computePlatformCommission, takeBackRefusal } = require
 const reservations = require('../../../domains/reservations/models/reservationsModel');
 const paymentLinks = require('../../../domains/payments/models/paymentLinksModel');
 const { todayIso } = require('../../../shared/localDate');
-const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 
 // The Mollie suites pay their links on the real day: until the qonto-online-payouts suite moves it back, Qonto acquires nothing here.
 setAcquiringSinceForTests(`${FAR_YEAR}-01-01`);

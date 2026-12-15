@@ -10,9 +10,9 @@
  *   dates         `A`, `A + round(T/3)`, `A + round(2T/3)`
  *   amounts       the pre-arrival amount split in three whole-euro parts, the last one absorbing the rest (`installmentPlan.splitEuros`)
  */
-const { daysBetween } = require('../../payments/utils/paymentSchedule');
-const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
-const { splitEuros, installmentsAllowedFor } = require('../../payments/utils/installmentPlan');
+const { daysBetween } = require('./paymentSchedule');
+const { addDaysToIsoDate } = require('./devisHelpers');
+const { splitEuros, installmentsAllowedFor } = require('./installmentPlan');
 const { buildReference, installmentSuffix } = require('./transferReference');
 const { roundMoney } = require('../../../shared/money');
 

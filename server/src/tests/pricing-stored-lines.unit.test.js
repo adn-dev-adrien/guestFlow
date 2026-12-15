@@ -7,7 +7,7 @@ const path = require('node:path');
 
 const storedLines = require('../domains/pricing/utils/pricing/storedLines');
 const settlement = require('../domains/pricing/utils/pricing/settlement');
-const midStayExtras = require('../domains/reservations/utils/midStayExtras');
+const midStayExtras = require('../domains/pricing/utils/midStayExtras');
 
 test('rule 72 — extraLineKey keys an option, a resource, a custom line by its normalised label, and nothing else', () => {
   const { extraLineKey } = storedLines;

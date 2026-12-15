@@ -3,7 +3,7 @@
  * order the plugins are registered. A plugin that is not live adds nothing.
  */
 
-const registry = require('../../../plugins/sdk/registry');
+const { registry } = require('../../settings/ports/pluginHost');
 
 function resourceCatalogueContributors() {
   return registry.all()

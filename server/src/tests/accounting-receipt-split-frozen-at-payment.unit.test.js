@@ -9,7 +9,7 @@ const db = require('../database');
 const { freezeStay } = require('../domains/finance/utils/receiptLineSplits');
 const { syncStay } = require('../domains/payments/utils/paymentAllocationsSync');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const { skipWithout } = require('../plugins/sdk/testing');
 const { create } = require('../domains/finance/utils/accounting/accountingOutput');
 

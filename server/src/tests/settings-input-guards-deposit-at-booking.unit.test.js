@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { resolveDepositDueDate } = require('../domains/payments/utils/paymentSchedule');
+const { resolveDepositDueDate } = require('../domains/pricing/utils/paymentSchedule');
 const { validatePropertyInput } = require('../domains/catalogue/utils/propertyValidation');
 const { applyPaidEffect } = require('../domains/payments/utils/paymentPollRunner');
 

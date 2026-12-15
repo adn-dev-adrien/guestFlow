@@ -9,8 +9,8 @@
  *   internalCashMovements(r, { refunds })   → the dated, labelled lines of the detail table; their sum is `internalCashOf(r)`
  */
 
-const { cashCollected, splitAdjustment, round2 } = require('../../reservations/utils/reservationSettlement');
-const { parseNotes } = require('../../reservations/utils/midStayExtras');
+const { cashCollected, splitAdjustment, round2 } = require('../../pricing/utils/reservationSettlement');
+const { parseNotes } = require('../../pricing/utils/midStayExtras');
 const { parseGroup } = require('../../pricing/utils/arrivalPaymentGroup');
 
 const refundsFromCaisse = (r) => round2(Number(r.refundsWithCashTtc || 0) - Number(r.refundsBookTtc || 0));

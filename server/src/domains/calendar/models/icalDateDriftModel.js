@@ -27,12 +27,12 @@
 
 const { classifyBookingEvent } = require('../utils/icalBookingEcho');
 const { effectiveRange, timeColumnsOf } = require('../../reservations/utils/occupancy');
-const { heldStays, EVER } = require('../../reservations/utils/stayHolds');
-const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
+const { heldStays, EVER } = require('../../catalogue/utils/stayHolds');
+const { addDaysToIsoDate } = require('../../pricing/utils/devisHelpers');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { stayDatesRefusal, stayItemDatesRefusal } = require('../../../shared/stayDates');
 const { platformDisplay } = require('../../catalogue/utils/platformDisplay');
-const { getTodayIsoDate } = require('../../reservations/utils/reservationHelpers');
+const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
 const { dayReached } = require('../../pricing/utils/pricing/stayClock');
 const icalSyncWrites = require('../../reservations/models/icalSyncWritesModel');
 

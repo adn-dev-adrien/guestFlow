@@ -28,11 +28,11 @@ const { isReceptionOnly } = require('../../settings/constants/roles');
 const { toOccupancyRow } = require('../utils/upcomingArrivals');
 const { heldOccupancyRows } = require('../utils/heldOccupancyRows');
 const { toReceptionReservationView, toReceptionReservationList } = require('../utils/receptionView');
-const { midStayNoteLocks } = require('../utils/midStayExtras');
+const { midStayNoteLocks } = require('../../pricing/utils/midStayExtras');
 const { taxInComplementLockedReason } = require('../../pricing/utils/touristTaxFreeze');
 const installments = require('../../payments/controllers/installmentsController');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
-const { isGeneralDepositOff } = require('../../payments/utils/directPaymentPolicy');
+const { isGeneralDepositOff } = require('../../settings/utils/directPaymentPolicy');
 const model = reservationsModel;
 const { buildArrivalPaymentView } = require('./reservationsArrivalPaymentController');
 const { depositDisabledLockedReasonOf, ledgerFor, storedHeadlineOf, storedSummaryOf } = require('./reservationsSupport');
@@ -209,7 +209,7 @@ function getById(req, res) {
     // specs/payments/payment-link-lifecycle.md rule 48 — an unpaid stay whose nights another stay holds: « Dates prises ».
     datesTaken: datesTakenMarker(db, { ...model.getRow(reservation.id) }),
     // specs/pricing/pricing-components.md rule 31 — the one read model of what the stay sold, embedded so opening the fiche needs no second request (`null` when the stored stay cannot be quoted).
-    saleDetail: require('../../pricing/utils/extraSale').saleDetailOf(reservation.id),
+    saleDetail: require('../utils/extraSale').saleDetailOf(reservation.id),
     // Rule 46, reading of 2026-11-01 (review of #915) — null while « Transformer en devis » can be tried.
     convertToDevisLockedReason: require('../../devis/models/devisModel').convertToDevisLockedReason(reservation.id),
   });

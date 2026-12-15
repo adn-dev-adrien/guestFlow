@@ -12,7 +12,7 @@
 const { validateRange } = require('../utils/establishmentClosuresValidation');
 const propertyLookupModel = require('../../catalogue/models/propertyLookupModel');
 const { sentenceCase } = require('../../../shared/textFormatters');
-const { emitPricingChanged } = require('../../pricing/utils/pricingChanged');
+const { emitPricingChanged } = require('../../catalogue/utils/pricingChanged');
 const { closureConflicts, MESSAGES } = require('../../reservations/utils/closureConflicts');
 const { isOptionalText, positiveId } = require('../../../shared/bodyText');
 

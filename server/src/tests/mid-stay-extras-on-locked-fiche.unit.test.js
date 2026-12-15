@@ -13,7 +13,7 @@ const {
   midStayExtrasWindow, isMidStayExtrasWindowOpen, arrivalLineFloors, arrivalExtrasViolations, buildEditLock,
 } = require('../domains/reservations/utils/midStayExtrasWindow');
 const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
-const { getTodayIsoDate } = require('../domains/reservations/utils/reservationHelpers');
+const { getTodayIsoDate } = require('../domains/pricing/utils/reservationHelpers');
 
 const TODAY = '2026-07-11';
 const baseRow = (over = {}) => ({

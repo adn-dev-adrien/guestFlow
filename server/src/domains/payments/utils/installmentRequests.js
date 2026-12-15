@@ -6,7 +6,7 @@
  * answered here, every dependency injectable.
  */
 
-const { requestContext } = require('./installmentPlan');
+const { requestContext } = require('../../pricing/utils/installmentPlan');
 
 const KEY = /^installment:(\d+)$/;
 

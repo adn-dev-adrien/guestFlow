@@ -15,7 +15,7 @@ if (requirePlugins(['domain-privatization', 'hourly-resources'])) {
   const { createContext } = require('../../sdk/createContext');
   const coreServices = require('../../sdk/coreServices');
   const { todayIso } = require('../../../shared/localDate');
-  const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+  const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
   const reservationsModel = require('../../../domains/reservations/models/reservationsModel');
   const icalModel = require('../../../domains/calendar/models/icalModel');
   const calendarModel = require('../../../domains/calendar/models/calendarModel');

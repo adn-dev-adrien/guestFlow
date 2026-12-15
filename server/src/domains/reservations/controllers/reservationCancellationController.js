@@ -27,7 +27,7 @@ const { createEmailService } = require('../../settings/utils/emailService');
 const { sendReservationTemplateEmail } = require('../utils/reservationEmailSender');
 const { cancelReservation, cancellationPreview } = require('../utils/cancelReservation');
 const { deactivateAbandonedLinks } = require('../../payments/utils/paymentLinkDeactivation');
-const { getTodayIsoDate } = require('../utils/reservationHelpers');
+const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
 const { ENGLISH_VERSION_MISSING } = require('../../emails/utils/emailTemplateLanguage');
 
 // specs/emails/email-language-fr-en.md rule 12 — a notice asked for and not sent is told to the operator.

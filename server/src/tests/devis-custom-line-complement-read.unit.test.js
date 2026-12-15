@@ -10,7 +10,7 @@ const devisModel = require('../domains/devis/models/devisModel');
 const { generateDevisPdf } = require('../domains/devis/utils/devisPdf');
 const { labels } = require('../domains/devis/utils/devisPdfLabels');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const START = addDaysToIsoDate(todayIso(), 90);
 const END = addDaysToIsoDate(START, 2);

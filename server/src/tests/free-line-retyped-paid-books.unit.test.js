@@ -14,7 +14,7 @@ const ctrl = require('../domains/reservations/controllers/reservationsController
 const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 const alloc = require('../domains/payments/utils/paymentAllocationsSync');
 const { applyPaymentMark } = require('../domains/reservations/utils/reservationPaymentMark');
-const { changeLine } = require('../domains/pricing/utils/extraSale');
+const { changeLine } = require('../domains/reservations/utils/extraSale');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const acct = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
 

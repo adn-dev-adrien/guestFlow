@@ -2,7 +2,7 @@
  * Pure money / date / format helpers shared by the devis model, controller and PDF service.
  * (Relocated verbatim from the former routes/devis.js so behaviour — incl. PDF output — is unchanged.)
  */
-const { timeToDecimalHour } = require('../../pricing/utils/pricing/timedOptions');
+const { timeToDecimalHour } = require('./pricing/timedOptions');
 
 const { roundMoney } = require('../../../shared/money');
 const { addDaysToIsoDate, formatDate } = require('../../../shared/dateDays');

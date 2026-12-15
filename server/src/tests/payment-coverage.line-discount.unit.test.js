@@ -10,7 +10,7 @@ const {
   fiche, pay, ficheView, NO_ACOMPTE, S, free,
 } = require('./moneyLedgerFixture');
 const { liveQuote } = require('./ledgerFixture');
-const extraSale = require('../domains/pricing/utils/extraSale');
+const extraSale = require('../domains/reservations/utils/extraSale');
 const { db } = require('./moneyLedgerFixture');
 
 const lineIdOf = (id, description) => db.prepare('SELECT lineId FROM reservation_custom_options WHERE reservationId = ? AND description = ?').get(id, description).lineId;

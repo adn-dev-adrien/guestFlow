@@ -2,7 +2,7 @@
 // (proportional, full night from 10:00) and a stay in the future. Call after setting `process.env.DB_PATH = ':memory:'`.
 const db = require('../database');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 // `extraLodgings`: more lodgings with the same settings (ids 9702…), for the suites that need the same day twice.
 function seed({ extraLodgings = 3 } = {}) {

@@ -13,7 +13,7 @@ const Database = require('better-sqlite3');
 
 const devisModel = require('../domains/devis/models/devisModel');
 const { buildModel: buildBookingLines } = require('../domains/reservations/models/bookingLinesModel');
-const { isLineOffered } = require('../domains/devis/utils/devisHelpers');
+const { isLineOffered } = require('../domains/pricing/utils/devisHelpers');
 const { __test: { lineAmounts } } = require('../domains/devis/utils/devisPdf');
 
 const DDL = `

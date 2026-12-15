@@ -5,7 +5,7 @@ require('./isolatedDb');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
+require('../../../domains/pricing/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
 require('../../../database');
 require('../settings').termsSettings = () => ({ requireTermsAcceptance: true });
 const termsModel = require('../../../domains/settings/models/termsModel');

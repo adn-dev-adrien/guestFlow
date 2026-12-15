@@ -9,8 +9,8 @@ const assert = require('node:assert/strict');
 const db = require('../database');
 const settlementsModel = require('../domains/payments/models/paymentSettlementsModel');
 const { __test: { monthsOfPayments } } = require('../domains/finance/models/vatRegimeSwitchModel');
-const { getTodayIsoDate } = require('../domains/reservations/utils/reservationHelpers');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { getTodayIsoDate } = require('../domains/pricing/utils/reservationHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const TODAY = getTodayIsoDate();
 const FIRST = addDaysToIsoDate(TODAY, -40);

@@ -12,7 +12,7 @@ const dashboard = require('../domains/finance/models/financeDashboardModel');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const { isAccountantAllowed } = require('../middleware/enforceRoleAccess').__test;
 
 const TODAY = todayIso();

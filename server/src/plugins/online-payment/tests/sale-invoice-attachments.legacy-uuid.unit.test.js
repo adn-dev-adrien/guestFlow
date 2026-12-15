@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, dayAt, build, reset, credit } = require('./reconciliationFixture');
-const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 const { upV6, upV10 } = require('../reconciliation/schema');
 const { QONTO_ACQUIRING_SINCE, setAcquiringSinceForTests } = require('../reconciliation/qontoAcquiring');
 const { createSaleInvoiceAttachments } = require('../reconciliation/saleInvoiceAttachments');

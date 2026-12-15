@@ -38,29 +38,29 @@
  */
 const {
   storedBody, optionRows, composedScope, mergeOrderLines, personsRefusal, remainderByKey, deltaOf,
-} = require('../../reservations/utils/stayOrderLines');
+} = require('./stayOrderLines');
 const { toCents, roundMoneyOrZero } = require('../../../shared/money');
-const { storedStayDiscount } = require('./stayDiscountStored');
+const { storedStayDiscount } = require('../../pricing/utils/stayDiscountStored');
 const { GAP_KINDS, ARRIVAL_COMPLEMENT_LABEL } = require('../../catalogue/utils/complementGapLines');
-const { extraLineKey, numberedLabel, settledByKey, isPricedCustomLine } = require('./pricing/storedLines');
-const { parseNotes } = require('../../reservations/utils/midStayExtras');
+const { extraLineKey, numberedLabel, settledByKey, isPricedCustomLine } = require('../../pricing/utils/pricing/storedLines');
+const { parseNotes } = require('../../pricing/utils/midStayExtras');
 const { syncStay: syncAllocations } = require('../../payments/utils/paymentAllocationsSync');
 const {
   buildSaleDetail, stayOpenCents, departureSection, paidSection, arrivalComplementLines, partsText, PAID_TITLE,
-} = require('../../catalogue/utils/saleDetail');
-const fulfilment = require('./pricing/articleFulfilment');
-const { overpaidBy } = require('./pricing/refunds/basketOutcome');
-const { makeArticle } = require('./pricing/articles');
-const { nextLineId } = require('../../reservations/utils/lineRowTarget');
-const { isArrivalValidated } = require('./pricing/stayClock');
+} = require('./saleDetail');
+const fulfilment = require('../../pricing/utils/pricing/articleFulfilment');
+const { overpaidBy } = require('../../pricing/utils/pricing/refunds/basketOutcome');
+const { makeArticle } = require('../../pricing/utils/pricing/articles');
+const { nextLineId } = require('./lineRowTarget');
+const { isArrivalValidated } = require('../../pricing/utils/pricing/stayClock');
 const { PAID_LINE_REMOVED } = require('../../payments/utils/paidLineJudgment');
 
 const database = () => require('../../../database');
-const reservations = () => require('../../reservations/models/reservationsModel');
-const controller = () => require('../../reservations/controllers/reservationsController');
-const extraSalesModel = () => require('../../catalogue/models/extraSalesModel');
-const stayClock = () => require('../../reservations/models/stayClockModel');
-const events = () => require('../../reservations/ports/eventPublisher');
+const reservations = () => require('../models/reservationsModel');
+const controller = () => require('../controllers/reservationsController');
+const extraSalesModel = () => require('../models/extraSalesModel');
+const stayClock = () => require('../models/stayClockModel');
+const events = () => require('../ports/eventPublisher');
 
 const ROLLBACK = Symbol('extra-sale-rollback');
 const SOURCES = ['fiche', 'shop', 'sas', 'intake', 'devis'];
@@ -158,7 +158,7 @@ function restatedBase(reservationId, source) {
   return dryRunFor(reservationId, { ...stored, restatePricing: true }, source);
 }
 
-const { storedPlanBucketCents } = require('../../payments/utils/installmentPlan');
+const { storedPlanBucketCents } = require('../../pricing/utils/installmentPlan');
 const centsOf = (row, field) => toCents(row && row[field]);
 
 function bucketsDelta(before, after) {
@@ -189,7 +189,7 @@ function withCustomLine(body, line) {
 function unlinkedArticleRefusal(id, lines) {
   const row = database().prepare('SELECT propertyId FROM reservations WHERE id = ?').get(id);
   if (!row) return null;
-  const catalogue = require('../../reservations/ports/catalogueProvider').create(database());
+  const catalogue = require('../ports/catalogueProvider').create(database());
   const options = new Set(catalogue.applicableOptions(row.propertyId).map((option) => Number(option.id)));
   const resources = new Set(catalogue.applicableResources(row.propertyId).map((resource) => Number(resource.id)));
   const missing = lines.find((line) => (line.kind === 'resource' ? !resources.has(line.id) : line.kind !== 'custom' && !options.has(line.id)));
@@ -474,7 +474,7 @@ function settleCard(id, added, {
   return { settledCents: toCents(note.total), overpaidCents: overpaidBy(left, 0) };
 }
 
-const lineFactsOf = (id) => require('../../reservations/ports/stayRepository').create(database()).lineFacts(id);
+const lineFactsOf = (id) => require('../ports/stayRepository').create(database()).lineFacts(id);
 
 // The stored lines a write completed rather than appended: same key, a stored amount that grew → [{ key, label, cents }].
 function grownLines(before, after) {
@@ -522,10 +522,10 @@ function saleDetailOfAt(reservationId, now = new Date()) {
   const db = database();
   const row = reservations().getRow(id);
   if (!row) return null;
-  const { quoteStoredReservation } = require('../../reservations/utils/storedReservationQuote');
+  const { quoteStoredReservation } = require('./storedReservationQuote');
   const quote = quoteStoredReservation(db, row);
   if (!quote || quote.error) return null;
-  const { create } = require('../../reservations/ports/stayRepository');
+  const { create } = require('../ports/stayRepository');
   const facts = create(db).lineFacts(id);
   const clock = stayStarted(id, now);
   const { phase } = clock;
@@ -549,7 +549,7 @@ function saleDetailOfAt(reservationId, now = new Date()) {
       touristTaxCents: toCents(row.touristTaxTotal),
       planCents: storedPlanBucketCents(row),
       arrivalCents: toCents(row.complementAmount),
-      planRestCents: toCents(require('../../payments/utils/installmentPlan').restOfPlan(row, Number(row.complementAmount || 0))),
+      planRestCents: toCents(require('../../pricing/utils/installmentPlan').restOfPlan(row, Number(row.complementAmount || 0))),
       departureCents: toCents(row.endOfStayComplementAmount),
       touristTaxArrivalCents: taxLine ? toCents(taxLine.amount) : 0,
       touristTaxArrivalLabel: taxLine ? taxLine.label : null,
@@ -575,7 +575,7 @@ function saleDetailOfAt(reservationId, now = new Date()) {
 // takes its own line out of the adjustment, so the e-mails and the SAS name it the same way.
 function withInstallmentRest(lines, row, complementEuros) {
   const room = roundMoneyOrZero(complementEuros - lines.reduce((sum, line) => sum + line.amount, 0));
-  const rest = require('../../payments/utils/installmentPlan').restOfPlan(row, room);
+  const rest = require('../../pricing/utils/installmentPlan').restOfPlan(row, room);
   if (!(rest > 0)) return lines;
   // Rule 12 of specs/sas/arrival-complement-gap-lines.md — the tax inside the rest reads « Taxe de séjour ». The sale detail already holds the rest
   // out of the complement's adjustment (loop r4 R4-5): it is listed here, once, after the gap lines and before the unexplained remainder.

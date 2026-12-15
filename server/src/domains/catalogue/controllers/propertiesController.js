@@ -1,11 +1,11 @@
 // Properties controller — thin handlers over propertiesModel.
 
 const model = require('../models/propertiesModel');
-const { deactivateOpenLinksBeforeDelete } = require('../../payments/utils/paymentLinkDeactivation');
+const { deactivateOpenLinksBeforeDelete } = require('../../clients/ports/paymentLinks');
 const { isHistoryMessage } = require('../../clients/utils/deletionGuard');
 const { buildProgressivePreview } = require('../../pricing/utils/pricing');
 const { ADMIN, RECEPTION, userHasRole } = require('../../settings/constants/roles');
-const { isGeneralDepositOff } = require('../../payments/utils/directPaymentPolicy');
+const { isGeneralDepositOff } = require('../../settings/utils/directPaymentPolicy');
 const database = require('../../../database');
 const { toReceptionPropertyList } = require('../../reservations/utils/receptionView');
 const { validatePropertyInput, cleanPropertyText, seasonInputRefusal, progressivePreviewRefusal } = require('../utils/propertyValidation');
@@ -17,7 +17,7 @@ const { quotaRefusal } = require('../../settings/utils/planQuota');
 const propertyArticle = require('../utils/propertyArticle');
 const { strictestMinNights } = require('../../reservations/utils/strictestMinNights');
 const db = require('../../../database');
-const { emitPricingChanged, priceBearingRow, priceBearingChanged } = require('../../pricing/utils/pricingChanged');
+const { emitPricingChanged, priceBearingRow, priceBearingChanged } = require('../utils/pricingChanged');
 const { sendRooted } = require('../../../shared/sendRooted');
 
 // Map a model result ({ data } | { error, status, conflictingRule?, code? }) to an HTTP response.
@@ -169,7 +169,7 @@ async function remove(req, res) {
   const blocker = model.deletionBlocker(req.params.id);
   if (blocker) return res.status(409).json({ error: blocker, code: propertyBlockerCode(blocker) });
   try {
-    await deactivateOpenLinksBeforeDelete(model.rowIdsToDelete(req.params.id), { paymentLinksModel: require('../../payments/models/paymentLinksModel') });
+    await deactivateOpenLinksBeforeDelete(model.rowIdsToDelete(req.params.id));
   } catch (err) {
     return res.status((err && err.httpStatus) || 500).json({ error: (err && err.message) || 'Suppression impossible.', code: (err && err.error) || 'DELETE_FAILED' });
   }

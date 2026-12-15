@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const db = require('../database');
 const financeModel = require('../domains/finance/models/financeModel');
 const settlements = require('../domains/payments/models/paymentSettlementsModel');
-const { comptaCollected, remainingToPay } = require('../domains/reservations/utils/reservationSettlement');
+const { comptaCollected, remainingToPay } = require('../domains/pricing/utils/reservationSettlement');
 
 const { totalSejour } = financeModel.helpers;
 const round2 = (n) => Math.round(n * 100) / 100;

@@ -9,7 +9,7 @@ const f = require('./ledgerFixture');
 const devisModel = require('../domains/devis/models/devisModel');
 const installmentsModel = require('../domains/payments/models/installmentsModel');
 const { confirmDevisPayment, recordPaid, judge } = require('../domains/devis/utils/devisPaymentConfirmation');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const { todayIso } = require('../shared/localDate');
 
 const { db, inDays } = f;

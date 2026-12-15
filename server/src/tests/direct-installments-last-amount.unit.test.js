@@ -5,12 +5,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const plan = require('../domains/payments/utils/installmentPlan');
+const plan = require('../domains/pricing/utils/installmentPlan');
 const { TODAY, createHarness, call } = require('./directInstallmentsFixtures');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { __test: { arrivalComplementDetailFromReservation } } = require('../domains/reservations/models/reservationsModel');
 const { splitComplementByPoste } = require('../domains/reservations/utils/complementAllocation');
-const { stayDueAtArrival, comptaCollected, remainingToPay } = require('../domains/reservations/utils/reservationSettlement');
+const { stayDueAtArrival, comptaCollected, remainingToPay } = require('../domains/pricing/utils/reservationSettlement');
 const financeModel = require('../domains/finance/models/financeModel');
 const { readInstallmentSummary } = require('../domains/payments/utils/installmentSummary');
 
@@ -403,7 +403,7 @@ test('the summary the engine reads: closed when none adjusts, and it survives fu
 const { storedNetTotal } = require('../domains/pricing/utils/quoteHeadline');
 const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
-const { __test: { withInstallmentRest } } = require('../domains/pricing/utils/extraSale');
+const { __test: { withInstallmentRest } } = require('../domains/reservations/utils/extraSale');
 const { recordInstallmentPayment } = require('../domains/payments/utils/installmentPayment');
 const { restampComplementFromEngine } = require('../domains/payments/utils/installmentSync');
 

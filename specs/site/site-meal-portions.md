@@ -134,7 +134,7 @@ named correctly, and pays exactly that count.
 |---|---|---|---|
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Flagged card branch: per-person → `billedUnits = qty`, clamp at `persons × servings` (via `mealPortions`), report `clampedFrom` on the line |
 | `server/src/domains/pricing/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | New labels (rule 6); `toPublicQuote` exposes `optionLimits` (rule 7) |
-| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/mealPortions.js` | C | Pure helpers: `isPerPersonCardOption`, `servingsFor({option, nights, checkInTime, checkOutTime, property})`, `portionCap`, `portionWording(option)` (labels + French refusal/hint strings) |
+| `server/src/domains/reservations/utils/` | `server/src/domains/catalogue/utils/mealPortions.js` | C | Pure helpers: `isPerPersonCardOption`, `servingsFor({option, nights, checkInTime, checkOutTime, property})`, `portionCap`, `portionWording(option)` (labels + French refusal/hint strings) |
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/propertyDefaultOptions.js` | T | Default quantity = persons for a per-person card option on the public flow (rule 5) |
 | `server/src/domains/payments/controllers/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Passes the caps into the projection |
 | `server/src/domains/payments/controllers/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | Refuses over-cap quantities with 422 (rule 3) before persisting |

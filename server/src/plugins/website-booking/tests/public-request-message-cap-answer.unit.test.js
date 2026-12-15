@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
+require('../../../domains/pricing/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
 const db = require('../../../database');
 require('../settings').termsSettings = () => ({ requireTermsAcceptance: false });
 const notificationService = require('../../../domains/emails/utils/notificationService');

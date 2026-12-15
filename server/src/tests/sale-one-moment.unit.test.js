@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const {
   db, stay, row, beer, addDaysToIsoDate,
 } = require('./saleRound1Fixtures');
-const extraSale = require('../domains/pricing/utils/extraSale');
+const extraSale = require('../domains/reservations/utils/extraSale');
 const reservations = require('../domains/reservations/models/reservationsModel');
 const stayClockModel = require('../domains/reservations/models/stayClockModel');
 const { withNow } = require('../shared/localDate');

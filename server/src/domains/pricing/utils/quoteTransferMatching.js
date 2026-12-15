@@ -13,7 +13,7 @@
  * Acompte), and its suffix, if any, agrees. The amount decides, the suffix only confirms (rule 18). Everything else that names a devis is a proposal.
  */
 
-const pricingReads = require('../models/pricingReadsModel');
+const pricingReads = require('../../catalogue/models/pricingReadsModel');
 const { parseReference, devisNumbersIn, KINDS } = require('./transferReference');
 const { referenceNumberOfStay } = require('../../reservations/utils/stayTransferReference');
 const confirmation = require('../../devis/utils/devisPaymentConfirmation');

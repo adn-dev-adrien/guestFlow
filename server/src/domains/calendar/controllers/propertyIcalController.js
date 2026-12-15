@@ -1,8 +1,8 @@
 // Property iCal controller — thin handlers over propertyIcalModel (sources CRUD + sync) and the
 // merged per-property platform list (platformsModel.listForProperty).
 
-const model = require('../../calendar/models/propertyIcalModel');
-const platformsModel = require('../../calendar/models/platformsModel');
+const model = require('../models/propertyIcalModel');
+const platformsModel = require('../models/platformsModel');
 
 function respond(res, result) {
   if (result && result.error) {

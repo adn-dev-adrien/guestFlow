@@ -22,7 +22,7 @@ const { calculateReservationQuote } = require('../domains/pricing/utils/pricing'
 const { compose, shape } = require('../domains/pricing/utils/pricing/compose');
 const pricingInputModel = require('../domains/reservations/models/pricingInputModel');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const START = addDaysToIsoDate(todayIso(), 120);
 const END = addDaysToIsoDate(START, 3);

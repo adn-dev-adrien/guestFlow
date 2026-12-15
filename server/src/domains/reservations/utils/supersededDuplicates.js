@@ -6,7 +6,7 @@
  */
 
 const { todayIso } = require('../../../shared/localDate');
-const { heldStays } = require('./stayHolds');
+const { heldStays } = require('../../catalogue/utils/stayHolds');
 const supersededDuplicatesModel = require('../models/supersededDuplicatesModel');
 const { withdrawSupersededLinks } = require('../../payments/utils/paymentLinkLifecycle');
 

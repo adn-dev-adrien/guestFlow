@@ -24,7 +24,7 @@ const { toCents, roundMoney } = require('../../../shared/money');
 const { extraLineKey } = require('../../pricing/utils/pricing/storedLines');
 const { keyLines } = require('../../pricing/utils/pricing/lineKeys');
 const { VAT_CLASSES } = require('../../pricing/utils/pricing/vat/settingsSchema');
-const { isDepartureChargeRow } = require('../../reservations/utils/departureChargeLines');
+const { isDepartureChargeRow } = require('../utils/departureChargeLines');
 
 const database = () => require('../../../database');
 
@@ -87,7 +87,7 @@ function stampSasLines(reservationId, soldAt, { reopened = false } = {}) {
 // Rule 17 — what a platform intake wrote and left without a moment is declared now: inside the platform price (`platform`) or collected on
 // arrival (`arrival`), from the routing flag the intake set. A sale made later is never a platform line (its moment is the clock's).
 function stampIntakeLines(reservationId, platform, soldAt) {
-  const { saleChannel } = require('../utils/saleChannel');
+  const { saleChannel } = require('../../catalogue/utils/saleChannel');
   if (!saleChannel(platform).platformSale) return;
   const db = database();
   for (const table of ['reservation_options', 'reservation_custom_options', 'reservation_resources']) {
@@ -119,7 +119,7 @@ function keyOfLine(reservationId, kind, lineId) {
 // register's own (`parseNotes`, `nextNoteId`); the engine reads it net (rules 21, 31) and the allocations follow it (rule 74).
 function writeCardNote(reservationId, { items }) {
   const db = database();
-  const { parseNotes, nextNoteId, buildMidStayLine } = require('../../reservations/utils/midStayExtras');
+  const { parseNotes, nextNoteId, buildMidStayLine } = require('../../pricing/utils/midStayExtras');
   const row = db.prepare('SELECT midStaySettledNotes FROM reservations WHERE id = ?').get(Number(reservationId));
   const lines = items.map((item) => {
     const { source, ...line } = buildMidStayLine({ label: item.label, unitPrice: item.amount, amount: item.amount, key: item.key });
@@ -128,7 +128,7 @@ function writeCardNote(reservationId, { items }) {
   const notes = parseNotes(row && row.midStaySettledNotes);
   // `beforeArrival` (pricing-components rule 102): the arrival baseline laid once the stay starts keeps netting this money out of the arrival complement.
   const note = {
-    id: nextNoteId(notes), paidDate: require('../../../shared/localDate').localIsoDate(require('../../reservations/models/stayClockModel').gestureNow()), paidCash: 0, total: roundMoney(lines.reduce((sum, line) => sum + Number(line.amount || 0), 0)), lines, beforeArrival: true,
+    id: nextNoteId(notes), paidDate: require('../../../shared/localDate').localIsoDate(require('./stayClockModel').gestureNow()), paidCash: 0, total: roundMoney(lines.reduce((sum, line) => sum + Number(line.amount || 0), 0)), lines, beforeArrival: true,
   };
   db.prepare("UPDATE reservations SET midStaySettledNotes = ?, updatedAt = datetime('now') WHERE id = ?").run(JSON.stringify([...notes, note]), Number(reservationId));
   return note;
@@ -141,7 +141,7 @@ function findLine(reservationId, ref) {
   const row = db.prepare(KINDS[match[1]].label).get(Number(reservationId), Number(match[2]));
   // Rule 90.2: a departure charge is the departure SAS's, never a line a request moves, offers or removes.
   if (!row || isDepartureChargeRow(row)) return null;
-  const { create } = require('../../reservations/ports/stayRepository');
+  const { create } = require('../ports/stayRepository');
   const key = match[1] === 'custom' ? extraLineKey({ isCustom: true, description: row.description }) : storedLineKey(db, KINDS[match[1]].table, Number(reservationId), Number(match[2]));
   const fact = create(db).lineFacts(reservationId)[key] || {};
   return {
@@ -177,7 +177,7 @@ function momentRefusal(reservationId, line, to, moments) {
 function moveLine(reservationId, line, to, { started = true } = {}) {
   if ((line.collectAt || null) === to) return null;
   const db = database();
-  const reservations = require('../../reservations/models/reservationsModel');
+  const reservations = require('./reservationsModel');
   // Rule 95 — only a started stay carries a baseline: before the arrival the line's routing (`inComplement`) is the whole move.
   if (started) {
     const baseline = JSON.parse(reservations.peekArrivalExtrasBaseline(Number(reservationId)) || '{}');
@@ -202,7 +202,7 @@ function moveLine(reservationId, line, to, { started = true } = {}) {
 
 function lowerLine(reservationId, line, wants) {
   const db = database();
-  const { storedBody } = require('../../reservations/utils/stayOrderLines');
+  const { storedBody } = require('../utils/stayOrderLines');
   const body = storedBody(reservationId);
   if (!body) return { error: { status: 404, body: { error: 'Réservation introuvable', code: 'RESERVATION_NOT_FOUND' } } };
   let text = '';

@@ -6,7 +6,7 @@ test.mock.timers.enable({ apis: ['Date'], now: new Date('2026-06-15T12:00:00') }
 
 // specs/planning/mobile-dashboard-exercise-cash.md rule 14 — the dated expected payments of a stay.
 const { expectedPayments } = require('../domains/payments/utils/expectedPayments');
-const { remainingToPay } = require('../domains/reservations/utils/reservationSettlement');
+const { remainingToPay } = require('../domains/pricing/utils/reservationSettlement');
 
 const TODAY = '2026-06-15';
 const stay = (over = {}) => ({

@@ -7,7 +7,7 @@
 
 const { todayIso: localTodayIso, stayHasEnded } = require('../../../shared/localDate');
 const { cautionDefaultOf } = require('../utils/stayComposers');
-const { heldStays } = require('../utils/stayHolds');
+const { heldStays } = require('../../catalogue/utils/stayHolds');
 const { buildHistoryRows } = require('../utils/reservationAudit');
 const { computePaymentStatus } = require('../../payments/utils/paymentStatus');
 const { notDepartureCharge } = require('../utils/departureChargeLines');

@@ -13,7 +13,7 @@ const dropOffControllerFactory = require('../dropOffController');
 const extraTripsControllerFactory = require('../extraTripsController');
 const { fakeScheduleModel } = require('./laundry-schedule-fixtures');
 const { horizonStart, horizonEnd, PAST_HORIZON_MESSAGE, HORIZON_MESSAGE } = require('../../../shared/stayDates');
-const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 
 const DDL = `
   CREATE TABLE IF NOT EXISTS laundry_extra_trips (

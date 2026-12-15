@@ -8,7 +8,7 @@
  * the avoir of a legacy acompte lands on the sub-accounts the acompte was credited on.
  */
 
-const { resolveMidStaySplit, storedMidStayLines, extraLineKey } = require('./midStayExtras');
+const { resolveMidStaySplit, storedMidStayLines, extraLineKey } = require('../../pricing/utils/midStayExtras');
 const { parseRemovedLineContribs } = require('./removedLineContribs');
 const { splitTtc } = require('../../pricing/utils/pricing/vat');
 const { storedStayDiscount, netStayDiscountLines } = require('../../pricing/utils/stayDiscountStored');

@@ -11,7 +11,7 @@ const {
   db, createStay: createAt, rowOf, getFiche, save, seed, inDays,
 } = require('./reservationSaveFixture');
 const model = require('../domains/reservations/models/reservationsModel');
-const extraSales = require('../domains/catalogue/models/extraSalesModel');
+const extraSales = require('../domains/reservations/models/extraSalesModel');
 const { departureChargeRows, syncDepartureChargeLines } = require('../domains/reservations/utils/departureChargeLines');
 const { endOfStayChargesOf, sasDetailAmountAuto } = require('../domains/pricing/utils/pricing/settlement');
 const { midStayQuoteInputs } = require('../domains/reservations/utils/reservationQuoteContext');

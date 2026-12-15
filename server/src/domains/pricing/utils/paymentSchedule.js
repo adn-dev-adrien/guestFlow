@@ -17,7 +17,7 @@
  * pricing engine keeps its "no clock" property — callers pass the booking date they already hold.
  */
 
-const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('./devisHelpers');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { DEFAULT_PAYOUT_DUE_DAYS, normalizePayoutDueDays } = require('../../../shared/platformPayout');
 const { bookingDayOf } = require('../../settings/utils/vatRegime');

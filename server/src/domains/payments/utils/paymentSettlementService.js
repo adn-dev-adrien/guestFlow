@@ -17,8 +17,8 @@ const {
   validateSettlement, targetFigures, currentCentsOf, settlementText, frDate, euros, METHODS, toCents,
 } = require('./paymentTenders');
 const { parseGroup, serialiseGroup } = require('../../pricing/utils/arrivalPaymentGroup');
-const { parseNotes } = require('../../reservations/utils/midStayExtras');
-const { comptaCollected } = require('../../reservations/utils/reservationSettlement');
+const { parseNotes } = require('../../pricing/utils/midStayExtras');
+const { comptaCollected } = require('../../pricing/utils/reservationSettlement');
 const { takeBackRefusal } = require('../../pricing/utils/pricing/refunds/judge');
 const { validateCollectionDate } = require('../../reservations/utils/arrivalPaymentDate');
 const { syncStay: syncAllocations } = require('./paymentAllocationsSync');
@@ -216,7 +216,7 @@ function record({ reservationId, targetKind, targetKey, paidDate, prepared, part
   return { ok: true, settlementId };
 }
 
-const todayIso = () => require('../../reservations/utils/reservationHelpers').getTodayIsoDate();
+const todayIso = () => require('../../pricing/utils/reservationHelpers').getTodayIsoDate();
 
 // The same day every payment mark accepts: a real calendar day, not in the future, not before today − 5 years.
 function checkedDate(date) {

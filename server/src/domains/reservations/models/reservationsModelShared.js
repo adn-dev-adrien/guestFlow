@@ -6,7 +6,7 @@
 const { formatPlatformName } = require('../../catalogue/utils/platformNameFormat');
 const { platformDisplayName } = require('../../../shared/attributionChannel');
 const { formatDateNumeric } = require('../../../shared/dateFr');
-const { extraLineKey, storedMidStayLines, resolveMidStaySplit } = require('../utils/midStayExtras');
+const { extraLineKey, storedMidStayLines, resolveMidStaySplit } = require('../../pricing/utils/midStayExtras');
 const { INSTALLMENT_REST_LABEL } = require('../../pricing/utils/pricing/settlement');
 const { ADDED_GUESTS_TAX_LABEL } = require('../../../shared/platformPaidGuests');
 const { keyLines } = require('../../pricing/utils/pricing/lineKeys');
@@ -220,7 +220,7 @@ function installmentRestLines(r, rest, taxEuros) {
   }
   return lines;
 }
-const installmentRestOf = (r, room) => require('../../payments/utils/installmentPlan').restOfPlan(r, room);
+const installmentRestOf = (r, room) => require('../../pricing/utils/installmentPlan').restOfPlan(r, room);
 // `against` — the amount the lines must sum to, when it is not the stored complement: the poste split of an ADJUSTED complement
 // reads the auto amount (specs/sas/arrival-complement-gap-lines.md rule 7), so its gap is still itemised.
 function arrivalComplementDetailFromReservation(r, { includeOffered = false, withLineIds = false, against = null } = {}) {

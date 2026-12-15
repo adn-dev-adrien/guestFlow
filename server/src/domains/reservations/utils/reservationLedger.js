@@ -13,7 +13,7 @@
  * arithmetic of its own.
  */
 
-const { remainingToPay, platformPenalty, round2 } = require('./reservationSettlement');
+const { remainingToPay, platformPenalty, round2 } = require('../../pricing/utils/reservationSettlement');
 const { isRetainedDeposit, isIndemnityLine, refundDeletionRefusal, COMMISSION_KEY } = require('../../finance/utils/refunds');
 const { parseGroup } = require('../../pricing/utils/arrivalPaymentGroup');
 const { isComplementDeferred, endOfStaySettledApart } = require('./checkoutComplement');

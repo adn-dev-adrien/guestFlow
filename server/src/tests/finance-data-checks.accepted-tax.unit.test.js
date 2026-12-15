@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const { db, inDays, seed, createStay, mark, rowOf } = require('./ledgerFixture');
 const dataChecks = require('../domains/finance/models/financeDataChecksModel');
 const controller = require('../domains/finance/controllers/financeDataChecksController');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 seed();
 const lastNight = (id) => addDaysToIsoDate(rowOf(id).endDate, -1);

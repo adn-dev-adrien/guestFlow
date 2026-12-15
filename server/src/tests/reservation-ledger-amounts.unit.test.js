@@ -12,7 +12,7 @@ const { db, createStay, rowOf, liveQuote, save, mark } = require('./ledgerFixtur
 const { formatEuros: eur } = require('../domains/reservations/utils/reservationLedger');
 const { parseAmount } = require('../domains/finance/utils/ledgerAmountEdit');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 /** `YYYY-MM-DD`, `days` after today: the dates of this suite hang on it (specs/tech/server-test-isolation.md rule 6). */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);

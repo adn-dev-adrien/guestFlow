@@ -11,7 +11,7 @@ if (!requirePlugins(['hourly-resources'])) return;
 const schedulingModel = require('../plugins/hourly-resources/schedulingModel');
 const { db, seed, stay, row } = require('./guestArrivalTimeFixture');
 const atc = require('../domains/reservations/utils/arrivalTimeChange');
-const extraSale = require('../domains/pricing/utils/extraSale');
+const extraSale = require('../domains/reservations/utils/extraSale');
 const { toCents } = require('../shared/money');
 const { liveHourlyResources } = require('./hourlyResourcesFixture');
 

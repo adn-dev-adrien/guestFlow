@@ -6,7 +6,7 @@
  */
 
 const pricingReads = require('../models/pricingReadsModel');
-const eventBus = require('../../../plugins/sdk/eventBus');
+const { emit } = require('../../settings/ports/pluginHost');
 const database = require('../../../database');
 
 // The property columns the quote engine prices with: a property update that leaves them alone moves
@@ -20,7 +20,7 @@ const PRICE_BEARING_COLUMNS = Object.freeze([
 
 function emitPricingChanged(propertyId, source) {
   const id = propertyId == null || propertyId === '' ? null : Number(propertyId);
-  eventBus.emit('pricing.changed', { propertyId: Number.isInteger(id) && id > 0 ? id : null, source: String(source || '') });
+  emit('pricing.changed', { propertyId: Number.isInteger(id) && id > 0 ? id : null, source: String(source || '') });
 }
 
 /** The price-bearing columns of a property as stored now, or null when it does not exist. */

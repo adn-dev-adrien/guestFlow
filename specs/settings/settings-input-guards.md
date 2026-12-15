@@ -45,14 +45,14 @@ What the code does today (`origin/inte/plugins` 714ed5e4):
   or non-numeric value into the policy default (7 / 30 / 7). So `-3` is *saved as 7* with a success
   toast: the operator believes he stored something he did not. There is no upper bound at all — `400`
   days is stored as is.
-- [paymentSchedule.js:34-38](../../server/src/domains/payments/utils/paymentSchedule.js#L34) `positiveDays()` repeats the
+- [paymentSchedule.js:34-38](../../server/src/domains/pricing/utils/paymentSchedule.js#L34) `positiveDays()` repeats the
   same silent fallback when the schedule is derived.
 - Shadow data (2026-10-22): both properties hold `depositDueDays 7`, `balanceDaysBefore 30`,
   `cancelAfterBalanceDueDays 7` — inside the new bounds.
 
 ### 1.2 `depositDueDays = 0` — what it means today
 
-`resolveDepositDueDate` ([paymentSchedule.js:58-80](../../server/src/domains/payments/utils/paymentSchedule.js#L58)) gives
+`resolveDepositDueDate` ([paymentSchedule.js:58-80](../../server/src/domains/pricing/utils/paymentSchedule.js#L58)) gives
 `bookingDate + 0` = **the booking day**. Everything downstream already copes:
 
 | Path | Effect of 0 today |
@@ -383,7 +383,7 @@ were written then withdrawn the same day; their numbers stay reserved._
 |---|---|---|---|
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/inputLimits.js` | C | The limits descriptors (`PROPERTY_LIMITS`, `PLATFORM_LIMITS`), `parseBoundedNumber(value, limits)` → `{ value }` or `{ error }`, and `limitMessage(limits)` (rules 1, 5, 6, 8). Pure. |
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/propertyValidation.js` | T | Rules 9–11 (day counts, changed-only), 24–26 (pool mode, order, missing bound), 45–47 (stored value completes a lone bound; the pair is judged on change). |
-| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/poolSeason.js` | C | `resolvePoolSeason(body)` → stored bounds; `poolSeasonModeOf(start, end)` (rules 23–24). Pure. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/catalogue/utils/poolSeason.js` | C | `resolvePoolSeason(body)` → stored bounds; `poolSeasonModeOf(start, end)` (rules 23–24). Pure. |
 | `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | T | Writes the bounds from `resolvePoolSeason`; `delayOf` writes the validated value within the same bounds and falls back to the stored one only for an absent or refused field (rules 12, 45, 48); exposes `poolSeasonMode` + `limits` on read. |
 | `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/propertiesController.js` | T | New `limits` handler behind `GET /properties/limits` (rule 8). |
 | `server/src/domains/catalogue/routes/` | `server/src/domains/catalogue/routes/properties.js` | T | One line: `GET /limits`. |

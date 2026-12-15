@@ -7,9 +7,9 @@ const { roundMoney: round2, toCentsStrict } = require('../../../shared/money');
 const { netOfCommission } = require('../../pricing/utils/pricing/platformPayment');
 const { buildIncoming } = require('../utils/incomingPayments');
 const pluginIncoming = require('../utils/pluginIncomingPayments');
-const { platformPenalty } = require('../../reservations/utils/reservationSettlement');
+const { platformPenalty } = require('../../pricing/utils/reservationSettlement');
 const { normalizePayoutDueDays, DEFAULT_PAYOUT_DUE_DAYS } = require('../../../shared/platformPayout');
-const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../pricing/utils/devisHelpers');
 const { platformDisplayName } = require('../../../shared/attributionChannel');
 
 const RECENT_DAYS = 30;

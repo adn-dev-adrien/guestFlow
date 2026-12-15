@@ -25,7 +25,7 @@ function computePaymentStatus(reservation = {}, today = localTodayIso()) {
   // (`remainingToPay`). It used to be `finalPrice − paid buckets`: the tourist tax (outside finalPrice,
   // inside the solde) made a fully paid stay read « −6 € », and a line routed to the arrival complement
   // read the wrong « reste » once the solde was paid (audit 2026-10-27).
-  const remainingDue = require('../../reservations/utils/reservationSettlement').remainingToPay(reservation);
+  const remainingDue = require('../../pricing/utils/reservationSettlement').remainingToPay(reservation);
 
   const depositOverdue = !depositPaid && !!reservation.depositDueDate && reservation.depositDueDate < today;
   const balanceOverdue = !balancePaid && !!reservation.balanceDueDate && reservation.balanceDueDate < today;

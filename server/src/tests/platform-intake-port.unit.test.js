@@ -94,7 +94,7 @@ test('rule 71: through the SDK an unknown stay is 404 and a started stay is 409 
 
 // ── rule 71, PR B: `reservations.fromPlatform`, and rule 17: the moment of each line is declared ───────────────────────────────────
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 function platformStay(platform, id) {
   const db = require('../database');

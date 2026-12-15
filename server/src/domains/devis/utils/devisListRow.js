@@ -12,7 +12,7 @@
  *
  * Pure.
  */
-const { roundMoney } = require('./devisHelpers');
+const { roundMoney } = require('../../pricing/utils/devisHelpers');
 const { originDisplay } = require('../../../shared/attributionChannel');
 const { isDevisExpired, isDevisExtendable } = require('./devisValidity');
 

@@ -10,8 +10,8 @@ const devisModel = require('../domains/devis/models/devisModel');
 const installmentsModel = require('../domains/payments/models/installmentsModel');
 const { confirmDevisPayment } = require('../domains/devis/utils/devisPaymentConfirmation');
 const { datesAtConversion } = require('../domains/pricing/utils/quoteInstallmentOffer');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
-const { daysBetween } = require('../domains/payments/utils/paymentSchedule');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
+const { daysBetween } = require('../domains/pricing/utils/paymentSchedule');
 const { todayIso } = require('../shared/localDate');
 
 const { db, inDays } = f;

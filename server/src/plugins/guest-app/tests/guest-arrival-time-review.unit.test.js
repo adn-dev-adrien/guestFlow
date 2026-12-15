@@ -15,7 +15,7 @@ const paymentLinksModel = require('../../../domains/payments/models/paymentLinks
 const createOrdersModel = require('../models/ordersModel');
 const labels = require('../orderLabels');
 const { defaultModules } = require('../modules');
-const extraSale = require('../../../domains/pricing/utils/extraSale');
+const extraSale = require('../../../domains/reservations/utils/extraSale');
 
 const URL = '/public/v1/guest';
 const linkOf = (order) => db.prepare('SELECT * FROM payment_links WHERE id = ?').get(order.paymentLinkId);

@@ -13,7 +13,7 @@
 const financeReadsModel = require('../models/financeReadsModel');
 const { toCents } = require('../../../shared/money');
 const { settledByKey, extraLineKey } = require('../../pricing/utils/pricing/storedLines');
-const { parseNotes } = require('../../reservations/utils/midStayExtras');
+const { parseNotes } = require('../../pricing/utils/midStayExtras');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { noteExcessCents, platformComplementClaims } = require('../../payments/utils/paidLineJudgment');
 

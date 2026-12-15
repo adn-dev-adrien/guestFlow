@@ -7,7 +7,7 @@ const laundryManualAdditionsModel = require('../manualAdditionsModel');
 const laundryExtraTripsController = require('../extraTripsController');
 const { fakeScheduleModel } = require('./laundry-schedule-fixtures');
 const { todayIso } = require('../../../shared/localDate');
-const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 
 // The dates of this suite hang on today (specs/tech/server-test-isolation.md rule 6), on fixed weekdays: a
 // Thursday free of laundry, the Tuesday before it (laundry weekday 2), and the Tuesday after.

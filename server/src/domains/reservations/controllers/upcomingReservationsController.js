@@ -10,7 +10,7 @@
 
 const upcomingModel = require('../models/upcomingReservationsModel');
 const reservationsModel = require('../models/reservationsModel');
-const { getTodayIsoDate } = require('../utils/reservationHelpers');
+const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
 const { groupArrivalsByDay, toArrivalCard } = require('../utils/upcomingArrivals');
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;

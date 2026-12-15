@@ -5,7 +5,7 @@
  */
 
 const { splitTtc, netFirst } = require('../../../pricing/utils/pricing/vat');
-const { extraLineKey } = require('../../../reservations/utils/midStayExtras');
+const { extraLineKey } = require('../../../pricing/utils/midStayExtras');
 const { taxFallOf, riseNetOfSettled } = require('./taxFall');
 
 // specs/accounting/accountant-accounting-export.md rules 33 and 35 — the first payment day the rule 32 split applies to when the

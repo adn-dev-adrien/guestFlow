@@ -11,7 +11,7 @@ const {
   controller, respond, ADMIN, TODAY, rowOf, mark, NO_ACOMPTE, forced, fiche,
 } = require('./moneyLedgerFixture');
 const settlementsModel = require('../domains/payments/models/paymentSettlementsModel');
-const { comptaCollected, cashCollected, remainingToPay } = require('../domains/reservations/utils/reservationSettlement');
+const { comptaCollected, cashCollected, remainingToPay } = require('../domains/pricing/utils/reservationSettlement');
 const { takeBackRefusal } = require('../domains/reservations/utils/reservationPaymentMark');
 
 const MESSAGE = 'Paiement en plusieurs moyens : annulez le paiement unique en entier.';

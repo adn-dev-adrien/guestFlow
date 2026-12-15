@@ -8,7 +8,7 @@ const path = require('node:path');
 const { buildController } = require('../domains/settings/controllers/usersController');
 const { checkPlanningRange, MAX_PLANNING_RANGE_DAYS } = require('../domains/calendar/utils/planningDateRange');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const SRC = path.join(__dirname, '..');
 const CODES = ['SMTP_NOT_CONFIGURED', 'PUBLIC_URL_NOT_CONFIGURED', 'LAST_ADMIN', 'SELF_ACTION_FORBIDDEN', 'RESERVATION_NOT_FOUND', 'INVALID_DATE_RANGE', 'INVALID_PAYLOAD'];

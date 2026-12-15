@@ -6,7 +6,7 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { stay, row, addDaysToIsoDate } = require('./saleRound1Fixtures');
-const extraSale = require('../domains/pricing/utils/extraSale');
+const extraSale = require('../domains/reservations/utils/extraSale');
 const reservations = require('../domains/reservations/models/reservationsModel');
 const { withNow } = require('../shared/localDate');
 

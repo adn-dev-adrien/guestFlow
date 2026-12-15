@@ -5,7 +5,7 @@ const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { stayDueAtArrival } = require('../domains/reservations/utils/reservationSettlement');
+const { stayDueAtArrival } = require('../domains/pricing/utils/reservationSettlement');
 const { buildPaymentDeadlineRows } = require('../domains/payments/utils/paymentDeadlines');
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 const { buildLedger } = require('../domains/reservations/utils/reservationLedger');

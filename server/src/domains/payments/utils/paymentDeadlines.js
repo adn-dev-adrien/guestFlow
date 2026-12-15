@@ -33,10 +33,10 @@
  * the amounts, how many days late, whether cancelling is offered — is decided here.
  */
 
-const { resolveCancelOn, daysBetween, toIsoDay } = require('./paymentSchedule');
+const { resolveCancelOn, daysBetween, toIsoDay } = require('../../pricing/utils/paymentSchedule');
 const { isDirectChannel, formatPlatformName } = require('../../catalogue/utils/platformNameFormat');
 const { normalizePayoutDueDays } = require('../../../shared/platformPayout');
-const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../pricing/utils/devisHelpers');
 const { dayReached } = require('../../pricing/utils/pricing/stayClock');
 
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');

@@ -167,7 +167,7 @@ The operator can declare their **accounting closing month** once in the settings
 | `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | Attribution-date SQL + JS, fiscal windows, per-property nights, exercise list in the payload |
 | `server/src/domains/settings/models/` | `server/src/domains/settings/models/settingsModel.js` | T | `fiscalYearEndMonth` added to `COLUMNS` (plain integer, not encrypted) |
 | `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/fiscalYear.js` | **C** | Pure fiscal-year arithmetic: bounds, key, label, « which exercise contains this date », option list |
-| `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationSettlement.js` | T | New pure `attributionDate(r)` — the shared authority for rule 6 (JS side) |
+| `server/src/domains/reservations/utils/` | `server/src/domains/pricing/utils/reservationSettlement.js` | T | New pure `attributionDate(r)` — the shared authority for rule 6 (JS side) |
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/settingsValidation.js` | T | `validateFiscalYearEndMonth` (integer 1–12) |
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/settingsResponse.js` | T | New `accounting: { fiscalYearEndMonth }` block in the GET payload |
 | `server/src/middleware/` | — | — | (none) |
@@ -179,7 +179,7 @@ The operator can declare their **accounting closing month** once in the settings
   is always a parameter) so it is fully unit-testable.
 - The attribution rule exists twice, on purpose and side by side: a `ATTRIBUTION_DATE_SQL` constant in
   `financeModel` (so the windows stay a SQL `WHERE`, no full-table scan in JS) and
-  `attributionDate(r)` in `server/src/domains/reservations/utils/reservationSettlement.js` for the row-level code. Same pattern as the
+  `attributionDate(r)` in `server/src/domains/pricing/utils/reservationSettlement.js` for the row-level code. Same pattern as the
   existing `TAX_ON_ARRIVAL_SQL`. A unit test pins that both agree on the same fixture rows.
 - No new dependency.
 

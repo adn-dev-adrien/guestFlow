@@ -8,8 +8,8 @@
  */
 
 const { buildModel } = require('../models/installmentsModel');
-const { rebalance } = require('./installmentPlan');
-const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
+const { rebalance } = require('../../pricing/utils/installmentPlan');
+const { addDaysToIsoDate } = require('../../pricing/utils/devisHelpers');
 const installmentSyncModel = require('../models/installmentSyncModel');
 const stayInstallmentWritesModel = require('../../reservations/models/stayInstallmentWritesModel');
 

@@ -27,7 +27,7 @@ const vatRegimeModel = require('../../finance/models/vatRegimeModel');
 const { storedLinkComponents, saleLineComponents } = require('../../reservations/utils/storedLinkComponents');
 const { readsSaleLines } = require('../../catalogue/utils/saleLinesReaders');
 const installmentsModel = require('../models/installmentsModel');
-const { requestContext } = require('../utils/installmentPlan');
+const { requestContext } = require('../../pricing/utils/installmentPlan');
 const { linkAmountCents } = require('../../finance/utils/ledgerLinks');
 
 // ----- Payment links on a reservation/devis (specs/payments/online-payments-qonto.md §3.2 / §3.4) -----
@@ -151,7 +151,7 @@ function storedReservationComponents(id, type, db = database) {
 // pricing-components rule 91 (owner 2026-11-15) — a stay booked once 4.2.0 is installed names, in a new link, the lines its
 // sale detail collects in the acompte and the solde; a stay booked before keeps its basket. A link already minted is a stored
 // record: nothing here touches it.
-function onSaleLines(row, basket, detailOf = (id) => require('../../pricing/utils/extraSale').saleDetailOf(id)) {
+function onSaleLines(row, basket, detailOf = (id) => require('../../reservations/utils/extraSale').saleDetailOf(id)) {
   if (!basket || !readsSaleLines(row)) return basket;
   let detail = null;
   try { detail = detailOf(row.id); } catch { detail = null; }
@@ -168,7 +168,7 @@ function resolveInstallmentComponents(id, installment, plan, db = database) {
   if (!row) return null;
   // specs/tourist-tax/platform-added-guests-tourist-tax.md rule 27 — the plan holds the tax without the added guests' share.
   const taxCents = row.taxOnArrival ? 0 : Math.round((Number(row.touristTaxTotal || 0) - Number(row.touristTaxAddedGuestsAmount || 0)) * 100);
-  const { taxShares, frozenTaxOf, planStayCents } = require('../utils/installmentPlan');
+  const { taxShares, frozenTaxOf, planStayCents } = require('../../pricing/utils/installmentPlan');
   const shares = taxShares(taxCents, plan.map((p) => p.amountCents), {
     stayCents: planStayCents(row, taxCents),
     frozen: frozenTaxOf(paymentsControllerModel.listInstallmentSplitsByReservationId(db, id)),

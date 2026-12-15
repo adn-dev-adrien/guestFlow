@@ -8,7 +8,7 @@
  * Keeps its own `round2`.
  */
 
-const { comptaCollected } = require('../../../../reservations/utils/reservationSettlement');
+const { comptaCollected } = require('../../reservationSettlement');
 const { cashDepositKeptOf } = require('./cancellation');
 const { parseNotes } = require('../storedLines');
 const { frenchEuros: euros } = require('../../../../../shared/money');

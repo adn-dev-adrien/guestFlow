@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const {
   controller, respond, ADMIN, TODAY, rowOf, NO_ACOMPTE, forced, fiche, ficheView,
 } = require('./moneyLedgerFixture');
-const { remainingToPay, comptaCollected } = require('../domains/reservations/utils/reservationSettlement');
+const { remainingToPay, comptaCollected } = require('../domains/pricing/utils/reservationSettlement');
 const { readSplitReceived } = require('../domains/pricing/utils/splitReceived');
 const db = require('../database');
 

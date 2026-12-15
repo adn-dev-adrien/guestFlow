@@ -10,9 +10,9 @@
  *
  * The models are the application's own, required on first use so that loading this module opens nothing.
  */
-const { sasDetailAmount, sasDetailAmountAuto, storedMidStayLines } = require('./midStayExtras');
-const { arrivalPaymentAdjustment } = require('./reservationSettlement');
-const { getTodayIsoDate } = require('./reservationHelpers');
+const { sasDetailAmount, sasDetailAmountAuto, storedMidStayLines } = require('../../pricing/utils/midStayExtras');
+const { arrivalPaymentAdjustment } = require('../../pricing/utils/reservationSettlement');
+const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
 const { isTouristTaxFrozenInQuote } = require('../../pricing/utils/touristTaxFreeze');
 const { DEFAULT_PAYOUT_DUE_DAYS } = require('../../../shared/platformPayout');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');

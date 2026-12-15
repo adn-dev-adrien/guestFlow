@@ -16,12 +16,12 @@
  *   retireChangedLinks(reservationId)     rule 17 — links that bill an old amount are retired and deactivated
  */
 
-const plan = require('../utils/installmentPlan');
+const plan = require('../../pricing/utils/installmentPlan');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { syncAfterTotalChange } = require('../utils/installmentSync');
 const { recordInstallmentPayment } = require('../utils/installmentPayment');
 const { validateCollectionDate } = require('../../reservations/utils/arrivalPaymentDate');
-const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../pricing/utils/devisHelpers');
 const { unsettledWithdrawnRefusal } = require('../utils/withdrawnPayments');
 const overrideGuard = require('../utils/installmentOverrideGuard');
 const staySeams = require('../../reservations/utils/staySeams');

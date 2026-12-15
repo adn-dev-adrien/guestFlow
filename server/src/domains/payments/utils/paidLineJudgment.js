@@ -36,7 +36,7 @@
  */
 const { toCents } = require('../../../shared/money');
 const { settledByKey, extraLineKey } = require('../../pricing/utils/pricing/storedLines');
-const { parseNotes } = require('../../reservations/utils/midStayExtras');
+const { parseNotes } = require('../../pricing/utils/midStayExtras');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { readComplementPaidSplit } = require('../../reservations/utils/complementPaidSplit');
 const paidLineJudgmentModel = require('../models/paidLineJudgmentModel');

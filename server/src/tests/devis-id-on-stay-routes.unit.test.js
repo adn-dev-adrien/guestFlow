@@ -8,7 +8,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate: addDaysIso } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate: addDaysIso } = require('../domains/pricing/utils/devisHelpers');
 
 const db = require('../database');
 

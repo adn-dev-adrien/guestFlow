@@ -18,7 +18,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const devisModel = require('../domains/devis/models/devisModel');
-const { toIsoDay, isLastMinuteStay, resolveDepositDueDate } = require('../domains/payments/utils/paymentSchedule');
+const { toIsoDay, isLastMinuteStay, resolveDepositDueDate } = require('../domains/pricing/utils/paymentSchedule');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 

@@ -12,7 +12,7 @@
  *   unavailable(lang) / projectionOf(answer) / refusalOf(answer)    the words a seller answers its page with
  */
 
-const registry = require('../../../plugins/sdk/registry');
+const { registry } = require('../../settings/ports/pluginHost');
 
 const live = () => registry.all().filter((r) => registry.isLive(r.id));
 const providerOf = () => (live().find((r) => r.promoCodes) || {}).promoCodes || null;

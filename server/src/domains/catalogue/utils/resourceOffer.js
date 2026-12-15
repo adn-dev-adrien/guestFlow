@@ -9,7 +9,7 @@
  */
 
 const resourceOfferModel = require('../models/resourceOfferModel');
-const { offered } = require('../../pricing/utils/priceLineContributors');
+const { offered } = require('./priceLineContributors');
 const bookingLinesModel = require('../../reservations/models/bookingLinesModel');
 
 const NOT_OFFERED = Object.freeze({

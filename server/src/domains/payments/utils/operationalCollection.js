@@ -18,7 +18,7 @@
  * decides nothing. Pure — unit-tested in tests/operational-collection.unit.test.js.
  */
 
-const { bucketStates, isSettled, round2 } = require('../../reservations/utils/reservationSettlement');
+const { bucketStates, isSettled, round2 } = require('../../pricing/utils/reservationSettlement');
 
 const bucketState = (b) => (b.settled ? 'ok' : 'pending');
 

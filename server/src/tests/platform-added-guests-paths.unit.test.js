@@ -13,7 +13,7 @@ const reservationsModel = require('../domains/reservations/models/reservationsMo
 const financeModel = require('../domains/finance/models/financeModel');
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const LABEL = 'Complément de taxe de séjour';
 const TODAY = todayIso();

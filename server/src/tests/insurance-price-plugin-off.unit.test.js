@@ -127,7 +127,7 @@ test('rule 5 — with Neat active the gate steps aside: the line follows the pay
 test('rule 2 — a property that does not sell the insurance is never priced by the partner', () => {
   const { db } = seed();
   db.prepare("INSERT INTO properties (id, name) VALUES (2, 'Studio')").run();
-  const quotePostProcessors = require('../domains/pricing/utils/quotePostProcessors');
+  const quotePostProcessors = require('../domains/catalogue/utils/quotePostProcessors');
   const stay = (propertyId) => ({ engineInput: { db, ...STAY, propertyId }, quote: calculateReservationQuote({ ...STAY, db, propertyId, selectedOptions: [] }) });
   assert.equal(quotePostProcessors.snapshotFor(stay(2)), null, 'no snapshot, so no call');
   assert.notEqual(quotePostProcessors.snapshotFor(stay(1)), null);

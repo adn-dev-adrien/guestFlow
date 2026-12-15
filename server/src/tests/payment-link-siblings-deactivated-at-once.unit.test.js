@@ -10,7 +10,7 @@ const Database = require('better-sqlite3');
 
 const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 const devisModel = require('../domains/devis/models/devisModel');
