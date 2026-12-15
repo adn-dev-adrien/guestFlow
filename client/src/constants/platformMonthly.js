@@ -1,10 +1,10 @@
-// « Plateformes par mois » (specs/accounting/platform-monthly-nights-and-revenue.md §6) — the page's French strings (its
+// « Canaux et séjours » (specs/accounting/finance-channels-and-stays.md §6, from specs/accounting/platform-monthly-nights-and-revenue.md §6) — the page's French strings (its
 // route lives in financeMenu.js, so the shell does not load them). Every figure, share, rank and caption of a panel comes from the server; these are the page's own words.
 
 export const PLATFORM_MONTHLY_TEXT = {
-  title: 'Plateformes par mois',
-  loading: 'Chargement des plateformes…',
-  loadError: 'Impossible de charger les plateformes.',
+  title: 'Canaux et séjours',
+  loading: 'Chargement des canaux…',
+  loadError: 'Impossible de charger les canaux.',
   refresh: 'Actualiser',
   exerciseLabel: 'Exercice',
   propertyLabel: 'Logement',
@@ -14,10 +14,11 @@ export const PLATFORM_MONTHLY_TEXT = {
   rankShownLabel: 'Exercices affichés',
   monthlyPanel: 'Par mois',
   tablePanel: 'Détail par mois',
+  tableNote: 'Sous chaque valeur, la part du canal dans le mois. Nuits comptées dans le mois où elles sont dormies, séjours dans le mois de leur arrivée ; montant net hors taxe de séjour. Touchez une case pour son détail.',
   empty: "Aucune nuit vendue sur l'exercice.",
   exercise: 'Exercice',
   inProgress: 'en cours',
-  platform: 'Plateforme',
+  platform: 'Canal',
   share: 'Part',
   month: 'Mois',
   total: 'Total',
@@ -26,6 +27,13 @@ export const PLATFORM_MONTHLY_TEXT = {
   alreadySold: 'Déjà vendu, à venir',
   netAmount: 'Montant net',
   nights: 'Nuits',
+  staysCount: 'Séjours',
+  basket: 'Panier moyen',
+  noStays: 'Aucun séjour',
+  noBasket: 'Aucun séjour : pas de panier',
+  shareOfMonthStays: 'Part du mois en séjours',
+  stayDetail: 'Séjours arrivés dans le mois',
+  basketDetail: 'Panier moyen du mois',
   netShort: 'Net',
   noNights: 'Aucune nuit',
   noAmount: 'Aucun montant',
@@ -41,7 +49,9 @@ export const PLATFORM_MONTHLY_TEXT = {
 
 export const MEASURES = [
   { value: 'nights', label: 'Nuits' },
+  { value: 'stays', label: 'Séjours' },
   { value: 'net', label: 'Montant' },
+  { value: 'basket', label: 'Panier moyen' },
 ];
 
 export const RANK_SHOWN = [

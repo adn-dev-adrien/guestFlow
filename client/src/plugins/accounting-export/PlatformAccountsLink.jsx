@@ -12,7 +12,7 @@ import { Link, Typography } from '@mui/material';
  *         'vat'       — a caption under the VAT section.
  */
 export default function PlatformAccountsLink({ page }) {
-  const link = <Link component={RouterLink} to="/comptabilite/plateformes">Plan comptable</Link>;
+  const link = <Link component={RouterLink} to="/comptabilite?tab=plan">Plan comptable</Link>;
   if (page === 'vat') {
     return (
       <Typography variant="body2" color="text.secondary" sx={{ mt: -1.5, mb: 3 }}>

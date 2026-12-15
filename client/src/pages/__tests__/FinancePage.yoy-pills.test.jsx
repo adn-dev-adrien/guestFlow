@@ -25,15 +25,15 @@ beforeEach(() => {
 
 const tileOf = async (label) => (await screen.findByRole('button', { name: `${label} : afficher le détail` })).parentElement;
 
-test('rule 16 — « Encaissé » and « Réservations » carry the server\'s change and last year\'s value', async () => {
+test('rule 16 — « Encaissé » and « Séjours » carry the server\'s change and last year\'s value', async () => {
   renderPage();
   const collected = await tileOf('Encaissé');
   expect(collected).toHaveTextContent('↑ +44,4 %');
   // Rule 27 (D-HC14) — the fixture compares 8 months of 12: the pills stay short, the notice says it.
   expect(collected).toHaveTextContent('(N-1 : 20 534 €)');
   expect(collected).not.toHaveTextContent('sur 8 mois');
-  expect(await tileOf('Réservations')).toHaveTextContent('(N-1 : 45 séjours)');
-  for (const label of ['Reste à encaisser', 'En retard', 'Logements', 'Canaux']) {
+  expect(await tileOf('Séjours')).toHaveTextContent('(N-1 : 45)');
+  for (const label of ['À encaisser', 'En retard', 'Logements', 'Canaux']) {
     expect(await tileOf(label)).not.toHaveTextContent('N-1');
   }
 });

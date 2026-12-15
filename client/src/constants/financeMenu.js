@@ -13,15 +13,12 @@ import { ACCOUNTING_EXPORT, isPluginEnabled } from './plugins';
 export const COMPENSATIONS_PATH = '/finance/indemnites';
 // The pages' paths live here, not beside their texts: the shell imports this module, and a path next to a page's
 // texts would load every string of the page at boot.
-export const STAY_PROFILE_PATH = '/finance/profil';
-export const PLATFORM_MONTHLY_PATH = '/finance/plateformes';
+export const CHANNELS_AND_STAYS_PATH = '/finance/canaux';
 
 const CORE_ENTRIES = [
   { key: 'overview', path: '/finance', label: 'Vue générale', order: 10 },
-  // specs/accounting/stay-profile.md rule 17 — right after « Vue générale ».
-  { key: 'stay-profile', path: STAY_PROFILE_PATH, label: 'Profil des séjours', order: 15 },
-  // specs/accounting/platform-monthly-nights-and-revenue.md rule 13 — third entry, after « Profil des séjours ».
-  { key: 'platform-monthly', path: PLATFORM_MONTHLY_PATH, label: 'Plateformes par mois', order: 17 },
+  // specs/accounting/finance-channels-and-stays.md rule 11 — « Profil des séjours » and « Plateformes par mois » in one entry, right after « Vue générale ».
+  { key: 'channels-and-stays', path: CHANNELS_AND_STAYS_PATH, label: 'Canaux et séjours', order: 15 },
   { key: 'tourist-tax', path: '/finance/tourist-tax', label: 'Taxe de séjour', order: 20 },
   // specs/plugins/plugins-phase-2-hosts.md rule 21 — core, after « Taxe de séjour ».
   { key: 'compensations', path: COMPENSATIONS_PATH, label: "Indemnités d'annulation", order: 30 },

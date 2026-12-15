@@ -38,7 +38,7 @@ afterEach(() => { delete window.matchMedia; });
 
 test('rule 13 — no tile is open on arrival; a tile opens its table, a second click closes it', async () => {
   renderPage();
-  const tile = await screen.findByRole('button', { name: 'Reste à encaisser : afficher le détail' });
+  const tile = await screen.findByRole('button', { name: 'À encaisser : afficher le détail' });
   expect(screen.queryByRole('region', { name: 'Reste à encaisser' })).toBeNull();
   expect(financeApi.getFinanceDashboardDetail).not.toHaveBeenCalled();
 
@@ -47,7 +47,7 @@ test('rule 13 — no tile is open on arrival; a tile opens its table, a second c
   await within(panel).findByText('Marie Martin');
   expect(financeApi.getFinanceDashboardDetail).toHaveBeenCalledWith('toCollect', expect.objectContaining({ period: 'fy' }));
 
-  fireEvent.click(screen.getByRole('button', { name: 'Reste à encaisser : masquer le détail' }));
+  fireEvent.click(screen.getByRole('button', { name: 'À encaisser : masquer le détail' }));
   expect(screen.queryByRole('region', { name: 'Reste à encaisser' })).toBeNull();
 });
 
@@ -71,7 +71,7 @@ test('rule 4 — the window is read back from the URL', async () => {
 
 test('rule 16 of mobile-dashboard-exercise-cash — a line of « Reste à encaisser » opens the fiche and ticks nothing', async () => {
   renderPage();
-  fireEvent.click(await screen.findByRole('button', { name: 'Reste à encaisser : afficher le détail' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'À encaisser : afficher le détail' }));
   const panel = await screen.findByRole('region', { name: 'Reste à encaisser' });
   fireEvent.click(await within(panel).findByRole('button', { name: /Solde de Marie Martin/ }));
   await waitFor(() => expect(location.pathname).toBe('/reservations/42'));
@@ -85,7 +85,7 @@ test('rule 16 — on xs the lines are stacked cards: date and amount, then clien
     onchange: null, dispatchEvent: () => false,
   });
   renderPage();
-  fireEvent.click(await screen.findByRole('button', { name: 'Reste à encaisser : afficher le détail' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'À encaisser : afficher le détail' }));
   const panel = await screen.findByRole('region', { name: 'Reste à encaisser' });
   await within(panel).findByText('Marie Martin');
   expect(within(panel).queryByRole('table')).toBeNull();

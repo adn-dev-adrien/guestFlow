@@ -3,11 +3,15 @@ import { formatCurrencyRounded, formatCurrency } from './formatters';
 
 const nf = new Intl.NumberFormat('fr-FR');
 
-/** A value in the chosen measure: « 1 234 nuits » when `withUnit`, else « 1 234 » or « 1 234 € ». */
+const isMoney = (measure) => measure === 'net' || measure === 'basket';
+const UNITS = { nights: ['nuit', 'nuits'], stays: ['séjour', 'séjours'] };
+
+/** A value in the chosen measure: « 1 234 nuits » when `withUnit`, else « 1 234 » or « 1 234 € » (an amount or a basket). */
 export function formatMeasure(measure, value, { withUnit = false, cents = false } = {}) {
   if (value == null) return '—';
-  if (measure === 'net') return cents ? formatCurrency(value) : formatCurrencyRounded(value);
-  return withUnit ? `${nf.format(value)} nuit${value > 1 ? 's' : ''}` : nf.format(value);
+  if (isMoney(measure)) return cents ? formatCurrency(value) : formatCurrencyRounded(value);
+  const [one, many] = UNITS[measure];
+  return withUnit ? `${nf.format(value)} ${value > 1 ? many : one}` : nf.format(value);
 }
 
 /** « 2025-2026 » → « 2025-26 » (the group header's « vs 2025-26 »). */
@@ -24,6 +28,6 @@ export const formatRate = (rate) => (rate == null ? '—' : `${nf.format(rate)} 
 
 /** The axis tick of a measure (« 12 k€ »). */
 export const formatAxis = (measure, value) => {
-  if (measure !== 'net') return nf.format(value);
+  if (!isMoney(measure)) return nf.format(value);
   return Math.abs(value) >= 1000 ? `${nf.format(Math.round(value / 100) / 10)} k€` : `${nf.format(value)} €`;
 };

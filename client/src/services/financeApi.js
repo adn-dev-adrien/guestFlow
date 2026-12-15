@@ -15,9 +15,9 @@ export const financeApi = {
   // specs/payments/mollie-rolling-reserve-and-incoming-payments.md rules 21-26 — what the bank is still to receive, by client.
   getIncomingPayments: ({ recent = false } = {}) => request(`/finance/incoming${recent ? '?recent=1' : ''}`),
   getFinanceDashboardDetail: (tile, params = {}) => request(`/finance/dashboard/detail/${encodeURIComponent(tile)}?${financeQuery(params)}`),
-  // specs/accounting/stay-profile.md §4.3 — the « Profil des séjours »: same window and logement parameters as the dashboard.
+  // specs/accounting/finance-channels-and-stays.md §4.3 — « Répartition des séjours » of « Canaux et séjours »: `{ fiscalYear, propertyId }`, the exercise only.
   getFinanceStayProfile: (params = {}) => request(`/finance/stay-profile?${financeQuery(params)}`),
-  // specs/accounting/platform-monthly-nights-and-revenue.md §4.3 — « Plateformes par mois »: `{ exercice, logement, rang }` (rang: 1 | 2 | all).
+  // specs/accounting/platform-monthly-nights-and-revenue.md §4.3 — « Canaux et séjours »: `{ exercice, logement, rang }` (rang: 1 | 2 | all).
   getPlatformsMonthly: (params = {}) => request(`/finance/platforms-monthly?${financeQuery(params)}`),
   // specs/accounting/finance-data-checks.md §4.3 — « À vérifier » of the exercise: `{ fiscalYear, propertyId }`.
   getFinanceDataChecks: (params = {}) => request(`/finance/data-checks?${financeQuery(params)}`),

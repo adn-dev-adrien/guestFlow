@@ -1,6 +1,6 @@
 /**
- * PlatformMonthlyTable — « Détail par mois » of « Plateformes par mois »
- * (specs/accounting/platform-monthly-nights-and-revenue.md rules 18-19): months as rows × platforms as columns in the
+ * PlatformMonthlyTable — « Détail par mois » of « Canaux et séjours »
+ * (specs/accounting/platform-monthly-nights-and-revenue.md rules 18-19, measures of specs/accounting/finance-channels-and-stays.md rule 13): months as rows × platforms as columns in the
  * server's order, each cell the value in the measure with the platform's share of the month under it; then
  * the month's total, the previous exercise's same month and the change. A month not yet over reads
  * « à venir ». No total row (the ranking carries the exercise's totals, rule 14). A cell opens its detail
@@ -13,7 +13,7 @@
  * Props:
  *   channels:      Array<{ key, label, color }>
  *   months:        server months (`cells`, `total`, `previousLabel`, `over`, `comparable`)
- *   measure:       'nights' | 'net'
+ *   measure:       'nights' | 'stays' | 'net' | 'basket'
  *   previousLabel: string   header of the previous exercise's column (« 2025-26 »)
  */
 import React, { useEffect, useRef, useState } from 'react';
@@ -27,10 +27,17 @@ import { formatMeasure, formatShare, formatRate } from '../utils/platformMonthly
 import { PLATFORM_MONTHLY_TEXT as T } from '../constants/platformMonthly';
 
 const NUM_SX = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
+// Every cell of a month's row reads from its top line: the figures of the cells (padded as their buttons) and the dashes line up.
+const TOP_ALIGNED = { '& > td, & > th': { verticalAlign: 'top' }, '& > th, & > td:nth-last-of-type(-n+3)': { pt: 1.5 } };
 
 const detailIdOf = (month, key) => `pm-detail-${month}-${String(key).replace(/[^a-z0-9]/gi, '-')}`;
 
 const changeOf = (total, measure) => (total.change ? total.change[measure].change : null);
+// A cell with no value in the measure: 0 night / stay / euro, or no basket (no stay).
+const hasValue = (cell, measure) => cell[measure] != null && cell[measure] !== 0;
+const EMPTY_LABELS = { nights: T.noNights, stays: T.noStays, net: T.noAmount, basket: T.noBasket };
+const MEASURE_LABELS = { nights: T.nights, stays: T.staysCount, net: T.netAmount, basket: T.basket };
+const OTHER_MEASURES = ['nights', 'stays', 'net', 'basket'];
 
 function Delta({ change, unit }) {
   return change == null ? <Box component="span" color="text.secondary">—</Box> : <YearOverYearBadge change={change} unit={unit} showEmpty />;
@@ -50,6 +57,7 @@ function Row({ label, value, delta, unit }) {
 export function CellDetail({ month, channel, measure, onClose }) {
   const cell = month.cells[channel.key];
   const prev = cell.previous;
+  const { change } = cell;
   const heading = useRef(null);
   useEffect(() => { if (heading.current) heading.current.focus(); }, []);
   return (
@@ -63,9 +71,9 @@ export function CellDetail({ month, channel, measure, onClose }) {
     >
       <Typography ref={heading} tabIndex={-1} variant="subsectionHeader" component="h4" sx={{ mb: 1, outline: 'none' }}>{channel.label} · {month.label}</Typography>
       <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto', columnGap: 1.5, rowGap: 0.5, alignItems: 'center' }}>
-        {measure === 'nights'
-          ? <Row label={T.netAmount} value={formatMeasure('net', cell.net, { cents: true })} />
-          : <Row label={T.nights} value={formatMeasure('nights', cell.nights)} />}
+        {OTHER_MEASURES.filter((other) => other !== measure).map((other) => (
+          <Row key={other} label={MEASURE_LABELS[other]} value={formatMeasure(other, cell[other], { cents: true })} />
+        ))}
         <Row label={T.grossPaid} value={formatMeasure('net', cell.gross, { cents: true })} />
         <Row label={T.commission} value={formatMeasure('net', cell.commission, { cents: true })} delta={undefined} />
         {cell.commissionRate != null && (
@@ -83,11 +91,13 @@ export function CellDetail({ month, channel, measure, onClose }) {
             Face à {month.previousLabel}
           </Typography>
           <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto', columnGap: 1.5, rowGap: 0.5, alignItems: 'center' }}>
-            <Row label={T.nights} value={formatMeasure('nights', prev.nights)} delta={cell.change.nights.change} />
-            <Row label={T.netAmount} value={formatMeasure('net', prev.net, { cents: true })} delta={cell.change.net.change} />
-            <Row label={T.shareOfMonthNights} value={formatRate(prev.share.nights)} delta={cell.change.points.shareNights} unit="points" />
-            <Row label={T.shareOfMonthNet} value={formatRate(prev.share.net)} delta={cell.change.points.shareNet} unit="points" />
-            <Row label={T.commissionRate} value={formatRate(prev.commissionRate)} delta={cell.change.points.commissionRate} unit="points" />
+            <Row label={T.nights} value={formatMeasure('nights', prev.nights)} delta={change ? change.nights.change : undefined} />
+            <Row label={T.staysCount} value={formatMeasure('stays', prev.stays)} delta={change ? change.stays.change : undefined} />
+            <Row label={T.netAmount} value={formatMeasure('net', prev.net, { cents: true })} delta={change ? change.net.change : undefined} />
+            <Row label={T.basket} value={formatMeasure('basket', prev.basket, { cents: true })} delta={change ? change.basket.change : undefined} />
+            <Row label={T.shareOfMonthNights} value={formatRate(prev.share.nights)} delta={change ? change.points.shareNights : undefined} unit="points" />
+            <Row label={T.shareOfMonthNet} value={formatRate(prev.share.net)} delta={change ? change.points.shareNet : undefined} unit="points" />
+            <Row label={T.commissionRate} value={formatRate(prev.commissionRate)} delta={change ? change.points.commissionRate : undefined} unit="points" />
           </Box>
         </>
       )}
@@ -97,16 +107,17 @@ export function CellDetail({ month, channel, measure, onClose }) {
 
 function CellButton({ month, channel, measure, open, onToggle, card, buttonRef }) {
   const cell = month.cells[channel.key];
-  const empty = cell[measure] === 0;
+  const empty = !hasValue(cell, measure);
   const value = empty ? '—' : formatMeasure(measure, cell[measure]);
-  const share = formatShare(cell.share[measure]);
+  const shared = measure !== 'basket';
+  const share = shared ? formatShare(cell.share[measure]) : null;
   return (
     <ButtonBase
       ref={buttonRef}
       onClick={onToggle}
       aria-expanded={open}
       aria-controls={open ? detailIdOf(month.month, channel.key) : undefined}
-      aria-label={empty ? `${channel.label}, ${month.label} : ${measure === 'net' ? T.noAmount : T.noNights}. ${T.openDetail}` : `${channel.label}, ${month.label} : ${value}, ${share} du mois. ${T.openDetail}`}
+      aria-label={empty ? `${channel.label}, ${month.label} : ${EMPTY_LABELS[measure]}. ${T.openDetail}` : `${channel.label}, ${month.label} : ${value}${shared ? `, ${share} du mois` : ''}. ${T.openDetail}`}
       data-testid={`cell-${month.month}-${channel.key}`}
       sx={{
         width: card ? '100%' : 'auto',
@@ -115,7 +126,9 @@ function CellButton({ month, channel, measure, open, onToggle, card, buttonRef }
         px: 1,
         borderRadius: 1,
         justifyContent: card ? 'space-between' : 'flex-end',
-        alignItems: card ? 'center' : 'flex-end',
+        // specs/accounting/finance-channels-and-stays.md rule 17 — the value (or its dash) sits on the cell's top line, its share under it.
+        alignItems: card ? 'center' : 'flex-start',
+        py: card ? 0 : 1,
         textAlign: 'right',
         bgcolor: open ? 'action.selected' : 'transparent',
         '&:hover': { bgcolor: 'action.hover' },
@@ -128,7 +141,7 @@ function CellButton({ month, channel, measure, open, onToggle, card, buttonRef }
       )}
       <Box component="span" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', ...NUM_SX }}>
         <span>{value}</span>
-        {!empty && <Typography component="small" variant="caption" color="text.secondary">{share}</Typography>}
+        {!empty && shared && <Typography component="small" variant="caption" color="text.secondary">{share}</Typography>}
       </Box>
     </ButtonBase>
   );
@@ -175,7 +188,7 @@ export default function PlatformMonthlyTable({ channels, months, measure, previo
         head={head}
         minWidth={560 + channels.length * 90}
         renderRow={(m) => (
-          <TableRow key={m.month} data-testid={`month-row-${m.month}`}>
+          <TableRow key={m.month} data-testid={`month-row-${m.month}`} sx={TOP_ALIGNED}>
             <TableCell component="th" scope="row" sx={{ ...stickyMonth, whiteSpace: 'nowrap' }}>{m.label}{soon(m)}</TableCell>
             {channels.map((ch) => (
               <TableCell key={ch.key} align="right" sx={{ p: 0.5 }}>
@@ -184,7 +197,7 @@ export default function PlatformMonthlyTable({ channels, months, measure, previo
             ))}
             <TableCell align="right" sx={{ fontWeight: 600, ...NUM_SX }}>{formatMeasure(measure, m.total[measure])}</TableCell>
             <TableCell align="right" sx={{ color: 'text.secondary', ...NUM_SX }}>{m.total.previous ? formatMeasure(measure, m.total.previous[measure]) : '—'}</TableCell>
-            <TableCell align="right"><Delta change={m.comparable ? changeOf(m.total, measure) : null} /></TableCell>
+            <TableCell align="right"><Delta change={changeOf(m.total, measure)} /></TableCell>
           </TableRow>
         )}
         renderMobileCard={(m) => (
@@ -193,17 +206,17 @@ export default function PlatformMonthlyTable({ channels, months, measure, previo
               <Typography component="h4" variant="subsectionHeader">{m.label}{soon(m)}</Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, ...NUM_SX }}>
                 <b>{formatMeasure(measure, m.total[measure])}</b>
-                {m.comparable && changeOf(m.total, measure) != null && <Delta change={changeOf(m.total, measure)} />}
+                {changeOf(m.total, measure) != null && <Delta change={changeOf(m.total, measure)} />}
               </Box>
             </Box>
-            {channels.filter((ch) => m.cells[ch.key][measure] !== 0).map((ch) => (
+            {channels.filter((ch) => hasValue(m.cells[ch.key], measure)).map((ch) => (
               <React.Fragment key={ch.key}>
                 <CellButton card month={m} channel={ch} measure={measure} open={isOpen(m.month, ch.key)} onToggle={() => toggle(m.month, ch.key)} buttonRef={refOf(m.month, ch.key)} />
                 {isOpen(m.month, ch.key) && <CellDetail month={m} channel={ch} measure={measure} onClose={close} />}
               </React.Fragment>
             ))}
-            {channels.every((ch) => m.cells[ch.key][measure] === 0) && (
-              <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>{measure === 'net' ? T.noAmount : T.noNights}</Typography>
+            {channels.every((ch) => !hasValue(m.cells[ch.key], measure)) && (
+              <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>{EMPTY_LABELS[measure]}</Typography>
             )}
           </Box>
         )}
