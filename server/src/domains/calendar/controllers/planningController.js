@@ -18,7 +18,7 @@ const { toReceptionReservationView } = require('../../reservations/utils/recepti
 const { frenchDayLabel, toArrivalCard, toDepartureRow } = require('../../reservations/utils/upcomingArrivals');
 const { checkWindow, relativeLabel, windowDays, idsByDate } = require('../utils/planningDays');
 const { expandComposedStays } = require('../../reservations/utils/composedStayCards');
-const stayComposers = require('../../reservations/utils/stayComposers');
+const stayComposers = require('../../catalogue/utils/stayComposers');
 const { arrangeDayEvents, departureWaitsForArrival, staySasOf } = require('../../reservations/utils/dayEvents');
 const { addDays } = require('../../../shared/dateDays');
 

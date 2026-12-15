@@ -4,7 +4,7 @@
  * single file; `reservationsController.js` re-exports the endpoints.
  */
 const db = require('../../../database');
-const { cautionDefaultOf } = require('../utils/stayComposers');
+const { cautionDefaultOf } = require('../../catalogue/utils/stayComposers');
 const { positiveId } = require('../../../shared/bodyText');
 const { cotsRefusal, resourceRefusal } = require('../../catalogue/utils/stockPeak');
 const { isCheckoutDone } = require('../utils/endOfStayCheckout');

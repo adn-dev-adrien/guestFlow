@@ -6,7 +6,7 @@
 const db = require('../../../database');
 const sessionEquipment = require('../utils/sessionEquipment');
 const { calculateReservationQuote } = require('../../pricing/utils/pricing');
-const { lineInputRefusal } = require('../../pricing/utils/lineInputBounds');
+const { lineInputRefusal } = require('../../catalogue/utils/lineInputBounds');
 const { stayShapeRefusal } = require('../utils/stayInputShape');
 const { scheduleQuoteInputs, resolvePlatformTakesDeposit, resolvePlatformPayoutDueDays } = require('../utils/reservationQuoteContext');
 const { resolvePlatformPaidGuests, resolvePlatformPaidAdults } = require('../../../shared/platformPaidGuests');

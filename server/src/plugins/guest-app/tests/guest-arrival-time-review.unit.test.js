@@ -243,7 +243,7 @@ test('I5 — a bath moved on a started stay with an evening difference is saved:
 
 test('push naming — a composed stay is named by its composer, not by its lead lodging', async () => {
   await within({}, async (ctx) => {
-    const composers = require('../../../domains/reservations/utils/stayComposers');
+    const composers = require('../../../domains/catalogue/utils/stayComposers');
     const real = composers.displayOfStay;
     composers.displayOfStay = () => ({ stayName: 'Domaine entier', stayNameEn: 'Whole estate', propertyLabel: 'Lodge' });
     try {

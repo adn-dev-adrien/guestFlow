@@ -5,7 +5,7 @@
  */
 const db = require('../../../database');
 const { calculateReservationQuote } = require('../../pricing/utils/pricing');
-const { lineInputRefusal } = require('../../pricing/utils/lineInputBounds');
+const { lineInputRefusal } = require('../../catalogue/utils/lineInputBounds');
 const { stayShapeRefusal } = require('../utils/stayInputShape');
 const { positiveId } = require('../../../shared/bodyText');
 const { midStayQuoteInputs, scheduleQuoteInputs, resolvePlatformTakesDeposit, resolvePlatformPayoutDueDays, frozenTouristTaxInputs } = require('../utils/reservationQuoteContext');
@@ -28,7 +28,7 @@ const bookingLinesModel = require('../models/bookingLinesModel');
 const quotePostProcessors = require('../../catalogue/utils/quotePostProcessors');
 const { bookingDayOf } = require('../../settings/utils/vatRegime');
 const staySeams = require('../utils/staySeams');
-const { composes: composesStay } = require('../utils/stayComposers');
+const { composes: composesStay } = require('../../catalogue/utils/stayComposers');
 const { toCentsStrict } = require('../../../shared/money');
 const reservationsControllerModel = require('../models/reservationsControllerModel');
 const { isReceptionOnly, userHasRole, ADMIN } = require('../../settings/constants/roles');

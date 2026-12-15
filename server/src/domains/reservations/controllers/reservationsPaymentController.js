@@ -5,7 +5,7 @@
  */
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
 const db = require('../../../database');
-const { cautionDefaultOf } = require('../utils/stayComposers');
+const { cautionDefaultOf } = require('../../catalogue/utils/stayComposers');
 const { validateFinanceInputs, financeErrorBody } = require('../../finance/utils/financeValidation');
 const { endOfStaySettled, endOfStayCollectRefusal } = require('../utils/endOfStayCheckout');
 const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');

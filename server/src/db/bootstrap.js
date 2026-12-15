@@ -126,6 +126,23 @@ function wirePorts() {
     validate: (body, context) => require('../domains/payments/utils/externalArticleFields').validate(body, context),
     persist: (kind, id, body) => require('../domains/payments/utils/externalArticleFields').persist(kind, id, body),
   });
+  require('../domains/catalogue/ports/pricing').wire({
+    normalizeDateRanges: (...args) => require('../domains/pricing/utils/pricing').normalizeDateRanges(...args),
+    getBoundsFromDateRanges: (...args) => require('../domains/pricing/utils/pricing').getBoundsFromDateRanges(...args),
+    parseRuleDateRanges: (...args) => require('../domains/pricing/utils/pricing').parseRuleDateRanges(...args),
+    addDaysToIsoDate: (...args) => require('../domains/pricing/utils/pricing').addDaysToIsoDate(...args),
+    normalizeProgressiveTiers: (...args) => require('../domains/pricing/utils/pricing').normalizeProgressiveTiers(...args),
+    buildProgressivePreview: (...args) => require('../domains/pricing/utils/pricing').buildProgressivePreview(...args),
+    grossFromNet: (...args) => require('../domains/pricing/utils/pricing/platformPrice').grossFromNet(...args),
+    settingsProvider: (db) => require('../domains/reservations/ports/settingsProvider').create(db),
+  });
+  require('../domains/catalogue/ports/reservations').wire({
+    toReceptionPropertyList: (properties) => require('../domains/reservations/utils/receptionView').toReceptionPropertyList(properties),
+    strictestMinNights: (db, arrival, ids) => require('../domains/reservations/utils/strictestMinNights').strictestMinNights(db, arrival, ids),
+    dropInsurance: (db, rows) => require('../domains/reservations/utils/insuranceOffer').dropInsurance(db, rows),
+    hasLineId: (...args) => require('../domains/reservations/utils/lineRowTarget').hasLineId(...args),
+    lockedResourceLines: (db, bookingId) => require('../domains/reservations/models/bookingLinesModel').buildModel(db).getPricingSnapshot(bookingId).lockedResourceLines,
+  });
   require('../domains/settings/ports/foreignTables').wire({
     addReservationHistory: (db, reservationId, eventType, json) => require('../domains/reservations/models/financeWritesModel').addHistory(db, reservationId, eventType, json),
     dropPushDevicesOfUser: (db, userId) => require('../domains/emails/models/pushSubscriptionsCleanup').dropDevicesOfUser(db, userId),

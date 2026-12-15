@@ -157,7 +157,7 @@ test('rule 85 (LINE: bookingLinesModel) — a save of two lines of one article g
 
 test('rule 85 (LINE: stored dates and typed counts) — a value ANY line of the article stores is not re-judged', () => {
   const bookingLines = require('../domains/reservations/models/bookingLinesModel').buildModel(db);
-  const { refuseInvalidServedPersons } = require('../domains/pricing/utils/lineInputBounds');
+  const { refuseInvalidServedPersons } = require('../domains/catalogue/utils/lineInputBounds');
   const id = stayWithTwoSales();
   const [first, second] = rowsOf(id).filter((r) => r.optionId === bath);
   db.prepare("UPDATE reservation_options SET cardOccurrences = ?, cardPersons = 1 WHERE lineId = ?").run(JSON.stringify([{ date: '2029-01-01', time: '08:00' }]), first.lineId); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today

@@ -5,8 +5,8 @@
  */
 
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
-const { usableNumber } = require('../../pricing/utils/lineInputBounds');
-const { cautionDefaultOf } = require('../utils/stayComposers');
+const { usableNumber } = require('../../catalogue/utils/lineInputBounds');
+const { cautionDefaultOf } = require('../../catalogue/utils/stayComposers');
 const { extraLineKey, buildMidStayLine, storedMidStayLines } = require('../../pricing/utils/midStayExtras');
 const { stampComplementPaidSplit } = require('../utils/complementPaidSplit');
 const { bucketStates } = require('../../pricing/utils/reservationSettlement');

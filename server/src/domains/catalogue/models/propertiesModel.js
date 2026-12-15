@@ -8,15 +8,16 @@ const { sentenceCase } = require('../../../shared/textFormatters');
 const { heldStays, EVER } = require('../utils/stayHolds');
 const { groupOptionsByCategory } = require('../utils/optionGrouping');
 const { isClientVisibleOption } = require('../utils/optionVisibility');
+const pricingPort = require('../ports/pricing');
+const reservationsPort = require('../ports/reservations');
 const {
   normalizeDateRanges,
   getBoundsFromDateRanges,
   parseRuleDateRanges,
   addDaysToIsoDate,
   normalizeProgressiveTiers,
-} = require('../../pricing/utils/pricing');
-const { grossFromNet } = require('../../pricing/utils/pricing/platformPrice');
-const settingsProvider = require('../../reservations/ports/settingsProvider');
+  grossFromNet,
+} = pricingPort;
 const { normalizeExtraGuestTiers } = require('../utils/extraGuestTiers');
 const { rangesWindowMessage } = require('../../../shared/stayDates');
 
@@ -537,7 +538,7 @@ function createPropertiesModel(database) {
       } catch (_) { property.rateInclusions = []; }
       // specs/plugins/plugins-phase-3b-neat.md rule 21 — while no plugin offers the insurance, the property
       // shows it nowhere, « comprise » included.
-      const { dropInsurance } = require('../../reservations/utils/insuranceOffer');
+      const { dropInsurance } = reservationsPort;
       property.rateInclusions = dropInsurance(database, property.rateInclusions);
 
       property.documents = database.prepare('SELECT * FROM documents WHERE propertyId = ?').all(id).map(publicDocument);
@@ -800,7 +801,7 @@ function createPropertiesModel(database) {
       const cleaningFeeByName = new Map((Array.isArray(storedCleaningFees) ? storedCleaningFees : [])
         .map((f) => [String(f.platform || '').trim().toLowerCase(), f]));
 
-      const provider = settingsProvider.create(database);
+      const provider = pricingPort.settingsProvider(database);
       const rows = database.prepare(`
         SELECT id, name
         FROM platforms

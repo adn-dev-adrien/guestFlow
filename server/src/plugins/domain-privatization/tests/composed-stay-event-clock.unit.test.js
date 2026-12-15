@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fx = require('./composedStayFixture');
 const { requirePlugins, applyPluginSchema } = require('../../sdk/testing');
-const stayComposers = require('../../../domains/reservations/utils/stayComposers');
+const stayComposers = require('../../../domains/catalogue/utils/stayComposers');
 
 if (requirePlugins(['domain-privatization', 'guest-app', 'gate-access'])) {
   const createStaysModel = require('../../guest-app/models/staysModel');

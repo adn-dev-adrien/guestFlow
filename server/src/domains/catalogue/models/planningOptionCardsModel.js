@@ -16,7 +16,7 @@
  */
 
 const { formatTimeShort } = require('../../../shared/dateFr');
-const { hasLineId } = require('../../reservations/utils/lineRowTarget');
+const { hasLineId } = require('../ports/reservations');
 
 function buildModel(database) {
   // Card-options on real reservations, with their stored occurrences. Guarded by the column's

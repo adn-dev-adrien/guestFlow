@@ -8,7 +8,7 @@
  */
 
 const { NO_PROPERTY_PRICE } = require('./optionPayloadScope');
-const { readNumber, usableNumber, numberRefused, nonNegative, wholeFrom, rowsOf } = require('../../pricing/utils/lineInputBounds');
+const { readNumber, usableNumber, numberRefused, nonNegative, wholeFrom, rowsOf } = require('./lineInputBounds');
 const { isOptionalText, isClockTime, cleanedBody } = require('../../../shared/bodyText');
 const { CELLS, momentPricingAllowed, parseMomentPrices } = require('./optionMoment');
 

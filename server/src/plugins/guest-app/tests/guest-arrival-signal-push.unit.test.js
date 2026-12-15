@@ -71,7 +71,7 @@ test('rule 13 — the SAS plugin off: the push opens the fiche', async () => {
 
 test('rule 12 — a composed stay is named by its composer', async () => {
   db.prepare('DELETE FROM guest_arrival_signals').run();
-  const composers = require('../../../domains/reservations/utils/stayComposers');
+  const composers = require('../../../domains/catalogue/utils/stayComposers');
   const real = composers.displayOfStay;
   composers.displayOfStay = () => ({ stayName: 'Domaine entier', stayNameEn: 'Whole estate', propertyLabel: 'Lodge' });
   const ctx = await openArrival({ daysAhead: 0, now: at('16:42') });

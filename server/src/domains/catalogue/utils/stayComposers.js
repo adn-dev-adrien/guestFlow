@@ -14,7 +14,7 @@
  * about the parts it prices itself (`input.stayCompositionPart`): it prices them through the same engine.
  */
 
-const registry = require('../../../plugins/sdk/registry');
+const { registry } = require('../../settings/ports/pluginHost');
 
 function liveComposer() {
   const record = registry.all().find((r) => r.stayComposer && registry.isLive(r.id));

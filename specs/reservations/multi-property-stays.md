@@ -185,7 +185,7 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 | `server/src/domains/pricing/utils/pricing/allowances.js`, `server/src/domains/pricing/utils/pricing/compose.js` | — | T | `createFreeUnitsLedger({ scope })`: one ledger per property of a composed stay, snapshot keys `<propertyId>:<optionId>` |
 | `server/src/domains/pricing/utils/composedCleaning.js` | — | C | `cleaningSummaryOf`: the merged « Ménage » of the summary (rule 18), through `isCleaningOption` |
 | `server/src/domains/reservations/utils/composedIncludedServices.js` | — | C | `carriedIncludedServicesToRestore`: the included-service guard per property (rule 28), used by the reservation and devis updates |
-| `server/src/domains/pricing/utils/lineInputBounds.js` | — | T | A line is (article, line, property): one article on two properties is not a repeat (rule 29) |
+| `server/src/domains/catalogue/utils/lineInputBounds.js` | — | T | A line is (article, line, property): one article on two properties is not a repeat (rule 29) |
 | `server/src/plugins/domain-privatization/` | `server/src/plugins/domain-privatization/settings.js`, `server/src/plugins/domain-privatization/index.js` | T | The internal `feeOptionRecordedAt` setting: the forfait option is created once (rule 13) |
 | `server/src/domains/reservations/models/reservationsModel.js`, `server/src/domains/devis/models/devisModel.js` | — | T | Store `propertyId` on option lines (`reservation_options.propertyId NULL`); merge defaults per property for multi, none for privatization |
 | `server/src/domains/catalogue/utils/propertyDefaultOptions.js` | — | T | `mergePropertyDefaultsIntoPayload` takes a property list and tags lines with `propertyId` |

@@ -31,7 +31,7 @@ const { normalizeOccurrences } = require('./cardOccurrences');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 
 const database = () => require('../../../database');
-const stayComposers = () => require('./stayComposers');
+const stayComposers = () => require('../../catalogue/utils/stayComposers');
 const reservations = () => require('../models/reservationsModel');
 const stayOrderLinesModel = require('../models/stayOrderLinesModel');
 

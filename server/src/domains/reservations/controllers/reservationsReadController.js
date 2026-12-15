@@ -6,8 +6,8 @@
 const { platformDisplay } = require('../../catalogue/utils/platformDisplay');
 const { localNow } = require('../../../shared/localDate');
 const db = require('../../../database');
-const { withComposedPropertyLabel } = require('../utils/stayComposers');
-const { lineInputRefusal } = require('../../pricing/utils/lineInputBounds');
+const { withComposedPropertyLabel } = require('../../catalogue/utils/stayComposers');
+const { lineInputRefusal } = require('../../catalogue/utils/lineInputBounds');
 const { positiveId, scalarQuery } = require('../../../shared/bodyText');
 const { checkPlanningRange } = require('../../calendar/utils/planningDateRange');
 const { datesTakenMarker } = require('../utils/datesTaken');

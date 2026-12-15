@@ -15,7 +15,7 @@ const { PROPERTY_LIMITS, parseBoundedNumber } = require('../../settings/utils/in
 const { MODES, poolSeasonModeOf } = require('./poolSeason');
 const { isClockTime, isOptionalText, cleanedBody } = require('../../../shared/bodyText');
 const { MAX_STAY_NIGHTS } = require('../../../shared/stayDates');
-const { numberRefused, usableNumber, nonNegative, wholeFrom, rowsOf } = require('../../pricing/utils/lineInputBounds');
+const { numberRefused, usableNumber, nonNegative, wholeFrom, rowsOf } = require('./lineInputBounds');
 
 const has = (body, key) => Object.prototype.hasOwnProperty.call(body, key);
 const asNumber = (value) => (value === '' || value === null || value === undefined || typeof value === 'object' ? NaN : Number(String(value).replace(',', '.')));

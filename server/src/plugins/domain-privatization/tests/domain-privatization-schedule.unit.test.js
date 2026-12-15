@@ -10,7 +10,7 @@ if (requirePlugins(['domain-privatization'])) {
   const fx = require('./saveFixture');
   const devisModel = require('../../../domains/devis/models/devisModel');
   const reservationsController = require('../../../domains/reservations/controllers/reservationsController');
-  const { stayScheduleSettings } = require('../../../domains/reservations/utils/stayComposers');
+  const { stayScheduleSettings } = require('../../../domains/catalogue/utils/stayComposers');
   const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
   const { SETTING_KEYS, scheduleSettings } = require('../settings');
 

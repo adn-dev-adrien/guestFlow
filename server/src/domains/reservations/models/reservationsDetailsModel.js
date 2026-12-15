@@ -4,7 +4,7 @@
  * the former single factory; `ctx` carries the database and the helpers of the parts built before this one.
  */
 
-const { cautionDefaultOf } = require('../utils/stayComposers');
+const { cautionDefaultOf } = require('../../catalogue/utils/stayComposers');
 const { originDisplay } = require('../../../shared/attributionChannel');
 const { CUSTOM_OPTION_SIGNATURE_BASE, getOptionsSignature, getResourcesSignature } = require('../utils/reservationAudit');
 const { computeBedLinenAlert } = require('../../catalogue/utils/bedLinenAdequacy');

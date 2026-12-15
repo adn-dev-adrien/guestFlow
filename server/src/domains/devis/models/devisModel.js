@@ -12,14 +12,14 @@
  */
 
 const db = require('../../../database');
-const { withComposedPropertyLabel, composes } = require('../../reservations/utils/stayComposers');
+const { withComposedPropertyLabel, composes } = require('../../catalogue/utils/stayComposers');
 const vatRegimeModel = require('../../finance/models/vatRegimeModel');
 const { isGeneralDepositOff, areQuoteInstallmentsEnabled } = require('../../settings/utils/directPaymentPolicy');
 const { buildPaymentOffer } = require('../../pricing/utils/quoteInstallmentOffer');
 const { referenceNumberOf } = require('../../pricing/utils/transferReference');
 const { calculateReservationQuote } = require('../../pricing/utils/pricing');
 const { stayDatesRefusal, entryDateMessage, stayItemDatesRefusal } = require('../../../shared/stayDates');
-const { lineInputRefusal } = require('../../pricing/utils/lineInputBounds');
+const { lineInputRefusal } = require('../../catalogue/utils/lineInputBounds');
 const { partyOf, nightsOf, typedCountAlerts, typedCountsErrorPayload } = require('../../reservations/utils/typedCounts');
 const { capitalizeFirst } = require('../../../shared/textFormatters');
 const { roundMoney } = require('../../pricing/utils/devisHelpers');
@@ -61,7 +61,7 @@ const quotePostProcessors = require('../../catalogue/utils/quotePostProcessors')
 const insuranceOffer = require('../../reservations/utils/insuranceOffer');
 const resourceOffer = require('../../catalogue/utils/resourceOffer');
 const staySeams = require('../../reservations/utils/staySeams');
-const { stayScheduleSettings } = require('../../reservations/utils/stayComposers');
+const { stayScheduleSettings } = require('../../catalogue/utils/stayComposers');
 const { provenComplementAmount } = require('../../reservations/models/createdComplementRepair');
 const { roundMoneyStrict } = require('../../../shared/money');
 const { notDepartureCharge } = require('../../reservations/utils/departureChargeLines');
