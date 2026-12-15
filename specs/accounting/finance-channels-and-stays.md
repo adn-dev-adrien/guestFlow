@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/finance-pages-merge` |
 | **Created** | 2026-12-15 |
 | **Author** | Adrien |
@@ -199,25 +199,28 @@ second; it is the fourth, rule 18). Tokens and variants of `DESIGN.md` only; `kp
 ## 7. Test plan
 
 ### Server unit tests
-- `server/src/tests/finance-comparison-months-done.unit.test.js` (new): span up to the current month (whole current
+- `server/src/tests/finance-comparison-months-done.unit.test.js` (new, 9 tests): span up to the current month (whole current
   month, booked stays included), last year final on the same months, past window whole, window to come `notStarted`,
   coverage clamp joined, notice wording (one month, several, with coverage), « Encaissé » last year on the span, the
   synthesis unchanged.
-- `server/src/tests/platform-monthly-stays-basket.unit.test.js` (new): stays at arrival (a stay across two months and
+- `server/src/tests/platform-monthly-stays-basket.unit.test.js` (new, 7 tests): stays at arrival (a stay across two months and
   across two exercises), basket = amount ÷ stays at arrival, `—` with no stay, no « Autres » group, ranking change on the
   span, no change on a month to come.
-- Existing suites asserting the whole-window badge (#1332: `finance-last-year-whole-exercise`) or the Profil payload
-  (`stay-profile`) are updated in place, each change citing this spec.
+- Existing suites asserting the whole-window badge (#1332: `finance-last-year-whole-exercise`, `finance-comparison-window`,
+  `finance-comparison-review-fixes`, `finance-yoy-comparison`), the platforms payload (`platformMonthly.*`) or the Profil
+  payload (`stay-profile`, `stay-profile.review-fixes`, `finance-tax-in-total-shared`, `finance-window-impossible-month`) are
+  updated in place, each change citing this spec; `stay-profile.other-fold` is deleted with the « Autres » group.
 
 ### Client tests
-- `client/src/pages/__tests__/ChannelsAndStaysPage.render.test.jsx` (new): the four measures, the breakdown switch, the
+- `client/src/pages/__tests__/ChannelsAndStaysPage.render.test.jsx` (16 tests, the former Plateformes page's suite moved and extended) and `ChannelsAndStaysPage.precision.test.jsx` (9): the four measures, the breakdown switch, the
   former paths redirect.
-- `client/src/components/__tests__/ChoiceCardStrip.arrows.test.jsx` (new): arrows disabled at the ends, hidden when all fits.
-- `client/src/pages/__tests__/FinancePage.tiles-aligned.test.jsx` (new): short titles, « Séjours » and « Logements » figures
+- `client/src/components/__tests__/ChoiceCardStrip.arrows.test.jsx` (new, 4 tests): arrows disabled at the ends, hidden when all fits.
+- `client/src/pages/__tests__/FinancePage.tiles-aligned.test.jsx` (new, 3 tests): short titles, « Séjours » and « Logements » figures
   without their word.
-- `client/src/plugins/accounting-export/__tests__/AccountingPage.plan-tab.test.jsx` (new): the tab, its bar actions, the
+- `client/src/plugins/accounting-export/__tests__/AccountingPage.plan-tab.test.jsx` (new, 5 tests): the tab, its bar actions, the
   dirty guard, the former route.
-- Tests of the two former pages move to the new page's file or are deleted with their page.
+- Tests of the two former pages moved to the new page's files or were deleted with their page (the six `StayProfilePage.*` suites);
+  `client/src/constants/__tests__/financeMenu.channels-and-stays.test.js` (1) replaces the two menu-entry tests.
 
 ### Manual UI verification (shadow on a copy of the production data)
 - Suivi financier 2026-2027 on 15/12: badges on October-December, notice, charts whole; exercise 2025-2026 unchanged.
@@ -235,6 +238,15 @@ second; it is the fourth, rule 18). Tokens and variants of `DESIGN.md` only; `kp
 ## 9. Open questions
 
 None.
+
+### Decisions taken while implementing (2026-12-15)
+- « Répartition des séjours » shows one share column, the share of the **stays** (its amount column carries the money).
+- Its amounts stay the page's « total de séjour » (tourist tax included, as the former Profil's breakdowns); the « Montant » and
+  « Panier moyen » measures use the amount without the tourist tax.
+- A month window ending within the current month, or a past window, compares whole and has no notice; a one-month span reads
+  « Comparé à l'an dernier sur le mois d'octobre, mois en cours compris. ».
+- A window whose compared span falls before the coverage start answers `noHistory` (with the coverage notice), not `notStarted`.
+- « Panier moyen » ranks channels by basket, a channel with no stay last; the ranking of « Séjours » carries the share of stays.
 
 ### Resolved
 - 2026-12-15 — Charts keep last year whole; figures of comparison only on the months done or in progress (Adrien).
