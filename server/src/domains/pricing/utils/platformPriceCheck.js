@@ -11,7 +11,7 @@
  * journal answer; the numbers it prints are the numbers the grid displays.
  */
 
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { matchNightRule, calculateBaseStayPrice } = require('./pricing');
 const { platformLinesTotal } = require('./pricing/platformPrice');
 const { dayReached } = require('./pricing/stayClock');

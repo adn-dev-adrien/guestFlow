@@ -20,7 +20,7 @@ const refundsModelFactory = require('../domains/finance/models/refundsModel');
 const compensationsModelFactory = require('../domains/reservations/models/cancellationCompensationsModel');
 const paymentLinksModelFactory = require('../domains/payments/models/paymentLinksModel');
 const { createController: createRefundsController } = require('../domains/finance/controllers/refundsController');
-const { setDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
+const { setDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
 const fx = require('./cancelledStayCommissionFixtures');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 // late: no row in « En retard », no stay counted, no home dashboard card. Final review 2026-10-18
 // (minor 4): the row stayed in the list at 0 € and counted as a stay.
 const { freshDb, insert, TODAY } = require('./financeDashboardFixture');
-const { refreshDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
+const { refreshDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
 const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 const { buildPaymentDeadlineRow } = require('../domains/payments/utils/paymentDeadlines');
 

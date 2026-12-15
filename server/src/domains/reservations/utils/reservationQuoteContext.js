@@ -15,7 +15,7 @@ const { arrivalPaymentAdjustment } = require('./reservationSettlement');
 const { getTodayIsoDate } = require('./reservationHelpers');
 const { isTouristTaxFrozenInQuote } = require('../../pricing/utils/touristTaxFreeze');
 const { DEFAULT_PAYOUT_DUE_DAYS } = require('../../../shared/platformPayout');
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { roundMoney } = require('../../../shared/money');
 const reservationQuoteContextModel = require('../models/reservationQuoteContextModel');
 

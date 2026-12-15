@@ -34,7 +34,7 @@ function freshModel({ seedIcal = [] } = {}) {
 }
 
 // Lodgify counted as a direct sale, as productisation_v1 sets it on Solio (specs/plugins/plugins-phase-p-productisation.md rule 19).
-require('../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../domains/catalogue/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 test('platforms table is created with Direct row + auto-seeded from iCal sources', () => {
   const { model } = freshModel({ seedIcal: ['Airbnb', 'Gîtes de France', 'Airbnb'] });

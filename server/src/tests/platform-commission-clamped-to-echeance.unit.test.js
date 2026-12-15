@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
-const { setDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
+const { setDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
 
 // specs/platforms/platform-per-echeance-commission.md rules 3 and 7 — spec review 2026-10-27 (agent 4 #1).
 // « Commission > its échéance amount → clamped to the amount (net cash ≥ 0). » The engine only

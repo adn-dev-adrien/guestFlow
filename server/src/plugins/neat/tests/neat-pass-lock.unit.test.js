@@ -14,7 +14,7 @@ const {
   freshNeatDb, fakeNeatSettings, insertReservation, fakeNeatClientFactory, fakePushService, silentLogger,
 } = require('./neatFixtures');
 
-require('../../../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../../../domains/catalogue/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 // A Neat client whose first call hangs until `release()` — the pass stays in flight meanwhile.
 function stalledClientFactory() {

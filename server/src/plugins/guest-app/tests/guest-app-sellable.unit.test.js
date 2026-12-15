@@ -9,7 +9,7 @@ const { remainingMornings, sellabilityOf, shopItems, stayConsumption } = require
 const createItemsModel = require('../models/itemsModel');
 const createStayLinesModel = require('../models/stayLinesModel');
 const createOrdersModel = require('../models/ordersModel');
-const { isDirectChannel } = require('../../../domains/calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../../domains/catalogue/utils/platformNameFormat');
 
 /** The shop of a stay, built as the controller builds it. */
 function soldFor(db, reservationId, { hourlyOffered = () => true } = {}) {

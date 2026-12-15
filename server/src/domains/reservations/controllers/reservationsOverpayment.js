@@ -17,7 +17,7 @@ const { overpaymentContext, postesLeft } = require('../../finance/models/refundI
 const { readSplitReceived } = require('../../pricing/utils/splitReceived');
 const { readComplementPaidSplit } = require('../utils/complementPaidSplit');
 const { formatCurrency } = require('../../devis/utils/devisHelpers');
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const model = reservationsModel;
 

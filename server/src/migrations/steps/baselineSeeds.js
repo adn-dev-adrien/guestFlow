@@ -255,7 +255,7 @@ function run(db, { fresh = false } = {}) {
 
   seedNeutralMentions(db);
   db.prepare("UPDATE platforms SET countsAsDirect = 1 WHERE name = 'direct'").run();
-  const platformNameFormat = require('../../domains/calendar/utils/platformNameFormat');
+  const platformNameFormat = require('../../domains/catalogue/utils/platformNameFormat');
   platformNameFormat.refreshDirectChannels(db);
   platformNameFormat.refreshChoreFreeChannels(db);
   platformNameFormat.refreshGuestContactChannels(db);

@@ -62,7 +62,7 @@ booking is settled by the platform and carries no such promise.
    [devisPdfLabels.js](../../server/src/domains/devis/utils/devisPdfLabels.js) like every other PDF literal — no new
    `app_settings` column, no operator input. The existing free-text quote footer is unaffected.
 3. **Direct channel only.** The mention is printed when `isDirectChannel(devis.platform)` is true
-   (`direct` + `Lodgify`, per [platformNameFormat.js](../../server/src/domains/calendar/utils/platformNameFormat.js) — never
+   (`direct` + `Lodgify`, per [platformNameFormat.js](../../server/src/domains/catalogue/utils/platformNameFormat.js) — never
    a `platform === 'direct'` string test). A quote carrying an OTA name prints the current block,
    unchanged and mention-free: the platform holds the dates, not us.
 

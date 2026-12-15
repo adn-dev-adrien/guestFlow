@@ -33,7 +33,7 @@ const CORE_MODULES = Object.freeze({
   roles: '../../domains/settings/constants/roles', // isReceptionOnly — the reception role stays core (rule 13)
   sasEditWindow: '../../domains/reservations/utils/sasEditWindow', // the reception's day window, shared with the fiche and the status toggle
   reservationSettlement: '../../domains/reservations/utils/reservationSettlement', // what the stay still owes at the door
-  platformNameFormat: '../../domains/calendar/utils/platformNameFormat', // direct channel vs platform for the stay step
+  platformNameFormat: '../../domains/catalogue/utils/platformNameFormat', // direct channel vs platform for the stay step
   receptionView: '../../domains/reservations/utils/receptionView', // the reception's money-stripped reads and commits
   planningDateRange: '../../domains/calendar/utils/planningDateRange', // linen, hourly-resources — the span cap of the planning reads (DATA-1)
   // website-booking — the public API prices, checks and records with the core's own models (rule 23)
@@ -120,7 +120,7 @@ const CORE_MODULES = Object.freeze({
   // online-payment, bank reconciliation — what the fiche expects, and the fiche's own payment mark (rule 34)
   reservationLedger: '../../domains/reservations/utils/reservationLedger', // the payments ledger the expected receipts are read from (rule 10)
   reservationPaymentMark: '../../domains/reservations/utils/reservationPaymentMark', // « Marquer perçu » without a request, same guards
-  platformDisplay: '../../domains/calendar/utils/platformDisplay', // the platform's display name on a reconciliation line
+  platformDisplay: '../../domains/catalogue/utils/platformDisplay', // the platform's display name on a reconciliation line
   // accounting-export — the tourist tax shared over the installments of a plan (direct-installments rule 39)
   installmentPlan: '../../domains/payments/utils/installmentPlan', // pure plan rules, shared with the books
   // online-payment, bank reconciliation — each installment of a plan is a receipt of its own (direct-installments rule 38)

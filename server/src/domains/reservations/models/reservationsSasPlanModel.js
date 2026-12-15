@@ -4,7 +4,7 @@
  * the former single factory; `ctx` carries the database and the helpers of the parts built before this one.
  */
 
-const { isChoreFreeChannel } = require('../../calendar/utils/platformNameFormat');
+const { isChoreFreeChannel } = require('../../catalogue/utils/platformNameFormat');
 const { END_OF_STAY_CLEANING_LABEL } = require('../utils/checkoutComplement');
 const { extraLineKey, settledByKey } = require('../utils/midStayExtras');
 const { reconcileEndOfStayLines } = require('../utils/endOfStayAdjustment');

@@ -529,7 +529,7 @@ function saleDetailOfAt(reservationId, now = new Date()) {
   const facts = create(db).lineFacts(id);
   const clock = stayStarted(id, now);
   const { phase } = clock;
-  const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+  const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
   const arrivalCollected = Number(row.complementPaid || 0) === 1 || Number(row.complementPaidCash || 0) === 1;
   // Rule 91 — the tax part and the added guests the arrival complement collects, read where every e-mail reads them.
   const arrival = reservations().buildArrivalComplementDetail(id, { includeOffered: true }).detail || [];

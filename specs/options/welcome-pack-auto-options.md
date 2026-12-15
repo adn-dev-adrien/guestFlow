@@ -43,7 +43,7 @@ Changing the platform before saving takes it back off.
 2. Archived options, options not linked to the property, and options hidden from the client
    (`displayToClient = 0`) are excluded — same filter as `property.rateInclusions`.
 3. **Own channel only.** Eligibility is decided by
-   [`isDirectChannel`](../../server/src/domains/calendar/utils/platformNameFormat.js) — `direct` **and** `Lodgify` — the
+   [`isDirectChannel`](../../server/src/domains/catalogue/utils/platformNameFormat.js) — `direct` **and** `Lodgify` — the
    single helper the pricing engine already uses (recipe rule 53). Any other platform: empty pack.
 
 ### 3.2 When it applies
@@ -135,7 +135,7 @@ Changing the platform before saving takes it back off.
 | `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | T | `listWelcomePackOptions(propertyId)` — the options with `freeUnits > 0` for this property, with their priceType / card config / unit price |
 | `server/src/middleware/` | — | — | (none) |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/welcomePack.js` | C | Pure builder: `buildWelcomePackLines({ packOptions, platform, startDate, endDate, checkInTime, adults, children, teens })` → the lines to apply. Owns rules 3, 7, 8, 9 |
-| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/platformNameFormat.js` | — | Consumed (`isDirectChannel`) — unchanged |
+| `server/src/domains/calendar/utils/` | `server/src/domains/catalogue/utils/platformNameFormat.js` | — | Consumed (`isDirectChannel`) — unchanged |
 | `server/src/scheduledTasks.js` | — | — | (none) |
 | `server/src/database.js` | — | — | (none — `freeUnits` already exists) |
 

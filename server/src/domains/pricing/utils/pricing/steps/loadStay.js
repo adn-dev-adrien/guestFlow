@@ -6,7 +6,7 @@
  * `apply(ctx)` returns a new context and never mutates the one it receives.
  */
 
-const { isDirectChannel } = require('../../../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../../../catalogue/utils/platformNameFormat');
 const { saleChannel } = require('../../../../catalogue/utils/saleChannel');
 
 const step = {

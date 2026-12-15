@@ -8,7 +8,7 @@ if (requirePlugins(['domain-privatization'])) {
   const fx = require('./saveFixture');
   const devisModel = require('../../../domains/devis/models/devisModel');
   const reservationsController = require('../../../domains/reservations/controllers/reservationsController');
-  const { refreshDirectChannels } = require('../../../domains/calendar/utils/platformNameFormat');
+  const { refreshDirectChannels } = require('../../../domains/catalogue/utils/platformNameFormat');
 
   const { db } = fx;
   const MESSAGE = 'Un séjour de plusieurs logements se réserve en direct.';

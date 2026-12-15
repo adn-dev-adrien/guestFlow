@@ -50,7 +50,7 @@ its due date, after the operator validates it.
 **Eligibility**
 
 1. The échéancier is offered only when `isDirectChannel(reservation.platform)`
-   ([platformNameFormat.js](../../server/src/domains/calendar/utils/platformNameFormat.js)) is true. Never a strict
+   ([platformNameFormat.js](../../server/src/domains/catalogue/utils/platformNameFormat.js)) is true. Never a strict
    `platform === 'direct'` test. A devis (not yet a reservation), a cancelled reservation or a
    platform booking never offers it; the server refuses `PUT …/installments` with `409` and a French
    message.

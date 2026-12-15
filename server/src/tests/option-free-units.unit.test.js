@@ -52,7 +52,7 @@ const BASE = {
 const line = (q) => q.optionLines.find((l) => l.optionId === 10);
 
 // Lodgify counted as a direct sale, as productisation_v1 sets it on Solio (specs/plugins/plugins-phase-p-productisation.md rule 19).
-require('../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../domains/catalogue/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 test('5 guests × 2 nights with 2 free: 10 breakfasts prepared, 8 billed', () => {
   const db = createDb();

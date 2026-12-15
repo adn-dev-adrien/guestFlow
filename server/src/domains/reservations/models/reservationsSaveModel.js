@@ -7,7 +7,7 @@
 
 const { syncStay: syncAllocations } = require('../../payments/utils/paymentAllocationsSync');
 const { capitalizeFirst } = require('../../../shared/textFormatters');
-const { formatPlatformName } = require('../../calendar/utils/platformNameFormat');
+const { formatPlatformName } = require('../../catalogue/utils/platformNameFormat');
 const { writeTouristTaxSnapshot } = require('../../pricing/utils/touristTaxFreeze');
 const { notDepartureCharge } = require('../utils/departureChargeLines');
 const { stampComplementPaidSplit } = require('../utils/complementPaidSplit');

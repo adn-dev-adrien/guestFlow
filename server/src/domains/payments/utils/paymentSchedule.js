@@ -18,7 +18,7 @@
  */
 
 const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { DEFAULT_PAYOUT_DUE_DAYS, normalizePayoutDueDays } = require('../../../shared/platformPayout');
 const { bookingDayOf } = require('../../settings/utils/vatRegime');
 

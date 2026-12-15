@@ -23,7 +23,7 @@ const registry = lazy('./registry');
 const basketPayments = lazy('../../domains/payments/utils/basketPayments');
 const platformIntakePort = lazy('../../domains/calendar/utils/platformIntakePort');
 const extraSalesModel = lazy('../../domains/catalogue/models/extraSalesModel');
-const platformTaxMode = lazy('../../domains/calendar/utils/platformTaxMode');
+const platformTaxMode = lazy('../../domains/catalogue/utils/platformTaxMode');
 
 // SDK 2.81.0 (specs/tech/architecture-boundaries.md rule 7) — the writes a plugin asks of the core, each implemented by the owner of the
 // table and bound to the handle the plugin passes first (its transaction, a test's database, a transient demo copy). No service opens

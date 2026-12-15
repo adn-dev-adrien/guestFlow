@@ -99,7 +99,7 @@ acompte is kept as an indemnity, and the books say so correctly.
 ### 3.0 Scope
 
 1. Everything in this spec applies to **direct-channel reservations only**
-   (`isDirectChannel(platform)`, [platformNameFormat.js:62](../../server/src/domains/calendar/utils/platformNameFormat.js#L62))
+   (`isDirectChannel(platform)`, [platformNameFormat.js:62](../../server/src/domains/catalogue/utils/platformNameFormat.js#L62))
    with `kind = 'reservation'`. Platform bookings (Airbnb / Booking / Lodgify…) are settled by the
    platform after the stay and carry no acompte
    ([accounting-platform-commission-and-no-deposit.md](../accounting/accounting-platform-commission-and-no-deposit.md));

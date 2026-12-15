@@ -115,7 +115,7 @@ Nights past the last declared one fall to the engine's carry-forward: **the last
 12. **« Direct » is not the string `direct`.** Bookings taken through the operator's own booking
     engine are recorded under `Lodgify` — 15 of 29 reservations, against 2 for `direct`. Any rule
     conditioned on "direct bookings" must go through
-    [`isDirectChannel`](../../../server/src/domains/calendar/utils/platformNameFormat.js), never a string comparison,
+    [`isDirectChannel`](../../../server/src/domains/catalogue/utils/platformNameFormat.js), never a string comparison,
     or it silently never fires for the bookings it was written for. **Query the platform column for
     real counts before encoding any channel condition.**
 13. **An included freebie is units, not a line.** « First breakfast for 2 offered » is `freeUnits` on

@@ -445,7 +445,7 @@ guessing; and the quote the guest receives looks like the house that sends it.
 | `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | `list()` through `devisListRow`; `extendable` on the full quote; `previewExtension` / `extend` on the same payload; `update` refuses a converted quote (rules 5, 9, 20, 21). |
 | `server/src/domains/devis/controllers/` | `server/src/domains/devis/controllers/devisController.js` | T | `extensionPreview`, `extend` (rule 20). |
 | `server/src/domains/devis/routes/` | `server/src/domains/devis/routes/devis.js` | T | `GET /:id/extension`, `POST /:id/extend` (rule 20). |
-| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/platformDisplay.js` | C | A platform's display name (rule 15). |
+| `server/src/domains/calendar/utils/` | `server/src/domains/catalogue/utils/platformDisplay.js` | C | A platform's display name (rule 15). |
 | `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `list` rows carry `platformDisplay` (rule 15). |
 | `server/src/plugins/sas/` | `server/src/plugins/sas/nothingToCollect.js` | C | Pure: was anything owed at the door before this run (rule 4). |
 | `server/src/plugins/sas/` | `server/src/plugins/sas/controller.js` | T | The SAS payload carries `nothingToCollect` (rule 4). |

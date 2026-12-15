@@ -27,7 +27,7 @@ const {
 } = require('../../reservations/utils/reservationSettlement');
 const fiscalYearUtil = require('../utils/fiscalYear');
 const { bookingChannelOf, platformDisplayName } = require('../../../shared/attributionChannel');
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { DEFAULT_PAYOUT_DUE_DAYS, normalizePayoutDueDays } = require('../../../shared/platformPayout');
 const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
 const { exerciseMonths } = require('../utils/exerciseOverview');
@@ -39,7 +39,7 @@ const { paceStartOf } = require('../utils/bookingPace');
 const { touristTaxInTotal } = require('../../pricing/utils/stayTouristTaxInTotal');
 const { touristTaxSplitOf, markSplitDeclared } = require('../../reservations/utils/staySeams');
 const { splitChangeOf } = require('../../pricing/utils/touristTaxReport');
-const { touristTaxModeOf, modeRowOfSnapshot } = require('../../calendar/utils/platformTaxMode');
+const { touristTaxModeOf, modeRowOfSnapshot } = require('../../catalogue/utils/platformTaxMode');
 const { freedReading, wholeNightsFreed, nightsOf } = require('../../pricing/utils/touristTaxFall');
 const { PROPERTY_ORDER_SQL } = require('../../catalogue/utils/propertyOrder');
 

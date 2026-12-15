@@ -12,7 +12,7 @@ const { __test: { buildStayPayment } } = require('../controller');
 const ctx = { isDeparture: false, receptionOnly: false };
 
 // Lodgify counted as a direct sale, as productisation_v1 sets it on Solio (specs/plugins/plugins-phase-p-productisation.md rule 19).
-require('../../../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../../../domains/catalogue/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 test('a platform booking with an unpaid solde gets NO stay step', () => {
   const stay = buildStayPayment({ platform: 'Booking', depositAmount: 0, balanceAmount: 146.93, balancePaid: 0 }, ctx);

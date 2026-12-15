@@ -3,7 +3,7 @@
  * Part of the reservations controller (specs/tech/architecture-boundaries.md rule 9): moved verbatim from the former
  * single file; `reservationsController.js` re-exports the endpoints.
  */
-const { platformDisplay } = require('../../calendar/utils/platformDisplay');
+const { platformDisplay } = require('../../catalogue/utils/platformDisplay');
 const { localNow } = require('../../../shared/localDate');
 const db = require('../../../database');
 const { withComposedPropertyLabel } = require('../utils/stayComposers');

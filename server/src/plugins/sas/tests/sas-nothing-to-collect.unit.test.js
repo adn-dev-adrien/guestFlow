@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 
 const { nothingToCollect } = require('../nothingToCollect');
 const { bucketStates } = require('../../../domains/reservations/utils/reservationSettlement');
-const { isDirectChannel } = require('../../../domains/calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../../domains/catalogue/utils/platformNameFormat');
 
 const deps = { bucketStates, isDirectChannel };
 const PAID = { platform: 'direct', depositAmount: 100, depositPaid: 1, balanceAmount: 200, balancePaid: 1 };

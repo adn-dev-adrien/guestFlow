@@ -18,7 +18,7 @@ const db = require('../database');
 const platformsController = require('../domains/calendar/controllers/platformsController');
 const {
   isRelayChannel, platformReviewWhere, refreshGuestContactChannels, setDirectChannels,
-} = require('../domains/calendar/utils/platformNameFormat');
+} = require('../domains/catalogue/utils/platformNameFormat');
 const { applyPlatformGuestContactSchema, runPlatformGuestContactMigration } = require('./helpers/solioPlatformGuestContact');
 const { planSeasonMail, MAIL } = require('../domains/emails/utils/guestEmailSequence');
 const { buildStayContent } = require('../domains/emails/utils/stayContentContext');

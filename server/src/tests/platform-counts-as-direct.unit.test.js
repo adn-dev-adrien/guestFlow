@@ -7,7 +7,7 @@ const Database = require('better-sqlite3');
 
 const {
   isDirectChannel, setDirectChannels, refreshDirectChannels, registerDirectChannelSql,
-} = require('../domains/calendar/utils/platformNameFormat');
+} = require('../domains/catalogue/utils/platformNameFormat');
 const { applyProductisationSchema } = require('./helpers/solioProductisation');
 
 function db() {

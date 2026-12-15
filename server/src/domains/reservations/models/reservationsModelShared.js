@@ -3,7 +3,7 @@
  * single file so the parts of the model (`reservations*Model.js`) share them without a factory.
  */
 
-const { formatPlatformName } = require('../../calendar/utils/platformNameFormat');
+const { formatPlatformName } = require('../../catalogue/utils/platformNameFormat');
 const { platformDisplayName } = require('../../../shared/attributionChannel');
 const { formatDateNumeric } = require('../../../shared/dateFr');
 const { extraLineKey, storedMidStayLines, resolveMidStaySplit } = require('../utils/midStayExtras');

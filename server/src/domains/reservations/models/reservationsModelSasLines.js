@@ -7,7 +7,7 @@
 
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
 const sessionPlacement = require('../utils/sessionPlacement');
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { createFreeUnitsLedger } = require('../../pricing/utils/pricing/allowances');
 const { extraLineKey, storedMidStayLines } = require('../utils/midStayExtras');
 const { notDepartureCharge } = require('../utils/departureChargeLines');

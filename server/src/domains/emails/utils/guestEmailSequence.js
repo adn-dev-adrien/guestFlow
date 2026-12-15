@@ -11,7 +11,7 @@
  * yearly cap are applied by the runner, which owns the DB.
  */
 
-const { isDirectChannel, isRelayChannel } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel, isRelayChannel } = require('../../catalogue/utils/platformNameFormat');
 
 const MAIL = Object.freeze({
   CONFIRMATION: 'reservation_confirmation',

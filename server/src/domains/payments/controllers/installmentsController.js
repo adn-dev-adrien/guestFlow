@@ -17,7 +17,7 @@
  */
 
 const plan = require('../utils/installmentPlan');
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { syncAfterTotalChange } = require('../utils/installmentSync');
 const { recordInstallmentPayment } = require('../utils/installmentPayment');
 const { validateCollectionDate } = require('../../reservations/utils/arrivalPaymentDate');

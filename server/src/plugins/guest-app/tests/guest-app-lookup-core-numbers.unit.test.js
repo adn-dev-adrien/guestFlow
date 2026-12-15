@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { addStay, enable, freshDb, startApi } = require('./guestAppFixtures');
-const platformNames = require('../../../domains/calendar/utils/platformNameFormat');
+const platformNames = require('../../../domains/catalogue/utils/platformNameFormat');
 
 const LOOKUP = '/public/v1/guest/sessions/lookup';
 const NAME = 'Le Goff-Durand';

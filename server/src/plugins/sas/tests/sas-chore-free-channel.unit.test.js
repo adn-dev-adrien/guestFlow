@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const Module = require('module');
 
 require('../../sdk/registry').configure({ isActive: () => true, allows: () => true });
-const { setChoreFreeChannels } = require('../../../domains/calendar/utils/platformNameFormat');
+const { setChoreFreeChannels } = require('../../../domains/catalogue/utils/platformNameFormat');
 
 function withMocks(modules, fn) {
   const origRequire = Module.prototype.require;

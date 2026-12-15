@@ -13,7 +13,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { isChoreFreeChannel, setChoreFreeChannels, refreshChoreFreeChannels } = require('../domains/calendar/utils/platformNameFormat');
+const { isChoreFreeChannel, setChoreFreeChannels, refreshChoreFreeChannels } = require('../domains/catalogue/utils/platformNameFormat');
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 

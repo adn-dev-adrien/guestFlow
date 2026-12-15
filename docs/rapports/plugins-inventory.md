@@ -209,7 +209,7 @@ These must become generic whatever the plugin design, because they reach every i
 | 14 catering options with Solio's price list (Brasserie du Pilat, Terroir Ardèche…) | `server/src/utils/cateringSeed.js:40-139` | out of core seeds |
 | Bundled tariff recipes `gite-2027.json`, `aventura-lodge-2026.json` | `server/src/recipes/` | move to Solio data dir (`GUESTFLOW_RECIPES_DIR`) |
 | Accounting accounts 706/70601/4457/4671/6226xx, journal `VT`, "SOLIO" CSV layout | `server/src/constants/accounting.js`, `utils/accountingExport.js` | account plan as data; export format selectable |
-| Lodgify treated as a direct channel | `server/src/domains/calendar/utils/platformNameFormat.js:60` | platform attribute, not a constant |
+| Lodgify treated as a direct channel | `server/src/domains/catalogue/utils/platformNameFormat.js:60` | platform attribute, not a constant |
 | Platform list and colours in client code | `client/src/constants/platforms.js:7`, `server/src/shared/platformColors.js` | read from the `platforms` table |
 | Default `websiteUrl: 'https://domainesolio.com'` | `client/src/pages/PaymentsSettingsPage.jsx:66` | empty |
 | VAPID subject fallback `mailto:contact@domainesolio.com` | `server/src/domains/settings/utils/vapid.js:20` | company email |

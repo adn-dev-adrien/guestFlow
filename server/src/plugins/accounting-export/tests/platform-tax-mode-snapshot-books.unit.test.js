@@ -5,7 +5,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, NO_ACOMPTE, S, C, fiche, pay, rowOf, journal, csv } = require('./journalFixture');
-const { refreshDirectChannels } = require('../../../domains/calendar/utils/platformNameFormat');
+const { refreshDirectChannels } = require('../../../domains/catalogue/utils/platformNameFormat');
 
 const FLAGS = { platform: [1, 1], platform_reversed: [1, 0], owner: [0, 0] };
 let counter = 0;

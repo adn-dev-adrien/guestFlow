@@ -10,7 +10,7 @@ const {
 const refundsController = require('../domains/finance/controllers/refundsController');
 const cancellationController = require('../domains/reservations/controllers/reservationCancellationController');
 const { todayIso } = require('../shared/localDate');
-const { refreshDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
+const { refreshDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
 
 const TODAY = todayIso();
 const NO_ACOMPTE = 3;

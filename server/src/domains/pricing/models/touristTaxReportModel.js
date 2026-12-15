@@ -8,7 +8,7 @@ const financeModel = require('../../finance/models/financeModel');
 const { touristTaxFigureOfStoredReservation, quoteStoredReservation } = require('../../reservations/utils/storedReservationQuote');
 const { netFirst } = require('../utils/pricing/vat');
 const { platformDisplayName } = require('../../../shared/attributionChannel');
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { resolveTaxPeriod, periodChoices } = require('../utils/touristTaxPeriod');
 const { touristTaxSplitOf } = require('../../reservations/utils/staySeams');
 const {

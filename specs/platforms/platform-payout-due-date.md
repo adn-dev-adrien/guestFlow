@@ -71,7 +71,7 @@ that deadline passes with the money still not in.
 ### 3.0 Scope
 
 1. Everything here applies to reservations whose channel is **not an own channel**:
-   `!isDirectChannel(platform)` ([platformNameFormat.js:62](../../server/src/domains/calendar/utils/platformNameFormat.js#L62)).
+   `!isDirectChannel(platform)` ([platformNameFormat.js:62](../../server/src/domains/catalogue/utils/platformNameFormat.js#L62)).
 2. **`Lodgify` is an own channel, not an OTA** — `DIRECT_CHANNELS = { 'direct', 'lodgify' }`. A
    Lodgify booking is a direct booking that happens to carry a commission: the guest pays *us*, so it
    keeps the acompte-at-booking / solde-at-J-30 schedule and the existing direct alert states. The

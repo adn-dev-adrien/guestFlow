@@ -12,7 +12,7 @@
 const emailLookupsModel = require('../models/emailLookupsModel');
 const { cancellationPreview } = require('../../reservations/utils/cancelReservation');
 const { givenBackSinceCancelOf } = require('../../pricing/utils/pricing/refunds/cancellation');
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 

@@ -25,7 +25,7 @@
 
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
 const { EVENT_TRIGGERED_STABLE_KEYS } = require('../utils/defaultEmailTemplatesRegistry');
-const { registerDirectChannelSql } = require('../../calendar/utils/platformNameFormat');
+const { registerDirectChannelSql } = require('../../catalogue/utils/platformNameFormat');
 
 const INSTALLMENT_STABLE_KEY = 'installment_request';
 

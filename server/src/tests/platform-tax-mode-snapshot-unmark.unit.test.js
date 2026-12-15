@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const {
   db, NO_ACOMPTE, S, C, fiche, put, pay, rowOf, preview, mark, TODAY,
 } = require('./touristTaxLoopFixture');
-const { refreshDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
+const { refreshDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
 
 const FLAGS = { platform: [1, 1], platform_reversed: [1, 0], owner: [0, 0] };
 let counter = 0;

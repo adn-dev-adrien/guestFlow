@@ -39,7 +39,7 @@ const bookingLinesModel = require('../../reservations/models/bookingLinesModel')
 const {
   isDevisExpired, isDevisExtendable, computeValidUntil, devisValidUntil, readQuoteValidityDays: readValidityDaysOf,
 } = require('../utils/devisValidity');
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { originDisplay } = require('../../../shared/attributionChannel');
 const { devisListRow } = require('../utils/devisListRow');
 const { getTodayIsoDate } = require('../../reservations/utils/reservationHelpers');

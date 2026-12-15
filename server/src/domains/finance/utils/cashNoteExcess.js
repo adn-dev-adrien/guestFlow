@@ -14,7 +14,7 @@ const financeReadsModel = require('../models/financeReadsModel');
 const { toCents } = require('../../../shared/money');
 const { settledByKey, extraLineKey } = require('../../pricing/utils/pricing/storedLines');
 const { parseNotes } = require('../../reservations/utils/midStayExtras');
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { noteExcessCents, platformComplementClaims } = require('../../payments/utils/paidLineJudgment');
 
 const netOf = (fact) => (fact ? Math.max(0, Number(fact.storedCents || 0) - Number(fact.discountCents || 0)) : 0);

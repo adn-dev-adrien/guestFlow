@@ -17,7 +17,7 @@ const { INSTALLMENT_NOTICE_KEYS } = require('../../emails/utils/defaultEmailTemp
 const { templateAutoSends } = require('../../emails/utils/autoSendPolicy');
 const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
 const { todayIso } = require('../../../shared/localDate');
-const { registerDirectChannelSql } = require('../../calendar/utils/platformNameFormat');
+const { registerDirectChannelSql } = require('../../catalogue/utils/platformNameFormat');
 const installmentNoticeRunnerModel = require('../models/installmentNoticeRunnerModel');
 
 const UPCOMING_DAYS = 7;

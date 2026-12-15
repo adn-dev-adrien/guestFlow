@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { calculateReservationQuote, isPlatformCollectingTouristTax } = require('../domains/pricing/utils/pricing');
-const { setDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
+const { setDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
 const { isNamedChannel } = require('../domains/catalogue/utils/saleChannel');
 const { pricingAuditDb, STAY } = require('./pricingAuditFixture');
 

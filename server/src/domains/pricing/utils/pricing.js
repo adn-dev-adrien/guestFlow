@@ -1,6 +1,6 @@
 const pricingInputModel = require('../../reservations/models/pricingInputModel');
 const { resolveGlobalPlatformTaxRow } = pricingInputModel;
-const { modeRowOfSnapshot } = require('../../calendar/utils/platformTaxMode');
+const { modeRowOfSnapshot } = require('../../catalogue/utils/platformTaxMode');
 const { roundMoney } = require('../../../shared/money');
 const {
   computeTouristTaxBreakdown, resolveAddedGuestsTouristTax, platformCollectsTouristTax, touristTaxRemittedByOwner,

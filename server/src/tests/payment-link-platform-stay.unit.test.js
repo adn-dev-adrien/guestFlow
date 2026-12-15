@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const { seedDb, addStay, addLink, fakeProvider, HOUR } = require('./paymentLinkLifecycleFixture');
 const { ensurePaymentLink, ensureInstallmentLink, sendPaymentRequest } = require('../domains/payments/utils/paymentRequestService');
 const { emailsFixture, teardown, NOW } = require('./paymentLinkEmailsFixture');
-const { setDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
+const { setDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
 
 test.afterEach(() => { teardown(); setDirectChannels([]); });
 

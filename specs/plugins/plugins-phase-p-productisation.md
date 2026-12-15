@@ -516,7 +516,7 @@ Decisions taken on 2026-10-06:
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailSequenceTemplates.js` | T | Neutral copy (rule 13) |
 | `server/src/domains/emails/utils/` | ~~`server/src/utils/cateringSeed.js`~~ | D | Rule 12 |
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/models/babyBedSupplementSeed.js` | T | 0 € (rule 15) |
-| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/platformNameFormat.js` | T | `isDirectChannel` reads the cached `countsAsDirect` set (rule 19) |
+| `server/src/domains/calendar/utils/` | `server/src/domains/catalogue/utils/platformNameFormat.js` | T | `isDirectChannel` reads the cached `countsAsDirect` set (rule 19) |
 | `server/src/domains/emails/utils/` | `server/src/domains/settings/utils/vapid.js` | T | Rule 18 |
 | `server/src/domains/emails/models/` | `server/src/domains/emails/models/stayTextsModel.js` | C | `stay_texts`, global and per property |
 | `server/src/domains/emails/models/` | `server/src/domains/emails/models/emailMentionsModel.js` | C | `email_mentions` + `email_mention_options` |

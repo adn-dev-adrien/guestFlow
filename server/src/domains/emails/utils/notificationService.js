@@ -21,12 +21,12 @@ const realSettingsModel = require('../../settings/models/settingsModel');
 const { createEmailService } = require('../../settings/utils/emailService');
 const realPushService = require('./pushService');
 const { buildNotificationDigest } = require('../models/notificationDigest');
-const { platformDisplay } = require('../../calendar/utils/platformDisplay');
+const { platformDisplay } = require('../../catalogue/utils/platformDisplay');
 const { parisDateTimeLabel } = require('../../../shared/parisDateTime');
 const { DEACTIVATION_ALERT_AFTER_HOURS } = require('../../finance/constants/paymentLinks');
 const { roundMoneyOrZero } = require('../../../shared/money');
 const { owedOnDuplicate, duplicatePayment } = require('../../pricing/utils/pricing/refunds/owed');
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const platformLinks = require('../../calendar/utils/platformLinks');
 
 // The iCal source's own name, else the platform as every page writes it (« GreenGo », « Gîtes de
@@ -448,7 +448,7 @@ function buildNotificationService({
     } catch { holder = null; }
     if (!holder) return null;
     const platform = String(resa.platform || resa.sourceName || '').trim() || 'iCal';
-    const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+    const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
     const by = isDirectChannel(holder.row.platform)
       ? `Dates réservées par l’acompte de ${holder.ref.label}.`
       : `Dates réservées par la réservation ${String(holder.row.platform || '').trim()} ${holder.ref.label}.`;

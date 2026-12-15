@@ -5,7 +5,7 @@
  */
 
 const platformsModel = require('../models/platformsModel');
-const { isDirectChannel } = require('../utils/platformNameFormat');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { isOptionalText } = require('../../../shared/bodyText');
 const { parsePayoutDueDaysInput } = require('../../../shared/platformPayout');
 const { PLATFORM_LIMITS, parseBoundedNumber } = require('../../settings/utils/inputLimits');

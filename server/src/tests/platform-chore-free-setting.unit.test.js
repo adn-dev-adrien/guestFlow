@@ -14,7 +14,7 @@ const silent = console.log;
 console.log = () => {};
 const db = require('../database');
 const platformsController = require('../domains/calendar/controllers/platformsController');
-const { isChoreFreeChannel, refreshChoreFreeChannels, refreshDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
+const { isChoreFreeChannel, refreshChoreFreeChannels, refreshDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
 console.log = silent;
 
 for (const name of ['Airbnb', 'Booking', 'Lodgify']) db.prepare('INSERT OR IGNORE INTO platforms (name) VALUES (?)').run(name);

@@ -14,7 +14,7 @@ const {
 } = require('./moneyLedgerFixture');
 const installmentsController = require('../domains/payments/controllers/installmentsController');
 const financeController = require('../domains/finance/controllers/financeController');
-const { refreshDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
+const { refreshDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
 
 const pad2 = (n) => String(n).padStart(2, '0');
 const monthOf = (offset) => {

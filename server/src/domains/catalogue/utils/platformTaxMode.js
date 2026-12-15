@@ -6,7 +6,7 @@
  * `touristTaxModeOf(db, platform)` turns its row into `'platform' | 'platform_reversed' | 'owner'`.
  * Pure over the database it is given: it requires nothing that opens one.
  */
-const { isNamedChannel } = require('../../catalogue/utils/saleChannel');
+const { isNamedChannel } = require('./saleChannel');
 const platformLookupModel = require('../models/platformLookupModel');
 
 // GLOBAL per-platform tourist-tax mode resolver (specs/tourist-tax/per-platform-tourist-tax-three-way.md). The

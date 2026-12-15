@@ -31,13 +31,13 @@ function pricedByMoment(handle) {
   return MOMENT_COLUMN.get(handle);
 }
 const { formatDateNumeric } = require('../../../shared/dateFr');
-const { isDirectChannel, formatPlatformName } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel, formatPlatformName } = require('../utils/platformNameFormat');
 const { positiveId } = require('../../../shared/bodyText');
 const { normalizePlatformKey } = require('../../../shared/icalParser');
 const { KNOWN_PLATFORM_COLORS, isBuiltinColor } = require('../../../shared/platformColors');
 const { textColorFor } = require('../../../shared/colorContrast');
 const platformsModel = require('../../calendar/models/platformsModel');
-const { platformDisplay } = require('../../calendar/utils/platformDisplay');
+const { platformDisplay } = require('../utils/platformDisplay');
 const { saveOptimizedPhoto, removeUploadedFile } = require('../utils/propertyUploads');
 const { publicDocument, removeDocumentFile, downloadUrl, PRIVATE_PREFIX } = require('../utils/propertyDocumentFiles');
 const { answeredFlag, withoutPending } = require('../utils/propertyFacts');

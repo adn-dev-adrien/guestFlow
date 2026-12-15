@@ -15,7 +15,7 @@
  */
 const { isNamedChannel } = require('../../../server/src/domains/catalogue/utils/saleChannel');
 const { roundMoney } = require('../../../server/src/shared/money');
-const { touristTaxModeOf } = require('../../../server/src/domains/calendar/utils/platformTaxMode');
+const { touristTaxModeOf } = require('../../../server/src/domains/catalogue/utils/platformTaxMode');
 
 function runHostStatementBrutMigration(db, { reversedTaxOf, frozenAtZero = () => false }) {
   const rows = db.prepare(`

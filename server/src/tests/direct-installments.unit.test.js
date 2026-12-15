@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const plan = require('../domains/payments/utils/installmentPlan');
-const { setDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
+const { setDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
 const { daysBetween } = require('../domains/payments/utils/paymentSchedule');
 const { TODAY, ARRIVAL, createHarness, call, addStay } = require('./directInstallmentsFixtures');
 

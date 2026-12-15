@@ -11,7 +11,7 @@
 const { remainingToPay, platformPenalty } = require('../../reservations/utils/reservationSettlement');
 const { netOfCommission } = require('../../pricing/utils/pricing/platformPayment');
 const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { platformDisplayName } = require('../../../shared/attributionChannel');
 const { normalizePayoutDueDays } = require('../../../shared/platformPayout');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');

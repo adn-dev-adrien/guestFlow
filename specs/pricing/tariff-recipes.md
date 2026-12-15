@@ -501,7 +501,7 @@ all-inclusive pricing as the first such recipe.
     alone would deny the pack to most of the very bookings it exists for. Commissioned channels
     (Airbnb, Booking, Abracadaroom, Abritel, Greengo, GitesDeFrance) get nothing — the single
     deliberate difference between a direct and a platform booking. One helper,
-    [`isDirectChannel`](../../server/src/domains/calendar/utils/platformNameFormat.js), owns the list.
+    [`isDirectChannel`](../../server/src/domains/catalogue/utils/platformNameFormat.js), owns the list.
 
 ### 3.10 Reference totals
 
