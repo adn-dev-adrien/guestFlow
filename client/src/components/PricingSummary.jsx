@@ -511,6 +511,17 @@ export default function PricingSummary({
                           {autoHint}
                         </Typography>
                       )}
+                      {/* specs/options/option-day-evening-prices.md rules 7, 10 — the server says which moment a line used, and groups the units by price: « 2 × 12,00 € · 1 × 18,00 € ». */}
+                      {Array.isArray(so.priceDetail) && so.priceDetail.length > 0 && (
+                        <Typography variant="caption" color="text.secondary" data-testid="price-detail" sx={{ width: '100%', overflowWrap: 'anywhere' }}>
+                          {so.priceDetail.map((part) => `${part.count} × ${formatCurrency(Number(part.unitPrice || 0))}`).join(' · ')}
+                        </Typography>
+                      )}
+                      {so.priceMoment && (
+                        <Typography variant="caption" color="text.secondary" data-testid="price-moment" sx={{ width: '100%' }}>
+                          {so.priceMoment}
+                        </Typography>
+                      )}
                       {/* specs/reservations/composed-stay-solo-parity.md rule 11 — the stay's early arrival / late departure is the sum of each property's own: « Granja 111,33 € · Estiva 59,67 € ». */}
                       {Array.isArray(so.perProperty) && so.perProperty.length > 0 && (
                         <Typography variant="caption" color="text.secondary" data-testid="timed-per-property" sx={{ width: '100%', overflowWrap: 'anywhere' }}>

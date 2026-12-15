@@ -88,30 +88,36 @@ meals…), although one article at most can be the bathrobe (`specs/linen/bathro
 
 | Layer | File | Responsibility |
 |---|---|---|
-| model | `server/src/domains/catalogue/models/optionsModel.js` | Read/write `momentPricing`, `momentPrices`, `momentClockResourceId`; expose them on the option payload. |
-| util | `server/src/domains/catalogue/utils/optionValidation.js` | Rule 1-2: four cells required ≥ 0, allowed price types, known hourly resource. |
-| util | `server/src/domains/catalogue/utils/optionMoment.js` (planned) | Pure: `momentOf({ date, time }, clock)` → `{ band, period }`; `momentPrice(option, moment)`. Reuses `periodOf` (`server/src/plugins/hourly-resources/weekendWindow.js`) through a port, never an import from a plugin. |
-| port | `server/src/domains/catalogue/ports/` (planned `momentClockProvider.js`) | The clock (switch, window) of a resource, wired by `hourly-resources` (catalogue sits below the plugin host). |
-| pricing | `server/src/domains/pricing/articles/makeArticle.js`, `server/src/domains/pricing/articles/index.js` (`priceCard`) | Price each card occurrence at its moment; store the unit price per occurrence. |
-| pricing | `server/src/domains/pricing/articles/lineSnapshot.js` | Lock per occurrence (`lockedUnitPriceOr` per occurrence key). |
-| pricing | `server/src/domains/pricing/steps/extras.js` | Pass occurrences / session moment to the article; fallback rule 7. |
-| sale | `server/src/domains/payments/utils/standaloneSale.js` | `externalSale` accepts an optional `moment` per line and prices a moment option from it. |
-| plugin | `server/src/plugins/hourly-resources/publicSessionService.js`, `server/src/plugins/hourly-resources/addOnPricing.js`, `server/src/plugins/hourly-resources/sessionAccess.js`, `server/src/plugins/hourly-resources/visitModel.js` | Pass the session's moment to option lines. |
-| plugin | `server/src/plugins/gift-vouchers/offerService.js`, `server/src/plugins/gift-vouchers/useService.js`, `server/src/plugins/gift-vouchers/extrasPricing.js` | Same for voucher contents and add-ons (rule 8). |
-| migration | `server/src/migrations/` (planned) + `server/src/db/bootstrap.js` | Three columns, defaults off. |
+| model | `server/src/domains/catalogue/models/optionsModel.js` | Read/write `momentPricing`, `momentPrices`, `momentClockResourceId` (the plain `price` follows the Journée · Semaine cell); per-property price ignored in `listForProperty`; `hourlyResourceIds()` for the validation. |
+| model | `server/src/domains/reservations/models/settingsProviderModel.js`, `server/src/domains/reservations/models/stayFactsModel.js`, `server/src/domains/catalogue/models/propertiesModel.js` | Rule 4: the per-property price is read only while the switch is off (its free units stay). |
+| port | `server/src/domains/reservations/ports/settingsProvider.js`, `server/src/domains/reservations/ports/catalogueProvider.js` | Same rule for the `articles` layer and `optionPriceOverride`. |
+| util | `server/src/domains/catalogue/utils/optionValidation.js` | Rules 1-3: allowed price types, four cells required ≥ 0 with 2 decimals (comma accepted), known hourly resource; details on `momentPricing`, `momentPrices.<cell>`, `momentClockResourceId`. |
+| util | `server/src/domains/catalogue/utils/optionMoment.js` | Pure: the cell of a moment, `momentPriceOf(row, moment)`, `momentOfOccurrence` (through the port), the French moment labels. |
+| port | `server/src/domains/catalogue/ports/momentClockProvider.js` | The clock (evening switch, weekend window) as a port: declared by `hourly-resources` through `ctx.momentClock` (SDK 2.82.0), read by the catalogue and the pricing — below the plugin host. No clock (plugin off) → Journée · Semaine. |
+| pricing | `server/src/domains/pricing/utils/pricing/articles/makeArticle.js` | The article's config carries the four prices and the clock's resource; its plain `price` is the Journée · Semaine one. |
+| pricing | `server/src/domains/pricing/utils/pricing/articles/index.js` (`priceCard`) | Price each card occurrence at its own moment, store `unitPrice` per occurrence in `cardOccurrences` (the lock: an occurrence kept at the same date and time keeps it), free units taken on the first units, `priceDetail` / `priceMoment` on the line. |
+| sale | `server/src/domains/payments/utils/standaloneSale.js` | `externalSale` lines take `moment: { band, period }`, set by the server that composes the line; the option is priced at that cell. |
+| plugin | `server/src/plugins/hourly-resources/momentClock.js`, `server/src/plugins/hourly-resources/index.js` | The bath's clock (`momentOf`, `momentOfSession`) declared to the core; a stored session uses the window it was sold with. |
+| plugin | `server/src/plugins/hourly-resources/publicSessionService.js`, `server/src/plugins/hourly-resources/visitModel.js`, `server/src/plugins/hourly-resources/sessionAccess.js`, `server/src/plugins/guest-app/controllers/bathSessionController.js` | Stamp the session's moment on the option lines (site order, fiche and mini SAS, « Mon bain »). |
+| plugin | `server/src/plugins/hourly-resources/outsideOffer.js` | `quote` accepts the voucher's held options (`options: { referenceCents, slotCents, bandUp, periodUp }`) in the one reference / slot comparison. |
+| plugin | `server/src/plugins/gift-vouchers/offerService.js`, `server/src/plugins/gift-vouchers/useService.js` | Voucher contents valued at the voucher's moment; at use, held options and add-ons priced at the slot's moment and joined to the comparison (rule 8). |
+| sdk | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/version.js` | `ctx.momentClock(provider)`, SDK 2.82.0. |
+| migration | `server/src/migrations/steps/sinceV4300.js`, `server/src/schema.sql` | Three columns, defaults off. |
+
+Deviation from the first plan: the clock reaches the catalogue through the plugin SDK (`ctx.momentClock`) rather than a direct wiring by a composition root; no plugin file is imported by the core.
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | Responsibility |
 |---|---|---|
-| page | `client/src/pages/options/OptionEditorPanel.jsx` | Switch « Prix selon le moment », grid, « Horaires du » field; « Peignoir » moved to « Linge ». |
-| page | `client/src/pages/options/optionForm.js` | Form fields, payload, section of each error. |
+| page | `client/src/pages/options/OptionEditorPanel.jsx` | Switch « Prix selon le moment », grid, « Horaires du » field; « Peignoir » moved to the « Linge » section (listed for every option while `linen` is on). |
+| page | `client/src/pages/options/optionForm.js` | Form fields, payload, mirrored checks, section of each error. |
 | page | `client/src/pages/options/OptionPropertyTable.jsx` | Hide « Prix » when the switch is on (rule 4). |
-| component | `client/src/components/MomentPriceGrid.jsx` (planned) | 2 × 2 price grid (rows Journée/Soirée, columns Semaine/Week-end), one row per field on xs; extracted from the cells of `client/src/plugins/hourly-resources/HourlyPriceGrids.jsx`, which reuses it. |
-| component | `client/src/components/PricingSummary.jsx` | Show the per-price detail of a line (rule 10) from the server's payload. |
+| component | `client/src/components/MomentPriceGrid.jsx` | Generic 2 × 2 grid (rows Journée/Soirée, columns Semaine/Week-end), one cell per row on xs. Built alone: `HourlyPriceGrids` keeps its own layout (« 1re heure » / « Heures suivantes »), its cells are not shared. |
+| component | `client/src/components/PricingSummary.jsx` | Print `priceDetail` and `priceMoment` of a line, as the server sends them (rules 7, 10). |
 
 No price is computed on the client: the grid is edited, the server prices.
-`docs/architecture/model.mjs` is updated for the new files.
+`docs/architecture/model.mjs` needs no entry: its component globs cover the new files.
 
 ### 4.3 API contract
 
@@ -120,7 +126,7 @@ No price is computed on the client: the grid is edited, the server prices.
   422 details on `momentPricing`, `momentPrices.<cell>`, `momentClockResourceId`.
 - Quote / sale lines: an option line may carry `moment: { band, period }` (outside) — set by the server
   from the session, never trusted from a public client.
-- Option line payload: `priceDetail: [{ label, count, unitPrice }]` when occurrences differ.
+- Option line payload: `priceDetail: [{ label, count, unitPrice }]` when occurrences differ (`count` in billed units); `priceMoment` (« Journée · semaine (à planifier) ») while the card is not planned. The devis PDF and the invoice read the stored lines: they show the line total and `cardOccurrences[].unitPrice`; the grouped detail is printed by the summary only (see « Out of scope »).
 
 ## 5. Data model
 
@@ -139,17 +145,26 @@ own row with its caption (like `HourlyPriceGrids`). « Linge » is the last sect
 
 ## 7. Test plan
 
-### Server unit tests
-- `option-moment-pricing.unit.test.js`: validation (types, cells, clock); `momentOf` at the switch minute,
-  window edges, public holiday; card occurrences priced each at its moment; unplanned → Journée · Semaine;
-  lock keeps occurrence prices after a grid change; outside sale with an evening weekend session;
-  voucher with no band → Soirée; switch off → unchanged prices (regression).
+### Server unit tests (43)
+- `server/src/tests/option-moment-pricing.unit.test.js` (20): the grid by cell; validation (types, cells, comma, clock, a save that
+  does not send the switch); card occurrences priced each at its moment, grouped detail, per-person covers, free units on the first
+  units; unplanned → Journée · Semaine with its note; lock keeps occurrence prices after a grid change (a moved occurrence is new);
+  switch off → byte-identical figures (card and non-card).
+- `server/src/tests/option-moment-pricing-clock.unit.test.js` (8): the switch minute, the weekend window edges, public holiday and
+  its eve, the window a session was sold with, no evening band, the default clock, the port with no / dead / throwing provider.
+- `server/src/tests/option-moment-pricing-sales.unit.test.js` (9): API shape and the plain price following Journée · Semaine,
+  422 details, per-property price ignored / kept / free units kept, an outside sale at the moment the server names (and a malformed
+  moment ignored), switch off unchanged, the boot migration.
+- `server/src/plugins/gift-vouchers/tests/gift-voucher-option-moments.unit.test.js` (6): one supplement for session + options,
+  cause judged on both, free drink, options at the slot's moment, no moment option → session only.
 - `bathrobe-switch` tests stay green (rule 11 changes the place, not the rules).
 
-### Client
-- `OptionEditorPanel.moment-prices.test.jsx`: switch shows the grid, hides « Prix de base » and the « Prix »
-  column; server refusal under its cell. `OptionEditorPanel.bathrobe-switch.test.jsx` follows the switch
-  to « Linge ».
+### Client (12)
+- `client/src/pages/options/__tests__/OptionEditorPanel.moment-prices.test.jsx` (9): switch shows the grid, hides « Prix de base »
+  and the « Prix » column, « Horaires du »; blank cell refused, four prices sent with the comma accepted; server refusal under its
+  cell; not offered on a percentage, a free option, a price per day; offered on a planning card; « Linge » holds « Peignoir ».
+- `client/src/components/__tests__/PricingSummary.moment-detail.test.jsx` (3): the grouped detail and the moment note.
+- `OptionEditorPanel.bathrobe-switch.test.jsx` follows the switch to « Linge » (the sections / plugin-fields suites list it).
 
 ### Manual UI verification
 - Desktop and phone (≤600): edit a platter with four prices; book a Saturday evening bath on the site with
@@ -157,6 +172,8 @@ own row with its caption (like `HourlyPriceGrids`). « Linge » is the last sect
 
 ## 8. Out of scope
 
+- The grouped « 3 × 12,00 € · 1 × 18,00 € » detail on the devis PDF, the invoice and the guest app: only the pricing summary prints it for now; the stored occurrences carry their price for a later pass.
+- The price tables shown before a slot is chosen (the site's add-on list, a voucher campaign's add-ons): dateless, they read Journée · Semaine; the quote after the slot gives the real figure.
 - First hour / following hours for options (an option is per unit, not per hour).
 - Per-property four-price grids (rule 4).
 - Merging the existing « Plateau en soirée » into « Plateau »: the operator does it by hand once shipped.

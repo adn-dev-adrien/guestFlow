@@ -18,7 +18,7 @@
 import React from 'react';
 import { Box, FormHelperText, Switch, TextField, Typography } from '@mui/material';
 import { ProgressivePricingFields } from './OptionSpecialSections';
-import { hasPropertyPrice, isBlank } from './optionForm';
+import { hasPropertyPrice, isBlank, momentPricingOffered } from './optionForm';
 
 
 function Labelled({ label, children }) {
@@ -32,7 +32,8 @@ function Labelled({ label, children }) {
 
 export default function OptionPropertyTable({ form, setForm, properties, errors = {} }) {
   const percent = form.priceType === 'percent_of_stay';
-  const showPrice = hasPropertyPrice(form.priceType);
+  // Rule 4 of specs/options/option-day-evening-prices.md — priced by moment, the four prices apply on every proposed property: no « Prix » column.
+  const showPrice = hasPropertyPrice(form.priceType) && !(form.momentPricing && momentPricingOffered(form));
   const showDefaults = Number(form.autoEnabled) !== 1;
   const proposed = new Set((form.propertyIds || []).map(Number));
   const prices = form.propertyPrices || {};

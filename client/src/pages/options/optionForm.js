@@ -29,6 +29,13 @@ export function amountProblem(text, { percent = false } = {}) {
   return '';
 }
 
+export const MOMENT_CELLS = ['weekDay', 'weekEvening', 'weekendDay', 'weekendEvening'];
+const EMPTY_MOMENT_PRICES = Object.freeze({ weekDay: '', weekEvening: '', weekendDay: '', weekendEvening: '' });
+
+/** Rule 2 — the switch « Prix selon le moment » is offered for a price per stay or per person, or a planning card (never a percentage). Hints only: the server refuses the rest. */
+export const momentPricingOffered = (form) => !form.isCancellationInsurance && form.priceType !== 'percent_of_stay' && form.priceType !== 'free'
+  && (['per_stay', 'per_person'].includes(form.priceType) || Boolean(form.showsPlanningCard));
+
 export function emptyOptionForm({ propertyIds = [], category = '' } = {}) {
   return {
     title: '',
@@ -49,6 +56,9 @@ export function emptyOptionForm({ propertyIds = [], category = '' } = {}) {
     towelSmallPerPerson: 1,
     countsAsBathMat: false,
     countsAsBathrobe: false,
+    momentPricing: false,
+    momentPrices: { ...EMPTY_MOMENT_PRICES },
+    momentClockResourceId: '',
     propertyBathMats: {},
     displayToClient: true,
     breakfastTime: '09:00',
@@ -92,6 +102,9 @@ export function formFromOption(item) {
     towelSmallPerPerson: item.towelSmallPerPerson == null ? 1 : Number(item.towelSmallPerPerson),
     countsAsBathMat: Boolean(item.countsAsBathMat),
     countsAsBathrobe: Boolean(item.countsAsBathrobe),
+    momentPricing: Boolean(item.momentPricing),
+    momentPrices: Object.fromEntries(MOMENT_CELLS.map((cell) => [cell, item.momentPrices && item.momentPrices[cell] != null ? toText(item.momentPrices[cell]) : ''])),
+    momentClockResourceId: item.momentClockResourceId == null ? '' : String(item.momentClockResourceId),
     propertyBathMats: (item.propertyBathMats && typeof item.propertyBathMats === 'object') ? item.propertyBathMats : {},
     displayToClient: item.displayToClient == null ? true : Boolean(item.displayToClient),
     isCancellationInsurance: Boolean(item.isCancellationInsurance),
@@ -108,6 +121,21 @@ export function formFromOption(item) {
 
 const NO_PROPERTY_PRICE = ['free', 'per_participant_progressive'];
 export const hasPropertyPrice = (priceType) => !NO_PROPERTY_PRICE.includes(priceType);
+
+// The four prices go as typed numbers when they are one, else as typed: the server judges them (a blank cell is refused under it).
+function momentPayload(form) {
+  const on = Boolean(form.momentPricing) && momentPricingOffered(form);
+  const prices = Object.fromEntries(MOMENT_CELLS.map((cell) => {
+    const text = (form.momentPrices || {})[cell];
+    const value = parseAmount(text);
+    return [cell, isBlank(text) || Number.isNaN(value) ? String(text ?? '') : value];
+  }));
+  return {
+    momentPricing: on,
+    ...(on ? { momentPrices: prices } : {}),
+    momentClockResourceId: isBlank(form.momentClockResourceId) ? null : Number(form.momentClockResourceId),
+  };
+}
 
 /** The payload the server takes; it drops what concerns a property outside the scope (rule 15). */
 export function optionPayload(form) {
@@ -142,6 +170,7 @@ export function optionPayload(form) {
     towelSmallPerPerson: Math.max(0, Math.floor(Number(form.towelSmallPerPerson) || 0)),
     countsAsBathMat: Boolean(form.countsAsBathMat),
     countsAsBathrobe: Boolean(form.countsAsBathrobe),
+    ...momentPayload(form),
     propertyBathMats: bathMats,
     displayToClient: Boolean(form.displayToClient),
     breakfastTime: form.breakfastTime || '09:00',
@@ -162,7 +191,15 @@ export function validateOptionForm(form) {
   const errors = {};
   if (!String(form.title || '').trim()) errors.title = FIELD.titleRequired;
   const percent = form.priceType === 'percent_of_stay';
-  if (form.priceType !== 'free' && !isBlank(form.price)) {
+  const byMoment = Boolean(form.momentPricing) && momentPricingOffered(form);
+  if (byMoment) {
+    MOMENT_CELLS.forEach((cell) => {
+      const text = (form.momentPrices || {})[cell];
+      const message = isBlank(text) ? FIELD.priceRequired : amountProblem(text);
+      if (message) errors[`momentPrices.${cell}`] = message;
+    });
+  }
+  if (form.priceType !== 'free' && !byMoment && !isBlank(form.price)) {
     const message = amountProblem(form.price, { percent });
     if (message) errors.price = message;
   }
@@ -180,7 +217,7 @@ export function validateOptionForm(form) {
 /** The section a field belongs to, for the chips of the panel. */
 export function sectionOfField(field) {
   if (field === 'title') return 'general';
-  if (field === 'countsAsBathrobe') return 'general';
+  if (field === 'countsAsBathrobe') return 'linen';
   if (EXTERNAL_FIELDS.includes(field)) return 'external';
   return 'prices';
 }
