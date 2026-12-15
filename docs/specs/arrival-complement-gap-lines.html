@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Complément d'arrivée détaillé — résumé de spec</title>
+<style>
+  :root{--fir:#2F5D46;--fir-dark:#214131;--paper:#F8F5EF;--white:#fff;--ink:#27251F;--muted:#6E6A5E;--line:#E4DED2;
+    --warn:#8F6A1D;--warn-soft:#F6EEDC;--err:#A8433A;--err-soft:#F7E4E1;--ok:#3E7D54;--ok-soft:#E3F0E6}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+  main{max-width:860px;margin:0 auto;padding:24px 16px 80px}
+  h1,h2{font-family:"New York","Iowan Old Style",Georgia,serif;font-weight:600;letter-spacing:-.01em}
+  h1{font-size:28px;margin:0 0 4px} h2{font-size:21px;margin:36px 0 12px}
+  .lede{color:var(--muted);margin:0 0 20px}
+  .card{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+  .grid{display:grid;gap:12px} @media(min-width:700px){.grid.two{grid-template-columns:1fr 1fr}}
+  .k{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;margin-bottom:6px}
+  ul.tight{margin:0;padding-left:18px} ul.tight li{margin:4px 0}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  td.n,th.n{text-align:right;white-space:nowrap}
+  tr.tot td{font-weight:700;border-bottom:0}
+  .seg{display:inline-flex;background:#EFEAE0;border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
+  .seg button{border:0;background:transparent;font:inherit;padding:8px 14px;border-radius:8px;min-height:44px;cursor:pointer;color:var(--ink)}
+  .seg button[aria-pressed="true"]{background:var(--white);box-shadow:0 1px 2px rgba(0,0,0,.12);font-weight:600}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 4px}
+  .mock{background:var(--white);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .mock-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .mock-head b{font-size:15px}
+  .chip{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--warn-soft);color:var(--warn);white-space:nowrap}
+  .mock-body{padding:12px 16px}
+  .ln{display:flex;justify-content:space-between;gap:12px;padding:6px 0;color:var(--muted);font-variant-numeric:tabular-nums}
+  .ln span:last-child{font-weight:600;color:var(--ink);white-space:nowrap}
+  .ln .det{display:block;font-size:13px}
+  @media(max-width:600px){.ln{flex-direction:column;gap:0}.ln span:last-child{align-self:flex-end}}
+  .ln.rest span:first-child{font-style:italic}
+  .ln.total{border-top:1px solid var(--line);margin-top:6px;padding-top:10px;color:var(--ink);font-weight:700}
+  .adj{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+  .adj label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+  .adj input{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;width:160px;min-height:44px}
+  .adj input:focus{outline:2px solid var(--fir);outline-offset:1px}
+  .adj input.bad{border-color:var(--err);outline-color:var(--err)}
+  .msg{font-size:13px;margin-top:6px;min-height:20px}
+  .msg.err{color:var(--err)} .msg.ok{color:var(--ok)}
+  .vent{font-size:13px;color:var(--muted);margin-top:6px}
+  fieldset{border:1px solid var(--line);border-radius:12px;background:var(--white);padding:14px 16px;margin:12px 0}
+  legend{font-weight:600;padding:0 6px}
+  .q-help{color:var(--muted);font-size:14px;margin:0 0 8px}
+  label.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 8px;border-radius:8px;cursor:pointer;min-height:44px}
+  label.opt:hover{background:#F3EFE7}
+  label.opt input{margin-top:4px;accent-color:var(--fir);width:18px;height:18px;flex:none}
+  .rec{font-size:12px;color:var(--fir);font-weight:600}
+  .opt small{display:block;color:var(--muted)}
+  textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;min-height:44px}
+  pre#out{white-space:pre-wrap;background:var(--white);border:1px solid var(--line);border-radius:12px;padding:14px;font:13px/1.5 ui-monospace,Menlo,monospace}
+  .btn{background:var(--fir);color:#fff;border:0;border-radius:10px;padding:12px 20px;font:inherit;font-weight:600;min-height:44px;cursor:pointer;width:100%}
+  @media(min-width:600px){.btn{width:auto}}
+  .btn:active{transform:scale(.98)}
+  @media (prefers-reduced-motion: no-preference){.btn{transition:transform .12s ease,background-color .15s ease}}
+  .note{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Détailler le complément d'arrivée</h1>
+  <p class="lede">Spec <code>specs/sas/arrival-complement-gap-lines.md</code> · 15/12/2026 · résa 202611001 (Blandine Caggui, Granja)</p>
+
+  <h2>Le constat</h2>
+  <div class="card">
+    <p style="margin-top:0">Le solde de <b>1 732,20 €</b> a été calculé pour 10 personnes. Le 01/11, un 9ᵉ adulte est ajouté (11 personnes, 10 incluses). Le 03/11, la cliente paie les 1 732,20 €. Le complément d'arrivée affiche <b>60,40 €</b> sur une seule ligne, sans explication.</p>
+    <table>
+      <thead><tr><th>Ligne</th><th class="n">Facturé</th><th class="n">Couvert par le solde</th><th class="n">Écart</th></tr></thead>
+      <tbody>
+        <tr><td>Hébergement (voyageur supp. 25 € × 2 nuits)</td><td class="n">1 473,00 €</td><td class="n">1 423,00 €</td><td class="n">50,00 €</td></tr>
+        <tr><td>Linge de toilette (11 × 8 €)</td><td class="n">88,00 €</td><td class="n">80,00 €</td><td class="n">8,00 €</td></tr>
+        <tr><td>Taxe de séjour (1,20 € × 9 adultes × 2 nuits)</td><td class="n">21,60 €</td><td class="n">19,20 €</td><td class="n">2,40 €</td></tr>
+        <tr class="tot"><td>Total</td><td></td><td></td><td class="n">60,40 €</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid two">
+    <div class="card"><div class="k">Ce qu'on propose</div>
+      <ul class="tight">
+        <li>Le serveur découpe l'écart ligne par ligne, avec le calcul que la compta applique déjà à l'encaissement.</li>
+        <li>Même détail partout : fiche, récap du sas, e-mails J-2/J-1.</li>
+        <li>Le plancher de l'ajustement devient hébergement + taxe (52,40 €). Le linge redevient une prestation, ajustable ou offrable.</li>
+        <li>Ce qui ne s'explique pas (prix modifié à la main…) reste une ligne « Complément d'arrivée », pour ce reste seulement.</li>
+      </ul></div>
+    <div class="card"><div class="k">Ce qu'on ne fait pas · risque</div>
+      <ul class="tight">
+        <li>Aucun montant ne bouge, aucune écriture comptable ne change, un complément déjà encaissé n'est pas redétaillé.</li>
+        <li>Ni les liens de paiement, ni les « Voyageurs ajoutés » plateforme, ni le « Reste de l'échéancier ».</li>
+        <li><b>Risque</b> : le découpage comptable est extrait dans une fonction commune. Pour le couvrir, une preuve sur copie de la prod montre que la ventilation reste identique pour chaque séjour.</li>
+        <li>Coordonné avec la session de refonte : pas de conflit, chemins de master.</li>
+      </ul></div>
+  </div>
+
+  <h2>À manipuler</h2>
+  <p class="note">Choisissez le cas et l'état. Les libellés suivent vos réponses aux questions plus bas. Essayez de saisir dans le champ d'ajustement une valeur inférieure au plancher.</p>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Cas">
+      <button data-case="a" aria-pressed="true">202611001</button>
+      <button data-case="b" aria-pressed="false">Prix retouché à la main</button>
+    </div>
+    <div class="seg" role="group" aria-label="État">
+      <button data-state="before" aria-pressed="false">Aujourd'hui</button>
+      <button data-state="after" aria-pressed="true">Proposé</button>
+    </div>
+  </div>
+  <div class="mock" aria-live="polite">
+    <div class="mock-head"><b>Complément d'arrivée</b><span class="chip">À payer à l'arrivée</span></div>
+    <div class="mock-body">
+      <div id="lines"></div>
+      <div class="adj">
+        <label for="adj">Montant ajusté (€)</label>
+        <input id="adj" inputmode="decimal" autocomplete="off">
+        <div class="msg" id="adjmsg"></div>
+        <div class="vent" id="vent"></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Arbitrages</h2>
+  <form id="qs">
+    <fieldset>
+      <legend>Q1 · Libellé de la part hébergement</legend>
+      <p class="q-help">Quand l'écart sur l'hébergement vient d'un voyageur ajouté.</p>
+      <label class="opt"><input type="radio" name="q1" value="A" checked><span>« Voyageur supplémentaire · 1 × 25 € × 2 nuits » si l'écart tombe juste, sinon « Hébergement · écart avec le solde réglé » <span class="rec">(recommandé)</span><small>Dit au voyageur ce qu'il paie dans le cas fréquent, et reste honnête dans les autres cas.</small></span></label>
+      <label class="opt"><input type="radio" name="q1" value="B"><span>Toujours « Hébergement · écart avec le solde réglé »<small>Plus simple, mais n'explique pas la cause.</small></span></label>
+    </fieldset>
+    <fieldset>
+      <legend>Q2 · Séjours concernés</legend>
+      <label class="opt"><input type="radio" name="q2" value="A" checked><span>Tous les séjours dont le complément n'est pas encore encaissé, anciens compris <span class="rec">(recommandé)</span><small>C'est une correction d'affichage, aucun montant ne bouge. 202611001 en profite.</small></span></label>
+      <label class="opt"><input type="radio" name="q2" value="B"><span>Seulement les séjours créés après la mise à jour<small>202611001 garderait la ligne unique.</small></span></label>
+    </fieldset>
+    <fieldset>
+      <legend>Q3 · Unités sur les lignes d'option et de taxe</legend>
+      <label class="opt"><input type="radio" name="q3" value="A" checked><span>Affichées quand la division tombe juste : « Linge de toilette · 1 × 8 € » <span class="rec">(recommandé)</span></span></label>
+      <label class="opt"><input type="radio" name="q3" value="B"><span>Montant seul : « Linge de toilette »</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>Remarque libre (facultatif)</legend>
+      <textarea id="free" rows="2" placeholder="Une précision ?"></textarea>
+    </fieldset>
+  </form>
+
+  <h2>Résumé à copier</h2>
+  <pre id="out"></pre>
+  <button class="btn" id="copy" type="button">Copier</button>
+  <p class="msg ok" id="copied"></p>
+</main>
+<script>
+(function(){
+  var st={c:'a',s:'after'};
+  var eur=function(v){return v.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';};
+  var val=function(n){var e=document.querySelector('input[name="'+n+'"]:checked');return e?e.value:'A';};
+  var CASES={
+    a:{total:60.40,parts:[
+      {k:'acc',amount:50,exact:true},
+      {k:'opt',label:'Linge de toilette',d:'1 × 8 €',amount:8},
+      {k:'tax',amount:2.40}],rest:0},
+    b:{total:75.40,parts:[
+      {k:'acc',amount:50,exact:true},
+      {k:'opt',label:'Linge de toilette',d:'1 × 8 €',amount:8},
+      {k:'tax',amount:2.40}],rest:15}
+  };
+  function lines(){
+    var c=CASES[st.c];
+    if(st.s==='before') return [{l:"Complément d'arrivée",amount:c.total}];
+    var q1=val('q1'),q3=val('q3'),out=[];
+    c.parts.forEach(function(p){
+      if(p.k==='acc') out.push(q1==='A'&&p.exact?{l:'Voyageur supplémentaire',d:'1 × 25 € × 2 nuits',amount:p.amount,b:'acc'}:{l:'Hébergement',d:'écart avec le solde réglé',amount:p.amount,b:'acc'});
+      if(p.k==='opt') out.push({l:p.label,d:q3==='A'?p.d:null,amount:p.amount,b:'opt'});
+      if(p.k==='tax') out.push({l:'Complément de taxe de séjour',d:q3==='A'?'1,20 € × 1 adulte × 2 nuits':null,amount:p.amount,b:'tax'});
+    });
+    if(c.rest>0) out.push({l:"Complément d'arrivée",d:'reste non détaillé',amount:c.rest,b:'acc',rest:true});
+    return out;
+  }
+  function floor(ls){
+    if(st.s==='before') return CASES[st.c].total;
+    return ls.filter(function(x){return x.b!=='opt';}).reduce(function(a,x){return a+x.amount;},0);
+  }
+  function esc(t){return String(t).replace(/[&<>]/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[m];});}
+  function render(){
+    var ls=lines(),c=CASES[st.c],h='';
+    ls.forEach(function(x){h+='<div class="ln'+(x.rest?' rest':'')+'"><span>'+esc(x.l)+(x.d?'<span class="det">'+esc(x.d)+'</span>':'')+'</span><span>'+eur(x.amount)+'</span></div>';});
+    h+='<div class="ln total"><span>Total</span><span>'+eur(c.total)+'</span></div>';
+    document.getElementById('lines').innerHTML=h;
+    var f=Math.round(floor(ls)*100)/100;
+    var inp=document.getElementById('adj');
+    inp.placeholder=eur(c.total).replace(' €','');
+    document.getElementById('vent').textContent='Plancher : '+eur(f)+(st.s==='after'?' (hébergement + taxe ; le linge reste ajustable)':' (tout l’écart compté comme hébergement)');
+    check();
+    summary();
+  }
+  function check(){
+    var inp=document.getElementById('adj'),m=document.getElementById('adjmsg');
+    var raw=inp.value.trim().replace(',','.');
+    inp.classList.remove('bad');m.className='msg';m.textContent='';
+    if(!raw) return;
+    var v=Number(raw);
+    var f=Math.round(floor(lines())*100)/100,t=CASES[st.c].total;
+    if(!isFinite(v)||v<0){inp.classList.add('bad');m.className='msg err';m.textContent='Montant invalide.';return;}
+    if(v<f-0.001){inp.classList.add('bad');m.className='msg err';m.textContent='Refusé : pas moins de '+eur(f)+', l’hébergement et la taxe de séjour ne se réduisent pas ici.';return;}
+    if(v<t){m.className='msg ok';m.textContent='Accepté : réduction accordée de '+eur(t-v)+' sur les prestations.';return;}
+    m.className='msg ok';m.textContent='Accepté.';
+  }
+  var L={q1:{A:'« Voyageur supplémentaire · k × prix × nuits » si exact, sinon « Hébergement · écart avec le solde réglé »',B:'toujours « Hébergement · écart avec le solde réglé »'},
+         q2:{A:'tous les compléments non encaissés, anciens séjours compris',B:'séjours créés après la mise à jour seulement'},
+         q3:{A:'unités affichées quand la division tombe juste',B:'montant seul'}};
+  function summary(){
+    var free=document.getElementById('free').value.trim();
+    var t='Spec arrival-complement-gap-lines — choix :\n'
+      +'Q1 libellé hébergement : '+val('q1')+' — '+L.q1[val('q1')]+'\n'
+      +'Q2 séjours concernés : '+val('q2')+' — '+L.q2[val('q2')]+'\n'
+      +'Q3 unités : '+val('q3')+' — '+L.q3[val('q3')]
+      +(free?'\nRemarque : '+free:'');
+    document.getElementById('out').textContent=t;
+  }
+  document.querySelectorAll('[data-case]').forEach(function(b){b.addEventListener('click',function(){st.c=b.dataset.case;document.querySelectorAll('[data-case]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});render();});});
+  document.querySelectorAll('[data-state]').forEach(function(b){b.addEventListener('click',function(){st.s=b.dataset.state;document.querySelectorAll('[data-state]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});render();});});
+  document.getElementById('qs').addEventListener('input',render);
+  document.getElementById('adj').addEventListener('input',check);
+  document.getElementById('copy').addEventListener('click',function(){
+    var t=document.getElementById('out').textContent,c=document.getElementById('copied');
+    var done=function(){c.textContent='Copié. Collez-le dans la conversation.';};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){fallback(t);done();});}else{fallback(t);done();}
+  });
+  function fallback(t){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');}catch(e){}a.remove();}
+  render();
+})();
+</script>
+</body>
+</html>
