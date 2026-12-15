@@ -83,7 +83,7 @@ const defaultDeps = (db) => {
   const appDb = require('../../../database');
   const onApp = !db || db === appDb;
   return {
-    emit: require('../../../plugins/sdk/eventBus').emit,
+    emit: require('../../settings/ports/pluginHost').emit,
     notifyOperator: onApp ? (notice) => require('../../emails/utils/notificationService').notifyOperator(notice) : null,
     sendConfirmation: onApp ? (reservationId) => require('../../payments/utils/paymentEffectDeps').buildPaymentEffectDeps().sendConfirmation(reservationId) : null,
   };

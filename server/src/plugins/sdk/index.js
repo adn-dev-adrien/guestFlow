@@ -154,7 +154,7 @@ const CORE_MODULES = Object.freeze({
   // guest-app — the shop is open exactly when the fiche takes mid-stay extras (specs/guest-app/guest-app.md rule 27)
   midStayExtrasWindow: '../../domains/reservations/utils/midStayExtrasWindow',
   // guest-app — Soliomap's feed, read like an iCal feed: public addresses only, bounded body (specs/guest-app/guest-app.md rule 15bis)
-  safeFeedFetch: '../../domains/calendar/utils/safeFeedFetch',
+  safeFeedFetch: '../../shared/safeFeedFetch',
   // guest-app — the booklet photos live under the instance's uploads, served by `/uploads` (specs/guest-app/guest-app.md §5)
   instancePaths: '../../db/instancePaths',
   // guest-app — a plugin's order written on the fiche as mid-stay extras, priced by its engine (specs/plugins/plugins-phase-1-sdk.md rule 47)

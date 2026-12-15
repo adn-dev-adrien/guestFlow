@@ -851,7 +851,7 @@ function createModel(database) {
   // the refusal, ConflictList-shaped. A minimal schema without closures has none.
   function closedDatesRefusal({ propertyId, startDate, endDate }) {
     if (!database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'establishment_closures'").get()) return null;
-    const closure = require('../../calendar/models/establishmentClosuresModel').create(database).findCoveringClosure(propertyId, startDate, endDate);
+    const closure = require('../ports/calendar').findCoveringClosureOn(database, propertyId, startDate, endDate);
     if (!closure) return null;
     const { shortDate } = require('../../reservations/utils/reservationLedger');
     const year = String(startDate).slice(0, 4);

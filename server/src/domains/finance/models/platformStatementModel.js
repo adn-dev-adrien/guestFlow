@@ -15,7 +15,7 @@ const { captureBucketSplit } = require('../../payments/utils/forceItemContribsCa
 const correction = require('../utils/platformStatementCorrection');
 const { formatEuros } = require('../../reservations/utils/reservationLedger');
 const stayClockModel = require('../../reservations/models/stayClockModel');
-const platformsModel = require('../../calendar/models/platformsModel');
+const calendarPort = require('../ports/calendar');
 const { platformDisplayName } = require('../../../shared/attributionChannel');
 const { statementReadout } = require('../../reservations/utils/platformStatementReadout');
 const { touristTaxGapOf } = require('../../pricing/utils/pricing/storedSaleFigures');
@@ -90,7 +90,7 @@ function createPlatformStatementModel(database) {
     if (plan && plan.n > 0) {
       return fail(409, 'Séjour avec échéancier : le relevé se corrige depuis la fiche.', { code: 'STATEMENT_WITH_PLAN' });
     }
-    const mode = platformsModel.getTouristTaxCollection(stored.platform);
+    const mode = calendarPort.getTouristTaxCollection(stored.platform);
     const parsed = correction.parseStatement(body, stored, mode);
     if (!parsed.ok) return fail(400, parsed.error, { code: 'INVALID_STATEMENT' });
     // The transfer is the mark's business until the payout is received (rule 8).
@@ -141,7 +141,7 @@ function createPlatformStatementModel(database) {
     if (received) next.platformPayoutAmount = transfer;
 
     const changes = Object.keys(next).filter((column) => !unchanged(column, stored[column], next[column]));
-    const platformRow = platformsModel.findForStay(stored.platform);
+    const platformRow = calendarPort.findForStay(stored.platform);
     const readout = statementReadout({
       figures: { ...stored, ...next, platformPayoutAmount: received ? transfer : null },
       mode,

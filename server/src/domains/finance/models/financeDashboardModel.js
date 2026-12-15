@@ -4,6 +4,7 @@
 // (one window, a logement filter, hero, tiles, charts, detail tables), occupancy and the comparison
 // with last year. Every figure leaves here ready to render.
 
+const calendarPort = require('../ports/calendar');
 const db = require('../../../database');
 const financeModel = require('./financeModel');
 const { scopeSql: refundScopeSql, indemnityOfRefundSql } = require('../../pricing/utils/pricing/refunds/register');
@@ -30,7 +31,7 @@ const { settlementFigures } = require('../../pricing/utils/paymentTenders');
 const { expectedPayments } = require('../../payments/utils/expectedPayments');
 const { buildCashProjection, dateLabel } = require('../utils/cashProjection');
 const incomingPaymentsModel = require('../../payments/models/incomingPaymentsModel');
-const pluginFinanceActivity = require('../../../plugins/hostSupport/pluginFinanceActivity');
+const pluginFinanceActivity = require('../../settings/ports/pluginHost').financeActivity;
 const { entriesOf, totalsOf, htCollectionOf, monthsOf, cumulativeAt, rowsOf } = require('../utils/financeActivityFigures');
 const { internalCashMovements } = require('../utils/internalCash');
 const prepaidSources = require('../utils/prepaidSources');
@@ -111,13 +112,11 @@ function createDashboardModel(database, finance) {
   // The delay a platform takes to pay out, read once per channel (specs/platforms/platform-payout-due-date.md).
   const payoutDaysReader = () => {
     const cache = new Map();
-    let platforms = null;
     return (platform) => {
       const key = String(platform || '').toLowerCase();
       if (!cache.has(key)) {
         try {
-          platforms = platforms || require('../../calendar/models/platformsModel').create(database);
-          cache.set(key, platforms.getPayoutDueDays(platform));
+          cache.set(key, calendarPort.getPayoutDueDaysIn(database, platform));
         } catch { cache.set(key, undefined); }
       }
       return cache.get(key);

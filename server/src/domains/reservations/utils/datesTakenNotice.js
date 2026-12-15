@@ -140,8 +140,8 @@ function buildDatesTakenNotice({
   autoSendExceptions = null,
 } = {}) {
   const deps = () => ({
-    templatesModel: templatesModel || emails.templatesModel(),
-    logModel: logModel || emails.logModel(),
+    ...(templatesModel ? { templatesModel } : {}),
+    ...(logModel ? { logModel } : {}),
     settingsModel: settingsModel || require('../../settings/models/settingsModel'),
     emailServiceFactory: emailServiceFactory || require('../../settings/utils/emailService').createEmailService,
   });
@@ -151,10 +151,9 @@ function buildDatesTakenNotice({
   // Rule 44 — the exception is named in `autoSendPolicy`: without the key in that list, nothing leaves.
   async function sendNotice(stay) {
     if (!(autoSendExceptions || emails.autoSendExceptions()).includes(NOTICE_STABLE_KEY)) return { sent: false, reason: 'not-allowed' };
-    const { sendReservationTemplateEmail } = require('./reservationEmailSender');
     const markSent = database.prepare("UPDATE dates_taken_notices SET noticeStatus = 'sent', noticeReason = NULL, emailLogId = ? WHERE reservationId = ? AND noticeStatus = 'sending'");
     try {
-      return await sendReservationTemplateEmail({
+      return await emails.sendReservationTemplateEmail({
         database, ...deps(), reservationId: stay.id, stableKey: NOTICE_STABLE_KEY, occurrenceKey: occurrenceKeyOf(stay.id),
         onAccepted: (row) => markSent.run(row && row.id != null ? Number(row.id) : null, stay.id),
       });

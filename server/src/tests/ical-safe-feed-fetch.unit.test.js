@@ -8,7 +8,7 @@ const http = require('node:http');
 
 const {
   fetchPublic, readCapped, assertPublicHost, guardedLookup, isPrivateAddress, MAX_FEED_BYTES, FeedFetchError,
-} = require('../domains/calendar/utils/safeFeedFetch');
+} = require('../shared/safeFeedFetch');
 
 const PRIVATE_MESSAGE = 'Adresse du flux non autorisée (réseau privé).';
 const resolveTo = (...addresses) => (host, cb) => cb(null, addresses.map((address) => ({ address, family: address.includes(':') ? 6 : 4 })));

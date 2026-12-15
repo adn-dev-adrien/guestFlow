@@ -84,9 +84,8 @@ function loadStayFacts(database, reservation) {
   // The wording (specs/plugins/plugins-phase-p-productisation.md §3.A–3.B): the stored stay texts, global and
   // the property's own, and the mentions with their confirmation order.
   const texts = tryAll(() => emails.stayTexts(database, propertyId), { global: {}, property: {} });
-  const mentionsModel = tryAll(() => emails.mentionsModel(database), null);
-  const mentions = mentionsModel ? tryAll(() => mentionsModel.list(), []) : [];
-  const confirmationOrder = mentionsModel ? tryAll(() => mentionsModel.confirmationOrder(), []) : [];
+  const mentions = tryAll(() => emails.listMentions(database), []);
+  const confirmationOrder = tryAll(() => emails.mentionsConfirmationOrder(database), []);
 
   // specs/emails/guest-email-texts-made-simple.md rules 1–3 — the facts of the J-2's arrival paragraphs.
   const arrival = propertyId

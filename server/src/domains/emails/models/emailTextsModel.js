@@ -50,7 +50,7 @@ const needsEnglish = (item) => item.used !== false && str(item.fr).trim() !== ''
 const countToTranslate = (items) => (items || []).filter(needsEnglish).length;
 
 function isLive(pluginId) {
-  try { return require('../../../plugins/sdk/registry').isLive(pluginId); } catch { return false; }
+  try { return require('../../settings/ports/pluginHost').registry.isLive(pluginId); } catch { return false; }
 }
 
 // Every text is capped (audit r4, R4-1): a subject is a line, the rest a paragraph or a letter.

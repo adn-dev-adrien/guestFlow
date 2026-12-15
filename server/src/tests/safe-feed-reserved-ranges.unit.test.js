@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { isPrivateAddress, assertPublicHost, FeedFetchError } = require('../domains/calendar/utils/safeFeedFetch');
+const { isPrivateAddress, assertPublicHost, FeedFetchError } = require('../shared/safeFeedFetch');
 const Database = require('better-sqlite3');
 const { create } = require('../domains/emails/models/pushSubscriptionsModel');
 

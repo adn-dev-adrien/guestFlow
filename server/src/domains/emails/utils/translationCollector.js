@@ -46,7 +46,7 @@ const reported = new Set();
  *
  * @returns {{sources: Array, answered: Set<string>}}
  */
-function collectPluginSources(registry = require('../../../plugins/sdk/registry'), logger = console) {
+function collectPluginSources(registry = require('../../settings/ports/pluginHost').registry, logger = console) {
   const sources = [];
   const answered = new Set();
   for (const record of registry.all()) {
@@ -80,7 +80,7 @@ function collectPluginSources(registry = require('../../../plugins/sdk/registry'
 const pluginIdOf = (entryKey) => String(entryKey).slice(0, String(entryKey).indexOf(':'));
 
 /** `[{ kind, label }]` of the plugin sources, in registration order — the « Type » column of the file (rule 5). */
-function pluginKinds(registry = require('../../../plugins/sdk/registry')) {
+function pluginKinds(registry = require('../../settings/ports/pluginHost').registry) {
   return registry.all().flatMap((r) => (r.translationSources || []).map((s) => ({ kind: s.kind, label: s.label })));
 }
 

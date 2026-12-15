@@ -5,7 +5,7 @@
  * renders the list as is and the core never names a plugin.
  */
 
-const registry = require('../../../plugins/sdk/registry');
+const registry = require('../../settings/ports/pluginHost').registry;
 
 const CORE_PUSH_CHANNELS = Object.freeze([
   { key: 'newReservation', label: 'Nouvelle réservation' },

@@ -48,7 +48,7 @@ function failureLabel(stored) {
 const { renderTemplate } = require('../../../shared/emailTemplateRenderer');
 const { isValidEmailAddress } = require('../../../shared/emailAddress');
 const { buildContext }   = require('../utils/emailContextBuilder');
-const { emailContext: pluginEmailContext } = require('../../../plugins/sdk/eventBus');
+const { emailContext: pluginEmailContext } = require('../../settings/ports/pluginHost');
 const paymentProviders = require('../../payments/utils/paymentProviders');
 const { loadReservationGraph } = require('../../reservations/utils/reservationEmailGraph');
 const { refuseIfReadOnly } = require('../../reservations/utils/reservationReadOnly');
@@ -601,7 +601,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
       if (manualQueueModel) manualQueueModel.remove(Number(templateId), Number(reservationId), sentKey);
       // Rule 14d — a quote the operator sent is an operator act: the request is no longer « untouched » (not rewritten by a later request, not purged).
       if (isSiteQuote) {
-        require('../../devis/models/devisModel').markOperatorSeen(Number(reservationId));
+        require('../ports/devis').markOperatorSeen(Number(reservationId));
         siteQuote.recordSent(Number(reservationId));
       }
       return res.json({ ok: true, emailLogId: row.id, sentAt: row.sentAt });
@@ -675,7 +675,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     // A skipped sequence email is closed in the ledger: the sequence never sends it afterwards.
     const skipPlan = sequencePlanFor(template, graph);
     if (skipPlan) ledger.recordOutsideSend({ ...skipPlan, status: 'skipped', note: 'ignoré par l\'opérateur' });
-    if (template.stableKey === SITE_QUOTE_KEY) require('../../devis/models/devisModel').markOperatorSeen(Number(reservationId));
+    if (template.stableKey === SITE_QUOTE_KEY) require('../ports/devis').markOperatorSeen(Number(reservationId));
 
     // Idempotent: a second acknowledge for the same pair is a no-op (the pending list
     // already filters out any pair with an existing 'sent' or 'acknowledged-skip' row).
@@ -734,7 +734,7 @@ function buildController({ database, templatesModel, logModel, settingsModel, em
     // Always dequeue, even if already handled (a re-queued pair must still leave the list).
     if (manualQueueModel) manualQueueModel.remove(Number(templateId), Number(reservationId), occurrenceKey);
     // Rule 14d — a quote the operator says they sent outside GuestFlow is an operator act too.
-    if (template.stableKey === SITE_QUOTE_KEY) require('../../devis/models/devisModel').markOperatorSeen(Number(reservationId));
+    if (template.stableKey === SITE_QUOTE_KEY) require('../ports/devis').markOperatorSeen(Number(reservationId));
     // An installment asked for outside GuestFlow counts as requested: the row says so, no link behind it.
     if (occurrenceKey && installmentRequests) {
       const target = installmentRequests.resolve(Number(reservationId), occurrenceKey);

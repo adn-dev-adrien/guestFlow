@@ -20,7 +20,7 @@
  *                                              outside a stay is refused (400 `ARTICLE_NEEDS_STAY`, its reason + « Retirer pour enregistrer. », the `articleRef` in the body) — rule 36
  */
 const emailLookupsModel = require('../models/emailLookupsModel');
-const registry = require('../../../plugins/sdk/registry');
+const registry = require('../../settings/ports/pluginHost').registry;
 const articles = require('../../pricing/utils/pricing/articles');
 const { toCents } = require('../../../shared/money');
 const { unitLabelOf } = require('../../payments/utils/addOnPricing');

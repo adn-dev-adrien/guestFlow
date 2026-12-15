@@ -38,7 +38,7 @@ const { effectiveRange, timeColumnsOf } = require('../../reservations/utils/occu
 const { heldStays, EVER } = require('../../catalogue/utils/stayHolds');
 const notificationService = require('../../emails/utils/notificationService');
 const { emit: emitPluginEvent } = require('../../settings/ports/pluginHost');
-const { fetchPublic, readCapped, MAX_FEED_BYTES, FeedFetchError } = require('../utils/safeFeedFetch');
+const { fetchPublic, readCapped, MAX_FEED_BYTES, FeedFetchError } = require('../../../shared/safeFeedFetch');
 const { removeOrphanIcalPlaceholders, removeOrphanIcalImportClients } = require('./icalPlaceholderClientsMigration');
 // Establishment closures (2026-06-06, narrowed 2026-10-27 — specs/platforms/lodgify-decommission.md §3 rule 17):
 // the iCal sync inserts without `validateAvailability`, so it checks the closures itself. A new event

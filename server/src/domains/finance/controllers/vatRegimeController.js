@@ -9,7 +9,7 @@ const switchModel = require('../models/vatRegimeSwitchModel');
 const rules = require('../../settings/utils/vatRegime');
 
 const accountingExportActive = () => {
-  try { return Boolean(require('../../../plugins/sdk/registry').isLive('accounting-export')); } catch { return false; }
+  try { return Boolean(require('../../settings/ports/pluginHost').registry.isLive('accounting-export')); } catch { return false; }
 };
 
 const REGIME_INPUT = ['regime', 'rate', 'legalMention', 'basis', 'effectiveFrom'];

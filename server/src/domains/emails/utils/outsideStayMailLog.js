@@ -73,7 +73,7 @@ function registerCoreResend(kind, handler) { core.set(kind, handler); }
 
 function ownerOf(kind) {
   if (core.has(kind)) return { pluginId: null, handler: core.get(kind) };
-  const registry = require('../../../plugins/sdk/registry');
+  const registry = require('../../settings/ports/pluginHost').registry;
   const found = registry.all().find((plugin) => plugin.resendHandlers && plugin.resendHandlers.has(kind) && registry.isLive(plugin.id));
   return found ? { pluginId: found.id, handler: found.resendHandlers.get(kind) } : null;
 }

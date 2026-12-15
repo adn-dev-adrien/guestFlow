@@ -375,7 +375,7 @@ const inScope = (entry, section, stableKey = null) => (section === 'outside'
 /** The live and registered plugins' names (specs/plugins/plugins-phase-1-sdk.md rule 13). */
 function pluginNames() {
   try {
-    const registry = require('../../../plugins/sdk/registry');
+    const registry = require('../../settings/ports/pluginHost').registry;
     const variables = [];
     const conditions = [];
     registry.all().forEach((record) => record.emailProviders.forEach((p) => {
