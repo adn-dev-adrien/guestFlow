@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const Module = require('module');
 const realPricing = require('../domains/pricing/utils/pricing');
 const { calculateReservationQuote } = realPricing;
-const { setDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
+const { setDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
 const { buildAuditSnapshotFromPayload } = require('../domains/reservations/utils/reservationAudit');
 const { pricingAuditDb, STAY } = require('./pricingAuditFixture');
 

@@ -66,7 +66,7 @@ form's platform selector and the iCal-source form's platform selector — withou
 | `server/src/domains/calendar/routes/` | `server/src/domains/calendar/routes/platforms.js` | C | `GET /api/platforms` → controller. Thin. |
 | `server/src/domains/calendar/controllers/` | `server/src/domains/calendar/controllers/platformsController.js` | C | `listNames` → `{ platforms: model.listNames() }`. |
 | `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/platformsModel.js` | T | New `listNames()`: union of built-in names + table names, deduped/sorted; built-in names derived from `KNOWN_PLATFORM_COLORS`. |
-| `server/src/domains/calendar/constants/` | `server/src/domains/calendar/constants/platformColors.js` | — | Reused (source of the built-in slugs). |
+| `server/src/shared/` | `server/src/shared/platformColors.js` | — | Reused (source of the built-in slugs). |
 | `server/src/index.js` | `server/src/index.js` | T | Mount `/api/platforms`. |
 | `server/src/tests/` | `server/src/tests/platforms-list-names.unit.test.js` | C | Unit tests for rules 2–3 + the iCal-added-platform regression. |
 

@@ -26,13 +26,13 @@ const { withConvertedDevis } = require('../../clients/utils/deletionGuard');
 const {
   buildCancellationRequalification, resolveCancellationReason, givenBackByBucket, keptSignature, cashDepositKeptOf, cancellationFigures,
 } = require('../../pricing/utils/pricing/refunds/cancellation');
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
-const { taxShares, planStayCents } = require('../../payments/utils/installmentPlan');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
+const { taxShares, planStayCents } = require('../../pricing/utils/installmentPlan');
 const { computeInstallmentPaidSplit } = require('../../payments/utils/installmentPaidSplit');
 const { isOffBooks, isRetainedDeposit } = require('../../finance/utils/refunds');
 const { storedMoneyBuckets } = require('./storedMoneySplit');
 const { taxRidesTheComplement } = require('../../pricing/utils/touristTaxFreeze');
-const { bucketSharesOf } = require('../../payments/utils/paymentTenders');
+const { bucketSharesOf } = require('../../pricing/utils/paymentTenders');
 const { settleTaxFall } = require('../../pricing/utils/touristTaxFallBooking');
 const paymentSettlementsModel = require('../../payments/models/paymentSettlementsModel');
 

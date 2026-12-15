@@ -1,7 +1,7 @@
 // « Faits marquants » of the Suivi financier (specs/accounting/finance-dashboard-redesign.md §3.3 rule 11).
 // Pure: the figures come from the dashboard model, this file only turns them into French lines.
 
-const { MONTH_NAMES } = require('./financeWindow');
+const { MONTH_NAMES } = require('../../pricing/utils/financeWindow');
 
 // Whole euros grouped with a REGULAR space, exactly like the client's `formatCurrencyRounded` that
 // draws the tiles beside these lines. Intl's narrow no-break space (U+202F) renders next to nothing

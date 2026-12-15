@@ -41,7 +41,7 @@ function buildController({ availabilityError = null, captures }) {
   return withMocks({
     '../domains/pricing/utils/pricing': { calculateReservationQuote: () => ({ totalPrice: 0, finalPrice: 100, depositAmount: 0, balanceAmount: 100, optionLines: [], resourceLines: [], nightlyBreakdown: [], nights: 2, error: null }) },
     '../domains/reservations/utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
-    '../domains/reservations/utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-06-04' },
+    '../domains/pricing/utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-06-04' },
     '../domains/reservations/utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
     '../domains/reservations/models/reservationsModel': new Proxy({}, { get: (_, k) => {
       // The stay exists: an unknown id is refused 404 first (reservations-backend-mvc rule 26, audit R44-C-L3).
@@ -128,7 +128,7 @@ test('ctx.core.reservations.update: stored state + patch through the save path, 
       addHistoryEntry: (id, type, changes) => { captures.history = { id, type, changes }; },
     },
     '../domains/reservations/controllers/reservationsController': { performUpdate: (id, body) => { captures.body = body; return { status: 200, body: { ok: true } }; } },
-    '../domains/reservations/utils/reservationHelpers': { getTodayIsoDate: () => '2026-10-15' },
+    '../domains/pricing/utils/reservationHelpers': { getTodayIsoDate: () => '2026-10-15' },
     '../domains/reservations/utils/reservationUpdateBody': require('../domains/reservations/utils/reservationUpdateBody'),
     '../database': { prepare: () => ({ all: () => [] }) },
   }, () => core.reservations.update(5, { adults: 8 }, { label: 'Mail Gîtes de France du 14/10' }));
@@ -143,7 +143,7 @@ test('rule 17: ctx.core.reservations.update — a started or past stay stays the
   const core = freshCore();
   const result = withMocks({
     '../domains/reservations/models/reservationsModel': { getByIdWithDetails: () => ({ id: 5, kind: 'reservation', startDate: '2026-10-15', options: [] }) },
-    '../domains/reservations/utils/reservationHelpers': { getTodayIsoDate: () => '2026-10-15' },
+    '../domains/pricing/utils/reservationHelpers': { getTodayIsoDate: () => '2026-10-15' },
   }, () => core.reservations.update(5, { adults: 8 }));
   assert.equal(result.status, 409);
   assert.equal(result.body.code, 'PAST_RESERVATION');

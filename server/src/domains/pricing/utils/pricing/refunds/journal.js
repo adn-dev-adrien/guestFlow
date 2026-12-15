@@ -7,7 +7,7 @@
 const { netFirst } = require('../vat');
 const {
   bucketFromTtc, round2, CONTRIB_RESIDUE_TOLERANCE_TTC,
-} = require('../../../../finance/utils/accounting/legacyBucketSplit');
+} = require('../../legacyBucketSplit');
 
 // One refund → one avoir entry. Revenue lines are grouped per (bucket, frozen VAT rate) and split
 // HT/VAT at that rate; tourist-tax lines ride the 46710000 pass-through with no VAT, exactly like the

@@ -9,9 +9,9 @@ const path = require('path');
 const Database = require('better-sqlite3');
 
 const devisModel = require('../domains/devis/models/devisModel');
-const { validUntilForStart } = require('../domains/devis/utils/devisValidity');
+const { validUntilForStart } = require('../domains/pricing/utils/devisValidity');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const TODAY = todayIso();

@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const plan = require('../domains/payments/utils/installmentPlan');
+const plan = require('../domains/pricing/utils/installmentPlan');
 const { ensureInstallmentLink } = require('../domains/payments/utils/paymentRequestService');
 const { createHarness, call, TODAY } = require('./directInstallmentsFixtures');
 

@@ -12,7 +12,7 @@ const Database = require('better-sqlite3');
 const registry = require('../plugins/sdk/registry');
 const { skipWithout } = require('../plugins/sdk/testing');
 const { createContext } = require('../plugins/sdk/createContext');
-const tenders = require('../domains/payments/utils/paymentTenders');
+const tenders = require('../domains/pricing/utils/paymentTenders');
 const prepaidSources = require('../domains/finance/utils/prepaidSources');
 const prepaidReceipts = require('../domains/finance/utils/prepaidReceipts');
 const settlementModelOf = (db) => require('../domains/payments/models/paymentSettlementsModel').buildModel(db);

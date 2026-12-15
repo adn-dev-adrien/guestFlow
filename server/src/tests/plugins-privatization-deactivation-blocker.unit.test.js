@@ -11,7 +11,7 @@ const pluginsModel = require('../domains/settings/models/pluginsModel');
 const { createController } = require('../plugins/hostSupport/pluginsController');
 const { skipWithout } = require('../plugins/sdk/testing');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const ID = 'domain-privatization';
 const inDays = (d) => addDaysToIsoDate(todayIso(), d);

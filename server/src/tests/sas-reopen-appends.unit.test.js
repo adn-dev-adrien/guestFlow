@@ -85,7 +85,7 @@ test('an option the reopened SAS appended is flagged too, an existing one is not
   const insert = db.prepare("INSERT INTO reservation_options (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, inComplement, sasArrivalOrigin, soldAt) VALUES (?, ?, 1, 10, 1, 'flat', 10, 1, 1, ?)");
   insert.run(id, kept, '2027-07-10T08:00:00.000Z'); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
   insert.run(id, added, null);
-  const labels = require('../domains/catalogue/models/extraSalesModel').stampSasLines(id, '2027-07-10T09:00:00.000Z', { reopened: true }); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
+  const labels = require('../domains/reservations/models/extraSalesModel').stampSasLines(id, '2027-07-10T09:00:00.000Z', { reopened: true }); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
   assert.deepEqual(labels, ['Linge fictif']);
   const flags = db.prepare('SELECT optionId, addedOnReopen FROM reservation_options WHERE reservationId = ? ORDER BY optionId').all(id);
   assert.deepEqual(flags.map((f) => [f.optionId, f.addedOnReopen]), [[kept, 0], [added, 1]]);

@@ -5,7 +5,7 @@
  */
 
 const { registry } = require('../../settings/ports/pluginHost');
-const { formatPlatformName } = require('./platformNameFormat');
+const { formatPlatformName } = require('../../catalogue/utils/platformNameFormat');
 
 /** « Booking », « Booking.com », « Gîtes de France » → `booking`, `booking`, `gitesdefrance`. */
 function platformKeyOf(platform) {

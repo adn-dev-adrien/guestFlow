@@ -6,7 +6,7 @@ const { buildController } = require('../planningController');
 const dropOffController = require('../dropOffController');
 const { fakeScheduleModel } = require('./laundry-schedule-fixtures');
 const { todayIso } = require('../../../shared/localDate');
-const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 
 const TRIP = addDaysToIsoDate(todayIso(), -30);
 const ZEROS = {

@@ -87,7 +87,7 @@ const ADAPTERS = {
       };
       if (scope.platform) {
         const { resolveGlobalPlatformTaxRow } = require('../models/pricingInputModel');
-        const row = require('../../calendar/utils/platformTaxMode').modeRowOfSnapshot(scope.touristTaxModeSnapshot) || resolveGlobalPlatformTaxRow(db, scope.platform);
+        const row = require('../../catalogue/utils/platformTaxMode').modeRowOfSnapshot(scope.touristTaxModeSnapshot) || resolveGlobalPlatformTaxRow(db, scope.platform);
         values.collector = {
           chargedByPlatform: platformCollectsTouristTax(scope.platform, row),
           remittedByOwner: touristTaxRemittedByOwner(scope.platform, row),

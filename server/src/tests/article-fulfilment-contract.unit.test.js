@@ -11,9 +11,9 @@ const db = require('../database');
 const registry = require('../plugins/sdk/registry');
 const articles = require('../domains/pricing/utils/pricing/articles');
 const fulfilment = require('../domains/pricing/utils/pricing/articleFulfilment');
-const extraSale = require('../domains/pricing/utils/extraSale');
+const extraSale = require('../domains/reservations/utils/extraSale');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const adapter = (over = {}) => ({
   calls: [], reserve(draft) { this.calls.push(['reserve', draft.resourceId]); return { hold: { id: 'h1', expiresAt: null } }; },

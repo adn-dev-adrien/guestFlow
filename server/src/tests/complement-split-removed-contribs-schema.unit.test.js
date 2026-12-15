@@ -14,7 +14,7 @@ const Database = require('better-sqlite3');
 
 const db = require('../database');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const COLUMNS = ['complementPaidSplit', 'removedLineContribs'];
 const TRIGGER = 'reservations_clear_complement_paid_split';

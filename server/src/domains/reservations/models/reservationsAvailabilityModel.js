@@ -7,7 +7,7 @@
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
 const { formatDateNumeric } = require('../../../shared/dateFr');
 const { timeToHour, addIsoDays, getNightBlocksFromTimes, EARLY_CHECKIN_BLOCK_HOUR, LATE_CHECKOUT_BLOCK_HOUR } = require('../utils/occupancy');
-const { heldStays } = require('../utils/stayHolds');
+const { heldStays } = require('../../catalogue/utils/stayHolds');
 const { peakCotsHeld, peakResourceHeld, cotsRefusal, resourceRefusal } = require('../../catalogue/utils/stockPeak');
 const { dayPassed } = require('../../pricing/utils/pricing/stayClock');
 const establishmentClosuresModel = require('../../calendar/models/establishmentClosuresModel');

@@ -1,7 +1,7 @@
 // The months of an exercise, in exercise order (a September closing starts in October) — shared by the
 // Suivi financier's month series (specs/accounting/finance-dashboard-redesign.md rule 22). Pure.
 
-const { MONTH_NAMES } = require('./financeWindow');
+const { MONTH_NAMES } = require('../../pricing/utils/financeWindow');
 
 // French abbreviations, unambiguous where the initials are not (J J, M M, A A) — rule 44.
 const MONTH_SHORT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];

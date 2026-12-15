@@ -125,7 +125,7 @@ test('rule 85 (LINE: planning option cards) — one card per LINE with its own m
   insert.run(id, meal, JSON.stringify([{ date: '2030-02-01', time: '12:00' }])); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
   insert.run(id, meal, JSON.stringify([{ date: '2030-02-01', time: '12:00' }, { date: '2030-02-02', time: '19:30' }])); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
   const [firstMeal, secondMeal] = db.prepare('SELECT lineId FROM reservation_options WHERE reservationId = ? AND optionId = ? ORDER BY lineId').all(id, meal);
-  const cards = require('../domains/catalogue/models/planningOptionCardsModel');
+  const cards = require('../domains/reservations/models/planningOptionCardsModel');
   const day = cards.cardsInRange({ from: '2030-02-01', to: '2030-02-02' }); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
   const mine = (date) => day[date].items.filter((i) => i.reservationId === id);
   assert.deepEqual(mine('2030-02-01').map((i) => i.lineId).sort(), [firstMeal.lineId, secondMeal.lineId].sort(), 'two cards at noon: one per line'); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
@@ -157,7 +157,7 @@ test('rule 85 (LINE: bookingLinesModel) — a save of two lines of one article g
 
 test('rule 85 (LINE: stored dates and typed counts) — a value ANY line of the article stores is not re-judged', () => {
   const bookingLines = require('../domains/reservations/models/bookingLinesModel').buildModel(db);
-  const { refuseInvalidServedPersons } = require('../domains/pricing/utils/lineInputBounds');
+  const { refuseInvalidServedPersons } = require('../domains/catalogue/utils/lineInputBounds');
   const id = stayWithTwoSales();
   const [first, second] = rowsOf(id).filter((r) => r.optionId === bath);
   db.prepare("UPDATE reservation_options SET cardOccurrences = ?, cardPersons = 1 WHERE lineId = ?").run(JSON.stringify([{ date: '2029-01-01', time: '08:00' }]), first.lineId); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today

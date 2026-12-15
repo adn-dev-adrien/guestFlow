@@ -269,7 +269,7 @@ is declared to the commune. The accommodation no longer pays for it.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Rules 2–9: added tax, split of the routing, complement detail, quote fields `touristTaxAddedGuestsAmount`, `platformPaidAdults` |
-| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/platformPaidGuests.js` | T | `resolvePlatformPaidAdults`, `resolvePlatformPaidOccupants(stored, body)`, same lifecycle as the guests; the line's name (rule 23) |
+| `server/src/domains/calendar/utils/` | `server/src/shared/platformPaidGuests.js` | T | `resolvePlatformPaidAdults`, `resolvePlatformPaidOccupants(stored, body)`, same lifecycle as the guests; the line's name (rule 23) |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationEngineInput.js` | T | Replay the paid adults and the stored added tax |
 | `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | Capture the paid adults on quote, create and update |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Persist the two columns beside `persistExtraGuestComplement`; `touristTaxInComplementAmount` gains the added tax |

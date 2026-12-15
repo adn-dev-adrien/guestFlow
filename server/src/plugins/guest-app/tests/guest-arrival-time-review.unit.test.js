@@ -15,7 +15,7 @@ const paymentLinksModel = require('../../../domains/payments/models/paymentLinks
 const createOrdersModel = require('../models/ordersModel');
 const labels = require('../orderLabels');
 const { defaultModules } = require('../modules');
-const extraSale = require('../../../domains/pricing/utils/extraSale');
+const extraSale = require('../../../domains/reservations/utils/extraSale');
 
 const URL = '/public/v1/guest';
 const linkOf = (order) => db.prepare('SELECT * FROM payment_links WHERE id = ?').get(order.paymentLinkId);
@@ -243,7 +243,7 @@ test('I5 — a bath moved on a started stay with an evening difference is saved:
 
 test('push naming — a composed stay is named by its composer, not by its lead lodging', async () => {
   await within({}, async (ctx) => {
-    const composers = require('../../../domains/reservations/utils/stayComposers');
+    const composers = require('../../../domains/catalogue/utils/stayComposers');
     const real = composers.displayOfStay;
     composers.displayOfStay = () => ({ stayName: 'Domaine entier', stayNameEn: 'Whole estate', propertyLabel: 'Lodge' });
     try {

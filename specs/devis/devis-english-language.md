@@ -19,7 +19,7 @@ in French. [`server/src/domains/devis/utils/devisPdf.js`](../../server/src/domai
 French strings (`DEVIS`, `CLIENT`, `DÉTAIL DU SÉJOUR`, `Hébergement — N nuit(s)`, `RÉDUCTION
 LOGEMENT N%`, `OFFERT`, `Acompte`, `Solde`, `Caution`, `MODALITÉS DE RÈGLEMENT`,
 `COORDONNÉES BANCAIRES`, footer, …) plus French dates via `formatDateFR` from
-[`devisHelpers.js`](../../server/src/domains/devis/utils/devisHelpers.js#L10-L14). The line items themselves
+[`devisHelpers.js`](../../server/src/domains/pricing/utils/devisHelpers.js#L10-L14). The line items themselves
 display the option's `title` and the resource's `name` — also French because the operator
 typed them in French.
 
@@ -131,7 +131,7 @@ switched.
 | `server/src/domains/devis/models/` | — | — | (no new model; existing CRUD reads the new columns through `SELECT *` already). |
 | `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisPdf.js` | T | Accept `language` arg; replace every hard-coded French literal with `labels(language).<key>`; route option/resource label through a small fallback helper. |
 | `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisPdfLabels.js` | C | NEW. Exports `{ fr: {...}, en: {...} }` for every PDF string + a `labels(language)` accessor that throws on unknown language (fail-loud). |
-| `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisHelpers.js` | T | Add `formatDateEN(isoDate)` (English month names). Keep `formatDateFR`. |
+| `server/src/domains/devis/utils/` | `server/src/domains/pricing/utils/devisHelpers.js` | T | Add `formatDateEN(isoDate)` (English month names). Keep `formatDateFR`. |
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/models/bedLinenSeed.js` | T | Seed/insert `titleEn = 'Bed linen'`. Promotion path also sets `titleEn` if currently empty. |
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/models/bathroomLinenSeed.js` | T | Same for `titleEn = 'Bath linen'`. |
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/models/breakfastSeed.js` | T | Same for `titleEn = 'Breakfast'`. |

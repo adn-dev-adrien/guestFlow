@@ -6,7 +6,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
+require('../../../domains/pricing/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
 const db = require('../../../database');
 const { createSource } = require('../source');
 

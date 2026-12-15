@@ -6,7 +6,7 @@ const {
   db, dayAt, build, reset, addReservation, credit, row,
 } = require('./reconciliationFixture');
 const paymentLinks = require('../../../domains/payments/models/paymentLinksModel');
-const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 const { upV6, upV7 } = require('../reconciliation/schema');
 const { QONTO_ACQUIRING_SINCE, isQontoAcquired, onlineBatchDayOf, setAcquiringSinceForTests } = require('../reconciliation/qontoAcquiring');
 const { classify, buildProposals } = require('../reconciliation/matcher');

@@ -9,7 +9,7 @@ const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
 const { applyPluginSchema } = require('../../sdk/testing');
 const { todayIso } = require('../../../shared/localDate');
-const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 const plugin = require('../index');
 
 const ID = 'domain-privatization';

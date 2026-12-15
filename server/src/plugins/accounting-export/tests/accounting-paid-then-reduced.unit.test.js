@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
 const { __test: { buildEntry }, create: createAccountingModel } = require('../accountingModel');
 const { entryToStructured } = require('../accountingExport');
 const { todayIso } = require('../../../shared/localDate');
-const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 
 // The stay hangs on today: a literal date becomes a stay in the past.
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);

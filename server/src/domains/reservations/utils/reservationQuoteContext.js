@@ -10,12 +10,12 @@
  *
  * The models are the application's own, required on first use so that loading this module opens nothing.
  */
-const { sasDetailAmount, sasDetailAmountAuto, storedMidStayLines } = require('./midStayExtras');
-const { arrivalPaymentAdjustment } = require('./reservationSettlement');
-const { getTodayIsoDate } = require('./reservationHelpers');
+const { sasDetailAmount, sasDetailAmountAuto, storedMidStayLines } = require('../../pricing/utils/midStayExtras');
+const { arrivalPaymentAdjustment } = require('../../pricing/utils/reservationSettlement');
+const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
 const { isTouristTaxFrozenInQuote } = require('../../pricing/utils/touristTaxFreeze');
 const { DEFAULT_PAYOUT_DUE_DAYS } = require('../../../shared/platformPayout');
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { roundMoney } = require('../../../shared/money');
 const reservationQuoteContextModel = require('../models/reservationQuoteContextModel');
 
@@ -125,7 +125,7 @@ function devisPromiseOf(db, reservationId) {
 }
 
 function editedDevisValidUntil(db, row, startDate) {
-  const { devisValidUntil, readQuoteValidityDays } = require('../../devis/utils/devisValidity');
+  const { devisValidUntil, readQuoteValidityDays } = require('../../pricing/utils/devisValidity');
   const { bookingDayOf } = require('../../settings/utils/vatRegime');
   const today = getTodayIsoDate();
   return devisValidUntil({

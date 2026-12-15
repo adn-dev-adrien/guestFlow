@@ -10,7 +10,7 @@ const express = require('express');
 const db = require('../database');
 const calendarModel = require('../domains/calendar/models/calendarModel');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const TODAY = todayIso();
 const day = (offset) => addDaysToIsoDate(TODAY, offset);

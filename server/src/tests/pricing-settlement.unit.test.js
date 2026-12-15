@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const settlement = require('../domains/pricing/utils/pricing/settlement');
-const midStayExtras = require('../domains/reservations/utils/midStayExtras');
+const midStayExtras = require('../domains/pricing/utils/midStayExtras');
 const complementBuckets = require('../domains/reservations/utils/complementBuckets');
 const checkoutComplement = require('../domains/reservations/utils/checkoutComplement');
 

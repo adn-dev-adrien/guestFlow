@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
-const { ARRIVAL_COMPLEMENT_EXCESS_KEY } = require('../domains/reservations/utils/midStayExtras');
+const { ARRIVAL_COMPLEMENT_EXCESS_KEY } = require('../domains/pricing/utils/midStayExtras');
 const { pricingAuditDb, STAY } = require('./pricingAuditFixture');
 
 function db() {

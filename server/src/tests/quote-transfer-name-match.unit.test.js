@@ -1,7 +1,7 @@
 // specs/payments/quote-full-or-installments.md rule 18 — the guest's name is matched as whole words: « Martin » is not « MARTINEZ ». Fictional data only.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { nameInTexts } = require('../domains/pricing/utils/quoteTransferMatching');
+const { nameInTexts } = require('../domains/devis/utils/quoteTransferMatching');
 
 test('rule 18 — a name inside a longer word does not match', () => {
   assert.equal(nameInTexts('Martin', ['VIR M. MARTINEZ']), false);

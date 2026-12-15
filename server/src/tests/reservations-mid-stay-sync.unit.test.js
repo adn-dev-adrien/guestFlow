@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
-const { MID_STAY_SOURCE } = require('../domains/reservations/utils/midStayExtras');
+const { MID_STAY_SOURCE } = require('../domains/pricing/utils/midStayExtras');
 const { withNow } = require('../shared/localDate');
 
 // `checkedIn` — specs/sas/arrival-moment-is-the-check-in.md : c'est l'arrivée constatée (check-in ou

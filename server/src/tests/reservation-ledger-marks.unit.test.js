@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const { db, inDays, createStay, rowOf, liveQuote, save, mark } = require('./ledgerFixture');
 /** A day as the ledger prints it: « jj/mm », with the year when it is not the stay's (reservation-payment-ledger rule 4). */
 const ledgerDay = (iso, stayStart) => (iso.slice(0, 4) === stayStart.slice(0, 4) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : iso.split('-').reverse().join('/'));
-const { getTodayIsoDate } = require('../domains/reservations/utils/reservationHelpers');
+const { getTodayIsoDate } = require('../domains/pricing/utils/reservationHelpers');
 
 const rowIn = (quote, key) => quote.ledger.rows.find((r) => r.key === key);
 const TODAY = getTodayIsoDate();

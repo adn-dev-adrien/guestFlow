@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 // date-literal-ok: the clock is pinned on the line below or above; the stay sits after that pinned today
-require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
+require('../../../domains/pricing/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
 const db = require('../../../database');
 const catalogCtl = require('../controllers/publicCatalogController');
 const { clampBabyBeds } = require('../controllers/publicQuoteController');

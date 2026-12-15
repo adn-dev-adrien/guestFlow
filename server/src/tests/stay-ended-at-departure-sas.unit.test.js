@@ -11,7 +11,7 @@ const clientsModel = require('../domains/clients/models/clientsModel');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
 const { stayHasEnded, todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const { heldOccupancyRows } = require('../domains/reservations/utils/heldOccupancyRows');
 
 const TODAY = todayIso();

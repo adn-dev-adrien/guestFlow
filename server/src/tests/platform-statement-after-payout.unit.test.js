@@ -143,7 +143,7 @@ test('pure — the transfer, the final price by the pre-arrival difference, the 
 
 test('review H1 — a channel counted as a direct sale keeps its received solde frozen', async () => {
   db.prepare("INSERT INTO platforms (name, countsAsDirect) VALUES ('Ventedirecte', 1)").run();
-  require('../domains/calendar/utils/platformNameFormat').refreshDirectChannels(db);
+  require('../domains/catalogue/utils/platformNameFormat').refreshDirectChannels(db);
   const id = createStay({ platform: 'Ventedirecte' });
   const row = rowOf(id);
   assert.equal(mark(id, { balancePaid: true, balancePaidDate: inDays(-60), expectedAmountCents: Math.round(row.balanceAmount * 100) }).statusCode, 200);

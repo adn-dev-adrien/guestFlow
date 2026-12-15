@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 // date-literal-ok: the clock is pinned to 2027-01-01 by getTodayIsoDate above, the dates are fixtures of that day
-require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
+require('../../../domains/pricing/utils/reservationHelpers').getTodayIsoDate = () => '2027-01-01';
 const db = require('../../../database');
 require('../settings').termsSettings = () => ({ requireTermsAcceptance: false });
 require('../../../domains/emails/utils/notificationService').notifyNewSiteDevis = async () => {};

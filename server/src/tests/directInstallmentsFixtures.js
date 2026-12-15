@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const { registerDirectChannelSql } = require('../domains/calendar/utils/platformNameFormat');
+const { registerDirectChannelSql } = require('../domains/catalogue/utils/platformNameFormat');
 const { buildModel: buildInstallmentsModel } = require('../domains/payments/models/installmentsModel');
 const { buildModel: buildLinksModel } = require('../domains/payments/models/paymentLinksModel');
 const { buildController } = require('../domains/payments/controllers/installmentsController');

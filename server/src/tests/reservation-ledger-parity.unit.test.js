@@ -25,7 +25,7 @@ const test = require('node:test');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 const { db, controller, respond, createStay, mark, ADMIN } = require('./ledgerFixture');
-const { bucketStates, remainingToPay } = require('../domains/reservations/utils/reservationSettlement');
+const { bucketStates, remainingToPay } = require('../domains/pricing/utils/reservationSettlement');
 const { create: createAccountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
 const { create: createAccountingController } = optionalPlugin(() => require('../plugins/accounting-export/controller'));
 

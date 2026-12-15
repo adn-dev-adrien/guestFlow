@@ -5,8 +5,8 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, createStay, rowOf, save } = require('./ledgerFixture');
-const extraSale = require('../domains/pricing/utils/extraSale');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const extraSale = require('../domains/reservations/utils/extraSale');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const coreServices = require('../plugins/sdk/coreServices');
 
 function stayWithSoldLine() {

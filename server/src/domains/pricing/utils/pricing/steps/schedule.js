@@ -6,7 +6,7 @@
  */
 
 const { planSchedule } = require('../schedule');
-const { isDirectChannel } = require('../../../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../../../catalogue/utils/platformNameFormat');
 
 const step = {
   id: 'schedule',

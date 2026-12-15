@@ -38,7 +38,7 @@ function row(overrides = {}) {
 
 // specs/payments/payment-schedule-and-cancellation.md rule 12
 // Lodgify counted as a direct sale, as productisation_v1 sets it on Solio (specs/plugins/plugins-phase-p-productisation.md rule 19).
-require('../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../domains/catalogue/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 test('a solde late past the cancellation deadline proposes the cancellation', () => {
   const out = buildPaymentDeadlineRow(row(), TODAY);

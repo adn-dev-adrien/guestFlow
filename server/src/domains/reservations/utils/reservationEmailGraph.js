@@ -21,7 +21,7 @@ const reservationEmailGraphModel = require('../models/reservationEmailGraphModel
 function loadArrivalComplementDetail(database, reservationId) {
   try {
     if (database === require('../../../database')) {
-      const fromSale = require('../../pricing/utils/extraSale').arrivalComplementDetailOf(Number(reservationId));
+      const fromSale = require('./extraSale').arrivalComplementDetailOf(Number(reservationId));
       if (fromSale) return fromSale;
     }
     return reservationsModel.create(database).buildArrivalComplementDetail(Number(reservationId));

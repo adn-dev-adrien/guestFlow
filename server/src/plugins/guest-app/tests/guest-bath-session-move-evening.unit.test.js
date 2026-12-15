@@ -7,7 +7,7 @@ const { requirePlugins } = require('../../sdk/testing');
 if (!requirePlugins(['hourly-resources'])) return;
 const fx = require('./guestArrivalFixtures');
 const { db, fakeProvider, flush, openArrival, orderRows, row } = fx;
-const extraSale = require('../../../domains/pricing/utils/extraSale');
+const extraSale = require('../../../domains/reservations/utils/extraSale');
 const { processPaidLink } = require('../../../domains/payments/utils/paymentPollRunner');
 const { buildPaymentEffectDeps } = require('../../../domains/payments/utils/paymentEffectDeps');
 const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');

@@ -9,7 +9,7 @@ const { coverageOf } = require('../domains/payments/utils/paymentCoverage');
 const {
   db, fiche, mark, rowOf, ficheView, NO_ACOMPTE, S, TODAY, inDays,
 } = require('./moneyLedgerFixture');
-const extraSale = require('../domains/pricing/utils/extraSale');
+const extraSale = require('../domains/reservations/utils/extraSale');
 
 const cents = (euros) => Math.round(Number(euros) * 100);
 const cash = (amountCents) => ({ method: 'cash', amountCents, internal: false });

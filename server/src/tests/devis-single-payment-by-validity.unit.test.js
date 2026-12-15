@@ -14,8 +14,8 @@ const assert = require('node:assert/strict');
 
 const f = require('./ledgerFixture');
 const devisModel = require('../domains/devis/models/devisModel');
-const { computeValidUntil, readQuoteValidityDays } = require('../domains/devis/utils/devisValidity');
-const { owesSinglePaymentByValidity } = require('../domains/payments/utils/paymentSchedule');
+const { computeValidUntil, readQuoteValidityDays } = require('../domains/pricing/utils/devisValidity');
+const { owesSinglePaymentByValidity } = require('../domains/pricing/utils/paymentSchedule');
 const { buildPaymentDeadlineRow } = require('../domains/payments/utils/paymentDeadlines');
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
 const devisPdf = require('../domains/devis/utils/devisPdf');
@@ -23,7 +23,7 @@ const { labels } = require('../domains/devis/utils/devisPdfLabels');
 const directQuote = require('../domains/pricing/utils/directQuote');
 const { resolvePublicPaymentMode } = require('../domains/payments/utils/publicPaymentMode');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const { db, inDays, respond, ADMIN } = f;
 const TODAY = todayIso();

@@ -9,7 +9,7 @@ const db = require('../database');
 const sales = require('../domains/payments/models/standaloneSalesModel');
 const standaloneSale = require('../domains/payments/utils/standaloneSale');
 const suggested = require('../domains/emails/utils/suggestedArticles');
-const { createAddOnPricing } = require('../domains/pricing/utils/addOnPricing');
+const { createAddOnPricing } = require('../domains/payments/utils/addOnPricing');
 
 sales.setExternalRate('catering', 10);
 const GRID = { weekDay: 22, weekEvening: 30, weekendDay: 26, weekendEvening: 34 };

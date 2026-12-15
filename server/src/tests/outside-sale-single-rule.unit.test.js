@@ -9,7 +9,7 @@ const db = require('../database');
 const articles = require('../domains/pricing/utils/pricing/articles');
 const standaloneSale = require('../domains/payments/utils/standaloneSale');
 const suggested = require('../domains/emails/utils/suggestedArticles');
-const externalArticleFields = require('../domains/catalogue/utils/externalArticleFields');
+const externalArticleFields = require('../domains/payments/utils/externalArticleFields');
 const controller = require('../domains/payments/controllers/standaloneSalesController');
 const sales = require('../domains/payments/models/standaloneSalesModel');
 

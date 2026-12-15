@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const http = require('http');
 const express = require('express');
 const enforceRoleAccess = require('../middleware/enforceRoleAccess');
-const { getTodayIsoDate } = require('../domains/reservations/utils/reservationHelpers');
+const { getTodayIsoDate } = require('../domains/pricing/utils/reservationHelpers');
 
 test('rule 28 — GET /api/today answers the server date, and every role may read it', async () => {
   const app = express();

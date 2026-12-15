@@ -14,7 +14,7 @@ const { roundMoney } = require('../../../../shared/money');
 const { extraGuestNightSeason } = require('./extraGuests');
 const { quoteHeadline, summaryCascade } = require('../quoteHeadline');
 const { stayQuote, salePipelineOf, touristTaxFigure: touristTaxSlice } = require('./pipelines');
-const { cleaningSummaryOf } = require('../../../reservations/utils/composedCleaning');
+const { cleaningSummaryOf } = require('../composedCleaning');
 const { SALE_FIGURES, saleFiguresOfContext } = require('./storedSaleFigures');
 
 // The engine's own estimate of the tax, and the amount the platform stated it withheld (null when none): the two figures the

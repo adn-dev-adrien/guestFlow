@@ -18,7 +18,7 @@ const { confirmDevisPayment } = require('../domains/devis/utils/devisPaymentConf
 const { planNotices, runInstallmentNotices, syncQueue, defaultSendNotice } = require('../domains/payments/utils/installmentNoticeRunner');
 const { templateAutoSends, anyTemplateAutoSends } = require('../domains/emails/utils/autoSendPolicy');
 const { PAYMENT_STABLE_KEYS, EVENT_TRIGGERED_STABLE_KEYS, DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const { db, inDays } = f;
 f.seed();

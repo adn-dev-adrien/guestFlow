@@ -9,7 +9,7 @@ if (!requirePlugins(['hourly-resources'])) return;
 const fx = require('./guestArrivalFixtures');
 
 const { db, openArrival, row } = fx;
-const extraSale = require('../../../domains/pricing/utils/extraSale');
+const extraSale = require('../../../domains/reservations/utils/extraSale');
 const sasCommitHooks = require('../../../domains/reservations/utils/sasCommitHooks');
 const { createSasStep } = require('../../hourly-resources/sasStep');
 const reservationsModel = require('../../../domains/reservations/models/reservationsModel');

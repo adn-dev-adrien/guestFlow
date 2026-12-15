@@ -60,7 +60,7 @@ function createDb() {
 }
 
 // Lodgify counted as a direct sale, as productisation_v1 sets it on Solio (specs/plugins/plugins-phase-p-productisation.md rule 19).
-require('../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../domains/catalogue/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 test('the pack is the property options with freeUnits > 0, and nothing else', () => {
   const model = propertiesModel.buildModel(createDb());

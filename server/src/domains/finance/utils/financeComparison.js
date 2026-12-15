@@ -9,7 +9,7 @@
 // figure's comparison.
 
 const yoy = require('./yearOverYear');
-const { monthLabel, MONTH_NAMES } = require('./financeWindow');
+const { monthLabel, MONTH_NAMES } = require('../../pricing/utils/financeWindow');
 
 // Rule 23 — « 1er janvier 2027 ».
 const { formatDateLongFr: longDate } = require('../../../shared/dateFr');

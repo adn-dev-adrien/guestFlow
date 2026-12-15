@@ -27,11 +27,11 @@
  *   droppedBy(row)                             → the settlements `row` (a state about to be written) would drop
  */
 
-const { parseParts, reservationAggregates, currentCentsOf } = require('../utils/paymentTenders');
+const { parseParts, reservationAggregates, currentCentsOf } = require('../../pricing/utils/paymentTenders');
 const { syncStay: syncAllocations } = require('../utils/paymentAllocationsSync');
-const { parseGroup } = require('../../reservations/utils/arrivalPaymentGroup');
+const { parseGroup } = require('../../pricing/utils/arrivalPaymentGroup');
 const { soldeBooksShareOf } = require('../../pricing/utils/touristTaxBooksHeld');
-const { parseNotes } = require('../../reservations/utils/midStayExtras');
+const { parseNotes } = require('../../pricing/utils/midStayExtras');
 const stayPaymentWritesModel = require('../../reservations/models/stayPaymentWritesModel');
 
 const PAID_FLAG = {

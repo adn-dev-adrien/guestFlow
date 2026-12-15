@@ -12,7 +12,7 @@ const textFormatters = lazy('../../shared/textFormatters');
 const pushService = lazy('../../domains/emails/utils/pushService');
 const reservationsController = lazy('../../domains/reservations/controllers/reservationsController');
 const updateBody = lazy('../../domains/reservations/utils/reservationUpdateBody');
-const reservationHelpers = lazy('../../domains/reservations/utils/reservationHelpers');
+const reservationHelpers = lazy('../../domains/pricing/utils/reservationHelpers');
 const bedDistribution = lazy('../../domains/reservations/utils/bedDistribution');
 const platformCommission = lazy('../../domains/finance/utils/platformCommission');
 const clients = lazy('../../domains/clients/models/clientsModel');
@@ -22,8 +22,8 @@ const clientValidation = lazy('../../domains/clients/utils/clientValidation');
 const registry = lazy('./registry');
 const basketPayments = lazy('../../domains/payments/utils/basketPayments');
 const platformIntakePort = lazy('../../domains/calendar/utils/platformIntakePort');
-const extraSalesModel = lazy('../../domains/catalogue/models/extraSalesModel');
-const platformTaxMode = lazy('../../domains/calendar/utils/platformTaxMode');
+const extraSalesModel = lazy('../../domains/reservations/models/extraSalesModel');
+const platformTaxMode = lazy('../../domains/catalogue/utils/platformTaxMode');
 
 // SDK 2.81.0 (specs/tech/architecture-boundaries.md rule 7) — the writes a plugin asks of the core, each implemented by the owner of the
 // table and bound to the handle the plugin passes first (its transaction, a test's database, a transient demo copy). No service opens

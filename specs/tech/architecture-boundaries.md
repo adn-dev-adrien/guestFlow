@@ -242,6 +242,20 @@ None: every screen, mobile and desktop, is identical.
   host modules when they load), `settings/ports/vatRegime.js`, `settings/ports/foreignTables.js` and `clients/ports/paymentLinks.js`
   (wired by `server/src/db/bootstrap.js`). Left: `clients -> pricing` (one site: `stayClock` is a pricing unit that may neither be moved
   nor import) and the two calendar cycles, which run through `reservations -> calendar` imports and belong to the reservations lot.
+- 2026-12-15 — lot 7, catalogue and pricing: every `catalogue -> …` import entry, the catalogue's SQL-outside-models and foreign-write entries,
+  and the `pricing -> calendar | devis | finance` entries removed from the ratchet (baseline 184 → 160 entries); no behaviour change. Moved to the
+  domain that owns them: extra sales (`extraSale`, `extraSalesModel`, `extraSalesController`), `saleDetail`, `saleLinesReaders` and
+  `planningOptionCardsModel` to reservations (they write its rows); the tourist-tax report to finance; `externalArticleFields` to payments;
+  `installmentPlan`, `paymentSchedule`, `devisHelpers`, `devisValidity`, `paymentTenders`, `settlementBookShare`, `taxFall`, `legacyBucketSplit`,
+  `reservationSettlement`, `midStayExtras` and other pure stay calculations to pricing; the platform-channel lookups, `pricingChanged`,
+  `poolSeason`, `quotePostProcessors`, `stayHolds`, `stayComposers`, `lineInputBounds` and `stayWideOptions` to the catalogue; `directPaymentPolicy`
+  to settings; pure helpers (`platformPaidGuests`, `platformColors`, `attributionChannel`, `emailMoney`, `sendRooted`) to `server/src/shared/`.
+  The property iCal and arrival-facts routes are mounted from calendar and reservations (as the welcome pack already was). Ports:
+  `catalogue/ports/{calendar,devis,emails,externalArticle,pricing,reservations}.js` and `pricing/ports/devis.js` (wired by `server/src/db/bootstrap.js`),
+  `resourceHolds` and a late-bound `emit` on `settings/ports/pluginHost.js`, `forRow` on `settings/ports/vatRegime.js`. Left: `pricing -> reservations`
+  (8 sites: the engine input model and catalogue provider, the tourist-tax freeze, fall and booking chain through `complementPaidSplit` and
+  `storedReservationQuote`, the departure and removed-line readers) and `pricing -> payments` (2 sites: `installmentPaidSplit`), the four pricing
+  cycles they form, and the SQL still held by `splitReceived`, `touristTaxBooksHeld`, `touristTaxFall`, `touristTaxFreeze` (+ its `reservations` write).
 
 ## 9. Open questions
 

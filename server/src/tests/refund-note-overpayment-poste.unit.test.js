@@ -9,7 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, stay, row, beer, breakfast, todayIso, addDaysToIsoDate } = require('./saleRound1Fixtures');
 
-const extraSale = require('../domains/pricing/utils/extraSale');
+const extraSale = require('../domains/reservations/utils/extraSale');
 const ctrl = require('../domains/reservations/controllers/reservationsController');
 const refunds = require('../domains/finance/controllers/refundsController');
 const reservations = require('../domains/reservations/models/reservationsModel');

@@ -15,7 +15,7 @@ const devisModel = require('../domains/devis/models/devisModel');
 const { generateDevisPdf } = require('../domains/devis/utils/devisPdf');
 const { labels } = require('../domains/devis/utils/devisPdfLabels');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const START = addDaysToIsoDate(todayIso(), 150);
 const END = addDaysToIsoDate(START, 2);
@@ -328,7 +328,7 @@ test('rule 12 — accepting the devis carries the discount to the reservation, w
 // ---- Review fixes (2026-12-09): the base keeps what was paid, the discount and its shares are stored, the PDF never prints a gross total, a platform stay sheds it ----
 const controller = require('../domains/reservations/controllers/reservationsController');
 const { storedStayDiscount } = require('../domains/pricing/utils/stayDiscountStored');
-const extraSale = require('../domains/pricing/utils/extraSale');
+const extraSale = require('../domains/reservations/utils/extraSale');
 const { buildStoredSummary } = require('../domains/reservations/utils/storedSummary');
 const vatRegimeModel = require('../domains/finance/models/vatRegimeModel');
 

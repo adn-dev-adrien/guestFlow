@@ -9,13 +9,13 @@ const {
   db, respond, NO_ACOMPTE, WITH_ACOMPTE, S, fiche, pay,
 } = require('../../../tests/moneyLedgerFixture');
 const { requirePlugins, applyPluginSchema } = require('../../sdk/testing');
-const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 
 if (requirePlugins(['domain-privatization'])) {
   const registry = require('../../sdk/registry');
   const { createContext } = require('../../sdk/createContext');
   const financeController = require('../../../domains/finance/controllers/financeController');
-  const reportController = require('../../../domains/pricing/controllers/touristTaxReportController');
+  const reportController = require('../../../domains/finance/controllers/touristTaxReportController');
   const plugin = require('../index');
 
   const ID = 'domain-privatization';

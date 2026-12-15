@@ -13,15 +13,15 @@ const devisController = require('../domains/devis/controllers/devisController');
 const dashboardController = require('../domains/dashboard/controllers/dashboardController');
 const icalDateDriftModel = require('../domains/calendar/models/icalDateDriftModel');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const {
   PAST_HORIZON_MESSAGE, HORIZON_MESSAGE, horizonStart, horizonEnd, dateBeforeHorizon, dateWindowMessage,
   entryDateMessage, rangesWindowMessage, stayDatesRefusal,
 } = require('../shared/stayDates');
 const { validateRange } = require('../domains/calendar/utils/establishmentClosuresValidation');
-const { resolveWindow } = require('../domains/finance/utils/financeWindow');
+const { resolveWindow } = require('../domains/pricing/utils/financeWindow');
 const { validateCollectionDate, validateArrivalPaymentDate } = require('../domains/reservations/utils/arrivalPaymentDate');
-const installmentPlan = require('../domains/payments/utils/installmentPlan');
+const installmentPlan = require('../domains/pricing/utils/installmentPlan');
 const { validateRefundPayload } = require('../domains/finance/utils/refunds');
 const { validateDraft, validateApprovalCompensation, validateReceipt } = require('../domains/reservations/utils/cancellationCompensations');
 const { createController: createCompensationsController } = require('../domains/reservations/controllers/cancellationCompensationsController');

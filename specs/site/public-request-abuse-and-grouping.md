@@ -299,7 +299,7 @@ someone else is attacking. One guest asking twice for the same stay gets one quo
 | `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | `updateFromPublicRequest` reusing the creation path (13), `appendPublicMessage` (rule 21), `markOperatorSeen`, `purgePublicRequest`; the flag set / cleared by `update` and `updateStatus`. |
 | `server/src/domains/devis/controllers/` | `server/src/domains/devis/controllers/devisController.js` | T | `getOne`, `pdf`, `history`, `extensionPreview` stamp `operatorSeenAt` (rule 25). |
 | `server/src/database.js` | — | T | The two columns, `devis_number_retired` (read by `generateDevisNumber`, written by the `devis_number_retire_on_delete` trigger, rule 35), the digest tables. |
-| `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/publicLabels.js` | T | `challengeInvalid`, `challengeMissing`, `requestsPendingForEmail` (fr + en). |
+| `server/src/domains/devis/utils/` | `server/src/domains/catalogue/utils/publicLabels.js` | T | `challengeInvalid`, `challengeMissing`, `requestsPendingForEmail` (fr + en). |
 | `server/src/plugins/website-booking/tests/` | `server/src/plugins/website-booking/tests/public-request-challenge.unit.test.js`, `server/src/plugins/website-booking/tests/public-request-grouping.unit.test.js`, `server/src/plugins/website-booking/tests/public-request-purge.unit.test.js` | C | Rules 1–16. |
 
 ### 4.2 Client side

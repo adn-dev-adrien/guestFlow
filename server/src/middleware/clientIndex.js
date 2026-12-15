@@ -1,4 +1,4 @@
-const { sendRooted } = require('../domains/emails/utils/sendRooted');
+const { sendRooted } = require('../shared/sendRooted');
 
 /**
  * The built client's index.html for every non-API path. Sent with `{ root }` so an install under a hidden

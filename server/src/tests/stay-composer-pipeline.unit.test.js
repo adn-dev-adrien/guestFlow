@@ -9,7 +9,7 @@ const Database = require('better-sqlite3');
 
 const registry = require('../plugins/sdk/registry');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const { createContext } = require('../plugins/sdk/createContext');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 

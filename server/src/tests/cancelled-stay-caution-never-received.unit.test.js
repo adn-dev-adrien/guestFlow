@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
 const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const TODAY = todayIso();
 

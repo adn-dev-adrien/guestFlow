@@ -8,15 +8,15 @@
  * delay are handed in.
  */
 
-const { remainingToPay, platformPenalty } = require('../../reservations/utils/reservationSettlement');
+const { remainingToPay, platformPenalty } = require('../../pricing/utils/reservationSettlement');
 const { netOfCommission } = require('../../pricing/utils/pricing/platformPayment');
-const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
-const { platformDisplayName } = require('../../reservations/utils/attributionChannel');
+const { addDaysToIsoDate } = require('../../pricing/utils/devisHelpers');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
+const { platformDisplayName } = require('../../../shared/attributionChannel');
 const { normalizePayoutDueDays } = require('../../../shared/platformPayout');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { localIsoDate } = require('../../../shared/localDate');
-const { LATE_AFTER_DAYS } = require('./installmentPlan');
+const { LATE_AFTER_DAYS } = require('../../pricing/utils/installmentPlan');
 
 const day = (value) => (value ? String(value).slice(0, 10) : null);
 // `createdAt` is written by SQLite in UTC (`YYYY-MM-DD HH:MM:SS`): the booking day is the server-local one.

@@ -11,7 +11,7 @@ const icalExportRangesModel = require('../domains/calendar/models/icalExportRang
 const { classifyBookingEvent } = require('../domains/calendar/utils/icalBookingEcho');
 const notificationService = require('../domains/emails/utils/notificationService');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 // Every stay hangs on a day 246 days out (specs/tech/server-test-isolation.md rule 6): `day(n)` is n days after it,
 // `compact(n)` the same day as an iCal DATE.

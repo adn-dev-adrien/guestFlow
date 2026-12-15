@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 
 const {
   bucketStates, isSettled, remainingToPay, platformCommission, stayDueAtArrival, comptaCollected,
-} = require('../domains/reservations/utils/reservationSettlement');
+} = require('../domains/pricing/utils/reservationSettlement');
 
 const PLATFORM_STAY = {
   depositAmount: 0, balanceAmount: 400, complementAmount: 60, endOfStayComplementAmount: 0,

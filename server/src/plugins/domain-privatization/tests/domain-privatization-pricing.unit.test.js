@@ -14,7 +14,7 @@ if (requirePlugins(['domain-privatization'])) {
   const { createContext } = require('../../sdk/createContext');
   const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing');
   const { todayIso } = require('../../../shared/localDate');
-  const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+  const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
   const plugin = require('../index');
   const { negotiatedShares } = require('../pricing');
 

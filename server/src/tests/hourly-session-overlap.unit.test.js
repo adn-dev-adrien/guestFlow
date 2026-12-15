@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 
 const { firstSessionConflict, conflictError } = require('../domains/catalogue/utils/resourceSessionConflicts');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 // date-literal-ok: an input of the pure conflict check and of the message it formats, never compared with today
 const DAY = '2026-11-13';

@@ -8,7 +8,7 @@ const manualAdditionsModel = require('../manualAdditionsModel');
 const dropOffController = require('../dropOffController');
 const { fakeScheduleModel } = require('./laundry-schedule-fixtures');
 const { todayIso } = require('../../../shared/localDate');
-const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 
 const DDL = `
   CREATE TABLE laundry_trip_manual_additions (

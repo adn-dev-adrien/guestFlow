@@ -5,7 +5,7 @@ const db = require('../../../database');
 const { sentenceCase, capitalizeFirst } = require('../../../shared/textFormatters');
 const { formatTimeShort } = require('../../../shared/dateFr');
 const { normalizeCategory, pinCancellationInsurance } = require('../utils/optionGrouping');
-const { insuranceOffered } = require('../../pricing/utils/quotePostProcessors');
+const { insuranceOffered } = require('../utils/quotePostProcessors');
 const { archiveBlockedReason } = require('../utils/optionArchiveGuard');
 const { scopePayload, withStoredScope } = require('../utils/optionPayloadScope');
 const { CELLS, parseMomentPrices } = require('../utils/optionMoment');
@@ -222,13 +222,13 @@ function createOptionsModel(database) {
    * The map is built once per listing and passed down: a lookup per row would be a query per row.
    */
   function englishTitles() {
-    try { return require('../../emails/models/translationsModel').create(database).valuesFor('en'); }
+    try { return require('../ports/emails').englishValues(database); }
     catch { return new Map(); }
   }
 
   function attachEnglish(option, english) {
     if (!option) return option;
-    const { optionKey } = require('../../emails/utils/translationCollector');
+    const { optionKey } = require('../ports/emails');
     option.titleEn = english.get(optionKey(option.id, 'title')) || option.titleEn || null;
     return option;
   }

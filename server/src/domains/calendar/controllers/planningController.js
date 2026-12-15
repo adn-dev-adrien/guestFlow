@@ -6,19 +6,19 @@
  */
 
 const breakfastModel = require('../../catalogue/models/breakfastModel');
-const planningOptionCardsModel = require('../../catalogue/models/planningOptionCardsModel');
+const planningOptionCardsModel = require('../../reservations/models/planningOptionCardsModel');
 const planningAlertsModel = require('../models/planningAlertsModel');
 const planningDaysModel = require('../models/planningDaysModel');
 const propertyLookupModel = require('../../catalogue/models/propertyLookupModel');
 const reservationsModel = require('../../reservations/models/reservationsModel');
 const { asText, isOptionalText, numeric, isFlag } = require('../../../shared/bodyText');
-const { getTodayIsoDate } = require('../../reservations/utils/reservationHelpers');
+const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
 const { isReceptionOnly } = require('../../settings/constants/roles');
 const { toReceptionReservationView } = require('../../reservations/utils/receptionView');
 const { frenchDayLabel, toArrivalCard, toDepartureRow } = require('../../reservations/utils/upcomingArrivals');
 const { checkWindow, relativeLabel, windowDays, idsByDate } = require('../utils/planningDays');
 const { expandComposedStays } = require('../../reservations/utils/composedStayCards');
-const stayComposers = require('../../reservations/utils/stayComposers');
+const stayComposers = require('../../catalogue/utils/stayComposers');
 const { arrangeDayEvents, departureWaitsForArrival, staySasOf } = require('../../reservations/utils/dayEvents');
 const { addDays } = require('../../../shared/dateDays');
 

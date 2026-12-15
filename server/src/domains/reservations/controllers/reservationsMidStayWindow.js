@@ -7,7 +7,7 @@ const { localNow } = require('../../../shared/localDate');
 const db = require('../../../database');
 const { nextLineId } = require('../utils/lineRowTarget');
 const { keyLines } = require('../../pricing/utils/pricing/lineKeys');
-const { storedMidStayLines, extraLineKey, parseBaseline, settledByKey } = require('../utils/midStayExtras');
+const { storedMidStayLines, extraLineKey, parseBaseline, settledByKey } = require('../../pricing/utils/midStayExtras');
 const { isArrivalValidated } = require('../../pricing/utils/pricing/stayClock');
 const { numberRepeatedCustomLines } = require('../../pricing/utils/pricing/storedLines');
 const { planMidStayNote } = require('../utils/midStayNotePlan');
@@ -15,7 +15,7 @@ const reservationsModel = require('../models/reservationsModel');
 const stayClockModel = require('../models/stayClockModel');
 const { midStayExtrasWindow, arrivalLineFloors } = require('../utils/midStayExtrasWindow');
 const { matchStoredCustomLines } = require('../utils/storedCustomLines');
-const { parseNotes: parseMidStayNotes } = require('../utils/midStayExtras');
+const { parseNotes: parseMidStayNotes } = require('../../pricing/utils/midStayExtras');
 const model = reservationsModel;
 const { hasBedLinenOption, pastUnlockRequested, stayStartedNow } = require('./reservationsSupport');
 

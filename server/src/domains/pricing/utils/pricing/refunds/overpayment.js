@@ -11,7 +11,7 @@
  * Pure: the caller (`models/refundInputModel.js`) reads the allocations, the stored total and the refunds, in cents.
  */
 
-const { isDirectChannel } = require('../../../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../../../catalogue/utils/platformNameFormat');
 const { netOfStayDiscount } = require('../../stayDiscountStored');
 
 const { roundMoney, roundMoneyOrZero: round2 } = require('../../../../../shared/money');

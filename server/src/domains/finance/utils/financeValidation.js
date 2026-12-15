@@ -8,7 +8,7 @@
  * Reused by the pricing entry point now and by other write boundaries in Bloc S.
  */
 
-const { readNumber, usableNumber } = require('../../pricing/utils/lineInputBounds');
+const { readNumber, usableNumber } = require('../../catalogue/utils/lineInputBounds');
 const { STAY_DISCOUNT_LABEL_MAX } = require('../../pricing/utils/pricing/discounts');
 
 const ERROR_NOT_A_NUMBER = 'NOT_A_NUMBER';

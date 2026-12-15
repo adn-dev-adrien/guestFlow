@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { resolveExtraGuestPdfRow } = require('../domains/devis/utils/devisHelpers');
+const { resolveExtraGuestPdfRow } = require('../domains/pricing/utils/devisHelpers');
 const { labels } = require('../domains/devis/utils/devisPdfLabels');
 
 // The devis PDF's line items are nights + options + resources; the extra-guest supplement used to

@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 // date-literal-ok: the clock is pinned to 2026-01-01 in this file; the stay sits after it
-require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
+require('../../../domains/pricing/utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
 const Module = require('module');
 const { validateStayInput } = require('../publicInputValidation');
 const { toPublicResource } = require('../../../domains/catalogue/utils/publicCatalogProjection');

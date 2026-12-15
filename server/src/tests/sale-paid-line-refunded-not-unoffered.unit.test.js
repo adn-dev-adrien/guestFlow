@@ -11,7 +11,7 @@ const { db, stay, row, beer, todayIso, addDaysToIsoDate } = require('./saleRound
 
 const wine = Number(db.prepare("INSERT INTO options (title, price, priceType) VALUES ('Vin rond', 50, 'per_stay')").run().lastInsertRowid);
 db.prepare('INSERT INTO property_options (propertyId, optionId) SELECT propertyId, ? FROM property_options WHERE optionId = ? LIMIT 1').run(wine, beer);
-const extraSale = require('../domains/pricing/utils/extraSale');
+const extraSale = require('../domains/reservations/utils/extraSale');
 const ctrl = require('../domains/reservations/controllers/reservationsController');
 const refunds = require('../domains/finance/controllers/refundsController');
 const reservations = require('../domains/reservations/models/reservationsModel');

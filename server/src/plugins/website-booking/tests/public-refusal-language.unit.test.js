@@ -16,7 +16,7 @@ const limiters = require('../../../middleware/rateLimiters');
 const { publicTreeNotFound } = require('../../../middleware/publicHttp');
 const requirePublicApiKey = require('../requirePublicApiKey');
 const { listenLocal } = require('../../../tests/listenLocal');
-const { labels } = require('../../../domains/devis/utils/publicLabels');
+const { labels } = require('../../../domains/catalogue/utils/publicLabels');
 
 const LIMITERS = [
   ['publicApiLimiter', 'Trop de requêtes, réessayer plus tard.', 'Too many requests, try again later.'],

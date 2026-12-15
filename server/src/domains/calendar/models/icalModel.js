@@ -17,7 +17,7 @@ const db = require('../../../database');
 const establishmentClosuresModel = require('./establishmentClosuresModel');
 const icalExportRangesModel = require('./icalExportRangesModel');
 const { effectiveRange, timeColumnsOf } = require('../../reservations/utils/occupancy');
-const { heldStays, EVER } = require('../../reservations/utils/stayHolds');
+const { heldStays, EVER } = require('../../catalogue/utils/stayHolds');
 
 const DEFAULT_CLOSURE_LABEL = 'Fermeture établissement';
 // specs/platforms/ical-export-guest-privacy.md rule 1 — the same word for every stay, whoever the guest is.

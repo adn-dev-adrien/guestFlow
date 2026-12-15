@@ -5,7 +5,7 @@ process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { comptaCollected, remainingToPay, soldeCommissionOnBooks } = require('../../../domains/reservations/utils/reservationSettlement');
+const { comptaCollected, remainingToPay, soldeCommissionOnBooks } = require('../../../domains/pricing/utils/reservationSettlement');
 const financeModel = require('../../../domains/finance/models/financeModel');
 const { r2 } = require('../../../tests/touristTaxLoopFixture');
 const {

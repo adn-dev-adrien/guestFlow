@@ -5,7 +5,7 @@
  * the former single factory; `ctx` carries the database and the helpers of the parts built before this one.
  */
 
-const { registerDirectChannelSql } = require('../../calendar/utils/platformNameFormat');
+const { registerDirectChannelSql } = require('../../catalogue/utils/platformNameFormat');
 const { create: createCatalogueProvider } = require('../ports/catalogueProvider');
 const bookingLinesModel = require('./bookingLinesModel');
 

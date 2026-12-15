@@ -13,7 +13,7 @@ const { engineDb, STAY } = require('./directInstallmentsEngineFixtures');
 const { localIsoDate } = require('../shared/localDate');
 const { recordInstallmentPayment } = require('../domains/payments/utils/installmentPayment');
 const { readInstallmentSummary } = require('../domains/payments/utils/installmentSummary');
-const { isClosed } = require('../domains/payments/utils/installmentPlan');
+const { isClosed } = require('../domains/pricing/utils/installmentPlan');
 
 const TODAY = localIsoDate(new Date());
 const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return localIsoDate(d); };

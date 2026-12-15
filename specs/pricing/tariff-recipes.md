@@ -501,7 +501,7 @@ all-inclusive pricing as the first such recipe.
     alone would deny the pack to most of the very bookings it exists for. Commissioned channels
     (Airbnb, Booking, Abracadaroom, Abritel, Greengo, GitesDeFrance) get nothing — the single
     deliberate difference between a direct and a platform booking. One helper,
-    [`isDirectChannel`](../../server/src/domains/calendar/utils/platformNameFormat.js), owns the list.
+    [`isDirectChannel`](../../server/src/domains/catalogue/utils/platformNameFormat.js), owns the list.
 
 ### 3.10 Reference totals
 
@@ -711,7 +711,7 @@ Part B stay in core.
   rules 8-12, 64), `server/src/plugins/tariff-recipes/controller.js` (thin), `server/src/plugins/tariff-recipes/horizon.js` (daily horizon pass, rule 12), `server/src/plugins/tariff-recipes/attention.js` (Dashboard
   alert), `server/src/plugins/tariff-recipes/labels.js`, `server/src/plugins/tariff-recipes/platformCleaningFee.js`, `server/src/plugins/tariff-recipes/index.js` (routes + the `tariff_recipe_runs` migration),
   `server/src/plugins/tariff-recipes/recipes/*.json` (the bundled recipes: data, no code).
-- `server/src/domains/reservations/utils/changeover.js` — pure arrival/departure weekday check (rules 21-24).
+- `server/src/domains/pricing/utils/changeover.js` — pure arrival/departure weekday check (rules 21-24).
   `server/src/domains/pricing/utils/pricing.js` and `server/src/domains/pricing/utils/pricing/platformPrice.js` — extra-guest per night, tier carry-forward,
   `grossFromNet`; `server/src/domains/catalogue/models/propertiesModel.js` `platformPrices`; `server/src/database.js` — the §5 columns, idempotent.
 - `client/src/plugins/tariff-recipes/` — `client/src/plugins/tariff-recipes/TariffRecipesPage.jsx` (browser), `client/src/plugins/tariff-recipes/TariffRecipeCard.jsx` (card + apply

@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, addReservation, build, reset, dayAt } = require('./reconciliationFixture');
-const { refreshDirectChannels, setDirectChannels } = require('../../../domains/calendar/utils/platformNameFormat');
+const { refreshDirectChannels, setDirectChannels } = require('../../../domains/catalogue/utils/platformNameFormat');
 
 test.beforeEach(() => { reset(); });
 test.afterEach(() => { setDirectChannels([]); });

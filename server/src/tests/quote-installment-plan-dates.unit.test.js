@@ -2,9 +2,9 @@
 // day), the k-th of N on `anchor + round(k·T/N)`; the count stays editable between 2 and 12, and never above the days left.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { defaultDates, maxCountFor, MIN_COUNT, MAX_COUNT } = require('../domains/payments/utils/installmentPlan');
+const { defaultDates, maxCountFor, MIN_COUNT, MAX_COUNT } = require('../domains/pricing/utils/installmentPlan');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const TODAY = todayIso();
 const plus = (days) => addDaysToIsoDate(TODAY, days);

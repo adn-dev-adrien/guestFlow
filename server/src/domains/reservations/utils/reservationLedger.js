@@ -13,15 +13,15 @@
  * arithmetic of its own.
  */
 
-const { remainingToPay, platformPenalty, round2 } = require('./reservationSettlement');
+const { remainingToPay, platformPenalty, round2 } = require('../../pricing/utils/reservationSettlement');
 const { isRetainedDeposit, isIndemnityLine, refundDeletionRefusal, COMMISSION_KEY } = require('../../finance/utils/refunds');
-const { parseGroup } = require('./arrivalPaymentGroup');
+const { parseGroup } = require('../../pricing/utils/arrivalPaymentGroup');
 const { isComplementDeferred, endOfStaySettledApart } = require('./checkoutComplement');
 const { END_OF_STAY_BEFORE_CHECKOUT_CAPTION } = require('./endOfStayCheckout');
 const { saleChannel } = require('../../catalogue/utils/saleChannel');
-const { platformDisplay } = require('../../calendar/utils/platformDisplay');
+const { platformDisplay } = require('../../catalogue/utils/platformDisplay');
 const { localIsoDate, localHourMinute } = require('../../../shared/localDate');
-const { METHODS: TENDER_METHODS, PREPAID, lineLabel, targetFigures, currentCentsOf } = require('../../payments/utils/paymentTenders');
+const { METHODS: TENDER_METHODS, PREPAID, lineLabel, targetFigures, currentCentsOf } = require('../../pricing/utils/paymentTenders');
 const { roundedToCents: cents } = require('../../../shared/money');
 const { netOfCommission, storedNet } = require('../../pricing/utils/pricing/platformPayment');
 

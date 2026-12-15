@@ -16,7 +16,7 @@
  *   nextStay(today, offsetDays) → { startDate, endDate, propertyName } | null — the « Quand ? » example
  */
 
-const { withComposedPropertyLabel } = require('../../reservations/utils/stayComposers');
+const { withComposedPropertyLabel } = require('../../catalogue/utils/stayComposers');
 
 function buildModel(database) {
   // Bilingual columns (specs/emails/email-language-fr-en.md) are optional in minimal/legacy schemas. Detect them

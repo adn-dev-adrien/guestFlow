@@ -11,7 +11,7 @@
  */
 
 const defaultModel = require('../models/cancellationCompensationsModel');
-const { getTodayIsoDate } = require('../utils/reservationHelpers');
+const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
 const {
   validateDraft,
   validateReceipt,

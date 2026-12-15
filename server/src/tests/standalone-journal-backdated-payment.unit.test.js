@@ -14,7 +14,7 @@ const sales = require('../domains/payments/models/standaloneSalesModel');
 const standaloneSales = require('../domains/payments/utils/standaloneSales');
 const { groupVatCents } = require('../domains/pricing/utils/pricing/vat');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const DAY = 86400000;
 const option = (title, price, vatClass) => Number(db.prepare("INSERT INTO options (title, price, priceType, sellableExternally, vatClass) VALUES (?, ?, 'per_stay', 1, ?)")

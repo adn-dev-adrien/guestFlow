@@ -13,7 +13,7 @@ const { globalFetch } = require('./icalFetchFixture');
 const model = require('../domains/calendar/models/propertyIcalModel').buildModel(require('../database'), { fetchImpl: globalFetch });
 const icalModel = require('../domains/calendar/models/icalModel');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 // Every stay hangs on a day 248 days out (specs/tech/server-test-isolation.md rule 6): `day(n)` is n days after it,
 // `compact(n)` the same day as an iCal DATE.

@@ -11,11 +11,11 @@ const { emit: defaultEmitPluginEvent } = require('../../../plugins/sdk/eventBus'
 const { validateApprovalCompensation } = require('../../reservations/utils/cancellationCompensations');
 const { buildPaymentDeadlineRows } = require('../../payments/utils/paymentDeadlines');
 const { decorateDeadlineRows } = require('../../payments/utils/pluginPaymentDeadlineDecorators');
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const platformsModel = require('../../calendar/models/platformsModel');
 const { DEFAULT_PAYOUT_DUE_DAYS } = require('../../../shared/platformPayout');
-const { getTodayIsoDate } = require('../../reservations/utils/reservationHelpers');
-const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
+const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
+const { addDaysToIsoDate } = require('../../pricing/utils/devisHelpers');
 
 const datetimeKey = (value) => String(value || '').replace('T', ' ').slice(0, 19);
 

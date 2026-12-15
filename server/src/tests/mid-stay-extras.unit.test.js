@@ -8,7 +8,7 @@ const {
   extraLineKey, buildExtrasBaseline, splitMidStayExtras, splitFromStoredLines,
   mergeMidStayIntoDetail, sasDetailAmount, storedMidStayLines, MID_STAY_SOURCE,
   settledByKey, notesTotal, nextNoteId, buildMidStayLine,
-} = require('../domains/reservations/utils/midStayExtras');
+} = require('../domains/pricing/utils/midStayExtras');
 
 // One settled note: `{ id, paidDate, paidCash, total, lines }` (specs/sas/mid-stay-notes.md §3.1).
 const note = (id, lines, extra = {}) => ({

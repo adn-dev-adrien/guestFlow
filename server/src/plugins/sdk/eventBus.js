@@ -118,4 +118,5 @@ function sasData(reservationId) {
 }
 
 module.exports = { EVENTS, PLUGIN_EMITTABLE, emit, dispatch, emailContext, editorTokens, sasData };
-require('../../domains/settings/ports/pluginHost').wire({ emit });
+// Read at each call so a replaced `emit` is the one the domains reach.
+require('../../domains/settings/ports/pluginHost').wire({ emit: (name, payload) => module.exports.emit(name, payload) });

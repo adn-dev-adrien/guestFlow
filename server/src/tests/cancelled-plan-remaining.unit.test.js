@@ -5,10 +5,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
-const { remainingToPay } = require('../domains/reservations/utils/reservationSettlement');
+const { remainingToPay } = require('../domains/pricing/utils/reservationSettlement');
 const { computePaymentStatus } = require('../domains/payments/utils/paymentStatus');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const inDays = (n) => addDaysToIsoDate(todayIso(), n);
 const TODAY = inDays(0);

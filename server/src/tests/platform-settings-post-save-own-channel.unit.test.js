@@ -14,7 +14,7 @@ const silent = console.log;
 console.log = () => {};
 const db = require('../database');
 const platformsController = require('../domains/calendar/controllers/platformsController');
-const { setDirectChannels, setChoreFreeChannels, isDirectChannel } = require('../domains/calendar/utils/platformNameFormat');
+const { setDirectChannels, setChoreFreeChannels, isDirectChannel } = require('../domains/catalogue/utils/platformNameFormat');
 console.log = silent;
 
 for (const name of ['Vrbo', 'Lodgify']) db.prepare('INSERT OR IGNORE INTO platforms (name) VALUES (?)').run(name);

@@ -1,4 +1,5 @@
 const { roundMoneyStrict } = require('../../../shared/money');
+const babyBedSupplementModel = require('../models/babyBedSupplementModel');
 /**
  * Baby-bed supplement rule (specs/options/baby-bed-supplement.md).
  *
@@ -61,12 +62,10 @@ function isBabyBedSupplementGrandfathered(database, bookingId, optionId) {
   const option = Number(optionId || 0);
   if (!database || !Number.isFinite(id) || id <= 0 || !Number.isFinite(option) || option <= 0) return false;
   try {
-    const booking = database.prepare('SELECT babyBeds FROM reservations WHERE id = ?').get(id);
+    const booking = babyBedSupplementModel.findBabyBedsOfStay(database, id);
     if (!booking) return false;
     if (normalizeBabyBedCount(booking.babyBeds) === 0) return false;
-    const line = database
-      .prepare('SELECT 1 AS present FROM reservation_options WHERE reservationId = ? AND optionId = ?')
-      .get(id, option);
+    const line = babyBedSupplementModel.findOptionLineOfStay(database, id, option);
     return !line;
   } catch {
     // Minimal test schema without one of the tables — nothing to grandfather.
@@ -82,7 +81,7 @@ function hasStoredBabyBedLine(database, bookingId, optionId) {
   const id = Number(bookingId || 0);
   if (!database || !Number.isFinite(id) || id <= 0 || !Number.isFinite(optionId) || optionId <= 0) return false;
   try {
-    return Boolean(database.prepare('SELECT 1 AS present FROM reservation_options WHERE reservationId = ? AND optionId = ?').get(id, optionId));
+    return Boolean(babyBedSupplementModel.findOptionLineOfStay(database, id, optionId));
   } catch {
     return false;
   }

@@ -1,8 +1,6 @@
 const router = require('express').Router();
 const ctrl = require('../controllers/propertiesController');
-const ical = require('../controllers/propertyIcalController');
 const optionDefaults = require('../controllers/propertyOptionDefaultsController');
-const arrivalFacts = require('../../reservations/controllers/propertyArrivalFactsController').buildController({ database: require('../../../database') });
 const { handlePhotoUpload, handleDocumentUpload } = require('../utils/propertyUploads');
 
 // Properties
@@ -19,10 +17,6 @@ router.post('/:id/pricing/progressive-preview', ctrl.progressivePreview);
 router.post('/', handlePhotoUpload, ctrl.create);
 router.put('/:id', handlePhotoUpload, ctrl.update);
 router.delete('/:id', ctrl.remove);
-
-// Arrival facts of the guest emails (specs/emails/guest-email-texts-made-simple.md rules 1–2).
-router.get('/:id/arrival-facts', arrivalFacts.get);
-router.put('/:id/arrival-facts', arrivalFacts.save);
 
 // Pricing rules
 router.post('/:id/pricing', ctrl.addPricing);
@@ -44,17 +38,5 @@ router.put('/:id/options', ctrl.setOptions);
 router.get('/:id/option-defaults', optionDefaults.listForProperty);
 router.put('/:id/option-defaults/:optionId', optionDefaults.setForProperty);
 router.delete('/:id/option-defaults/:optionId', optionDefaults.unsetForProperty);
-
-// Merged platform list for a property (specs/platforms/platforms-and-ical-rework.md §4.3): every platform +
-// this property's iCal-source config + the global colour.
-router.get('/:id/platforms', ical.listPlatforms);
-
-// iCal sources
-router.get('/:id/ical-sources', ical.listSources);
-router.post('/:id/ical-sources', ical.createSource);
-router.put('/:id/ical-sources/:sourceId', ical.updateSource);
-router.delete('/:id/ical-sources/:sourceId', ical.removeSource);
-router.post('/:id/ical-sources/:sourceId/sync', ical.sync);
-router.post('/:id/ical-sources/sync-all', ical.syncAll);
 
 module.exports = router;

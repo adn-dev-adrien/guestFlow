@@ -20,13 +20,13 @@ const { createReconciliationModel } = require('../reconciliation/reconciliationM
 const { createFicheWriter } = require('../reconciliation/ficheWriter');
 const { createReconciliationController } = require('../reconciliation/controller');
 const { buildLedger } = require('../../../domains/reservations/utils/reservationLedger');
-const { parseGroup } = require('../../../domains/reservations/utils/arrivalPaymentGroup');
-const { platformDisplay } = require('../../../domains/calendar/utils/platformDisplay');
+const { parseGroup } = require('../../../domains/pricing/utils/arrivalPaymentGroup');
+const { platformDisplay } = require('../../../domains/catalogue/utils/platformDisplay');
 const { applyPaymentMark, computePlatformCommission, takeBackRefusal } = require('../../../domains/reservations/utils/reservationPaymentMark');
 const reservations = require('../../../domains/reservations/models/reservationsModel');
 const paymentLinks = require('../../../domains/payments/models/paymentLinksModel');
 const { todayIso } = require('../../../shared/localDate');
-const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 
 // The Mollie suites pay their links on the real day: until the qonto-online-payouts suite moves it back, Qonto acquires nothing here.
 setAcquiringSinceForTests(`${FAR_YEAR}-01-01`);

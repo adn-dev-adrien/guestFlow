@@ -72,7 +72,7 @@ test('rule 35 — paid, then 2 → 1 adult: the refusal, the live fiche and the 
   const controller = require('../domains/reservations/controllers/reservationsController');
   const { recordStayPayment, depsFor } = require('../domains/reservations/utils/stayPaymentRecorder');
   const { todayIso } = require('../shared/localDate');
-  const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+  const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
   const start = addDaysToIsoDate(todayIso(), 145);
   db.prepare("INSERT INTO properties (id, name, maxGuests, touristTaxMode, touristTaxPerDayPerPerson) VALUES (7, 'Lodge', 8, 'per_day_per_person', 1.2)").run();
   db.prepare("INSERT INTO pricing_rules (propertyId, label, pricePerNight) VALUES (7, 'Standard', 100)").run();

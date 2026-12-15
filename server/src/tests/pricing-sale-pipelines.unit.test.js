@@ -7,13 +7,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const extraSale = require('../domains/pricing/utils/extraSale');
+const extraSale = require('../domains/reservations/utils/extraSale');
 const controller = require('../domains/reservations/controllers/reservationsController');
 const pipelines = require('../domains/pricing/utils/pricing/pipelines');
 const { compose } = require('../domains/pricing/utils/pricing/compose');
 const pricingInputModel = require('../domains/reservations/models/pricingInputModel');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled) VALUES (9641, 'Vendeurs', 8, 0)").run();
 db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (9641, 'Camille', 'Vente')").run();

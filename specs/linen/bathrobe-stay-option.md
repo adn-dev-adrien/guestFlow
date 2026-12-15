@@ -125,7 +125,7 @@ followed at the laundry and in the stock.
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `server/src/database.js` | `server/src/database.js`, `server/src/schema.sql` | T | `options.countsAsBathrobe`, `reservation_options.countFollowsParty` |
-| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing/steps/extras.js`, `server/src/domains/reservations/utils/sessionEquipment.js`, `server/src/domains/pricing/utils/lineInputBounds.js`, `server/src/domains/reservations/utils/reservationEngineInput.js` | T | Default count, follow rule, stay part vs sessions part |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing/steps/extras.js`, `server/src/domains/reservations/utils/sessionEquipment.js`, `server/src/domains/catalogue/utils/lineInputBounds.js`, `server/src/domains/reservations/utils/reservationEngineInput.js` | T | Default count, follow rule, stay part vs sessions part |
 | `server/src/plugins/website-booking/`, `server/src/plugins/guest-app/` | input validation, projections, shop, order | T | Count of bathrobes and of bath-linen persons |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/stayContentContext.js`, `server/src/domains/reservations/utils/stayTextCatalogue.js` | T | Role `bathrobes`, the J-2 text |
 | `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/optionsModel.js` | T | CRUD of the two columns |

@@ -33,27 +33,27 @@ const {
 } = require('./stayOrderLines');
 const { toCents } = require('../../../shared/money');
 const { settledByKey } = require('../../pricing/utils/pricing/storedLines');
-const { parseNotes } = require('./midStayExtras');
+const { parseNotes } = require('../../pricing/utils/midStayExtras');
 const { earlierTime } = require('../../pricing/utils/pricing/timedOptions');
 const { isArrivalValidated, dayReached, dayPassed } = require('../../pricing/utils/pricing/stayClock');
 const { localNow } = require('../../../shared/localDate');
 const { getNightBlocksFromTimes } = require('./occupancy');
 const { nextLineId } = require('./lineRowTarget');
-const extraSale = require('../../pricing/utils/extraSale');
+const extraSale = require('./extraSale');
 const { notDepartureCharge } = require('./departureChargeLines');
 
 const database = () => require('../../../database');
 const reservations = () => require('../models/reservationsModel');
 const controller = () => require('../controllers/reservationsController');
 const stayClock = () => require('../models/stayClockModel');
-const extraSalesModel = () => require('../../catalogue/models/extraSalesModel');
+const extraSalesModel = () => require('../models/extraSalesModel');
 const arrivalTimeChangeModel = require('../models/arrivalTimeChangeModel');
 const eveningLabelOf = (resourceId) => {
   const row = arrivalTimeChangeModel.findResourcesById(database(), Number(resourceId));
   return `${row && row.name ? row.name : 'Bain'} — supplément soirée`;
 };
 const staySeams = () => require('./staySeams');
-const { composes } = require('./stayComposers');
+const { composes } = require('../../catalogue/utils/stayComposers');
 
 const ROLLBACK = Symbol('arrival-time-rollback');
 const STEP_MINUTES = 30;
@@ -558,7 +558,7 @@ function applyAt(reservationId, {
  * Null when the stay is a plain one or no composer is live.
  */
 function composedStayName(reservationId, lang = 'fr') {
-  const composed = require('./stayComposers').displayOfStay(Number(reservationId));
+  const composed = require('../../catalogue/utils/stayComposers').displayOfStay(Number(reservationId));
   if (!composed) return null;
   const en = lang === 'en';
   const raw = (en && composed.stayNameEn) || composed.stayName || composed.propertyLabel || '';
@@ -573,7 +573,7 @@ function composedStayName(reservationId, lang = 'fr') {
 function stayWidePrices(reservationId) {
   const db = database();
   const row = reservations().getRow(Number(reservationId));
-  if (!row || row.kind !== 'reservation' || !require('./stayComposers').composes(db, Number(reservationId))) return {};
+  if (!row || row.kind !== 'reservation' || !require('../../catalogue/utils/stayComposers').composes(db, Number(reservationId))) return {};
   const { storedEngineInput } = require('./storedReservationQuote');
   const loaded = require('../models/pricingInputModel').load(storedEngineInput(db, row));
   const wide = loaded && !loaded.error && loaded.stayWide ? loaded.stayWide.optionsById : null;
@@ -590,7 +590,7 @@ function stayName(reservationId, lang = 'fr', { composedOnly = false, after = fa
 }
 
 /** The arrival the stay's clock starts from when it is a composed one (the event's latest default check-in), else null: the readers of the guest app and of the gate use it in place of the lead's. */
-const defaultCheckInOf = (reservationId, db = database()) => require('./stayComposers').defaultCheckInOfStay(db, reservationId);
+const defaultCheckInOf = (reservationId, db = database()) => require('../../catalogue/utils/stayComposers').defaultCheckInOfStay(db, reservationId);
 
 const nowOf = (options) => (options && options.now) || new Date();
 const times = (reservationId, now = new Date()) => stayClock().withNow(now, () => timesAt(reservationId, now));

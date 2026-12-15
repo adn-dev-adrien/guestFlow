@@ -12,7 +12,7 @@ const closures = require('../domains/calendar/models/establishmentClosuresModel'
 const propertiesModel = require('../domains/catalogue/models/propertiesModel');
 const { formatDateNumeric } = require('../shared/dateFr');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);

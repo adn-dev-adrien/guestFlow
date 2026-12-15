@@ -23,7 +23,7 @@ const emailLookupsModel = require('../models/emailLookupsModel');
 const registry = require('../../../plugins/sdk/registry');
 const articles = require('../../pricing/utils/pricing/articles');
 const { toCents } = require('../../../shared/money');
-const { unitLabelOf } = require('../../pricing/utils/addOnPricing');
+const { unitLabelOf } = require('../../payments/utils/addOnPricing');
 const sales = require('../../payments/models/standaloneSalesModel');
 const model = require('../models/suggestedArticlesModel');
 

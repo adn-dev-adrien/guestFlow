@@ -8,7 +8,7 @@ const f = require('./ledgerFixture');
 const { CORE_SUMMARIES, buildAttention } = require('../domains/dashboard/utils/dashboardAttention');
 const { confirmedCard, transfersCard } = require('../domains/devis/utils/devisPaymentsHome');
 const { confirmedWords, operatorNotice } = require('../domains/devis/utils/devisPaymentConfirmation');
-const { reasonText } = require('../domains/pricing/utils/quoteTransferMatching');
+const { reasonText } = require('../domains/devis/utils/quoteTransferMatching');
 const eventsModel = require('../domains/devis/models/devisPaymentEventsModel');
 
 const { db } = f;

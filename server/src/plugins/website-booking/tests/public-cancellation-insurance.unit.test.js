@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 
 // The public boundary refuses a stay starting before today (specs/site/public-api.md rule 8) and these
 // fixtures' dates are fixed: today is pinned before all of them.
-require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
+require('../../../domains/pricing/utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
 const Module = require('module');
 const Database = require('better-sqlite3');
 

@@ -56,7 +56,7 @@ function settingsColumns(db) {
 // ---------- rules 9-10 — dead settings are dropped ----------
 
 // Lodgify counted as a direct sale, as productisation_v1 sets it on Solio (specs/plugins/plugins-phase-p-productisation.md rule 19).
-require('../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../domains/catalogue/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 test('rules 9-10: a fresh install never creates the dead columns', () => {
   const columns = settingsColumns(baselineDb());

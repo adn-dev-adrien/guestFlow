@@ -54,7 +54,7 @@ if (requirePlugins(['domain-privatization'])) {
   });
 
   test('rule 29 — one article may be sold once per property; the same article twice on one property is still refused', () => {
-    const { lineInputRefusal } = require('../../../domains/pricing/utils/lineInputBounds');
+    const { lineInputRefusal } = require('../../../domains/catalogue/utils/lineInputBounds');
     assert.equal(lineInputRefusal({ options: BOTH }), null);
     assert.equal(lineInputRefusal({ options: [BOTH[0], BOTH[0]] }).code, 'INVALID_LINES');
   });

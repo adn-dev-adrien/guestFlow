@@ -2,13 +2,13 @@
 
 const model = require('../models/optionsModel');
 const propertiesModel = require('../models/propertiesModel');
-const { insuranceOffered, dynamicInsurance } = require('../../pricing/utils/quotePostProcessors');
+const { insuranceOffered, dynamicInsurance } = require('../utils/quotePostProcessors');
 const { validateOptionPayload, cleanOptionText } = require('../utils/optionValidation');
-const externalFields = require('../utils/externalArticleFields');
+const externalFields = require('../ports/externalArticle');
 const { scopePayload, withStoredScope } = require('../utils/optionPayloadScope');
 const { buildCatalogueView, buildArchivedItems } = require('../utils/optionCatalogueView');
-const { emitPricingChanged } = require('../../pricing/utils/pricingChanged');
-const { stayWideCategoriesOf } = require('../../reservations/utils/stayWideOptions');
+const { emitPricingChanged } = require('../utils/pricingChanged');
+const { stayWideCategoriesOf } = require('../utils/stayWideOptions');
 
 // The early-arrival / late-departure options are edited on each property (specs/settings/settings-rationalization.md
 // rule 15): the catalogue view (`GET /catalogue-view`) leaves them out; the plain list gets them all.

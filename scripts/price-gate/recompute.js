@@ -72,7 +72,7 @@ function loadInputs(db, inputs) {
     }
   })();
   // `isDirectChannel` reads a set cached at boot, when this database still held the seeded platforms.
-  app('domains/calendar/utils/platformNameFormat.js').refreshDirectChannels(db);
+  app('domains/catalogue/utils/platformNameFormat.js').refreshDirectChannels(db);
   // The boot of v4.30.0 migrated an EMPTY database: the backfills it ran on a real one run again on the rows just loaded
   // (specs/platforms/platform-host-statement-and-commission-vat.md rule 4, specs/pricing/pricing-components.md rule 36) — kept
   // under `legacyBackfills/`, because the captured copies are older than v4.30.0 and the pruned migrations no longer ship.
@@ -123,7 +123,7 @@ function withheldOf(db, id) {
   let withheld = null;
   try {
     db.transaction(() => {
-      const done = cancelReservation(deps, id, { today: app('domains/reservations/utils/reservationHelpers.js').getTodayIsoDate(), vatRate: app('domains/finance/models/vatRegimeModel.js').rateForRow(db, { id }) });
+      const done = cancelReservation(deps, id, { today: app('domains/pricing/utils/reservationHelpers.js').getTodayIsoDate(), vatRate: app('domains/finance/models/vatRegimeModel.js').rateForRow(db, { id }) });
       if (done.error) throw ROLLBACK;
       const buckets = {};
       let total = 0;
@@ -160,7 +160,7 @@ function refundInputsOf(db, id, row, quote) {
     if (quote && !quote.error) {
       const model = app('domains/reservations/models/reservationsModel.js');
       const overpaymentModule = app('domains/finance/utils/overpayment.js');
-      const { readSplitReceived } = app('domains/finance/utils/splitReceived.js');
+      const { readSplitReceived } = app('domains/pricing/utils/splitReceived.js');
       const received = readSplitReceived(db, id);
       // The one formula of rule 76 on the branch (the stored stay re-priced is its own posted fiche: no drift); the three-argument
       // reader of the baseline when the gate runs on the tag.

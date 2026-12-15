@@ -20,7 +20,7 @@
 
 const { todayIso } = require('../../../shared/localDate');
 const { unitFromTotal, platformCollectsTouristTax, touristTaxRemittedByOwner } = require('./pricing/touristTax');
-const { resolveGlobalPlatformTaxRow, modeRowOfSnapshot } = require('../../calendar/utils/platformTaxMode');
+const { resolveGlobalPlatformTaxRow, modeRowOfSnapshot } = require('../../catalogue/utils/platformTaxMode');
 const { roundMoneyEpsilon: round2 } = require('../../../shared/money');
 
 // Which instalment carries the tax, in SQL — the three-way platform routing of

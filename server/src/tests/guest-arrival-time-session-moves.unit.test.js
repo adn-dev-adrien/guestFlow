@@ -10,7 +10,7 @@ const { requirePlugins } = require('../plugins/sdk/testing');
 if (!requirePlugins(['hourly-resources'])) return;
 const { db, seed, stay, row } = require('./guestArrivalTimeFixture');
 const atc = require('../domains/reservations/utils/arrivalTimeChange');
-const extraSale = require('../domains/pricing/utils/extraSale');
+const extraSale = require('../domains/reservations/utils/extraSale');
 const { wallClockToDate } = require('../domains/reservations/utils/stayWindow');
 const { liveHourlyResources } = require('./hourlyResourcesFixture');
 

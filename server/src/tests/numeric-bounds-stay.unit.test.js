@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
 const devis = require('../domains/devis/models/devisModel');
 const devisController = require('../domains/devis/controllers/devisController');
-const { lineInputRefusal, usableNumber, readNumber, numberRefused } = require('../domains/pricing/utils/lineInputBounds');
+const { lineInputRefusal, usableNumber, readNumber, numberRefused } = require('../domains/catalogue/utils/lineInputBounds');
 const { validateMoneyAmount, validatePercentage, validateStayFinance, validateClientGrossAmount } = require('../domains/finance/utils/financeValidation');
 
 const OPTION = 70;

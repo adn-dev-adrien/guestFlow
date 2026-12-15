@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { validateGuest, withFieldMessages } = require('../publicInputValidation');
-const { labels } = require('../../../domains/devis/utils/publicLabels');
+const { labels } = require('../../../domains/catalogue/utils/publicLabels');
 const db = require('../../../database');
 const settings = require('../settings');
 

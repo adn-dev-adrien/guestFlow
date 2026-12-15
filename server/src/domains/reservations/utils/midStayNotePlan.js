@@ -10,7 +10,7 @@
  * the stored mid-stay lines of the fiche (saved first) for the settlement.
  */
 
-const { extraLineKey } = require('./midStayExtras');
+const { extraLineKey } = require('../../pricing/utils/midStayExtras');
 
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 

@@ -6,17 +6,16 @@
  * tests. (The factory is NOT named `create` — that's a request handler here.)
  */
 
-const { tokenError, lengthError } = require('../../emails/utils/templateTokens');
+const emails = require('../ports/emails');
 const propertiesModel = require('../models/propertiesModel');
-const { RESOURCE_BOOKED } = require('../../reservations/utils/stayTextCatalogue');
 
 const { priceProblem, closedValueRefused, MESSAGES } = require('../utils/optionValidation');
 const { isOptionalText, isClockTime, positiveId } = require('../../../shared/bodyText');
-const { numberRefused, nonNegative, wholeFrom } = require('../../pricing/utils/lineInputBounds');
+const { numberRefused, nonNegative, wholeFrom } = require('../utils/lineInputBounds');
 const { buildResourceItems } = require('../utils/resourceCatalogueView');
 const { resourceCatalogueContributors } = require('../utils/resourceCatalogueContributors');
 const { resourceValidators } = require('../utils/resourceValidatorContributors');
-const externalFields = require('../utils/externalArticleFields');
+const externalFields = require('../ports/externalArticle');
 
 const isBlank = (value) => value === undefined || value === null || (typeof value === 'string' && value.trim() === '');
 const RESOURCE_MINUTES = ['slotDuration', 'turnoverMinutes', 'minimumUsageMinutes', 'heatUpMinutes', 'heatRetentionMinutes'];
@@ -110,10 +109,11 @@ function validateResourcePayload(body, stored = null, knownPropertyIds = null) {
 
 // specs/plugins/plugins-phase-p-productisation.md rules 4, 11 — the sentence once booked knows `{{slots}}` only.
 function sentenceError(body) {
-  return tokenError('emailBookedText', (body || {}).emailBookedText, RESOURCE_BOOKED)
-    || tokenError('emailBookedTextEn', (body || {}).emailBookedTextEn, RESOURCE_BOOKED)
-    || lengthError('emailBookedText', (body || {}).emailBookedText)
-    || lengthError('emailBookedTextEn', (body || {}).emailBookedTextEn);
+  const booked = emails.resourceBookedTokens();
+  return emails.tokenError('emailBookedText', (body || {}).emailBookedText, booked)
+    || emails.tokenError('emailBookedTextEn', (body || {}).emailBookedTextEn, booked)
+    || emails.lengthError('emailBookedText', (body || {}).emailBookedText)
+    || emails.lengthError('emailBookedTextEn', (body || {}).emailBookedTextEn);
 }
 
 

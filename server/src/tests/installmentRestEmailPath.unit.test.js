@@ -9,10 +9,10 @@ const assert = require('node:assert/strict');
 
 const db = require('../database');
 const model = require('../domains/reservations/models/reservationsModel');
-const extraSale = require('../domains/pricing/utils/extraSale');
+const extraSale = require('../domains/reservations/utils/extraSale');
 const { splitComplementByPoste } = require('../domains/reservations/utils/complementAllocation');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const sum = (list) => list.reduce((total, n) => total + n, 0);
 const cents = (lines) => Math.round(sum(lines.map((l) => l.amount)) * 100);

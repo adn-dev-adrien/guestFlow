@@ -11,8 +11,8 @@ const db = require('../database');
 const controller = require('../domains/reservations/controllers/reservationsController');
 const settlementsController = require('../domains/payments/controllers/paymentSettlementsController');
 const settlementsModel = require('../domains/payments/models/paymentSettlementsModel');
-const { comptaCollected, cashCollected, remainingToPay, isSettled } = require('../domains/reservations/utils/reservationSettlement');
-const { getTodayIsoDate } = require('../domains/reservations/utils/reservationHelpers');
+const { comptaCollected, cashCollected, remainingToPay, isSettled } = require('../domains/pricing/utils/reservationSettlement');
+const { getTodayIsoDate } = require('../domains/pricing/utils/reservationHelpers');
 
 const TODAY = getTodayIsoDate();
 const addDays = (iso, n) => {

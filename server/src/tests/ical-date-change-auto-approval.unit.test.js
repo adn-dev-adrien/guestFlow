@@ -9,7 +9,7 @@ const icalDateDriftModel = require('../domains/calendar/models/icalDateDriftMode
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const { globalFetch } = require('./icalFetchFixture');
 
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);

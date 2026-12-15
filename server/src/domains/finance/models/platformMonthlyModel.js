@@ -7,7 +7,7 @@ const financeModel = require('./financeModel');
 const dashboardModel = require('./financeDashboardModel');
 const stayProfileModel = require('../../reservations/models/stayProfileModel');
 const fiscalYearUtil = require('../utils/fiscalYear');
-const { monthLabel } = require('../utils/financeWindow');
+const { monthLabel } = require('../../pricing/utils/financeWindow');
 const { withoutTouristTax } = require('../../reservations/utils/stayProfile');
 const { buildPlatformMonthly } = require('../utils/platformMonthly');
 

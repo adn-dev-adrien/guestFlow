@@ -5,7 +5,7 @@
  * `false` = « Bloqué seulement », no cleaning window (rule 12bis).
  */
 
-const { heldStays, EVER } = require('./stayHolds');
+const { heldStays, EVER } = require('../../catalogue/utils/stayHolds');
 const { todayIso, stayHasEnded } = require('../../../shared/localDate');
 const { toOccupancyRow } = require('./upcomingArrivals');
 const heldOccupancyRowsModel = require('../models/heldOccupancyRowsModel');

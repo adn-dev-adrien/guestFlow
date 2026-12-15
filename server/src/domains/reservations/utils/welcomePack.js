@@ -12,7 +12,7 @@
  */
 
 const articles = require('../../pricing/utils/pricing/articles');
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { enumerateStayDates, nightsBetween, cardSlots, seedTime } = require('./cardOccurrences');
 
 const EMPTY_PACK = { eligible: false, lines: [] };

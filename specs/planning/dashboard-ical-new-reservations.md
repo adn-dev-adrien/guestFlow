@@ -135,7 +135,7 @@ rule); the spec keeps its file name so existing links still resolve.
 | `server/src/domains/dashboard/routes/` | `server/src/domains/dashboard/routes/dashboard.js` | T | `GET /api/dashboard/new-reservations` → `dashboardController.newReservations` (replaces `/ical-new-today`). |
 | `server/src/domains/dashboard/controllers/` | `server/src/domains/dashboard/controllers/dashboardController.js` | T | Thin handler `newReservations` (renamed from `icalNewReservationsToday`): calls the model, returns `{ alerts }`. |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `listNewReservations()` (renamed from `listNewIcalReservationsToday`) — the single SQL query + row shaping (joins clients / properties / ical_sources / the originating devis; computes `clientName`, `platformLabel` per rule 9). |
-| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/platformNameFormat.js`, `server/src/domains/reservations/utils/attributionChannel.js` | REUSE | `formatPlatformName` for the iCal platform key, `platformDisplayName` for the channel set on the reservation. |
+| `server/src/domains/calendar/utils/` | `server/src/domains/catalogue/utils/platformNameFormat.js`, `server/src/shared/attributionChannel.js` | REUSE | `formatPlatformName` for the iCal platform key, `platformDisplayName` for the channel set on the reservation. |
 
 **Query (model):**
 ```sql

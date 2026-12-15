@@ -55,7 +55,7 @@ test('the cot line the price includes is stored with the reservation', () => {
   });
 
   const { todayIso } = require('../shared/localDate');
-  const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+  const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
   const start = addDaysToIsoDate(todayIso(), 237);
   const res = fakeRes();
   controller.create({

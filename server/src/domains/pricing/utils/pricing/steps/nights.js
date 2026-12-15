@@ -8,7 +8,7 @@
 
 const { roundMoney } = require('../../../../../shared/money');
 const { mergeNightlyBreakdownWithLocked, calculateBaseStayPrice } = require('../nights');
-const { checkChangeover } = require('../../../../reservations/utils/changeover');
+const { checkChangeover } = require('../../changeover');
 
 const step = {
   id: 'nights',

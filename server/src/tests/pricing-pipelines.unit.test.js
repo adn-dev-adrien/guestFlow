@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { stayQuote } = require('../domains/pricing/utils/pricing/pipelines');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const START = addDaysToIsoDate(todayIso(), 120);
 const END = addDaysToIsoDate(START, 3);

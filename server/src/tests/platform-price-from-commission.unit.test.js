@@ -14,7 +14,7 @@ const { buildModel: buildPropertiesModel } = require('../domains/catalogue/model
 // ── grossFromNet (pure) ──────────────────────────────────────────────────────
 
 // Lodgify counted as a direct sale, as productisation_v1 sets it on Solio (specs/plugins/plugins-phase-p-productisation.md rule 19).
-require('../domains/calendar/utils/platformNameFormat').setDirectChannels(['lodgify']);
+require('../domains/catalogue/utils/platformNameFormat').setDirectChannels(['lodgify']);
 
 test('grossFromNet: euro_up default — gross = ceil((net + fixedCost) / (1 − c/100))', () => {
   assert.equal(grossFromNet(100, 20), 125);          // exact → ceil no-op

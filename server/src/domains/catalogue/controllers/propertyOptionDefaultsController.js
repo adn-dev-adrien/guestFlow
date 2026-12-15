@@ -17,7 +17,7 @@
  */
 
 const propertyOptionDefaultsModel = require('../models/propertyOptionDefaultsModel');
-const { emitPricingChanged } = require('../../pricing/utils/pricingChanged');
+const { emitPricingChanged } = require('../utils/pricingChanged');
 
 function parseIdParam(value) {
   const n = Number(value);
@@ -27,7 +27,7 @@ function parseIdParam(value) {
 
 // specs/plugins/plugins-phase-3b-neat.md rule 5 — the client adds these defaults to a new booking: while no
 // plugin offers the insurance, it is not among them, or creating a booking would be refused (422).
-const withoutUnofferedInsurance = (rows) => require('../../reservations/utils/insuranceOffer').dropInsurance(require('../../../database'), rows);
+const withoutUnofferedInsurance = (rows) => require('../ports/reservations').dropInsurance(require('../../../database'), rows);
 
 function buildController({ model = propertyOptionDefaultsModel, hideInsurance = withoutUnofferedInsurance, announce = emitPricingChanged } = {}) {
   return {

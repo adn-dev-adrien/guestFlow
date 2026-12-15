@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
 const { saleChannel } = require('../domains/catalogue/utils/saleChannel');
-const { setDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
+const { setDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
 const { pricingAuditDb, STAY } = require('./pricingAuditFixture');
 
 test.beforeEach(() => setDirectChannels(['lodgify']));

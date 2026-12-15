@@ -9,7 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const extraSale = require('../domains/pricing/utils/extraSale');
+const extraSale = require('../domains/reservations/utils/extraSale');
 const controller = require('../domains/reservations/controllers/reservationsController');
 const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 const { backfillSaleFigures } = require('../../../scripts/price-gate/legacyBackfills/pricingStoredFiguresMigration');
@@ -18,7 +18,7 @@ const extraGuestsStep = require('../domains/pricing/utils/pricing/steps/extraGue
 const touristTaxStep = require('../domains/pricing/utils/pricing/steps/touristTax');
 const { quoteStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const PROPERTY = 9611;
 db.prepare(`INSERT INTO properties (id, name, maxGuests, depositEnabled, touristTaxMode, touristTaxPerDayPerPerson, basePriceIncludedGuests, extraGuestPrice, extraGuestPriceUnit)

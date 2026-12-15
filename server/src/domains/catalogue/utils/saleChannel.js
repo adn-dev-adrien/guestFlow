@@ -16,7 +16,7 @@
  *
  * Never compare a platform to `'direct'` by hand in a money path: ask this helper.
  */
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('./platformNameFormat');
 
 function isNamedChannel(platform) {
   return (String(platform ?? 'direct').trim().toLowerCase() || 'direct') !== 'direct';

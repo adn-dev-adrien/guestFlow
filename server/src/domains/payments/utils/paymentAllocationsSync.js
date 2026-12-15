@@ -67,7 +67,7 @@ function ensureTriggers(db) {
 // own mode says it does not collect the tax) or forced there. Read from the platform's mode, never from its name.
 function taxRoutedToComplement(db, stay) {
   const { resolveGlobalPlatformTaxRow } = require('../../reservations/models/pricingInputModel');
-  const mode = require('../../calendar/utils/platformTaxMode').modeRowOfSnapshot(stay.touristTaxModeSnapshot) || resolveGlobalPlatformTaxRow(db, stay.platform);
+  const mode = require('../../catalogue/utils/platformTaxMode').modeRowOfSnapshot(stay.touristTaxModeSnapshot) || resolveGlobalPlatformTaxRow(db, stay.platform);
   const collectedOnArrival = Number(stay.touristTaxTotal || 0) > 0 && mode != null && Number(mode.c) === 0;
   return collectedOnArrival || Number(stay.touristTaxInComplement || 0) === 1;
 }

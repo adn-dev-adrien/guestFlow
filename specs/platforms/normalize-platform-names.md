@@ -177,7 +177,7 @@ Worked examples (from the prod-copy DB and probable future inputs):
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/platformNameFormat.js` | C | NEW — `formatPlatformName(input)` implementing rules 1–7. Pure function. |
+| `server/src/domains/calendar/utils/` | `server/src/domains/catalogue/utils/platformNameFormat.js` | C | NEW — `formatPlatformName(input)` implementing rules 1–7. Pure function. |
 | `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/propertyIcalModel.js` | T | Format `platformLabel` before INSERT / UPDATE. |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Format `platform` before INSERT / UPDATE. |
 | `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/platformsModel.js` | T | `upsertByName` formats input. |

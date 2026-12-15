@@ -77,7 +77,7 @@ own screens are not bound by it.
 | `server/src/plugins/gift-vouchers/` | `server/src/plugins/gift-vouchers/useService.js` | T | Rule 2: voucher redemption calls the offer as a customer. |
 | `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/shopController.js`, `server/src/plugins/guest-app/controllers/ordersController.js` | T | Rule 2: guest-app slot reads and order checks pass the customer flag. |
 | `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/arrivalTimeController.js` | — | Rule 6: unchanged (shifts are never refused by the notice). |
-| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/extraSale.js` | T | Rules 2, 6: `quote`/`sell` take an explicit `customerChannel` (default false), passed only by the guest's own cart quote and order (`guest-app/ordersController`); never by the staff's amend of an order nor applied to a paid sale. |
+| `server/src/domains/pricing/utils/` | `server/src/domains/reservations/utils/extraSale.js` | T | Rules 2, 6: `quote`/`sell` take an explicit `customerChannel` (default false), passed only by the guest's own cart quote and order (`guest-app/ordersController`); never by the staff's amend of an order nor applied to a paid sale. |
 
 ### 4.2 Client side (`client/src/`)
 

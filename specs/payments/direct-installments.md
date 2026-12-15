@@ -17,7 +17,7 @@ A direct guest who books months ahead sometimes asks to pay in several times. Gu
 express it: the money of a stay lives in **fixed buckets** — acompte, solde, arrival complement,
 end-of-stay complement ([schema.sql](../../server/src/schema.sql) `reservations.deposit*`,
 `balance*`, `complement*`, `endOfStayComplement*`). Exactly two due dates exist, derived by
-[paymentSchedule.js](../../server/src/domains/payments/utils/paymentSchedule.js) (acompte at booking, solde
+[paymentSchedule.js](../../server/src/domains/pricing/utils/paymentSchedule.js) (acompte at booking, solde
 `balanceDaysBefore` days before arrival). The payments ledger
 ([reservation-payment-ledger.md](reservation-payment-ledger.md) §8) lists « several payments on one
 acompte or solde » as out of scope.
@@ -50,7 +50,7 @@ its due date, after the operator validates it.
 **Eligibility**
 
 1. The échéancier is offered only when `isDirectChannel(reservation.platform)`
-   ([platformNameFormat.js](../../server/src/domains/calendar/utils/platformNameFormat.js)) is true. Never a strict
+   ([platformNameFormat.js](../../server/src/domains/catalogue/utils/platformNameFormat.js)) is true. Never a strict
    `platform === 'direct'` test. A devis (not yet a reservation), a cancelled reservation or a
    platform booking never offers it; the server refuses `PUT …/installments` with `409` and a French
    message.
@@ -510,13 +510,13 @@ acompte the plan splits what is left and the acompte stays apart.
 | `controllers/` | `server/src/domains/payments/controllers/paymentsController.js` | T | `payment-emails` accepts `{ type: 'installment', installmentId }`; the link's VAT basket (rule 39); the link for a queue entry |
 | `models/` | `server/src/domains/payments/models/installmentsModel.js` | C | CRUD on `reservation_installments` (prepared statements), keeps the stay's aggregates (rule 23) |
 | `models/` | `server/src/domains/payments/models/paymentLinksModel.js` | T | `type 'installment'` + `installmentId`; one open link per installment |
-| `utils/` | `server/src/domains/payments/utils/installmentPlan.js` | C | Pure: default dates (rule 9 of quote-full-or-installments, which replaced rule 10), euro split (rule 6), recompute / frozen spread / pins (rules 7–9a), date and amount validation, statuses (rule 14), the payload |
+| `utils/` | `server/src/domains/pricing/utils/installmentPlan.js` | C | Pure: default dates (rule 9 of quote-full-or-installments, which replaced rule 10), euro split (rule 6), recompute / frozen spread / pins (rules 7–9a), date and amount validation, statuses (rule 14), the payload |
 | `utils/` | `server/src/domains/reservations/utils/reservationPaymentMark.js`, `server/src/domains/emails/utils/autoSendPolicy.js`, `emailTemplatesController` (T) | T | The mark routes an installment body to the plan (rule 38); money templates never auto (rule 43) |
-| `utils/` | `server/src/domains/reservations/utils/reservationSettlement.js`, `server/src/domains/finance/models/financeModel.js`, `server/src/domains/reservations/models/reservationsModel.js` | T | `stayDueAtArrival` and `attributionDate` know the plan (rules 36–37); the SAS commit settles installments |
+| `utils/` | `server/src/domains/pricing/utils/reservationSettlement.js`, `server/src/domains/finance/models/financeModel.js`, `server/src/domains/reservations/models/reservationsModel.js` | T | `stayDueAtArrival` and `attributionDate` know the plan (rules 36–37); the SAS commit settles installments |
 | `server/src/plugins/` | `server/src/plugins/sas/controller.js`, `online-payment/reconciliation/*`, `server/src/plugins/accounting-export/accountingModel.js`, `server/src/plugins/sdk/` | T | SAS stay payload; installment receipts; tax shares from the core (`installmentPlan.taxShares` exposed to plugins) |
 | `utils/` | `server/src/domains/payments/utils/installmentSync.js`, `server/src/domains/payments/utils/installmentPayment.js`, `server/src/domains/payments/utils/installmentSummary.js` | C | Persisting the rebalance after a total change; the one way an installment is recorded paid; the engine's read of the plan |
 | `utils/` | `server/src/domains/payments/utils/installmentRequests.js` | C | What the emails controller knows of installments: which one an entry names, its variables, its link |
-| `utils/` | `server/src/domains/reservations/utils/reservationSettlement.js`, `server/src/domains/payments/utils/paymentStatus.js`, `server/src/domains/payments/utils/paymentDeadlines.js` | T | `installments` bucket, collected installments, the `installment_overdue` row |
+| `utils/` | `server/src/domains/pricing/utils/reservationSettlement.js`, `server/src/domains/payments/utils/paymentStatus.js`, `server/src/domains/payments/utils/paymentDeadlines.js` | T | `installments` bucket, collected installments, the `installment_overdue` row |
 | `utils/` | `server/src/domains/pricing/utils/pricing.js` | T | With a plan: acompte / solde = 0, pre-arrival amount handed to the plan (rules 4–5) |
 | `utils/` | `server/src/domains/reservations/utils/reservationLedger.js` | T | Installment rows replace acompte / solde rows; gap row (rule 8); clamped-date warning (rule 13) |
 | `utils/` | `server/src/domains/reservations/utils/stayPaymentRecorder.js` | T | Records an installment payment, emits `reservation.paid` |

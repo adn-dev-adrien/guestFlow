@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const { startApp } = require('./inputShapeApp');
 const { scopePayload } = require('../domains/catalogue/utils/optionPayloadScope');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const dayAt = (n) => addDaysToIsoDate(todayIso(), n);
 const writeDb = (sql, ...params) => {

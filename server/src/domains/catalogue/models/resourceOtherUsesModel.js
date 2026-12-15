@@ -18,7 +18,7 @@ function parseSessions(raw) {
 }
 
 // The live plugins' holds, read through the core's own collector.
-const liveHolds = (query) => require('../../../plugins/sdk/coreServices').resourceHolds(query);
+const liveHolds = (query) => require('../../settings/ports/pluginHost').resourceHolds(query);
 
 function buildModel(database, { holds = liveHolds, now = () => new Date() } = {}) {
   const hasTable = (name) => Boolean(database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));

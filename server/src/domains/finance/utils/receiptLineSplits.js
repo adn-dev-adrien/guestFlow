@@ -19,7 +19,7 @@
  *   freezeStay(db, stay, paidDays, { today, linesOf })   → rows written or removed
  * The journal reads the rows through its own read model (accounting-export `accountingModel.frozenSplitsOf`, `receiptCutOf`).
  */
-const { readsSaleLines } = require('../../catalogue/utils/saleLinesReaders');
+const { readsSaleLines } = require('../../reservations/utils/saleLinesReaders');
 const { localIsoDate, todayIso } = require('../../../shared/localDate');
 
 const receiptLineSplitsModel = require('../models/receiptLineSplitsModel');
@@ -31,7 +31,7 @@ const frozenLine = (line) => ({ ref: line.ref || null, kind: line.kind, vatClass
 
 // null when the stay cannot be read as a sale: nothing is frozen then, the day keeps the fallback cut.
 const defaultLinesOf = (id) => {
-  const detail = require('../../pricing/utils/extraSale').saleDetailOf(id);
+  const detail = require('../../reservations/utils/extraSale').saleDetailOf(id);
   return detail && Array.isArray(detail.lines) ? detail.lines : null;
 };
 

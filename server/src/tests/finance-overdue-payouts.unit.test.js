@@ -6,8 +6,8 @@ const assert = require('node:assert/strict');
 // (mega review #5, B2: « Aucun paiement en retard » while a Lodgify-as-direct solde and two platform
 // payouts were overdue).
 const { freshDb, insert, TODAY } = require('./financeDashboardFixture');
-const { refreshDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { refreshDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const daysAgo = (n) => addDaysToIsoDate(TODAY, -n);
 

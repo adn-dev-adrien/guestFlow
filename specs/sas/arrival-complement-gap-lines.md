@@ -150,8 +150,8 @@ consumers, so `pricing`, `reservations` and `emails` import it downward.
 | `utils/` | `server/src/domains/pricing/utils/pricing/steps/loadStay.js` | T | Passes `gapContribs` (what the acompte and the solde captured of the accommodation and the tax) into the context |
 | `utils/` | `server/src/domains/reservations/utils/reservationQuoteContext.js` | T | `scheduleQuoteInputs` reads `gapContribs` from the stored stay |
 | `utils/` | `server/src/domains/reservations/utils/complementGapBasis.js` | C | Builds the gap basis of a stored stay (lines, accommodation, tax, extra-guest facts) for `getByIdWithDetails` |
-| `utils/` | `server/src/domains/catalogue/utils/saleDetail.js` | T | `arrivalAdjustment` split into the itemised lines (rule 6); `arrivalGapLines` carries them when the plan lines already hold the money; `arrivalComplementLines` maps them |
-| `utils/` | `server/src/domains/pricing/utils/extraSale.js` | T | Hands the stored stay's gap lines to the sale detail (`stored.gapLines`) |
+| `utils/` | `server/src/domains/reservations/utils/saleDetail.js` | T | `arrivalAdjustment` split into the itemised lines (rule 6); `arrivalGapLines` carries them when the plan lines already hold the money; `arrivalComplementLines` maps them |
+| `utils/` | `server/src/domains/reservations/utils/extraSale.js` | T | Hands the stored stay's gap lines to the sale detail (`stored.gapLines`) |
 | `models/` | `server/src/domains/reservations/models/reservationsModelShared.js` | T | `arrivalComplementDetailFromReservation` lists the itemised lines (e-mails, SAS, check-out complement) |
 | `models/` | `server/src/domains/reservations/models/reservationsSasPlanModel.js` | T | `planArrivalSas` lists the gap lines in the arrival SAS complement detail, read-only (rule 6) |
 | `models/` | `server/src/domains/reservations/models/reservationsDetailsModel.js` | T | Attaches `complementGapBasis` and, for a closed plan that carries tax, `installmentsBookedTaxCents` (through the payment ledger port) to the loaded stay; `complementAdjustment` floor and ventilation follow the itemised lines (rule 7) |
@@ -166,7 +166,7 @@ consumers, so `pricing`, `reservations` and `emails` import it downward.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `server/src/domains/payments/utils/installmentPlan.js` | T | `taxShares` becomes « stay first, tax last », aware of the frozen splits already collected (rule 10) |
+| `utils/` | `server/src/domains/pricing/utils/installmentPlan.js` | T | `taxShares` becomes « stay first, tax last », aware of the frozen splits already collected (rule 10) |
 | `utils/` | `server/src/domains/payments/utils/installmentPaidSplit.js` | T | The split frozen at collection uses the rule-10 shares |
 | `controllers/` | `server/src/domains/payments/controllers/paymentsController.js` | T | Installment link VAT basket from the rule-10 shares |
 | `utils/` | `server/src/domains/finance/utils/accounting/accountingOutput.js` | T | Export reads the same shares (frozen split first) |
@@ -179,7 +179,7 @@ consumers, so `pricing`, `reservations` and `emails` import it downward.
 | `utils/` | `server/src/domains/catalogue/utils/complementGapLines.js` | T | `planRestLines`: pure — the rest R split into the « Taxe de séjour » line (kind `planTax`, key `gap:planTax`, with its `detail`) and the rest, each carrying the books' `bucket` (or `postes` `{ tax, accommodation }` when one line is booked on both) |
 | `utils/` | `server/src/domains/payments/utils/installmentSummary.js` | T | `readPlanTaxBooks`: the tax the plan's installments book (frozen split, else the rule-10 share), the stay price its target asks and the stay's frozen rate — one reading for the books, the stored readers and the engine (`planTaxBooks` of the payment-ledger port) |
 | `models/` | `server/src/domains/payments/models/installmentSummaryModel.js` | T | Two statements: the plan's rows (`amountCents`, `paid`, `paidSplit`) for those shares, and the stay's `installmentsTarget` / `touristTaxRate` |
-| `models/` | `server/src/domains/reservations/models/reservationsSasPlanModel.js` | T | `installmentRestLinesOf`: the rest's lines for the sale detail's e-mail path (`withInstallmentRest` of `server/src/domains/pricing/utils/extraSale.js` lists them after the gap lines, since the sale detail holds the rest out of its adjustment, and names any plan money no gap line explains « Complément d'arrivée »: the lines sum to the complement) |
+| `models/` | `server/src/domains/reservations/models/reservationsSasPlanModel.js` | T | `installmentRestLinesOf`: the rest's lines for the sale detail's e-mail path (`withInstallmentRest` of `server/src/domains/reservations/utils/extraSale.js` lists them after the gap lines, since the sale detail holds the rest out of its adjustment, and names any plan money no gap line explains « Complément d'arrivée »: the lines sum to the complement) |
 | plugin | `server/src/plugins/accounting-export/accountingModel.js` | T | The export's stay rows carry `installmentsTarget` so it computes the rule-10 shares (plugin 1.6.1) |
 
 No route, controller, migration or column: the payload fields keep their names (`complementDetailLines`,

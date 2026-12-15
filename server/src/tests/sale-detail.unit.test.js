@@ -5,7 +5,7 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildSaleDetail } = require('../domains/catalogue/utils/saleDetail');
+const { buildSaleDetail } = require('../domains/reservations/utils/saleDetail');
 
 const regime = { regime: 'subject', rate: 10 };
 const quote = (extra = {}) => ({

@@ -14,10 +14,10 @@ const crypto = require('crypto');
 const db = require('../../../database');
 const platformsModel = require('./platformsModel');
 const establishmentClosuresModel = require('./establishmentClosuresModel');
-const { platformDisplay } = require('../utils/platformDisplay');
+const { platformDisplay } = require('../../catalogue/utils/platformDisplay');
 const { textColorFor } = require('../../../shared/colorContrast');
 const { todayIso, stayHasEnded } = require('../../../shared/localDate');
-const { heldStays } = require('../../reservations/utils/stayHolds');
+const { heldStays } = require('../../catalogue/utils/stayHolds');
 
 const DEFAULT_CLOSURE_LABEL = 'Fermeture établissement';
 

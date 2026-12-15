@@ -10,7 +10,7 @@
  * `custom:<label>`. Several lines on one key are aggregated on both sides of every comparison.
  */
 
-const { extraLineKey, parseBaseline } = require('./midStayExtras');
+const { extraLineKey, parseBaseline } = require('../../pricing/utils/midStayExtras');
 const { hasStayStarted } = require('../../pricing/utils/pricing/stayClock');
 
 const EPSILON = 0.001;

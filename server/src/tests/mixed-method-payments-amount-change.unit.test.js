@@ -10,10 +10,10 @@ const assert = require('node:assert/strict');
 const db = require('../database');
 const settlementsModel = require('../domains/payments/models/paymentSettlementsModel');
 const service = require('../domains/payments/utils/paymentSettlementService');
-const { targetFigures } = require('../domains/payments/utils/paymentTenders');
-const { comptaCollected, cashCollected, remainingToPay, isSettled } = require('../domains/reservations/utils/reservationSettlement');
+const { targetFigures } = require('../domains/pricing/utils/paymentTenders');
+const { comptaCollected, cashCollected, remainingToPay, isSettled } = require('../domains/pricing/utils/reservationSettlement');
 const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
-const { getTodayIsoDate } = require('../domains/reservations/utils/reservationHelpers');
+const { getTodayIsoDate } = require('../domains/pricing/utils/reservationHelpers');
 
 const TODAY = getTodayIsoDate();
 const plain = (text) => String(text).replace(/\s/g, ' ');

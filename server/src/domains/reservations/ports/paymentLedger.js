@@ -13,7 +13,7 @@
  *                      settlements and the allocations (rebuilt when stale) read once, only by a reader that asks for them
  */
 const { readInstallmentSummary, readPlanTaxBooks } = require('../../payments/utils/installmentSummary');
-const { readSplitReceived } = require('../../finance/utils/splitReceived');
+const { readSplitReceived } = require('../../pricing/utils/splitReceived');
 const { flushDirty } = require('../../payments/utils/paymentAllocationsSync');
 const paymentLedgerModel = require('../models/paymentLedgerModel');
 

@@ -2,7 +2,7 @@
 // options: « par personne » or « l'unité », whether the table is linear, the engine's price for 1 … n, and a step the engine refuses ends the table.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createAddOnPricing, unitLabelOf } = require('../domains/pricing/utils/addOnPricing');
+const { createAddOnPricing, unitLabelOf } = require('../domains/payments/utils/addOnPricing');
 
 const OK = (cents) => ({ status: 200, refusals: [], document: { lines: [{ totalCents: cents }] } });
 const types = { 'option:1': 'per_stay', 'option:2': 'per_person', 'option:3': 'per_participant_progressive', 'option:4': 'per_stay' };

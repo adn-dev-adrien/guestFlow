@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
-const { isLastMinuteStay, resolveBalanceDueDate } = require('../domains/payments/utils/paymentSchedule');
+const { isLastMinuteStay, resolveBalanceDueDate } = require('../domains/pricing/utils/paymentSchedule');
 
 function createDb() {
   const db = new Database(':memory:');

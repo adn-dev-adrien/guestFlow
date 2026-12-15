@@ -99,7 +99,7 @@ acompte is kept as an indemnity, and the books say so correctly.
 ### 3.0 Scope
 
 1. Everything in this spec applies to **direct-channel reservations only**
-   (`isDirectChannel(platform)`, [platformNameFormat.js:62](../../server/src/domains/calendar/utils/platformNameFormat.js#L62))
+   (`isDirectChannel(platform)`, [platformNameFormat.js:62](../../server/src/domains/catalogue/utils/platformNameFormat.js#L62))
    with `kind = 'reservation'`. Platform bookings (Airbnb / Booking / Lodgify…) are settled by the
    platform after the stay and carry no acompte
    ([accounting-platform-commission-and-no-deposit.md](../accounting/accounting-platform-commission-and-no-deposit.md));
@@ -802,7 +802,7 @@ acompte is kept as an indemnity, and the books say so correctly.
 | `server/src/domains/emails/models/` | `server/src/domains/emails/models/emailTemplatesModel.js` | T | Carries `anchor` on every row it returns (the cron picks its query from it) |
 | `server/src/domains/payments/models/` | `server/src/domains/payments/models/paymentLinksModel.js` | — | Consumed as-is to retire the open links of a cancelled stay |
 | `server/src/domains/payments/controllers/` | `server/src/domains/payments/controllers/paymentsController.js` | T | `sendDepositRequestFor(id)`, the acompte twin of `sendBalanceRequestFor` |
-| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentSchedule.js` | C | **Pure**: `resolveDepositDueDate`, `resolveBalanceDueDate`, `resolveCancelOn` — the single source of truth for the three dates |
+| `server/src/domains/payments/utils/` | `server/src/domains/pricing/utils/paymentSchedule.js` | C | **Pure**: `resolveDepositDueDate`, `resolveBalanceDueDate`, `resolveCancelOn` — the single source of truth for the three dates |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentDeadlines.js` | T | **Pure**: reservation rows + today → ready-to-render alert rows (state, amounts, days late, actions). Gains the two `*_to_request` states, the `requestSent` inputs and the `cancel_due` guard of rule 12bis |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/cancellationRequalification.js` | C | **Pure**: paid-acompte row → the avoir lines + the compensation payload of §3.6 |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/cancelReservation.js` | C | The cancellation transaction itself, every dependency injected — history → kind flip → requalification pair → payment-link cleanup |
@@ -817,7 +817,7 @@ acompte is kept as an indemnity, and the books say so correctly.
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/cancellationRequalification.js`, `server/src/domains/reservations/utils/cancelReservation.js` | T | Rule 55 reading (R15-L1, residual A) — a caisse-interne acompte is not requalified, a caisse-interne solde absorbs no refund; `withCommissions` / `withheldCommissionsOf`: the commissions withheld on the paid acompte and solde, lines keyed `commission` |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationLedger.js` | T | Rule 55 reading — an avoir of a commission alone reads « Commission retenue », one adding the solde's commission « Acompte et commission conservés » (`retainedLabel`, review of PR #929); « Supprimer » on the refunds `refundDeletionRefusal` lets through |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/cancellationRequalification.js` | T | Rule 55 reading (review of PR #929, F1) — `soldeHeldOf`: what the books still hold of the solde per bucket; `withCommissions` spreads the solde's commission over it |
-| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Delegates the two due dates to `server/src/domains/payments/utils/paymentSchedule.js`; takes `bookingDate` + the stored `depositDueDate` as inputs |
+| `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Delegates the two due dates to `server/src/domains/pricing/utils/paymentSchedule.js`; takes `bookingDate` + the stored `depositDueDate` as inputs |
 | `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/refunds.js` | T | `retained` added to `REFUND_METHODS` (book money, never off-books) and kept out of `SELECTABLE_REFUND_METHODS`, so the manual refund API refuses it |
 | `server/src/domains/reservations/utils/` | ~~`server/src/utils/balanceRequestRunner.js`~~ | **D** | **Deleted** (rule 38) — its eligibility query moves into `paymentDeadlines.js` as the `balance_to_request` state |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailAutoSendRunner.js` | T | Anchor-aware reservation lookup |

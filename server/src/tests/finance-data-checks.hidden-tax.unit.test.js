@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const { db, inDays, seed, createStay, mark, rowOf } = require('./ledgerFixture');
 const financeModel = require('../domains/finance/models/financeModel');
 const dataChecks = require('../domains/finance/models/financeDataChecksModel');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 seed();
 const finance = financeModel.buildModel(db);

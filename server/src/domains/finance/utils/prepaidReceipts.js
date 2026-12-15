@@ -20,7 +20,7 @@
 const writes = require('../../reservations/models/stayPaymentWritesModel');
 const settlementRemoval = require('../../payments/models/settlementRemovalModel');
 const reads = require('../models/prepaidReceiptsReadsModel');
-const { PREPAID, settlementText, targetFigures, currentCentsOf, frDate } = require('../../payments/utils/paymentTenders');
+const { PREPAID, settlementText, targetFigures, currentCentsOf, frDate } = require('../../pricing/utils/paymentTenders');
 const { toCentsOrZero: cents } = require('../../../shared/money');
 const prepaidSources = require('./prepaidSources');
 
@@ -248,7 +248,7 @@ function undoOnStay({ database, stayId, source, ref }) {
   if (Number(stay.installmentsTarget || 0) > 0 && mine.some((r) => r.bucket === 'deposit')) {
     return { ok: false, status: 409, error: 'Échéancier en place : supprimer l’échéancier d’abord.' };
   }
-  const { comptaCollected } = require('../../reservations/utils/reservationSettlement');
+  const { comptaCollected } = require('../../pricing/utils/reservationSettlement');
   const { takeBackRefusal } = require('../../pricing/utils/pricing/refunds/judge');
   const { clearContribsOnUnflip } = require('../../payments/utils/forceItemContribsCapture');
   const reservationsModel = require('../../reservations/models/reservationsModel');

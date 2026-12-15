@@ -11,7 +11,7 @@
  * deletionGuard keeps its own reading: it answers whether a row may be deleted, not whether it holds dates.
  */
 
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const stayMoneyModel = require('../models/stayMoneyModel');
 
 const MONEY_FLAGS = [

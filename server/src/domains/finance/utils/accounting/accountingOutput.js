@@ -8,29 +8,29 @@
  * neutral role lines (`journalLines.entryLines`), which the books of a split stay close on.
  */
 
-const { taxShares, frozenTaxOf, planStayCents } = require('../../../payments/utils/installmentPlan');
-const { parseNotes } = require('../../../reservations/utils/midStayExtras');
-const { parseGroup } = require('../../../reservations/utils/arrivalPaymentGroup');
+const { taxShares, frozenTaxOf, planStayCents } = require('../../../pricing/utils/installmentPlan');
+const { parseNotes } = require('../../../pricing/utils/midStayExtras');
+const { parseGroup } = require('../../../pricing/utils/arrivalPaymentGroup');
 const { storedMoneyCollected } = require('../../../reservations/utils/storedMoneySplit');
 const { parseComplementAllocation } = require('../../../reservations/utils/complementAllocation');
-const { isDirectChannel } = require('../../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../../catalogue/utils/platformNameFormat');
 const { commissionRegimeOf, periodAt } = require('../commissionRegime');
-const { targetReader, bookedFigures, bookedShareOf } = require('./settlementBookShare');
+const { targetReader, bookedFigures, bookedShareOf } = require('../../../pricing/utils/settlementBookShare');
 const { soldeBooksShareOf } = require('../../../pricing/utils/touristTaxBooksHeld');
-const { riseSettledOf } = require('./taxFall');
+const { riseSettledOf } = require('../../../pricing/utils/taxFall');
 const { endOfStayTaxCents, excessLineCents } = require('../../../pricing/utils/touristTaxEndOfStay');
 const { readComplementPaidSplit } = require('../../../reservations/utils/complementPaidSplit');
 const { netFirst, ttcFromNet } = require('../../../pricing/utils/pricing/vat');
 const { create: createJournalLines } = require('./journalLines');
 const { isResourceKey } = require('../../../pricing/utils/pricing/lineKeys');
-const { readsSaleLines } = require('../../../catalogue/utils/saleLinesReaders');
+const { readsSaleLines } = require('../../../reservations/utils/saleLinesReaders');
 const { cutReceipt, cutRefund } = require('./receiptLineCut');
 const { localIsoDate } = require('../../../../shared/localDate');
 const bankCreditDays = require('../../models/bankCreditDays');
 const {
   computeBucketTtcsFromContribs, computeTaxTtcForKind, soldeCaptureMatches, legacyGrossUp, parseComplementPaidSplit,
   parsePaidSplit, bucketFromTtc, netOfTtc, nz, round2, CONTRIB_RESIDUE_TOLERANCE_TTC,
-} = require('./legacyBucketSplit');
+} = require('../../../pricing/utils/legacyBucketSplit');
 
 // Loop t1 B-1, B-6 (outside-visit rules 49-50) — a document's avoir (`role: 'refund'`) and a kept link surplus (`role: 'tip'`) are standalone entries of
 // their own kind, `standaloneRole` telling the journal lines to mirror the sale or to book a tip.

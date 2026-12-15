@@ -19,7 +19,7 @@ const {
 } = require('./guestEmailSequence');
 const { todayIso } = require('../../../shared/localDate');
 const { bookingDayOf } = require('../../settings/utils/vatRegime');
-const { withComposedPropertyLabel } = require('../../reservations/utils/stayComposers');
+const { withComposedPropertyLabel } = require('../../catalogue/utils/stayComposers');
 
 const CATCH_UP_DAYS = 2;
 const STALE_CLAIM_MINUTES = 60;

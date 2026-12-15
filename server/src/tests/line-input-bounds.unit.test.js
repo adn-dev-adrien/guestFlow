@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
 const devis = require('../domains/devis/models/devisModel');
 const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
-const { lineInputRefusal, refuseInvalidServedPersons } = require('../domains/pricing/utils/lineInputBounds');
+const { lineInputRefusal, refuseInvalidServedPersons } = require('../domains/catalogue/utils/lineInputBounds');
 const { typedCountAlerts } = require('../domains/reservations/utils/typedCounts');
 
 const NIGHTLY = 60;

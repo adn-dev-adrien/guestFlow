@@ -12,21 +12,21 @@
  */
 
 const db = require('../../../database');
-const { withComposedPropertyLabel, composes } = require('../../reservations/utils/stayComposers');
+const { withComposedPropertyLabel, composes } = require('../../catalogue/utils/stayComposers');
 const vatRegimeModel = require('../../finance/models/vatRegimeModel');
-const { isGeneralDepositOff, areQuoteInstallmentsEnabled } = require('../../payments/utils/directPaymentPolicy');
+const { isGeneralDepositOff, areQuoteInstallmentsEnabled } = require('../../settings/utils/directPaymentPolicy');
 const { buildPaymentOffer } = require('../../pricing/utils/quoteInstallmentOffer');
-const { referenceNumberOf } = require('../../payments/utils/transferReference');
+const { referenceNumberOf } = require('../../pricing/utils/transferReference');
 const { calculateReservationQuote } = require('../../pricing/utils/pricing');
 const { stayDatesRefusal, entryDateMessage, stayItemDatesRefusal } = require('../../../shared/stayDates');
-const { lineInputRefusal } = require('../../pricing/utils/lineInputBounds');
+const { lineInputRefusal } = require('../../catalogue/utils/lineInputBounds');
 const { partyOf, nightsOf, typedCountAlerts, typedCountsErrorPayload } = require('../../reservations/utils/typedCounts');
 const { capitalizeFirst } = require('../../../shared/textFormatters');
-const { roundMoney } = require('../utils/devisHelpers');
+const { roundMoney } = require('../../pricing/utils/devisHelpers');
 const { parisLocalIso } = require('../../../shared/parisDateTime');
 const {
   resolveDepositDueDate, resolveBalanceDueDate, owesSinglePaymentByValidity, devisPromisesOnePayment, devisPromiseHeld, devisPromiseDueDate,
-} = require('../../payments/utils/paymentSchedule');
+} = require('../../pricing/utils/paymentSchedule');
 const { buildHistoryRows } = require('../../reservations/utils/reservationAudit');
 const { stayDiscountColumnsOf } = require('../../pricing/utils/stayDiscountStored');
 const {
@@ -38,11 +38,11 @@ const propertyOptionDefaultsModel = require('../../catalogue/models/propertyOpti
 const bookingLinesModel = require('../../reservations/models/bookingLinesModel');
 const {
   isDevisExpired, isDevisExtendable, computeValidUntil, devisValidUntil, readQuoteValidityDays: readValidityDaysOf,
-} = require('../utils/devisValidity');
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
-const { originDisplay } = require('../../reservations/utils/attributionChannel');
+} = require('../../pricing/utils/devisValidity');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
+const { originDisplay } = require('../../../shared/attributionChannel');
 const { devisListRow } = require('../utils/devisListRow');
-const { getTodayIsoDate } = require('../../reservations/utils/reservationHelpers');
+const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
 const { todayIso } = require('../../../shared/localDate');
 const { bookingDayOf } = require('../../settings/utils/vatRegime');
 const { carriesMoney } = require('../../clients/utils/deletionGuard');
@@ -55,13 +55,13 @@ const { PRE_ARRIVAL_TYPES } = require('../../finance/constants/paymentLinks');
 // moved to utils/propertyDefaultOptions; re-exported via __test for the existing devis tests).
 const { mergePropertyDefaultsIntoPayload, carriedOfferedDefaultsToRestore } = require('../../catalogue/utils/propertyDefaultOptions');
 const { carriedIncludedServicesToRestore } = require('../../reservations/utils/composedIncludedServices');
-const { isPerPersonCardOption } = require('../../reservations/utils/mealPortions');
+const { isPerPersonCardOption } = require('../../catalogue/utils/mealPortions');
 const settingsModel = require('../../settings/models/settingsModel');
-const quotePostProcessors = require('../../pricing/utils/quotePostProcessors');
+const quotePostProcessors = require('../../catalogue/utils/quotePostProcessors');
 const insuranceOffer = require('../../reservations/utils/insuranceOffer');
 const resourceOffer = require('../../catalogue/utils/resourceOffer');
 const staySeams = require('../../reservations/utils/staySeams');
-const { stayScheduleSettings } = require('../../reservations/utils/stayComposers');
+const { stayScheduleSettings } = require('../../catalogue/utils/stayComposers');
 const { provenComplementAmount } = require('../../reservations/models/createdComplementRepair');
 const { roundMoneyStrict } = require('../../../shared/money');
 const { notDepartureCharge } = require('../../reservations/utils/departureChargeLines');

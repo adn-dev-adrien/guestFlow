@@ -8,7 +8,7 @@ const {
   db, controller, createStay, seed,
 } = require('./ledgerFixture');
 const model = require('../domains/reservations/models/reservationsModel');
-const extraSale = require('../domains/pricing/utils/extraSale');
+const extraSale = require('../domains/reservations/utils/extraSale');
 const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
 
 seed();

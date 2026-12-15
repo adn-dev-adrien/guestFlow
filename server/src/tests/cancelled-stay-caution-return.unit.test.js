@@ -12,7 +12,7 @@ const propertiesModel = require('../domains/catalogue/models/propertiesModel');
 const { CAUTION_MESSAGES } = require('../domains/clients/utils/deletionGuard');
 const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const TODAY = todayIso();
 

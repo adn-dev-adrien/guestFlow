@@ -11,7 +11,7 @@ require('../settings').termsSettings = () => ({ requireTermsAcceptance: false })
 const bookingCtl = require('../controllers/publicBookingRequestController');
 const devisModel = require('../../../domains/devis/models/devisModel');
 const { todayIso } = require('../../../shared/localDate');
-const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 
 const TODAY = todayIso();
 const inDays = (n) => addDaysToIsoDate(TODAY, n);

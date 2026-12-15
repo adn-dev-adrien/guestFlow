@@ -23,7 +23,7 @@
  */
 
 const { asText, fieldText, isOptionalText, positiveId, withoutControls } = require('../../../shared/bodyText');
-const { usableNumber } = require('../../pricing/utils/lineInputBounds');
+const { usableNumber } = require('../../catalogue/utils/lineInputBounds');
 const validation = require('../../settings/utils/settingsValidation');
 const { validatePropertyInput } = require('../../catalogue/utils/propertyValidation');
 const { quotaRefusal } = require('../../settings/utils/planQuota');

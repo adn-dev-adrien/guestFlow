@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const {
   addOption, db, fakeProvider, isoPlus, openOrdering, seedStay, sell,
 } = fx;
-const extraSale = require('../../../domains/pricing/utils/extraSale');
+const extraSale = require('../../../domains/reservations/utils/extraSale');
 const reservations = require('../../../domains/reservations/models/reservationsModel');
 const { pendingOf } = require('../../../domains/reservations/utils/pendingStayItems');
 const { processPaidLink } = require('../../../domains/payments/utils/paymentPollRunner');

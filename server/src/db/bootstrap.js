@@ -88,6 +88,7 @@ function wirePorts() {
     inForce: (db) => require('../domains/finance/models/vatRegimeModel').inForce(db),
     inForceBlock: (db) => require('../domains/finance/models/vatRegimeModel').inForceBlock(db),
     setMentionInForce: (db, mention) => require('../domains/finance/models/vatRegimeModel').setMentionInForce(db, mention),
+    forRow: (db, row) => require('../domains/finance/models/vatRegimeModel').forRow(db, row),
     editRateInForce: (db, rate) => require('../domains/finance/models/vatRegimeSwitchModel').editRateInForce(db, rate),
     deactivateAfterCommit: (links) => require('../domains/finance/models/vatRegimeSwitchModel').deactivateAfterCommit(links),
   });
@@ -103,6 +104,47 @@ function wirePorts() {
       get: (id) => require('../plugins/sdk/registry').get(id),
       isLive: (id) => require('../plugins/sdk/registry').isLive(id),
     },
+    emit: (name, payload) => require('../plugins/sdk/eventBus').emit(name, payload),
+    resourceHolds: (query) => require('../plugins/sdk/coreServices').resourceHolds(query),
+  });
+  require('../domains/catalogue/ports/calendar').wire({
+    colorMap: (db) => require('../domains/calendar/models/platformsModel').create(db).colorMap(),
+    listAll: (db) => require('../domains/calendar/models/platformsModel').create(db).listAll(),
+  });
+  require('../domains/catalogue/ports/devis').wire({
+    restoreSinglePayments: (db, filter) => require('../domains/devis/models/devisModel').buildModel(db).restoreSinglePayments(filter),
+  });
+  require('../domains/catalogue/ports/emails').wire({
+    englishValues: (db) => require('../domains/emails/models/translationsModel').create(db).valuesFor('en'),
+    optionKey: (id, field) => require('../domains/emails/utils/translationCollector').optionKey(id, field),
+    resourceKey: (id) => require('../domains/emails/utils/translationCollector').resourceKey(id),
+    tokenError: (field, text, allowed) => require('../domains/emails/utils/templateTokens').tokenError(field, text, allowed),
+    lengthError: (...args) => require('../domains/emails/utils/templateTokens').lengthError(...args),
+    resourceBookedTokens: () => require('../domains/reservations/utils/stayTextCatalogue').RESOURCE_BOOKED,
+  });
+  require('../domains/catalogue/ports/externalArticle').wire({
+    validate: (body, context) => require('../domains/payments/utils/externalArticleFields').validate(body, context),
+    persist: (kind, id, body) => require('../domains/payments/utils/externalArticleFields').persist(kind, id, body),
+  });
+  require('../domains/catalogue/ports/pricing').wire({
+    normalizeDateRanges: (...args) => require('../domains/pricing/utils/pricing').normalizeDateRanges(...args),
+    getBoundsFromDateRanges: (...args) => require('../domains/pricing/utils/pricing').getBoundsFromDateRanges(...args),
+    parseRuleDateRanges: (...args) => require('../domains/pricing/utils/pricing').parseRuleDateRanges(...args),
+    addDaysToIsoDate: (...args) => require('../domains/pricing/utils/pricing').addDaysToIsoDate(...args),
+    normalizeProgressiveTiers: (...args) => require('../domains/pricing/utils/pricing').normalizeProgressiveTiers(...args),
+    buildProgressivePreview: (...args) => require('../domains/pricing/utils/pricing').buildProgressivePreview(...args),
+    grossFromNet: (...args) => require('../domains/pricing/utils/pricing/platformPrice').grossFromNet(...args),
+    settingsProvider: (db) => require('../domains/reservations/ports/settingsProvider').create(db),
+  });
+  require('../domains/catalogue/ports/reservations').wire({
+    toReceptionPropertyList: (properties) => require('../domains/reservations/utils/receptionView').toReceptionPropertyList(properties),
+    strictestMinNights: (db, arrival, ids) => require('../domains/reservations/utils/strictestMinNights').strictestMinNights(db, arrival, ids),
+    dropInsurance: (db, rows) => require('../domains/reservations/utils/insuranceOffer').dropInsurance(db, rows),
+    lockedResourceLines: (db, bookingId) => require('../domains/reservations/models/bookingLinesModel').buildModel(db).getPricingSnapshot(bookingId).lockedResourceLines,
+  });
+  require('../domains/pricing/ports/devis').wire({
+    findById: (id) => require('../domains/devis/models/devisModel').findById(id),
+    recomputeQuote: (id) => require('../domains/devis/models/devisModel').recomputeQuote(id),
   });
   require('../domains/settings/ports/foreignTables').wire({
     addReservationHistory: (db, reservationId, eventType, json) => require('../domains/reservations/models/financeWritesModel').addHistory(db, reservationId, eventType, json),

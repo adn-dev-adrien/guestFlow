@@ -8,7 +8,7 @@
  * consumer branches on — only `message` follows the caller's language.
  */
 
-const { errorMessage, normalisePublicLang, statesLang } = require('../domains/devis/utils/publicLabels');
+const { errorMessage, normalisePublicLang, statesLang } = require('../domains/catalogue/utils/publicLabels');
 
 function ok(res, data, status = 200) {
   return res.status(status).json({ data });

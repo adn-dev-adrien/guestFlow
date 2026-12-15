@@ -20,7 +20,7 @@ const {
 } = require('./moneyLedgerFixture');
 const { liveQuote } = require('./ledgerFixture');
 const { PCT } = require('./touristTaxLoopFixture'); // the percentage-tax property: a child lowers its tourist tax (the per-person ones exempt children, so the tax never moves there)
-const extraSale = require('../domains/pricing/utils/extraSale');
+const extraSale = require('../domains/reservations/utils/extraSale');
 const settlements = require('../domains/payments/models/paymentSettlementsModel');
 const { buildModel: buildInstallmentsModel } = require('../domains/payments/models/installmentsModel');
 const { recordInstallmentPayment } = require('../domains/payments/utils/installmentPayment');

@@ -63,7 +63,7 @@ function buildModel(database) {
       : null;
     // Rule 53 — kept with the aggregates so every reader of the stored row names the plan's rest the same way (loop r1 C14).
     stayInstallmentWritesModel.writeInstallmentsPaidTotals(database, totals.paid / 100, owed / 100, target / 100, last, Number(reservationId));
-    keepClosedFlag(reservationId, require('../utils/installmentPlan').isClosed(listFor(reservationId)));
+    keepClosedFlag(reservationId, require('../../pricing/utils/installmentPlan').isClosed(listFor(reservationId)));
     syncSettlements(reservationId);
   }
 

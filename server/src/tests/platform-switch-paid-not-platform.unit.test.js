@@ -4,7 +4,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createStay, rowOf, save, mark } = require('./ledgerFixture');
-const { setDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
+const { setDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
 
 const PLATFORM_SENTENCE = 'Séjour payé : changer la plateforme ne change pas son prix. Corriger le relevé ou les encaissements.';
 const NO_PATH_SENTENCE = 'Séjour payé hors plateforme : sa plateforme ne se change plus depuis la fiche.';

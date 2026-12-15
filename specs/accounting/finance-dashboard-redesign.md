@@ -528,7 +528,7 @@ séjour », attribution date, HT, `comptaCollected`, remaining-to-pay, settled. 
 | `server/src/domains/settings/models/` | `server/src/domains/settings/models/settingsModel.js` | T | `revenueGoals` column whitelisted |
 | `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/settingsController.js` | T | Validates and merges `accounting.revenueGoals`, one error per exercise (rule 27) |
 | `server/src/domains/finance/utils/` | `server/src/domains/settings/utils/revenueGoals.js` | C | Pure: parse, validate, merge, read the goals |
-| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/financeWindow.js` | C | Pure: resolve *exercice / mois / personnalisée* into bounds, reject invalid windows |
+| `server/src/domains/finance/utils/` | `server/src/domains/pricing/utils/financeWindow.js` | C | Pure: resolve *exercice / mois / personnalisée* into bounds, reject invalid windows |
 | `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/financeOccupancy.js` | C | Pure: sellable nights with closures, nights sold, occupancy from each logement's data start, revenue per night, RevPAR; 2026-10-18 `nightKeys` / `stayNights`: distinct nights per logement, priced nights, stays without amount (rule 35) |
 | `server/src/domains/finance/utils/` | `server/src/shared/localDate.js` | C | 2026-10-18 — today's `YYYY-MM-DD` in the process time zone; every server read of « today » (rule 37) |
 | `server/src/plugins/` | `server/src/plugins/hourly-resources/schedulingModel.js`, `server/src/plugins/school-holidays/localDay.js` (C), `server/src/plugins/school-holidays/sync.js`, `server/src/plugins/school-holidays/educationGouvClient.js` | T | 2026-10-18 — the local day instead of the UTC one (rule 37 note) |

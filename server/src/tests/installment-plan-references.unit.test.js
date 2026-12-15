@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
-const { buildPlanPayload, installmentLabel } = require('../domains/payments/utils/installmentPlan');
+const { buildPlanPayload, installmentLabel } = require('../domains/pricing/utils/installmentPlan');
 const { referenceNumberOfStay, stayReference } = require('../domains/reservations/utils/stayTransferReference');
 
 const TODAY = '2026-12-13'; // date-literal-ok: the clock is injected

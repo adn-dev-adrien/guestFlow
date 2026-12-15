@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { buildLedger, formatEuros } = require('../domains/reservations/utils/reservationLedger');
-const { remainingToPay } = require('../domains/reservations/utils/reservationSettlement');
+const { remainingToPay } = require('../domains/pricing/utils/reservationSettlement');
 
 const TODAY = '2026-10-19';
 const eur = formatEuros;

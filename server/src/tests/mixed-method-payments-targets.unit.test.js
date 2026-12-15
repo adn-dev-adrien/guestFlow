@@ -11,7 +11,7 @@ const installmentsController = require('../domains/payments/controllers/installm
 const installmentsModel = require('../domains/payments/models/installmentsModel');
 const settlements = require('../domains/payments/models/paymentSettlementsModel');
 const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
-const { getTodayIsoDate } = require('../domains/reservations/utils/reservationHelpers');
+const { getTodayIsoDate } = require('../domains/pricing/utils/reservationHelpers');
 
 const TODAY = getTodayIsoDate();
 // The app writes a non-breaking space before « € ».

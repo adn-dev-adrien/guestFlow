@@ -20,7 +20,7 @@ const attachmentName = (number) => `${String(number || 'facture').replace(/[^\w.
 function factsOf({
   firstName = '', number, saleLabel, amountCents,
 }) {
-  const { emailAmount } = require('./emailMoney');
+  const { emailAmount } = require('../../../shared/emailMoney');
   return (lang) => ({
     vars: {
       clientFirstName: String(firstName || '').trim(),

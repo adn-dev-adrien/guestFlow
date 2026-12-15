@@ -3,7 +3,7 @@
  * (specs/options/options-resources-ux.md rules 3, 18). Pure — the client renders what these return.
  */
 
-const { emailAmount } = require('../../emails/utils/emailMoney');
+const { emailAmount } = require('../../../shared/emailMoney');
 const { roundMoneyStrict } = require('../../../shared/money');
 
 const EURO_UNITS = Object.freeze({

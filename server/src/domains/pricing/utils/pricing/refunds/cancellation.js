@@ -19,7 +19,7 @@
  */
 
 const { isOffBooks, isRetainedDeposit, isIndemnityLine, madeAfterCancellation, COMMISSION_KEY } = require('./register');
-const { cashCollected } = require('../../../../reservations/utils/reservationSettlement');
+const { cashCollected } = require('../../reservationSettlement');
 
 const { roundMoneyOrZero: round2 } = require('../../../../../shared/money');
 

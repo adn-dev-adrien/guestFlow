@@ -22,12 +22,12 @@
  *                           (specs/emails/guest-email-texts-made-simple.md rules 1–5)
  */
 
-const { emailAmount } = require('./emailMoney');
+const { emailAmount } = require('../../../shared/emailMoney');
 const { formatDateLong } = require('../../../shared/dateFr');
 const { isCleaningOption, normalizeOptionName } = require('../../pricing/utils/cleaningOption');
 const { isClientVisibleOption, isListedInEmail } = require('../../catalogue/utils/optionVisibility');
-const { isDirectChannel, isChoreFreeChannel, platformReviewWhere } = require('../../calendar/utils/platformNameFormat');
-const { platformDisplay } = require('../../calendar/utils/platformDisplay');
+const { isDirectChannel, isChoreFreeChannel, platformReviewWhere } = require('../../catalogue/utils/platformNameFormat');
+const { platformDisplay } = require('../../catalogue/utils/platformDisplay');
 const { renderStayText, renderText } = require('../../reservations/utils/stayTextCatalogue');
 const { format: formatWithArticle } = require('../../catalogue/utils/propertyArticle');
 const { pendingFactsOf } = require('../../catalogue/utils/propertyFacts');

@@ -10,7 +10,7 @@ const Database = require('better-sqlite3');
 
 const { reconcileEndOfStayLines, isAdjustmentLine } = require('../domains/reservations/utils/endOfStayAdjustment');
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
-const { MID_STAY_SOURCE } = require('../domains/reservations/utils/midStayExtras');
+const { MID_STAY_SOURCE } = require('../domains/pricing/utils/midStayExtras');
 
 const round2 = (n) => Math.round(n * 100) / 100;
 const total = (lines) => round2(lines.reduce((s, l) => s + Number(l.amount || 0), 0));

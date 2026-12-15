@@ -5,7 +5,7 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { stay, row, breakfast, morning } = require('./saleRound1Fixtures');
-const extraSale = require('../domains/pricing/utils/extraSale');
+const extraSale = require('../domains/reservations/utils/extraSale');
 
 const mornings = (id, n) => [{ articleRef: `option:${breakfast}`, quantity: 1, mornings: [morning(id, n)], time: '09:00', persons: 2 }];
 

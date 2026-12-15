@@ -11,7 +11,7 @@ const { roundMoney } = require('../../../../shared/money');
 const { getRuleNightBaseForDate, parseJsonArray } = require('./nights');
 const {
   normalizeExtraGuestTiers, resolveTierPrice, describeExtraGuestTiers,
-} = require('../../../reservations/utils/extraGuestTiers');
+} = require('../../../catalogue/utils/extraGuestTiers');
 
 // specs/pricing/tariff-recipes.md §3.6 rules 37-38 — the extra-guest supplement, in either unit.
 //   per_stay  (legacy, every existing property): flat `count × unitPrice`, byte-for-byte the

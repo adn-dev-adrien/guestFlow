@@ -9,9 +9,9 @@ if (requirePlugins(['domain-privatization'])) {
   const fx = require('./saveFixture');
   const devisModel = require('../../../domains/devis/models/devisModel');
   const optionsModel = require('../../../domains/catalogue/models/optionsModel');
-  const { seedStayWideOptions, stayWideCategoriesOf } = require('../../../domains/reservations/utils/stayWideOptions');
+  const { seedStayWideOptions, stayWideCategoriesOf } = require('../../../domains/catalogue/utils/stayWideOptions');
   const { carriedIncludedServicesToRestore } = require('../../../domains/reservations/utils/composedIncludedServices');
-  const { lineInputRefusal } = require('../../../domains/pricing/utils/lineInputBounds');
+  const { lineInputRefusal } = require('../../../domains/catalogue/utils/lineInputBounds');
 
   const { db } = fx;
   fx.install();

@@ -10,34 +10,34 @@ const sessionEquipment = require('../utils/sessionEquipment');
 const { splitPaidLineSessions } = require('../../payments/utils/paidLineSessions');
 const { calculateReservationQuote } = require('../../pricing/utils/pricing');
 const { storedSaleFiguresOfRow } = require('../../pricing/utils/pricing/storedSaleFigures');
-const { lineInputRefusal } = require('../../pricing/utils/lineInputBounds');
+const { lineInputRefusal } = require('../../catalogue/utils/lineInputBounds');
 const { stayShapeRefusal } = require('../utils/stayInputShape');
 const { isWrongFieldType, WRONG_FIELD_TYPE } = require('../../settings/utils/bodyParserRefusal');
 const { pricingUnchangedFromStored, pinStoredPricing, pinSaleDelta } = require('../utils/storedReservationQuote');
 const { midStayQuoteInputs, scheduleQuoteInputs, resolvePlatformTakesDeposit, resolvePlatformPayoutDueDays, frozenTouristTaxInputs } = require('../utils/reservationQuoteContext');
-const { resolvePlatformPaidGuests, resolvePlatformPaidAdults, resolvePlatformPaidOccupants } = require('../../calendar/utils/platformPaidGuests');
+const { resolvePlatformPaidGuests, resolvePlatformPaidAdults, resolvePlatformPaidOccupants } = require('../../../shared/platformPaidGuests');
 const { validateStayFinance, financeErrorBody } = require('../../finance/utils/financeValidation');
 const { stayDiscountOf, hasStayDiscountFields, stayDiscountRefusal, stayDiscountHistoryText } = require('../../pricing/utils/stayDiscountInput');
 const { stayDatesRefusal, stayDatesRefusalBody, stayItemDatesRefusal } = require('../../../shared/stayDates');
 const { withdrawForStay } = require('../utils/datesTaken');
 const { getNightBlocksFromTimes } = require('../utils/occupancy');
-const { computeNextIcalSyncLocked } = require('../utils/reservationHelpers');
+const { computeNextIcalSyncLocked } = require('../../pricing/utils/reservationHelpers');
 const { buildAuditSnapshotFromPayload, computeAuditChanges } = require('../utils/reservationAudit');
 const { saleChannel } = require('../../catalogue/utils/saleChannel');
 const { settleStatementOptions, hasStatementOptions } = require('../../finance/utils/platformStatementOptions');
 const { carriesMoney } = require('../utils/stayMoney');
 const { unclaimedRise, unlockedPriceRefusal, platformSwitchRefusal } = require('../utils/savePriceGuards');
 const paidLineJudgment = require('../../payments/utils/paidLineJudgment');
-const { readsSaleLines } = require('../../catalogue/utils/saleLinesReaders');
+const { readsSaleLines } = require('../utils/saleLinesReaders');
 const { judgeStayRules, stayMovement } = require('../utils/stayRuleJudgement');
 const { typedCountsErrorPayload } = require('../utils/typedCounts');
 const paymentProviders = require('../../payments/utils/paymentProviders');
 const { emit: emitPluginEvent } = require('../../../plugins/sdk/eventBus');
 const reservationsModel = require('../models/reservationsModel');
 const bookingLinesModel = require('../models/bookingLinesModel');
-const quotePostProcessors = require('../../pricing/utils/quotePostProcessors');
+const quotePostProcessors = require('../../catalogue/utils/quotePostProcessors');
 const staySeams = require('../utils/staySeams');
-const { composes: composesStay } = require('../utils/stayComposers');
+const { composes: composesStay } = require('../../catalogue/utils/stayComposers');
 const { toCents } = require('../../../shared/money');
 const reservationsControllerModel = require('../models/reservationsControllerModel');
 const refundsModel = require('../../finance/models/refundsModel');
@@ -154,7 +154,7 @@ async function update(req, res) {
     }
     const staleAfterAwait = staleFicheRefusal(id, req.body);
     if (staleAfterAwait) return res.status(staleAfterAwait.status).json(staleAfterAwait.body);
-    const linesBefore = require('../../catalogue/models/extraSalesModel').lineIds(id);
+    const linesBefore = require('../models/extraSalesModel').lineIds(id);
     const rowBefore = model.getRow(id);
     const result = performUpdate(id, req.body, { unlockPast });
     // Loop t1 D-2 — a line the operator added on the fiche is stamped as it is written (its sale date is today, never the booking's at the next boot);
@@ -562,7 +562,7 @@ function applyUpdate(req, res, pastUnlocked, {
   // API owed it while the end-of-stay remainder still asked it. The part is read on the base (the stored stay before the gesture), or on this
   // run when it IS the base; the engine then credits the remainder, the solde, the acompte, as the SAS's commit does (rule 118).
   const phantomCents = sale
-    ? complementCreditPhantomCents(storedPaymentForQuote, saleBase || quote, require('../../catalogue/models/extraSalesModel').openLoweredCents(id)) : 0;
+    ? complementCreditPhantomCents(storedPaymentForQuote, saleBase || quote, require('../models/extraSalesModel').openLoweredCents(id)) : 0;
   if (phantomCents > 0 && toCents(quote.noteCreditCuts && quote.noteCreditCuts.complementAmount) > 0) {
     engineInput.complementCreditPhantom = phantomCents / 100;
     quote = quotePostProcessors.applySync({ engineInput, quote: calculateReservationQuote(engineInput), calculate: calculateReservationQuote });
@@ -589,13 +589,13 @@ function applyUpdate(req, res, pastUnlocked, {
   res.engineNoteCreditCuts = quote.noteCreditCuts;
   if (keepPricing) quote = pinStoredPricing(quote, storedPaymentForQuote);
   else if (saleBase) {
-    const owedCents = require('../../catalogue/models/extraSalesModel').openLoweredCents(id);
+    const owedCents = require('../models/extraSalesModel').openLoweredCents(id);
     quote = withoutUnstoredAutoLines(pinSaleDelta(quote, storedPaymentForQuote, saleBase, { owedCents }), model.listCarriedOptionIds(id), arrivalTimeChange && arrivalTimeChange.keepEarly ? ['early_check_in'] : []);
   }
   const stayPinned = !keepPricing && Boolean(saleBase);
   // specs/payments/direct-installments.md rule 62 — a hand-set complement can never carry a closed plan's rest. Judged on the quote the save stores (after the pin): a save that moves no money cannot trip it.
   if (existingReservation) {
-    const planTarget = Math.max(0, Math.round(Number(quote.preArrivalAmount || 0) * 100) - require('../../payments/utils/installmentPlan').collectedDepositCents(storedPaymentForQuote));
+    const planTarget = Math.max(0, Math.round(Number(quote.preArrivalAmount || 0) * 100) - require('../../pricing/utils/installmentPlan').collectedDepositCents(storedPaymentForQuote));
     const overrideRefusal = require('../../payments/utils/installmentOverrideGuard').newOverrideRefusal(db, { ...storedPaymentForQuote, id }, req.body.complementAmountOverride, { targetCents: planTarget });
     if (overrideRefusal) return res.status(overrideRefusal.status).json({ error: overrideRefusal.message, code: overrideRefusal.error });
   }
@@ -924,7 +924,7 @@ function applyUpdate(req, res, pastUnlocked, {
     // Rule 60 — beside a collected acompte the plan plus the acompte make the pre-arrival amount; rule 54 — a closed plan holds its
     // own installments and leaves the rest to the arrival complement: what it stands for is the target it was last made for.
     // Rule 70 — the skip reads the very bucket the sale helpers pin (`storedPlanBucketCents`), so a lowering never leaves a stale target behind.
-    const planCents = () => require('../../payments/utils/installmentPlan').storedPlanBucketCents(
+    const planCents = () => require('../../pricing/utils/installmentPlan').storedPlanBucketCents(
       reservationsControllerModel.findDepositFactsById(db, id) || {});
     if (!(saleBase && Math.round(Number(quote.preArrivalAmount || 0) * 100) === planCents())) installments.syncAfterSave(id, quote);
 
@@ -932,7 +932,7 @@ function applyUpdate(req, res, pastUnlocked, {
     const writesExtras = !pastReservationLocked || Boolean(midStayWindow);
     // specs/accounting/accounting-books-the-money-collected.md rule 17 (D11) — what the lines hold of the booked entries, before they go.
     const contribLinesBefore = writesExtras ? contribLinesOf(db, id) : null;
-    lineIdsBefore = writesExtras ? require('../../catalogue/models/extraSalesModel').lineIds(id) : null;
+    lineIdsBefore = writesExtras ? require('../models/extraSalesModel').lineIds(id) : null;
     if (writesExtras && reservationOptions) model.replaceOptions(id, withPostedLineIds(quote.optionLines, reservationOptions, 'optionId'));
     if (writesExtras) {
       const sasOriginLabels = model.sasOriginCustomLabels(id);
@@ -995,7 +995,7 @@ function applyUpdate(req, res, pastUnlocked, {
 // specs/pricing/pricing-components.md rule 55 — the lines a save removed leave as an event, after the commit (an observer, never part of the save).
 function publishCancelledLines(reservationId, before) {
   if (!before) return;
-  const extraSalesModel = require('../../catalogue/models/extraSalesModel');
+  const extraSalesModel = require('../models/extraSalesModel');
   const after = extraSalesModel.lineIds(reservationId);
   const refs = [...before].filter((ref) => !after.has(ref));
   if (refs.length) require('../ports/eventPublisher').publish('extraSale.lineCancelled', { reservationId: Number(reservationId), refs });

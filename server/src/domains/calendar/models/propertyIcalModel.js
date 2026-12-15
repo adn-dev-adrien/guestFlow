@@ -4,7 +4,7 @@
 
 const db = require('../../../database');
 const { defaultMarksStaysClosed } = require('../utils/icalClosedFeed');
-const { KNOWN_PLATFORM_COLORS, DEFAULT_PLATFORM_COLOR } = require('../constants/platformColors');
+const { KNOWN_PLATFORM_COLORS, DEFAULT_PLATFORM_COLOR } = require('../../../shared/platformColors');
 const { validateCalendarColor } = require('../../../shared/colorContrast');
 const { isOptionalText, isFlag } = require('../../../shared/bodyText');
 const {
@@ -25,9 +25,9 @@ const icalDateDriftModel = require('./icalDateDriftModel');
 const clientHistory = require('../../clients/utils/clientHistory');
 const platformsModel = require('./platformsModel');
 const { DEFAULT_PAYOUT_DUE_DAYS } = require('../../../shared/platformPayout');
-const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
-const { formatPlatformName } = require('../utils/platformNameFormat');
-const { getTodayIsoDate } = require('../../reservations/utils/reservationHelpers');
+const { addDaysToIsoDate } = require('../../pricing/utils/devisHelpers');
+const { formatPlatformName } = require('../../catalogue/utils/platformNameFormat');
+const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
 const { assignReservationNumberIfMissing } = require('../../reservations/utils/reservationNumber');
 const { calculateReservationQuote } = require('../../pricing/utils/pricing');
 const icalCancellationModel = require('./icalCancellationModel');
@@ -35,7 +35,7 @@ const icalExportRangesModel = require('./icalExportRangesModel');
 const { withdrawForStay } = require('../../reservations/utils/datesTaken');
 const { classifyBookingEvent } = require('../utils/icalBookingEcho');
 const { effectiveRange, timeColumnsOf } = require('../../reservations/utils/occupancy');
-const { heldStays, EVER } = require('../../reservations/utils/stayHolds');
+const { heldStays, EVER } = require('../../catalogue/utils/stayHolds');
 const notificationService = require('../../emails/utils/notificationService');
 const { emit: emitPluginEvent } = require('../../settings/ports/pluginHost');
 const { fetchPublic, readCapped, MAX_FEED_BYTES, FeedFetchError } = require('../utils/safeFeedFetch');
@@ -46,7 +46,7 @@ const { removeOrphanIcalPlaceholders, removeOrphanIcalImportClients } = require(
 // partial overlap or a known stay moved onto a closure is imported and flagged in conflict.
 const establishmentClosuresModel = require('./establishmentClosuresModel');
 const { hasLineId } = require('../../reservations/utils/lineRowTarget');
-const { markReadsSaleLines } = require('../../catalogue/utils/saleLinesReaders');
+const { markReadsSaleLines } = require('../../reservations/utils/saleLinesReaders');
 const icalSyncWrites = require('../../reservations/models/icalSyncWritesModel');
 const icalClientsModel = require('../../clients/models/icalClientsModel');
 

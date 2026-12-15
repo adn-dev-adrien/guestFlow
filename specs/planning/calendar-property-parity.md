@@ -43,7 +43,7 @@ At 14 % the eight platform colours collapse into near-identical pastels. The pal
 collisions that a stronger fill would expose: `direct #c9a227` vs `GitesDeFrance #e6c832` (two golds),
 `booking #003580` vs `abritel #1565c0` (two blues). And the pre-10-19 solid bars printed white text on
 colours where white reaches only 1.7:1 (Gîtes de France), 2.3:1 (Abracadaroom), 2.4:1 (direct) — that
-is why the tint was introduced. [server/src/domains/calendar/constants/platformColors.js](../../server/src/domains/calendar/constants/platformColors.js),
+is why the tint was introduced. [server/src/shared/platformColors.js](../../server/src/shared/platformColors.js),
 mirrored in [client/src/constants/platforms.js](../../client/src/constants/platforms.js#L20). A custom colour
 (`platforms.color`, Paramètres → Plateformes) is stored without any validation
 ([platformsModel.js `setColor`](../../server/src/domains/calendar/models/platformsModel.js#L236)) — prod has one: Lodgify `#fec700`.
@@ -401,7 +401,7 @@ name is always readable or truncated cleanly with the full name on hover.
 | `server/src/domains/calendar/controllers/` | `server/src/domains/calendar/controllers/platformsController.js` | T | Both colour writers — `setColor` (`PUT /api/platforms/:key/color`) and the bulk `planRow` of `PUT /api/platforms/settings` (today: `HEX_COLOR` only) — call `validateCalendarColor`; a refusal is `400 { error }` / `errors.color` and writes nothing (rule 7). |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationReadOnly.js` | C | The one 409 guard of a read-only stay (`RESERVATION_SUPERSEDED` / `RESERVATION_CANCELLED`): `readOnlyRefusal`, route middleware `guardReadOnly`; applied in `server/src/domains/reservations/routes/reservations.js`; the SAS plugin applies the same answer in its own controller, `server/src/domains/payments/routes/payments.js` and `emailsController` (rule 25). |
 | `server/src/domains/emails/utils/` | `server/src/shared/colorContrast.js` | C | Pure: `contrastRatio(a, b)`, `textColorFor(hex)`, `validateCalendarColor(hex)` (rules 5, 7). |
-| `server/src/domains/calendar/constants/` | `server/src/domains/calendar/constants/platformColors.js` | T | New built-in palette (rule 6). |
+| `server/src/shared/` | `server/src/shared/platformColors.js` | T | New built-in palette (rule 6). |
 | `server/src/middleware/` | — | — | (none) |
 | `server/src/scheduledTasks.js` | — | — | (none) |
 | `server/src/database.js` | `server/src/database.js` + `server/src/schema.sql` | T | `ADD COLUMN supersededAt`, `supersededByReservationId`, `supersededReason` (guarded); the one-shot migration of rule 23 run through `server/src/domains/reservations/utils/supersededDuplicates.js`, guarded by the `migrations` table, **before** any read uses the new `list()` (rule 23). |

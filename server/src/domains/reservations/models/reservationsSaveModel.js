@@ -7,14 +7,14 @@
 
 const { syncStay: syncAllocations } = require('../../payments/utils/paymentAllocationsSync');
 const { capitalizeFirst } = require('../../../shared/textFormatters');
-const { formatPlatformName } = require('../../calendar/utils/platformNameFormat');
+const { formatPlatformName } = require('../../catalogue/utils/platformNameFormat');
 const { writeTouristTaxSnapshot } = require('../../pricing/utils/touristTaxFreeze');
 const { notDepartureCharge } = require('../utils/departureChargeLines');
 const { stampComplementPaidSplit } = require('../utils/complementPaidSplit');
 const { settleTaxFall } = require('../../pricing/utils/touristTaxFallBooking');
 const { carriesMoney, cautionBlocker, MONEY_MESSAGE } = require('../../clients/utils/deletionGuard');
 const { roundMoneyStrict } = require('../../../shared/money');
-const { markReadsSaleLines } = require('../../catalogue/utils/saleLinesReaders');
+const { markReadsSaleLines } = require('../utils/saleLinesReaders');
 const { storedCommission, storedDepositDueDate } = require('./reservationsModelShared');
 
 function build(ctx) {

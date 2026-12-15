@@ -1,12 +1,12 @@
 // specs/pricing/pricing-components.md §3 rules 63 and 65 — the legacy read model of the accounting output keeps today's derivation
-// of an entry's buckets in ONE core module (`domains/finance/utils/accounting/legacyBucketSplit.js`), so a stay without per-line truth
+// of an entry's buckets in ONE core module (`domains/pricing/utils/legacyBucketSplit.js`), so a stay without per-line truth
 // exports the cents it always exported. Pure: runs without the accounting-export plugin installed.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   computeBucketTtcsFromContribs, computeTaxTtcForKind, legacyGrossUp, bookedBucketSplit, netOfTtc, bucketFromTtc,
   parseComplementPaidSplit, TTC_SPLIT_FALLBACK,
-} = require('../domains/finance/utils/accounting/legacyBucketSplit');
+} = require('../domains/pricing/utils/legacyBucketSplit');
 
 test('rule 63: the tourist tax rides the solde, or the complement when it is collected on arrival', () => {
   const row = { touristTaxTotal: 10, touristTaxAddedGuestsAmount: 2, touristTaxAcompteContribTtc: 0, touristTaxSoldeContribTtc: 0, balancePaid: 0 };

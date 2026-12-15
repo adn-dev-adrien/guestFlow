@@ -124,7 +124,7 @@ still be offered. The operator keeps a single way of working: the usual composit
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Rule 1 (no supplement before the brut); `splitExtraGuestCount` + split of the amounts (rules 7–10, 13); `extraGuests` complement line; quote fields `extraGuestInBrut*`, `extraGuestComplement*`, `platformPaidGuests` |
-| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/platformPaidGuests.js` | C | `resolvePlatformPaidGuests(stored, body)` — capture / keep / clear (rules 4–6); `isBrutPinned` shared with the engine |
+| `server/src/domains/calendar/utils/` | `server/src/shared/platformPaidGuests.js` | C | `resolvePlatformPaidGuests(stored, body)` — capture / keep / clear (rules 4–6); `isBrutPinned` shared with the engine |
 | `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | Capture / keep / clear `platformPaidGuests` on save (rules 4–6); pass it to the quote |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `persistExtraGuestComplement` writes the three columns from the quote (a collected complement keeps its amount, rule 12); SAS commits accept the `extraGuests` offered ref |
 | `server/src/domains/reservations/controllers/` | `server/src/plugins/sas/controller.js` | T | `extraGuests` joins `OFFERABLE_KINDS`; line included in the recap payload |

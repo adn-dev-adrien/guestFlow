@@ -7,7 +7,7 @@
 
 const { addDays } = require('../../../shared/dateDays');
 const { computePlanningAlerts } = require('../utils/planningArrivalAlerts');
-const stayComposers = require('../../reservations/utils/stayComposers');
+const stayComposers = require('../../catalogue/utils/stayComposers');
 
 // A checkout further than this from the window cannot reach it through a cleaning, nor an arrival
 // further than this be reached by a checkout of the window.

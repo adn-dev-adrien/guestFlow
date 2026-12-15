@@ -17,7 +17,7 @@ const option = (title, price) => {
 };
 const plank = option('Planche solde', 20);
 const jam = option('Confiture solde', 15);
-const extraSale = require('../domains/pricing/utils/extraSale');
+const extraSale = require('../domains/reservations/utils/extraSale');
 const ctrl = require('../domains/reservations/controllers/reservationsController');
 const refunds = require('../domains/finance/controllers/refundsController');
 const paidLineJudgment = require('../domains/payments/utils/paidLineJudgment');

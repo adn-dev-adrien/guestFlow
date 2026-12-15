@@ -12,7 +12,7 @@ const devisModel = require('../domains/devis/models/devisModel');
 const { processPaidLink, retryPendingCancellations } = require('../domains/payments/utils/paymentPollRunner');
 const { ensurePaymentLink, resolveRequestType, sendPaymentRequest } = require('../domains/payments/utils/paymentRequestService');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 // Every date hangs on today (specs/tech/server-test-isolation.md rule 6): the devis stay is six months out, and
 // both links are paid on the same day, five days from now, the second two hours after the first.

@@ -9,7 +9,7 @@
  * bucket what a line gained in the same save is taken off what another lost, so it records no removal.
  */
 
-const { extraLineKey } = require('./midStayExtras');
+const { extraLineKey } = require('../../pricing/utils/midStayExtras');
 const { keyLines } = require('../../pricing/utils/pricing/lineKeys');
 
 const { roundMoney: round2 } = require('../../../shared/money');

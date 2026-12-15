@@ -9,8 +9,8 @@
  * language receives byte-identical payloads to before this existed.
  */
 
-const { portionWording } = require('../../reservations/utils/mealPortions');
-const { labels: rawLabels, normalisePublicLang } = require('../../devis/utils/publicLabels');
+const { portionWording } = require('./mealPortions');
+const { labels: rawLabels, normalisePublicLang } = require('./publicLabels');
 const { isBabyBedResource } = require('./babyBedResource');
 
 /**

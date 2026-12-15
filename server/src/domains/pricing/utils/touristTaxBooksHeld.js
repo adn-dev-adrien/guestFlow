@@ -7,8 +7,8 @@
  * so none of them counts tax the books never held.
  */
 
-const { bookedShareOf } = require('../../finance/utils/accounting/settlementBookShare');
-const { parseParts } = require('../../payments/utils/paymentTenders');
+const { bookedShareOf } = require('./settlementBookShare');
+const { parseParts } = require('./paymentTenders');
 const { toCents: cents } = require('../../../shared/money');
 
 const nz = (value) => (value == null ? 0 : Number(value));

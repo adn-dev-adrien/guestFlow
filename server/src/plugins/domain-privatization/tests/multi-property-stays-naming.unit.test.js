@@ -9,7 +9,7 @@ const { requirePlugins } = require('../../sdk/testing');
 if (requirePlugins(['domain-privatization'])) {
   const fx = require('./saveFixture');
   const devisModel = require('../../../domains/devis/models/devisModel');
-  const stayComposers = require('../../../domains/reservations/utils/stayComposers');
+  const stayComposers = require('../../../domains/catalogue/utils/stayComposers');
   const { displayFor } = require('../pricing');
 
   const { db } = fx;

@@ -13,7 +13,7 @@
  */
 const financeReadsModel = require('../models/financeReadsModel');
 const { htOfLines } = require('../../pricing/utils/pricing/vat');
-const { readsSaleLines, hasFlagColumn } = require('../../catalogue/utils/saleLinesReaders');
+const { readsSaleLines, hasFlagColumn } = require('../../reservations/utils/saleLinesReaders');
 
 function create(database, { detailOf = null } = {}) {
   const enabled = hasFlagColumn(database);
@@ -24,7 +24,7 @@ function create(database, { detailOf = null } = {}) {
       const row = financeReadsModel.stayRow(database, id);
       if (row && row.kind === 'reservation' && readsSaleLines(row)) {
         let detail = null;
-        try { detail = (detailOf || require('../../pricing/utils/extraSale').saleDetailOf)(row.id); } catch { detail = null; }
+        try { detail = (detailOf || require('../../reservations/utils/extraSale').saleDetailOf)(row.id); } catch { detail = null; }
         if (detail && Array.isArray(detail.lines)) view = { row, lines: detail.lines };
       }
       stays.set(id, view);

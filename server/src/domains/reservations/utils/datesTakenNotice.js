@@ -30,7 +30,7 @@ const { AUTO_SEND_EXCEPTIONS } = require('../../emails/utils/autoSendPolicy');
 const { LINK_REASONS } = require('../../finance/constants/paymentLinks');
 const { localIsoDate } = require('../../../shared/localDate');
 const { ENGLISH_VERSION_MISSING } = require('../../emails/utils/emailTemplateLanguage');
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const datesTakenNoticeModel = require('../models/datesTakenNoticeModel');
 
 const NOTICE_STABLE_KEY = 'dates_unavailable_notice';

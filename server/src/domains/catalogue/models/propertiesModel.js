@@ -5,19 +5,20 @@ const db = require('../../../database');
 const optionsModel = require('./optionsModel');
 const resourcesModel = require('./resourcesModel');
 const { sentenceCase } = require('../../../shared/textFormatters');
-const { heldStays, EVER } = require('../../reservations/utils/stayHolds');
+const { heldStays, EVER } = require('../utils/stayHolds');
 const { groupOptionsByCategory } = require('../utils/optionGrouping');
 const { isClientVisibleOption } = require('../utils/optionVisibility');
+const pricingPort = require('../ports/pricing');
+const reservationsPort = require('../ports/reservations');
 const {
   normalizeDateRanges,
   getBoundsFromDateRanges,
   parseRuleDateRanges,
   addDaysToIsoDate,
   normalizeProgressiveTiers,
-} = require('../../pricing/utils/pricing');
-const { grossFromNet } = require('../../pricing/utils/pricing/platformPrice');
-const settingsProvider = require('../../reservations/ports/settingsProvider');
-const { normalizeExtraGuestTiers } = require('../../reservations/utils/extraGuestTiers');
+  grossFromNet,
+} = pricingPort;
+const { normalizeExtraGuestTiers } = require('../utils/extraGuestTiers');
 const { rangesWindowMessage } = require('../../../shared/stayDates');
 
 // Rule 4 of specs/options/option-day-evening-prices.md — an option priced by moment shows its Journée · Semaine price, never the lodging's. A minimal test schema has no such column.
@@ -31,19 +32,19 @@ function pricedByMoment(handle) {
   return MOMENT_COLUMN.get(handle);
 }
 const { formatDateNumeric } = require('../../../shared/dateFr');
-const { isDirectChannel, formatPlatformName } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel, formatPlatformName } = require('../utils/platformNameFormat');
 const { positiveId } = require('../../../shared/bodyText');
 const { normalizePlatformKey } = require('../../../shared/icalParser');
-const { KNOWN_PLATFORM_COLORS, isBuiltinColor } = require('../../calendar/constants/platformColors');
+const { KNOWN_PLATFORM_COLORS, isBuiltinColor } = require('../../../shared/platformColors');
 const { textColorFor } = require('../../../shared/colorContrast');
-const platformsModel = require('../../calendar/models/platformsModel');
-const { platformDisplay } = require('../../calendar/utils/platformDisplay');
+const platformsPort = require('../ports/calendar');
+const { platformDisplay } = require('../utils/platformDisplay');
 const { saveOptimizedPhoto, removeUploadedFile } = require('../utils/propertyUploads');
 const { publicDocument, removeDocumentFile, downloadUrl, PRIVATE_PREFIX } = require('../utils/propertyDocumentFiles');
 const { answeredFlag, withoutPending } = require('../utils/propertyFacts');
 const { documentFieldsRefusal, documentDisplayName, EMAIL_HOOK_MAX_LENGTH } = require('../utils/propertyValidation');
 const propertyArticle = require('../utils/propertyArticle');
-const { resolvePoolSeason, poolSeasonModeOf } = require('../../pricing/utils/poolSeason');
+const { resolvePoolSeason, poolSeasonModeOf } = require('../utils/poolSeason');
 const { PROPERTY_LIMITS, parseBoundedNumber } = require('../../settings/utils/inputLimits');
 const {
   carriesMoney, historyBlocker, idsOfOwner, withConvertedDevis, bookingMoneyBlocker, PROPERTY_MONEY_MESSAGE,
@@ -447,12 +448,12 @@ function createPropertiesModel(database) {
       // specs/platforms/platforms-and-ical-rework.md §3 rule 6 — the GLOBAL `platforms.color` overrides are
       // authoritative for the calendar; overlay them on top of any legacy per-source colour so the
       // new palette wins. Built-in defaults stay in `knownColors` (the client merges both).
-      Object.assign(customColors, platformsModel.create(database).colorMap());
+      Object.assign(customColors, platformsPort.colorMap(database));
 
       // specs/platforms/platform-settings-relay-and-review.md rule 12 — the one name each platform reads as, so a
       // chip says « Gîtes de France » like the server's own labels, never the stored key.
       const displayNames = {};
-      for (const p of platformsModel.create(database).listAll()) {
+      for (const p of platformsPort.listAll(database)) {
         const label = platformDisplay(p.name);
         if (label) displayNames[p.name] = label;
       }
@@ -537,7 +538,7 @@ function createPropertiesModel(database) {
       } catch (_) { property.rateInclusions = []; }
       // specs/plugins/plugins-phase-3b-neat.md rule 21 — while no plugin offers the insurance, the property
       // shows it nowhere, « comprise » included.
-      const { dropInsurance } = require('../../reservations/utils/insuranceOffer');
+      const { dropInsurance } = reservationsPort;
       property.rateInclusions = dropInsurance(database, property.rateInclusions);
 
       property.documents = database.prepare('SELECT * FROM documents WHERE propertyId = ?').all(id).map(publicDocument);
@@ -725,7 +726,7 @@ function createPropertiesModel(database) {
       applyOwnArticle(id, sentBody.name);
       // specs/payments/deposit-blocks-the-dates.md rule 20 — « Solde dû … jours avant » decides which open devis owe one payment:
       // their columns follow at once, and an acompte link they no longer ask for is withdrawn.
-      require('../../devis/models/devisModel').buildModel(database).restoreSinglePayments({ propertyId: id });
+      require('../ports/devis').restoreSinglePayments(database, { propertyId: id });
 
       if (newPhoto && existing && existing.photo && existing.photo !== newPhoto) {
         removeUploadedFile(existing.photo);
@@ -800,7 +801,7 @@ function createPropertiesModel(database) {
       const cleaningFeeByName = new Map((Array.isArray(storedCleaningFees) ? storedCleaningFees : [])
         .map((f) => [String(f.platform || '').trim().toLowerCase(), f]));
 
-      const provider = settingsProvider.create(database);
+      const provider = pricingPort.settingsProvider(database);
       const rows = database.prepare(`
         SELECT id, name
         FROM platforms

@@ -9,8 +9,8 @@
  */
 
 const resourceOfferModel = require('../models/resourceOfferModel');
-const { offered } = require('../../pricing/utils/priceLineContributors');
-const bookingLinesModel = require('../../reservations/models/bookingLinesModel');
+const { offered } = require('./priceLineContributors');
+const reservationsPort = require('../ports/reservations');
 
 const NOT_OFFERED = Object.freeze({
   status: 422,
@@ -74,7 +74,7 @@ function gateResources({ db, bookingId, selectedResources, lockedResourceLines }
     sessions: parseSessions(line.sessions),
   }));
   // The lock is always the stored one: a preview's body cannot price the line differently from the save.
-  const storedLocks = (bookingLinesModel.buildModel(db).getPricingSnapshot(Number(bookingId)).lockedResourceLines || [])
+  const storedLocks = (reservationsPort.lockedResourceLines(db, Number(bookingId)) || [])
     .filter((l) => storedIds.has(Number(l.resourceId)));
   const otherLocks = (Array.isArray(lockedResourceLines) ? lockedResourceLines : []).filter((l) => !storedIds.has(Number(l.resourceId)));
   return {

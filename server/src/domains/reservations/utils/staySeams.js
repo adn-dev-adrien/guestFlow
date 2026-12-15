@@ -4,7 +4,7 @@
  */
 
 const registry = require('../../../plugins/sdk/registry');
-const { composes, unavailableMessageOf } = require('./stayComposers');
+const { composes, unavailableMessageOf } = require('../../catalogue/utils/stayComposers');
 const staySeamsModel = require('../models/staySeamsModel');
 
 const liveRecord = (field) => registry.all().find((r) => r[field] && registry.isLive(r.id)) || null;

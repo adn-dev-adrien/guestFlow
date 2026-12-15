@@ -3,7 +3,7 @@
  * A plugin that is not live checks nothing.
  */
 
-const registry = require('../../../plugins/sdk/registry');
+const { registry } = require('../../settings/ports/pluginHost');
 
 function resourceValidators() {
   return registry.all()

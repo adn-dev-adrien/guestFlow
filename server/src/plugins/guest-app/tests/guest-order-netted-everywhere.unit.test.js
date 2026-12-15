@@ -12,7 +12,7 @@ const { processPaidLink } = require('../../../domains/payments/utils/paymentPoll
 const { buildPaymentEffectDeps } = require('../../../domains/payments/utils/paymentEffectDeps');
 const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
 const { quoteStoredReservation } = require('../../../domains/reservations/utils/storedReservationQuote');
-const extraSale = require('../../../domains/pricing/utils/extraSale');
+const extraSale = require('../../../domains/reservations/utils/extraSale');
 
 const CIDER = addOption({ id: 3871, title: 'Cidre net', price: 6 });
 sell('option', CIDER);

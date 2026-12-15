@@ -15,7 +15,7 @@ const { create: accountingController } = optionalPlugin(() => require('../plugin
 const { hasAnyContrib, captureBucketSplit } = require('../domains/payments/utils/forceItemContribsCapture');
 
 const { localIsoDate } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const TODAY = localIsoDate();
 // The acompte of an older stay, months before today's journal month.

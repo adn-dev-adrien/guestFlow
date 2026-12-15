@@ -28,12 +28,12 @@ const CORE_MODULES = Object.freeze({
   sasOptionSale: '../../domains/reservations/utils/sasOptionSale', // what the check-in may sell, priced by the core — kept under this name over `extraSale` (SDK 2.30.0, pricing-components D24)
   arrivalSasPlan: '../../domains/reservations/utils/arrivalSasPlan', // the arithmetic of the arrival plan, shared by preview and commit
   departureSasPlan: '../../domains/reservations/utils/departureSasPlan', // the arithmetic of the departure plan, shared by preview and commit
-  arrivalPaymentGroup: '../../domains/reservations/utils/arrivalPaymentGroup', // the single arrival payment the commit recorded
+  arrivalPaymentGroup: '../../domains/pricing/utils/arrivalPaymentGroup', // the single arrival payment the commit recorded
   optionCategoriesMigration: '../../domains/catalogue/models/optionCategoriesMigration', // CATERING_CATEGORY, the « Restauration » catalogue
   roles: '../../domains/settings/constants/roles', // isReceptionOnly — the reception role stays core (rule 13)
   sasEditWindow: '../../domains/reservations/utils/sasEditWindow', // the reception's day window, shared with the fiche and the status toggle
-  reservationSettlement: '../../domains/reservations/utils/reservationSettlement', // what the stay still owes at the door
-  platformNameFormat: '../../domains/calendar/utils/platformNameFormat', // direct channel vs platform for the stay step
+  reservationSettlement: '../../domains/pricing/utils/reservationSettlement', // what the stay still owes at the door
+  platformNameFormat: '../../domains/catalogue/utils/platformNameFormat', // direct channel vs platform for the stay step
   receptionView: '../../domains/reservations/utils/receptionView', // the reception's money-stripped reads and commits
   planningDateRange: '../../domains/calendar/utils/planningDateRange', // linen, hourly-resources — the span cap of the planning reads (DATA-1)
   // website-booking — the public API prices, checks and records with the core's own models (rule 23)
@@ -51,24 +51,24 @@ const CORE_MODULES = Object.freeze({
   updateStateModel: '../../domains/settings/models/updateStateModel', // the WordPress plugin release the manifest serves
   pricing: '../../domains/pricing/utils/pricing', // the quote engine
   directQuote: '../../domains/pricing/utils/directQuote', // the website's quote (default options merged), also priced by google-vacation-rentals (SDK 2.4.0)
-  reservationHelpers: '../../domains/reservations/utils/reservationHelpers', // today's date, as the engine reads it
+  reservationHelpers: '../../domains/pricing/utils/reservationHelpers', // today's date, as the engine reads it
   bookingHorizon: '../../domains/calendar/utils/bookingHorizon', // how far ahead the public may book: the lodging's setting, the refusal sentence (SDK 2.33.0)
   capacity: '../../domains/reservations/utils/capacity', // guest capacity of a property
-  devisHelpers: '../../domains/devis/utils/devisHelpers', // the extra-guest row of a quote, read from its pricing
+  devisHelpers: '../../domains/pricing/utils/devisHelpers', // the extra-guest row of a quote, read from its pricing
   blockedDates: '../../domains/reservations/utils/blockedDates', // availability, shared with the public payment
-  changeover: '../../domains/reservations/utils/changeover', // arrival/departure weekdays, for the site's next bookable night (SDK 1.3.0)
-  mealPortions: '../../domains/reservations/utils/mealPortions', // per-person card options and their caps
-  quotePostProcessors: '../../domains/pricing/utils/quotePostProcessors', // the insurance price a plugin sets on a quote (phase 3b rule 2)
+  changeover: '../../domains/pricing/utils/changeover', // arrival/departure weekdays, for the site's next bookable night (SDK 1.3.0)
+  mealPortions: '../../domains/catalogue/utils/mealPortions', // per-person card options and their caps
+  quotePostProcessors: '../../domains/catalogue/utils/quotePostProcessors', // the insurance price a plugin sets on a quote (phase 3b rule 2)
   insuranceOffer: '../../domains/reservations/utils/insuranceOffer', // no insurance on the site while no plugin offers it (phase 3b rule 6)
   resourceOffer: '../../domains/catalogue/utils/resourceOffer', // nothing sold by the hour on the site while no plugin offers it (phase 3c rule 18)
   translationResolver: '../../domains/emails/utils/translationResolver', // the English catalogue
   optionVisibility: '../../domains/catalogue/utils/optionVisibility', // internal options never reach the site
   optionGrouping: '../../domains/catalogue/utils/optionGrouping', // options grouped by category
-  publicLabels: '../../domains/devis/utils/publicLabels', // public wording, shared with the core meal portions
+  publicLabels: '../../domains/catalogue/utils/publicLabels', // public wording, shared with the core meal portions
   publicDevisToken: '../../domains/devis/utils/publicDevisToken', // the capability token of a website devis
   publicPaymentMode: '../../domains/payments/utils/publicPaymentMode', // full or deposit, shared with the public payment
   paymentProviders: '../../domains/payments/utils/paymentProviders', // whether the site can take a payment now (public-online-payment rule 12)
-  attributionChannel: '../../domains/reservations/utils/attributionChannel', // request origin, read by finance (rule 26)
+  attributionChannel: '../../shared/attributionChannel', // request origin, read by finance (rule 26)
   babyBedResource: '../../domains/catalogue/utils/babyBedResource', // the baby-bed flag of a public resource
   releaseClient: '../../domains/settings/utils/releaseClient', // the allowed download hosts of the plugin manifest
   notificationService: '../../domains/emails/utils/notificationService', // « Nouvelle demande de devis » (rule 26)
@@ -82,7 +82,7 @@ const CORE_MODULES = Object.freeze({
   basketRefundOutcome: '../../domains/pricing/utils/pricing/refunds/basketOutcome', // guest-app — what a basket tells the poller: not honoured, partly owed (pricing-components rule 75, SDK 2.31.0)
   refundGivenBack: '../../domains/finance/utils/refundGivenBack', // guest-app — whether an order's lines were given back by the refund register: the staff list's « Remboursée » (guest-app rule 110 b reading of 2026-11-16, SDK 2.32.0)
   cancellationCompensationsModel: '../../domains/reservations/models/cancellationCompensationsModel', // compensations received by month, booked in the journal
-  midStayExtras: '../../domains/reservations/utils/midStayExtras', // the mid-stay share of a complement, kept out of its entry
+  midStayExtras: '../../domains/pricing/utils/midStayExtras', // the mid-stay share of a complement, kept out of its entry
   storedMoneySplit: '../../domains/reservations/utils/storedMoneySplit', // accounting-export — the stored-money split, shared with the cancellation (payment-schedule rule 55)
   complementAllocation: '../../domains/reservations/utils/complementAllocation', // the stored ventilation of an adjusted complement
   csv: '../../shared/csv', // the generic CSV writer the sales export serialises with
@@ -90,8 +90,8 @@ const CORE_MODULES = Object.freeze({
   vat: '../../domains/pricing/utils/pricing/vat', // the VAT component: the one place a TTC amount is split (pricing-components rule 61, SDK 2.30.0 — plugins-phase-1-sdk rule 54)
   vatRegimeModel: '../../domains/finance/models/vatRegimeModel', // the VAT rate and regime of each sale: the journal reads them per reservation (vat-optional-mode rule 8, SDK 2.8.0)
   // sas, hourly-resources, website-booking — one sale service, its read model and the head's price read (pricing-components rules 10, 27, 31, SDK 2.30.0)
-  extraSale: '../../domains/pricing/utils/extraSale', // quote / sell / changeLine, the sale detail and the departure section of the SAS
-  saleDetail: '../../domains/catalogue/utils/saleDetail', // the one read model of what a stay sold (rule 31); `buildDocumentDetail` is its form for a standalone document (SDK 2.32.0)
+  extraSale: '../../domains/reservations/utils/extraSale', // quote / sell / changeLine, the sale detail and the departure section of the SAS
+  saleDetail: '../../domains/reservations/utils/saleDetail', // the one read model of what a stay sold (rule 31); `buildDocumentDetail` is its form for a standalone document (SDK 2.32.0)
   standaloneSaleLinks: '../../domains/payments/utils/standaloneSaleLinks', // the payment link of a standalone sale's reste: linkOf / mint / withdraw / emailLink (outside-booking-sas rules 39-42, SDK 2.32.0)
   suggestedArticles: '../../domains/emails/utils/suggestedArticles', // the articles suggested for a sale context: resolve / kinds / save (outside-booking-sas rules 35-38, SDK 2.32.0; plugins declare contexts with `ctx.suggestionContexts`)
   salePaymentReconciliation: '../../domains/payments/utils/salePaymentReconciliation', // `badgesOf(payments)`: « À rapprocher » / « Rapproché » of an outside sale's payments (outside-booking-fiche-page rule 30, SDK 2.52.0)
@@ -120,9 +120,9 @@ const CORE_MODULES = Object.freeze({
   // online-payment, bank reconciliation — what the fiche expects, and the fiche's own payment mark (rule 34)
   reservationLedger: '../../domains/reservations/utils/reservationLedger', // the payments ledger the expected receipts are read from (rule 10)
   reservationPaymentMark: '../../domains/reservations/utils/reservationPaymentMark', // « Marquer perçu » without a request, same guards
-  platformDisplay: '../../domains/calendar/utils/platformDisplay', // the platform's display name on a reconciliation line
+  platformDisplay: '../../domains/catalogue/utils/platformDisplay', // the platform's display name on a reconciliation line
   // accounting-export — the tourist tax shared over the installments of a plan (direct-installments rule 39)
-  installmentPlan: '../../domains/payments/utils/installmentPlan', // pure plan rules, shared with the books
+  installmentPlan: '../../domains/pricing/utils/installmentPlan', // pure plan rules, shared with the books
   // online-payment, bank reconciliation — each installment of a plan is a receipt of its own (direct-installments rule 38)
   installmentsModel: '../../domains/payments/models/installmentsModel', // the plan's rows, read through the core model
   // accounting-export — a platform penalty is an entry of its own, dated on the penalty (reconciliation-assisted-matching rule 28)
@@ -134,10 +134,10 @@ const CORE_MODULES = Object.freeze({
   invoiceMail: '../../domains/emails/utils/invoiceMail', // `isValidEmail` / `attachmentName` / `factsOf` / `preview`: the manual `outside_invoice` e-mail of an invoice (online-sale-invoices rules 26-28, SDK 2.60.0)
   emailAddress: '../../shared/emailAddress', // `isValidEmailAddress`: the one e-mail check a client record is written with, so a front door refuses what `clients.findOrCreate` would throw on (outside-booking-client-record rule 11, SDK 2.72.0)
   promoCodes: '../../domains/pricing/utils/promoCodes', // `judge` / `hold` / `confirm` / `release` / `targets`: what a seller plugin asks to discount a sale with a promo code, whichever plugin judges the codes (promo-codes rule 19, SDK 2.78.0)
-  quoteTransferMatching: '../../domains/pricing/utils/quoteTransferMatching', // `decide` / `confirm` / `recordPaid` / `announce`: what a bank credit says about an open devis and the one entry point that turns a devis paid by transfer into a reservation (quote-full-or-installments rules 16-20, SDK 2.80.0)
+  quoteTransferMatching: '../../domains/devis/utils/quoteTransferMatching', // `decide` / `confirm` / `recordPaid` / `announce`: what a bank credit says about an open devis and the one entry point that turns a devis paid by transfer into a reservation (quote-full-or-installments rules 16-20, SDK 2.80.0)
   localDate: '../../shared/localDate', // `localIsoDate` / `localHourMinute`: the day and the time of day on the server's clock, the operator's own (resource-ignition-and-session-push rule 10, SDK 2.76.0)
   scheduledPushPass: '../../domains/emails/utils/scheduledPushPass', // `runScheduledPushPass({ pushService, events, firstRun })`: the send-once, stamp, no-flood-after-restart pass the lodging, breakfast and resource pushes share (resource-ignition-and-session-push rules 10-13, SDK 2.76.0)
-  emailMoney: '../../domains/emails/utils/emailMoney', // an amount as a guest e-mail writes it, in the mail's language: `emailAmount(amount, lang)` (outside-stay-email-log rule 19, SDK 2.51.0)
+  emailMoney: '../../shared/emailMoney', // an amount as a guest e-mail writes it, in the mail's language: `emailAmount(amount, lang)` (outside-stay-email-log rule 19, SDK 2.51.0)
   dateFr: '../../shared/dateFr', // the planning cards' and the occupancy strip's French times
   // linen, school-holidays, hourly-resources — the date window of every entered date (reservations-backend-mvc rule 13)
   stayDates: '../../shared/stayDates',
@@ -167,12 +167,12 @@ const CORE_MODULES = Object.freeze({
   // derivation (specs/accounting/accounting-synthesis.md rules 7-10, SDK 2.23.0)
   financeModel: '../../domains/finance/models/financeModel', // the stays' revenue of a window and the tourist-tax extraction
   financeDashboardModel: '../../domains/finance/models/financeDashboardModel', // the one « comparable with last year » reading
-  financeWindow: '../../domains/finance/utils/financeWindow', // the custom window's refusals, shared with the Suivi financier
+  financeWindow: '../../domains/pricing/utils/financeWindow', // the custom window's refusals, shared with the Suivi financier
   fiscalYear: '../../domains/finance/utils/fiscalYear', // the exercise bounds of the app's closing month
   yearOverYear: '../../domains/finance/utils/yearOverYear', // one year earlier, and the change in percent
   // accounting-export, online-payment, sas — one payment split over several methods (specs/payments/mixed-method-payments.md,
   // SDK 2.24.0): its rules, its settlements, and the one writer the SAS records them through
-  paymentTenders: '../../domains/payments/utils/paymentTenders',
+  paymentTenders: '../../domains/pricing/utils/paymentTenders',
   paymentSettlementsModel: '../../domains/payments/models/paymentSettlementsModel',
   paymentSettlementService: '../../domains/payments/utils/paymentSettlementService',
   // a plugin drawing a document in the look of the devis uses the same embedded faces (SDK 2.33.0)
@@ -190,13 +190,13 @@ const CORE_MODULES = Object.freeze({
   // accounting-export — the journal is the core's AccountingOutput; the plugin keeps its routes, account plan and settings
   // (specs/pricing/pricing-components.md rule 63, SDK 2.30.0 — plugins-phase-1-sdk rule 54)
   accountingOutput: '../../domains/finance/utils/accounting/accountingOutput', // the journal entries of a period, built from the read models (pricing-components rule 63, SDK 2.30.0)
-  legacyBucketSplit: '../../domains/finance/utils/accounting/legacyBucketSplit', // the legacy derivation of the buckets an entry books from stored money (rule 63)
+  legacyBucketSplit: '../../domains/pricing/utils/legacyBucketSplit', // the legacy derivation of the buckets an entry books from stored money (rule 63)
   refundJournal: '../../domains/pricing/utils/pricing/refunds/journal', // the avoir, requalification and closing entries of a refund (rules 63-64)
   csvJournal: '../../domains/finance/utils/accounting/exporters/csvJournal', // the CSV journal exporter (rule 63)
   salesJson: '../../domains/finance/utils/accounting/exporters/salesJson', // the sales JSON exporter (rule 63)
   synthesisExporter: '../../domains/finance/utils/accounting/exporters/synthesis', // the synthesis exporter: VAT return, checks, collections (rule 63)
   // the price table of an add-on sold outside a stay, one function for every plugin that offers one (site-outside-resource-booking rule 37, SDK 2.36.0)
-  addOnPricing: '../../domains/pricing/utils/addOnPricing',
+  addOnPricing: '../../domains/payments/utils/addOnPricing',
   // the quote e-mail of a website request: the link, the PDF, the send or the queue (site-quote-email rules 8-14f, SDK 2.39.0)
   siteQuoteMail: '../../domains/emails/utils/siteQuoteMail',
 });

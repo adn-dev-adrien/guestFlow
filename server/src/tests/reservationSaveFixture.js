@@ -7,7 +7,7 @@
 const db = require('../database');
 const controller = require('../domains/reservations/controllers/reservationsController');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const ADMIN = { role: 'admin' };
 

@@ -15,7 +15,7 @@ const { validatePropertyInput, seasonInputRefusal, progressivePreviewRefusal } =
 const { validateOptionPayload, priceProblem } = require('../domains/catalogue/utils/optionValidation');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const inDays = (n) => addDaysToIsoDate(todayIso(), n);
 const OVER = [1e999, 1e308, 1e300, Number.MAX_SAFE_INTEGER + 2, '1e999', 'abc', true, [1], { toString: 1 }];

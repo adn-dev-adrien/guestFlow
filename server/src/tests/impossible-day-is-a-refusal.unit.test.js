@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { resolveWindow, MESSAGES } = require('../domains/finance/utils/financeWindow');
+const { resolveWindow, MESSAGES } = require('../domains/pricing/utils/financeWindow');
 const { validateSwitch } = require('../domains/settings/utils/vatRegime');
 const { freshDb, THIS_YEAR, TODAY } = require('./financeDashboardFixture');
 

@@ -5,10 +5,10 @@
  */
 
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
-const { cautionDefaultOf } = require('../utils/stayComposers');
+const { cautionDefaultOf } = require('../../catalogue/utils/stayComposers');
 const { paymentMarkEntries } = require('../../payments/utils/paymentMarkHistory');
 const { stampComplementPaidSplit } = require('../utils/complementPaidSplit');
-const { serialiseGroup, groupCovers, parseGroup, collectibleArrivalBuckets } = require('../utils/arrivalPaymentGroup');
+const { serialiseGroup, groupCovers, parseGroup, collectibleArrivalBuckets } = require('../../pricing/utils/arrivalPaymentGroup');
 const { isCheckoutDone } = require('../utils/endOfStayCheckout');
 const { clearContribsOnUnflip } = require('../../payments/utils/forceItemContribsCapture');
 const { buildArrivalPaymentDetail } = require('../utils/arrivalPaymentDetail');

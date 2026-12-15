@@ -6,8 +6,8 @@ const assert = require('node:assert/strict');
 // 2026-10-18, N2: « En retard » showed GdF 11 at 1 933,52 € and Abracadaroom 22275 at 720,82 € while
 // their fiches recorded payouts of 1 545 € and 573,77 €.
 const { freshDb, insert, TODAY } = require('./financeDashboardFixture');
-const { refreshDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { refreshDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const daysAgo = (n) => addDaysToIsoDate(TODAY, -n);
 

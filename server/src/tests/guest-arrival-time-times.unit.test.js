@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { db, seed, stay, row, earlyLine } = require('./guestArrivalTimeFixture');
 const atc = require('../domains/reservations/utils/arrivalTimeChange');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const { wallClockToDate } = require('../domains/reservations/utils/stayWindow');
 
 const { earlyId } = seed();

@@ -10,7 +10,7 @@
  */
 
 const platformStayModel = require('../models/platformStayModel');
-const { isDirectChannel } = require('./platformNameFormat');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { linkAllowed, PLATFORM_RESERVATION } = require('../../pricing/utils/pricing/settlement');
 
 function platformStayRefusal(database, stayId) {

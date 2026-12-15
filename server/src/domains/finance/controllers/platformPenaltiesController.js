@@ -14,7 +14,7 @@
  */
 
 const financeReadsModel = require('../models/financeReadsModel');
-const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
+const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { computePlatformCommission, taxPaidOf } = require('../utils/platformCommission');
 const {
   acompteNet: acompteNetOf, grossOf, statementRemainder, statementPayout, bankReceived,

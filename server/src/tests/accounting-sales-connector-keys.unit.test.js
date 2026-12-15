@@ -18,7 +18,7 @@ const { buildSalesExport } = require('../plugins/online-payment/reconciliation/s
 const { createBankTransactionsModel } = require('../plugins/online-payment/reconciliation/bankTransactionsModel');
 const { createReconciliationModel } = require('../plugins/online-payment/reconciliation/reconciliationModel');
 const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
-const { parseGroup } = require('../domains/reservations/utils/arrivalPaymentGroup');
+const { parseGroup } = require('../domains/pricing/utils/arrivalPaymentGroup');
 const paymentLinks = require('../domains/payments/models/paymentLinksModel');
 const installmentsModel = require('../domains/payments/models/installmentsModel');
 

@@ -11,7 +11,7 @@ const {
   db, NO_ACOMPTE, S, fiche, pay, rowOf, r2, register, refund,
 } = require('./touristTaxLoopFixture');
 const finance = require('../domains/finance/models/financeModel');
-const report = require('../domains/pricing/models/touristTaxReportModel');
+const report = require('../domains/finance/models/touristTaxReportModel');
 
 const atDay = (stay, offsetDays, fn) => {
   mock.timers.enable({ apis: ['Date'], now: new Date(`${rowOf(stay.id).endDate}T12:00:00`).getTime() + offsetDays * 86400000 });

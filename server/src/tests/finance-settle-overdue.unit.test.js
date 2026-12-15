@@ -5,8 +5,8 @@ const assert = require('node:assert/strict');
 // « Marquer payé » ticks for it, and nothing else (review of PR #702, major 1: a late platform payout
 // also marked the guest's on-site complement as paid).
 const { freshDb, insert, TODAY } = require('./financeDashboardFixture');
-const { refreshDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { refreshDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const daysAgo = (n) => addDaysToIsoDate(TODAY, -n);
 

@@ -14,7 +14,7 @@
  * accommodation and the non-forced, non-offered lines — pro rata, the accommodation taking the cents.
  */
 
-const { taxShares, frozenTaxOf, planStayCents, parsePaidSplit } = require('./installmentPlan');
+const { taxShares, frozenTaxOf, planStayCents, parsePaidSplit } = require('../../pricing/utils/installmentPlan');
 const { taxOnArrivalSql } = require('../../pricing/utils/touristTaxFreeze');
 
 const { toCents: cents } = require('../../../shared/money');

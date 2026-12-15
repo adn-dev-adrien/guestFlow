@@ -3,7 +3,7 @@
 // (`scaleEntry`) AND in « Encaissé » (`comptaCollected`): the client account debit equals Encaissé.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { comptaCollected, remainingToPay } = require('../../../domains/reservations/utils/reservationSettlement');
+const { comptaCollected, remainingToPay } = require('../../../domains/pricing/utils/reservationSettlement');
 const financeModel = require('../../../domains/finance/models/financeModel');
 
 const row = (over = {}) => ({

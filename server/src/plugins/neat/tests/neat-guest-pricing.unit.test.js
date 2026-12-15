@@ -18,7 +18,7 @@ const {
 } = require('../pricing');
 const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
-const quotePostProcessors = require('../../../domains/pricing/utils/quotePostProcessors');
+const quotePostProcessors = require('../../../domains/catalogue/utils/quotePostProcessors');
 const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing');
 const { toPublicCancellationInsurance } = optionalPlugin(() => require('../../website-booking/publicProjections'));
 

@@ -4,7 +4,7 @@ const Database = require('better-sqlite3');
 
 const {
   normalizeExtraGuestTiers, resolveTierPrice, totalForNights, describeExtraGuestTiers,
-} = require('../domains/reservations/utils/extraGuestTiers');
+} = require('../domains/catalogue/utils/extraGuestTiers');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 
 // specs/pricing/tariff-events-and-extra-guest-tiers.md §3.1 — the extra-guest supplement as a per-night

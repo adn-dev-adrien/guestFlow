@@ -180,7 +180,7 @@ test('rules 16, 21 — acompte then ECH2 and ECH3 in later months: each booked o
 });
 
 const financeController = require('../../../domains/finance/controllers/financeController');
-const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 /** « Suivi taxe de séjour » of a month, as the page reads it. */
 function taxPage(month) {
   const res = { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };

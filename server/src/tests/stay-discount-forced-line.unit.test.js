@@ -8,7 +8,7 @@ const J = optionalPlugin(() => require('../plugins/accounting-export/tests/journ
 
 const { NO_ACOMPTE, WITH_ACOMPTE, S, C, free, forced, fiche, pay, db, ficheView, net } = J;
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const START = addDaysToIsoDate(todayIso(), 200);
 const END = addDaysToIsoDate(START, 2);
 const rowOf = (id) => db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);

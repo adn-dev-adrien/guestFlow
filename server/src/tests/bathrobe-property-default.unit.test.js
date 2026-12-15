@@ -13,7 +13,7 @@ const { mergePropertyDefaultsIntoPayload } = require('../domains/catalogue/utils
 const controller = require('../domains/reservations/controllers/reservationsController');
 const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const { globalFetch } = require('./icalFetchFixture');
 
 const ROBE = 8861;

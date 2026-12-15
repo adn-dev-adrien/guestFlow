@@ -16,7 +16,7 @@
 
 const { buildOccupiedDatesFromReservations, addIsoDays, timeColumnsOf, rangeHasBlockedNight } = require('./occupancy');
 const { holdsDates, carriesMoney } = require('./stayMoney');
-const { heldStays } = require('./stayHolds');
+const { heldStays } = require('../../catalogue/utils/stayHolds');
 const datesTakenModel = require('../models/datesTakenModel');
 
 const DATES_UNAVAILABLE = Object.freeze({

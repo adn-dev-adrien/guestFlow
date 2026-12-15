@@ -6,7 +6,7 @@ process.env.TZ = 'Europe/Paris';
 const core = require('../../../tests/guestArrivalTimeFixture');
 const fx = require('./guestOrderFixtures');
 const { todayIso } = require('../../../shared/localDate');
-const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 const { wallClockToDate } = require('../../../domains/reservations/utils/stayWindow');
 
 const { db } = fx;

@@ -18,7 +18,7 @@ const { buildController } = require('../domains/finance/controllers/platformPena
 const penaltiesModel = require('../domains/finance/models/platformPenaltiesModel');
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
 const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
-const { comptaCollected, remainingToPay } = require('../domains/reservations/utils/reservationSettlement');
+const { comptaCollected, remainingToPay } = require('../domains/pricing/utils/reservationSettlement');
 const { computePlatformCommission } = require('../domains/finance/utils/platformCommission');
 
 const TODAY = '2026-10-28';

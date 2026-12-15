@@ -14,7 +14,7 @@ stored.quoteStoredReservation = (...args) => { calls.replay += 1; return quoteSt
 const {
   db, NO_ACOMPTE, PLATFORM, S, fiche, pay,
 } = require('./moneyLedgerFixture');
-const touristTaxReportModel = require('../domains/pricing/models/touristTaxReportModel');
+const touristTaxReportModel = require('../domains/finance/models/touristTaxReportModel');
 
 const pad2 = (n) => String(n).padStart(2, '0');
 const previousMonth = () => {

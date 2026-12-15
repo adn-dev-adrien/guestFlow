@@ -49,7 +49,7 @@ async function openDemo({
   const pushes = [];
   const gateReads = [];
   const ctx = await startApi(db, {
-    commit: require('../../../domains/pricing/utils/extraSale'),
+    commit: require('../../../domains/reservations/utils/extraSale'),
     push: () => ({ sendToPref: async (key, payload) => { pushes.push({ key, payload }); return { sent: 1 }; } }),
     guestHost: 'sejour.example.test',
     readGateUrl: (reservationId) => { gateReads.push(reservationId); return 'https://portail.example.test/real-key'; },

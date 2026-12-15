@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startApp } = require('./inputShapeApp');
-const { KNOWN_PLATFORM_COLORS, isBuiltinColor } = require('../domains/calendar/constants/platformColors');
+const { KNOWN_PLATFORM_COLORS, isBuiltinColor } = require('../shared/platformColors');
 const { validateApprovalCompensation } = require('../domains/reservations/utils/cancellationCompensations');
 
 const T = JSON.parse('{"toString":1}');

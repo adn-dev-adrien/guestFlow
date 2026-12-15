@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
-const { setDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
+const { setDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
 
 // specs/tourist-tax/tourist-tax-included-services-deduction.md rule 17 — spec review 2026-10-27 (M3). On a
 // platform booking whose brut is entered, the base is the brut less the extras and the supplement it

@@ -236,7 +236,7 @@ function run(db, { fresh = false } = {}) {
   if (fresh) {
     // A new catalogue puts breakfast in « Restauration » and ticks the articles that are one line for the whole stay.
     require('../../domains/catalogue/models/optionCategoriesMigration').runBreakfastCategoryMigration(db);
-    require('../../domains/reservations/utils/stayWideOptions').seedStayWideOptions(db);
+    require('../../domains/catalogue/utils/stayWideOptions').seedStayWideOptions(db);
   }
 
   const { ensureDefaultEmailTemplates } = require('../../domains/emails/models/defaultEmailTemplatesSeed');
@@ -255,7 +255,7 @@ function run(db, { fresh = false } = {}) {
 
   seedNeutralMentions(db);
   db.prepare("UPDATE platforms SET countsAsDirect = 1 WHERE name = 'direct'").run();
-  const platformNameFormat = require('../../domains/calendar/utils/platformNameFormat');
+  const platformNameFormat = require('../../domains/catalogue/utils/platformNameFormat');
   platformNameFormat.refreshDirectChannels(db);
   platformNameFormat.refreshChoreFreeChannels(db);
   platformNameFormat.refreshGuestContactChannels(db);

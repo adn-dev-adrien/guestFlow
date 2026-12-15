@@ -15,7 +15,7 @@ const counts = () => Object.fromEntries(WRITES.map((table) => [table, db.prepare
 async function openDemo() {
   const pushes = [];
   const ctx = await startApi(db, {
-    commit: require('../../../domains/pricing/utils/extraSale'),
+    commit: require('../../../domains/reservations/utils/extraSale'),
     push: () => ({ sendToPref: async (key, payload) => { pushes.push({ key, payload }); return { sent: 1 }; } }),
     guestHost: 'sejour.example.test',
   });

@@ -9,7 +9,7 @@
 // deps: { db, calculateReservationQuote, getTodayIsoDate, optionsModel, propertyOptionDefaultsModel,
 // mergePropertyDefaultsIntoPayload, isPerPersonCardOption }. The website-booking plugin binds them to
 // the modules it already reaches through the SDK; `buildEngineQuote` below is bound to the core's own.
-const { computeValidUntil, readQuoteValidityDays } = require('../../devis/utils/devisValidity');
+const { computeValidUntil, readQuoteValidityDays } = require('./devisValidity');
 const { engineOptionLine } = require('../../catalogue/utils/siteOptionLines');
 
 function createDirectQuote({
@@ -102,11 +102,11 @@ function bound() {
     coreBound = createDirectQuote({
       db: require('../../../database'),
       calculateReservationQuote: require('./pricing').calculateReservationQuote,
-      getTodayIsoDate: (...args) => require('../../reservations/utils/reservationHelpers').getTodayIsoDate(...args),
+      getTodayIsoDate: (...args) => require('./reservationHelpers').getTodayIsoDate(...args),
       optionsModel: require('../../catalogue/models/optionsModel'),
       propertyOptionDefaultsModel: require('../../catalogue/models/propertyOptionDefaultsModel'),
       mergePropertyDefaultsIntoPayload: require('../../catalogue/utils/propertyDefaultOptions').mergePropertyDefaultsIntoPayload,
-      isPerPersonCardOption: require('../../reservations/utils/mealPortions').isPerPersonCardOption,
+      isPerPersonCardOption: require('../../catalogue/utils/mealPortions').isPerPersonCardOption,
     });
   }
   return coreBound;

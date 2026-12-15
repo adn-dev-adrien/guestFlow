@@ -11,7 +11,7 @@ require('../../sdk/registry').configure({ isActive: () => true, allows: () => tr
 const sas = require('../controller');
 const reservationsModel = require('../../../domains/reservations/models/reservationsModel');
 const { buildLedger } = require('../../../domains/reservations/utils/reservationLedger');
-const { getTodayIsoDate } = require('../../../domains/reservations/utils/reservationHelpers');
+const { getTodayIsoDate } = require('../../../domains/pricing/utils/reservationHelpers');
 
 const TODAY = getTodayIsoDate();
 db.prepare("INSERT INTO properties (id, name, maxGuests, depositEnabled, defaultCautionAmount) VALUES (1, 'Gîte', 8, 0, 300)").run();

@@ -5,7 +5,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, createStay, rowOf, save, mark } = require('./ledgerFixture');
-const { setDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
+const { setDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
 
 const MONEY = ['finalPrice', 'touristTaxTotal', 'depositAmount', 'balanceAmount', 'depositPaid', 'platform'];
 const moneyOf = (id) => Object.fromEntries(MONEY.map((field) => [field, rowOf(id)[field]]));

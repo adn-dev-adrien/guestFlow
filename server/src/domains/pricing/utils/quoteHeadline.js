@@ -58,7 +58,7 @@ function quoteHeadline(quote = {}, { isPlatform = false } = {}) {
  * rule 10); the fiche's headline does not, live or stored.
  */
 function storedNetTotal(row = {}, { refundsBookTtc = 0 } = {}) {
-  const { midStayNotesTotal, arrivalPaymentAdjustment } = require('../../reservations/utils/reservationSettlement');
+  const { midStayNotesTotal, arrivalPaymentAdjustment } = require('./reservationSettlement');
   const deposit = Number(row.depositDisabled || 0) === 1 ? 0 : Number(row.depositAmount || 0);
   return round2(
     deposit + Number(row.balanceAmount || 0)

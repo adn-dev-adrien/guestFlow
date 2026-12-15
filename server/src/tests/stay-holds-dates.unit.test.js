@@ -25,7 +25,7 @@ test('rule 37: a platform stay holds its dates without any money recorded here',
 });
 
 test('rule 37: an own channel counted as direct does not hold its dates unpaid', () => {
-  const { setDirectChannels } = require('../domains/calendar/utils/platformNameFormat');
+  const { setDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
   setDirectChannels(['Site internet']);
   try {
     const p = freshProperty();

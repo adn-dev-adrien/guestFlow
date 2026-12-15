@@ -7,17 +7,17 @@
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
 const { bookingDayOf } = require('../../settings/utils/vatRegime');
 const { vatByRateOf, vatByRateOfSingleRate } = require('../../finance/utils/vatRecap');
-const { computeValidUntil } = require('./devisValidity');
+const { computeValidUntil } = require('../../pricing/utils/devisValidity');
 const fs = require("fs");
 const PDFDocument = require("pdfkit");
 const {
   roundMoney, formatDateFR, formatDateLocalised, formatCurrency, isLineOffered,
   resolveExtraGuestPdfRow, timeToDecimalHour, formatHoursLabel, diffDays, formatDate,
-} = require("./devisHelpers");
+} = require("../../pricing/utils/devisHelpers");
 const { labels } = require("./devisPdfLabels");
 const { priceDetailText } = require("../../../shared/priceDetailText");
-const { isDirectChannel } = require("../../calendar/utils/platformNameFormat");
-const { referenceNumberOf, buildReference } = require("../../payments/utils/transferReference");
+const { isDirectChannel } = require("../../catalogue/utils/platformNameFormat");
+const { referenceNumberOf, buildReference } = require("../../pricing/utils/transferReference");
 const { netFirst } = require("../../pricing/utils/pricing/vat");
 const { unitFromTotal } = require("../../pricing/utils/pricing/touristTax");
 const { readableLogo } = require("../../settings/utils/logoImage");

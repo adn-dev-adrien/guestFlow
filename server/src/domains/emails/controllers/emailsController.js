@@ -22,7 +22,7 @@ const { platformStayRefusal } = require('../../calendar/utils/platformStayRefusa
 const { takenByOf } = require('../../reservations/utils/datesTaken');
 const { sendFailureMessage } = require('../utils/sendFailure');
 const { parisDateTimeLabel } = require('../../../shared/parisDateTime');
-const { withComposedPropertyLabel } = require('../../reservations/utils/stayComposers');
+const { withComposedPropertyLabel } = require('../../catalogue/utils/stayComposers');
 
 const {
   normaliseLang, pickTemplateSide, englishMissing, ENGLISH_VERSION_MISSING, ENGLISH_VERSION_MISSING_MESSAGE, ENGLISH_VERSION_MISSING_ACTION,

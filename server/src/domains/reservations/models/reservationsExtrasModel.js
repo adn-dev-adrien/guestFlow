@@ -5,7 +5,7 @@
  */
 
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
-const { buildExtrasBaseline, arrivalBaselineOf, mergeMidStayIntoDetail, parseBaseline, extraLineKey, buildMidStayLine, parseNotes, nextNoteId, MID_STAY_SOURCE, notePaidOnlineReason } = require('../utils/midStayExtras');
+const { buildExtrasBaseline, arrivalBaselineOf, mergeMidStayIntoDetail, parseBaseline, extraLineKey, buildMidStayLine, parseNotes, nextNoteId, MID_STAY_SOURCE, notePaidOnlineReason } = require('../../pricing/utils/midStayExtras');
 const { buildEditLock } = require('../utils/midStayExtrasWindow');
 const { notDepartureCharge } = require('../utils/departureChargeLines');
 const { typedCountOf } = require('../utils/typedCounts');

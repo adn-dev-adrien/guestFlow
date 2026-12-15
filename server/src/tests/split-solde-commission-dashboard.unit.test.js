@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { freshDb, insert, sum, THIS_YEAR } = require('./financeDashboardFixture');
 const financeModel = require('../domains/finance/models/financeModel');
-const { comptaCollected, remainingToPay } = require('../domains/reservations/utils/reservationSettlement');
+const { comptaCollected, remainingToPay } = require('../domains/pricing/utils/reservationSettlement');
 
 const Y = THIS_YEAR - 1;
 
@@ -63,7 +63,7 @@ for (const [label, shape] of SHAPES) {
     const { db, dashboard } = freshDb();
     const id = seedStay(db, shape);
     const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
-    const share = require('../domains/reservations/utils/reservationSettlement').soldeCommissionOnBooks(row);
+    const share = require('../domains/pricing/utils/reservationSettlement').soldeCommissionOnBooks(row);
     const { data } = dashboard.getDashboardDetail('channels', { fiscalYear: Y });
     assert.equal(data.total.commission, Math.round(share * 100) / 100);
     assert.equal(data.total.gross, Math.round((financeModel.helpers.totalSejour(row) + share) * 100) / 100);
