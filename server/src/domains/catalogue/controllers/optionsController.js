@@ -56,7 +56,7 @@ function validationRefused(req, res, stored = null) {
   const details = validateOptionPayload(scopePayload(withStoredScope(req.body, stored)), {
     knownPropertyIds: propertiesModel.list().map((p) => p.id), stored, storedFreeUnits: stored?.propertyFreeUnits || {},
     bathrobeHolder: req.body && req.body.countsAsBathrobe ? model.bathrobeHolder(stored ? stored.id : null) : null,
-    hourlyResourceIds: model.hourlyResourceIds(),
+    hourlyResourceIds: req.body && req.body.momentClockResourceId != null && req.body.momentClockResourceId !== '' ? model.hourlyResourceIds() : [],
   }).concat(externalFields.validate(req.body, { kind: 'option', stored }));
   if (details.length === 0) return false;
   res.status(422).json({ error: 'VALIDATION_FAILED', details });

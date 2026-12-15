@@ -242,7 +242,7 @@ function createOutsideOffer({
     const grid = rateGridOf(resource, { external: true, period });
     return band === 'evening' ? grid.eveningRate : grid.dayRate;
   };
-  // `options` (specs/options/option-day-evening-prices.md rule 8): the options a voucher holds, priced by moment, join the session in this judgement.
+  // `options` (specs/options/option-day-evening-prices.md rule 8): the options a prepaid sale holds, priced by moment, join the session in this judgement.
   function causeOf(resource, { coveredBand, period, slot, options = null }) {
     const bandUp = slot.band === 'evening' && coveredBand === 'day' && (firstHourOf(resource, 'evening', slot.period) > firstHourOf(resource, 'day', slot.period) || Boolean(options && options.bandUp));
     const periodUp = slot.period === 'weekend' && period === 'week' && (firstHourOf(resource, slot.band, 'weekend') > firstHourOf(resource, slot.band, 'week') || Boolean(options && options.periodUp));
@@ -291,8 +291,8 @@ function createOutsideOffer({
       if (reference.code) return reference;
       referenceCents = reference.line.totalCents;
     }
-    // Rule 8 of specs/options/option-day-evening-prices.md — the options a voucher holds are part of what it covers: the slot's total (session + options at the slot's moment) against
-    // the reference (session + options at the voucher's), one comparison, so one supplement, one free drink and one cause.
+    // Rule 8 of specs/options/option-day-evening-prices.md — the options a prepaid sale holds are part of what it covers: the slot's total (session + options at the slot's moment) against
+    // the reference (session + options at the sale's own moment), one comparison, so one supplement, one free drink and one cause.
     const optionsReferenceCents = options ? Number(options.referenceCents) || 0 : 0;
     const optionsSlotCents = options ? Number(options.slotCents) || 0 : 0;
     const placedCents = placed.line.totalCents + optionsSlotCents;
