@@ -13,8 +13,7 @@
  * from « à valider » counts as sent, in the pass and in the queue.
  */
 
-const { INSTALLMENT_NOTICE_KEYS } = require('../../emails/utils/defaultEmailTemplatesRegistry');
-const { templateAutoSends } = require('../../emails/utils/autoSendPolicy');
+const { installmentNoticeKeys, templateAutoSends } = require('../ports/emails');
 const { addDaysToIsoDate } = require('../../pricing/utils/devisHelpers');
 const { todayIso } = require('../../../shared/localDate');
 const { registerDirectChannelSql } = require('../../catalogue/utils/platformNameFormat');
@@ -61,7 +60,7 @@ function planNotices({ database, today }) {
 
 /** The manual half: entries waiting in « à valider », and the ones that no longer stand (paid, plan removed, arrived) leaving it. */
 function syncQueue({ database, templatesModel, logModel, queueModel }, { today = todayIso() } = {}) {
-  const templates = INSTALLMENT_NOTICE_KEYS.map((key) => templatesModel.findByStableKey(key)).filter(Boolean);
+  const templates = installmentNoticeKeys().map((key) => templatesModel.findByStableKey(key)).filter(Boolean);
   const manual = templates.filter((t) => t.enabled && !templateAutoSends(t));
   const planned = planNotices({ database, today });
   let queued = 0;
@@ -92,7 +91,7 @@ async function runInstallmentNotices(deps, { today = todayIso() } = {}) {
   const { database, templatesModel, ledger } = deps;
   const sendNotice = deps.sendNotice || defaultSendNotice(deps);
   const queue = syncQueue(deps, { today });
-  const auto = new Set(INSTALLMENT_NOTICE_KEYS.filter((key) => {
+  const auto = new Set(installmentNoticeKeys().filter((key) => {
     const template = templatesModel.findByStableKey(key);
     return template && template.enabled && templateAutoSends(template);
   }));

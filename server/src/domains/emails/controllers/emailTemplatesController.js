@@ -161,8 +161,8 @@ function fixedSendMode(stableKey) {
  */
 function buildController(model, settingsModel, deps = {}) {
   const today = deps.today || todayIso;
-  const isLive = deps.isLive || ((id) => require('../../../plugins/sdk/registry').isLive(id));
-  const editorTokens = deps.editorTokens || (() => require('../../../plugins/sdk/eventBus').editorTokens());
+  const isLive = deps.isLive || ((id) => require('../../settings/ports/pluginHost').registry.isLive(id));
+  const editorTokens = deps.editorTokens || (() => require('../../settings/ports/pluginHost').editorTokens());
   // A template only an inactive plugin could send is not listed (specs/plugins/plugins-phase-1-sdk.md rule 13).
   const sendable = (row) => !pluginsOfTemplate(row.stableKey).length || pluginsOfTemplate(row.stableKey).some(isLive);
 

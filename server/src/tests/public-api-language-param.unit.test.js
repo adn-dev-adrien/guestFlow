@@ -10,7 +10,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { ok, fail, failT, langOf, langStated } = require('../middleware/publicHttp');
+const { ok, fail, failT, langOf, langStated } = require('../domains/catalogue/utils/publicHttp');
 
 /** Minimal Express double: records what was sent. */
 function makeRes() {

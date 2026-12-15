@@ -11,7 +11,7 @@
 
 const db = require('../../../database');
 const { ADMIN } = require('../../settings/constants/roles');
-const { assertPublicHost } = require('../../calendar/utils/safeFeedFetch');
+const { assertPublicHost } = require('../../../shared/safeFeedFetch');
 
 const PREF_KEYS = ['newReservation', 'arrivals', 'departures', 'breakfast'];
 const DEFAULT_PREFS = { newReservation: true, arrivals: true, departures: true, breakfast: true };

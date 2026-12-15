@@ -49,7 +49,7 @@ function salesRegimeOf(db, stay) {
 function commissionBookingSentence({ db, platformRow, commission, live = null, stay = null }) {
   const total = round2(Number(commission) || 0);
   if (!(total > 0) || !platformRow) return null;
-  const isLive = live == null ? require('../../../plugins/sdk/registry').isLive(PLUGIN_ID) : live;
+  const isLive = live == null ? require('../../settings/ports/pluginHost').registry.isLive(PLUGIN_ID) : live;
   if (!isLive) return null;
   const settings = settingsOf(db);
   const { reverseChargeLines } = settings;

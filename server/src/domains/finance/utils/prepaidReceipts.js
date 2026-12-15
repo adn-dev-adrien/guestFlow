@@ -130,7 +130,7 @@ async function confirmWithoutLink({
   database, devisModel, devisId, mode, paidDate, deps = null, recordPayment = null,
 }) {
   const {
-    sendConfirmation, checkConflict, notifyConflict, emitPluginEvent = require('../../../plugins/sdk/eventBus').emit,
+    sendConfirmation, checkConflict, notifyConflict, emitPluginEvent = require('../../settings/ports/pluginHost').emit,
   } = deps || require('../../payments/utils/paymentEffectDeps').buildPaymentEffectDeps();
   const record = recordPayment || ((payment) => {
     const { recordStayPayment, depsFor } = require('../../reservations/utils/stayPaymentRecorder');

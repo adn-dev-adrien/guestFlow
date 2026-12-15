@@ -10,7 +10,7 @@
  *         checkConflict?, notifyConflict?, recordPayment? }
  */
 
-const { inspectStaleLinks } = require('../../finance/utils/ledgerLinks');
+const { inspectStaleLinks } = require('../ports/finance');
 const { deactivateAbandonedLinks } = require('./paymentLinkDeactivation');
 
 async function settleRetiredDevisLinks(retired, deps) {

@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('http');
 const express = require('express');
-const { loginLimiter } = require('../middleware/rateLimiters');
+const { loginLimiter } = require('../domains/catalogue/utils/rateLimiters');
 const { listenLocal } = require('./listenLocal');
 
 function serve(handler) {

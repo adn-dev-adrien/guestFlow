@@ -240,7 +240,7 @@ function buildModel(database) {
     return JSON.stringify(changes);
   }
 
-  const providers = () => require('../utils/platformLinks');
+  const providers = () => require('../../catalogue/utils/platformLinks');
 
   // The body of an approval, shared by « Approuver » and the sync's own application of a free change (rule 2): only
   // the dates move, the drift row closes with `outcome`, and a platform stay opens « Montants à mettre à jour » (rule 6).

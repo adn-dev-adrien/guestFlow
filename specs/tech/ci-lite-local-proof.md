@@ -109,10 +109,10 @@ and refuses a pull request whose last commit carries no green local proof. Actio
 
 15. A pull request is merged (squash, CLAUDE.md §5.1) when `ci lite` passes and `local/verify` is `success` on its
     head SHA; `gh pr checks` lists both (a commit status shows there as a check).
-16. **Temporary exception while Actions is blocked (from 2026-12-12 until GitHub lifts the flag):** a pull request
-    whose `ci lite` run stays queued with no job may be merged when `local/verify` is `success` on its head SHA. The
-    exception is written in CLAUDE.md with its start date and is removed by the PR that follows the first green
-    `ci lite` run.
+16. **Ended 2026-12-15.** Temporary exception while Actions was blocked (2026-12-12 to 2026-12-15): a pull request
+    whose `ci lite` run stayed queued with no job could be merged when `local/verify` was `success` on its head SHA.
+    The first green `ci lite` run came on PR #1344; the following PR removed the exception from CLAUDE.md. Rule 15
+    alone applies.
 17. CLAUDE.md §5.1 (steps 2, 5, 7), `docs/agent/` pages that name `prepush` or the CI checks, and
     `test-suite-overhaul` rule 28 and the skills under `.claude/skills/` (`guestflow-release`, `guestflow-flaky-test`,
     `guestflow-verification-loop`) are updated in the same PR: `npm run verify` replaces `npm run prepush` and a bare
@@ -204,4 +204,4 @@ Resolved 2026-12-13 (Adrien):
 - What stays on GitHub? → the fast gates + the proof check only.
 - How is the proof carried? → a commit status `local/verify`.
 - Which E2E locally? → the whole suite before the PR opens, touched specs afterwards.
-- While Actions is blocked? → merge on a green local proof (rule 16), temporary.
+- While Actions is blocked? → merged on a green local proof (rule 16), from 2026-12-12 to 2026-12-15; ended.

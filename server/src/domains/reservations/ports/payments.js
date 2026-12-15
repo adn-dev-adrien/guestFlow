@@ -28,6 +28,8 @@
  *       `payments/utils/paymentLinkLifecycle.js`
  *   updateLinkStatus, retireSettledLinks, retireSettledLinksIn, listLinksForStay, listLinksForReservation, retireLinksForAmountChange
  *       `payments/models/paymentLinksModel.js`
+ *   stampNoticeJudged, retireOpenLinkAsAmountChanged, retireOpenLinkAsSettled (each takes the database as first argument)
+ *       `payments/models/paymentLinksModel.js`
  *   retryLinkCancellation (with the payment effects' dependencies, supplied by the composition root)
  *       `payments/utils/paymentPollRunner.js`
  *   activePaymentProvider, declaredPaymentProvider, paymentProviderSummary
@@ -107,6 +109,9 @@ module.exports = {
   listLinksForStay: (...args) => wired().listLinksForStay(...args),
   listLinksForReservation: (...args) => wired().listLinksForReservation(...args),
   retireLinksForAmountChange: (...args) => wired().retireLinksForAmountChange(...args),
+  stampNoticeJudged: (...args) => wired().stampNoticeJudged(...args),
+  retireOpenLinkAsAmountChanged: (...args) => wired().retireOpenLinkAsAmountChanged(...args),
+  retireOpenLinkAsSettled: (...args) => wired().retireOpenLinkAsSettled(...args),
   retryLinkCancellation: (...args) => wired().retryLinkCancellation(...args),
   activePaymentProvider: (...args) => wired().activePaymentProvider(...args),
   declaredPaymentProvider: (...args) => wired().declaredPaymentProvider(...args),

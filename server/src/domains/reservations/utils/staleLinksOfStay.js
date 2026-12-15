@@ -9,6 +9,7 @@
  */
 
 const financePort = require('../ports/finance');
+const paymentsPort = require('../ports/payments');
 const { withConvertedDevis } = require('../../clients/utils/deletionGuard');
 const linkAmountCents = (...args) => financePort.linkAmountCents(...args);
 const staleLinksOfStayModel = require('../models/staleLinksOfStayModel');
@@ -20,16 +21,14 @@ function retireStaleLinksOfStay(database, stayId) {
   if (!stay || stay.kind !== 'reservation') return [];
   const owners = withConvertedDevis(database, [Number(stayId)]);
   const open = owners.flatMap((id) => staleLinksOfStayModel.listPaymentLinksByReservationIdAndStatus(database, id));
-  const retire = database.prepare("UPDATE payment_links SET status = 'cancelled', remoteCancelPendingAt = ?, cancelReason = 'amount-changed' WHERE id = ? AND status = 'open'");
   const at = new Date().toISOString();
   const retired = [];
   // specs/payments/quote-full-or-installments.md rule 17 — a devis converted (by hand or by a payment) keeps no « Payer l'acompte »
   // link open: paid later it would land on a stay with no Acompte to mark. Withdrawn as a settled link, never booked as an amount change.
-  const retireOpenDeposit = database.prepare("UPDATE payment_links SET status = 'cancelled', remoteCancelPendingAt = ?, cancelReason = 'settled' WHERE id = ? AND status = 'open'");
   for (const id of owners) {
     for (const link of staleLinksOfStayModel.listOpenInstallmentDepositLinks(database, id)) {
       const pending = link.providerLinkId ? new Date().toISOString() : null;
-      if (Number(retireOpenDeposit.run(pending, link.id).changes) > 0) {
+      if (Number(paymentsPort.retireOpenLinkAsSettled(database, pending, link.id)) > 0) {
         retired.push({ ...link, status: 'cancelled', remoteCancelPendingAt: pending, cancelReason: 'settled' });
       }
     }
@@ -38,7 +37,7 @@ function retireStaleLinksOfStay(database, stayId) {
     const expected = linkAmountCents(link.type, stay);
     if (expected == null || Number(link.amountCents) === expected) continue;
     const pending = link.providerLinkId ? at : null;
-    if (Number(retire.run(pending, link.id).changes) > 0) {
+    if (Number(paymentsPort.retireOpenLinkAsAmountChanged(database, pending, link.id)) > 0) {
       retired.push({ ...link, status: 'cancelled', remoteCancelPendingAt: pending, cancelReason: 'amount-changed' });
     }
   }

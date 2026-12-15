@@ -21,7 +21,7 @@ let server;
 let baseUrl;
 
 before(async () => {
-  for (const f of ['../../../middleware/rateLimiters', '../routes/bookingRequests']) {
+  for (const f of ['../../../domains/catalogue/utils/rateLimiters', '../routes/bookingRequests']) {
     delete require.cache[require.resolve(path.join(__dirname, f))];
   }
   stubModule('../controllers/publicBookingRequestController', {

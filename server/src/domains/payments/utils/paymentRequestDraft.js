@@ -11,7 +11,7 @@
  * request cannot go without a link.
  */
 
-const { namesUsedOutside } = require('../../emails/utils/templateTokens');
+const { namesUsedOutside } = require('../ports/emails');
 
 const REQUEST = Object.freeze({ deposit: 'deposit_request', balance: 'balance_request' });
 const REMINDER = Object.freeze({ deposit: 'deposit_reminder', balance: 'balance_reminder' });

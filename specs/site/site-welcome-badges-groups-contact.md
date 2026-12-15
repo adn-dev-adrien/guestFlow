@@ -316,7 +316,7 @@ copy of it.
 | `server/src/domains/devis/utils/` | `server/src/domains/catalogue/utils/publicLabels.js` | T | `contactTooManyForEmail`, `contactUnavailable`, `tooManyContactMessages`, field messages of rule 24 under `contactErrors` (fr + en). |
 | `server/src/domains/emails/utils/` | `server/src/domains/settings/utils/emailService.js` | T | `send({ …, replyTo })`: own SMTP sets `replyTo`; shared platform sender uses it in place of its default (rule 30). |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/notificationService.js` | T | `notifySiteContactMessage(message)` → `{ sent, skipped? }`, through the same recipient / switch / SMTP checks as `notifyOperator`, with Reply-To; the caller turns any `skipped` or error into `503` (31). |
-| `server/src/middleware/` | `server/src/middleware/rateLimiters.js` (exposed to plugins as `rateLimiters`) | T | `contactMessageLimiter`, 5/hour per visitor IP (/64 for IPv6), same key function as `bookingRequestLimiter`. |
+| `server/src/middleware/` | `server/src/domains/catalogue/utils/rateLimiters.js` (exposed to plugins as `rateLimiters`) | T | `contactMessageLimiter`, 5/hour per visitor IP (/64 for IPv6), same key function as `bookingRequestLimiter`. |
 | `server/src/database.js` | — | — | (none — the table is a plugin migration) |
 
 ### 4.2 Client side (`client/src/`)

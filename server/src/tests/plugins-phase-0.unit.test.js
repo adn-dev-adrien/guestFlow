@@ -14,7 +14,7 @@ const { listPlugins, skipWithout } = require('../plugins/sdk/testing');
 const { ensurePluginsTable, seedBuiltinPlugins, SEED_MIGRATION } = require('../plugins/hostSupport/pluginsSchema');
 const pluginsModel = require('../domains/settings/models/pluginsModel');
 const { createController } = require('../plugins/hostSupport/pluginsController');
-const requirePlugin = require('../middleware/requirePlugin');
+const requirePlugin = require('../plugins/hostSupport/requirePlugin');
 const { whenPluginActive } = require('../plugins/hostSupport/pluginScheduling');
 const authController = require('../domains/settings/controllers/authController');
 

@@ -22,7 +22,7 @@ function captureContext(id, migrations) {
 }
 
 function applyPluginSchema(db, id) {
-  const mod = require('../index').find((m) => m.id === id);
+  const mod = require('../hostSupport/bundledPlugins').bundledModules().find((m) => m.id === id);
   if (!mod) throw new Error(`No plugin module "${id}"`);
   const migrations = [];
   mod.register(captureContext(id, migrations));

@@ -98,18 +98,17 @@ function langOf(devisId) {
  * guest holds is frozen by `recordSent` once the mail was accepted (quote-full-or-installments rule 16), never by a send that may fail.
  */
 async function pdfOf(devisId) {
-  const devisModel = require('../../devis/models/devisModel');
-  const full = devisModel.findById(devisId);
+  const devisPort = require('../ports/devis');
+  const full = devisPort.findDevisById(devisId);
   if (!full) return null;
-  const { generateDevisPdf } = require('../../devis/utils/devisPdf');
-  const content = await generateDevisPdf(full, require('../../settings/models/settingsModel').read(), devisModel.recomputeQuote(devisId));
+  const content = await devisPort.generateDevisPdf(full, require('../../settings/models/settingsModel').read(), devisPort.recomputeQuote(devisId));
   const english = String(full.pdfLanguage || 'fr').toLowerCase() === 'en';
   return { filename: `${english ? 'Quote' : 'Devis'}-${full.devisNumber}.pdf`, content, contentType: 'application/pdf' };
 }
 
 /** Rule 16 — the mail left: the offer it printed is the one the guest now holds. */
 function recordSent(devisId) {
-  return require('../../devis/models/devisModel').recordOfferSnapshot(Number(devisId));
+  return require('../ports/devis').recordOfferSnapshot(Number(devisId));
 }
 
 // The plan of the site's « Payer » for this devis, or null when no link can be had right now: no provider, a stay that can
@@ -187,7 +186,7 @@ async function retireMismatchedLinks(devisId) {
     const offer = require('../../pricing/utils/quoteInstallmentDeposit').installmentDepositOf(database(), row.id);
     // Rule 17 — the Acompte link follows the offer: no offer left, or another amount, and it is withdrawn like a stale full link.
     const staleDeposit = open.filter((l) => l.type === 'installment-deposit' && (!offer || Number(l.amountCents) !== offer.amountCents));
-    return require('../../devis/models/devisModel').retireLinks(row.id, [...pay.mismatchedPublicLinks(row, open), ...staleDeposit]).map((l) => l.id);
+    return require('../ports/devis').retireLinks(row.id, [...pay.mismatchedPublicLinks(row, open), ...staleDeposit]).map((l) => l.id);
   } catch (err) {
     console.warn(`[site-quote] links of devis ${devisId} not retired:`, (err && (err.error || err.message)) || err);
     return [];

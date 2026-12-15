@@ -10,7 +10,7 @@
 const db = require('../../../database');
 const financeModel = require('./financeModel');
 const dashboardModel = require('./financeDashboardModel');
-const platformsModel = require('../../calendar/models/platformsModel');
+const calendarPort = require('../ports/calendar');
 const vatRegimeModel = require('./vatRegimeModel');
 const rules = require('../../settings/utils/vatFranchise');
 const { DEFAULT_PAYOUT_DUE_DAYS, normalizePayoutDueDays } = require('../../../shared/platformPayout');
@@ -26,7 +26,7 @@ function createModel(database) {
 
   // A platform's payout delay; a schema without the platforms table answers the default one.
   const payoutDaysOf = (platform) => {
-    try { return normalizePayoutDueDays(platformsModel.create(database).getPayoutDueDays(platform)); }
+    try { return normalizePayoutDueDays(calendarPort.getPayoutDueDaysIn(database, platform)); }
     catch { return DEFAULT_PAYOUT_DUE_DAYS; }
   };
 

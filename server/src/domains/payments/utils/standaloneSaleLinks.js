@@ -268,20 +268,17 @@ async function emailLink(saleId, linkId, { deps = {}, to: typedTo = null } = {})
   const to = typedTo || saleTo;
   if (!to) return refuse(409, 'NO_EMAIL', 'Adresse e-mail requise.');
 
-  const templatesModel = deps.templatesModel || require('../../emails/models/emailTemplatesModel');
-  const logModel = deps.logModel || require('../../emails/models/emailLogModel');
+  const emails = require('../ports/emails');
   const settingsModel = deps.settingsModel || require('../../settings/models/settingsModel');
   const emailServiceFactory = deps.emailServiceFactory || require('../../settings/utils/emailService').createEmailService;
-  const template = templatesModel.findByStableKey(TEMPLATE_KEY);
+  const template = deps.templatesModel ? deps.templatesModel.findByStableKey(TEMPLATE_KEY) : emails.findTemplateByStableKey(TEMPLATE_KEY);
   if (!template || !template.enabled) return refuse(409, 'TEMPLATE_DISABLED', 'Le modèle de l’e-mail est désactivé.');
 
   const { renderTemplate } = require('../../../shared/emailTemplateRenderer');
   const { normaliseLang, pickTemplateSide, englishMissing } = require('../../../shared/emailTemplateLanguage');
   const { emailAmount } = require('../../../shared/emailMoney');
   const { formatMomentLong } = require('../../../shared/dateFr');
-  const { guestEmailMessage } = require('../../emails/utils/guestEmailHtml');
   const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
-  const { displayNameOf } = require('../../emails/utils/emailTimeline');
 
   const client = sale.clientId ? sales.clientById(sale.clientId) : null;
   const settings = settingsModel.read();
@@ -302,11 +299,11 @@ async function emailLink(saleId, linkId, { deps = {}, to: typedTo = null } = {})
     },
   );
   // Rule 2 of specs/emails/outside-stay-email-log.md — recorded like every e-mail of no stay: who it is for, which fiche it belongs to, and how to send it again.
-  const mailLog = deps.outsideStayMailLog || require('../../emails/utils/outsideStayMailLog');
+  const mailLog = deps.outsideStayMailLog || { VISIT_KIND: emails.outsideStayVisitKind(), record: emails.recordOutsideStayMail };
   const entry = {
     templateId: template.id,
     kind: mailLog.VISIT_KIND,
-    label: displayNameOf(template),
+    label: emails.emailDisplayNameOf(template),
     mailKey: `visit-link:${link.id}`,
     saleId,
     clientLabel: clientLabelOf(sale, client),
@@ -316,14 +313,14 @@ async function emailLink(saleId, linkId, { deps = {}, to: typedTo = null } = {})
     subject: rendered.subject,
     text: rendered.body,
   };
-  const record = (outcome, extra = {}) => mailLog.record({ ...entry, ...outcome, ...extra }, { logModel });
+  const record = (outcome, extra = {}) => mailLog.record({ ...entry, ...outcome, ...extra }, { logModel: deps.logModel });
   if (englishMissing(template, lang)) {
     record({ status: 'failed', errorMessage: 'ENGLISH_VERSION_MISSING' }, { history: false });
     return refuse(409, 'ENGLISH_VERSION_MISSING', 'Version anglaise du modèle manquante.');
   }
   try {
     const svc = emailServiceFactory(settingsModel.decryptedSmtpSettings());
-    await svc.send(await guestEmailMessage({ to, subject: rendered.subject, text: rendered.body, settings, lang }));
+    await svc.send(await emails.guestEmailMessage({ to, subject: rendered.subject, text: rendered.body, settings, lang }));
   } catch (err) {
     const message = err && err.code === 'EMAIL_NOT_CONFIGURED' ? 'EMAIL_NOT_CONFIGURED' : String((err && err.message) || 'unknown');
     record({ status: 'failed', errorMessage: message });

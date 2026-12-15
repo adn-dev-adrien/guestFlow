@@ -24,7 +24,7 @@
 >   `@fontsource` (`client/src/index.jsx`), not loaded from Google Fonts (the CSP still allows the Google
 >   Fonts origins).
 > - **Login limiter (rule 5).** Only **failed** logins count toward the 10 / 15 min
->   (`skipSuccessfulRequests: true`, `server/src/middleware/rateLimiters.js` `loginLimiter`).
+>   (`skipSuccessfulRequests: true`, `server/src/domains/catalogue/utils/rateLimiters.js` `loginLimiter`).
 > - **Edge case « 300/15min »** contradicted rule 6: the global cap is **3000** / 15 min
 >   (`apiLimiter`, `API_RATELIMIT_MAX` default 3000).
 
@@ -138,7 +138,7 @@ uploads, and authoritative money validation at every write boundary.
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `server/src/index.js` | `server/src/index.js` | T | Add `helmet()` + CSP; mount global + login `express-rate-limit`; remove the PR1 in-memory throttle; keep the credentialed CORS allowlist. |
-| `server/src/middleware/` | `server/src/middleware/rateLimiters.js` | C | Configured `apiLimiter` + `loginLimiter` (env-driven), exported for index.js. |
+| `server/src/middleware/` | `server/src/domains/catalogue/utils/rateLimiters.js` | C | Configured `apiLimiter` + `loginLimiter` (env-driven), exported for index.js. |
 | `server/src/middleware/` | `server/src/domains/settings/utils/multerLogoUpload.js` | T | Whitelist the stored extension. |
 | `server/src/domains/catalogue/routes/` | `server/src/domains/catalogue/routes/properties.js` | T | Document upload: add `limits` + `fileFilter` (ext+MIME allowlist), sanitize filename; harden `removeUploadedFile` path containment. |
 | `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js` | T | Validate money/% in `POST /`, `PUT /:id`, `PATCH /:id/payment`. |

@@ -18,7 +18,7 @@ const { loadLocalEnv, getOrCreateSecret } = require('./domains/settings/utils/lo
 const requireAuth = require('./domains/settings/utils/requireAuth');
 const enforceRoleAccess = require('./middleware/enforceRoleAccess');
 const { enforceSubscription } = require('./middleware/enforceSubscription');
-const { apiLimiter, loginLimiter } = require('./middleware/rateLimiters');
+const { apiLimiter, loginLimiter } = require('./domains/settings/utils/authRateLimiters');
 const {
   shouldEnforceHttps,
   listenerUsesTls,
@@ -208,9 +208,9 @@ app.use('/plugin-assets/:id/:key', pluginHost.assetsMiddleware(express));
 // WordPress site then shows its "unavailable" state, and Sowel stops receiving keys.
 pluginLoader.mountPublic(app);
 // No tree catches /public/v1 any more: a path no plugin owns gets a JSON 404, never the SPA.
-app.use('/public/v1', (req, res) => require('./middleware/publicHttp').publicTreeNotFound(req, res));
+app.use('/public/v1', (req, res) => require('./domains/catalogue/utils/publicHttp').publicTreeNotFound(req, res));
 // Same for /connector (signed machine-to-machine connectors, specs/accounting/accounting-receipts-connector.md rule 2).
-app.use('/connector', (req, res) => require('./middleware/publicHttp').publicTreeNotFound(req, res));
+app.use('/connector', (req, res) => require('./domains/catalogue/utils/publicHttp').publicTreeNotFound(req, res));
 
 // Guest email preferences (specs/emails/guest-email-sequence.md §4.3) — the unsubscribe link of the season
 // emails. Public by nature (a guest opens it from an email): no session, no API key, own limiter.
@@ -352,7 +352,7 @@ const settingsModelForFavicon = require('./domains/settings/models/settingsModel
 const { uploadsDir: faviconUploadsDir } = require('./domains/settings/utils/multerLogoUpload');
 const { buildFaviconHandler } = require('./middleware/dynamicFavicon');
 const { bodyParserRefusal, requestRefusal } = require('./domains/settings/utils/bodyParserRefusal');
-const { answerBodyRefusal } = require('./middleware/publicHttp');
+const { answerBodyRefusal } = require('./domains/catalogue/utils/publicHttp');
 const dynamicFavicon = buildFaviconHandler({
   settingsModel: settingsModelForFavicon,
   uploadsDir: faviconUploadsDir,

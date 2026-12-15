@@ -65,16 +65,16 @@ const CORE_MODULES = Object.freeze({
   optionVisibility: '../../domains/catalogue/utils/optionVisibility', // internal options never reach the site
   optionGrouping: '../../domains/catalogue/utils/optionGrouping', // options grouped by category
   publicLabels: '../../domains/catalogue/utils/publicLabels', // public wording, shared with the core meal portions
-  publicDevisToken: '../../domains/devis/utils/publicDevisToken', // the capability token of a website devis
+  publicDevisToken: '../../shared/publicDevisToken', // the capability token of a website devis
   publicPaymentMode: '../../domains/payments/utils/publicPaymentMode', // full or deposit, shared with the public payment
   paymentProviders: '../../domains/payments/utils/paymentProviders', // whether the site can take a payment now (public-online-payment rule 12)
   attributionChannel: '../../shared/attributionChannel', // request origin, read by finance (rule 26)
   babyBedResource: '../../domains/catalogue/utils/babyBedResource', // the baby-bed flag of a public resource
   releaseClient: '../../domains/settings/utils/releaseClient', // the allowed download hosts of the plugin manifest
   notificationService: '../../domains/emails/utils/notificationService', // « Nouvelle demande de devis » (rule 26)
-  publicHttp: '../../middleware/publicHttp', // the public envelope, shared with the public payment
+  publicHttp: '../../domains/catalogue/utils/publicHttp', // the public envelope, shared with the public payment
   publicPaymentController: '../../domains/payments/controllers/public/publicPaymentController', // pay/status, the core's provider-neutral money path
-  rateLimiters: '../../middleware/rateLimiters', // the booking-request and payment-status limiters
+  rateLimiters: '../../domains/catalogue/utils/rateLimiters', // the booking-request and payment-status limiters
   enforceSubscription: '../../middleware/enforceSubscription', // closedWhenReadOnly on the only public write
   // accounting-export
   platformsModel: '../../domains/calendar/models/platformsModel', // the journal's commission config; the account plan writes its two columns (rule 20)
@@ -154,7 +154,7 @@ const CORE_MODULES = Object.freeze({
   // guest-app — the shop is open exactly when the fiche takes mid-stay extras (specs/guest-app/guest-app.md rule 27)
   midStayExtrasWindow: '../../domains/reservations/utils/midStayExtrasWindow',
   // guest-app — Soliomap's feed, read like an iCal feed: public addresses only, bounded body (specs/guest-app/guest-app.md rule 15bis)
-  safeFeedFetch: '../../domains/calendar/utils/safeFeedFetch',
+  safeFeedFetch: '../../shared/safeFeedFetch',
   // guest-app — the booklet photos live under the instance's uploads, served by `/uploads` (specs/guest-app/guest-app.md §5)
   instancePaths: '../../db/instancePaths',
   // guest-app — a plugin's order written on the fiche as mid-stay extras, priced by its engine (specs/plugins/plugins-phase-1-sdk.md rule 47)
@@ -221,11 +221,11 @@ module.exports = Object.freeze({
   // SDK 2.33.0 — what every /public/v1 tree carries: the key guard, the visitor the proxy relays, the per-visitor limiter.
   // `publicApi` is the three in order, for `router.use(...sdk.middleware.publicApi)`.
   middleware: Object.freeze({
-    get requirePublicApiKey() { return require('../../middleware/requirePublicApiKey'); },
-    get visitorContext() { return require('../../middleware/visitorContext'); },
-    get publicApiLimiter() { return require('../../middleware/rateLimiters').publicApiLimiter; },
+    get requirePublicApiKey() { return require('../../domains/catalogue/utils/requirePublicApiKey'); },
+    get visitorContext() { return require('../../shared/visitorContext'); },
+    get publicApiLimiter() { return require('../../domains/catalogue/utils/rateLimiters').publicApiLimiter; },
     // SDK 2.75.0 — the generic signed-connector guard (key + HMAC + freshness) and its `canonicalString`: `buildRequireSignedConnector({ keyEnv, secretEnv, timestampHeader, signatureHeader })`.
-    get signedConnector() { return require('../../middleware/requireSignedConnector'); },
+    get signedConnector() { return require('../../domains/settings/utils/requireSignedConnector'); },
     get publicApi() {
       return Object.freeze([this.requirePublicApiKey, this.visitorContext, this.publicApiLimiter]);
     },

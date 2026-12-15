@@ -19,6 +19,7 @@ const captureContribsOnFlip = (...args) => paymentsPort.captureContribsOnFlip(..
 const captureBucketSplit = (...args) => paymentsPort.captureBucketSplit(...args);
 const syncAllocations = (...args) => paymentsPort.syncStayAllocations(...args);
 const paymentsPort = require('../ports/payments');
+const stayFacade = require('../ports/stayFacade');
 const stayPaymentRecorderModel = require('../models/stayPaymentRecorderModel');
 
 const BUCKETS = { deposit: ['deposit'], balance: ['balance'], full: ['deposit', 'balance'] };
@@ -44,7 +45,7 @@ const BUCKET_LABELS = { deposit: 'acompte', balance: 'solde' };
 /**
  * @param {object} deps
  * @param {object} deps.db                better-sqlite3 handle
- * @param {object} deps.reservationsModel getRow(id), releaseStayBucket(id, bucket)
+ * @param {object} deps.reservationsModel getRow(id), releaseStayBucket(id, bucket) (and, for the ledger link bookings, releaseComplementBucket, captureArrivalExtrasBaseline, addHistoryEntry)
  * @param {Function} [deps.emit]          plugin event bus emit (reservation.paid)
  * @param {{ reservationId: number, bucket: string, paidDate?: string, keepPaymentOnCaptureFailure?: boolean }} payment
  * @returns {{ flipped: string[], captureFailed: string[] }} the buckets this call ticked, and those
@@ -101,11 +102,16 @@ function recordStayPayment({ db, reservationsModel, emit }, { reservationId, buc
 // theirs injected). Neat listens to `reservation.paid` (specs/plugins/plugins-phase-3b-neat.md rule 9).
 function depsFor(database) {
   const appDb = require('../../../database');
-  const reservationsModel = require('../models/reservationsModel');
-  const onApp = !database || database === appDb;
+  const db = database || appDb;
   return {
-    db: onApp ? appDb : database,
-    reservationsModel: onApp ? reservationsModel : reservationsModel.create(database),
+    db,
+    reservationsModel: {
+      getRow: (id) => stayFacade.getRowIn(db, id),
+      releaseStayBucket: (id, bucket) => stayFacade.releaseStayBucketIn(db, id, bucket),
+      releaseComplementBucket: (id) => stayFacade.releaseComplementBucketIn(db, id),
+      captureArrivalExtrasBaseline: (id) => stayFacade.captureArrivalExtrasBaselineIn(db, id),
+      addHistoryEntry: (...args) => stayFacade.addHistoryEntryIn(db, ...args),
+    },
     emit: require('../../settings/ports/pluginHost').emit,
   };
 }

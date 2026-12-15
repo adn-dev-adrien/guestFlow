@@ -1,19 +1,21 @@
 /**
  * Emails — what the reservations ask of the e-mail domain (above them): the render context of a stay, the guest sequence runner and
- * its HTML message, the send policy, the template, log, ledger and preference models, the operator push, and the stay texts. `db/bootstrap.js`
+ * its HTML message, the send policy, the template e-mail send, the operator push, the stay texts and the mentions. `db/bootstrap.js`
  * (a composition root) wires it; a send keeps its place and its synchronous or asynchronous nature, only the module that answers changed.
  *
  *   buildContext(args)                                    `emails/utils/emailContextBuilder.js`
  *   attachEnglishNames(db, { options, resources })        `emails/utils/translationResolver.js`
  *   cancellationKeptForEmail(db, reservation)             `emails/utils/cancellationKeptForEmail.js`
  *   stableKeyAutoSends(templatesModel, stableKey) / autoSendExceptions()   `emails/utils/autoSendPolicy.js`
- *   sendSequenceMail(deps, plan)                          `emails/utils/guestEmailSequenceRunner.js`
+ *   sendSequenceMail(deps, plan)                          `emails/utils/guestEmailSequenceRunner.js`, with the sends ledger and the preferences supplied
+ *                                                         by the composition root unless `deps` carries its own
+ *   sendReservationTemplateEmail(args)                    `reservations/utils/reservationEmailSender.js`, with the e-mail templates and log models supplied
+ *                                                         by the composition root unless `args` carries its own
  *   guestEmailMessage(args)                               `emails/utils/guestEmailHtml.js`
  *   houseVars(settings) / mapLinkOf(address, fallback)    `emails/utils/outsideMailTemplates.js`, `emails/utils/stayContentContext.js`
  *   sendToOperators(preference, payload)                  `emails/utils/pushService.js` (`sendToPref`)
- *   templatesModel() / logModel() / ledgerModel() / preferencesModel()   the default e-mail models (`emailTemplatesModel`, `emailLogModel`,
- *                                                         `guestEmailSendsModel`, `emailPreferencesModel`)
- *   stayTexts(db, propertyId) / mentionsModel(db)         `emails/models/stayTextsModel.js` (`forContext`), `emails/models/emailMentionsModel.js`
+ *   stayTexts(db, propertyId)                             `emails/models/stayTextsModel.js` (`forContext`)
+ *   listMentions(db) / mentionsConfirmationOrder(db)      `emails/models/emailMentionsModel.js`
  */
 let impl = null;
 
@@ -38,10 +40,8 @@ module.exports = {
   houseVars: (settings) => wired().houseVars(settings),
   mapLinkOf: (...args) => wired().mapLinkOf(...args),
   sendToOperators: (preference, payload) => wired().sendToOperators(preference, payload),
-  templatesModel: () => wired().templatesModel(),
-  logModel: () => wired().logModel(),
-  ledgerModel: () => wired().ledgerModel(),
-  preferencesModel: () => wired().preferencesModel(),
+  sendReservationTemplateEmail: (args) => wired().sendReservationTemplateEmail(args),
   stayTexts: (db, propertyId) => wired().stayTexts(db, propertyId),
-  mentionsModel: (db) => wired().mentionsModel(db),
+  listMentions: (db) => wired().listMentions(db),
+  mentionsConfirmationOrder: (db) => wired().mentionsConfirmationOrder(db),
 };

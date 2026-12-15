@@ -11,7 +11,7 @@
  * devisModel.findById, which spreads a divergent tax-inclusive deposit over the row (enrichDevis).
  */
 
-const vatRegimeModel = require('../../finance/models/vatRegimeModel');
+const vatRegime = require('../../settings/ports/vatRegime');
 const { isGeneralDepositOff } = require('../../settings/utils/directPaymentPolicy');
 const publicPaymentModeModel = require('../models/publicPaymentModeModel');
 
@@ -45,11 +45,11 @@ function depositPaymentComponents(database, devisId, fallbackRow) {
   const grossCents = depositPaymentCents(database, devisId, fallbackRow);
   return {
     components: [{ title: 'Acompte séjour', grossCents, taxable: true }],
-    vatRatePercent: vatRegimeModel.rateForRow(database, { id: devisId }),
+    vatRatePercent: vatRegime.forRow(database, { id: devisId }).rate,
   };
 }
 
 // Part of the SDK contract (2.x): the rate of the regime in force today.
-const globalVatRate = (database) => vatRegimeModel.rateForRow(database, null);
+const globalVatRate = (database) => vatRegime.forRow(database, null).rate;
 
 module.exports = { resolvePublicPaymentMode, modeOf, depositPaymentCents, depositPaymentComponents, globalVatRate };

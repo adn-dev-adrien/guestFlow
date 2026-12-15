@@ -12,6 +12,7 @@
  */
 const financePort = require('../ports/finance');
 const paymentsPort = require('../ports/payments');
+const stayFacade = require('../ports/stayFacade');
 const { sasDetailAmount, sasDetailAmountAuto, storedMidStayLines } = require('../../pricing/utils/midStayExtras');
 const { arrivalPaymentAdjustment } = require('../../pricing/utils/reservationSettlement');
 const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
@@ -32,9 +33,8 @@ function midStayQuoteInputs(db, reservationId) {
   if (!reservationId || reservationId <= 0) return {};
   const row = createStayRepository(db).stayRow(reservationId);
   if (!row) return {};
-  const model = require('../models/reservationsModel');
   return {
-    arrivalExtrasBaseline: model.resolveArrivalExtrasBaseline(Number(reservationId)),
+    arrivalExtrasBaseline: stayFacade.resolveArrivalExtrasBaseline(Number(reservationId)),
     endOfStaySasAmount: sasDetailAmount(row.endOfStayComplementDetail),
     // …et le même total sans la ligne d'ajustement, pour l'aide « Calcul auto » du champ.
     endOfStaySasAmountAuto: sasDetailAmountAuto(row.endOfStayComplementDetail),

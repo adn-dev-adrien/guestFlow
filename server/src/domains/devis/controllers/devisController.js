@@ -17,7 +17,7 @@ const { saveWithDraftClient } = require('../../clients/utils/draftClient');
 const devisControllerModel = require('../models/devisControllerModel');
 
 function createController(model, {
-  emitPluginEvent = require('../../../plugins/sdk/eventBus').emit,
+  emitPluginEvent = require('../../settings/ports/pluginHost').emit,
   termsFicheBlock = (devis) => require('../../settings/controllers/termsController').buildFicheBlock(devis),
   onlinePayment = () => require('../../payments/utils/paymentProviders').summary(),
   frozenOptions = (devisId) => require('../../reservations/utils/insuranceOffer').frozenOptions(require('../../../database'), devisId),

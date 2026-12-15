@@ -23,7 +23,7 @@
  * `ISSUER_AMOUNT_UNREACHABLE`, `ISSUER_REFUSED` (a 4xx validation answer: carries the issuer's own message, never retried).
  */
 
-const registry = require('../../../plugins/sdk/registry');
+const registry = require('../../settings/ports/pluginHost').registry;
 
 function current() {
   const record = registry.all().find((r) => r.invoiceIssuer && registry.isLive(r.id));

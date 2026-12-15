@@ -3,7 +3,7 @@
 Start with: `self-update-and-releases` (version meaning, release pipeline, update engine; CLAUDE.md §5.6). See also: `plugins/`, `settings/`.
 
 - `security-auth-encryption` — every `/api` route needs a session; scrypt passwords, forced first-login change, session revalidation and revocation, AES-256-GCM encrypted settings columns. Code: `server/src/domains/settings/utils/requireAuth.js`, `server/src/domains/settings/utils/encryption.js`, `server/src/domains/settings/models/sessionsModel.js`.
-- `security-hardening` — CORS allowlist, helmet and CSP gated by `HTTPS_ENABLED`, login and API rate limits, upload whitelists, money validation at write boundaries. Code: `server/src/domains/settings/utils/securityConfig.js`, `server/src/middleware/rateLimiters.js`.
+- `security-hardening` — CORS allowlist, helmet and CSP gated by `HTTPS_ENABLED`, login and API rate limits, upload whitelists, money validation at write boundaries. Code: `server/src/domains/settings/utils/securityConfig.js`, `server/src/domains/catalogue/utils/rateLimiters.js`.
 - `self-update-and-releases` — `X.Y.Z` meaning, tag-driven release workflow, signed `SHA256SUMS`, operator digest, hourly detection and in-app install with swap helper and auto-rollback. Code: `server/src/domains/settings/controllers/systemController.js`, `server/scripts/apply-update.sh`, `.github/workflows/release.yml`.
 - `backup-restore` — off-device backup pulled over SSH (`sqlite3 .backup`, integrity check, manifest, rotation) and restore that never destroys current state. Code: `scripts/backup-from-pi.sh`, `scripts/restore-to-pi.sh`.
 - `server-timezone` — the server runs on Europe/Paris whatever the host says, so wall-clock schedulers compare like with like. Code: `server/src/shared/localDate.js`.

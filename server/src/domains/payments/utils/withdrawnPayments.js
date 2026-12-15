@@ -61,12 +61,12 @@ function planHoldsBucketPayment(database, link) {
 // Rule 75 — the payment the provider refunded is an obligation opened then settled (O-5): the money came in and went back, the
 // books never saw it (no journal entry). A devis never booked is `neverBooked`; a stay's own withdrawn link is `withdrawnLink`.
 function recordRefundedPayment(database, link) {
-  const model = require('../../finance/models/refundObligationsModel').buildModel(database);
+  const finance = require('../ports/finance');
   const cents = Number(link.amountCents || 0);
-  if (!model.ready() || !(cents > 0) || model.forLink(link.id, 'withdrawnLink') || model.forLink(link.id, 'neverBooked')) return;
+  if (!finance.refundObligationsReadyIn(database) || !(cents > 0) || finance.refundObligationForLinkIn(database, link.id, 'withdrawnLink') || finance.refundObligationForLinkIn(database, link.id, 'neverBooked')) return;
   const { stayKindOf } = require('./paymentLinkWithdrawal');
   const origin = stayKindOf(database, link.reservationId) === 'devis' ? 'neverBooked' : 'withdrawnLink';
-  model.openThenSettle({ reservationId: Number(link.reservationId), origin, paymentLinkId: Number(link.id), amountCents: cents, reason: 'lien retiré' }, 'provider');
+  finance.openThenSettleRefundObligationIn(database, { reservationId: Number(link.reservationId), origin, paymentLinkId: Number(link.id), amountCents: cents, reason: 'lien retiré' }, 'provider');
 }
 
 async function settleWithdrawnPayment(linkId, { database, paymentLinksModel, outcome, bookPaid }) {

@@ -21,7 +21,6 @@ const settingsModel = require('../../settings/models/settingsModel');
 const emails = require('../ports/emails');
 const { emit: emitPluginEvent } = require('../../settings/ports/pluginHost');
 const { createEmailService } = require('../../settings/utils/emailService');
-const { sendReservationTemplateEmail } = require('../utils/reservationEmailSender');
 const { cancelReservation, cancellationPreview } = require('../utils/cancelReservation');
 const deactivateAbandonedLinks = (...args) => paymentsPort.deactivateAbandonedLinks(...args);
 const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
@@ -87,13 +86,9 @@ async function cancel(req, res) {
   let emailSent = false;
   let emailReason = null;
   if (req.body && req.body.notifyClient && result.clientEmail) {
-    const templatesModel = emails.templatesModel();
-    const logModel = emails.logModel();
     try {
-      const sendResult = await sendReservationTemplateEmail({
+      const sendResult = await emails.sendReservationTemplateEmail({
         database: db,
-        templatesModel,
-        logModel,
         settingsModel,
         emailServiceFactory: createEmailService,
         reservationId: id,

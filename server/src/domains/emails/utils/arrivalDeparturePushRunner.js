@@ -15,7 +15,7 @@ const { runScheduledPushPass } = require('./scheduledPushPass');
 
 // specs/plugins/plugins-phase-2-hosts.md rule 12 (gap 6) — the push opens the SAS only while the plugin is
 // live; otherwise it opens the reservation's page.
-const defaultIsSasLive = () => require('../../../plugins/sdk/registry').isLive('sas');
+const defaultIsSasLive = () => require('../../settings/ports/pluginHost').registry.isLive('sas');
 
 function pushUrl(mode, reservationId, isSasLive) {
   const id = Number(reservationId);

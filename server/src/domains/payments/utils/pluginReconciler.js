@@ -13,7 +13,7 @@
 
 const { capture } = require('./captureHandler');
 const { desiredPlugins, pendingEraseOrders } = require('../../settings/utils/pluginGovernance');
-const { postOrder } = require('../../../plugins/hostSupport/pluginGraph');
+const { postOrder } = require('../../../shared/postOrder');
 
 const BLOCKED_RETRY_MS = 60 * 60 * 1000;
 // How far ahead of the space's own clock a licence may be dated and still count as the newest (rule 33).

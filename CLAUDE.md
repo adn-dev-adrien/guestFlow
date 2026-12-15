@@ -115,8 +115,6 @@ For every spec retro-implementation:
    gh pr checks <PR> --watch --fail-fast && gh pr merge <PR> --squash --delete-branch
    ```
    Green → merged. Red → read `gh run view --log-failed` (`ci lite`) or rerun `npm run verify` (`local/verify`), fix, push, rerun the command. When `ci lite` went red only because the proof was missing or red, a green `npm run verify` on the same SHA re-runs that failed `ci lite` run itself (`gh run rerun --failed`): re-watch the checks, no new commit needed. A failure that is not the code's (infrastructure, missing secret, persistent flake) → stop and tell the user rather than work around it. Never `--admin`.
-
-   **Temporary exception (from 2026-12-12, while GitHub Actions is blocked on the account):** a PR whose `ci lite` run stays queued with no job may be squash-merged once `local/verify` is `success` on its head SHA (re-read it just before merging). The PR that follows the first green `ci lite` run removes this paragraph.
 8. **After the merge**, return to an up-to-date `master` (`git checkout master && git pull`, or `git worktree remove` + `git worktree prune` for a worktree) and delete the merged local branch. A merge is **not** a release (§5.6).
 
 ### 5.2 What Claude does NOT do
@@ -188,7 +186,7 @@ index.js        Express entry (port 4000)
 Routes stay thin. Business logic lives in controllers/models with unit tests.
 
 **Boundaries (`specs/tech/architecture-boundaries.md`, checked by `npm run docs:check`):**
-- **Order**, lowest first: `shared` → `database.js` → settings → clients → catalogue → pricing → reservations → payments → finance → emails → devis → calendar → plugin host → composition roots (`dashboard`, `index.js`, `middleware/`, `db/`, `migrations/`, `scheduledTasks.js`, `tasks/`, `server/scripts/`). A file imports its own domain and those below; an upper need goes through a port (`domains/<domain>/ports/`) wired by a composition root, or the event bus. A lazy `require` is an import. No import cycle.
+- **Order**, lowest first: `shared` → `database.js` → settings → clients → catalogue → pricing → reservations → payments → finance → emails → devis → calendar → plugin host → composition roots (`dashboard`, `index.js`, `plugins/index.js`, `middleware/`, `db/`, `migrations/`, `scheduledTasks.js`, `tasks/`, `server/scripts/`). A file imports its own domain and those below; an upper need goes through a port (`domains/<domain>/ports/`) wired by a composition root, or the event bus. A lazy `require` is an import. No import cycle.
 - **One owner per table** (`tableOwners` in `docs/architecture/model.mjs`): only its `models/` write it. **SQL only in `models/`, `db/`, `migrations/`.** Plugins write core data through SDK services only.
 - **No source file above 1 500 lines.**
 - **Ratchet:** `docs/architecture/baseline.json` lists the debt still tolerated; it only shrinks. **Never add a baseline entry to make a check pass** — fix the code. Touching a file in the baseline is the moment to take it out.

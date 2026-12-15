@@ -160,7 +160,7 @@ const realNotify = notificationModule.notifySiteContactMessage;
 const realIsReadOnly = licence.isReadOnly;
 
 test.before(async () => {
-  for (const f of ['../routes/contactMessages', '../routes/bookingRequests', '../routes', '../../../middleware/rateLimiters']) {
+  for (const f of ['../routes/contactMessages', '../routes/bookingRequests', '../routes', '../../../domains/catalogue/utils/rateLimiters']) {
     try { delete require.cache[require.resolve(f)]; } catch { /* not cached */ }
   }
   const mounts = require('../routes').buildPublicMounts();

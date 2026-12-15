@@ -90,7 +90,58 @@ function settlementsModelOf(database) {
   return settlementsModels.get(database);
 }
 
+// The refund obligations model of a database: built per call, as its callers always did (it reads whether its table exists).
+const refundObligationsModelOf = (database) => require('../domains/finance/models/refundObligationsModel').buildModel(database);
+
+// The gated mails of a paid link (the confirmation and the online balance receipt), built once on the default database: the balance
+// receipt keeps the set of stays it is sending to, so two payments settling one stay at once must reach the same sender.
+let paidLinkSenders = null;
+function paidLinkMailSenders() {
+  if (!paidLinkSenders) {
+    const { buildGatedConfirmationSender, buildGatedStayMailSender } = require('../domains/reservations/utils/reservationEmailSender');
+    const shared = {
+      database: require('../database'),
+      templatesModel: require('../domains/emails/models/emailTemplatesModel'),
+      logModel: require('../domains/emails/models/emailLogModel'),
+      settingsModel: require('../domains/settings/models/settingsModel'),
+      emailServiceFactory: require('../domains/settings/utils/emailService').createEmailService,
+      queueModel: require('../domains/emails/models/emailManualQueueModel'),
+    };
+    const failure = (what) => (err) => console.error(`[payments] could not ${what}:`, err && err.message ? err.message : err);
+    paidLinkSenders = {
+      confirmation: buildGatedConfirmationSender({ ...shared, onQueueError: failure('queue the confirmation email') }),
+      balance: buildGatedStayMailSender({ ...shared, stableKey: 'balance_received', onQueueError: failure('send or queue the balance receipt') }),
+    };
+  }
+  return paidLinkSenders;
+}
+
+// The reservations model on a database other than the application's (the poll and webhook effects bring theirs): built on each
+// call, as before, so it reads the schema of that handle as it stands.
+function reservationsModelOn(handle) {
+  const model = require('../domains/reservations/models/reservationsModel');
+  return handle === require('../database') ? model : model.create(handle);
+}
+
 function wirePorts() {
+  require('../domains/reservations/ports/stayFacade').wire({
+    getRow: (id) => require('../domains/reservations/models/reservationsModel').getRow(id),
+    getByIdWithDetails: (id) => require('../domains/reservations/models/reservationsModel').getByIdWithDetails(id),
+    getPropertyCapacity: (propertyId) => require('../domains/reservations/models/reservationsModel').getPropertyCapacity(propertyId),
+    extrasCarvedOut: (id) => require('../domains/reservations/models/reservationsModel').extrasCarvedOut(id),
+    addHistoryEntry: (...args) => require('../domains/reservations/models/reservationsModel').addHistoryEntry(...args),
+    settleMidStayNote: (id, options) => require('../domains/reservations/models/reservationsModel').settleMidStayNote(id, options),
+    buildArrivalComplementDetail: (id, options) => require('../domains/reservations/models/reservationsModel').buildArrivalComplementDetail(id, options),
+    installmentRestLinesOf: (...args) => require('../domains/reservations/models/reservationsModel').installmentRestLinesOf(...args),
+    resolveArrivalExtrasBaseline: (id) => require('../domains/reservations/models/reservationsModel').resolveArrivalExtrasBaseline(id),
+    peekArrivalExtrasBaseline: (id) => require('../domains/reservations/models/reservationsModel').peekArrivalExtrasBaseline(id),
+    getRowIn: (handle, id) => reservationsModelOn(handle).getRow(id),
+    releaseStayBucketIn: (handle, id, bucket) => reservationsModelOn(handle).releaseStayBucket(id, bucket),
+    releaseComplementBucketIn: (handle, id) => reservationsModelOn(handle).releaseComplementBucket(id),
+    captureArrivalExtrasBaselineIn: (handle, id) => reservationsModelOn(handle).captureArrivalExtrasBaseline(id),
+    addHistoryEntryIn: (handle, ...args) => reservationsModelOn(handle).addHistoryEntry(...args),
+    performUpdate: (...args) => require('../domains/reservations/controllers/reservationsController').performUpdate(...args),
+  });
   require('../domains/settings/ports/vatRegime').wire({
     inForce: (db) => require('../domains/finance/models/vatRegimeModel').inForce(db),
     inForceBlock: (db) => require('../domains/finance/models/vatRegimeModel').inForceBlock(db),
@@ -112,8 +163,27 @@ function wirePorts() {
       isLive: (id) => require('../plugins/sdk/registry').isLive(id),
     },
     emit: (name, payload) => require('../plugins/sdk/eventBus').emit(name, payload),
+    dispatch: (name, payload) => require('../plugins/sdk/eventBus').dispatch(name, payload),
+    editorTokens: () => require('../plugins/sdk/eventBus').editorTokens(),
+    financeActivityList: (window) => require('../plugins/hostSupport/pluginFinanceActivity').list(window),
     emailContext: (reservationId) => require('../plugins/sdk/eventBus').emailContext(reservationId),
     resourceHolds: (query) => require('../plugins/sdk/coreServices').resourceHolds(query),
+  });
+  require('../domains/finance/ports/calendar').wire({
+    getPayoutDueDaysIn: (db, platform) => require('../domains/calendar/models/platformsModel').create(db).getPayoutDueDays(platform),
+    getTouristTaxCollection: (platform) => require('../domains/calendar/models/platformsModel').getTouristTaxCollection(platform),
+    findForStay: (platform) => require('../domains/calendar/models/platformsModel').findForStay(platform),
+  });
+  require('../domains/emails/ports/devis').wire({
+    findDevisById: (devisId) => require('../domains/devis/models/devisModel').findById(devisId),
+    recomputeQuote: (devisId) => require('../domains/devis/models/devisModel').recomputeQuote(devisId),
+    generateDevisPdf: (devis, settings, quote) => require('../domains/devis/utils/devisPdf').generateDevisPdf(devis, settings, quote),
+    recordOfferSnapshot: (devisId) => require('../domains/devis/models/devisModel').recordOfferSnapshot(devisId),
+    retireLinks: (devisId, links) => require('../domains/devis/models/devisModel').retireLinks(devisId, links),
+    markOperatorSeen: (reservationId) => require('../domains/devis/models/devisModel').markOperatorSeen(reservationId),
+  });
+  require('../domains/devis/ports/calendar').wire({
+    findCoveringClosureOn: (db, propertyId, start, end) => require('../domains/calendar/models/establishmentClosuresModel').create(db).findCoveringClosure(propertyId, start, end),
   });
   require('../domains/catalogue/ports/calendar').wire({
     colorMap: (db) => require('../domains/calendar/models/platformsModel').create(db).colorMap(),
@@ -160,6 +230,10 @@ function wirePorts() {
     findCoveringClosure: (propertyId, start, end) => require('../domains/calendar/models/establishmentClosuresModel').findCoveringClosure(propertyId, start, end),
     findCoveringClosureOn: (db, propertyId, start, end) => require('../domains/calendar/models/establishmentClosuresModel').create(db).findCoveringClosure(propertyId, start, end),
     closeAmountsEntry: (db, reservationId) => require('../domains/calendar/models/icalDateDriftModel').closeAmountsEntry(db, reservationId),
+    claimDatesTakenNotice: (...args) => require('../domains/calendar/models/datesTakenNoticesModel').claimNotice(...args),
+    markDatesTakenNoticeSent: (...args) => require('../domains/calendar/models/datesTakenNoticesModel').markNoticeSent(...args),
+    markDatesTakenNoticeNotSent: (...args) => require('../domains/calendar/models/datesTakenNoticesModel').markNoticeNotSent(...args),
+    acknowledgeDatesTakenNotice: (...args) => require('../domains/calendar/models/datesTakenNoticesModel').acknowledgeNotice(...args),
   });
   require('../domains/reservations/ports/emails').wire({
     buildContext: (args) => require('../domains/emails/utils/emailContextBuilder').buildContext(args),
@@ -167,17 +241,23 @@ function wirePorts() {
     cancellationKeptForEmail: (db, reservation) => require('../domains/emails/utils/cancellationKeptForEmail').cancellationKeptForEmail(db, reservation),
     stableKeyAutoSends: (templatesModel, stableKey) => require('../domains/emails/utils/autoSendPolicy').stableKeyAutoSends(templatesModel, stableKey),
     autoSendExceptions: () => require('../domains/emails/utils/autoSendPolicy').autoSendExceptions(),
-    sendSequenceMail: (deps, plan) => require('../domains/emails/utils/guestEmailSequenceRunner').sendSequenceMail(deps, plan),
+    sendSequenceMail: (deps, plan) => require('../domains/emails/utils/guestEmailSequenceRunner').sendSequenceMail({
+      ...deps,
+      ledger: deps.ledger || require('../domains/emails/models/guestEmailSendsModel'),
+      preferences: deps.preferences || require('../domains/emails/models/emailPreferencesModel'),
+    }, plan),
+    sendReservationTemplateEmail: (args) => require('../domains/reservations/utils/reservationEmailSender').sendReservationTemplateEmail({
+      ...args,
+      templatesModel: args.templatesModel || require('../domains/emails/models/emailTemplatesModel'),
+      logModel: args.logModel || require('../domains/emails/models/emailLogModel'),
+    }),
     guestEmailMessage: (args) => require('../domains/emails/utils/guestEmailHtml').guestEmailMessage(args),
     houseVars: (settings) => require('../domains/emails/utils/outsideMailTemplates').houseVars(settings),
     mapLinkOf: (...args) => require('../domains/emails/utils/stayContentContext').mapLinkOf(...args),
     sendToOperators: (preference, payload) => require('../domains/emails/utils/pushService').sendToPref(preference, payload),
-    templatesModel: () => require('../domains/emails/models/emailTemplatesModel'),
-    logModel: () => require('../domains/emails/models/emailLogModel'),
-    ledgerModel: () => require('../domains/emails/models/guestEmailSendsModel'),
-    preferencesModel: () => require('../domains/emails/models/emailPreferencesModel'),
     stayTexts: (db, propertyId) => require('../domains/emails/models/stayTextsModel').buildModel(db).forContext(propertyId),
-    mentionsModel: (db) => require('../domains/emails/models/emailMentionsModel').buildModel(db),
+    listMentions: (db) => require('../domains/emails/models/emailMentionsModel').buildModel(db).list(),
+    mentionsConfirmationOrder: (db) => require('../domains/emails/models/emailMentionsModel').buildModel(db).confirmationOrder(),
   });
   require('../domains/reservations/ports/devis').wire({
     convertToDevisLockedReason: (reservationId) => require('../domains/devis/models/devisModel').convertToDevisLockedReason(reservationId),
@@ -231,6 +311,9 @@ function wirePorts() {
     listLinksForStay: (...args) => require('../domains/payments/models/paymentLinksModel').listForStay(...args),
     listLinksForReservation: (...args) => require('../domains/payments/models/paymentLinksModel').listForReservation(...args),
     retireLinksForAmountChange: (...args) => require('../domains/payments/models/paymentLinksModel').retireForAmountChange(...args),
+    stampNoticeJudged: (...args) => require('../domains/payments/models/paymentLinksModel').stampNoticeJudged(...args),
+    retireOpenLinkAsAmountChanged: (...args) => require('../domains/payments/models/paymentLinksModel').retireOpenLinkAsAmountChanged(...args),
+    retireOpenLinkAsSettled: (...args) => require('../domains/payments/models/paymentLinksModel').retireOpenLinkAsSettled(...args),
     retryLinkCancellation: (provider, linkId) => require('../domains/payments/utils/paymentPollRunner').retryPendingCancellations({
       ...require('../domains/payments/utils/paymentEffectDeps').buildPaymentEffectDeps(), provider, only: linkId,
     }),
@@ -287,6 +370,64 @@ function wirePorts() {
     vatRateForRow: (...args) => require('../domains/finance/models/vatRegimeModel').rateForRow(...args),
     createRefund: (...args) => require('../domains/finance/controllers/refundsController').create(...args),
     removeRefund: (...args) => require('../domains/finance/controllers/refundsController').remove(...args),
+  });
+  require('../plugins/hostSupport/bundledPlugins').wire({
+    bundledModules: () => require('../plugins/index'),
+  });
+  require('../domains/payments/ports/finance').wire({
+    listRefundsByReservation: (...args) => require('../domains/finance/models/refundsModel').listByReservation(...args),
+    overpaymentRefundedTtcIn: (database, reservationId) => require('../domains/finance/models/refundsModel').createModel(database).overpaymentRefundedTtc(reservationId),
+    overpaymentContext: (...args) => require('../domains/finance/models/refundInputModel').overpaymentContext(...args),
+    refundObligationsReady: (...args) => require('../domains/finance/models/refundObligationsModel').ready(...args),
+    trimLoweredObligations: (...args) => require('../domains/finance/models/refundObligationsModel').trimLowered(...args),
+    refundObligationsReadyIn: (database) => refundObligationsModelOf(database).ready(),
+    refundObligationForLinkIn: (database, linkId, origin) => refundObligationsModelOf(database).forLink(linkId, origin),
+    openRefundObligationIn: (database, entry) => refundObligationsModelOf(database).open(entry),
+    openThenSettleRefundObligationIn: (database, entry, by) => refundObligationsModelOf(database).openThenSettle(entry, by),
+    linkAmountCents: (...args) => require('../domains/finance/utils/ledgerLinks').linkAmountCents(...args),
+    acompteIsLinkMoney: (...args) => require('../domains/finance/utils/ledgerLinks').acompteIsLinkMoney(...args),
+    bookPaidAfterAmountChange: (...args) => require('../domains/finance/utils/ledgerLinks').bookPaidAfterAmountChange(...args),
+    inspectStaleLinks: (...args) => require('../domains/finance/utils/ledgerLinks').inspectStaleLinks(...args),
+    heldPrepaidCents: (...args) => require('../domains/finance/utils/prepaidSources').heldCentsFor(...args),
+    prepaidReductionCents: (...args) => require('../domains/finance/utils/prepaidSources').reductionCents(...args),
+    reducePrepaidComponents: (...args) => require('../domains/finance/utils/prepaidSources').reduceComponents(...args),
+    settlePrepaidAtConversion: (...args) => require('../domains/finance/utils/prepaidReceipts').settleAtConversion(...args),
+    confirmPrepaidWithoutLink: (args) => require('../domains/finance/utils/prepaidReceipts').confirmWithoutLink({ ...args, devisModel: require('../domains/devis/models/devisModel') }),
+    freezeReceiptLineSplits: (...args) => require('../domains/finance/utils/receiptLineSplits').freezeStay(...args),
+    salesOfDocument: (...args) => require('../domains/finance/utils/accounting/standaloneDocuments').salesOfDocument(...args),
+  });
+  require('../domains/payments/ports/devis').wire({
+    convertToReservation: (...args) => require('../domains/devis/models/devisModel').convertToReservation(...args),
+    recomputeQuote: (...args) => require('../domains/devis/models/devisModel').recomputeQuote(...args),
+    recordConfirmedByLink: (...args) => require('../domains/devis/utils/devisPaymentConfirmation').recordConfirmedByLink(...args),
+    confirmDevisPayment: (...args) => require('../domains/devis/utils/devisPaymentConfirmation').confirmDevisPayment(...args),
+    devisClientName: (...args) => require('../domains/devis/utils/devisPaymentConfirmation').clientNameOf(...args),
+    upsertDevisTransferIn: (database, entry) => require('../domains/devis/models/devisPaymentEventsModel').buildModel(database).upsertTransfer(entry),
+    fullPaymentCents: (deps, devisId, row) => require('../domains/devis/utils/devisQuote').fullPaymentCents({ ...deps, devisModel: require('../domains/devis/models/devisModel') }, devisId, row),
+    fullPaymentComponents: (deps, devisId, row) => require('../domains/devis/utils/devisQuote').fullPaymentComponents({ ...deps, devisModel: require('../domains/devis/models/devisModel') }, devisId, row),
+  });
+  require('../domains/payments/ports/emails').wire({
+    installmentNoticeKeys: () => require('../domains/emails/utils/defaultEmailTemplatesRegistry').INSTALLMENT_NOTICE_KEYS,
+    templateAutoSends: (...args) => require('../domains/emails/utils/autoSendPolicy').templateAutoSends(...args),
+    namesUsedOutside: (...args) => require('../domains/emails/utils/templateTokens').namesUsedOutside(...args),
+    findTemplateByStableKey: (...args) => require('../domains/emails/models/emailTemplatesModel').findByStableKey(...args),
+    sendReservationTemplateEmail: (args) => require('../domains/reservations/utils/reservationEmailSender').sendReservationTemplateEmail({
+      templatesModel: require('../domains/emails/models/emailTemplatesModel'), logModel: require('../domains/emails/models/emailLogModel'), ...args,
+    }),
+    sendPaidConfirmation: (...args) => paidLinkMailSenders().confirmation(...args),
+    sendBalanceReceived: (...args) => paidLinkMailSenders().balance(...args),
+    notifyOperator: (...args) => require('../domains/emails/utils/notificationService').notifyOperator(...args),
+    notifyBookingConflict: (...args) => require('../domains/emails/utils/notificationService').notifyBookingConflict(...args),
+    notifyPaidAfterCancel: (...args) => require('../domains/emails/utils/notificationService').notifyPaidAfterCancel(...args),
+    notifyDeactivationStuck: (...args) => require('../domains/emails/utils/notificationService').notifyDeactivationStuck(...args),
+    notifyPaymentInFlight: (...args) => require('../domains/emails/utils/notificationService').notifyPaymentInFlight(...args),
+    guestEmailMessage: (...args) => require('../domains/emails/utils/guestEmailHtml').guestEmailMessage(...args),
+    emailDisplayNameOf: (...args) => require('../domains/emails/utils/emailTimeline').displayNameOf(...args),
+    outsideStayVisitKind: () => require('../domains/emails/utils/outsideStayMailLog').VISIT_KIND,
+    recordOutsideStayMail: (...args) => require('../domains/emails/utils/outsideStayMailLog').record(...args),
+  });
+  require('../domains/payments/ports/calendar').wire({
+    getPayoutDueDaysIn: (database, platform) => require('../domains/calendar/models/platformsModel').create(database).getPayoutDueDays(platform),
   });
   require('../domains/pricing/ports/devis').wire({
     findById: (id) => require('../domains/devis/models/devisModel').findById(id),

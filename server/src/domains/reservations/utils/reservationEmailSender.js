@@ -131,8 +131,7 @@ function buildConfirmationSender({ database, templatesModel, logModel, settingsM
     if (plan.blocked) return { sent: false, reason: plan.blocked };
     return emails.sendSequenceMail({
       database, templatesModel, logModel, settingsModel, emailServiceFactory,
-      ledger: ledger || emails.ledgerModel(),
-      preferences: preferences || emails.preferencesModel(),
+      ledger, preferences,
     }, plan);
   };
 }

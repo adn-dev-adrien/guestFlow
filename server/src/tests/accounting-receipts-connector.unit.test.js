@@ -21,7 +21,7 @@ const http = require('http');
 const https = require('https');
 
 const { db, reset, addReservation } = require('../plugins/online-payment/tests/reconciliationFixture');
-const { buildRequireSignedConnector, canonicalString } = require('../middleware/requireSignedConnector');
+const { buildRequireSignedConnector, canonicalString } = require('../domains/settings/utils/requireSignedConnector');
 const { buildConnectorRouter, validMonth } = require('../plugins/online-payment/reconciliation/connectorRoutes');
 const { createReceiptsExportReader } = require('../plugins/online-payment/reconciliation/receiptsExportReader');
 const { buildReceiptsExport } = require('../plugins/online-payment/reconciliation/receiptsExport');
@@ -37,7 +37,7 @@ const installmentsModel = require('../domains/payments/models/installmentsModel'
 const registry = require('../plugins/sdk/registry');
 const loader = require('../plugins/loader');
 const { createContext } = require('../plugins/sdk/createContext');
-const { publicTreeNotFound } = require('../middleware/publicHttp');
+const { publicTreeNotFound } = require('../domains/catalogue/utils/publicHttp');
 
 const CONTRACT = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'accounting-receipts-contract-v1.json'), 'utf8'));
 

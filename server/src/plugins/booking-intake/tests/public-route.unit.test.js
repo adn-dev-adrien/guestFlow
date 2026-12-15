@@ -7,7 +7,7 @@ const http = require('http');
 const express = require('express');
 
 const { publicRouter, adminRouter, secretMatches, MAX_PAGE_BYTES } = require('../routes');
-const requirePlugin = require('../../../middleware/requirePlugin');
+const requirePlugin = require('../../hostSupport/requirePlugin');
 
 const SECRET = 's3cret-value';
 

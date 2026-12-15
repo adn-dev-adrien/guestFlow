@@ -33,7 +33,7 @@ before(async () => {
       create: (req, res) => { seen.push(req.visitor); res.status(201).json({ data: { status: 'pending' } }); },
     },
   }, () => {
-    for (const f of ['../routes/bookingRequests', '../routes', '../../../middleware/rateLimiters']) {
+    for (const f of ['../routes/bookingRequests', '../routes', '../../../domains/catalogue/utils/rateLimiters']) {
       try { delete require.cache[require.resolve(f)]; } catch { /* not cached */ }
     }
     return require('../routes').buildPublicMounts();

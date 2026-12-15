@@ -4,7 +4,7 @@
  * keeps the core's own kinds.
  */
 
-const registry = require('../../../plugins/sdk/registry');
+const { registry } = require('../../settings/ports/pluginHost');
 
 function list({ recent = false } = {}, logger = console) {
   const out = [];

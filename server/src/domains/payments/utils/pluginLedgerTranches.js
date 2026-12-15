@@ -5,7 +5,7 @@
  * throws leaves the ledger as it was and costs a log line: a plugin never fails the fiche.
  */
 
-const registry = require('../../../plugins/sdk/registry');
+const { registry } = require('../../settings/ports/pluginHost');
 
 function decorateLedger(ledger, reservationId, logger = console) {
   if (!ledger || !Array.isArray(ledger.rows) || !reservationId) return ledger;

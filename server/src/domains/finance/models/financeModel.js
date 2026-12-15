@@ -1,5 +1,6 @@
 // Finance model — all finance DB access + shaping. Returns ready-to-render payloads so the client
 // renders only. Payment figures come from the shared computePaymentStatus authority.
+const calendarPort = require('../ports/calendar');
 const financeWrites = require('../../reservations/models/financeWritesModel');
 const { addDays } = require('../../../shared/dateDays');
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
@@ -275,14 +276,12 @@ function createFinanceModel(database) {
 
   // The platform's payout delay, read once per channel and request (specs/platforms/platform-payout-due-date.md).
   const payoutDueDaysOf = (() => {
-    let platforms = null;
     const cache = new Map();
     return (platform) => {
       const key = String(platform || '').toLowerCase();
       if (!cache.has(key)) {
         try {
-          platforms = platforms || require('../../calendar/models/platformsModel').create(database);
-          cache.set(key, platforms.getPayoutDueDays(platform));
+          cache.set(key, calendarPort.getPayoutDueDaysIn(database, platform));
         } catch {
           cache.set(key, DEFAULT_PAYOUT_DUE_DAYS);
         }

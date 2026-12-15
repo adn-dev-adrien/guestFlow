@@ -26,4 +26,6 @@ const byType = new Map(HANDLERS.map((h) => [h.type, h]));
 /** The handler of a type, or `null` for a type this build does not know (a newer declaration). */
 const get = (type) => byType.get(type) || null;
 
+rows.bindCatalogue(get);
+
 module.exports = { TYPES: Object.freeze([...byType.keys()]), get };

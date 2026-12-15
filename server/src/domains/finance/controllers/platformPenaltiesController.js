@@ -182,10 +182,7 @@ function buildController({ database, penaltiesModel, reservationsModel, todayOf,
           createdBy: user && user.id ? user.id : null,
         });
         if (plan.adjusts) {
-          reservationsModel.updatePaymentField(
-            "UPDATE reservations SET platformPayoutAmount = ?, platformCommissionAmount = ?, updatedAt = datetime('now') WHERE id = ?",
-            plan.newPayout, plan.newCommission, Number(reservationId),
-          );
+          reservationsModel.setPlatformPayout(reservationId, plan.newPayout, plan.newCommission);
         }
         reservationsModel.addHistoryEntry(Number(reservationId), 'update', [{
           field: 'platformPenalty', label: 'Pénalité plateforme', from: null, to: `${eur(plan.amountCents / 100)} · ${plan.reason}`,
@@ -218,10 +215,7 @@ function buildController({ database, penaltiesModel, reservationsModel, todayOf,
           const unchanged = present(row.platformPayoutAmount) && round2(row.platformPayoutAmount) === round2(penalty.payoutAdjustedTo)
             && (penalty.commissionAdjustedTo == null ? !present(row.platformCommissionAmount) : present(row.platformCommissionAmount) && round2(row.platformCommissionAmount) === round2(penalty.commissionAdjustedTo));
           if (unchanged) {
-            reservationsModel.updatePaymentField(
-              "UPDATE reservations SET platformPayoutAmount = ?, platformCommissionAmount = ?, updatedAt = datetime('now') WHERE id = ?",
-              penalty.payoutAdjustedFrom, penalty.commissionAdjustedFrom, Number(reservationId),
-            );
+            reservationsModel.setPlatformPayout(reservationId, penalty.payoutAdjustedFrom, penalty.commissionAdjustedFrom);
             restored = true;
           } else moved = true;
         }
@@ -248,7 +242,7 @@ function bind() {
     penaltiesModel: require('../models/platformPenaltiesModel'),
     reservationsModel: require('../../reservations/models/reservationsModel'),
     todayOf: require('../../../shared/localDate').todayIso,
-    emit: require('../../../plugins/sdk/eventBus').emit,
+    emit: require('../../settings/ports/pluginHost').emit,
   });
   return bound;
 }

@@ -32,7 +32,13 @@
 const {
   owedOnBasket, owedOnDuplicate, owedOnLinkPayment, duplicatePayment, doublePaymentEffect, fullOverDeposit, duplicateOnSolde, flagRefundOwed,
 } = require('../../pricing/utils/pricing/refunds/owed');
-const obligations = (database) => require('../../finance/models/refundObligationsModel').buildModel(database);
+const finance = require('../ports/finance');
+const devis = require('../ports/devis');
+const pluginHost = require('../../settings/ports/pluginHost');
+const obligations = (database) => ({
+  forLink: (linkId, origin) => finance.refundObligationForLinkIn(database, linkId, origin),
+  open: (entry) => finance.openRefundObligationIn(database, entry),
+});
 const paymentPollRunnerModel = require('../models/paymentPollRunnerModel');
 const stayPaymentWritesModel = require('../../reservations/models/stayPaymentWritesModel');
 
@@ -44,7 +50,7 @@ function recordOn(database) {
   };
 }
 
-const { linkAmountCents, acompteIsLinkMoney, bookPaidAfterAmountChange } = require('../../finance/utils/ledgerLinks');
+const { linkAmountCents, acompteIsLinkMoney, bookPaidAfterAmountChange } = finance;
 const { withConvertedDevis } = require('../../clients/utils/deletionGuard');
 const { LINK_REASONS } = require('../../../shared/paymentLinks');
 const { unavailableNights } = require('../../reservations/utils/closedStayDates');
@@ -86,7 +92,7 @@ function applyPaidEffect({ database, devisModel, link, checkConflict, paidDate =
   // specs/payments/direct-installments.md rule 15 — a paid link of an installment marks that installment paid.
   if (link.type === 'installment') {
     const { recordInstallmentPayment } = require('./installmentPayment');
-    const { emit } = require('../../../plugins/sdk/eventBus');
+    const { emit } = pluginHost;
     // Booked at what the link really charged: a link retired by a rebalance and paid anyway keeps its amount.
     const booked = recordInstallmentPayment({ db: database, emit }, {
       installmentId: link.installmentId, paidDate, method: 'link', amountCents: link.amountCents,
@@ -114,7 +120,7 @@ function applyPaidEffect({ database, devisModel, link, checkConflict, paidDate =
       reservationId = conv.data.reservationId;
       effect = 'converted';
       try {
-        require('../../devis/utils/devisPaymentConfirmation').recordConfirmedByLink(database, {
+        devis.recordConfirmedByLink(database, {
           devisId: link.reservationId, reservationId, linkType: link.type, amountCents: Number(link.amountCents),
         });
       } catch { /* the home row is a courtesy: the conversion stands */ }
@@ -192,19 +198,18 @@ function applyPaidEffect({ database, devisModel, link, checkConflict, paidDate =
 // Rule 17 — a paid `installment-deposit` link. On a devis: converted by the one entry point (the money is in, so a clash is flagged, never refused).
 // On a stay whose plan still waits for its Acompte: that installment is marked. Anything else is money without a row to land on.
 function applyInstallmentDepositEffect({ database, link, row, convertedRow, checkConflict, paidDate }) {
-  const { confirmDevisPayment } = require('../../devis/utils/devisPaymentConfirmation');
   if (row.kind === 'devis' && !row.convertedReservationId) {
     // A link that no longer asks installment 1 of the offer as it stands, or a devis re-priced since its printed offer: the match is not certain
     // (rule 17, edge case « Devis re-priced »). The money is real: the operator's home row « Virement à rattacher à un devis » takes it.
     const current = require('../../pricing/utils/quoteInstallmentDeposit').installmentDepositOf(database, row.id);
     const moved = !current || current.amountCents !== Number(link.amountCents);
-    const done = moved ? { ok: false, reason: 'repriced' } : confirmDevisPayment(database, {
+    const done = moved ? { ok: false, reason: 'repriced' } : devis.confirmDevisPayment(database, {
       devisId: row.id, choice: 'installments', paidDate, method: 'link', source: 'link', allowConflict: true, announce: false, emitCreated: false, paidAmountCents: Number(link.amountCents), verifyOffer: true,
     });
     if (!done.ok && (done.reason === 'repriced' || done.reason === 'no-offer')) {
-      require('../../devis/models/devisPaymentEventsModel').buildModel(database).upsertTransfer({
+      devis.upsertDevisTransferIn(database, {
         devisId: row.id, creditId: `link:${link.id}`, choice: 'installments', amountCents: Number(link.amountCents), reason: done.reason,
-        detail: { devisNumber: row.devisNumber || '', clientName: require('../../devis/utils/devisPaymentConfirmation').clientNameOf(database, row.id), confirmable: false, counterparty: 'Lien « Payer l’acompte »', settledAt: paidDate || null },
+        detail: { devisNumber: row.devisNumber || '', clientName: devis.devisClientName(database, row.id), confirmable: false, counterparty: 'Lien « Payer l’acompte »', settledAt: paidDate || null },
       });
       return { effect: 'devis-repriced', reservationId: null, reason: done.reason };
     }
@@ -216,7 +221,7 @@ function applyInstallmentDepositEffect({ database, link, row, convertedRow, chec
   const first = stay && stay.kind === 'reservation' ? require('../models/installmentsModel').listFor(stay.id)[0] : null;
   if (!first || Number(first.paid) === 1) return { effect: 'installment-unallocated', reservationId: stay ? stay.id : null };
   const { recordInstallmentPayment } = require('./installmentPayment');
-  const booked = recordInstallmentPayment({ db: database, emit: require('../../../plugins/sdk/eventBus').emit }, {
+  const booked = recordInstallmentPayment({ db: database, emit: pluginHost.emit }, {
     installmentId: first.id, paidDate, method: 'link', amountCents: Number(link.amountCents),
   });
   return booked.flipped ? { effect: 'already-converted', reservationId: stay.id, conflict: false } : { effect: 'installment-unallocated', reservationId: stay.id };
@@ -224,14 +229,14 @@ function applyInstallmentDepositEffect({ database, link, row, convertedRow, chec
 
 // What the prepaid money held for the link's quote takes off the link's own amount (`publicPaymentController.pay` minted it so).
 function prepaidReductionOf(link, stay) {
-  const held = require('../../finance/utils/prepaidSources').heldCentsFor(link.reservationId);
+  const held = finance.heldPrepaidCents(link.reservationId);
   return held > 0 ? Math.min(held, linkAmountCents(link.type, stay)) : 0;
 }
 
 // Redeems the held money and writes its settlements; the payment itself stays recorded whatever happens here.
 function settlePrepaidOf({ database, link, stayId, paidDate }) {
   try {
-    require('../../finance/utils/prepaidReceipts').settleAtConversion({
+    finance.settlePrepaidAtConversion({
       database, devisId: link.reservationId, stayId, linkType: link.type, linkCents: Number(link.amountCents), paidDate,
     });
   } catch (err) {
@@ -256,7 +261,7 @@ function basketOfLink(database, link) {
 // it « à rembourser » — and written in the stay's history; `refundCents` (below the link's amount) flags only that part,
 // the gap between what was paid and what the basket finally cost. With no live owner the money is the admin's to sort out.
 function settleBasket({ database, link, basket, paidDate, paidAt, stayExists = true }) {
-  const registry = require('../../../plugins/sdk/registry');
+  const { registry } = pluginHost;
   const stayId = link.reservationId == null ? null : Number(link.reservationId);
   const owner = registry.all().filter((r) => registry.isLive(r.id))
     .flatMap((r) => (r.paymentBaskets || []).map((b) => ({ id: r.id, ...b })))
@@ -489,7 +494,7 @@ function deactivateSiblingsAtOnce({ retired, paidLink, provider, paymentLinksMod
 // once — specs/plugins/plugins-phase-1-sdk.md rule 9).
 // `retiredReason` books a withdrawn link instead (cancelled → paid, only while it still carries that reason).
 // `quietOnConflict`: a booking that lands in date conflict sends the guest no confirmation.
-async function processPaidLink({ database, devisModel, paymentLinksModel, link, paidPayment, sendConfirmation, checkConflict, notifyConflict, notifyPaidAfterCancel, notifyPaymentReceived, sendBalanceReceived, recordPayment, emitPluginEvent = require('../../../plugins/sdk/eventBus').emit, retiredReason = null, quietOnConflict = false, provider = null }) {
+async function processPaidLink({ database, devisModel, paymentLinksModel, link, paidPayment, sendConfirmation, checkConflict, notifyConflict, notifyPaidAfterCancel, notifyPaymentReceived, sendBalanceReceived, recordPayment, emitPluginEvent = pluginHost.emit, retiredReason = null, quietOnConflict = false, provider = null }) {
   const p = paidPayment || {};
   // markPaid is atomic (UPDATE … WHERE status='open') and reports whether THIS call flipped the link.
   // The webhook, the on-demand /status poll and the cron can all observe the same paid link at once;
@@ -946,7 +951,7 @@ async function settleRetiredPaidLink({ paymentLinksModel, notifyPaidAfterCancel,
 // recorded and its ledger row warns). The link becomes `paid` and the admin is told, as for every paid
 // retired link. If the bucket was meanwhile perceived another way it is a double payment: nothing is
 // recorded, the link keeps its payment id for the refund — the behaviour of rule 8.
-async function bookAmountChangedPaidLink({ paymentLinksModel, notifyPaidAfterCancel, database, devisModel, recordPayment, checkConflict, notifyConflict, emitPluginEvent = require('../../../plugins/sdk/eventBus').emit, link, pay }) {
+async function bookAmountChangedPaidLink({ paymentLinksModel, notifyPaidAfterCancel, database, devisModel, recordPayment, checkConflict, notifyConflict, emitPluginEvent = pluginHost.emit, link, pay }) {
   const { paidDayOf } = require('../../reservations/utils/stayPaymentRecorder');
   const paidAt = pay.paidAt || new Date().toISOString();
   if (!paymentLinksModel.claimRemoteCancelPending(link.id)) {
@@ -1006,7 +1011,7 @@ async function bookClaimedAmountChangedLink({ paymentLinksModel, notifyPaidAfter
 async function bookInstallmentPaidAfterAmountChange({ paymentLinksModel, notifyPaidAfterCancel, database, link, pay }) {
   const { paidDayOf } = require('../../reservations/utils/stayPaymentRecorder');
   const { recordInstallmentPayment } = require('./installmentPayment');
-  const { emit } = require('../../../plugins/sdk/eventBus');
+  const { emit } = pluginHost;
   const paidAt = pay.paidAt || new Date().toISOString();
   const booked = recordInstallmentPayment({ db: database, emit }, {
     installmentId: link.installmentId, paidDate: paidDayOf(paidAt), method: 'link', amountCents: link.amountCents,

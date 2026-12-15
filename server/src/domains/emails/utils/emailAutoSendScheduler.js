@@ -28,7 +28,7 @@ const guestEmailSendsModel = require('../models/guestEmailSendsModel');
 const emailPreferencesModel = require('../models/emailPreferencesModel');
 const { runSequencePass } = require('./guestEmailSequenceRunner');
 const emailManualQueueModel = require('../models/emailManualQueueModel');
-const eventBus = require('../../../plugins/sdk/eventBus');
+const eventBus = require('../../settings/ports/pluginHost');
 const { runInstallmentNotices } = require('../../payments/utils/installmentNoticeRunner');
 
 const TICK_INTERVAL = 60 * 1000;

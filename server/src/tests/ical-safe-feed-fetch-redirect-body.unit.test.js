@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 
-const { fetchPublic, readCapped } = require('../domains/calendar/utils/safeFeedFetch');
+const { fetchPublic, readCapped } = require('../shared/safeFeedFetch');
 
 test('rule 18 — a 2 MB redirect body does not hold the fetch until the timeout', async () => {
   const big = 'x'.repeat(2 * 1024 * 1024);

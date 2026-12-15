@@ -12,23 +12,21 @@ const { asText } = require('../../../shared/bodyText');
 const database = require('../../../database');
 const settingsModel = require('../../settings/models/settingsModel');
 const paymentLinksModel = require('../models/paymentLinksModel');
-const devisModel = require('../../devis/models/devisModel');
+const devis = require('../ports/devis');
+const emails = require('../ports/emails');
+const finance = require('../ports/finance');
+const vatRegime = require('../../settings/ports/vatRegime');
 const paymentProviders = require('../utils/paymentProviders');
 const { formatMomentLong } = require('../../../shared/dateFr');
 const { runPaymentPoll } = require('../utils/paymentPollRunner');
 const { buildPaymentEffectDeps } = require('../utils/paymentEffectDeps');
-const { sendReservationTemplateEmail } = require('../../reservations/utils/reservationEmailSender');
-const emailTemplatesModel = require('../../emails/models/emailTemplatesModel');
-const emailLogModel = require('../../emails/models/emailLogModel');
 const { englishMissing, normaliseLang } = require('../../../shared/emailTemplateLanguage');
 const { createEmailService } = require('../../settings/utils/emailService');
-const financeModel = require('../../finance/models/financeModel');
-const vatRegimeModel = require('../../finance/models/vatRegimeModel');
 const { storedLinkComponents, saleLineComponents } = require('../../reservations/utils/storedLinkComponents');
 const { readsSaleLines } = require('../../reservations/utils/saleLinesReaders');
 const installmentsModel = require('../models/installmentsModel');
 const { requestContext } = require('../../pricing/utils/installmentPlan');
-const { linkAmountCents } = require('../../finance/utils/ledgerLinks');
+const { linkAmountCents } = finance;
 
 // ----- Payment links on a reservation/devis (specs/payments/online-payments-qonto.md §3.2 / §3.4) -----
 
@@ -42,7 +40,7 @@ const { LINK_TYPES, LINK_TITLES } = paymentRequestService;
 // specs/emails/email-language-fr-en.md rule 12 — the request template this guest would receive has no English
 // version: checked before the link is minted, with the language the sender would resolve.
 function requestEnglishMissing(reservationId, stableKey) {
-  const template = emailTemplatesModel.findByStableKey(stableKey);
+  const template = emails.findTemplateByStableKey(stableKey);
   if (!template || !template.enabled) return false;
   const row = paymentsControllerModel.findReservationsById(database, Number(reservationId));
   if (!row) return false;
@@ -60,8 +58,8 @@ function requestServiceDeps(provider) {
     installmentsModel,
     resolveInstallmentItems: (id, installment, plan) => resolveInstallmentComponents(id, installment, plan),
     englishMissing: ({ reservationId, stableKey }) => requestEnglishMissing(reservationId, stableKey),
-    sendTemplate: ({ reservationId, stableKey, paymentLink, amountCents, expiresAt = null, installment = null }) => sendReservationTemplateEmail({
-      database, templatesModel: emailTemplatesModel, logModel: emailLogModel,
+    sendTemplate: ({ reservationId, stableKey, paymentLink, amountCents, expiresAt = null, installment = null }) => emails.sendReservationTemplateEmail({
+      database,
       settingsModel, emailServiceFactory: createEmailService,
       reservationId, stableKey,
       installment: installment ? requestContext(installment, installmentsModel.listFor(reservationId)) : null,
@@ -90,7 +88,7 @@ function requestServiceDeps(provider) {
 // Every one of those makes the Qonto page ask for an amount the devis never showed.
 //
 // `null` for a reservation (the stored columns stay authoritative there) or on an engine failure.
-function runDevisEngineQuote(id, model = devisModel) {
+function runDevisEngineQuote(id, model = devis) {
   return model.recomputeQuote(id);
 }
 
@@ -142,7 +140,7 @@ function storedReservationComponents(id, type, db = database) {
   } catch { row = null; }
   if (!row) return null;
   return onSaleLines(row, storedLinkComponents(row, type, {
-    vatRatePercent: vatRegimeModel.rateForRow(db, { id }),
+    vatRatePercent: vatRegime.forRow(db, { id }).rate,
     taxOnArrival: Boolean(row.taxOnArrival),
     titles: LINK_TITLES,
   }));
@@ -178,7 +176,7 @@ function resolveInstallmentComponents(id, installment, plan, db = database) {
   if (taxable <= 0) return null;
   const components = [{ title: `${LINK_TITLES.installment} ${installment.number}/${plan.length}`, grossCents: taxable, taxable: true }];
   if (share > 0) components.push({ title: 'Taxe de séjour', grossCents: share, taxable: false });
-  return onSaleLines(row, { components, vatRatePercent: vatRegimeModel.rateForRow(db, { id }) });
+  return onSaleLines(row, { components, vatRatePercent: vatRegime.forRow(db, { id }).rate });
 }
 
 const NO_PROVIDER_RESULT = { httpStatus: 409, body: paymentProviders.NO_PROVIDER };
@@ -323,7 +321,7 @@ const ensurePaymentLinkFor = (id, type) => withProviderLink((deps) => paymentReq
 // `redirectUrl` once paid.
 const ensureBasketLinkFor = (id, basket, { redirectUrl = null } = {}) => withProviderLink((deps) => paymentRequestService.ensurePaymentLink({
   ...deps,
-  vatRateFor: (stayId) => vatRegimeModel.rateForRow(database, { id: stayId }),
+  vatRateFor: (stayId) => vatRegime.forRow(database, { id: stayId }).rate,
   ...(redirectUrl ? { redirectUrl } : {}),
   origin: 'basket',
 }, Number(id), 'complement', { basket }));

@@ -1,5 +1,5 @@
 /**
- * The plugin's tables (specs/booking-extranet-intake.md §5): one row per page the userscript sent, and
+ * The plugin's tables (specs/platforms/booking-extranet-intake.md §5): one row per page the userscript sent, and
  * the stays the operator said are not Booking's. `parsed` keeps the parsed fields of an applied or
  * proposed intake as JSON — never the raw page.
  */
@@ -72,6 +72,10 @@ function buildModel(db) {
       if (!db.prepare('SELECT 1 FROM reservations WHERE id = ?').get(Number(reservationId))) return false;
       db.prepare('INSERT OR IGNORE INTO booking_dismissals (reservationId) VALUES (?)').run(Number(reservationId));
       return true;
+    },
+    // The applied intakes that made a stay, oldest first (read by server/scripts/diagnose-shared-clients.js).
+    listAppliedWithReservation() {
+      return db.prepare("SELECT reservationId, resId, parsed, createdAt FROM booking_intakes WHERE status = 'applied' AND reservationId IS NOT NULL ORDER BY id").all();
     },
   };
 }

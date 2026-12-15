@@ -53,7 +53,7 @@ do not change.
 2. Domain order, lowest first: `shared` → `db` (`database.js`) → `settings` → `clients` → `catalogue` → `pricing` →
    `reservations` → `payments` → `finance` → `emails` → `devis` → `calendar` → plugin host (`plugins/host`, `plugins/sdk`)
    → composition roots (`dashboard`, `index.js`, `middleware/`, `db/bootstrap.js`, `migrations/`, `scheduledTasks.js`,
-   `tasks/`, `server/scripts/`). A file imports its own domain and the domains below it, never one above; composition
+   `tasks/`, `server/scripts/`, `plugins/index.js` — the list of the bundled plugins, handed to the plugin host through its port; decided 2026-12-15). A file imports its own domain and the domains below it, never one above; composition
    roots import anything. The order is declared once, in `docs/architecture/model.mjs` (`layers`).
 3. When a lower domain needs an upper one's behaviour (a saved stay starts an e-mail sequence, a property delete checks
    its stays), it goes through a port of its own (`domains/<domain>/ports/`) wired at boot by a composition root, or
@@ -290,6 +290,14 @@ None: every screen, mobile and desktop, is identical.
   hands the payment links model to the link deactivations and the payment effects' dependencies to `retryLinkCancellation`; a call on another database takes it as its first argument (`listSettlementsIn`, `syncSettlementsIn`, `retireSettledLinksIn`, `listInstallmentsIn`, `refundTotalsIn`), never a model built for the caller; `cancelReservation` receives narrow models built from those functions. The router resolves the finance and payments handlers when a request arrives. A stay's VAT regime is read
   through the existing `settings/ports/vatRegime.js`. Every `try/catch` around one of these calls already wrapped the same call on master (`reservationsSupport`, `reservationsModelShared`,
   `reservationsPaymentController`, `reservationsUpdateController`, `datesTaken`); none was added. Left: the reservations cycles that stay inside the domain, the payments / finance imports of other domains, and the five e-mail models `reservations/ports/emails.js` still hands out whole (`templatesModel`, `logModel`, `ledgerModel`, `preferencesModel`, `mentionsModel`), to be turned into named functions with the emails domain.
+- 2026-12-15 — lot 7, the rest in one PR (Adrien: fewer PRs to spare the CI): the ratchet now holds only the four frozen sizes (baseline 83 → 4 entries);
+  no behaviour change. Payments, finance, e-mails and devis reach the domains above them through ports of named functions (`server/src/domains/<domain>/ports/`),
+  wired lazily by `server/src/db/bootstrap.js`; `reservations/ports/emails.js` no longer hands out the e-mail models (the composition root supplies them, a model
+  passed by a test still wins). `server/src/plugins/index.js` becomes a composition root (component « Bundled plugins »); the plugin host receives the list through
+  `server/src/plugins/hostSupport/bundledPlugins.js`. The reservations cycles through their façades go through `server/src/domains/reservations/ports/stayFacade.js`;
+  the SQL and foreign writes of `extraSale`, `datesTakenNotice` and `staleLinksOfStay` move to their owners' models (same statements, same transactions); the
+  guest-app field types catalogue binds itself to its rows type (guest-app 1.27.1). Pure files moved down or to their owner: `safeFeedFetch` and `publicDevisToken`
+  to `server/src/shared/`, `platformLinks` to catalogue, the platform-stay refusal and model to payments, the public-route helpers (`publicHttp`, `requirePublicApiKey`, the public limiters) to catalogue, the admin API and login limiters (`settings/utils/authRateLimiters.js`, still re-exported by the SDK's `rateLimiters`) and `requireSignedConnector` to settings, `visitorContext` to `server/src/shared/`, `requirePlugin` to the plugin host. Rule 6's check now accepts SQL only in a domain's `models/` (not any `models/` folder); `server/scripts/diagnose-shared-clients.js` reads `booking_intakes` through the booking-intake plugin's model (booking-intake 1.4.2).
 
 ## 9. Open questions
 

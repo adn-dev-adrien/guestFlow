@@ -105,7 +105,7 @@ function acompteHeldByLink(database, reservationId) {
 // Any booking here can change what an open « Régler ma note » link was minted for (the complement grew or was
 // collected): publish the event so the link is withdrawn (specs/sas/arrival-sas-rework.md rule 40).
 function announceUpdated(reservationId) {
-  require('../../../plugins/sdk/eventBus').emit('reservation.updated', { reservationId });
+  require('../../settings/ports/pluginHost').emit('reservation.updated', { reservationId });
 }
 
 /**

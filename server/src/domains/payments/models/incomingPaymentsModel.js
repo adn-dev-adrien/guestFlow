@@ -24,7 +24,7 @@ function buildModel(database) {
     return (platform) => {
       const key = String(platform || '').toLowerCase();
       if (!cache.has(key)) {
-        try { cache.set(key, require('../../calendar/models/platformsModel').create(database).getPayoutDueDays(platform)); } catch { cache.set(key, DEFAULT_PAYOUT_DUE_DAYS); }
+        try { cache.set(key, require('../ports/calendar').getPayoutDueDaysIn(database, platform)); } catch { cache.set(key, DEFAULT_PAYOUT_DUE_DAYS); }
       }
       return cache.get(key);
     };

@@ -17,7 +17,7 @@
  * money received by `prepaidReceipts`.
  */
 
-const registry = require('../../../plugins/sdk/registry');
+const registry = require('../../settings/ports/pluginHost').registry;
 
 function liveSources() {
   return registry.all()

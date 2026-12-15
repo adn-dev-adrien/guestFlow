@@ -8,6 +8,9 @@
  *   registry.all() / get(id) / isLive(id)   the plugin registry (`plugins/sdk/registry.js`)
  *   emit(name, payload)                     the plugin event bus (`plugins/sdk/eventBus.js`)
  *   emailContext(reservationId)             the live plugins' e-mail tokens and flags of a stay (`plugins/sdk/eventBus.js`)
+ *   dispatch(name, payload)                 awaits every handler of a plugin event (`plugins/sdk/eventBus.js`)
+ *   editorTokens()                          the variables and conditions the live plugins add to the template editor (`plugins/sdk/eventBus.js`)
+ *   financeActivity.list(window)            the activity cards of the live plugins in the finance dashboard (`plugins/hostSupport/pluginFinanceActivity.js`)
  *   dayEvents(window)                       the live plugins' planning events (`plugins/sdk/coreServices.js`)
  *   resourceHolds(query)                    the live plugins' holds of a resource (`plugins/sdk/coreServices.js`, wired by `db/bootstrap.js`)
  *   pluginViews()                           the Plugins page's views of every plugin (`plugins/hostSupport/pluginsController.js`)
@@ -26,8 +29,11 @@ const registry = {
 
 const emit = (name, payload) => (parts.emit ? parts.emit(name, payload) : undefined);
 const emailContext = (reservationId) => (parts.emailContext ? parts.emailContext(reservationId) : { tokens: {}, flags: {} });
+const dispatch = (name, payload) => (parts.dispatch ? parts.dispatch(name, payload) : Promise.resolve());
+const editorTokens = () => (parts.editorTokens ? parts.editorTokens() : { variables: [], conditions: [] });
+const financeActivity = { list: (window) => (parts.financeActivityList ? parts.financeActivityList(window) : []) };
 const dayEvents = (window) => (parts.dayEvents ? parts.dayEvents(window) : []);
 const resourceHolds = (query) => (parts.resourceHolds ? parts.resourceHolds(query) : []);
 const pluginViews = () => (parts.pluginViews ? parts.pluginViews() : []);
 
-module.exports = { wire, registry, emit, emailContext, dayEvents, resourceHolds, pluginViews };
+module.exports = { wire, registry, emit, dispatch, editorTokens, financeActivity, emailContext, dayEvents, resourceHolds, pluginViews };

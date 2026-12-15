@@ -332,6 +332,12 @@ function build(ctx) {
       const id = params[params.length - 1];
       if (/^\s*UPDATE\s+reservations\b/i.test(sql) && Number.isInteger(Number(id))) syncAllocations(database, id);
     },
+    // A platform's payout and commission of a stay, rewritten together (a penalty adjusts them, its removal restores them).
+    setPlatformPayout(reservationId, payout, commission) {
+      database.prepare("UPDATE reservations SET platformPayoutAmount = ?, platformCommissionAmount = ?, updatedAt = datetime('now') WHERE id = ?")
+        .run(payout, commission, Number(reservationId));
+      syncAllocations(database, Number(reservationId));
+    },
     remove(reservationId) {
       database.prepare('DELETE FROM reservations WHERE id = ?').run(reservationId);
     },

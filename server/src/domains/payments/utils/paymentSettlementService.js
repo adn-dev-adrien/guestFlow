@@ -235,7 +235,7 @@ function refundRefusal(reservationId, collectedBefore) {
   if (!row) return null;
   let refunds = [];
   try {
-    refunds = require('../../finance/models/refundsModel').listByReservation(Number(reservationId));
+    refunds = require('../ports/finance').listRefundsByReservation(Number(reservationId));
   } catch {
     refunds = [];
   }

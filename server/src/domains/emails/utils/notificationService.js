@@ -27,7 +27,7 @@ const { DEACTIVATION_ALERT_AFTER_HOURS } = require('../../../shared/paymentLinks
 const { roundMoneyOrZero } = require('../../../shared/money');
 const { owedOnDuplicate, duplicatePayment } = require('../../pricing/utils/pricing/refunds/owed');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
-const platformLinks = require('../../calendar/utils/platformLinks');
+const platformLinks = require('../../catalogue/utils/platformLinks');
 
 // The iCal source's own name, else the platform as every page writes it (« GreenGo », « Gîtes de
 // France »), never the stored key (2026-10-27 spec review).

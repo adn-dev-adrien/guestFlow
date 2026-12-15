@@ -344,7 +344,7 @@ export function boundaryViolations({ model, analysis, mapping }) {
         const tableOwner = (model.tableOwners || {})[t];
         if (tableOwner && tableOwner !== component) add(`write:${f}:${t}`, 1, `writes ${t}, owned by ${tableOwner}; call that component's model (rule 5)`);
       }
-      if (a.sql > 0 && !/\/models\//.test(f) && !f.startsWith('server/src/plugins/')) add(`sql:${f}`, a.sql, 'SQL outside a models/ folder, db/ and migrations/; move the query into the owner\'s model (rule 6)');
+      if (a.sql > 0 && !/^server\/src\/(domains\/[^/]+\/models|db)\//.test(f) && !f.startsWith('server/src/plugins/')) add(`sql:${f}`, a.sql, 'SQL outside a domain\'s models/ folder, db/ and migrations/; move the query into the owner\'s model (rule 6)');
     }
   }
 

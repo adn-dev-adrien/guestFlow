@@ -1,7 +1,7 @@
 /**
  * A sliding-window counter per key, in memory (specs/hosting/hosting-h2-account-security.md rule 3).
  *
- * express-rate-limit (middleware/rateLimiters.js) answers 429 once a limit is reached; the forgotten
+ * express-rate-limit (domains/catalogue/utils/rateLimiters.js) answers 429 once a limit is reached; the forgotten
  * password must instead give the same answer whether it sent a link or not, so the controller asks
  * this counter and silently sends nothing. A restart clears the counters, which the single-use,
  * one-hour links make acceptable.
