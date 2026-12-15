@@ -99,7 +99,9 @@ test('rule 14 — an installment of a past month does not move when the fiche is
   assert.equal(flipped, true);
   const before = journal(db);
   assert.deepEqual(before.map((e) => e.kind), ['installment']);
-  assert.ok(before[0].lines.includes('46710000 C5.01'), before[0].lines.join(' | '));
+  // Stay first, tax last (arrival-complement-gap-lines rule 10): the first installment holds stay only, the 15 € of tax ride the last one.
+  assert.ok(before[0].lines.includes('70600000 C156.36'), before[0].lines.join(' | '));
+  assert.ok(!before[0].lines.some((l) => l.startsWith('46710000')), 'no tourist tax in the first installment');
 
   // A guest more (tax 22,50 €) and a 60 € option: the unpaid installments absorb the rise.
   db.prepare('UPDATE reservations SET finalPrice = 560, touristTaxTotal = 22.5 WHERE id = 1').run();
@@ -110,9 +112,9 @@ test('rule 14 — an installment of a past month does not move when the fiche is
 
 // specs/payments/direct-installments.md rule 47 + specs/accounting/accounting-books-the-money-collected.md rule 14 — the
 // stored split adds up and keeps the plan's tax share.
-test('rule 14 — the frozen split adds up to the installment and keeps the plan’s tax share', () => {
+test('rule 14 — the frozen split adds up to the installment, stay first and tax last', () => {
   const db = seedPlan();
   recordInstallmentPayment({ db }, { installmentId: 1, paidDate: '2026-10-27', method: 'transfer' });
   const split = JSON.parse(db.prepare('SELECT paidSplit FROM reservation_installments WHERE id = 1').get().paidSplit);
-  assert.deepEqual(split, { taxCents: 501, accommodationCents: 16699, optionsCents: 0, resourcesCents: 0 });
+  assert.deepEqual(split, { taxCents: 0, accommodationCents: 17200, optionsCents: 0, resourcesCents: 0 });
 });

@@ -18,14 +18,25 @@ const { displayCountOf } = require('../utils/typedCounts');
 const { isAdjustmentLine } = require('../utils/endOfStayAdjustment');
 const { splitComplementByPoste, parseComplementAllocation } = require('../utils/complementAllocation');
 const { complementGapBasisOf } = require('../utils/complementGapBasis');
-const { planBookedTaxCents } = require('../utils/planBookedTax');
+const paymentLedger = require('../ports/paymentLedger');
 const { buildOperationalCollection } = require('../../payments/utils/operationalCollection');
 const { discountAmountCentsOf } = require('../../pricing/utils/pricing/discounts');
 const { stayDiscountOf, stayDiscountHistoryText } = require('../../pricing/utils/stayDiscountInput');
 const { ADDED_GUESTS_TAX_LABEL } = require('../../calendar/utils/platformPaidGuests');
 const { keyLines } = require('../../pricing/utils/pricing/lineKeys');
-const { roundMoneyOrZero: round2 } = require('../../../shared/money');
+const { roundMoneyOrZero: round2, toCents } = require('../../../shared/money');
 const { arrivalComplementDetailFromReservation, complementTaxIsAddition, deriveCommissionAmount, parseDetailLines, resolveEffectiveCaution } = require('./reservationsModelShared');
+
+// The tourist tax a closed plan's installments book, in cents (specs/sas/arrival-complement-gap-lines.md rule 11): the rest's books follow it
+// (rule 12). Read only for a closed plan that carries tax; null otherwise.
+function planBookedTaxCentsOf(database, reservation) {
+  if (Number(reservation.installmentsClosed || 0) !== 1 || !(Number(reservation.installmentsTarget || 0) > 0)) return null;
+  const planTaxCents = Math.max(0, toCents(reservation.touristTaxTotal || 0) - toCents(reservation.touristTaxInComplementAmount || 0));
+  if (planTaxCents <= 0) return null;
+  const summary = paymentLedger.create(database).installments(reservation.id);
+  if (!summary || typeof summary.bookedTaxCents !== 'function') return null;
+  return summary.bookedTaxCents(planTaxCents, Math.max(0, toCents(reservation.installmentsTarget) - planTaxCents));
+}
 
 function build(ctx) {
   const { HAS_RCO_LINE_ID, HAS_RCO_QUANTITY, HAS_RCO_SAS_LINE_KEY, OPTION_DISPLAY_TO_CLIENT_SELECT, customLineFacts, database, sessionPlacementsOf } = ctx;
@@ -223,7 +234,7 @@ function build(ctx) {
       // specs/sas/arrival-complement-gap-lines.md rule 1 — what names the complement's auto-gap line by line, for every reader of the itemisation.
       reservation.complementGapBasis = complementGapBasisOf(database, reservation);
       // Rule 11-12 — what the plan's installments booked of the tax: the books of the plan's rest follow it, the lines name the rest by the guest's arithmetic.
-      reservation.installmentsBookedTaxCents = planBookedTaxCents(database, reservation);
+      reservation.installmentsBookedTaxCents = planBookedTaxCentsOf(database, reservation);
       // specs/sas/defer-arrival-complement-to-checkout.md §3.2 rules 6-7 — the single « complément de fin
       // de séjour » the fiche renders when the operator deferred the arrival complement to check-out.
       // Server-built (amount + detail lines + paid state) so the client only renders it.

@@ -154,7 +154,7 @@ consumers, so `pricing`, `reservations` and `emails` import it downward.
 | `utils/` | `server/src/domains/pricing/utils/extraSale.js` | T | Hands the stored stay's gap lines to the sale detail (`stored.gapLines`) |
 | `models/` | `server/src/domains/reservations/models/reservationsModelShared.js` | T | `arrivalComplementDetailFromReservation` lists the itemised lines (e-mails, SAS, check-out complement) |
 | `models/` | `server/src/domains/reservations/models/reservationsSasPlanModel.js` | T | `planArrivalSas` lists the gap lines in the arrival SAS complement detail, read-only (rule 6) |
-| `models/` | `server/src/domains/reservations/models/reservationsDetailsModel.js` | T | Attaches `complementGapBasis` to the loaded stay; `complementAdjustment` floor and ventilation follow the itemised lines (rule 7) |
+| `models/` | `server/src/domains/reservations/models/reservationsDetailsModel.js` | T | Attaches `complementGapBasis` and, for a closed plan that carries tax, `installmentsBookedTaxCents` (through the payment ledger port) to the loaded stay; `complementAdjustment` floor and ventilation follow the itemised lines (rule 7) |
 | `models/` | `server/src/domains/reservations/models/reservationsExtrasModel.js` | T | `syncComplementAllocation` and `complementAdjustmentFloor` itemise against the auto amount (rule 7) |
 | `utils/` | `server/src/domains/reservations/utils/checkoutComplement.js` | T | The merged check-out complement keeps the gap lines' `kind` and `detail` |
 | `utils/` | `server/src/domains/reservations/utils/complementAllocation.js` | T | `POSTE_BY_KIND` knows the gap line kinds (`gapAccommodation`, `gapOption`, `gapResource`, `gapTax`) |
@@ -179,7 +179,6 @@ consumers, so `pricing`, `reservations` and `emails` import it downward.
 | `utils/` | `server/src/domains/catalogue/utils/complementGapLines.js` | T | `planRestLines`: pure — the rest R split into the « Taxe de séjour » line (kind `gapTax`, key `gap:planTax`, with its `detail`) and the rest, each carrying the books' `bucket` (or `postes` `{ tax, accommodation }` when one line is booked on both) |
 | `utils/` | `server/src/domains/payments/utils/installmentSummary.js` | T | The ledger's plan summary offers `bookedTaxCents(planTaxCents, stayCents)`: the tax the plan's installments book (frozen split, else the rule-10 share) |
 | `models/` | `server/src/domains/payments/models/installmentSummaryModel.js` | T | One statement: the plan's rows (`amountCents`, `paid`, `paidSplit`) for those shares |
-| `utils/` | `server/src/domains/reservations/utils/planBookedTax.js` | C | Reads that figure through the payment ledger port for a closed plan that carries tax; attached by `getByIdWithDetails` as `installmentsBookedTaxCents` |
 | `models/` | `server/src/domains/reservations/models/reservationsSasPlanModel.js` | T | `installmentRestLinesOf`: the rest's lines for the sale detail's e-mail path (`withInstallmentRest` of `server/src/domains/pricing/utils/extraSale.js`) |
 | plugin | `server/src/plugins/accounting-export/accountingModel.js` | T | The export's stay rows carry `installmentsTarget` so it computes the rule-10 shares (plugin 1.6.1) |
 
@@ -247,9 +246,10 @@ Interactive summary: `docs/specs/arrival-complement-gap-lines.html`.
   installment; plan stopping at the stay price → no tax; frozen earlier splits counted; Σ tax never above the tax);
   rule 11 rest booking (Veillas-like fixture with pro-rata frozen splits → rest books stay; same plan collected under
   rule 10 → rest books tax); rule 12 lines (label « Taxe de séjour » + detail, bucket from the books) and the
-  adjustment floor never booking the tax twice. Changed on purpose: the 13 tests that asserted proportional tax shares
+  adjustment floor never booking the tax twice. Changed on purpose: the 18 tests that asserted proportional tax shares
   (`direct-installments-guards`, `direct-installments-money`, `direct-installments-cancellation`, `installment-cancellation-buckets`,
-  `cancelled-stay-refund-from-indemnity`, `refund-before-cancellation`) now assert the tax in the last installment.
+  `cancelled-stay-refund-from-indemnity`, `refund-before-cancellation`, and the accounting-export plugin's
+  `accounting-collected-money-frozen`, `added-guests-tax-pre-arrival-readers`) now assert the tax in the last installment.
 
 ### Manual UI verification
 - Fiche 202611001 on a prod copy: « Détail » of the complement row, adjustment field floor 52,40 €, J-2 e-mail

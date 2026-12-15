@@ -52,9 +52,11 @@ test('the link basket of the plan names the tax the money holds', async () => {
   const stay = fiche(NO_ACOMPTE, PLATFORM.ownReversed, { platformGrossAmount: 592.8, platformTouristTaxAmount: 7.2 });
   await put(stay, { adults: 3 });
   const plan = await planOfTwo(stay);
-  const components = paymentsController.__test.resolveInstallmentComponents(stay.id, plan[0], plan, db).components;
-  const tax = components.find((c) => c.title === 'Taxe de séjour');
-  assert.equal(tax.grossCents, 240);
+  // Stay first, tax last: the first installment holds stay only, the last one the plan's whole tax (4,80 €, the added guest's 2,40 € riding the complement).
+  const first = paymentsController.__test.resolveInstallmentComponents(stay.id, plan[0], plan, db).components;
+  assert.equal(first.find((c) => c.title === 'Taxe de séjour'), undefined);
+  const last = paymentsController.__test.resolveInstallmentComponents(stay.id, plan[1], plan, db).components;
+  assert.equal(last.find((c) => c.title === 'Taxe de séjour').grossCents, 480);
 });
 
 test('a plan cancelled: the avoir reverses the tax the plan collected, everything given back nets to 0', async () => {
@@ -92,7 +94,7 @@ test('L1 — plan of 2 paid, an added guest, its complement paid, cancelled: eve
   assert.equal(register(stay.id).collectedTtc, 0);
 });
 
-test('L1 — the same with one installment paid: the plan\'s share of what it collected, no more', async () => {
+test('L1 — the same with one installment paid: what it collected, no more (the tax rides the last installment)', async () => {
   const stay = fiche(NO_ACOMPTE, PLATFORM.ownReversed, { platformGrossAmount: 592.8, platformTouristTaxAmount: 7.2 });
   await put(stay, { adults: 3 });
   const plan = await planOfTwo(stay);
@@ -101,7 +103,7 @@ test('L1 — the same with one installment paid: the plan\'s share of what it co
   await cancel(stay.id);
   const lines = offered(stay.id);
   assert.equal(Math.round((lines.accommodation + lines.touristTax) * 100) / 100, 342.4);
-  assert.equal(lines.touristTax, 4.8);
+  assert.equal(lines.touristTax, 2.4, 'the added guest\'s share, collected with the complement: the first installment holds stay only');
   giveAll(stay.id);
   assert.deepEqual(net(stay.id), {});
 });
@@ -155,7 +157,7 @@ test('R22-8 readers — the export\'s own shares, on an installment with no froz
   assert.equal(Math.round(taxOnJournal(stay.id) * 100) / 100, 4.8);
 });
 
-test('R22-8 readers — the avoir\'s own shares, when no split is at hand: the tax of the installment paid, without the addition', async () => {
+test('R22-8 readers — the avoir\'s own shares, when no split is at hand: the first installment, stay only, without the addition', async () => {
   const stay = fiche(NO_ACOMPTE, PLATFORM.ownReversed, { platformGrossAmount: 592.8, platformTouristTaxAmount: 7.2 });
   await put(stay, { adults: 3 });
   const plan = await planOfTwo(stay);
@@ -163,8 +165,8 @@ test('R22-8 readers — the avoir\'s own shares, when no split is at hand: the t
   const planOnly = { listFor: installmentsModel.listFor };
   const row = rowOf(stay.id);
   const { installments } = bookedStayBuckets({ database: null, reservationsModel, installmentsModel: planOnly }, row, 10);
-  assert.equal(installments.touristTax, 2.4);
-  assert.equal(installments.accommodation, Math.round(plan[0].amountCents - 240) / 100);
+  assert.equal(installments.touristTax, 0, 'the first installment holds stay only');
+  assert.equal(installments.accommodation, plan[0].amountCents / 100);
 });
 
 test('R22-8 readers — the acompte\'s ceiling on the stored ledger leaves the addition out', async () => {
