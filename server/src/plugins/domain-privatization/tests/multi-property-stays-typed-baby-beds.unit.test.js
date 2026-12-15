@@ -12,7 +12,7 @@ if (requirePlugins(['domain-privatization'])) {
   const devisModel = require('../../../domains/devis/models/devisModel');
   const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing');
   const placementRules = require('../placement');
-  const { reservationBlocks } = require('../../hostSupport/pluginReservationBlocks');
+  const { reservationBlocks } = require('../../../domains/settings/utils/pluginReservationBlocks');
 
   const { db } = fx;
   fx.install();

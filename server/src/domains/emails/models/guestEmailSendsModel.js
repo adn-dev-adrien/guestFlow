@@ -22,7 +22,7 @@
  *   listStaleClaims(olderThanMinutes) → rows stuck in `claimed` (rule 14)
  */
 
-const { POST_STAY_STABLE_KEYS } = require('../utils/guestEmailSequence');
+const { POST_STAY_STABLE_KEYS } = require('../../reservations/utils/guestEmailSequence');
 
 const RESEND_MARK = ':resend:';
 

@@ -11,7 +11,7 @@
  * default never shows « (0 €) ».
  */
 
-const { renderTemplate } = require('../../emails/utils/emailTemplateRenderer');
+const { renderTemplate } = require('../../../shared/emailTemplateRenderer');
 
 const MAILS = Object.freeze({ J7: 'J-7', J2: 'J-2', J1: 'J+1', SEASON: 'Novembre' });
 

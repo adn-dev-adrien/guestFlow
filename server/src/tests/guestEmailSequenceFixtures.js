@@ -62,7 +62,7 @@ function settingsStub({ startDate = '2026-01-01', ...extra } = {}) {
  * lets it leave by itself (specs/settings/settings-rationalization.md rule 17b).
  */
 function setSequenceMode(db, mode) {
-  const { SEQUENCE_STABLE_KEYS } = require('../domains/emails/utils/guestEmailSequence');
+  const { SEQUENCE_STABLE_KEYS } = require('../domains/reservations/utils/guestEmailSequence');
   const stmt = db.prepare('UPDATE email_templates SET sendMode = ? WHERE stableKey = ?');
   for (const key of SEQUENCE_STABLE_KEYS) stmt.run(mode, key);
 }

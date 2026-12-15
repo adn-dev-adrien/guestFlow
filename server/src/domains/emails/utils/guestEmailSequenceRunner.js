@@ -16,7 +16,7 @@ const { stableKeyAutoSends } = require('./autoSendPolicy');
 const {
   MAIL_LABELS, REASONS, POST_STAY_STABLE_KEYS, SEQUENCE_STABLE_KEYS, planStayMails, planSeasonMail, seasonSendDates, capReached,
   __test: { addDays },
-} = require('./guestEmailSequence');
+} = require('../../reservations/utils/guestEmailSequence');
 const { todayIso } = require('../../../shared/localDate');
 const { bookingDayOf } = require('../../settings/utils/vatRegime');
 const { withComposedPropertyLabel } = require('../../catalogue/utils/stayComposers');
@@ -128,9 +128,9 @@ function planWindow({ database, ledger, from, to, startDate }) {
 async function sendSequenceMail(deps, plan, opts = {}) {
   // Loaded here, not at the top: the rendering chain reaches the default database module, and the
   // planning half of this file must stay free of it so the CLI simulation opens its target read-only.
-  const { renderTemplate } = require('./emailTemplateRenderer');
+  const { renderTemplate } = require('../../../shared/emailTemplateRenderer');
   const { buildContext } = require('./emailContextBuilder');
-  const { normaliseLang, pickTemplateSide, englishMissing, ENGLISH_VERSION_MISSING } = require('./emailTemplateLanguage');
+  const { normaliseLang, pickTemplateSide, englishMissing, ENGLISH_VERSION_MISSING } = require('../../../shared/emailTemplateLanguage');
   const { loadReservationGraph } = require('../../reservations/utils/reservationEmailGraph');
   const { sequenceContextFor } = require('./sequenceRenderContext');
   const { emailContext: pluginEmailContext } = require('../../../plugins/sdk/eventBus');

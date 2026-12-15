@@ -297,7 +297,7 @@ function build(ctx) {
             const { recordInstallmentPayment } = require('../../payments/utils/installmentPayment');
             const { buildModel: buildInstallmentsModel } = require('../../payments/models/installmentsModel');
             for (const installment of buildInstallmentsModel(database).listFor(reservationId).filter((i) => Number(i.paid) === 0)) {
-              recordInstallmentPayment({ db: database, emit: require('../../../plugins/sdk/eventBus').emit }, { installmentId: installment.id, paidDate: today, method: stayPaidCash ? 'cash' : 'card' });
+              recordInstallmentPayment({ db: database, emit: require('../../settings/ports/pluginHost').emit }, { installmentId: installment.id, paidDate: today, method: stayPaidCash ? 'cash' : 'card' });
             }
           }
           for (const target of targets) {

@@ -6,9 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
-const { SEQUENCE_STABLE_KEYS, SEASON_STABLE_KEYS, MAIL } = require('../domains/emails/utils/guestEmailSequence');
+const { SEQUENCE_STABLE_KEYS, SEASON_STABLE_KEYS, MAIL } = require('../domains/reservations/utils/guestEmailSequence');
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
-const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { renderTemplate } = require('../shared/emailTemplateRenderer');
 
 const FACTS = {
   optionMeta: {

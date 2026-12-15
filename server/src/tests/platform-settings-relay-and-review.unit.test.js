@@ -20,7 +20,7 @@ const {
   isRelayChannel, platformReviewWhere, refreshGuestContactChannels, setDirectChannels,
 } = require('../domains/catalogue/utils/platformNameFormat');
 const { applyPlatformGuestContactSchema, runPlatformGuestContactMigration } = require('./helpers/solioPlatformGuestContact');
-const { planSeasonMail, MAIL } = require('../domains/emails/utils/guestEmailSequence');
+const { planSeasonMail, MAIL } = require('../domains/reservations/utils/guestEmailSequence');
 const { buildStayContent } = require('../domains/emails/utils/stayContentContext');
 const { withSolioWording } = require('./solioWordingFixture');
 const BEFORE = require('./fixtures/platform-review-paragraphs-before.json');

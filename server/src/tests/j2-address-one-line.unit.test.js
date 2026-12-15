@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 
 const sequence = require('../domains/emails/utils/guestEmailSequenceTemplates');
 const { buildStayContent } = require('../domains/emails/utils/stayContentContext');
-const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { renderTemplate } = require('../shared/emailTemplateRenderer');
 
 const render = (body, content) => renderTemplate({ subject: '', body }, { vars: content.vars, flags: content.flags }).body;
 const content = (lang, { companyAddress = '', arrival = {} } = {}) => buildStayContent({

@@ -73,7 +73,7 @@ test('rule 4: the neutral J-2 places the paragraphs; a template that does not na
     const graph = loadReservationGraph(db, reservationId);
     const ctx = buildContext({ ...graph, settings: { companyPhone: '06 12 34 56 78' }, lang: 'fr' });
     const t = db.prepare('SELECT * FROM email_templates WHERE stableKey = ?').get(key);
-    return require('../domains/emails/utils/emailTemplateRenderer').renderTemplate(t, ctx).body;
+    return require('../shared/emailTemplateRenderer').renderTemplate(t, ctx).body;
   };
   const before = render('arrival_reminder_1d');
   assert.doesNotMatch(before, /Adresse|Wi-Fi|\n\n\n/);

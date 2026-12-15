@@ -8,7 +8,7 @@
  * here (the callers answer their own 404).
  */
 
-const establishmentClosuresModel = require('../../calendar/models/establishmentClosuresModel');
+const calendarPort = require('../ports/calendar');
 const closedStayDatesModel = require('../models/closedStayDatesModel');
 
 const CLOSED_DATES = Object.freeze({ httpStatus: 409, error: 'CLOSED_DATES', message: 'Logement fermé sur ces dates : aucun lien créé.' });
@@ -16,7 +16,7 @@ const CLOSED_DATES = Object.freeze({ httpStatus: 409, error: 'CLOSED_DATES', mes
 function closedDatesRefusal(database, stayId) {
   const stay = closedStayDatesModel.findReservationsPropertyIdStartDateEndDateById(database, Number(stayId));
   if (!stay || !stay.startDate || !stay.endDate) return null;
-  const closure = establishmentClosuresModel.create(database).findCoveringClosure(stay.propertyId, stay.startDate, stay.endDate);
+  const closure = calendarPort.findCoveringClosureOn(database, stay.propertyId, stay.startDate, stay.endDate);
   return closure ? { ...CLOSED_DATES } : null;
 }
 

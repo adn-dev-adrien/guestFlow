@@ -20,9 +20,9 @@ const {
   SOCIAL_NETWORKS, validateSocialLinks, instagramUrlOf, mergeLegacyInstagram, renderSocialLinks, publicNetworks,
 } = require('../domains/settings/utils/socialLinks');
 const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
-const { MAIL } = require('../domains/emails/utils/guestEmailSequence');
+const { MAIL } = require('../domains/reservations/utils/guestEmailSequence');
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
-const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { renderTemplate } = require('../shared/emailTemplateRenderer');
 
 const IG = 'https://www.instagram.com/exemple';
 const FB = 'https://www.facebook.com/exemple';

@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { renderTemplate } = require('../shared/emailTemplateRenderer');
 
 test('renderTemplate substitutes simple {{variable}} tokens in subject + body', () => {
   const out = renderTemplate(

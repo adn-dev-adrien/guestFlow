@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildCalendarInvitation, foldLine, escapeText, parisToUtc } = require('../domains/calendar/utils/calendarInvitation');
+const { buildCalendarInvitation, foldLine, escapeText, parisToUtc } = require('../shared/calendarInvitation');
 
 const NOW = new Date('2026-12-07T14:00:00Z'); // date-literal-ok: a pure input — `now` is injected, the day only formatted
 const EVENT = {

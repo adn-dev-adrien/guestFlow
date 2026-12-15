@@ -1,6 +1,6 @@
 const router = require('express').Router();
 const controller = require('../controllers/devisController');
-const { ficheVersionHeaders } = require('../../../middleware/ficheVersionHeaders');
+const { ficheVersionHeaders } = require('../../reservations/utils/ficheVersionHeaders');
 
 router.get('/', controller.list);
 router.use('/:id', ficheVersionHeaders());

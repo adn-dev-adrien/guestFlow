@@ -16,8 +16,8 @@ const db = buildSolioDb();
 const registry = require('../plugins/sdk/registry');
 const { loadReservationGraph } = require('../domains/reservations/utils/reservationEmailGraph');
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
-const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
-const { SEQUENCE_STABLE_KEYS, MAIL } = require('../domains/emails/utils/guestEmailSequence');
+const { renderTemplate } = require('../shared/emailTemplateRenderer');
+const { SEQUENCE_STABLE_KEYS, MAIL } = require('../domains/reservations/utils/guestEmailSequence');
 
 registry.configure({ isActive: (id) => id === 'hourly-resources', allows: () => true });
 registry.ensure('hourly-resources');

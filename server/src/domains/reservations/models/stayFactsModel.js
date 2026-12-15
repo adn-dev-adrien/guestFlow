@@ -10,8 +10,7 @@
  *      texts, mentions, confirmationOrder, arrival }
  */
 
-const stayTextsModel = require('../../emails/models/stayTextsModel');
-const emailMentionsModel = require('../../emails/models/emailMentionsModel');
+const emails = require('../ports/emails');
 const propertyArrivalFactsModel = require('./propertyArrivalFactsModel');
 const { optionsPricedByMoment: pricedByMoment } = require('./settingsProviderModel');
 
@@ -21,7 +20,7 @@ function tryAll(fn, fallback) {
 
 // The core may ask whether a plugin is live, never import it (specs/plugins/plugins-phase-0-foundation.md).
 function hourlyResourcesLive() {
-  try { return require('../../../plugins/sdk/registry').isLive('hourly-resources'); } catch { return false; }
+  try { return require('../../settings/ports/pluginHost').registry.isLive('hourly-resources'); } catch { return false; }
 }
 
 function loadStayFacts(database, reservation) {
@@ -84,8 +83,8 @@ function loadStayFacts(database, reservation) {
 
   // The wording (specs/plugins/plugins-phase-p-productisation.md §3.A–3.B): the stored stay texts, global and
   // the property's own, and the mentions with their confirmation order.
-  const texts = tryAll(() => stayTextsModel.buildModel(database).forContext(propertyId), { global: {}, property: {} });
-  const mentionsModel = tryAll(() => emailMentionsModel.buildModel(database), null);
+  const texts = tryAll(() => emails.stayTexts(database, propertyId), { global: {}, property: {} });
+  const mentionsModel = tryAll(() => emails.mentionsModel(database), null);
   const mentions = mentionsModel ? tryAll(() => mentionsModel.list(), []) : [];
   const confirmationOrder = mentionsModel ? tryAll(() => mentionsModel.confirmationOrder(), []) : [];
 

@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { renderTemplate } = require('../shared/emailTemplateRenderer');
 const { setup, call } = require('./emailTextsFixture');
 const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
 const { buildController } = require('../domains/emails/controllers/emailTemplatesController');

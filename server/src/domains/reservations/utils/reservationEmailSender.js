@@ -8,15 +8,12 @@
  * so the payment flow that calls it is never broken by an email error.
  */
 
-const { renderTemplate } = require('../../emails/utils/emailTemplateRenderer');
-const { buildContext } = require('../../emails/utils/emailContextBuilder');
+const { renderTemplate } = require('../../../shared/emailTemplateRenderer');
+const emails = require('../ports/emails');
 const { loadTermsVersion } = require('./reservationEmailGraph');
-const { normaliseLang, pickTemplateSide, englishMissing, ENGLISH_VERSION_MISSING } = require('../../emails/utils/emailTemplateLanguage');
-const { stableKeyAutoSends } = require('../../emails/utils/autoSendPolicy');
-const { MAIL, planStayMails } = require('../../emails/utils/guestEmailSequence');
-const { sendSequenceMail } = require('../../emails/utils/guestEmailSequenceRunner');
-const { emailContext: pluginEmailContext } = require('../../../plugins/sdk/eventBus');
-const { guestEmailMessage } = require('../../emails/utils/guestEmailHtml');
+const { normaliseLang, pickTemplateSide, englishMissing, ENGLISH_VERSION_MISSING } = require('../../../shared/emailTemplateLanguage');
+const { MAIL, planStayMails } = require('./guestEmailSequence');
+const { emailContext: pluginEmailContext } = require('../../settings/ports/pluginHost');
 const { emailAmount } = require('../../../shared/emailMoney');
 const { formatMomentLong } = require('../../../shared/dateFr');
 const { notDepartureCharge } = require('./departureChargeLines');
@@ -40,7 +37,7 @@ async function sendReservationTemplateEmail({ database, templatesModel, logModel
   const options = reservationEmailSenderModel.listReservationOptionsByReservationId(database, reservation.id);
   const resources = reservationEmailSenderModel.listReservationResourcesByReservationId(database, reservation.id);
   // The English names come from the translation catalogue (specs/site/translation-catalogue.md rule 2).
-  require('../../emails/utils/translationResolver').attachEnglishNames(database, { options, resources });
+  emails.attachEnglishNames(database, { options, resources });
   require('../models/stayFactsModel').attachResourceSentences(database, resources);
   const customOptions = reservationEmailSenderModel.listReservationCustomOptionsByReservationId(database, notDepartureCharge(database), reservation.id);
   const bedLinenProvidedByDefault = reservation.propertyId
@@ -53,11 +50,11 @@ async function sendReservationTemplateEmail({ database, templatesModel, logModel
   const settings = settingsModel.read();
   const lang = normaliseLang(langOverride || (client && client.emailLanguage) || reservation.emailLanguage);
   const termsVersion = loadTermsVersion(database, reservation.id);
-  const context = buildContext({
+  const context = emails.buildContext({
     reservation, client, property, options, resources, customOptions,
     bedLinenProvidedByDefault, settings, lang, termsVersion, installment,
     // specs/payments/payment-schedule-and-cancellation.md rule 61 — the sum a cancellation keeps, its own figure.
-    cancellationKept: require('../../emails/utils/cancellationKeptForEmail').cancellationKeptForEmail(database, reservation),
+    cancellationKept: emails.cancellationKeptForEmail(database, reservation),
     // The local copy of the gate-access result — nothing to reach, nothing to wait for.
     pluginContext: pluginEmailContext(reservation.id),
   });
@@ -90,7 +87,7 @@ async function sendReservationTemplateEmail({ database, templatesModel, logModel
   try {
     const svc = emailServiceFactory(settingsModel.decryptedSmtpSettings());
     const icalEvent = stayCalendarPartFor({ database, logModel, stableKey, reservationId: reservation.id, lang, vars: merged.vars, settings, to });
-    await svc.send(await guestEmailMessage({ to, subject, text: body, settings, lang, attachments, icalEvent }));
+    await svc.send(await emails.guestEmailMessage({ to, subject, text: body, settings, lang, attachments, icalEvent }));
     accepted = true;
     const record = () => {
       const logged = logModel.insert({
@@ -132,10 +129,10 @@ function buildConfirmationSender({ database, templatesModel, logModel, settingsM
     const startDate = settingsModel.read().guestSequenceStartDate || null;
     const plan = planStayMails({ reservation, client, startDate }).find((p) => p.stableKey === MAIL.CONFIRMATION);
     if (plan.blocked) return { sent: false, reason: plan.blocked };
-    return sendSequenceMail({
+    return emails.sendSequenceMail({
       database, templatesModel, logModel, settingsModel, emailServiceFactory,
-      ledger: ledger || require('../../emails/models/guestEmailSendsModel'),
-      preferences: preferences || require('../../emails/models/emailPreferencesModel'),
+      ledger: ledger || emails.ledgerModel(),
+      preferences: preferences || emails.preferencesModel(),
     }, plan);
   };
 }
@@ -160,7 +157,7 @@ function buildGatedConfirmationSender({
     database, templatesModel, logModel, settingsModel, emailServiceFactory, ledger, preferences,
   });
   return async (reservationId) => {
-    if (stableKeyAutoSends(templatesModel, stableKey)) {
+    if (emails.stableKeyAutoSends(templatesModel, stableKey)) {
       try {
         return await send(reservationId);
       } catch (err) {
@@ -196,7 +193,7 @@ function buildGatedStayMailSender({
   return async (reservationId) => {
     const key = Number(reservationId);
     try {
-      if (stableKeyAutoSends(templatesModel, stableKey)) {
+      if (emails.stableKeyAutoSends(templatesModel, stableKey)) {
         const template = templatesModel.findByStableKey(stableKey);
         if (inFlight.has(key)) return { sent: false, reason: 'already-sending' };
         if (logModel.existsFor && logModel.existsFor(template.id, key, ['sent'])) return { sent: false, reason: 'already-sent' };

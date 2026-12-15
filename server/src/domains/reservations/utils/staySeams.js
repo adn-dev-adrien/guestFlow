@@ -3,7 +3,7 @@
  * fiche save), `touristTaxSplit` and `devisConversion`. Each is asked only while its plugin is live, and each answers "nothing to do" otherwise.
  */
 
-const registry = require('../../../plugins/sdk/registry');
+const { registry } = require('../../settings/ports/pluginHost');
 const { composes, unavailableMessageOf } = require('../../catalogue/utils/stayComposers');
 const staySeamsModel = require('../models/staySeamsModel');
 

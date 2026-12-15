@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 
 const {
   MAIL, planStayMails, isLastMinute, seasonSendDates, giftDeadline, seasonKeyOf, stayDedupKey, seasonDedupKey,
-} = require('../domains/emails/utils/guestEmailSequence');
+} = require('../domains/reservations/utils/guestEmailSequence');
 
 const CLIENT = { id: 1, email: 'camille@example.fr' };
 const START = '2026-01-01';

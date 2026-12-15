@@ -10,7 +10,7 @@ const emailTextsModel = require('../domains/emails/models/emailTextsModel');
 const { buildController: buildReadiness } = require('../domains/emails/controllers/emailReadinessController');
 const { buildController: buildTemplates } = require('../domains/emails/controllers/emailTemplatesController');
 const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
-const { structureError, STRUCTURE_MESSAGES } = require('../domains/emails/utils/emailTemplateRenderer');
+const { structureError, STRUCTURE_MESSAGES } = require('../shared/emailTemplateRenderer');
 const { tokenError, templateAllowed } = require('../domains/emails/utils/templateTokens');
 
 const FULL = { companyName: 'Les Prés', companyPhone: '06 12 34 56 78', smtpFromName: 'Claire' };

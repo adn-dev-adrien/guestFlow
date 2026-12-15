@@ -16,8 +16,8 @@ console.log = silent;
 
 const { loadReservationGraph } = require('../domains/reservations/utils/reservationEmailGraph');
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
-const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
-const { SEQUENCE_STABLE_KEYS } = require('../domains/emails/utils/guestEmailSequence');
+const { renderTemplate } = require('../shared/emailTemplateRenderer');
+const { SEQUENCE_STABLE_KEYS } = require('../domains/reservations/utils/guestEmailSequence');
 const { buildController } = require('../domains/emails/controllers/public/emailPreferencesController');
 
 const SOLIO = /Solio|Satillieu|Japperenard|Pilat|trappeur|trapper|hectare|nordique|nordic|Nespresso|domaine|domain\b|piscine|pool/i;

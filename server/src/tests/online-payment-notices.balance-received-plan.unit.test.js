@@ -10,7 +10,7 @@ const { buildController } = require('../domains/emails/controllers/emailsControl
 const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
 const { loadReservationGraph } = require('../domains/reservations/utils/reservationEmailGraph');
-const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { renderTemplate } = require('../shared/emailTemplateRenderer');
 const { buildModel: buildInstallmentsModel } = require('../domains/payments/models/installmentsModel');
 const { balanceReceivedRefusal } = require('../domains/payments/utils/paymentsReceived');
 

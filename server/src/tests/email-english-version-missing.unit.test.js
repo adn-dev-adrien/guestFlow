@@ -15,7 +15,7 @@ const emailPreferencesModel = require('../domains/emails/models/emailPreferences
 const guestEmailSendsModel = require('../domains/emails/models/guestEmailSendsModel');
 const { performAutoEmailPass } = require('../domains/emails/utils/emailAutoSendRunner');
 const { sendSequenceMail } = require('../domains/emails/utils/guestEmailSequenceRunner');
-const { stayDedupKey } = require('../domains/emails/utils/guestEmailSequence');
+const { stayDedupKey } = require('../domains/reservations/utils/guestEmailSequence');
 const { sendReservationTemplateEmail } = require('../domains/reservations/utils/reservationEmailSender');
 
 const MESSAGE = 'Version anglaise manquante pour ce modèle.';

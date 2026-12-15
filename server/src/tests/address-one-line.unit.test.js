@@ -9,7 +9,7 @@ const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const { oneLineAddress } = require('../domains/catalogue/utils/oneLineAddress');
 const sequence = require('../domains/emails/utils/guestEmailSequenceTemplates');
 const { buildStayContent } = require('../domains/emails/utils/stayContentContext');
-const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { renderTemplate } = require('../shared/emailTemplateRenderer');
 const { buildSessionInvitation } = require('../domains/reservations/utils/sessionInvitation');
 const { houseVars } = require('../domains/emails/utils/outsideMailTemplates');
 

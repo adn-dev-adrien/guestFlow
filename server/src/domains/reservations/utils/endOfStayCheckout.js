@@ -19,7 +19,7 @@ const END_OF_STAY_BEFORE_CHECKOUT_MESSAGE = 'Complément de fin de séjour encai
 const END_OF_STAY_BEFORE_CHECKOUT_CAPTION = 'Après le départ.';
 
 function sasLive() {
-  try { return require('../../../plugins/sdk/registry').isLive('sas'); } catch { return false; }
+  try { return require('../../settings/ports/pluginHost').registry.isLive('sas'); } catch { return false; }
 }
 
 /** Whether the stay is checked out, so its end-of-stay complement may be collected. */

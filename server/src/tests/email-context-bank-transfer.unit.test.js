@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
 const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
-const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { renderTemplate } = require('../shared/emailTemplateRenderer');
 const { FLAGS, VARIABLES } = require('../domains/emails/utils/templateTokens');
 
 const TODAY = '2026-12-13'; // date-literal-ok: the clock is injected

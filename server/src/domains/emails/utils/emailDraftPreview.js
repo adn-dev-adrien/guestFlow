@@ -30,7 +30,7 @@ const { tagText, split } = require('./previewTags');
 const { OUTSIDE_STAY_TEMPLATE_KEYS, AUTOMATIC_KEYS, renderOutsideMail } = require('./outsideMailTemplates');
 const { sampleFacts } = require('./outsideMailSamples');
 const { guestEmailPreviewHtml } = require('./guestEmailHtml');
-const { hasEnglishVersion } = require('./emailTemplateLanguage');
+const { hasEnglishVersion } = require('../../../shared/emailTemplateLanguage');
 
 const SETTINGS_KEYS = ['companyName', 'companyPhone', 'smtpFromName'];
 const NAME_ARTICLES = ['au', 'à la', "à l'", 'aux', 'à'];

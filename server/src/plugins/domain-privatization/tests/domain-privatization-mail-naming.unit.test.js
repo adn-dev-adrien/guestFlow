@@ -12,7 +12,7 @@ if (requirePlugins(['domain-privatization'])) {
   const { createContext } = require('../../sdk/createContext');
   const plugin = require('../index');
   const { buildContext } = require('../../../domains/emails/utils/emailContextBuilder');
-  const { renderTemplate } = require('../../../domains/emails/utils/emailTemplateRenderer');
+  const { renderTemplate } = require('../../../shared/emailTemplateRenderer');
 
   const ID = 'domain-privatization';
   let stay;

@@ -8,7 +8,7 @@
  */
 
 const reservationsModel = require('../models/reservationsModel');
-const establishmentClosuresModel = require('../../calendar/models/establishmentClosuresModel');
+const calendarPort = require('../ports/calendar');
 const { buildOccupiedDatesFromReservations, addIsoDays, rangeHasBlockedNight, getNightBlocksFromTimes } = require('./occupancy');
 const database = require('../../../database');
 const blockedDatesModel = require('../models/blockedDatesModel');
@@ -20,8 +20,8 @@ function computeBlockedDates(propertyId, from, to) {
   // 2026-10-27 audit: an exact-window re-check of a stay starting on such a departure day missed it).
   const reservations = reservationsModel.getOccupiedReservations(Number(propertyId), addIsoDays(from, -1), addIsoDays(to, 1));
   const occupied = buildOccupiedDatesFromReservations(reservations).filter((d) => d >= from && d < to);
-  const closures = establishmentClosuresModel.list({ propertyId: Number(propertyId), from, to });
-  const closureDates = establishmentClosuresModel.expandClosuresToDates(closures, { from, to });
+  const closures = calendarPort.closuresList({ propertyId: Number(propertyId), from, to });
+  const closureDates = calendarPort.expandClosuresToDates(closures, { from, to });
   return Array.from(new Set([...occupied, ...closureDates])).sort();
 }
 

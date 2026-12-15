@@ -11,8 +11,8 @@
  *       `onEnglishMissing`: 'french' (an automatic answer leaves in French rather than not at all) | 'refuse' (the click of an operator: the caller refuses)
  */
 
-const { renderTemplate } = require('./emailTemplateRenderer');
-const { normaliseLang, pickTemplateSide, englishMissing } = require('./emailTemplateLanguage');
+const { renderTemplate } = require('../../../shared/emailTemplateRenderer');
+const { normaliseLang, pickTemplateSide, englishMissing } = require('../../../shared/emailTemplateLanguage');
 const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
 const { buildCgvUrl } = require('./emailContextBuilder');
 const { mapLinkOf } = require('./stayContentContext');

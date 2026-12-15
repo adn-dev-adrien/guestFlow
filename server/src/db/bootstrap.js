@@ -105,6 +105,7 @@ function wirePorts() {
       isLive: (id) => require('../plugins/sdk/registry').isLive(id),
     },
     emit: (name, payload) => require('../plugins/sdk/eventBus').emit(name, payload),
+    emailContext: (reservationId) => require('../plugins/sdk/eventBus').emailContext(reservationId),
     resourceHolds: (query) => require('../plugins/sdk/coreServices').resourceHolds(query),
   });
   require('../domains/catalogue/ports/calendar').wire({
@@ -141,6 +142,38 @@ function wirePorts() {
     strictestMinNights: (db, arrival, ids) => require('../domains/reservations/utils/strictestMinNights').strictestMinNights(db, arrival, ids),
     dropInsurance: (db, rows) => require('../domains/reservations/utils/insuranceOffer').dropInsurance(db, rows),
     lockedResourceLines: (db, bookingId) => require('../domains/reservations/models/bookingLinesModel').buildModel(db).getPricingSnapshot(bookingId).lockedResourceLines,
+  });
+  require('../domains/reservations/ports/calendar').wire({
+    findForStay: (platform) => require('../domains/calendar/models/platformsModel').findForStay(platform),
+    getTouristTaxCollection: (platform) => require('../domains/calendar/models/platformsModel').getTouristTaxCollection(platform),
+    getDepositMode: (platform) => require('../domains/calendar/models/platformsModel').getDepositMode(platform),
+    getPayoutDueDays: (platform) => require('../domains/calendar/models/platformsModel').getPayoutDueDays(platform),
+    closuresList: (query) => require('../domains/calendar/models/establishmentClosuresModel').list(query),
+    expandClosuresToDates: (closures, range) => require('../domains/calendar/models/establishmentClosuresModel').expandClosuresToDates(closures, range),
+    findCoveringClosure: (propertyId, start, end) => require('../domains/calendar/models/establishmentClosuresModel').findCoveringClosure(propertyId, start, end),
+    findCoveringClosureOn: (db, propertyId, start, end) => require('../domains/calendar/models/establishmentClosuresModel').create(db).findCoveringClosure(propertyId, start, end),
+    closeAmountsEntry: (db, reservationId) => require('../domains/calendar/models/icalDateDriftModel').closeAmountsEntry(db, reservationId),
+  });
+  require('../domains/reservations/ports/emails').wire({
+    buildContext: (args) => require('../domains/emails/utils/emailContextBuilder').buildContext(args),
+    attachEnglishNames: (db, lists) => require('../domains/emails/utils/translationResolver').attachEnglishNames(db, lists),
+    cancellationKeptForEmail: (db, reservation) => require('../domains/emails/utils/cancellationKeptForEmail').cancellationKeptForEmail(db, reservation),
+    stableKeyAutoSends: (templatesModel, stableKey) => require('../domains/emails/utils/autoSendPolicy').stableKeyAutoSends(templatesModel, stableKey),
+    autoSendExceptions: () => require('../domains/emails/utils/autoSendPolicy').autoSendExceptions(),
+    sendSequenceMail: (deps, plan) => require('../domains/emails/utils/guestEmailSequenceRunner').sendSequenceMail(deps, plan),
+    guestEmailMessage: (args) => require('../domains/emails/utils/guestEmailHtml').guestEmailMessage(args),
+    houseVars: (settings) => require('../domains/emails/utils/outsideMailTemplates').houseVars(settings),
+    mapLinkOf: (...args) => require('../domains/emails/utils/stayContentContext').mapLinkOf(...args),
+    sendToOperators: (preference, payload) => require('../domains/emails/utils/pushService').sendToPref(preference, payload),
+    templatesModel: () => require('../domains/emails/models/emailTemplatesModel'),
+    logModel: () => require('../domains/emails/models/emailLogModel'),
+    ledgerModel: () => require('../domains/emails/models/guestEmailSendsModel'),
+    preferencesModel: () => require('../domains/emails/models/emailPreferencesModel'),
+    stayTexts: (db, propertyId) => require('../domains/emails/models/stayTextsModel').buildModel(db).forContext(propertyId),
+    mentionsModel: (db) => require('../domains/emails/models/emailMentionsModel').buildModel(db),
+  });
+  require('../domains/reservations/ports/devis').wire({
+    convertToDevisLockedReason: (reservationId) => require('../domains/devis/models/devisModel').convertToDevisLockedReason(reservationId),
   });
   require('../domains/pricing/ports/devis').wire({
     findById: (id) => require('../domains/devis/models/devisModel').findById(id),

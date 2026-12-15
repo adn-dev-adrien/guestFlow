@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
-const { renderTemplate } = require('../../../domains/emails/utils/emailTemplateRenderer');
+const { renderTemplate } = require('../../../shared/emailTemplateRenderer');
 const { FLAGS, TOKENS, stayAppEmailContext } = require('../emailContext');
 const sequence = require('../../../domains/emails/utils/guestEmailSequenceTemplates');
 

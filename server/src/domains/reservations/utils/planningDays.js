@@ -6,7 +6,7 @@
  */
 
 const { addDays } = require('../../../shared/dateDays');
-const { frenchDayLabel } = require('../../reservations/utils/upcomingArrivals');
+const { frenchDayLabel } = require('./upcomingArrivals');
 
 const MAX_WINDOW_DAYS = 31;
 

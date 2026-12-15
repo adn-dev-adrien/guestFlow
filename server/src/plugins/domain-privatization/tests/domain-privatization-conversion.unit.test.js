@@ -14,7 +14,7 @@ if (requirePlugins(['domain-privatization', 'hourly-resources'])) {
   const datesTaken = require('../../../domains/reservations/utils/datesTaken');
   const { datesTakenRefusal } = require('../../../domains/reservations/utils/datesTaken');
   const { payRefusal } = require('../../../domains/payments/utils/publicDevisPaymentLink');
-  const { reservationBlocks } = require('../../hostSupport/pluginReservationBlocks');
+  const { reservationBlocks } = require('../../../domains/settings/utils/pluginReservationBlocks');
   const { createOutsideOffer } = require('../../hourly-resources/outsideOffer');
   const { createConversion } = require('../conversion');
   const { createModel } = require('../privatizationModel');

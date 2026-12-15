@@ -361,7 +361,7 @@ arrives.
 | `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/optionsController.js`, `server/src/domains/catalogue/models/optionsModel.js` | T | Insurance hidden, 404, flag refused (rule 21) |
 | `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | T | Property `options` / `optionGroups` without the insurance (rule 21) |
 | `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/pushController.js` | T | `available` in the preferences answer (rule 13) |
-| `server/src/domains/reservations/utils/` | `server/src/plugins/hostSupport/pluginReservationBlocks.js` | C | Rule 12: the blocks of live plugins, a throwing one as `null` |
+| `server/src/domains/reservations/utils/` | `server/src/domains/settings/utils/pluginReservationBlocks.js` | C | Rule 12: the blocks of live plugins, a throwing one as `null` |
 | `server/src/domains/reservations/routes/` | ~~`server/src/routes/neat.js`~~ | M | → `server/src/plugins/neat/routes.js` |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js`, `server/src/plugins/sdk/index.js` | T | `ctx.quotePostProcessor`, `ctx.reservationBlock`; `CORE_MODULES`: the three `neat*` out; `quotePostProcessors`, `insuranceOffer` (website-booking), `reservationEngineInput`, `pushService` (neat) in |
 | `server/src/plugins/` | `server/src/plugins/index.js` | T | Registers the module |

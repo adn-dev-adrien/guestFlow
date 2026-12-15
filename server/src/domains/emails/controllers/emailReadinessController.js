@@ -12,7 +12,7 @@
 const emailLookupsModel = require('../models/emailLookupsModel');
 const emailTextsModel = require('../models/emailTextsModel');
 const { templateAllowed, sectionOfStableKey, sectionOf, namesUsedBy, namesUsedOutside } = require('../utils/templateTokens');
-const { unknownToken, structureError } = require('../utils/emailTemplateRenderer');
+const { unknownToken, structureError } = require('../../../shared/emailTemplateRenderer');
 const { pendingFactsOf } = require('../../catalogue/utils/propertyFacts');
 const { buildCgvUrl } = require('../utils/emailContextBuilder');
 const { PROPERTY_ORDER_SQL } = require('../../catalogue/utils/propertyOrder');

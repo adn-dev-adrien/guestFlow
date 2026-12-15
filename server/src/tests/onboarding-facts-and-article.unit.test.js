@@ -16,7 +16,7 @@ const emailTextsModel = require('../domains/emails/models/emailTextsModel');
 const emailTextsCsv = require('../domains/emails/utils/emailTextsCsv');
 const { loadReservationGraph } = require('../domains/reservations/utils/reservationEmailGraph');
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
-const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { renderTemplate } = require('../shared/emailTemplateRenderer');
 const propertyArticle = require('../domains/catalogue/utils/propertyArticle');
 const { pendingFactsOf } = require('../domains/catalogue/utils/propertyFacts');
 

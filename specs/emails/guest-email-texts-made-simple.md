@@ -682,7 +682,7 @@ operator came from. Interactive summary:
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/stayContentContext.js` | T | Compose the three paragraphs (rules 3–5) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | Omit sentences built on empty settings (rule 8) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/templateTokens.js` | C | One token catalogue per template with French labels; the shared validator (rules 10–11) |
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailTemplateRenderer.js` | T | `structureError`: what the renderer cannot read, refused by the shared validator (rule 27, 2026-10-18) |
+| `server/src/domains/emails/utils/` | `server/src/shared/emailTemplateRenderer.js` | T | `structureError`: what the renderer cannot read, refused by the shared validator (rule 27, 2026-10-18) |
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/propertyFacts.js` | C | The facts left unsaid by the assistant and their answers (rule 28, 2026-10-18) |
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/propertyArticle.js` | C | The article derived from the name, its contraction, the chips worth offering (rule 30, 2026-10-18) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailHtml.js` | C | The HTML part derived from the rendered text, `guestEmailMessage` (rules 37–39, 2026-10-19) |
@@ -700,7 +700,7 @@ operator came from. Interactive summary:
 | `server/src/domains/emails/routes/` | `server/src/domains/emails/routes/emailTexts.js`, `server/src/domains/emails/routes/emails.js`, `server/src/domains/catalogue/routes/properties.js` | C/T | Thin endpoints |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailSequenceTemplates.js` | T | The neutral J-2 places the paragraphs (fresh databases only) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | Phone sentences under `hasCompanyPhone` (rule 8, fresh databases only) |
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailTemplateRenderer.js` | T | `unknownToken` refuses malformed `{{…}}` too (rule 11) |
+| `server/src/domains/emails/utils/` | `server/src/shared/emailTemplateRenderer.js` | T | `unknownToken` refuses malformed `{{…}}` too (rule 11) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailDraftPreview.js` | C | The draft written in a rolled-back transaction, the candidate stays, « Exemple » (rules 13–15) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/translationCsv.js` | T | Exposes `cell`, `splitRows`, `detectSeparator` (rule 18); formula-safe cells, encoding check (rules 22–23) |
 | `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/translationsController.js` | T | Refuses a badly encoded file (rule 23) |

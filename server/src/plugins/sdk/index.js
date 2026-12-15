@@ -35,7 +35,7 @@ const CORE_MODULES = Object.freeze({
   reservationSettlement: '../../domains/pricing/utils/reservationSettlement', // what the stay still owes at the door
   platformNameFormat: '../../domains/catalogue/utils/platformNameFormat', // direct channel vs platform for the stay step
   receptionView: '../../domains/reservations/utils/receptionView', // the reception's money-stripped reads and commits
-  planningDateRange: '../../domains/calendar/utils/planningDateRange', // linen, hourly-resources — the span cap of the planning reads (DATA-1)
+  planningDateRange: '../../shared/planningDateRange', // linen, hourly-resources — the span cap of the planning reads (DATA-1)
   // website-booking — the public API prices, checks and records with the core's own models (rule 23)
   propertiesModel: '../../domains/catalogue/models/propertiesModel', // the catalogue the site lists
   resourcesModel: '../../domains/catalogue/models/resourcesModel', // resources offered and checked on a quote

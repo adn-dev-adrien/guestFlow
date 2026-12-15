@@ -14,14 +14,14 @@
  */
 
 const reads = require('../models/emailAutoSendReadsModel');
-const { renderTemplate } = require('./emailTemplateRenderer');
+const { renderTemplate } = require('../../../shared/emailTemplateRenderer');
 const { buildContext }   = require('./emailContextBuilder');
 const { loadTermsVersion, loadArrivalComplementDetail } = require('../../reservations/utils/reservationEmailGraph');
 const { emailContext: pluginEmailContext } = require('../../../plugins/sdk/eventBus');
-const { normaliseLang, pickTemplateSide, englishMissing, ENGLISH_VERSION_MISSING } = require('./emailTemplateLanguage');
+const { normaliseLang, pickTemplateSide, englishMissing, ENGLISH_VERSION_MISSING } = require('../../../shared/emailTemplateLanguage');
 const { registerDirectChannelSql } = require('../../catalogue/utils/platformNameFormat');
 const { templateAutoSends, anyTemplateAutoSends } = require('./autoSendPolicy');
-const { SEQUENCE_STABLE_KEYS } = require('./guestEmailSequence');
+const { SEQUENCE_STABLE_KEYS } = require('../../reservations/utils/guestEmailSequence');
 const { EVENT_TRIGGERED_STABLE_KEYS } = require('./defaultEmailTemplatesRegistry');
 const { todayIso } = require('../../../shared/localDate');
 const { guestEmailMessage } = require('./guestEmailHtml');

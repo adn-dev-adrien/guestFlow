@@ -13,7 +13,7 @@
  * stack trace.
  */
 
-const { isRealIsoDay } = require('../../../shared/stayDates');
+const { isRealIsoDay } = require('./stayDates');
 
 const MAX_PLANNING_RANGE_DAYS = 750;
 

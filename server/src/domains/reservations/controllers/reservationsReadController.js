@@ -9,7 +9,7 @@ const db = require('../../../database');
 const { withComposedPropertyLabel } = require('../../catalogue/utils/stayComposers');
 const { lineInputRefusal } = require('../../catalogue/utils/lineInputBounds');
 const { positiveId, scalarQuery } = require('../../../shared/bodyText');
-const { checkPlanningRange } = require('../../calendar/utils/planningDateRange');
+const { checkPlanningRange } = require('../../../shared/planningDateRange');
 const { datesTakenMarker } = require('../utils/datesTaken');
 const { buildOccupiedDatesFromReservations } = require('../utils/occupancy');
 const { suggestBedDistribution } = require('../utils/bedDistribution');
@@ -17,12 +17,12 @@ const { statementCommission } = require('../../finance/utils/platformCommission'
 const paidLineJudgment = require('../../payments/utils/paidLineJudgment');
 const paymentProviders = require('../../payments/utils/paymentProviders');
 const { planMidStayNote } = require('../utils/midStayNotePlan');
-const establishmentClosuresModel = require('../../calendar/models/establishmentClosuresModel');
+const calendarPort = require('../ports/calendar');
 const reservationsModel = require('../models/reservationsModel');
 const termsController = require('../../settings/controllers/termsController');
 const insuranceOffer = require('../utils/insuranceOffer');
 const resourceOffer = require('../../catalogue/utils/resourceOffer');
-const { reservationBlocks } = require('../../../plugins/hostSupport/pluginReservationBlocks');
+const { reservationBlocks } = require('../../settings/utils/pluginReservationBlocks');
 const refundsController = require('../../finance/controllers/refundsController');
 const { isReceptionOnly } = require('../../settings/constants/roles');
 const { toOccupancyRow } = require('../utils/upcomingArrivals');
@@ -143,8 +143,8 @@ function occupiedDates(req, res) {
   if (rangeRefusal) return res.status(rangeRefusal.status).json({ error: rangeRefusal.error, message: rangeRefusal.message });
   const reservations = model.getOccupiedReservations(propertyId, from, to, excludeReservationId);
   const occupiedFromReservations = buildOccupiedDatesFromReservations(reservations);
-  const closures = establishmentClosuresModel.list({ propertyId, from, to });
-  const closureDates = establishmentClosuresModel.expandClosuresToDates(closures, { from, to });
+  const closures = calendarPort.closuresList({ propertyId, from, to });
+  const closureDates = calendarPort.expandClosuresToDates(closures, { from, to });
   const merged = Array.from(new Set([...occupiedFromReservations, ...closureDates])).sort();
   res.json(merged);
 }
@@ -211,7 +211,7 @@ function getById(req, res) {
     // specs/pricing/pricing-components.md rule 31 — the one read model of what the stay sold, embedded so opening the fiche needs no second request (`null` when the stored stay cannot be quoted).
     saleDetail: require('../utils/extraSale').saleDetailOf(reservation.id),
     // Rule 46, reading of 2026-11-01 (review of #915) — null while « Transformer en devis » can be tried.
-    convertToDevisLockedReason: require('../../devis/models/devisModel').convertToDevisLockedReason(reservation.id),
+    convertToDevisLockedReason: require('../ports/devis').convertToDevisLockedReason(reservation.id),
   });
 }
 function getHistory(req, res) {

@@ -7,7 +7,7 @@
  *   date ('YYYY-MM-DD'), startTime ('HH:MM'), endTime ('HH:MM'), people (number | null), platformLabel, createdAt }.
  */
 
-const registry = require('../../../plugins/sdk/registry');
+const { registry } = require('../../settings/ports/pluginHost');
 
 // A switched-off plugin contributes nothing; a throwing one is logged and skipped, so the stays still show.
 function list({ since }, logger = console) {

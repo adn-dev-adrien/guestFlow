@@ -103,7 +103,7 @@ function depsFor(database) {
   return {
     db: onApp ? appDb : database,
     reservationsModel: onApp ? reservationsModel : reservationsModel.create(database),
-    emit: require('../../../plugins/sdk/eventBus').emit,
+    emit: require('../../settings/ports/pluginHost').emit,
   };
 }
 

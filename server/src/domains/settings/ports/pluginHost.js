@@ -7,6 +7,7 @@
  *
  *   registry.all() / get(id) / isLive(id)   the plugin registry (`plugins/sdk/registry.js`)
  *   emit(name, payload)                     the plugin event bus (`plugins/sdk/eventBus.js`)
+ *   emailContext(reservationId)             the live plugins' e-mail tokens and flags of a stay (`plugins/sdk/eventBus.js`)
  *   dayEvents(window)                       the live plugins' planning events (`plugins/sdk/coreServices.js`)
  *   resourceHolds(query)                    the live plugins' holds of a resource (`plugins/sdk/coreServices.js`, wired by `db/bootstrap.js`)
  *   pluginViews()                           the Plugins page's views of every plugin (`plugins/hostSupport/pluginsController.js`)
@@ -24,8 +25,9 @@ const registry = {
 };
 
 const emit = (name, payload) => (parts.emit ? parts.emit(name, payload) : undefined);
+const emailContext = (reservationId) => (parts.emailContext ? parts.emailContext(reservationId) : { tokens: {}, flags: {} });
 const dayEvents = (window) => (parts.dayEvents ? parts.dayEvents(window) : []);
 const resourceHolds = (query) => (parts.resourceHolds ? parts.resourceHolds(query) : []);
 const pluginViews = () => (parts.pluginViews ? parts.pluginViews() : []);
 
-module.exports = { wire, registry, emit, dayEvents, resourceHolds, pluginViews };
+module.exports = { wire, registry, emit, emailContext, dayEvents, resourceHolds, pluginViews };

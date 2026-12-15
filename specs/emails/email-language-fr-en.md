@@ -16,7 +16,7 @@ Every GuestFlow email is rendered **in French**: the template bodies (`email_tem
 are French, and `utils/emailContextBuilder.js` composes several **French sentences/labels** server-side —
 `nordicBathReminder`, `complementNotice`, `babyBedNotice`, `bedConfig` (« lit double / simple / bébé »),
 the long dates (`formatDateLong` → « 10 juillet 2026 »), and `propertyWithArticle` (« au Gite »). The
-renderer ([emailTemplateRenderer.js](../../server/src/domains/emails/utils/emailTemplateRenderer.js)) is language-agnostic —
+renderer ([emailTemplateRenderer.js](../../server/src/shared/emailTemplateRenderer.js)) is language-agnostic —
 it just substitutes tokens/flags.
 
 There is precedent for per-reservation language: devis PDFs already support `fr`/`en` via
@@ -142,8 +142,8 @@ render in that language. The two shipped default reminders (J-7, J-2) ship with 
 | `server/src/domains/emails/utils/` | `server/src/shared/dateFr.js` | T | `formatDateLong(date, lang='fr')` — `en` formats via `Intl.DateTimeFormat('en-GB', …)` ("10 July 2026"); `fr` unchanged. Same for any long-date helper used by the builder. |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | Accept `lang`. English variants for `formatBedConfig`, `formatPropertyWithArticle`, `nordicBathReminder`, `complementNotice`, `babyBedNotice`, and the date vars. Default `fr` (every existing caller keeps today's output). |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | Add `subjectEn` + `bodyEn` to both default entries (English translations). |
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailTemplateLanguage.js` | C | Pure `pickTemplateSide(template, lang)` → `{ subject, body, usedLang }` (EN if present, else FR fallback) + `normaliseLang(v)`. Unit-testable. |
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailTemplateLanguage.js` | T | Rule 9: `englishMissing(template, lang)`, `hasEnglishVersion(template)`, the `ENGLISH_VERSION_MISSING` code and its French message. |
+| `server/src/domains/emails/utils/` | `server/src/shared/emailTemplateLanguage.js` | C | Pure `pickTemplateSide(template, lang)` → `{ subject, body, usedLang }` (EN if present, else FR fallback) + `normaliseLang(v)`. Unit-testable. |
+| `server/src/domains/emails/utils/` | `server/src/shared/emailTemplateLanguage.js` | T | Rule 9: `englishMissing(template, lang)`, `hasEnglishVersion(template)`, the `ENGLISH_VERSION_MISSING` code and its French message. |
 | `server/src/domains/emails/utils/` | `server/src/shared/emailMoney.js` | C | Rule 10: `emailAmount(amount, lang)` — the one amount format of the guest e-mails. |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js`, `server/src/domains/emails/utils/stayContentContext.js` | T | Rule 10: every amount through `emailAmount`. |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailAutoSendRunner.js`, `server/src/domains/emails/utils/guestEmailSequenceRunner.js`, `server/src/domains/reservations/utils/reservationEmailSender.js` | T | Rule 9: skip and log `ENGLISH_VERSION_MISSING`. Rule 11: `reservationEmailSender` writes `extraContext.amounts` with `emailAmount`. |

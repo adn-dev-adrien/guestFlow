@@ -61,7 +61,7 @@ function loadReservationGraph(database, reservationId) {
   // builder's French fallback still decides.
   const options = reservationEmailGraphModel.listReservationOptionsByReservationId(database, id);
   const resources = reservationEmailGraphModel.listReservationResourcesByReservationId(database, id);
-  require('../../emails/utils/translationResolver').attachEnglishNames(database, { options, resources });
+  require('../ports/emails').attachEnglishNames(database, { options, resources });
   attachResourceSentences(database, resources);
   // Custom (free-text) options — needed for the J-1 complement breakdown
   // (specs/emails/j2-email-coffee-and-sas-complement.md §3). `description` is the label, `amount` the value.
@@ -75,7 +75,7 @@ function loadReservationGraph(database, reservationId) {
   const stayFacts = loadStayFacts(database, reservation);
   const termsVersion = loadTermsVersion(database, id);
   // specs/payments/payment-schedule-and-cancellation.md rule 61 — the sum a cancellation keeps, the cancellation's own figure.
-  const cancellationKept = require('../../emails/utils/cancellationKeptForEmail').cancellationKeptForEmail(database, reservation);
+  const cancellationKept = require('../ports/emails').cancellationKeptForEmail(database, reservation);
   return { reservation, client, property, options, resources, customOptions, bedLinenProvidedByDefault, arrivalComplementDetail, stayFacts, termsVersion, cancellationKept };
 }
 

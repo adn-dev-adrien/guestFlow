@@ -130,7 +130,7 @@ silently reverting what an import, a mail or another tab wrote meanwhile.
 |---|---|---|---|
 | `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `staleFicheRefusal` — compares `loadedUpdatedAt` with the stored row, before `update` does anything |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | — | unchanged (`getRow`, `getByIdWithDetails` already return `updatedAt`) |
-| `server/src/middleware/` | `server/src/middleware/ficheVersionHeaders.js` | C | The two version headers on every write to `/api/reservations/:id/...`, from the request's own trail (rule 10) |
+| `server/src/middleware/` | `server/src/domains/reservations/utils/ficheVersionHeaders.js` | C | The two version headers on every write to `/api/reservations/:id/...`, from the request's own trail (rule 10) |
 | `server/src/middleware/` | `server/src/middleware/stayVersionsTrail.js` | C | `X-Stay-Versions` on every write under `/api/payments` (rule 8) |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/stayWriteTrail.js` | C | The TEMP trigger + request-scoped collector of the stays a request wrote |
 | `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js` | T | Mounts the middleware on `/:id` |

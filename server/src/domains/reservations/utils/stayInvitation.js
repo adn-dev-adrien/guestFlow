@@ -12,10 +12,9 @@
  * The first is pure; the second reads the stay's dates and the history, never writes.
  */
 
-const { buildCalendarInvitation, slug } = require('../../calendar/utils/calendarInvitation');
+const { buildCalendarInvitation, slug } = require('../../../shared/calendarInvitation');
 const { oneLineAddress } = require('../../catalogue/utils/oneLineAddress');
-const { mapLinkOf } = require('../../emails/utils/stayContentContext');
-const { houseVars } = require('../../emails/utils/outsideMailTemplates');
+const { houseVars, mapLinkOf } = require('../ports/emails');
 const stayInvitationModel = require('../models/stayInvitationModel');
 
 const CONFIRMATION = 'reservation_confirmation';

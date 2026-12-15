@@ -9,7 +9,7 @@
 
 const emailLookupsModel = require('../models/emailLookupsModel');
 const { sendReservationTemplateEmail } = require('../../reservations/utils/reservationEmailSender');
-const { normaliseLang } = require('./emailTemplateLanguage');
+const { normaliseLang } = require('../../../shared/emailTemplateLanguage');
 const { dayLabel, dateLong, clockLabel } = require('./sessionMailFacts');
 
 const STABLE_KEY = 'guest_app_link';

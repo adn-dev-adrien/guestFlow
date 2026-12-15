@@ -16,7 +16,7 @@ const policy = require('../domains/emails/utils/autoSendPolicy');
 const { DEFAULT_TEMPLATES, EVENT_TRIGGERED_STABLE_KEYS, PAYMENT_STABLE_KEYS } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 const { buildController: buildTemplatesController } = require('../domains/emails/controllers/emailTemplatesController');
 const { buildController: buildEmailsController } = require('../domains/emails/controllers/emailsController');
-const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { renderTemplate } = require('../shared/emailTemplateRenderer');
 
 const KEY = 'dates_unavailable_notice';
 
@@ -37,10 +37,11 @@ test('rule 44 — AUTO_SEND_EXCEPTIONS holds one key, and only its sender reads 
   assert.ok(Object.isFrozen(policy.AUTO_SEND_EXCEPTIONS));
   const root = path.join(__dirname, '..');
   const readers = sourceFiles(root)
-    .filter((file) => fs.readFileSync(file, 'utf8').includes('AUTO_SEND_EXCEPTIONS'))
+    .filter((file) => /AUTO_SEND_EXCEPTIONS|autoSendExceptions\(/.test(fs.readFileSync(file, 'utf8')))
     .map((file) => path.relative(root, file))
     .sort();
-  assert.deepEqual(readers, ['domains/emails/utils/autoSendPolicy.js', 'domains/reservations/utils/datesTakenNotice.js']);
+  // The list, its accessor, the port that carries it to reservations, its wiring, and its one sender (lot 7, specs/tech/architecture-boundaries.md §8).
+  assert.deepEqual(readers, ['db/bootstrap.js', 'domains/emails/utils/autoSendPolicy.js', 'domains/reservations/ports/emails.js', 'domains/reservations/utils/datesTakenNotice.js']);
 });
 
 test('rule 44 — the policy still refuses the exception, and every other template unless it is enabled and « auto »', () => {

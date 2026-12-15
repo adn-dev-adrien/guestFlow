@@ -96,7 +96,7 @@ const basketSource = (link) => { try { return String(JSON.parse(link.basketJson)
  */
 function basketRefundLabel(owed) {
   const sources = [...new Set(owed.map(basketSource))];
-  const registry = require('../../../plugins/sdk/registry');
+  const { registry } = require('../../settings/ports/pluginHost');
   const declared = sources.length === 1 ? registry.all()
     .flatMap((r) => r.paymentBaskets || []).find((basket) => basket.source === sources[0]) : null;
   const labels = { ...NEUTRAL_REFUND, ...((declared && declared.labels) || {}) };
