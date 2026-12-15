@@ -90,6 +90,7 @@ while the charts show both years whole), read at a glance (aligned tiles, nothin
 10. **One under the other, full width.** « Revenu par mois » takes the full width, then « Taux d'occupation » the full
     width: the all-logements chart, then « Par logement » as a row of small charts (four per row from `md`, two on `xs`).
     No card leaves a blank beside or under it. Dashboard rule 26 (each card at its own height) is void.
+    > **Sans test** — pure layout (grid sizes), checked by hand on the shadow at 1920, 1280 and 390 px.
 
 ### 3.5 « Canaux et séjours » — one page for the two
 

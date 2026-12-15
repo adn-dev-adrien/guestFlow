@@ -1,4 +1,4 @@
-// Export comptable — client module (specs/plugins-phase-2-hosts.md rule 19). Its page is opened
+// Export comptable — client module (specs/plugins/plugins-phase-2-hosts.md rule 19). Its page is opened
 // by the admin and the accountant; the accountant lands on Comptabilité while the plugin is live.
 import { lazy, createElement } from 'react';
 import { Navigate } from 'react-router';
