@@ -13,7 +13,7 @@
  * Acompte), and its suffix, if any, agrees. The amount decides, the suffix only confirms (rule 18). Everything else that names a devis is a proposal.
  */
 
-const pricingReads = require('../../catalogue/models/pricingReadsModel');
+const quoteTransferReads = require('../models/quoteTransferReadsModel');
 const { parseReference, devisNumbersIn, KINDS } = require('../../pricing/utils/transferReference');
 const { referenceNumberOfStay } = require('../../reservations/utils/stayTransferReference');
 const confirmation = require('./devisPaymentConfirmation');
@@ -43,7 +43,7 @@ function nameInTexts(lastName, texts) {
 }
 
 function candidatesOf(db) {
-  return pricingReads.openDevisCandidates(db);
+  return quoteTransferReads.openDevisCandidates(db);
 }
 
 /** The suffix a guest wrote, against the choice the amount makes: none agrees with anything, `INTEGRAL` with the full payment, `ACOMPTE` with the installments. */
@@ -99,7 +99,7 @@ function decide(db, credit, { devis = null } = {}) {
  */
 function deletedProposals(db, credit) {
   return devisNumbersIn(credit.texts)
-    .filter((number) => !pricingReads.devisNumberExists(db, number))
+    .filter((number) => !quoteTransferReads.devisNumberExists(db, number))
     .map((devisNumber) => ({ devisId: 0, devisNumber, clientName: '', choice: null, reason: 'deleted', confirmable: false }));
 }
 
