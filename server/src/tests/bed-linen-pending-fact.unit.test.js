@@ -12,7 +12,7 @@ const { buildController: buildReadiness } = require('../domains/emails/controlle
 const propertiesModelModule = require('../domains/catalogue/models/propertiesModel');
 const { loadReservationGraph } = require('../domains/reservations/utils/reservationEmailGraph');
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
-const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { renderTemplate } = require('../shared/emailTemplateRenderer');
 
 function call(handler, req) {
   return new Promise((resolve) => {

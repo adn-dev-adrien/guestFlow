@@ -13,7 +13,7 @@
 const { buildVatItems } = require('./paymentLinkItems');
 const { refusalForKind } = require('../../reservations/utils/reservationReadOnly');
 const { buildStayLineLabel } = require('./paymentLinkLabel');
-const { ENGLISH_VERSION_MISSING, ENGLISH_VERSION_MISSING_PAYMENT_ACTION } = require('../../emails/utils/emailTemplateLanguage');
+const { ENGLISH_VERSION_MISSING, ENGLISH_VERSION_MISSING_PAYMENT_ACTION } = require('../../../shared/emailTemplateLanguage');
 const { validityOf, validityEnd, lapsesAtArrival } = require('./paymentLinkLifecycle');
 const { LINK_REASONS } = require('../../finance/constants/paymentLinks');
 const { closedDatesRefusal } = require('../../reservations/utils/closedStayDates');

@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { MAIL, planStayMails, planSeasonMail, capReached } = require('../domains/emails/utils/guestEmailSequence');
+const { MAIL, planStayMails, planSeasonMail, capReached } = require('../domains/reservations/utils/guestEmailSequence');
 const { setRelayChannels } = require('../domains/catalogue/utils/platformNameFormat');
 
 const CLIENT = { id: 1, email: 'camille@example.fr' };

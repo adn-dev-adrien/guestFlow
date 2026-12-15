@@ -511,7 +511,7 @@ Decisions taken on 2026-10-06:
 |---|---|---|---|
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/stayTextCatalogue.js` | C | The keys of rule 2, their tokens and flags, and their neutral defaults in French and English |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/stayContentContext.js` | T | Chooses the texts and fills the tokens; no wording. Classification by mention instead of role |
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailTemplateRenderer.js` | T | Exposes `validateTokens(text, allowed)` for rule 4 |
+| `server/src/domains/emails/utils/` | `server/src/shared/emailTemplateRenderer.js` | T | Exposes `validateTokens(text, allowed)` for rule 4 |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | Resource sentences instead of the « nordique » match (rule 11) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailSequenceTemplates.js` | T | Neutral copy (rule 13) |
 | `server/src/domains/emails/utils/` | ~~`server/src/utils/cateringSeed.js`~~ | D | Rule 12 |

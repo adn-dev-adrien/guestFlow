@@ -73,4 +73,7 @@ function sendModeLocked(stableKey) {
   return AUTO_SEND_EXCEPTIONS.includes(String(stableKey || ''));
 }
 
-module.exports = { templateAutoSends, stableKeyAutoSends, anyTemplateAutoSends, sendModeLocked, AUTO_SEND_EXCEPTIONS };
+/** The keys the reservations' dates-taken sender may send without validation, read through `reservations/ports/emails.js`. */
+const autoSendExceptions = () => AUTO_SEND_EXCEPTIONS;
+
+module.exports = { templateAutoSends, stableKeyAutoSends, anyTemplateAutoSends, sendModeLocked, autoSendExceptions, AUTO_SEND_EXCEPTIONS };

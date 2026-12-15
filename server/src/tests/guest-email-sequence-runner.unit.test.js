@@ -11,7 +11,7 @@ const emailLogModel = require('../domains/emails/models/emailLogModel');
 const emailPreferencesModel = require('../domains/emails/models/emailPreferencesModel');
 const { runSequencePass, sendSequenceMail, planWindow, simulate } = require('../domains/emails/utils/guestEmailSequenceRunner');
 const { buildConfirmationSender } = require('../domains/reservations/utils/reservationEmailSender');
-const { stayDedupKey, MAIL } = require('../domains/emails/utils/guestEmailSequence');
+const { stayDedupKey, MAIL } = require('../domains/reservations/utils/guestEmailSequence');
 const { freshDb, seedProperty, seedClient, seedReservation, settingsStub, setSequenceMode, mailer } = require('./guestEmailSequenceFixtures');
 
 function setup({ settings = settingsStub(), mail = mailer(), auto = true } = {}) {

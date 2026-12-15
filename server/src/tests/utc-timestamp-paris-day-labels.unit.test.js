@@ -13,7 +13,7 @@ const { db, inDays, seed, createStay, liveQuote } = require('./ledgerFixture');
 const { statusLabel } = require('../domains/pricing/utils/installmentPlan');
 const guestEmailSendsModel = require('../domains/emails/models/guestEmailSendsModel');
 const { planWindow } = require('../domains/emails/utils/guestEmailSequenceRunner');
-const { stayDedupKey, MAIL } = require('../domains/emails/utils/guestEmailSequence');
+const { stayDedupKey, MAIL } = require('../domains/reservations/utils/guestEmailSequence');
 const guestFixtures = require('./guestEmailSequenceFixtures');
 
 const frShort = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;

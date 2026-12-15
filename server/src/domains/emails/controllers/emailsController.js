@@ -26,7 +26,7 @@ const { withComposedPropertyLabel } = require('../../catalogue/utils/stayCompose
 
 const {
   normaliseLang, pickTemplateSide, englishMissing, ENGLISH_VERSION_MISSING, ENGLISH_VERSION_MISSING_MESSAGE, ENGLISH_VERSION_MISSING_ACTION,
-} = require('../utils/emailTemplateLanguage');
+} = require('../../../shared/emailTemplateLanguage');
 
 // A stored failure reason as the history shows it: the known codes, else the transport's text read
 // through sendFailureMessage (specs/emails/email-automation.md rule 15).
@@ -45,7 +45,7 @@ function failureLabel(stored) {
   if (/[àâçéèêëîïôûùüÿœ]/i.test(text) && !/^[A-Z_]+$/.test(text)) return text;
   return sendFailureMessage({ message: text, code: /^[A-Z_]+$/.test(text) ? text : '' });
 }
-const { renderTemplate } = require('../utils/emailTemplateRenderer');
+const { renderTemplate } = require('../../../shared/emailTemplateRenderer');
 const { isValidEmailAddress } = require('../../../shared/emailAddress');
 const { buildContext }   = require('../utils/emailContextBuilder');
 const { emailContext: pluginEmailContext } = require('../../../plugins/sdk/eventBus');
@@ -55,7 +55,7 @@ const { refuseIfReadOnly } = require('../../reservations/utils/reservationReadOn
 const {
   SEQUENCE_STABLE_KEYS, SEASON_STABLE_KEYS, stayDedupKey, seasonDedupKey, seasonKeyOf,
   __test: { addDays },
-} = require('../utils/guestEmailSequence');
+} = require('../../reservations/utils/guestEmailSequence');
 const { sequenceContextFor, nextSeasonDate } = require('../utils/sequenceRenderContext');
 const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
 const { buildDraftPreview } = require('../utils/emailDraftPreview');

@@ -7,7 +7,7 @@ const path = require('path');
 const Database = require('better-sqlite3');
 
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
-const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { renderTemplate } = require('../shared/emailTemplateRenderer');
 const { loadTermsVersion } = require('../domains/reservations/utils/reservationEmailGraph');
 const { CONFIRMATION_BODY } = require('../domains/emails/utils/guestEmailSequenceTemplates');
 

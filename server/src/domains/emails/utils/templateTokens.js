@@ -11,7 +11,7 @@
  * scope renders, it simply gets no chip.
  */
 
-const { unknownToken, structureError, STRUCTURE_MESSAGES } = require('./emailTemplateRenderer');
+const { unknownToken, structureError, STRUCTURE_MESSAGES } = require('../../../shared/emailTemplateRenderer');
 const { OUTSIDE_STAY_TEMPLATE_KEYS } = require('./outsideMailTemplates');
 
 /**

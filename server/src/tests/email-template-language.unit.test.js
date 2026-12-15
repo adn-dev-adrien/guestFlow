@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { normaliseLang, pickTemplateSide } = require('../domains/emails/utils/emailTemplateLanguage');
+const { normaliseLang, pickTemplateSide } = require('../shared/emailTemplateLanguage');
 
 test('normaliseLang: only "en" (any case) maps to en; everything else → fr', () => {
   assert.equal(normaliseLang('en'), 'en');

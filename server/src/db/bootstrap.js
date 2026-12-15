@@ -154,6 +154,24 @@ function wirePorts() {
     findCoveringClosureOn: (db, propertyId, start, end) => require('../domains/calendar/models/establishmentClosuresModel').create(db).findCoveringClosure(propertyId, start, end),
     closeAmountsEntry: (db, reservationId) => require('../domains/calendar/models/icalDateDriftModel').closeAmountsEntry(db, reservationId),
   });
+  require('../domains/reservations/ports/emails').wire({
+    buildContext: (args) => require('../domains/emails/utils/emailContextBuilder').buildContext(args),
+    attachEnglishNames: (db, lists) => require('../domains/emails/utils/translationResolver').attachEnglishNames(db, lists),
+    cancellationKeptForEmail: (db, reservation) => require('../domains/emails/utils/cancellationKeptForEmail').cancellationKeptForEmail(db, reservation),
+    stableKeyAutoSends: (templatesModel, stableKey) => require('../domains/emails/utils/autoSendPolicy').stableKeyAutoSends(templatesModel, stableKey),
+    autoSendExceptions: () => require('../domains/emails/utils/autoSendPolicy').autoSendExceptions(),
+    sendSequenceMail: (deps, plan) => require('../domains/emails/utils/guestEmailSequenceRunner').sendSequenceMail(deps, plan),
+    guestEmailMessage: (args) => require('../domains/emails/utils/guestEmailHtml').guestEmailMessage(args),
+    houseVars: (settings) => require('../domains/emails/utils/outsideMailTemplates').houseVars(settings),
+    mapLinkOf: (...args) => require('../domains/emails/utils/stayContentContext').mapLinkOf(...args),
+    sendToOperators: (preference, payload) => require('../domains/emails/utils/pushService').sendToPref(preference, payload),
+    templatesModel: () => require('../domains/emails/models/emailTemplatesModel'),
+    logModel: () => require('../domains/emails/models/emailLogModel'),
+    ledgerModel: () => require('../domains/emails/models/guestEmailSendsModel'),
+    preferencesModel: () => require('../domains/emails/models/emailPreferencesModel'),
+    stayTexts: (db, propertyId) => require('../domains/emails/models/stayTextsModel').buildModel(db).forContext(propertyId),
+    mentionsModel: (db) => require('../domains/emails/models/emailMentionsModel').buildModel(db),
+  });
   require('../domains/reservations/ports/devis').wire({
     convertToDevisLockedReason: (reservationId) => require('../domains/devis/models/devisModel').convertToDevisLockedReason(reservationId),
   });

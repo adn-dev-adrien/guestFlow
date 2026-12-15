@@ -13,7 +13,7 @@
  * sentence is fixed.
  */
 
-const { SEQUENCE_STABLE_KEYS } = require('./guestEmailSequence');
+const { SEQUENCE_STABLE_KEYS } = require('../../reservations/utils/guestEmailSequence');
 const { EVENT_TRIGGERED_STABLE_KEYS } = require('./defaultEmailTemplatesRegistry');
 
 const FIXED = Object.freeze({

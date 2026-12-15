@@ -116,7 +116,7 @@ display name, so a GreenGo guest's J+1 reads « GreenGo » (the brand's spelling
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/domains/calendar/utils/` | `server/src/domains/catalogue/utils/platformNameFormat.js` | T | `isRelayChannel`, `platformReviewWhere`, their setters, `refreshGuestContactChannels` (rules 2, 4) |
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailSequence.js` | T | Reads `isRelayChannel`; neutral reason label (rule 2) |
+| `server/src/domains/emails/utils/` | `server/src/domains/reservations/utils/guestEmailSequence.js` | T | Reads `isRelayChannel`; neutral reason label (rule 2) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/stayContentContext.js` | T | J+1 wording from the platform setting, display name fallback (rule 4) |
 | `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/platformsModel.js` | T | Serves and writes the two settings; refresh after save (rules 1, 3, 5) |
 | `server/src/domains/calendar/controllers/` | `server/src/domains/calendar/controllers/platformsController.js` | T | Validates and saves them; never on an own channel (rule 5) |

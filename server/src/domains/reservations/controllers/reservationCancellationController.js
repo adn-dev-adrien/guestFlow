@@ -20,15 +20,14 @@ const paymentLinksModel = require('../../payments/models/paymentLinksModel');
 const installmentsModel = require('../../payments/models/installmentsModel');
 const settingsModel = require('../../settings/models/settingsModel');
 const vatRegimeModel = require('../../finance/models/vatRegimeModel');
-const emailTemplatesModel = require('../../emails/models/emailTemplatesModel');
-const emailLogModel = require('../../emails/models/emailLogModel');
+const emails = require('../ports/emails');
 const { emit: emitPluginEvent } = require('../../settings/ports/pluginHost');
 const { createEmailService } = require('../../settings/utils/emailService');
 const { sendReservationTemplateEmail } = require('../utils/reservationEmailSender');
 const { cancelReservation, cancellationPreview } = require('../utils/cancelReservation');
 const { deactivateAbandonedLinks } = require('../../payments/utils/paymentLinkDeactivation');
 const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
-const { ENGLISH_VERSION_MISSING } = require('../../emails/utils/emailTemplateLanguage');
+const { ENGLISH_VERSION_MISSING } = require('../../../shared/emailTemplateLanguage');
 
 // specs/emails/email-language-fr-en.md rule 12 — a notice asked for and not sent is told to the operator.
 const NOTICE_NOT_SENT = Object.freeze({
@@ -82,11 +81,13 @@ async function cancel(req, res) {
   let emailSent = false;
   let emailReason = null;
   if (req.body && req.body.notifyClient && result.clientEmail) {
+    const templatesModel = emails.templatesModel();
+    const logModel = emails.logModel();
     try {
       const sendResult = await sendReservationTemplateEmail({
         database: db,
-        templatesModel: emailTemplatesModel,
-        logModel: emailLogModel,
+        templatesModel,
+        logModel,
         settingsModel,
         emailServiceFactory: createEmailService,
         reservationId: id,

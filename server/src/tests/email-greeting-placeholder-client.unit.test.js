@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
-const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { renderTemplate } = require('../shared/emailTemplateRenderer');
 const { isPlaceholderClient } = require('../domains/clients/utils/placeholderClient');
 
 const reservation = { id: 1, startDate: '2027-07-10', endDate: '2027-07-12', adults: 2, platform: 'airbnb' };

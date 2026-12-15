@@ -275,8 +275,8 @@ async function emailLink(saleId, linkId, { deps = {}, to: typedTo = null } = {})
   const template = templatesModel.findByStableKey(TEMPLATE_KEY);
   if (!template || !template.enabled) return refuse(409, 'TEMPLATE_DISABLED', 'Le modèle de l’e-mail est désactivé.');
 
-  const { renderTemplate } = require('../../emails/utils/emailTemplateRenderer');
-  const { normaliseLang, pickTemplateSide, englishMissing } = require('../../emails/utils/emailTemplateLanguage');
+  const { renderTemplate } = require('../../../shared/emailTemplateRenderer');
+  const { normaliseLang, pickTemplateSide, englishMissing } = require('../../../shared/emailTemplateLanguage');
   const { emailAmount } = require('../../../shared/emailMoney');
   const { formatMomentLong } = require('../../../shared/dateFr');
   const { guestEmailMessage } = require('../../emails/utils/guestEmailHtml');

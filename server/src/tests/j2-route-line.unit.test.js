@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const sequence = require('../domains/emails/utils/guestEmailSequenceTemplates');
 const { buildStayContent } = require('../domains/emails/utils/stayContentContext');
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
-const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { renderTemplate } = require('../shared/emailTemplateRenderer');
 const { variableOfStayText } = require('../domains/emails/utils/templateTokens');
 const { wordingOf } = require('../domains/reservations/utils/stayTextCatalogue');
 

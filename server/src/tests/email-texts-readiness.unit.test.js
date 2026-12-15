@@ -9,7 +9,7 @@ const { setup, isoDay } = require('./emailTextsFixture');
 const { buildController } = require('../domains/emails/controllers/emailReadinessController');
 const arrivalFactsModel = require('../domains/reservations/models/propertyArrivalFactsModel');
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
-const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { renderTemplate } = require('../shared/emailTemplateRenderer');
 const { loadReservationGraph } = require('../domains/reservations/utils/reservationEmailGraph');
 
 const FULL = { companyName: 'Les Prés', companyPhone: '06 12 34 56 78', smtpFromName: 'Claire' };

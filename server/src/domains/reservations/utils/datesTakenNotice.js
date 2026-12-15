@@ -26,10 +26,10 @@
  *   datesTakenCard(database, { today }) → the dashboard card's rows (rule 66), ready to render
  */
 
-const { AUTO_SEND_EXCEPTIONS } = require('../../emails/utils/autoSendPolicy');
+const emails = require('../ports/emails');
 const { LINK_REASONS } = require('../../finance/constants/paymentLinks');
 const { localIsoDate } = require('../../../shared/localDate');
-const { ENGLISH_VERSION_MISSING } = require('../../emails/utils/emailTemplateLanguage');
+const { ENGLISH_VERSION_MISSING } = require('../../../shared/emailTemplateLanguage');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const datesTakenNoticeModel = require('../models/datesTakenNoticeModel');
 
@@ -137,20 +137,20 @@ function buildDatesTakenNotice({
   emailServiceFactory = null,
   push = null,
   logger = console,
-  autoSendExceptions = AUTO_SEND_EXCEPTIONS,
+  autoSendExceptions = null,
 } = {}) {
   const deps = () => ({
-    templatesModel: templatesModel || require('../../emails/models/emailTemplatesModel'),
-    logModel: logModel || require('../../emails/models/emailLogModel'),
+    templatesModel: templatesModel || emails.templatesModel(),
+    logModel: logModel || emails.logModel(),
     settingsModel: settingsModel || require('../../settings/models/settingsModel'),
     emailServiceFactory: emailServiceFactory || require('../../settings/utils/emailService').createEmailService,
   });
-  const pushOperators = push || ((payload) => require('../../emails/utils/pushService').sendToPref('newReservation', payload));
+  const pushOperators = push || ((payload) => emails.sendToOperators('newReservation', payload));
   const inFlight = new Set();
 
   // Rule 44 — the exception is named in `autoSendPolicy`: without the key in that list, nothing leaves.
   async function sendNotice(stay) {
-    if (!autoSendExceptions.includes(NOTICE_STABLE_KEY)) return { sent: false, reason: 'not-allowed' };
+    if (!(autoSendExceptions || emails.autoSendExceptions()).includes(NOTICE_STABLE_KEY)) return { sent: false, reason: 'not-allowed' };
     const { sendReservationTemplateEmail } = require('./reservationEmailSender');
     const markSent = database.prepare("UPDATE dates_taken_notices SET noticeStatus = 'sent', noticeReason = NULL, emailLogId = ? WHERE reservationId = ? AND noticeStatus = 'sending'");
     try {

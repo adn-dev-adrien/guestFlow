@@ -9,7 +9,7 @@ const emailLogModel = require('../domains/emails/models/emailLogModel');
 const emailPreferencesModel = require('../domains/emails/models/emailPreferencesModel');
 const { sendReservationTemplateEmail, buildConfirmationSender } = require('../domains/reservations/utils/reservationEmailSender');
 const { sendSequenceMail } = require('../domains/emails/utils/guestEmailSequenceRunner');
-const { stayDedupKey, MAIL } = require('../domains/emails/utils/guestEmailSequence');
+const { stayDedupKey, MAIL } = require('../domains/reservations/utils/guestEmailSequence');
 const { buildController: buildEmails } = require('../domains/emails/controllers/emailsController');
 const {
   freshDb, seedProperty, seedClient, seedReservation, settingsStub, mailer,

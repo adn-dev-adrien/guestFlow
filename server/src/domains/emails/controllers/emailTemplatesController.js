@@ -20,13 +20,13 @@
  */
 
 const { templateAutoSends, sendModeLocked } = require('../utils/autoSendPolicy');
-const { SEQUENCE_STABLE_KEYS } = require('../utils/guestEmailSequence');
+const { SEQUENCE_STABLE_KEYS } = require('../../reservations/utils/guestEmailSequence');
 const { todayIso } = require('../../../shared/localDate');
 const { pluginsOfTemplate, PAYMENT_STABLE_KEYS } = require('../utils/defaultEmailTemplatesRegistry');
 const { AUTOMATIC_KEYS: OUTSIDE_AUTOMATIC_KEYS, OUTSIDE_STAY_TEMPLATE_KEYS } = require('../utils/outsideMailTemplates');
 const { templateWhenLabel, templateWhen, describeWhen } = require('../utils/templateWhen');
 const { displayNameOf, timeline, compare: stayOrder } = require('../utils/emailTimeline');
-const { hasEnglishVersion } = require('../utils/emailTemplateLanguage');
+const { hasEnglishVersion } = require('../../../shared/emailTemplateLanguage');
 const { weekdayLabel } = require('../../../shared/dateFr');
 const { asText, isOptionalText, numeric } = require('../../../shared/bodyText');
 const { templateAllowed, chipsForTemplate, tokenError, sectionOf } = require('../utils/templateTokens');

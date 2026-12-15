@@ -16,7 +16,7 @@ const policy = require('../domains/emails/utils/autoSendPolicy');
 const { DEFAULT_TEMPLATES, EVENT_TRIGGERED_STABLE_KEYS, PAYMENT_STABLE_KEYS } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 const { buildController: buildTemplatesController } = require('../domains/emails/controllers/emailTemplatesController');
 const { buildController: buildEmailsController } = require('../domains/emails/controllers/emailsController');
-const { renderTemplate } = require('../domains/emails/utils/emailTemplateRenderer');
+const { renderTemplate } = require('../shared/emailTemplateRenderer');
 
 const KEY = 'dates_unavailable_notice';
 

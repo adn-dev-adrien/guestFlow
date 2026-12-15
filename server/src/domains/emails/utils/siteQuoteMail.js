@@ -20,7 +20,7 @@
 const siteQuoteMailModel = require('../models/siteQuoteMailModel');
 const siteQuoteLinksModel = require('../../payments/models/siteQuoteLinksModel');
 const { isDevisExpired } = require('../../pricing/utils/devisValidity');
-const { normaliseLang } = require('./emailTemplateLanguage');
+const { normaliseLang } = require('../../../shared/emailTemplateLanguage');
 const { formatMomentLong } = require('../../../shared/dateFr');
 const { emailAmount } = require('../../../shared/emailMoney');
 
@@ -271,7 +271,7 @@ function defaultDeps() {
 async function deliver(devisId, deps = defaultDeps()) {
   const { sendReservationTemplateEmail } = require('../../reservations/utils/reservationEmailSender');
   const template = deps.templatesModel.findByStableKey(STABLE_KEY);
-  const { englishMissing, ENGLISH_VERSION_MISSING, pickTemplateSide } = require('./emailTemplateLanguage');
+  const { englishMissing, ENGLISH_VERSION_MISSING, pickTemplateSide } = require('../../../shared/emailTemplateLanguage');
   const lang = langOf(devisId);
   if (template && englishMissing(template, lang)) {
     // Before any link is minted for a mail that cannot leave (email-language-fr-en.md rule 9).

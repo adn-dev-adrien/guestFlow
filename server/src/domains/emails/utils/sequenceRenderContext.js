@@ -8,7 +8,7 @@
  */
 
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
-const { MAIL, SEASON_STABLE_KEYS, giftDeadline, isLastMinute } = require('./guestEmailSequence');
+const { MAIL, SEASON_STABLE_KEYS, giftDeadline, isLastMinute } = require('../../reservations/utils/guestEmailSequence');
 const { unsubscribeUrl } = require('../models/emailPreferencesModel');
 
 function nextSeasonDate(stableKey, today) {
