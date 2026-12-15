@@ -29,7 +29,7 @@ function ficheOf(id) {
 /** What the monthly report says of one stay a year after its last night: our rows and the platform's. */
 function reportOf(id) {
   const { mock } = require('node:test');
-  const report = require('../domains/pricing/models/touristTaxReportModel');
+  const report = require('../domains/finance/models/touristTaxReportModel');
   const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
   const last = new Date(new Date(`${row.endDate}T12:00:00Z`).getTime() - 86400000).toISOString().slice(0, 10);
   const month = last.slice(0, 7);

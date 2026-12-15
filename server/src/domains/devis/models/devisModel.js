@@ -38,7 +38,7 @@ const propertyOptionDefaultsModel = require('../../catalogue/models/propertyOpti
 const bookingLinesModel = require('../../reservations/models/bookingLinesModel');
 const {
   isDevisExpired, isDevisExtendable, computeValidUntil, devisValidUntil, readQuoteValidityDays: readValidityDaysOf,
-} = require('../utils/devisValidity');
+} = require('../../pricing/utils/devisValidity');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { originDisplay } = require('../../../shared/attributionChannel');
 const { devisListRow } = require('../utils/devisListRow');

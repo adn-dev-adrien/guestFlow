@@ -65,7 +65,7 @@ function coreAttentionSources() {
       // Outside the franchise the subject does not exist: not even declared (specs/accounting/vat-optional-mode.md rule 44).
       skip: () => !franchiseApplies(vatRegimeModel.inForceBlock(db)),
     },
-    { key: 'tourist-tax-declaration', rank: 30, handler: require('../../pricing/controllers/touristTaxReportController').getDeclarationsDue },
+    { key: 'tourist-tax-declaration', rank: 30, handler: require('../../finance/controllers/touristTaxReportController').getDeclarationsDue },
     { key: 'ical-date-drift', rank: 10, handler: controller.icalDateDrift },
     { key: 'amounts-to-update', rank: 15, handler: controller.amountsToUpdate },
     { key: 'ical-cancellation', rank: 20, handler: controller.icalCancellation },

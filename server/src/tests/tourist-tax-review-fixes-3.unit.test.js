@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, respond, NO_ACOMPTE, WITH_ACOMPTE, PLATFORM, fiche, pay } = require('./moneyLedgerFixture');
 const financeController = require('../domains/finance/controllers/financeController');
-const reportController = require('../domains/pricing/controllers/touristTaxReportController');
+const reportController = require('../domains/finance/controllers/touristTaxReportController');
 
 const pad2 = (n) => String(n).padStart(2, '0');
 let quarterSlot = 1;

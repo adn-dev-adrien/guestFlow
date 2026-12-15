@@ -9,8 +9,8 @@ const {
   db, respond, ADMIN, TODAY, NO_ACOMPTE, WITH_ACOMPTE, PLATFORM, S, fiche, pay,
 } = require('./moneyLedgerFixture');
 const installmentsController = require('../domains/payments/controllers/installmentsController');
-const touristTaxReportModel = require('../domains/pricing/models/touristTaxReportModel');
-const reportController = require('../domains/pricing/controllers/touristTaxReportController');
+const touristTaxReportModel = require('../domains/finance/models/touristTaxReportModel');
+const reportController = require('../domains/finance/controllers/touristTaxReportController');
 const financeController = require('../domains/finance/controllers/financeController');
 const { CORE_SUMMARIES, PINNABLE_KEYS, buildAttention } = require('../domains/dashboard/utils/dashboardAttention');
 const { coreAttentionSources } = require('../domains/dashboard/routes/dashboard');

@@ -9,7 +9,7 @@ const { taxShares } = require('./installmentPlan');
 const { toCents } = require('../../../shared/money');
 
 function installmentDepositOf(db, devisId) {
-  const live = require('../../devis/models/devisModel').findById(Number(devisId));
+  const live = require('../ports/devis').findById(Number(devisId));
   const installments = live && live.paymentOffer && live.paymentOffer.installments;
   if (!Array.isArray(installments) || installments.length === 0) return null;
   const shares = installments.map((i) => Math.round(Number(i.amount) * 100));
@@ -19,7 +19,7 @@ function installmentDepositOf(db, devisId) {
 function installmentDepositComponents(db, devisId, title = 'Acompte séjour (en 3 fois)') {
   const offer = installmentDepositOf(db, devisId);
   if (!offer) return null;
-  const quote = require('../../devis/models/devisModel').recomputeQuote(Number(devisId));
+  const quote = require('../ports/devis').recomputeQuote(Number(devisId));
   if (!quote) return null;
   const vatRatePercent = quote.vatPercentageAccommodation != null ? Number(quote.vatPercentageAccommodation) : 10;
   const taxOnArrival = Boolean(quote.touristTaxCollectedOnArrival) || Boolean(quote.touristTaxInComplement);

@@ -11,7 +11,7 @@ const {
   db, respond, NO_ACOMPTE, WITH_ACOMPTE, PLATFORM, S, C, fiche, put, pay, refund,
 } = require('./moneyLedgerFixture');
 const financeController = require('../domains/finance/controllers/financeController');
-const reportController = require('../domains/pricing/controllers/touristTaxReportController');
+const reportController = require('../domains/finance/controllers/touristTaxReportController');
 const { quoteStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
 const { addDays } = require('../shared/dateDays');
 const { formatNumber } = require('../shared/csv').__test;

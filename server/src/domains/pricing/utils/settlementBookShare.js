@@ -3,7 +3,7 @@
  * books carry. One reading for the journal (`accountingOutput`) and for the tourist tax a paid solde holds on the books (`touristTaxBooksHeld`).
  */
 
-const { settlementFigures, targetFigures, currentCentsOf } = require('../../../payments/utils/paymentTenders');
+const { settlementFigures, targetFigures, currentCentsOf } = require('./paymentTenders');
 
 // Rule 39 — each settlement's target, read at what it is worth now (`paymentTenders.targetFigures`).
 function targetReader(settlements, row) {

@@ -5,7 +5,6 @@
  *   toReceptionPropertyList(properties)   `reservations/utils/receptionView.js`
  *   strictestMinNights(db, arrival, ids)  `reservations/utils/strictestMinNights.js`
  *   dropInsurance(db, rows)               `reservations/utils/insuranceOffer.js`
- *   hasLineId(...)                        `reservations/utils/lineRowTarget.js`
  *   lockedResourceLines(db, bookingId)    `reservations/models/bookingLinesModel.js` (`getPricingSnapshot(bookingId).lockedResourceLines`)
  */
 let impl = null;
@@ -24,6 +23,5 @@ module.exports = {
   toReceptionPropertyList: (properties) => wired().toReceptionPropertyList(properties),
   strictestMinNights: (db, arrival, ids) => wired().strictestMinNights(db, arrival, ids),
   dropInsurance: (db, rows) => wired().dropInsurance(db, rows),
-  hasLineId: (...args) => wired().hasLineId(...args),
   lockedResourceLines: (db, bookingId) => wired().lockedResourceLines(db, bookingId),
 };

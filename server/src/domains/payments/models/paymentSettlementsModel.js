@@ -27,7 +27,7 @@
  *   droppedBy(row)                             → the settlements `row` (a state about to be written) would drop
  */
 
-const { parseParts, reservationAggregates, currentCentsOf } = require('../utils/paymentTenders');
+const { parseParts, reservationAggregates, currentCentsOf } = require('../../pricing/utils/paymentTenders');
 const { syncStay: syncAllocations } = require('../utils/paymentAllocationsSync');
 const { parseGroup } = require('../../pricing/utils/arrivalPaymentGroup');
 const { soldeBooksShareOf } = require('../../pricing/utils/touristTaxBooksHeld');

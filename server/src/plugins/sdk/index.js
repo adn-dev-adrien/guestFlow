@@ -134,7 +134,7 @@ const CORE_MODULES = Object.freeze({
   invoiceMail: '../../domains/emails/utils/invoiceMail', // `isValidEmail` / `attachmentName` / `factsOf` / `preview`: the manual `outside_invoice` e-mail of an invoice (online-sale-invoices rules 26-28, SDK 2.60.0)
   emailAddress: '../../shared/emailAddress', // `isValidEmailAddress`: the one e-mail check a client record is written with, so a front door refuses what `clients.findOrCreate` would throw on (outside-booking-client-record rule 11, SDK 2.72.0)
   promoCodes: '../../domains/pricing/utils/promoCodes', // `judge` / `hold` / `confirm` / `release` / `targets`: what a seller plugin asks to discount a sale with a promo code, whichever plugin judges the codes (promo-codes rule 19, SDK 2.78.0)
-  quoteTransferMatching: '../../domains/pricing/utils/quoteTransferMatching', // `decide` / `confirm` / `recordPaid` / `announce`: what a bank credit says about an open devis and the one entry point that turns a devis paid by transfer into a reservation (quote-full-or-installments rules 16-20, SDK 2.80.0)
+  quoteTransferMatching: '../../domains/devis/utils/quoteTransferMatching', // `decide` / `confirm` / `recordPaid` / `announce`: what a bank credit says about an open devis and the one entry point that turns a devis paid by transfer into a reservation (quote-full-or-installments rules 16-20, SDK 2.80.0)
   localDate: '../../shared/localDate', // `localIsoDate` / `localHourMinute`: the day and the time of day on the server's clock, the operator's own (resource-ignition-and-session-push rule 10, SDK 2.76.0)
   scheduledPushPass: '../../domains/emails/utils/scheduledPushPass', // `runScheduledPushPass({ pushService, events, firstRun })`: the send-once, stamp, no-flood-after-restart pass the lodging, breakfast and resource pushes share (resource-ignition-and-session-push rules 10-13, SDK 2.76.0)
   emailMoney: '../../shared/emailMoney', // an amount as a guest e-mail writes it, in the mail's language: `emailAmount(amount, lang)` (outside-stay-email-log rule 19, SDK 2.51.0)
@@ -172,7 +172,7 @@ const CORE_MODULES = Object.freeze({
   yearOverYear: '../../domains/finance/utils/yearOverYear', // one year earlier, and the change in percent
   // accounting-export, online-payment, sas — one payment split over several methods (specs/payments/mixed-method-payments.md,
   // SDK 2.24.0): its rules, its settlements, and the one writer the SAS records them through
-  paymentTenders: '../../domains/payments/utils/paymentTenders',
+  paymentTenders: '../../domains/pricing/utils/paymentTenders',
   paymentSettlementsModel: '../../domains/payments/models/paymentSettlementsModel',
   paymentSettlementService: '../../domains/payments/utils/paymentSettlementService',
   // a plugin drawing a document in the look of the devis uses the same embedded faces (SDK 2.33.0)
@@ -190,13 +190,13 @@ const CORE_MODULES = Object.freeze({
   // accounting-export — the journal is the core's AccountingOutput; the plugin keeps its routes, account plan and settings
   // (specs/pricing/pricing-components.md rule 63, SDK 2.30.0 — plugins-phase-1-sdk rule 54)
   accountingOutput: '../../domains/finance/utils/accounting/accountingOutput', // the journal entries of a period, built from the read models (pricing-components rule 63, SDK 2.30.0)
-  legacyBucketSplit: '../../domains/finance/utils/accounting/legacyBucketSplit', // the legacy derivation of the buckets an entry books from stored money (rule 63)
+  legacyBucketSplit: '../../domains/pricing/utils/legacyBucketSplit', // the legacy derivation of the buckets an entry books from stored money (rule 63)
   refundJournal: '../../domains/pricing/utils/pricing/refunds/journal', // the avoir, requalification and closing entries of a refund (rules 63-64)
   csvJournal: '../../domains/finance/utils/accounting/exporters/csvJournal', // the CSV journal exporter (rule 63)
   salesJson: '../../domains/finance/utils/accounting/exporters/salesJson', // the sales JSON exporter (rule 63)
   synthesisExporter: '../../domains/finance/utils/accounting/exporters/synthesis', // the synthesis exporter: VAT return, checks, collections (rule 63)
   // the price table of an add-on sold outside a stay, one function for every plugin that offers one (site-outside-resource-booking rule 37, SDK 2.36.0)
-  addOnPricing: '../../domains/pricing/utils/addOnPricing',
+  addOnPricing: '../../domains/payments/utils/addOnPricing',
   // the quote e-mail of a website request: the link, the PDF, the send or the queue (site-quote-email rules 8-14f, SDK 2.39.0)
   siteQuoteMail: '../../domains/emails/utils/siteQuoteMail',
 });

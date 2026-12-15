@@ -6,7 +6,7 @@
  */
 
 const breakfastModel = require('../../catalogue/models/breakfastModel');
-const planningOptionCardsModel = require('../../catalogue/models/planningOptionCardsModel');
+const planningOptionCardsModel = require('../../reservations/models/planningOptionCardsModel');
 const planningAlertsModel = require('../models/planningAlertsModel');
 const planningDaysModel = require('../models/planningDaysModel');
 const propertyLookupModel = require('../../catalogue/models/propertyLookupModel');

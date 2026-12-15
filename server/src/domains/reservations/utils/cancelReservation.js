@@ -32,7 +32,7 @@ const { computeInstallmentPaidSplit } = require('../../payments/utils/installmen
 const { isOffBooks, isRetainedDeposit } = require('../../finance/utils/refunds');
 const { storedMoneyBuckets } = require('./storedMoneySplit');
 const { taxRidesTheComplement } = require('../../pricing/utils/touristTaxFreeze');
-const { bucketSharesOf } = require('../../payments/utils/paymentTenders');
+const { bucketSharesOf } = require('../../pricing/utils/paymentTenders');
 const { settleTaxFall } = require('../../pricing/utils/touristTaxFallBooking');
 const paymentSettlementsModel = require('../../payments/models/paymentSettlementsModel');
 

@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const {
   db, controller, respond, ADMIN, NO_ACOMPTE, WITH_ACOMPTE, PLATFORM, S, C, fiche, put, pay, unclaimed,
 } = require('./moneyLedgerFixture');
-const reportModel = require('../domains/pricing/models/touristTaxReportModel');
+const reportModel = require('../domains/finance/models/touristTaxReportModel');
 const financeModel = require('../domains/finance/models/financeModel');
 const { touristTaxFigureOfStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
 

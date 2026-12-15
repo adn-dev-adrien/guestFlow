@@ -4,7 +4,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../database');
-const { createAddOnPricing, groupsOf } = require('../domains/pricing/utils/addOnPricing');
+const { createAddOnPricing, groupsOf } = require('../domains/payments/utils/addOnPricing');
 
 const insert = (table, row) => {
   const keys = Object.keys(row);

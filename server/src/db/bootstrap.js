@@ -140,8 +140,11 @@ function wirePorts() {
     toReceptionPropertyList: (properties) => require('../domains/reservations/utils/receptionView').toReceptionPropertyList(properties),
     strictestMinNights: (db, arrival, ids) => require('../domains/reservations/utils/strictestMinNights').strictestMinNights(db, arrival, ids),
     dropInsurance: (db, rows) => require('../domains/reservations/utils/insuranceOffer').dropInsurance(db, rows),
-    hasLineId: (...args) => require('../domains/reservations/utils/lineRowTarget').hasLineId(...args),
     lockedResourceLines: (db, bookingId) => require('../domains/reservations/models/bookingLinesModel').buildModel(db).getPricingSnapshot(bookingId).lockedResourceLines,
+  });
+  require('../domains/pricing/ports/devis').wire({
+    findById: (id) => require('../domains/devis/models/devisModel').findById(id),
+    recomputeQuote: (id) => require('../domains/devis/models/devisModel').recomputeQuote(id),
   });
   require('../domains/settings/ports/foreignTables').wire({
     addReservationHistory: (db, reservationId, eventType, json) => require('../domains/reservations/models/financeWritesModel').addHistory(db, reservationId, eventType, json),

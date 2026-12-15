@@ -5,7 +5,7 @@ process.env.TZ = 'Europe/Paris';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { touristTaxReportCsv, csvFileName, LIST_HEADERS, NIGHT_HEADERS } = require('../domains/pricing/utils/touristTaxReportCsv');
+const { touristTaxReportCsv, csvFileName, LIST_HEADERS, NIGHT_HEADERS } = require('../domains/finance/utils/touristTaxReportCsv');
 const { buildTouristTaxReport, ourStayRow, platformStayRow } = require('../domains/pricing/utils/touristTaxReport');
 
 const Y = new Date().getFullYear() + 1;

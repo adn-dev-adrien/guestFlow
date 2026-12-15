@@ -20,7 +20,7 @@
 const writes = require('../../reservations/models/stayPaymentWritesModel');
 const settlementRemoval = require('../../payments/models/settlementRemovalModel');
 const reads = require('../models/prepaidReceiptsReadsModel');
-const { PREPAID, settlementText, targetFigures, currentCentsOf, frDate } = require('../../payments/utils/paymentTenders');
+const { PREPAID, settlementText, targetFigures, currentCentsOf, frDate } = require('../../pricing/utils/paymentTenders');
 const { toCentsOrZero: cents } = require('../../../shared/money');
 const prepaidSources = require('./prepaidSources');
 

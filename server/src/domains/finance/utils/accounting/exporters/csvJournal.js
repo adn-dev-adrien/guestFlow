@@ -54,7 +54,7 @@
 
 const { serializeCsv } = require('../../../../../shared/csv');
 const { toLatin1Text } = require('../latin1');
-const { TTC_SPLIT_FALLBACK } = require('../legacyBucketSplit');
+const { TTC_SPLIT_FALLBACK } = require('../../../../pricing/utils/legacyBucketSplit');
 const journalLines = require('../journalLines');
 const { roundMoneyOrZero: round2 } = require('../../../../../shared/money');
 

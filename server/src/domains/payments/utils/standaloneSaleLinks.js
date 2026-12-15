@@ -235,7 +235,7 @@ function closeObligation(saleId, obligationId, status, { actor = null } = {}) {
     sales.closeObligation(row.id, { status, by: actor || 'operator' });
     if (status === 'settled') standaloneSale.writeObligationRefund(saleId, row);
     else standaloneSale.writeKept(saleId, row);
-    const { euros } = require('./paymentTenders');
+    const { euros } = require('../../pricing/utils/paymentTenders');
     sales.addHistory(saleId, status === 'settled' ? `${euros(row.amountCents)} remboursés` : `${euros(row.amountCents)} gardés en pourboire`, actor);
   }).immediate();
   return { status: 200, document: standaloneSale.documentOf(saleId) };

@@ -95,7 +95,7 @@ changement de grille sur les réservations.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/domains/settings/routes/` | ~~`server/src/routes/tariffRecipes.js`~~ | T | Expose le journal : liste, création, suppression |
-| `server/src/domains/pricing/controllers/` | ~~`server/src/controllers/tariffRecipesController.js`~~ | T | Valide l'entrée, délègue au modèle, met en forme |
+| `server/src/domains/pricing/` | ~~`server/src/controllers/tariffRecipesController.js`~~ | T | Valide l'entrée, délègue au modèle, met en forme |
 | `server/src/domains/pricing/models/` | `server/src/domains/pricing/models/tariffChangeJournalModel.js` | C | Seul accès à `tariff_change_events` (lecture, écriture, suppression) |
 | `server/src/domains/pricing/models/` | `server/src/plugins/tariff-recipes/model.js` | T | Écrit l'événement `recipe` quand l'application a modifié quelque chose |
 | `server/src/middleware/` | — | — | (aucun) |

@@ -125,7 +125,7 @@ test('rule 85 (LINE: planning option cards) — one card per LINE with its own m
   insert.run(id, meal, JSON.stringify([{ date: '2030-02-01', time: '12:00' }])); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
   insert.run(id, meal, JSON.stringify([{ date: '2030-02-01', time: '12:00' }, { date: '2030-02-02', time: '19:30' }])); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
   const [firstMeal, secondMeal] = db.prepare('SELECT lineId FROM reservation_options WHERE reservationId = ? AND optionId = ? ORDER BY lineId').all(id, meal);
-  const cards = require('../domains/catalogue/models/planningOptionCardsModel');
+  const cards = require('../domains/reservations/models/planningOptionCardsModel');
   const day = cards.cardsInRange({ from: '2030-02-01', to: '2030-02-02' }); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today
   const mine = (date) => day[date].items.filter((i) => i.reservationId === id);
   assert.deepEqual(mine('2030-02-01').map((i) => i.lineId).sort(), [firstMeal.lineId, secondMeal.lineId].sort(), 'two cards at noon: one per line'); // date-literal-ok — fixture rows written by raw SQL and read back by key, no write path checks them against today

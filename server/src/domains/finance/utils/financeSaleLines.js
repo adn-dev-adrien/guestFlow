@@ -13,7 +13,7 @@
  */
 const financeReadsModel = require('../models/financeReadsModel');
 const { htOfLines } = require('../../pricing/utils/pricing/vat');
-const { readsSaleLines, hasFlagColumn } = require('../../catalogue/utils/saleLinesReaders');
+const { readsSaleLines, hasFlagColumn } = require('../../reservations/utils/saleLinesReaders');
 
 function create(database, { detailOf = null } = {}) {
   const enabled = hasFlagColumn(database);

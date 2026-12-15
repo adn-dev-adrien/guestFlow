@@ -25,7 +25,7 @@ const {
 const { comptaCollected, cashCollected } = require('../../pricing/utils/reservationSettlement');
 const { bookedStayBuckets } = require('../../reservations/utils/cancelReservation');
 const { taxRidesTheComplement } = require('../../pricing/utils/touristTaxFreeze');
-const { bucketSharesOf, prepaidCentsOf } = require('../../payments/utils/paymentTenders');
+const { bucketSharesOf, prepaidCentsOf } = require('../../pricing/utils/paymentTenders');
 const paymentSettlementsModel = require('../../payments/models/paymentSettlementsModel');
 const { frenchEuros } = require('../../../shared/money');
 const { storedStayDiscount, netStayDiscountLines } = require('../../pricing/utils/stayDiscountStored');

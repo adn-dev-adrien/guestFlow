@@ -46,7 +46,7 @@ const { removeOrphanIcalPlaceholders, removeOrphanIcalImportClients } = require(
 // partial overlap or a known stay moved onto a closure is imported and flagged in conflict.
 const establishmentClosuresModel = require('./establishmentClosuresModel');
 const { hasLineId } = require('../../reservations/utils/lineRowTarget');
-const { markReadsSaleLines } = require('../../catalogue/utils/saleLinesReaders');
+const { markReadsSaleLines } = require('../../reservations/utils/saleLinesReaders');
 const icalSyncWrites = require('../../reservations/models/icalSyncWritesModel');
 const icalClientsModel = require('../../clients/models/icalClientsModel');
 

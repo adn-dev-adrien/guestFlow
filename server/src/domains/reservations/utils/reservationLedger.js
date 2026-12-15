@@ -21,7 +21,7 @@ const { END_OF_STAY_BEFORE_CHECKOUT_CAPTION } = require('./endOfStayCheckout');
 const { saleChannel } = require('../../catalogue/utils/saleChannel');
 const { platformDisplay } = require('../../catalogue/utils/platformDisplay');
 const { localIsoDate, localHourMinute } = require('../../../shared/localDate');
-const { METHODS: TENDER_METHODS, PREPAID, lineLabel, targetFigures, currentCentsOf } = require('../../payments/utils/paymentTenders');
+const { METHODS: TENDER_METHODS, PREPAID, lineLabel, targetFigures, currentCentsOf } = require('../../pricing/utils/paymentTenders');
 const { roundedToCents: cents } = require('../../../shared/money');
 const { netOfCommission, storedNet } = require('../../pricing/utils/pricing/platformPayment');
 

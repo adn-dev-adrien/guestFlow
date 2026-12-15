@@ -14,7 +14,7 @@ const { stampComplementPaidSplit } = require('../utils/complementPaidSplit');
 const { settleTaxFall } = require('../../pricing/utils/touristTaxFallBooking');
 const { carriesMoney, cautionBlocker, MONEY_MESSAGE } = require('../../clients/utils/deletionGuard');
 const { roundMoneyStrict } = require('../../../shared/money');
-const { markReadsSaleLines } = require('../../catalogue/utils/saleLinesReaders');
+const { markReadsSaleLines } = require('../utils/saleLinesReaders');
 const { storedCommission, storedDepositDueDate } = require('./reservationsModelShared');
 
 function build(ctx) {

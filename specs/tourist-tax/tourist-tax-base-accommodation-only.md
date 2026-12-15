@@ -117,7 +117,7 @@ to the end-of-stay complement, or nowhere — never changes the tax by a cent.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/domains/settings/routes/` | — | — | (none) |
-| `server/src/domains/pricing/controllers/` | — | — | (none) |
+| `server/src/domains/pricing/` | — | — | (none) |
 | `server/src/domains/pricing/models/` | — | — | (none) |
 | `server/src/middleware/` | — | — | (none) |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Collapses `pinnedAccommodationInclTax` + `taxBaseBeforeDeduction` + `touristTaxIncludedInRateDeduction` into a single `taxBaseAccommodation`; drops the two now-meaningless quote fields |

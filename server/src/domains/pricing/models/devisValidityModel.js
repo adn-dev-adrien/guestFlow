@@ -1,5 +1,5 @@
 /**
- * SQL moved out of server/src/domains/devis/utils/devisValidity.js (specs/tech/architecture-boundaries.md rule 6): one function per statement, same text.
+ * SQL moved out of server/src/domains/pricing/utils/devisValidity.js (specs/tech/architecture-boundaries.md rule 6): one function per statement, same text.
  */
 
 function findAppSettingsById(db) {

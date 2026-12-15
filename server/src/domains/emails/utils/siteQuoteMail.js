@@ -19,7 +19,7 @@
 
 const siteQuoteMailModel = require('../models/siteQuoteMailModel');
 const siteQuoteLinksModel = require('../../payments/models/siteQuoteLinksModel');
-const { isDevisExpired } = require('../../devis/utils/devisValidity');
+const { isDevisExpired } = require('../../pricing/utils/devisValidity');
 const { normaliseLang } = require('./emailTemplateLanguage');
 const { formatMomentLong } = require('../../../shared/dateFr');
 const { emailAmount } = require('../../../shared/emailMoney');

@@ -16,7 +16,7 @@
 const standaloneSale = require('../utils/standaloneSale');
 const standaloneSaleLinks = require('../utils/standaloneSaleLinks');
 const sales = require('../models/standaloneSalesModel');
-const { euros } = require('../utils/paymentTenders');
+const { euros } = require('../../pricing/utils/paymentTenders');
 const articles = require('../../pricing/utils/pricing/articles');
 const standaloneSalesControllerModel = require('../models/standaloneSalesControllerModel');
 

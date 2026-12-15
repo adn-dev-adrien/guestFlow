@@ -67,8 +67,8 @@ reminder becomes urgent and is pinned above the day until it is declared.
 
 | Layer | File | Change |
 |---|---|---|
-| `server/src/domains/pricing/models/` | `server/src/domains/pricing/models/touristTaxReportModel.js` | NEW `getDeclarationsDue()` — reads `getReport({ period: 'month', month })` for the six finished months (rule 2), keeps the `byProperty` entries of rule 1, returns `{ today, lines: [{ month, monthLabel, propertyId, propertyName, amount, staysCount, late }] }` (rules 3-4), newest month first. |
-| `server/src/domains/pricing/controllers/` | `server/src/domains/pricing/controllers/touristTaxReportController.js` | NEW thin `getDeclarationsDue` handler. |
+| `server/src/domains/pricing/models/` | `server/src/domains/finance/models/touristTaxReportModel.js` | NEW `getDeclarationsDue()` — reads `getReport({ period: 'month', month })` for the six finished months (rule 2), keeps the `byProperty` entries of rule 1, returns `{ today, lines: [{ month, monthLabel, propertyId, propertyName, amount, staysCount, late }] }` (rules 3-4), newest month first. |
+| `server/src/domains/finance/controllers/` | `server/src/domains/finance/controllers/touristTaxReportController.js` | NEW thin `getDeclarationsDue` handler. |
 | `server/src/domains/finance/routes/` | `server/src/domains/finance/routes/finance.js` | NEW `GET /finance/tourist-tax/declarations-due` (admin, like the rest of `/finance`). |
 | `server/src/domains/dashboard/routes/` | `server/src/domains/dashboard/routes/dashboard.js` | NEW core source `{ key: 'tourist-tax-declaration', rank: 30, handler: getDeclarationsDue }`. |
 | `server/src/domains/dashboard/utils/` | `server/src/domains/dashboard/utils/dashboardAttention.js` | NEW `CORE_SUMMARIES['tourist-tax-declaration']` (rules 5-6); key added to `PINNABLE_KEYS`. |

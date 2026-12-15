@@ -4,8 +4,8 @@
  * emits the same tagged amounts, so old months export byte-identically. Moved from the accounting-export plugin.
  */
 
-const { splitTtc, netFirst } = require('../../../pricing/utils/pricing/vat');
-const { extraLineKey } = require('../../../pricing/utils/midStayExtras');
+const { splitTtc, netFirst } = require('./pricing/vat');
+const { extraLineKey } = require('./midStayExtras');
 const { taxFallOf, riseNetOfSettled } = require('./taxFall');
 
 // specs/accounting/accountant-accounting-export.md rules 33 and 35 — the first payment day the rule 32 split applies to when the
@@ -188,7 +188,7 @@ function parsePaidSplit(raw) {
 }
 
 function nz(value) { return value == null ? 0 : Number(value); }
-const { roundMoney: round2 } = require('../../../../shared/money');
+const { roundMoney: round2 } = require('../../../shared/money');
 
 // Build a bucket from a TTC contribution: extract HT/VAT using the bucket's rate.
 function bucketFromTtc(name, ttc, ratePercent) {

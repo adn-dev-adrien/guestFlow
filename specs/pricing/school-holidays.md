@@ -130,7 +130,7 @@ A user opens `/school-holidays` and sees a Gantt-style annual timeline (one stac
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/domains/settings/routes/` | ~~`server/src/routes/schoolHolidays.js`~~ | T | Thin router: GET `/`, POST `/`, PUT `/:id`, PUT `/:id/unlock`, DELETE `/:id`, POST `/sync`, GET `/sync-settings`, PUT `/sync-settings`. Delegates to controller. |
-| `server/src/domains/pricing/controllers/` | ~~`server/src/controllers/schoolHolidaysController.js`~~ | C | Orchestrates list/create/update/delete/sync/sync-settings. Runs `validatePeriod` and `validateSyncSettings`. Sets `isLocked = 1` on user PUT (when `externalRef NOT NULL`). Returns `400`/`404` with French messages. |
+| `server/src/domains/pricing/` | ~~`server/src/controllers/schoolHolidaysController.js`~~ | C | Orchestrates list/create/update/delete/sync/sync-settings. Runs `validatePeriod` and `validateSyncSettings`. Sets `isLocked = 1` on user PUT (when `externalRef NOT NULL`). Returns `400`/`404` with French messages. |
 | `server/src/domains/pricing/models/` | `server/src/plugins/school-holidays/model.js` | C | Factory `(db) => ({ list, findById, insert, update, delete, unlock, getSyncState, setSyncState, updateSyncSettings, upsertByExternalRef, deleteStaleAutoRows })`. Default export bound to production `db`; `create(db)` exposed for tests. |
 | `server/src/middleware/` | — | — | (none) |
 | `server/src/domains/pricing/utils/` | `server/src/plugins/school-holidays/validation.js` | C | Pure `validatePeriod(...)` → `null`/French error; pure `validateSyncSettings({ syncIntervalDays, syncHorizonMonths })` → `null`/French error. |

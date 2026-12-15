@@ -19,7 +19,7 @@
  *   freezeStay(db, stay, paidDays, { today, linesOf })   → rows written or removed
  * The journal reads the rows through its own read model (accounting-export `accountingModel.frozenSplitsOf`, `receiptCutOf`).
  */
-const { readsSaleLines } = require('../../catalogue/utils/saleLinesReaders');
+const { readsSaleLines } = require('../../reservations/utils/saleLinesReaders');
 const { localIsoDate, todayIso } = require('../../../shared/localDate');
 
 const receiptLineSplitsModel = require('../models/receiptLineSplitsModel');

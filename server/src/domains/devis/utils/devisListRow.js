@@ -14,7 +14,7 @@
  */
 const { roundMoney } = require('../../pricing/utils/devisHelpers');
 const { originDisplay } = require('../../../shared/attributionChannel');
-const { isDevisExpired, isDevisExtendable } = require('./devisValidity');
+const { isDevisExpired, isDevisExtendable } = require('../../pricing/utils/devisValidity');
 
 function devisListRow(row, todayIso) {
   const origin = row && row.attributionChannel ? originDisplay(row) : { originLabel: null, originDetail: null };

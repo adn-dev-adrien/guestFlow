@@ -2,7 +2,7 @@ const router = require('express').Router();
 const ctrl = require('../controllers/financeController');
 const stayProfile = require('../../reservations/controllers/stayProfileController');
 const platformMonthly = require('../controllers/platformMonthlyController');
-const touristTaxReport = require('../../pricing/controllers/touristTaxReportController');
+const touristTaxReport = require('../controllers/touristTaxReportController');
 
 router.get('/dashboard', ctrl.getDashboard);
 router.get('/dashboard/detail/:tile', ctrl.getDashboardDetail);

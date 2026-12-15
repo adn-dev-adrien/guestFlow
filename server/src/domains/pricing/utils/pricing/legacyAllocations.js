@@ -30,7 +30,7 @@
  */
 const { toCents: cents } = require('../../../../shared/money');
 const { extraLineKey } = require('./storedLines');
-const { computeTaxTtcForKind } = require('../../../finance/utils/accounting/legacyBucketSplit');
+const { computeTaxTtcForKind } = require('../legacyBucketSplit');
 
 const TOLERANCE_CENTS = 2;
 const nz = (value) => (value == null ? 0 : Number(value));

@@ -13,7 +13,7 @@ const Database = require('better-sqlite3');
 
 const { FAR_YEAR } = require('./farYearFixture');
 const devisModel = require('../domains/devis/models/devisModel');
-const { isDevisExpired, computeValidUntil } = require('../domains/devis/utils/devisValidity');
+const { isDevisExpired, computeValidUntil } = require('../domains/pricing/utils/devisValidity');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 

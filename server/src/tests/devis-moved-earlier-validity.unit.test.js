@@ -9,7 +9,7 @@ const path = require('path');
 const Database = require('better-sqlite3');
 
 const devisModel = require('../domains/devis/models/devisModel');
-const { validUntilForStart } = require('../domains/devis/utils/devisValidity');
+const { validUntilForStart } = require('../domains/pricing/utils/devisValidity');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 

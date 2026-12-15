@@ -15,7 +15,7 @@ if (requirePlugins(['domain-privatization'])) {
   const registry = require('../../sdk/registry');
   const { createContext } = require('../../sdk/createContext');
   const financeController = require('../../../domains/finance/controllers/financeController');
-  const reportController = require('../../../domains/pricing/controllers/touristTaxReportController');
+  const reportController = require('../../../domains/finance/controllers/touristTaxReportController');
   const plugin = require('../index');
 
   const ID = 'domain-privatization';

@@ -8,9 +8,9 @@ const assert = require('node:assert/strict');
 const {
   db, respond, NO_ACOMPTE, WITH_ACOMPTE, PLATFORM, S, fiche, pay,
 } = require('./moneyLedgerFixture');
-const reportController = require('../domains/pricing/controllers/touristTaxReportController');
+const reportController = require('../domains/finance/controllers/touristTaxReportController');
 const { propertyTotals } = require('../domains/pricing/utils/touristTaxReport');
-const { csvFileName } = require('../domains/pricing/utils/touristTaxReportCsv');
+const { csvFileName } = require('../domains/finance/utils/touristTaxReportCsv');
 
 const pad2 = (n) => String(n).padStart(2, '0');
 let slot = 40;

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { buildModel: buildBreakfastModel } = require('../domains/catalogue/models/breakfastModel');
-const { buildModel: buildOptionCardsModel } = require('../domains/catalogue/models/planningOptionCardsModel');
+const { buildModel: buildOptionCardsModel } = require('../domains/reservations/models/planningOptionCardsModel');
 const { buildController } = require('../domains/calendar/controllers/planningController');
 
 // specs/options/breakfast-option-planning-card.md rule 8 — added at the 2026-10-27 spec review (F5): a breakfast

@@ -5,7 +5,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { periodChoices } = require('../domains/pricing/utils/touristTaxPeriod');
+const { periodChoices } = require('../domains/finance/utils/touristTaxPeriod');
 
 const Y = new Date().getFullYear() + 1;
 

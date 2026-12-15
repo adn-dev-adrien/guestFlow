@@ -11,7 +11,7 @@ const { optionalPlugin, skipWithout } = require('../../sdk/testing');
 // The issuer lives in online-payment: without it there is no Qonto invoice to judge.
 const { wireItems, foldedItems, ttcOf } = optionalPlugin(() => require('../../online-payment/invoiceIssuer'));
 const NEEDS_ISSUER = { skip: skipWithout(['online-payment']) };
-const { netOfTtc } = require('../../../domains/finance/utils/accounting/legacyBucketSplit');
+const { netOfTtc } = require('../../../domains/pricing/utils/legacyBucketSplit');
 const { FAR_YEAR: Y } = require('../../../tests/farYearFixture');
 
 const vatOfWire = (wired) => wired.reduce((sum, item) => sum + ttcOf(item.amountCents, item.vatRate) - item.amountCents, 0);

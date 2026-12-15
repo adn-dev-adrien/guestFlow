@@ -14,9 +14,9 @@
  */
 
 const pricingReads = require('../../catalogue/models/pricingReadsModel');
-const { parseReference, devisNumbersIn, KINDS } = require('./transferReference');
+const { parseReference, devisNumbersIn, KINDS } = require('../../pricing/utils/transferReference');
 const { referenceNumberOfStay } = require('../../reservations/utils/stayTransferReference');
-const confirmation = require('../../devis/utils/devisPaymentConfirmation');
+const confirmation = require('./devisPaymentConfirmation');
 
 const REASONS = Object.freeze({
   amount: 'Numéro du devis, mais un autre montant que ceux proposés',
@@ -110,7 +110,7 @@ module.exports = {
   recordPaid: confirmation.recordPaid,
   announce: confirmation.announceConfirmation,
   defaultDeps: confirmation.defaultDeps,
-  events: (db) => require('../../devis/models/devisPaymentEventsModel').buildModel(db),
+  events: (db) => require('../models/devisPaymentEventsModel').buildModel(db),
   parseReference,
   referenceNumberOfStay,
 };

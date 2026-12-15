@@ -14,7 +14,7 @@
  * euro figure the journal used to print, so the CSV bytes do not move.
  */
 
-const { bookedBucketSplit, netOfTtc, TTC_SPLIT_FALLBACK } = require('./legacyBucketSplit');
+const { bookedBucketSplit, netOfTtc, TTC_SPLIT_FALLBACK } = require('../../../pricing/utils/legacyBucketSplit');
 const { roundMoneyOrZero: round2, toCentsStrict } = require('../../../../shared/money');
 
 // `create({ accountPlan })` — only the plan's bucket table, to know which buckets book revenue.

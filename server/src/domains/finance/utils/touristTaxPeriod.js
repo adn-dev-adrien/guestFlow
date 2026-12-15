@@ -3,9 +3,9 @@
 // or a year the union of its months, a custom window reuses the finance window's validation (D7: ≤ 750 days,
 // impossible day « Deux dates à choisir. », both ends inside the date window).
 
-const { getMonthBounds } = require('../../finance/utils/financeCalcs');
+const { getMonthBounds } = require('./financeCalcs');
 const { addDays } = require('../../../shared/dateDays');
-const { resolveWindow, monthLabel, MESSAGES: WINDOW_MESSAGES } = require('./financeWindow');
+const { resolveWindow, monthLabel, MESSAGES: WINDOW_MESSAGES } = require('../../pricing/utils/financeWindow');
 const { horizonStart } = require('../../../shared/stayDates');
 
 const SHORT_MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];

@@ -7,7 +7,7 @@
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
 const { bookingDayOf } = require('../../settings/utils/vatRegime');
 const { vatByRateOf, vatByRateOfSingleRate } = require('../../finance/utils/vatRecap');
-const { computeValidUntil } = require('./devisValidity');
+const { computeValidUntil } = require('../../pricing/utils/devisValidity');
 const fs = require("fs");
 const PDFDocument = require("pdfkit");
 const {

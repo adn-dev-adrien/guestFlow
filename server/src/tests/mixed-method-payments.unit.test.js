@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 
 const {
   METHODS, validateSettlement, settlementFigures, targetFigures, reservationAggregates, settlementText,
-} = require('../domains/payments/utils/paymentTenders');
+} = require('../domains/pricing/utils/paymentTenders');
 
 const cash = (amountCents, internal = true) => ({ method: 'cash', amountCents, internal });
 const card = (amountCents) => ({ method: 'card', amountCents });

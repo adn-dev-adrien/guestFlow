@@ -5,8 +5,8 @@
  * utils/touristTaxFall shared with the declaration). A row with no reading owes the tax it holds.
  */
 
-const { roundMoneyOrZero: round2 } = require('../../../../shared/money');
-const { booksOfDeclared } = require('../../../pricing/utils/touristTaxFall');
+const { roundMoneyOrZero: round2 } = require('../../../shared/money');
+const { booksOfDeclared } = require('./touristTaxFall');
 
 const nz = (value) => (value == null ? 0 : Number(value));
 

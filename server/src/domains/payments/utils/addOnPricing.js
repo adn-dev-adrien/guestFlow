@@ -27,8 +27,8 @@ const UNIT_LABELS = Object.freeze({
 const unitLabelOf = (priceType) => UNIT_LABELS[priceType] || 'l’unité';
 
 function catalogueTypeOf(articleRef) {
-  const found = require('../../payments/models/standaloneSalesModel').catalogueRow(articleRef);
-  return found ? require('./pricing/articles').makeArticle(found.row, { kind: found.kind }).config.priceType : undefined;
+  const found = require('../models/standaloneSalesModel').catalogueRow(articleRef);
+  return found ? require('../../pricing/utils/pricing/articles').makeArticle(found.row, { kind: found.kind }).config.priceType : undefined;
 }
 
 const MOMENTS = Object.freeze([
@@ -42,7 +42,7 @@ function momentPricedInCatalogue(articleRef) {
 
 /** Where the catalogue puts an article: its category and whether it stays above the fold. A resource article (and a reference the catalogue does not know) has neither. */
 function placeOf(articleRef) {
-  const found = require('../../payments/models/standaloneSalesModel').catalogueRow(articleRef);
+  const found = require('../models/standaloneSalesModel').catalogueRow(articleRef);
   if (!found || found.kind !== 'option') return { category: '', alwaysVisible: false };
   return { category: normalizeCategory(found.row.category), alwaysVisible: Number(found.row.alwaysVisible) === 1 };
 }

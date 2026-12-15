@@ -15,7 +15,7 @@ const db = require('../../../database');
 const settlementsModel = require('../models/paymentSettlementsModel');
 const {
   validateSettlement, targetFigures, currentCentsOf, settlementText, frDate, euros, METHODS, toCents,
-} = require('./paymentTenders');
+} = require('../../pricing/utils/paymentTenders');
 const { parseGroup, serialiseGroup } = require('../../pricing/utils/arrivalPaymentGroup');
 const { parseNotes } = require('../../pricing/utils/midStayExtras');
 const { comptaCollected } = require('../../pricing/utils/reservationSettlement');

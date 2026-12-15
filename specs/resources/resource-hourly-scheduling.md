@@ -162,7 +162,7 @@ guest + external rates, evening switch, opening hours, slot, min duration — is
 | `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/resourcesModel.js` | Persist/read the 5 new resource columns; `findById`/`list` expose them. |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` (resource save) | Persist `reservation_resources.sessions` (validate + drop invalid); read it back on the fiche payload. |
 | `server/src/domains/catalogue/models/` | `server/src/plugins/hourly-resources/bookingsModel.js` | `computeBookingTotalPrice` uses `resourceHourlyPricing` for hourly-scheduled resources, picking the **external** grid when the booking has no `reservationId`, else the guest grid (§3.5). Non-hourly resources unchanged. |
-| `server/src/domains/catalogue/models/` | `server/src/plugins/hourly-resources/planningCardsModel.js` (new) | `cardsInRange({from,to})` from `reservation_resources.sessions` + `setSessionDone(...)` — mirror of `server/src/domains/catalogue/models/planningOptionCardsModel.js`. |
+| `server/src/domains/catalogue/models/` | `server/src/plugins/hourly-resources/planningCardsModel.js` (new) | `cardsInRange({from,to})` from `reservation_resources.sessions` + `setSessionDone(...)` — mirror of `server/src/domains/reservations/models/planningOptionCardsModel.js`. |
 | `server/src/domains/catalogue/controllers/`+`server/src/domains/calendar/routes/` | `server/src/domains/calendar/routes/planning.js` | `GET /api/planning/resource-cards`, `POST /api/planning/resource-cards/done`. |
 | `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/resourcesController.js` | Accept + validate the 5 new fields. |
 

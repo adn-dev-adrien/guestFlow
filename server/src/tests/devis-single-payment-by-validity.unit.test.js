@@ -14,7 +14,7 @@ const assert = require('node:assert/strict');
 
 const f = require('./ledgerFixture');
 const devisModel = require('../domains/devis/models/devisModel');
-const { computeValidUntil, readQuoteValidityDays } = require('../domains/devis/utils/devisValidity');
+const { computeValidUntil, readQuoteValidityDays } = require('../domains/pricing/utils/devisValidity');
 const { owesSinglePaymentByValidity } = require('../domains/pricing/utils/paymentSchedule');
 const { buildPaymentDeadlineRow } = require('../domains/payments/utils/paymentDeadlines');
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');

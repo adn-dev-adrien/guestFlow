@@ -393,7 +393,7 @@ event's dates; the resources stay bookable from the event's guest app.
 | `server/src/domains/calendar/models/calendarModel.js`, `server/src/domains/calendar/controllers/planningController.js`, `server/src/domains/calendar/models/planningAlertsModel.js` | — | T | Draws held properties; one card per occupied property, one « Bloqué » row per blocked-only property (rule 22) |
 | `server/src/domains/devis/models/devisModel.js` list, `server/src/domains/reservations/controllers/reservationsController.js` list/search | — | T | « Domaine entier » as property label (rule 23) |
 | `server/src/plugins/hourly-resources/occupancyModel.js` | — | T | A hold with an exempt reservation does not block that reservation's guest app and fiche |
-| `server/src/domains/pricing/models/touristTaxReportModel.js` | — | T | Expands a split stay into one row per property, declared per row (rules 19, 19bis) |
+| `server/src/domains/finance/models/touristTaxReportModel.js` | — | T | Expands a split stay into one row per property, declared per row (rules 19, 19bis) |
 | `server/src/domains/devis/utils/devisPdf.js` | — | T | Per-property table block when the fiche carries a privatization block |
 | `server/src/domains/settings/utils/pluginCatalogue.js` | — | T | Catalogue order entry |
 | `server/src/database.js` | — | — | (none — plugin migrations) |

@@ -66,7 +66,7 @@ reads it.
      `finalPrice + taxe de séjour` by more than 0,02 €,
    - adding the total commission closes that gap to within 0,02 €.
 
-   This is the export's own test, character for character (`isLegacyNetSchedule` in `server/src/domains/finance/utils/accounting/legacyBucketSplit.js`, which moved there from `accountingModel.buildEntry`). The repair must never
+   This is the export's own test, character for character (`isLegacyNetSchedule` in `server/src/domains/pricing/utils/legacyBucketSplit.js`, which moved there from `accountingModel.buildEntry`). The repair must never
    key on anything the export does not.
 3. **Each commission goes back into its own bucket**: the acompte commission into the acompte, the
    solde commission into the solde. The schedule then sums to `finalPrice + taxe de séjour`.

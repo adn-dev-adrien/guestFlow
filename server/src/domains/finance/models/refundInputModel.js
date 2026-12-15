@@ -9,7 +9,7 @@
  */
 const paymentLedger = require('../../reservations/ports/paymentLedger');
 const stayRepository = require('../../reservations/ports/stayRepository');
-const { parseParts } = require('../../payments/utils/paymentTenders');
+const { parseParts } = require('../../pricing/utils/paymentTenders');
 const { storedMidStayLines } = require('../../pricing/utils/midStayExtras');
 const { toCents } = require('../../../shared/money');
 const { postesLeftOf } = require('../../pricing/utils/pricing/refunds/overpayment');

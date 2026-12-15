@@ -10,7 +10,7 @@ const path = require('path');
 const Database = require('better-sqlite3');
 
 const devisModel = require('../domains/devis/models/devisModel');
-const { computeValidUntil, isDevisExpired } = require('../domains/devis/utils/devisValidity');
+const { computeValidUntil, isDevisExpired } = require('../domains/pricing/utils/devisValidity');
 const { __test: { resolveDevisDates } } = require('../domains/devis/utils/devisPdf');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');

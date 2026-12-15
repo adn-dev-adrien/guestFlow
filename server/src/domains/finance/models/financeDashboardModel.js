@@ -26,7 +26,7 @@ const { arrivalPaymentAdjustment, platformPenalty, remainingToPay, soldeCommissi
 const { paceStartOf, revenueOfNights } = require('../utils/bookingPace');
 const { withoutTouristTax } = require('../../reservations/utils/stayProfile');
 const { comparisonWindow, compare } = require('../utils/financeComparison');
-const { settlementFigures } = require('../../payments/utils/paymentTenders');
+const { settlementFigures } = require('../../pricing/utils/paymentTenders');
 const { expectedPayments } = require('../../payments/utils/expectedPayments');
 const { buildCashProjection, dateLabel } = require('../utils/cashProjection');
 const incomingPaymentsModel = require('../../payments/models/incomingPaymentsModel');

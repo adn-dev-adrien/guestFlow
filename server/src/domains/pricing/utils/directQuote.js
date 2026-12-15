@@ -9,7 +9,7 @@
 // deps: { db, calculateReservationQuote, getTodayIsoDate, optionsModel, propertyOptionDefaultsModel,
 // mergePropertyDefaultsIntoPayload, isPerPersonCardOption }. The website-booking plugin binds them to
 // the modules it already reaches through the SDK; `buildEngineQuote` below is bound to the core's own.
-const { computeValidUntil, readQuoteValidityDays } = require('../../devis/utils/devisValidity');
+const { computeValidUntil, readQuoteValidityDays } = require('./devisValidity');
 const { engineOptionLine } = require('../../catalogue/utils/siteOptionLines');
 
 function createDirectQuote({

@@ -13,7 +13,7 @@ const {
 } = require('./moneyLedgerFixture');
 const financeModel = require('../domains/finance/models/financeModel');
 const refundsModel = require('../domains/finance/models/refundsModel');
-const reportController = require('../domains/pricing/controllers/touristTaxReportController');
+const reportController = require('../domains/finance/controllers/touristTaxReportController');
 const { ourStayRow, platformStayRow, splitRows, propertyTotals } = require('../domains/pricing/utils/touristTaxReport');
 const { quoteStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
 const { netFirst } = require('../domains/pricing/utils/pricing/vat');

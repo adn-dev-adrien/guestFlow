@@ -12,7 +12,7 @@ const {
   db, inDays, NO_ACOMPTE, PLATFORM, S, C, fiche, put, pay, rowOf, PCT, r2,
 } = require('./touristTaxLoopFixture');
 const finance = require('../domains/finance/models/financeModel');
-const report = require('../domains/pricing/models/touristTaxReportModel');
+const report = require('../domains/finance/models/touristTaxReportModel');
 
 const atDay = (stay, offsetDays, fn) => {
   const row = rowOf(stay.id);

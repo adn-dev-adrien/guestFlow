@@ -441,7 +441,7 @@ guessing; and the quote the guest receives looks like the house that sends it.
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/quoteHeadline.js` | C | Pure `quoteHeadline(quote, { isPlatform })` → `{ label, amount, secondary }` (rule 10). |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | `calculateReservationQuote` returns `headline` (rule 10). |
 | `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisListRow.js` | C | Pure shaper of a quotes-list row: `totalTtc`, `originLabel` null when unknown, `expired`, `extendable` (rules 5, 9, 21). |
-| `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/devisValidity.js` | T | `isDevisExtendable(row, today)`: expired and still draft/sent (rule 20). |
+| `server/src/domains/devis/utils/` | `server/src/domains/pricing/utils/devisValidity.js` | T | `isDevisExtendable(row, today)`: expired and still draft/sent (rule 20). |
 | `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | `list()` through `devisListRow`; `extendable` on the full quote; `previewExtension` / `extend` on the same payload; `update` refuses a converted quote (rules 5, 9, 20, 21). |
 | `server/src/domains/devis/controllers/` | `server/src/domains/devis/controllers/devisController.js` | T | `extensionPreview`, `extend` (rule 20). |
 | `server/src/domains/devis/routes/` | `server/src/domains/devis/routes/devis.js` | T | `GET /:id/extension`, `POST /:id/extend` (rule 20). |

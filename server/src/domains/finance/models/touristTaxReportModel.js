@@ -4,17 +4,17 @@
 // are read here, from the platform's mode (rule 6), and priced as their fiche shows them.
 
 const db = require('../../../database');
-const financeModel = require('../../finance/models/financeModel');
+const financeModel = require('./financeModel');
 const { touristTaxFigureOfStoredReservation, quoteStoredReservation } = require('../../reservations/utils/storedReservationQuote');
-const { netFirst } = require('../utils/pricing/vat');
+const { netFirst } = require('../../pricing/utils/pricing/vat');
 const { platformDisplayName } = require('../../../shared/attributionChannel');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { resolveTaxPeriod, periodChoices } = require('../utils/touristTaxPeriod');
 const { touristTaxSplitOf } = require('../../reservations/utils/staySeams');
 const {
   buildTouristTaxReport, ourStayRow, platformStayRow, splitRows, splitChangeOf, splitComplementRow, DECLARATION_FILTERS,
-} = require('../utils/touristTaxReport');
-const { isTouristTaxDeclarable } = require('../utils/touristTaxFreeze');
+} = require('../../pricing/utils/touristTaxReport');
+const { isTouristTaxDeclarable } = require('../../pricing/utils/touristTaxFreeze');
 const { addDays } = require('../../../shared/dateDays');
 
 const { taxOnArrivalSql, weRemitSql, todayIso, nightsBetween } = financeModel.helpers;

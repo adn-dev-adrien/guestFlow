@@ -7,7 +7,7 @@
 const { emailAmount } = require('../../../shared/emailMoney');
 const { formatMomentLong } = require('../../../shared/dateFr');
 const { confirmedWords } = require('./devisPaymentConfirmation');
-const { reasonText } = require('../../pricing/utils/quoteTransferMatching');
+const { reasonText } = require('./quoteTransferMatching');
 const eventsOf = (db) => require('../models/devisPaymentEventsModel').buildModel(db);
 const devisPaymentsHomeModel = require('../models/devisPaymentsHomeModel');
 
