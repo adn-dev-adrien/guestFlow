@@ -159,7 +159,7 @@ function onSaleLines(row, basket, detailOf = (id) => require('../../pricing/util
 }
 
 // specs/payments/direct-installments.md rule 39 — the basket of ONE installment: the tourist tax (when it rides the
-// pre-arrival money) shared in proportion over the plan and exempt of VAT, the rest at the rate of the stay's regime.
+// pre-arrival money) shared stay first, tax last over the plan (rule 10 of arrival-complement-gap-lines) and exempt of VAT, the rest at the rate of the stay's regime.
 function resolveInstallmentComponents(id, installment, plan, db = database) {
   let row = null;
   try {
@@ -168,7 +168,11 @@ function resolveInstallmentComponents(id, installment, plan, db = database) {
   if (!row) return null;
   // specs/tourist-tax/platform-added-guests-tourist-tax.md rule 27 — the plan holds the tax without the added guests' share.
   const taxCents = row.taxOnArrival ? 0 : Math.round((Number(row.touristTaxTotal || 0) - Number(row.touristTaxAddedGuestsAmount || 0)) * 100);
-  const shares = require('../utils/installmentPlan').taxShares(taxCents, plan.map((p) => p.amountCents));
+  const { taxShares, frozenTaxOf, planStayCents } = require('../utils/installmentPlan');
+  const shares = taxShares(taxCents, plan.map((p) => p.amountCents), {
+    stayCents: planStayCents(row, taxCents),
+    frozen: frozenTaxOf(paymentsControllerModel.listInstallmentSplitsByReservationId(db, id)),
+  });
   const share = shares[plan.findIndex((p) => p.id === installment.id)] || 0;
   const taxable = Number(installment.amountCents) - share;
   if (taxable <= 0) return null;

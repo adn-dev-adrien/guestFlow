@@ -15,7 +15,17 @@ function findReservationsByIdAndKind(db, taxOnArrivalSql, id) {
         FROM reservations r WHERE r.id = ? AND r.kind = 'reservation'`).get(id);
 }
 
+// The frozen split state of a plan's installments, in plan order (rule 10 counts what was collected already).
+function listInstallmentSplitsByReservationId(db, reservationId) {
+  try {
+    return db.prepare('SELECT paid, paidSplit FROM reservation_installments WHERE reservationId = ? ORDER BY number').all(reservationId);
+  } catch {
+    return [];
+  }
+}
+
 module.exports = {
+  listInstallmentSplitsByReservationId,
   findReservationsById,
   findReservationsByIdAndKind,
 };

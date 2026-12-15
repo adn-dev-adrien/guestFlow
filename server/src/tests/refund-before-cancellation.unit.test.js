@@ -247,9 +247,8 @@ test('reservation-refunds rule 49 — after a free line, the offered lines never
   cancel(deps);
   const controller = controllerOf(deps);
   const mixed = refund(controller, [
-    { key: 'accommodation', amountTtc: 400 },
+    { key: 'accommodation', amountTtc: 412 },
     { key: 'opt:1', amountTtc: 100.55 },
-    { key: 'touristTax', amountTtc: 12 },
     { label: 'Geste', bucket: 'options', amountTtc: 10 },
   ]);
   assert.equal(mixed.statusCode, 201, JSON.stringify(mixed.body));
@@ -269,12 +268,12 @@ test('reservation-refunds rule 49 — a refusal names what is really left, never
   const register = registerOf(controller);
   assert.equal(register.collectedTtc, 10);
   assert.equal(sum(register.refundableLines.map((l) => l.refundableTtc)), 10);
-  assert.deepEqual(register.refundableLines.map((l) => [l.key, l.refundableTtc]), [['touristTax', 10]]);
-  const tax = refund(controller, [{ key: 'touristTax', amountTtc: 12 }]);
+  assert.deepEqual(register.refundableLines.map((l) => [l.key, l.refundableTtc]), [['accommodation', 10]]);
+  const tax = refund(controller, [{ key: 'accommodation', amountTtc: 12 }]);
   assert.equal(tax.statusCode, 409);
   assert.equal(tax.body.code, 'REFUND_EXCEEDS_LINE');
-  assert.match(tax.body.error, /\(10,00\u00a0€\)/, 'the 10 € left, not the 12 € the tax line once held');
-  const overall = refund(controller, [{ key: 'touristTax', amountTtc: 6 }, { label: 'Geste', bucket: 'options', amountTtc: 5 }]);
+  assert.match(tax.body.error, /\(10,00\u00a0€\)/, 'the 10 € left, not the 12 € asked');
+  const overall = refund(controller, [{ key: 'accommodation', amountTtc: 6 }, { label: 'Geste', bucket: 'options', amountTtc: 5 }]);
   assert.equal(overall.statusCode, 409);
   assert.equal(overall.body.code, 'REFUND_EXCEEDS_COLLECTED');
   assert.equal(overall.body.error, 'Dépasse l’encaissé (10,00\u00a0€).');

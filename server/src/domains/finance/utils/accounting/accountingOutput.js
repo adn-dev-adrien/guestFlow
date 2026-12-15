@@ -8,7 +8,7 @@
  * neutral role lines (`journalLines.entryLines`), which the books of a split stay close on.
  */
 
-const { taxShares } = require('../../../payments/utils/installmentPlan');
+const { taxShares, frozenTaxOf, planStayCents } = require('../../../payments/utils/installmentPlan');
 const { parseNotes } = require('../../../reservations/utils/midStayExtras');
 const { parseGroup } = require('../../../reservations/utils/arrivalPaymentGroup');
 const { storedMoneyCollected } = require('../../../reservations/utils/storedMoneySplit');
@@ -807,8 +807,9 @@ function createAccountingOutput({ accountPlan }) {
       const plan = readModels.installmentsOf(row.id);
       // The tax shares are those of the whole plan, so they add up to the tax once every installment is in.
       // specs/tourist-tax/platform-added-guests-tourist-tax.md rule 27 — without the added guests' share: it rides the complement.
+      const planTaxCents = Math.round((Number(row.touristTaxTotal || 0) - Number(row.touristTaxAddedGuestsAmount || 0)) * 100);
       const shares = plan.length
-        ? taxShares(Math.round((Number(row.touristTaxTotal || 0) - Number(row.touristTaxAddedGuestsAmount || 0)) * 100), plan.map((i) => Number(i.amountCents)))
+        ? taxShares(planTaxCents, plan.map((i) => Number(i.amountCents)), { stayCents: planStayCents(row, planTaxCents), frozen: frozenTaxOf(plan) })
         : [];
       const installmentEntry = (installment) => {
         const index = plan.indexOf(installment);

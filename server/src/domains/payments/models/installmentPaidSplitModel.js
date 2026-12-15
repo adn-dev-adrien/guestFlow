@@ -12,7 +12,7 @@ function findReservationsById(db, taxOnArrivalSql, reservationId) {
 }
 
 function listReservationInstallmentsByReservationId(db, reservationId) {
-  return db.prepare('SELECT id, amountCents FROM reservation_installments WHERE reservationId = ? ORDER BY number').all(reservationId);
+  return db.prepare('SELECT id, amountCents, paid, paidSplit FROM reservation_installments WHERE reservationId = ? ORDER BY number').all(reservationId);
 }
 
 module.exports = {

@@ -257,15 +257,54 @@ function validateAmount({ installments, index, amountEuros, targetCents, stayCen
   return { cents, rest, others, closes: false };
 }
 
-// Rule 39 — the tourist tax rides every installment in proportion to its amount; the last installment takes
-// what is left, so the shares add up to the tax exactly.
-function taxShares(taxCents, amountsCents) {
+// A frozen `paidSplit` (JSON on a collected installment, rule 47), parsed, or null.
+function parsePaidSplit(raw) {
+  if (!raw) return null;
+  try {
+    const split = JSON.parse(raw);
+    const keys = ['taxCents', 'accommodationCents', 'optionsCents', 'resourcesCents'];
+    return split && keys.every((k) => Number.isInteger(split[k])) ? split : null;
+  } catch {
+    return null;
+  }
+}
+
+// The tax each installment froze when it was collected (null: not collected, or collected before the split existed).
+function frozenTaxOf(installments) {
+  return installments.map((i) => {
+    const split = Number(i.paid) === 1 ? parsePaidSplit(i.paidSplit) : null;
+    return split ? split.taxCents : null;
+  });
+}
+
+// What the stay asks of the plan, tax apart (the plan's target holds the tax too), or undefined without a target.
+function planStayCents(row, taxCents) {
+  const target = Math.round(Number(row && row.installmentsTarget) * 100);
+  return target > 0 ? Math.max(0, target - taxCents) : undefined;
+}
+
+// Rules 39 and 10 (specs/sas/arrival-complement-gap-lines.md) — stay first, tax last: walking the plan in order, an installment
+// books to the stay what the stay still lacks and to the tourist tax only what goes beyond it, so a plan that stops at the stay
+// price books none. `frozen[i]` is the tax an installment already collected froze (its split never moves, whatever rule booked
+// it): it counts as booked, and its amount less that tax as covered stay. `stayCents` defaults to the plan less the tax.
+function taxShares(taxCents, amountsCents, { stayCents, frozen = [] } = {}) {
+  if (!(taxCents > 0)) return amountsCents.map(() => 0);
   const scheduled = amountsCents.reduce((sum, c) => sum + c, 0);
-  if (!(taxCents > 0) || !(scheduled > 0)) return amountsCents.map(() => 0);
-  const shares = amountsCents.map((c) => Math.min(c, Math.round((taxCents * c) / scheduled)));
-  const early = shares.slice(0, -1).reduce((sum, c) => sum + c, 0);
-  shares[shares.length - 1] = Math.max(0, taxCents - early);
-  return shares;
+  let stayLeft = stayCents == null ? Math.max(0, scheduled - taxCents) : stayCents;
+  let taxLeft = taxCents;
+  return amountsCents.map((amount, i) => {
+    if (frozen[i] != null) {
+      const tax = Math.min(frozen[i], amount);
+      stayLeft = Math.max(0, stayLeft - (amount - tax));
+      taxLeft = Math.max(0, taxLeft - tax);
+      return tax;
+    }
+    const stay = Math.min(amount, stayLeft);
+    stayLeft -= stay;
+    const tax = Math.min(amount - stay, taxLeft);
+    taxLeft -= tax;
+    return tax;
+  });
 }
 
 // Rule 14 — one status per installment. « En retard » = unpaid three days after the due date.
@@ -405,7 +444,7 @@ function requestContext(installment, rows) {
 
 module.exports = {
   MIN_COUNT, MIN_MONTHS_TO_ARRIVAL, installmentsAllowedFor, MAX_COUNT, LATE_AFTER_DAYS, MIN_SHARE_CENTS,
-  spreadCents, splitEuros, taxShares, daysToArrival, maxCountFor, defaultDates, installmentLabel, floatingOf, isClosed, collectedDepositCents, storedPlanBucketCents, restOfPlan, planShortfall,
+  spreadCents, splitEuros, taxShares, frozenTaxOf, planStayCents, parsePaidSplit, daysToArrival, maxCountFor, defaultDates, installmentLabel, floatingOf, isClosed, collectedDepositCents, storedPlanBucketCents, restOfPlan, planShortfall,
   rebalance, validateDate, validateAmount, statusOf, statusLabel, buildPlanPayload, requestContext,
   euros: eurosText, frDate,
 };

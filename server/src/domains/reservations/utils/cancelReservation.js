@@ -27,7 +27,7 @@ const {
   buildCancellationRequalification, resolveCancellationReason, givenBackByBucket, keptSignature, cashDepositKeptOf, cancellationFigures,
 } = require('../../pricing/utils/pricing/refunds/cancellation');
 const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
-const { taxShares } = require('../../payments/utils/installmentPlan');
+const { taxShares, planStayCents } = require('../../payments/utils/installmentPlan');
 const { computeInstallmentPaidSplit } = require('../../payments/utils/installmentPaidSplit');
 const { isOffBooks, isRetainedDeposit } = require('../../finance/utils/refunds');
 const { storedMoneyBuckets } = require('./storedMoneySplit');
@@ -50,7 +50,11 @@ function installmentsRetainedOf(installmentsModel, database, id, row) {
   const taxOnArrival = Number(row.touristTaxInComplement) === 1;
   // specs/tourist-tax/platform-added-guests-tourist-tax.md rule 27 — the plan holds the tax without the added guests' share.
   const taxCents = taxOnArrival ? 0 : Math.round((Number(row.touristTaxTotal || 0) - Number(row.touristTaxAddedGuestsAmount || 0)) * 100);
-  const shares = taxShares(taxCents, plan.map((i) => Number(i.amountCents)));
+  const frozenSplits = plan.map((i) => (Number(i.paid) === 1 && typeof installmentsModel.paidSplitOf === 'function' ? installmentsModel.paidSplitOf(i.id) : null));
+  const shares = taxShares(taxCents, plan.map((i) => Number(i.amountCents)), {
+    stayCents: planStayCents(row, taxCents),
+    frozen: frozenSplits.map((split) => (split ? split.taxCents : null)),
+  });
   let amountCents = 0;
   let retainedTaxCents = 0;
   const installments = [];
@@ -61,7 +65,7 @@ function installmentsRetainedOf(installmentsModel, database, id, row) {
     // Rule 47 — the split frozen when it was collected is the one the books hold. Collected before that
     // rule, the installment has none: the export spread it with the stored-money rules, which
     // computeInstallmentPaidSplit applies to the fiche as it stands.
-    const frozen = typeof installmentsModel.paidSplitOf === 'function' ? installmentsModel.paidSplitOf(installment.id) : null;
+    const frozen = frozenSplits[index];
     const split = frozen || (database ? computeInstallmentPaidSplit(database, installment.id) : null)
       || { taxCents: shares[index], accommodationCents: Math.max(0, installmentCents - shares[index]), optionsCents: 0, resourcesCents: 0 };
     retainedTaxCents += split.taxCents;

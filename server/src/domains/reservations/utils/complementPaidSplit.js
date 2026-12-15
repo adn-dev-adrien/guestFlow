@@ -153,10 +153,11 @@ function storedSplit(row, perLine, lines, revenueCents) {
 // What the plan's installments book, per bucket, in cents: the split frozen when each was collected, the live one for the
 // installments still to collect (they book pro rata of the plan base when they are).
 function bookedByPlanCents(db, reservationId) {
-  const booked = { accommodation: 0, options: 0, resources: 0 };
+  const booked = { accommodation: 0, options: 0, resources: 0, tax: 0 };
   for (const row of complementPaidSplitModel.listReservationInstallmentsByReservationId(db, Number(reservationId))) {
     const split = (Number(row.paid) === 1 && parsePaidSplit(row.paidSplit)) || computeInstallmentPaidSplit(db, row.id);
     if (!split) continue;
+    booked.tax += Number(split.taxCents || 0);
     booked.accommodation += Number(split.accommodationCents || 0);
     booked.options += Number(split.optionsCents || 0);
     booked.resources += Number(split.resourcesCents || 0);
@@ -169,7 +170,7 @@ function bookedByPlanCents(db, reservationId) {
 // bucket less what its installments book. A dinner added after the plan was paid is booked on the dinner, not pro rata of the base
 // (the installments are frozen at what they collected); with nothing left to name, pro rata of the base.
 function planRestSplit(db, row, lines, amountCents, taxCents, perLine) {
-  const none = { cents: 0, accommodationCents: 0, optionsCents: 0, resourcesCents: 0, lines: [] };
+  const none = { cents: 0, taxCents: 0, accommodationCents: 0, optionsCents: 0, resourcesCents: 0, lines: [] };
   if (!(Number(row.installmentsTarget) > 0)) return none;
   const forcedCents = cents(perLine.destinations.complementOptions) + cents(perLine.destinations.complementResources) + cents(row.extraGuestComplementSurcharge);
   const room = Math.max(0, amountCents - taxCents - forcedCents);
@@ -177,6 +178,10 @@ function planRestSplit(db, row, lines, amountCents, taxCents, perLine) {
   if (restCents <= 0) return none;
   const planBase = planBaseCents(db, row);
   const booked = bookedByPlanCents(db, row.id);
+  // Rule 11 (specs/sas/arrival-complement-gap-lines.md) — the tax the plan carries and its installments did not book falls on the rest first.
+  const planTaxCents = taxRidesTheComplement(db, row) ? 0 : Math.max(0, cents(row.touristTaxTotal) - cents(row.touristTaxAddedGuestsAmount));
+  const restTaxCents = Math.min(restCents, Math.max(0, planTaxCents - booked.tax));
+  const stayRestCents = restCents - restTaxCents;
   const gap = {
     accommodation: Math.max(0, planBase.accommodation - booked.accommodation),
     options: Math.max(0, planBase.options - booked.options),
@@ -186,8 +191,8 @@ function planRestSplit(db, row, lines, amountCents, taxCents, perLine) {
   const base = gapTotal > 0 ? gap : planBase;
   const baseTotal = base.accommodation + base.options + base.resources;
   if (baseTotal <= 0) return none;
-  const optionsCents = Math.round((restCents * base.options) / baseTotal);
-  const resourcesCents = Math.round((restCents * base.resources) / baseTotal);
+  const optionsCents = Math.round((stayRestCents * base.options) / baseTotal);
+  const resourcesCents = Math.round((stayRestCents * base.resources) / baseTotal);
   const netOf = collectedNetByLine(perLine, lines);
   const shareOut = (bucket, bucketCents) => {
     const named = lines.filter((line) => line.bucket === bucket && Number(line.inComplement || 0) !== 1
@@ -203,7 +208,7 @@ function planRestSplit(db, row, lines, amountCents, taxCents, perLine) {
   const named = (list) => list.reduce((sum, line) => sum + line.cents, 0);
   const options = named(optionLines);
   const resources = named(resourceLines);
-  return { cents: restCents, accommodationCents: restCents - options - resources, optionsCents: options, resourcesCents: resources, lines: [...optionLines, ...resourceLines] };
+  return { cents: restCents, taxCents: restTaxCents, accommodationCents: stayRestCents - options - resources, optionsCents: options, resourcesCents: resources, lines: [...optionLines, ...resourceLines] };
 }
 
 function mergeLines(first, second) {
@@ -238,7 +243,7 @@ function computeComplementPaidSplit(db, reservationId) {
     own = { accommodationCents: stored.accommodationCents, optionsCents: stored.optionsCents, resourcesCents: stored.resourcesCents, lines: stored.collected };
   }
   return {
-    taxCents,
+    taxCents: taxCents + planRest.taxCents,
     accommodationCents: own.accommodationCents + planRest.accommodationCents,
     optionsCents: own.optionsCents + planRest.optionsCents,
     resourcesCents: own.resourcesCents + planRest.resourcesCents,
