@@ -166,8 +166,8 @@ own row with its caption (like `HourlyPriceGrids`). « Linge » is the last sect
   does not send the switch); card occurrences priced each at its moment, grouped detail, per-person covers, free units on the first
   units; unplanned → Journée · Semaine with its note; lock keeps occurrence prices after a grid change (a moved occurrence is new);
   switch off → byte-identical figures (card and non-card).
-- `server/src/tests/option-moment-pricing-clock.unit.test.js` (8): the switch minute, the weekend window edges, public holiday and
-  its eve, the window a session was sold with, no evening band, a switch at or outside the opening hours (9 in all), the default clock, the port with no / dead / throwing provider.
+- `server/src/tests/option-moment-pricing-clock.unit.test.js` (9): the switch minute, the weekend window edges, public holiday and
+  its eve, the window a session was sold with, no evening band, a switch at or outside the opening hours, the default clock, the port with no / dead / throwing provider.
 - `server/src/tests/option-moment-pricing-sales.unit.test.js` (9): API shape and the plain price following Journée · Semaine,
   422 details, per-property price ignored / kept / free units kept, an outside sale at the moment the server names (and a malformed
   moment ignored), switch off unchanged, the boot migration.
