@@ -7,9 +7,9 @@
  * Moved from `utils/refunds.js`. Pure. Keeps its own `round2`.
  */
 
-const { readComplementPaidSplit } = require('../../../../reservations/utils/complementPaidSplit');
+const { readComplementPaidSplit } = require('../../storedComplementSplit');
 const { parseDetail, parseNotes, settledByKey } = require('../storedLines');
-const { parseRemovedLineContribs } = require('../../../../reservations/utils/removedLineContribs');
+const { parseRemovedLineContribs } = require('../../removedLineContribsParse');
 const { ACCOMMODATION_KEY, PLAN_BUCKET_LINES, STORED_SPLIT_ROUNDING_TTC, TOURIST_TAX_KEY, billedLineKey, bucketOfKey } = require('./register');
 
 const { roundMoneyOrZero: round2 } = require('../../../../../shared/money');

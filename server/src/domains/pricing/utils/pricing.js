@@ -1,6 +1,5 @@
-const pricingInputModel = require('../../reservations/models/pricingInputModel');
-const { resolveGlobalPlatformTaxRow } = pricingInputModel;
-const { modeRowOfSnapshot } = require('../../catalogue/utils/platformTaxMode');
+const reservationsPort = require('../ports/reservations');
+const { modeRowOfSnapshot, resolveGlobalPlatformTaxRow } = require('../../catalogue/utils/platformTaxMode');
 const { roundMoney } = require('../../../shared/money');
 const {
   computeTouristTaxBreakdown, resolveAddedGuestsTouristTax, platformCollectsTouristTax, touristTaxRemittedByOwner,
@@ -25,7 +24,6 @@ const articles = require('./pricing/articles');
 const { applyFreeUnitsToLine } = require('./pricing/allowances');
 const { allocateDiscount, fixedDiscountEuros } = require('./pricing/discounts');
 const { computeExtraGuestSurcharge, splitExtraGuestCount } = require('./pricing/extraGuests');
-const { getApplicableOptions, getApplicableResources } = require('../../reservations/ports/catalogueProvider');
 const { compose, touristTaxFigure } = require('./pricing/compose');
 const { withQuantityUnit } = require('./pricing/steps/extras');
 const { timeToDecimalHour, computeAutoTimedOptionContext } = require('./pricing/timedOptions');
@@ -47,14 +45,14 @@ function isTouristTaxRemittedByOwner(db, propertyId, platformKey, snapshot = nul
 // `input.storedStaySale` (rules 8, 9, 54): the quote of a sale on the stored stay, named by its seller (`extraSale` through
 // `performUpdate(…, { sale: 'fiche' | 'sas' | 'shop' })`); `input.storedSaleFigures` the stay's stored extra guests and tax (rule 8).
 function calculateReservationQuote(input) {
-  const stay = pricingInputModel.load(input);
+  const stay = reservationsPort.loadStayInput(input);
   if (stay.error) return stay;
   return compose(stay, { sale: (input && input.storedStaySale) || null, stored: (input && input.storedSaleFigures) || null });
 }
 
 // The tax figures of a stay (`touristTaxOriginalTotal`, `platformTouristTaxWithheld`) without pricing the rest of it.
 function calculateTouristTaxFigure(input) {
-  const stay = pricingInputModel.load(input);
+  const stay = reservationsPort.loadStayInput(input);
   if (stay.error) return stay;
   return touristTaxFigure(stay);
 }
@@ -94,8 +92,8 @@ module.exports = {
   // The stay discount's own allocation and the reading of the stored « Remise € » (domain-privatization rule 16ter: its quote shows what the save stores).
   allocateDiscount,
   fixedDiscountEuros,
-  getApplicableOptions,
-  getApplicableResources,
+  getApplicableOptions: (...args) => reservationsPort.applicableOptions(...args),
+  getApplicableResources: (...args) => reservationsPort.applicableResources(...args),
 };
 
 module.exports.__test = {

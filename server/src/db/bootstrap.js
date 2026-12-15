@@ -146,6 +146,22 @@ function wirePorts() {
     findById: (id) => require('../domains/devis/models/devisModel').findById(id),
     recomputeQuote: (id) => require('../domains/devis/models/devisModel').recomputeQuote(id),
   });
+  require('../domains/pricing/ports/reservations').wire({
+    loadStayInput: (input) => require('../domains/reservations/models/pricingInputModel').load(input),
+    applicableOptions: (...args) => require('../domains/reservations/ports/catalogueProvider').getApplicableOptions(...args),
+    applicableResources: (...args) => require('../domains/reservations/ports/catalogueProvider').getApplicableResources(...args),
+    quoteStoredReservation: (db, row) => require('../domains/reservations/utils/storedReservationQuote').quoteStoredReservation(db, row),
+    soldeCaptureTrusted: (db, row) => require('../domains/reservations/utils/complementPaidSplit').soldeCaptureTrusted(db, row),
+    notDepartureCharge: (...args) => require('../domains/reservations/utils/departureChargeLines').notDepartureCharge(...args),
+    writeTouristTaxFreeze: (...args) => require('../domains/reservations/models/touristTaxFreezeWritesModel').writeTouristTaxFreeze(...args),
+  });
+  require('../domains/clients/ports/stayClock').wire({
+    dayReached: (...args) => require('../domains/pricing/utils/pricing/stayClock').dayReached(...args),
+    dayPassed: (...args) => require('../domains/pricing/utils/pricing/stayClock').dayPassed(...args),
+  });
+  require('../domains/pricing/ports/payments').wire({
+    computeInstallmentPaidSplit: (db, installmentId) => require('../domains/payments/utils/installmentPaidSplit').computeInstallmentPaidSplit(db, installmentId),
+  });
   require('../domains/settings/ports/foreignTables').wire({
     addReservationHistory: (db, reservationId, eventType, json) => require('../domains/reservations/models/financeWritesModel').addHistory(db, reservationId, eventType, json),
     dropPushDevicesOfUser: (db, userId) => require('../domains/emails/models/pushSubscriptionsCleanup').dropDevicesOfUser(db, userId),

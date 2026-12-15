@@ -50,6 +50,10 @@ require.cache[require.resolve('better-sqlite3')].exports = GuardedDatabase;
 // DB_PATH, which is why this is a load hook and not a template built up front.
 const Module = require('module');
 
+// The ports of `db/bootstrap.js` are wired when it loads (a composition root, loaded by every entry point). A test that prices
+// a stay on a handle of its own never loads `database.js`, so the hook below would not load it: load it here, as the app does.
+require('../../db/bootstrap');
+
 const DATABASE_JS = require.resolve('../../database');
 const originalLoad = Module._load;
 Module._load = function bootstrapDatabaseOnLoad(request, parent, ...rest) {

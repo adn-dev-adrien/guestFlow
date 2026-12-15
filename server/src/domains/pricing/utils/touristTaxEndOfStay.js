@@ -7,7 +7,7 @@
  */
 
 const { toCents: cents } = require('../../../shared/money');
-const { readComplementPaidSplit } = require('../../reservations/utils/complementPaidSplit');
+const { readComplementPaidSplit } = require('./storedComplementSplit');
 const { ARRIVAL_COMPLEMENT_EXCESS_KEY } = require('./pricing/settlement');
 
 const nz = (value) => (value == null ? 0 : Number(value));

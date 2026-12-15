@@ -18,6 +18,10 @@
  * which instalment carries the tax.
  */
 
+const freezeModel = require('../models/touristTaxFreezeModel');
+const reservationsPort = require('../ports/reservations');
+const paymentsPort = require('../ports/payments');
+const { parsePaidSplit } = require('./installmentPlan');
 const { todayIso } = require('../../../shared/localDate');
 const { unitFromTotal, platformCollectsTouristTax, touristTaxRemittedByOwner } = require('./pricing/touristTax');
 const { resolveGlobalPlatformTaxRow, modeRowOfSnapshot } = require('../../catalogue/utils/platformTaxMode');
@@ -75,7 +79,7 @@ function hasModeSnapshot(database) {
   if (modeColumnByDb.has(database)) return modeColumnByDb.get(database);
   let present = false;
   try {
-    present = database.prepare('PRAGMA table_info(reservations)').all().some((column) => column.name === 'touristTaxModeSnapshot');
+    present = freezeModel.reservationColumns(database).some((column) => column.name === 'touristTaxModeSnapshot');
   } catch { present = false; }
   modeColumnByDb.set(database, present);
   return present;
@@ -95,7 +99,7 @@ function hasFreezeColumns(database) {
   if (freezeColumnsByDb.has(database)) return freezeColumnsByDb.get(database);
   let present = false;
   try {
-    present = database.prepare("PRAGMA table_info(reservations)").all()
+    present = freezeModel.reservationColumns(database)
       .some((column) => column.name === 'touristTaxFrozenAt');
   } catch {
     present = false;
@@ -112,8 +116,7 @@ function taxRidesTheComplement(db, reservation) {
   if (!reservation) return false;
   if (Number(reservation.touristTaxInComplement || 0)) return true;
   try {
-    const row = db.prepare(`SELECT ${taxOnArrivalSql(db)} AS onArrival FROM reservations r WHERE r.id = ?`)
-      .get(reservation.id);
+    const row = freezeModel.taxOnArrivalOfStay(db, taxOnArrivalSql(db), reservation.id);
     return Boolean(row && Number(row.onArrival));
   } catch {
     return false;
@@ -127,7 +130,7 @@ function taxRidesTheComplement(db, reservation) {
 function platformTakesTaxOnArrival(db, platform) {
   if (typeof platform !== 'string' || !platform) return false;
   try {
-    const row = db.prepare(`SELECT ${TAX_ON_ARRIVAL_SQL} AS onArrival FROM (SELECT 0 AS touristTaxInComplement, ? AS platform) r`).get(platform);
+    const row = freezeModel.taxOnArrivalOfPlatform(db, TAX_ON_ARRIVAL_SQL, platform);
     return Boolean(row && Number(row.onArrival));
   } catch {
     return false;
@@ -161,19 +164,17 @@ function installmentPlanState(db, reservationId) {
   const none = { hasPlan: false, allPaid: false, paidTaxShare: false };
   let plan;
   try {
-    plan = db.prepare('SELECT id, paid, paidSplit FROM reservation_installments WHERE reservationId = ?').all(reservationId);
+    plan = freezeModel.installmentPlanOf(db, reservationId);
   } catch {
     return none;
   }
   if (plan.length === 0) return none;
-  // Required here: installmentPaidSplit reads TAX_ON_ARRIVAL_SQL from this module.
-  const { computeInstallmentPaidSplit, parsePaidSplit } = require('../../payments/utils/installmentPaidSplit');
   const paid = plan.filter((installment) => Number(installment.paid) === 1);
   return {
     hasPlan: true,
     allPaid: paid.length === plan.length,
     paidTaxShare: paid.some((installment) => {
-      const split = parsePaidSplit(installment.paidSplit) || computeInstallmentPaidSplit(db, installment.id);
+      const split = parsePaidSplit(installment.paidSplit) || paymentsPort.computeInstallmentPaidSplit(db, installment.id);
       return Boolean(split) && split.taxCents > 0;
     }),
   };
@@ -275,22 +276,12 @@ function writeTouristTaxSnapshot(database, reservationId, quote) {
   // A minimal test schema — and only that — lacks the freeze columns. Checked rather than caught, so
   // a genuine SQL failure in production still surfaces instead of being swallowed as « no columns ».
   if (!hasFreezeColumns(database)) return { frozen: false };
-  const stored = database.prepare(`
-    SELECT id, touristTaxInComplement, touristTaxDeclaredAt, touristTaxFrozenAt,
-           balancePaid, complementPaid
-    FROM reservations WHERE id = ?
-  `).get(reservationId);
+  const stored = freezeModel.storedFreezeRow(database, reservationId);
   if (!stored) return { frozen: false };
 
   const freezeDue = !quote.touristTaxOfferedByPlatform && isTouristTaxFrozen(database, stored);
-  database.prepare(`
-    UPDATE reservations
-    SET touristTaxFrozenBaseHt = ?,
-        touristTaxFrozenOccupants = ?,
-        touristTaxFrozenUnitAmount = ?,
-        touristTaxFrozenAt = COALESCE(touristTaxFrozenAt, ?)
-    WHERE id = ?
-  `).run(
+  reservationsPort.writeTouristTaxFreeze(
+    database,
     Number(quote.touristTaxBaseHt || 0),
     Number(quote.touristTaxOccupantsCount || 0),
     Number(quote.touristTaxUnitAmount || 0),

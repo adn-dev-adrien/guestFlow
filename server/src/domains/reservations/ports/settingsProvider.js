@@ -86,7 +86,7 @@ const ADAPTERS = {
         fixedAmount: property.touristTaxFixedAmount,
       };
       if (scope.platform) {
-        const { resolveGlobalPlatformTaxRow } = require('../models/pricingInputModel');
+        const { resolveGlobalPlatformTaxRow } = require('../../catalogue/utils/platformTaxMode');
         const row = require('../../catalogue/utils/platformTaxMode').modeRowOfSnapshot(scope.touristTaxModeSnapshot) || resolveGlobalPlatformTaxRow(db, scope.platform);
         values.collector = {
           chargedByPlatform: platformCollectsTouristTax(scope.platform, row),

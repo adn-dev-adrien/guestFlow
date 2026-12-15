@@ -12,10 +12,11 @@
  */
 
 const taxReads = require('../models/touristTaxReadsModel');
-const { readComplementPaidSplit, soldeCaptureTrusted } = require('../../reservations/utils/complementPaidSplit');
+const { readComplementPaidSplit } = require('./storedComplementSplit');
+const { soldeCaptureTrusted, quoteStoredReservation } = require('../ports/reservations');
 const { todayIso } = require('../../../shared/localDate');
 const { readingOf, hasFallTable, booksOfDeclared } = require('./touristTaxFall');
-const { parsePaidSplit } = require('../../payments/utils/installmentPaidSplit');
+const { parsePaidSplit } = require('./installmentPlan');
 const { soldeBooksShare, soldeTaxCapturedCents, soldeTaxOnBooksCents } = require('./touristTaxBooksHeld');
 const { endOfStayTaxCents, excessLineCents } = require('./touristTaxEndOfStay');
 const { toCents: cents } = require('../../../shared/money');
@@ -102,7 +103,7 @@ const booksDeclaredOf = (reading, collected) => booksOfDeclared(reading.declared
 function endOfStayToCarryCents(db, row, riseCents) {
   if (!(riseCents > 0) || Number(row.complementPaid || 0) !== 1 || Number(row.endOfStayComplementPaid || 0) === 1) return 0;
   try {
-    const quote = require('../../reservations/utils/storedReservationQuote').quoteStoredReservation(db, row);
+    const quote = quoteStoredReservation(db, row);
     return Math.min(riseCents, excessLineCents((quote.midStayExtrasLines || [])));
   } catch { return 0; }
 }
