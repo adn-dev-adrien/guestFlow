@@ -20,7 +20,7 @@
 const { parseGroup } = require('../../../reservations/utils/arrivalPaymentGroup');
 const { ADDED_GUESTS_TAX_LABEL } = require('../../../calendar/utils/platformPaidGuests');
 const { roundMoney, toCents } = require('../../../../shared/money');
-const { itemiseGap } = require('../../../catalogue/utils/complementGapLines');
+const { itemiseGap, planRestLines } = require('../../../catalogue/utils/complementGapLines');
 const { extraLineKey, parseNotes, settledByKey, parseDetail } = require('./storedLines');
 
 // specs/payments/direct-installments.md rule 58 — the arrival complement's line for what a closed installment plan does not cover.
@@ -529,7 +529,7 @@ function planSettlement({
   },
   stayLevel: {
     resolvedComplementAmount, taxInComplement, isTouristTaxCollectedOnArrival, isTouristTaxForcedToComplement,
-    midStaySettledAll, endOfStayComplementTotal, installmentRest = 0, gapBasis = null,
+    midStaySettledAll, endOfStayComplementTotal, installmentRest = 0, gapBasis = null, planRestFacts = null,
   },
   receipts: { complementPaid, complementCollected, complementDeferredToCheckout },
 }) {
@@ -585,7 +585,13 @@ function planSettlement({
     const listedBefore = roundMoney(complementDetailLines.reduce((sum, l) => sum + l.amount, 0));
     const planRest = roundMoney(Math.min(Number(installmentRest) || 0, resolvedComplementAmount - listedBefore));
     if (planRest > 0.01) {
-      complementDetailLines.push({ kind: 'installmentRest', label: INSTALLMENT_REST_LABEL, qty: 1, unitPrice: planRest, amount: planRest });
+      // Rules 11-12 — the tax inside the rest reads « Taxe de séjour », the books keep their own figure.
+      const split = planRestFacts ? planRestLines({ restCents: toCents(planRest), ...planRestFacts }) : null;
+      if (split && split.taxLine) complementDetailLines.push(split.taxLine);
+      const restCents = split ? split.restCents : toCents(planRest);
+      if (restCents > 0) {
+        complementDetailLines.push({ kind: 'installmentRest', label: INSTALLMENT_REST_LABEL, qty: 1, unitPrice: restCents / 100, amount: restCents / 100, ...(split ? split.restBooks : {}) });
+      }
     }
     const listed = roundMoney(complementDetailLines.reduce((sum, l) => sum + l.amount, 0));
     const rem = roundMoney(resolvedComplementAmount - listed);

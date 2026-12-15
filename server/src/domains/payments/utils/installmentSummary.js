@@ -6,6 +6,7 @@
  */
 
 const installmentSummaryModel = require('../models/installmentSummaryModel');
+const { taxShares, frozenTaxOf } = require('./installmentPlan');
 function readInstallmentSummary(db, reservationId) {
   if (!db || !reservationId || Number(reservationId) <= 0) return null;
   // `amountEdited` is the pin of rule 9a; a schema that predates it has no pinned installment, hence no closed plan.
@@ -30,6 +31,12 @@ function readInstallmentSummary(db, reservationId) {
     // Rule 53 — none of the installments adjusts: what the plan does not cover is paid at the arrival. It survives full payment: a plan
     // whose last installment is pinned stays closed once paid (loop r1 C14).
     closed: row.floatingCount === 0 && (row.unpaidCount > 0 || Number(row.lastPinned) === 1),
+    // specs/sas/arrival-complement-gap-lines.md rules 10-11 — the tax the plan's installments book (frozen when collected, stay first tax last for the
+    // others), in cents, read only when asked: the arrival complement's rest books the tax they did not.
+    bookedTaxCents(planTaxCents, stayCents) {
+      const rows = installmentSummaryModel.listReservationInstallmentsForTaxByReservationId(db, Number(reservationId));
+      return taxShares(planTaxCents, rows.map((r) => Number(r.amountCents)), { stayCents, frozen: frozenTaxOf(rows) }).reduce((sum, c) => sum + c, 0);
+    },
   };
 }
 

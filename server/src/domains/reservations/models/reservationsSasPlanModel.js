@@ -13,7 +13,7 @@ const { ADDED_GUESTS_TAX_LABEL } = require('../../calendar/utils/platformPaidGue
 const { upsellOutcome, arrivalComplementAfter } = require('../utils/arrivalSasPlan');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { GAP_KINDS } = require('../../catalogue/utils/complementGapLines');
-const { SAS_UPSELL_NAMES, arrivalComplementDetailFromReservation, complementTaxIsAddition, endOfStayCollectedElsewhere, upsellCountsOf, upsellIdsOf, upsellIntentsOf, upsellLabelOf } = require('./reservationsModelShared');
+const { SAS_UPSELL_NAMES, arrivalComplementDetailFromReservation, complementTaxIsAddition, installmentRestLines, endOfStayCollectedElsewhere, upsellCountsOf, upsellIdsOf, upsellIntentsOf, upsellLabelOf } = require('./reservationsModelShared');
 
 function build(ctx) {
   const { HAS_COMPLEMENT_OVERRIDES, HAS_MID_STAY_NOTES, HAS_RO_SAS_ARRIVAL_ORIGIN, HAS_RO_SAS_SESSION_UNITS, arrivalComplementEngine, database, detailRefKeyOf, eveningCentsOf, frozenRouting, lineRefKey, model, planOfferedComplementExtras, readEndOfStayOverride, refKeyOf, sasLinesAfter, splitComponentItems, writeArrivalComplement } = ctx;
@@ -286,6 +286,11 @@ function build(ctx) {
     // Same itemisation from a reservation the caller already loaded (`getByIdWithDetails` shape).
     arrivalComplementDetailOf(reservation, options = {}) {
       return arrivalComplementDetailFromReservation(reservation, options);
+    },
+    // specs/sas/arrival-complement-gap-lines.md rule 12 — the lines of a closed plan's rest of `rest` euros, for the sale detail's e-mail path.
+    installmentRestLinesOf(row, rest, taxEuros) {
+      const r = model.getByIdWithDetails(row.id);
+      return installmentRestLines({ ...row, ...(r ? { installmentsBookedTaxCents: r.installmentsBookedTaxCents, nights: r.nights } : {}) }, rest, taxEuros);
     },
     // specs/sas/recall-unpaid-arrival-complement-at-checkout.md §3 rule 6 — itemise the arrival complement so
     // the departure SAS can recall it line-by-line.

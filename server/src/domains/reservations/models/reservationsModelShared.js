@@ -11,7 +11,7 @@ const { INSTALLMENT_REST_LABEL } = require('../../pricing/utils/pricing/settleme
 const { ADDED_GUESTS_TAX_LABEL } = require('../../calendar/utils/platformPaidGuests');
 const { keyLines } = require('../../pricing/utils/pricing/lineKeys');
 const { roundMoneyOrZero: round2, toCents } = require('../../../shared/money');
-const { itemiseGap } = require('../../catalogue/utils/complementGapLines');
+const { itemiseGap, planRestLines } = require('../../catalogue/utils/complementGapLines');
 const { roundMoneyStrict, roundMoneyOrZero: num } = require('../../../shared/money');
 const { ARRIVAL_BUCKET_LABELS, historyMoney } = require('../utils/arrivalPaymentHistoryText');
 
@@ -199,6 +199,27 @@ function complementTaxIsAddition(r, tax) {
   const added = round2(r.touristTaxAddedGuestsAmount || 0);
   return added > 0 && round2(tax) === added;
 }
+// specs/sas/arrival-complement-gap-lines.md rules 11-12 — a closed plan's rest as the screens and e-mails list it: the tax inside it under its own name
+// (the books' bucket on each line), then « Reste de l'échéancier ». `taxEuros` is the tax the complement holds itself. `installmentsBookedTaxCents` is
+// attached by the loader (what the paid installments booked of the plan's tax); without it the books follow the label.
+function installmentRestLines(r, rest, taxEuros) {
+  const nights = (Array.isArray(r.nights) && r.nights.length) || Math.max(0, Math.round((Date.parse(r.endDate) - Date.parse(r.startDate)) / 86400000)) || 0;
+  const planTaxCents = Math.max(0, toCents(r.touristTaxTotal || 0) - toCents(taxEuros || 0));
+  const split = planRestLines({
+    restCents: toCents(rest),
+    planTaxCents,
+    stayCents: Math.max(0, toCents(r.installmentsTarget || 0) - planTaxCents),
+    paidCents: toCents(r.installmentsPaidAmount || 0),
+    bookedTaxCents: r.installmentsBookedTaxCents == null ? null : Number(r.installmentsBookedTaxCents),
+    rateCents: toCents(r.touristTaxRate || 0),
+    nights,
+  });
+  const lines = split.taxLine ? [split.taxLine] : [];
+  if (split.restCents > 0) {
+    lines.push({ kind: 'installmentRest', label: INSTALLMENT_REST_LABEL, qty: 1, unitPrice: split.restCents / 100, amount: split.restCents / 100, ...split.restBooks });
+  }
+  return lines;
+}
 const installmentRestOf = (r, room) => require('../../payments/utils/installmentPlan').restOfPlan(r, room);
 // `against` — the amount the lines must sum to, when it is not the stored complement: the poste split of an ADJUSTED complement
 // reads the auto amount (specs/sas/arrival-complement-gap-lines.md rule 7), so its gap is still itemised.
@@ -298,7 +319,7 @@ function arrivalComplementDetailFromReservation(r, { includeOffered = false, wit
   // Rule 58 — that rest rides this complement on a line of its own; the lines still sum to the complement.
   const planRest = installmentRestOf(r, remainder);
   if (planRest > 0) {
-    lines.push({ kind: 'installmentRest', label: INSTALLMENT_REST_LABEL, qty: 1, unitPrice: planRest, amount: planRest });
+    lines.push(...installmentRestLines(r, planRest, tax));
     remainder = round2(remainder - planRest);
   }
   if (remainder > 0.01) {
@@ -315,4 +336,4 @@ function retireSettledLinksOf(database) {
   try { require('../../payments/models/paymentLinksModel').buildModel(database).retireSettled(); } catch { /* no link table: nothing to retire */ }
 }
 
-module.exports = { BATHROBE_LABEL, BATH_LINEN_LABEL, SAS_UPSELL_NAMES, anyUpsellDecided, arrivalComplementDetailFromReservation, clearArrivalPaymentAdjustment, complementTaxIsAddition, deriveCommissionAmount, endOfStayCollectedElsewhere, markEndOfStayPaidAtDeparture, midStayError, newReservationOriginLabel, parseDetailLines, resolveEffectiveCaution, retireSettledLinksOf, settledByThisSas, storedCommission, storedDepositDueDate, traceGroupDissolved, upsellCountsOf, upsellIdsOf, upsellIntentsOf, upsellLabelOf };
+module.exports = { BATHROBE_LABEL, BATH_LINEN_LABEL, SAS_UPSELL_NAMES, anyUpsellDecided, arrivalComplementDetailFromReservation, clearArrivalPaymentAdjustment, complementTaxIsAddition, installmentRestLines, deriveCommissionAmount, endOfStayCollectedElsewhere, markEndOfStayPaidAtDeparture, midStayError, newReservationOriginLabel, parseDetailLines, resolveEffectiveCaution, retireSettledLinksOf, settledByThisSas, storedCommission, storedDepositDueDate, traceGroupDissolved, upsellCountsOf, upsellIdsOf, upsellIntentsOf, upsellLabelOf };

@@ -118,6 +118,10 @@ inchangée ».
     stay like Veillas (label tax, books stay) is never booked as tax twice. For every plan collected under rule 10
     the label and the bucket agree.
 
+    *Shape of the lines (implementation):* the tax part is a `gapTax` line (key `gap:planTax`, label « Taxe de séjour » / « Tourist tax »)
+    so every reader that lists the gap lines carries it; its `bucket` is the books' poste, or `postes` (`{ tax, accommodation }`) when
+    the books split that one line (a plan partly frozen under the proportional rule).
+
 **Edge cases:**
 - Gap and lines forced to the complement together → the forced lines are listed as today, then the gap lines.
 - Closed installment plan (« Reste de l'échéancier », rule 58) → split by rules 11-12 (tax part, stay part); not mixed with the auto-gap lines.
@@ -172,6 +176,12 @@ consumers, so `pricing`, `reservations` and `emails` import it downward.
 | `utils/` | `server/src/domains/pricing/utils/pricing/settlement.js` | T | The engine's « Reste de l'échéancier » line splits into a tax line and a rest line, each with its books bucket (rule 12) |
 | `models/` | `server/src/domains/reservations/models/reservationsModelShared.js` | T | Same split in the stored reader (e-mails, SAS, check-out card) |
 | `utils/` | `server/src/domains/reservations/utils/complementAllocation.js` | T | Postes read a line's books `bucket` before its kind (rule 12) |
+| `utils/` | `server/src/domains/catalogue/utils/complementGapLines.js` | T | `planRestLines`: pure — the rest R split into the « Taxe de séjour » line (kind `gapTax`, key `gap:planTax`, with its `detail`) and the rest, each carrying the books' `bucket` (or `postes` `{ tax, accommodation }` when one line is booked on both) |
+| `utils/` | `server/src/domains/payments/utils/installmentSummary.js` | T | The ledger's plan summary offers `bookedTaxCents(planTaxCents, stayCents)`: the tax the plan's installments book (frozen split, else the rule-10 share) |
+| `models/` | `server/src/domains/payments/models/installmentSummaryModel.js` | T | One statement: the plan's rows (`amountCents`, `paid`, `paidSplit`) for those shares |
+| `utils/` | `server/src/domains/reservations/utils/planBookedTax.js` | C | Reads that figure through the payment ledger port for a closed plan that carries tax; attached by `getByIdWithDetails` as `installmentsBookedTaxCents` |
+| `models/` | `server/src/domains/reservations/models/reservationsSasPlanModel.js` | T | `installmentRestLinesOf`: the rest's lines for the sale detail's e-mail path (`withInstallmentRest` of `server/src/domains/pricing/utils/extraSale.js`) |
+| plugin | `server/src/plugins/accounting-export/accountingModel.js` | T | The export's stay rows carry `installmentsTarget` so it computes the rule-10 shares (plugin 1.6.1) |
 
 No route, controller, migration or column: the payload fields keep their names (`complementDetailLines`,
 `arrivalComplementLines`, `complementAdjustment`), their lines gain an optional `detail` string.
@@ -233,11 +243,13 @@ Interactive summary: `docs/specs/arrival-complement-gap-lines.html`.
 - Proof on a fresh prod copy: `computeComplementPaidSplit` identical for every stay before/after (rule 8); list of
   stays whose display changes.
 
-- `server/src/tests/installmentTaxLast.unit.test.js` (C): rule 10 shares (full plan → tax in the last
+- `server/src/tests/installmentTaxLast.unit.test.js` (C, 18 tests, pure shares + real schema + the engine's live quote + the e-mail notice): rule 10 shares (full plan → tax in the last
   installment; plan stopping at the stay price → no tax; frozen earlier splits counted; Σ tax never above the tax);
   rule 11 rest booking (Veillas-like fixture with pro-rata frozen splits → rest books stay; same plan collected under
   rule 10 → rest books tax); rule 12 lines (label « Taxe de séjour » + detail, bucket from the books) and the
-  adjustment floor never booking the tax twice.
+  adjustment floor never booking the tax twice. Changed on purpose: the 13 tests that asserted proportional tax shares
+  (`direct-installments-guards`, `direct-installments-money`, `direct-installments-cancellation`, `installment-cancellation-buckets`,
+  `cancelled-stay-refund-from-indemnity`, `refund-before-cancellation`) now assert the tax in the last installment.
 
 ### Manual UI verification
 - Fiche 202611001 on a prod copy: « Détail » of the complement row, adjustment field floor 52,40 €, J-2 e-mail

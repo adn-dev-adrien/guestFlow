@@ -580,9 +580,13 @@ function withInstallmentRest(lines, row) {
   if (!(rest > 0)) return lines;
   const { INSTALLMENT_REST_LABEL } = require('./pricing/settlement');
   const left = roundMoneyOrZero(lines[at].amount - rest);
-  const restLine = { kind: 'installmentRest', label: INSTALLMENT_REST_LABEL, qty: 1, unitPrice: rest, amount: rest };
+  // Rule 12 of specs/sas/arrival-complement-gap-lines.md — the tax inside the rest reads « Taxe de séjour ».
+  const taxHeld = lines.filter((line) => line.kind === 'tax').reduce((sum, line) => sum + line.amount, 0);
+  const restLines = row.id != null
+    ? reservations().installmentRestLinesOf(row, rest, taxHeld)
+    : [{ kind: 'installmentRest', label: INSTALLMENT_REST_LABEL, qty: 1, unitPrice: rest, amount: rest }];
   const remainder = left > 0.01 ? [{ ...lines[at], unitPrice: left, amount: left }] : [];
-  return [...lines.slice(0, at), restLine, ...remainder, ...lines.slice(at + 1)];
+  return [...lines.slice(0, at), ...restLines, ...remainder, ...lines.slice(at + 1)];
 }
 
 function arrivalComplementDetailOfAt(reservationId, now = new Date()) {

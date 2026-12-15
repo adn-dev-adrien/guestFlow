@@ -145,6 +145,52 @@ function taxLine(cents, basis) {
   };
 }
 
+const PLAN_TAX_LABEL = 'Taxe de séjour';
+
+// How a line's money is booked, when it is not wholly the accommodation's: the tax poste takes `taxCents` of it.
+function bookedAs(amountCents, taxCents) {
+  if (taxCents <= 0) return {};
+  if (taxCents >= amountCents) return { bucket: 'tax' };
+  return { postes: { tax: taxCents / 100, accommodation: (amountCents - taxCents) / 100 } };
+}
+
+/**
+ * The closed installment plan's rest at the arrival, as the guest does the arithmetic (specs/sas/arrival-complement-gap-lines.md rules 11-12).
+ * Of the rest R, the part the stay's price does not explain — the plan's tax less what the installments collected beyond the stay — reads
+ * « Taxe de séjour » (« 1,20 € × 7 adultes × 3 nuits » when it divides exactly); the remainder keeps « Reste de l'échéancier ». What the BOOKS
+ * do with it is another figure: the tax the installments did not book (`planTaxCents − bookedTaxCents`, rule 11), carried on each line as its
+ * `bucket` (or `postes` when one line is booked on both). The two agree for a plan collected stay first, tax last.
+ *   restCents       R
+ *   planTaxCents    the tax the plan carries (the tax less what the complement holds itself)
+ *   stayCents       what the plan asks for the stay, tax apart
+ *   paidCents       what the plan collected so far
+ *   bookedTaxCents  the tax its installments book (frozen when collected), or null when unknown: the books then follow the label
+ *   rateCents, nights   the tax per adult and night, the stay's nights
+ * @returns {{ taxLine: (object | null), restCents: number, restBooks: object }}
+ */
+function planRestLines({ restCents, planTaxCents, stayCents, paidCents, bookedTaxCents = null, rateCents = 0, nights = 0 }) {
+  const none = { taxLine: null, restCents, restBooks: {} };
+  if (!(restCents > 0) || !(planTaxCents > 0)) return none;
+  const labelCents = Math.min(restCents, Math.max(0, planTaxCents - Math.max(0, paidCents - stayCents)));
+  if (labelCents <= 0) return none;
+  const booksTax = bookedTaxCents == null ? labelCents : Math.min(restCents, Math.max(0, planTaxCents - bookedTaxCents));
+  const onLabel = Math.min(booksTax, labelCents);
+  const perAdult = rateCents > 0 && nights > 0 ? rateCents * nights : 0;
+  const adults = perAdult > 0 ? labelCents / perAdult : 0;
+  const exact = Number.isInteger(adults) && adults >= 1;
+  const taxBooks = bookedAs(labelCents, onLabel);
+  const taxLine = {
+    kind: 'gapTax', key: 'gap:planTax', label: PLAN_TAX_LABEL, labelEn: 'Tourist tax',
+    ...(exact ? {
+      detail: `${eurosText(rateCents)} × ${adults} adulte${adults > 1 ? 's' : ''} × ${nightsText(nights, 'fr')}`,
+      detailEn: `${eurosText(rateCents, 'en')} × ${adults} adult${adults > 1 ? 's' : ''} × ${nightsText(nights, 'en')}`,
+    } : {}),
+    qty: 1, unitPrice: labelCents / 100, amount: labelCents / 100,
+    ...(taxBooks.bucket || taxBooks.postes ? taxBooks : { bucket: 'accommodation' }),
+  };
+  return { taxLine, restCents: restCents - labelCents, restBooks: bookedAs(restCents - labelCents, booksTax - onLabel) };
+}
+
 /**
  * The lines that explain `gapCents` of the arrival complement, in euros, summing to it:
  *  - accommodation, then the options / resources / custom lines that rose, then the tourist tax of the plan that rose;
@@ -179,4 +225,4 @@ function itemiseGap({ gapCents, basis }) {
   return lines;
 }
 
-module.exports = { GAP_KINDS, GAP_TAX_LABEL, RESIDUE_TOLERANCE_CENTS, extraGuestFactsOf, gapBasis, gapParts, itemiseGap };
+module.exports = { planRestLines, GAP_KINDS, GAP_TAX_LABEL, RESIDUE_TOLERANCE_CENTS, extraGuestFactsOf, gapBasis, gapParts, itemiseGap };

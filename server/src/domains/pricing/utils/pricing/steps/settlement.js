@@ -48,6 +48,23 @@ function gapBasisOf(ctx) {
   });
 }
 
+// specs/sas/arrival-complement-gap-lines.md rules 11-12 — what names the tax inside a closed plan's rest: the tax the plan carries, what it asks for the
+// stay, what it collected, and the tax its installments book (read from the ledger's summary, only when there is a rest).
+function planRestFactsOf(ctx) {
+  const { installmentPlan, installmentRest, planScheduled, touristTaxTotal, taxInComplement, nights, settings } = ctx;
+  if (!installmentPlan || !(installmentRest > 0)) return null;
+  const planTaxCents = Math.max(0, toCents(touristTaxTotal) - toCents(taxInComplement));
+  const stayCents = Math.max(0, toCents(planScheduled) + toCents(installmentRest) - planTaxCents);
+  return {
+    planTaxCents,
+    stayCents,
+    paidCents: toCents(installmentPlan.paid),
+    bookedTaxCents: planTaxCents > 0 && typeof installmentPlan.bookedTaxCents === 'function' ? installmentPlan.bookedTaxCents(planTaxCents, stayCents) : null,
+    rateCents: toCents(settings && settings.touristTax ? settings.touristTax.perPersonNight : 0),
+    nights,
+  };
+}
+
 const step = {
   id: 'settlement',
   requires: [
@@ -56,7 +73,7 @@ const step = {
     'isTouristTaxCollectedOnArrival', 'isTouristTaxForcedToComplement', 'midStayExtras', 'midStaySettledAll',
     'resolvedComplementAmount', 'resourceLines', 'taxInComplement',
     'gapContribs', 'finalPrice', 'stayDiscount', 'nights', 'persons', 'lockedTariff', 'settings', 'touristTaxTotal', 'includedGuests',
-    'extraGuestUnitPrice', 'extraGuestPriceUnit', 'extraGuestCalc',
+    'extraGuestUnitPrice', 'extraGuestPriceUnit', 'extraGuestCalc', 'installmentPlan', 'planScheduled',
   ],
   provides: ['complementDetailLines', 'complementSplit'],
   apply(ctx) {
@@ -73,7 +90,7 @@ const step = {
       },
       stayLevel: {
         resolvedComplementAmount, taxInComplement, isTouristTaxCollectedOnArrival, isTouristTaxForcedToComplement,
-        midStaySettledAll, endOfStayComplementTotal, installmentRest, gapBasis: gapBasisOf(ctx),
+        midStaySettledAll, endOfStayComplementTotal, installmentRest, gapBasis: gapBasisOf(ctx), planRestFacts: planRestFactsOf(ctx),
       },
       receipts: { complementPaid, complementCollected, complementDeferredToCheckout },
     });

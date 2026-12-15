@@ -18,6 +18,7 @@ const { displayCountOf } = require('../utils/typedCounts');
 const { isAdjustmentLine } = require('../utils/endOfStayAdjustment');
 const { splitComplementByPoste, parseComplementAllocation } = require('../utils/complementAllocation');
 const { complementGapBasisOf } = require('../utils/complementGapBasis');
+const { planBookedTaxCents } = require('../utils/planBookedTax');
 const { buildOperationalCollection } = require('../../payments/utils/operationalCollection');
 const { discountAmountCentsOf } = require('../../pricing/utils/pricing/discounts');
 const { stayDiscountOf, stayDiscountHistoryText } = require('../../pricing/utils/stayDiscountInput');
@@ -221,6 +222,8 @@ function build(ctx) {
       ) ? Number(reservation.touristTaxTotal || 0) : Number(reservation.touristTaxAddedGuestsAmount || 0);
       // specs/sas/arrival-complement-gap-lines.md rule 1 — what names the complement's auto-gap line by line, for every reader of the itemisation.
       reservation.complementGapBasis = complementGapBasisOf(database, reservation);
+      // Rule 11-12 — what the plan's installments booked of the tax: the books of the plan's rest follow it, the lines name the rest by the guest's arithmetic.
+      reservation.installmentsBookedTaxCents = planBookedTaxCents(database, reservation);
       // specs/sas/defer-arrival-complement-to-checkout.md §3.2 rules 6-7 — the single « complément de fin
       // de séjour » the fiche renders when the operator deferred the arrival complement to check-out.
       // Server-built (amount + detail lines + paid state) so the client only renders it.
