@@ -259,6 +259,7 @@ function createCsvJournal({ accountPlan }) {
     entryVentilation,
     entryLines,
     buildRows,
+    toLatin1Text,
     round2,
     __test: { splitIsoDate, round2, libelleFor, zerofyMoneyColumns },
   };

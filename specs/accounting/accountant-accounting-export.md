@@ -155,6 +155,8 @@ standard).
     uses `F-YYYY-NNN` (sequential per year). When Adrien decides (auto-generated at export time
     deterministic-by-paidDate, or persisted on each encaissement at first export), update
     `entryToRows` in `accountingExport.js` to fill the column.
+    For the Qonto tool's FEC only, a piece reference per entry is settled by `accounting-sales-connector.md` §3.D
+    (2026-12-15); this CSV's `Pièce` column is unchanged and this rule stays open for it.
 
 14. **Client account** = `C` + first 6 chars of last name, uppercased, accent-stripped,
     non-alphanumerics removed, **no padding** (matches SOLIO `CNOTIN` 6 chars, `CCAGGUI` 7 chars

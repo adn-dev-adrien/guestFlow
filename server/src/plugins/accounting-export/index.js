@@ -16,6 +16,7 @@ const { create: createSynthesisModel } = require('./synthesisModel');
 const { create: createSynthesisController } = require('./synthesisController');
 const sdk = require('../sdk');
 const { csvJournal } = require('./accountingExport');
+const { createSalesOfMonth } = require('./salesOfMonth');
 const { copySettingsFromAppSettings } = require('./migrations');
 const {
   PLUGIN_ID, DEFAULTS, declaredSettings, createAccountSettings, readTtcSplitFrom, storeTtcSplitFrom, storeLastCsvExport,
@@ -113,6 +114,11 @@ function register(ctx) {
         paidDate: entry.paidDate,
         lines: csvJournal.entryLines(entry, splitFrom ? { splitFrom } : undefined),
       }));
+    },
+    // specs/accounting/accounting-sales-connector.md rules 3, 7-8 — the month's sales journal for the Qonto tool's FEC (see `salesOfMonth.js`).
+    salesOfMonth: ({ year, month }) => {
+      if (!journalModel) journalModel = createAccountingModel(ctx.db);
+      return createSalesOfMonth({ model: journalModel, plan })({ year, month });
     },
   });
 
