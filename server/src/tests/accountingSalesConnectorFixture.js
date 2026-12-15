@@ -8,13 +8,11 @@
 const { buildVatGoldenDb } = require('./vatRegimeGoldenFixture');
 const registry = require('../plugins/sdk/registry');
 const { createContext } = require('../plugins/sdk/createContext');
-const { applyPluginSchema } = require('../plugins/sdk/testing');
+const { applyPluginSchema, optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const paymentLinks = require('../domains/payments/models/paymentLinksModel');
 const installmentsModel = require('../domains/payments/models/installmentsModel');
 const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
 const { parseGroup } = require('../domains/reservations/utils/arrivalPaymentGroup');
-const { createSalesExportReader } = require('../plugins/online-payment/reconciliation/salesExportReader');
-const { buildSalesExport } = require('../plugins/online-payment/reconciliation/salesExport');
 
 /** The readings the receipts of a stay are built from, bound to `db` (as `connectorRoutes` does for the route). */
 const coreOf = (db) => ({
@@ -28,15 +26,18 @@ const SETTINGS = { get: () => '' };
 /** The real journal provider of the accounting-export plugin, registered on `db`. */
 function registerJournal(db) {
   registry.reset();
-  require('../plugins/accounting-export').register(createContext('accounting-export', { db }));
+  optionalPlugin(() => require('../plugins/accounting-export')).register(createContext('accounting-export', { db }));
   return registry.get('accounting-export').accountingJournal;
 }
 
 /** The golden database, ready for the sales connector: `{ db, provider, read(month), bodyOf(month) }`. */
 function goldenSalesDb() {
+  if (skipWithout(['online-payment', 'accounting-export'])) throw new Error('the sales connector fixture needs online-payment and accounting-export');
   const db = buildVatGoldenDb();
   applyPluginSchema(db, 'online-payment');
   const provider = registerJournal(db);
+  const { createSalesExportReader } = optionalPlugin(() => require('../plugins/online-payment/reconciliation/salesExportReader'));
+  const { buildSalesExport } = optionalPlugin(() => require('../plugins/online-payment/reconciliation/salesExport'));
   const reader = () => createSalesExportReader({ db, settings: SETTINGS, core: coreOf(db), journal: () => provider });
   const read = (month) => reader().read(month);
   const bodyOf = (month, log = () => {}) => {
