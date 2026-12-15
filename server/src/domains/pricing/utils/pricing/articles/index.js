@@ -44,6 +44,7 @@ const {
   soldBilledUnits, mergeLineWithLockedSnapshot, reconstructLockedRealTotal, lockedUnitPriceOr, lockedLineGrossOfFreeUnits, applyOfferedToLine,
 } = require('./lineSnapshot');
 const { resolveServedPersons } = require('./units');
+const { momentPriceOf, momentOfOccurrence, momentLabel, FALLBACK_MOMENT } = require('../../../../catalogue/utils/optionMoment');
 const kit = require('./familyKit');
 const { contributionOf } = require('./pluginFamily');
 const { PRICE_TYPE_LABELS, NOT_SELLABLE_OUTSIDE } = require('./priceTypeLabels');
@@ -240,6 +241,54 @@ function priceMerged(family, article, request, stay, allowance) {
   };
 }
 
+// The occurrences a stored line already holds, by date and time: what keeps its price when the grid changes (rule 9).
+function storedOccurrencesOf(locked) {
+  let list = locked ? locked.cardOccurrences : null;
+  if (typeof list === 'string') { try { list = JSON.parse(list); } catch { list = null; } }
+  return Array.isArray(list) ? list : [];
+}
+
+// Rules 5-9 of specs/options/option-day-evening-prices.md — each occurrence of a card option priced by moment is billed at its own moment:
+// the price it was stored with while its date and time are unchanged, else the grid's cell at its moment (Journée · Semaine when the
+// clock says nothing). A flat unit override (the operator's typed price) applies to every occurrence.
+function priceOccurrencesByMoment(config, occurrences, locked, unitOverride) {
+  const stored = storedOccurrencesOf(locked);
+  const lockedFlat = locked ? lockedUnitPriceOr(locked, null) : null;
+  return occurrences.map((occurrence) => {
+    const same = stored.find((entry) => entry && entry.date === occurrence.date && String(entry.time || '') === String(occurrence.time || ''));
+    const moment = momentOfOccurrence(config, occurrence) || FALLBACK_MOMENT;
+    if (Number.isFinite(unitOverride)) return { ...occurrence, unitPrice: unitOverride, moment };
+    if (same && Number.isFinite(Number(same.unitPrice))) return { ...occurrence, unitPrice: roundMoney(same.unitPrice), moment };
+    if (same && lockedFlat != null) return { ...occurrence, unitPrice: lockedFlat, moment };
+    return { ...occurrence, unitPrice: roundMoney(momentPriceOf(config, moment)), moment };
+  });
+}
+
+// What a card line bills when its occurrences are priced one by one: the gross, the free units taken on the first units, and the detail by price (rule 10).
+function totalsByOccurrence(priced, unitsEach, granted) {
+  let toTake = Math.min(Math.max(0, granted), roundMoney(priced.length * unitsEach));
+  const groups = new Map();
+  let gross = 0;
+  let free = 0;
+  for (const occurrence of priced) {
+    const takenHere = Math.min(unitsEach, toTake);
+    toTake -= takenHere;
+    gross += occurrence.unitPrice * unitsEach;
+    free += occurrence.unitPrice * takenHere;
+    const group = groups.get(occurrence.unitPrice) || { unitPrice: occurrence.unitPrice, count: 0, labels: [] };
+    group.count += unitsEach;
+    const label = momentLabel(occurrence.moment);
+    if (!group.labels.includes(label)) group.labels.push(label);
+    groups.set(occurrence.unitPrice, group);
+  }
+  return {
+    gross: roundMoney(gross),
+    freeAmount: roundMoney(free),
+    used: roundMoney(Math.min(Math.max(0, granted), priced.length * unitsEach)),
+    detail: [...groups.values()].map((group) => ({ label: group.labels.join(', '), count: group.count, unitPrice: group.unitPrice })),
+  };
+}
+
 // Option-driven planning cards (specs/options/option-planning-card.md §3.4): the moments placed REPLACE the nights/days path.
 // Because the quantity is rebuilt from them the line cannot use the merge by units: its unit price is locked on its own.
 function priceCard(family, article, request, stay, allowance) {
@@ -264,13 +313,23 @@ function priceCard(family, article, request, stay, allowance) {
   if (refusals.length) return { refusals };
   const priced = family.price(config, priceRequest, stay);
   const { billedUnits } = priced;
+  // Prices by moment (specs/options/option-day-evening-prices.md): placed occurrences are priced one by one, the plain price stands otherwise.
+  const byMoment = config.momentPrices && occurrences.length > 0;
+  const perOccurrence = byMoment ? priceOccurrencesByMoment(config, occurrences, locked, Number.isFinite(Number(request.unitOverride)) ? Number(request.unitOverride) : null) : null;
+  const flatUnit = perOccurrence && perOccurrence.every((entry) => entry.unitPrice === perOccurrence[0].unitPrice) ? perOccurrence[0].unitPrice : null;
+  const cardUnit = perOccurrence ? (flatUnit != null ? flatUnit : roundMoney(config.price)) : unitBase;
   const free = consumeAllowance({
-    granted: grantedFor(allowance, config), isDirect: stay.isDirectBooking, billedUnits, unitPrice: unitBase,
+    granted: grantedFor(allowance, config), isDirect: stay.isDirectBooking, billedUnits, unitPrice: cardUnit,
   });
   if (allowance && allowance.takeFreeUnits) allowance.takeFreeUnits(config.id, free.used);
+  const mixed = perOccurrence && flatUnit == null ? totalsByOccurrence(perOccurrence, billedUnits / occurrences.length, free.used) : null;
+  if (mixed) {
+    free.amount = mixed.freeAmount;
+    free.realTotal = roundMoney(mixed.gross - mixed.freeAmount);
+  }
   const common = {
     quantity: priced.quantity,
-    unitPrice: unitBase,
+    unitPrice: cardUnit,
     billedUnits,
     freeUnits: free.used,
     freeUnitsAmount: free.amount,
@@ -280,7 +339,8 @@ function priceCard(family, article, request, stay, allowance) {
   const figures = portions === null
     ? {
       ...common,
-      cardOccurrences: occurrences,
+      cardOccurrences: perOccurrence ? perOccurrence.map(({ moment: _moment, ...entry }) => entry) : occurrences,
+      ...(mixed ? { priceDetail: mixed.detail } : {}),
       cardPersons: priced.cardPersons,
       // Planning less (or more) than what was sold is the operator's call, but it must not be
       // silent: the fiche shows « planifié N · vendu M » for as long as the two disagree.
@@ -290,6 +350,7 @@ function priceCard(family, article, request, stay, allowance) {
       ...common,
       cardOccurrences: [], // unscheduled — « à planifier avec l'hôte »
       toBeScheduled: true,
+      ...(config.momentPrices ? { priceMoment: `${momentLabel(FALLBACK_MOMENT)} (à planifier)` } : {}),
       // What the visitor asked for when the cap lowered it (null when nothing was held back).
       clampedFrom: portions.clampedFrom,
     };

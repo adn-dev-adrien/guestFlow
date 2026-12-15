@@ -512,7 +512,7 @@ function createPropertiesModel(database) {
       try {
         property.rateInclusions = database.prepare(`
           SELECT o.id AS optionId, o.title, o.priceType,
-                 COALESCE(pop.price, o.price) AS unitPrice,
+                 CASE WHEN o.momentPricing = 1 THEN o.price ELSE COALESCE(pop.price, o.price) END AS unitPrice,
                  COALESCE(d.offered, 0) AS offered,
                  COALESCE(pop.freeUnits, 0) AS freeUnits
           FROM options o
@@ -1201,7 +1201,7 @@ function createPropertiesModel(database) {
         return database.prepare(`
           SELECT o.id AS optionId, o.title, o.priceType, o.autoOptionType,
                  o.showsPlanningCard, o.cardRepeat, o.planningCardTimes, o.breakfastTime,
-                 COALESCE(pop.price, o.price) AS unitPrice,
+                 CASE WHEN o.momentPricing = 1 THEN o.price ELSE COALESCE(pop.price, o.price) END AS unitPrice,
                  COALESCE(pop.freeUnits, 0) AS freeUnits
           FROM options o
           JOIN property_options po ON po.optionId = o.id AND po.propertyId = ?

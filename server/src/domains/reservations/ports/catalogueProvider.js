@@ -101,12 +101,14 @@ function soldArticles(db, propertyId, reservationId) {
 }
 
 function optionPriceOverride(db, optionId, propertyId) {
-  let override;
+  // An option priced by moment has no per-property price (specs/options/option-day-evening-prices.md rule 4); a schema without the column reads the row as it always did.
   try {
-    override = prepared(db, 'SELECT price FROM property_option_prices WHERE optionId = ? AND propertyId = ?')
-      .get(optionId, Number(propertyId));
-  } catch { override = undefined; }
-  return override;
+    return prepared(db, `SELECT p.price FROM property_option_prices p JOIN options o ON o.id = p.optionId
+      WHERE p.optionId = ? AND p.propertyId = ? AND COALESCE(o.momentPricing, 0) != 1`).get(optionId, Number(propertyId));
+  } catch { /* no such column: the plain read below */ }
+  try {
+    return prepared(db, 'SELECT price FROM property_option_prices WHERE optionId = ? AND propertyId = ?').get(optionId, Number(propertyId));
+  } catch { return undefined; }
 }
 
 // The lodging's own price row of a resource `{ price, freeMinutes }`, undefined when none (the hourly booking prices with it).

@@ -47,12 +47,18 @@ function findPlatformCommission(db, name) {
   return rowOrUndefined(db, 'SELECT commissionPercent FROM platforms WHERE name = ?', name);
 }
 
+// Rule 4 of specs/options/option-day-evening-prices.md — an option priced by moment ignores the lodging's own price (its free units stay). A schema without
+// the option's `momentPricing` column (a minimal test schema) reads the row as it always did.
 function findOptionPriceWithFreeUnits(db, optionId, propertyId) {
-  return rowOrUndefined(db, 'SELECT price, freeUnits FROM property_option_prices WHERE optionId = ? AND propertyId = ?', optionId, propertyId);
+  return rowOrUndefined(db, `SELECT CASE WHEN o.momentPricing = 1 THEN NULL ELSE p.price END AS price, p.freeUnits
+    FROM property_option_prices p JOIN options o ON o.id = p.optionId WHERE p.optionId = ? AND p.propertyId = ?`, optionId, propertyId)
+    || rowOrUndefined(db, 'SELECT price, freeUnits FROM property_option_prices WHERE optionId = ? AND propertyId = ?', optionId, propertyId);
 }
 
 function findOptionPrice(db, optionId, propertyId) {
-  return rowOrUndefined(db, 'SELECT price FROM property_option_prices WHERE optionId = ? AND propertyId = ?', optionId, propertyId);
+  return rowOrUndefined(db, `SELECT CASE WHEN o.momentPricing = 1 THEN NULL ELSE p.price END AS price
+    FROM property_option_prices p JOIN options o ON o.id = p.optionId WHERE p.optionId = ? AND p.propertyId = ?`, optionId, propertyId)
+    || rowOrUndefined(db, 'SELECT price FROM property_option_prices WHERE optionId = ? AND propertyId = ?', optionId, propertyId);
 }
 
 function findResourcePriceWithFreeMinutes(db, resourceId, propertyId) {

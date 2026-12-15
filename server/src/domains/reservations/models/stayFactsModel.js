@@ -40,7 +40,7 @@ function loadStayFacts(database, reservation) {
   // optionsModel.listForProperty (explicit link, per-property price override, archived excluded).
   const available = propertyId
     ? tryAll(() => database.prepare(`
-        SELECT o.*, COALESCE(pop.price, o.price) AS price
+        SELECT o.*, CASE WHEN o.momentPricing = 1 THEN o.price ELSE COALESCE(pop.price, o.price) END AS price
           FROM options o
           JOIN property_options po ON po.optionId = o.id AND po.propertyId = ?
           LEFT JOIN property_option_prices pop ON pop.optionId = o.id AND pop.propertyId = ?

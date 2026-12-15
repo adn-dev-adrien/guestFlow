@@ -6,6 +6,7 @@
  * - specs/payments/quote-full-or-installments.md § 5 (lot 2): `reservations.quoteOfferSnapshot`, the direct-stay payment policy
  *   (`app_settings.directDepositEnabled`, `quoteInstallmentsEnabled`), the `installment-deposit` payment-link type and the
  *   devis payment events.
+ * - specs/options/option-day-evening-prices.md § 5: `options.momentPricing`, `momentPrices`, `momentClockResourceId` (off for every existing option).
  * - rules 12-13 of the same spec: the money templates gain the bank-transfer block, the site quote its two choices; only a
  *   stored body still equal to the previous shipped copy is rewritten (the template seed is insert-only).
  */
@@ -13,6 +14,12 @@
 function run(db) {
   if (!db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'quoteOfferSnapshot')) {
     db.exec('ALTER TABLE reservations ADD COLUMN quoteOfferSnapshot TEXT');
+  }
+  const optionColumns = db.prepare('PRAGMA table_info(options)').all().map((c) => c.name);
+  for (const [name, definition] of [
+    ['momentPricing', 'INTEGER NOT NULL DEFAULT 0'], ['momentPrices', 'TEXT'], ['momentClockResourceId', 'INTEGER'],
+  ]) {
+    if (!optionColumns.includes(name)) db.exec(`ALTER TABLE options ADD COLUMN ${name} ${definition}`);
   }
   require('../directPaymentMigration').runDirectPaymentMigration(db);
   require('../devisPaymentsMigration').runDevisPaymentsMigration(db);

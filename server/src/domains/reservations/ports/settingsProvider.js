@@ -151,7 +151,7 @@ const ADAPTERS = {
       if (ref.kind === 'option') {
         const row = settingsProviderModel.findOptionPriceWithFreeUnits(db, ref.id, propertyId)
           || settingsProviderModel.findOptionPrice(db, ref.id, propertyId);
-        return row ? { price: row.price, freeUnits: row.freeUnits } : undefined;
+        return row ? { ...(row.price == null ? {} : { price: row.price }), freeUnits: row.freeUnits } : undefined;
       }
       if (ref.kind === 'resource') {
         const row = settingsProviderModel.findResourcePriceWithFreeMinutes(db, ref.id, propertyId);

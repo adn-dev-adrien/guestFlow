@@ -10,6 +10,7 @@
 const { NO_PROPERTY_PRICE } = require('./optionPayloadScope');
 const { readNumber, usableNumber, numberRefused, nonNegative, wholeFrom, rowsOf } = require('../../pricing/utils/lineInputBounds');
 const { isOptionalText, isClockTime, cleanedBody } = require('../../emails/utils/bodyText');
+const { CELLS, momentPricingAllowed, parseMomentPrices } = require('./optionMoment');
 
 const MESSAGES = Object.freeze({
   titleRequired: 'Nom requis',
@@ -27,6 +28,9 @@ const MESSAGES = Object.freeze({
   bathrobeSystem: 'Cet article a déjà un rôle système : il ne peut pas être le peignoir.',
   bathrobePerUnit: 'Le peignoir se vend à l’unité : prix par séjour.',
   bathrobePlanning: 'Le peignoir ne s’affiche pas sur le planning.',
+  momentType: 'Prix selon le moment : indisponible pour ce type de prix.',
+  momentRequired: 'Prix requis',
+  momentClock: 'Ressource à l’heure inconnue',
 });
 
 // A negative base price used to be refused with its own 400; the code now rides on the `price` detail.
@@ -89,6 +93,41 @@ function bathrobeSwitchProblem(body, stored, bathrobeHolder) {
   return null;
 }
 
+const momentNumber = (raw) => (typeof raw === 'string' ? readNumber(raw.replace(',', '.')) : readNumber(raw));
+
+/**
+ * specs/options/option-day-evening-prices.md rules 1-3 — the switch « Prix selon le moment »: allowed on a price per stay, per person
+ * or a planning card; the four cells required, ≥ 0, two decimals; the clock a known hourly resource. Details on `momentPricing`,
+ * `momentPrices.<cell>`, `momentClockResourceId`. A save that does not send the switch keeps it as stored.
+ */
+function momentPricingProblems(body, stored, hourlyResourceIds) {
+  const asked = body.momentPricing !== undefined && body.momentPricing !== null;
+  const on = asked ? Boolean(body.momentPricing) : Number(stored?.momentPricing || 0) === 1;
+  if (!on) return [];
+  const details = [];
+  const merged = {
+    priceType: body.priceType === undefined ? stored?.priceType : body.priceType,
+    showsPlanningCard: body.showsPlanningCard === undefined ? stored?.showsPlanningCard : body.showsPlanningCard,
+    isCancellationInsurance: body.isCancellationInsurance === undefined ? stored?.isCancellationInsurance : body.isCancellationInsurance,
+  };
+  if (!momentPricingAllowed(merged)) details.push({ field: 'momentPricing', message: MESSAGES.momentType });
+  const storedPrices = parseMomentPrices(stored?.momentPrices) || stored?.momentPrices || {};
+  const sentPrices = body.momentPrices === undefined ? storedPrices : (body.momentPrices || {});
+  for (const cell of CELLS) {
+    const raw = sentPrices[cell];
+    if (isBlank(raw)) { details.push({ field: `momentPrices.${cell}`, message: MESSAGES.momentRequired }); continue; }
+    const value = momentNumber(raw);
+    let message = '';
+    if (!usableNumber(value)) message = MESSAGES.notANumber;
+    else if (value < 0) message = MESSAGES.negative;
+    else if (Math.abs(Math.round(value * 100) - value * 100) > 1e-6) message = MESSAGES.decimals;
+    if (message) details.push({ field: `momentPrices.${cell}`, message });
+  }
+  const clock = body.momentClockResourceId;
+  if (!isBlank(clock) && !(hourlyResourceIds || []).map(Number).includes(Number(clock))) details.push({ field: 'momentClockResourceId', message: MESSAGES.momentClock });
+  return details;
+}
+
 /**
  * @param {object} payload
  * @param {{ knownPropertyIds?: number[], stored?: object, storedFreeUnits?: object }} [context]  the ids of the properties
@@ -96,9 +135,12 @@ function bathrobeSwitchProblem(body, stored, bathrobeHolder) {
  *   one would otherwise reach a foreign key and answer 500. `stored` is the option being edited, `storedFreeUnits` the
  *   free units its rows hold ({ [propertyId]: n }).
  */
-function validateOptionPayload(payload, { knownPropertyIds, stored, storedFreeUnits = {}, bathrobeHolder = null } = {}) {
+function validateOptionPayload(payload, {
+  knownPropertyIds, stored, storedFreeUnits = {}, bathrobeHolder = null, hourlyResourceIds = [],
+} = {}) {
   const body = payload || {};
   const details = [];
+  details.push(...momentPricingProblems(body, stored, hourlyResourceIds));
   const bathrobeProblem = bathrobeSwitchProblem(body, stored, bathrobeHolder);
   if (bathrobeProblem) details.push(bathrobeProblem);
   const known = knownPropertyIds ? new Set(knownPropertyIds.map(Number)) : null;
@@ -178,4 +220,4 @@ function validateOptionPayload(payload, { knownPropertyIds, stored, storedFreeUn
   return details;
 }
 
-module.exports = { validateOptionPayload, cleanOptionText, closedValueRefused, priceProblem, MESSAGES, NEGATIVE_PRICE_CODE };
+module.exports = { momentNumber, validateOptionPayload, cleanOptionText, closedValueRefused, priceProblem, MESSAGES, NEGATIVE_PRICE_CODE };

@@ -12,6 +12,7 @@
  * Pure: no DB, no clock, no settings.
  */
 const { ARTICLE_VAT_CLASSES } = require('../vat/settingsSchema');
+const { parseMomentPrices, isOn: momentPricingOn } = require('../../../../catalogue/utils/optionMoment');
 
 const FAMILY_OF_PRICE_TYPE = Object.freeze({
   per_stay: 'fixed',
@@ -56,11 +57,16 @@ function makeArticle(row, { kind = 'option' } = {}) {
     kind,
     label: String((kind === 'resource' ? row.name : row.title) || ''),
     labelEn: (kind === 'resource' ? row.nameEn : row.titleEn) || null,
-    price: Number(row.price || 0),
+    // With the switch on, the plain price is the Journée · Semaine one (rule 7): the fallback of every line that names no moment.
+    price: Number(kind === 'option' && momentPricingOn(row) && parseMomentPrices(row.momentPrices) ? parseMomentPrices(row.momentPrices).weekDay : (row.price || 0)),
     priceType,
     vatClass: ARTICLE_VAT_CLASSES.includes(row.vatClass) ? row.vatClass : VAT_CLASS[kind],
     freeUnits: Math.max(0, Number(row.freeUnits || 0)),
     freeMinutes: Math.max(0, Number(row.freeMinutes || 0)),
+    // Prices by moment (specs/options/option-day-evening-prices.md): the four prices of an option whose switch is on, and the clock it follows.
+    ...(kind === 'option' && momentPricingOn(row) && parseMomentPrices(row.momentPrices)
+      ? { momentPricing: 1, momentPrices: parseMomentPrices(row.momentPrices), momentClockResourceId: row.momentClockResourceId == null ? null : Number(row.momentClockResourceId) }
+      : {}),
     progressiveTiers: row.optionProgressiveTiers == null ? [] : JSON.parse(JSON.stringify(row.optionProgressiveTiers)),
     isCancellationInsurance: Number(row.isCancellationInsurance || 0) === 1,
     showsPlanningCard: Boolean(row.showsPlanningCard),

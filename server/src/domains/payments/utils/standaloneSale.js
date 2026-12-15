@@ -41,6 +41,7 @@
  */
 const { toCents, allocateCents } = require('../../../shared/money');
 const { externalSale } = require('../../pricing/utils/pricing/pipelines');
+const { momentPriceOf } = require('../../catalogue/utils/optionMoment');
 const { allocateDocumentPayment, refileDocumentExcess, unallocatedOf } = require('../../pricing/utils/pricing/settlement');
 const { owedOnDocument, documentRowsInStep, refundRowsOfDocument } = require('../../pricing/utils/pricing/refunds/owed');
 const articles = require('../../pricing/utils/pricing/articles');
@@ -128,6 +129,8 @@ function resolveCustomer(customer, { write }) {
   return { clientId: write ? sales.passageClientId() : null, label: 'Passage', kind: 'passage', name, email };
 }
 
+const momentOfLine = (moment) => (moment && ['day', 'evening'].includes(moment.band) && ['week', 'weekend'].includes(moment.period) ? { band: moment.band, period: moment.period } : null);
+
 // The articles asked for, as instances of rule 47, or the refusals that say why one is not on offer (rule 11).
 function requestsOf(lines) {
   const requests = [];
@@ -137,7 +140,10 @@ function requestsOf(lines) {
     if (raw && raw.session != null) { refusals.push({ articleRef, code: 'NEEDS_FULFILMENT', message: 'Une séance se réserve au planning.' }); continue; }
     const found = sales.catalogueRow(articleRef);
     if (!found) { refusals.push({ articleRef, code: 'ARTICLE_UNKNOWN', message: 'Article inconnu.' }); continue; }
-    const article = articles.makeArticle(found.row, { kind: found.kind });
+    // Rules 5, 8 of specs/options/option-day-evening-prices.md — an option sold with a session is priced at the session's moment, set by the server
+    // that composes the line (never read from a customer): the row's price becomes the cell of that moment.
+    const moment = found.kind === 'option' ? momentOfLine(raw.moment) : null;
+    const article = articles.makeArticle(moment ? { ...found.row, momentPricing: 0, price: momentPriceOf(found.row, moment) } : found.row, { kind: found.kind });
     const quantity = Number(raw.quantity);
     // `confirmed: true` is a payment booking what the buyer was sold at confirmation: the line stays sellable even if the operator has since switched « sellable outside a stay » off.
     if (!article.config.sellableExternally && raw.confirmed !== true) { refusals.push({ articleRef, code: 'NOT_SELLABLE', message: 'Article non vendable hors séjour.' }); continue; }
