@@ -16,9 +16,7 @@ const { create: createSynthesisModel } = require('./synthesisModel');
 const { create: createSynthesisController } = require('./synthesisController');
 const sdk = require('../sdk');
 const { csvJournal } = require('./accountingExport');
-const accountPlan = require('./accountPlan');
-const { monthEntries } = require('./controller');
-const { drinksAccountRefusal } = require('./drinksGuard');
+const { createSalesOfMonth } = require('./salesOfMonth');
 const { copySettingsFromAppSettings } = require('./migrations');
 const {
   PLUGIN_ID, DEFAULTS, declaredSettings, createAccountSettings, readTtcSplitFrom, storeTtcSplitFrom, storeLastCsvExport,
@@ -117,48 +115,10 @@ function register(ctx) {
         lines: csvJournal.entryLines(entry, splitFrom ? { splitFrom } : undefined),
       }));
     },
-    // specs/accounting/accounting-sales-connector.md rules 3, 7-8 — the month's sales journal for the Qonto tool's FEC: the very stream the CSV writes
-    // (`monthEntries`, the Mollie journal included), each entry rendered by the CSV's own `entryToRows` with the operator's plan. Cells are
-    // latin-1 as the CSV writes them. The drinks guard refuses here exactly as the CSV route does.
+    // specs/accounting/accounting-sales-connector.md rules 3, 7-8 — the month's sales journal for the Qonto tool's FEC (see `salesOfMonth.js`).
     salesOfMonth: ({ year, month }) => {
       if (!journalModel) journalModel = createAccountingModel(ctx.db);
-      const accounts = plan();
-      const entries = monthEntries(journalModel, { year, month }, accounts);
-      const refusal = drinksAccountRefusal(entries, accounts);
-      if (refusal) return { refusal: { status: refusal.status, body: refusal.body }, entries: [] };
-      const latin1 = (value) => csvJournal.toLatin1Text(value);
-      return {
-        refusal: null,
-        entries: entries.map((entry) => {
-          const roles = csvJournal.entryVentilation(entry, accounts).map((line) => line.role);
-          const client = entry.client || {};
-          return {
-            identity: {
-              reservationId: entry.reservationId == null ? null : Number(entry.reservationId),
-              kind: entry.kind || null,
-              direction: entry.direction || null,
-              installmentNumber: entry.installment ? Number(entry.installment.number) : null,
-              refundId: entry.refundId == null ? null : Number(entry.refundId),
-              compensationId: entry.compensationId == null ? null : Number(entry.compensationId),
-              standaloneKey: entry.standaloneKey || null,
-              standaloneRole: entry.standaloneRole || null,
-              piece: entry.direction === 'standalone' ? latin1(entry.piece || '') : '',
-              mollieKind: entry.mollieKind || null,
-              settlementReference: entry.settlementReference || '',
-              qontoReference: entry.qontoReference || '',
-              mollieLedgerKey: entry.ledgerKey || null,
-              mollieSaleKey: entry.saleKey || null,
-              paidDate: entry.paidDate || null,
-              clientAccount: accountPlan.buildClientAccount(client.lastName),
-              clientLabel: latin1([String(client.lastName || '').trim().toUpperCase(), String(client.firstName || '').trim()].filter(Boolean).join(' ')),
-            },
-            rows: csvJournal.entryToRows(entry, accounts).map((row, index) => ({
-              role: roles[index],
-              cells: row.map((cell) => (typeof cell === 'string' ? latin1(cell) : cell)),
-            })),
-          };
-        }),
-      };
+      return createSalesOfMonth({ model: journalModel, plan })({ year, month });
     },
   });
 
