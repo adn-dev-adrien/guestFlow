@@ -119,9 +119,9 @@ test('rule 3 — k cannot exceed the stay\'s extra guests; without a per-night u
 });
 
 test('rule 3 — the unit follows the nights\' own price when they all agree, nothing when they differ', () => {
-  const agree = { ...TARIFF, extraGuestPrice: 99, extraGuestNights: { '2026-12-24': { unit: 25 }, '2026-12-25': { unit: 25 } } };
+  const agree = { ...TARIFF, extraGuestPrice: 99, extraGuestNights: { 'night-1': { unit: 25 }, 'night-2': { unit: 25 } } };
   assert.equal(extraGuestFactsOf({ tariff: agree, persons: 11 }).unitCents, 2500);
-  const differ = { ...TARIFF, extraGuestNights: { '2026-12-24': { unit: 25 }, '2026-12-25': { unit: 30 } } };
+  const differ = { ...TARIFF, extraGuestNights: { 'night-1': { unit: 25 }, 'night-2': { unit: 30 } } };
   assert.equal(extraGuestFactsOf({ tariff: differ, persons: 11 }), null);
 });
 
