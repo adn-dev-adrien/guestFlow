@@ -70,7 +70,8 @@ meals…), although one article at most can be the bathrobe (`specs/linen/bathro
    `unitPrice` / `catalogueCents`; a frozen voucher keeps its lines. Changing the grid only affects new
    sales and occurrences added or moved afterwards.
 10. Display *(A4, Adrien 2026-12-15)*: one line per option; when its occurrences differ in price, the
-    detail under the line (fiche, devis PDF, invoice, guest app) groups them by price:
+    detail under the line (fiche, devis PDF) groups them by price — GuestFlow issues no stay invoice and the
+    guest app lists no sold stay line, so neither has a line to carry it:
     « 3 × 12,00 € · 1 × 18,00 € ».
 
 10 bis. **A price shown before the moment is known** *(Adrien, 2026-12-15)*. A list of options offered
