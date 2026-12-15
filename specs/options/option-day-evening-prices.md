@@ -1,6 +1,6 @@
 # Option prices by moment — day / evening, week / weekend
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Date:** 2026-12-15
 - **Domain:** options (amends `per-property-option-prices`, `option-planning-card`, `bathrobe-stay-option`, `gift-voucher-week-weekend-and-print`)
 - **Summary for decision:** `docs/specs/option-day-evening-prices.html`
