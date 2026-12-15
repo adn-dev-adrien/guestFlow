@@ -297,7 +297,7 @@ None: every screen, mobile and desktop, is identical.
   `server/src/plugins/hostSupport/bundledPlugins.js`. The reservations cycles through their façades go through `server/src/domains/reservations/ports/stayFacade.js`;
   the SQL and foreign writes of `extraSale`, `datesTakenNotice` and `staleLinksOfStay` move to their owners' models (same statements, same transactions); the
   guest-app field types catalogue binds itself to its rows type (guest-app 1.27.1). Pure files moved down or to their owner: `safeFeedFetch` and `publicDevisToken`
-  to `server/src/shared/`, `platformLinks` to catalogue, the platform-stay refusal and model to payments, the public-route helpers to catalogue, `requirePlugin` to the plugin host.
+  to `server/src/shared/`, `platformLinks` to catalogue, the platform-stay refusal and model to payments, the public-route helpers (`publicHttp`, `requirePublicApiKey`, the public limiters) to catalogue, the admin API and login limiters (`settings/utils/authRateLimiters.js`, still re-exported by the SDK's `rateLimiters`) and `requireSignedConnector` to settings, `visitorContext` to `server/src/shared/`, `requirePlugin` to the plugin host. Rule 6's check now accepts SQL only in a domain's `models/` (not any `models/` folder); `server/scripts/diagnose-shared-clients.js` reads `booking_intakes` through the booking-intake plugin's model (booking-intake 1.4.2).
 
 ## 9. Open questions
 
