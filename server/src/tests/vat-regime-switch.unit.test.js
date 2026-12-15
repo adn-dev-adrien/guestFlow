@@ -8,7 +8,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { buildVatGoldenDb } = require('./vatRegimeGoldenFixture');
-const rules = require('../domains/finance/utils/vatRegime');
+const rules = require('../domains/settings/utils/vatRegime');
 
 const db = buildVatGoldenDb();
 const controller = require('../domains/finance/controllers/vatRegimeController');

@@ -686,8 +686,8 @@ operator came from. Interactive summary:
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/propertyFacts.js` | C | The facts left unsaid by the assistant and their answers (rule 28, 2026-10-18) |
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/propertyArticle.js` | C | The article derived from the name, its contraction, the chips worth offering (rule 30, 2026-10-18) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailHtml.js` | C | The HTML part derived from the rendered text, `guestEmailMessage` (rules 37–39, 2026-10-19) |
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailService.js` | T | Sends `html` beside `text` when given (rule 37) |
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/mailOutbox.js`, `server/src/domains/emails/utils/accountMailer.js` | T | The catcher keeps `html` and the raw `mime`; the test send carries the HTML (rule 37) |
+| `server/src/domains/emails/utils/` | `server/src/domains/settings/utils/emailService.js` | T | Sends `html` beside `text` when given (rule 37) |
+| `server/src/domains/emails/utils/` | `server/src/domains/settings/utils/mailOutbox.js`, `server/src/domains/settings/utils/accountMailer.js` | T | The catcher keeps `html` and the raw `mime`; the test send carries the HTML (rule 37) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailSequenceRunner.js`, `server/src/domains/reservations/utils/reservationEmailSender.js`, `server/src/domains/emails/utils/emailAutoSendRunner.js` | T | Send through `guestEmailMessage` (rule 37) |
 | `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailsController.js`, `server/src/domains/emails/utils/emailDraftPreview.js` | T | Preview answers `html`; manual and test sends carry it (rule 37) |
 | `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/onboardingController.js` | T | Step 2 edits its own property; « Vos emails » saves the deposit, cleaning, towels and code (rules 28–32, 2026-10-18) |

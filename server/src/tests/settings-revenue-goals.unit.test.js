@@ -20,7 +20,7 @@ require.cache[require.resolve('../domains/settings/models/settingsModel')] = {
 
 const { updateSettings } = require('../domains/settings/controllers/settingsController');
 const { shapeResponse } = require('../domains/settings/utils/settingsResponse');
-const { parseGoalAmount, validateRevenueGoals, readRevenueGoals, mergeRevenueGoals, MESSAGES } = require('../domains/finance/utils/revenueGoals');
+const { parseGoalAmount, validateRevenueGoals, readRevenueGoals, mergeRevenueGoals, MESSAGES } = require('../domains/settings/utils/revenueGoals');
 
 function call(accounting) {
   upserted = null;

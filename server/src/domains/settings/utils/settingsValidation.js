@@ -7,7 +7,7 @@
  */
 
 const { isValidEmailAddress, MAX_EMAIL_LENGTH } = require('../../../shared/emailAddress');
-const geoPosition = require('../../catalogue/utils/geoPosition');
+const geoPosition = require('./geoPosition');
 
 const MAX_DISPLAY_NAME_LENGTH = 120;
 
@@ -189,7 +189,7 @@ function validateBookingHorizonMonths(value) {
 
 function validateVatRate(value) {
   if (value == null || value === '') return null;
-  const n = require('../../finance/utils/vatRegime').parseRate(value);
+  const n = require('./vatRegime').parseRate(value);
   if (!Number.isFinite(n)) return 'Doit être un nombre entre 0 et 100.';
   if (n < 0 || n > 100) return 'Doit être un nombre entre 0 et 100.';
   return null;

@@ -234,7 +234,7 @@ test('rule 8 — the voucher template carries one too, under its own UID', async
 // ── the transport and the development outbox ──
 
 test('rule 8 — emailService hands `icalEvent` to the transport; the outbox writes it and the raw message', async () => {
-  const { createEmailService } = require('../domains/emails/utils/emailService');
+  const { createEmailService } = require('../domains/settings/utils/emailService');
   const handed = [];
   const service = createEmailService(
     {
@@ -253,7 +253,7 @@ test('rule 8 — emailService hands `icalEvent` to the transport; the outbox wri
   const fs = require('fs');
   const os = require('os');
   const path = require('path');
-  const { writeMessageToOutbox } = require('../domains/emails/utils/mailOutbox');
+  const { writeMessageToOutbox } = require('../domains/settings/utils/mailOutbox');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-outbox-'));
   try {
     const file = await writeMessageToOutbox(dir, {

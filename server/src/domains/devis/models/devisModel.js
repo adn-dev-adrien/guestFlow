@@ -44,7 +44,7 @@ const { originDisplay } = require('../../reservations/utils/attributionChannel')
 const { devisListRow } = require('../utils/devisListRow');
 const { getTodayIsoDate } = require('../../reservations/utils/reservationHelpers');
 const { todayIso } = require('../../../shared/localDate');
-const { bookingDayOf } = require('../../finance/utils/vatRegime');
+const { bookingDayOf } = require('../../settings/utils/vatRegime');
 const { carriesMoney } = require('../../clients/utils/deletionGuard');
 const { PRE_ARRIVAL_TYPES } = require('../../finance/constants/paymentLinks');
 

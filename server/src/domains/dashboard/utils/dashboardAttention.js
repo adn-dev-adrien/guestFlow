@@ -9,7 +9,7 @@
  * would strand a guest.
  */
 
-const { attentionSummary: vatFranchiseSummary } = require('../../finance/utils/vatFranchise');
+const { attentionSummary: vatFranchiseSummary } = require('../../settings/utils/vatFranchise');
 
 const SEVERITIES = ['urgent', 'todo', 'info'];
 

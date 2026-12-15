@@ -7,7 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { createEmailService } = require('../domains/emails/utils/emailService');
+const { createEmailService } = require('../domains/settings/utils/emailService');
 
 const sent = [];
 const transportFactory = () => ({ sendMail: async (payload) => { sent.push(payload); return { messageId: 'x' }; } });

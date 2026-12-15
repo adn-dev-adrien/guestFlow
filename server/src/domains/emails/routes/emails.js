@@ -7,7 +7,7 @@ const logModel       = require('../models/emailLogModel');
 const manualQueueModel = require('../models/emailManualQueueModel');
 const settingsModel  = require('../../settings/models/settingsModel');
 const paymentLinksModel = require('../../payments/models/paymentLinksModel');
-const { createEmailService } = require('../utils/emailService');
+const { createEmailService } = require('../../settings/utils/emailService');
 const ledger = require('../models/guestEmailSendsModel');
 const preferences = require('../models/emailPreferencesModel');
 
@@ -23,7 +23,7 @@ const controller = buildController({
   preferences,
   installmentRequests: require('../../payments/utils/installmentRequests').createInstallmentRequests(),
   paymentRequests: require('../../payments/utils/paymentRequests').createPaymentRequests(),
-  testMailer: require('../utils/accountMailer').createAccountMailer({ settingsModel }),
+  testMailer: require('../../settings/utils/accountMailer').createAccountMailer({ settingsModel }),
 });
 
 router.get('/preview', controller.preview);

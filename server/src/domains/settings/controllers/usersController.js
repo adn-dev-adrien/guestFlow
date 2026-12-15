@@ -22,8 +22,8 @@
 const defaultUsersModel = require('../models/usersModel');
 const defaultSessionsModel = require('../models/sessionsModel');
 const defaultSettingsModel = require('../models/settingsModel');
-const { createEmailService } = require('../../emails/utils/emailService');
-const defaultEmailTemplates = require('../../emails/utils/emailTemplates');
+const { createEmailService } = require('../utils/emailService');
+const defaultEmailTemplates = require('../utils/emailTemplates');
 const { generateTemporaryPassword: defaultGenerateTemporaryPassword } = require('../utils/passwordGenerator');
 const { ROLES, ADMIN, isKnownRole } = require('../constants/roles');
 const { MIN_PASSWORD_LENGTH, DEFAULT_ADMIN_EMAIL } = require('../constants/authDefaults');

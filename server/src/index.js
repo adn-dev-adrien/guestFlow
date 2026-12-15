@@ -182,7 +182,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 // VAPID keypair for Web Push (specs/guest-app/pwa-push-notifications.md). Auto-generated + persisted to
 // server/.env.local on first boot; the private key configures web-push, the public key is exposed
 // to the client for the push subscription. Never logged.
-require('./domains/emails/utils/vapid').ensureVapid(require('./domains/settings/models/settingsModel').read());
+require('./domains/settings/utils/vapid').ensureVapid(require('./domains/settings/models/settingsModel').read());
 
 // Serve uploads (public static images). Property documents live outside this root and go through the
 // authenticated /api/properties/:id/documents/:docId/file instead.

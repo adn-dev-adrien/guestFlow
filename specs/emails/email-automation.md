@@ -16,8 +16,8 @@
 
 GuestFlow already ships full SMTP infrastructure (settings UI in `/settings`,
 [`settingsModel.decryptedSmtpSettings()`](../../server/src/domains/settings/models/settingsModel.js),
-[`utils/emailService.js`](../../server/src/domains/emails/utils/emailService.js) wrapping `nodemailer`,
-plain-text body helpers in [`utils/emailTemplates.js`](../../server/src/domains/emails/utils/emailTemplates.js)).
+[`utils/emailService.js`](../../server/src/domains/settings/utils/emailService.js) wrapping `nodemailer`,
+plain-text body helpers in [`utils/emailTemplates.js`](../../server/src/domains/settings/utils/emailTemplates.js)).
 The only thing it sends today is the admin "welcome / password-reset" email — there is **no
 mechanism to communicate with future guests** at scheduled times (arrival reminders,
 deposit reminders, post-stay messages…).

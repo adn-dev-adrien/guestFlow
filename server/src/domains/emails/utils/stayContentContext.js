@@ -32,7 +32,7 @@ const { renderStayText, renderText } = require('../../reservations/utils/stayTex
 const { format: formatWithArticle } = require('../../catalogue/utils/propertyArticle');
 const { pendingFactsOf } = require('../../catalogue/utils/propertyFacts');
 const { oneLineAddress } = require('../../catalogue/utils/oneLineAddress');
-const { effectiveSocialLinks, renderSocialLinks } = require('./socialLinks');
+const { effectiveSocialLinks, renderSocialLinks } = require('../../settings/utils/socialLinks');
 
 const WEEKDAYS = { fr: ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] };
 const MONTHS = { fr: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'], en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] };

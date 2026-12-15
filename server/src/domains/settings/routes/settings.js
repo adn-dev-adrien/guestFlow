@@ -9,7 +9,7 @@ router.get('/', settingsController.getSettings);
 const summary = require('../controllers/settingsSummaryController').createSettingsSummaryController({
   db: require('../../../database'),
   settings: () => require('../models/settingsModel').read(),
-  platformAvailable: () => require('../../emails/utils/platformMail').available(),
+  platformAvailable: () => require('../utils/platformMail').available(),
   plugins: () => require('../controllers/pluginsController').views(),
   appVersion: () => require('../utils/appVersion').getAppVersion(),
   twoFactorEnabled: (userId) => require('../models/twoFactorModel').default.isEnabled(userId),

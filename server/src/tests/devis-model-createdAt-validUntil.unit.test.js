@@ -58,7 +58,7 @@ const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 const { todayIso } = require('../shared/localDate');
 // A stay far enough ahead that today + validity never reaches the rule 6 cap (start - 2 days).
 const inDays = (n) => addDaysToIsoDate(todayIso(), n);
-const { bookingDayOf } = require('../domains/finance/utils/vatRegime');
+const { bookingDayOf } = require('../domains/settings/utils/vatRegime');
 
 test('create persists a non-empty createdAt (rule 1, never blank)', () => {
   const { model, db } = freshModel();

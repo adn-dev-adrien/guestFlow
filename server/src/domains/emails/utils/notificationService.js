@@ -18,7 +18,7 @@
 const notificationReads = require('../models/notificationReadsModel');
 const realDb = require('../../../database');
 const realSettingsModel = require('../../settings/models/settingsModel');
-const { createEmailService } = require('./emailService');
+const { createEmailService } = require('../../settings/utils/emailService');
 const realPushService = require('./pushService');
 const { buildNotificationDigest } = require('../models/notificationDigest');
 const { platformDisplay } = require('../../calendar/utils/platformDisplay');

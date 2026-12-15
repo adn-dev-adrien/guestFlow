@@ -360,8 +360,8 @@ These are the recommended options, taken under the owner's instruction to run th
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/systemController.js` | T | 403 on a managed instance; status says « gérées par l'hébergeur » (rule 9) |
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailService.js` | T | Platform transport fallback, From/Reply-To, daily counter (rules 18, 20) |
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/platformMail.js` | C | The platform sender's settings, the day's counter file `<data>/platform-mail.json`, the local outbox |
+| `server/src/domains/emails/utils/` | `server/src/domains/settings/utils/emailService.js` | T | Platform transport fallback, From/Reply-To, daily counter (rules 18, 20) |
+| `server/src/domains/emails/utils/` | `server/src/domains/settings/utils/platformMail.js` | C | The platform sender's settings, the day's counter file `<data>/platform-mail.json`, the local outbox |
 | `server/src/domains/settings/utils/` | `server/src/db/instancePaths.js` | C | `GUESTFLOW_UPLOADS_DIR`, `GUESTFLOW_LOCAL_ENV`: an instance's own files live outside the shared release (H-D4) |
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/settingsResponse.js`, `server/src/domains/settings/models/settingsModel.js` | T | The `smtp.platform` block (rule 19); `smtpConfigured()` true when the platform sends |
 | `server/src/index.js` | — | T | `GUESTFLOW_TLS_UPSTREAM`, `GUESTFLOW_LISTEN_HOST` behind Caddy; mounts `/api/version` |

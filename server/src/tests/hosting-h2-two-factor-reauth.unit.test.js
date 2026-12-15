@@ -183,7 +183,7 @@ test('rule 47 — a wrong re-authentication code says the tries left, and the lo
 test('rule 49 — the password change is behind the same lock: 5 wrong current passwords, then even the right one is refused', async () => {
   const h = setup();
   const marie = h.addUser('marie@domaine-ombre.fr');
-  const { createReauthGuard } = require('../domains/payments/utils/reauthGuard');
+  const { createReauthGuard } = require('../domains/settings/utils/reauthGuard');
   const passwordGuard = createReauthGuard({ users: h.users, now: h.now, onLock: (id) => h.twoFactorModel.addEvent(id, 'reauth_locked', '', h.now().toISOString()) });
   const twoFactor = require('../domains/settings/controllers/twoFactorController').createTwoFactorController({
     model: h.twoFactorModel, users: h.users, mailer: h.mailer, trustSecret: 'x', now: h.now, passwordGuard,

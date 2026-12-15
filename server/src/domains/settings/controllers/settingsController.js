@@ -19,21 +19,21 @@ const fs = require('fs');
 const db = require('../../../database');
 const settingsModel = require('../models/settingsModel');
 const vatRegimeModel = require('../../finance/models/vatRegimeModel');
-const vatRegime = require('../../finance/utils/vatRegime');
-const vatFranchise = require('../../finance/utils/vatFranchise');
+const vatRegime = require('../utils/vatRegime');
+const vatFranchise = require('../utils/vatFranchise');
 const { todayIso } = require('../../../shared/localDate');
 const { shapeResponse } = require('../utils/settingsResponse');
 const validation = require('../utils/settingsValidation');
-const geoPosition = require('../../catalogue/utils/geoPosition');
-const { validateSocialLinks, validateSocialUrl, networkOf, instagramUrlOf, mergeLegacyInstagram, parseSocialLinks } = require('../../emails/utils/socialLinks');
-const { validateRevenueGoals, mergeRevenueGoals } = require('../../finance/utils/revenueGoals');
+const geoPosition = require('../utils/geoPosition');
+const { validateSocialLinks, validateSocialUrl, networkOf, instagramUrlOf, mergeLegacyInstagram, parseSocialLinks } = require('../utils/socialLinks');
+const { validateRevenueGoals, mergeRevenueGoals } = require('../utils/revenueGoals');
 const { uploadsDir, LOGO_FORMAT_REFUSAL } = require('../../../middleware/multerLogoUpload');
 const { ALLOWED } = require('../utils/uploadSafety');
-const { printableLogo } = require('../../catalogue/utils/logoImage');
+const { printableLogo } = require('../utils/logoImage');
 const { EMAIL_COLUMNS, validateEmailColor } = require('../../../shared/emailColors');
-const { createEmailService } = require('../../emails/utils/emailService');
+const { createEmailService } = require('../utils/emailService');
 const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
-const { createSmtpDetector, detectionMessage } = require('../../emails/utils/smtpPresets');
+const { createSmtpDetector, detectionMessage } = require('../utils/smtpPresets');
 
 // specs/settings/settings-rationalization.md rule 28 — DNS from the server; replaced by a stub in the suites.
 let smtpDetector = createSmtpDetector();
@@ -382,7 +382,7 @@ async function updateSettings(req, res) {
 
   const row = settingsModel.read();
   // The push subject follows the company and sender addresses (specs/plugins/plugins-phase-p-productisation.md rule 18).
-  if (company || smtp) require('../../emails/utils/vapid').ensureVapid(row);
+  if (company || smtp) require('../utils/vapid').ensureVapid(row);
   return res.json({ ...shapeResponse(row, process.env, vatRegimeModel.inForceBlock(db)), vatNotRepriced: notRepriced });
 }
 

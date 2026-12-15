@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const vatRegimeModel = require('../domains/finance/models/vatRegimeModel');
-const rules = require('../domains/finance/utils/vatRegime');
+const rules = require('../domains/settings/utils/vatRegime');
 const { todayIso, localIsoDate } = require('../shared/localDate');
 
 function build() {

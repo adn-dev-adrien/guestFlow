@@ -6,10 +6,10 @@
  */
 
 const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
-const { readRevenueGoals } = require('../../finance/utils/revenueGoals');
-const platformMail = require('../../emails/utils/platformMail');
-const { franchiseApplies } = require('../../finance/utils/vatFranchise');
-const { effectiveSocialLinks, publicNetworks } = require('../../emails/utils/socialLinks');
+const { readRevenueGoals } = require('./revenueGoals');
+const platformMail = require('./platformMail');
+const { franchiseApplies } = require('./vatFranchise');
+const { effectiveSocialLinks, publicNetworks } = require('./socialLinks');
 
 function formatUpdatedAtLabel(updatedAt) {
   if (!updatedAt) return null;

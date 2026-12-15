@@ -16,7 +16,7 @@
 const https = require('https');
 const realWebpush = require('web-push');
 const realModel = require('../models/pushSubscriptionsModel');
-const realVapid = require('./vapid');
+const realVapid = require('../../settings/utils/vapid');
 const { guardedLookup } = require('../../calendar/utils/safeFeedFetch');
 
 const SEND_TIMEOUT_MS = 10_000;

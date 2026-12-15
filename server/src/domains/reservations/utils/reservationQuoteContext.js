@@ -119,7 +119,7 @@ function devisPromiseOf(db, reservationId) {
 
 function editedDevisValidUntil(db, row, startDate) {
   const { devisValidUntil, readQuoteValidityDays } = require('../../devis/utils/devisValidity');
-  const { bookingDayOf } = require('../../finance/utils/vatRegime');
+  const { bookingDayOf } = require('../../settings/utils/vatRegime');
   const today = getTodayIsoDate();
   return devisValidUntil({
     stored: row.validUntil || null,

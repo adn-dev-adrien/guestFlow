@@ -18,7 +18,7 @@ const {
   __test: { addDays },
 } = require('./guestEmailSequence');
 const { todayIso } = require('../../../shared/localDate');
-const { bookingDayOf } = require('../../finance/utils/vatRegime');
+const { bookingDayOf } = require('../../settings/utils/vatRegime');
 const { withComposedPropertyLabel } = require('../../reservations/utils/stayComposers');
 
 const CATCH_UP_DAYS = 2;

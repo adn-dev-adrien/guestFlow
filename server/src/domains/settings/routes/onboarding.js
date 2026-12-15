@@ -8,7 +8,7 @@ const controller = buildController({
   propertiesModel: require('../../catalogue/models/propertiesModel'),
   usersModel: require('../models/usersModel'),
   plugins: require('../controllers/pluginsController'),
-  ensureVapid: (settings) => require('../../emails/utils/vapid').ensureVapid(settings),
+  ensureVapid: (settings) => require('../utils/vapid').ensureVapid(settings),
   pluginStep: () => !require('../../../plugins/hostSupport/pluginGovernance').isOperatorManaged(),
 });
 

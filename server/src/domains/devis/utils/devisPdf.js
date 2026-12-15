@@ -5,7 +5,7 @@
  */
 
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
-const { bookingDayOf } = require('../../finance/utils/vatRegime');
+const { bookingDayOf } = require('../../settings/utils/vatRegime');
 const { vatByRateOf, vatByRateOfSingleRate } = require('../../finance/utils/vatRecap');
 const { computeValidUntil } = require('./devisValidity');
 const fs = require("fs");
@@ -19,7 +19,7 @@ const { isDirectChannel } = require("../../calendar/utils/platformNameFormat");
 const { referenceNumberOf, buildReference } = require("../../payments/utils/transferReference");
 const { netFirst } = require("../../pricing/utils/pricing/vat");
 const { unitFromTotal } = require("../../pricing/utils/pricing/touristTax");
-const { readableLogo } = require("../../catalogue/utils/logoImage");
+const { readableLogo } = require("../../settings/utils/logoImage");
 const { DEFAULT_RATE: DEFAULT_VAT_RATE } = require("../../finance/models/vatRegimeModel");
 const { roundMoneyStrict } = require('../../../shared/money');
 const { stayDiscountOf } = require('../../pricing/utils/stayDiscountInput');

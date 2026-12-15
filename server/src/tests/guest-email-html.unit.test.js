@@ -9,7 +9,7 @@ const os = require('os');
 const path = require('path');
 
 const { guestEmailMessage, renderGuestEmailHtml, textToHtmlBody } = require('../domains/emails/utils/guestEmailHtml');
-const { createEmailService } = require('../domains/emails/utils/emailService');
+const { createEmailService } = require('../domains/settings/utils/emailService');
 const { FIXTURES } = require('./productisationGoldenFixture');
 
 const guestEmailSendsModel = require('../domains/emails/models/guestEmailSendsModel');

@@ -107,7 +107,7 @@ function createContext(id, {
     const entry = checkedRecord(recordOf);
     let info;
     try {
-      const service = mailService ? mailService() : require('../../domains/emails/utils/emailService').createEmailService(require('../../domains/settings/models/settingsModel').decryptedSmtpSettings());
+      const service = mailService ? mailService() : require('../../domains/settings/utils/emailService').createEmailService(require('../../domains/settings/models/settingsModel').decryptedSmtpSettings());
       const own = Array.isArray(attachments) && attachments.length ? attachments : [];
       const message = letter === true
         ? await require('../../domains/emails/utils/guestEmailHtml').guestEmailMessage({

@@ -10,7 +10,7 @@ const router = require('express').Router();
 const controller = require('../controllers/dashboardController');
 const db = require('../../../database');
 const vatRegimeModel = require('../../finance/models/vatRegimeModel');
-const { franchiseApplies } = require('../../finance/utils/vatFranchise');
+const { franchiseApplies } = require('../../settings/utils/vatFranchise');
 const { guardReadOnly } = require('../../reservations/utils/reservationReadOnly');
 
 router.get('/ical-date-drift', controller.icalDateDrift);

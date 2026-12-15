@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { createEmailService } = require('../domains/emails/utils/emailService');
+const { createEmailService } = require('../domains/settings/utils/emailService');
 
 // Stubs nodemailer via the `transportFactory` override so no network call is made. We assert the
 // transport options + the sendMail payload (from / to / subject / text), plus the misconfigured +

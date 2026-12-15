@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { resolveWindow, MESSAGES } = require('../domains/finance/utils/financeWindow');
-const { validateSwitch } = require('../domains/finance/utils/vatRegime');
+const { validateSwitch } = require('../domains/settings/utils/vatRegime');
 const { freshDb, THIS_YEAR, TODAY } = require('./financeDashboardFixture');
 
 const EXERCISE = { key: THIS_YEAR, label: `${THIS_YEAR}`, from: `${THIS_YEAR}-01-01`, to: `${THIS_YEAR}-12-31` };

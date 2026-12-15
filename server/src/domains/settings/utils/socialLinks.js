@@ -4,7 +4,7 @@
  * renders the same J+1 e-mail.
  */
 
-const { validatePublicUrl } = require('../../settings/utils/settingsValidation');
+const { validatePublicUrl } = require('./settingsValidation');
 
 const MAX_SOCIAL_LINKS = 8;
 

@@ -24,7 +24,7 @@ const totp = require('../utils/totp');
 const deviceTrust = require('../utils/deviceTrust');
 const { httpError } = require('../../../shared/httpError');
 const { ADMIN, userHasRole } = require('../constants/roles');
-const { createReauthGuard, lockedError } = require('../../payments/utils/reauthGuard');
+const { createReauthGuard, lockedError } = require('../utils/reauthGuard');
 const { asText } = require('../../../shared/bodyText');
 
 const MAX_FAILURES = 5;

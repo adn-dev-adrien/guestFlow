@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 require.cache[require.resolve('../domains/settings/models/settingsModel')] = {
   exports: { smtpConfigured: () => true, read: () => ({}), decryptedSmtpSettings: () => ({}) },
 };
-require.cache[require.resolve('../domains/emails/utils/emailService')] = {
+require.cache[require.resolve('../domains/settings/utils/emailService')] = {
   exports: { createEmailService: () => ({ sendTest: () => Promise.reject(new Error('535 auth failed at smtp.example.invalid')) }) },
 };
 const controller = require('../domains/settings/controllers/settingsController');

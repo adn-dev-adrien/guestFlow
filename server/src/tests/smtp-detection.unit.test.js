@@ -8,7 +8,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { createSmtpDetector: createDetector, detectionMessage, domainOf } = require('../domains/emails/utils/smtpPresets');
+const { createSmtpDetector: createDetector, detectionMessage, domainOf } = require('../domains/settings/utils/smtpPresets');
 
 // The suite never reads the process environment: an E2E or development shell exporting
 // GUESTFLOW_SMTP_DETECT=off would otherwise turn every MX case below into « off ».
@@ -138,7 +138,7 @@ require.cache[require.resolve('../domains/settings/models/settingsModel')] = {
   },
 };
 require.cache[require.resolve('../domains/settings/utils/settingsResponse')] = { exports: { shapeResponse: (row) => row } };
-require.cache[require.resolve('../domains/emails/utils/vapid')] = { exports: { ensureVapid() {} } };
+require.cache[require.resolve('../domains/settings/utils/vapid')] = { exports: { ensureVapid() {} } };
 
 const controller = require('../domains/settings/controllers/settingsController');
 

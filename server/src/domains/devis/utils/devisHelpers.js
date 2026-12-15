@@ -5,6 +5,7 @@
 const { timeToDecimalHour } = require('../../pricing/utils/pricing/timedOptions');
 
 const { roundMoney } = require('../../../shared/money');
+const { addDaysToIsoDate, formatDate } = require('../../../shared/dateDays');
 
 function formatDateFR(dateStr) {
   if (!dateStr) return '';
@@ -66,17 +67,6 @@ function diffDays(startDate, endDate) {
   const s = new Date(`${startDate}T00:00:00`);
   const e = new Date(`${endDate}T00:00:00`);
   return Math.round((e - s) / 86400000);
-}
-
-function formatDate(y, m, d) {
-  return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-}
-
-function addDaysToIsoDate(isoDate, daysDelta) {
-  const date = new Date(`${isoDate}T00:00:00`);
-  if (Number.isNaN(date.getTime())) return null;
-  date.setDate(date.getDate() + Number(daysDelta || 0));
-  return formatDate(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
 /**

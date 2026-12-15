@@ -12,7 +12,7 @@ const { buildVatGoldenDb } = require('./vatRegimeGoldenFixture');
 const db = buildVatGoldenDb();
 const vatRegimeModel = require('../domains/finance/models/vatRegimeModel');
 const switchModel = require('../domains/finance/models/vatRegimeSwitchModel');
-const rules = require('../domains/finance/utils/vatRegime');
+const rules = require('../domains/settings/utils/vatRegime');
 const { tickVatRateMirror } = require('../scheduledTasks');
 
 const NOT_SUBJECT = Number(db.prepare("INSERT INTO vat_periods (regime, rate, legalMention, basis) VALUES ('not_subject', 0, 'art_293_b', 'all')").run().lastInsertRowid);

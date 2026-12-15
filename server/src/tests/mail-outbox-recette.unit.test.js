@@ -7,8 +7,8 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { createEmailService } = require('../domains/emails/utils/emailService');
-const { outboxDir } = require('../domains/emails/utils/mailOutbox');
+const { createEmailService } = require('../domains/settings/utils/emailService');
+const { outboxDir } = require('../domains/settings/utils/mailOutbox');
 
 const SMTP = { host: 'smtp.solio.example', port: 587, fromEmail: 'contact@solio.example', fromName: 'Solio', user: 'u', password: 'p' };
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'gf-recette-'));

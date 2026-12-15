@@ -15,7 +15,7 @@ require.cache[require.resolve('../domains/settings/models/settingsModel')] = {
   },
 };
 
-const { parsePosition, normalise, POSITION_MESSAGE } = require('../domains/catalogue/utils/geoPosition');
+const { parsePosition, normalise, POSITION_MESSAGE } = require('../domains/settings/utils/geoPosition');
 const { updateSettings } = require('../domains/settings/controllers/settingsController');
 
 function call(company) {

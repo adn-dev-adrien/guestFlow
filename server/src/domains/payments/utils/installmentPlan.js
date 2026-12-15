@@ -15,7 +15,7 @@
 
 const { daysBetween } = require('./paymentSchedule');
 const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
-const { bookingDayOf } = require('../../finance/utils/vatRegime');
+const { bookingDayOf } = require('../../settings/utils/vatRegime');
 const { dateBeyondHorizon, isRealIsoDay } = require('../../../shared/stayDates');
 const { addMonthsIso } = require('../../../shared/dateDays');
 const { roundMoneyOrZero } = require('../../../shared/money');

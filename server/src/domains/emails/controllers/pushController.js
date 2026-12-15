@@ -4,7 +4,7 @@
  */
 
 const model = require('../models/pushSubscriptionsModel');
-const vapid = require('../utils/vapid');
+const vapid = require('../../settings/utils/vapid');
 const pushService = require('../utils/pushService');
 const { availablePushChannels, pluginPushChannels } = require('../utils/pushChannels');
 

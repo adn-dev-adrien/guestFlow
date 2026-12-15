@@ -277,7 +277,7 @@ function createSettingsModel(databaseInstance) {
     smtpConfigured() {
       const row = readRaw();
       const host = String(row.smtpHost || '').trim();
-      if (!host) return require('../../emails/utils/platformMail').available();
+      if (!host) return require('../utils/platformMail').available();
       return Boolean(resolveEmailIdentity(row).fromEmail);
     },
 
