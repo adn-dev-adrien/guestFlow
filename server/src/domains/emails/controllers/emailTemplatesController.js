@@ -28,7 +28,7 @@ const { templateWhenLabel, templateWhen, describeWhen } = require('../utils/temp
 const { displayNameOf, timeline, compare: stayOrder } = require('../utils/emailTimeline');
 const { hasEnglishVersion } = require('../utils/emailTemplateLanguage');
 const { weekdayLabel } = require('../../../shared/dateFr');
-const { asText, isOptionalText, numeric } = require('../utils/bodyText');
+const { asText, isOptionalText, numeric } = require('../../../shared/bodyText');
 const { templateAllowed, chipsForTemplate, tokenError, sectionOf } = require('../utils/templateTokens');
 
 // specs/emails/guest-email-texts-made-simple.md rule 11 — a template refuses an unknown variable with the

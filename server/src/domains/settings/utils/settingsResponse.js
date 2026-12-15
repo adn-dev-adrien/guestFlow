@@ -5,7 +5,7 @@
  * with the OAuth rework — see specs/settings/google-calendar-oauth-rework.md.
  */
 
-const { resolveEmailIdentity } = require('../../emails/utils/emailIdentity');
+const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
 const { readRevenueGoals } = require('../../finance/utils/revenueGoals');
 const platformMail = require('../../emails/utils/platformMail');
 const { franchiseApplies } = require('../../finance/utils/vatFranchise');

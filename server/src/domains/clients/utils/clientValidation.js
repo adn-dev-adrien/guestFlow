@@ -1,5 +1,5 @@
-const { isValidEmailAddress } = require('./emailAddress');
-const { cleanedBody } = require('../../emails/utils/bodyText');
+const { isValidEmailAddress } = require('../../../shared/emailAddress');
+const { cleanedBody } = require('../../../shared/bodyText');
 
 function isValidEmail(value) {
   const trimmed = String(value || '').trim();

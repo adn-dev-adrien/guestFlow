@@ -6,7 +6,7 @@
  * an empty value is acceptable for a given field.
  */
 
-const { isValidEmailAddress, MAX_EMAIL_LENGTH } = require('../../clients/utils/emailAddress');
+const { isValidEmailAddress, MAX_EMAIL_LENGTH } = require('../../../shared/emailAddress');
 const geoPosition = require('../../catalogue/utils/geoPosition');
 
 const MAX_DISPLAY_NAME_LENGTH = 120;

@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../database');
-const { contrastRatio, textColorFor, validateCalendarColor, WHITE, INK } = require('../domains/emails/utils/colorContrast');
+const { contrastRatio, textColorFor, validateCalendarColor, WHITE, INK } = require('../shared/colorContrast');
 const { KNOWN_PLATFORM_COLORS, DEFAULT_PLATFORM_COLOR } = require('../domains/calendar/constants/platformColors');
 const platformsModel = require('../domains/calendar/models/platformsModel');
 const propertiesModel = require('../domains/catalogue/models/propertiesModel');

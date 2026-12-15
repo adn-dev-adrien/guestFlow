@@ -8,7 +8,7 @@
  * handler answers 409 NO_PAYMENT_PROVIDER.
  */
 
-const { asText } = require('../../emails/utils/bodyText');
+const { asText } = require('../../../shared/bodyText');
 const database = require('../../../database');
 const settingsModel = require('../../settings/models/settingsModel');
 const paymentLinksModel = require('../models/paymentLinksModel');

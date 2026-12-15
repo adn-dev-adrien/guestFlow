@@ -10,7 +10,7 @@
  */
 
 const summaryModel = require('../models/settingsSummaryModel');
-const { resolveEmailIdentity } = require('../../emails/utils/emailIdentity');
+const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
 const { PLUGIN_SETTINGS_PLACES } = require('../../../plugins/hostSupport/plugins');
 const vatRegimeModel = require('../../finance/models/vatRegimeModel');
 

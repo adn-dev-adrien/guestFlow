@@ -87,7 +87,7 @@ function changesGuardedSetting(path, body, currentSettings) {
   const stored = currentSettings() || {};
   if (sent.some(({ group, key, column, normalize }) => normalize(body[group][key]) !== normalize(stored[column]))) return true;
   if (!Object.keys(patch).length) return false;
-  const { resolveEmailIdentity } = require('../../emails/utils/emailIdentity');
+  const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
   const before = resolveEmailIdentity(stored);
   const after = resolveEmailIdentity({ ...stored, ...patch });
   const same = (x, y) => String(x).toLowerCase() === String(y).toLowerCase();

@@ -17,7 +17,7 @@
 const supportAccess = require('../utils/supportAccess');
 const { journal } = require('../utils/supportLogLabels');
 const { httpError } = require('../../../shared/httpError');
-const { numeric } = require('../../emails/utils/bodyText');
+const { numeric } = require('../../../shared/bodyText');
 const { ADMIN, userHasRole } = require('../constants/roles');
 
 const parisDateTime = (iso) => (iso ? new Date(iso).toLocaleString('fr-FR', {

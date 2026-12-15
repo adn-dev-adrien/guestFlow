@@ -15,7 +15,7 @@ const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel'
 const { globalFetch } = require('./icalFetchFixture');
 const platformsModel = require('../domains/calendar/models/platformsModel');
 const notificationService = require('../domains/emails/utils/notificationService');
-const { parseIcsEvents, parseIcalDate, parseGuestName, resolveIcalClientIdentity, isCompleteIcs } = require('../domains/calendar/utils/icalParser');
+const { parseIcsEvents, parseIcalDate, parseGuestName, resolveIcalClientIdentity, isCompleteIcs } = require('../shared/icalParser');
 const { describeIcalSync } = require('../domains/calendar/utils/icalSyncStatus');
 const { splitSharedIcalPlaceholderClients } = require('../domains/calendar/models/icalPlaceholderClientsMigration');
 

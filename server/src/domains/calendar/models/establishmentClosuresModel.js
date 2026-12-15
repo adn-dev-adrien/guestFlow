@@ -9,7 +9,7 @@
  */
 
 const db = require('../../../database');
-const { isRealIsoDay } = require('../../reservations/utils/stayDates');
+const { isRealIsoDay } = require('../../../shared/stayDates');
 
 const nextIsoDay = (iso) => new Date(Date.parse(`${iso}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
 

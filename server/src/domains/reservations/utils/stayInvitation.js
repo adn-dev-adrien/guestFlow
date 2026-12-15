@@ -119,7 +119,7 @@ function stayCalendarPart({
     lang,
     now,
     settings,
-    fromAddress: fromAddress || require('../../emails/utils/emailIdentity').resolveEmailIdentity(settings).fromEmail,
+    fromAddress: fromAddress || require('../../../shared/emailIdentity').resolveEmailIdentity(settings).fromEmail,
     stay: {
       reservationId: Number(reservationId),
       startDate: reservation.startDate,

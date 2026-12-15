@@ -15,7 +15,7 @@ const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 const {
   MAX_HORIZON_YEARS, HORIZON_MESSAGE, horizonEnd, dateBeyondHorizon, stayDatesRefusal,
-} = require('../domains/reservations/utils/stayDates');
+} = require('../shared/stayDates');
 const { validateRange, MESSAGES: CLOSURE_MESSAGES } = require('../domains/calendar/utils/establishmentClosuresValidation');
 const { resolveWindow, MESSAGES: WINDOW_MESSAGES } = require('../domains/finance/utils/financeWindow');
 const closures = require('./closureConflictsFixture');

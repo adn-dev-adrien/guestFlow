@@ -5,7 +5,7 @@
  */
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
 const db = require('../../../database');
-const { stayDatesRefusal, stayDatesRefusalBody } = require('../utils/stayDates');
+const { stayDatesRefusal, stayDatesRefusalBody } = require('../../../shared/stayDates');
 const { withdrawForStay } = require('../utils/datesTaken');
 const { setAsideOne, soleOverlapIs, flagConflictPair, OPERATOR_REASON } = require('../utils/supersededDuplicates');
 const { emit: emitPluginEvent } = require('../../../plugins/sdk/eventBus');

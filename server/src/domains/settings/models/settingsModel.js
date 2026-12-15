@@ -20,7 +20,7 @@
 const db = require('../../../database');
 const { encrypt, decrypt, isEncrypted, safeDecrypt } = require('../utils/encryption');
 const { smtpPortForSecure } = require('../utils/settingsValidation');
-const { resolveEmailIdentity } = require('../../emails/utils/emailIdentity');
+const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
 
 // PM2-visible marker emitted when an encrypted value can't be decrypted with the current
 // `GUESTFLOW_ENCRYPTION_KEY` — typically because a previous deploy regenerated

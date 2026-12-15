@@ -39,7 +39,7 @@ Three facts shape the work:
    channel booking would be **duplicated** at the first native sync.
 3. **Booking.com labels every unavailable date `CLOSED - Not available` in its iCal export, real
    reservations included.** `isUnavailableIcalEvent`
-   ([icalParser.js](../../server/src/domains/calendar/utils/icalParser.js)) drops that summary on purpose, because on
+   ([icalParser.js](../../server/src/shared/icalParser.js)) drops that summary on purpose, because on
    Airbnb and Vrbo it only means a host block. On a Booking feed it would drop **every Booking
    reservation**: GuestFlow would never know about them, and its export would leave those dates open
    on every other channel — an overbooking machine.
@@ -286,7 +286,7 @@ no duplicate, no lost Booking reservation, no phantom — before the Lodgify sub
 | `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/icalCancellationModel.js` | T | Rule 15: `resolveForReservation(reservationId, sourceId)` drops the pending alert of a re-claimed stay |
 | `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/icalModel.js` | T | `exportProperty` refreshes the snapshot each time a feed is served (never allowed to break the feed) |
 | `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/icalBookingEcho.js` | C | Pure function: event range + covering ranges → `echo` / `partial` / `free`, night by night |
-| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/icalParser.js` | T | `parseIcsEvents(ics, { keepUnavailable })` — the caller decides from the source's setting (rule 16) |
+| `server/src/domains/calendar/utils/` | `server/src/shared/icalParser.js` | T | `parseIcsEvents(ics, { keepUnavailable })` — the caller decides from the source's setting (rule 16) |
 | `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/icalClosedFeed.js` | C | Rule 16: `defaultMarksStaysClosed(...labels)` (the « booking… » spelling default) and `runClosedFeedMigration(db)` (the one-shot) |
 | `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/propertyIcalModel.js` (rules 16–17) | T | Reads/writes `feedMarksStaysClosed` on create/update and in `syncSource`; the closure guard moved after the matching cascade, applied to unmapped events entirely inside a closure; closures join the overlap check |
 | `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/platformsModel.js` | T | Rule 16: `listForProperty` rows carry `feedMarksStaysClosed` (boolean, default resolved) |

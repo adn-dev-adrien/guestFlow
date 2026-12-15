@@ -30,8 +30,8 @@ const { MIN_PASSWORD_LENGTH, DEFAULT_ADMIN_EMAIL } = require('../constants/authD
 const { quotaRefusal } = require('../utils/planQuota');
 const { ROLE_PLUGINS } = require('../../../plugins/hostSupport/plugins');
 const { sendError } = require('../../../shared/httpError');
-const { isValidEmailAddress } = require('../../clients/utils/emailAddress');
-const { asText, isOptionalText } = require('../../emails/utils/bodyText');
+const { isValidEmailAddress } = require('../../../shared/emailAddress');
+const { asText, isOptionalText } = require('../../../shared/bodyText');
 
 function isValidEmail(value) {
   return isValidEmailAddress(value);

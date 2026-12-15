@@ -14,7 +14,7 @@
  * the fiche then falls back to the safe stale conflict.
  */
 const { AsyncLocalStorage } = require('node:async_hooks');
-const { makeImmediateByDefault } = require('../../payments/utils/immediateTransactions');
+const { makeImmediateByDefault } = require('../../../shared/immediateTransactions');
 const stayWriteTrailModel = require('../models/stayWriteTrailModel');
 
 const als = new AsyncLocalStorage();

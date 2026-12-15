@@ -101,7 +101,7 @@ rebuild its mappings from the UIDs already stored on the reservations themselves
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/propertyIcalModel.js` | T | Step ①bis UID lookup; empty-feed guard + streak handling in `syncSource`; summary backfill on fallback matches |
-| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/icalParser.js` | T | `isWellFormedIcs(icsText)` pure helper (`BEGIN:VCALENDAR` presence) |
+| `server/src/domains/calendar/utils/` | `server/src/shared/icalParser.js` | T | `isWellFormedIcs(icsText)` pure helper (`BEGIN:VCALENDAR` presence) |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: `ical_sources.emptyFeedStreak INTEGER NOT NULL DEFAULT 0` |
 | `server/src/tests/` | `server/src/tests/ical-sync-mapping-resilience.unit.test.js` | C | Covers rules 1–5 (see §7) |
 

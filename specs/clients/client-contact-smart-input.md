@@ -138,7 +138,7 @@ form and get **only** the cleaned value (`jean.dupont@example.com`, `0600000001`
 | `server/src/domains/clients/controllers/` | `server/src/domains/clients/controllers/clientsController.js` | T | Adds `parseContact`: validates the body has at least one of `address` / `email` / `phone`, delegates to the util, returns only the requested keys. `400 INVALID_PAYLOAD` otherwise. |
 | `server/src/domains/clients/models/` | — | — | (none — parsing is stateless, nothing is read or written) |
 | `server/src/domains/clients/utils/` | `server/src/domains/clients/utils/contactParsing.js` | C | **NEW.** Pure, unit-tested: `parseAddressBlock(raw)` → `{ streetNumber, street, postalCode, city }`, `extractEmail(raw)` → string, `extractPhone(raw)` → string. Reuses `sentenceCase` from `textFormatters`. |
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/textFormatters.js` | — | Reused (`sentenceCase`), unchanged. |
+| `server/src/domains/emails/utils/` | `server/src/shared/textFormatters.js` | — | Reused (`sentenceCase`), unchanged. |
 | `server/src/database.js` | — | — | (none — no schema change) |
 
 **Notes:** no new dependency (no `libphonenumber`; the `+33 → 0` rule is the only country-specific one

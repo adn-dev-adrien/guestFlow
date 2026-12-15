@@ -13,7 +13,7 @@
  * Reads NIGHTS only. Pure: no DB, no clock, no settings.
  */
 const { roundMoney } = require('../../../../shared/money');
-const { readableTime } = require('./stayClock');
+const { readableTime } = require('../../../../shared/stayClock');
 const { getRuleNightBaseForDate, getProgressiveExtraNightPrice } = require('./nights');
 
 // `H:MM` and `HH:MM:SS` read like the stay clock's resolver (rule 44): `09:00:00` is 9, not the fallback.

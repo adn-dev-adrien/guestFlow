@@ -5,8 +5,8 @@
 const db = require('../../../database');
 const { defaultMarksStaysClosed } = require('../utils/icalClosedFeed');
 const { KNOWN_PLATFORM_COLORS, DEFAULT_PLATFORM_COLOR } = require('../constants/platformColors');
-const { validateCalendarColor } = require('../../emails/utils/colorContrast');
-const { isOptionalText, isFlag } = require('../../emails/utils/bodyText');
+const { validateCalendarColor } = require('../../../shared/colorContrast');
+const { isOptionalText, isFlag } = require('../../../shared/bodyText');
 const {
   normalizePlatformKey,
   normalizeIcalSummary,
@@ -20,11 +20,11 @@ const {
   shouldSkipIcalReservationUpdate,
   isLockedDateDrift,
   buildIcalCreationHistoryChanges,
-} = require('../utils/icalParser');
+} = require('../../../shared/icalParser');
 const icalDateDriftModel = require('./icalDateDriftModel');
 const clientHistory = require('../../clients/utils/clientHistory');
 const platformsModel = require('./platformsModel');
-const { DEFAULT_PAYOUT_DUE_DAYS } = require('../../finance/utils/platformPayout');
+const { DEFAULT_PAYOUT_DUE_DAYS } = require('../../../shared/platformPayout');
 const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
 const { formatPlatformName } = require('../utils/platformNameFormat');
 const { getTodayIsoDate } = require('../../reservations/utils/reservationHelpers');

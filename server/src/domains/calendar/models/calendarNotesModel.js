@@ -1,7 +1,7 @@
 // Calendar notes model — per-property, per-date short notes shown on the calendar.
 
 const db = require('../../../database');
-const { capitalizeFirst } = require('../../emails/utils/textFormatters');
+const { capitalizeFirst } = require('../../../shared/textFormatters');
 
 const MAX_NOTE_LENGTH = 50;
 

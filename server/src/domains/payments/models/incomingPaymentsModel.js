@@ -8,7 +8,7 @@ const { netOfCommission } = require('../../pricing/utils/pricing/platformPayment
 const { buildIncoming } = require('../utils/incomingPayments');
 const pluginIncoming = require('../utils/pluginIncomingPayments');
 const { platformPenalty } = require('../../reservations/utils/reservationSettlement');
-const { normalizePayoutDueDays, DEFAULT_PAYOUT_DUE_DAYS } = require('../../finance/utils/platformPayout');
+const { normalizePayoutDueDays, DEFAULT_PAYOUT_DUE_DAYS } = require('../../../shared/platformPayout');
 const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
 const { platformDisplayName } = require('../../reservations/utils/attributionChannel');
 

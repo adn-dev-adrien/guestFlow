@@ -30,7 +30,7 @@ staleMappings.forEach((row) => {
 A few observations on the live behavior:
 
 1. **The parser already filters `STATUS:CANCELLED` events at parse time**
-   ([icalParser.js:213](../../server/src/domains/calendar/utils/icalParser.js#L213)), so a cancelled booking falls
+   ([icalParser.js:213](../../server/src/shared/icalParser.js#L213)), so a cancelled booking falls
    out of `seenUids` even when the platform leaves it in the feed under a CANCELLED status.
 2. **The auto-delete path does NOT honour `icalSyncLocked`** — it deletes regardless of
    whether the user has manually edited the reservation. That is the safety problem Adrien

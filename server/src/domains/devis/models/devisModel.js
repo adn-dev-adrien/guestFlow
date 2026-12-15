@@ -18,10 +18,10 @@ const { isGeneralDepositOff, areQuoteInstallmentsEnabled } = require('../../paym
 const { buildPaymentOffer } = require('../../pricing/utils/quoteInstallmentOffer');
 const { referenceNumberOf } = require('../../payments/utils/transferReference');
 const { calculateReservationQuote } = require('../../pricing/utils/pricing');
-const { stayDatesRefusal, entryDateMessage, stayItemDatesRefusal } = require('../../reservations/utils/stayDates');
+const { stayDatesRefusal, entryDateMessage, stayItemDatesRefusal } = require('../../../shared/stayDates');
 const { lineInputRefusal } = require('../../pricing/utils/lineInputBounds');
 const { partyOf, nightsOf, typedCountAlerts, typedCountsErrorPayload } = require('../../reservations/utils/typedCounts');
-const { capitalizeFirst } = require('../../emails/utils/textFormatters');
+const { capitalizeFirst } = require('../../../shared/textFormatters');
 const { roundMoney } = require('../utils/devisHelpers');
 const { parisLocalIso } = require('../../../shared/parisDateTime');
 const {

@@ -7,7 +7,7 @@
  */
 
 const { simulate } = require('../utils/guestEmailSequenceRunner');
-const { dateWindowMessage, isRealIsoDay } = require('../../reservations/utils/stayDates');
+const { dateWindowMessage, isRealIsoDay } = require('../../../shared/stayDates');
 
 const MAX_RANGE_DAYS = 400;
 

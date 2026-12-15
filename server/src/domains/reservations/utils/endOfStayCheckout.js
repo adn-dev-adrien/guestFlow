@@ -11,7 +11,7 @@
  */
 
 const { todayIso } = require('../../../shared/localDate');
-const { dayReached } = require('../../pricing/utils/pricing/stayClock');
+const { dayReached } = require('../../../shared/stayClock');
 
 const END_OF_STAY_BEFORE_CHECKOUT = 'END_OF_STAY_BEFORE_CHECKOUT';
 const END_OF_STAY_BEFORE_CHECKOUT_MESSAGE = 'Complément de fin de séjour encaissable après le départ.';

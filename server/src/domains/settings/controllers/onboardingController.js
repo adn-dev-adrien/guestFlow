@@ -22,7 +22,7 @@
  * plugin install and activate handlers. A failed plugin is named and the others go through.
  */
 
-const { asText, fieldText, isOptionalText, positiveId, withoutControls } = require('../../emails/utils/bodyText');
+const { asText, fieldText, isOptionalText, positiveId, withoutControls } = require('../../../shared/bodyText');
 const { usableNumber } = require('../../pricing/utils/lineInputBounds');
 const validation = require('../utils/settingsValidation');
 const { validatePropertyInput } = require('../../catalogue/utils/propertyValidation');

@@ -11,7 +11,7 @@
  */
 
 const { extraLineKey, parseBaseline } = require('./midStayExtras');
-const { hasStayStarted } = require('../../pricing/utils/pricing/stayClock');
+const { hasStayStarted } = require('../../../shared/stayClock');
 
 const EPSILON = 0.001;
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');

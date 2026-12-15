@@ -412,7 +412,7 @@ one place.
 |---|---|---|---|
 | `server/src/database.js` + `server/src/schema.sql` | | T | Drop the dead columns and `payment_methods`; normalise SMTP overrides (rule 12) |
 | `server/src/domains/settings/models/` | `server/src/domains/settings/models/settingsModel.js` | T | Remove `paymentTimings()` and dead columns; expose effective email identity |
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailIdentity.js` | C | Resolves sending address, login, sender name, recipient from Établissement + overrides |
+| `server/src/domains/emails/utils/` | `server/src/shared/emailIdentity.js` | C | Resolves sending address, login, sender name, recipient from Établissement + overrides |
 | `server/src/domains/emails/utils/` | ~~`server/src/utils/paymentTimingsValidation.js`~~ | D | Deleted |
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/propertyValidation.js` | C | Property form validation (rule 23a) |
 | `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/propertiesController.js` + `server/src/domains/catalogue/models/propertiesModel.js` | T | Validation on create / update; `GET/PUT /api/properties/email-hooks` |

@@ -17,8 +17,8 @@
  * anywhere, a night variant answers the reader's dark mode and the column stays under 600 px.
  */
 
-const { resolveEmailIdentity, DEFAULT_SENDER_NAME } = require('./emailIdentity');
-const { resolveEmailColors, EMAIL_COLOR_DEFAULTS } = require('./emailColors');
+const { resolveEmailIdentity, DEFAULT_SENDER_NAME } = require('../../../shared/emailIdentity');
+const { resolveEmailColors, EMAIL_COLOR_DEFAULTS } = require('../../../shared/emailColors');
 const { emailLogoPng, cachedEmailLogo } = require('./emailLogo');
 
 const FONT_SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";

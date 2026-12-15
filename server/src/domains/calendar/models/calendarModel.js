@@ -15,7 +15,7 @@ const db = require('../../../database');
 const platformsModel = require('./platformsModel');
 const establishmentClosuresModel = require('./establishmentClosuresModel');
 const { platformDisplay } = require('../utils/platformDisplay');
-const { textColorFor } = require('../../emails/utils/colorContrast');
+const { textColorFor } = require('../../../shared/colorContrast');
 const { todayIso, stayHasEnded } = require('../../../shared/localDate');
 const { heldStays } = require('../../reservations/utils/stayHolds');
 

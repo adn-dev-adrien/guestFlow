@@ -12,7 +12,7 @@ const { comptaCollected } = require('../../../../reservations/utils/reservationS
 const { cashDepositKeptOf } = require('./cancellation');
 const { parseNotes } = require('../storedLines');
 const { frenchEuros: euros } = require('../../../../../shared/money');
-const { dateWindowMessage, isRealIsoDay } = require('../../../../reservations/utils/stayDates');
+const { dateWindowMessage, isRealIsoDay } = require('../../../../../shared/stayDates');
 const { CARD_METHOD, INDEMNITY_BUCKET, OFF_BOOKS_METHOD, REFUND_BUCKETS, SELECTABLE_REFUND_METHODS, isOffBooks, isRequalification, isRetainedDeposit, madeAfterCancellation, nettedByCancellation } = require('./register');
 
 const { roundMoneyOrZero: round2, toCentsStrict } = require('../../../../../shared/money');

@@ -280,7 +280,7 @@ async function emailLink(saleId, linkId, { deps = {}, to: typedTo = null } = {})
   const { emailAmount } = require('../../emails/utils/emailMoney');
   const { formatMomentLong } = require('../../../shared/dateFr');
   const { guestEmailMessage } = require('../../emails/utils/guestEmailHtml');
-  const { resolveEmailIdentity } = require('../../emails/utils/emailIdentity');
+  const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
   const { displayNameOf } = require('../../emails/utils/emailTimeline');
 
   const client = sale.clientId ? sales.clientById(sale.clientId) : null;

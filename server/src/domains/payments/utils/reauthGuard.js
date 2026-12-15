@@ -11,7 +11,7 @@
 
 const { httpError } = require('../../../shared/httpError');
 const { createWindowCounter } = require('../../settings/utils/rateLimiter');
-const { asText } = require('../../emails/utils/bodyText');
+const { asText } = require('../../../shared/bodyText');
 
 const MAX_FAILURES = 5;
 const LOCK_MINUTES = 15;

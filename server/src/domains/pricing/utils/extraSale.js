@@ -51,7 +51,7 @@ const fulfilment = require('./pricing/articleFulfilment');
 const { overpaidBy } = require('./pricing/refunds/basketOutcome');
 const { makeArticle } = require('./pricing/articles');
 const { nextLineId } = require('../../reservations/utils/lineRowTarget');
-const { isArrivalValidated } = require('./pricing/stayClock');
+const { isArrivalValidated } = require('../../../shared/stayClock');
 const { PAID_LINE_REMOVED } = require('../../payments/utils/paidLineJudgment');
 
 const database = () => require('../../../database');

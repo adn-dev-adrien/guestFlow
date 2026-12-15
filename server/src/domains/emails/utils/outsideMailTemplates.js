@@ -13,7 +13,7 @@
 
 const { renderTemplate } = require('./emailTemplateRenderer');
 const { normaliseLang, pickTemplateSide, englishMissing } = require('./emailTemplateLanguage');
-const { resolveEmailIdentity } = require('./emailIdentity');
+const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
 const { buildCgvUrl } = require('./emailContextBuilder');
 const { mapLinkOf } = require('./stayContentContext');
 const { oneLineAddress } = require('../../catalogue/utils/oneLineAddress');

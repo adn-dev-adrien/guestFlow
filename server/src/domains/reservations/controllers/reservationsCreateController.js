@@ -12,7 +12,7 @@ const { scheduleQuoteInputs, resolvePlatformTakesDeposit, resolvePlatformPayoutD
 const { resolvePlatformPaidGuests, resolvePlatformPaidAdults } = require('../../calendar/utils/platformPaidGuests');
 const { validateStayFinance, financeErrorBody } = require('../../finance/utils/financeValidation');
 const { stayDiscountOf, stayDiscountRefusal } = require('../../pricing/utils/stayDiscountInput');
-const { stayDatesRefusal, stayDatesRefusalBody, stayItemDatesRefusal } = require('../utils/stayDates');
+const { stayDatesRefusal, stayDatesRefusalBody, stayItemDatesRefusal } = require('../../../shared/stayDates');
 const { withdrawForStay } = require('../utils/datesTaken');
 const { getNightBlocksFromTimes } = require('../utils/occupancy');
 const { settleStatementOptions, hasStatementOptions } = require('../../finance/utils/platformStatementOptions');

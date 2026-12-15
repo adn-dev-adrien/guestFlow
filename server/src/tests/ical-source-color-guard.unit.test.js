@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const { startApp } = require('./inputShapeApp');
-const { CALENDAR_COLOR_MESSAGES } = require('../domains/emails/utils/colorContrast');
+const { CALENDAR_COLOR_MESSAGES } = require('../shared/colorContrast');
 
 let app;
 let admin;

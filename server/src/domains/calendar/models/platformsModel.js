@@ -18,7 +18,7 @@ const {
   formatPlatformName, isDirectChannel, refreshDirectChannels, refreshChoreFreeChannels, refreshGuestContactChannels,
 } = require('../utils/platformNameFormat');
 const { KNOWN_PLATFORM_COLORS, DEFAULT_PLATFORM_COLOR } = require('../constants/platformColors');
-const { DEFAULT_PAYOUT_DUE_DAYS, normalizePayoutDueDays } = require('../../finance/utils/platformPayout');
+const { DEFAULT_PAYOUT_DUE_DAYS, normalizePayoutDueDays } = require('../../../shared/platformPayout');
 const { PLATFORM_LIMITS, parseBoundedNumber } = require('../../settings/utils/inputLimits');
 const { describeIcalSync } = require('../utils/icalSyncStatus');
 const { defaultMarksStaysClosed } = require('../utils/icalClosedFeed');

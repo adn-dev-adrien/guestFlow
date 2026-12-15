@@ -15,7 +15,7 @@
  * Idempotent: once split and renamed, nothing matches any more. Runs at boot from database.js.
  */
 
-const { parseGuestName, resolveIcalClientIdentity } = require('../utils/icalParser');
+const { parseGuestName, resolveIcalClientIdentity } = require('../../../shared/icalParser');
 const icalClientsModel = require('../../clients/models/icalClientsModel');
 const icalSyncWrites = require('../../reservations/models/icalSyncWritesModel');
 const clientHistory = require('../../clients/utils/clientHistory');

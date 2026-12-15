@@ -12,7 +12,7 @@
 const { CATALOGUE, entryOf } = require('../../reservations/utils/stayTextCatalogue');
 // Rule 4, and specs/emails/guest-email-texts-made-simple.md rule 11: one validation for every editor.
 const { tokenError, lengthError } = require('../utils/templateTokens');
-const { isOptionalText, positiveId } = require('../utils/bodyText');
+const { isOptionalText, positiveId } = require('../../../shared/bodyText');
 const stayTextsModel = require('../models/stayTextsModel');
 
 function buildController({ database }) {

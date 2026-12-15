@@ -6,10 +6,10 @@
 
 const platformsModel = require('../models/platformsModel');
 const { isDirectChannel } = require('../utils/platformNameFormat');
-const { isOptionalText } = require('../../emails/utils/bodyText');
-const { parsePayoutDueDaysInput } = require('../../finance/utils/platformPayout');
+const { isOptionalText } = require('../../../shared/bodyText');
+const { parsePayoutDueDaysInput } = require('../../../shared/platformPayout');
 const { PLATFORM_LIMITS, parseBoundedNumber } = require('../../settings/utils/inputLimits');
-const { textColorFor, validateCalendarColor } = require('../../emails/utils/colorContrast');
+const { textColorFor, validateCalendarColor } = require('../../../shared/colorContrast');
 
 function listNames(req, res) {
   res.json({ platforms: platformsModel.listNames() });

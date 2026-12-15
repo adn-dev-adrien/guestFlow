@@ -13,7 +13,7 @@ const dashboardModel = require('./financeDashboardModel');
 const platformsModel = require('../../calendar/models/platformsModel');
 const vatRegimeModel = require('./vatRegimeModel');
 const rules = require('../utils/vatFranchise');
-const { DEFAULT_PAYOUT_DUE_DAYS, normalizePayoutDueDays } = require('../utils/platformPayout');
+const { DEFAULT_PAYOUT_DUE_DAYS, normalizePayoutDueDays } = require('../../../shared/platformPayout');
 const { todayIso } = require('../../../shared/localDate');
 const { roundMoneyStrict } = require('../../../shared/money');
 

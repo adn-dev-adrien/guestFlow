@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
 const devisController = require('../domains/devis/controllers/devisController');
 const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
-const { stayItemDatesRefusal, ITEM_OUTSIDE_STAY_MESSAGE } = require('../domains/reservations/utils/stayDates');
+const { stayItemDatesRefusal, ITEM_OUTSIDE_STAY_MESSAGE } = require('../shared/stayDates');
 
 const START = f.inDays(270);
 const END = f.inDays(273);

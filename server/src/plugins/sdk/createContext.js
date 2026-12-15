@@ -155,7 +155,7 @@ function createContext(id, {
       lang: rendered.lang,
       now: sentAt,
       settings,
-      fromAddress: require('../../domains/emails/utils/emailIdentity').resolveEmailIdentity(settings).fromEmail,
+      fromAddress: require('../../shared/emailIdentity').resolveEmailIdentity(settings).fromEmail,
       invitation: { sequence, ...invitationEvent },
       facts: { ...rendered.vars, ...rendered.flags },
       cancel: Boolean(cancel),

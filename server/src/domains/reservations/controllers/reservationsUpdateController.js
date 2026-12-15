@@ -18,7 +18,7 @@ const { midStayQuoteInputs, scheduleQuoteInputs, resolvePlatformTakesDeposit, re
 const { resolvePlatformPaidGuests, resolvePlatformPaidAdults, resolvePlatformPaidOccupants } = require('../../calendar/utils/platformPaidGuests');
 const { validateStayFinance, financeErrorBody } = require('../../finance/utils/financeValidation');
 const { stayDiscountOf, hasStayDiscountFields, stayDiscountRefusal, stayDiscountHistoryText } = require('../../pricing/utils/stayDiscountInput');
-const { stayDatesRefusal, stayDatesRefusalBody, stayItemDatesRefusal } = require('../utils/stayDates');
+const { stayDatesRefusal, stayDatesRefusalBody, stayItemDatesRefusal } = require('../../../shared/stayDates');
 const { withdrawForStay } = require('../utils/datesTaken');
 const { getNightBlocksFromTimes } = require('../utils/occupancy');
 const { computeNextIcalSyncLocked } = require('../utils/reservationHelpers');

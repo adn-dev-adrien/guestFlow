@@ -3,9 +3,9 @@
 // (propertyIcalModel) builds on these.
 
 const crypto = require('crypto');
-const { sentenceCase, stripFormatChars } = require('../../emails/utils/textFormatters');
-const { resolveServerTimezone } = require('../../../shared/serverTimezone');
-const { MAX_STAY_NIGHTS } = require('../../reservations/utils/stayDates');
+const { sentenceCase, stripFormatChars } = require('./textFormatters');
+const { resolveServerTimezone } = require('./serverTimezone');
+const { MAX_STAY_NIGHTS } = require('./stayDates');
 
 function normalizePlatformKey(value) {
   return String(value || '')

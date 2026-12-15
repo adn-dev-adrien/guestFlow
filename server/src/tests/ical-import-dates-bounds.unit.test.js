@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { parseIcsEvents, parseIcalDate } = require('../domains/calendar/utils/icalParser');
+const { parseIcsEvents, parseIcalDate } = require('../shared/icalParser');
 
 const NOW = new Date('2026-10-29T10:00:00Z');
 const ics = (...events) => ['BEGIN:VCALENDAR', ...events.flatMap(([uid, start, end, summary = 'Jean Test']) => [

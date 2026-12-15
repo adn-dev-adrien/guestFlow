@@ -28,7 +28,7 @@ const {
 const fiscalYearUtil = require('../utils/fiscalYear');
 const { bookingChannelOf, platformDisplayName } = require('../../reservations/utils/attributionChannel');
 const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
-const { DEFAULT_PAYOUT_DUE_DAYS, normalizePayoutDueDays } = require('../utils/platformPayout');
+const { DEFAULT_PAYOUT_DUE_DAYS, normalizePayoutDueDays } = require('../../../shared/platformPayout');
 const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
 const { exerciseMonths } = require('../utils/exerciseOverview');
 const { internalCashOf } = require('../utils/internalCash');

@@ -11,7 +11,7 @@ const propertiesModel = require('../models/propertiesModel');
 const { RESOURCE_BOOKED } = require('../../reservations/utils/stayTextCatalogue');
 
 const { priceProblem, closedValueRefused, MESSAGES } = require('../utils/optionValidation');
-const { isOptionalText, isClockTime, positiveId } = require('../../emails/utils/bodyText');
+const { isOptionalText, isClockTime, positiveId } = require('../../../shared/bodyText');
 const { numberRefused, nonNegative, wholeFrom } = require('../../pricing/utils/lineInputBounds');
 const { buildResourceItems } = require('../utils/resourceCatalogueView');
 const { resourceCatalogueContributors } = require('../utils/resourceCatalogueContributors');

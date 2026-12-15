@@ -17,7 +17,7 @@
  * rule 13, second reading), so a literal past date a test hands to the code is refused once it is more than
  * five years old — 136 server tests in 43 files would have gone red from 2031 (audit R20-S2). Only the lines a
  * PR ADDS are read, so the existing suites block nobody, and the dates named are those from the window's start
- * (`horizonStart` of server/src/domains/reservations/utils/stayDates.js: today − 5 years, a 29 February landing on the 28th) to ten
+ * (`horizonStart` of server/src/shared/stayDates.js: today − 5 years, a 29 February landing on the 28th) to ten
  * years out: a date older than that is refused today already, and one further out (`2099-06-01`) is a
  * deliberate far future.
  *
@@ -57,7 +57,7 @@ import { createRequire } from 'node:module';
 
 const MARKER = 'date-literal-ok';
 
-const { horizonStart, isRealIsoDay } = createRequire(import.meta.url)('../server/src/domains/reservations/utils/stayDates.js');
+const { horizonStart, isRealIsoDay } = createRequire(import.meta.url)('../server/src/shared/stayDates.js');
 
 /** `git <args>`: its output as text, or as a Buffer when `input` is fed to it. */
 const git = (args, input) => execFileSync('git', args, {

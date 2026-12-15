@@ -91,7 +91,7 @@ except the delete confirmation now states the impact.
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Resource applicability filter reads `resource_properties` instead of `resource.propertyIds` JSON. |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Baby-bed availability reads applicability from the pivot. |
 | `server/src/database.js` | `server/src/database.js` | T | Create `resource_properties` (+ index); call `migrateResourcePropertiesFromJson`; baby-bed seed/global check uses the pivot; drop `propertyIds` from the `resources` `CREATE TABLE`. |
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/textFormatters.js` | — | Reused (`sentenceCase`). |
+| `server/src/domains/emails/utils/` | `server/src/shared/textFormatters.js` | — | Reused (`sentenceCase`). |
 
 **No new dependency.**
 

@@ -9,7 +9,7 @@
 
 const express = require('express');
 const { sendError } = require('../../../shared/httpError');
-const { asText } = require('../../emails/utils/bodyText');
+const { asText } = require('../../../shared/bodyText');
 const { isSupportSession } = require('../../../middleware/supportAudit');
 
 const run = (fn) => (req, res, next) => {

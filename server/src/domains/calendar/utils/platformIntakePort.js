@@ -16,7 +16,7 @@
  * `fromPlatform` (PR B) will build the same payload from a plugin's own data and call the same save. Pure: no DB, no clock.
  */
 const { saleChannel } = require('../../catalogue/utils/saleChannel');
-const { dayReached } = require('../../pricing/utils/pricing/stayClock');
+const { dayReached } = require('../../../shared/stayClock');
 
 const SCALARS = Object.freeze({
   platform: ['platform'],

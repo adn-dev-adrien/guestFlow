@@ -30,9 +30,9 @@ const { validateRevenueGoals, mergeRevenueGoals } = require('../../finance/utils
 const { uploadsDir, LOGO_FORMAT_REFUSAL } = require('../../../middleware/multerLogoUpload');
 const { ALLOWED } = require('../utils/uploadSafety');
 const { printableLogo } = require('../../catalogue/utils/logoImage');
-const { EMAIL_COLUMNS, validateEmailColor } = require('../../emails/utils/emailColors');
+const { EMAIL_COLUMNS, validateEmailColor } = require('../../../shared/emailColors');
 const { createEmailService } = require('../../emails/utils/emailService');
-const { resolveEmailIdentity } = require('../../emails/utils/emailIdentity');
+const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
 const { createSmtpDetector, detectionMessage } = require('../../emails/utils/smtpPresets');
 
 // specs/settings/settings-rationalization.md rule 28 — DNS from the server; replaced by a stub in the suites.

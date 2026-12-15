@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { phaseOf } = require('../domains/pricing/utils/pricing/stayClock');
+const { phaseOf } = require('../shared/stayClock');
 
 const SUMMER = { arrivalDate: '2027-06-10', departureDate: '2027-06-12', checkInTime: '15:00', checkOutTime: '10:00' }; // date-literal-ok: pure function input, nothing compares with today
 const at = (iso) => new Date(iso);
@@ -196,7 +196,7 @@ test('rule 44 — an oracle over random stays and instants, the two DST days inc
 
 // specs/pricing/pricing-components.md §3 rule 45 (pass 4): the calendar answers and the SAS window of the call sites moved here.
 test('dayReached and dayPassed answer about a calendar day, with the semantics of the comparisons they replace', () => {
-  const { dayReached, dayPassed } = require('../domains/pricing/utils/pricing/stayClock');
+  const { dayReached, dayPassed } = require('../shared/stayClock');
   assert.equal(dayReached('2026-08-04', '2026-08-04'), true); // date-literal-ok — the clock is handed to the pure stay-clock functions
   assert.equal(dayReached('2026-08-04', '2026-08-03'), false); // date-literal-ok — the clock is handed to the pure stay-clock functions
   assert.equal(dayPassed('2026-08-04', '2026-08-04'), false, 'the arrival day itself is not in the past'); // date-literal-ok — the clock is handed to the pure stay-clock functions
@@ -205,7 +205,7 @@ test('dayReached and dayPassed answer about a calendar day, with the semantics o
 });
 
 test('sasWindowState: future before D 00:00, open until D+1 04:00, past after, unusable for a date nobody can read', () => {
-  const { sasWindowState } = require('../domains/pricing/utils/pricing/stayClock');
+  const { sasWindowState } = require('../shared/stayClock');
   assert.equal(sasWindowState('2026-08-04', new Date(2026, 7, 3, 23, 59)), 'future'); // date-literal-ok — the clock is handed to the pure stay-clock functions
   assert.equal(sasWindowState('2026-08-04', new Date(2026, 7, 4, 0, 0)), 'open'); // date-literal-ok — the clock is handed to the pure stay-clock functions
   assert.equal(sasWindowState('2026-08-04', new Date(2026, 7, 5, 3, 59)), 'open'); // date-literal-ok — the clock is handed to the pure stay-clock functions
@@ -214,7 +214,7 @@ test('sasWindowState: future before D 00:00, open until D+1 04:00, past after, u
 });
 
 test('readableTime: H:MM and HH:MM:SS become HH:MM, a non-time is null', () => {
-  const { readableTime } = require('../domains/pricing/utils/pricing/stayClock');
+  const { readableTime } = require('../shared/stayClock');
   assert.equal(readableTime('9:00'), '09:00');
   assert.equal(readableTime('09:00:30'), '09:00');
   assert.equal(readableTime('24:00'), null);

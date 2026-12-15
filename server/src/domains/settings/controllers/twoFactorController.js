@@ -25,7 +25,7 @@ const deviceTrust = require('../utils/deviceTrust');
 const { httpError } = require('../../../shared/httpError');
 const { ADMIN, userHasRole } = require('../constants/roles');
 const { createReauthGuard, lockedError } = require('../../payments/utils/reauthGuard');
-const { asText } = require('../../emails/utils/bodyText');
+const { asText } = require('../../../shared/bodyText');
 
 const MAX_FAILURES = 5;
 const LOCK_MINUTES = 15;

@@ -11,7 +11,7 @@
  * the commit and must never be able to undo it: the Google Calendar delete and the guest's notice.
  */
 
-const { isOptionalText } = require('../../emails/utils/bodyText');
+const { isOptionalText } = require('../../../shared/bodyText');
 const db = require('../../../database');
 const reservationsModel = require('../models/reservationsModel');
 const refundsModel = require('../../finance/models/refundsModel');

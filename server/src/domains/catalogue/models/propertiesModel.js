@@ -4,7 +4,7 @@
 const db = require('../../../database');
 const optionsModel = require('./optionsModel');
 const resourcesModel = require('./resourcesModel');
-const { sentenceCase } = require('../../emails/utils/textFormatters');
+const { sentenceCase } = require('../../../shared/textFormatters');
 const { heldStays, EVER } = require('../../reservations/utils/stayHolds');
 const { groupOptionsByCategory } = require('../utils/optionGrouping');
 const { isClientVisibleOption } = require('../utils/optionVisibility');
@@ -18,13 +18,13 @@ const {
 const { grossFromNet } = require('../../pricing/utils/pricing/platformPrice');
 const settingsProvider = require('../../reservations/ports/settingsProvider');
 const { normalizeExtraGuestTiers } = require('../../reservations/utils/extraGuestTiers');
-const { rangesWindowMessage } = require('../../reservations/utils/stayDates');
+const { rangesWindowMessage } = require('../../../shared/stayDates');
 const { formatDateNumeric } = require('../../../shared/dateFr');
 const { isDirectChannel, formatPlatformName } = require('../../calendar/utils/platformNameFormat');
-const { positiveId } = require('../../emails/utils/bodyText');
-const { normalizePlatformKey } = require('../../calendar/utils/icalParser');
+const { positiveId } = require('../../../shared/bodyText');
+const { normalizePlatformKey } = require('../../../shared/icalParser');
 const { KNOWN_PLATFORM_COLORS, isBuiltinColor } = require('../../calendar/constants/platformColors');
-const { textColorFor } = require('../../emails/utils/colorContrast');
+const { textColorFor } = require('../../../shared/colorContrast');
 const platformsModel = require('../../calendar/models/platformsModel');
 const { platformDisplay } = require('../../calendar/utils/platformDisplay');
 const { saveOptimizedPhoto, removeUploadedFile } = require('../utils/propertyUploads');

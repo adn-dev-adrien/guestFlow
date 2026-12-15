@@ -24,7 +24,7 @@ const { buildModel: buildPluginSettingsModel } = require('../../../domains/setti
 const { createController } = require('../../../domains/settings/controllers/pluginsController');
 const { ensurePluginsTable, ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema');
 const { applyPluginSchema } = require('../../sdk/testing');
-const { horizonStart, horizonEnd } = require('../../../domains/reservations/utils/stayDates');
+const { horizonStart, horizonEnd } = require('../../../shared/stayDates');
 const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
 
 const ID = 'online-payment';

@@ -9,7 +9,7 @@
 
 const { NO_PROPERTY_PRICE } = require('./optionPayloadScope');
 const { readNumber, usableNumber, numberRefused, nonNegative, wholeFrom, rowsOf } = require('../../pricing/utils/lineInputBounds');
-const { isOptionalText, isClockTime, cleanedBody } = require('../../emails/utils/bodyText');
+const { isOptionalText, isClockTime, cleanedBody } = require('../../../shared/bodyText');
 
 const MESSAGES = Object.freeze({
   titleRequired: 'Nom requis',

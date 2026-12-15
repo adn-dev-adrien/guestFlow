@@ -12,7 +12,7 @@
  */
 const {
   phaseOf, readableTime, dayReached, dayPassed, isArrivalValidated,
-} = require('../../pricing/utils/pricing/stayClock');
+} = require('../../../shared/stayClock');
 const settingsProvider = require('../ports/settingsProvider');
 
 const FALLBACK_CHECK_IN = '15:00';

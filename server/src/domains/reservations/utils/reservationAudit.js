@@ -12,7 +12,7 @@
  */
 
 const { discountAmountCentsOf } = require('../../pricing/utils/pricing/discounts');
-const { capitalizeFirst } = require('../../emails/utils/textFormatters');
+const { capitalizeFirst } = require('../../../shared/textFormatters');
 const { stayDiscountOf, stayDiscountHistoryText } = require('../../pricing/utils/stayDiscountInput');
 const { roundMoney, roundMoneyStrict } = require('../../../shared/money');
 

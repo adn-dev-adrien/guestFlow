@@ -19,7 +19,7 @@ const emailTextsCsv = require('../utils/emailTextsCsv');
 const { badlyEncoded, ENCODING_MESSAGE } = require('../utils/translationCsv');
 const textTranslator = require('../utils/textTranslator');
 const { SECTIONS } = require('../utils/templateTokens');
-const { isOptionalText } = require('../utils/bodyText');
+const { isOptionalText } = require('../../../shared/bodyText');
 const { displayNameOf } = require('../utils/emailTimeline');
 const { PROPERTY_ORDER_SQL } = require('../../catalogue/utils/propertyOrder');
 

@@ -12,7 +12,7 @@
 
 ## 1. Context
 
-`sentenceCase` (`server/src/domains/emails/utils/textFormatters.js`) lowercases the **whole** string, then
+`sentenceCase` (`server/src/shared/textFormatters.js`) lowercases the **whole** string, then
 capitalises its first letter. That is the intended normalisation for short labels and names typed in
 any case (« FERMETURE HIVER » → « Fermeture hiver »).
 
@@ -78,7 +78,7 @@ capitalised.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/textFormatters.js` | T | Adds `capitalizeFirst`. |
+| `server/src/domains/emails/utils/` | `server/src/shared/textFormatters.js` | T | Adds `capitalizeFirst`. |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js`, `server/src/domains/clients/models/clientsModel.js`, `server/src/domains/devis/models/devisModel.js`, `server/src/domains/calendar/models/calendarNotesModel.js`, `server/src/domains/catalogue/models/optionsModel.js`, `server/src/domains/catalogue/models/resourcesModel.js` | T | Free-text fields switch to `capitalizeFirst` (rule 2). |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationAudit.js` | T | Notes comparison uses `capitalizeFirst`. |
 | `server/src/tests/` | `server/src/tests/free-text-keeps-case.unit.test.js` | C | §7. |

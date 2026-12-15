@@ -8,7 +8,7 @@ const lazy = (path) => () => require(path);
 const { validSas } = require('../../domains/reservations/utils/dayEvents');
 const reservations = lazy('../../domains/reservations/models/reservationsModel');
 const settings = lazy('../../domains/settings/models/settingsModel');
-const textFormatters = lazy('../../domains/emails/utils/textFormatters');
+const textFormatters = lazy('../../shared/textFormatters');
 const pushService = lazy('../../domains/emails/utils/pushService');
 const reservationsController = lazy('../../domains/reservations/controllers/reservationsController');
 const updateBody = lazy('../../domains/reservations/utils/reservationUpdateBody');

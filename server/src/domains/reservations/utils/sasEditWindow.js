@@ -10,7 +10,7 @@
  * does this arithmetic, it only renders the resolved reason (fat backend, thin frontend).
  */
 
-const { SAS_WINDOW_END_HOUR, sasWindowState } = require('../../pricing/utils/pricing/stayClock');
+const { SAS_WINDOW_END_HOUR, sasWindowState } = require('../../../shared/stayClock');
 
 /**
  * Is `now` inside the edit window of a SAS dated `dateIso`?

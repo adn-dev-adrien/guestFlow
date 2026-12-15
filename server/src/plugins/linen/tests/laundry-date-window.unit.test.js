@@ -12,7 +12,7 @@ const manualAdditionsModelFactory = require('../manualAdditionsModel');
 const dropOffControllerFactory = require('../dropOffController');
 const extraTripsControllerFactory = require('../extraTripsController');
 const { fakeScheduleModel } = require('./laundry-schedule-fixtures');
-const { horizonStart, horizonEnd, PAST_HORIZON_MESSAGE, HORIZON_MESSAGE } = require('../../../domains/reservations/utils/stayDates');
+const { horizonStart, horizonEnd, PAST_HORIZON_MESSAGE, HORIZON_MESSAGE } = require('../../../shared/stayDates');
 const { addDaysToIsoDate } = require('../../../domains/devis/utils/devisHelpers');
 
 const DDL = `

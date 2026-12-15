@@ -10,7 +10,7 @@ const sharp = require('sharp');
 const { uploadsDir } = require('../db/instancePaths');
 const { renderGuestEmailHtml, guestEmailMessage } = require('../domains/emails/utils/guestEmailHtml');
 const { emailLogoPng } = require('../domains/emails/utils/emailLogo');
-const { validateEmailColor, resolveEmailColors, contrastOnWhite } = require('../domains/emails/utils/emailColors');
+const { validateEmailColor, resolveEmailColors, contrastOnWhite } = require('../shared/emailColors');
 const { createEmailService } = require('../domains/emails/utils/emailService');
 
 const TEXT = 'Bonjour Camille,\n\nVotre séjour : https://sejour.example/s/abc';

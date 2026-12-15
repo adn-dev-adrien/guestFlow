@@ -9,7 +9,7 @@
  * - `extractPhone(raw)`      — pulls a number out of a `tel:` link or free text and compacts it.
  */
 
-const { sentenceCase } = require('../../emails/utils/textFormatters');
+const { sentenceCase } = require('../../../shared/textFormatters');
 
 // A trailing country word carries no information for a French-only address book.
 const COUNTRY_TOKENS = new Set(['france', 'fr', 'french']);
