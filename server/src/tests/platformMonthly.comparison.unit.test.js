@@ -84,12 +84,12 @@ test('specs/accounting/platform-monthly-nights-and-revenue.md rule 12 — no com
   airbnb(env, { startDate: `${Y}-03-10`, endDate: `${Y}-03-12`, balanceAmount: 100 });
   const data = env.read();
   assert.equal(data.comparable, false);
-  assert.equal(data.notice, `Historique depuis mars ${Y} : pas encore d'an dernier à comparer.`);
+  assert.equal(data.comparison.notice, `Historique depuis mars ${Y} : pas encore d'an dernier à comparer.`);
   assert.ok(data.months.every((m) => m.total.previous === null));
 });
 
 test('specs/accounting/platform-monthly-nights-and-revenue.md rule 12 — a comparable exercise carries no notice', () => {
   const env = setup();
   airbnb(env, { startDate: `${Y}-03-10`, endDate: `${Y}-03-12`, balanceAmount: 100 });
-  assert.equal(env.read().notice, null);
+  assert.equal(env.read().comparison.notice, null);
 });

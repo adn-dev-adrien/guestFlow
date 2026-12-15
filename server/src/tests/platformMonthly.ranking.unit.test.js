@@ -39,7 +39,8 @@ test('specs/accounting/platform-monthly-nights-and-revenue.md rule 16 — groups
   const now = group(data, Y);
   assert.deepEqual(now.rows.nights.map((r) => [r.rank, r.label, r.nights, r.share, r.shareChange]), [[1, 'Airbnb', 3, 75, 35], [2, 'Direct', 1, 25, -15]]);
   assert.deepEqual(now.rows.net.map((r) => [r.label, r.net, r.share, r.shareChange]), [['Airbnb', 600, 86, 46], ['Direct', 100, 14, -26]]);
-  assert.deepEqual(now.total, { nights: 4, net: 700 });
+  // specs/accounting/finance-channels-and-stays.md rules 13 and 16 — the two new measures ride along.
+  assert.deepEqual(now.total, { nights: 4, net: 700, stays: 2, basket: 350 });
   const before = group(data, Y - 1);
   assert.deepEqual(before.rows.net.map((r) => [r.label, r.share]), [['Airbnb', 40], ['Direct', 40], ['Booking', 20]]);
   data.ranking.exercises.forEach((g) => ['nights', 'net'].forEach((m) => assert.equal(total(g.rows[m], 'share'), 100)));
@@ -78,7 +79,7 @@ test('specs/accounting/platform-monthly-nights-and-revenue.md rule 16 — the gr
   const now = data.ranking.exercises[0];
   assert.equal(now.current, true);
   // specs/accounting/finance-last-year-whole-exercise.md rule 1 — no « as it stood » flag any more: last year is read final, and the change is pinned.
-  assert.deepEqual(now.change, { nights: -50, net: -62.5 });
+  assert.deepEqual(now.change, { nights: -50, net: -62.5, stays: -66.7, basket: 12.5 });
   assert.equal(now.previousLabel, data.ranking.exercises[1].label);
   assert.equal(typeof env.read().ranking.exercises[0].change.net, 'number');
 });
@@ -115,14 +116,14 @@ test('specs/accounting/platform-monthly-nights-and-revenue.md rules 18-19 — a 
   add(env, 'direct', Y - 1, '06', 2, 200);
   const data = env.read();
   const c = cell(data, `${Y}-06`, AIRBNB);
-  assert.deepEqual(c.share, { nights: 50, net: 75 });
+  assert.deepEqual(c.share, { nights: 50, net: 75, stays: 50 });
   assert.equal(c.gross, 400);
   assert.equal(c.commission, 100);
   assert.equal(c.commissionRate, 25);
   assert.equal(c.netPerNight, 150);
-  assert.deepEqual(c.previous.share, { nights: 50, net: 50 });
+  assert.deepEqual(c.previous.share, { nights: 50, net: 50, stays: 50 });
   assert.equal(c.previous.commissionRate, 20);
-  assert.deepEqual(c.change.points, { shareNights: 0, shareNet: 25, commissionRate: 5 });
+  assert.deepEqual(c.change.points, { shareNights: 0, shareNet: 25, shareStays: 0, commissionRate: 5 });
   assert.equal(month(data, `${Y}-06`).total.net, 400);
 });
 
@@ -130,7 +131,7 @@ test('specs/accounting/platform-monthly-nights-and-revenue.md rule 19 — a mont
   const env = setup();
   add(env, 'Airbnb', Y, '06', 2, 400);
   const empty = cell(env.read(), `${Y}-02`, AIRBNB);
-  assert.deepEqual(empty.share, { nights: null, net: null });
+  assert.deepEqual(empty.share, { nights: null, net: null, stays: null });
   assert.equal(empty.netPerNight, null);
   assert.equal(empty.commissionRate, null);
 });

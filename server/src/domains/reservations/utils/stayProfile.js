@@ -5,9 +5,8 @@
 // page's « total de séjour » (financeModel), `bookedOn` the day its fiche was created.
 
 const {
-  LENGTH_BUCKETS, LEAD_BUCKETS, LEAD_UNKNOWN, PRICE_BUCKETS, PRICE_UNPRICED, MAX_ROWS, OTHER_ROW,
+  LENGTH_BUCKETS, LEAD_BUCKETS, LEAD_UNKNOWN, PRICE_BUCKETS, PRICE_UNPRICED,
 } = require('../../pricing/constants/stayProfileBuckets');
-const { change } = require('../../finance/utils/yearOverYear');
 
 const DAY = 86400000;
 const toMs = (iso) => Date.parse(`${iso}T00:00:00Z`);
@@ -63,7 +62,6 @@ function finish(rows) {
   return rows.map((r, i) => ({
     key: r.key,
     label: r.label,
-    ...(r.other ? { other: true, parts: r.parts } : {}),
     count: r.count,
     amount: euros(r.cents),
     countPercent: countPercents[i],
@@ -74,24 +72,6 @@ function finish(rows) {
     countBar: maxCount > 0 ? round4(r.count / maxCount) : 0,
     amountBar: maxCents > 0 ? round4(Math.max(0, r.cents) / maxCents) : 0,
   }));
-}
-
-/**
- * Rule 29 — at most five rows: past five, the first four by rank stay and the rest fold into one
- * « Autres » row (`other: true`, `parts` = the folded labels in rank order), summed before the shares
- * are computed so they still add up to 100. As the accounting synthesis does (its rule 37).
- */
-function foldTail(rows) {
-  if (rows.length <= MAX_ROWS) return rows;
-  const kept = rows.slice(0, MAX_ROWS - 1);
-  const rest = rows.slice(MAX_ROWS - 1);
-  return [...kept, {
-    ...OTHER_ROW,
-    other: true,
-    parts: rest.map((r) => r.label),
-    count: rest.reduce((n, r) => n + r.count, 0),
-    cents: rest.reduce((n, r) => n + r.cents, 0),
-  }];
 }
 
 function tally(stays, keyOf, seed) {
@@ -127,17 +107,15 @@ const leadOf = (s) => {
 const priceOf = (s) => (cents(s.totalSejour) === 0 ? PRICE_UNPRICED : bucketOf(cents(s.totalSejour), PRICE_BUCKETS));
 
 /**
- * The four breakdowns of a window's stays (rules 4-10). Each stay carries `paceStart`, the tracking
- * start of its logement (rule 23).
+ * The three breakdowns of an exercise's stays: length, lead time, price band (rules 6-10; the channel one moved to the
+ * ranking of « Canaux et séjours », specs/accounting/finance-channels-and-stays.md rule 15). Each stay carries
+ * `paceStart`, the tracking start of its logement (rule 23).
  * @param {Array} stays
  */
 function profileOf(stays) {
-  const channelRows = foldTail(Array.from(tally(stays, (s) => s.channel, []).values())
-    .sort((a, b) => (b.cents - a.cents) || (b.count - a.count) || a.label.localeCompare(b.label, 'fr')));
   const totalCents = stays.reduce((n, s) => n + cents(s.totalSejour), 0);
   return {
     totals: { count: stays.length, amount: euros(totalCents) },
-    channel: finish(channelRows),
     length: fixed(stays, LENGTH_BUCKETS, lengthOf, { key: '' }),
     lead: fixed(stays, LEAD_BUCKETS, leadOf, LEAD_UNKNOWN),
     price: fixed(stays, PRICE_BUCKETS, priceOf, PRICE_UNPRICED),
@@ -153,25 +131,6 @@ function withoutTouristTax(s) {
   return round2(Number(s.totalSejour || 0) - Math.max(0, Number(s.taxInTotal || 0)));
 }
 
-/**
- * Rule 11 — stays, revenue and average basket of one month's stays (rule 14: tourist tax excluded);
- * average null without a stay.
- */
-function basketOf(stays) {
-  const total = stays.reduce((n, s) => n + cents(withoutTouristTax(s)), 0);
-  return { stays: stays.length, revenue: euros(total), average: stays.length ? round2(total / 100 / stays.length) : null };
-}
-
-/** Rule 12 — the change of the average basket; null unless both sides have one. */
-function basketDelta(current, previous) {
-  if (!current || !previous || current.average == null || previous.average == null) return null;
-  const amount = round2(current.average - previous.average);
-  let trend = 'stable';
-  if (amount > 0) trend = 'up';
-  else if (amount < 0) trend = 'down';
-  return { amount, change: change(current.average, previous.average), trend };
-}
-
 module.exports = {
-  foldTail, bucketOf, percentShares, leadDays, profileOf, basketOf, basketDelta, withoutTouristTax,
+  bucketOf, percentShares, leadDays, profileOf, withoutTouristTax,
 };

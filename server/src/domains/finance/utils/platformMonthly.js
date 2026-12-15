@@ -4,9 +4,12 @@
 //
 // A stay is `{ id, propertyId, startDate, endDate, channel: { key, label }, net, commission, createdDay }`:
 // `net` the « total de séjour » without the tourist tax it holds (rule 5), `commission` the dashboard's.
+// A stay is also counted once, in the month of its arrival (`stays`), with its whole `net` (`arrivalNet`), for the
+// « Séjours » and « Panier moyen » measures (specs/accounting/finance-channels-and-stays.md rule 13).
 
 const { nightsOf } = require('./financeOccupancy');
 const yoy = require('./yearOverYear');
+const { comparisonWindow } = require('./financeComparison');
 const { percentShares } = require('../../reservations/utils/stayProfile');
 const { exerciseMonths } = require('./exerciseOverview');
 const { toCents, fromCentsStrict: euros } = require('../../../shared/money');
@@ -21,9 +24,11 @@ const AMOUNTS = ['net', 'gross', 'commission'];
 const SPREAD = ['net', 'commission'];
 const capitalised = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
-const zero = () => ({ nights: 0, net: 0, gross: 0, commission: 0 });
+const zero = () => ({ nights: 0, net: 0, gross: 0, commission: 0, stays: 0, arrivalNet: 0 });
 function addTo(target, cell) {
   target.nights += cell.nights;
+  target.stays += cell.stays || 0;
+  target.arrivalNet += cell.arrivalNet || 0;
   AMOUNTS.forEach((k) => { target[k] += cell[k]; });
   return target;
 }
@@ -55,19 +60,21 @@ function spreadStay(stay, seen = null) {
     }
   }
   const nights = Array.from(weights.values()).reduce((n, v) => n + v, 0);
-  if (nights === 0) return [{ month: start.slice(0, 7), nights: 0, ...totals, gross: net + commission }];
+  const arrival = { month: start.slice(0, 7), stays: 1, arrivalNet: net };
+  if (nights === 0) return [{ ...arrival, nights: 0, ...totals, gross: net + commission }];
   let main = null;
   weights.forEach((count, month) => { if (main == null || count > weights.get(main)) main = month; });
   const out = [];
   const rest = { ...totals };
+  const atArrival = (month) => (month === arrival.month ? { stays: 1, arrivalNet: net } : { stays: 0, arrivalNet: 0 });
   weights.forEach((count, month) => {
     if (month === main) return;
-    const part = { month, nights: counted.get(month) || 0 };
+    const part = { month, nights: counted.get(month) || 0, ...atArrival(month) };
     SPREAD.forEach((k) => { part[k] = Math.round((totals[k] * count) / nights); rest[k] -= part[k]; });
     part.gross = part.net + part.commission;
     out.push(part);
   });
-  out.push({ month: main, nights: counted.get(main) || 0, ...rest, gross: rest.net + rest.commission });
+  out.push({ month: main, nights: counted.get(main) || 0, ...atArrival(main), ...rest, gross: rest.net + rest.commission });
   return out;
 }
 
@@ -109,7 +116,10 @@ const rateOf = (c) => (c.gross > 0 ? round1((c.commission / c.gross) * 100) : nu
 const sharesOf = (cell, total) => ({
   nights: total.nights > 0 ? round1((cell.nights / total.nights) * 100) : null,
   net: total.net > 0 ? round1((cell.net / total.net) * 100) : null,
+  stays: total.stays > 0 ? round1((cell.stays / total.stays) * 100) : null,
 });
+// Rule 13 — the average basket, in euros: the stays' whole amount at arrival ÷ their number; none without a stay.
+const basketOf = (c) => (c.stays > 0 ? Math.round(c.arrivalNet / c.stays) / 100 : null);
 const points = (a, b) => (a == null || b == null ? null : round1(a - b));
 
 function present(c) {
@@ -120,7 +130,16 @@ function present(c) {
     commission: euros(c.commission),
     commissionRate: rateOf(c),
     netPerNight: c.nights > 0 ? Math.round(c.net / c.nights) / 100 : null,
+    stays: c.stays,
+    basket: basketOf(c),
   };
+}
+
+/** The basket's change: null when either side has no stay. */
+function basketFigure(cur, prev) {
+  const [current, previous] = [basketOf(cur), basketOf(prev)];
+  const change = current == null || previous == null ? null : yoy.change(current, previous);
+  return { previous, change, trend: trendOf(change) };
 }
 
 /** Rule 11 — the changes of a cell against its previous reading. */
@@ -128,9 +147,12 @@ function compare(cur, prev, curShare, prevShare) {
   return {
     nights: figure(cur.nights, prev.nights),
     net: { ...figure(cur.net, prev.net), previous: euros(prev.net) },
+    stays: figure(cur.stays, prev.stays),
+    basket: basketFigure(cur, prev),
     points: {
       shareNights: points(curShare && curShare.nights, prevShare && prevShare.nights),
       shareNet: points(curShare && curShare.net, prevShare && prevShare.net),
+      shareStays: points(curShare && curShare.stays, prevShare && prevShare.stays),
       commissionRate: points(rateOf(cur), rateOf(prev)),
     },
   };
@@ -139,9 +161,15 @@ function compare(cur, prev, curShare, prevShare) {
 const slugOf = (key, label) => String(key === 'direct' ? 'direct' : label)
   .normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
+const basketRank = (c) => (c.stays > 0 ? c.arrivalNet / c.stays : -Infinity);
 const byMeasure = {
   net: (a, b) => (b.cell.net - a.cell.net) || (b.cell.nights - a.cell.nights),
   nights: (a, b) => (b.cell.nights - a.cell.nights) || (b.cell.net - a.cell.net),
+  stays: (a, b) => (b.cell.stays - a.cell.stays) || (b.cell.net - a.cell.net),
+  basket: (a, b) => {
+    const [x, y] = [basketRank(a.cell), basketRank(b.cell)];
+    return x === y ? 0 : (y > x ? 1 : -1);
+  },
 };
 function rankChannels(entries, measure) {
   return [...entries].sort((a, b) => byMeasure[measure](a, b) || a.label.localeCompare(b.label, 'fr'));
@@ -167,9 +195,18 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
   // Rules 9-10 — last year is its final value on every month that has a comparable twin
   // (specs/accounting/finance-last-year-whole-exercise.md rule 1).
   const comparableMonth = (ym) => yoy.isComparableMonth(ym, coverage);
+  // specs/accounting/finance-channels-and-stays.md rule 1 — every change reads the months up to and including the current
+  // one; a month to come keeps last year's value and carries no change.
+  const spanOf = (ex) => {
+    const status = comparisonWindow({ window: { from: ex.from, to: ex.to }, coverage, today, trackingStart: null }).status;
+    const inSpan = (ym) => status.comparable && ym >= status.current.from.slice(0, 7) && ym <= status.current.to.slice(0, 7);
+    return { status, inSpan };
+  };
+  const selectedSpan = spanOf(exercise);
+  const compared = selectedSpan.inSpan;
 
   // Rule 6 — a channel has a row when it sold a night in the exercise or the one before.
-  const touched = (cell) => cell.nights > 0 || cell.net !== 0;
+  const touched = (cell) => cell.nights > 0 || cell.net !== 0 || cell.stays > 0;
   const exTotals = (ex) => {
     const out = new Map();
     channelKeysOf(ledger).forEach((k) => out.set(k, sumCells(exerciseMonths(ex.from, ex.to).map((m) => cellOf(ledger, m.month, k)))));
@@ -213,6 +250,7 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
   // Rules 3-5, 7-12 — one entry per month of the exercise.
   const monthRows = months.map((m, i) => {
     const isComparable = comparableMonth(m.month);
+    const counted = compared(m.month);
     const prevMonth = previousMonths[i].month;
     const total = monthTotal(ledger, m.month, channelKeys);
     const prevTotal = isComparable ? monthTotal(ledger, prevMonth, channelKeys) : null;
@@ -226,7 +264,7 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
         const prev = cellOf(ledger, prevMonth, k);
         const prevShare = sharesOf(prev, prevTotal);
         previous = { ...present(prev), share: prevShare };
-        change = compare(cur, prev, curShare, prevShare);
+        if (counted) change = compare(cur, prev, curShare, prevShare);
       }
       cells[k] = { ...present(cur), share: curShare, previous, change };
     });
@@ -241,18 +279,18 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
       total: {
         ...present(total),
         previous: prevTotal ? present(prevTotal) : null,
-        change: prevTotal ? compare(total, prevTotal, null, null) : null,
+        change: prevTotal && counted ? compare(total, prevTotal, null, null) : null,
       },
     };
   });
 
   // Rule 7 — the exercise's totals; their comparison reads the comparable months only, on both sides.
-  const compared = (keys) => {
+  const comparedTotals = (keys) => {
     const cur = zero();
     const prev = zero();
     let any = false;
     months.forEach((m, i) => {
-      if (!comparableMonth(m.month)) return;
+      if (!compared(m.month)) return;
       any = true;
       addTo(cur, monthTotal(ledger, m.month, keys));
       addTo(prev, monthTotal(ledger, previousMonths[i].month, keys));
@@ -261,7 +299,7 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
   };
   const totalOf = (keys) => {
     const all = sumCells(months.map((m) => monthTotal(ledger, m.month, keys)));
-    const pair = compared(keys);
+    const pair = comparedTotals(keys);
     return {
       ...present(all),
       previous: pair ? present(pair.prev) : null,
@@ -273,6 +311,15 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
 
   // Rules 16 and 16b — the ranking, by exercise.
   const earliestKey = history.length ? history[history.length - 1].key : exercise.key;
+  const MEASURES = ['nights', 'net', 'stays', 'basket'];
+  const valueOf = (measure, cell) => ({ nights: cell.nights, net: cell.net, stays: cell.stays, basket: null })[measure];
+  // Rule 16 — a negative total (a refund) has no share; the others still add up to 100. An average has no share.
+  const sharesByKey = (entries, measure) => {
+    if (measure === 'basket') return new Map();
+    const sharing = entries.filter((e) => valueOf(measure, e.cell) >= 0);
+    const shares = percentShares(sharing.map((e) => valueOf(measure, e.cell)));
+    return new Map(sharing.map((e, i) => [e.key, shares[i]]));
+  };
   const sharesOfExercise = (ex, measure) => {
     const totalsOfEx = totalsByExercise.get(ex.key);
     if (!totalsOfEx) return null;
@@ -280,30 +327,43 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
       Array.from(totalsOfEx.entries()).filter(([, cell]) => touched(cell)).map(([k, cell]) => ({ key: k, label: labels.get(k), cell })),
       measure,
     );
-    const valueOf = (e) => (measure === 'nights' ? e.cell.nights : e.cell.net);
-    // Rule 16 — a negative total (a refund) has no share; the others still add up to 100.
-    const sharing = entries.filter((e) => valueOf(e) >= 0);
-    const shares = new Map(sharing.map((e, i) => [e.key, percentShares(sharing.map(valueOf))[i]]));
+    const shares = sharesByKey(entries, measure);
     return entries.map((e) => ({ ...e, share: shares.has(e.key) ? shares.get(e.key) : null }));
   };
-  const exerciseChange = (ex) => {
-    let any = false;
-    const cur = zero();
-    const prev = zero();
-    exerciseMonths(ex.from, ex.to).forEach((m) => {
-      if (!comparableMonth(m.month)) return;
-      any = true;
-      addTo(cur, sumCells(Array.from(channelKeysOf(ledger)).map((k) => cellOf(ledger, m.month, k))));
-      addTo(prev, sumCells(Array.from(channelKeysOf(ledger)).map((k) => cellOf(ledger, yoy.shiftMonth(m.month, -1), k))));
-    });
-    return any ? { nights: yoy.change(cur.nights, prev.nights), net: yoy.change(cur.net, prev.net) } : null;
+  // The compared months of an exercise, this year and a year back, per channel (the ranking's change and share points).
+  const spanTotals = (ex) => {
+    const { inSpan } = spanOf(ex);
+    const inMonths = exerciseMonths(ex.from, ex.to).filter((m) => inSpan(m.month));
+    if (!inMonths.length) return null;
+    const side = (shift) => {
+      const out = new Map();
+      channelKeysOf(ledger).forEach((k) => out.set(k, sumCells(inMonths.map((m) => cellOf(ledger, shift ? yoy.shiftMonth(m.month, -1) : m.month, k)))));
+      return out;
+    };
+    return { cur: side(false), prev: side(true) };
+  };
+  const exerciseChange = (span) => {
+    if (!span) return null;
+    const cur = sumCells(Array.from(span.cur.values()));
+    const prev = sumCells(Array.from(span.prev.values()));
+    return {
+      nights: yoy.change(cur.nights, prev.nights),
+      net: yoy.change(cur.net, prev.net),
+      stays: yoy.change(cur.stays, prev.stays),
+      basket: basketFigure(cur, prev).change,
+    };
   };
   const rankingGroups = shownHistory.map((ex) => {
+    const span = spanTotals(ex);
     const rows = {};
-    ['nights', 'net'].forEach((measure) => {
+    MEASURES.forEach((measure) => {
       const own = sharesOfExercise(ex, measure) || [];
-      const before = ex.key > earliestKey ? sharesOfExercise({ key: ex.key - 1 }, measure) : null;
-      const beforeShare = new Map((before || []).map((e) => [e.key, e.share]));
+      const shareOver = (side) => {
+        const entries = Array.from(side.entries()).map(([k, cell]) => ({ key: k, label: labels.get(k), cell }));
+        return sharesByKey(entries, measure);
+      };
+      const curShares = span ? shareOver(span.cur) : null;
+      const prevShares = span ? shareOver(span.prev) : null;
       rows[measure] = own.map((e, i) => ({
         key: e.key,
         label: e.label,
@@ -311,8 +371,10 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
         rank: i + 1,
         nights: e.cell.nights,
         net: euros(e.cell.net),
+        stays: e.cell.stays,
+        basket: basketOf(e.cell),
         share: e.share,
-        shareChange: before && e.share != null && !(beforeShare.has(e.key) && beforeShare.get(e.key) == null) ? e.share - (beforeShare.get(e.key) || 0) : null,
+        shareChange: curShares && e.share != null && curShares.has(e.key) ? curShares.get(e.key) - (prevShares.get(e.key) || 0) : null,
       }));
     });
     const all = sumCells(Array.from(totalsByExercise.get(ex.key).values()));
@@ -322,8 +384,8 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
       current: Boolean(ex.isCurrent),
       ahead: exerciseMonths(ex.from, ex.to).some((m) => !yoy.isMonthOver(m.month, today)),
       previousLabel: ex.previousLabel,
-      total: { nights: all.nights, net: euros(all.net) },
-      change: exerciseChange(ex),
+      total: { nights: all.nights, net: euros(all.net), stays: all.stays, basket: basketOf(all) },
+      change: exerciseChange(span),
       changeNote: ex.key > earliestKey ? NO_COMPARABLE_MONTH : NO_LAST_YEAR,
       rows,
     };
@@ -341,11 +403,17 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
       segments[k] = {
         nights: { done: total.nights - wait.nights, pending: wait.nights },
         net: { done: euros(total.net - wait.net), pending: euros(wait.net) },
+        stays: { done: total.stays - wait.stays, pending: wait.stays },
       };
     });
     return { key: ex.key, label: ex.label, current: Boolean(ex.isCurrent), segments };
   });
 
+  // Rule 4 — the span's sentence when there is one; before the history starts, the coverage's; a window to come says so.
+  const noticeOf = () => {
+    if (selectedSpan.status.comparable || selectedSpan.status.reason === 'notStarted') return selectedSpan.status.notice;
+    return comparable ? null : notice;
+  };
   const empty = !channelKeys.some((k) => selectedTotals.get(k) && selectedTotals.get(k).nights > 0);
   const comparable = monthRows.some((m) => m.comparable);
   return {
@@ -353,7 +421,12 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
     previousExercise,
     exercises: options,
     comparable,
-    notice: comparable ? null : notice,
+    comparison: {
+      comparable: selectedSpan.status.comparable,
+      reason: selectedSpan.status.reason,
+      span: selectedSpan.status.span,
+      notice: noticeOf(),
+    },
     empty,
     channels: channelKeys.map(channelOut),
     months: monthRows,

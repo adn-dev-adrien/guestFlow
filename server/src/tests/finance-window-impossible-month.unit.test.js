@@ -38,7 +38,7 @@ test('rule 25 — resolveWindow refuses a month that names none, accepts 01 to 1
   assert.equal(resolveWindow({ exercise, kind: 'month', month: exercise.to.slice(0, 7), today: TODAY }).ok, true);
 });
 
-test('rule 25 — the dashboard, its detail tables and the stay profile answer 400 badMonth', async () => {
+test('rule 25 — the dashboard and its detail tables answer 400 badMonth (the stay profile reads the exercise only: specs/accounting/finance-channels-and-stays.md rule 12)', async () => {
   db.prepare('INSERT INTO app_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING').run();
   const before = db.prepare('SELECT fiscalYearEndMonth AS m FROM app_settings WHERE id = 1').get().m;
   db.prepare('UPDATE app_settings SET fiscalYearEndMonth = 9 WHERE id = 1').run();
@@ -49,12 +49,11 @@ test('rule 25 — the dashboard, its detail tables and the stay profile answer 4
         await call(finance.getDashboard, { query }),
         await call(finance.getDashboardDetail, { query, params: { tile: 'stays' } }),
         await call(finance.getDashboardDetail, { query, params: { tile: 'channels' } }),
-        await call(stayProfile.getStayProfile, { query }),
       ];
       for (const a of answers) assert.deepEqual(a, { status: 400, body: { error: MESSAGES.badMonth } }, month);
     }
-    const ok = await call(stayProfile.getStayProfile, { query: { period: 'month', month: exercise.from.slice(0, 7) } });
-    assert.equal(ok.status, 200);
+    const ok = await call(stayProfile.getStayProfile, { query: { period: 'month', month: IMPOSSIBLE[0] } });
+    assert.equal(ok.status, 200, 'a month is no window of the stay profile any more');
   } finally {
     db.prepare('UPDATE app_settings SET fiscalYearEndMonth = ? WHERE id = 1').run(before);
   }

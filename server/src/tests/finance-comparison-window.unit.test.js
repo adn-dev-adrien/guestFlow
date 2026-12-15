@@ -14,15 +14,17 @@ const FY = { from: '2026-01-01', to: '2026-12-31' };
 test('rule 4 — the range is the dashboard\'s own: comparableRange, clamped to the coverage only', () => {
   const known = comparisonWindow({ window: FY, coverage: '2025-01', today: '2026-10-18', trackingStart: '2025-01-05' });
   assert.equal(known.snapshotKnown, true);
-  assert.deepEqual(known.range, yoy.comparableRange(FY, '2025-01'));
+  assert.deepEqual(known.wholeRange, yoy.comparableRange(FY, '2025-01'));
+  // specs/accounting/finance-channels-and-stays.md rule 1 — the compared range stops at the current month.
+  assert.deepEqual(known.range.current, { from: '2026-01-01', to: '2026-10-31' });
   assert.equal(known.knownAt, '2025-10-18');
   // specs/accounting/finance-last-year-whole-exercise.md rule 6 — without the snapshot the range is no longer clamped to the months over.
   const unknown = comparisonWindow({ window: FY, coverage: '2025-01', today: '2026-10-18', trackingStart: '2026-04-10' });
-  assert.deepEqual(unknown.range, yoy.comparableRange(FY, '2025-01'));
+  assert.deepEqual(unknown.wholeRange, yoy.comparableRange(FY, '2025-01'));
   assert.equal(unknown.status.comparable, true);
-  assert.equal(unknown.status.months, 12);
-  // Rule 7 — the window is not over: the notice says the months to come only count the booked stays.
-  assert.equal(unknown.status.notice, 'Année en cours : les mois à venir ne comptent que les séjours déjà réservés.');
+  assert.equal(unknown.status.months, 10);
+  // specs/accounting/finance-channels-and-stays.md rule 4 — the notice names the span, current month included.
+  assert.equal(unknown.status.notice, "Comparé à l'an dernier de janvier à octobre, mois en cours compris.");
 });
 
 test('rule 5 — no data a year back: reason noHistory, one notice naming where the data starts', () => {
@@ -52,6 +54,7 @@ test('rule 7 — partial on coverage: the notice says how many months, and why',
   assert.equal(s.months, 8);
   assert.deepEqual(s.current, { from: '2026-05-01', to: '2026-12-31' });
   assert.deepEqual(s.previous, { from: '2025-05-01', to: '2025-12-31' });
+  assert.deepEqual(s.span, s.current);
   assert.equal(s.notice, "Comparé à l'an dernier sur 8 mois sur 12 : les données commencent en mai 2025.");
   const whole = comparisonWindow({ window: FY, coverage: '2024-01', today: '2027-06-01', trackingStart: '2024-01-02' }).status;
   assert.equal(whole.complete, true);

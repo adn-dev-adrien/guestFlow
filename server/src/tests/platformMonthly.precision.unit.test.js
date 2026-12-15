@@ -76,7 +76,8 @@ test('specs/accounting/platform-monthly-nights-and-revenue.md rule 16 — the gr
   const data = env.model.getPlatformsMonthly({ exercice: THIS_YEAR }).data;
   const now = group(data, THIS_YEAR);
   // specs/accounting/finance-last-year-whole-exercise.md rule 1 — December of this exercise is not over, yet it compares on last December's final figure: the group has a change (both measures down 100 %: nothing sold this December).
-  assert.deepEqual(now.change, { nights: -100, net: -100 });
+  // specs/accounting/finance-channels-and-stays.md rules 13 and 16 — the two new measures ride along.
+  assert.deepEqual(now.change, { nights: -100, net: -100, stays: -100, basket: null });
   assert.equal(group(data, THIS_YEAR - 1).changeNote, "pas d'an dernier");
 });
 
