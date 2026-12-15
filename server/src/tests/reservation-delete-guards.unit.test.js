@@ -46,9 +46,11 @@ function controllerFor(db, provider) {
   Module.prototype.require = function patched(id) {
     if (!isControllerPart(this.filename)) return origRequire.call(this, id);
     if (id === '../models/reservationsModel') return model;
-    if (id === '../../payments/models/paymentLinksModel') return links;
-    if (id === '../../payments/utils/paymentLinkDeactivation') {
-      return { ...util, deactivateOpenLinksBeforeDelete: (rid, deps) => util.deactivateOpenLinksBeforeDelete(rid, { ...deps, providerFor: () => provider }) };
+    if (id === '../ports/payments') {
+      return Object.assign(Object.create(origRequire.call(this, id)), {
+        paymentLinksModel: links,
+        paymentLinkDeactivation: { ...util, deactivateOpenLinksBeforeDelete: (rid, deps) => util.deactivateOpenLinksBeforeDelete(rid, { ...deps, providerFor: () => provider }) },
+      });
     }
     if (id === '../../../plugins/sdk/eventBus') return { emit() {} };
     return origRequire.call(this, id);

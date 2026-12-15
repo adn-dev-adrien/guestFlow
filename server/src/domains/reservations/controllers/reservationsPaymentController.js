@@ -3,6 +3,8 @@
  * Part of the reservations controller (specs/tech/architecture-boundaries.md rule 9): moved verbatim from the former
  * single file; `reservationsController.js` re-exports the endpoints.
  */
+const financePort = require('../ports/finance');
+const paymentsPort = require('../ports/payments');
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
 const db = require('../../../database');
 const { cautionDefaultOf } = require('../../catalogue/utils/stayComposers');
@@ -12,12 +14,12 @@ const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
 const { taxPaidOf } = require('../utils/platformCommission');
 const platformsModel = require('../ports/calendar');
 const { paymentMarkEntries } = require('../utils/paymentMarkHistory');
-const { clearContribsOnUnflip } = require('../../payments/utils/forceItemContribsCapture');
+const clearContribsOnUnflip = (...args) => paymentsPort.forceItemContribsCapture.clearContribsOnUnflip(...args);
 const { recordStayPayment, defaultDeps: stayPaymentDeps } = require('../utils/stayPaymentRecorder');
 const { resolveComplementPayment } = require('../utils/complementPayment');
 const { emit: emitPluginEvent } = require('../../settings/ports/pluginHost');
 const reservationsModel = require('../models/reservationsModel');
-const refundsModel = require('../../finance/models/refundsModel');
+const refundsModel = financePort.refundsModel;
 const { grossOf } = require('../../pricing/utils/pricing/platformPayment');
 const { isReceptionOnly } = require('../../settings/constants/roles');
 const { readOnlyRefusal, cautionReturnOnCancelled } = require('../utils/reservationReadOnly');
@@ -30,8 +32,8 @@ const { stampComplementPaidSplit } = require('../utils/complementPaidSplit');
 const { untickRefusal } = require('../utils/refundUntickGuard');
 const { validateCollectionDate } = require('../utils/arrivalPaymentDate');
 const { parseNotes: parseMidStayNotes } = require('../../pricing/utils/midStayExtras');
-const paymentSettlementsModel = require('../../payments/models/paymentSettlementsModel');
-const paymentSettlementService = require('../../payments/utils/paymentSettlementService');
+const paymentSettlementsModel = paymentsPort.paymentSettlementsModel;
+const paymentSettlementService = paymentsPort.paymentSettlementService;
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const model = reservationsModel;
 const { captureRes, mergedComplementAmount, paymentPatchChanges } = require('./reservationsArrivalPaymentController');
@@ -638,7 +640,7 @@ function updatePaymentCore(req, res) {
   // specs/plugins/plugins-phase-3a-online-payment.md rule 23 — a bucket settled by hand retires its open link
   // at once; the next poll deactivates it at the provider after checking it was not paid meanwhile.
   if (depositPaid || balancePaid || complementPaid) {
-    try { require('../../payments/models/paymentLinksModel').retireSettled(); } catch { /* no link table: nothing to retire */ }
+    try { paymentsPort.paymentLinksModel.retireSettled(); } catch { /* no link table: nothing to retire */ }
   }
   // A mark taken or undone leaves its trace: who received what, and when (reservation-payment-ledger rule 23 reading of 2026-11-28).
   traceMarks();

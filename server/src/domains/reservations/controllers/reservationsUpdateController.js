@@ -3,6 +3,8 @@
  * Part of the reservations controller (specs/tech/architecture-boundaries.md rule 9): moved verbatim from the former
  * single file; `reservationsController.js` re-exports the endpoints.
  */
+const financePort = require('../ports/finance');
+const paymentsPort = require('../ports/payments');
 const { localNow } = require('../../../shared/localDate');
 const { settleTaxFall } = require('../../pricing/utils/touristTaxFallBooking');
 const db = require('../../../database');
@@ -27,11 +29,11 @@ const { saleChannel } = require('../../catalogue/utils/saleChannel');
 const { settleStatementOptions, hasStatementOptions } = require('../utils/platformStatementOptions');
 const { carriesMoney } = require('../utils/stayMoney');
 const { unclaimedRise, unlockedPriceRefusal, platformSwitchRefusal } = require('../utils/savePriceGuards');
-const paidLineJudgment = require('../../payments/utils/paidLineJudgment');
+const paidLineJudgment = paymentsPort.paidLineJudgment;
 const { readsSaleLines } = require('../utils/saleLinesReaders');
 const { judgeStayRules, stayMovement } = require('../utils/stayRuleJudgement');
 const { typedCountsErrorPayload } = require('../utils/typedCounts');
-const paymentProviders = require('../../payments/utils/paymentProviders');
+const paymentProviders = paymentsPort.paymentProviders;
 const { emit: emitPluginEvent } = require('../../settings/ports/pluginHost');
 const reservationsModel = require('../models/reservationsModel');
 const bookingLinesModel = require('../models/bookingLinesModel');
@@ -40,7 +42,7 @@ const staySeams = require('../utils/staySeams');
 const { composes: composesStay } = require('../../catalogue/utils/stayComposers');
 const { toCents } = require('../../../shared/money');
 const reservationsControllerModel = require('../models/reservationsControllerModel');
-const refundsModel = require('../../finance/models/refundsModel');
+const refundsModel = financePort.refundsModel;
 const sessionMoveLock = require('../utils/sessionMoveLock');
 const propertyOptionDefaultsModel = require('../../catalogue/models/propertyOptionDefaultsModel');
 const { carriedOfferedDefaultsToRestore } = require('../../catalogue/utils/propertyDefaultOptions');
@@ -54,10 +56,10 @@ const { withStoredLineContribs } = require('../utils/storedLineContribs');
 const { createResultRecorder } = require('../utils/resultRecorder');
 const { untickRefusal } = require('../utils/refundUntickGuard');
 const { contribLinesOf, recordRemovedLineContribs } = require('../utils/removedLineContribs');
-const paymentSettlementService = require('../../payments/utils/paymentSettlementService');
-const ledgerLinks = require('../../finance/utils/ledgerLinks');
+const paymentSettlementService = paymentsPort.paymentSettlementService;
+const ledgerLinks = financePort.ledgerLinks;
 const { taxInComplementLockedReason, platformTakesTaxOnArrival } = require('../../pricing/utils/touristTaxFreeze');
-const installments = require('../../payments/controllers/installmentsController');
+const installments = paymentsPort.installmentsController;
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const model = reservationsModel;
 const { CLIENT_REQUIRED, CreationRefused, PLAN_ACOMPTE_TAKEN_BACK, TAX_IN_COMPLEMENT_LOCKED_MESSAGE, acompteOffRefusal, alertsForQuote, availabilityRefusalBody, changeoverErrorPayload, checkBabyBeds, checkCapacity, compositionRefusalBody, customTextChangesOf, depositDisabledOf, gateInsurance, hasBedLinenOption, hasUnstoredAutoOption, insertResourceLines, lineFactsForSave, maxNightsErrorPayload, normalisePlatform, pastUnlockRequested, refuseLockedSessionMove, refuseMisplacedSession, refuseSessionConflict, reservationNumberOverrideError, sameStayAsSold, stayIsOpenForLines, stayStartedNow, unknownClient, withoutUnstoredAutoLines } = require('./reservationsSupport');
@@ -176,7 +178,7 @@ function linkOwnerIds(reservationId) {
 }
 function openPaymentLinks(reservationId) {
   try {
-    const paymentLinksModel = require('../../payments/models/paymentLinksModel');
+    const paymentLinksModel = paymentsPort.paymentLinksModel;
     // The links of the devis converted into the stay keep the devis id.
     return linkOwnerIds(reservationId).flatMap((ownerId) => paymentLinksModel.listForReservation(ownerId))
       .filter((l) => l.status === 'open');
@@ -187,7 +189,7 @@ function openPaymentLinks(reservationId) {
 // Rule 29 — retire every open link whose amount no longer matches the stored row, then deactivate it
 // at the provider; a provider that cannot answer leaves the remote-deactivation marker for the poll.
 async function retireStaleLinks(reservationId) {
-  const paymentLinksModel = require('../../payments/models/paymentLinksModel');
+  const paymentLinksModel = paymentsPort.paymentLinksModel;
   const row = model.getRow(Number(reservationId));
   if (!row) return;
   const retired = [];
@@ -196,7 +198,7 @@ async function retireStaleLinks(reservationId) {
   }
   if (retired.length === 0) return;
   try {
-    await require('../../payments/utils/paymentLinkDeactivation').deactivateAbandonedLinks(retired, { paymentLinksModel });
+    await paymentsPort.paymentLinkDeactivation.deactivateAbandonedLinks(retired, { paymentLinksModel });
   } catch { /* the marker stays: the poll retries */ }
 }
 // `body` is the full PUT payload of the fiche (the model rewrites every column from it). `unlockPast`
@@ -596,7 +598,7 @@ function applyUpdate(req, res, pastUnlocked, {
   // specs/payments/direct-installments.md rule 62 — a hand-set complement can never carry a closed plan's rest. Judged on the quote the save stores (after the pin): a save that moves no money cannot trip it.
   if (existingReservation) {
     const planTarget = Math.max(0, Math.round(Number(quote.preArrivalAmount || 0) * 100) - require('../../pricing/utils/installmentPlan').collectedDepositCents(storedPaymentForQuote));
-    const overrideRefusal = require('../../payments/utils/installmentOverrideGuard').newOverrideRefusal(db, { ...storedPaymentForQuote, id }, req.body.complementAmountOverride, { targetCents: planTarget });
+    const overrideRefusal = paymentsPort.installmentOverrideGuard.newOverrideRefusal(db, { ...storedPaymentForQuote, id }, req.body.complementAmountOverride, { targetCents: planTarget });
     if (overrideRefusal) return res.status(overrideRefusal.status).json({ error: overrideRefusal.message, code: overrideRefusal.error });
   }
   // Adrien, 2026-10-29: a custom line renamed alone saves its text, nothing is re-priced.

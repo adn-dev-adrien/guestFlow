@@ -14,6 +14,7 @@
  * the operator (his stored allocation decides, specs/sas/adjustable-complement-amounts.md §3.6): those read as they did.
  */
 
+const paymentsPort = require('../ports/payments');
 const { buildPerLineData } = require('./storedMoneySplit');
 const { parseComplementAllocation } = require('./complementAllocation');
 const { extraLineKey } = require('../../pricing/utils/midStayExtras');
@@ -22,7 +23,9 @@ const { taxRidesTheComplement } = require('../../pricing/utils/touristTaxFreeze'
 const { readingOf, fallCents, booksOfDeclared } = require('../../pricing/utils/touristTaxFall');
 const { soldeBooksShare, soldeTaxOnBooksCents } = require('../../pricing/utils/touristTaxBooksHeld');
 const { planShortfall } = require('../../pricing/utils/installmentPlan');
-const { planBaseCents, computeInstallmentPaidSplit, parsePaidSplit } = require('../../payments/utils/installmentPaidSplit');
+const planBaseCents = (...args) => paymentsPort.installmentPaidSplit.planBaseCents(...args);
+const computeInstallmentPaidSplit = (...args) => paymentsPort.installmentPaidSplit.computeInstallmentPaidSplit(...args);
+const parsePaidSplit = (...args) => paymentsPort.installmentPaidSplit.parsePaidSplit(...args);
 const complementPaidSplitModel = require('../models/complementPaidSplitModel');
 const { readComplementPaidSplit } = require('../../pricing/utils/storedComplementSplit');
 

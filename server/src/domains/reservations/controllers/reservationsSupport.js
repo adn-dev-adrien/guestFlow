@@ -3,6 +3,8 @@
  * Part of the reservations controller (specs/tech/architecture-boundaries.md rule 9): moved verbatim from the former
  * single file; `reservationsController.js` re-exports the endpoints.
  */
+const financePort = require('../ports/finance');
+const paymentsPort = require('../ports/payments');
 const db = require('../../../database');
 const { cautionDefaultOf } = require('../../catalogue/utils/stayComposers');
 const { positiveId } = require('../../../shared/bodyText');
@@ -11,15 +13,15 @@ const { isCheckoutDone } = require('../utils/endOfStayCheckout');
 const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
 const { checkGuestCapacity } = require('../utils/capacity');
 const { partyOf, nightsOf, typedCountAlerts } = require('../utils/typedCounts');
-const paymentProviders = require('../../payments/utils/paymentProviders');
+const paymentProviders = paymentsPort.paymentProviders;
 const { storedMidStayLines } = require('../../pricing/utils/midStayExtras');
 const reservationsModel = require('../models/reservationsModel');
-const vatRegimeModel = require('../../finance/models/vatRegimeModel');
+const vatRegimeModel = require('../../settings/ports/vatRegime');
 const insuranceOffer = require('../utils/insuranceOffer');
 const resourceOffer = require('../../catalogue/utils/resourceOffer');
 const reservationsControllerModel = require('../models/reservationsControllerModel');
-const refundsModel = require('../../finance/models/refundsModel');
-const refundObligations = require('../../finance/models/refundObligationsModel');
+const refundsModel = financePort.refundsModel;
+const refundObligations = financePort.refundObligationsModel;
 const { firstSessionConflict, conflictError: sessionConflictError, sessionKey } = require('../../catalogue/utils/resourceSessionConflicts');
 const sessionPlacement = require('../utils/sessionPlacement');
 const sessionMoveLock = require('../utils/sessionMoveLock');
@@ -28,13 +30,13 @@ const { userHasRole, ADMIN } = require('../../settings/constants/roles');
 const stayClockModel = require('../models/stayClockModel');
 const { renamedCustomLineFacts, withoutRemovedLineFacts } = require('../utils/storedCustomLines');
 const { buildLedger } = require('../utils/reservationLedger');
-const { decorateLedger } = require('../../payments/utils/pluginLedgerTranches');
+const decorateLedger = (...args) => paymentsPort.pluginLedgerTranches.decorateLedger(...args);
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { buildStoredSummary } = require('../utils/storedSummary');
 const { parseNotes: parseMidStayNotes } = require('../../pricing/utils/midStayExtras');
-const paymentSettlementsModel = require('../../payments/models/paymentSettlementsModel');
-const ledgerLinks = require('../../finance/utils/ledgerLinks');
-const installments = require('../../payments/controllers/installmentsController');
+const paymentSettlementsModel = paymentsPort.paymentSettlementsModel;
+const ledgerLinks = financePort.ledgerLinks;
+const installments = paymentsPort.installmentsController;
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { isGeneralDepositOff } = require('../../settings/utils/directPaymentPolicy');
 const stayRepository = require('../ports/stayRepository').create(db);
@@ -78,9 +80,9 @@ function ledgerFor({ row, quote = null, live = {}, propertyId = null, overpaymen
   let refunds = [];
   let penalties = [];
   if (id) {
-    try { links = require('../../payments/models/paymentLinksModel').listForStay(id); } catch { links = []; }
+    try { links = paymentsPort.paymentLinksModel.listForStay(id); } catch { links = []; }
     try { refunds = refundsModel.listByReservation(id); } catch { refunds = []; }
-    try { penalties = require('../../finance/models/platformPenaltiesModel').listFor(id); } catch { penalties = []; }
+    try { penalties = financePort.platformPenaltiesModel.listFor(id); } catch { penalties = []; }
   }
   // specs/payments/caution-live-from-property.md §3 — live from the property until received, then frozen.
   let cautionAmount = Number(row && row.cautionAmount) || 0;
@@ -105,7 +107,7 @@ function ledgerFor({ row, quote = null, live = {}, propertyId = null, overpaymen
     storedAccommodationPreArrival: quote ? null : storedAccommodationPreArrivalOf(row),
     canRequest: Boolean(paymentProviders.summary()),
     nightsUnavailable: id ? settleNightsUnavailable(id, links) : false,
-    stayReadOnly: id ? require('../../payments/utils/withdrawnPayments').stayIsReadOnly(db, id) : false,
+    stayReadOnly: id ? paymentsPort.withdrawnPayments.stayIsReadOnly(db, id) : false,
     nettedRefundIds: id && String(row.kind) === 'cancelled' ? refundsModel.nettedRefundIds(id) : null,
     providerLabel: (paymentProviders.declared() || {}).label || null,
     endOfStayCollectible: isCheckoutDone(row, { today: getTodayIsoDate() }),
@@ -120,10 +122,10 @@ function ledgerFor({ row, quote = null, live = {}, propertyId = null, overpaymen
 // specs/payments/payment-link-lifecycle.md rule 56 (review of #902, O3) — whether booking a payment to settle would land on
 // closed or taken nights (the late booking then confirms nobody); asked only when such a payment exists.
 function settleNightsUnavailable(id, links) {
-  const { isUnsettled } = require('../../payments/utils/withdrawnPayments');
+  const isUnsettled = (...args) => paymentsPort.withdrawnPayments.isUnsettled(...args);
   if (!links.some(isUnsettled)) return false;
   const { unavailableNights } = require('../utils/closedStayDates');
-  return Boolean(unavailableNights(db, id, { checkConflict: require('../../payments/utils/paymentEffectDeps').checkConflict }));
+  return Boolean(unavailableNights(db, id, { checkConflict: paymentsPort.paymentEffectDeps.checkConflict }));
 }
 // specs/payments/reservation-payment-ledger.md rule 16 — the accommodation of the stored pre-arrival schedule:
 // acompte + solde minus the tourist tax they carry (none when it is collected on arrival). The ceiling

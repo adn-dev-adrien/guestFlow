@@ -5,6 +5,7 @@
  * the former single factory; `ctx` carries the database and the helpers of the parts built before this one.
  */
 
+const paymentsPort = require('../ports/payments');
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
 const sessionPlacement = require('../utils/sessionPlacement');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
@@ -485,7 +486,7 @@ function build(ctx) {
     // the fiche's save takes it (obligation closed, credit given back to the plan), in the plan and the commit alike. Engine-backed models only.
     // Rule 118 (loop t8 S8-2) — and a paid line the recap offers frees its note money the way the line API does: credited to what the stay still
     // asks (the solde, the acompte not yet paid) before the paid-line judgment weighs what is left.
-    const paidWayBack = arrivalComplementEngine ? require('../../payments/utils/paidLineJudgment').wayBack(database, reservationId, {
+    const paidWayBack = arrivalComplementEngine ? paymentsPort.paidLineJudgment.wayBack(database, reservationId, {
       quoteOf: (r) => require('../utils/storedReservationQuote').quoteStoredReservation(database, r),
       billedCents: () => Math.round(Number(billedLinesOf(reservationId) || 0) * 100),
       midStay: (lines) => model.syncMidStayComplement(reservationId, lines),

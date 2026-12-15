@@ -3,17 +3,20 @@
  * Part of the reservations controller (specs/tech/architecture-boundaries.md rule 9): moved verbatim from the former
  * single file; `reservationsController.js` re-exports the endpoints.
  */
+const financePort = require('../ports/finance');
+const paymentsPort = require('../ports/payments');
 const db = require('../../../database');
 const { calculateReservationQuote } = require('../../pricing/utils/pricing');
 const { quoteStoredReservation } = require('../utils/storedReservationQuote');
-const paidLineJudgment = require('../../payments/utils/paidLineJudgment');
-const { cashNoteExcessCents } = require('../../finance/utils/cashNoteExcess');
+const paidLineJudgment = paymentsPort.paidLineJudgment;
+const cashNoteExcessCents = (...args) => financePort.cashNoteExcess.cashNoteExcessCents(...args);
 const reservationsModel = require('../models/reservationsModel');
 const quotePostProcessors = require('../../catalogue/utils/quotePostProcessors');
 const { toCents } = require('../../../shared/money');
-const { overpayment, overpaymentLinesOf, cashPartOf } = require('../../finance/utils/overpayment');
+const { overpayment, overpaymentLinesOf, cashPartOf } = require('../../pricing/utils/pricing/refunds/overpayment');
 const { owedOnLineLowered } = require('../../pricing/utils/pricing/refunds/owed');
-const { overpaymentContext, postesLeft } = require('../../finance/models/refundInputModel');
+const overpaymentContext = (...args) => financePort.refundInputModel.overpaymentContext(...args);
+const postesLeft = (...args) => financePort.refundInputModel.postesLeft(...args);
 const { readSplitReceived } = require('../../pricing/utils/splitReceived');
 const { readComplementPaidSplit } = require('../utils/complementPaidSplit');
 const { formatCurrency } = require('../../pricing/utils/devisHelpers');
@@ -205,7 +208,7 @@ function leftOfStayOf(reservationId, row, quote, { storedOnly = false } = {}) {
 // Rule 23 — what the operator confirmed owing back when a paid line went down is held in the register of obligations, at the
 // trop-perçu the save left (more only when this save is the confirmed one; a save that shrank it shrinks the obligation).
 function syncLoweredObligations(reservationId, quote, { confirmed, lineDiscounts = null }) {
-  const obligations = require('../../finance/models/refundObligationsModel');
+  const obligations = financePort.refundObligationsModel;
   if (!obligations.ready()) return;
   const row = model.getRow(reservationId);
   if (!row) return;
@@ -222,7 +225,7 @@ function syncLoweredObligations(reservationId, quote, { confirmed, lineDiscounts
 // What the register still holds as owed on lowered paid lines (rule 23): money the fiche shows and refunds even when the stay's
 // trop-perçu reads 0 (a platform stay whose establishment-collected note no line claims any more, loop t5 A5-1 / t6 UI6-5).
 function openLoweredCents(reservationId) {
-  const obligations = require('../../finance/models/refundObligationsModel');
+  const obligations = financePort.refundObligationsModel;
   return obligations.ready() ? obligations.openAmountFor(reservationId, 'lineLowered') : 0;
 }
 // The same, for a fiche read from the database (a locked fiche shows the stored ledger): measured against the STORED price and

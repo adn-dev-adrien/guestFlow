@@ -3,6 +3,7 @@
  * Part of the reservations controller (specs/tech/architecture-boundaries.md rule 9): moved verbatim from the former
  * single file; `reservationsController.js` re-exports the endpoints.
  */
+const paymentsPort = require('../ports/payments');
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
 const db = require('../../../database');
 const { stayDatesRefusal, stayDatesRefusalBody } = require('../../../shared/stayDates');
@@ -12,8 +13,8 @@ const { emit: emitPluginEvent } = require('../../settings/ports/pluginHost');
 const reservationsModel = require('../models/reservationsModel');
 const staySeams = require('../utils/staySeams');
 const reservationsControllerModel = require('../models/reservationsControllerModel');
-const { deactivateOpenLinksBeforeDelete } = require('../../payments/utils/paymentLinkDeactivation');
-const paymentLinksStore = require('../../payments/models/paymentLinksModel');
+const deactivateOpenLinksBeforeDelete = (...args) => paymentsPort.paymentLinkDeactivation.deactivateOpenLinksBeforeDelete(...args);
+const paymentLinksStore = paymentsPort.paymentLinksModel;
 const model = reservationsModel;
 const { pastUnlockRequested, refuseSessionConflict } = require('./reservationsSupport');
 

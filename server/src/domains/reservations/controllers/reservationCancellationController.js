@@ -11,21 +11,23 @@
  * the commit and must never be able to undo it: the Google Calendar delete and the guest's notice.
  */
 
+const financePort = require('../ports/finance');
+const paymentsPort = require('../ports/payments');
 const { isOptionalText } = require('../../../shared/bodyText');
 const db = require('../../../database');
 const reservationsModel = require('../models/reservationsModel');
-const refundsModel = require('../../finance/models/refundsModel');
+const refundsModel = financePort.refundsModel;
 const compensationsModel = require('../models/cancellationCompensationsModel');
-const paymentLinksModel = require('../../payments/models/paymentLinksModel');
-const installmentsModel = require('../../payments/models/installmentsModel');
+const paymentLinksModel = paymentsPort.paymentLinksModel;
+const installmentsModel = paymentsPort.installmentsModel;
 const settingsModel = require('../../settings/models/settingsModel');
-const vatRegimeModel = require('../../finance/models/vatRegimeModel');
+const vatRegimeModel = financePort.vatRegimeModel;
 const emails = require('../ports/emails');
 const { emit: emitPluginEvent } = require('../../settings/ports/pluginHost');
 const { createEmailService } = require('../../settings/utils/emailService');
 const { sendReservationTemplateEmail } = require('../utils/reservationEmailSender');
 const { cancelReservation, cancellationPreview } = require('../utils/cancelReservation');
-const { deactivateAbandonedLinks } = require('../../payments/utils/paymentLinkDeactivation');
+const deactivateAbandonedLinks = (...args) => paymentsPort.paymentLinkDeactivation.deactivateAbandonedLinks(...args);
 const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
 const { ENGLISH_VERSION_MISSING } = require('../../../shared/emailTemplateLanguage');
 
@@ -76,7 +78,7 @@ async function cancel(req, res) {
   // specs/plugins/plugins-phase-3a-online-payment.md rules 7, 9 — the stay is cancelled whatever the provider
   // answers; a link it could not deactivate is retried by the poll and named to the operator.
   const { notDeactivated } = await deactivateAbandonedLinks(result.cancelledLinks, { paymentLinksModel });
-  const providerLabel = (require('../../payments/utils/paymentProviders').declared() || {}).label || 'le prestataire de paiement';
+  const providerLabel = (paymentsPort.paymentProviders.declared() || {}).label || 'le prestataire de paiement';
 
   let emailSent = false;
   let emailReason = null;

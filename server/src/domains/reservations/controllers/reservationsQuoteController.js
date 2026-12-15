@@ -3,6 +3,7 @@
  * Part of the reservations controller (specs/tech/architecture-boundaries.md rule 9): moved verbatim from the former
  * single file; `reservationsController.js` re-exports the endpoints.
  */
+const financePort = require('../ports/finance');
 const db = require('../../../database');
 const { calculateReservationQuote } = require('../../pricing/utils/pricing');
 const { lineInputRefusal } = require('../../catalogue/utils/lineInputBounds');
@@ -20,7 +21,7 @@ const platformsModel = require('../ports/calendar');
 const { settleStatementOptions } = require('../utils/platformStatementOptions');
 const { statementReadout } = require('../utils/platformStatementReadout');
 const { touristTaxGapOf } = require('../../pricing/utils/pricing/storedSaleFigures');
-const { commissionBookingSentence } = require('../../finance/utils/commissionBooking');
+const commissionBookingSentence = (...args) => financePort.commissionBooking.commissionBookingSentence(...args);
 const { judgeStayRules, quoteWithJudgement, stayMovement } = require('../utils/stayRuleJudgement');
 const { extraLineKey } = require('../../pricing/utils/midStayExtras');
 const reservationsModel = require('../models/reservationsModel');

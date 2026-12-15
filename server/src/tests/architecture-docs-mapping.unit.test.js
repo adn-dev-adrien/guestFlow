@@ -126,7 +126,7 @@ test('rule 2 — files land in their true domain on the real model: the account 
     'server/src/migrations/steps/baselineSeeds.js': 'api/boot',
     'server/src/domains/payments/utils/pluginReconciler.js': 'api/payments',
     'server/src/domains/reservations/utils/cardOccurrences.js': 'api/reservations',
-    'server/src/domains/reservations/utils/platformStatementReadout.js': 'api/finance',
+    'server/src/domains/reservations/utils/platformStatementReadout.js': 'api/reservations',
     'server/src/domains/settings/utils/termsRenderer.js': 'api/settings',
     'server/src/domains/reservations/utils/welcomePack.js': 'api/reservations',
     'server/src/domains/catalogue/utils/catalogueFormat.js': 'api/catalogue',

@@ -79,9 +79,11 @@ test('rule 17 — a save by anyone (plugin, SAS) retires the links of the amount
   const PLACEMENT = { propertyId: 1, startDate: `${FAR_YEAR}-09-10`, endDate: `${FAR_YEAR}-09-12`, adults: 2, children: 0, teens: 0, babies: 0 };
   const body = { clientId: 1, platform: 'direct', options: [], propertyId: 1, startDate: `${FAR_YEAR}-09-10`, endDate: `${FAR_YEAR}-09-13`, adults: 2, children: 0, teens: 0, babies: 0 };
   const load = (availabilityError) => withMocks({
-    '../domains/payments/controllers/installmentsController': {
-      retireChangedLinks: (id) => retired.push(id), planFor: () => null, syncAfterSave: () => {}, platformChangeRefusal: () => null,
-    },
+    '../domains/reservations/ports/payments': Object.assign(Object.create(require('../domains/reservations/ports/payments')), {
+      installmentsController: {
+        retireChangedLinks: (id) => retired.push(id), planFor: () => null, syncAfterSave: () => {}, platformChangeRefusal: () => null,
+      },
+    }),
     '../domains/pricing/utils/pricing': { calculateReservationQuote: () => ({ totalPrice: 0, finalPrice: 100, depositAmount: 0, balanceAmount: 100, optionLines: [], resourceLines: [], nightlyBreakdown: [], nights: 2, error: null }) },
     '../domains/reservations/utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
     '../domains/pricing/utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-06-04' },

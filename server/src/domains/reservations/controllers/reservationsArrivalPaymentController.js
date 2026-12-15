@@ -3,6 +3,8 @@
  * Part of the reservations controller (specs/tech/architecture-boundaries.md rule 9): moved verbatim from the former
  * single file; `reservationsController.js` re-exports the endpoints.
  */
+const financePort = require('../ports/finance');
+const paymentsPort = require('../ports/payments');
 const { parseGroup, collectibleArrivalBuckets } = require('../../pricing/utils/arrivalPaymentGroup');
 const { endOfStayCollectRefusal, isCheckoutDone } = require('../utils/endOfStayCheckout');
 const { validateArrivalPaymentDate } = require('../utils/arrivalPaymentDate');
@@ -14,13 +16,13 @@ const { resolveComplementPayment } = require('../utils/complementPayment');
 const reservationsModel = require('../models/reservationsModel');
 const { bookingDayOf } = require('../../settings/utils/vatRegime');
 const { roundMoneyStrict } = require('../../../shared/money');
-const refundsModel = require('../../finance/models/refundsModel');
+const refundsModel = financePort.refundsModel;
 const { isReceptionOnly } = require('../../settings/constants/roles');
 const { isComplementDeferred, mergedEndOfStayAmount, markCarriesEndOfStay } = require('../utils/checkoutComplement');
 const { untickRefusal } = require('../utils/refundUntickGuard');
 const { parseNotes: parseMidStayNotes } = require('../../pricing/utils/midStayExtras');
-const paymentSettlementsModel = require('../../payments/models/paymentSettlementsModel');
-const paymentSettlementService = require('../../payments/utils/paymentSettlementService');
+const paymentSettlementsModel = paymentsPort.paymentSettlementsModel;
+const paymentSettlementService = paymentsPort.paymentSettlementService;
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const model = reservationsModel;
 

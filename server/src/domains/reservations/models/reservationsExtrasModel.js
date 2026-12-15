@@ -4,6 +4,7 @@
  * the former single factory; `ctx` carries the database and the helpers of the parts built before this one.
  */
 
+const paymentsPort = require('../ports/payments');
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
 const { buildExtrasBaseline, arrivalBaselineOf, mergeMidStayIntoDetail, parseBaseline, extraLineKey, buildMidStayLine, parseNotes, nextNoteId, MID_STAY_SOURCE, notePaidOnlineReason } = require('../../pricing/utils/midStayExtras');
 const { buildEditLock } = require('../utils/midStayExtrasWindow');
@@ -102,7 +103,7 @@ function build(ctx) {
         if (err.code !== 'STAY_CLOCK_INVALID') throw err;
       }
       // Rule 123 (loop t11 S11-1) — a free line the stay's claims name keeps its label whatever the window: the fiche greys it.
-      const paidKeys = new Set(require('../../payments/utils/paidLineJudgment').paidCustomKeys(row));
+      const paidKeys = new Set(paymentsPort.paidLineJudgment.paidCustomKeys(row));
       const paidCustomOptionIds = lines.filter((line) => line.isCustom && paidKeys.has(extraLineKey(line))).map((line) => Number(line.customOptionId));
       return { ...buildEditLock(row, today, baseline, lines, nowTime, phase ? phase.started : null), paidCustomOptionIds };
     },

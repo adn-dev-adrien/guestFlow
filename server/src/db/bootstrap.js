@@ -175,6 +175,42 @@ function wirePorts() {
   require('../domains/reservations/ports/devis').wire({
     convertToDevisLockedReason: (reservationId) => require('../domains/devis/models/devisModel').convertToDevisLockedReason(reservationId),
   });
+  require('../domains/reservations/ports/payments').wire({
+    forceItemContribsCapture: () => require('../domains/payments/utils/forceItemContribsCapture'),
+    installmentOverrideGuard: () => require('../domains/payments/utils/installmentOverrideGuard'),
+    installmentPaidSplit: () => require('../domains/payments/utils/installmentPaidSplit'),
+    installmentPayment: () => require('../domains/payments/utils/installmentPayment'),
+    installmentSummary: () => require('../domains/payments/utils/installmentSummary'),
+    installmentsController: () => require('../domains/payments/controllers/installmentsController'),
+    installmentsModel: () => require('../domains/payments/models/installmentsModel'),
+    paidLineJudgment: () => require('../domains/payments/utils/paidLineJudgment'),
+    paymentAllocationsSync: () => require('../domains/payments/utils/paymentAllocationsSync'),
+    paymentEffectDeps: () => require('../domains/payments/utils/paymentEffectDeps'),
+    paymentLinkDeactivation: () => require('../domains/payments/utils/paymentLinkDeactivation'),
+    paymentLinkLifecycle: () => require('../domains/payments/utils/paymentLinkLifecycle'),
+    paymentLinksModel: () => require('../domains/payments/models/paymentLinksModel'),
+    paymentPollRunner: () => require('../domains/payments/utils/paymentPollRunner'),
+    paymentProviders: () => require('../domains/payments/utils/paymentProviders'),
+    paymentSettlementService: () => require('../domains/payments/utils/paymentSettlementService'),
+    paymentSettlementsController: () => require('../domains/payments/controllers/paymentSettlementsController'),
+    paymentSettlementsModel: () => require('../domains/payments/models/paymentSettlementsModel'),
+    pluginLedgerTranches: () => require('../domains/payments/utils/pluginLedgerTranches'),
+    withdrawnPayments: () => require('../domains/payments/utils/withdrawnPayments'),
+  });
+  require('../domains/reservations/ports/finance').wire({
+    cashNoteExcess: () => require('../domains/finance/utils/cashNoteExcess'),
+    commissionBooking: () => require('../domains/finance/utils/commissionBooking'),
+    ledgerLinks: () => require('../domains/finance/utils/ledgerLinks'),
+    platformPenaltiesController: () => require('../domains/finance/controllers/platformPenaltiesController'),
+    platformPenaltiesModel: () => require('../domains/finance/models/platformPenaltiesModel'),
+    platformStatementController: () => require('../domains/finance/controllers/platformStatementController'),
+    refundInputModel: () => require('../domains/finance/models/refundInputModel'),
+    refundObligationsController: () => require('../domains/finance/controllers/refundObligationsController'),
+    refundObligationsModel: () => require('../domains/finance/models/refundObligationsModel'),
+    refundsController: () => require('../domains/finance/controllers/refundsController'),
+    refundsModel: () => require('../domains/finance/models/refundsModel'),
+    vatRegimeModel: () => require('../domains/finance/models/vatRegimeModel'),
+  });
   require('../domains/pricing/ports/devis').wire({
     findById: (id) => require('../domains/devis/models/devisModel').findById(id),
     recomputeQuote: (id) => require('../domains/devis/models/devisModel').recomputeQuote(id),

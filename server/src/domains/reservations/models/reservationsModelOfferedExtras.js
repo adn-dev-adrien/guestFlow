@@ -5,6 +5,7 @@
  * the former single factory; `ctx` carries the database and the helpers of the parts built before this one.
  */
 
+const paymentsPort = require('../ports/payments');
 const { syncDepartureChargeLines, notDepartureCharge } = require('../utils/departureChargeLines');
 const { reconcileEndOfStayLines } = require('../utils/endOfStayAdjustment');
 const { keepRealLines } = require('../utils/departureSasPlan');
@@ -90,7 +91,7 @@ function build(ctx) {
   const LINE_TABLE_OF = { option: ['reservation_options', 'optionId'], resource: ['reservation_resources', 'resourceId'] };
   const paidOfferKeysOf = (reservationId, refs) => {
     if (!Array.isArray(refs) || refs.length === 0) return [];
-    const { notesOnKey } = require('../../payments/utils/paidLineJudgment');
+    const notesOnKey = (...args) => paymentsPort.paidLineJudgment.notesOnKey(...args);
     const facts = require('../ports/stayRepository').create(database).lineFacts(reservationId);
     const keyOf = detailRefKeyOf(reservationId);
     const keys = [];
@@ -117,7 +118,7 @@ function build(ctx) {
     const facts = require('../ports/stayRepository').create(database).lineFacts(reservationId);
     const keyOf = detailRefKeyOf(reservationId);
     const keys = [];
-    for (const factKey of Object.keys(require('../../payments/utils/paidLineJudgment').owedBackByKey(database, reservationId))) {
+    for (const factKey of Object.keys(paymentsPort.paidLineJudgment.owedBackByKey(database, reservationId))) {
       const fact = facts[factKey];
       if (!fact || !ID_COLUMN_OF[fact.table] || !hasLineId(database, ID_COLUMN_OF[fact.table][0])) continue;
       const [table, column] = ID_COLUMN_OF[fact.table];

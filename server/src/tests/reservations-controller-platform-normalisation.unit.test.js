@@ -61,7 +61,7 @@ function buildController({ quoteFinalPrice = 100, quoteBalanceAmount, captures }
   const controllerModule = '../domains/reservations/controllers/reservationsController';
   return withMocks({
     '../../pricing/utils/pricing': pricingMock,
-    '../../finance/utils/financeValidation': require('../domains/pricing/utils/financeValidation'),
+    '../../pricing/utils/financeValidation': require('../domains/pricing/utils/financeValidation'),
     '../utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
     '../utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-06-04' },
     '../utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },

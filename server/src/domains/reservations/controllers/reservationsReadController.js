@@ -3,6 +3,8 @@
  * Part of the reservations controller (specs/tech/architecture-boundaries.md rule 9): moved verbatim from the former
  * single file; `reservationsController.js` re-exports the endpoints.
  */
+const financePort = require('../ports/finance');
+const paymentsPort = require('../ports/payments');
 const { platformDisplay } = require('../../catalogue/utils/platformDisplay');
 const { localNow } = require('../../../shared/localDate');
 const db = require('../../../database');
@@ -14,8 +16,8 @@ const { datesTakenMarker } = require('../utils/datesTaken');
 const { buildOccupiedDatesFromReservations } = require('../utils/occupancy');
 const { suggestBedDistribution } = require('../utils/bedDistribution');
 const { statementCommission } = require('../utils/platformCommission');
-const paidLineJudgment = require('../../payments/utils/paidLineJudgment');
-const paymentProviders = require('../../payments/utils/paymentProviders');
+const paidLineJudgment = paymentsPort.paidLineJudgment;
+const paymentProviders = paymentsPort.paymentProviders;
 const { planMidStayNote } = require('../utils/midStayNotePlan');
 const calendarPort = require('../ports/calendar');
 const reservationsModel = require('../models/reservationsModel');
@@ -23,14 +25,14 @@ const termsController = require('../../settings/controllers/termsController');
 const insuranceOffer = require('../utils/insuranceOffer');
 const resourceOffer = require('../../catalogue/utils/resourceOffer');
 const { reservationBlocks } = require('../../settings/utils/pluginReservationBlocks');
-const refundsController = require('../../finance/controllers/refundsController');
+const refundsController = financePort.refundsController;
 const { isReceptionOnly } = require('../../settings/constants/roles');
 const { toOccupancyRow } = require('../utils/upcomingArrivals');
 const { heldOccupancyRows } = require('../utils/heldOccupancyRows');
 const { toReceptionReservationView, toReceptionReservationList } = require('../utils/receptionView');
 const { midStayNoteLocks } = require('../../pricing/utils/midStayExtras');
 const { taxInComplementLockedReason } = require('../../pricing/utils/touristTaxFreeze');
-const installments = require('../../payments/controllers/installmentsController');
+const installments = paymentsPort.installmentsController;
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { isGeneralDepositOff } = require('../../settings/utils/directPaymentPolicy');
 const model = reservationsModel;

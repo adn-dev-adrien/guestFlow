@@ -18,7 +18,7 @@
  *                                            received (installments, split receipts) through it, as in PR A
  * Queries are the ones the engine ran inline, unchanged.
  */
-const vatRegimeModel = require('../../finance/models/vatRegimeModel');
+const vatRegimeModel = require('../../settings/ports/vatRegime');
 const { getApplicableOptions, getApplicableResources, soldArticles } = require('../ports/catalogueProvider');
 const { create: createPaymentLedger } = require('../ports/paymentLedger');
 const settingsProvider = require('../ports/settingsProvider');

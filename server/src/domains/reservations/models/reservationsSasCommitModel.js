@@ -4,6 +4,7 @@
  * the former single factory; `ctx` carries the database and the helpers of the parts built before this one.
  */
 
+const paymentsPort = require('../ports/payments');
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
 const { usableNumber } = require('../../catalogue/utils/lineInputBounds');
 const { cautionDefaultOf } = require('../../catalogue/utils/stayComposers');
@@ -12,7 +13,8 @@ const { stampComplementPaidSplit } = require('../utils/complementPaidSplit');
 const { bucketStates } = require('../../pricing/utils/reservationSettlement');
 const { resolveStayPayment } = require('../utils/stayPayment');
 const { serialiseGroup, parseGroup } = require('../../pricing/utils/arrivalPaymentGroup');
-const { clearContribsOnUnflip, captureBucketSplit } = require('../../payments/utils/forceItemContribsCapture');
+const clearContribsOnUnflip = (...args) => paymentsPort.forceItemContribsCapture.clearContribsOnUnflip(...args);
+const captureBucketSplit = (...args) => paymentsPort.forceItemContribsCapture.captureBucketSplit(...args);
 const { SAS_UPSELL_NAMES, anyUpsellDecided, clearArrivalPaymentAdjustment, markEndOfStayPaidAtDeparture, retireSettledLinksOf, settledByThisSas, traceGroupDissolved, upsellCountsOf, upsellIdsOf, upsellIntentsOf } = require('./reservationsModelShared');
 
 function build(ctx) {
@@ -87,7 +89,7 @@ function build(ctx) {
       // Bread is counted in baguettes with half steps (specs/sas/sas-breakfast-bread-and-push.md rule 2).
       const clampHalf = (v) => (v === undefined ? undefined : Math.max(0, Math.round(usableCount(v) * 2) / 2));
       // Rules 23, 104, 105 (loop t6 S6-4) — the SAS commit is a save of the stay: a paid line it offers is judged like the fiche and the line API.
-      const paidLines = require('../../payments/utils/paidLineJudgment').begin(database, reservationId);
+      const paidLines = paymentsPort.paidLineJudgment.begin(database, reservationId);
       const tx = database.transaction(() => {
         const today = localTodayIso();
         // specs/sas/sas-arrival-total-server-side.md rule 2 — the plan is read BEFORE any write, by the very
@@ -294,8 +296,8 @@ function build(ctx) {
           // specs/payments/direct-installments.md rule 36 — a plan is settled by marking its remaining installments paid,
           // by the mode chosen at the door. « Pas maintenant » leaves them as they are.
           if (stayPaid && Number(row.installmentsUnpaidAmount || 0) > 0) {
-            const { recordInstallmentPayment } = require('../../payments/utils/installmentPayment');
-            const { buildModel: buildInstallmentsModel } = require('../../payments/models/installmentsModel');
+            const recordInstallmentPayment = (...args) => paymentsPort.installmentPayment.recordInstallmentPayment(...args);
+            const buildInstallmentsModel = (...args) => paymentsPort.installmentsModel.buildModel(...args);
             for (const installment of buildInstallmentsModel(database).listFor(reservationId).filter((i) => Number(i.paid) === 0)) {
               recordInstallmentPayment({ db: database, emit: require('../../settings/ports/pluginHost').emit }, { installmentId: installment.id, paidDate: today, method: stayPaidCash ? 'cash' : 'card' });
             }
@@ -412,7 +414,7 @@ function build(ctx) {
       forceOverpayment = false,
       holdOwedLines = false,
     } = {}) {
-      const paidLines = require('../../payments/utils/paidLineJudgment').begin(database, reservationId);
+      const paidLines = paymentsPort.paidLineJudgment.begin(database, reservationId);
       const tx = database.transaction(() => {
         const today = localTodayIso();
         const plan = model.planDepartureSas(reservationId, {

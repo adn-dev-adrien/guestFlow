@@ -9,6 +9,7 @@
  * Pure but for the reads it is handed (`db`, the settings VAT rate): the controller owns the caller.
  */
 
+const paymentsPort = require('../ports/payments');
 const { summaryCascade, storedWithheldTax } = require('../../pricing/utils/quoteHeadline');
 const { isPlatformCollectingTouristTax, isTouristTaxRemittedByOwner } = require('../../pricing/utils/pricing');
 const { saleChannel } = require('../../catalogue/utils/saleChannel');
@@ -25,7 +26,8 @@ const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { extraLineKey } = require('../../pricing/utils/pricing/storedLines');
 const { notDepartureCharge } = require('./departureChargeLines');
 const { lineRef } = require('../../pricing/utils/pricing/lineKeys');
-const { lineRefsByKey, taxRoutedToComplement } = require('../../payments/utils/paymentAllocationsSync');
+const lineRefsByKey = (...args) => paymentsPort.paymentAllocationsSync.lineRefsByKey(...args);
+const taxRoutedToComplement = (...args) => paymentsPort.paymentAllocationsSync.taxRoutedToComplement(...args);
 const { computeTaxTtcForKind } = require('../../pricing/utils/legacyBucketSplit');
 const { coverageOf } = require('../../pricing/utils/paymentCoverage');
 const { methodLabel } = require('../../pricing/utils/paymentTenders');
@@ -228,7 +230,8 @@ function unfiledMoneyOf(db, row, allocations) {
   }
   if (installmentKeys.size) {
     // Required here: installmentPaidSplit reads from touristTaxFreeze, which this module's callers already load.
-    const { computeInstallmentPaidSplit, parsePaidSplit } = require('../../payments/utils/installmentPaidSplit');
+    const computeInstallmentPaidSplit = (...args) => paymentsPort.installmentPaidSplit.computeInstallmentPaidSplit(...args);
+    const parsePaidSplit = (...args) => paymentsPort.installmentPaidSplit.parsePaidSplit(...args);
     for (const [id, keys] of installmentKeys) {
       let split = null;
       try {

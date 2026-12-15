@@ -22,19 +22,20 @@
  * Business failures are returned (`{ error, status }`), never thrown — the controller maps them to HTTP.
  */
 
+const paymentsPort = require('../ports/payments');
 const { withConvertedDevis } = require('../../clients/utils/deletionGuard');
 const {
   buildCancellationRequalification, resolveCancellationReason, givenBackByBucket, keptSignature, cashDepositKeptOf, cancellationFigures,
 } = require('../../pricing/utils/pricing/refunds/cancellation');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { taxShares, planStayCents } = require('../../pricing/utils/installmentPlan');
-const { computeInstallmentPaidSplit } = require('../../payments/utils/installmentPaidSplit');
+const computeInstallmentPaidSplit = (...args) => paymentsPort.installmentPaidSplit.computeInstallmentPaidSplit(...args);
 const { isOffBooks, isRetainedDeposit } = require('../../pricing/utils/refunds');
 const { storedMoneyBuckets } = require('./storedMoneySplit');
 const { taxRidesTheComplement } = require('../../pricing/utils/touristTaxFreeze');
 const { bucketSharesOf } = require('../../pricing/utils/paymentTenders');
 const { settleTaxFall } = require('../../pricing/utils/touristTaxFallBooking');
-const paymentSettlementsModel = require('../../payments/models/paymentSettlementsModel');
+const paymentSettlementsModel = paymentsPort.paymentSettlementsModel;
 
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const cancelReservationModel = require('../models/cancelReservationModel');
