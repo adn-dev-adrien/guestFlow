@@ -15,7 +15,7 @@ const { normaliseLang, pickTemplateSide, englishMissing, ENGLISH_VERSION_MISSING
 const { stableKeyAutoSends } = require('../../emails/utils/autoSendPolicy');
 const { MAIL, planStayMails } = require('../../emails/utils/guestEmailSequence');
 const { sendSequenceMail } = require('../../emails/utils/guestEmailSequenceRunner');
-const { emailContext: pluginEmailContext } = require('../../../plugins/sdk/eventBus');
+const { emailContext: pluginEmailContext } = require('../../settings/ports/pluginHost');
 const { guestEmailMessage } = require('../../emails/utils/guestEmailHtml');
 const { emailAmount } = require('../../../shared/emailMoney');
 const { formatMomentLong } = require('../../../shared/dateFr');

@@ -5,7 +5,7 @@
  * Row shape: { date ('YYYY-MM-DD'), units (whole number > 0), optionId, reservationId (the stay a hosted session belongs to, else null) } — one row per session and article, on the session's date.
  */
 
-const registry = require('../../../plugins/sdk/registry');
+const { registry } = require('../../settings/ports/pluginHost');
 
 // A switched-off plugin contributes nothing; a throwing one is logged and skipped, so the stays still count.
 function list({ from, to }, logger = console) {

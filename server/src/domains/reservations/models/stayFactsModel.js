@@ -21,7 +21,7 @@ function tryAll(fn, fallback) {
 
 // The core may ask whether a plugin is live, never import it (specs/plugins/plugins-phase-0-foundation.md).
 function hourlyResourcesLive() {
-  try { return require('../../../plugins/sdk/registry').isLive('hourly-resources'); } catch { return false; }
+  try { return require('../../settings/ports/pluginHost').registry.isLive('hourly-resources'); } catch { return false; }
 }
 
 function loadStayFacts(database, reservation) {

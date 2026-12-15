@@ -18,7 +18,7 @@
  * read, never write, same answer for the same reservation and payload. The preview discards `writes`.
  */
 
-const registry = require('../../../plugins/sdk/registry');
+const { registry } = require('../../settings/ports/pluginHost');
 const { roundMoneyStrict } = require('../../../shared/money');
 const { notDepartureCharge } = require('./departureChargeLines');
 const sasCommitHooksModel = require('../models/sasCommitHooksModel');

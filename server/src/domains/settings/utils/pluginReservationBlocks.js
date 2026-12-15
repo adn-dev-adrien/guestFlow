@@ -4,7 +4,7 @@
  * fails the fiche.
  */
 
-const registry = require('../sdk/registry');
+const { registry } = require('../ports/pluginHost');
 
 function reservationBlocks(reservation, logger = console) {
   const out = {};

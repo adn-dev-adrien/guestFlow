@@ -105,6 +105,7 @@ function wirePorts() {
       isLive: (id) => require('../plugins/sdk/registry').isLive(id),
     },
     emit: (name, payload) => require('../plugins/sdk/eventBus').emit(name, payload),
+    emailContext: (reservationId) => require('../plugins/sdk/eventBus').emailContext(reservationId),
     resourceHolds: (query) => require('../plugins/sdk/coreServices').resourceHolds(query),
   });
   require('../domains/catalogue/ports/calendar').wire({
