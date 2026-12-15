@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved (2026-12-15) |
 | **Branch** | `feature/complement-breakdown` |
 | **Created** | 2026-12-15 |
 | **Author** | Adrien |
@@ -57,23 +57,29 @@ unexplained amount.
 2. **The lines sum to the gap.** When the itemised parts fall short of the gap by more than 2 cents (a price edited
    by hand, a discount, a stay without contribution snapshots), the unexplained rest stays a « Complément
    d'arrivée » line — for the rest only. When they exceed it (a fall elsewhere), no itemisation: today's single line.
-3. **Accommodation line label** — open question Q1. Default proposal: « Voyageur supplémentaire » with
+3. **Accommodation line label** _(Q1, owner 2026-12-15)_: « Voyageur supplémentaire » with
    `k × 25 € × 2 nuits` when the accommodation gap is exactly k × the extra-guest unit price × the nights
    (k ≤ the stay's extra-guest count, per-night unit), else « Hébergement » with « écart avec le solde réglé ».
 4. **Option, custom line, resource lines** keep their own label; the units are shown when the gap divided by the
    unit price is a whole number (« Linge de toilette · 1 × 8 € »), else the amount alone.
 5. **Tourist tax line** is « Complément de taxe de séjour » (the label rule 91 already uses), with
    « 1,20 € × 1 adulte × 2 nuits » when the gap divides exactly by rate × nights, else the amount alone.
-6. **Everywhere the complement is itemised** reads these lines: the fiche's complement detail, the sale detail
-   list (the `arrivalAdjustment` line splits into these lines), the SAS recap, the J-2/J-1 e-mails (FR and EN,
-   system labels localised as today).
+6. **Everywhere the complement is itemised** reads these lines _(owner, 2026-12-15: « cet affichage doit apparaître
+   lorsqu'on clique sur détail dans la page de résa, il faut aussi faire apparaître cette information dans le détail
+   du sas d'arrivée pour le complément »)_:
+   - the reservation fiche, in the complement row's « Détail » fold (`ComplementDetail`), and the sale detail list
+     (the `arrivalAdjustment` line splits into these lines);
+   - the **arrival SAS**: its complement detail (`planArrivalSas` lines, `group: 'existing'`) lists the gap lines,
+     which it does not list at all today; they are read-only there (`offerable: false`) — lowering or offering them
+     stays the fiche's adjustment field (rule 7);
+   - the J-2/J-1 e-mails (FR and EN, system labels localised as today).
 7. **Adjustment field ventilation** (adjustable-complement-amounts §3.6): the floor becomes accommodation share +
    tax share of the itemised gap; the option shares become « Prestations » and may be lowered or offered like any
    prestation. For 202611001: floor 52,40 € instead of 60,40 €.
 8. **Books unchanged.** The frozen split written at collection (`complementPaidSplit`) is byte-identical to today's
    for every stay (the function is extracted, not changed). A complement already collected is never re-itemised.
-9. **Stays concerned** — open question Q2. Default proposal: every stay whose arrival complement is not collected
-   yet, old stays (`readsSaleLines = 0`) included: this is a presentation correction, no amount moves.
+9. **Stays concerned** _(Q2, owner 2026-12-15)_: every stay whose arrival complement is not collected yet, old stays
+   (`readsSaleLines = 0`) included: this is a presentation correction, no amount moves.
 
 **Edge cases:**
 - Gap and lines forced to the complement together → the forced lines are listed as today, then the gap lines.
@@ -100,6 +106,7 @@ consumers, so `pricing`, `reservations` and `emails` import it downward.
 | `utils/` | `server/src/domains/pricing/utils/pricing/settlement.js` | T | `complementDetailLines`: the gap's « Complément d'arrivée » line replaced by the itemised lines |
 | `utils/` | `server/src/domains/catalogue/utils/saleDetail.js` | T | `arrivalAdjustment` split into the itemised lines (rule 6); `arrivalComplementLines` maps them |
 | `models/` | `server/src/domains/reservations/models/reservationsModelShared.js` | T | `arrivalComplementDetailFromReservation` lists the itemised lines (e-mails, SAS, check-out complement) |
+| `models/` | `server/src/domains/reservations/models/reservationsSasPlanModel.js` | T | `planArrivalSas` lists the gap lines in the arrival SAS complement detail, read-only (rule 6) |
 | `models/` | `server/src/domains/reservations/models/reservationsDetailsModel.js` | T | `complementAdjustment` floor and ventilation from the itemised lines (rule 7) |
 | `models/` | `server/src/domains/reservations/models/reservationsExtrasModel.js` | T | `complementAdjustmentFloor` same reading |
 | `utils/` | `server/src/domains/reservations/utils/complementAllocation.js` | T | `POSTE_BY_KIND` knows the gap line kinds |
@@ -117,6 +124,7 @@ No route, controller, migration or column: the payload fields keep their names (
 |---|---|---|---|
 | `components/` | `client/src/components/reservation/FinanceSection.jsx` | T | `ComplementDetail.lineLabel` renders the server's `detail` when present (« label · detail ») |
 | `components/` | `client/src/components/SaleDetailList.jsx` | T | Renders a line's `detail` under its label (already shaped by the server) |
+| plugin | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Arrival SAS complement detail renders the gap lines and their `detail` (only if its line renderer does not already show `qty × unitPrice`) |
 
 Nothing is computed client-side.
 
@@ -165,17 +173,22 @@ Interactive summary: `docs/specs/arrival-complement-gap-lines.html`.
   stays whose display changes.
 
 ### Manual UI verification
-- Fiche 202611001 on a prod copy: complement detail, adjustment field floor 52,40 €, J-2 e-mail preview; desktop
-  and mobile (≤ 600 px).
+- Fiche 202611001 on a prod copy: « Détail » of the complement row, adjustment field floor 52,40 €, J-2 e-mail
+  preview; arrival SAS opened on the same stay: complement detail lists the three lines; desktop and mobile (≤ 600 px).
 
 ## 8. Out of scope
 
 - Platform « Voyageurs ajoutés » and closed-plan « Reste de l'échéancier » lines (already itemised).
 - Payment-link baskets (rule 91: not switched).
 - Any change to amounts, to the books or to a collected complement.
+- Offering or lowering a gap line from the arrival SAS (the fiche's adjustment field does it).
 
 ## 9. Open questions
 
-- **Q1** — accommodation line label (rule 3).
-- **Q2** — stays concerned (rule 9).
-- **Q3** — unit detail on option and tax lines (rules 4-5): shown, or amount alone.
+None.
+
+**Resolved (owner, 2026-12-15):**
+- Q1 — accommodation label: « Voyageur supplémentaire · k × prix × nuits » when exact, else « Hébergement · écart avec le solde réglé » (rule 3).
+- Q2 — every stay whose complement is not collected yet, old stays included (rule 9).
+- Q3 — units shown when the division is exact (rules 4-5).
+- Remark — the detail shows in the fiche's « Détail » fold and in the arrival SAS complement detail (rule 6).
