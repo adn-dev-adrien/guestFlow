@@ -13,10 +13,6 @@ function findStayWindow(db, reservationId) {
   return db.prepare('SELECT propertyId, startDate, endDate, checkInTime, checkOutTime FROM reservations WHERE id = ?').get(reservationId);
 }
 
-function findResourceById(db, id) {
-  return db.prepare('SELECT * FROM resources WHERE id = ?').get(id);
-}
-
 function findStayPropertyId(db, id) {
   return db.prepare('SELECT propertyId FROM reservations WHERE id = ?').get(id);
 }
@@ -72,7 +68,6 @@ function clearArrivalExtrasBaseline(db, id) {
 module.exports = {
   LINE_LABEL_TABLES: Object.keys(LINE_LABEL_SQL),
   findStayWindow,
-  findResourceById,
   findStayPropertyId,
   findComplementAmountOverride,
   findArrivalCollectionFlags,

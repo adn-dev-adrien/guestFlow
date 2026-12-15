@@ -14,7 +14,7 @@ const http = require('http');
 const https = require('https');
 
 const { goldenSalesDb, addMolliePaidDirectStay, coreOf, SETTINGS } = require('./accountingSalesConnectorFixture');
-const { buildRequireSignedConnector, canonicalString } = require('../domains/catalogue/utils/requireSignedConnector');
+const { buildRequireSignedConnector, canonicalString } = require('../domains/settings/utils/requireSignedConnector');
 const { buildConnectorRouter } = require('../plugins/online-payment/reconciliation/connectorRoutes');
 const { createSalesExportReader } = require('../plugins/online-payment/reconciliation/salesExportReader');
 const { createSalesOfMonth } = require('../plugins/accounting-export/salesOfMonth');

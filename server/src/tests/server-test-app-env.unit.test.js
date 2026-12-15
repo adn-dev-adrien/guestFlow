@@ -168,7 +168,7 @@ const INDIRECT_READERS = {
   'src/plugins/host.js': 1,
   // `readSecrets(env)`: the signed-connector guard hands its `env` to the binding of each connector, which reads its two variables by name
   // (`env.GATE_API_KEY`, `env.ACCOUNTING_API_KEY`…): every name it reaches is listed in `PLUGIN_ENV_NAMES`.
-  'src/domains/catalogue/utils/requireSignedConnector.js': 1,
+  'src/domains/settings/utils/requireSignedConnector.js': 1,
   // `env: vars = env`, handed on to `runQontoConnectionTest` and `ensureWebhookSubscription` as `env`.
   'src/domains/payments/utils/qonto/qontoSettingsController.js': 4,
   // `process.env[name]` for the secrets read back by name (`getOrCreateSecret('X')` above) and the file's keys;

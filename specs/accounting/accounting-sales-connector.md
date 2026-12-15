@@ -212,7 +212,7 @@ Data flow: Qonto tool → signed router (`online-payment`) → `salesExportReade
 | plugin controller | `server/src/plugins/accounting-export/controller.js` | T | `mollieEntries` also carries the paid link's `ledgerKey` and `saleKey` on its entry (no writer of the journal reads them) |
 | core exporters | `server/src/domains/finance/utils/accounting/exporters/csvJournal.js` | T | Exposes `toLatin1Text` beside `entryToRows`; no row, no byte of the CSV changes |
 | core utils | `server/src/domains/finance/utils/accounting/latin1.js` | — | Read only: `toLatin1Text` |
-| middleware | `server/src/domains/catalogue/utils/requireSignedConnector.js` | — | Reused unchanged |
+| middleware | `server/src/domains/settings/utils/requireSignedConnector.js` | — | Reused unchanged |
 | plugin manifests | `server/src/plugins/online-payment/manifest.json`, `server/src/plugins/accounting-export/manifest.json` | T | Version bump + French changelog line |
 | docs | `docs/architecture/model.mjs` | T | Maps the new files (by folder: nothing to add when `npm run docs:check` is green) |
 

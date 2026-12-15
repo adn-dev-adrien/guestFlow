@@ -21,7 +21,7 @@ const http = require('http');
 const https = require('https');
 
 const { db, reset, addReservation } = require('../plugins/online-payment/tests/reconciliationFixture');
-const { buildRequireSignedConnector, canonicalString } = require('../domains/catalogue/utils/requireSignedConnector');
+const { buildRequireSignedConnector, canonicalString } = require('../domains/settings/utils/requireSignedConnector');
 const { buildConnectorRouter, validMonth } = require('../plugins/online-payment/reconciliation/connectorRoutes');
 const { createReceiptsExportReader } = require('../plugins/online-payment/reconciliation/receiptsExportReader');
 const { buildReceiptsExport } = require('../plugins/online-payment/reconciliation/receiptsExport');

@@ -17,12 +17,12 @@
  * one the report lists the reservations, and which of them an applied Booking intake names as that
  * guest's, so the operator can give each other stay its own client again.
  *
- * Lives outside `src/` on purpose: it reads the plugin's own table, which no core file may name.
+ * Lives outside `src/` on purpose: it reads the plugin's own table (through the plugin's model), which no core file may name.
  */
 
 const Database = require('better-sqlite3');
 const diagnoseSharedClientsModel = require('../src/domains/clients/models/diagnoseSharedClientsModel');
-const bookingIntakesReadModel = require('./models/bookingIntakesReadModel');
+const bookingIntakes = require('../src/plugins/booking-intake/intakesModel');
 
 const tableExists = (db, name) => Boolean(diagnoseSharedClientsModel.findSqliteMasterByTypeAndName(db, name));
 const columnsOf = (db, table) => new Set(diagnoseSharedClientsModel.pragmaTableInfo(db, table).map((c) => c.name));
@@ -32,7 +32,7 @@ const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').
 function appliedIntakesByReservation(db) {
   const out = new Map();
   if (!tableExists(db, 'booking_intakes')) return out;
-  bookingIntakesReadModel.listAppliedIntakesWithReservation(db)
+  bookingIntakes.buildModel(db).listAppliedWithReservation()
     .forEach((row) => {
       const guest = (parseJson(row.parsed) || {}).booking?.guest || {};
       out.set(Number(row.reservationId), {

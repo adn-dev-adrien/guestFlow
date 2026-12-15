@@ -116,13 +116,11 @@ function paidLinkMailSenders() {
   return paidLinkSenders;
 }
 
-// The reservations model built on a database other than the application's (the poll and webhook effects bring theirs): once per handle.
-const reservationsModelsByDb = new WeakMap();
+// The reservations model on a database other than the application's (the poll and webhook effects bring theirs): built on each
+// call, as before, so it reads the schema of that handle as it stands.
 function reservationsModelOn(handle) {
   const model = require('../domains/reservations/models/reservationsModel');
-  if (handle === require('../database')) return model;
-  if (!reservationsModelsByDb.has(handle)) reservationsModelsByDb.set(handle, model.create(handle));
-  return reservationsModelsByDb.get(handle);
+  return handle === require('../database') ? model : model.create(handle);
 }
 
 function wirePorts() {

@@ -18,7 +18,7 @@ const { loadLocalEnv, getOrCreateSecret } = require('./domains/settings/utils/lo
 const requireAuth = require('./domains/settings/utils/requireAuth');
 const enforceRoleAccess = require('./middleware/enforceRoleAccess');
 const { enforceSubscription } = require('./middleware/enforceSubscription');
-const { apiLimiter, loginLimiter } = require('./domains/catalogue/utils/rateLimiters');
+const { apiLimiter, loginLimiter } = require('./domains/settings/utils/authRateLimiters');
 const {
   shouldEnforceHttps,
   listenerUsesTls,

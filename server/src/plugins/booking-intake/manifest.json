@@ -1,7 +1,7 @@
 {
   "id": "booking-intake",
   "name": "Saisie Booking",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Remplit les fiches Booking depuis la page de la réservation, ouverte dans l’extranet.",
   "icon": "bookmark",
   "surfaces": [
@@ -118,6 +118,10 @@
     ],
     "1.4.1": [
       "Paquet reconstruit avec les modules partagés de GuestFlow 4.14 ; rien ne change à l’usage.",
+      "Demande le SDK 2.50.0 de GuestFlow."
+    ],
+    "1.4.2": [
+      "Aucun changement visible : rangement interne.",
       "Demande le SDK 2.50.0 de GuestFlow."
     ]
   }

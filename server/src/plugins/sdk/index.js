@@ -222,10 +222,10 @@ module.exports = Object.freeze({
   // `publicApi` is the three in order, for `router.use(...sdk.middleware.publicApi)`.
   middleware: Object.freeze({
     get requirePublicApiKey() { return require('../../domains/catalogue/utils/requirePublicApiKey'); },
-    get visitorContext() { return require('../../domains/catalogue/utils/visitorContext'); },
+    get visitorContext() { return require('../../shared/visitorContext'); },
     get publicApiLimiter() { return require('../../domains/catalogue/utils/rateLimiters').publicApiLimiter; },
     // SDK 2.75.0 — the generic signed-connector guard (key + HMAC + freshness) and its `canonicalString`: `buildRequireSignedConnector({ keyEnv, secretEnv, timestampHeader, signatureHeader })`.
-    get signedConnector() { return require('../../domains/catalogue/utils/requireSignedConnector'); },
+    get signedConnector() { return require('../../domains/settings/utils/requireSignedConnector'); },
     get publicApi() {
       return Object.freeze([this.requirePublicApiKey, this.visitorContext, this.publicApiLimiter]);
     },

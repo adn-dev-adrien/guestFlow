@@ -86,17 +86,18 @@ test('rule 5 — an UPDATE of a table outside its owner fails; the owner, a migr
   assert.deepEqual([...v.keys()], ['write:server/src/pricing/foreign.js:reservations']);
 });
 
-test('rule 6 — SQL in a utils file fails; in a models folder, db/, migrations/ or a plugin it passes', async () => {
+test('rule 6 — SQL in a utils file or a models folder outside a domain fails; in a domain\'s models, db/, migrations/ or a plugin it passes', async () => {
   const { boundaryViolations } = await load('scripts/architecture/check.mjs');
   const sql = file({ sql: 3 });
   const v = boundaryViolations(build({
     'server/src/utils/loose.js': sql,
-    'server/src/reservations/models/m.js': sql,
+    'server/src/domains/reservations/models/m.js': sql,
+    'server/scripts/models/m.js': sql,
     'server/src/db/bootstrap.js': sql,
     'server/src/migrations/002.js': sql,
     'server/src/plugins/x/store.js': sql,
-  }, Object.fromEntries(['server/src/utils/loose.js', 'server/src/reservations/models/m.js', 'server/src/db/bootstrap.js', 'server/src/migrations/002.js', 'server/src/plugins/x/store.js'].map((f) => [f, 'api/utils-x']))));
-  assert.deepEqual([...v.entries()].map(([k, x]) => [k, x.value]), [['sql:server/src/utils/loose.js', 3]]);
+  }, Object.fromEntries(['server/src/utils/loose.js', 'server/src/domains/reservations/models/m.js', 'server/scripts/models/m.js', 'server/src/db/bootstrap.js', 'server/src/migrations/002.js', 'server/src/plugins/x/store.js'].map((f) => [f, 'api/utils-x']))));
+  assert.deepEqual([...v.entries()].map(([k, x]) => [k, x.value]), [['sql:server/src/utils/loose.js', 3], ['sql:server/scripts/models/m.js', 3]]);
 });
 
 test('rule 6 — the extractor counts prepare, pragma and exec on a database handle, not a RegExp exec', async () => {

@@ -73,6 +73,10 @@ function buildModel(db) {
       db.prepare('INSERT OR IGNORE INTO booking_dismissals (reservationId) VALUES (?)').run(Number(reservationId));
       return true;
     },
+    // The applied intakes that made a stay, oldest first (read by server/scripts/diagnose-shared-clients.js).
+    listAppliedWithReservation() {
+      return db.prepare("SELECT reservationId, resId, parsed, createdAt FROM booking_intakes WHERE status = 'applied' AND reservationId IS NOT NULL ORDER BY id").all();
+    },
   };
 }
 

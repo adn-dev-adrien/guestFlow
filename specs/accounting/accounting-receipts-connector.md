@@ -218,7 +218,7 @@ month's sales credited later. With that statement, the accountant no longer has 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/middleware/` | `server/src/domains/catalogue/utils/requireSignedConnector.js` | C | Generic signed-connector guard: key + HMAC over `canonicalString` + freshness. Built with a `readSecrets(env)` reader (each binding names its own variables, so the test isolation sees them by name) and the header names, fail closed. `canonicalString` moves here unchanged. |
+| `server/src/middleware/` | `server/src/domains/settings/utils/requireSignedConnector.js` | C | Generic signed-connector guard: key + HMAC over `canonicalString` + freshness. Built with a `readSecrets(env)` reader (each binding names its own variables, so the test isolation sees them by name) and the header names, fail closed. `canonicalString` moves here unchanged. |
 | `server/src/plugins/gate-access/` | `server/src/plugins/gate-access/requireConnector.js` | T | Becomes a thin binding of the generic guard (`GATE_*`, `X-Gate-*`); same exports, its pinned vectors unchanged |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js` | T | `mount(path, router, { public: true })` also accepts `/connector/` prefixes; new `ctx.accountingJournal(provider)` |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/index.js`, `server/src/plugins/sdk/coreServices.js`, `server/src/plugins/sdk/registry.js` | T | `sdk.middleware.signedConnector` (the generic guard, reachable by plugins), `ctx.core.accountingJournal()` (the live provider or null) |

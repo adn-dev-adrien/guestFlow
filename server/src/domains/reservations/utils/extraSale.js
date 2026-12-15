@@ -39,6 +39,7 @@
 const paymentsPort = require('../ports/payments');
 const stayFacade = require('../ports/stayFacade');
 const statements = require('../models/extraSaleStatementsModel');
+const resourceOfferModel = require('../../catalogue/models/resourceOfferModel');
 const {
   storedBody, optionRows, composedScope, mergeOrderLines, personsRefusal, remainderByKey, deltaOf,
 } = require('./stayOrderLines');
@@ -132,7 +133,7 @@ function fulfilmentDrafts(reservationId, lines, now, { heatFromNow = false, cust
   if (!row) return [];
   const stay = { startDate: row.startDate, endDate: row.endDate, checkInTime: row.checkInTime, checkOutTime: row.checkOutTime };
   return lines.filter((line) => line.kind === 'resource' && Array.isArray(line.sessions) && line.sessions.length).map((line) => {
-    const resource = statements.findResourceById(database(), line.id);
+    const resource = resourceOfferModel.byId(database(), line.id);
     const id = resource ? fulfilment.fulfilmentOf(makeArticle(resource, { kind: 'resource' })) : null;
     return id ? {
       fulfilmentId: id, articleRef: `resource:${line.id}`, draft: {
