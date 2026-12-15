@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved (2026-12-15) |
+| **Status** | Implemented (2026-12-15) |
 | **Branch** | `feature/complement-breakdown` |
 | **Created** | 2026-12-15 |
 | **Author** | Adrien |
@@ -102,14 +102,19 @@ consumers, so `pricing`, `reservations` and `emails` import it downward.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `utils/` | `server/src/domains/catalogue/utils/complementGapLines.js` (planned) | C | Pure: lines + contributions + gap → itemised gap lines `{ kind, key, label, detail, qty, unitPrice, amount, bucket }` and the unexplained rest (rules 1-5) |
+| `utils/` | `server/src/domains/catalogue/utils/complementGapLines.js` | C | Pure: lines + contributions + gap → itemised gap lines `{ kind, key, label, detail, qty, unitPrice, amount, bucket }` and the unexplained rest (rules 1-5) |
 | `utils/` | `server/src/domains/pricing/utils/pricing/settlement.js` | T | `complementDetailLines`: the gap's « Complément d'arrivée » line replaced by the itemised lines |
-| `utils/` | `server/src/domains/catalogue/utils/saleDetail.js` | T | `arrivalAdjustment` split into the itemised lines (rule 6); `arrivalComplementLines` maps them |
+| `utils/` | `server/src/domains/pricing/utils/pricing/steps/settlement.js` | T | Builds the gap basis from the live lines and `gapContribs` (the engine's input), hands it to `planSettlement` |
+| `utils/` | `server/src/domains/pricing/utils/pricing/steps/loadStay.js` | T | Passes `gapContribs` (what the acompte and the solde captured of the accommodation and the tax) into the context |
+| `utils/` | `server/src/domains/reservations/utils/reservationQuoteContext.js` | T | `scheduleQuoteInputs` reads `gapContribs` from the stored stay |
+| `utils/` | `server/src/domains/reservations/utils/complementGapBasis.js` | C | Builds the gap basis of a stored stay (lines, accommodation, tax, extra-guest facts) for `getByIdWithDetails` |
+| `utils/` | `server/src/domains/catalogue/utils/saleDetail.js` | T | `arrivalAdjustment` split into the itemised lines (rule 6); `arrivalGapLines` carries them when the plan lines already hold the money; `arrivalComplementLines` maps them |
+| `utils/` | `server/src/domains/pricing/utils/extraSale.js` | T | Hands the stored stay's gap lines to the sale detail (`stored.gapLines`) |
 | `models/` | `server/src/domains/reservations/models/reservationsModelShared.js` | T | `arrivalComplementDetailFromReservation` lists the itemised lines (e-mails, SAS, check-out complement) |
 | `models/` | `server/src/domains/reservations/models/reservationsSasPlanModel.js` | T | `planArrivalSas` lists the gap lines in the arrival SAS complement detail, read-only (rule 6) |
-| `models/` | `server/src/domains/reservations/models/reservationsDetailsModel.js` | T | `complementAdjustment` floor and ventilation from the itemised lines (rule 7) |
+| `models/` | `server/src/domains/reservations/models/reservationsDetailsModel.js` | T | Attaches `complementGapBasis` to the loaded stay; `complementAdjustment` floor and ventilation follow the itemised lines (rule 7) |
 | `models/` | `server/src/domains/reservations/models/reservationsExtrasModel.js` | T | `complementAdjustmentFloor` same reading |
-| `utils/` | `server/src/domains/reservations/utils/complementAllocation.js` | T | `POSTE_BY_KIND` knows the gap line kinds |
+| `utils/` | `server/src/domains/reservations/utils/complementAllocation.js` | T | `POSTE_BY_KIND` knows the gap line kinds (`gapAccommodation`, `gapOption`, `gapResource`, `gapTax`) |
 | `utils/` | `server/src/domains/reservations/utils/complementPaidSplit.js` | T | `contribSplit` delegates to the pure function — output unchanged (rule 8) |
 | `utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | Localised labels/detail of the new kinds |
 | SDK | `server/src/plugins/sdk/coreModules.json` | T/— | Only if `complementAdjustmentFloor`'s signature changes (it should not): then SDK bump |
@@ -140,7 +145,8 @@ Nothing is computed client-side.
 
 `GET /api/reservations/:id` and the pricing quote: unchanged fields; each complement line may carry
 `detail` (French, server-shaped, e.g. « 1 × 25 € × 2 nuits »). Kinds added: `gapAccommodation`,
-`gapOption`, `gapTax` (the remainder keeps `remainder`).
+`gapOption`, `gapResource` (an activity that rose, booked on « Activités »), `gapTax` (the remainder keeps `remainder`). Lines also carry `labelEn` and `detailEn`
+(the e-mails); the hydrated stay carries `complementGapBasis` (the parts, in cents, that name the gap).
 
 ## 5. Data model
 
@@ -164,11 +170,12 @@ Interactive summary: `docs/specs/arrival-complement-gap-lines.html`.
 ## 7. Test plan
 
 ### Server unit tests
-- `server/src/tests/complementGapLines.unit.test.js` (C): case 202611001 (50 + 8 + 2,40); unexplained rest kept as
+- `server/src/tests/complementGapLines.unit.test.js` (C, 17 tests): case 202611001 (50 + 8 + 2,40); unexplained rest kept as
   « Complément d'arrivée »; gap below the lines → single line; offered line ignored; line routed to complement not
   counted twice; mid-stay part excluded; label rules 3-5 (exact and non-exact divisions).
-- `server/src/tests/arrivalComplementGapReaders.unit.test.js` (C): engine `complementDetailLines`, `saleDetail`,
+- `server/src/tests/arrivalComplementGapReaders.unit.test.js` (C, 11 tests, on the real schema: acompte and solde paid, a 3rd guest, linen and tax): engine `complementDetailLines`, `saleDetail`,
   `arrivalComplementDetailFromReservation` and `complementAdjustment` give the same lines and the floor of rule 7.
+- Client: `FinanceSection.gap-lines.test.jsx` (2), `SaleDetailList.gap-detail.test.jsx` (2), `ReservationSasDialog.gap-lines.test.jsx` (1).
 - Proof on a fresh prod copy: `computeComplementPaidSplit` identical for every stay before/after (rule 8); list of
   stays whose display changes.
 

@@ -19,7 +19,8 @@
  */
 const { parseGroup } = require('../../../reservations/utils/arrivalPaymentGroup');
 const { ADDED_GUESTS_TAX_LABEL } = require('../../../calendar/utils/platformPaidGuests');
-const { roundMoney } = require('../../../../shared/money');
+const { roundMoney, toCents } = require('../../../../shared/money');
+const { itemiseGap } = require('../../../catalogue/utils/complementGapLines');
 const { extraLineKey, parseNotes, settledByKey, parseDetail } = require('./storedLines');
 
 // specs/payments/direct-installments.md rule 58 — the arrival complement's line for what a closed installment plan does not cover.
@@ -528,7 +529,7 @@ function planSettlement({
   },
   stayLevel: {
     resolvedComplementAmount, taxInComplement, isTouristTaxCollectedOnArrival, isTouristTaxForcedToComplement,
-    midStaySettledAll, endOfStayComplementTotal, installmentRest = 0,
+    midStaySettledAll, endOfStayComplementTotal, installmentRest = 0, gapBasis = null,
   },
   receipts: { complementPaid, complementCollected, complementDeferredToCheckout },
 }) {
@@ -589,7 +590,12 @@ function planSettlement({
     const listed = roundMoney(complementDetailLines.reduce((sum, l) => sum + l.amount, 0));
     const rem = roundMoney(resolvedComplementAmount - listed);
     if (rem > 0.01) {
-      complementDetailLines.push({ kind: 'remainder', label: "Complément d'arrivée", qty: 1, unitPrice: rem, amount: rem });
+      // specs/sas/arrival-complement-gap-lines.md rules 1-2, 9 — the gap of a complement not collected yet is itemised line by line;
+      // a closed plan's rest keeps its own line, a collected complement is never re-itemised.
+      const collected = Boolean(complementPaid) || Boolean(complementCollected);
+      const itemised = !collected && !(planRest > 0.01) ? itemiseGap({ gapCents: toCents(rem), basis: gapBasis }) : null;
+      if (itemised) complementDetailLines.push(...itemised);
+      else complementDetailLines.push({ kind: 'remainder', label: "Complément d'arrivée", qty: 1, unitPrice: rem, amount: rem });
     }
   }
   // specs/sas/complement-buckets-by-moment.md — the same three amounts, filed under the MOMENT they are

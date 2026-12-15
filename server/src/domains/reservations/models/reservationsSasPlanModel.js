@@ -12,6 +12,7 @@ const { realOfStoredLine, storeLine, keepRealLines, recalledArrivalAfter, isReca
 const { ADDED_GUESTS_TAX_LABEL } = require('../../calendar/utils/platformPaidGuests');
 const { upsellOutcome, arrivalComplementAfter } = require('../utils/arrivalSasPlan');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
+const { GAP_KINDS } = require('../../catalogue/utils/complementGapLines');
 const { SAS_UPSELL_NAMES, arrivalComplementDetailFromReservation, complementTaxIsAddition, endOfStayCollectedElsewhere, upsellCountsOf, upsellIdsOf, upsellIntentsOf, upsellLabelOf } = require('./reservationsModelShared');
 
 function build(ctx) {
@@ -124,6 +125,18 @@ function build(ctx) {
           key: null, group: 'existing', label: complementTaxIsAddition(r, taxAmount) ? ADDED_GUESTS_TAX_LABEL : 'Taxe de séjour', qty: 1, unitPrice: taxAmount,
           real: taxAmount, billed: taxAmount, offerable: false, offered: false,
         });
+      }
+
+      // specs/sas/arrival-complement-gap-lines.md rule 6 — the auto-gap of a complement not collected yet, line by line, read-only here (lowering or offering
+      // a gap line is the fiche's adjustment field): the recap names what the complement collects beyond the lines above.
+      const gapDetail = withExistingLines && !paid ? arrivalComplementDetailFromReservation(r).detail : [];
+      if (gapDetail.some((l) => GAP_KINDS.includes(l.kind))) {
+        for (const l of gapDetail.filter((x) => GAP_KINDS.includes(x.kind) || x.kind === 'remainder')) {
+          lines.push({
+            key: null, group: 'existing', label: l.label, ...(l.detail ? { detail: l.detail, detailEn: l.detailEn } : {}), qty: l.qty, unitPrice: l.unitPrice,
+            real: l.amount, billed: l.amount, offerable: false, offered: false,
+          });
+        }
       }
 
       // Rule 58 — and what a closed installment plan leaves to the arrival, on the line the complement's detail names.

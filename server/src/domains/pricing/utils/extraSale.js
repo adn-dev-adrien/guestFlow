@@ -41,6 +41,7 @@ const {
 } = require('../../reservations/utils/stayOrderLines');
 const { toCents, roundMoneyOrZero } = require('../../../shared/money');
 const { storedStayDiscount } = require('./stayDiscountStored');
+const { GAP_KINDS } = require('../../catalogue/utils/complementGapLines');
 const { extraLineKey, numberedLabel, settledByKey, isPricedCustomLine } = require('./pricing/storedLines');
 const { parseNotes } = require('../../reservations/utils/midStayExtras');
 const { syncStay: syncAllocations } = require('../../payments/utils/paymentAllocationsSync');
@@ -555,6 +556,10 @@ function saleDetailOfAt(reservationId, now = new Date()) {
       extraGuestsCents: guestsLine ? toCents(guestsLine.offered ? guestsLine.originalAmount : guestsLine.amount) : 0,
       extraGuestsOffered: Boolean(guestsLine && guestsLine.offered),
       extraGuestsCount: guestsLine ? guestsLine.qty : 0,
+      // specs/sas/arrival-complement-gap-lines.md rule 6 — the stored stay's auto-gap lines, which the complement's single adjustment line splits into.
+      gapLines: arrival.filter((line) => GAP_KINDS.includes(line.kind)).map((line) => ({
+        key: line.key, gapKind: line.kind, label: line.label, labelEn: line.labelEn, detail: line.detail, detailEn: line.detailEn, quantity: line.qty, unitCents: toCents(line.unitPrice), totalCents: toCents(line.amount),
+      })),
       departureByKey: departureRemainderByKey(row),
       // Loop t5 S5-3 — what the notes paid on each line key, for the rule-104 credit lines.
       paidByKey: Object.fromEntries(Object.entries(settledByKey(row.midStaySettledNotes)).map(([key, amount]) => [key, toCents(amount)])),

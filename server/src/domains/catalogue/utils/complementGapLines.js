@@ -32,7 +32,7 @@ const nz = (value) => (value == null ? 0 : Number(value));
  * `lines` are `{ label, bucket, totalPrice, offered, inComplement, acompteContribTtc, soldeContribTtc, ... }`, `keyOf(line)` is the
  * mid-stay key (`extraLineKey`), consumed in order so two lines sharing a key split the part sold during the stay.
  * `accommodation` is `{ currentTtc, acompteContribTtc, soldeContribTtc }`.
- * @returns {{ accommodationCents: number, items: Array<{ key: string, label: string, bucket: string, cents: number, forced: boolean, line: object }> }}
+ * @returns {{ accommodationCents: number, items: Array<{ key: string, label: string, bucket: string, cents: number, forced: boolean, unitPrice: (number|null) }> }}
  */
 function gapParts({ lines, midStayByKey, keyOf, accommodation }) {
   const midStayLeft = { ...(midStayByKey || {}) };
@@ -47,7 +47,7 @@ function gapParts({ lines, midStayByKey, keyOf, accommodation }) {
     const net = Math.max(0, total - midStay);
     const forced = Number(line.inComplement || 0) === 1;
     const amount = toCents(forced ? net : Math.max(0, net - nz(line.acompteContribTtc) - nz(line.soldeContribTtc)));
-    if (amount > 0) items.push({ key, label: String(line.label || ''), bucket: line.bucket, cents: amount, forced, line });
+    if (amount > 0) items.push({ key, label: String(line.label || ''), bucket: line.bucket, cents: amount, forced, unitPrice: line.unitPrice == null ? null : Number(line.unitPrice) });
   }
   const accommodationCents = toCents(Math.max(0, nz(accommodation.currentTtc) - nz(accommodation.acompteContribTtc) - nz(accommodation.soldeContribTtc)));
   return { accommodationCents, items };
@@ -119,7 +119,7 @@ function accommodationLine(cents, basis) {
 }
 
 function lineOfItem(item) {
-  const unitCents = toCents(item.line.unitPrice);
+  const unitCents = toCents(item.unitPrice);
   const units = unitCents > 0 ? item.cents / unitCents : 0;
   const exact = Number.isInteger(units) && units >= 1;
   const resource = item.bucket === 'resources';

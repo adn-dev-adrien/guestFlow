@@ -33,6 +33,7 @@ const { extraLineKey } = require('../../pricing/utils/pricing/storedLines');
 const { vatOf } = require('../../pricing/utils/pricing/vat');
 const { extrasShareCentsOf } = require('../../pricing/utils/stayDiscountStored');
 const { remainingToPay } = require('../../reservations/utils/reservationSettlement');
+const { GAP_KINDS, RESIDUE_TOLERANCE_CENTS } = require('./complementGapLines');
 
 const SOURCE_LABELS = Object.freeze({ fiche: 'Fiche', shop: 'Boutique', sas: 'SAS', intake: 'Plateforme', devis: 'Devis' });
 const STAY_DISCOUNT_LABEL = 'Réduction sur le séjour';
@@ -266,13 +267,43 @@ function buildSaleDetail({
     : Math.max(0, lines.filter((line) => line.collectAt === 'plan').reduce((sum, line) => sum + line.totalCents, 0) - planBucket);
   // Loop r4 R4-5 — a closed plan's rest sits in the arrival bucket yet is carried by the plan lines already listed: it is no adjustment either.
   const planRest = stored ? Math.max(0, Number(stored.planRestCents || 0)) : 0;
-  if (stored && arrivalBucket - arrivalListed - planUncovered - planRest > 1) {
-    const cents = arrivalBucket - arrivalListed - planUncovered - planRest;
-    lines.push({
-      ref: 'arrivalAdjustment', key: 'arrivalAdjustment', kind: 'adjustment', label: ARRIVAL_ADJUSTMENT_LABEL, quantity: null, totalCents: cents, grossCents: cents,
-      discountCents: 0, stayDiscountShareCents: 0, offered: false, source: 'fiche', sourceLabel: SOURCE_LABELS.fiche, collectAt: 'arrival',
-      momentLabel: MOMENT_LABELS.arrival, settledCents: 0, paidAt: null, status: 'dueAtArrival', statusLabel: 'À payer à l’arrivée', vatClass: null,
-    });
+  const adjustmentCents = stored ? arrivalBucket - arrivalListed - planUncovered - planRest : 0;
+  const arrivalLine = (fields) => ({
+    discountCents: 0, stayDiscountShareCents: 0, offered: false, source: 'fiche', sourceLabel: SOURCE_LABELS.fiche, collectAt: 'arrival',
+    momentLabel: MOMENT_LABELS.arrival, settledCents: 0, paidAt: null, status: 'dueAtArrival', statusLabel: 'À payer à l’arrivée', vatClass: null, ...fields,
+  });
+  // specs/sas/arrival-complement-gap-lines.md rule 6 — the complement's auto-gap (the plan lines the plan bucket does not cover, plus the adjustment) is
+  // itemised line by line: `stored.gapLines`, the stored stay's gap lines in cents. Parts above the gap say nothing (the single line stays); what they
+  // do not reach keeps a « Complément d'arrivée » line. `arrivalGapLines` are the e-mail's lines; the adjustment of the list splits into them when it
+  // is the whole gap (the plan lines already carry the rest of the money, they are never counted twice).
+  const gapLines = ((stored && stored.gapLines) || []).filter((gap) => gap.totalCents > 0);
+  const gapCents = planUncovered + Math.max(0, adjustmentCents > 1 ? adjustmentCents : 0);
+  const itemisedCents = gapLines.reduce((sum, gap) => sum + gap.totalCents, 0);
+  const itemises = gapLines.length > 0 && itemisedCents <= gapCents + RESIDUE_TOLERANCE_CENTS;
+  const gapRest = gapCents - itemisedCents;
+  const arrivalGapLines = itemises ? [
+    ...gapLines,
+    ...(gapRest > RESIDUE_TOLERANCE_CENTS ? [{ key: 'remainder', gapKind: 'remainder', label: ARRIVAL_ADJUSTMENT_LABEL, quantity: 1, unitCents: gapRest, totalCents: gapRest }] : []),
+  ] : null;
+  if (adjustmentCents > 1) {
+    const cents = adjustmentCents;
+    if (itemises && planUncovered === 0) {
+      for (const gap of gapLines) {
+        lines.push(arrivalLine({
+          ref: `arrivalGap:${gap.key}`, key: `arrivalGap:${gap.key}`, kind: 'adjustment', gapKind: gap.gapKind, label: gap.label, labelEn: gap.labelEn || null, detail: gap.detail || null,
+          detailEn: gap.detailEn || null, quantity: gap.quantity, unitCents: gap.unitCents, totalCents: gap.totalCents, grossCents: gap.totalCents,
+        }));
+      }
+      if (gapRest > RESIDUE_TOLERANCE_CENTS) {
+        lines.push(arrivalLine({
+          ref: 'arrivalAdjustment', key: 'arrivalAdjustment', kind: 'adjustment', label: ARRIVAL_ADJUSTMENT_LABEL, quantity: null, totalCents: gapRest, grossCents: gapRest,
+        }));
+      }
+    } else {
+      lines.push(arrivalLine({
+        ref: 'arrivalAdjustment', key: 'arrivalAdjustment', kind: 'adjustment', label: ARRIVAL_ADJUSTMENT_LABEL, quantity: null, totalCents: cents, grossCents: cents,
+      }));
+    }
   }
 
   const credits = creditsOf({
@@ -326,6 +357,7 @@ function buildSaleDetail({
       totalCents, settledCents, dueCents: stored && Number.isFinite(stored.openCents) ? stored.openCents : Math.max(0, totalCents - settledCents), vatByRate: vat.byRate || [],
     },
     credits,
+    ...(arrivalGapLines ? { arrivalGapLines } : {}),
   };
 }
 
@@ -434,23 +466,28 @@ function paidSection(detail) {
 // Rule 91 — the arrival complement as the guest e-mails itemise it (« label : qté × prix = total »): the arrival lines left to pay, in the
 // e-mail's order (options and custom lines, resources, added guests, tax, then « Complément d'arrivée »), in the shape the e-mail renders.
 const ARRIVAL_KIND = Object.freeze({ option: 'option', custom: 'option', resource: 'resource', extraGuests: 'extraGuests', touristTax: 'tax', adjustment: 'remainder' });
-const ARRIVAL_RANK = Object.freeze({ option: 0, resource: 1, extraGuests: 2, tax: 3, remainder: 4 });
+const ARRIVAL_RANK = Object.freeze({ option: 0, resource: 1, extraGuests: 2, tax: 3, gapAccommodation: 3.1, gapOption: 3.2, gapResource: 3.3, gapTax: 3.4, remainder: 4 });
 function arrivalComplementLines(detail, { addedGuestsTaxLabel = null, complementPaid = false } = {}) {
+  // The gap itemised (rule 6): its lines stand for every adjustment line, they add up to the same money.
+  const gapLines = (detail && detail.arrivalGapLines) || null;
   return ((detail && detail.lines) || [])
     // A line settled by something other than the complement itself (a card order paid before the arrival, end-review V-6) is not money the
     // complement collects; once the complement is paid, its lines are what it collected and stay listed.
     .filter((line) => line.collectAt === 'arrival' && !line.offered && line.totalCents > 0 && ARRIVAL_KIND[line.kind]
+      && !(gapLines && line.kind === 'adjustment')
       && (complementPaid || !(Number(line.settledCents || 0) >= line.totalCents)))
     // Loop t4 S4-6 — the part carved out to the departure is not the arrival's.
     .map((line) => (line.departureCents > 0 ? { ...line, totalCents: line.totalCents - line.departureCents, billedUnits: 1, unitCents: line.totalCents - line.departureCents } : line))
     .filter((line) => line.totalCents > 0)
-    .map((line, index) => ({ line, index, kind: ARRIVAL_KIND[line.kind] }))
+    .concat((gapLines || []).map((gap) => ({ ...gap, kind: 'adjustment', gapKind: gap.gapKind })))
+    .map((line, index) => ({ line, index, kind: (line.kind === 'adjustment' && GAP_KINDS.includes(line.gapKind)) ? line.gapKind : ARRIVAL_KIND[line.kind] }))
     .sort((a, b) => ARRIVAL_RANK[a.kind] - ARRIVAL_RANK[b.kind] || a.index - b.index)
     .map(({ line, kind }) => {
       const whole = kind === 'tax' || kind === 'remainder';
       return {
         kind,
         label: line.label,
+        ...(GAP_KINDS.includes(kind) ? { ...(line.labelEn ? { labelEn: line.labelEn } : {}), ...(line.detail ? { detail: line.detail, detailEn: line.detailEn || line.detail } : {}) } : {}),
         qty: whole ? 1 : Number(line.billedUnits != null ? line.billedUnits : (line.quantity == null ? 1 : line.quantity)),
         unitPrice: (whole ? line.totalCents : Number(line.unitCents || 0)) / 100,
         amount: line.totalCents / 100,

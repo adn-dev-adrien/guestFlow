@@ -31,6 +31,11 @@ const POSTE_BY_KIND = {
   // specs/platforms/platform-extra-guest-complement.md rule 10 — a supplement on the nights: stay revenue.
   extraGuests: 'accommodation',
   remainder: 'accommodation',
+  // specs/sas/arrival-complement-gap-lines.md rule 7 — the gap, line by line: each part is booked where its line is.
+  gapAccommodation: 'accommodation',
+  gapOption: 'options',
+  gapResource: 'resources',
+  gapTax: 'tax',
   // specs/payments/direct-installments.md rules 58-59 — what a closed installment plan leaves to the arrival is stay money, booked like the auto-gap.
   installmentRest: 'accommodation',
 };
