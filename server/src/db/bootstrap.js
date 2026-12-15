@@ -139,6 +139,9 @@ function wirePorts() {
     peekArrivalExtrasBaseline: (id) => require('../domains/reservations/models/reservationsModel').peekArrivalExtrasBaseline(id),
     getRowIn: (handle, id) => reservationsModelOn(handle).getRow(id),
     releaseStayBucketIn: (handle, id, bucket) => reservationsModelOn(handle).releaseStayBucket(id, bucket),
+    releaseComplementBucketIn: (handle, id) => reservationsModelOn(handle).releaseComplementBucket(id),
+    captureArrivalExtrasBaselineIn: (handle, id) => reservationsModelOn(handle).captureArrivalExtrasBaseline(id),
+    addHistoryEntryIn: (handle, ...args) => reservationsModelOn(handle).addHistoryEntry(...args),
     performUpdate: (...args) => require('../domains/reservations/controllers/reservationsController').performUpdate(...args),
   });
   require('../domains/settings/ports/vatRegime').wire({

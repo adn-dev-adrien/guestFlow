@@ -45,7 +45,7 @@ const BUCKET_LABELS = { deposit: 'acompte', balance: 'solde' };
 /**
  * @param {object} deps
  * @param {object} deps.db                better-sqlite3 handle
- * @param {object} deps.reservationsModel getRow(id), releaseStayBucket(id, bucket)
+ * @param {object} deps.reservationsModel getRow(id), releaseStayBucket(id, bucket) (and, for the ledger link bookings, releaseComplementBucket, captureArrivalExtrasBaseline, addHistoryEntry)
  * @param {Function} [deps.emit]          plugin event bus emit (reservation.paid)
  * @param {{ reservationId: number, bucket: string, paidDate?: string, keepPaymentOnCaptureFailure?: boolean }} payment
  * @returns {{ flipped: string[], captureFailed: string[] }} the buckets this call ticked, and those
@@ -105,7 +105,13 @@ function depsFor(database) {
   const db = database || appDb;
   return {
     db,
-    reservationsModel: { getRow: (id) => stayFacade.getRowIn(db, id), releaseStayBucket: (id, bucket) => stayFacade.releaseStayBucketIn(db, id, bucket) },
+    reservationsModel: {
+      getRow: (id) => stayFacade.getRowIn(db, id),
+      releaseStayBucket: (id, bucket) => stayFacade.releaseStayBucketIn(db, id, bucket),
+      releaseComplementBucket: (id) => stayFacade.releaseComplementBucketIn(db, id),
+      captureArrivalExtrasBaseline: (id) => stayFacade.captureArrivalExtrasBaselineIn(db, id),
+      addHistoryEntry: (...args) => stayFacade.addHistoryEntryIn(db, ...args),
+    },
     emit: require('../../settings/ports/pluginHost').emit,
   };
 }

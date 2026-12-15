@@ -6,7 +6,7 @@
  *   getRow, getByIdWithDetails, getPropertyCapacity, extrasCarvedOut, addHistoryEntry, settleMidStayNote,
  *   buildArrivalComplementDetail, installmentRestLinesOf, resolveArrivalExtrasBaseline, peekArrivalExtrasBaseline
  *       `models/reservationsModel.js`, on the application database
- *   getRowIn, releaseStayBucketIn
+ *   getRowIn, releaseStayBucketIn, releaseComplementBucketIn, captureArrivalExtrasBaselineIn, addHistoryEntryIn
  *       the same model built on the database given as first argument (the application database gets the default model)
  *   performUpdate
  *       `controllers/reservationsController.js`
@@ -37,6 +37,9 @@ module.exports = {
   resolveArrivalExtrasBaseline: (...args) => wired().resolveArrivalExtrasBaseline(...args),
   peekArrivalExtrasBaseline: (...args) => wired().peekArrivalExtrasBaseline(...args),
   getRowIn: (...args) => wired().getRowIn(...args),
+  releaseComplementBucketIn: (...args) => wired().releaseComplementBucketIn(...args),
+  captureArrivalExtrasBaselineIn: (...args) => wired().captureArrivalExtrasBaselineIn(...args),
+  addHistoryEntryIn: (...args) => wired().addHistoryEntryIn(...args),
   releaseStayBucketIn: (...args) => wired().releaseStayBucketIn(...args),
   performUpdate: (...args) => wired().performUpdate(...args),
 };
