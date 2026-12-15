@@ -144,7 +144,7 @@ test('the accommodation account stays untouched when the line goes', async () =>
 });
 
 // Audit R23-S3 — the lines of the record no test held; the two scenarios are the auditor's probes.
-const { collectedLinesGone } = require('../../../domains/finance/utils/refunds');
+const { collectedLinesGone } = require('../../../domains/pricing/utils/refunds');
 
 test('a second removal of one key adds up: paid by the acompte, removed, re-added, paid by the solde, removed', async () => {
   const stay = fiche(WITH_ACOMPTE, 'direct', { customOptions: [free(142)] });

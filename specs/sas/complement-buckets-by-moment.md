@@ -85,7 +85,7 @@ the same way in the summary panel and in the Finance cards.
    >
    > Ce qui ne change pas : les alertes du jour (tableau de bord, réception) continuent de lire
    > « ce qui reste à encaisser aujourd'hui » depuis l'état réel des buckets
-   > ([operationalCollection.js](../../server/src/domains/payments/utils/operationalCollection.js)) — là, c'est bien un
+   > ([operationalCollection.js](../../server/src/domains/reservations/utils/operationalCollection.js)) — là, c'est bien un
    > fait, pas une intention.
 5. _(retirée le 2026-08-22 — la définition de « le séjour a commencé » n'entre plus dans le split.)_
 6. **Invariant:** `arrival + duringStay + endOfStay` equals the total collected on site

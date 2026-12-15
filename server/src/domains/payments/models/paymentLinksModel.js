@@ -56,7 +56,7 @@
  * `coldIntervalMinutes` — measured from its persisted `lastPolledAt`, so a restart resets nothing.
  */
 
-const { LINK_REASONS: { VALIDITY } } = require('../../finance/constants/paymentLinks');
+const { LINK_REASONS: { VALIDITY } } = require('../../../shared/paymentLinks');
 
 const VALID_TYPES = new Set(['deposit', 'balance', 'full', 'complement', 'installment', 'installment-deposit']);
 const VALID_STATUSES = new Set(['open', 'paid', 'expired', 'cancelled']);

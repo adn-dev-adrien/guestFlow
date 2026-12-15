@@ -2,7 +2,7 @@
 
 const model = require('../models/financeModel');
 const dashboard = require('../models/financeDashboardModel');
-const bookingPace = require('../../reservations/models/bookingPaceModel');
+const bookingPace = require('../models/bookingPaceModel');
 const vatFranchise = require('../models/vatFranchiseModel');
 
 // specs/accounting/finance-dashboard-redesign.md §4.3 — the whole page in one payload, and each tile's table.

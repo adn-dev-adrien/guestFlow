@@ -7,7 +7,7 @@ const { FAR_YEAR } = require('./farYearFixture');
 const assert = require('node:assert/strict');
 const Module = require('module');
 
-const { createResultRecorder } = require('../domains/payments/utils/resultRecorder');
+const { createResultRecorder } = require('../domains/reservations/utils/resultRecorder');
 const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
 
 // The modules whose requires the mocks answer: the controller and the plugin SDK, never the util a mocked module happens to load.

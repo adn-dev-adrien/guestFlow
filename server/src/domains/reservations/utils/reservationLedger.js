@@ -14,7 +14,7 @@
  */
 
 const { remainingToPay, platformPenalty, round2 } = require('../../pricing/utils/reservationSettlement');
-const { isRetainedDeposit, isIndemnityLine, refundDeletionRefusal, COMMISSION_KEY } = require('../../finance/utils/refunds');
+const { isRetainedDeposit, isIndemnityLine, refundDeletionRefusal, COMMISSION_KEY } = require('../../pricing/utils/refunds');
 const { parseGroup } = require('../../pricing/utils/arrivalPaymentGroup');
 const { isComplementDeferred, endOfStaySettledApart } = require('./checkoutComplement');
 const { END_OF_STAY_BEFORE_CHECKOUT_CAPTION } = require('./endOfStayCheckout');

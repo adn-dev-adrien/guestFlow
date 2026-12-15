@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { arrivalPaymentText, coveredText } = require('../domains/reservations/utils/arrivalPaymentHistoryText');
 const { buildHistoryRows } = require('../domains/reservations/utils/reservationAudit');
-const { validateRefundPayload, buildRefundableLines } = require('../domains/finance/utils/refunds');
+const { validateRefundPayload, buildRefundableLines } = require('../domains/pricing/utils/refunds');
 const { todayIso } = require('../shared/localDate');
 
 const dayFr = (iso) => iso.split('-').reverse().join('/');

@@ -10,7 +10,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { db, createStay, rowOf, liveQuote, save, mark } = require('./ledgerFixture');
 const { formatEuros: eur } = require('../domains/reservations/utils/reservationLedger');
-const { parseAmount } = require('../domains/finance/utils/ledgerAmountEdit');
+const { parseAmount } = require('../domains/reservations/utils/ledgerAmountEdit');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 

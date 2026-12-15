@@ -10,7 +10,7 @@ const {
   db, respond, inDays, rowOf, mark, NO_ACOMPTE, WITH_ACOMPTE, fiche,
 } = require('./moneyLedgerFixture');
 const refundsController = require('../domains/finance/controllers/refundsController');
-const { lastBookPaymentDateOf } = require('../domains/finance/utils/refunds');
+const { lastBookPaymentDateOf } = require('../domains/pricing/utils/refunds');
 
 function refundOn(id, refundDate, lines, method = 'transfer') {
   const res = respond();

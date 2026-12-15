@@ -309,7 +309,7 @@ Targets **`master`**, on top of `specs/plugins/plugins-phase-1-sdk.md`.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/platformCommission.js` | C | Pure: `(gross, payout, touristTax, acompteCommission)` → commission, rounded to the cent (rule 15). |
+| `server/src/domains/finance/utils/` | `server/src/domains/reservations/utils/platformCommission.js` | C | Pure: `(gross, payout, touristTax, acompteCommission)` → commission, rounded to the cent (rule 15). |
 | `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `POST /api/reservations/platform-commission` → the util; « Calculer la commission » calls it. |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/coreServices.js` | T | `ctx.core.clients.update(id, patch)` (through `clientsModel`, same normalisation as the client dialog); `ctx.core.reservations.platformCommission(...)`; `ctx.core.reservations.platformWithholdsTouristTax(propertyId, platformKey)` (rule 31, through `pricing.isPlatformCollectingTouristTax` / `isTouristTaxRemittedByOwner`). **Also cherry-picked identically onto `inte/plugins`**, so the same file does not diverge. |
 | `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx` | T | « Calculer la commission » calls the endpoint; `computeCommissionFromPayout` is deleted (CLAUDE.md §6.0). |

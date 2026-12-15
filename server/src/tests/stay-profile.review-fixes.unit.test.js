@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 // removes the tourist tax actually inside the total, lead times read each logement's own tracking start, and a unit
 // never leaves its number.
 const { freshDb, insert, TODAY, THIS_YEAR } = require('./financeDashboardFixture');
-const stayProfileModel = require('../domains/reservations/models/stayProfileModel');
+const stayProfileModel = require('../domains/finance/models/stayProfileModel');
 const platformMonthlyModel = require('../domains/finance/models/platformMonthlyModel');
 const { touristTaxInTotal } = require('../domains/pricing/utils/stayTouristTaxInTotal');
 const BUCKETS = require('../domains/pricing/constants/stayProfileBuckets');

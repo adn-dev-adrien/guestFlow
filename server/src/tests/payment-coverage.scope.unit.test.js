@@ -2,7 +2,7 @@
 // the whole-document word by default, the name of a ref that is no line (the tourist tax) when that is all the payment is on.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { coverageOf } = require('../domains/payments/utils/paymentCoverage');
+const { coverageOf } = require('../domains/pricing/utils/paymentCoverage');
 
 const lines = [{ ref: 'line:a', totalCents: 1000, offered: false }];
 const row = (paymentKey, lineRef, amountCents = 500) => ({

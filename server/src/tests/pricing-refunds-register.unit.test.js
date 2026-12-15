@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const register = require('../domains/pricing/utils/pricing/refunds/register');
-const legacy = require('../domains/finance/utils/refunds');
+const legacy = require('../domains/pricing/utils/refunds');
 const { roundMoney } = require('../shared/money');
 
 const {

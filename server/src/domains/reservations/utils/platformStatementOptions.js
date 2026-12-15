@@ -4,8 +4,8 @@
  * the statement implies.
  */
 const { calculateReservationQuote } = require('../../pricing/utils/pricing').__test;
-const { getApplicableOptions } = require('../../reservations/ports/catalogueProvider');
-const { adjustOptionLines } = require('../../calendar/utils/platformOptionsAdjustment');
+const { getApplicableOptions } = require('../ports/catalogueProvider');
+const { adjustOptionLines } = require('./platformOptionsAdjustment');
 const { isNamedChannel } = require('../../catalogue/utils/saleChannel');
 const { platformDisplayName } = require('../../../shared/attributionChannel');
 

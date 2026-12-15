@@ -225,8 +225,8 @@ and the average basket per stay for each month of the exercise against last year
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/domains/finance/routes/` | `server/src/domains/finance/routes/finance.js` | T | `GET /api/finance/stay-profile` |
-| `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/stayProfileController.js` | C | Picks the dashboard's query parameters, calls the model, maps `{ ok:false, status, error }` |
-| `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/stayProfileModel.js` | C | Composes the dashboard's `context` (window, logement, refusals), `financeModel.getSummary` (stays, « total de séjour », attribution), the dashboard's coverage and tracking start; channel per stay; monthly basket against last year |
+| `server/src/domains/reservations/controllers/` | `server/src/domains/finance/controllers/stayProfileController.js` | C | Picks the dashboard's query parameters, calls the model, maps `{ ok:false, status, error }` |
+| `server/src/domains/reservations/models/` | `server/src/domains/finance/models/stayProfileModel.js` | C | Composes the dashboard's `context` (window, logement, refusals), `financeModel.getSummary` (stays, « total de séjour », attribution), the dashboard's coverage and tracking start; channel per stay; monthly basket against last year |
 | `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeDashboardModel.js` | T | Exposes `context`, `coverage`, `trackingStart`; its month N-1 reading calls `yearOverYear.lastYearReading` (same behaviour) |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/stayProfile.js` | C | Pure: bucketing, whole-percent shares adding to 100, bar lengths, ranking, lead days, basket, delta, tourist tax removal |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/stayTouristTaxInTotal.js` | C | Rule 22: the tourist tax inside a stay's « total de séjour », bucket by bucket |

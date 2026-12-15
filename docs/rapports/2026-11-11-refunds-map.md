@@ -48,7 +48,7 @@ fallbacks verbatim in PR A.
 Legend: **P** = pure (no DB, no clock). **DB** = reads the database (or `require`s a model that does). **W** = writes.
 « Dup » names the copy it duplicates.
 
-### 1.A Refund register — the core pure unit (`server/src/domains/finance/utils/refunds.js`, 1 048 LOC)
+### 1.A Refund register — the core pure unit (`server/src/domains/pricing/utils/refunds.js`, 1 048 LOC)
 
 | Function (line) | Computes | Inputs | Dup / notes | P/DB |
 |---|---|---|---|---|

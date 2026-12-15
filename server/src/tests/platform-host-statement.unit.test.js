@@ -6,8 +6,8 @@ const assert = require('node:assert/strict');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 const { computePlatformCommission, taxPaidWithPayout } = require('../domains/pricing/utils/pricing/platformPayment');
-const { settleStatementOptions } = require('../domains/finance/utils/platformStatementOptions');
-const { statementReadout } = require('../domains/finance/utils/platformStatementReadout');
+const { settleStatementOptions } = require('../domains/reservations/utils/platformStatementOptions');
+const { statementReadout } = require('../domains/reservations/utils/platformStatementReadout');
 const { touristTaxGapOf } = require('../domains/pricing/utils/pricing/storedSaleFigures');
 const {
   createDb, addPlatform, FRAISSE, DAUSQUE, TOUSSAINT, GILIBERT, MENAGE_PAID, LINGE,

@@ -150,7 +150,7 @@ Rules are numbered for identity; new ones are appended at the end, never inserte
 6. **Every link minted from this version on is valid 36 hours from its creation.** `mintPaymentLink` and
    `mintInstallmentLink` store `expiresAt = createdAt + 36 h` (ISO, UTC), whatever the provider
    answers (Qonto's zero-time sentinel is ignored as today). The duration is one constant,
-   `PAYMENT_LINK_VALIDITY_HOURS = 36` in `server/src/domains/finance/constants/paymentLinks.js`. *(Scope: the stay's own
+   `PAYMENT_LINK_VALIDITY_HOURS = 36` in `server/src/shared/paymentLinks.js`. *(Scope: the stay's own
    links. A guest-order basket link (`mintBasketLink`, `mintSaleLink` without `validityMinutes`) lives 30
    minutes — guest-app.md rules 35-36; a plugin may pass its own `validityMinutes`, 1 to 1440.)* The 36 h count from the
    creation, never from a send: a send never pushes `expiresAt` back (decided 2026-10-30, §9 Q1); rule 8
@@ -1284,7 +1284,7 @@ Rules are numbered for identity; new ones are appended at the end, never inserte
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/domains/finance/constants/` | `server/src/domains/finance/constants/paymentLinks.js` | C | `PAYMENT_LINK_VALIDITY_HOURS = 36`, `PAYMENT_LINK_MIN_REMAINING_HOURS = 24`, `LAST_LOOK_DELAY_MINUTES = 60`, `DEACTIVATION_ALERT_AFTER_HOURS = 24`, reason names |
+| `server/src/shared/` | `server/src/shared/paymentLinks.js` | C | `PAYMENT_LINK_VALIDITY_HOURS = 36`, `PAYMENT_LINK_MIN_REMAINING_HOURS = 24`, `LAST_LOOK_DELAY_MINUTES = 60`, `DEACTIVATION_ALERT_AFTER_HOURS = 24`, reason names |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentLinkLifecycle.js` | C | `retireLapsedAndWithdrawn(database, { now })` (rule 16: SQL selection + transitions), `withdrawLinksOverlapping` (rules 10, 32), `validityOf(link, now)` (rule 8), `listLastLookDue` (rule 19), `lapsesAtArrival` (rule 51); pure, injected `now` |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentRequestService.js` | T | `expiresAt` at mint (rule 6); reuse only with ≥ 24 h left (rule 8) and never a link rule 9 lapses (rule 51); `DATES_UNAVAILABLE` on an unpaid row whose nights are taken (rule 11) |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/stayMoney.js` | C | `carriesMoneySql(database, alias)` / `carriesMoney(database, rowId)` (rule 31, moved out of `server/src/domains/reservations/utils/supersededDuplicates.js`) and `holdsDates(database, row)` (rule 37) |

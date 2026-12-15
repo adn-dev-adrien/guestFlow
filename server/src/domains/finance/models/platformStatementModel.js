@@ -5,7 +5,7 @@
 const financeWrites = require('../../reservations/models/financeWritesModel');
 const db = require('../../../database');
 const { quoteStoredReservation, storedEngineInput } = require('../../reservations/utils/storedReservationQuote');
-const { settleStatementOptions } = require('../utils/platformStatementOptions');
+const { settleStatementOptions } = require('../../reservations/utils/platformStatementOptions');
 const reservationsModel = require('../../reservations/models/reservationsModel');
 const { syncStayLines } = require('../../pricing/models/pricingStayLines');
 const { syncStay: syncAllocations } = require('../../payments/utils/paymentAllocationsSync');
@@ -17,7 +17,7 @@ const { formatEuros } = require('../../reservations/utils/reservationLedger');
 const stayClockModel = require('../../reservations/models/stayClockModel');
 const platformsModel = require('../../calendar/models/platformsModel');
 const { platformDisplayName } = require('../../../shared/attributionChannel');
-const { statementReadout } = require('../utils/platformStatementReadout');
+const { statementReadout } = require('../../reservations/utils/platformStatementReadout');
 const { touristTaxGapOf } = require('../../pricing/utils/pricing/storedSaleFigures');
 const { commissionBookingSentence } = require('../utils/commissionBooking');
 

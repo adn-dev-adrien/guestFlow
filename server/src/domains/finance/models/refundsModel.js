@@ -13,7 +13,7 @@
 const db = require('../../../database');
 const {
   totals: registerTotals, scopeSql: refundScopeSql, stayRefundLinesSumSql, isRetainedDeposit,
-} = require('../utils/refunds');
+} = require('../../pricing/utils/refunds');
 const { syncStay: syncAllocations, lineRefsByKey } = require('../../payments/utils/paymentAllocationsSync');
 
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');

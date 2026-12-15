@@ -8,7 +8,7 @@ const { PCT } = require('./touristTaxLoopFixture');
 const {
   NO_ACOMPTE, PLATFORM, S, C, fiche, put, pay, storedEndOfStayPaid, ficheView,
 } = require('./moneyLedgerFixture');
-const { coverageOf } = require('../domains/payments/utils/paymentCoverage');
+const { coverageOf } = require('../domains/pricing/utils/paymentCoverage');
 
 const chipsOf = (id) => ficheView(id).storedSummary.payments.map((p) => [p.label, p.amountCents]);
 const unpaidLines = (id) => {

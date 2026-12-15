@@ -73,7 +73,7 @@ test('specs/payments/mixed-method-payments.md rule 42 — a refund between the s
 });
 
 test('specs/payments/mixed-method-payments.md rule 42 — nothing refunded on the books: nothing to protect, whatever « after » reads', () => {
-  const { untickRefusal } = require('../domains/finance/utils/refundUntickGuard');
+  const { untickRefusal } = require('../domains/reservations/utils/refundUntickGuard');
   // An installment taken back beyond what the row recorded reads a negative « after »: with no book refund, no refusal.
   assert.equal(untickRefusal({ installmentsPaidAmount: 0 }, { installmentsPaidAmount: -30 }, []), null);
   assert.equal(untickRefusal({ installmentsPaidAmount: 0 }, { installmentsPaidAmount: -30 }, [{ method: 'internal', totalTtc: 30 }]), null);

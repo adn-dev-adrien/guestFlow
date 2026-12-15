@@ -1,13 +1,14 @@
 const {
   computePlatformCommission, commissionOf, taxPaidWithPayout,
 } = require('../../pricing/utils/pricing/platformPayment');
+const calendarPort = require('../ports/calendar');
 
 /**
  * The tourist tax a platform pays us with its transfer, from the box of a stay's statement and the platform's own mode
- * (specs/platforms/platform-host-statement-and-commission-vat.md rules 5, 8). Required lazily: the platforms model opens the database.
+ * (specs/platforms/platform-host-statement-and-commission-vat.md rules 5, 8). Read through the calendar port: the platforms model opens the database.
  */
 function taxPaidOf({ platform, box }) {
-  const mode = require('../../calendar/models/platformsModel').getTouristTaxCollection(platform);
+  const mode = calendarPort.getTouristTaxCollection(platform);
   return taxPaidWithPayout({ mode, box });
 }
 

@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 // The clock is pinned for the whole file (the server test-isolation spec), on the day this was written against.
 require('node:test').mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 10, 6, 11) });
 const { freshDb, insert } = require('./financeDashboardFixture');
-const stayProfileModel = require('../domains/reservations/models/stayProfileModel');
+const stayProfileModel = require('../domains/finance/models/stayProfileModel');
 
 const CREATED = '2026-03-02 10:00:00';
 const seeded = () => {

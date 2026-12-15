@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const platformPayment = require('../domains/pricing/utils/pricing/platformPayment');
-const legacy = require('../domains/finance/utils/platformCommission');
+const legacy = require('../domains/reservations/utils/platformCommission');
 
 const {
   commissionOf, clampCommissions, netReceived, acompteNet, grossOf, payoutWithPenalty, withheldOnCancellation,

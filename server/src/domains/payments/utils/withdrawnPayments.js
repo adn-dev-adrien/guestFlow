@@ -15,7 +15,7 @@
  * `STAY_READ_ONLY`) on a cancelled or set-aside stay, where only the refund is recorded.
  */
 
-const { LINK_REASONS } = require('../../finance/constants/paymentLinks');
+const { LINK_REASONS } = require('../../../shared/paymentLinks');
 const { withConvertedDevis } = require('../../clients/utils/deletionGuard');
 const withdrawnPaymentsModel = require('../models/withdrawnPaymentsModel');
 

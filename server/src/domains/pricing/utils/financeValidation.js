@@ -9,7 +9,7 @@
  */
 
 const { readNumber, usableNumber } = require('../../catalogue/utils/lineInputBounds');
-const { STAY_DISCOUNT_LABEL_MAX } = require('../../pricing/utils/pricing/discounts');
+const { STAY_DISCOUNT_LABEL_MAX } = require('./pricing/discounts');
 
 const ERROR_NOT_A_NUMBER = 'NOT_A_NUMBER';
 const ERROR_NEGATIVE_AMOUNT = 'NEGATIVE_AMOUNT';

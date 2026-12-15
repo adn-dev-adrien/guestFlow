@@ -12,7 +12,7 @@
 
 const { formatEuros, shortDate } = require('./reservationLedger');
 const { localIsoDate, localHourMinute } = require('../../../shared/localDate');
-const { guestName } = require('../../payments/utils/paymentLinkLabel');
+const { guestName } = require('../../../shared/paymentLinkLabel');
 
 const reservationUrl = (id) => `/reservations/${Number(id)}`;
 const devisUrl = (id) => `/reservations/new?mode=devis&devisId=${Number(id)}`;

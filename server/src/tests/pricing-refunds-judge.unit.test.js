@@ -4,8 +4,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const judge = require('../domains/pricing/utils/pricing/refunds/judge');
-const legacy = require('../domains/finance/utils/refunds');
-const guard = require('../domains/finance/utils/refundUntickGuard');
+const legacy = require('../domains/pricing/utils/refunds');
+const guard = require('../domains/reservations/utils/refundUntickGuard');
 const { refundable } = require('../domains/pricing/utils/pricing/refunds/refundable');
 
 const { validateRefundPayload, deletionRefusal, cancellationHadBookMoney, untickRefusal, lastBookPaymentDateOf } = judge;

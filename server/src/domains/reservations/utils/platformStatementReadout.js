@@ -7,7 +7,7 @@
  */
 const { roundMoneyStrict: round2 } = require('../../../shared/money');
 const { taxPaidWithPayout } = require('../../pricing/utils/pricing/platformPayment');
-const { formatEuros } = require('../../reservations/utils/reservationLedger');
+const { formatEuros } = require('./reservationLedger');
 
 const NBSP = ' ';
 const blank = (value) => value === '' || value == null || !Number.isFinite(Number(value));

@@ -12,7 +12,7 @@ const {
 } = require('../../pricing/utils/pricing/refunds/register');
 const db = require('../../../database');
 const { quoteStoredReservation } = require('../../reservations/utils/storedReservationQuote');
-const { computePaymentStatus, round2 } = require('../../payments/utils/paymentStatus');
+const { computePaymentStatus, round2 } = require('../../pricing/utils/paymentStatus');
 const { getMonthBounds } = require('../utils/financeCalcs');
 const { htOfPortion, netFirst } = require('../../pricing/utils/pricing/vat');
 const financeSaleLines = require('../utils/financeSaleLines');

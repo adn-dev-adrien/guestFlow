@@ -591,7 +591,7 @@ function retireStaleLink(saleId, remainingCents) {
   const links = require('../models/paymentLinksModel');
   const open = links.findOpenForSale && links.findOpenForSale(sales.documentRef(saleId));
   if (!open || (remainingCents != null && Number(open.amountCents) === Number(remainingCents))) return null;
-  const { LINK_REASONS } = require('../../finance/constants/paymentLinks');
+  const { LINK_REASONS } = require('../../../shared/paymentLinks');
   links.cancelIfOpen(open.id, { reason: remainingCents == null ? LINK_REASONS.OPERATOR : LINK_REASONS.AMOUNT_CHANGED, endsAt: new Date() });
   if (open.providerLinkId) links.cancel(open.id, { remotePending: true });
   return open.id;

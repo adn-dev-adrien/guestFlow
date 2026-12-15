@@ -4,13 +4,13 @@
 // The stays are those ARRIVING in the exercise; what it adds is the bucketing (utils/stayProfile.js). `channelOf` stays
 // here for « Canaux et séjours » (finance/models/platformMonthlyModel.js).
 
-const financeModel = require('../../finance/models/financeModel');
-const dashboardModel = require('../../finance/models/financeDashboardModel');
-const { exerciseMonths } = require('../../finance/utils/exerciseOverview');
+const financeModel = require('./financeModel');
+const dashboardModel = require('./financeDashboardModel');
+const { exerciseMonths } = require('../utils/exerciseOverview');
 const { bookingChannelOf } = require('../../../shared/attributionChannel');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { bookingDayOf } = require('../../settings/utils/vatRegime');
-const { profileOf } = require('../utils/stayProfile');
+const { profileOf } = require('../../reservations/utils/stayProfile');
 const { DIRECT_CHANNEL } = require('../../pricing/constants/stayProfileBuckets');
 
 // Rule 15 (D-HC8) — every panel names the money it reads; this page reads stay totals only.

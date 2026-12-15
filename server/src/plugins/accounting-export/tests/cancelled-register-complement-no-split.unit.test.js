@@ -13,7 +13,7 @@ const {
 } = require('./journalFixture');
 const installmentsController = require('../../../domains/payments/controllers/installmentsController');
 const reservationsModel = require('../../../domains/reservations/models/reservationsModel');
-const { collectedByLine } = require('../../../domains/finance/utils/refunds');
+const { collectedByLine } = require('../../../domains/pricing/utils/refunds');
 
 const ACCOMMODATION = 'accommodation';
 const TAX = 'touristTax';

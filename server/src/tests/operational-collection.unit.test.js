@@ -6,7 +6,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildOperationalCollection } = require('../domains/payments/utils/operationalCollection');
+const { buildOperationalCollection } = require('../domains/reservations/utils/operationalCollection');
 const { buildCheckoutComplement } = require('../domains/reservations/utils/checkoutComplement');
 
 // Mirrors the model wiring: the checkout complement is built first, then handed to the collection.

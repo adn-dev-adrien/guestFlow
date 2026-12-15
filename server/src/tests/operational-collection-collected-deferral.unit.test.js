@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildOperationalCollection } = require('../domains/payments/utils/operationalCollection');
+const { buildOperationalCollection } = require('../domains/reservations/utils/operationalCollection');
 const { buildCheckoutComplement } = require('../domains/reservations/utils/checkoutComplement');
 const { todayIso } = require('../shared/localDate');
 

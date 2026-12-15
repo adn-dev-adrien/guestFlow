@@ -66,7 +66,7 @@ rattachés ».
 **E — Platform penalties.** A platform sometimes withholds part of a payout (host cancellation, relocation
 costs, non-compliance). Nothing can express it. When the operator types the bank amount as the payout, the
 core computes `commission = gross − payout − tax − acompte commission`
-([platformCommission.js:14-21](../../server/src/domains/finance/utils/platformCommission.js#L14)): the penalty silently becomes
+([platformCommission.js:14-21](../../server/src/domains/reservations/utils/platformCommission.js#L14)): the penalty silently becomes
 **commission**, booked on the commission account with deductible VAT
 ([accountingModel.js:740-760](../../server/src/plugins/accounting-export/accountingModel.js#L740)) — wrong in the
 books, and wrong in every « commissions » figure of the finance pages. When the operator types the statement

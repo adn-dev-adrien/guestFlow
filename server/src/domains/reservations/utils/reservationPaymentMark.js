@@ -9,7 +9,7 @@
  * would have answered, so the fiche's behaviour is untouched.
  */
 
-const { computePlatformCommission } = require('../../finance/utils/platformCommission');
+const { computePlatformCommission } = require('./platformCommission');
 
 /**
  * @param {object} p
@@ -50,7 +50,7 @@ function takeBackRefusal(reservationId, { flags = [], installmentCents = 0 } = {
   if (!row) return null;
   const changes = Object.fromEntries(flags.map((flag) => [flag, 0]));
   if (installmentCents > 0) changes.installmentsPaidAmount = (Math.round(Number(row.installmentsPaidAmount || 0) * 100) - installmentCents) / 100;
-  const { untickRefusal } = require('../../finance/utils/refundUntickGuard');
+  const { untickRefusal } = require('./refundUntickGuard');
   return untickRefusal(row, changes, require('../../finance/models/refundsModel').listByReservation(Number(reservationId)))
     // specs/payments/mixed-method-payments.md rule 43 — nor a split payment matched at the bank.
     || require('../../payments/utils/paymentSettlementService').takeBackReconciledRefusal(row, changes);

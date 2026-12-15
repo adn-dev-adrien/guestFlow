@@ -81,7 +81,7 @@ function datesTakenRefusal(database, rowId) {
 
 function stayRefs(database, rows, year = null) {
   const { shortDate } = require('./reservationLedger');
-  const { guestName } = require('../../payments/utils/paymentLinkLabel');
+  const { guestName } = require('../../../shared/paymentLinkLabel');
   const columns = new Set(datesTakenModel.pragmaTableInfo(database).map((c) => c.name));
   const read = datesTakenModel.prepareStayWithClientQuery(database, columns.has('reservationNumber') ? 'r.reservationNumber' : 'NULL AS reservationNumber');
   return rows.map((row) => {

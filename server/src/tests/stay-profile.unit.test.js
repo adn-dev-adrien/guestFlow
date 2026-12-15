@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 // source of every panel. The channel breakdown and the monthly basket moved to « Canaux et séjours »
 // (platformMonthly.stays-basket tests).
 const { freshDb, insert, TODAY, THIS_YEAR } = require('./financeDashboardFixture');
-const stayProfileModel = require('../domains/reservations/models/stayProfileModel');
+const stayProfileModel = require('../domains/finance/models/stayProfileModel');
 const {
   bucketOf, percentShares, leadDays, withoutTouristTax,
 } = require('../domains/reservations/utils/stayProfile');

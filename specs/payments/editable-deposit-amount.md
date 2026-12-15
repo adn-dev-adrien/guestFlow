@@ -107,7 +107,7 @@ the automatic calculation.
 | `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | Read `depositAmountOverride` from body, validate it (money), pass to the engine on create + update. |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Persist `depositAmountOverride` (insert + update); rehydrate it (coerced to `''`/number) in `getByIdWithDetails`. |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | New `depositAmountOverride` param; frozen-deposit branch (direct + not disabled + not paid) with clamp to `[0, preArrival]`. |
-| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/financeValidation.js` | — | Reused as-is (`validateMoneyAmount` already treats empty/null as "not provided"). |
+| `server/src/domains/finance/utils/` | `server/src/domains/pricing/utils/financeValidation.js` | — | Reused as-is (`validateMoneyAmount` already treats empty/null as "not provided"). |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: `ALTER TABLE reservations ADD COLUMN depositAmountOverride REAL` (nullable, NULL = auto). |
 | `server/src/tests/` | ~~`pricing.deposit-override.test.js`~~ | C | Unit tests for rules 2–4 + edge cases. |
 

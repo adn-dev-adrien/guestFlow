@@ -7,7 +7,7 @@ const { localNow } = require('../../../shared/localDate');
 const { settleTaxFall } = require('../../pricing/utils/touristTaxFallBooking');
 const db = require('../../../database');
 const sessionEquipment = require('../utils/sessionEquipment');
-const { splitPaidLineSessions } = require('../../payments/utils/paidLineSessions');
+const { splitPaidLineSessions } = require('../utils/paidLineSessions');
 const { calculateReservationQuote } = require('../../pricing/utils/pricing');
 const { storedSaleFiguresOfRow } = require('../../pricing/utils/pricing/storedSaleFigures');
 const { lineInputRefusal } = require('../../catalogue/utils/lineInputBounds');
@@ -16,7 +16,7 @@ const { isWrongFieldType, WRONG_FIELD_TYPE } = require('../../settings/utils/bod
 const { pricingUnchangedFromStored, pinStoredPricing, pinSaleDelta } = require('../utils/storedReservationQuote');
 const { midStayQuoteInputs, scheduleQuoteInputs, resolvePlatformTakesDeposit, resolvePlatformPayoutDueDays, frozenTouristTaxInputs } = require('../utils/reservationQuoteContext');
 const { resolvePlatformPaidGuests, resolvePlatformPaidAdults, resolvePlatformPaidOccupants } = require('../../../shared/platformPaidGuests');
-const { validateStayFinance, financeErrorBody } = require('../../finance/utils/financeValidation');
+const { validateStayFinance, financeErrorBody } = require('../../pricing/utils/financeValidation');
 const { stayDiscountOf, hasStayDiscountFields, stayDiscountRefusal, stayDiscountHistoryText } = require('../../pricing/utils/stayDiscountInput');
 const { stayDatesRefusal, stayDatesRefusalBody, stayItemDatesRefusal } = require('../../../shared/stayDates');
 const { withdrawForStay } = require('../utils/datesTaken');
@@ -24,7 +24,7 @@ const { getNightBlocksFromTimes } = require('../utils/occupancy');
 const { computeNextIcalSyncLocked } = require('../../pricing/utils/reservationHelpers');
 const { buildAuditSnapshotFromPayload, computeAuditChanges } = require('../utils/reservationAudit');
 const { saleChannel } = require('../../catalogue/utils/saleChannel');
-const { settleStatementOptions, hasStatementOptions } = require('../../finance/utils/platformStatementOptions');
+const { settleStatementOptions, hasStatementOptions } = require('../utils/platformStatementOptions');
 const { carriesMoney } = require('../utils/stayMoney');
 const { unclaimedRise, unlockedPriceRefusal, platformSwitchRefusal } = require('../utils/savePriceGuards');
 const paidLineJudgment = require('../../payments/utils/paidLineJudgment');
@@ -51,8 +51,8 @@ const { fixedDiscountEuros } = require('../../pricing/utils/pricing/discounts');
 const { midStayExtrasWindow, arrivalExtrasViolations, extrasContentChanged } = require('../utils/midStayExtrasWindow');
 const { pricedCustomLinesNamingRows } = require('../utils/storedCustomLines');
 const { withStoredLineContribs } = require('../utils/storedLineContribs');
-const { createResultRecorder } = require('../../payments/utils/resultRecorder');
-const { untickRefusal } = require('../../finance/utils/refundUntickGuard');
+const { createResultRecorder } = require('../utils/resultRecorder');
+const { untickRefusal } = require('../utils/refundUntickGuard');
 const { contribLinesOf, recordRemovedLineContribs } = require('../utils/removedLineContribs');
 const paymentSettlementService = require('../../payments/utils/paymentSettlementService');
 const ledgerLinks = require('../../finance/utils/ledgerLinks');
@@ -85,7 +85,7 @@ function ledgerAmountRefusal({ body, stored, quote, engineInput }) {
   }
   // Rule 18 floor — a solde typed in the ledger never takes the accommodation under the acompte received.
   if (body.ledgerAmountEdit === 'balance' && depositPaid && quote.accommodationPreArrival < round2(stored.depositAmount) - 0.004) {
-    const { floorPrice } = require('../../finance/utils/ledgerAmountEdit');
+    const { floorPrice } = require('../utils/ledgerAmountEdit');
     const evaluate = (customPrice) => calculateReservationQuote({ ...engineInput, customPrice });
     const floorQuote = evaluate(floorPrice({ evaluate, startPrice: quote.accommodationAdjustedPrice, acompte: round2(stored.depositAmount) }));
     return `Pas en dessous de ${formatEurosFr(floorQuote.balanceAmount)} : l'acompte perçu (${formatEurosFr(stored.depositAmount)}) couvre déjà l'hébergement.`;

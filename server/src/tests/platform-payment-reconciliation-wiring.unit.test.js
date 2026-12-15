@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const platformPayment = require('../domains/pricing/utils/pricing/platformPayment');
-const platformCommission = require('../domains/finance/utils/platformCommission');
+const platformCommission = require('../domains/reservations/utils/platformCommission');
 const sdk = require('../plugins/sdk');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 

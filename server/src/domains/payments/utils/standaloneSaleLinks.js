@@ -21,7 +21,7 @@ const { buildVatItems } = require('./paymentLinkItems');
 const { validityEnd, validityOf } = require('./paymentLinkLifecycle');
 const { retireOpenLink } = require('./paymentLinkDeactivation');
 const { withdrawPaymentLink } = require('./paymentLinkWithdrawal');
-const { LINK_REASONS } = require('../../finance/constants/paymentLinks');
+const { LINK_REASONS } = require('../../../shared/paymentLinks');
 const standaloneSaleLinksModel = require('../models/standaloneSaleLinksModel');
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

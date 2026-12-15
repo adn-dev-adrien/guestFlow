@@ -3,7 +3,7 @@
 // (`spreadOverNights`: the engine's price of each night, split evenly when it is unknown) and added to the months its nights fall in.
 
 const { spreadOverNights } = require('./bookingPace');
-const { round2 } = require('../../payments/utils/paymentStatus');
+const { round2 } = require('../../pricing/utils/paymentStatus');
 
 const toMs = (iso) => Date.parse(`${iso}T00:00:00Z`);
 const nextMonthMs = (ym) => Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 1);

@@ -6,7 +6,7 @@
 
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
 const { cautionDefaultOf } = require('../../catalogue/utils/stayComposers');
-const { paymentMarkEntries } = require('../../payments/utils/paymentMarkHistory');
+const { paymentMarkEntries } = require('../utils/paymentMarkHistory');
 const { stampComplementPaidSplit } = require('../utils/complementPaidSplit');
 const { serialiseGroup, groupCovers, parseGroup, collectibleArrivalBuckets } = require('../../pricing/utils/arrivalPaymentGroup');
 const { isCheckoutDone } = require('../utils/endOfStayCheckout');

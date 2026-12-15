@@ -21,7 +21,7 @@ const paidLineJudgment = require('../../payments/utils/paidLineJudgment');
 const { noteExcessByKey, noteExcessCents, reopenedCredit } = paidLineJudgment;
 const {
   buildRefundableLines, validateRefundPayload, cancelledRefundBudget, collectedByLine, collectedLinesGone, refundDeletionRefusal, lastBookPaymentDateOf, capCashToLines, overpaymentRefusal,
-} = require('../utils/refunds');
+} = require('../../pricing/utils/refunds');
 const { comptaCollected, cashCollected } = require('../../pricing/utils/reservationSettlement');
 const { bookedStayBuckets } = require('../../reservations/utils/cancelReservation');
 const { taxRidesTheComplement } = require('../../pricing/utils/touristTaxFreeze');

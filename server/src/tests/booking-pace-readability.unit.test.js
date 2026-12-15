@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 // the answer sentences, the cumulative curve and its comparable cut, the bullet rows, the month scope, the pickup
 // scoped to the horizon, and the `horizon` / default-measure contract. Pure inputs: the clock is a parameter.
 const { freshDb, insert } = require('./financeDashboardFixture');
-const bookingPaceModel = require('../domains/reservations/models/bookingPaceModel');
+const bookingPaceModel = require('../domains/finance/models/bookingPaceModel');
 const pace = require('../domains/finance/utils/bookingPace');
 
 const TODAY = '2026-12-07'; // date-literal-ok: pure inputs

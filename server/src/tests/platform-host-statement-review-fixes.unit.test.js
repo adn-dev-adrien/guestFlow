@@ -8,9 +8,9 @@ const Database = require('better-sqlite3');
 const storedTouristTax = require('../domains/pricing/utils/pricing/steps/storedTouristTax');
 const { touristTaxBasis } = require('../domains/pricing/utils/pricing/storedSaleFigures');
 const { grossOf, taxPaidWithPayout } = require('../domains/pricing/utils/pricing/platformPayment');
-const { adjustOptionLines } = require('../domains/calendar/utils/platformOptionsAdjustment');
-const { settleStatementOptions } = require('../domains/finance/utils/platformStatementOptions');
-const { statementReadout } = require('../domains/finance/utils/platformStatementReadout');
+const { adjustOptionLines } = require('../domains/reservations/utils/platformOptionsAdjustment');
+const { settleStatementOptions } = require('../domains/reservations/utils/platformStatementOptions');
+const { statementReadout } = require('../domains/reservations/utils/platformStatementReadout');
 const { commissionBookingSentence } = require('../domains/finance/utils/commissionBooking');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 const {

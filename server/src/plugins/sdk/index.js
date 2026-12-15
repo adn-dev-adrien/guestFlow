@@ -104,7 +104,7 @@ const CORE_MODULES = Object.freeze({
   arrivalTimeChange: '../../domains/reservations/utils/arrivalTimeChange', // `times` / `quote` / `apply`: the guest's change of arrival hour on a stored stay, its early-arrival surcharge included (guest-app-arrival-time rules 5-18, SDK 2.55.0)
   complementBuckets: '../../domains/reservations/utils/complementBuckets', // `splitComplementBuckets`: the stay's complements by moment, reused for a session's buckets (outside-booking-fiche-page rules 36, 41, SDK 2.53.0)
   guestAppLinkMail: '../../domains/emails/utils/guestAppLinkMail', // `sendStayAppLink({ database, reservationId, appUrl })`: the « Lien de l’application » e-mail of a stay, logged in `email_log` (guest-app-link-email rules 1-2, 7, SDK 2.74.0)
-  paymentCoverage: '../../domains/payments/utils/paymentCoverage', // `coverageOf({ lines, allocations, extra })`: what each payment paid, line by line, for a fiche's summary (fiche-payment-coverage rules 4-6, 9, SDK 2.69.0)
+  paymentCoverage: '../../domains/pricing/utils/paymentCoverage', // `coverageOf({ lines, allocations, extra })`: what each payment paid, line by line, for a fiche's summary (fiche-payment-coverage rules 4-6, 9, SDK 2.69.0)
   standaloneSale: '../../domains/payments/utils/standaloneSale', // the sale of an article with no stay: quote / sell / offerLine / removeLine / pay / cancel (pricing-components rules 53, 74, SDK 2.32.0)
   articles: '../../domains/pricing/utils/pricing/articles', // the Articles head: `read` prices one candidate line, `unitsPerQuantity` its units
   catalogue: '../../domains/reservations/ports/catalogueProvider', // the lodging's own price of an option or a resource (hourly-resources: the booking's price row)

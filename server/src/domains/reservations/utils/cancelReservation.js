@@ -29,7 +29,7 @@ const {
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { taxShares, planStayCents } = require('../../pricing/utils/installmentPlan');
 const { computeInstallmentPaidSplit } = require('../../payments/utils/installmentPaidSplit');
-const { isOffBooks, isRetainedDeposit } = require('../../finance/utils/refunds');
+const { isOffBooks, isRetainedDeposit } = require('../../pricing/utils/refunds');
 const { storedMoneyBuckets } = require('./storedMoneySplit');
 const { taxRidesTheComplement } = require('../../pricing/utils/touristTaxFreeze');
 const { bucketSharesOf } = require('../../pricing/utils/paymentTenders');

@@ -19,7 +19,7 @@
 
 const {
   PAYMENT_LINK_VALIDITY_HOURS, PAYMENT_LINK_MIN_REMAINING_HOURS, LAST_LOOK_DELAY_MINUTES, LINK_REASONS, PRE_ARRIVAL_TYPES,
-} = require('../../finance/constants/paymentLinks');
+} = require('../../../shared/paymentLinks');
 const { localIsoDate } = require('../../../shared/localDate');
 const staySeams = require('../../reservations/utils/staySeams');
 const paymentLinkLifecycleModel = require('../models/paymentLinkLifecycleModel');

@@ -144,7 +144,7 @@ uploads, and authoritative money validation at every write boundary.
 | `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js` | T | Validate money/% in `POST /`, `PUT /:id`, `PATCH /:id/payment`. |
 | `server/src/domains/devis/routes/` | `server/src/domains/devis/routes/devis.js` | T | Validate money/% in `POST /`, `PUT /:id` (targeted; full MVC stays Bloc 4). |
 | `server/src/domains/catalogue/routes/` | ~~`server/src/routes/resourceBookings.js`~~ | T | Validate money/% in `POST /`, `PUT /:id`. |
-| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/financeValidation.js` | — | Reused as-is (created in PR 1). |
+| `server/src/domains/finance/utils/` | `server/src/domains/pricing/utils/financeValidation.js` | — | Reused as-is (created in PR 1). |
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/uploadSafety.js` | C | Pure helpers: `isAllowedUpload(ext, mime, kind)`, `safeUploadPath(uploadsDir, name)`. Unit-tested. |
 
 **New dependencies:** `helmet`, `express-rate-limit`.

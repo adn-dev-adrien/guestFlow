@@ -8,7 +8,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { seed, respond } = require('./ledgerFixture');
 const finance = require('../domains/finance/controllers/financeController');
-const profile = require('../domains/reservations/controllers/stayProfileController');
+const profile = require('../domains/finance/controllers/stayProfileController');
 
 seed();
 const call = (handler, req) => { const res = respond(); handler(req, res); return res; };

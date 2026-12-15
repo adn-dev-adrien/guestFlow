@@ -12,10 +12,10 @@
 
 const { buildVatItems } = require('./paymentLinkItems');
 const { refusalForKind } = require('../../reservations/utils/reservationReadOnly');
-const { buildStayLineLabel } = require('./paymentLinkLabel');
+const { buildStayLineLabel } = require('../../../shared/paymentLinkLabel');
 const { ENGLISH_VERSION_MISSING, ENGLISH_VERSION_MISSING_PAYMENT_ACTION } = require('../../../shared/emailTemplateLanguage');
 const { validityOf, validityEnd, lapsesAtArrival } = require('./paymentLinkLifecycle');
-const { LINK_REASONS } = require('../../finance/constants/paymentLinks');
+const { LINK_REASONS } = require('../../../shared/paymentLinks');
 const { closedDatesRefusal } = require('../../reservations/utils/closedStayDates');
 const { datesTakenRefusal } = require('../../reservations/utils/datesTaken');
 const { unsettledWithdrawnRefusal } = require('./withdrawnPayments');

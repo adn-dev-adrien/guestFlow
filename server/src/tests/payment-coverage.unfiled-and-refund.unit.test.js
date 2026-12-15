@@ -5,7 +5,7 @@ process.env.TZ = 'Europe/Paris';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { coverageOf } = require('../domains/payments/utils/paymentCoverage');
+const { coverageOf } = require('../domains/pricing/utils/paymentCoverage');
 const {
   db, mark, fiche, pay, refund, keyOf, ficheView, rowOf, WITH_ACOMPTE, NO_ACOMPTE, D, S, C, free, forced,
 } = require('./moneyLedgerFixture');

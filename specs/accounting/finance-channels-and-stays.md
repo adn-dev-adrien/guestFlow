@@ -146,8 +146,8 @@ while the charts show both years whole), read at a glance (aligned tiles, nothin
 | utils | `server/src/domains/finance/utils/platformMonthly.js` | M | Per cell and per ranking row: `stays` (counted at arrival) and `basket` (amount ÷ stays at arrival), their previous values and changes; the ranking's change and share points over the clamped span; no change on a month to come; every channel listed (rules 13-14, 16) |
 | models | `server/src/domains/finance/models/platformMonthlyModel.js` | M | Reads each stay's arrival date and whole net amount for the two new measures |
 | utils | `server/src/domains/reservations/utils/stayProfile.js` | M | Serves the « Répartition » dimensions (length, lead time, price band) for an exercise and a logement; the channel dimension and the basket leave its payload |
-| models | `server/src/domains/reservations/models/stayProfileModel.js` | M | Unchanged queries; follows the payload change |
-| controllers / routes | `server/src/domains/finance/controllers/platformMonthlyController.js`, `server/src/domains/reservations/controllers/stayProfileController.js` | M | Same endpoints, payloads per §4.3 |
+| models | `server/src/domains/finance/models/stayProfileModel.js` | M | Unchanged queries; follows the payload change |
+| controllers / routes | `server/src/domains/finance/controllers/platformMonthlyController.js`, `server/src/domains/finance/controllers/stayProfileController.js` | M | Same endpoints, payloads per §4.3 |
 
 A server file that would pass 1 500 lines is split, never added to the size baseline (CLAUDE.md §6.1).
 
