@@ -3,7 +3,7 @@ Contributors: adrien
 Tags: booking, availability, quote, gutenberg
 Requires at least: 6.4
 Requires PHP: 8.0
-Stable tag: 1.36.0
+Stable tag: 1.37.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,6 +37,9 @@ Non. Elle est lue uniquement côté serveur (constante `wp-config` ou option mas
 Non. Elle crée un devis « brouillon » côté GuestFlow, que l'administrateur revoit puis convertit éventuellement en réservation.
 
 == Changelog ==
+
+= 1.37.0 =
+* Options à quatre prix (journée ou soirée, semaine ou week-end) : sur le site, avant le choix du créneau, la liste des ajouts affiche « dès » devant le prix le plus bas ; sur un bon cadeau, les ajouts sont affichés au prix de la tranche du bon et de la période choisie (semaine ou week-end). Les montants viennent de GuestFlow.
 
 = 1.36.0 =
 * Bon cadeau « Séjour » : le formulaire explique le montant libre (une nuit ou plus, dans le logement et aux dates de son choix) et, sous « Pour se repérer », montre une petite carte par logement avec sa photo, la durée et « à partir de X € » ; un clic remplit le montant. Les photos se choisissent dans les réglages du bloc (« Photos des logements »). Le sélecteur de bons annonce « Montant libre · à partir de X € ». Le lien « Réserver votre séance » n’apparaît plus que sous un bon de bain.

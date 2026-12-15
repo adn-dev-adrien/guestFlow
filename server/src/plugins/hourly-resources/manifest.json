@@ -23,6 +23,7 @@
     "1.42.0": [
       "Les options à quatre prix (journée ou soirée, semaine ou week-end) suivent les horaires du bain : le début de la soirée et la fenêtre de week-end de la ressource, la fenêtre de week-end propre à chaque séance déjà vendue faisant foi.",
       "Les options vendues avec une séance (commande du site, fiche et mini SAS de la séance, application « Mon bain ») sont facturées au moment de la séance ; avec un bon cadeau, la comparaison du créneau avec la valeur du bon compte aussi les options.",
+      "Avant le choix du créneau, la liste des options proposées sur le site affiche « dès » devant le prix le plus bas d’une option à quatre prix ; une fois le créneau choisi, le devis donne le prix exact de sa tranche et de sa période.",
       "Demande le SDK 2.82.0 de GuestFlow."
     ],
     "1.41.1": [

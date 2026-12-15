@@ -431,6 +431,10 @@ function createOfferService({
       maxMinutes: campaign.extraTimeMaxMinutes,
       period,
     });
+    const addOnsFor = (period) => extrasPricing.priced(
+      campaign.addOns.map((articleRef) => ({ articleRef, label: labelOf(articleRef), maxQty: campaignRules.MAX_QTY })),
+      { moment: { band: campaign.composition.band, period } },
+    );
     return {
       ok: true,
       view: {
@@ -441,7 +445,9 @@ function createOfferService({
         band: mode ? { key: mode.band, label: BAND_WORDS[mode.band], from: mode.from, to: mode.to } : null,
         contents: contentLines(cheapest.base),
         contentsByPeriod: Object.fromEntries(priced.prices.map((p) => [p.period, contentLines(p.base)])),
-        addOns: extrasPricing.priced(campaign.addOns.map((articleRef) => ({ articleRef, label: labelOf(articleRef), maxQty: campaignRules.MAX_QTY }))),
+        // Rule 10 bis of specs/options/option-day-evening-prices.md — the add-ons are shown at the campaign's band and at the period picked: one table per period, the cheapest period's on top.
+        addOns: addOnsFor(cheapest.period),
+        addOnsByPeriod: Object.fromEntries(priced.prices.map((p) => [p.period, addOnsFor(p.period)])),
         // The English hint rides on each period without being part of its shape (not enumerable): `localize` reads it for an English answer, a French one never shows it.
         periods: priced.prices.map(({ period, priceCents, label, hint, hintEn }) => Object.defineProperty({ period, priceCents, label, hint }, 'hintEn', { value: hintEn, enumerable: false })),
         extraTime: campaign.extraTimeMaxMinutes > 0 && step ? {

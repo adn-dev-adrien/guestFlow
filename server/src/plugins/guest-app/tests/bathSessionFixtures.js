@@ -85,10 +85,10 @@ async function startBath({
     bookingAccess: () => (state.offerOff ? null : fakeOffer(state)),
     payments: fakePayments(minted),
     push: () => ({ sendToPref: async (...args) => { pushes.push(args); } }),
-    suggestions: () => [
+    suggestions: api.suggestions || (() => [
       { articleRef: 'option:10', label: 'Bière locale', unitCents: 600, max: 6 },
       { articleRef: 'option:11', label: 'Planche apéro', unitCents: 1400, max: 4 },
-    ],
+    ]),
   });
   ctx.clock.now = paris(...at);
   const spaces = createBathSpacesModel(db);

@@ -178,16 +178,21 @@
       };
       lines.push(xLine);
     }
+    // Per-period add-on tables (a voucher that sells two periods): `updateAddOnPrices` swaps them; `a.fromPrice` (rule 10 bis) puts « dès » before a figure that is only the lowest one.
+    var addOnTables = {};
+    function pricesOf(a) { return addOnTables[a.articleRef] || a.prices; }
+    function figure(a, cents) { return a.fromPrice ? GF.t('gvExtrasFrom', GF.voucherMoney(cents)) : GF.voucherMoney(cents); }
     addOns.forEach(function (a) {
       var aView = line(a.label, '', GF.el('span'));
       var aLine = {
         small: aView.small,
         text: function () {
           var n = state.qty[a.articleRef] || 0;
-          if (!n) return GF.voucherMoney(a.prices[0].cents) + ' ' + unitText(a.unitLabel);
-          var total = GF.voucherMoney(priceAt(a.prices, 'qty', n));
-          var line = a.linear === false ? n + ' : ' + total : n + ' × ' + GF.voucherMoney(a.prices[0].cents) + ' = ' + total;
-          return n >= Math.min(a.maxQty, a.prices[a.prices.length - 1].qty) ? line + ' · ' + GF.t(maxKey, String(n)) : line;
+          var table = pricesOf(a);
+          if (!n) return figure(a, table[0].cents) + ' ' + unitText(a.unitLabel);
+          var total = figure(a, priceAt(table, 'qty', n));
+          var line = a.linear === false ? n + ' : ' + total : n + ' × ' + figure(a, table[0].cents) + ' = ' + total;
+          return n >= Math.min(a.maxQty, table[table.length - 1].qty) ? line + ' · ' + GF.t(maxKey, String(n)) : line;
         },
         chosen: function () { return (state.qty[a.articleRef] || 0) > 0; },
         name: function () { var n = state.qty[a.articleRef]; return a.label + (n > 1 ? ' ×' + n : ''); },
@@ -227,6 +232,10 @@
       if (!extra) return;
       extraPrices = prices && prices.length ? prices : offeredExtraPrices;
       paintLine(lines[0]);
+    };
+    node.updateAddOnPrices = function (byRef) {
+      addOnTables = byRef || {};
+      addOns.forEach(function (a, i) { paintLine(lines[(extra ? 1 : 0) + i]); });
     };
     lines.forEach(paintLine);
     paintHead();

@@ -107,7 +107,12 @@ meals…), although one article at most can be the bathrobe (`specs/linen/bathro
 | plugin | `server/src/plugins/hourly-resources/momentClock.js`, `server/src/plugins/hourly-resources/index.js` | The bath's clock (`momentOf`, `momentOfSession`) declared to the core; a stored session uses the window it was sold with. |
 | plugin | `server/src/plugins/hourly-resources/publicSessionService.js`, `server/src/plugins/hourly-resources/visitModel.js`, `server/src/plugins/hourly-resources/sessionAccess.js`, `server/src/plugins/guest-app/controllers/bathSessionController.js` | Stamp the session's moment on the option lines (site order, fiche and mini SAS, « Mon bain »). |
 | plugin | `server/src/plugins/hourly-resources/outsideOffer.js` | `quote` accepts the voucher's held options (`options: { referenceCents, slotCents, bandUp, periodUp }`) in the one reference / slot comparison. |
-| plugin | `server/src/plugins/gift-vouchers/offerService.js`, `server/src/plugins/gift-vouchers/useService.js` | Voucher contents valued at the voucher's moment; at use, held options and add-ons priced at the slot's moment and joined to the comparison (rule 8). |
+| plugin | `server/src/plugins/gift-vouchers/offerService.js`, `server/src/plugins/gift-vouchers/useService.js` | Voucher contents valued at the voucher's moment; at use, held options and add-ons priced at the slot's moment and joined to the comparison (rule 8); the campaign's add-on tables at its band, one per period it sells (`addOnsByPeriod`, rule 10 bis). |
+| util | `server/src/shared/priceDetailText.js` | Rule 10: the one text of a `priceDetail` for every document. |
+| util | `server/src/domains/pricing/utils/addOnPricing.js`, `server/src/domains/emails/utils/suggestedArticles.js` | Rule 10 bis: `fromPrice` + lowest price before the slot; `{ moment }` for the exact cell. |
+| util | `server/src/domains/devis/utils/devisPdf.js` | Rule 10: the detail after the option's name (FR / EN). |
+| plugin | `server/src/plugins/guest-app/controllers/bathSessionController.js`, `server/src/plugins/guest-app/orderLabels.js` | Rule 10 bis: « Mon bain » shop at the session's price, « dès » words. |
+| connector | `integrations/wordpress/guestflow-booking/assets/voucher-parts.js`, `integrations/wordpress/guestflow-booking/blocks/gift-voucher/view.js` | « dès » before a `fromPrice` add-on; the voucher's add-on table follows the period picked. |
 | sdk | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/version.js` | `ctx.momentClock(provider)`, SDK 2.82.0. |
 | migration | `server/src/migrations/steps/sinceV4300.js`, `server/src/schema.sql` | Three columns, defaults off. |
 
@@ -133,7 +138,8 @@ No price is computed on the client: the grid is edited, the server prices.
   422 details on `momentPricing`, `momentPrices.<cell>`, `momentClockResourceId`.
 - Quote / sale lines: an option line may carry `moment: { band, period }` (outside) — set by the server
   from the session, never trusted from a public client.
-- Option line payload: `priceDetail: [{ label, count, unitPrice }]` when occurrences differ (`count` in billed units); `priceMoment` (« Journée · semaine (à planifier) ») while the card is not planned. The devis PDF and the invoice read the stored lines: the devis PDF, the invoice and the guest app print the grouped detail under the line (rule 10).
+- Option line payload: `priceDetail: [{ label, count, unitPrice }]` when occurrences differ (`count` in billed units); `priceMoment` (« Journée · semaine (à planifier) ») while the card is not planned. The words come from one server helper, `server/src/shared/priceDetailText.js` (`priceDetailText(priceDetail, formatMoney)` → « 3 × 12,00 € · 1 × 18,00 € »): the fiche prints the payload as it is, the devis PDF (French and English) appends the text after the option's name from the quote's `optionLines` (`server/src/domains/devis/utils/devisPdf.js`). The invoices GuestFlow issues (a bath session, a gift voucher — `hourly-resources/invoicing.js`, `gift-vouchers/invoicing.js`) and the guest app (shop, orders, « Mon bain ») only carry lines charged at one price (one session moment, one order): they have no grouped detail to print, and no stay invoice is rendered by GuestFlow. A surface that one day lists a stay's planning-card lines reads this same helper.
+- Lists offered before a slot (rule 10 bis): `suggestedArticles.resolve` and `addOnPricing.addOn` flag a moment-priced option `fromPrice: true` with its lowest price (`unitCents` / `prices[].cents`); the site's session list (`resources()` of `server/src/plugins/hourly-resources/publicSessionService.js`, `addOns[]`) carries it, the WordPress connector prints « dès » before the figure. `addOnPricing.addOn(ref, maxQty, { moment })` answers the exact cell once the moment is known (the site's `/sessions/quote` already prices the extras at the session's moment). A voucher campaign's `addOns` are priced at its band and the cheapest period, `addOnsByPeriod: { week, weekend }` at each period it sells; `offer/price` takes the `period` and answers the same figure. The guest-app shop (`GET /shop` of « Mon bain ») lists each option at the engine's price for the session's slot; `priceLabel` reads « dès 22 € » / « from €22 » (`fromPrice: true`) only when no session can be read (demo).
 
 ## 5. Data model
 
@@ -152,7 +158,7 @@ own row with its caption (like `HourlyPriceGrids`). « Linge » is the last sect
 
 ## 7. Test plan
 
-### Server unit tests (43)
+### Server unit tests (59)
 - `server/src/tests/option-moment-pricing.unit.test.js` (20): the grid by cell; validation (types, cells, comma, clock, a save that
   does not send the switch); card occurrences priced each at its moment, grouped detail, per-person covers, free units on the first
   units; unplanned → Journée · Semaine with its note; lock keeps occurrence prices after a grid change (a moved occurrence is new);
@@ -164,6 +170,13 @@ own row with its caption (like `HourlyPriceGrids`). « Linge » is the last sect
   moment ignored), switch off unchanged, the boot migration.
 - `server/src/plugins/gift-vouchers/tests/gift-voucher-option-moments.unit.test.js` (6): one supplement for session + options,
   cause judged on both, free drink, options at the slot's moment, no moment option → session only.
+- `server/src/tests/option-moment-documents.unit.test.js` (4): the detail text (French formatter, devis formatter, nothing to say), the devis PDF
+  prints it in French and in English, an option at one price prints none.
+- `server/src/tests/option-moment-from-price.unit.test.js` (4): « dès » + lowest price per quantity before a slot, the exact cell once the moment is named
+  (four cells), the lowest whichever cell holds it, the suggested list's `fromPrice`.
+- `server/src/plugins/gift-vouchers/tests/gift-voucher-option-moment-display.unit.test.js` (5): add-ons at the campaign's band and the period (week / weekend,
+  day / evening), no « dès », one period alone, the price request answers the same figure.
+- `server/src/plugins/guest-app/tests/guest-app-option-moment-shop.unit.test.js` (3): the « dès » words, « Mon bain » shop at the session's price, the quote reads the same unit price.
 - `bathrobe-switch` tests stay green (rule 11 changes the place, not the rules).
 
 ### Client (12)
@@ -175,7 +188,7 @@ own row with its caption (like `HourlyPriceGrids`). « Linge » is the last sect
 
 ### Manual UI verification
 - Desktop and phone (≤600): edit a platter with four prices; book a Saturday evening bath on the site with
-  it; a stay with a meal card at 12:30 and 19:30; the fiche, devis PDF and invoice show the detail.
+  it; a stay with a meal card at 12:30 and 19:30; the fiche and the devis PDF show the detail; the site's add-on list reads « dès » before the slot and the exact price after; a two-period voucher's add-ons follow the period picked.
 
 ## 8. Out of scope
 
