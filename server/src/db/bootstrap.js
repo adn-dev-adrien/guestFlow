@@ -95,6 +95,15 @@ function wirePorts() {
     deactivateOpenLinksBeforeDelete: (rowIds) => require('../domains/payments/utils/paymentLinkDeactivation')
       .deactivateOpenLinksBeforeDelete(rowIds, { paymentLinksModel: require('../domains/payments/models/paymentLinksModel') }),
   });
+  // The registry is wired here too, lazily, so an entry point that never loads the plugin host still reads the real
+  // registry instead of the port's empty default (support-session policy reads it).
+  require('../domains/settings/ports/pluginHost').wire({
+    registry: {
+      all: () => require('../plugins/sdk/registry').all(),
+      get: (id) => require('../plugins/sdk/registry').get(id),
+      isLive: (id) => require('../plugins/sdk/registry').isLive(id),
+    },
+  });
   require('../domains/settings/ports/foreignTables').wire({
     addReservationHistory: (db, reservationId, eventType, json) => require('../domains/reservations/models/financeWritesModel').addHistory(db, reservationId, eventType, json),
     dropPushDevicesOfUser: (db, userId) => require('../domains/emails/models/pushSubscriptionsCleanup').dropDevicesOfUser(db, userId),
