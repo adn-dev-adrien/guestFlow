@@ -207,6 +207,7 @@ second; it is the fourth, rule 18). Tokens and variants of `DESIGN.md` only; `kp
 - `server/src/tests/platform-monthly-stays-basket.unit.test.js` (new, 7 tests): stays at arrival (a stay across two months and
   across two exercises), basket = amount ÷ stays at arrival, `—` with no stay, no « Autres » group, ranking change on the
   span, no change on a month to come.
+- `server/src/tests/platform-monthly-span-edges.unit.test.js` (new, 2 tests, review of 2026-12-15): no value on the span → share points null; a span before the history while later months compare → the span's notice.
 - Existing suites asserting the whole-window badge (#1332: `finance-last-year-whole-exercise`, `finance-comparison-window`,
   `finance-comparison-review-fixes`, `finance-yoy-comparison`), the platforms payload (`platformMonthly.*`) or the Profil
   payload (`stay-profile`, `stay-profile.review-fixes`, `finance-tax-in-total-shared`, `finance-window-impossible-month`) are
@@ -215,6 +216,7 @@ second; it is the fourth, rule 18). Tokens and variants of `DESIGN.md` only; `kp
 ### Client tests
 - `client/src/pages/__tests__/ChannelsAndStaysPage.render.test.jsx` (16 tests, the former Plateformes page's suite moved and extended) and `ChannelsAndStaysPage.precision.test.jsx` (9): the four measures, the breakdown switch, the
   former paths redirect.
+- `client/src/hooks/__tests__/useDirtyFormGuard.same-path-tab.test.jsx` (new, 1 test, review of 2026-12-15): the « Comptabilité » menu entry leaves a dirty « Plan comptable » tab only after asking.
 - `client/src/components/__tests__/ChoiceCardStrip.arrows.test.jsx` (new, 4 tests): arrows disabled at the ends, hidden when all fits.
 - `client/src/pages/__tests__/FinancePage.tiles-aligned.test.jsx` (new, 3 tests): short titles, « Séjours » and « Logements » figures
   without their word.

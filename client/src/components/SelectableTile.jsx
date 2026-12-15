@@ -38,7 +38,7 @@ function Body({ label, value, caption, valueColor, comparison, labelEnd }) {
         <Typography variant="kpiLabel" sx={{ color: 'text.secondary', minWidth: 0, whiteSpace: 'nowrap' }}>{label}</Typography>
         {labelEnd}
       </Box>
-      <Typography sx={{ fontWeight: 700, fontSize: { xs: '1.18rem', sm: '1.3rem', xl: '1.1rem' }, lineHeight: 1.25, my: 0.25, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: valueColor }}>{value}</Typography>
+      <Typography sx={{ fontWeight: 700, fontSize: { xs: '1.18rem', sm: '1.3rem', xl: '1.1rem' }, lineHeight: 1.25, my: 0.25, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: valueColor }}>{value}</Typography>
       {caption && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontVariantNumeric: 'tabular-nums', mb: comparison ? 0.75 : 0 }}>{caption}</Typography>}
       {comparison && (
         <Box sx={{ mt: caption ? 0 : 0.5 }}>
@@ -89,7 +89,7 @@ export default function SelectableTile({ label, value, caption, dotColor, valueC
       >
         {dotColor && <Box component="span" sx={{ position: 'absolute', top: 12, right: 12, width: 8, height: 8, borderRadius: '50%', bgcolor: dotColor }} />}
         <Typography variant="kpiLabel" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>{label}</Typography>
-        <Typography sx={{ fontWeight: 700, fontSize: { xs: '1.18rem', sm: '1.3rem', xl: '1.1rem' }, lineHeight: 1.25, my: 0.25, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: valueColor }}>{value}</Typography>
+        <Typography sx={{ fontWeight: 700, fontSize: { xs: '1.18rem', sm: '1.3rem', xl: '1.1rem' }, lineHeight: 1.25, my: 0.25, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: valueColor }}>{value}</Typography>
         {caption && <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{caption}</Typography>}
       </ButtonBase>
     );

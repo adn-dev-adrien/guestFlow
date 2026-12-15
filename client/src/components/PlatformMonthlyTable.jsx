@@ -164,13 +164,14 @@ export default function PlatformMonthlyTable({ channels, months, measure, previo
   const openMonth = open && months.find((m) => m.month === open.month);
   const openChannel = open && channels.find((c) => c.key === open.key);
   const stickyMonth = { position: 'sticky', left: 0, bgcolor: 'background.paper', zIndex: 1 };
-  const soon = (m) => (m.over ? null : <Box component="span" sx={{ ml: 0.75, fontSize: 11, fontWeight: 600, color: 'warning.main' }}>{T.soon}</Box>);
+  const soon = (m) => (m.over ? null : <Box component="span" sx={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'warning.main' }}>{T.soon}</Box>);
 
   const head = (
     <TableRow>
       <TableCell scope="col" sx={stickyMonth}>{T.month}</TableCell>
       {channels.map((ch) => (
-        <TableCell key={ch.key} scope="col" align="right" sx={{ whiteSpace: 'nowrap' }}>
+        // A long channel name wraps in its header so the table fits its card (specs/accounting/finance-channels-and-stays.md rule 17).
+        <TableCell key={ch.key} scope="col" align="right" sx={{ verticalAlign: 'bottom' }}>
           <Box component="span" aria-hidden="true" sx={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', bgcolor: ch.color, mr: 0.75 }} />{ch.label}
         </TableCell>
       ))}
@@ -186,7 +187,7 @@ export default function PlatformMonthlyTable({ channels, months, measure, previo
         items={months}
         getKey={(m) => m.month}
         head={head}
-        minWidth={560 + channels.length * 90}
+        minWidth={400 + channels.length * 80}
         renderRow={(m) => (
           <TableRow key={m.month} data-testid={`month-row-${m.month}`} sx={TOP_ALIGNED}>
             <TableCell component="th" scope="row" sx={{ ...stickyMonth, whiteSpace: 'nowrap' }}>{m.label}{soon(m)}</TableCell>

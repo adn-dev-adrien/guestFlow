@@ -14,7 +14,7 @@ export const PLATFORM_MONTHLY_TEXT = {
   rankShownLabel: 'Exercices affichés',
   monthlyPanel: 'Par mois',
   tablePanel: 'Détail par mois',
-  tableNote: 'Sous chaque valeur, la part du canal dans le mois. Nuits comptées dans le mois où elles sont dormies, séjours dans le mois de leur arrivée ; montant net hors taxe de séjour. Touchez une case pour son détail.',
+  tableNote: 'Sous chaque valeur (sauf le panier moyen), la part du canal dans le mois. Nuits comptées dans le mois où elles sont dormies, séjours dans le mois de leur arrivée ; montant net hors taxe de séjour. Touchez une case pour son détail.',
   empty: "Aucune nuit vendue sur l'exercice.",
   exercise: 'Exercice',
   inProgress: 'en cours',

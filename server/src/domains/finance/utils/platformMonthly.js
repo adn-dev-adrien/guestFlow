@@ -187,6 +187,16 @@ function rankChannels(entries, measure) {
  * @param {string} p.today
  * @param {number} p.shown      how many exercises of `history` the ranking carries
  */
+// specs/accounting/finance-channels-and-stays.md rule 2 — a share that does not exist on either side (no value on the span)
+// has no change, never a change against 0.
+function shareChangeOf(curShares, prevShares, key, share) {
+  if (!curShares || !prevShares || share == null) return null;
+  const cur = curShares.get(key);
+  const prev = prevShares.get(key);
+  if (cur == null || prev == null) return null;
+  return cur - prev;
+}
+
 function buildPlatformMonthly({ exercise, previousExercise, history, options, stays, coverage, today, shown, notice }) {
   const ledger = buildLedger(stays);
   const months = exerciseMonths(exercise.from, exercise.to);
@@ -374,7 +384,7 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
         stays: e.cell.stays,
         basket: basketOf(e.cell),
         share: e.share,
-        shareChange: curShares && e.share != null && curShares.has(e.key) ? curShares.get(e.key) - (prevShares.get(e.key) || 0) : null,
+        shareChange: shareChangeOf(curShares, prevShares, e.key, e.share),
       }));
     });
     const all = sumCells(Array.from(totalsByExercise.get(ex.key).values()));
@@ -412,7 +422,9 @@ function buildPlatformMonthly({ exercise, previousExercise, history, options, st
   // Rule 4 — the span's sentence when there is one; before the history starts, the coverage's; a window to come says so.
   const noticeOf = () => {
     if (selectedSpan.status.comparable || selectedSpan.status.reason === 'notStarted') return selectedSpan.status.notice;
-    return comparable ? null : notice;
+    // No month comparable at all: the page's « Historique depuis… » (platform-monthly rule 12). Some months carry last year
+    // but the span does not compare: the span's own reason (finance-channels-and-stays rule 4).
+    return comparable ? selectedSpan.status.notice || null : notice;
   };
   const empty = !channelKeys.some((k) => selectedTotals.get(k) && selectedTotals.get(k).nights > 0);
   const comparable = monthRows.some((m) => m.comparable);

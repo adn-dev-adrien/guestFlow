@@ -42,12 +42,13 @@ test('rule 7 — « Séjours » and « Logements » show the count alone, « Sé
   expect(stays).toHaveTextContent(/\(N-1 : \d+\)/);
 });
 
-test('rule 6 — the title never wraps and a long figure never leaves its tile', async () => {
+test('rule 6 — the title never wraps; rule 8 — a figure is never cut short', async () => {
   renderPage();
   const tile = await tileOf('Séjours');
   const label = screen.getByText('Séjours', { selector: 'p, span' });
   expect(getComputedStyle(label).whiteSpace).toBe('nowrap');
   const figure = [...tile.querySelectorAll('p')].find((p) => /^\d+$/.test(p.textContent));
-  expect(getComputedStyle(figure).overflow).toBe('hidden');
-  expect(getComputedStyle(figure).textOverflow).toBe('ellipsis');
+  // A 7-figure amount fits by its size (checked in a browser on the shadow), never by an ellipsis that would misread it.
+  expect(getComputedStyle(figure).textOverflow).not.toBe('ellipsis');
+  expect(getComputedStyle(figure).whiteSpace).toBe('nowrap');
 });

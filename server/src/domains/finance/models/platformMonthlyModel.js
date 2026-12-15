@@ -1,6 +1,6 @@
-// « Plateformes par mois » (specs/accounting/platform-monthly-nights-and-revenue.md). It COMPOSES the Suivi financier:
+// « Canaux et séjours » (specs/accounting/finance-channels-and-stays.md, on specs/accounting/platform-monthly-nights-and-revenue.md). It COMPOSES the Suivi financier:
 // exercise, logement and their refusals are the dashboard's (`context`), the stays and their « total de
-// séjour » are financeModel.getSummary's, the channel is the « Profil des séjours »' (« Direct » for every
+// séjour » are financeModel.getSummary's, the channel is the stay profile's (« Direct » for every
 // own channel), the commission the dashboard's. What it adds is the reading by night (utils/platformMonthly.js).
 
 const financeModel = require('./financeModel');

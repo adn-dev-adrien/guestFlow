@@ -58,7 +58,8 @@ export default function useDirtyFormGuard({
   useEffect(() => {
     if (!isDirty) return undefined;
     return holdGuardSlot('__guestflowBeforeNavigate', (targetPath) => {
-      if (!dirtyRef.current || !targetPath || targetPath === window.location.pathname) return false;
+      // The whole address, query included: two tabs of one page share a pathname (specs/accounting/finance-channels-and-stays.md rule 18).
+      if (!dirtyRef.current || !targetPath || targetPath === window.location.pathname + window.location.search) return false;
       pendingNavRef.current = targetPath;
       setGuardDialogOpen(true);
       return true; // signal: navigation blocked
