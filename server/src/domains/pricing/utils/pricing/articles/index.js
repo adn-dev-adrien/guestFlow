@@ -248,6 +248,8 @@ function storedOccurrencesOf(locked) {
   return Array.isArray(list) ? list : [];
 }
 
+const hasStoredPrice = (entry) => Boolean(entry) && entry.unitPrice != null && Number.isFinite(Number(entry.unitPrice));
+
 // Rules 5-9 of specs/options/option-day-evening-prices.md — each occurrence of a card option priced by moment is billed at its own moment:
 // the price it was stored with while its date and time are unchanged, else the grid's cell at its moment (Journée · Semaine when the
 // clock says nothing). A flat unit override (the operator's typed price) applies to every occurrence.
@@ -258,7 +260,7 @@ function priceOccurrencesByMoment(config, occurrences, locked, unitOverride) {
     const same = stored.find((entry) => entry && entry.date === occurrence.date && String(entry.time || '') === String(occurrence.time || ''));
     const moment = momentOfOccurrence(config, occurrence) || FALLBACK_MOMENT;
     if (Number.isFinite(unitOverride)) return { ...occurrence, unitPrice: unitOverride, moment };
-    if (same && Number.isFinite(Number(same.unitPrice))) return { ...occurrence, unitPrice: roundMoney(same.unitPrice), moment };
+    if (hasStoredPrice(same)) return { ...occurrence, unitPrice: roundMoney(same.unitPrice), moment };
     if (same && lockedFlat != null) return { ...occurrence, unitPrice: lockedFlat, moment };
     return { ...occurrence, unitPrice: roundMoney(momentPriceOf(config, moment)), moment };
   });
@@ -314,7 +316,8 @@ function priceCard(family, article, request, stay, allowance) {
   const priced = family.price(config, priceRequest, stay);
   const { billedUnits } = priced;
   // Prices by moment (specs/options/option-day-evening-prices.md): placed occurrences are priced one by one, the plain price stands otherwise.
-  const byMoment = config.momentPrices && occurrences.length > 0;
+  // A line stored with per-occurrence prices keeps them once the switch is turned off (rule 9): new occurrences then take the plain price.
+  const byMoment = occurrences.length > 0 && (Boolean(config.momentPrices) || storedOccurrencesOf(locked).some(hasStoredPrice));
   const perOccurrence = byMoment ? priceOccurrencesByMoment(config, occurrences, locked, Number.isFinite(Number(request.unitOverride)) ? Number(request.unitOverride) : null) : null;
   const flatUnit = perOccurrence && perOccurrence.every((entry) => entry.unitPrice === perOccurrence[0].unitPrice) ? perOccurrence[0].unitPrice : null;
   const cardUnit = perOccurrence ? (flatUnit != null ? flatUnit : roundMoney(config.price)) : unitBase;

@@ -81,3 +81,9 @@ test('the port answers null with no provider, a provider that is not live, a thr
   assert.deepEqual(momentAt({ date: SAT, time: '20:00' }), { band: 'evening', period: 'weekend' });
   setMomentClock(null);
 });
+
+test('rule 3 — a switch at or before the opening is no evening, as for the session itself', () => {
+  assert.equal(momentOfSession({ ...BATH, openTime: '19:00', closeTime: '23:00' }, { date: MON, time: '20:00' }).band, 'day');
+  assert.equal(momentOfSession({ ...BATH, openTime: '10:00', closeTime: '19:00' }, { date: MON, time: '19:00' }).band, 'day');
+  assert.equal(momentOfSession({ ...BATH, openTime: '10:00', closeTime: '23:00' }, { date: MON, time: '19:00' }).band, 'evening');
+});

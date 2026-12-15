@@ -20,7 +20,11 @@ function momentOfSession(resource, { date, time, weekendWindow = null }) {
   const at = toMinutes(time);
   if (at === null) return null;
   const window = weekendWindow ? normalizeWindow(weekendWindow) : null;
-  return { band: evening !== null && at >= evening ? 'evening' : 'day', period: periodOf(date, at, window || windowOf(resource)) };
+  // The session's own band rule (`sessionModesOf`): an evening only when the switch falls strictly inside the opening hours, so an option never reads a band its session does not.
+  const open = toMinutes(resource.openTime || '00:00');
+  const close = toMinutes(resource.closeTime || '23:59');
+  const hasEvening = evening !== null && evening > open && evening < close;
+  return { band: hasEvening && at >= evening ? 'evening' : 'day', period: periodOf(date, at, window || windowOf(resource)) };
 }
 
 function createMomentClock(dbOf) {
