@@ -105,7 +105,11 @@ function endOfStayToCarryCents(db, row, riseCents) {
   try {
     const quote = quoteStoredReservation(db, row);
     return Math.min(riseCents, excessLineCents((quote.midStayExtrasLines || [])));
-  } catch { return 0; }
+  } catch (err) {
+    // A stay that cannot be quoted carries nothing (as before); an unwired port is a boot error, never a silent 0 € in the books.
+    if (String(err && err.message).startsWith('PRICING_RESERVATIONS_PORT_UNWIRED')) throw err;
+    return 0;
+  }
 }
 
 // An entry still to come carries the change itself: the arrival complement not collected yet. An entry already collected never moves (an end-of-stay
