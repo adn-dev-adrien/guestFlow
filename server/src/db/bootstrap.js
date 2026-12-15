@@ -83,6 +83,13 @@ module.exports = { bootstrap, STEPS, OLDER_DATABASE_MESSAGE };
 
 // The ports of the domains below finance, wired here, a composition root (specs/tech/architecture-boundaries.md rule 3). Lazy, so
 // requiring this file loads no domain model.
+// The settlements model a reservations write keeps in step, built once per database (it caches whether the tables exist).
+const settlementsModels = new WeakMap();
+function settlementsModelOf(database) {
+  if (!settlementsModels.has(database)) settlementsModels.set(database, require('../domains/payments/models/paymentSettlementsModel').buildModel(database));
+  return settlementsModels.get(database);
+}
+
 function wirePorts() {
   require('../domains/settings/ports/vatRegime').wire({
     inForce: (db) => require('../domains/finance/models/vatRegimeModel').inForce(db),
@@ -194,7 +201,7 @@ function wirePorts() {
     syncInstallmentsAfterSave: (...args) => require('../domains/payments/controllers/installmentsController').syncAfterSave(...args),
     putInstallments: (...args) => require('../domains/payments/controllers/installmentsController').put(...args),
     removeInstallments: (...args) => require('../domains/payments/controllers/installmentsController').remove(...args),
-    buildInstallmentsModel: (...args) => require('../domains/payments/models/installmentsModel').buildModel(...args),
+    listInstallmentsIn: (database, reservationId) => require('../domains/payments/models/installmentsModel').buildModel(database).listFor(reservationId),
     listInstallmentsFor: (...args) => require('../domains/payments/models/installmentsModel').listFor(...args),
     installmentPaidSplitOf: (...args) => require('../domains/payments/models/installmentsModel').paidSplitOf(...args),
     beginPaidLines: (...args) => require('../domains/payments/utils/paidLineJudgment').begin(...args),
@@ -213,19 +220,20 @@ function wirePorts() {
     flushDirtyAllocations: (...args) => require('../domains/payments/utils/paymentAllocationsSync').flushDirty(...args),
     lineRefsByKey: (...args) => require('../domains/payments/utils/paymentAllocationsSync').lineRefsByKey(...args),
     taxRoutedToComplement: (...args) => require('../domains/payments/utils/paymentAllocationsSync').taxRoutedToComplement(...args),
-    buildPaymentEffectDeps: (...args) => require('../domains/payments/utils/paymentEffectDeps').buildPaymentEffectDeps(...args),
     checkConflict: (...args) => require('../domains/payments/utils/paymentEffectDeps').checkConflict(...args),
     deactivateAbandonedLinks: (links) => require('../domains/payments/utils/paymentLinkDeactivation').deactivateAbandonedLinks(links, { paymentLinksModel: require('../domains/payments/models/paymentLinksModel') }),
     deactivateOpenLinksBeforeDelete: (reservationIds) => require('../domains/payments/utils/paymentLinkDeactivation').deactivateOpenLinksBeforeDelete(reservationIds, { paymentLinksModel: require('../domains/payments/models/paymentLinksModel') }),
     withdrawLinksOverlapping: (...args) => require('../domains/payments/utils/paymentLinkLifecycle').withdrawLinksOverlapping(...args),
     withdrawSupersededLinks: (...args) => require('../domains/payments/utils/paymentLinkLifecycle').withdrawSupersededLinks(...args),
     updateLinkStatus: (...args) => require('../domains/payments/models/paymentLinksModel').updateStatus(...args),
-    buildPaymentLinksModel: (...args) => require('../domains/payments/models/paymentLinksModel').buildModel(...args),
+    retireSettledLinksIn: (database) => require('../domains/payments/models/paymentLinksModel').buildModel(database).retireSettled(),
     retireSettledLinks: (...args) => require('../domains/payments/models/paymentLinksModel').retireSettled(...args),
     listLinksForStay: (...args) => require('../domains/payments/models/paymentLinksModel').listForStay(...args),
     listLinksForReservation: (...args) => require('../domains/payments/models/paymentLinksModel').listForReservation(...args),
     retireLinksForAmountChange: (...args) => require('../domains/payments/models/paymentLinksModel').retireForAmountChange(...args),
-    retryPendingCancellations: (...args) => require('../domains/payments/utils/paymentPollRunner').retryPendingCancellations(...args),
+    retryLinkCancellation: (provider, linkId) => require('../domains/payments/utils/paymentPollRunner').retryPendingCancellations({
+      ...require('../domains/payments/utils/paymentEffectDeps').buildPaymentEffectDeps(), provider, only: linkId,
+    }),
     activePaymentProvider: (...args) => require('../domains/payments/utils/paymentProviders').active(...args),
     declaredPaymentProvider: (...args) => require('../domains/payments/utils/paymentProviders').declared(...args),
     paymentProviderSummary: (...args) => require('../domains/payments/utils/paymentProviders').summary(...args),
@@ -237,7 +245,8 @@ function wirePorts() {
     collectRemainder: (...args) => require('../domains/payments/controllers/paymentSettlementsController').collectRemainder(...args),
     modifySettlement: (...args) => require('../domains/payments/controllers/paymentSettlementsController').modify(...args),
     projectedSettlementAggregates: (...args) => require('../domains/payments/models/paymentSettlementsModel').projectedAggregates(...args),
-    buildSettlementsModel: (...args) => require('../domains/payments/models/paymentSettlementsModel').buildModel(...args),
+    listSettlementsIn: (database, targetId) => require('../domains/payments/models/paymentSettlementsModel').buildModel(database).listFor(targetId),
+    syncSettlementsIn: (database, reservationId) => settlementsModelOf(database).sync(reservationId),
     listSettlementsFor: (...args) => require('../domains/payments/models/paymentSettlementsModel').listFor(...args),
     listSettlementsForTarget: (...args) => require('../domains/payments/models/paymentSettlementsModel').listForTarget(...args),
     syncSettlements: (...args) => require('../domains/payments/models/paymentSettlementsModel').sync(...args),
@@ -272,7 +281,7 @@ function wirePorts() {
     listRefundsByReservation: (...args) => require('../domains/finance/models/refundsModel').listByReservation(...args),
     nettedRefundIds: (...args) => require('../domains/finance/models/refundsModel').nettedRefundIds(...args),
     refundTotalsByReservation: (...args) => require('../domains/finance/models/refundsModel').totalsByReservation(...args),
-    createRefundsModel: (...args) => require('../domains/finance/models/refundsModel').createModel(...args),
+    refundTotalsIn: (database, reservationId) => require('../domains/finance/models/refundsModel').createModel(database).totalsByReservation(reservationId),
     overpaymentRefundedTtc: (...args) => require('../domains/finance/models/refundsModel').overpaymentRefundedTtc(...args),
     indemnityGivenBack: (...args) => require('../domains/finance/models/refundsModel').indemnityGivenBack(...args),
     vatRateForRow: (...args) => require('../domains/finance/models/vatRegimeModel').rateForRow(...args),

@@ -14,21 +14,21 @@
  *       `payments/utils/installmentSummary.js`
  *   installmentPlanFor, markInstallmentPaid, installmentPlanClaimOf, installmentPlatformChangeRefusal, retireChangedInstallmentLinks, syncInstallmentsAfterSave, putInstallments, removeInstallments
  *       `payments/controllers/installmentsController.js`
- *   buildInstallmentsModel, listInstallmentsFor, installmentPaidSplitOf
+ *   listInstallmentsFor, listInstallmentsIn, installmentPaidSplitOf
  *       `payments/models/installmentsModel.js`
  *   beginPaidLines, notesOnKey, owedBackByKey, paidLineWayBack, paidCustomKeys, noteExcessCents, platformComplementClaims, refundedLoweredLines, refundedLoweredCents, settledLoweredCents, labelTakenRefusal, paidLineRenameRefusal
  *       `payments/utils/paidLineJudgment.js`
  *   syncStayAllocations, flushDirtyAllocations, lineRefsByKey, taxRoutedToComplement
  *       `payments/utils/paymentAllocationsSync.js`
- *   buildPaymentEffectDeps, checkConflict
+ *   checkConflict
  *       `payments/utils/paymentEffectDeps.js`
  *   deactivateAbandonedLinks, deactivateOpenLinksBeforeDelete
  *       `payments/utils/paymentLinkDeactivation.js`
  *   withdrawLinksOverlapping, withdrawSupersededLinks
  *       `payments/utils/paymentLinkLifecycle.js`
- *   buildPaymentLinksModel, updateLinkStatus, retireSettledLinks, listLinksForStay, listLinksForReservation, retireLinksForAmountChange
+ *   updateLinkStatus, retireSettledLinks, retireSettledLinksIn, listLinksForStay, listLinksForReservation, retireLinksForAmountChange
  *       `payments/models/paymentLinksModel.js`
- *   retryPendingCancellations
+ *   retryLinkCancellation (with the payment effects' dependencies, supplied by the composition root)
  *       `payments/utils/paymentPollRunner.js`
  *   activePaymentProvider, declaredPaymentProvider, paymentProviderSummary
  *       `payments/utils/paymentProviders.js`
@@ -36,7 +36,7 @@
  *       `payments/utils/paymentSettlementService.js`
  *   collectRemainder, modifySettlement
  *       `payments/controllers/paymentSettlementsController.js`
- *   buildSettlementsModel, projectedSettlementAggregates, listSettlementsFor, listSettlementsForTarget, syncSettlements
+ *   projectedSettlementAggregates, listSettlementsFor, listSettlementsIn, syncSettlementsIn, listSettlementsForTarget, syncSettlements
  *       `payments/models/paymentSettlementsModel.js`
  *   decorateLedger
  *       `payments/utils/pluginLedgerTranches.js`
@@ -77,7 +77,7 @@ module.exports = {
   syncInstallmentsAfterSave: (...args) => wired().syncInstallmentsAfterSave(...args),
   putInstallments: (...args) => wired().putInstallments(...args),
   removeInstallments: (...args) => wired().removeInstallments(...args),
-  buildInstallmentsModel: (...args) => wired().buildInstallmentsModel(...args),
+  listInstallmentsIn: (...args) => wired().listInstallmentsIn(...args),
   listInstallmentsFor: (...args) => wired().listInstallmentsFor(...args),
   installmentPaidSplitOf: (...args) => wired().installmentPaidSplitOf(...args),
   beginPaidLines: (...args) => wired().beginPaidLines(...args),
@@ -96,19 +96,18 @@ module.exports = {
   flushDirtyAllocations: (...args) => wired().flushDirtyAllocations(...args),
   lineRefsByKey: (...args) => wired().lineRefsByKey(...args),
   taxRoutedToComplement: (...args) => wired().taxRoutedToComplement(...args),
-  buildPaymentEffectDeps: (...args) => wired().buildPaymentEffectDeps(...args),
   checkConflict: (...args) => wired().checkConflict(...args),
   deactivateAbandonedLinks: (...args) => wired().deactivateAbandonedLinks(...args),
   deactivateOpenLinksBeforeDelete: (...args) => wired().deactivateOpenLinksBeforeDelete(...args),
   withdrawLinksOverlapping: (...args) => wired().withdrawLinksOverlapping(...args),
   withdrawSupersededLinks: (...args) => wired().withdrawSupersededLinks(...args),
   updateLinkStatus: (...args) => wired().updateLinkStatus(...args),
-  buildPaymentLinksModel: (...args) => wired().buildPaymentLinksModel(...args),
+  retireSettledLinksIn: (...args) => wired().retireSettledLinksIn(...args),
   retireSettledLinks: (...args) => wired().retireSettledLinks(...args),
   listLinksForStay: (...args) => wired().listLinksForStay(...args),
   listLinksForReservation: (...args) => wired().listLinksForReservation(...args),
   retireLinksForAmountChange: (...args) => wired().retireLinksForAmountChange(...args),
-  retryPendingCancellations: (...args) => wired().retryPendingCancellations(...args),
+  retryLinkCancellation: (...args) => wired().retryLinkCancellation(...args),
   activePaymentProvider: (...args) => wired().activePaymentProvider(...args),
   declaredPaymentProvider: (...args) => wired().declaredPaymentProvider(...args),
   paymentProviderSummary: (...args) => wired().paymentProviderSummary(...args),
@@ -120,7 +119,8 @@ module.exports = {
   collectRemainder: (...args) => wired().collectRemainder(...args),
   modifySettlement: (...args) => wired().modifySettlement(...args),
   projectedSettlementAggregates: (...args) => wired().projectedSettlementAggregates(...args),
-  buildSettlementsModel: (...args) => wired().buildSettlementsModel(...args),
+  listSettlementsIn: (...args) => wired().listSettlementsIn(...args),
+  syncSettlementsIn: (...args) => wired().syncSettlementsIn(...args),
   listSettlementsFor: (...args) => wired().listSettlementsFor(...args),
   listSettlementsForTarget: (...args) => wired().listSettlementsForTarget(...args),
   syncSettlements: (...args) => wired().syncSettlements(...args),

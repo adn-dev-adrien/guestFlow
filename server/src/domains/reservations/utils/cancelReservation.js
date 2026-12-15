@@ -116,7 +116,7 @@ function saleCollectedOf(database, reservationsModel, row, vatRate) {
 // (rule 54).
 function saleBooksOf(database, reservationsModel, row, vatRate) {
   const gross = saleCollectedOf(database, reservationsModel, row, vatRate);
-  const split = gross && bucketSharesOf(paymentsPort.buildSettlementsModel(database).listFor(row.id), row).balance;
+  const split = gross && bucketSharesOf(paymentsPort.listSettlementsIn(database, row.id), row).balance;
   if (!split) return gross;
   // Exact cents, rounded once at the end (largest remainder) like the register's split reading (rule 55).
   const out = Object.fromEntries(Object.entries(gross).map(([bucket, amount]) => [bucket, Number(amount || 0) * 100 * split.books]));

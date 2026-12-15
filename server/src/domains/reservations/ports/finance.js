@@ -22,7 +22,7 @@
  *       `finance/models/refundObligationsModel.js`
  *   listRefunds, buildRefundRegister, createRefund, removeRefund
  *       `finance/controllers/refundsController.js`
- *   addRefundRow, listRefundsByReservation, nettedRefundIds, refundTotalsByReservation, createRefundsModel, overpaymentRefundedTtc, indemnityGivenBack
+ *   addRefundRow, listRefundsByReservation, nettedRefundIds, refundTotalsByReservation, refundTotalsIn, overpaymentRefundedTtc, indemnityGivenBack
  *       `finance/models/refundsModel.js`
  *   vatRateForRow
  *       `finance/models/vatRegimeModel.js`
@@ -69,7 +69,7 @@ module.exports = {
   listRefundsByReservation: (...args) => wired().listRefundsByReservation(...args),
   nettedRefundIds: (...args) => wired().nettedRefundIds(...args),
   refundTotalsByReservation: (...args) => wired().refundTotalsByReservation(...args),
-  createRefundsModel: (...args) => wired().createRefundsModel(...args),
+  refundTotalsIn: (...args) => wired().refundTotalsIn(...args),
   overpaymentRefundedTtc: (...args) => wired().overpaymentRefundedTtc(...args),
   indemnityGivenBack: (...args) => wired().indemnityGivenBack(...args),
   vatRateForRow: (...args) => wired().vatRateForRow(...args),

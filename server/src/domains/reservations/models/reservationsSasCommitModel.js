@@ -297,8 +297,7 @@ function build(ctx) {
           // by the mode chosen at the door. « Pas maintenant » leaves them as they are.
           if (stayPaid && Number(row.installmentsUnpaidAmount || 0) > 0) {
             const recordInstallmentPayment = (...args) => paymentsPort.recordInstallmentPayment(...args);
-            const buildInstallmentsModel = (...args) => paymentsPort.buildInstallmentsModel(...args);
-            for (const installment of buildInstallmentsModel(database).listFor(reservationId).filter((i) => Number(i.paid) === 0)) {
+            for (const installment of paymentsPort.listInstallmentsIn(database, reservationId).filter((i) => Number(i.paid) === 0)) {
               recordInstallmentPayment({ db: database, emit: require('../../settings/ports/pluginHost').emit }, { installmentId: installment.id, paidDate: today, method: stayPaidCash ? 'cash' : 'card' });
             }
           }

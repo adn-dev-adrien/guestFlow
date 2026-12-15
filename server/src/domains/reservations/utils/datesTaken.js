@@ -115,12 +115,10 @@ function scheduleDeactivation(database, links) {
     if (database !== appDb) return;
     const provider = paymentsPort.activePaymentProvider();
     if (!provider) return;
-    const retryPendingCancellations = (...args) => paymentsPort.retryPendingCancellations(...args);
-    const deps = { ...paymentsPort.buildPaymentEffectDeps(), provider };
     (async () => {
       for (const link of links) {
         if (!link.remoteCancelPendingAt) continue;
-        await retryPendingCancellations({ ...deps, only: link.id });
+        await paymentsPort.retryLinkCancellation(provider, link.id);
       }
     })().catch((err) => console.error('[payments] dates-taken deactivation:', err && err.message ? err.message : err));
   });

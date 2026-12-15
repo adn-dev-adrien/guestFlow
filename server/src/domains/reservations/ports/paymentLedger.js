@@ -31,7 +31,7 @@ function receiptsOf(db, id) {
   let allocations;
   return {
     get settlements() {
-      if (settlements === undefined) settlements = Number(id) > 0 ? paymentsPort.buildSettlementsModel(db).listFor(id) : [];
+      if (settlements === undefined) settlements = Number(id) > 0 ? paymentsPort.listSettlementsIn(db, id) : [];
       return settlements;
     },
     get allocations() {
@@ -49,7 +49,7 @@ function create(db) {
     installments: (id) => paymentsPort.readInstallmentSummary(db, id),
     planTaxBooks: (id, planTaxCents) => paymentsPort.readPlanTaxBooks(db, id, planTaxCents),
     splitReceived: (id) => receiptsOf(db, id).splitReceived,
-    refunds: (id) => financePort.createRefundsModel(db).totalsByReservation(id),
+    refunds: (id) => financePort.refundTotalsIn(db, id),
   };
 }
 
