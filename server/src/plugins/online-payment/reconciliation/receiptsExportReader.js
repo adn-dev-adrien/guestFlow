@@ -9,7 +9,8 @@
 
 const { day, parisMonthBounds, parisMonthOf } = require('./dates');
 const { receiptsOfReservation, baseKeyOf, settlementsReader, installmentsReader } = require('./expectedReceipts');
-const { createSplitsModel, linkLedgerKey } = require('./molliePaymentSplits');
+const { createSplitsModel } = require('./molliePaymentSplits');
+const { createPaymentIds } = require('./paymentIds');
 const { entryOf } = require('./receiptsBreakdown');
 const { isQontoAcquired } = require('./qontoAcquiring');
 
@@ -53,6 +54,7 @@ const bankCentsOfTenders = (tendersJson) => parseJson(tendersJson, []).reduce((s
  */
 function createReceiptsExportReader({ db, settings, core, journal }) {
   const splits = createSplitsModel(db);
+  const { stayPaymentId, salePaymentId } = createPaymentIds({ db, core });
   const hasBookings = () => hasTable(db, 'resource_bookings') && hasTable(db, 'resources');
 
   const placeholders = (ids) => ids.map(() => '?').join(',');
@@ -97,19 +99,6 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
       receiptCache.set(id, receipts);
     }
     return receiptCache.get(id);
-  }
-
-  function stayPaymentId(reservationId, baseKey) {
-    const keys = baseKey === 'complement' ? ['complement', 'checkoutComplement'] : [baseKey];
-    const split = db.prepare(`SELECT molliePaymentId FROM mollie_payment_splits WHERE COALESCE(reservationId, 0) = ? AND ledgerKey IN (${placeholders(keys)})
-      AND molliePaymentId IS NOT NULL ORDER BY paidAt LIMIT 1`).get(Number(reservationId), ...keys);
-    if (split) return String(split.molliePaymentId);
-    let numbers = new Map();
-    try { numbers = new Map(core.listInstallments(reservationId).map((i) => [Number(i.id), Number(i.number)])); } catch { /* no plan */ }
-    let links = [];
-    try { links = core.listLinks(reservationId); } catch { /* no link */ }
-    const link = links.find((l) => l.status === 'paid' && l.providerPaymentId && keys.includes(linkLedgerKey(l, (id) => numbers.get(Number(id)) ?? null)));
-    return link ? String(link.providerPaymentId) : null;
   }
 
   // ---- the sales outside a stay ---------------------------------------------------------------------------------
@@ -167,17 +156,6 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
 
   const saleObject = (sale, saleDate) => (sale.labels.length ? sale.labels.join(' + ') : `Prestation sur place${saleDate ? `, ${frDay(saleDate, false)}` : ''}`);
   const saleInvoice = (sale, saleDate) => (sale.invoice ? { number: sale.invoice.number, date: sale.invoice.date || saleDate } : null);
-
-  function salePaymentId(base, linkId) {
-    if (linkId) {
-      const split = db.prepare("SELECT molliePaymentId FROM mollie_payment_splits WHERE sourceType = 'link' AND sourceKey = ? AND molliePaymentId IS NOT NULL").get(String(linkId));
-      if (split) return String(split.molliePaymentId);
-      const link = db.prepare('SELECT providerPaymentId FROM payment_links WHERE id = ?').get(Number(linkId));
-      return link && link.providerPaymentId ? String(link.providerPaymentId) : null;
-    }
-    const split = db.prepare('SELECT molliePaymentId FROM mollie_payment_splits WHERE ledgerKey = ? AND molliePaymentId IS NOT NULL ORDER BY paidAt LIMIT 1').get(base);
-    return split ? String(split.molliePaymentId) : null;
-  }
 
   // ---- the journal ----------------------------------------------------------------------------------------------
 
@@ -426,7 +404,7 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
     };
   }
 
-  return { read };
+  return { read, saleOf, linkSaleOf, receiptsOf };
 }
 
 module.exports = { createReceiptsExportReader, stayObject, SALE_KEY };

@@ -254,6 +254,8 @@ final class GF_Blocks
                 'showCategory'    => __('Voir les %d options', 'guestflow-booking'),
                 'showOthers'      => __('Voir les %d autres', 'guestflow-booking'),
                 'collapse'        => __('Réduire', 'guestflow-booking'),
+                'showOneCategory' => __('Voir l’option', 'guestflow-booking'),
+                'showOneOther'    => __('Voir l’autre', 'guestflow-booking'),
                 'categoryAria'    => __('Catégorie %s', 'guestflow-booking'),
                 // Calendar navigation and the honeypot label: read by screen readers only, which is
                 // exactly why they stayed French through the whole translation pass — nothing on
@@ -442,7 +444,6 @@ final class GF_Blocks
                 'sbGiftTwoHours'  => __(' · 2 h', 'guestflow-booking'),
                 'sbWithEvening'   => __(' · dont soirée', 'guestflow-booking'),
                 'sbEvening'       => __(' · soirée', 'guestflow-booking'),
-                'sbAddTitle'      => __('Ajouter à la séance', 'guestflow-booking'),
                 'sbAddFoot'       => __('Prix TTC, ajoutés au montant de la séance.', 'guestflow-booking'),
                 'sbAddMax'        => __('%s au maximum par séance', 'guestflow-booking'),
                 'sbContact'       => __('Vos coordonnées', 'guestflow-booking'),

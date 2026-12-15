@@ -752,6 +752,7 @@ function createAccountingOutput({ accountPlan }) {
     return {
       reservationId: row.id,
       kind: 'midStayComplement',
+      noteId: note.id == null ? null : note.id,
       paidDate: note.paidDate || null,
       client: { firstName: row.firstName || '', lastName: row.lastName || '' },
       propertyName: row.propertyName || '',

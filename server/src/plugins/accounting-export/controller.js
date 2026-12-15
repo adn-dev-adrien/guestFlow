@@ -57,6 +57,8 @@ function mollieEntries(accountingModel, params, plan = {}) {
     reservationId: e.reservationId == null ? null : e.reservationId, kind: 'mollie', direction: 'mollie', mollieKind: e.kind, paidDate: e.date,
     client: e.client || { firstName: '', lastName: '' }, amount: fromCentsStrict(e.amountCents), encaissementTtc: fromCentsStrict(e.amountCents),
     libelle: e.libelle || '', settlementReference: e.settlementReference || '', qontoReference: e.qontoReference || '', accountLabels: labels,
+    // The ledger key and the sale of a paid link: read by the sales connector, never by a writer of the journal.
+    ledgerKey: e.ledgerKey || null, saleKey: e.saleKey || null,
     mollieAccounts,
   }));
   return {

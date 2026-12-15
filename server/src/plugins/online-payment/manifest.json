@@ -1,7 +1,7 @@
 {
   "id": "online-payment",
   "name": "Paiement en ligne (Qonto)",
-  "version": "1.17.1",
+  "version": "1.18.0",
   "description": "Liens de paiement envoyés aux voyageurs, et rapprochement des virements du compte Qonto avec les fiches, retenue Mollie comprise.",
   "icon": "payments",
   "surfaces": [
@@ -19,6 +19,11 @@
   "guestflow": ">=3.18.0",
   "sdk": "^2.81.0",
   "changelog": {
+    "1.18.0": [
+      "L’outil Qonto du cabinet lit le journal des ventes du mois : chaque écriture du CSV comptable en lignes équilibrées au centime, avec une référence de pièce stable, les identifiants des paiements Mollie ou lien Qonto qui l’ont réglée et la clé de ligne des crédits sans identifiant.",
+      "Même clé et même signature que la lecture des crédits bancaires ; en lecture seule, rien n’est écrit ni appelé à l’extérieur.",
+      "Demande le SDK 2.81.0 de GuestFlow."
+    ],
     "1.17.1": [
       "Aucun changement visible : les écritures passent par le cœur.",
       "Demande le SDK 2.81.0 de GuestFlow."
