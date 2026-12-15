@@ -30,16 +30,18 @@ meals…), although one article at most can be the bathrobe (`specs/linen/bathro
 
 1. A switch « Prix selon le moment » in « Logements et prix ». Off (default, every existing option): nothing
    changes. On: a grid replaces « Prix de base » — rows « Journée » / « Soirée », columns « Semaine » /
-   « Week-end ». Every cell is required, ≥ 0, comma accepted; a refusal is drawn under its cell.
+   « Week-end ». Turning it on starts the four cells from the base price. Every cell is required, ≥ 0,
+   comma accepted, cents shown on two digits; a refusal is drawn under its cell.
 2. Offered only for the price types billed per unit or per person: « Prix fixe », « Par personne », and any
    option with a planning card (billed per occurrence). Not for « Par jour », « Par personne / jour »,
    « Dégressif participants », « % du montant du séjour », « Gratuit » (no single moment to read). The server
    refuses the switch on another type (422 on `momentPricing`); the client hides it.
 3. **The clock (where evening and weekend start)** — *(A1, Adrien 2026-12-15)* the option follows
    the clock of one hourly resource chosen in a field « Horaires du » (default: the only hourly resource
-   when there is one): its evening switch (`hourlyEveningStart`) and its weekend window
+   when there is one — what the field shows is what is saved): its evening switch (`hourlyEveningStart`) and its weekend window
    (`hourlyWeekendWindow`). One clock for the bath and its platter: an evening session never gets a day
-   platter.
+   platter. The band follows the session's own rule: an evening only when the switch falls strictly inside
+   the opening hours.
 4. **Per-property prices** — *(A2, Adrien 2026-12-15)* with the switch on, the « Prix » column of the
    property table disappears; the four prices apply on every proposed property (« Proposée », « Inclus »,
    « Offert » stay). Stored per-property prices are kept, unused, and come back if the switch is turned off.
@@ -159,18 +161,20 @@ own row with its caption (like `HourlyPriceGrids`). « Linge » is the last sect
 
 ## 7. Test plan
 
-### Server unit tests (59)
+### Server unit tests (63)
 - `server/src/tests/option-moment-pricing.unit.test.js` (20): the grid by cell; validation (types, cells, comma, clock, a save that
   does not send the switch); card occurrences priced each at its moment, grouped detail, per-person covers, free units on the first
   units; unplanned → Journée · Semaine with its note; lock keeps occurrence prices after a grid change (a moved occurrence is new);
   switch off → byte-identical figures (card and non-card).
 - `server/src/tests/option-moment-pricing-clock.unit.test.js` (8): the switch minute, the weekend window edges, public holiday and
-  its eve, the window a session was sold with, no evening band, the default clock, the port with no / dead / throwing provider.
+  its eve, the window a session was sold with, no evening band, a switch at or outside the opening hours (9 in all), the default clock, the port with no / dead / throwing provider.
 - `server/src/tests/option-moment-pricing-sales.unit.test.js` (9): API shape and the plain price following Journée · Semaine,
   422 details, per-property price ignored / kept / free units kept, an outside sale at the moment the server names (and a malformed
   moment ignored), switch off unchanged, the boot migration.
 - `server/src/plugins/gift-vouchers/tests/gift-voucher-option-moments.unit.test.js` (6): one supplement for session + options,
   cause judged on both, free drink, options at the slot's moment, no moment option → session only.
+- `server/src/tests/option-moment-lock-roundtrip.unit.test.js` (3): rule 9 through the real store — written, read back by the pricing
+  snapshot loader, re-priced after a raised grid and after the switch is turned off: the occurrences keep their prices.
 - `server/src/tests/option-moment-documents.unit.test.js` (4): the detail text (French formatter, devis formatter, nothing to say), the devis PDF
   prints it in French and in English, an option at one price prints none.
 - `server/src/tests/option-moment-from-price.unit.test.js` (4): « dès » + lowest price per quantity before a slot, the exact cell once the moment is named
@@ -180,10 +184,12 @@ own row with its caption (like `HourlyPriceGrids`). « Linge » is the last sect
 - `server/src/plugins/guest-app/tests/guest-app-option-moment-shop.unit.test.js` (3): the « dès » words, « Mon bain » shop at the session's price, the quote reads the same unit price.
 - `bathrobe-switch` tests stay green (rule 11 changes the place, not the rules).
 
-### Client (12)
+### Client (15)
 - `client/src/pages/options/__tests__/OptionEditorPanel.moment-prices.test.jsx` (9): switch shows the grid, hides « Prix de base »
   and the « Prix » column, « Horaires du »; blank cell refused, four prices sent with the comma accepted; server refusal under its
   cell; not offered on a percentage, a free option, a price per day; offered on a planning card; « Linge » holds « Peignoir ».
+- `client/src/pages/options/__tests__/OptionEditorPanel.moment-start.test.jsx` (3): the four cells start from the base price, the clock shown is
+  the clock saved, cents read on two digits.
 - `client/src/components/__tests__/PricingSummary.moment-detail.test.jsx` (3): the grouped detail and the moment note.
 - `OptionEditorPanel.bathrobe-switch.test.jsx` follows the switch to « Linge » (the sections / plugin-fields suites list it).
 

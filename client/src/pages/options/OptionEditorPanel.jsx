@@ -116,7 +116,9 @@ export default function OptionEditorPanel({
     if (!form || errorFields.length > 0) return false;
     setSaving(true);
     try {
-      const payload = optionPayload(form);
+      // « Horaires du » shows the only hourly resource when none is chosen: what is shown is what is saved.
+      const payload = optionPayload(form.momentPricing && momentPricingOffered(form) && isBlank(form.momentClockResourceId) && hourlyResources.length === 1
+        ? { ...form, momentClockResourceId: String(hourlyResources[0].id) } : form);
       if (optionId == null) {
         const created = await catalogueApi.createOption(payload);
         onSaved({ id: created.id, isNew: true });
@@ -225,7 +227,15 @@ export default function OptionEditorPanel({
             {momentPricingOffered(form) && (
               <Box>
                 <FormControlLabel
-                  control={<Switch checked={byMoment} onChange={(e) => setForm({ ...form, momentPricing: e.target.checked })} />}
+                  control={<Switch checked={byMoment} onChange={(e) => {
+                    // Turning the switch on starts the four prices from the base price, never from four empty refusals.
+                    const startFromBase = e.target.checked && Object.values(form.momentPrices || {}).every(isBlank) && !isBlank(form.price);
+                    setForm({
+                      ...form,
+                      momentPricing: e.target.checked,
+                      ...(startFromBase ? { momentPrices: Object.fromEntries(Object.keys(form.momentPrices).map((cell) => [cell, form.price])) } : {}),
+                    });
+                  }} />}
                   label="Prix selon le moment"
                 />
                 {errors.momentPricing

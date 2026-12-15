@@ -54,6 +54,7 @@ test('a blank cell is refused under it and blocks the save; four prices are sent
   catalogueApi.updateOption.mockResolvedValue({ ok: true });
   const user = await open();
   await user.click(screen.getByRole('switch', { name: 'Prix selon le moment' }));
+  for (const cell of ['Journée · Semaine', 'Journée · Week-end', 'Soirée · Semaine', 'Soirée · Week-end']) await user.clear(screen.getByLabelText(cell));
   await user.type(screen.getByLabelText('Journée · Semaine'), '12,5');
   await user.type(screen.getByLabelText('Journée · Week-end'), '14');
   await user.type(screen.getByLabelText('Soirée · Semaine'), '15');

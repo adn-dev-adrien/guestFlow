@@ -9,6 +9,8 @@ import { normalizeProgressiveTiers } from './OptionSpecialSections';
 import { EXTERNAL_FIELDS, emptyExternalSale, externalSaleFromItem, externalSalePayload } from './externalSaleForm';
 
 const toText = (value) => (value === null || value === undefined ? '' : String(value).replace('.', ','));
+// An amount in euros as typed: whole euros bare, cents always on two digits (« 28,50 », never « 28,5 »).
+const moneyText = (value) => (value === null || value === undefined || !Number.isFinite(Number(value)) ? toText(value) : toText(Number.isInteger(Number(value)) ? Number(value) : Number(value).toFixed(2)));
 
 /** Number of a typed amount, NaN when it is not one. Blank → NaN too: callers test blankness first. */
 export function parseAmount(text) {
@@ -103,7 +105,7 @@ export function formFromOption(item) {
     countsAsBathMat: Boolean(item.countsAsBathMat),
     countsAsBathrobe: Boolean(item.countsAsBathrobe),
     momentPricing: Boolean(item.momentPricing),
-    momentPrices: Object.fromEntries(MOMENT_CELLS.map((cell) => [cell, item.momentPrices && item.momentPrices[cell] != null ? toText(item.momentPrices[cell]) : ''])),
+    momentPrices: Object.fromEntries(MOMENT_CELLS.map((cell) => [cell, item.momentPrices && item.momentPrices[cell] != null ? moneyText(item.momentPrices[cell]) : ''])),
     momentClockResourceId: item.momentClockResourceId == null ? '' : String(item.momentClockResourceId),
     propertyBathMats: (item.propertyBathMats && typeof item.propertyBathMats === 'object') ? item.propertyBathMats : {},
     displayToClient: item.displayToClient == null ? true : Boolean(item.displayToClient),
