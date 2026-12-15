@@ -435,7 +435,7 @@ function createBookingLinesModel(database) {
       ].join(', ');
       const lockedOptionLines = database.prepare(`
         SELECT ${OPTION_COLUMNS.has('lineId') ? 'lineId, ' : ''}${OPTION_COLUMNS.has('propertyId') ? 'propertyId, ' : ''}${OPTION_COLUMNS.has('stayWide') ? 'stayWide, ' : ''}optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered,
-          ${routingSelect(OPTION_COLUMNS)}${OPTION_COLUMNS.has('allowanceUsed') ? ', allowanceUsed' : ''}
+          ${routingSelect(OPTION_COLUMNS)}${OPTION_COLUMNS.has('allowanceUsed') ? ', allowanceUsed' : ''}${OPTION_COLUMNS.has('cardOccurrences') ? ', cardOccurrences' : ''}
         FROM reservation_options WHERE reservationId = ?
       `).all(bookingId)
         // Rule 41 — what a line consumed is the line's own stored fact; a line stored without it keeps the snapshot's reading.

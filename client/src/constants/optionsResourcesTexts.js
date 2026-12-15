@@ -93,6 +93,7 @@ export const TEXTS = {
 export const FIELD = {
   titleRequired: 'Nom requis',
   notANumber: 'Nombre attendu',
+  priceRequired: 'Prix requis',
   negative: 'Positif ou nul',
   decimals: '2 décimales max',
   percentMax: '100 % max',

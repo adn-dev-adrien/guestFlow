@@ -24,7 +24,8 @@ const answer = (res, result) => (result.status === 200 ? res.json((({ status, ..
 const parisDay = (date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
 
 // `confirmed` is the payment's internal mark (a buyer confirmed the line before the operator un-sold it); a request body never carries it.
-const counterLines = (lines) => (Array.isArray(lines) ? lines.map((line) => (line && typeof line === 'object' ? { ...line, confirmed: undefined } : line)) : lines);
+// The moment of an option line is set by the server from its session (specs/options/option-day-evening-prices.md §4.3), never read from a request.
+const counterLines = (lines) => (Array.isArray(lines) ? lines.map((line) => (line && typeof line === 'object' ? { ...line, confirmed: undefined, moment: undefined } : line)) : lines);
 
 // The counter's own words for a sale in the day's list (« Payée », « Reste 5,00 € », « Offerte », « Annulée »), the chip tone, and its lines in one sentence.
 function saleRow(document) {

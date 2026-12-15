@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.27.0",
+  "version": "1.28.0",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "surfaces": [
@@ -17,8 +17,13 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.82.0",
+  "sdk": "^2.83.0",
   "changelog": {
+    "1.28.0": [
+      "Les options et ajouts d’un bon cadeau sont valorisés à la journée ou à la soirée, en semaine ou en week-end, du bon ; à l’utilisation, ils sont facturés au moment du créneau choisi et comptent, avec la séance, dans la même comparaison : un seul supplément (soirée, week-end ou soirée week-end), la même boisson offerte, le même écart de créneau.",
+      "Les ajouts proposés avec un bon sont affichés au prix de la tranche du bon et, quand il se vend en semaine et en week-end, de la période choisie par l’acheteur ; la demande de prix répond le même montant. Jamais de « dès » sur un bon.",
+      "Demande le SDK 2.83.0 de GuestFlow."
+    ],
     "1.27.0": [
       "« Mon bain » regroupe les options à ajouter au bon par catégorie, dans l’ordre de la campagne : chaque option porte sa catégorie et son affichage permanent, et la réponse d’ouverture donne les groupes déjà prêts à dessiner.",
       "Demande le SDK 2.82.0 de GuestFlow."

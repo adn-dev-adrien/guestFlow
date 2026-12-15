@@ -6,10 +6,12 @@
  *   createAddOnPricing({ engine, priceTypeOf }) → { addOn, priced }
  *     engine.quote({ lines }) → the standalone sale quote (`status`, `refusals`, `document.lines[].totalCents`)
  *     priceTypeOf(articleRef) → the article's `priceType`, or undefined (default: the catalogue's own row of the reference)
- *   addOn(articleRef, maxQty)  → { unitLabel, linear, prices: [{ qty, cents }] }   for 1 … maxQty; a quantity the engine cannot price ends the table
+ *   addOn(articleRef, maxQty, { moment? })  → { unitLabel, linear, prices: [{ qty, cents }], fromPrice? }   for 1 … maxQty; a quantity the engine cannot price ends the table.
+ *       `moment` (`{ band, period }`, specs/options/option-day-evening-prices.md rule 10 bis) prices the table at that slot's cell. Without one, a moment-priced option lists the lowest of its
+ *       four prices per quantity and says so with `fromPrice: true` (« dès »)
  *   unitLabelOf(priceType)     → what a unit is counted in: « l’unité », « par personne », « par jour », « par personne / jour » (the catalogue and the settings page show it as given)
- *   priced([{ articleRef, label, maxQty }]) → the same entries with `addOn`'s fields plus `category` (trimmed, '' when none) and `alwaysVisible` (the catalogue row's, false for a resource
- *                                            article), those the engine cannot price at all left out (specs/site/site-outside-resource-booking.md rule 46)
+ *   priced([{ articleRef, label, maxQty }], { moment? }) → the same entries with `addOn`'s fields plus `category` (trimmed, '' when none) and `alwaysVisible` (the catalogue row's,
+ *                                            false for a resource article), those the engine cannot price at all left out (specs/site/site-outside-resource-booking.md rule 46)
  *   groupsOf(entries)          → [{ category, articleRefs }] ready to draw: the group of '' first (omitted when empty), then one group per category placed where its first article sits
  */
 const { normalizeCategory } = require('../../catalogue/utils/optionGrouping');
@@ -27,6 +29,15 @@ const unitLabelOf = (priceType) => UNIT_LABELS[priceType] || 'l’unité';
 function catalogueTypeOf(articleRef) {
   const found = require('../../payments/models/standaloneSalesModel').catalogueRow(articleRef);
   return found ? require('./pricing/articles').makeArticle(found.row, { kind: found.kind }).config.priceType : undefined;
+}
+
+const MOMENTS = Object.freeze([
+  { band: 'day', period: 'week' }, { band: 'evening', period: 'week' }, { band: 'day', period: 'weekend' }, { band: 'evening', period: 'weekend' },
+]);
+
+function momentPricedInCatalogue(articleRef) {
+  const found = require('../../payments/models/standaloneSalesModel').catalogueRow(articleRef);
+  return Boolean(found && found.kind === 'option' && Number(found.row.momentPricing || 0) === 1);
 }
 
 /** Where the catalogue puts an article: its category and whether it stays above the fold. A resource article (and a reference the catalogue does not know) has neither. */
@@ -48,24 +59,27 @@ function groupsOf(entries) {
   return [...groups.filter((g) => g.category === ''), ...groups.filter((g) => g.category !== '')];
 }
 
-function createAddOnPricing({ engine, priceTypeOf = catalogueTypeOf }) {
-  function addOn(articleRef, maxQty) {
+function createAddOnPricing({ engine, priceTypeOf = catalogueTypeOf, momentPricedOf = momentPricedInCatalogue }) {
+  function addOn(articleRef, maxQty, { moment = null } = {}) {
     const prices = [];
+    const fromPrice = !moment && momentPricedOf(articleRef);
     for (let qty = 1; qty <= maxQty; qty += 1) {
-      const answer = engine.quote({ lines: [{ articleRef, quantity: qty }] });
-      if (answer.status !== 200 || answer.refusals.length || answer.document.lines.length !== 1) break;
-      prices.push({ qty, cents: answer.document.lines[0].totalCents });
+      const at = fromPrice ? MOMENTS : [moment];
+      const answers = at.map((one) => engine.quote({ lines: [{ articleRef, quantity: qty, ...(one ? { moment: one } : {}) }] }));
+      if (answers.some((answer) => answer.status !== 200 || answer.refusals.length || answer.document.lines.length !== 1)) break;
+      prices.push({ qty, cents: Math.min(...answers.map((answer) => answer.document.lines[0].totalCents)) });
     }
     const priceType = priceTypeOf(articleRef);
     return {
       unitLabel: unitLabelOf(priceType),
       linear: priceType !== 'per_participant_progressive',
       prices,
+      ...(fromPrice ? { fromPrice: true } : {}),
     };
   }
 
   /** Each add-on of `list` with its price table; one the engine cannot sell outside a stay at all (no price for a single unit) is left out, as the price request would refuse it. */
-  const priced = (list) => list.map((entry) => ({ ...entry, ...addOn(entry.articleRef, entry.maxQty), ...placeOf(entry.articleRef) })).filter((entry) => entry.prices.length > 0);
+  const priced = (list, { moment = null } = {}) => list.map((entry) => ({ ...entry, ...addOn(entry.articleRef, entry.maxQty, { moment }), ...placeOf(entry.articleRef) })).filter((entry) => entry.prices.length > 0);
 
   return { addOn, priced };
 }

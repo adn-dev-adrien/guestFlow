@@ -35,7 +35,7 @@ followed at the laundry and in the stock.
 
 1. The bathrobe is **one catalogue article**, the one the bath already uses as its « équipement par
    personne ». It stays priced per unit (`per_stay`, family `fixed`): one unit = one bathrobe. It is typed
-   by the operator's choice (`countsAsBathrobe = 1`, switch « Peignoir » in the option editor), never by
+   by the operator's choice (`countsAsBathrobe = 1`, switch « Peignoir » in the « Linge » section of the option editor, listed for every option while the `linen` plugin is on — `specs/options/option-day-evening-prices.md` rule 11), never by
    its title. `autoOptionType = 'bathrobe'` follows the switch; one article at most carries it. An install
    without it has no bathrobe and nothing changes. No seed.
 2. **Two prices, with the existing per-property price**: the price on the property (5 € on the gîte and on

@@ -20,6 +20,9 @@ function priceLabel(amount, lang = 'fr') {
   }).format(Number(amount) || 0);
 }
 
+/** « dès 22 € » / « from €22 » — the lowest price of an option priced by moment, before the slot is known (specs/options/option-day-evening-prices.md rule 10 bis). */
+const fromPriceLabel = (amount, lang = 'fr') => `${lang === 'en' ? 'from' : 'dès'} ${priceLabel(amount, lang)}`;
+
 /** « ven. 9 oct. » / « Fri 9 Oct ». */
 function dayLabel(ymd, lang = 'fr') {
   return new Intl.DateTimeFormat(LOCALES[lang] || LOCALES.fr, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' })
@@ -325,5 +328,5 @@ function unitLabel(line, lang = 'fr') {
 }
 
 module.exports = {
-  unitLabel, TEXT, dayLabel, deliveryChip, deliveryQuestion, hoursLabel, promiseOf, relativeDay, lineLabel, momentLabel, movedNotice, parisMoment, priceLabel, pushText, sessionLabel, statusKey, statusLabel, textOf, timeLabel,
+  unitLabel, TEXT, dayLabel, deliveryChip, deliveryQuestion, hoursLabel, promiseOf, relativeDay, lineLabel, momentLabel, movedNotice, parisMoment, priceLabel, fromPriceLabel, pushText, sessionLabel, statusKey, statusLabel, textOf, timeLabel,
 };

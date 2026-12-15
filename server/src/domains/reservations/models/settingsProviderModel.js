@@ -47,11 +47,31 @@ function findPlatformCommission(db, name) {
   return rowOrUndefined(db, 'SELECT commissionPercent FROM platforms WHERE name = ?', name);
 }
 
+// Whether the handle's `options` table can be priced by moment (a minimal test schema cannot): asked once per handle.
+const MOMENT_COLUMN = new WeakMap();
+function optionsPricedByMoment(db) {
+  if (!MOMENT_COLUMN.has(db)) {
+    let present = false;
+    try { present = db.prepare('PRAGMA table_info(options)').all().some((column) => column.name === 'momentPricing'); } catch { present = false; }
+    MOMENT_COLUMN.set(db, present);
+  }
+  return MOMENT_COLUMN.get(db);
+}
+
+// Rule 4 of specs/options/option-day-evening-prices.md — an option priced by moment ignores the lodging's own price (`byMoment`; its free units stay).
 function findOptionPriceWithFreeUnits(db, optionId, propertyId) {
+  if (optionsPricedByMoment(db)) {
+    return rowOrUndefined(db, `SELECT p.price, p.freeUnits, o.momentPricing = 1 AS byMoment
+      FROM property_option_prices p JOIN options o ON o.id = p.optionId WHERE p.optionId = ? AND p.propertyId = ?`, optionId, propertyId);
+  }
   return rowOrUndefined(db, 'SELECT price, freeUnits FROM property_option_prices WHERE optionId = ? AND propertyId = ?', optionId, propertyId);
 }
 
 function findOptionPrice(db, optionId, propertyId) {
+  if (optionsPricedByMoment(db)) {
+    return rowOrUndefined(db, `SELECT p.price, o.momentPricing = 1 AS byMoment
+      FROM property_option_prices p JOIN options o ON o.id = p.optionId WHERE p.optionId = ? AND p.propertyId = ?`, optionId, propertyId);
+  }
   return rowOrUndefined(db, 'SELECT price FROM property_option_prices WHERE optionId = ? AND propertyId = ?', optionId, propertyId);
 }
 
@@ -69,6 +89,7 @@ function findArticlePrice(db, table, id) {
 
 module.exports = {
   prepared,
+  optionsPricedByMoment,
   findPropertyById,
   listPricingRulesByPropertyId,
   findDirectDepositEnabled,

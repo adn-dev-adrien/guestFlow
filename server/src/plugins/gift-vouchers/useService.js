@@ -93,6 +93,49 @@ function createUseService({
   // Rule 9 of specs/resources/hourly-weekend-window.md — the weekend window the voucher was sold with (none: a voucher of before, read with the resource's own).
   const windowOf = (contents) => contents.resource.weekendWindow || null;
 
+  /**
+   * Rule 8 of specs/options/option-day-evening-prices.md — the options a voucher holds are valued at the voucher's own band and period, and at use at the slot's: both enter the one comparison
+   * of rules 15-17 (the session's quote). null when no option of the voucher is priced by moment (the comparison is then the session's alone, as it always was).
+   * `centsAt` is memoised per call: four moments exist.
+   */
+  function optionsComparison(contents, slot, centsAt) {
+    const held = [...contents.options, ...contents.addOns];
+    if (!held.length || !slot) return null;
+    const { resource } = contents;
+    const period = periodOf(contents);
+    const reference = centsAt(resource.band, period);
+    const here = centsAt(slot.band, slot.period);
+    if (reference === null || here === null) return null;
+    const bandUp = slot.band === 'evening' && resource.band === 'day' && centsAt('evening', slot.period) > centsAt('day', slot.period);
+    const periodUp = slot.period === 'weekend' && period === 'week' && centsAt(slot.band, 'weekend') > centsAt(slot.band, 'week');
+    if (reference === here && !bandUp && !periodUp) return null;
+    return { referenceCents: reference, slotCents: here, bandUp, periodUp };
+  }
+
+  function optionCentsFn(contents, confirmed) {
+    const held = [...contents.options, ...contents.addOns];
+    const memo = new Map();
+    return (band, period) => {
+      const key = `${band}:${period}`;
+      if (!memo.has(key)) {
+        const answer = held.length ? engine.quote({ lines: held.map((o) => ({ articleRef: o.articleRef, quantity: o.qty, moment: { band, period }, ...(confirmed ? { confirmed: true } : {}) })) }) : null;
+        const ok = answer && answer.status === 200 && !answer.refusals.length && answer.document.lines.length === held.length;
+        memo.set(key, ok ? answer.document.lines.reduce((sum, line) => sum + (Number(line.totalCents) || 0), 0) : null);
+      }
+      return memo.get(key);
+    };
+  }
+
+  /** The booking offer's quote of a slot, with the voucher's options joined to the comparison (`answer.options` says whether they were). */
+  function offerQuote(contents, args, centsAt) {
+    const answer = hook().quote(args);
+    if (!answer.ok) return answer;
+    const options = optionsComparison(contents, answer.session.slot, centsAt);
+    if (!options) return answer;
+    const joined = hook().quote({ ...args, options });
+    return joined.ok ? { ...joined, options } : answer;
+  }
+
   /** Rule 16 — the catalogue option a cheaper slot gives away, or null when none is set (or the catalogue no longer sells it): the gap is then only traced. */
   function giftDrink() {
     const ref = drinkRef();
@@ -257,12 +300,13 @@ function createUseService({
     // What a start costs the recipient against the voucher, one quote per date and start (the day's rates, the weekend included).
     const priced = new Map();
     const memo = new Map();
+    const centsAt = optionCentsFn(contents, false);
     const priceOf = (date, start) => {
       const key = `${date}T${start}`;
       if (!priced.has(key)) {
-        const answer = hook().quote({
+        const answer = offerQuote(contents, {
           resourceId: resource.id, date, start, coveredBand: resource.band, coveredMinutes: resource.minutes, coveredPeriod: periodOf(contents), weekendWindow: windowOf(contents), extraMinutes: extra, excludeHoldRef: holdRef, memo, customerChannel: true, now: now(),
-        });
+        }, centsAt);
         // A start the engine refuses (a band with no price, a slot past closing) is not offered: it is never tagged « in » at 0 €.
         priced.set(key, answer.ok ? tagOf(answer) : null);
       }
@@ -360,10 +404,13 @@ function createUseService({
     const { resource } = contents;
     const party = partyOf(contents, request.people);
     if (party.problem) return party.problem;
-    const priced = hook().quote({
+    const priced = offerQuote(contents, {
       resourceId: resource.id, date, start: time, coveredBand: resource.band, coveredMinutes: resource.minutes, coveredPeriod: periodOf(contents), weekendWindow: windowOf(contents), extraMinutes: extra, excludeHoldRef: holdRef, offeredHour: frozenHour, judgeHeat: checkSlot, customerChannel: true, now: now(),
-    });
+    }, optionCentsFn(contents, !checkSlot));
     if (!priced.ok) return refuse(priced.code, priced.message, 409);
+    // Rule 5 — the options of the voucher and the ones added are priced at the slot's moment.
+    const slotMoment = priced.session.slot ? { band: priced.session.slot.band, period: priced.session.slot.period } : null;
+    const atSlot = (line) => (slotMoment ? { ...line, moment: slotMoment } : line);
     if (checkSlot) {
       const free = hook().freeSlots({
         resourceId: resource.id, from: date, to: date, minutes: resource.minutes + extra, excludeHoldRef: holdRef, customerChannel: true, now: now(),
@@ -385,8 +432,8 @@ function createUseService({
       ...(equipmentOwed.line ? [{ role: 'equipment', ...equipmentOwed.line }] : []),
     ];
     const confirmed = checkSlot ? {} : { confirmed: true };
-    const held = [...contents.options, ...contents.addOns].map((o) => ({ articleRef: o.articleRef, quantity: o.qty, ...confirmed }));
-    const bought = added.value.map((o) => ({ articleRef: o.articleRef, quantity: o.qty, ...confirmed }));
+    const held = [...contents.options, ...contents.addOns].map((o) => atSlot({ articleRef: o.articleRef, quantity: o.qty, ...confirmed }));
+    const bought = added.value.map((o) => atSlot({ articleRef: o.articleRef, quantity: o.qty, ...confirmed }));
     const answer = engine.quote({
       lines: [...held, ...bought, ...(drink ? [{ articleRef: drink.articleRef, quantity: 1, offered: true }] : [])],
       fulfilments: fulfilments.map(({ role, ...line }) => ({ ...line, fulfilmentRef: `use:${role}` })),
@@ -411,8 +458,11 @@ function createUseService({
       kind: 'equipment', articleRef: equipmentOwed.line && equipmentOwed.line.articleRef, label: EXTRA_PERSON_LABEL, detail: null, qty, [valueKey]: cents,
     });
     if (!sessionRow || (equipmentOwed.line && !equipmentRow) || heldRows.includes(null) || boughtRows.includes(null) || (drink && !drinkRow)) return refuse('PRICE_UNAVAILABLE', 'Prix indisponible.', 409);
+    // With the options in the comparison (rule 8) `coveredCents` is the covered total of the session and the options: the session's share is what remains once the options at the slot are taken out.
+    const heldCents = heldRows.reduce((sum, row) => sum + row.totalCents, 0);
+    const sessionCovered = priced.options ? Math.max(0, priced.session.coveredCents - heldCents) : priced.session.coveredCents;
     const covers = [
-      { role: 'session', amountCents: priced.session.coveredCents },
+      { role: 'session', amountCents: sessionCovered },
       ...heldRows.map((row, i) => ({ articleRef: held[i].articleRef, amountCents: row.totalCents })),
       { role: 'equipment', amountCents: equipmentCovered },
     ].filter((cover) => cover.amountCents > 0);
@@ -454,7 +504,7 @@ function createUseService({
         start: time,
         end: priced.endTime,
         included: [
-          { ...lineOf(sessionRow), articleRef: `resource:${resource.id}`, valueCents: priced.session.coveredCents, label: `${resource.name} · ${durationText(resource.minutes)}`, detail: sessionRow.detail },
+          { ...lineOf(sessionRow), articleRef: `resource:${resource.id}`, valueCents: sessionCovered, label: `${resource.name} · ${durationText(resource.minutes)}`, detail: sessionRow.detail },
           ...(heldUnits > 0 ? [extraPeople(heldUnits, 'valueCents', equipmentCovered)] : []),
           ...heldRows.map(lineOf),
         ],

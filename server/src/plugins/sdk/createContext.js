@@ -12,6 +12,7 @@ const { EVENTS, PLUGIN_EMITTABLE } = eventBus;
 const coreServices = require('./coreServices');
 const articles = require('../../domains/pricing/utils/pricing/articles');
 const articleFulfilment = require('../../domains/pricing/utils/pricing/articleFulfilment');
+const momentClock = require('../../domains/catalogue/ports/momentClockProvider');
 
 const METHODS = new Set(['get', 'post', 'put', 'patch', 'delete']);
 const PROVIDER_MEMBERS = ['id', 'label', 'errorCode', 'isReady', 'createLink', 'getPayment', 'getLinkStatus', 'cancelLink'];
@@ -285,6 +286,13 @@ function createContext(id, {
     articleFulfilment(fulfilmentId, adapter) {
       articleFulfilment.register(fulfilmentId, adapter, { owner: id, isLive: () => registry.isLive(id) });
       record.articleFulfilments.push(fulfilmentId);
+    },
+    // SDK 2.83.0 (specs/options/option-day-evening-prices.md rule 3) — where the evening and the weekend start, for the options priced by moment:
+    // `momentOf({ resourceId, date, time })` → `{ band: 'day' | 'evening', period: 'week' | 'weekend' }` or null (`resourceId` null = the default clock).
+    // The catalogue and the pricing read it through their own port; one per instance, ignored once the plugin is off.
+    momentClock(provider) {
+      if (provider == null || typeof provider.momentOf !== 'function') throw new Error(`${prefix} moment clock lacks "momentOf"`);
+      momentClock.setMomentClock(provider, { isLive: () => registry.isLive(id) });
     },
     // SDK 2.30.0 (specs/pricing/pricing-components.md rule 48) — the SlotAvailabilityProvider: `slots(resourceId, range)` and
     // `validate(sessions)`, one per instance, handed out as `ctx.core.slotAvailability()`.

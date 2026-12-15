@@ -8,6 +8,7 @@ const { normalizeCategory, pinCancellationInsurance } = require('../utils/option
 const { insuranceOffered } = require('../../pricing/utils/quotePostProcessors');
 const { archiveBlockedReason } = require('../utils/optionArchiveGuard');
 const { scopePayload, withStoredScope } = require('../utils/optionPayloadScope');
+const { CELLS, parseMomentPrices } = require('../utils/optionMoment');
 
 // specs/plugins/plugins-phase-3b-neat.md rule 21 — the catalogue hides the cancellation insurance while no plugin
 // offers it. The row and its settings stay; they come back with the plugin.
@@ -150,6 +151,44 @@ function createOptionsModel(database) {
     if (!HAS_OPTION_BATHROBE) return null;
     return database.prepare('SELECT id, title FROM options WHERE countsAsBathrobe = 1 AND id != ? ORDER BY id LIMIT 1').get(exceptId == null ? -1 : Number(exceptId)) || null;
   }
+  // Prices by moment (specs/options/option-day-evening-prices.md §5): the switch, the four prices and the clock's resource. The plain `price`
+  // follows the Journée · Semaine cell while the switch is on, so every reader of the plain price reads the rule-7 fallback. The four prices
+  // and the per-property rows stay stored when the switch goes off. `undefined` leaves the columns as they are.
+  const HAS_OPTION_MOMENT = (() => {
+    try { return database.prepare('PRAGMA table_info(options)').all().some((c) => c.name === 'momentPricing'); }
+    catch { return false; }
+  })();
+  const hourlyResourceIds = () => {
+    try { return database.prepare("SELECT id FROM resources WHERE priceType = 'per_hour' ORDER BY id").all().map((r) => Number(r.id)); }
+    catch { return []; }
+  };
+  function persistMomentPricing(optionId, payload) {
+    if (!HAS_OPTION_MOMENT) return;
+    if (payload.momentPrices !== undefined && payload.momentPrices !== null) {
+      const prices = Object.fromEntries(CELLS.map((cell) => [cell, Number(String(payload.momentPrices[cell]).replace(',', '.'))]));
+      if (CELLS.every((cell) => Number.isFinite(prices[cell]))) {
+        database.prepare('UPDATE options SET momentPrices = ? WHERE id = ?').run(JSON.stringify(prices), optionId);
+      }
+    }
+    if (payload.momentClockResourceId !== undefined) {
+      const clock = payload.momentClockResourceId === null || payload.momentClockResourceId === '' ? null : Number(payload.momentClockResourceId);
+      database.prepare('UPDATE options SET momentClockResourceId = ? WHERE id = ?').run(clock, optionId);
+    }
+    if (payload.momentPricing !== undefined) {
+      database.prepare('UPDATE options SET momentPricing = ? WHERE id = ?').run(payload.momentPricing ? 1 : 0, optionId);
+    }
+    const row = database.prepare('SELECT momentPricing, momentPrices FROM options WHERE id = ?').get(optionId);
+    const prices = row && Number(row.momentPricing) === 1 ? parseMomentPrices(row.momentPrices) : null;
+    if (prices) database.prepare('UPDATE options SET price = ? WHERE id = ?').run(prices.weekDay, optionId);
+  }
+  // The API shape of the three columns: a boolean, the four prices as an object (null before the first grid).
+  function decorateMoment(option) {
+    if (!HAS_OPTION_MOMENT || !option) return option;
+    option.momentPricing = Number(option.momentPricing || 0) === 1;
+    option.momentPrices = parseMomentPrices(option.momentPrices);
+    option.momentClockResourceId = option.momentClockResourceId == null ? null : Number(option.momentClockResourceId);
+    return option;
+  }
   // Option-driven planning cards (specs/options/option-planning-card.md §3.1). Persisted via a dedicated
   // guarded write so the big INSERT/UPDATE stays untouched; absent in minimal test schemas → no-op.
   const HAS_OPTION_PLANNING_CARD = (() => {
@@ -195,6 +234,7 @@ function createOptionsModel(database) {
   }
 
   function decoratePlanningCard(option) {
+    decorateMoment(option);
     if (!HAS_OPTION_PLANNING_CARD || !option) return option;
     let times = [];
     try { const parsed = JSON.parse(option.planningCardTimes || '[]'); if (Array.isArray(parsed)) times = parsed; }
@@ -374,7 +414,8 @@ function createOptionsModel(database) {
         const { __propertyPrice, ...rest } = o;
         return attachEnglish(decoratePlanningCard({
           ...rest,
-          price: __propertyPrice != null ? Number(__propertyPrice) : Number(rest.price || 0),
+          // Rule 4: with the switch on, the four prices apply on every property — a stored per-property price is kept, unused.
+          price: __propertyPrice != null && Number(rest.momentPricing || 0) !== 1 ? Number(__propertyPrice) : Number(rest.price || 0),
           optionProgressiveTiers: normalizeProgressiveOptionTiers(rest.optionProgressiveTiers),
         }), english);
       });
@@ -402,6 +443,7 @@ function createOptionsModel(database) {
     },
 
     bathrobeHolder,
+    hourlyResourceIds,
 
     create(rawPayload = {}) {
       const payload = scopePayload(rawPayload);
@@ -454,6 +496,7 @@ function createOptionsModel(database) {
         persistStayWide(id, payload);
         persistCancellationInsurance(id, payload);
         persistBathrobe(id, payload);
+        persistMomentPricing(id, payload);
         return id;
       })();
       return { id: optionId };
@@ -508,6 +551,7 @@ function createOptionsModel(database) {
         persistStayWide(id, payload);
         persistCancellationInsurance(id, payload);
         persistBathrobe(id, payload);
+        persistMomentPricing(id, payload);
       })();
       return { ok: true };
     },

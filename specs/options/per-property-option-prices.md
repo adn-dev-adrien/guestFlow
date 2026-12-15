@@ -41,6 +41,9 @@ option's base price is used, exactly as today.
 2. **Effective price = `COALESCE(override, base)`.** Resolved server-side, mirroring resources. The
    override replaces the **unit price value** only; the option's `priceType` (per_stay / per_night /
    per_person / per_person_per_night / free) and all multipliers are unchanged.
+2.bis **Priced by moment** (`specs/options/option-day-evening-prices.md` rule 4): an option whose switch « Prix selon le moment » is on ignores
+   its per-property prices (the four prices apply on every proposed property and the « Prix » column is hidden); the stored rows are kept
+   and come back when the switch is turned off. Their free units stay.
 3. **Applies to single-price options.** Override is supported for every non-progressive priceType.
    **Progressive** options (`per_participant_progressive`, priced from `optionProgressiveTiers`) keep
    their **global tiers** — per-property progressive pricing is out of scope (see §8).

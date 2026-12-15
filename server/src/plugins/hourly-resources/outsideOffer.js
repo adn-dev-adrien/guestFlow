@@ -242,9 +242,10 @@ function createOutsideOffer({
     const grid = rateGridOf(resource, { external: true, period });
     return band === 'evening' ? grid.eveningRate : grid.dayRate;
   };
-  function causeOf(resource, { coveredBand, period, slot }) {
-    const bandUp = slot.band === 'evening' && coveredBand === 'day' && firstHourOf(resource, 'evening', slot.period) > firstHourOf(resource, 'day', slot.period);
-    const periodUp = slot.period === 'weekend' && period === 'week' && firstHourOf(resource, slot.band, 'weekend') > firstHourOf(resource, slot.band, 'week');
+  // `options` (specs/options/option-day-evening-prices.md rule 8): the options a prepaid sale holds, priced by moment, join the session in this judgement.
+  function causeOf(resource, { coveredBand, period, slot, options = null }) {
+    const bandUp = slot.band === 'evening' && coveredBand === 'day' && (firstHourOf(resource, 'evening', slot.period) > firstHourOf(resource, 'day', slot.period) || Boolean(options && options.bandUp));
+    const periodUp = slot.period === 'weekend' && period === 'week' && (firstHourOf(resource, slot.band, 'weekend') > firstHourOf(resource, slot.band, 'week') || Boolean(options && options.periodUp));
     if (bandUp && periodUp) return SUPPLEMENT_CAUSES.eveningWeekend;
     if (bandUp) return SUPPLEMENT_CAUSES.evening;
     return periodUp ? SUPPLEMENT_CAUSES.weekend : SUPPLEMENT_CAUSES.slot;
@@ -269,7 +270,7 @@ function createOutsideOffer({
   }
 
   function quote({
-    resourceId, date, start, coveredBand, coveredMinutes, coveredPeriod = 'week', extraMinutes = 0, excludeHoldRef = null, offeredHour = null, memo = null, judgeHeat = true, weekendWindow = null, customerChannel = false, now: at,
+    resourceId, date, start, coveredBand, coveredMinutes, coveredPeriod = 'week', extraMinutes = 0, excludeHoldRef = null, offeredHour = null, memo = null, judgeHeat = true, weekendWindow = null, customerChannel = false, options = null, now: at,
   }) {
     const offered = offerable(resourceId);
     // Rules 8-9 — a prepaid sale or an order is judged with the weekend window it was sold with, whatever the resource's window is now.
@@ -290,8 +291,14 @@ function createOutsideOffer({
       if (reference.code) return reference;
       referenceCents = reference.line.totalCents;
     }
-    const coveredCents = Math.min(referenceCents, placed.line.totalCents);
-    const supplementCents = placed.line.totalCents - coveredCents;
+    // Rule 8 of specs/options/option-day-evening-prices.md — the options a prepaid sale holds are part of what it covers: the slot's total (session + options at the slot's moment) against
+    // the reference (session + options at the sale's own moment), one comparison, so one supplement, one free drink and one cause.
+    const optionsReferenceCents = options ? Number(options.referenceCents) || 0 : 0;
+    const optionsSlotCents = options ? Number(options.slotCents) || 0 : 0;
+    const placedCents = placed.line.totalCents + optionsSlotCents;
+    referenceCents += optionsReferenceCents;
+    const coveredCents = Math.min(referenceCents, placedCents);
+    const supplementCents = placedCents - coveredCents;
     const slot = placedOf(resource, date, placed.line);
     const result = {
       ok: true,
@@ -301,8 +308,8 @@ function createOutsideOffer({
         totalCents: placed.line.totalCents,
         coveredCents,
         supplementCents,
-        leftoverCents: Math.max(0, referenceCents - placed.line.totalCents),
-        supplementCause: supplementCents > 0 ? causeOf(resource, { coveredBand, period, slot }) : null,
+        leftoverCents: Math.max(0, referenceCents - placedCents),
+        supplementCause: supplementCents > 0 ? causeOf(resource, { coveredBand, period, slot, options }) : null,
         // The supplement is « soirée » only for an evening slot against a covered day session.
         eveningOverDay: slot.band === 'evening' && coveredBand === 'day',
         slot,

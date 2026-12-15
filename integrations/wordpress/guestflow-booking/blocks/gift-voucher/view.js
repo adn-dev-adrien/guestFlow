@@ -459,12 +459,18 @@
         var by = campaign.extraTime && campaign.extraTime.pricesByPeriod;
         return by && by[code] ? Object.assign({}, campaign.extraTime, { prices: by[code] }) : campaign.extraTime;
       };
+      var addOnPricesOf = function (code) {
+        var out = {};
+        ((campaign.addOnsByPeriod && campaign.addOnsByPeriod[code]) || campaign.addOns || []).forEach(function (a) { out[a.articleRef] = a.prices; });
+        return out;
+      };
       extrasFold = GF.voucherExtrasFold({
         extraTime: extraTimeOf(period),
         addOns: campaign.addOns,
         onExtraTime: function (n) { extraMinutes = n; turnToBack(); changed(); },
         onAddOn: function (ref, n) { addOnQty[ref] = n; turnToBack(); changed(); },
       });
+      if (extrasFold && campaign.addOnsByPeriod) extrasFold.updateAddOnPrices(addOnPricesOf(period));
       recap = GF.el('div', { class: 'gf-gv-recap', 'aria-live': 'polite' });
       // « Code promo » (GuestFlow specs/site/promo-codes.md rules 10, 13): offered only while a code is active for a voucher; a content voucher only.
       promo = GF.promoField({ kind: 'voucher', onChange: function () { turnToBack(); changed(); } });
@@ -491,6 +497,8 @@
               periodHint.textContent = hintOf(period);
               // The extra-time steps are priced for the period (rule 11): the fold shows those of the one picked.
               if (extrasFold && campaign.extraTime && campaign.extraTime.pricesByPeriod) extrasFold.updateExtraTimePrices(campaign.extraTime.pricesByPeriod[period]);
+              // The add-ons are valued at the period picked (rule 10 bis of options/option-day-evening-prices): the server sends a table per period.
+              if (extrasFold && campaign.addOnsByPeriod) extrasFold.updateAddOnPrices(addOnPricesOf(period));
               turnToBack();
               drawRecap();
               askPrice();

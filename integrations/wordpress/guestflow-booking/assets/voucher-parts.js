@@ -114,12 +114,16 @@
   }
 
   /** The server's figures for one add-on at `n` units: the unit price when none is taken, then the total looked up in its table (the page multiplies nothing). */
-  GF.addOnLineText = function (a, n, maxKey) {
+  // `table` is the period's own price table when a voucher sells two periods; `a.fromPrice` (option prices by moment, rule 10 bis) puts « dès »
+  // before a figure that is only the lowest of its four prices, until the slot is known.
+  GF.addOnLineText = function (a, n, maxKey, table) {
+    var prices = table || a.prices;
     function unit() { return a.unitLabel === 'par personne' ? GF.t('gvUnitPerson') : GF.t('gvUnitEach'); }
-    if (!n) return GF.voucherMoney(a.prices[0].cents) + ' ' + unit();
-    var total = GF.voucherMoney(priceAt(a.prices, 'qty', n));
-    var text = a.linear === false ? n + ' : ' + total : n + ' × ' + GF.voucherMoney(a.prices[0].cents) + ' = ' + total;
-    return n >= Math.min(a.maxQty, a.prices[a.prices.length - 1].qty) ? text + ' · ' + GF.t(maxKey || 'gvExtrasMax', String(n)) : text;
+    function money(cents) { return a.fromPrice ? GF.t('gvExtrasFrom', GF.voucherMoney(cents)) : GF.voucherMoney(cents); }
+    if (!n) return money(prices[0].cents) + ' ' + unit();
+    var total = money(priceAt(prices, 'qty', n));
+    var text = a.linear === false ? n + ' : ' + total : n + ' × ' + money(prices[0].cents) + ' = ' + total;
+    return n >= Math.min(a.maxQty, prices[prices.length - 1].qty) ? text + ' · ' + GF.t(maxKey || 'gvExtrasMax', String(n)) : text;
   };
 
   GF.voucherExtrasFold = function (o) {
@@ -190,11 +194,14 @@
       };
       lines.push(xLine);
     }
+    // Per-period add-on tables (a voucher that sells two periods): `updateAddOnPrices` swaps them; `addOnLineText` reads them and `a.fromPrice`.
+    var addOnTables = {};
+    function pricesOf(a) { return addOnTables[a.articleRef] || a.prices; }
     addOns.forEach(function (a) {
       var aView = line(a.label, '', GF.el('span'));
       var aLine = {
         small: aView.small,
-        text: function () { return GF.addOnLineText(a, state.qty[a.articleRef] || 0, maxKey); },
+        text: function () { return GF.addOnLineText(a, state.qty[a.articleRef] || 0, maxKey, pricesOf(a)); },
         chosen: function () { return (state.qty[a.articleRef] || 0) > 0; },
         name: function () { var n = state.qty[a.articleRef]; return a.label + (n > 1 ? ' ×' + n : ''); },
       };
@@ -233,6 +240,10 @@
       if (!extra) return;
       extraPrices = prices && prices.length ? prices : offeredExtraPrices;
       paintLine(lines[0]);
+    };
+    node.updateAddOnPrices = function (byRef) {
+      addOnTables = byRef || {};
+      addOns.forEach(function (a, i) { paintLine(lines[(extra ? 1 : 0) + i]); });
     };
     lines.forEach(paintLine);
     paintHead();

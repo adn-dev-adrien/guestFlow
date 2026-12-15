@@ -7,7 +7,7 @@
  *   kinds()                                  → [{ kind, label, contexts: [{ id, label, shownOn }] }], every live kind and the contexts it lists now (a throwing provider is skipped);
  *                                              `shownOn` is `['arrival', 'site']` when the kind's provider says the website shows that context's list (`shownOnSite(id)`, site-outside-resource-booking
  *                                              rule 35), `['arrival']` otherwise (the core's `property` kind declares nothing)
- *   resolve({ context, customerContext, stay })  → [{ articleRef, label, unitCents, max }] in the operator's order, filtered by sellability for the caller (rule 36):
+ *   resolve({ context, customerContext, stay })  → [{ articleRef, label, unitCents, fromPrice?, max }] in the operator's order, filtered by sellability for the caller (rule 36):
  *                                              `external`: `sellableExternally` and a family that needs no stay; `hosted`: the family's `validate` against the stay
  *                                              (`stay` = `{ persons, nights }`, one of each by default). An article gone from the catalogue is dropped silently. A pure read: the label
  *                                              and the unit price come from the Articles head's `quote` and `describe`, nothing is priced here.
@@ -115,10 +115,13 @@ function resolve({ context, customerContext = 'hosted', stay = null } = {}) {
       families,
     });
     if (quoted.refusals.length || !quoted.lines[0]) continue;
+    // Rule 10 bis of specs/options/option-day-evening-prices.md — a moment-priced option offered before a slot is chosen shows its lowest price, flagged `fromPrice` (« dès »).
+    const grid = article.config.momentPrices ? Object.values(article.config.momentPrices) : null;
     out.push({
       articleRef,
       label: articles.describe(quoted.lines[0]).label,
-      unitCents: toCents(quoted.lines[0].figures.unitPrice),
+      unitCents: grid ? toCents(Math.min(...grid)) : toCents(quoted.lines[0].figures.unitPrice),
+      ...(grid ? { fromPrice: true } : {}),
       max: MAX_QUANTITY,
     });
   }

@@ -19,6 +19,17 @@ const { grossFromNet } = require('../../pricing/utils/pricing/platformPrice');
 const settingsProvider = require('../../reservations/ports/settingsProvider');
 const { normalizeExtraGuestTiers } = require('../../reservations/utils/extraGuestTiers');
 const { rangesWindowMessage } = require('../../../shared/stayDates');
+
+// Rule 4 of specs/options/option-day-evening-prices.md — an option priced by moment shows its Journée · Semaine price, never the lodging's. A minimal test schema has no such column.
+const MOMENT_COLUMN = new WeakMap();
+function pricedByMoment(handle) {
+  if (!MOMENT_COLUMN.has(handle)) {
+    let present = false;
+    try { present = handle.prepare('PRAGMA table_info(options)').all().some((column) => column.name === 'momentPricing'); } catch { present = false; }
+    MOMENT_COLUMN.set(handle, present);
+  }
+  return MOMENT_COLUMN.get(handle);
+}
 const { formatDateNumeric } = require('../../../shared/dateFr');
 const { isDirectChannel, formatPlatformName } = require('../../calendar/utils/platformNameFormat');
 const { positiveId } = require('../../../shared/bodyText');
@@ -512,7 +523,7 @@ function createPropertiesModel(database) {
       try {
         property.rateInclusions = database.prepare(`
           SELECT o.id AS optionId, o.title, o.priceType,
-                 COALESCE(pop.price, o.price) AS unitPrice,
+                 ${pricedByMoment(database) ? 'CASE WHEN o.momentPricing = 1 THEN o.price ELSE COALESCE(pop.price, o.price) END' : 'COALESCE(pop.price, o.price)'} AS unitPrice,
                  COALESCE(d.offered, 0) AS offered,
                  COALESCE(pop.freeUnits, 0) AS freeUnits
           FROM options o
@@ -1201,7 +1212,7 @@ function createPropertiesModel(database) {
         return database.prepare(`
           SELECT o.id AS optionId, o.title, o.priceType, o.autoOptionType,
                  o.showsPlanningCard, o.cardRepeat, o.planningCardTimes, o.breakfastTime,
-                 COALESCE(pop.price, o.price) AS unitPrice,
+                 ${pricedByMoment(database) ? 'CASE WHEN o.momentPricing = 1 THEN o.price ELSE COALESCE(pop.price, o.price) END' : 'COALESCE(pop.price, o.price)'} AS unitPrice,
                  COALESCE(pop.freeUnits, 0) AS freeUnits
           FROM options o
           JOIN property_options po ON po.optionId = o.id AND po.propertyId = ?

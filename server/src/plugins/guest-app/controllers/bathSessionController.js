@@ -287,8 +287,18 @@ function buildBathSessionController({
 
   const scheduleOf = (at) => serviceHours().scheduleFor(null, { from: toParisIso(at).slice(0, 10) });
 
-  function shopItemView(entry, lang) {
+  // Rule 10 bis of specs/options/option-day-evening-prices.md — an option priced by moment is listed at the price of the session's slot (the guest knows it); only a session the engine cannot
+  // read (the demo) keeps « dès <lowest> ».
+  function exactUnitCents(guest, entry) {
+    if (!entry.line.fromPrice || guest.demo || !guest.booking) return null;
+    const exact = offer().priceLines({ lines: [{ articleRef: `option:${entry.id}`, quantity: 1 }], bookingId: guest.booking.bookingId });
+    return exact.ok && exact.lines[0] ? exact.lines[0].totalCents : null;
+  }
+
+  function shopItemView(entry, lang, unitCents = null) {
     const { id, title, line, found } = entry;
+    const cents = unitCents != null ? unitCents : line.unitCents;
+    const from = line.fromPrice && unitCents == null;
     const item = found.item;
     const path = item.mediaId ? mediaPath(item.mediaId) : null;
     const short = (lang === 'en' && item.shortDescriptionEn) || item.shortDescriptionFr || null;
@@ -298,8 +308,9 @@ function buildBathSessionController({
       title,
       shortDescription: short,
       imageUrl: path ? `/uploads/${path}` : null,
-      price: line.unitCents / 100,
-      priceLabel: labels.priceLabel(line.unitCents / 100, lang),
+      price: cents / 100,
+      priceLabel: from ? labels.fromPriceLabel(cents / 100, lang) : labels.priceLabel(cents / 100, lang),
+      ...(from ? { fromPrice: true } : {}),
       priceUnitLabel: null,
       maxQuantity: Math.min(Number(item.maxQuantity) || 10, Number(line.max) || 10),
       needsStaff: Number(item.needsStaff) === 1,
@@ -312,7 +323,7 @@ function buildBathSessionController({
     const W = PAY_WORDS[lang] || PAY_WORDS.fr;
     const open = ordersOpen(guest);
     const at = now();
-    const list = itemsOf(guest.lodging, at, lang).map((entry) => shopItemView(entry, lang));
+    const list = itemsOf(guest.lodging, at, lang).map((entry) => shopItemView(entry, lang, exactUnitCents(guest, entry)));
     return publicHttp.ok(res, {
       open,
       ...(open ? {} : { closedReason: W.closed }),
@@ -370,7 +381,7 @@ function buildBathSessionController({
       return { asked, entry, title: entry.title };
     });
     const available = judged.filter((l) => !l.unavailable);
-    const priced = available.length ? offer().priceLines({ lines: available.map((l) => ({ articleRef: `option:${l.asked.id}`, quantity: l.asked.quantity })) }) : { ok: true, totalCents: 0, lines: [] };
+    const priced = available.length ? offer().priceLines({ lines: available.map((l) => ({ articleRef: `option:${l.asked.id}`, quantity: l.asked.quantity })), ...(guest.demo || !guest.booking ? {} : { bookingId: guest.booking.bookingId }) }) : { ok: true, totalCents: 0, lines: [] };
     if (!priced.ok) {
       const refused = available.find((l) => `option:${l.asked.id}` === priced.articleRef);
       return { refusal: refusal(409, 'ITEM_UNAVAILABLE', 'sessionItemNotBillable', { title: (refused || available[0]).title }) };
@@ -395,7 +406,7 @@ function buildBathSessionController({
     const lines = judged.map((l) => {
       const cents = l.unavailable ? 0 : (byRef.get(`option:${l.asked.id}`) || 0);
       const view = {
-        kind: 'option', id: l.asked.id, title: l.title, quantity: l.asked.quantity, unitPrice: l.unavailable ? 0 : l.entry.line.unitCents / 100, total: cents / 100,
+        kind: 'option', id: l.asked.id, title: l.title, quantity: l.asked.quantity, unitPrice: l.unavailable ? 0 : (exactUnitCents(guest, l.entry) != null ? exactUnitCents(guest, l.entry) : l.entry.line.unitCents) / 100, total: cents / 100,
         totalLabel: labels.priceLabel(cents / 100, lang), ...(l.unavailable ? { unavailable: true, unavailableReason: lang === 'en' ? 'No longer available' : 'Plus disponible' } : {}),
       };
       return { ...view, label: l.title && labels.lineLabel(view, lang) };

@@ -38,6 +38,7 @@ const departureSas = require('./departureSas');
 const sessionAdjust = require('./sessionAdjust');
 const buckets = require('./visitBuckets');
 const { createEquipment, billedUnits, EXTRA_PERSON_LABEL } = require('./equipment');
+const { momentOfSession } = require('./momentClock');
 
 const SALE_REF = /^standalone:([1-9]\d*)$/;
 const sessionRefOf = (bookingId) => `hourly-slot:${Number(bookingId)}`;
@@ -261,9 +262,16 @@ function createVisitModel({
   const lockOf = (row) => arrivalSas.lockOf(row, now());
   const departureLockOf = (row) => departureSas.lockOf(row, now());
 
-  const extrasOf = (draft) => (draft && Array.isArray(draft.extras) ? draft.extras : []).map((extra) => ({
+  // Rule 5 of specs/options/option-day-evening-prices.md — what is sold on a visit is priced at the moment of its session: the band of its start, the period of the window it was booked with.
+  function stampMoment(row, lines) {
+    const resource = row && db.prepare('SELECT * FROM resources WHERE id = ?').get(row.resourceId);
+    const moment = resource ? momentOfSession(resource, { date: row.date, time: row.startTime, weekendWindow: row.weekendWindow }) : null;
+    return moment ? lines.map((line) => ({ ...line, moment })) : lines;
+  }
+
+  const extrasOf = (draft, row = null) => stampMoment(row, (draft && Array.isArray(draft.extras) ? draft.extras : []).map((extra) => ({
     articleRef: extra && extra.articleRef, quantity: extra && extra.quantity, offered: Boolean(extra && extra.offered === true),
-  }));
+  })));
 
   function suggestionsOf(row) {
     try {
@@ -323,7 +331,7 @@ function createVisitModel({
     const equipmentLine = pendingEquipment(row, stored);
     const quoted = core().quote({
       saleId: saleId || undefined,
-      lines: extrasOf(draft),
+      lines: extrasOf(draft, row),
       fulfilments: [...(session.line ? [session.line] : []), ...(equipmentLine ? [equipmentLine] : [])],
       paidElsewhere: legacySession(row),
       customer: saleId ? undefined : customerOf(row),
@@ -519,7 +527,7 @@ function createVisitModel({
       } else if (body.offeredMinutes !== undefined && body.offeredMinutes !== null && Number(body.offeredMinutes) !== Number(row.offeredMinutes || 0)) {
         stop(refuse(409, 'SESSION_SOLD', 'Séance déjà enregistrée : l’offrir en entier si besoin.', { field: 'offeredMinutes' }));
       }
-      const extras = extrasOf(body);
+      const extras = extrasOf(body, row);
       const equipmentLine = pendingEquipment(row, stored);
       if (body.payment && !saleId && !session.line && !extras.length && !equipmentLine) stop(refuse(409, 'NOTHING_DUE', 'Rien à encaisser.'));
       // Rule 36 — the booking's own lines (the session, the equipment of its people) are « Séance »; what the arrival SAS adds is « Complément d'arrivée »: two sells, one transaction, the
@@ -598,7 +606,7 @@ function createVisitModel({
         fulfilmentRef: again ? `${base}:${again + 1}` : base,
       });
     }
-    return { options: extrasOf({ extras: body.options }), missing };
+    return { options: extrasOf({ extras: body.options }, row), missing };
   }
 
   const EMPTY_TOTALS = Object.freeze({ totalCents: 0, paidCents: 0, remainingCents: 0 });
@@ -984,7 +992,7 @@ function createVisitModel({
         const removed = patchLine(row, line.id, { remove: true }, { settle: false });
         if (removed.error) return removed;
         // A re-quantified line stays in the bucket it was sold into.
-        const sold = core().sell({ saleId, lines: [{ articleRef: option.articleRef, quantity: option.quantity, offered: option.offered }], paidElsewhere: legacySession(row), originRef: originRefOf(row.id), source: line.source || momentSource }, { actor, now: now() });
+        const sold = core().sell({ saleId, lines: stampMoment(row, [{ articleRef: option.articleRef, quantity: option.quantity, offered: option.offered }]), paidElsewhere: legacySession(row), originRef: originRefOf(row.id), source: line.source || momentSource }, { actor, now: now() });
         if (sold.status !== 200) return fromCore(sold);
         continue;
       }
@@ -997,7 +1005,7 @@ function createVisitModel({
       }
       const sold = core().sell({
         saleId: saleId || undefined,
-        lines: [{ articleRef: option.articleRef, quantity: option.quantity, offered: option.offered }],
+        lines: stampMoment(row, [{ articleRef: option.articleRef, quantity: option.quantity, offered: option.offered }]),
         paidElsewhere: legacySession(row),
         customer: saleId ? undefined : customerOf(row),
         originRef: originRefOf(row.id),
@@ -1076,7 +1084,7 @@ function createVisitModel({
       let saleId = ensureDocument(fresh, { actor, stop });
       const sold = core().sell({
         saleId: saleId || undefined,
-        lines,
+        lines: stampMoment(fresh, lines),
         fulfilments,
         paidElsewhere: saleId ? undefined : legacySession(fresh),
         customer: saleId ? undefined : customerOf(fresh),
