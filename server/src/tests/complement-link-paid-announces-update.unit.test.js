@@ -11,8 +11,8 @@ const { recordStayPayment, depsFor } = require('../domains/reservations/utils/st
 const { todayIso } = require('../shared/localDate');
 
 test('rule 40 — booking a retired complement link announces reservation.updated', (t) => {
-  const emit = t.mock.method(eventBus, 'emit', () => {});
   const id = createStay();
+  const emit = t.mock.method(eventBus, 'emit', () => {});
   db.prepare('UPDATE reservations SET complementAmount = 30 WHERE id = ?').run(id);
   const recordReal = (p) => recordStayPayment(depsFor(db), { ...p, keepPaymentOnCaptureFailure: true });
   const booked = bookPaidAfterAmountChange({ database: db, recordPayment: recordReal }, { reservationId: id, type: 'complement', amountCents: 2400 }, { paidDay: todayIso() });
