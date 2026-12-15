@@ -27,6 +27,8 @@
  */
 
 const emails = require('../ports/emails');
+const calendarPort = require('../ports/calendar');
+const paymentsPort = require('../ports/payments');
 const { LINK_REASONS } = require('../../../shared/paymentLinks');
 const { localIsoDate } = require('../../../shared/localDate');
 const { ENGLISH_VERSION_MISSING } = require('../../../shared/emailTemplateLanguage');
@@ -119,8 +121,7 @@ function judge(database, stayId, now) {
 }
 
 function stampJudged(database, links, now, reason = null) {
-  const stamp = database.prepare('UPDATE payment_links SET noticeJudgedAt = ?, noticeClosedReason = ? WHERE id = ? AND noticeJudgedAt IS NULL');
-  for (const link of links) stamp.run(now.toISOString(), reason, Number(link.id));
+  paymentsPort.stampNoticeJudged(database, links, now.toISOString(), reason);
 }
 
 function takerLabel(database, takenById) {
@@ -151,11 +152,10 @@ function buildDatesTakenNotice({
   // Rule 44 — the exception is named in `autoSendPolicy`: without the key in that list, nothing leaves.
   async function sendNotice(stay) {
     if (!(autoSendExceptions || emails.autoSendExceptions()).includes(NOTICE_STABLE_KEY)) return { sent: false, reason: 'not-allowed' };
-    const markSent = database.prepare("UPDATE dates_taken_notices SET noticeStatus = 'sent', noticeReason = NULL, emailLogId = ? WHERE reservationId = ? AND noticeStatus = 'sending'");
     try {
       return await emails.sendReservationTemplateEmail({
         database, ...deps(), reservationId: stay.id, stableKey: NOTICE_STABLE_KEY, occurrenceKey: occurrenceKeyOf(stay.id),
-        onAccepted: (row) => markSent.run(row && row.id != null ? Number(row.id) : null, stay.id),
+        onAccepted: (row) => calendarPort.markDatesTakenNoticeSent(database, row && row.id != null ? Number(row.id) : null, stay.id),
       });
     } catch (err) {
       logger.warn(`[dates-taken] notice for stay ${stay.id} failed: ${(err && err.message) || err}`);
@@ -168,11 +168,7 @@ function buildDatesTakenNotice({
     if (verdict.verdict === 'wait') return { status: 'not-due', reason: verdict.reason };
     const claim = database.transaction(() => {
       if (verdict.verdict === 'closed') { stampJudged(database, verdict.ready, now, verdict.reason); return verdict.reason === 'already' ? 'already' : 'closed'; }
-      const inserted = database.prepare(`
-        INSERT INTO dates_taken_notices (reservationId, takenByReservationId, noticeStatus, noticeReason, createdAt)
-        VALUES (?, ?, 'sending', NULL, ?)
-        ON CONFLICT(reservationId) DO NOTHING
-      `).run(verdict.stay.id, verdict.takenById, now.toISOString());
+      const inserted = calendarPort.claimDatesTakenNotice(database, verdict.stay.id, verdict.takenById, now.toISOString());
       stampJudged(database, verdict.ready, now);
       return Number(inserted.changes) === 1 ? 'claimed' : 'already';
     })();
@@ -192,7 +188,7 @@ function buildDatesTakenNotice({
       status = 'not-sent';
       reason = NOT_SENT_LABELS[outcome.reason] ? outcome.reason : 'send-failed';
       const logged = datesTakenNoticeModel.findEmailLogByReservationIdAndOccurrenceKey(database, stay.id, occurrenceKeyOf(stay.id));
-      database.prepare("UPDATE dates_taken_notices SET noticeStatus = 'not-sent', noticeReason = ?, emailLogId = ? WHERE reservationId = ? AND noticeStatus = 'sending'").run(reason, logged ? logged.id : null, stay.id);
+      calendarPort.markDatesTakenNoticeNotSent(database, reason, logged ? logged.id : null, stay.id);
     }
     logger.log(`[dates-taken] stay ${stay.id}: dates taken by stay ${takenById}, ${{ sent: 'guest notice sent', sending: 'guest notice uncertain', 'not-sent': `guest not told (${reason})` }[status]}`);
 
@@ -261,7 +257,7 @@ function datesTakenCard(database, { today = localIsoDate(new Date()) } = {}) {
 }
 
 function acknowledgeDatesTaken(database, id, { now = new Date() } = {}) {
-  const info = database.prepare('UPDATE dates_taken_notices SET acknowledgedAt = ? WHERE id = ? AND acknowledgedAt IS NULL').run(now.toISOString(), Number(id));
+  const info = calendarPort.acknowledgeDatesTakenNotice(database, now.toISOString(), Number(id));
   return Number(info.changes) > 0;
 }
 

@@ -229,6 +229,10 @@ function wirePorts() {
     findCoveringClosure: (propertyId, start, end) => require('../domains/calendar/models/establishmentClosuresModel').findCoveringClosure(propertyId, start, end),
     findCoveringClosureOn: (db, propertyId, start, end) => require('../domains/calendar/models/establishmentClosuresModel').create(db).findCoveringClosure(propertyId, start, end),
     closeAmountsEntry: (db, reservationId) => require('../domains/calendar/models/icalDateDriftModel').closeAmountsEntry(db, reservationId),
+    claimDatesTakenNotice: (...args) => require('../domains/calendar/models/datesTakenNoticesModel').claimNotice(...args),
+    markDatesTakenNoticeSent: (...args) => require('../domains/calendar/models/datesTakenNoticesModel').markNoticeSent(...args),
+    markDatesTakenNoticeNotSent: (...args) => require('../domains/calendar/models/datesTakenNoticesModel').markNoticeNotSent(...args),
+    acknowledgeDatesTakenNotice: (...args) => require('../domains/calendar/models/datesTakenNoticesModel').acknowledgeNotice(...args),
   });
   require('../domains/reservations/ports/emails').wire({
     buildContext: (args) => require('../domains/emails/utils/emailContextBuilder').buildContext(args),
@@ -306,6 +310,9 @@ function wirePorts() {
     listLinksForStay: (...args) => require('../domains/payments/models/paymentLinksModel').listForStay(...args),
     listLinksForReservation: (...args) => require('../domains/payments/models/paymentLinksModel').listForReservation(...args),
     retireLinksForAmountChange: (...args) => require('../domains/payments/models/paymentLinksModel').retireForAmountChange(...args),
+    stampNoticeJudged: (...args) => require('../domains/payments/models/paymentLinksModel').stampNoticeJudged(...args),
+    retireOpenLinkAsAmountChanged: (...args) => require('../domains/payments/models/paymentLinksModel').retireOpenLinkAsAmountChanged(...args),
+    retireOpenLinkAsSettled: (...args) => require('../domains/payments/models/paymentLinksModel').retireOpenLinkAsSettled(...args),
     retryLinkCancellation: (provider, linkId) => require('../domains/payments/utils/paymentPollRunner').retryPendingCancellations({
       ...require('../domains/payments/utils/paymentEffectDeps').buildPaymentEffectDeps(), provider, only: linkId,
     }),

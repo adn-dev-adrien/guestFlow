@@ -9,6 +9,8 @@
  *                                                       `calendar/models/establishmentClosuresModel.js` (default handle)
  *   findCoveringClosureOn(db, propertyId, start, end)   the same model on the handle the caller passes
  *   closeAmountsEntry(db, reservationId)                `calendar/models/icalDateDriftModel.js`
+ *   claimDatesTakenNotice, markDatesTakenNoticeSent, markDatesTakenNoticeNotSent, acknowledgeDatesTakenNotice (each takes the database as first argument)
+ *                                                       `calendar/models/datesTakenNoticesModel.js`
  */
 let impl = null;
 
@@ -32,4 +34,8 @@ module.exports = {
   findCoveringClosure: (propertyId, start, end) => wired().findCoveringClosure(propertyId, start, end),
   findCoveringClosureOn: (db, propertyId, start, end) => wired().findCoveringClosureOn(db, propertyId, start, end),
   closeAmountsEntry: (db, reservationId) => wired().closeAmountsEntry(db, reservationId),
+  claimDatesTakenNotice: (...args) => wired().claimDatesTakenNotice(...args),
+  markDatesTakenNoticeSent: (...args) => wired().markDatesTakenNoticeSent(...args),
+  markDatesTakenNoticeNotSent: (...args) => wired().markDatesTakenNoticeNotSent(...args),
+  acknowledgeDatesTakenNotice: (...args) => wired().acknowledgeDatesTakenNotice(...args),
 };

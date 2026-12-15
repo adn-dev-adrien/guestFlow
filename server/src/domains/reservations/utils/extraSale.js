@@ -38,6 +38,7 @@
  */
 const paymentsPort = require('../ports/payments');
 const stayFacade = require('../ports/stayFacade');
+const statements = require('../models/extraSaleStatementsModel');
 const {
   storedBody, optionRows, composedScope, mergeOrderLines, personsRefusal, remainderByKey, deltaOf,
 } = require('./stayOrderLines');
@@ -127,11 +128,11 @@ function withArrivalRouting(body) {
 // Rule 49 — a resource line placed on a planning names a fulfilment adapter: its draft is the stay, the resource and the sessions asked.
 // The app counts the bath's heat-up from the present moment (guest-app rule 79); the arrival SAS and the fiche keep the check-in.
 function fulfilmentDrafts(reservationId, lines, now, { heatFromNow = false, customerChannel = false } = {}) {
-  const row = database().prepare('SELECT propertyId, startDate, endDate, checkInTime, checkOutTime FROM reservations WHERE id = ?').get(Number(reservationId));
+  const row = statements.findStayWindow(database(), Number(reservationId));
   if (!row) return [];
   const stay = { startDate: row.startDate, endDate: row.endDate, checkInTime: row.checkInTime, checkOutTime: row.checkOutTime };
   return lines.filter((line) => line.kind === 'resource' && Array.isArray(line.sessions) && line.sessions.length).map((line) => {
-    const resource = database().prepare('SELECT * FROM resources WHERE id = ?').get(line.id);
+    const resource = statements.findResourceById(database(), line.id);
     const id = resource ? fulfilment.fulfilmentOf(makeArticle(resource, { kind: 'resource' })) : null;
     return id ? {
       fulfilmentId: id, articleRef: `resource:${line.id}`, draft: {
@@ -187,7 +188,7 @@ function withCustomLine(body, line) {
 // Rules 13, 74 (owner OD1 « sold lines kept ») — a line the stay already stores is kept whatever the catalogue says today; a NEW line is only sold
 // of an article the lodging offers.
 function unlinkedArticleRefusal(id, lines) {
-  const row = database().prepare('SELECT propertyId FROM reservations WHERE id = ?').get(id);
+  const row = statements.findStayPropertyId(database(), id);
   if (!row) return null;
   const catalogue = require('../ports/catalogueProvider').create(database());
   const options = new Set(catalogue.applicableOptions(row.propertyId).map((option) => Number(option.id)));
@@ -201,7 +202,7 @@ function unlinkedArticleRefusal(id, lines) {
 // moves in the arrival complement would land nowhere (no bucket takes it). Such a gesture is refused until the hand-typed complement is cleared.
 const COMPLEMENT_PINNED = 'Complément d’arrivée saisi à la main : le retirer d’abord.';
 function complementPinnedRefusal(id) {
-  const row = database().prepare('SELECT complementAmountOverride FROM reservations WHERE id = ?').get(Number(id));
+  const row = statements.findComplementAmountOverride(database(), Number(id));
   return row && row.complementAmountOverride != null ? refuse(409, 'COMPLEMENT_OVERRIDDEN', COMPLEMENT_PINNED) : null;
 }
 
@@ -214,7 +215,7 @@ const ARRIVAL_CARVED_EARLY = 'Les ventes de ce séjour se règlent déjà au dé
 // Loop t5 S5-6 — the validation is the stay clock's (rule 102): the check-in box or the committed SAS count from the arrival day only, so a box
 // ticked days ahead closes nothing the sale still routes to the arrival.
 function arrivalClosedRefusal(id, clock) {
-  const row = database().prepare('SELECT complementPaid, complementPaidCash, checkInDone, arrivalSasDoneAt FROM reservations WHERE id = ?').get(Number(id));
+  const row = statements.findArrivalCollectionFlags(database(), Number(id));
   const validated = Boolean(row) && isArrivalValidated(row) && Boolean(clock.phase && clock.phase.arrivalDayReached);
   if (!row || Number(row.complementPaid || 0) === 1 || Number(row.complementPaidCash || 0) === 1 || validated) return refuse(409, 'ARRIVAL_CLOSED', ARRIVAL_CLOSED);
   return clock.carved && !clock.started ? refuse(409, 'ARRIVAL_CLOSED', ARRIVAL_CARVED_EARLY) : null;
@@ -282,7 +283,7 @@ function pricedRequests(reservationId, lines, { now, source, atArrival = false }
 function soldBeforeNote(reservationId, line, merged) {
   const table = line.kind === 'resource' ? 'reservation_resources' : 'reservation_options';
   const column = line.kind === 'resource' ? 'resourceId' : 'optionId';
-  const rows = database().prepare(`SELECT quantity, unitPrice FROM ${table} WHERE reservationId = ? AND ${column} = ? ORDER BY lineId`).all(Number(reservationId), line.id);
+  const rows = statements.listSoldLinesOfArticle(database(), table, column, Number(reservationId), line.id);
   if (!rows.length) return null;
   if (merged) return 'Déjà vendu sur ce séjour : les matinées s’ajoutent au petit-déjeuner du séjour.';
   return `Déjà vendu sur ce séjour : ${partsText(rows.map((row) => ({ quantity: row.quantity, unitCents: toCents(row.unitPrice) })))}. Ces lignes gardent leur prix.`;
@@ -459,13 +460,13 @@ function settleCard(id, added, {
     ? stayFacade.settleMidStayNote(id, { items, cash: false })
     : extraSalesModel().writeCardNote(id, { items });
   const db = database();
-  const notes = parseNotes(db.prepare('SELECT midStaySettledNotes FROM reservations WHERE id = ?').get(id).midStaySettledNotes)
+  const notes = parseNotes(statements.findMidStaySettledNotes(db, id).midStaySettledNotes)
     .map((n) => (Number(n.id) === Number(note.id)
       ? {
         ...n, ...(paidDate ? { paidDate } : {}), source, ref: String(ref || ''), method: 'card', soldAt: now.toISOString(), ...(reference ? { reference: String(reference) } : {}),
       }
       : n));
-  db.prepare("UPDATE reservations SET midStaySettledNotes = ?, updatedAt = datetime('now') WHERE id = ?").run(JSON.stringify(notes), id);
+  statements.updateMidStaySettledNotes(db, JSON.stringify(notes), id);
   if (base) {
     const netted = stayFacade.performUpdate(id, { ...storedBody(id), restatePricing: true }, { sale: salePipelineOf(source), saleBase: base.row, now });
     if (netted.status !== 200) return { error: { status: netted.status, body: netted.body } };
@@ -481,13 +482,13 @@ function grownLines(before, after) {
   return Object.entries(after)
     .filter(([key, fact]) => before[key] && fact.storedCents != null && fact.storedCents > Number(before[key].storedCents || 0))
     .map(([key, fact]) => {
-      const named = database().prepare(`SELECT o.title AS label FROM reservation_options ro JOIN options o ON o.id = ro.optionId WHERE ro.lineId = ?`).get(Number(fact.lineId));
+      const named = statements.findOptionTitleOfLine(database(), Number(fact.lineId));
       return { key, label: named ? String(named.label) : null, cents: fact.storedCents - Number(before[key].storedCents || 0) };
     });
 }
 
 function departureCollected(id) {
-  const row = database().prepare('SELECT endOfStayComplementPaid, endOfStayComplementPaidCash FROM reservations WHERE id = ?').get(id);
+  const row = statements.findEndOfStayCollectionFlags(database(), id);
   return Boolean(row) && (Number(row.endOfStayComplementPaid || 0) === 1 || Number(row.endOfStayComplementPaidCash || 0) === 1);
 }
 
@@ -503,9 +504,9 @@ function settleNow(id, byKey, { source, payment, now }) {
     throw err;
   }
   const db = database();
-  const notes = parseNotes(db.prepare('SELECT midStaySettledNotes FROM reservations WHERE id = ?').get(id).midStaySettledNotes)
+  const notes = parseNotes(statements.findMidStaySettledNotes(db, id).midStaySettledNotes)
     .map((n) => (Number(n.id) === Number(note.id) ? { ...n, source, method: payment, soldAt: now.toISOString() } : n));
-  db.prepare("UPDATE reservations SET midStaySettledNotes = ?, updatedAt = datetime('now') WHERE id = ?").run(JSON.stringify(notes), id);
+  statements.updateMidStaySettledNotes(db, JSON.stringify(notes), id);
   syncAllocations(db, id);
   return {};
 }
@@ -744,7 +745,7 @@ function unmarkArrivalAt(reservationId, now = new Date()) {
     if (!row) return;
     const wasMarked = Number(row.checkInDone || 0) === 1;
     const base = wasMarked && row.arrivalExtrasBaseline && !row.arrivalSasDoneAt ? restatedBase(id, 'fiche') : null;
-    db.prepare("UPDATE reservations SET checkInDone = 0, updatedAt = datetime('now') WHERE id = ?").run(id);
+    statements.clearCheckInDone(db, id);
     syncAllocations(db, id);
     if (!base || base.refused) return;
     const after = stayFacade.getRow(id);
@@ -753,18 +754,14 @@ function unmarkArrivalAt(reservationId, now = new Date()) {
     // Loop t4 S4-2 — a complement the operator forced (COMPLEMENT_OVERRIDDEN) takes no line back: the carved lines keep their departure money.
     if (stayStarted(id, now).started || collected || notes.length || complementPinnedRefusal(id)) return;
     const moved = [];
-    for (const { table, label } of [
-      { table: 'reservation_options', label: 'SELECT o.title AS label FROM reservation_options ro JOIN options o ON o.id = ro.optionId WHERE ro.lineId = ?' },
-      { table: 'reservation_resources', label: 'SELECT r.name AS label FROM reservation_resources rr JOIN resources r ON r.id = rr.resourceId WHERE rr.lineId = ?' },
-      { table: 'reservation_custom_options', label: 'SELECT description AS label FROM reservation_custom_options WHERE lineId = ?' },
-    ]) {
-      for (const line of db.prepare(`SELECT lineId FROM ${table} WHERE reservationId = ? AND collectAt = 'departure'`).all(id)) {
-        db.prepare(`UPDATE ${table} SET collectAt = 'arrival', inComplement = 1 WHERE lineId = ?`).run(line.lineId);
-        const named = db.prepare(label).get(line.lineId);
+    for (const table of statements.LINE_LABEL_TABLES) {
+      for (const line of statements.listDepartureLineIds(db, table, id)) {
+        statements.moveLineToArrival(db, table, line.lineId);
+        const named = statements.findLineLabel(db, table, line.lineId);
         moved.push(named ? named.label : 'Prestation');
       }
     }
-    db.prepare("UPDATE reservations SET arrivalExtrasBaseline = NULL, updatedAt = datetime('now') WHERE id = ?").run(id);
+    statements.clearArrivalExtrasBaseline(db, id);
     const restated = stayFacade.performUpdate(id, { ...storedBody(id), restatePricing: true }, { sale: 'fiche', saleBase: base.row, now });
     if (restated.status !== 200) throw Object.assign(new Error(restated.body && restated.body.error), { status: restated.status, body: restated.body });
     if (moved.length) {

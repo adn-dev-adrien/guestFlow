@@ -22,6 +22,7 @@
 
 const Database = require('better-sqlite3');
 const diagnoseSharedClientsModel = require('../src/domains/clients/models/diagnoseSharedClientsModel');
+const bookingIntakesReadModel = require('./models/bookingIntakesReadModel');
 
 const tableExists = (db, name) => Boolean(diagnoseSharedClientsModel.findSqliteMasterByTypeAndName(db, name));
 const columnsOf = (db, table) => new Set(diagnoseSharedClientsModel.pragmaTableInfo(db, table).map((c) => c.name));
@@ -31,7 +32,7 @@ const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').
 function appliedIntakesByReservation(db) {
   const out = new Map();
   if (!tableExists(db, 'booking_intakes')) return out;
-  db.prepare("SELECT reservationId, resId, parsed, createdAt FROM booking_intakes WHERE status = 'applied' AND reservationId IS NOT NULL ORDER BY id").all()
+  bookingIntakesReadModel.listAppliedIntakesWithReservation(db)
     .forEach((row) => {
       const guest = (parseJson(row.parsed) || {}).booking?.guest || {};
       out.set(Number(row.reservationId), {

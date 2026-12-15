@@ -612,6 +612,22 @@ function buildModel(database) {
   };
 }
 
+// specs/payments/payment-link-lifecycle.md rule 43 — the links a notice judgement settled are stamped, once each (moved from reservations/utils/datesTakenNotice.js).
+function stampNoticeJudged(database, links, judgedAt, reason = null) {
+  const stamp = database.prepare('UPDATE payment_links SET noticeJudgedAt = ?, noticeClosedReason = ? WHERE id = ? AND noticeJudgedAt IS NULL');
+  for (const link of links) stamp.run(judgedAt, reason, Number(link.id));
+}
+
+// Moved from reservations/utils/staleLinksOfStay.js: an open link retired because its amount changed; returns the number of rows changed.
+function retireOpenLinkAsAmountChanged(database, remoteCancelPendingAt, id) {
+  return database.prepare("UPDATE payment_links SET status = 'cancelled', remoteCancelPendingAt = ?, cancelReason = 'amount-changed' WHERE id = ? AND status = 'open'").run(remoteCancelPendingAt, id).changes;
+}
+
+// Moved from reservations/utils/staleLinksOfStay.js: the open deposit link of a converted devis, withdrawn as a settled link; returns the number of rows changed.
+function retireOpenLinkAsSettled(database, remoteCancelPendingAt, id) {
+  return database.prepare("UPDATE payment_links SET status = 'cancelled', remoteCancelPendingAt = ?, cancelReason = 'settled' WHERE id = ? AND status = 'open'").run(remoteCancelPendingAt, id).changes;
+}
+
 const defaultModel = (() => {
   try {
     return buildModel(require('../../../database'));
@@ -620,7 +636,7 @@ const defaultModel = (() => {
   }
 })();
 
-const statics = { buildModel, resolvePollCadence, isPollDue, knownExpiryMs, parseTimestampMs, POLL_CADENCE_DEFAULTS };
+const statics = { buildModel, stampNoticeJudged, retireOpenLinkAsAmountChanged, retireOpenLinkAsSettled, resolvePollCadence, isPollDue, knownExpiryMs, parseTimestampMs, POLL_CADENCE_DEFAULTS };
 
 if (defaultModel) {
   Object.assign(defaultModel, statics);
