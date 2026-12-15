@@ -21,7 +21,7 @@ const collectedMidStayKeys = (stay) => Object.entries(resolveMidStaySplit([], {
 }).byKey || {}).filter(([, amount]) => Number(amount) > 0).map(([key]) => key);
 
 const { makeArticle } = require('../utils/pricing/articles');
-const { notDepartureCharge } = require('../../reservations/utils/departureChargeLines');
+const { notDepartureCharge } = require('../ports/reservations');
 const { storedStayDiscount } = require('../utils/stayDiscountStored');
 
 const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));

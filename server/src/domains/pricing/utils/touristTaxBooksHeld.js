@@ -7,6 +7,7 @@
  * so none of them counts tax the books never held.
  */
 
+const taxReads = require('../models/touristTaxReadsModel');
 const { bookedShareOf } = require('./settlementBookShare');
 const { parseParts } = require('./paymentTenders');
 const { toCents: cents } = require('../../../shared/money');
@@ -25,9 +26,8 @@ function soldeBooksShare(db, row) {
   if (Number(row.balancePaidCash || 0) === 1) return 0;
   let settlements = [];
   try {
-    const tenders = db.prepare(`SELECT settlementId, method, amountCents, internal, source, ref, label FROM payment_tenders
-      WHERE settlementId IN (SELECT id FROM payment_settlements WHERE reservationId = ?) ORDER BY settlementId, position`).all(Number(row.id));
-    settlements = db.prepare('SELECT * FROM payment_settlements WHERE reservationId = ? ORDER BY id').all(Number(row.id)).map((s) => ({
+    const tenders = taxReads.soldeTendersOf(db, row.id);
+    settlements = taxReads.settlementsOf(db, row.id).map((s) => ({
       ...s,
       parts: parseParts(s.parts),
       tenders: tenders.filter((t) => t.settlementId === s.id).map(({ settlementId, ...t }) => ({ ...t, internal: Number(t.internal) })),

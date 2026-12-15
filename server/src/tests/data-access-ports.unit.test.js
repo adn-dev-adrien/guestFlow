@@ -31,9 +31,11 @@ function catalogueDb({ withOverrides = true } = {}) {
   return db;
 }
 
-test('rule 11 — the engine\'s catalogue readers are the port\'s: one definition', () => {
-  assert.equal(pricing.getApplicableOptions, catalogueProvider.getApplicableOptions);
-  assert.equal(pricing.getApplicableResources, catalogueProvider.getApplicableResources);
+test('rule 11 — the engine\'s catalogue readers are the port\'s: one definition (the engine reaches it through its port, wired at boot)', () => {
+  const db = catalogueDb();
+  assert.deepEqual(pricing.getApplicableOptions(db, 7), catalogueProvider.getApplicableOptions(db, 7));
+  assert.deepEqual(pricing.getApplicableResources(db, 7), catalogueProvider.getApplicableResources(db, 7));
+  assert.ok(pricing.getApplicableOptions(db, 7).length > 0 && pricing.getApplicableResources(db, 7).length > 0);
 });
 
 test('rule 11 — applicableOptions: the lodging\'s override wins, and only the lodging\'s options come back', () => {

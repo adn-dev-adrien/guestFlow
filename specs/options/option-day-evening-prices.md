@@ -112,7 +112,7 @@ meals…), although one article at most can be the bathrobe (`specs/linen/bathro
 | plugin | `server/src/plugins/hourly-resources/outsideOffer.js` | `quote` accepts the voucher's held options (`options: { referenceCents, slotCents, bandUp, periodUp }`) in the one reference / slot comparison. |
 | plugin | `server/src/plugins/gift-vouchers/offerService.js`, `server/src/plugins/gift-vouchers/useService.js` | Voucher contents valued at the voucher's moment; at use, held options and add-ons priced at the slot's moment and joined to the comparison (rule 8); the campaign's add-on tables at its band, one per period it sells (`addOnsByPeriod`, rule 10 bis). |
 | util | `server/src/shared/priceDetailText.js` | Rule 10: the one text of a `priceDetail` for every document. |
-| util | `server/src/domains/pricing/utils/addOnPricing.js`, `server/src/domains/emails/utils/suggestedArticles.js` | Rule 10 bis: `fromPrice` + lowest price before the slot; `{ moment }` for the exact cell. |
+| util | `server/src/domains/payments/utils/addOnPricing.js`, `server/src/domains/emails/utils/suggestedArticles.js` | Rule 10 bis: `fromPrice` + lowest price before the slot; `{ moment }` for the exact cell. |
 | util | `server/src/domains/devis/utils/devisPdf.js` | Rule 10: the detail after the option's name (FR / EN). |
 | plugin | `server/src/plugins/guest-app/controllers/bathSessionController.js`, `server/src/plugins/guest-app/orderLabels.js` | Rule 10 bis: « Mon bain » shop at the session's price, « dès » words. |
 | connector | `integrations/wordpress/guestflow-booking/assets/voucher-parts.js`, `integrations/wordpress/guestflow-booking/blocks/gift-voucher/view.js` | « dès » before a `fromPrice` add-on; the voucher's add-on table follows the period picked. |

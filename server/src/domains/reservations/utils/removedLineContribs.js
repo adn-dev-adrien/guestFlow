@@ -14,17 +14,8 @@ const { keyLines } = require('../../pricing/utils/pricing/lineKeys');
 
 const { roundMoney: round2 } = require('../../../shared/money');
 const { notDepartureCharge } = require('./departureChargeLines');
+const { parseRemovedLineContribs } = require('../../pricing/utils/removedLineContribsParse');
 const removedLineContribsModel = require('../models/removedLineContribsModel');
-
-function parseRemovedLineContribs(raw) {
-  if (!raw) return [];
-  try {
-    const list = JSON.parse(raw);
-    return Array.isArray(list) ? list.filter((entry) => entry && entry.key) : [];
-  } catch {
-    return [];
-  }
-}
 
 const hasColumn = (db) => {
   try {

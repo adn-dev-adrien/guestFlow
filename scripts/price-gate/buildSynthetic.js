@@ -42,6 +42,8 @@ freezeClock(new Date(capturedAt));
 
 const print = console.log;
 console.log = () => {};
+// The empty in-memory database gets its schema and the domains' ports, as the server's boot gives them.
+require(path.join(serverSrc, 'db', 'bootstrap.js')).bootstrap(require(path.join(serverSrc, 'database.js')));
 const money = require(path.join(serverSrc, 'tests', 'moneyLedgerFixture.js'));
 const { anonymise, ALLOW_LIST, INTAKE_TABLES } = require('./anonymise.js');
 const { recomputeStays, recomputeResourceBookings, recomputePropertyGrids } = require('./recompute.js');

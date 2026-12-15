@@ -24,6 +24,7 @@ const { soldeBooksShare, soldeTaxOnBooksCents } = require('../../pricing/utils/t
 const { planShortfall } = require('../../pricing/utils/installmentPlan');
 const { planBaseCents, computeInstallmentPaidSplit, parsePaidSplit } = require('../../payments/utils/installmentPaidSplit');
 const complementPaidSplitModel = require('../models/complementPaidSplitModel');
+const { readComplementPaidSplit } = require('../../pricing/utils/storedComplementSplit');
 
 // The rounding the export absorbs on the last credit of a contrib-driven entry.
 const RESIDUE_TOLERANCE_CENTS = 2;
@@ -270,20 +271,6 @@ function stampComplementPaidSplit(db, reservationId) {
   if (!row || Number(row.complementPaid || 0) !== 1 || row.complementPaidSplit) return;
   const split = computeComplementPaidSplit(db, reservationId);
   if (split) complementPaidSplitModel.updateReservationsComplementPaidSplit(db, JSON.stringify(split), Number(reservationId));
-}
-
-/**
- * The stored split, when it still describes the complement. An amount the operator adjusted since no longer adds up:
- * it is then not read.
- */
-function readComplementPaidSplit(row) {
-  if (!row || !row.complementPaidSplit) return null;
-  let split;
-  try { split = JSON.parse(row.complementPaidSplit); } catch { return null; }
-  const keys = ['taxCents', 'accommodationCents', 'optionsCents', 'resourcesCents'];
-  if (!split || !keys.every((key) => Number.isInteger(split[key]))) return null;
-  if (keys.reduce((sum, key) => sum + split[key], 0) !== cents(row.complementAmount)) return null;
-  return split;
 }
 
 /**

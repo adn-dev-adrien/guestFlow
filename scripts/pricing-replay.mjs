@@ -54,7 +54,8 @@ freezeClock(new Date('2026-11-11T12:00:00+01:00'));
 const silent = console.log;
 console.log = () => {};
 const server = (relative) => require(path.join(root, 'server/src', relative));
-const db = server('database.js');
+// The boot wires the domains' ports (pricing reads the stay through one): a replay boots like the server does.
+const db = server('db/bootstrap.js').bootstrap(server('database.js'));
 // What `index.js` does once the application is up (rule 74): the stay-level allocations. The nettings and the stored sale figures
 // were boot backfills of releases up to v4.30.0, pruned from the product (specs/tech/migrations-baseline.md).
 const allocations = server('domains/payments/utils/paymentAllocationsSync.js');

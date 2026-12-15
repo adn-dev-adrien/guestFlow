@@ -256,6 +256,17 @@ None: every screen, mobile and desktop, is identical.
   (8 sites: the engine input model and catalogue provider, the tourist-tax freeze, fall and booking chain through `complementPaidSplit` and
   `storedReservationQuote`, the departure and removed-line readers) and `pricing -> payments` (2 sites: `installmentPaidSplit`), the four pricing
   cycles they form, and the SQL still held by `splitReceived`, `touristTaxBooksHeld`, `touristTaxFall`, `touristTaxFreeze` (+ its `reservations` write).
+- 2026-12-15 — lot 7, the rest of pricing: every `pricing -> reservations | payments` import entry, the five pricing and payments cycles they formed (and the
+  `pricingInputModel` cycle), the SQL-outside-models entries of `splitReceived`, `touristTaxBooksHeld`, `touristTaxFall` and `touristTaxFreeze`, the
+  `touristTaxFreeze` write on `reservations` and the `clients -> pricing` entry removed from the ratchet (baseline 160 → 143 entries); no behaviour change.
+  Pure readers moved down into pricing (`server/src/domains/pricing/utils/storedComplementSplit.js` for `readComplementPaidSplit`,
+  `server/src/domains/pricing/utils/removedLineContribsParse.js` for `parseRemovedLineContribs`; the reservations modules import them and still export them) and
+  `parsePaidSplit` is read from `installmentPlan`. Ports: `pricing/ports/reservations.js` (the engine input, the catalogue as sold, a stored stay quoted again,
+  the solde capture check, the departure-charge filter, the tourist-tax freeze write), `pricing/ports/payments.js` (the installment paid split) and
+  `clients/ports/stayClock.js`, all wired by `server/src/db/bootstrap.js`. SQL moved to models: `touristTaxFreezeModel` and `splitReceivedModel` (new) and
+  `touristTaxReadsModel` (pricing), the statement texts unchanged and run on the handle the caller passes; the freeze `UPDATE` to
+  `server/src/domains/reservations/models/touristTaxFreezeWritesModel.js`. `reservations/ports/settingsProvider.js` reads the platform tax row from the
+  catalogue instead of through `pricingInputModel`. Left in pricing: nothing upward. Spec paths cited by specs follow the earlier lot-7 moves.
 
 ## 9. Open questions
 
