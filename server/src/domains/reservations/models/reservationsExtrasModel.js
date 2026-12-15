@@ -536,7 +536,7 @@ function build(ctx) {
       const reservation = model.getByIdWithDetails(reservationId);
       if (!reservation) return null;
       const auto = autoAmount != null ? Number(autoAmount) : Number(row.complementAmount || 0);
-      const base = splitComplementByPoste(arrivalComplementDetailFromReservation(reservation).detail, auto);
+      const base = splitComplementByPoste(arrivalComplementDetailFromReservation(reservation, { against: auto }).detail, auto);
       const allocation = allocateComplementAdjustment({ target: Number(row.complementAmount || 0), ...base });
       // §3.6 règle 33 — le plancher est une règle serveur, pas une politesse du champ : un ajustement
       // sous `hébergement + taxe` est remonté au plancher AVANT d'être stocké. Sans ça, la somme des
@@ -566,7 +566,7 @@ function build(ctx) {
       const reservation = model.getByIdWithDetails(reservationId);
       if (!reservation) return null;
       const auto = autoAmount != null ? Number(autoAmount) : Number(reservation.complementAmount || 0);
-      const base = splitComplementByPoste(arrivalComplementDetailFromReservation(reservation).detail, auto);
+      const base = splitComplementByPoste(arrivalComplementDetailFromReservation(reservation, { against: auto }).detail, auto);
       return { ...base, floor: round2(base.accommodation + base.tax) };
     },
     // Rewrite the mid-stay lines of the end-of-stay complement and re-total it. Frozen once that

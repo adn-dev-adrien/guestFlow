@@ -231,6 +231,9 @@ its due date, after the operator validates it.
     the stay; the tourist tax (when it rides the pre-arrival money) is shared in proportion to the amounts
     over the plan, exempt of VAT, the last installment taking what is left, so the shares add up to the tax.
     The accounting export uses the same shares (rule 29).
+    > **Amended 2026-12-15** (owner, stay 202610002): the shares are no longer proportional — **stay first, tax
+    > last**, counting the frozen splits of the installments already collected
+    > (`specs/sas/arrival-complement-gap-lines.md` rule 10). A split already frozen never moves.
 40. **Concurrency.** Link creation is serialised per installment, and a second « Envoyer la demande » on an
     installment already being requested answers 409 instead of sending a second mail.
 41. **A request queued by hand** (template chosen in « Créer un email ») is queued for the installment it
@@ -389,6 +392,9 @@ installment is no longer the one that always adjusts.
     pro rata of the stay buckets like today's auto-gap (`complementAllocation`). The tourist tax stays on the
     installments (rule 39, shares over the plan's scheduled total) unless it already rides the complement.
     *Reading of 2026-11-28:* « pro rata of the stay buckets » is now what the code does (rule 61); the rest no longer books flat on the accommodation.
+    > **Amended 2026-12-15:** the rest books as tax what the paid installments did not book of it, the remainder pro rata
+    > of the stay buckets; the fiche, SAS and e-mails show the guest's tax part as « Taxe de séjour »
+    > (`specs/sas/arrival-complement-gap-lines.md` rules 11-12).
 60. **A plan on a stay whose acompte is already collected** (2026-11-26, **Approved**, Adrien: « il faut aussi qu'on
     puisse activer le paiement en plusieurs fois même sur une résa qui a déjà un paiement de saisie »). Rule 2 is
     read again: the plan can be created or resized while **no installment** is collected; a collected acompte

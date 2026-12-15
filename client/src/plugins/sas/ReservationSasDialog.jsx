@@ -1360,9 +1360,8 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
           const shown = (value) => (failed ? '—' : formatCurrency(value));
           const recapLineText = (l) => {
             const qty = Number(l.qty || 0);
-            if (qty > 1 && Number(l.unitPrice) > 0 && !failed) {
-              return `${l.label} : ${qty} × ${formatCurrency(l.unitPrice)} = ${formatCurrency(l.real)}`;
-            }
+            if (l.detail) return `${l.label} · ${l.detail} : ${shown(l.real)}`; // a gap line names its own arithmetic (arrival-complement-gap-lines rule 6)
+            if (qty > 1 && Number(l.unitPrice) > 0 && !failed) return `${l.label} : ${qty} × ${formatCurrency(l.unitPrice)} = ${formatCurrency(l.real)}`;
             return `${l.label} : ${shown(l.real)}`;
           };
           const existingLines = recap.lines.filter((l) => l.group === 'existing');

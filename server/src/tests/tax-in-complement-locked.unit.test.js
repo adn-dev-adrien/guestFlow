@@ -79,7 +79,10 @@ test('rule 20: a paid installment holding a tax share locks; a plan with nothing
   const stay = fiche(NO_ACOMPTE, 'direct');
   const plan = await planOf(stay.id);
   assert.equal(ficheView(stay.id).touristTaxInComplementLockedReason, null);
+  // Stay first, tax last (arrival-complement-gap-lines rule 10): the first installment holds stay only and locks nothing.
   payInstallment(stay.id, plan[0]);
+  assert.equal(ficheView(stay.id).touristTaxInComplementLockedReason, null);
+  payInstallment(stay.id, plan[1]);
   await assertLocked(stay);
   assert.equal(ficheView(stay.id).touristTaxInComplementLockedReason, 'collected-on-installment');
 });

@@ -41,6 +41,7 @@ const {
 } = require('../../reservations/utils/stayOrderLines');
 const { toCents, roundMoneyOrZero } = require('../../../shared/money');
 const { storedStayDiscount } = require('./stayDiscountStored');
+const { GAP_KINDS, ARRIVAL_COMPLEMENT_LABEL } = require('../../catalogue/utils/complementGapLines');
 const { extraLineKey, numberedLabel, settledByKey, isPricedCustomLine } = require('./pricing/storedLines');
 const { parseNotes } = require('../../reservations/utils/midStayExtras');
 const { syncStay: syncAllocations } = require('../../payments/utils/paymentAllocationsSync');
@@ -555,6 +556,10 @@ function saleDetailOfAt(reservationId, now = new Date()) {
       extraGuestsCents: guestsLine ? toCents(guestsLine.offered ? guestsLine.originalAmount : guestsLine.amount) : 0,
       extraGuestsOffered: Boolean(guestsLine && guestsLine.offered),
       extraGuestsCount: guestsLine ? guestsLine.qty : 0,
+      // specs/sas/arrival-complement-gap-lines.md rule 6 — the stored stay's auto-gap lines, which the complement's single adjustment line splits into.
+      gapLines: arrival.filter((line) => GAP_KINDS.includes(line.kind)).map((line) => ({
+        key: line.key, gapKind: line.kind, label: line.label, labelEn: line.labelEn, detail: line.detail, detailEn: line.detailEn, quantity: line.qty, unitCents: toCents(line.unitPrice), totalCents: toCents(line.amount),
+      })),
       departureByKey: departureRemainderByKey(row),
       // Loop t5 S5-3 — what the notes paid on each line key, for the rule-104 credit lines.
       paidByKey: Object.fromEntries(Object.entries(settledByKey(row.midStaySettledNotes)).map(([key, amount]) => [key, toCents(amount)])),
@@ -568,16 +573,19 @@ function saleDetailOfAt(reservationId, now = new Date()) {
 // `buildArrivalComplementDetail`, which stays the reading of a stay the engine cannot quote (null here).
 // specs/payments/direct-installments.md rule 58 — what the plan's installments do not cover is not an anonymous « Complément d'arrivée »: it
 // takes its own line out of the adjustment, so the e-mails and the SAS name it the same way.
-function withInstallmentRest(lines, row) {
-  const at = lines.findIndex((line) => line.kind === 'remainder');
-  if (at < 0) return lines;
-  const rest = require('../../payments/utils/installmentPlan').restOfPlan(row, lines[at].amount);
+function withInstallmentRest(lines, row, complementEuros) {
+  const room = roundMoneyOrZero(complementEuros - lines.reduce((sum, line) => sum + line.amount, 0));
+  const rest = require('../../payments/utils/installmentPlan').restOfPlan(row, room);
   if (!(rest > 0)) return lines;
-  const { INSTALLMENT_REST_LABEL } = require('./pricing/settlement');
-  const left = roundMoneyOrZero(lines[at].amount - rest);
-  const restLine = { kind: 'installmentRest', label: INSTALLMENT_REST_LABEL, qty: 1, unitPrice: rest, amount: rest };
-  const remainder = left > 0.01 ? [{ ...lines[at], unitPrice: left, amount: left }] : [];
-  return [...lines.slice(0, at), restLine, ...remainder, ...lines.slice(at + 1)];
+  // Rule 12 of specs/sas/arrival-complement-gap-lines.md — the tax inside the rest reads « Taxe de séjour ». The sale detail already holds the rest
+  // out of the complement's adjustment (loop r4 R4-5): it is listed here, once, after the gap lines and before the unexplained remainder.
+  const taxHeld = lines.filter((line) => line.kind === 'tax').reduce((sum, line) => sum + line.amount, 0);
+  const restLines = reservations().installmentRestLinesOf(row, rest, taxHeld);
+  // What the plan lines carry beyond the plan's bucket and no gap line names stays the plain « Complément d'arrivée »: the lines add up to the complement.
+  const unnamed = roundMoneyOrZero(room - rest);
+  const unnamedLines = unnamed > 0.01 ? [{ kind: 'remainder', label: ARRIVAL_COMPLEMENT_LABEL, qty: 1, unitPrice: unnamed, amount: unnamed }] : [];
+  const at = lines.findIndex((line) => line.kind === 'remainder' || line.kind === 'credit');
+  return at < 0 ? [...lines, ...restLines, ...unnamedLines] : [...lines.slice(0, at), ...restLines, ...unnamedLines, ...lines.slice(at)];
 }
 
 function arrivalComplementDetailOfAt(reservationId, now = new Date()) {
@@ -589,7 +597,7 @@ function arrivalComplementDetailOfAt(reservationId, now = new Date()) {
   return {
     amount: detail.buckets.arrival / 100,
     paid,
-    detail: withInstallmentRest(arrivalComplementLines(detail, { addedGuestsTaxLabel: ADDED_GUESTS_TAX_LABEL, complementPaid: paid === 1 }), row),
+    detail: withInstallmentRest(arrivalComplementLines(detail, { addedGuestsTaxLabel: ADDED_GUESTS_TAX_LABEL, complementPaid: paid === 1 }), row, detail.buckets.arrival / 100),
   };
 }
 

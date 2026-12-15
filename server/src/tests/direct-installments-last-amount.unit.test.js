@@ -419,13 +419,13 @@ test('rule 54 — the stored headline counts a closed plan for what it schedules
   }), 300, 'a plan above the stay is unchanged: the stay');
 });
 
-test('rule 58 — the e-mail path (sale detail) turns its adjustment line into « Reste de l’échéancier » and the notice lists it', () => {
-  const lines = [{ kind: 'option', label: 'Bois', qty: 1, unitPrice: 20, amount: 20 }, { kind: 'remainder', label: 'Complément d’arrivée', qty: 1, unitPrice: 70, amount: 70 }];
+test('rule 58 — the e-mail path (sale detail) lists the plan\'s rest as « Reste de l’échéancier » beside the lines the sale detail holds, and the notice lists it', () => {
+  const lines = [{ kind: 'option', label: 'Bois', qty: 1, unitPrice: 20, amount: 20 }, { kind: 'remainder', label: 'Complément d’arrivée', qty: 1, unitPrice: 20, amount: 20 }];
   const row = { installmentsTarget: 300, installmentsClosed: 1, installmentsPaidAmount: 0, installmentsUnpaidAmount: 250 };
-  const out = withInstallmentRest(lines, row);
+  const out = withInstallmentRest(lines, row, 90);
   assert.deepEqual(out.map((l) => [l.kind, l.amount]), [['option', 20], ['installmentRest', 50], ['remainder', 20]]);
   assert.equal(out.reduce((s, l) => s + l.amount, 0), 90);
-  const alone = withInstallmentRest([{ kind: 'remainder', label: 'Complément d’arrivée', qty: 1, unitPrice: 50, amount: 50 }], row);
+  const alone = withInstallmentRest([], row, 50);
   assert.deepEqual(alone.map((l) => l.kind), ['installmentRest']);
   const input = (detail, lang) => ({
     reservation: { startDate: '2026-07-10', endDate: '2026-07-13', checkInTime: '15:00', checkOutTime: '10:00', adults: 2, complementAmount: 50, complementPaid: 0, finalPrice: 380, language: lang }, // date-literal-ok: e-mail context input, the notice reads no clock

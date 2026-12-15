@@ -12,7 +12,8 @@ const { realOfStoredLine, storeLine, keepRealLines, recalledArrivalAfter, isReca
 const { ADDED_GUESTS_TAX_LABEL } = require('../../calendar/utils/platformPaidGuests');
 const { upsellOutcome, arrivalComplementAfter } = require('../utils/arrivalSasPlan');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
-const { SAS_UPSELL_NAMES, arrivalComplementDetailFromReservation, complementTaxIsAddition, endOfStayCollectedElsewhere, upsellCountsOf, upsellIdsOf, upsellIntentsOf, upsellLabelOf } = require('./reservationsModelShared');
+const { GAP_KINDS } = require('../../catalogue/utils/complementGapLines');
+const { SAS_UPSELL_NAMES, arrivalComplementDetailFromReservation, complementTaxIsAddition, installmentRestLines, endOfStayCollectedElsewhere, upsellCountsOf, upsellIdsOf, upsellIntentsOf, upsellLabelOf } = require('./reservationsModelShared');
 
 function build(ctx) {
   const { HAS_COMPLEMENT_OVERRIDES, HAS_MID_STAY_NOTES, HAS_RO_SAS_ARRIVAL_ORIGIN, HAS_RO_SAS_SESSION_UNITS, arrivalComplementEngine, database, detailRefKeyOf, eveningCentsOf, frozenRouting, lineRefKey, model, planOfferedComplementExtras, readEndOfStayOverride, refKeyOf, sasLinesAfter, splitComponentItems, writeArrivalComplement } = ctx;
@@ -126,11 +127,23 @@ function build(ctx) {
         });
       }
 
+      // specs/sas/arrival-complement-gap-lines.md rule 6 — the auto-gap of a complement not collected yet, line by line, read-only here (lowering or offering
+      // a gap line is the fiche's adjustment field): the recap names what the complement collects beyond the lines above.
+      const gapDetail = withExistingLines && !paid ? arrivalComplementDetailFromReservation(r).detail : [];
+      if (gapDetail.some((l) => GAP_KINDS.includes(l.kind))) {
+        for (const l of gapDetail.filter((x) => GAP_KINDS.includes(x.kind) || x.kind === 'remainder')) {
+          lines.push({
+            key: null, group: 'existing', label: l.label, ...(l.detail ? { detail: l.detail, detailEn: l.detailEn } : {}), qty: l.qty, unitPrice: l.unitPrice,
+            real: l.amount, billed: l.amount, offerable: false, offered: false,
+          });
+        }
+      }
+
       // Rule 58 — and what a closed installment plan leaves to the arrival, on the line the complement's detail names.
-      const planRestLine = withExistingLines ? arrivalComplementDetailFromReservation(r).detail.find((l) => l.kind === 'installmentRest') : null;
-      if (planRestLine) {
+      const planRestLines = withExistingLines ? arrivalComplementDetailFromReservation(r).detail.filter((l) => l.kind === 'installmentRest' || l.kind === 'planTax') : [];
+      for (const planRestLine of planRestLines) {
         lines.push({
-          key: null, group: 'existing', label: planRestLine.label, qty: 1, unitPrice: planRestLine.amount,
+          key: null, group: 'existing', label: planRestLine.label, ...(planRestLine.detail ? { detail: planRestLine.detail, detailEn: planRestLine.detailEn } : {}), qty: 1, unitPrice: planRestLine.amount,
           real: planRestLine.amount, billed: planRestLine.amount, offerable: false, offered: false,
         });
       }
@@ -273,6 +286,11 @@ function build(ctx) {
     // Same itemisation from a reservation the caller already loaded (`getByIdWithDetails` shape).
     arrivalComplementDetailOf(reservation, options = {}) {
       return arrivalComplementDetailFromReservation(reservation, options);
+    },
+    // specs/sas/arrival-complement-gap-lines.md rule 12 — the lines of a closed plan's rest of `rest` euros, for the sale detail's e-mail path.
+    installmentRestLinesOf(row, rest, taxEuros) {
+      const r = row.id != null ? model.getByIdWithDetails(row.id) : null;
+      return installmentRestLines({ ...row, ...(r ? { installmentsBookedTaxCents: r.installmentsBookedTaxCents, nights: r.nights } : {}) }, rest, taxEuros);
     },
     // specs/sas/recall-unpaid-arrival-complement-at-checkout.md §3 rule 6 — itemise the arrival complement so
     // the departure SAS can recall it line-by-line.

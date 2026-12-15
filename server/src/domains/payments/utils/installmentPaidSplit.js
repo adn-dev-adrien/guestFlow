@@ -9,12 +9,12 @@
  *
  *   { taxCents, accommodationCents, optionsCents, resourcesCents }   — they add up to `amountCents`
  *
- * Same rules as the export's stored-money path: the tax share is the plan's proportional share (0 when
+ * Same rules as the export's stored-money path: the tax share is the stay-first, tax-last share of the plan (rule 10 of arrival-complement-gap-lines; 0 when
  * the tax is collected on arrival), the rest is spread over what is collected before arrival — the
  * accommodation and the non-forced, non-offered lines — pro rata, the accommodation taking the cents.
  */
 
-const { taxShares } = require('./installmentPlan');
+const { taxShares, frozenTaxOf, planStayCents, parsePaidSplit } = require('./installmentPlan');
 const { taxOnArrivalSql } = require('../../pricing/utils/touristTaxFreeze');
 
 const { toCents: cents } = require('../../../shared/money');
@@ -61,7 +61,7 @@ function computeInstallmentPaidSplit(db, installmentId) {
   const plan = installmentPaidSplitModel.listReservationInstallmentsByReservationId(db, installment.reservationId);
   // specs/tourist-tax/platform-added-guests-tourist-tax.md rule 27 — the plan holds the tax without the added guests' share.
   const taxCents = stay.taxOnArrival ? 0 : cents(stay.touristTaxTotal) - cents(stay.touristTaxAddedGuestsAmount);
-  const shares = taxShares(taxCents, plan.map((p) => Number(p.amountCents)));
+  const shares = taxShares(taxCents, plan.map((p) => Number(p.amountCents)), { stayCents: planStayCents(stay, taxCents), frozen: frozenTaxOf(plan) });
   const index = plan.findIndex((p) => p.id === installment.id);
   const share = shares[index] || 0;
   const revenues = plan.map((p, i) => Math.max(0, Number(p.amountCents) - (shares[i] || 0)));
@@ -83,17 +83,6 @@ function computeInstallmentPaidSplit(db, installmentId) {
     optionsCents,
     resourcesCents,
   };
-}
-
-function parsePaidSplit(raw) {
-  if (!raw) return null;
-  try {
-    const split = JSON.parse(raw);
-    const keys = ['taxCents', 'accommodationCents', 'optionsCents', 'resourcesCents'];
-    return split && keys.every((k) => Number.isInteger(split[k])) ? split : null;
-  } catch {
-    return null;
-  }
 }
 
 module.exports = { computeInstallmentPaidSplit, planBaseCents, parsePaidSplit };

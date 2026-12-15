@@ -42,8 +42,12 @@ export default function SaleDetailList({ detail, onChangeMoment, heldReason = nu
     >
       <Box sx={{ minWidth: 0 }}>
         <Typography variant="body2" sx={{ fontWeight: inGroup ? 500 : 600, overflowWrap: 'anywhere' }}>
-          {inGroup ? line.groupLabel : `${line.label}${line.quantity > 1 && line.kind !== 'accommodation' ? ` × ${line.quantity}` : ''}`}
+          {inGroup ? line.groupLabel : `${line.label}${line.quantity > 1 && line.kind !== 'accommodation' && !line.detail ? ` × ${line.quantity}` : ''}`}
         </Typography>
+        {/* The server's arithmetic of an itemised gap line of the arrival complement (« 1 × 25 € × 2 nuits »). */}
+        {!inGroup && line.detail && (
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>{line.detail}</Typography>
+        )}
         <Stack direction="row" spacing={0.75} sx={{ mt: 0.5, flexWrap: 'wrap', rowGap: 0.5 }}>
           <Chip size="small" variant="outlined" label={line.sourceLabel} />
           <Chip size="small" color={STATUS_COLOR[line.status] || 'default'} variant="outlined" label={line.statusLabel} />

@@ -13,6 +13,22 @@ function countReservationInstallmentsByReservationId(db, floating, pinned, reser
       FROM reservation_installments WHERE reservationId = ?`).get(reservationId);
 }
 
+// The plan's rows in order, for the shares of the tourist tax (the frozen split is the one stored when an installment was collected).
+function listReservationInstallmentsForTaxByReservationId(db, reservationId) {
+  try {
+    return db.prepare('SELECT amountCents, paid, paidSplit FROM reservation_installments WHERE reservationId = ? ORDER BY number').all(reservationId);
+  } catch {
+    return db.prepare('SELECT amountCents, paid, NULL AS paidSplit FROM reservation_installments WHERE reservationId = ? ORDER BY number').all(reservationId);
+  }
+}
+
+// The two figures of the stay's row that name the tax of its plan: the plan's target and the tax rate frozen on the stay.
+function findPlanTaxFactsByReservationId(db, reservationId) {
+  return db.prepare('SELECT installmentsTarget, touristTaxRate FROM reservations WHERE id = ?').get(reservationId);
+}
+
 module.exports = {
+  findPlanTaxFactsByReservationId,
+  listReservationInstallmentsForTaxByReservationId,
   countReservationInstallmentsByReservationId,
 };

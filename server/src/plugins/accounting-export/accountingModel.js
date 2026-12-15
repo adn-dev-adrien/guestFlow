@@ -141,8 +141,8 @@ function createAccountingModel(database, { settings = createAccountSettings(data
     catch { return false; }
   })() ? 'paidSplit' : 'NULL AS paidSplit';
   const installmentCols = hasReservationColumn('installmentsPaidAmount')
-    ? 'r.installmentsPaidAmount, r.installmentsUnpaidAmount'
-    : '0 AS installmentsPaidAmount, 0 AS installmentsUnpaidAmount';
+    ? 'r.installmentsPaidAmount, r.installmentsUnpaidAmount, r.installmentsTarget'
+    : '0 AS installmentsPaidAmount, 0 AS installmentsUnpaidAmount, 0 AS installmentsTarget';
   // Refunds live in their own tables, so the month filter is a plain range predicate (no LIKE scan
   // like the notes register needs). Bound to the same database so the test factory covers both.
   const refunds = createRefundsModel(database);
