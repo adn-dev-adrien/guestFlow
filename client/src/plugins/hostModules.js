@@ -8,7 +8,7 @@ import { alpha as M3_alpha, useTheme as M3_useTheme } from '@mui/material/styles
 import * as M4 from './sdk';
 import * as M5 from './sdk/ui';
 import * as M6 from 'react';
-import { Link as M7_Link, useLocation as M7_useLocation, useNavigate as M7_useNavigate, useParams as M7_useParams, useSearchParams as M7_useSearchParams } from 'react-router';
+import { Link as M7_Link, Navigate as M7_Navigate, useLocation as M7_useLocation, useNavigate as M7_useNavigate, useParams as M7_useParams, useSearchParams as M7_useSearchParams } from 'react-router';
 import * as M8 from 'react/jsx-runtime';
 
 export const HOST_MODULES = Object.freeze({
@@ -19,6 +19,6 @@ export const HOST_MODULES = Object.freeze({
   'guestflow/sdk': M4,
   'guestflow/sdk/ui': M5,
   'react': M6,
-  'react-router': Object.freeze({ Link: M7_Link, useLocation: M7_useLocation, useNavigate: M7_useNavigate, useParams: M7_useParams, useSearchParams: M7_useSearchParams }),
+  'react-router': Object.freeze({ Link: M7_Link, Navigate: M7_Navigate, useLocation: M7_useLocation, useNavigate: M7_useNavigate, useParams: M7_useParams, useSearchParams: M7_useSearchParams }),
   'react/jsx-runtime': M8,
 });
