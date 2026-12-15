@@ -12,9 +12,9 @@
  *   `cardPayments` (`[{ id, cents }]`, core documents) are the day's card payments of `standalone_sale_payments`, what a confirmed card batch records as covered.
  */
 
-const registry = require('../../../plugins/sdk/registry');
+const { registry } = require('../../settings/ports/pluginHost');
 const payments = require('../models/standalonePaymentsModel');
-const { salesOfDocument } = require('../../finance/utils/accounting/standaloneDocuments');
+const { salesOfDocument } = require('../ports/finance');
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 

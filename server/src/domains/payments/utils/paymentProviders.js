@@ -22,7 +22,7 @@
  * then refuses with NO_PAYMENT_PROVIDER and the screens hide their buttons.
  */
 
-const registry = require('../../../plugins/sdk/registry');
+const { registry } = require('../../settings/ports/pluginHost');
 
 const NO_PROVIDER = Object.freeze({
   error: 'NO_PAYMENT_PROVIDER',

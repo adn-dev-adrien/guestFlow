@@ -4,7 +4,7 @@
  * rows as they were and costs a log line: a plugin never fails the home.
  */
 
-const registry = require('../../../plugins/sdk/registry');
+const { registry } = require('../../settings/ports/pluginHost');
 
 function decorateDeadlineRows(rows, logger = console) {
   let current = rows;

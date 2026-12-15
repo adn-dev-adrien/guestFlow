@@ -90,6 +90,32 @@ function settlementsModelOf(database) {
   return settlementsModels.get(database);
 }
 
+// The refund obligations model of a database: built per call, as its callers always did (it reads whether its table exists).
+const refundObligationsModelOf = (database) => require('../domains/finance/models/refundObligationsModel').buildModel(database);
+
+// The gated mails of a paid link (the confirmation and the online balance receipt), built once on the default database: the balance
+// receipt keeps the set of stays it is sending to, so two payments settling one stay at once must reach the same sender.
+let paidLinkSenders = null;
+function paidLinkMailSenders() {
+  if (!paidLinkSenders) {
+    const { buildGatedConfirmationSender, buildGatedStayMailSender } = require('../domains/reservations/utils/reservationEmailSender');
+    const shared = {
+      database: require('../database'),
+      templatesModel: require('../domains/emails/models/emailTemplatesModel'),
+      logModel: require('../domains/emails/models/emailLogModel'),
+      settingsModel: require('../domains/settings/models/settingsModel'),
+      emailServiceFactory: require('../domains/settings/utils/emailService').createEmailService,
+      queueModel: require('../domains/emails/models/emailManualQueueModel'),
+    };
+    const failure = (what) => (err) => console.error(`[payments] could not ${what}:`, err && err.message ? err.message : err);
+    paidLinkSenders = {
+      confirmation: buildGatedConfirmationSender({ ...shared, onQueueError: failure('queue the confirmation email') }),
+      balance: buildGatedStayMailSender({ ...shared, stableKey: 'balance_received', onQueueError: failure('send or queue the balance receipt') }),
+    };
+  }
+  return paidLinkSenders;
+}
+
 function wirePorts() {
   require('../domains/settings/ports/vatRegime').wire({
     inForce: (db) => require('../domains/finance/models/vatRegimeModel').inForce(db),
@@ -287,6 +313,64 @@ function wirePorts() {
     vatRateForRow: (...args) => require('../domains/finance/models/vatRegimeModel').rateForRow(...args),
     createRefund: (...args) => require('../domains/finance/controllers/refundsController').create(...args),
     removeRefund: (...args) => require('../domains/finance/controllers/refundsController').remove(...args),
+  });
+  require('../plugins/hostSupport/bundledPlugins').wire({
+    bundledModules: () => require('../plugins/index'),
+  });
+  require('../domains/payments/ports/finance').wire({
+    listRefundsByReservation: (...args) => require('../domains/finance/models/refundsModel').listByReservation(...args),
+    overpaymentRefundedTtcIn: (database, reservationId) => require('../domains/finance/models/refundsModel').createModel(database).overpaymentRefundedTtc(reservationId),
+    overpaymentContext: (...args) => require('../domains/finance/models/refundInputModel').overpaymentContext(...args),
+    refundObligationsReady: (...args) => require('../domains/finance/models/refundObligationsModel').ready(...args),
+    trimLoweredObligations: (...args) => require('../domains/finance/models/refundObligationsModel').trimLowered(...args),
+    refundObligationsReadyIn: (database) => refundObligationsModelOf(database).ready(),
+    refundObligationForLinkIn: (database, linkId, origin) => refundObligationsModelOf(database).forLink(linkId, origin),
+    openRefundObligationIn: (database, entry) => refundObligationsModelOf(database).open(entry),
+    openThenSettleRefundObligationIn: (database, entry, by) => refundObligationsModelOf(database).openThenSettle(entry, by),
+    linkAmountCents: (...args) => require('../domains/finance/utils/ledgerLinks').linkAmountCents(...args),
+    acompteIsLinkMoney: (...args) => require('../domains/finance/utils/ledgerLinks').acompteIsLinkMoney(...args),
+    bookPaidAfterAmountChange: (...args) => require('../domains/finance/utils/ledgerLinks').bookPaidAfterAmountChange(...args),
+    inspectStaleLinks: (...args) => require('../domains/finance/utils/ledgerLinks').inspectStaleLinks(...args),
+    heldPrepaidCents: (...args) => require('../domains/finance/utils/prepaidSources').heldCentsFor(...args),
+    prepaidReductionCents: (...args) => require('../domains/finance/utils/prepaidSources').reductionCents(...args),
+    reducePrepaidComponents: (...args) => require('../domains/finance/utils/prepaidSources').reduceComponents(...args),
+    settlePrepaidAtConversion: (...args) => require('../domains/finance/utils/prepaidReceipts').settleAtConversion(...args),
+    confirmPrepaidWithoutLink: (args) => require('../domains/finance/utils/prepaidReceipts').confirmWithoutLink({ ...args, devisModel: require('../domains/devis/models/devisModel') }),
+    freezeReceiptLineSplits: (...args) => require('../domains/finance/utils/receiptLineSplits').freezeStay(...args),
+    salesOfDocument: (...args) => require('../domains/finance/utils/accounting/standaloneDocuments').salesOfDocument(...args),
+  });
+  require('../domains/payments/ports/devis').wire({
+    convertToReservation: (...args) => require('../domains/devis/models/devisModel').convertToReservation(...args),
+    recomputeQuote: (...args) => require('../domains/devis/models/devisModel').recomputeQuote(...args),
+    recordConfirmedByLink: (...args) => require('../domains/devis/utils/devisPaymentConfirmation').recordConfirmedByLink(...args),
+    confirmDevisPayment: (...args) => require('../domains/devis/utils/devisPaymentConfirmation').confirmDevisPayment(...args),
+    devisClientName: (...args) => require('../domains/devis/utils/devisPaymentConfirmation').clientNameOf(...args),
+    upsertDevisTransferIn: (database, entry) => require('../domains/devis/models/devisPaymentEventsModel').buildModel(database).upsertTransfer(entry),
+    fullPaymentCents: (deps, devisId, row) => require('../domains/devis/utils/devisQuote').fullPaymentCents({ ...deps, devisModel: require('../domains/devis/models/devisModel') }, devisId, row),
+    fullPaymentComponents: (deps, devisId, row) => require('../domains/devis/utils/devisQuote').fullPaymentComponents({ ...deps, devisModel: require('../domains/devis/models/devisModel') }, devisId, row),
+  });
+  require('../domains/payments/ports/emails').wire({
+    installmentNoticeKeys: () => require('../domains/emails/utils/defaultEmailTemplatesRegistry').INSTALLMENT_NOTICE_KEYS,
+    templateAutoSends: (...args) => require('../domains/emails/utils/autoSendPolicy').templateAutoSends(...args),
+    namesUsedOutside: (...args) => require('../domains/emails/utils/templateTokens').namesUsedOutside(...args),
+    findTemplateByStableKey: (...args) => require('../domains/emails/models/emailTemplatesModel').findByStableKey(...args),
+    sendReservationTemplateEmail: (args) => require('../domains/reservations/utils/reservationEmailSender').sendReservationTemplateEmail({
+      templatesModel: require('../domains/emails/models/emailTemplatesModel'), logModel: require('../domains/emails/models/emailLogModel'), ...args,
+    }),
+    sendPaidConfirmation: (...args) => paidLinkMailSenders().confirmation(...args),
+    sendBalanceReceived: (...args) => paidLinkMailSenders().balance(...args),
+    notifyOperator: (...args) => require('../domains/emails/utils/notificationService').notifyOperator(...args),
+    notifyBookingConflict: (...args) => require('../domains/emails/utils/notificationService').notifyBookingConflict(...args),
+    notifyPaidAfterCancel: (...args) => require('../domains/emails/utils/notificationService').notifyPaidAfterCancel(...args),
+    notifyDeactivationStuck: (...args) => require('../domains/emails/utils/notificationService').notifyDeactivationStuck(...args),
+    notifyPaymentInFlight: (...args) => require('../domains/emails/utils/notificationService').notifyPaymentInFlight(...args),
+    guestEmailMessage: (...args) => require('../domains/emails/utils/guestEmailHtml').guestEmailMessage(...args),
+    emailDisplayNameOf: (...args) => require('../domains/emails/utils/emailTimeline').displayNameOf(...args),
+    outsideStayVisitKind: () => require('../domains/emails/utils/outsideStayMailLog').VISIT_KIND,
+    recordOutsideStayMail: (...args) => require('../domains/emails/utils/outsideStayMailLog').record(...args),
+  });
+  require('../domains/payments/ports/calendar').wire({
+    getPayoutDueDaysIn: (database, platform) => require('../domains/calendar/models/platformsModel').create(database).getPayoutDueDays(platform),
   });
   require('../domains/pricing/ports/devis').wire({
     findById: (id) => require('../domains/devis/models/devisModel').findById(id),

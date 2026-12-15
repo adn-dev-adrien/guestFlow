@@ -6,7 +6,7 @@ const path = require('path');
 const express = require('express');
 
 const { applyPluginSchema } = require('../../sdk/testing');
-const requirePlugin = require('../../../middleware/requirePlugin');
+const requirePlugin = require('../../hostSupport/requirePlugin');
 const { MIGRATIONS, TABLES } = require('../migrations');
 const { freshDb } = require('./guestAppFixtures');
 

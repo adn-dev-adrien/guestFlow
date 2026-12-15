@@ -49,7 +49,7 @@ const { buildDocumentDetail } = require('../../reservations/utils/saleDetail');
 const { validateSettlement, methodLabel, euros } = require('../../pricing/utils/paymentTenders');
 const { todayIso } = require('../../../shared/localDate');
 const settingsProvider = require('../../reservations/ports/settingsProvider');
-const vatRegimeModel = require('../../finance/models/vatRegimeModel');
+const vatRegime = require('../../settings/ports/vatRegime');
 const sales = require('../models/standaloneSalesModel');
 const payments = require('../models/standalonePaymentsModel');
 
@@ -255,7 +255,7 @@ function price({
       allocations,
       families: articles.liveFamilies(),
       settings: { vat: provider.for('vat', {}) },
-      vatRegime: vatRegimeModel.forRow(db, null),
+      vatRegime: vatRegime.forRow(db, null),
     },
   });
 }

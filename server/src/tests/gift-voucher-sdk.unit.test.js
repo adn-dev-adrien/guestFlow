@@ -32,7 +32,7 @@ test('SDK 2.33.0: the version is bumped by a minor and the history records what 
 test('SDK 2.33.0: middleware.publicApi is the key guard, the visitor context and the per-visitor limiter, in that order', () => {
   const { middleware } = sdk;
   assert.deepEqual([...middleware.publicApi], [middleware.requirePublicApiKey, middleware.visitorContext, middleware.publicApiLimiter]);
-  assert.equal(middleware.requirePublicApiKey, require('../middleware/requirePublicApiKey'));
+  assert.equal(middleware.requirePublicApiKey, require('../domains/catalogue/utils/requirePublicApiKey'));
   assert.equal(typeof middleware.requirePublicApiKey.roostviewMayCall, 'function');
   assert.equal(typeof middleware.visitorContext.readVisitor, 'function');
   assert.ok(Object.isFrozen(middleware.publicApi));
@@ -113,7 +113,7 @@ test('SDK 2.33.0: the payment methods come from the core list, never copied by a
 });
 
 test('SDK 2.33.0: nothing the core gained for the plugin names it — no « voucher » in the SDK, the guards, the mail or the fonts', () => {
-  ['plugins/sdk/index.js', 'plugins/sdk/createContext.js', 'middleware/requirePublicApiKey.js', 'middleware/visitorContext.js', 'domains/settings/utils/proofOfWork.js', 'domains/devis/utils/pdfFonts.js',
+  ['plugins/sdk/index.js', 'plugins/sdk/createContext.js', 'domains/catalogue/utils/requirePublicApiKey.js', 'domains/catalogue/utils/visitorContext.js', 'domains/settings/utils/proofOfWork.js', 'domains/devis/utils/pdfFonts.js',
     'domains/finance/utils/prepaidSources.js', 'domains/finance/utils/prepaidReceipts.js']
     .forEach((file) => assert.equal(/voucher|bon cadeau/i.test(fs.readFileSync(path.join(SRC, file), 'utf8')), false, file));
   const controller = fs.readFileSync(path.join(SRC, 'plugins/hostSupport/pluginsController.js'), 'utf8');

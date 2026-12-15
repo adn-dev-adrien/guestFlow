@@ -13,7 +13,7 @@
  */
 
 const emailPreferencesWrites = require('../../clients/models/emailPreferencesWritesModel');
-const { generateToken, tokensMatch } = require('../../devis/utils/publicDevisToken');
+const { generateToken, tokensMatch } = require('../../../shared/publicDevisToken');
 
 function buildModel(database) {
   function ensureToken(clientId) {

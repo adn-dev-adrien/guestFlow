@@ -6,7 +6,7 @@
  */
 
 function requirePlugin(id, { isActive } = {}) {
-  const check = isActive || ((pluginId) => require('../plugins/sdk/registry').isLive(pluginId));
+  const check = isActive || ((pluginId) => require('../sdk/registry').isLive(pluginId));
   return function requirePluginMiddleware(req, res, next) {
     if (check(id)) return next();
     return res.status(404).json({ error: 'PLUGIN_INACTIVE', plugin: id });

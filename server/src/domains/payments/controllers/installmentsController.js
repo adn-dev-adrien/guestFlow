@@ -508,7 +508,7 @@ function bind() {
     providerReady: () => Boolean(paymentProviders.active()),
     deactivateLinks: (links) => require('../utils/paymentLinkDeactivation').deactivateAbandonedLinks(links, { paymentLinksModel }),
     assertLinkNotPaid: (link) => require('../utils/paymentLinkDeactivation').assertNotPaid(link, paymentProviders.active()),
-    emit: require('../../../plugins/sdk/eventBus').emit,
+    emit: require('../../settings/ports/pluginHost').emit,
     todayOf: require('../../../shared/localDate').todayIso,
   });
   return bound;

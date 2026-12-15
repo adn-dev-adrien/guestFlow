@@ -4,7 +4,7 @@
  * the booking plugin. A provider answers `{ entries, unattached, clearing }` for the window `{ from, to }`.
  */
 
-const registry = require('../../../plugins/sdk/registry');
+const { registry } = require('../../settings/ports/pluginHost');
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 

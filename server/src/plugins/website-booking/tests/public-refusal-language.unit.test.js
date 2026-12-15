@@ -12,8 +12,8 @@ process.env.BOOKING_REQUEST_RATELIMIT_MAX = '1';
 process.env.PAYMENT_START_RATELIMIT_MAX = '1';
 process.env.PAYMENT_STATUS_RATELIMIT_MAX = '1';
 
-const limiters = require('../../../middleware/rateLimiters');
-const { publicTreeNotFound } = require('../../../middleware/publicHttp');
+const limiters = require('../../../domains/catalogue/utils/rateLimiters');
+const { publicTreeNotFound } = require('../../../domains/catalogue/utils/publicHttp');
 const requirePublicApiKey = require('../requirePublicApiKey');
 const { listenLocal } = require('../../../tests/listenLocal');
 const { labels } = require('../../../domains/catalogue/utils/publicLabels');

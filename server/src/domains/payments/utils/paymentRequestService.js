@@ -19,7 +19,7 @@ const { LINK_REASONS } = require('../../../shared/paymentLinks');
 const { closedDatesRefusal } = require('../../reservations/utils/closedStayDates');
 const { datesTakenRefusal } = require('../../reservations/utils/datesTaken');
 const { unsettledWithdrawnRefusal } = require('./withdrawnPayments');
-const { platformStayRefusal } = require('../../calendar/utils/platformStayRefusal');
+const { platformStayRefusal } = require('./platformStayRefusal');
 const paymentRequestServiceModel = require('../models/paymentRequestServiceModel');
 
 // Enrich the stay line's title + description with the booking reference, guest name, property and

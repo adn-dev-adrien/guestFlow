@@ -53,7 +53,7 @@ do not change.
 2. Domain order, lowest first: `shared` → `db` (`database.js`) → `settings` → `clients` → `catalogue` → `pricing` →
    `reservations` → `payments` → `finance` → `emails` → `devis` → `calendar` → plugin host (`plugins/host`, `plugins/sdk`)
    → composition roots (`dashboard`, `index.js`, `middleware/`, `db/bootstrap.js`, `migrations/`, `scheduledTasks.js`,
-   `tasks/`, `server/scripts/`). A file imports its own domain and the domains below it, never one above; composition
+   `tasks/`, `server/scripts/`, `plugins/index.js` — the list of the bundled plugins, handed to the plugin host through its port). A file imports its own domain and the domains below it, never one above; composition
    roots import anything. The order is declared once, in `docs/architecture/model.mjs` (`layers`).
 3. When a lower domain needs an upper one's behaviour (a saved stay starts an e-mail sequence, a property delete checks
    its stays), it goes through a port of its own (`domains/<domain>/ports/`) wired at boot by a composition root, or

@@ -14,12 +14,13 @@ const assert = require('node:assert/strict');
 const SENDER = require.resolve('../domains/reservations/utils/reservationEmailSender');
 const realSender = require(SENDER);
 const captured = [];
-require.cache[SENDER].exports = {
-  ...realSender,
+const PORT = require.resolve('../domains/payments/ports/emails');
+const realPort = require(PORT);
+require.cache[PORT].exports = Object.assign(Object.create(realPort), {
   sendReservationTemplateEmail: async (args) => { captured.push(args); return { sent: true }; },
-};
+});
 const { __test } = require('../domains/payments/controllers/paymentsController');
-require.cache[SENDER].exports = realSender;
+require.cache[PORT].exports = realPort;
 
 const db = require('../database');
 const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');

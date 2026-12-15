@@ -13,11 +13,10 @@
  */
 
 const db = require('../../../../database');
-const devisModel = require('../../../devis/models/devisModel');
 const paymentLinksModel = require('../../models/paymentLinksModel');
 const paymentProviders = require('../../utils/paymentProviders');
 const { processPaidLink, retryPendingCancellations } = require('../../utils/paymentPollRunner');
-const prepaidReceipts = require('../../../finance/utils/prepaidReceipts');
+const finance = require('../../ports/finance');
 const { paidDayOf } = require('../../../reservations/utils/stayPaymentRecorder');
 const { closedDatesRefusal } = require('../../../reservations/utils/closedStayDates');
 const { datesTakenRefusal } = require('../../../reservations/utils/datesTaken');
@@ -26,8 +25,8 @@ const { resolvePublicPaymentMode, depositPaymentCents } = require('../../utils/p
 const {
   returnUrlFor, payRefusal, planFor, retireOtherPublicLink, ensureLink,
 } = require('../../utils/publicDevisPaymentLink');
-const { tokensMatch } = require('../../../devis/utils/publicDevisToken');
-const { ok, fail, failT } = require('../../../../middleware/publicHttp');
+const { tokensMatch } = require('../../../../shared/publicDevisToken');
+const { ok, fail, failT } = require('../../../catalogue/utils/publicHttp');
 const { roundMoneyFixed } = require('../../../../shared/money');
 const publicPaymentControllerModel = require('../../models/publicPaymentControllerModel');
 
@@ -91,8 +90,8 @@ async function pay(req, res) {
     // The guards a link mint applies (closed nights, nights a stay holds): nothing is minted here, so they are judged here.
     const refused = closedDatesRefusal(db, id) || datesTakenRefusal(db, id);
     if (refused) return visitorRefusal(res, req, refused) || res.status(refused.httpStatus || 409).json({ error: refused.error, message: refused.message });
-    const confirmed = await prepaidReceipts.confirmWithoutLink({
-      database: db, devisModel, devisId: id, mode, paidDate: paidDayOf(new Date().toISOString()),
+    const confirmed = await finance.confirmPrepaidWithoutLink({
+      database: db, devisId: id, mode, paidDate: paidDayOf(new Date().toISOString()),
     });
     if (!confirmed.ok) return failT(res, req, 409, 'BOOKING_REQUEST_FAILED', 'quoteRefused', [{ field: 'devis', issue: String(confirmed.error || '') }]);
     return ok(res, { paymentUrl: null, amountCents: 0, currency: 'EUR', status: 'paid', paymentMode: mode, confirmed: true });

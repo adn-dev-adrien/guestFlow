@@ -579,7 +579,7 @@ below was already shipped and already wrong; none of it could have been seen fro
 | `server/src/domains/payments/controllers/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | Same + writes `emailLanguage` / `pdfLanguage` (rules 11-12) |
 | `server/src/domains/payments/controllers/` | `server/src/domains/payments/controllers/public/publicPaymentController.js` | T | Translated error messages |
 | `server/src/domains/payments/controllers/` | `server/src/plugins/website-booking/controllers/publicTermsController.js` | T | Translated error messages |
-| `server/src/domains/payments/controllers/` | `server/src/middleware/publicHttp.js` | T | `fail()` takes a language and looks the message up by code |
+| `server/src/domains/payments/controllers/` | `server/src/domains/catalogue/utils/publicHttp.js` | T | `fail()` takes a language and looks the message up by code |
 | `server/src/domains/clients/models/` | `server/src/domains/clients/models/clientsModel.js` | T | Accepts an initial `emailLanguage` on creation; never overwrites an existing one |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Accepts `pdfLanguage` when the reservation is created from a request |
 | `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | `carryOverColumns` also carries `requestOrigin` and the request's language to the reservation (rule 13) |

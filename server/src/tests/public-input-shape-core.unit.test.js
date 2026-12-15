@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const express = require('express');
 const { bodyParserRefusal, requestRefusal } = require('../domains/settings/utils/bodyParserRefusal');
 const { normalisePublicLang, statesLang, labels } = require('../domains/catalogue/utils/publicLabels');
-const { langOf, langStated, answerBodyRefusal } = require('../middleware/publicHttp');
+const { langOf, langStated, answerBodyRefusal } = require('../domains/catalogue/utils/publicHttp');
 const settingsModel = require('../domains/settings/models/settingsModel');
 const { __test: { buildReturnUrl } } = require('../domains/payments/controllers/public/publicPaymentController');
 

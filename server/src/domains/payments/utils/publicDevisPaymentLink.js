@@ -14,13 +14,12 @@
  */
 
 const db = require('../../../database');
-const devisModel = require('../../devis/models/devisModel');
+const devis = require('../ports/devis');
 const paymentLinksModel = require('../models/paymentLinksModel');
 const settingsModel = require('../../settings/models/settingsModel');
-const prepaidSources = require('../../finance/utils/prepaidSources');
+const finance = require('../ports/finance');
 const { retireOpenLink } = require('./paymentLinkDeactivation');
 const { ensurePaymentLink } = require('./paymentRequestService');
-const { fullPaymentCents, fullPaymentComponents } = require('../../devis/utils/devisQuote');
 const { resolvePublicPaymentMode, depositPaymentCents, depositPaymentComponents } = require('./publicPaymentMode');
 const { calculateReservationQuote, calculateBaseStayPrice } = require('../../pricing/utils/pricing');
 const { checkChangeover } = require('../../pricing/utils/changeover');
@@ -73,7 +72,7 @@ function payRefusal(row) {
   return stayRuleRefusal(row);
 }
 
-const fullCents = (id, row) => fullPaymentCents({ database: db, devisModel, calc: calculateReservationQuote }, id, row);
+const fullCents = (id, row) => devis.fullPaymentCents({ database: db, calc: calculateReservationQuote }, id, row);
 
 // Server-decided mode (specs/site/public-online-deposit.md): 'deposit' charges the stored acompte now (solde
 // by a later emailed link); 'full' charges the whole stay. The client never chooses.
@@ -84,9 +83,9 @@ function planFor(row) {
   const mode = resolvePublicPaymentMode(db, row.propertyId, depositCents);
   let prepaidReduction = 0;
   let covered = false;
-  if (prepaidSources.heldCentsFor(row.id) > 0) {
+  if (finance.heldPrepaidCents(row.id) > 0) {
     const askedCents = mode === 'deposit' ? depositCents : fullCents(row.id, row);
-    prepaidReduction = prepaidSources.reductionCents(row.id, askedCents);
+    prepaidReduction = finance.prepaidReductionCents(row.id, askedCents);
     covered = askedCents - prepaidReduction <= 0;
   }
   return { mode, linkType: mode === 'deposit' ? 'deposit' : 'full', prepaidReduction, covered };
@@ -129,9 +128,9 @@ function ensureLink({ row, plan, provider, redirectUrl }) {
     resolveAmountCents: (_id, _type, r) => amountCentsFor(r, plan),
     // VAT basket so the Qonto/Mollie page shows the real TVA while charging exactly the resolved total
     // (specs/payments/payment-links-vat.md). Deposit is accommodation-only (single taxable line).
-    resolveItems: (_id, _type, r) => prepaidSources.reduceComponents(mode === 'deposit'
+    resolveItems: (_id, _type, r) => finance.reducePrepaidComponents(mode === 'deposit'
       ? depositPaymentComponents(db, id, r)
-      : fullPaymentComponents({ database: db, devisModel, calc: calculateReservationQuote }, id, r), prepaidReduction),
+      : devis.fullPaymentComponents({ database: db, calc: calculateReservationQuote }, id, r), prepaidReduction),
     provider,
     redirectUrl: redirectUrl || undefined,
     origin: 'public-payment',

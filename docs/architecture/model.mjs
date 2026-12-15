@@ -124,7 +124,7 @@ const persistencePaths = [`${SRC}/database.js`, `${SRC}/db/*.js`];
 const bootPaths = [`${SRC}/db/bootstrap.js`, `${SRC}/migrations/**`];
 
 const pluginHostPaths = [
-  ...['host', 'index', 'loader', 'manifest', 'packageStore', 'registryClient'].map((n) => `${SRC}/plugins/${n}.js`),
+  ...['host', 'loader', 'manifest', 'packageStore', 'registryClient'].map((n) => `${SRC}/plugins/${n}.js`),
   `${SRC}/plugins/sdk/**`,
   `${SRC}/plugins/hostSupport/**`,
   `${SRC}/studio/**`,
@@ -138,6 +138,7 @@ const api = groups([
   ['boot', bootPaths],
   ['http-entry', httpEntryPaths],
   ['plugin-host', pluginHostPaths],
+  ['plugin-catalogue', [`${SRC}/plugins/index.js`]],
   ...['settings', 'clients', 'catalogue', 'pricing', 'reservations', 'payments', 'finance', 'emails', 'devis', 'calendar', 'dashboard'].map((d) => [d, domainPaths(d)]),
 ]);
 
@@ -306,6 +307,7 @@ export const components = [
   { id: 'devis', container: 'api', name: 'Devis', description: 'Quotes as reservation rows (kind devis), validity, PDF, public token.', ...api.devis },
   { id: 'calendar', container: 'api', name: 'Calendar, planning & iCal', description: 'Calendar and planning data, platforms, iCal import with the anti-overbooking guard and iCal export.', ...api.calendar },
   { id: 'plugin-host', container: 'api', name: 'Plugin host & SDK', description: 'Loads plugins, hands them the SDK (routes, events, core services), registry client, studio subjects.', ...api['plugin-host'] },
+  { id: 'plugin-catalogue', container: 'api', name: 'Bundled plugins', description: 'Composition root of the plugins: the list of the plugin modules this release ships, the only file allowed to import every plugin folder; db/bootstrap.js hands it to the plugin host through its port.', ...api['plugin-catalogue'] },
   { id: 'dashboard', container: 'api', name: 'Dashboard', description: 'Composition root of the home aggregates: the attention inbox and the dashboard payloads, read from every domain.', ...api.dashboard },
   { id: 'http-entry', container: 'api', name: 'HTTP entry & middleware', description: 'Express bootstrap, route mounting, authentication, roles, subscription gate, rate limits, static assets.', ...api['http-entry'] },
   { id: 'boot', container: 'api', name: 'Database bootstrap & migrations', description: 'Composition root of the database: db/bootstrap.js replays schema.sql and runs the boot migrations of migrations/ (and its steps/) once per handle, called by every entry point.', ...api.boot },
@@ -380,7 +382,7 @@ export const layers = {
     { ids: ['api/calendar'] },
     { ids: ['api/plugin-host'] },
     { ids: pluginDefs.map(([id]) => `plugins/${id}`) },
-    { ids: ['api/dashboard', 'api/http-entry', 'api/passes', 'api/cli-scripts', 'api/boot'], roots: true },
+    { ids: ['api/dashboard', 'api/http-entry', 'api/passes', 'api/cli-scripts', 'api/boot', 'api/plugin-catalogue'], roots: true },
   ],
   management: [
     { ids: ['management/ui-kit'] },

@@ -57,6 +57,8 @@
  */
 
 const { LINK_REASONS: { VALIDITY } } = require('../../../shared/paymentLinks');
+const { parseTimestampMs, knownExpiryMs } = require('../../../shared/linkTimestamps');
+const { lapsesAtArrival } = require('../utils/paymentLinkArrival');
 
 const VALID_TYPES = new Set(['deposit', 'balance', 'full', 'complement', 'installment', 'installment-deposit']);
 const VALID_STATUSES = new Set(['open', 'paid', 'expired', 'cancelled']);
@@ -78,26 +80,6 @@ function resolvePollCadence(env = process.env) {
     warmIntervalMinutes: positiveNumber(env.PAYMENT_POLL_WARM_INTERVAL_MINUTES, POLL_CADENCE_DEFAULTS.warmIntervalMinutes),
     coldIntervalMinutes: positiveNumber(env.PAYMENT_POLL_COLD_INTERVAL_MINUTES, POLL_CADENCE_DEFAULTS.coldIntervalMinutes),
   };
-}
-
-// SQLite's datetime('now') writes `YYYY-MM-DD HH:MM:SS` in UTC with no zone marker; Date.parse would
-// read that as local time.
-function parseTimestampMs(value) {
-  if (value == null) return null;
-  const text = String(value).trim();
-  if (!text) return null;
-  const iso = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(text) ? `${text.replace(' ', 'T')}Z` : text;
-  const ms = Date.parse(iso);
-  return Number.isNaN(ms) ? null : ms;
-}
-
-// In production Qonto returns `expiration_date: "0001-01-01T00:00:00Z"` (Go's zero time) for links that
-// have no expiry. Read as a date, that is two thousand years in the past: every link would be retired on
-// the first pass and payment detection would silently stop. Anything at or before the Unix epoch is that
-// sentinel, i.e. "no known expiry".
-function knownExpiryMs(expiresAt) {
-  const ms = parseTimestampMs(expiresAt);
-  return ms != null && ms > 0 ? ms : null;
 }
 
 function isPollDue(link, nowMs, cadence = POLL_CADENCE_DEFAULTS) {
@@ -495,7 +477,7 @@ function buildModel(database) {
         : (expiryMs != null && expiryMs <= nowMs) ? 'validity' : null;
       if (row.why) return true;
       row.why = 'stay-started';
-      return require('../utils/paymentLinkLifecycle').lapsesAtArrival(database, row, now);
+      return lapsesAtArrival(database, row, now);
     }).map(({ expiresAt, stayEnded, endedKind, why, ...row }) => ({ // eslint-disable-line no-unused-vars
       ...row,
       stayMissing: Boolean(row.stayMissing),

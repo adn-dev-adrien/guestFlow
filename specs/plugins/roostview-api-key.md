@@ -56,8 +56,8 @@ Roostview connects with its own key, which can only read; the site's key is unto
 ### Server
 | Layer | File | Change |
 |---|---|---|
-| `server/src/middleware/` | `server/src/middleware/requirePublicApiKey.js` | Recognises the caller (`site` / `roostview`), sets `req.publicApiCaller`, enforces rule 2 on the full path (rule 6). |
-| `server/src/middleware/` | `server/src/middleware/visitorContext.js` | Rule 4: no relayed visitor for Roostview. |
+| `server/src/middleware/` | `server/src/domains/catalogue/utils/requirePublicApiKey.js` | Recognises the caller (`site` / `roostview`), sets `req.publicApiCaller`, enforces rule 2 on the full path (rule 6). |
+| `server/src/middleware/` | `server/src/domains/catalogue/utils/visitorContext.js` | Rule 4: no relayed visitor for Roostview. |
 | entry | `server/src/plugins/website-booking/index.js` | `getOrCreateSecret('ROOSTVIEW_API_KEY')` at boot. |
 
 > *On `inte/plugins` (master sync of 2026-10-26):* the public API belongs to the `website-booking`

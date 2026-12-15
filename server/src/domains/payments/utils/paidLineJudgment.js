@@ -218,8 +218,8 @@ function owedBackByKey(db, reservationId) {
 
 // What the stay owes back on lowered paid lines, in the register (rule 23): held at `cents`.
 function holdLowered(db, reservationId, cents) {
-  const obligations = require('../../finance/models/refundObligationsModel');
-  if (obligations.ready()) obligations.trimLowered(Number(reservationId), cents);
+  const finance = require('../ports/finance');
+  if (finance.refundObligationsReady()) finance.trimLoweredObligations(Number(reservationId), cents);
 }
 
 // Rule 108, reading of 2026-11-16 (loop t9 B9-4) — the same refusal for the stay's OWN money: a line the paid acompte or solde carried
@@ -260,12 +260,11 @@ function stayRefundGuard(db, row) {
   if (!row || !isDirectChannel(row.platform)) return null;
   const tables = paidLineJudgmentModel.countSqliteMasterByTypeAndName(db).n;
   if (tables !== 2) return null;
-  const refundsModel = require('../../finance/models/refundsModel').createModel(db);
-  const refundedStay = Math.round(refundsModel.overpaymentRefundedTtc(row.id) * 100) - refundedLoweredCents(db, row.id);
+  const finance = require('../ports/finance');
+  const refundedStay = Math.round(finance.overpaymentRefundedTtcIn(db, row.id) * 100) - refundedLoweredCents(db, row.id);
   if (refundedStay <= 0) return null;
-  const { overpaymentContext } = require('../../finance/models/refundInputModel');
   const { overpayment } = require('../../pricing/utils/pricing/refunds/overpayment');
-  const ctx = overpaymentContext(db, row.id);
+  const ctx = finance.overpaymentContext(db, row.id);
   return { freed: stayFreedCents(db, row.id), held: ctx ? overpayment(ctx).cents : 0 };
 }
 

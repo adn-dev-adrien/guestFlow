@@ -30,9 +30,10 @@ const express = require('express');
 const registry = require('./sdk/registry');
 const { createContext } = require('./sdk/createContext');
 const { runPluginMigrations } = require('./sdk/pluginMigrations');
-const requirePlugin = require('../middleware/requirePlugin');
+const requirePlugin = require('./hostSupport/requirePlugin');
 const { whenPluginActive } = require('./hostSupport/pluginScheduling');
 const { postOrder } = require('./hostSupport/pluginGraph');
+const { bundledModules } = require('./hostSupport/bundledPlugins');
 
 const defaultSettingsModel = () => require('../domains/settings/models/pluginSettingsModel');
 const defaultIsInstalled = (id) => Boolean(require('../domains/settings/models/pluginsModel').get(id));
@@ -84,7 +85,7 @@ function registerOne(mod, { db, settingsModel }) {
   }
 }
 
-function registerAll({ db, modules = require('./index'), settingsModel = defaultSettingsModel, isInstalled = defaultIsInstalled, dataDir } = {}) {
+function registerAll({ db, modules = bundledModules(), settingsModel = defaultSettingsModel, isInstalled = defaultIsInstalled, dataDir } = {}) {
   if (dataDir) dataDirOf = dataDir;
   modules.forEach((mod) => registerOne(mod, { db, settingsModel }));
   registry.all().forEach((record) => {

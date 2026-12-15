@@ -12,7 +12,7 @@ and `ci lite`) against the ratchet `docs/architecture/baseline.json`. This page 
   the entry points and the folders listed in rule 1.
 - **Order, lowest first:** `shared` → `database.js` → settings → clients → catalogue → pricing → reservations →
   payments → finance → emails → devis → calendar → plugin host → composition roots (`dashboard`, `index.js`,
-  `middleware/`, `db/bootstrap.js`, `migrations/`, `scheduledTasks.js`, `tasks/`, `server/scripts/`). A file imports
+  `middleware/`, `db/bootstrap.js`, `migrations/`, `scheduledTasks.js`, `tasks/`, `server/scripts/`, `plugins/index.js`). A file imports
   its own domain and the ones below it. The order is declared once, in `docs/architecture/model.mjs` (`layers`).
 - **Needing something above you:** add a port in your domain (`domains/<domain>/ports/<name>.js`: a setter called by a
   composition root at boot, and a getter your code calls) or emit an event on the bus. A port exposes named
