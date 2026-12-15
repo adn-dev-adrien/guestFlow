@@ -63,7 +63,7 @@ function baseRefOf(entry, day) {
     const doc = documentRefOf(entry);
     if (!doc) return null;
     const invoiced = Boolean(resolved.invoiceNumber);
-    if (identity.standaloneRole === 'refund') return invoiced ? `${doc}-AV` : `${doc}-AV-${yymmdd(day)}`;
+    if (identity.standaloneRole === 'refund') return `${doc}-AV-${yymmdd(day)}`;
     if (identity.standaloneRole === 'tip') return `${doc}-PB${tipIdOf(identity.standaloneKey)}`;
     if (!invoiced) return `${doc}-${yymmdd(day)}`;
     return resolved.documentOrdinal > 1 ? `${doc}-${resolved.documentOrdinal}` : doc;
@@ -95,7 +95,7 @@ function lineOf({ role, cells }) {
  * @param {object} input
  * @param {string} input.month `YYYY-MM`
  * @param {Array<{ identity: object, rows: Array<{ role: string, cells: any[] }>, resolved: object }>} input.entries
- *   the journal's entries in the CSV's order, with what the reader resolved: `{ reservationNumber, paymentIds, ledgerKey, invoiceNumber, documentCode, documentOrdinal }`
+ *   the journal's entries in the CSV's order, with what the reader resolved: `{ reservationId, reservationNumber, paymentIds, ledgerKey, invoiceNumber, documentCode, documentOrdinal }`
  * @param {(message: string) => void} [input.log] told of every entry left out (rule 19)
  */
 function buildSalesExport({ month, entries, log = () => {} }) {
@@ -126,7 +126,8 @@ function buildSalesExport({ month, entries, log = () => {} }) {
       date,
       label,
       client: { account: identity.clientAccount, label: identity.clientLabel || label },
-      reservationId: resolved.reservationNumber || null,
+      reservationId: resolved.reservationId == null ? null : resolved.reservationId,
+      reservationNumber: resolved.reservationNumber || null,
       paymentIds: resolved.paymentIds || [],
       ledgerKey: resolved.ledgerKey || null,
       lines,

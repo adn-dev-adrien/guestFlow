@@ -161,14 +161,14 @@ test('rules 12, 25 — the contract fixture: the 200 body of the golden Septembe
   assert.deepEqual(answer.body, JSON.parse(fs.readFileSync(CONTRACT, 'utf8')));
   assert.deepEqual(Object.keys(answer.body), ['version', 'month', 'entries']);
   answer.body.entries.forEach((entry) => {
-    assert.deepEqual(Object.keys(entry), ['journal', 'pieceRef', 'date', 'label', 'client', 'reservationId', 'paymentIds', 'ledgerKey', 'lines', 'invoice']);
+    assert.deepEqual(Object.keys(entry), ['journal', 'pieceRef', 'date', 'label', 'client', 'reservationId', 'reservationNumber', 'paymentIds', 'ledgerKey', 'lines', 'invoice']);
     assert.deepEqual(Object.keys(entry.client), ['account', 'label']);
     entry.lines.forEach((line) => assert.deepEqual(Object.keys(line), ['account', 'aux', 'debitCents', 'creditCents']));
   });
   const [platform, direct] = answer.body.entries;
   assert.ok(platform.lines.some((line) => line.account.startsWith('622') && line.debitCents > 0));
   assert.deepEqual([direct.paymentIds, direct.ledgerKey, direct.invoice], [['tr_WDqYK6vllg'], 'balance', null]);
-  assert.deepEqual([platform.paymentIds, platform.reservationId], [[], 'GF-2027-102']);
+  assert.deepEqual([platform.paymentIds, platform.reservationNumber, typeof platform.reservationId], [[], 'GF-2027-102', 'number']);
 });
 
 test('rules 18b, 26 — GuestFlow renders no invoice: no PDF route, and every invoice says hasPdf false', async () => {

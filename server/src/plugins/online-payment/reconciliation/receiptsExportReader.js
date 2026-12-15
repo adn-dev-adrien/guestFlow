@@ -404,7 +404,7 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
     };
   }
 
-  return { read, saleOf, linkSaleOf };
+  return { read, saleOf, linkSaleOf, receiptsOf };
 }
 
 module.exports = { createReceiptsExportReader, stayObject, SALE_KEY };

@@ -179,7 +179,7 @@ test('rule 7 — the Mollie journal is included, on its own journal code, and fo
     assert.deepEqual(withBank.map((e) => e.pieceRef), ['GF-2027-110-MOLL-2709', 'MOLV-MOL-12345', 'MOLF-MOL-12345']);
     assert.deepEqual(withBank[0].paymentIds, [stay.molliePaymentId]);
     assert.equal(withBank[0].ledgerKey, 'balance');
-    assert.equal(withBank[0].reservationId, 'GF-2027-110');
+    assert.deepEqual([withBank[0].reservationId, withBank[0].reservationNumber], [stay.id, 'GF-2027-110']);
     assert.equal(withBank[1].ledgerKey, null);
     assert.deepEqual(withBank[1].paymentIds, []);
     assert.deepEqual(withBank[1].lines.map((l) => l.account), ['51200000', '46720000']);

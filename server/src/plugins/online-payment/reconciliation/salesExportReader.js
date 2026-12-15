@@ -11,8 +11,14 @@ const { baseKeyOf } = require('./expectedReceipts');
 const { createPaymentIds } = require('./paymentIds');
 const { createReceiptsExportReader, SALE_KEY } = require('./receiptsExportReader');
 
-const STAY_KEYS = /^(deposit|balance|complement|endOfStayComplement|installment-\d+)$/;
+const parseJson = (raw, fallback) => { try { return raw ? JSON.parse(raw) : fallback; } catch { return fallback; } };
+
+// The keys `/receipts` gives a stay's receipt (`expectedReceipts.js`): the rows of the ledger, an instalment, the single arrival payment, a guest-note
+// basket, a split payment (and its card tranche).
+const STAY_KEYS = /^(deposit|balance|complement|checkoutComplement|endOfStayComplement|installment-\d+|group|basket-\d+|settlement-\d+(?:-card)?)$/;
 const STAND_ALONE_KEY = /^(standalone|resource-booking):(\d+)(?::(\d{4}-\d{2}-\d{2}))?(:refund|:tip:\d+)?$/;
+// A voucher's sale: `giftVoucher:<id>[:<rate>]`, its refund `giftVoucher:<id>:refund[:<rate>]` (plugins/gift-vouchers/books.js).
+const VOUCHER_KEY = /^giftVoucher:(\d+)(?::refund)?(?::[\d.]+)?$/;
 const KIND_KEY = { deposit: 'deposit', balance: 'balance', complement: 'complement', endOfStayComplement: 'endOfStayComplement' };
 const DOCUMENT_CODE = { standalone: 'VHS', 'resource-booking': 'VRB' };
 
@@ -27,16 +33,58 @@ const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master W
  */
 function createSalesExportReader({ db, settings, core, journal }) {
   const { stayPaymentId, salePaymentId } = createPaymentIds({ db, core });
-  const { saleOf, linkSaleOf } = createReceiptsExportReader({ db, settings, core, journal: () => null });
+  const { saleOf, linkSaleOf, receiptsOf } = createReceiptsExportReader({ db, settings, core, journal: () => null });
 
-  const numbers = new Map();
+  const stays = new Map();
+  const stayOf = (id) => {
+    if (!stays.has(id)) stays.set(id, db.prepare('SELECT id, reservationNumber, complementPaidDate, midStaySettledNotes FROM reservations WHERE id = ?').get(Number(id)) || null);
+    return stays.get(id);
+  };
   /** The number GuestFlow's search finds a stay by (`AAAAMM###`), `R<id>` for a legacy row, null when the stay is gone. */
   function reservationNumberOf(id) {
-    if (!numbers.has(id)) {
-      const row = db.prepare('SELECT reservationNumber FROM reservations WHERE id = ?').get(Number(id));
-      numbers.set(id, row ? String(row.reservationNumber || '').trim() || `R${id}` : null);
+    const row = stayOf(id);
+    return row ? String(row.reservationNumber || '').trim() || `R${id}` : null;
+  }
+
+  /** The paid guest-note links of a stay (basket `{ source: 'guestNote', ref, carries }`), `/receipts`' `basket-<linkId>` receipts. */
+  function noteLinksOf(id) {
+    let links = [];
+    try { links = core.listLinks(id); } catch { /* no link */ }
+    return links.filter((l) => l.status === 'paid' && l.basketJson && Number(l.amountCents) > 0)
+      .map((l) => ({ link: l, basket: parseJson(l.basketJson, null) })).filter(({ basket }) => basket && basket.source === 'guestNote');
+  }
+
+  /** The receipt a mid-stay note paid by a guest-note link is: `basket-<linkId>`, null for a note paid at the desk. */
+  function noteKeyOf(id, noteId) {
+    const row = stayOf(id);
+    const note = row && noteId != null ? parseJson(row.midStaySettledNotes, []).find((n) => n && Number(n.id) === Number(noteId)) : null;
+    if (!note || note.source !== 'guestNote') return null;
+    const found = noteLinksOf(id).find(({ link, basket }) => (note.ref ? String(basket.ref) === String(note.ref) : day(link.paidAt) === note.paidDate));
+    return found ? `basket-${found.link.id}` : null;
+  }
+
+  /** The row `/receipts` draws the complement on: `complement`, `checkoutComplement` (deferred to the check-out) or the guest-note link that carried it. */
+  function complementKeyOf(id) {
+    const own = receiptsOf(id).find((r) => ['complement', 'checkoutComplement'].includes(r.baseKey || r.ledgerKey) && r.paidDate);
+    if (own) return own.baseKey || own.ledgerKey;
+    const paidDay = day(stayOf(id) && stayOf(id).complementPaidDate);
+    const carrying = noteLinksOf(id).find(({ link, basket }) => Array.isArray(basket.carries) && basket.carries.includes('complement') && day(link.paidAt) === paidDay);
+    return carrying ? `basket-${carrying.link.id}` : 'complement';
+  }
+
+  /** The key `/receipts` publishes for the receipt a stay entry's money arrives in (`bankCreditDays.stayKeysOf`'s order), null for an entry no credit carries. */
+  function stayKeyOf(identity) {
+    const id = identity.reservationId;
+    if (!(id > 0)) return null;
+    if (identity.settlementId != null) {
+      const card = `settlement-${identity.settlementId}-card`;
+      return stayPaymentId(id, card) ? card : `settlement-${identity.settlementId}`;
     }
-    return numbers.get(id);
+    if (identity.paymentGroup) return 'group';
+    if (identity.kind === 'midStayComplement') return noteKeyOf(id, identity.noteId);
+    if (identity.kind === 'installment') return `installment-${identity.installmentNumber}`;
+    if (identity.kind === 'complement') return complementKeyOf(id);
+    return KIND_KEY[identity.kind] || null;
   }
 
   /** The payment links that paid a sale on one day (`payment-link:<id>` payments). */
@@ -68,7 +116,14 @@ function createSalesExportReader({ db, settings, core, journal }) {
     return uniq([salePaymentId(base, null), ...links.map((linkId) => salePaymentId(`${base}:link-${linkId}`, linkId))]);
   }
 
+  /** A voucher's entry: its own document code, no invoice on the connector's side but the one it carries, and no credit (`/receipts` has no allocation for a voucher). */
+  function resolveVoucher(identity, found) {
+    return { documentCode: `BC${found[1]}`, invoiceNumber: identity.piece || null, documentOrdinal: 1, ledgerKey: null, paymentIds: [] };
+  }
+
   function resolveStandalone(identity) {
+    const voucher = VOUCHER_KEY.exec(String(identity.standaloneKey || ''));
+    if (voucher) return resolveVoucher(identity, voucher);
     const found = STAND_ALONE_KEY.exec(String(identity.standaloneKey || ''));
     const facts = found ? documentFacts(found[1], Number(found[2]), found[3] || null) : {};
     const plain = found && !found[4];
@@ -100,13 +155,16 @@ function createSalesExportReader({ db, settings, core, journal }) {
   }
 
   function resolve(identity) {
-    const out = { reservationNumber: null, paymentIds: [], ledgerKey: null, invoiceNumber: null, documentCode: null, documentOrdinal: 1 };
-    if (identity.reservationId > 0) out.reservationNumber = reservationNumberOf(identity.reservationId);
+    const out = { reservationId: null, reservationNumber: null, paymentIds: [], ledgerKey: null, invoiceNumber: null, documentCode: null, documentOrdinal: 1 };
+    if (identity.reservationId > 0) {
+      out.reservationNumber = reservationNumberOf(identity.reservationId);
+      out.reservationId = out.reservationNumber === null ? null : Number(identity.reservationId);
+    }
     if (identity.direction === 'standalone') return { ...out, ...resolveStandalone(identity) };
     if (identity.direction === 'mollie') return identity.mollieKind === 'link' ? { ...out, ...resolveMollieLink(identity) } : out;
     if (identity.direction == null || identity.direction === 'sale') {
-      const ledgerKey = identity.kind === 'installment' ? `installment-${identity.installmentNumber}` : KIND_KEY[identity.kind] || null;
-      if (ledgerKey && identity.reservationId > 0) return { ...out, ledgerKey, paymentIds: uniq([stayPaymentId(identity.reservationId, ledgerKey)]) };
+      const ledgerKey = stayKeyOf(identity);
+      if (ledgerKey && out.reservationId !== null) return { ...out, ledgerKey, paymentIds: uniq([stayPaymentId(identity.reservationId, ledgerKey)]) };
     }
     return out;
   }

@@ -59,7 +59,7 @@ test('rule 23 — a compensation is IND<id>-<YYMM>, even when its stay is gone',
   assert.deepEqual(refsOf([entryOf({ kind: 'compensation', direction: 'compensation', compensationId: 9 }, { reservationNumber: null })]), ['IND9-2706']);
 });
 
-test('rules 21, 23 — a sale outside a stay: the invoice number, then -2, -3 on the next paid days; its avoir -AV, its tip -PB<id>; without an invoice VHS<id>-<YYMMDD>', () => {
+test('rules 21, 23 — a sale outside a stay: the invoice number, then -2, -3 on the next paid days; its avoir -AV-<YYMMDD>, its tip -PB<id>; without an invoice VHS<id>-<YYMMDD>', () => {
   const sale = (over, resolved) => entryOf({ reservationId: null, kind: 'standalone', direction: 'standalone', standaloneKey: `standalone:12:${DAY}`, ...over }, { reservationNumber: null, documentCode: 'VHS12', ...resolved });
   assert.deepEqual(refsOf([
     sale({}, { invoiceNumber: 'F-2026-020' }),
@@ -70,7 +70,7 @@ test('rules 21, 23 — a sale outside a stay: the invoice number, then -2, -3 on
     sale({}, {}),
     sale({ standaloneRole: 'refund', standaloneKey: `standalone:12:${DAY}:refund` }, {}),
     sale({ standaloneRole: 'tip', standaloneKey: `standalone:12:${DAY}:tip:7` }, {}),
-  ]), ['F-2026-020', 'F-2026-020-2', 'F-2026-020-3', 'F-2026-020-AV', 'F-2026-020-PB7', 'VHS12-270620', 'VHS12-AV-270620', 'VHS12-PB7']);
+  ]), ['F-2026-020', 'F-2026-020-2', 'F-2026-020-3', 'F-2026-020-AV-270620', 'F-2026-020-PB7', 'VHS12-270620', 'VHS12-AV-270620', 'VHS12-PB7']);
 });
 
 test('rule 23 — a session sold on the website keeps its CSV « Pièce »', () => {
@@ -136,7 +136,7 @@ test('rules 20, 24 — over every month of the golden journal (the Mollie one in
 });
 
 test('rules 20, 22 — a stay entry\'s reference does not depend on the other entries of the month', () => {
-  const alone = golden.bodyOf('2027-06').entries.find((e) => e.reservationId === 'GF-2027-101'); // date-literal-ok — a golden month
+  const alone = golden.bodyOf('2027-06').entries.find((e) => e.reservationNumber === 'GF-2027-101'); // date-literal-ok — a golden month
   assert.ok(alone);
   assert.equal(alone.pieceRef, 'GF-2027-101-SOLDE-2706');
 });

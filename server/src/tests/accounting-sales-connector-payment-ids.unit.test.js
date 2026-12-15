@@ -91,7 +91,8 @@ test('rule 17 — a stay paid by Mollie: the id of /sales.paymentIds is the one 
   const [entry] = salesOf([stayEntry(1001)]);
   assert.deepEqual(entry.paymentIds, [allocation.paymentId]);
   assert.equal(entry.ledgerKey, allocation.ledgerKey);
-  assert.equal(entry.reservationId, '202611001');
+  assert.strictEqual(entry.reservationId, allocation.reservationId);
+  assert.equal(entry.reservationNumber, '202611001');
 });
 
 test('rule 17 — a stay paid by a Qonto link: the provider payment id, the same one on both routes', () => {
@@ -134,7 +135,8 @@ test('rule 18 — a platform payout has no payment id: paymentIds is [] (never n
   const [entry] = salesOf([stayEntry(1003)]);
   assert.deepEqual(entry.paymentIds, []);
   assert.equal(entry.ledgerKey, allocation.ledgerKey);
-  assert.equal(entry.reservationId, db.prepare('SELECT reservationNumber FROM reservations WHERE id = 1003').get().reservationNumber);
+  assert.strictEqual(entry.reservationId, allocation.reservationId);
+  assert.equal(entry.reservationNumber, db.prepare('SELECT reservationNumber FROM reservations WHERE id = 1003').get().reservationNumber);
 });
 
 test('rule 18 — an entry no bank credit carries (a refund, a discount, a tip, a tax fall, a mid-stay note) has a null ledger key and no payment id', () => {
@@ -147,11 +149,11 @@ test('rule 18 — an entry no bank credit carries (a refund, a discount, a tip, 
   salesOf(entries).forEach((entry) => assert.deepEqual([entry.ledgerKey, entry.paymentIds], [null, []]));
 });
 
-test('rules 16, 17 — a stay with no reservation number reads R<id>, and a stay that is gone reads null', () => {
+test('rules 16, 17 — a stay with no reservation number reads R<id> in reservationNumber, and a stay that is gone reads null in both', () => {
   stay(1005, { reservationNumber: null });
   const [legacy, gone] = salesOf([stayEntry(1005), { ...stayEntry(987654), identity: { ...stayEntry(987654).identity, kind: 'compensation', direction: 'compensation', compensationId: 3 } }]);
-  assert.equal(legacy.reservationId, 'R1005');
-  assert.equal(gone.reservationId, null);
+  assert.deepEqual([legacy.reservationId, legacy.reservationNumber], [1005, 'R1005']);
+  assert.deepEqual([gone.reservationId, gone.reservationNumber], [null, null]);
 });
 
 test('rule 17 — the two readers share one definition of a payment id: the module both require', () => {

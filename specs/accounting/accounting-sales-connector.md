@@ -94,7 +94,8 @@ same cents — with a stable piece reference, the client's auxiliary account and
         "date": "2026-12-03",
         "label": "PAUL LEROUX",
         "client": { "account": "CLEROUX", "label": "LEROUX Paul" },
-        "reservationId": "202611045",
+        "reservationId": 4517,
+        "reservationNumber": "202611045",
         "paymentIds": ["tr_WDqYK6vllg"],
         "ledgerKey": "balance",
         "lines": [
@@ -112,19 +113,28 @@ same cents — with a stable piece reference, the client's auxiliary account and
 15. **`client`** — `account` = the CSV's client code (`buildClientAccount`: `C` + the first 6 letters of the last name,
     `CXXXXX` when unknown; untouched). `label` = « LASTNAME Firstname » (last name uppercased), latin-1; with no name,
     the entry's `label`.
-16. **`reservationId`** — the stay's `reservationNumber` (`AAAAMM###`, the number GuestFlow's search finds), as a
-    string; `null` for an entry with no stay (sale outside a stay, compensation whose stay is gone). A stay without
-    a `reservationNumber` (legacy row) gives `"R<id>"`.
+16. **`reservationId` and `reservationNumber`** (decided 2026-12-15). `reservationId` is the stay's id **as
+    `/receipts` publishes it** (`allocations[].reservationId`: the same value and the same JSON type, a number), so the
+    tool joins a credit to its entries on it; `null` for an entry with no stay (sale outside a stay, voucher,
+    compensation whose stay is gone). `reservationNumber` is the readable number (`AAAAMM###`, the one GuestFlow's
+    search finds), a string, and `"R<id>"` for a stay without one (legacy row); `null` without a stay. The `pieceRef`
+    uses the `reservationNumber`.
 17. **`paymentIds`** — the ids `/receipts` publishes as `allocations[].paymentId` for the same payment, computed by
     the **same functions** (`stayPaymentId`, `salePaymentId`, moved out of the receipts reader into a module both
     readers share). Mollie payment id or Qonto-link provider payment id; `[]` when the payment has none (platform
     payout, bank transfer, cheque, card terminal at check-in, refund, compensation…). Never `null`. See Q2.
 18. **`ledgerKey`** (field added to the tool's contract, decided 2026-12-15) — the key `/receipts` publishes as
-    `allocations[].ledgerKey` for the same payment (with `reservationId`, the stay's): `deposit`, `balance`,
-    `installment-<n>`, `complement`, `endOfStayComplement` for a stay, `standalone-<id>` /
-    `standalone-resource-booking-<id>` for a sale outside a stay. It lets the tool letter the credits that carry no
-    payment id (platform payouts, transfers, cheques, card terminals). `null` for an entry no bank credit carries
-    (refund, compensation, discount, tip, penalty, tax fall, Mollie credit and fees).
+    `allocations[].ledgerKey` for the credit that carries the entry (with `reservationId`, the stay's), derived the way
+    the expected receipts are (`expectedReceipts.js`), not from the entry's kind alone: `deposit`, `balance`,
+    `installment-<n>`, `complement` or `checkoutComplement` (the complement deferred to the check-out),
+    `endOfStayComplement`; `group` for an entry of the single arrival payment (non-cash group); `settlement-<id>` for a
+    split payment's entry, `settlement-<id>-card` when that payment has a card tranche taken by Mollie (its Mollie id is
+    then the payment id); `basket-<linkId>` for a mid-stay note, and the arrival complement, a guest-note link paid
+    (its provider payment id is the payment id); `standalone-<id>` / `standalone-resource-booking-<id>` for a sale
+    outside a stay. A paid link of the Mollie journal takes the key of the receipt it paid (any of the above). It lets
+    the tool letter the credits that carry no payment id (platform payouts, transfers, cheques, card terminals).
+    `null` for an entry no bank credit carries (refund, compensation, discount, tip, penalty, tax fall, Mollie credit
+    and fees, a note settled at the desk) and for a gift voucher (`/receipts` has no allocation for a voucher).
 18b. **`invoice`** — `{ number, hasPdf: false }` when the entry belongs to a document with a live invoice (sales
     outside a stay: bath sessions, gift vouchers, standalone documents — the CSV's `Pièce` for them); `null`
     otherwise. Stays have no invoice in GuestFlow. `hasPdf` is always `false`: see §3.F.
@@ -135,11 +145,13 @@ same cents — with a stable piece reference, the client's auxiliary account and
 ### 3.D `pieceRef` — settles rule 13b for this flow
 
 20. **Unique and stable.** Unique within the response and across months; the same entry gets the same `pieceRef` on
-    every call (no counter, no stored sequence: it is derived from what identifies the entry).
+    every call (no counter, no stored sequence: it is derived from what identifies the entry). The reference follows the
+    live invoice: an entry's `pieceRef` changes if its document's invoice is issued or cancelled after a read (the tool
+    reads a month once closed).
 21. **An invoiced entry** carries its invoice number (Qonto's, e.g. `F-2026-020`). A document paid on several days
     has several entries: the first paid day keeps the bare number, the next ones `F-2026-020-2`, `-3`… in paid-day
-    order over the document's whole history (past payments do not move). Its refund: `F-2026-020-AV`; a tip kept on
-    it: `F-2026-020-PB<tipId>`.
+    order over the document's whole history (past payments do not move). Its refund: `F-2026-020-AV-<YYMMDD>` (the refund's
+    day, so two refunds months apart never collide); a tip kept on it: `F-2026-020-PB<tipId>`.
 22. **A stay entry** — `<reservationNumber>-<CODE>-<YYMM>`, `YYMM` the entry's month:
 
     | Entry | CODE | Example |
@@ -160,6 +172,9 @@ same cents — with a stable piece reference, the client's auxiliary account and
     next get `-2`, `-3` in the engine's order.
 23. **A compensation** — `IND<compensationId>-<YYMM>`. **A sale outside a stay without an invoice** — its CSV `Pièce`
     when it has one (a session sold on the website), else `VHS<saleId>-<YYMMDD>` (the document and its paid day).
+    **A gift voucher** — document code `BC<voucherId>`: its invoice number when it has one, else `BC<id>-<YYMMDD>`
+    (the day it was collected); its refund `BC<id>-AV-<YYMMDD>`. A voucher with several VAT rates is several entries the
+    same day, which take the ordinal of rule 22 (`BC5-261109`, `BC5-261109-2`, in the engine's rate order).
 23b. **The Mollie journal** — a paid link: the reference of the sale it pays with `-MOLL` before the month
     (`202611045-MOLL-2612`, `VHS31-MOLL-2612`); a Mollie credit received: `MOLV-<settlement reference>`; its fees:
     `MOLF-<settlement reference>`. Same ordinal rule as rule 22 for a second entry of the same reference.
@@ -190,9 +205,10 @@ Data flow: Qonto tool → signed router (`online-payment`) → `salesExportReade
 | plugin utils | `server/src/plugins/online-payment/reconciliation/salesExport.js` | C | Pure: provider entries + payment ids + ledger keys + invoices in, contract v1 body out (411/aux split, cents, latin-1 labels, `pieceRef` rules 20-24, exclusion rule 19) |
 | plugin models | `server/src/plugins/online-payment/reconciliation/salesExportReader.js` | C | Reads the month from the journal provider, resolves `reservationNumber`, payment ids, ledger keys, live invoices and a document's paid days |
 | plugin models | `server/src/plugins/online-payment/reconciliation/paymentIds.js` | C | `stayPaymentId` / `salePaymentId` moved out of the receipts reader, shared by both readers (receipts output unchanged) |
-| plugin models | `server/src/plugins/online-payment/reconciliation/receiptsExportReader.js` | T | Uses `server/src/plugins/online-payment/reconciliation/paymentIds.js` instead of its own copies; also hands out `saleOf` / `linkSaleOf` (the sale documents) to the sales reader |
+| plugin models | `server/src/plugins/online-payment/reconciliation/receiptsExportReader.js` | T | Uses `server/src/plugins/online-payment/reconciliation/paymentIds.js` instead of its own copies; also hands out `saleOf` / `linkSaleOf` (the sale documents) and `receiptsOf` (the receipts a stay expects) to the sales reader |
+| core utils | `server/src/domains/finance/utils/accounting/accountingOutput.js` | T | A mid-stay note's entry carries its `noteId` (the guest-note link that paid it is found through it); no row of the CSV changes |
 | plugin entry | `server/src/plugins/accounting-export/index.js` | T | Journal provider gains `salesOfMonth({ year, month })`, delegated to `server/src/plugins/accounting-export/salesOfMonth.js` |
-| plugin utils | `server/src/plugins/accounting-export/salesOfMonth.js` | C | The CSV stream of the month (`monthEntries` with the plan, Mollie journal included) as `{ identity, rows }`, each row the CSV's tuple with its role, cells in latin-1, plus the drinks refusal |
+| plugin utils | `server/src/plugins/accounting-export/salesOfMonth.js` | C | The CSV stream of the month (`monthEntries` with the plan, Mollie journal included) as `{ identity, rows }` (the identity carries the settlement, the single payment group and the note an entry belongs to), each row the CSV's tuple with its role, cells in latin-1, plus the drinks refusal |
 | plugin controller | `server/src/plugins/accounting-export/controller.js` | T | `mollieEntries` also carries the paid link's `ledgerKey` and `saleKey` on its entry (no writer of the journal reads them) |
 | core exporters | `server/src/domains/finance/utils/accounting/exporters/csvJournal.js` | T | Exposes `toLatin1Text` beside `entryToRows`; no row, no byte of the CSV changes |
 | core utils | `server/src/domains/finance/utils/accounting/latin1.js` | — | Read only: `toLatin1Text` |
@@ -240,10 +256,15 @@ Server unit tests, each subject in its own file:
 - `accounting-sales-connector-pieces.unit.test.js` (11 tests) — rules 20-24: every `pieceRef` unique over all golden months, same
   on two calls, each form of the table, the ordinal of a twice-paid balance, an invoice paid on two days, latin-1 and
   length.
-- `accounting-sales-connector-payment-ids.unit.test.js` (8 tests) — rules 17-18: a Mollie-paid stay and a Qonto-link sale give
+- `accounting-sales-connector-payment-ids.unit.test.js` (8 tests) — rules 16-18: a Mollie-paid stay and a Qonto-link sale give
   the same id in `/sales.paymentIds` as in `/receipts.allocations[].paymentId`; a platform payout gives `[]` and the
-  same `ledgerKey` as its `/receipts` allocation, on the same stay (`/receipts` names it by its numeric id, `/sales` by its `reservationNumber`,
-  rule 16); the receipts contract fixture unchanged.
+  same `ledgerKey` as its `/receipts` allocation, on the same stay (`reservationId` the same number on both routes, `reservationNumber`
+  the readable one, rule 16); the receipts contract fixture unchanged.
+- `accounting-sales-connector-keys.unit.test.js` (6 tests) — rules 18, 21-23: for the single arrival payment (`group`), a split payment
+  (`settlement-<id>`, `settlement-<id>-card`), a complement deferred to the check-out, a mid-stay note and a complement paid by a guest-note
+  link (`basket-<linkId>`), and the Mollie journal's paid links, the `/sales` entry carries exactly the `reservationId`, `ledgerKey` and
+  payment ids of the `/receipts` allocation of the same credit; a gift voucher reads `BC<id>-<YYMMDD>` / `BC<id>-AV-<YYMMDD>`, two rates
+  never share a reference, and no credit key.
 
 Manual: one signed call per month on a copy of the production database (`copy-prod-db-to-dev`), October to December
 2026: balanced, count of entries = the CSV's, and the Qonto tool's own parser accepts every entry.
@@ -269,13 +290,17 @@ None.
 
 - [x] Spec approved (2026-12-15)
 - [x] Provider `salesOfMonth`, reader, builder, route (2026-12-15)
-- [x] Tests: 42 server tests in four files, over every month of the golden database
+- [x] Tests: 48 server tests in five files, over every month of the golden database
 - [ ] Review, PR, merge
 
 Implementation notes (2026-12-15):
 
-- `reservationId` is the `reservationNumber` (rule 16) while `/receipts` publishes the stay's numeric id: the tool joins the two through `paymentIds`
-  or `ledgerKey` and the stay's number, never through `reservationId` alone.
+- `reservationId` is the stay's id exactly as `/receipts` publishes it (a number) and `reservationNumber` the readable number (rule 16, decided 2026-12-15 after
+  the review): the tool joins a credit's allocations to the entries on `reservationId` + `ledgerKey`.
+- The key of a stay entry follows the receipt the stay expects, not the entry's kind: the single arrival payment is `group`, a split payment's entries
+  `settlement-<id>` (or `-card` when a Mollie split exists for the card tranche: an entry cannot be told card from cheque, the tranche wins), the complement
+  is read from the stay's expected receipts (`complement` / `checkoutComplement`) and from the guest-note link that carried it (`basket-<linkId>`).
+- A gift voucher has no credit allocation in `/receipts`: `ledgerKey` `null`, `paymentIds` `[]`; its entries are told apart by the ordinal of rule 22.
 - An entry with no customer row (a Mollie credit or its fees) still carries `client`: its `account` is the plan's `buildClientAccount` of the entry's
   last name (`CXXXXX` when unknown) and its `label` the entry's own, so the object is never missing.
 - A sale outside a stay with no invoice reads `VHS<id>` (a session sold on the plugin's own bookings, `VRB<id>`); its avoir `VHS<id>-AV-<YYMMDD>`,

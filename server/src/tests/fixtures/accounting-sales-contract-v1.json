@@ -11,7 +11,8 @@
         "account": "CMARTIN",
         "label": "MARTIN Camille"
       },
-      "reservationId": "GF-2027-102",
+      "reservationId": 102,
+      "reservationNumber": "GF-2027-102",
       "paymentIds": [],
       "ledgerKey": "balance",
       "lines": [
@@ -69,7 +70,8 @@
         "account": "CMARTIN",
         "label": "MARTIN Camille"
       },
-      "reservationId": "GF-2027-110",
+      "reservationId": 110,
+      "reservationNumber": "GF-2027-110",
       "paymentIds": [
         "tr_WDqYK6vllg"
       ],
