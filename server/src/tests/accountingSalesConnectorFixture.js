@@ -55,6 +55,7 @@ function goldenMonths() {
 }
 
 const MOLLIE_PAYMENT_ID = 'tr_WDqYK6vllg';
+const PAID_DAY = '2027-09-18'; // date-literal-ok — the day the added stay's balance was paid, in the golden September
 
 /**
  * A direct stay at La Granja, its balance paid on the 18th of the golden September and taken by Mollie (the payment `tr_WDqYK6vllg`): September
@@ -68,11 +69,11 @@ function addMolliePaidDirectStay(db) {
       doubleBeds, singleBeds, startDate, endDate, reservationNumber)
     VALUES (?, 'reservation', 1, 1, '2027-08-02 10:00:00', 1, '16:00', '10:00', 'direct', 2, 0, 0, 1, 0, '2027-09-24', '2027-09-27', 'GF-2027-110')`).run(id); // date-literal-ok — golden stays are in 2027
   const quote = calculateReservationQuote(buildReservationEngineInput(db, db.prepare('SELECT * FROM reservations WHERE id = ?').get(id)));
-  db.prepare(`UPDATE reservations SET totalPrice = ?, finalPrice = ?, depositAmount = 0, balanceAmount = ?, balanceDueDate = '2027-09-18', touristTaxRate = ?, touristTaxTotal = ?,
-      balancePaid = 1, balancePaidDate = '2027-09-18' WHERE id = ?`).run(quote.totalPrice, quote.finalPrice, quote.finalPrice + quote.touristTaxTotal, quote.touristTaxRate, quote.touristTaxTotal, id); // date-literal-ok — the day its balance was paid
+  db.prepare(`UPDATE reservations SET totalPrice = ?, finalPrice = ?, depositAmount = 0, balanceAmount = ?, balanceDueDate = ?, touristTaxRate = ?, touristTaxTotal = ?,
+      balancePaid = 1, balancePaidDate = ? WHERE id = ?`).run(quote.totalPrice, quote.finalPrice, quote.finalPrice + quote.touristTaxTotal, PAID_DAY, quote.touristTaxRate, quote.touristTaxTotal, PAID_DAY, id);
   db.prepare(`INSERT INTO mollie_payment_splits (sourceType, sourceKey, reservationId, ledgerKey, grossCents, immediateCents, reserveCents, ratePercent, holdDays, paidAt, molliePaymentId, createdAt)
-    VALUES ('manual', ?, ?, 'balance', ?, ?, 0, 0, 1, '2027-09-18T10:00:00.000Z', ?, '2027-09-18T10:00:00.000Z')`) // date-literal-ok — the day its balance was paid
-    .run(MOLLIE_PAYMENT_ID, id, Math.round((quote.finalPrice + quote.touristTaxTotal) * 100), Math.round((quote.finalPrice + quote.touristTaxTotal) * 100), MOLLIE_PAYMENT_ID);
+    VALUES ('manual', ?, ?, 'balance', ?, ?, 0, 0, 1, ?, ?, ?)`)
+    .run(MOLLIE_PAYMENT_ID, id, Math.round((quote.finalPrice + quote.touristTaxTotal) * 100), Math.round((quote.finalPrice + quote.touristTaxTotal) * 100), `${PAID_DAY}T10:00:00.000Z`, MOLLIE_PAYMENT_ID, `${PAID_DAY}T10:00:00.000Z`);
   return { id, molliePaymentId: MOLLIE_PAYMENT_ID };
 }
 
