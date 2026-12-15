@@ -88,6 +88,7 @@ function wirePorts() {
     inForce: (db) => require('../domains/finance/models/vatRegimeModel').inForce(db),
     inForceBlock: (db) => require('../domains/finance/models/vatRegimeModel').inForceBlock(db),
     setMentionInForce: (db, mention) => require('../domains/finance/models/vatRegimeModel').setMentionInForce(db, mention),
+    forRow: (db, row) => require('../domains/finance/models/vatRegimeModel').forRow(db, row),
     editRateInForce: (db, rate) => require('../domains/finance/models/vatRegimeSwitchModel').editRateInForce(db, rate),
     deactivateAfterCommit: (links) => require('../domains/finance/models/vatRegimeSwitchModel').deactivateAfterCommit(links),
   });
@@ -105,6 +106,25 @@ function wirePorts() {
     },
     emit: (name, payload) => require('../plugins/sdk/eventBus').emit(name, payload),
     resourceHolds: (query) => require('../plugins/sdk/coreServices').resourceHolds(query),
+  });
+  require('../domains/catalogue/ports/calendar').wire({
+    colorMap: (db) => require('../domains/calendar/models/platformsModel').create(db).colorMap(),
+    listAll: (db) => require('../domains/calendar/models/platformsModel').create(db).listAll(),
+  });
+  require('../domains/catalogue/ports/devis').wire({
+    restoreSinglePayments: (db, filter) => require('../domains/devis/models/devisModel').buildModel(db).restoreSinglePayments(filter),
+  });
+  require('../domains/catalogue/ports/emails').wire({
+    englishValues: (db) => require('../domains/emails/models/translationsModel').create(db).valuesFor('en'),
+    optionKey: (id, field) => require('../domains/emails/utils/translationCollector').optionKey(id, field),
+    resourceKey: (id) => require('../domains/emails/utils/translationCollector').resourceKey(id),
+    tokenError: (field, text, allowed) => require('../domains/emails/utils/templateTokens').tokenError(field, text, allowed),
+    lengthError: (...args) => require('../domains/emails/utils/templateTokens').lengthError(...args),
+    resourceBookedTokens: () => require('../domains/reservations/utils/stayTextCatalogue').RESOURCE_BOOKED,
+  });
+  require('../domains/catalogue/ports/externalArticle').wire({
+    validate: (body, context) => require('../domains/payments/utils/externalArticleFields').validate(body, context),
+    persist: (kind, id, body) => require('../domains/payments/utils/externalArticleFields').persist(kind, id, body),
   });
   require('../domains/settings/ports/foreignTables').wire({
     addReservationHistory: (db, reservationId, eventType, json) => require('../domains/reservations/models/financeWritesModel').addHistory(db, reservationId, eventType, json),

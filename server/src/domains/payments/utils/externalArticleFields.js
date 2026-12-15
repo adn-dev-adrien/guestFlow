@@ -7,12 +7,12 @@
  *                                        class, sent or already set (`EXTERNAL_RATE_REQUIRED`)
  *   persist(kind, id, body)            writes what the payload carries (`sellableExternally`, `vatClass`, the class's external rate); a key the save does not send keeps the stored value
  */
-const externalArticleModel = require('../models/externalArticleModel');
+const externalArticleModel = require('../../catalogue/models/externalArticleModel');
 const articles = require('../../pricing/utils/pricing/articles');
 const { ARTICLE_VAT_CLASSES } = require('../../pricing/utils/pricing/vat/settingsSchema');
 const settingsProvider = require('../../reservations/ports/settingsProvider');
-const vatRegimeModel = require('../../finance/models/vatRegimeModel');
-const sales = require('../../payments/models/standaloneSalesModel');
+const vatRegime = require('../../settings/ports/vatRegime');
+const sales = require('../models/standaloneSalesModel');
 
 const database = () => require('../../../database');
 const TABLE = { option: 'options', resource: 'resources' };
@@ -48,7 +48,7 @@ function validate(body, { kind, stored = null } = {}) {
     return details;
   }
   const db = database();
-  const franchise = vatRegimeModel.forRow(db, null).regime === 'not_subject';
+  const franchise = vatRegime.forRow(db, null).regime === 'not_subject';
   const known = Number.isFinite(settingsProvider.create(db).for('vat', {})[`vat.rate.${classOf(kind, payload, stored)}.external`]);
   if (!franchise && !sent(payload.externalVatRate) && !known) {
     details.push({ field: 'externalVatRate', message: 'Taux du client extérieur requis pour cette classe.', code: 'EXTERNAL_RATE_REQUIRED' });

@@ -144,8 +144,8 @@ function createModel(database) {
 
   function englishName(resourceId) {
     try {
-      const { resourceKey } = require('../../emails/utils/translationCollector');
-      return require('../../emails/models/translationsModel').create(database).valuesFor('en').get(resourceKey(resourceId)) || null;
+      const { resourceKey, englishValues } = require('../ports/emails');
+      return englishValues(database).get(resourceKey(resourceId)) || null;
     } catch { return null; }
   }
 

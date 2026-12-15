@@ -36,7 +36,7 @@ const { positiveId } = require('../../../shared/bodyText');
 const { normalizePlatformKey } = require('../../../shared/icalParser');
 const { KNOWN_PLATFORM_COLORS, isBuiltinColor } = require('../../../shared/platformColors');
 const { textColorFor } = require('../../../shared/colorContrast');
-const platformsModel = require('../../calendar/models/platformsModel');
+const platformsPort = require('../ports/calendar');
 const { platformDisplay } = require('../utils/platformDisplay');
 const { saveOptimizedPhoto, removeUploadedFile } = require('../utils/propertyUploads');
 const { publicDocument, removeDocumentFile, downloadUrl, PRIVATE_PREFIX } = require('../utils/propertyDocumentFiles');
@@ -447,12 +447,12 @@ function createPropertiesModel(database) {
       // specs/platforms/platforms-and-ical-rework.md §3 rule 6 — the GLOBAL `platforms.color` overrides are
       // authoritative for the calendar; overlay them on top of any legacy per-source colour so the
       // new palette wins. Built-in defaults stay in `knownColors` (the client merges both).
-      Object.assign(customColors, platformsModel.create(database).colorMap());
+      Object.assign(customColors, platformsPort.colorMap(database));
 
       // specs/platforms/platform-settings-relay-and-review.md rule 12 — the one name each platform reads as, so a
       // chip says « Gîtes de France » like the server's own labels, never the stored key.
       const displayNames = {};
-      for (const p of platformsModel.create(database).listAll()) {
+      for (const p of platformsPort.listAll(database)) {
         const label = platformDisplay(p.name);
         if (label) displayNames[p.name] = label;
       }
@@ -725,7 +725,7 @@ function createPropertiesModel(database) {
       applyOwnArticle(id, sentBody.name);
       // specs/payments/deposit-blocks-the-dates.md rule 20 — « Solde dû … jours avant » decides which open devis owe one payment:
       // their columns follow at once, and an acompte link they no longer ask for is withdrawn.
-      require('../../devis/models/devisModel').buildModel(database).restoreSinglePayments({ propertyId: id });
+      require('../ports/devis').restoreSinglePayments(database, { propertyId: id });
 
       if (newPhoto && existing && existing.photo && existing.photo !== newPhoto) {
         removeUploadedFile(existing.photo);

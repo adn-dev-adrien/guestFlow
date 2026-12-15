@@ -4,6 +4,7 @@
  * skipped the bootstrap gets a refusal rather than a silent answer.
  *
  *   inForce(db) / inForceBlock(db) / setMentionInForce(db, mention)   `finance/models/vatRegimeModel.js`
+ *   forRow(db, row)                                                   `finance/models/vatRegimeModel.js` (the regime of a stay row, or of the day for `null`)
  *   editRateInForce(db, rate) / deactivateAfterCommit(links)           `finance/models/vatRegimeSwitchModel.js`
  */
 let impl = null;
@@ -22,6 +23,7 @@ module.exports = {
   inForce: (db) => wired().inForce(db),
   inForceBlock: (db) => wired().inForceBlock(db),
   setMentionInForce: (db, mention) => wired().setMentionInForce(db, mention),
+  forRow: (db, row) => wired().forRow(db, row),
   editRateInForce: (db, rate) => wired().editRateInForce(db, rate),
   deactivateAfterCommit: (links) => wired().deactivateAfterCommit(links),
 };
