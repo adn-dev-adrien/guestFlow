@@ -13,7 +13,7 @@ const { money } = require('./money');
 const SEED = seed();
 const GONE = removed();
 const SHIPPED = Object.keys(SEED.rows).filter((id) => !GONE.includes(id));
-const { PLUGIN_PAGES, PLUGIN_SETTINGS_PLACES } = require('../../server/src/plugins/hostSupport/plugins');
+const { PLUGIN_PAGES, PLUGIN_SETTINGS_PLACES } = require('../../server/src/domains/settings/utils/pluginCatalogue');
 
 test('rule 8 — boot and health: the removed plugins are reported missing, every other one is active', async ({ request }) => {
   const version = await request.get('/api/version');

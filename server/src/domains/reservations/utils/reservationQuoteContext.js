@@ -14,7 +14,7 @@ const { sasDetailAmount, sasDetailAmountAuto, storedMidStayLines } = require('./
 const { arrivalPaymentAdjustment } = require('./reservationSettlement');
 const { getTodayIsoDate } = require('./reservationHelpers');
 const { isTouristTaxFrozenInQuote } = require('../../pricing/utils/touristTaxFreeze');
-const { DEFAULT_PAYOUT_DUE_DAYS } = require('../../finance/utils/platformPayout');
+const { DEFAULT_PAYOUT_DUE_DAYS } = require('../../../shared/platformPayout');
 const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
 const { roundMoney } = require('../../../shared/money');
 const reservationQuoteContextModel = require('../models/reservationQuoteContextModel');
@@ -126,7 +126,7 @@ function devisPromiseOf(db, reservationId) {
 
 function editedDevisValidUntil(db, row, startDate) {
   const { devisValidUntil, readQuoteValidityDays } = require('../../devis/utils/devisValidity');
-  const { bookingDayOf } = require('../../finance/utils/vatRegime');
+  const { bookingDayOf } = require('../../settings/utils/vatRegime');
   const today = getTodayIsoDate();
   return devisValidUntil({
     stored: row.validUntil || null,

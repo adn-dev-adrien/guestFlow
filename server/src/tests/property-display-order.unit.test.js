@@ -62,7 +62,7 @@ test('rule 1 — every display reader of the core ends with the shared fragment'
   const root = path.join(__dirname, '..');
   const readers = [
     'domains/emails/models/emailTextsModel.js', 'domains/finance/models/financeDashboardModel.js', 'domains/pricing/models/touristTaxReportModel.js', 'domains/finance/models/financeModel.js',
-    'domains/catalogue/models/propertiesModel.js', 'domains/settings/controllers/onboardingController.js', 'domains/emails/controllers/emailTextsController.js',
+    'domains/catalogue/models/propertiesModel.js', 'domains/catalogue/models/onboardingPropertyModel.js', 'domains/emails/controllers/emailTextsController.js',
     'domains/emails/controllers/emailReadinessController.js', 'domains/settings/controllers/termsController.js', 'domains/catalogue/models/lodgingInstancesModel.js',
   ];
   for (const file of readers) assert.ok(fs.readFileSync(path.join(root, file), 'utf8').includes('PROPERTY_ORDER_SQL'), file);

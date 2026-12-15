@@ -9,7 +9,7 @@
 const { validateClientPayload, cleanClientText } = require('../utils/clientValidation');
 const { parseAddressBlock, extractEmail, extractPhone, MAX_RAW_LENGTH } = require('../utils/contactParsing');
 const { clientExistsRefusal } = require('../utils/clientDuplicates');
-const { deactivateOpenLinksBeforeDelete } = require('../../payments/utils/paymentLinkDeactivation');
+const { deactivateOpenLinksBeforeDelete } = require('../ports/paymentLinks');
 const { isHistoryMessage } = require('../utils/deletionGuard');
 const { sourceOfRequest } = require('../utils/clientAudit');
 
@@ -113,7 +113,7 @@ function createController(model) {
     }
 
     try {
-      await deactivateOpenLinksBeforeDelete(model.rowIdsToDelete(id), { paymentLinksModel: require('../../payments/models/paymentLinksModel') });
+      await deactivateOpenLinksBeforeDelete(model.rowIdsToDelete(id));
     } catch (err) {
       return res.status((err && err.httpStatus) || 500).json({ error: (err && err.message) || 'Suppression impossible.', code: (err && err.error) || 'DELETE_FAILED' });
     }

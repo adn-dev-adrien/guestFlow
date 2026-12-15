@@ -23,7 +23,7 @@ const { createAccountSettings } = require('../settings');
 const { buildModel: buildPluginSettingsModel } = require('../../../domains/settings/models/pluginSettingsModel');
 const { buildModel: buildPluginsModel } = require('../../../domains/settings/models/pluginsModel');
 const { buildModel: buildCompensationsModel } = require('../../../domains/reservations/models/cancellationCompensationsModel');
-const { createController } = require('../../../domains/settings/controllers/pluginsController');
+const { createController } = require('../../hostSupport/pluginsController');
 const { ensurePluginsTable, ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema');
 const enforceRoleAccess = require('../../../middleware/enforceRoleAccess');
 

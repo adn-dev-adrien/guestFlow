@@ -80,3 +80,36 @@ function bootstrap(db) {
 }
 
 module.exports = { bootstrap, STEPS, OLDER_DATABASE_MESSAGE };
+
+// The ports of the domains below finance, wired here, a composition root (specs/tech/architecture-boundaries.md rule 3). Lazy, so
+// requiring this file loads no domain model.
+function wirePorts() {
+  require('../domains/settings/ports/vatRegime').wire({
+    inForce: (db) => require('../domains/finance/models/vatRegimeModel').inForce(db),
+    inForceBlock: (db) => require('../domains/finance/models/vatRegimeModel').inForceBlock(db),
+    setMentionInForce: (db, mention) => require('../domains/finance/models/vatRegimeModel').setMentionInForce(db, mention),
+    editRateInForce: (db, rate) => require('../domains/finance/models/vatRegimeSwitchModel').editRateInForce(db, rate),
+    deactivateAfterCommit: (links) => require('../domains/finance/models/vatRegimeSwitchModel').deactivateAfterCommit(links),
+  });
+  require('../domains/clients/ports/paymentLinks').wire({
+    deactivateOpenLinksBeforeDelete: (rowIds) => require('../domains/payments/utils/paymentLinkDeactivation')
+      .deactivateOpenLinksBeforeDelete(rowIds, { paymentLinksModel: require('../domains/payments/models/paymentLinksModel') }),
+  });
+  // The registry is wired here too, lazily, so an entry point that never loads the plugin host still reads the real
+  // registry instead of the port's empty default (support-session policy reads it).
+  require('../domains/settings/ports/pluginHost').wire({
+    registry: {
+      all: () => require('../plugins/sdk/registry').all(),
+      get: (id) => require('../plugins/sdk/registry').get(id),
+      isLive: (id) => require('../plugins/sdk/registry').isLive(id),
+    },
+  });
+  require('../domains/settings/ports/foreignTables').wire({
+    addReservationHistory: (db, reservationId, eventType, json) => require('../domains/reservations/models/financeWritesModel').addHistory(db, reservationId, eventType, json),
+    dropPushDevicesOfUser: (db, userId) => require('../domains/emails/models/pushSubscriptionsCleanup').dropDevicesOfUser(db, userId),
+    dropPushDevicesOfSupportAccounts: (db) => require('../domains/emails/models/pushSubscriptionsCleanup').dropDevicesOfSupportAccounts(db),
+  });
+}
+
+wirePorts();
+module.exports.wirePorts = wirePorts;

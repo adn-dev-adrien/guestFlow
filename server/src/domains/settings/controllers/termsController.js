@@ -10,7 +10,7 @@ const termsModel = require('../models/termsModel');
 const termsActivities = require('../utils/termsActivities');
 const settingsModel = require('../models/settingsModel');
 const { TERMS_VARIABLES, buildTermsVariables, renderVersion } = require('../utils/termsRenderer');
-const { PROPERTY_ORDER_SQL } = require('../../catalogue/utils/propertyOrder');
+const { PROPERTY_ORDER_SQL } = require('../../../shared/propertyOrderSql');
 
 const MAX_MARKDOWN_LENGTH = 200000;
 

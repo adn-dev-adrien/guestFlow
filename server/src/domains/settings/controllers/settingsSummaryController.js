@@ -10,9 +10,9 @@
  */
 
 const summaryModel = require('../models/settingsSummaryModel');
-const { resolveEmailIdentity } = require('../../emails/utils/emailIdentity');
-const { PLUGIN_SETTINGS_PLACES } = require('../../../plugins/hostSupport/plugins');
-const vatRegimeModel = require('../../finance/models/vatRegimeModel');
+const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
+const { PLUGIN_SETTINGS_PLACES } = require('../utils/pluginCatalogue');
+const vatRegimeModel = require('../ports/vatRegime');
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 

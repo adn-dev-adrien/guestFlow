@@ -5,7 +5,7 @@
  * Only stateless range validation is here.
  */
 
-const { isRealIsoDay, dateWindowMessage, HORIZON_MESSAGE, PAST_HORIZON_MESSAGE } = require('../../reservations/utils/stayDates');
+const { isRealIsoDay, dateWindowMessage, HORIZON_MESSAGE, PAST_HORIZON_MESSAGE } = require('../../../shared/stayDates');
 
 // specs/pricing/establishment-closures.md rule 18 — two years, a leap day included. A recipe closure spans
 // a few weeks; a closure ending in 9999 was a typo every availability read then paid for.

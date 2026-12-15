@@ -17,7 +17,7 @@ const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 const {
   PAST_HORIZON_MESSAGE, HORIZON_MESSAGE, horizonStart, horizonEnd, dateBeforeHorizon, dateWindowMessage,
   entryDateMessage, rangesWindowMessage, stayDatesRefusal,
-} = require('../domains/reservations/utils/stayDates');
+} = require('../shared/stayDates');
 const { validateRange } = require('../domains/calendar/utils/establishmentClosuresValidation');
 const { resolveWindow } = require('../domains/finance/utils/financeWindow');
 const { validateCollectionDate, validateArrivalPaymentDate } = require('../domains/reservations/utils/arrivalPaymentDate');

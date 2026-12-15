@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const sharp = require('sharp');
 const { uploadsDir } = require('../../../db/instancePaths');
-const { imageFormatOf } = require('../../settings/utils/uploadSafety');
+const { imageFormatOf } = require('./uploadSafety');
 
 const EXTENSION = { png: '.png', jpeg: '.jpg' };
 

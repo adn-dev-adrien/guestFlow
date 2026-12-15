@@ -8,7 +8,7 @@
 
 const db = require('../../../database');
 const { bookingMoneyBlocker } = require('../../clients/utils/deletionGuard');
-const { sentenceCase, capitalizeFirst } = require('../../emails/utils/textFormatters');
+const { sentenceCase, capitalizeFirst } = require('../../../shared/textFormatters');
 const { isBabyBedResource } = require('../utils/babyBedResource');
 const { peakCotsHeld, peakResourceHeld } = require('../utils/stockPeak');
 

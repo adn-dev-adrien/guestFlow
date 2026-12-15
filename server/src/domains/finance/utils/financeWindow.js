@@ -2,7 +2,7 @@
 // whole exercise, one of its months, or a custom du / au. Pure — the exercise bounds come from
 // utils/fiscalYear.js, today is passed in, never read here.
 
-const { dateWindowMessage, isRealIsoDay, HORIZON_MESSAGE, PAST_HORIZON_MESSAGE } = require('../../reservations/utils/stayDates');
+const { dateWindowMessage, isRealIsoDay, HORIZON_MESSAGE, PAST_HORIZON_MESSAGE } = require('../../../shared/stayDates');
 
 const MONTH_NAMES = [
   'janvier', 'février', 'mars', 'avril', 'mai', 'juin',

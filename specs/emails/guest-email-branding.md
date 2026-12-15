@@ -84,11 +84,11 @@ A guest opening any GuestFlow email sees a letter from the house: its logo, its 
 |---|---|---|
 | utils | `server/src/domains/emails/utils/guestEmailHtml.js` (edit) | Letter layout, palette from settings, day/night logo slots (`cid:` or `data:`), night media block. `guestEmailMessage` (async, `cid:` + attachments) and `guestEmailPreviewHtml` (sync, `data:`, from the cache) |
 | utils | `server/src/domains/emails/utils/emailLogo.js` (new) | Stored company logo (day and night) → PNG fitted inside 1040×144 with its size, cached by path + mtime; null when unreadable. `cachedEmailLogo` / `warmEmailLogos`: the preview reads the same cached bytes as a `data:` URI, its handlers awaiting only a cold cache |
-| utils | `server/src/domains/emails/utils/accountMailer.js` (edit) | « M'envoyer un test » goes through it: pass `attachments` (inline, `cid`) to the dev outbox and to the SMTP service (`server/src/domains/emails/utils/emailService.js` already forwards them) |
-| utils | `server/src/domains/emails/utils/emailColors.js` (new) | Hex validation + WCAG contrast ratio on white; the refusal message |
+| utils | `server/src/domains/settings/utils/accountMailer.js` (edit) | « M'envoyer un test » goes through it: pass `attachments` (inline, `cid`) to the dev outbox and to the SMTP service (`server/src/domains/settings/utils/emailService.js` already forwards them) |
+| utils | `server/src/shared/emailColors.js` (new) | Hex validation + WCAG contrast ratio on white; the refusal message |
 | models | `server/src/domains/settings/models/settingsModel.js` (edit) | Three colour columns + `companyLogoDarkPath` |
 | controllers | `server/src/domains/settings/controllers/settingsController.js` (edit) | Night logo upload / delete (`POST/DELETE /api/settings/logo-dark`), same checks as the logo |
-| controllers | `server/src/domains/settings/controllers/settingsController.js` (edit) | Validate the three colours on save (rule 6); the contrast comes from the existing `server/src/domains/emails/utils/colorContrast.js` |
+| controllers | `server/src/domains/settings/controllers/settingsController.js` (edit) | Validate the three colours on save (rule 6); the contrast comes from the existing `server/src/shared/colorContrast.js` |
 | controllers | `server/src/domains/emails/controllers/emailsController.js` (edit) | Preview HTML with the `data:` logo (sync); the manual send and « M'envoyer un test » rebuild the message with `guestEmailMessage` (`cid:`) |
 | database | `server/src/database.js` (edit) | `ALTER TABLE app_settings ADD COLUMN emailColorPage/Accent/Link TEXT`, `companyLogoDarkPath TEXT` (NULL = default / none) |
 

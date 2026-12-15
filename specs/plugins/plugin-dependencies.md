@@ -276,10 +276,10 @@ explicit confirmation, or says why it is refused *before* the click.
 |---|---|---|---|
 | `server/src/domains/payments/utils/` | `server/src/plugins/hostSupport/pluginGraph.js` | C | Pure graph: `requirementsOf`, `dependantsOf`, `requirementClosure`, `activeDependantClosure`, `cycles`, status + French label of each edge (rules 2–7). Absorbs `pluginOffers.dependentsOf`. |
 | `server/src/domains/payments/utils/` | `server/src/plugins/hostSupport/pluginOffers.js` | T | `requirementPlan` emits `{ op: 'install' \| 'activate' }` steps, refuses `REQUIREMENT_CYCLE`, enriches `REQUIREMENT_TOO_OLD` with the installed version (rules 5, 9, 15). `dependentsOf` moves to `pluginGraph`. |
-| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/pluginsController.js` | T | Views gain `dependencies` and `actions` (rules 6–8); `install` runs `activate` steps and the dev-tree plan (9–10); `activate` honours `withRequirements` (11); `deactivate` honours `withDependents`, all or nothing (12); uninstall refusal exposed in the view (14). |
+| `server/src/domains/settings/controllers/` | `server/src/plugins/hostSupport/pluginsController.js` | T | Views gain `dependencies` and `actions` (rules 6–8); `install` runs `activate` steps and the dev-tree plan (9–10); `activate` honours `withRequirements` (11); `deactivate` honours `withDependents`, all or nothing (12); uninstall refusal exposed in the view (14). |
 | `server/src/plugins/` | `server/src/plugins/loader.js` | T | `loadPackages` marks cycle members `REQUIREMENT_CYCLE` (rule 5). |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/pluginReconciler.js` | T | Reads closures from `pluginGraph` instead of its local `visit` (behaviour unchanged). |
-| `server/src/domains/settings/routes/` | `server/src/domains/settings/routes/plugins.js` | — | Unchanged: the flags travel in the existing bodies. |
+| `server/src/domains/settings/routes/` | `server/src/plugins/hostSupport/pluginsRoutes.js` | — | Unchanged: the flags travel in the existing bodies. |
 | `server/src/domains/settings/models/`, `server/src/database.js` | — | — | No schema change. |
 | `scripts/` | `scripts/check-plugin-versions.mjs` | T | `requirementViolations(manifests)` (rule 16). |
 | `server/src/plugins/weather-alerts/` | `server/src/plugins/weather-alerts/manifest.json` | T | Rule 20: `requires: [{ id: 'sas', range: '^1.7.0' }]`, version 1.3.0 + changelog line. |

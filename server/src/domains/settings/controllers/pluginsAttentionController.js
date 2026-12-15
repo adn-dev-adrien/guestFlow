@@ -4,7 +4,7 @@
  * [{ id, name, requires }] with display names. A notice ends when the operator switches the plugin back on, and also when anything touched the row after the
  * switch-off (`updatedAt` moved past `offAt`): a core older than the column toggles rows without clearing the reason.
  */
-const { findPlugin } = require('../../../plugins/hostSupport/plugins');
+const { findPlugin } = require('../utils/pluginCatalogue');
 const { rangeNeed, satisfies } = require('../../../shared/semverRange');
 
 const nameOf = (id, rows) => {

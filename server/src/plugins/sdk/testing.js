@@ -81,7 +81,7 @@ function optionalPlugin(load) {
   } catch (err) {
     if (err && err.code === 'MODULE_NOT_FOUND') {
       const first = String(err.message).split('\n')[0];
-      const named = require('../hostSupport/plugins').CATALOG_ORDER.find((id) => first.includes(`/${id}/`) || first.includes(`/${id}'`));
+      const named = require('../../domains/settings/utils/pluginCatalogue').CATALOG_ORDER.find((id) => first.includes(`/${id}/`) || first.includes(`/${id}'`));
       if (named && missingPlugins([named]).length) return {};
     }
     throw err;

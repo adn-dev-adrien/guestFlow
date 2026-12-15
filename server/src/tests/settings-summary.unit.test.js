@@ -6,6 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { freshDb } = require('./guestEmailSequenceFixtures');
+require('../db/bootstrap'); // wires the VAT regime port the summary reads
 const { buildSummary } = require('../domains/settings/controllers/settingsSummaryController');
 
 function deps(db, over = {}) {

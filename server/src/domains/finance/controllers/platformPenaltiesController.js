@@ -19,7 +19,7 @@ const { computePlatformCommission, taxPaidOf } = require('../utils/platformCommi
 const {
   acompteNet: acompteNetOf, grossOf, statementRemainder, statementPayout, bankReceived,
 } = require('../../pricing/utils/pricing/platformPayment');
-const { isRealIsoDay, dateBeforeHorizon, PAST_HORIZON_MESSAGE } = require('../../reservations/utils/stayDates');
+const { isRealIsoDay, dateBeforeHorizon, PAST_HORIZON_MESSAGE } = require('../../../shared/stayDates');
 
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { toCentsOrZero: cents } = require('../../../shared/money');

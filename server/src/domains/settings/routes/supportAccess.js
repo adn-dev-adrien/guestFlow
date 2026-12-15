@@ -9,8 +9,8 @@
 
 const express = require('express');
 const { sendError } = require('../../../shared/httpError');
-const { asText } = require('../../emails/utils/bodyText');
-const { isSupportSession } = require('../../../middleware/supportAudit');
+const { asText } = require('../../../shared/bodyText');
+const { isSupportSession } = require('../utils/supportAudit');
 
 const run = (fn) => (req, res, next) => {
   try {

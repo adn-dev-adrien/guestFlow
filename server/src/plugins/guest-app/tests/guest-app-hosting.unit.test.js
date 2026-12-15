@@ -128,7 +128,7 @@ const USERS = {
   4: { id: 4, roles: ['reception'], isActive: true, mustChangePassword: false },
   5: { id: 5, roles: ['admin'], isActive: true, mustChangePassword: true },
 };
-const revalidate = require('../../../middleware/requireAuth').createRevalidate({ findById: (id) => USERS[id] || null });
+const revalidate = require('../../../domains/settings/utils/requireAuth').createRevalidate({ findById: (id) => USERS[id] || null });
 
 test('rule 47: the studio at /studio — no session → the GuestFlow login, another role → 403, an admin gets the app', async () => {
   const dir = fixtureDist();

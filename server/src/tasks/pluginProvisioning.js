@@ -13,8 +13,8 @@ function buildReconciler() {
     licence,
     model: require('../domains/settings/models/pluginsModel'),
     provisioning: require('../domains/settings/models/pluginProvisioningModel').default,
-    controller: require('../domains/settings/controllers/pluginsController'),
-    catalogue: require('../plugins/hostSupport/plugins').PLUGIN_CATALOG,
+    controller: require('../plugins/hostSupport/pluginsController'),
+    catalogue: require('../domains/settings/utils/pluginCatalogue').PLUGIN_CATALOG,
   });
   // The reader keeps a licence for a minute: the pass reads the file as it is, so a choice is applied
   // within a minute of the console writing it and not within two.

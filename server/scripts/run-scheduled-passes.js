@@ -21,7 +21,7 @@ require('../src/plugins/host').boot({
   loader,
   registry,
   model: require('../src/domains/settings/models/pluginsModel'),
-  catalogue: require('../src/plugins/hostSupport/plugins').PLUGIN_CATALOG,
+  catalogue: require('../src/domains/settings/utils/pluginCatalogue').PLUGIN_CATALOG,
 });
 
 const scheduled = require('../src/scheduledTasks');

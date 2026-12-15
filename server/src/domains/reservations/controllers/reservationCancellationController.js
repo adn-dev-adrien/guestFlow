@@ -11,7 +11,7 @@
  * the commit and must never be able to undo it: the Google Calendar delete and the guest's notice.
  */
 
-const { isOptionalText } = require('../../emails/utils/bodyText');
+const { isOptionalText } = require('../../../shared/bodyText');
 const db = require('../../../database');
 const reservationsModel = require('../models/reservationsModel');
 const refundsModel = require('../../finance/models/refundsModel');
@@ -23,7 +23,7 @@ const vatRegimeModel = require('../../finance/models/vatRegimeModel');
 const emailTemplatesModel = require('../../emails/models/emailTemplatesModel');
 const emailLogModel = require('../../emails/models/emailLogModel');
 const { emit: emitPluginEvent } = require('../../../plugins/sdk/eventBus');
-const { createEmailService } = require('../../emails/utils/emailService');
+const { createEmailService } = require('../../settings/utils/emailService');
 const { sendReservationTemplateEmail } = require('../utils/reservationEmailSender');
 const { cancelReservation, cancellationPreview } = require('../utils/cancelReservation');
 const { deactivateAbandonedLinks } = require('../../payments/utils/paymentLinkDeactivation');

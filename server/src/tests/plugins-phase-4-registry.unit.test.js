@@ -16,8 +16,8 @@ const { execFileSync } = require('child_process');
 
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || crypto.randomBytes(32).toString('base64');
 
-const { validateManifest, readSourceManifest, parseManifest } = require('../plugins/manifest');
-const { PLUGIN_CATALOG, PLUGIN_IDS, SEEDED_ON_EXISTING_IDS } = require('../plugins/hostSupport/plugins');
+const { validateManifest, readSourceManifest, parseManifest } = require('../shared/pluginManifest');
+const { PLUGIN_CATALOG, PLUGIN_IDS, SEEDED_ON_EXISTING_IDS } = require('../domains/settings/utils/pluginCatalogue');
 const { SDK_VERSION } = require('../plugins/sdk/version');
 const { satisfies, floorLabel } = require('../shared/semverRange');
 const {
@@ -29,7 +29,7 @@ const {
 } = require('../plugins/hostSupport/pluginOffers');
 const { ensurePluginsTable, ensurePluginSettingsTable, seedBuiltinPlugins } = require('../plugins/hostSupport/pluginsSchema');
 const { buildModel: buildPluginsModel } = require('../domains/settings/models/pluginsModel');
-const { createController } = require('../domains/settings/controllers/pluginsController');
+const { createController } = require('../plugins/hostSupport/pluginsController');
 const { createRestarter } = require('../domains/settings/utils/processRestart');
 const registry = require('../plugins/sdk/registry');
 const loader = require('../plugins/loader');

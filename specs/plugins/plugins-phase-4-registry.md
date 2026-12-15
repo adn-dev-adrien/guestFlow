@@ -80,7 +80,7 @@ below are the recommended ones; each is reversible in a later spec.
    `icon`, `surfaces`, `requires` (`[{ id, range }]`), `guestflow` (core version range), `sdk` (SDK
    version range). It lives in the plugin's source folder (`server/src/plugins/<id>/manifest.json`);
    `constants/plugins.js` builds the catalogue from the twelve manifests instead of repeating them.
-   > **2026-10-08 (implementation):** Every module of the host side validates with the same `server/src/plugins/manifest.js` (`validateManifest`): the catalogue, the package store, the registry client, the package build and the console's registry. `changelog` is an optional `{ version: [lines] }` (rule 24). The twelve manifests start at `1.0.0` with `guestflow: ">=3.9.0"` and `sdk: "^1.0.0"`: the core version is a floor only — the SDK range is what protects a plugin from a breaking core, so a major core release does not orphan every plugin.
+   > **2026-10-08 (implementation):** Every module of the host side validates with the same `server/src/shared/pluginManifest.js` (`validateManifest`): the catalogue, the package store, the registry client, the package build and the console's registry. `changelog` is an optional `{ version: [lines] }` (rule 24). The twelve manifests start at `1.0.0` with `guestflow: ">=3.9.0"` and `sdk: "^1.0.0"`: the core version is a floor only — the SDK range is what protects a plugin from a breaking core, so a major core release does not orphan every plugin.
 3. The SDK has a version (`sdk/version.js`, semver, starting at `1.0.0`). Removing or changing an SDK
    entry point is a major bump; adding one is a minor bump.
 4. A plugin's server code requires the core only through `guestflow/sdk` (and its sub-paths); its
@@ -586,11 +586,11 @@ below are the recommended ones; each is reversible in a later spec.
 | `server/src/domains/settings/utils/` | `server/src/shared/semverRange.js` | C | Range checks (dependency `semver`) |
 | `server/src/domains/settings/utils/` | `server/src/plugins/hostSupport/pluginsSchema.js` | T | `manifest`, `pinned_sha256` columns |
 | `server/src/domains/settings/models/` | `server/src/domains/settings/models/pluginsModel.js` | T | Version, source, manifest, hash |
-| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/pluginsController.js` | T | Offers, install, update, rollback, uninstall checks (rules 10–16); deactivation refused while an active plugin requires it (rule 36), activation refused while a requirement is inactive (rule 37) |
-| `server/src/domains/settings/routes/` | `server/src/domains/settings/routes/plugins.js` | T | `POST /api/plugins/:id/update`, `/rollback`, `POST /api/plugins/refresh` |
+| `server/src/domains/settings/controllers/` | `server/src/plugins/hostSupport/pluginsController.js` | T | Offers, install, update, rollback, uninstall checks (rules 10–16); deactivation refused while an active plugin requires it (rule 36), activation refused while a requirement is inactive (rule 37) |
+| `server/src/domains/settings/routes/` | `server/src/plugins/hostSupport/pluginsRoutes.js` | T | `POST /api/plugins/:id/update`, `/rollback`, `POST /api/plugins/refresh` |
 | `server/src/index.js` | `server/src/index.js` | T | `/plugin-assets` static mount |
-| `server/src/domains/settings/constants/` | `server/src/plugins/hostSupport/plugins.js` | T | Catalogue built from the manifests |
-| `server/src/plugins/` | `server/src/plugins/manifest.js` | C | _(added 2026-10-08)_ Rule 2 validation, shared by the catalogue, the store, the registry client, the package build and the console |
+| `server/src/domains/settings/constants/` | `server/src/domains/settings/utils/pluginCatalogue.js` | T | Catalogue built from the manifests |
+| `server/src/plugins/` | `server/src/shared/pluginManifest.js` | C | _(added 2026-10-08)_ Rule 2 validation, shared by the catalogue, the store, the registry client, the package build and the console |
 | `server/src/plugins/` | `server/src/plugins/host.js` | C | _(added 2026-10-08)_ The mode (rule 19), the boot of the packages (rules 14, 17, 25), the housekeeping (rule 16), `/plugin-assets` and its entries (rule 18) |
 | `server/src/domains/settings/utils/` | `server/src/plugins/hostSupport/pluginOffers.js` | C | _(added 2026-10-08)_ Pure offer logic: best compatible version, refusals in French, requirement plan, changelog lines (rules 10, 12, 20, 22) |
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/processRestart.js` | C | _(added 2026-10-08)_ The clean exit a supervisor turns into a restart (rule 13) |

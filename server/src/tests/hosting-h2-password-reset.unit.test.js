@@ -146,7 +146,7 @@ test('rule 5 — without a mail transport (or the address links point to), no li
 });
 
 test('rule 5 — the account mailer points links at the configured address, never at the request', () => {
-  const { createAccountMailer } = require('../domains/emails/utils/accountMailer');
+  const { createAccountMailer } = require('../domains/settings/utils/accountMailer');
   const settings = { publicUrl: () => '', smtpConfigured: () => false };
   assert.equal(createAccountMailer({ settingsModel: settings, env: {} }).publicUrl(), '');
   assert.equal(createAccountMailer({ settingsModel: settings, env: { GUESTFLOW_PUBLIC_URL: 'https://x.guestflow.fr/' } }).publicUrl(), 'https://x.guestflow.fr');

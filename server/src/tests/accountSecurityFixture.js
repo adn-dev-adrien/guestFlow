@@ -12,7 +12,7 @@ const twoFactorModelModule = require('../domains/settings/models/twoFactorModel'
 const passwordResetModelModule = require('../domains/settings/models/passwordResetModel');
 const supportAccessModelModule = require('../domains/settings/models/supportAccessModel');
 const { createTwoFactorController } = require('../domains/settings/controllers/twoFactorController');
-const { createReauthGuard } = require('../domains/payments/utils/reauthGuard');
+const { createReauthGuard } = require('../domains/settings/utils/reauthGuard');
 const { createPasswordResetController } = require('../domains/settings/controllers/passwordResetController');
 const { createSupportAccessController } = require('../domains/settings/controllers/supportAccessController');
 

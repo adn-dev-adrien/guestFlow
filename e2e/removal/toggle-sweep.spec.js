@@ -17,7 +17,7 @@ const IDS = Object.keys(SEED.rows).sort();
 const [index, total] = (process.env.SWEEP_SHARD || '1/1').split('/').map(Number);
 const MINE = IDS.filter((_, i) => i % total === index - 1);
 const Database = require(path.join(ROOT, 'server', 'node_modules', 'better-sqlite3'));
-const { PLUGIN_SETTINGS_PLACES, PLUGIN_PAGES } = require('../../server/src/plugins/hostSupport/plugins');
+const { PLUGIN_SETTINGS_PLACES, PLUGIN_PAGES } = require('../../server/src/domains/settings/utils/pluginCatalogue');
 
 const writable = () => new Database(path.join(WORK, 'removal.db'));
 const fiches = Object.values(SEED.stays).map((s) => `/reservations/${s.id}`);

@@ -32,7 +32,7 @@ test('rule 13: POST /clients/parse-contact answers 400 PAYLOAD_TOO_LONG above th
 });
 
 // specs/site/wordpress-plugin.md rule 32 (audit R2, external N2) — format characters never reach a stored name.
-const { personNameCase } = require('../domains/emails/utils/textFormatters');
+const { personNameCase } = require('../shared/textFormatters');
 
 test('rule 32: personNameCase strips U+202E and U+200B and keeps accents and joiners', () => {
   assert.equal(personNameCase('DUP‮​ Éloïse'), 'DUP Éloïse');

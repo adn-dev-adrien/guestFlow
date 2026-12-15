@@ -15,7 +15,7 @@ const fs = require('fs');
 const session = require('express-session');
 const { startScheduledTasks } = require('./scheduledTasks');
 const { loadLocalEnv, getOrCreateSecret } = require('./domains/settings/utils/localEnv');
-const requireAuth = require('./middleware/requireAuth');
+const requireAuth = require('./domains/settings/utils/requireAuth');
 const enforceRoleAccess = require('./middleware/enforceRoleAccess');
 const { enforceSubscription } = require('./middleware/enforceSubscription');
 const { apiLimiter, loginLimiter } = require('./middleware/rateLimiters');
@@ -44,7 +44,7 @@ pluginHost.boot({
   loader: pluginLoader,
   registry: require('./plugins/sdk/registry'),
   model: require('./domains/settings/models/pluginsModel'),
-  catalogue: require('./plugins/hostSupport/plugins').PLUGIN_CATALOG,
+  catalogue: require('./domains/settings/utils/pluginCatalogue').PLUGIN_CATALOG,
 });
 
 function logErrorMarker(message) {
@@ -182,7 +182,7 @@ if (process.env.SKIP_MIGRATIONS !== 'true') {
 // VAPID keypair for Web Push (specs/guest-app/pwa-push-notifications.md). Auto-generated + persisted to
 // server/.env.local on first boot; the private key configures web-push, the public key is exposed
 // to the client for the push subscription. Never logged.
-require('./domains/emails/utils/vapid').ensureVapid(require('./domains/settings/models/settingsModel').read());
+require('./domains/settings/utils/vapid').ensureVapid(require('./domains/settings/models/settingsModel').read());
 
 // Serve uploads (public static images). Property documents live outside this root and go through the
 // authenticated /api/properties/:id/documents/:docId/file instead.
@@ -238,10 +238,10 @@ app.use('/api/auth/login', loginLimiter);
 // A support session lives only while its access is open, cannot touch the account it borrows, and
 // leaves a trace of every write (specs/hosting/hosting-h2-account-security.md rules 14-16). Before every
 // /api router, the auth routes included.
-app.use('/api', require('./middleware/supportAudit').createSupportAudit({
+app.use('/api', require('./domains/settings/utils/supportAudit').createSupportAudit({
   controller: require('./domains/settings/utils/accountSecurityServices').supportAccess,
   // specs/plugins/plugin-operator-provisioning.md rule 30 — the hidden plugin lifecycle is not the audit's to answer.
-  isHidden: require('./middleware/requireSelfManagedPlugins').isHidden,
+  isHidden: require('./domains/settings/utils/requireSelfManagedPlugins').isHidden,
 }));
 
 // Auth routes are public (login/me) or session-checked in the controller (logout/change-password),
@@ -275,6 +275,7 @@ app.use('/api', enforceSubscription());
 
 // Routes
 app.use('/api/clients', require('./domains/clients/routes/clients'));
+app.use('/api/properties', require('./domains/reservations/routes/welcomePack'));
 app.use('/api/properties', require('./domains/catalogue/routes/properties'));
 app.use('/api/options', require('./domains/catalogue/routes/options'));
 app.use('/api/resources', require('./domains/catalogue/routes/resources'));
@@ -288,6 +289,7 @@ app.use('/api/calendar-notes', require('./domains/calendar/routes/calendarNotes'
 app.use('/api/ical', require('./domains/calendar/routes/ical'));
 app.use('/api/suggested-articles', require('./domains/emails/routes/suggestedArticles').resolved);
 app.use('/api/settings/suggested-articles', require('./domains/emails/routes/suggestedArticles').settings);
+app.use('/api/settings', require('./domains/finance/routes/vatRegime'));
 app.use('/api/settings', require('./domains/settings/routes/settings'));
 app.use('/api/push', require('./domains/emails/routes/push'));
 app.use('/api/payments', require('./middleware/stayVersionsTrail').stayVersionsTrail());
@@ -310,14 +312,14 @@ app.use('/api/stay-texts',      require('./domains/emails/routes/stayTexts'));
 app.use('/api/email-texts',     require('./domains/emails/routes/emailTexts'));
 app.use('/api/email-readiness', require('./domains/emails/routes/emailReadiness'));
 app.use('/api/email-mentions',  require('./domains/emails/routes/emailMentions'));
-app.use('/api/onboarding',      require('./domains/settings/routes/onboarding'));
+app.use('/api/onboarding',      require('./domains/dashboard/routes/onboarding'));
 // specs/hosting/self-update-and-releases.md — version probe + self-update control. Admin-only: the role
 // guard above is deny-by-default for every non-admin role, so no allowlist entry is needed.
 app.use('/api/system', require('./domains/settings/routes/system'));
 // specs/reservations/terms-acceptance-record.md — the CGV the operator writes and publishes. Admin-only.
 app.use('/api/terms', require('./domains/settings/routes/terms'));
 // specs/plugins/plugins-phase-0-foundation.md — the Plugins page. Admin-only through the same role guard.
-app.use('/api/plugins', require('./domains/settings/routes/plugins'));
+app.use('/api/plugins', require('./plugins/hostSupport/pluginsRoutes'));
 // specs/hosting/control-plane-plans-and-access.md — the subscription banner. Admin-only through the role guard.
 app.use('/api/subscription', require('./domains/settings/routes/subscription'));
 // specs/hosting/hosting-h2-account-security.md rules 12-17 — Accès du support. Admin-only through the role guard.
@@ -345,7 +347,7 @@ app.get('/api/version', require('./domains/settings/controllers/versionControlle
 // below, which serves the bundled defaults when no logo is configured. Must be mounted BEFORE
 // `express.static(clientBuildDir)` to win the route race.
 const settingsModelForFavicon = require('./domains/settings/models/settingsModel');
-const { uploadsDir: faviconUploadsDir } = require('./middleware/multerLogoUpload');
+const { uploadsDir: faviconUploadsDir } = require('./domains/settings/utils/multerLogoUpload');
 const { buildFaviconHandler } = require('./middleware/dynamicFavicon');
 const { bodyParserRefusal, requestRefusal } = require('./domains/settings/utils/bodyParserRefusal');
 const { answerBodyRefusal } = require('./middleware/publicHttp');
@@ -439,7 +441,7 @@ const server = serverHandle.listen(...listenArgs, () => {
   pluginLoader.startJobs();
   pluginLoader.runPendingInstallHooks(require('./domains/settings/models/pluginsModel')).catch((err) => console.error('[plugins] pending install hooks:', err && err.message ? err.message : err));
   // Rule 9 — the registry index at boot, then every 6 hours; rule 16 — the expired rollback copies.
-  pluginHost.startBackground({ model: require('./domains/settings/models/pluginsModel'), ids: require('./plugins/hostSupport/plugins').PLUGIN_IDS });
+  pluginHost.startBackground({ model: require('./domains/settings/models/pluginsModel'), ids: require('./domains/settings/utils/pluginCatalogue').PLUGIN_IDS });
 });
 
 function shutdown(signal) {

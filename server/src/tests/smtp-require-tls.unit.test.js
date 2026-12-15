@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const net = require('net');
 
-const { createEmailService } = require('../domains/emails/utils/emailService');
+const { createEmailService } = require('../domains/settings/utils/emailService');
 
 function fakeSmtp() {
   const lines = [];

@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const { readSourceManifest } = require('../plugins/manifest');
+const { readSourceManifest } = require('../shared/pluginManifest');
 const { SDK_VERSION } = require('../plugins/sdk/version');
 const { satisfies } = require('../shared/semverRange');
 

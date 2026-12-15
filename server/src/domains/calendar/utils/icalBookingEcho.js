@@ -10,7 +10,7 @@
  *
  * All ranges use the reservation convention: startDate inclusive, endDate exclusive (ISO dates).
  */
-const { addIsoDays } = require('./icalParser');
+const { addIsoDays } = require('../../../shared/icalParser');
 
 function nightsOf(startDate, endDate) {
   const nights = [];

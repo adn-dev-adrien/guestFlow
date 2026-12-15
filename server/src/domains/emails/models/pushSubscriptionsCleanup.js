@@ -17,4 +17,14 @@ function pruneIneligiblePushSubscriptions(db) {
   `).run().changes;
 }
 
-module.exports = { pruneIneligiblePushSubscriptions };
+/** Removes every device one account registered. */
+function dropDevicesOfUser(db, userId) {
+  db.prepare('DELETE FROM push_subscriptions WHERE userId = ?').run(Number(userId));
+}
+
+/** Removes the devices the support accounts registered (an access that ended). */
+function dropDevicesOfSupportAccounts(db) {
+  db.prepare('DELETE FROM push_subscriptions WHERE userId IN (SELECT id FROM users WHERE isSupportAccount = 1)').run();
+}
+
+module.exports = { pruneIneligiblePushSubscriptions, dropDevicesOfUser, dropDevicesOfSupportAccounts };

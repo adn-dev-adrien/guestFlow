@@ -21,4 +21,15 @@ function addMonthsIso(iso, months) {
   return target.toISOString().slice(0, 10);
 }
 
-module.exports = { addDays, addMonthsIso };
+function formatDate(y, m, d) {
+  return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+function addDaysToIsoDate(isoDate, daysDelta) {
+  const date = new Date(`${isoDate}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return null;
+  date.setDate(date.getDate() + Number(daysDelta || 0));
+  return formatDate(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+module.exports = { addDays, addMonthsIso, addDaysToIsoDate, formatDate };

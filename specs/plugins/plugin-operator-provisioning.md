@@ -34,7 +34,7 @@ What a customer administrator can do today, in the code:
 | Surface | Where | What the customer sees / does |
 |---|---|---|
 | Paramètres › **Plugins** page | `client/src/pages/PluginsPage.jsx` (302 lines), route `App.jsx:826`, menu `constants/settingsMenu.js:59`, search words `settingsMenu.js:136`, role `constants/roles.js:85` (admin) | Tabs Installés / Disponibles, install, activate, deactivate, uninstall + « Effacer aussi ses données », update, « Tout mettre à jour », rollback, « Rechercher des mises à jour », « Hors forfait » chips with « Inclus dans le forfait Pro, sur demande. » |
-| Lifecycle API | `server/src/domains/settings/routes/plugins.js:4-16` → `controllers/pluginsController.js` (734 lines); mounted `index.js:260`, guarded only by `enforceRoleAccess` (`middleware/enforceRoleAccess.js:80`: admin is unrestricted) | Any admin session (support session included) can call install/activate/deactivate/uninstall/update/rollback |
+| Lifecycle API | `server/src/plugins/hostSupport/pluginsRoutes.js:4-16` → `controllers/pluginsController.js` (734 lines); mounted `index.js:260`, guarded only by `enforceRoleAccess` (`middleware/enforceRoleAccess.js:80`: admin is unrestricted) | Any admin session (support session included) can call install/activate/deactivate/uninstall/update/rollback |
 | Start assistant, step « Plugins » | `controllers/onboardingController.js:12-14, 396-428`, `constants/onboardingQuestions.js`, `pages/OnboardingPage.jsx:353` | Three yes/no questions that install and activate plugins; last step links to « Plugins : 2 plugins actifs » |
 | « Plugin inactif » page | `components/NotFoundPage.jsx:30-44` via `GET /api/plugins/page` | « Cette page dépend du plugin « X », qui n'est pas activé. » + « Ouvrir Plugins » |
 | Intégrations tabs | `pages/settings/IntegrationsSettingsPage.jsx:85` reads `GET /api/plugins` | Plugin names and their « à configurer » dot (this one is a feature, it stays) |
@@ -404,20 +404,20 @@ screen or endpoint: the customer sees only the features themselves.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/domains/payments/utils/` | `server/src/plugins/hostSupport/pluginGovernance.js` | C | `operatorManaged({ env, licence })` (rule 1), `desiredPlugins(licence)` (`activePlugins` ∩ `plugins`, rules 15, 21), `pendingEraseOrders(licence)` (rule 23) — pure |
+| `server/src/domains/payments/utils/` | `server/src/domains/settings/utils/pluginGovernance.js` | C | `operatorManaged({ env, licence })` (rule 1), `desiredPlugins(licence)` (`activePlugins` ∩ `plugins`, rules 15, 21), `pendingEraseOrders(licence)` (rule 23) — pure |
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/licence.js` | T | Expose `activePlugins()` and `eraseOrders()` of the valid (or expired, as for `plugins`) payload; `null` when absent |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/pluginReconciler.js` | C | Rules 16–19, 23: diff desired vs `plugins` rows, ordered plan (deactivate dependants first, activate requirements first), calls the controller's handlers, writes outcomes; pure planning + injected effects for tests |
-| `server/src/middleware/` | `server/src/middleware/requireSelfManagedPlugins.js` | C | Rule 4: 404 (unknown-route body) for the lifecycle routes when `operatorManaged()` |
-| `server/src/domains/settings/routes/` | `server/src/domains/settings/routes/plugins.js` | T | Mount the guard on the lifecycle routes; `settings` routes untouched |
-| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/pluginsController.js` | T | Rule 5: `list` narrows to live `{ id, name, icon, setup }` when operator-managed; expose `install/activate/deactivate/uninstall` internals for the reconciler (no HTTP round-trip) |
+| `server/src/middleware/` | `server/src/domains/settings/utils/requireSelfManagedPlugins.js` | C | Rule 4: 404 (unknown-route body) for the lifecycle routes when `operatorManaged()` |
+| `server/src/domains/settings/routes/` | `server/src/plugins/hostSupport/pluginsRoutes.js` | T | Mount the guard on the lifecycle routes; `settings` routes untouched |
+| `server/src/domains/settings/controllers/` | `server/src/plugins/hostSupport/pluginsController.js` | T | Rule 5: `list` narrows to live `{ id, name, icon, setup }` when operator-managed; expose `install/activate/deactivate/uninstall` internals for the reconciler (no HTTP round-trip) |
 | `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/authController.js` | T | Rule 3: `pluginsManageable` in `login`/`me` (admin && !operatorManaged) |
-| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/onboardingController.js` | T | Rule 8: `pluginStep` in `GET`, 404 on `PUT /plugins` when operator-managed; `pluginsSummary` omitted |
+| `server/src/domains/settings/controllers/` | `server/src/domains/dashboard/controllers/onboardingController.js` | T | Rule 8: `pluginStep` in `GET`, 404 on `PUT /plugins` when operator-managed; `pluginsSummary` omitted |
 | `server/src/domains/settings/models/` | `server/src/domains/settings/models/pluginProvisioningModel.js` | C | Read/write `plugin_provisioning` and `plugin_provisioning_meta` (applied licence, `facts:<id>`, `erase:<order>`) |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/captureHandler.js` | C | Runs an Express handler and resolves its answer, shared by the start assistant and the reconciler (extracted from `onboardingController`) |
 | `server/src/domains/payments/utils/` | `server/src/plugins/hostSupport/pluginsSchema.js` | T | Idempotent `CREATE TABLE IF NOT EXISTS` for the two tables (§5) |
 | `server/src/tasks/` | `server/src/tasks/pluginProvisioning.js` | C | Rule 16: at boot (after plugins load) and every minute; hourly retry of `blocked` (rule 19) |
 | `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | Registers the task |
-| `server/src/domains/settings/controllers/` | `settingsSummary`, `server/src/domains/settings/routes/onboarding.js`, `server/src/domains/settings/routes/settings.js` | — | Unchanged: the summary still reads `views()` (the Plugins row is hidden with its menu entry) |
+| `server/src/domains/settings/controllers/` | `settingsSummary`, `server/src/domains/dashboard/routes/onboarding.js`, `server/src/domains/settings/routes/settings.js` | — | Unchanged: the summary still reads `views()` (the Plugins row is hidden with its menu entry) |
 | `server/src/database.js` | — | — | Unchanged: the plugin tables are created by `server/src/plugins/hostSupport/pluginsSchema.js`, already called at boot |
 
 ### 4.2 Server side — console (`control-plane/server/src/`)

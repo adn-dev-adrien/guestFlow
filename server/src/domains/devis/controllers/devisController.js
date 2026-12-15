@@ -6,7 +6,7 @@
  * tests. (The factory is NOT named `create` — that's a request handler here.)
  */
 
-const { positiveId, scalarQuery } = require('../../emails/utils/bodyText');
+const { positiveId, scalarQuery } = require('../../../shared/bodyText');
 const { stayShapeRefusal } = require('../../reservations/utils/stayInputShape');
 const { reservationBlocks } = require('../../../plugins/hostSupport/pluginReservationBlocks');
 const { validateStayFinance, financeErrorBody } = require('../../finance/utils/financeValidation');

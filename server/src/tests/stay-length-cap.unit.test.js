@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const f = require('./reservationSaveFixture');
 const devisController = require('../domains/devis/controllers/devisController');
-const { MAX_STAY_NIGHTS, stayDatesRefusal } = require('../domains/reservations/utils/stayDates');
+const { MAX_STAY_NIGHTS, stayDatesRefusal } = require('../shared/stayDates');
 
 const TOO_LONG = 'Séjour trop long.';
 const FAST_MS = 500;

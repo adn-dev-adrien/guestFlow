@@ -16,7 +16,7 @@ const loader = require('../../loader');
 const sasModule = require('..');
 const { buildModel: buildPluginsModel } = require('../../../domains/settings/models/pluginsModel');
 const { ensurePluginsTable } = require('../../hostSupport/pluginsSchema');
-const { createController } = require('../../../domains/settings/controllers/pluginsController');
+const { createController } = require('../../hostSupport/pluginsController');
 const { runArrivalDeparturePush } = require('../../../domains/emails/utils/arrivalDeparturePushRunner');
 
 const SRC = path.join(__dirname, '..', '..', '..');

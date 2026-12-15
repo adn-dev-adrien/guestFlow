@@ -10,10 +10,10 @@
 
 const fs = require('fs');
 const path = require('path');
-const { isVersion, isRange } = require('../shared/semverRange');
+const { isVersion, isRange } = require('./semverRange');
 
 const ID_RE = /^[a-z][a-z0-9-]{1,40}$/;
-const SOURCE_ROOT = __dirname;
+const SOURCE_ROOT = path.resolve(__dirname, '..', 'plugins');
 
 const isText = (v) => typeof v === 'string' && v.trim() !== '';
 

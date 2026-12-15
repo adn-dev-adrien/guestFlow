@@ -6,7 +6,7 @@
 
 const db = require('../../../database');
 const switchModel = require('../models/vatRegimeSwitchModel');
-const rules = require('../utils/vatRegime');
+const rules = require('../../settings/utils/vatRegime');
 
 const accountingExportActive = () => {
   try { return Boolean(require('../../../plugins/sdk/registry').isLive('accounting-export')); } catch { return false; }

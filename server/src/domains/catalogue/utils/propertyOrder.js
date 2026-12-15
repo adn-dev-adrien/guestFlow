@@ -4,7 +4,7 @@
 
 const propertyOrderModel = require('../models/propertyOrderModel');
 
-const PROPERTY_ORDER_SQL = 'ORDER BY sortOrder, name COLLATE NOCASE, id';
+const { PROPERTY_ORDER_SQL } = require('../../../shared/propertyOrderSql');
 
 const ORDER_CHANGED = 'La liste des logements a changé, rechargez la page.';
 

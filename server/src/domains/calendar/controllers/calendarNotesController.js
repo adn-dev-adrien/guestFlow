@@ -2,9 +2,9 @@
 
 const db = require('../../../database');
 const propertyLookupModel = require('../../catalogue/models/propertyLookupModel');
-const { isOptionalText, positiveId } = require('../../emails/utils/bodyText');
+const { isOptionalText, positiveId } = require('../../../shared/bodyText');
 const model = require('../models/calendarNotesModel');
-const { entryDateMessage } = require('../../reservations/utils/stayDates');
+const { entryDateMessage } = require('../../../shared/stayDates');
 
 function list(req, res) {
   res.json(model.listForProperty(req.params.propertyId, { from: req.query.from, to: req.query.to }));

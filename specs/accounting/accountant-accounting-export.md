@@ -390,7 +390,7 @@ standard).
 | `server/src/domains/finance/routes/accounting.js` | — | C | `GET /api/accounting/sales.csv`, `GET /api/accounting/platforms` (preview/JSON). Thin. |
 | `server/src/domains/settings/routes/users.js` | — | C | Admin-only user management. Thin. |
 | ~~`server/src/middleware/requireRole.js`~~ | — | C | `requireRole('admin')`; plus an accountant allow-list guard. |
-| `server/src/middleware/requireAuth.js` | `server/src/middleware/requireAuth.js` | T | Keep auth gate; expose `req.user.role` for the role guards mounted per-router in `server/src/index.js`. |
+| `server/src/domains/settings/utils/requireAuth.js` | `server/src/domains/settings/utils/requireAuth.js` | T | Keep auth gate; expose `req.user.role` for the role guards mounted per-router in `server/src/index.js`. |
 | `server/src/index.js` | `server/src/index.js` | T | Mount accounting/self routes for any authenticated user; wrap all other business routers in `requireRole('admin')` (fail-closed for `accountant`). |
 | `server/src/plugins/accounting-export/accountPlan.js` | — | C | Account numbers (`70600000`…, `44571100/200`), bucket→account map, client-account format params. Single source of truth. |
 | _(none)_ | — | — | A `create-accountant` CLI was not built: the Settings section was chosen (§9). |

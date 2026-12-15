@@ -16,14 +16,14 @@
 
 const emailLookupsModel = require('../models/emailLookupsModel');
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
-const { isRealIsoDay, dateWindowMessage } = require('../../reservations/utils/stayDates');
+const { isRealIsoDay, dateWindowMessage } = require('../../../shared/stayDates');
 const emailMentionsModel = require('../models/emailMentionsModel');
 const { loadStayFacts } = require('../../reservations/models/stayFactsModel');
 const { buildStayContent } = require('../utils/stayContentContext');
 const { MENTION_OFFER, MENTION_BOOKED } = require('../../reservations/utils/stayTextCatalogue');
 const { tokenError, lengthError } = require('../utils/templateTokens');
 
-const { isOptionalText } = require('../utils/bodyText');
+const { isOptionalText } = require('../../../shared/bodyText');
 
 const SECTIONS = ['local', 'extras', 'kids'];
 const PRICE_SOURCES = ['min', 'option'];

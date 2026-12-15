@@ -18,7 +18,7 @@ console.log = silent;
 const { shapeResponse } = require('../domains/settings/utils/settingsResponse');
 const {
   SOCIAL_NETWORKS, validateSocialLinks, instagramUrlOf, mergeLegacyInstagram, renderSocialLinks, publicNetworks,
-} = require('../domains/emails/utils/socialLinks');
+} = require('../domains/settings/utils/socialLinks');
 const { DEFAULT_TEMPLATES } = require('../domains/emails/utils/defaultEmailTemplatesRegistry');
 const { MAIL } = require('../domains/emails/utils/guestEmailSequence');
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
@@ -207,8 +207,9 @@ test('rule 44: nowhere else yet — only settings, the J+1 context and the migra
   };
   walk(root);
   assert.deepEqual(readers.sort(), [
-    'domains/emails/utils/socialLinks.js', 'domains/emails/utils/stayContentContext.js',
+    'domains/emails/utils/stayContentContext.js',
     'domains/settings/controllers/settingsController.js', 'domains/settings/models/settingsModel.js', 'domains/settings/utils/settingsResponse.js',
+    'domains/settings/utils/socialLinks.js',
   ]);
 });
 
@@ -228,5 +229,5 @@ test('rule 43: the legacy instagramUrl is held to the Instagram host like a list
 
 test('rule 37: the cap of 8 guards the raw API — with one entry per network the form reaches 7', () => {
   assert.equal(SOCIAL_NETWORKS.length, 7);
-  assert.ok(require('../domains/emails/utils/socialLinks').MAX_SOCIAL_LINKS >= SOCIAL_NETWORKS.length);
+  assert.ok(require('../domains/settings/utils/socialLinks').MAX_SOCIAL_LINKS >= SOCIAL_NETWORKS.length);
 });

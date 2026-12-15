@@ -1,7 +1,7 @@
 const router = require('express').Router();
 
 const settingsController = require('../controllers/settingsController');
-const logoUpload = require('../../../middleware/multerLogoUpload');
+const logoUpload = require('../utils/multerLogoUpload');
 
 router.get('/', settingsController.getSettings);
 
@@ -9,21 +9,15 @@ router.get('/', settingsController.getSettings);
 const summary = require('../controllers/settingsSummaryController').createSettingsSummaryController({
   db: require('../../../database'),
   settings: () => require('../models/settingsModel').read(),
-  platformAvailable: () => require('../../emails/utils/platformMail').available(),
-  plugins: () => require('../controllers/pluginsController').views(),
+  platformAvailable: () => require('../utils/platformMail').available(),
+  plugins: () => require('../ports/pluginHost').pluginViews(),
   appVersion: () => require('../utils/appVersion').getAppVersion(),
   twoFactorEnabled: (userId) => require('../models/twoFactorModel').default.isEnabled(userId),
   today: () => require('../../../shared/localDate').localIsoDate(),
-  pluginsManageable: () => !require('../../../plugins/hostSupport/pluginGovernance').isOperatorManaged(),
+  pluginsManageable: () => !require('../utils/pluginGovernance').isOperatorManaged(),
 });
 router.get('/summary', summary.get);
 
-// specs/accounting/vat-optional-mode.md §4.3 — the VAT regime and its switch.
-const vatRegime = require('../../finance/controllers/vatRegimeController');
-router.get('/vat-regime', vatRegime.getState);
-router.post('/vat-regime/preview', vatRegime.preview);
-router.post('/vat-regime/switch', vatRegime.makeSwitch);
-router.delete('/vat-regime/periods/:id', vatRegime.remove);
 // Async since the sending server can be looked up (specs/settings/settings-rationalization.md rule 28).
 const handle = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 

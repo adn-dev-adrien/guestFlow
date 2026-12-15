@@ -10,7 +10,7 @@
  * or carries no draft, is passed through untouched.
  */
 
-const { asText } = require('../../emails/utils/bodyText');
+const { asText } = require('../../../shared/bodyText');
 const { validateClientPayload, cleanClientText } = require('./clientValidation');
 const { clientExistsRefusal } = require('./clientDuplicates');
 

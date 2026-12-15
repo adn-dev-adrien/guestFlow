@@ -9,7 +9,7 @@ const studioSubjects = require('../plugins/sdk/studioSubjects');
 const { createContext } = require('../plugins/sdk/createContext');
 const { SDK_VERSION } = require('../plugins/sdk/version');
 const { satisfies } = require('../shared/semverRange');
-const { readSourceManifest } = require('../plugins/manifest');
+const { readSourceManifest } = require('../shared/pluginManifest');
 const { skipWithout } = require('../plugins/sdk/testing');
 const { createLodgingSubject } = require('../studio/lodgingSubject');
 

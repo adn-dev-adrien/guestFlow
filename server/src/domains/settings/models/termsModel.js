@@ -40,9 +40,6 @@ function createTermsModel(database) {
     VALUES
       (@reservationId, @termsVersionId, @acceptedAt, @ip, @userAgent, @pluginVersion, @activity, @subjectType, @subjectRef, @channel)
   `));
-  const insertHistoryStmt = lazy(() => database.prepare(
-    "INSERT INTO reservation_history (reservationId, eventType, changedFields) VALUES (?, 'terms_accepted', ?)",
-  ));
   const acceptanceByReservationStmt = lazy(() => database.prepare(`
     SELECT a.*, v.version, v.publishedAt, v.contentHash
       FROM terms_acceptances a
@@ -129,7 +126,7 @@ function createTermsModel(database) {
       if (subjectType === 'reservation' && reservationId == null) throw new Error('TERMS_ACCEPTANCE_NEEDS_RESERVATION');
       const subjectRef = row.subjectRef != null ? String(row.subjectRef) : (subjectType === 'reservation' ? String(reservationId) : null);
       if (reservationId != null) {
-        insertHistoryStmt().run(reservationId, JSON.stringify([{
+        require('../ports/foreignTables').addReservationHistory(database, reservationId, 'terms_accepted', JSON.stringify([{
           field: 'termsVersion',
           label: row.historyLabel || 'Conditions générales',
           from: null,

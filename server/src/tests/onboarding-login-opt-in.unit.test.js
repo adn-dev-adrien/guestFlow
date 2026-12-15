@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 
 const sessionsModel = require('../domains/settings/models/sessionsModel');
 const { setup } = require('./accountSecurityFixture');
-const { buildController } = require('../domains/settings/controllers/onboardingController');
+const { buildController } = require('../domains/dashboard/controllers/onboardingController');
 const { freshDb } = require('./guestEmailSequenceFixtures');
 const { applyProductisationSchema } = require('./helpers/solioProductisation');
 const { DEFAULT_ADMIN_EMAIL } = require('../domains/settings/constants/authDefaults');

@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { resolveSubject } = require('../domains/emails/utils/vapid');
+const { resolveSubject } = require('../domains/settings/utils/vapid');
 
 test('rule 18: the order of resolution', () => {
   const settings = { vapidSubject: 'mailto:push@a.fr', companyEmail: 'hello@b.fr', smtpFromEmail: 'mail@c.fr' };

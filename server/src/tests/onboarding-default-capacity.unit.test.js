@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 
 const { freshDb } = require('./guestEmailSequenceFixtures');
 const { applyProductisationSchema } = require('./helpers/solioProductisation');
-const { buildController } = require('../domains/settings/controllers/onboardingController');
+const { buildController } = require('../domains/dashboard/controllers/onboardingController');
 const propertiesModelModule = require('../domains/catalogue/models/propertiesModel');
 const { defaultCapacity, MAX_CAPACITY } = require('../domains/reservations/utils/defaultCapacity');
 

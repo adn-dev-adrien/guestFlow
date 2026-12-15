@@ -653,13 +653,13 @@ every change still writes the journal, the secret still never leaves the server 
 | `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/twoFactorController.js` | C | Rules 6–10 |
 | `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/supportAccessController.js` | C | Rules 12–17 |
 | `server/src/domains/settings/models/` | `server/src/domains/settings/models/passwordResetModel.js`, `server/src/domains/settings/models/twoFactorModel.js`, `server/src/domains/settings/models/supportAccessModel.js` | C | Tokens, secrets, accesses, log |
-| `server/src/middleware/` | `server/src/middleware/supportAudit.js` | C | Rules 15, 18, 19: the support session's guard (by its session marker) and trace |
+| `server/src/middleware/` | `server/src/domains/settings/utils/supportAudit.js` | C | Rules 15, 18, 19: the support session's guard (by its session marker) and trace |
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/supportSessionPolicy.js` | C | Rules 15, 18: what a support session may not do, on the normalised path |
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/supportLogLabels.js` | C | Rule 20: the log entries worded for the customer |
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/rateLimiter.js` | C | Rule 3: an in-memory sliding window, swept and capped (express-rate-limit answers 429; the forgotten password must answer the same). Rule 8 is counted in `user_two_factor` |
 | shared | `server/src/domains/settings/utils/totp.js` | T (moved) | Rule 11: TOTP + backup codes, moved from ~~`control-plane/server/src/utils/totp.js`~~; the console requires it through `control-plane/server/src/utils/gf.js`, its existing shared location |
 | shared | `server/src/domains/settings/utils/supportAccess.js` | C | Rules 12, 14: the signed request and sign-in link, signed by the console and verified by the instance (same JWS as the licence) |
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/accountMailer.js`, `server/src/domains/settings/utils/deviceTrust.js`, `server/src/shared/httpError.js`, `server/src/domains/settings/utils/accountSecurityServices.js` | C | The mail transport + dev outbox (rule 5), the trusted-device cookie (rule 7), controller errors, the wiring, the tables (§5) |
+| `server/src/domains/emails/utils/` | `server/src/domains/settings/utils/accountMailer.js`, `server/src/domains/settings/utils/deviceTrust.js`, `server/src/shared/httpError.js`, `server/src/domains/settings/utils/accountSecurityServices.js` | C | The mail transport + dev outbox (rule 5), the trusted-device cookie (rule 7), controller errors, the wiring, the tables (§5) |
 | `server/src/domains/settings/routes/` | `server/src/domains/settings/routes/supportAccess.js`, `server/src/domains/settings/routes/users.js` | C/T | Paramètres › Accès du support (`buildRouter` for tests; a support session is flagged by its marker); `DELETE /api/users/:id/two-factor` (rule 9) |
 | `server/src/middleware/` | `server/src/middleware/enforceSubscription.js` | T | Support decisions and the admin's « turn off » stay allowed when read-only |
 | `scripts/` | `server/scripts/reset-admin.js` | T | `--disable-2fa`; never restores the support account (rule 21, through `usersModel.resetAdminToDefault`) |
@@ -674,7 +674,7 @@ every change still writes the journal, the secret still never leaves the server 
 | `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/twoFactorController.js` | T | Rules 41–50: `start` returns `otpauthUri`, `issuer`, `accountLabel`; the password-free switch of a first activation, held by the enrolment's token (44, 54); atomic mail slots, gap, cap, hour (44, 55); `confirm` with `attemptsLeft` + worded message (42) and expiry (43); `cancel`; `sendCode` (44, 47); password + code re-auth (47); replacement keeping the current method until confirmed (48); the re-auth lock through the shared `reauthGuard` (49); the separate re-auth code (55); new event labels (50); `status` gains `enabledLabel`, `backupCodesTotal`, `backupCodesLabel`, `backupCodesLow`, `backupCodesWarning`, `eventsCount`, `reauthNeedsCode` |
 | `server/src/domains/settings/models/` | `server/src/domains/settings/models/twoFactorModel.js` | T | `setPending` stamps `pendingStartedAt` and the token's hash; `switchPending` keeps both; `reserveMailSlot` (the atomic slot, rule 55), `setActionCode` / `clearActionCode`; `dropPending` clears the enrolment (and its email code only); `activatePending(…, { keepEnabledAt })` for rule 48 (one transaction: method, secret, codes) |
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/accountSecurityServices.js` | T | Wires the company name reader (settings model) into the controller |
-| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/reauthGuard.js` | C | Rule 49: the shared confirmation-password limit (one `createWindowCounter` + the lock map), used by the second step's routes and `changePassword` |
+| `server/src/domains/payments/utils/` | `server/src/domains/settings/utils/reauthGuard.js` | C | Rule 49: the shared confirmation-password limit (one `createWindowCounter` + the lock map), used by the second step's routes and `changePassword` |
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/rateLimiter.js` | — | Reused unchanged (rule 49) |
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/totp.js` | — | Reused unchanged: `otpauthUri({ secret, account, issuer })` already takes the label |
 | `server/src/domains/dashboard/utils/` | `server/src/domains/dashboard/utils/dashboardAttention.js` | T | Rule 51: title « Validation en deux étapes », detail « Compte protégé par le seul mot de passe. » |
@@ -743,7 +743,7 @@ every change still writes the journal, the secret still never leaves the server 
     `useMediaQuery('(pointer: coarse)')`, presentational.
 - Rule 37 (2026-10-27): `client/src/pages/OnboardingPage.jsx` shows the « Utiliser aussi cette adresse pour se
   connecter » box at step 1 when `GET /api/onboarding` returns `login.canAdopt`; server
-  `server/src/domains/settings/controllers/onboardingController.js` (`adoptLoginEmail` only on `useAsLogin: true`, `login` in `get`).
+  `server/src/domains/dashboard/controllers/onboardingController.js` (`adoptLoginEmail` only on `useAsLogin: true`, `login` in `get`).
 
 ### 4.4 API
 

@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { franchiseDb, insert, TODAY } = require('./vatFranchiseFixture');
-const { expectedOf } = require('../domains/finance/utils/vatFranchise');
+const { expectedOf } = require('../domains/settings/utils/vatFranchise');
 
 const project = (model, today = TODAY) => {
   const f = model.getFollowUp({ today });

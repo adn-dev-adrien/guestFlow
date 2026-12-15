@@ -10,7 +10,7 @@
  * Pure: no DB, no clock, no settings; knows nothing of extras, payments or the tourist tax.
  */
 const { roundMoney } = require('../../../../shared/money');
-const { MAX_STAY_NIGHTS } = require('../../../reservations/utils/stayDates');
+const { MAX_STAY_NIGHTS } = require('../../../../shared/stayDates');
 
 function parseJsonArray(value) {
   if (Array.isArray(value)) return value;

@@ -17,7 +17,7 @@ const eventBus = require('../../sdk/eventBus');
 const loader = require('../../loader');
 const { buildModel: buildPluginsModel } = require('../../../domains/settings/models/pluginsModel');
 const { buildModel: buildPluginSettingsModel } = require('../../../domains/settings/models/pluginSettingsModel');
-const { createController } = require('../../../domains/settings/controllers/pluginsController');
+const { createController } = require('../../hostSupport/pluginsController');
 const gvr = require('..');
 const { MIGRATIONS } = require('../model');
 

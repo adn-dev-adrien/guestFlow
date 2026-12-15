@@ -9,7 +9,7 @@
  * Only the request is judged: a typed count the line already stores passes when sent back unchanged.
  * Each function returns the refusal, or null when everything is acceptable.
  */
-const { MAX_STAY_NIGHTS } = require('../../reservations/utils/stayDates');
+const { MAX_STAY_NIGHTS } = require('../../../shared/stayDates');
 
 // Not a business ceiling: past this, a finite number overflows to Infinity once priced and summed.
 const MAX_MAGNITUDE = Number.MAX_SAFE_INTEGER;

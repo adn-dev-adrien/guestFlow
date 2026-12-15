@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { resolveIcalClientIdentity } = require('../domains/calendar/utils/icalParser');
+const { resolveIcalClientIdentity } = require('../shared/icalParser');
 
 test('rule 32: format characters are stripped from an iCal guest name and from the platform label', () => {
   assert.deepEqual(resolveIcalClientIdentity({ firstName: 'Cl​aire', lastName: 'Gar‮nier' }, 'x'), { firstName: 'Claire', lastName: 'Garnier' });

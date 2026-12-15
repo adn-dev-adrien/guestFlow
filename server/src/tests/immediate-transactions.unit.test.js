@@ -9,7 +9,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const Database = require('better-sqlite3');
 
-const { makeImmediateByDefault } = require('../domains/payments/utils/immediateTransactions');
+const { makeImmediateByDefault } = require('../shared/immediateTransactions');
 const { install } = require('../domains/reservations/utils/stayWriteTrail');
 const propertiesModel = require('../domains/catalogue/models/propertiesModel');
 

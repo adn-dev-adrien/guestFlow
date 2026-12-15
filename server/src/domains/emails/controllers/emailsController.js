@@ -13,9 +13,9 @@
  */
 
 const emailLookupsModel = require('../models/emailLookupsModel');
-const { scalarQuery } = require('../utils/bodyText');
+const { scalarQuery } = require('../../../shared/bodyText');
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
-const { entryDateMessage } = require('../../reservations/utils/stayDates');
+const { entryDateMessage } = require('../../../shared/stayDates');
 const { closedDatesRefusal } = require('../../reservations/utils/closedStayDates');
 const { unsettledWithdrawnRefusal } = require('../../payments/utils/withdrawnPayments');
 const { platformStayRefusal } = require('../../calendar/utils/platformStayRefusal');
@@ -46,7 +46,7 @@ function failureLabel(stored) {
   return sendFailureMessage({ message: text, code: /^[A-Z_]+$/.test(text) ? text : '' });
 }
 const { renderTemplate } = require('../utils/emailTemplateRenderer');
-const { isValidEmailAddress } = require('../../clients/utils/emailAddress');
+const { isValidEmailAddress } = require('../../../shared/emailAddress');
 const { buildContext }   = require('../utils/emailContextBuilder');
 const { emailContext: pluginEmailContext } = require('../../../plugins/sdk/eventBus');
 const paymentProviders = require('../../payments/utils/paymentProviders');
@@ -57,7 +57,7 @@ const {
   __test: { addDays },
 } = require('../utils/guestEmailSequence');
 const { sequenceContextFor, nextSeasonDate } = require('../utils/sequenceRenderContext');
-const { resolveEmailIdentity } = require('../utils/emailIdentity');
+const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
 const { buildDraftPreview } = require('../utils/emailDraftPreview');
 const { guestEmailMessage, guestEmailPreviewHtml } = require('../utils/guestEmailHtml');
 const { stayCalendarPartFor } = require('../../reservations/utils/stayInvitation');

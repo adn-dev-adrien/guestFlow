@@ -8,7 +8,7 @@
  * re-seeded at the next boot.
  */
 
-const { SEEDED_ON_EXISTING_IDS } = require('./plugins');
+const { SEEDED_ON_EXISTING_IDS } = require('../../domains/settings/utils/pluginCatalogue');
 const migrationLedger = require('../../db/migrationLedger');
 
 const SEED_MIGRATION = 'plugins_builtin_seed_v1';

@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { welcomeEmailBody, passwordResetEmailBody, testEmailBody } = require('../domains/emails/utils/emailTemplates');
+const { welcomeEmailBody, passwordResetEmailBody, testEmailBody } = require('../domains/settings/utils/emailTemplates');
 
 // Pure functions returning { subject, text }. We assert the dynamic placeholders land in the body
 // (email, temp password, public URL) and that subjects are non-empty + plain-text only.
@@ -89,7 +89,7 @@ test('passwordResetEmailBody signs with fromName + carries the auto-generated no
 });
 
 test('testEmailBody signs with fromName + carries the auto-generated notice', () => {
-  const { testEmailBody } = require('../domains/emails/utils/emailTemplates');
+  const { testEmailBody } = require('../domains/settings/utils/emailTemplates');
   const { text } = testEmailBody({ fromName: 'Domaine Solio' });
   assert.ok(text.includes('Ce message est généré automatiquement.'));
   assert.ok(text.trimEnd().endsWith('— Domaine Solio'));

@@ -10,8 +10,8 @@ const sharp = require('sharp');
 const { uploadsDir } = require('../db/instancePaths');
 const { renderGuestEmailHtml, guestEmailMessage } = require('../domains/emails/utils/guestEmailHtml');
 const { emailLogoPng } = require('../domains/emails/utils/emailLogo');
-const { validateEmailColor, resolveEmailColors, contrastOnWhite } = require('../domains/emails/utils/emailColors');
-const { createEmailService } = require('../domains/emails/utils/emailService');
+const { validateEmailColor, resolveEmailColors, contrastOnWhite } = require('../shared/emailColors');
+const { createEmailService } = require('../domains/settings/utils/emailService');
 
 const TEXT = 'Bonjour Camille,\n\nVotre séjour : https://sejour.example/s/abc';
 const SETTINGS = { companyName: 'Domaine Solio' };
@@ -349,7 +349,7 @@ test('rule 3: the transport hands the inline attachments to the mail as they are
 });
 
 test('rule 3: « M’envoyer un test » through the real account mailer keeps the inline logo, in the dev outbox and on SMTP', async () => {
-  const { createAccountMailer } = require('../domains/emails/utils/accountMailer');
+  const { createAccountMailer } = require('../domains/settings/utils/accountMailer');
   const logoPath = await writeLogo('company-logo.png');
   const msg = await guestEmailMessage({ to: 'g@example.com', subject: '[Test] s', text: TEXT, settings: { ...SETTINGS, companyLogoPath: logoPath } });
   const settingsModel = { smtpConfigured: () => true, publicUrl: () => '', decryptedSmtpSettings: () => ({}) };

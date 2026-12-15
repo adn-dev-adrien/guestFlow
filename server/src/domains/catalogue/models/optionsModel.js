@@ -2,7 +2,7 @@
 // normalization. SQL moved verbatim from routes/options.js.
 
 const db = require('../../../database');
-const { sentenceCase, capitalizeFirst } = require('../../emails/utils/textFormatters');
+const { sentenceCase, capitalizeFirst } = require('../../../shared/textFormatters');
 const { formatTimeShort } = require('../../../shared/dateFr');
 const { normalizeCategory, pinCancellationInsurance } = require('../utils/optionGrouping');
 const { insuranceOffered } = require('../../pricing/utils/quotePostProcessors');

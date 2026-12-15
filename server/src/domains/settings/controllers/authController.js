@@ -20,7 +20,7 @@ const { MIN_PASSWORD_LENGTH } = require('../constants/authDefaults');
 const { ADMIN, userHasRole } = require('../constants/roles');
 const { sendError } = require('../../../shared/httpError');
 const deviceTrust = require('../utils/deviceTrust');
-const requireAuthMiddleware = require('../../../middleware/requireAuth');
+const requireAuthMiddleware = require('../utils/requireAuth');
 
 const { isOpenSupportSession } = requireAuthMiddleware;
 const createRequireAuth = requireAuthMiddleware.create;
@@ -310,10 +310,10 @@ const defaultController = createAuthController(defaultUsersModel, {
   // The registry's answer: a plugin outside the licence (specs/hosting/control-plane-plans-and-access.md
   // rule 12) or one that failed to start (specs/plugins/plugins-phase-1-sdk.md rule 4) reads as off everywhere.
   activePlugins: () => {
-    const registry = require('../../../plugins/sdk/registry');
+    const { registry } = require('../ports/pluginHost');
     return require('../models/pluginsModel').listActiveIds().filter((id) => registry.isLive(id));
   },
-  pluginsManageable: () => !require('../../../plugins/hostSupport/pluginGovernance').isOperatorManaged(),
+  pluginsManageable: () => !require('../utils/pluginGovernance').isOperatorManaged(),
   onboardingOpen: () => require('../models/onboardingModel').buildModel(require('../../../database')).isOpen(),
 });
 defaultController.create = createAuthController;

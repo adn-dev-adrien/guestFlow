@@ -143,7 +143,7 @@ function buildDatesTakenNotice({
     templatesModel: templatesModel || require('../../emails/models/emailTemplatesModel'),
     logModel: logModel || require('../../emails/models/emailLogModel'),
     settingsModel: settingsModel || require('../../settings/models/settingsModel'),
-    emailServiceFactory: emailServiceFactory || require('../../emails/utils/emailService').createEmailService,
+    emailServiceFactory: emailServiceFactory || require('../../settings/utils/emailService').createEmailService,
   });
   const pushOperators = push || ((payload) => require('../../emails/utils/pushService').sendToPref('newReservation', payload));
   const inFlight = new Set();

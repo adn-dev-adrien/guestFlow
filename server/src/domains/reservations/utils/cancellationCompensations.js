@@ -13,8 +13,8 @@
  * so the controller only maps codes to HTTP statuses.
  */
 
-const { asText, isOptionalText, positiveId } = require('../../emails/utils/bodyText');
-const { isRealIsoDay, dateWindowMessage, dateBeforeHorizon, PAST_HORIZON_MESSAGE, ENTRY_DATE_INVALID_MESSAGE } = require('./stayDates');
+const { asText, isOptionalText, positiveId } = require('../../../shared/bodyText');
+const { isRealIsoDay, dateWindowMessage, dateBeforeHorizon, PAST_HORIZON_MESSAGE, ENTRY_DATE_INVALID_MESSAGE } = require('../../../shared/stayDates');
 
 // The ceiling is a sanity guard, not a business rule: a cancellation indemnity is a fraction of a
 // stay, so anything above it is a typo (a stray extra digit), never a real payment.

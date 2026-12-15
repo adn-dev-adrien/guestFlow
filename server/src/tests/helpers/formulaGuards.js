@@ -22,7 +22,7 @@ const MONEY_NAMES = '(round2|roundMoney|roundCents|toCents|fromCents|cents|euros
 const GUARDS = [
   {
     name: 'vat',
-    isHome: (file) => file.startsWith('domains/pricing/utils/pricing/vat/') || file === 'domains/emails/utils/colorContrast.js', // the sRGB luminance divides by 1.055, not a VAT rate
+    isHome: (file) => file.startsWith('domains/pricing/utils/pricing/vat/') || file === 'shared/colorContrast.js', // the sRGB luminance divides by 1.055, not a VAT rate
     rules: [
       { re: /\/\s*(\(\s*)+100\s*\+/, probe: ['const share = ttc * (rate / (100 + rate));', 'const ht = ttc / ((100 + rate) / 100);'] },
       { re: /\*\s*10\s*\)?\s*\/\s*11\b|\*\s*20\s*\)?\s*\/\s*120\b/, probe: ['const vat = ttc * 10 / 11;', 'const vat = round2((ttc * 20) / 120);'] },

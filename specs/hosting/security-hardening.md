@@ -139,7 +139,7 @@ uploads, and authoritative money validation at every write boundary.
 |---|---|---|---|
 | `server/src/index.js` | `server/src/index.js` | T | Add `helmet()` + CSP; mount global + login `express-rate-limit`; remove the PR1 in-memory throttle; keep the credentialed CORS allowlist. |
 | `server/src/middleware/` | `server/src/middleware/rateLimiters.js` | C | Configured `apiLimiter` + `loginLimiter` (env-driven), exported for index.js. |
-| `server/src/middleware/` | `server/src/middleware/multerLogoUpload.js` | T | Whitelist the stored extension. |
+| `server/src/middleware/` | `server/src/domains/settings/utils/multerLogoUpload.js` | T | Whitelist the stored extension. |
 | `server/src/domains/catalogue/routes/` | `server/src/domains/catalogue/routes/properties.js` | T | Document upload: add `limits` + `fileFilter` (ext+MIME allowlist), sanitize filename; harden `removeUploadedFile` path containment. |
 | `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js` | T | Validate money/% in `POST /`, `PUT /:id`, `PATCH /:id/payment`. |
 | `server/src/domains/devis/routes/` | `server/src/domains/devis/routes/devis.js` | T | Validate money/% in `POST /`, `PUT /:id` (targeted; full MVC stays Bloc 4). |

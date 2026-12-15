@@ -8,7 +8,7 @@
  */
 
 const { parseGoalAmount, MESSAGES: GOAL_MESSAGES } = require('./revenueGoals');
-const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../../../shared/dateDays');
 
 const NBSP = ' ';
 

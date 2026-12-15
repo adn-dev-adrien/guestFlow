@@ -8,7 +8,7 @@ const Database = require('better-sqlite3');
 
 const { ensurePluginsTable } = require('../plugins/hostSupport/pluginsSchema');
 const pluginsModel = require('../domains/settings/models/pluginsModel');
-const { createController } = require('../domains/settings/controllers/pluginsController');
+const { createController } = require('../plugins/hostSupport/pluginsController');
 const { skipWithout } = require('../plugins/sdk/testing');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');

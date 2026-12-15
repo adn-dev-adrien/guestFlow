@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const { franchiseDb, insert, TODAY } = require('./vatFranchiseFixture');
 const { CORE_SUMMARIES, buildAttention } = require('../domains/dashboard/utils/dashboardAttention');
 const { buildController } = require('../domains/dashboard/controllers/dashboardAttentionController');
-const { attentionSummary } = require('../domains/finance/utils/vatFranchise');
+const { attentionSummary } = require('../domains/settings/utils/vatFranchise');
 
 const payload = (level, collected, projected, threshold = 10000) => ({ applies: true, level, collected, projected, threshold });
 const summary = CORE_SUMMARIES['vat-franchise'];

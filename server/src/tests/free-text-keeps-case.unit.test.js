@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const { capitalizeFirst, sentenceCase } = require('../domains/emails/utils/textFormatters');
+const { capitalizeFirst, sentenceCase } = require('../shared/textFormatters');
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
 const clientsModel = require('../domains/clients/models/clientsModel');
 const calendarNotesModel = require('../domains/calendar/models/calendarNotesModel');

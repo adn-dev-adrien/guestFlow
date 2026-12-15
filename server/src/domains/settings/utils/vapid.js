@@ -11,7 +11,7 @@
  */
 
 const webpush = require('web-push');
-const { loadLocalEnv, persistVar } = require('../../settings/utils/localEnv');
+const { loadLocalEnv, persistVar } = require('./localEnv');
 
 // Contact required by the Web Push spec for the VAPID `sub` claim. It MUST be a routable URL/mailto:
 // Apple's push gateway rejects the JWT with `403 BadJwtToken` when the subject is a non-routable domain

@@ -786,7 +786,7 @@ Operators are created with `npm run create-operator -- --email … --name …` (
 | utils | `server/src/domains/settings/utils/planQuota.js` (new, C1) | The `QUOTA_REACHED` refusal; counts only when the plan has a limit (rule 13). |
 | plugins/sdk | `server/src/plugins/sdk/registry.js` (C1) | `isLive` also asks the licence, so routes, public mounts, jobs and `requirePlugin` all drop a plugin outside the plan (rule 12). |
 | middleware | `server/src/middleware/enforceSubscription.js` (new, C1) | `enforceSubscription()`: read-only → 402 on writes except the allow-list of rule 14, mounted on `/api` after the role guard. `closedWhenReadOnly()`: the website booking 503. |
-| controllers | `server/src/domains/settings/controllers/pluginsController.js` (C1) | 402 `PLAN_REQUIRED` on install and activate; `outOfPlan`, `planChip`, `planHint` in the list payload (rules 11–12). |
+| controllers | `server/src/plugins/hostSupport/pluginsController.js` (C1) | 402 `PLAN_REQUIRED` on install and activate; `outOfPlan`, `planChip`, `planHint` in the list payload (rules 11–12). |
 | controllers | `server/src/domains/settings/controllers/authController.js` (C1) | `enabledPlugins` leaves out the plugins outside the licence (rule 12). |
 | controllers | `server/src/plugins/neat/controller.js` (C1; now `server/src/plugins/neat/controller.js`) | Its job asks `isLive`, like every other plugin gate. |
 | controllers, models | `server/src/domains/catalogue/controllers/propertiesController.js` + `propertiesModel.count()`, `server/src/domains/settings/controllers/usersController.js` + `usersModel.countActive()` (C1) | 402 `QUOTA_REACHED` (rule 13), for users before the welcome email. |

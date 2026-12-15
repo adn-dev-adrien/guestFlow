@@ -57,7 +57,7 @@ function buildModel(db) {
     revoke: db.transaction((id, userId, nowIso) => {
       const revoked = revokeStmt.run(nowIso, Number(userId), Number(id)).changes === 1;
       if (revoked && hasTable('push_subscriptions')) {
-        db.prepare('DELETE FROM push_subscriptions WHERE userId IN (SELECT id FROM users WHERE isSupportAccount = 1)').run();
+        require('../ports/foreignTables').dropPushDevicesOfSupportAccounts(db);
       }
       return revoked;
     }),

@@ -5,7 +5,7 @@
  * (`icalParser.resolveIcalClientIdentity`), and older imports kept the platform's own words
  * (« Reserved », « Closed Not available »). Neither is a name to greet anyone with.
  */
-const { parseGuestName } = require('../../calendar/utils/icalParser');
+const { parseGuestName } = require('../../../shared/icalParser');
 
 function isPlaceholderClient(client) {
   const firstName = String((client && client.firstName) || '').trim();

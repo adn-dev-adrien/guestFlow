@@ -412,7 +412,7 @@ one place.
 |---|---|---|---|
 | `server/src/database.js` + `server/src/schema.sql` | | T | Drop the dead columns and `payment_methods`; normalise SMTP overrides (rule 12) |
 | `server/src/domains/settings/models/` | `server/src/domains/settings/models/settingsModel.js` | T | Remove `paymentTimings()` and dead columns; expose effective email identity |
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailIdentity.js` | C | Resolves sending address, login, sender name, recipient from Établissement + overrides |
+| `server/src/domains/emails/utils/` | `server/src/shared/emailIdentity.js` | C | Resolves sending address, login, sender name, recipient from Établissement + overrides |
 | `server/src/domains/emails/utils/` | ~~`server/src/utils/paymentTimingsValidation.js`~~ | D | Deleted |
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/propertyValidation.js` | C | Property form validation (rule 23a) |
 | `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/propertiesController.js` + `server/src/domains/catalogue/models/propertiesModel.js` | T | Validation on create / update; `GET/PUT /api/properties/email-hooks` |
@@ -427,11 +427,11 @@ one place.
 | `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/settingsController.js` | T | Drop `smtpPort`; accept the override fields; move commission/indemnity VAT out |
 | `server/src/domains/settings/controllers/` | `server/src/plugins/accounting-export/platformAccountsController.js` (or model) | T | Accept `vatRateCommission` + `vatRateCancellationCompensation` (admin + accountant) |
 | `server/src/domains/calendar/controllers/` + `server/src/domains/calendar/models/` | `server/src/domains/calendar/controllers/platformsController.js` / `server/src/domains/calendar/models/platformsModel.js` | T | One endpoint listing and updating all per-platform commercial fields |
-| `services/` | `server/src/domains/emails/utils/emailService.js`, `server/src/domains/emails/utils/notificationService.js`, `server/src/domains/emails/utils/emailContextBuilder.js`, `server/src/domains/settings/controllers/usersController.js` | T | Read the identity through `emailIdentity` |
+| `services/` | `server/src/domains/settings/utils/emailService.js`, `server/src/domains/emails/utils/notificationService.js`, `server/src/domains/emails/utils/emailContextBuilder.js`, `server/src/domains/settings/controllers/usersController.js` | T | Read the identity through `emailIdentity` |
 | `server/src/scheduledTasks.js` | | T | Constants for the school-holiday sync |
 | `server/src/domains/settings/routes/` | ~~`server/src/routes/schoolHolidays.js`~~ | T | Remove `sync-settings` |
 | `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/settingsSummaryController.js` | C | Rule 25 — one state line per page, from the database, the settings row and the plugin views |
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/smtpPresets.js` | C | Rule 28 — providers, domain → provider, MX lookup with an injected resolver, timeout and cache, the French messages |
+| `server/src/domains/emails/utils/` | `server/src/domains/settings/utils/smtpPresets.js` | C | Rule 28 — providers, domain → provider, MX lookup with an injected resolver, timeout and cache, the French messages |
 | `server/src/domains/settings/controllers/` + `server/src/domains/settings/routes/` | `server/src/domains/settings/controllers/settingsController.js`, `server/src/domains/settings/routes/settings.js` | T | Rule 28 — `updateSettings` (now async) fills an empty host from the provider; `POST /smtp-detect`; `GET /summary` |
 
 ### 4.2 Client side (`client/src/`)

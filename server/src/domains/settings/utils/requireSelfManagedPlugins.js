@@ -8,8 +8,8 @@
  * session.
  */
 
-const { isOperatorManaged } = require('../plugins/hostSupport/pluginGovernance');
-const { normalizePath } = require('../domains/settings/utils/supportSessionPolicy');
+const { isOperatorManaged } = require('./pluginGovernance');
+const { normalizePath } = require('./supportSessionPolicy');
 
 // Byte for byte the fallback of index.js.
 const NOT_FOUND = Object.freeze({ error: 'API route not found' });

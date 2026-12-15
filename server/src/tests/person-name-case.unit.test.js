@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { personNameCase } = require('../domains/emails/utils/textFormatters');
+const { personNameCase } = require('../shared/textFormatters');
 const Database = require('better-sqlite3');
 
 const CLIENTS = `CREATE TABLE clients (

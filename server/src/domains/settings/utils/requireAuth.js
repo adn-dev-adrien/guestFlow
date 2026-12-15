@@ -22,7 +22,7 @@
  * ready-to-mount function.
  */
 
-const defaultUsersModel = require('../domains/settings/models/usersModel');
+const defaultUsersModel = require('../models/usersModel');
 
 // The support account is never active (it cannot log in with a password): a session opened by the
 // console's sign-in link carries its access id, and supportAudit decides whether that access still

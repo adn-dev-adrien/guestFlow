@@ -22,16 +22,16 @@
 const defaultUsersModel = require('../models/usersModel');
 const defaultSessionsModel = require('../models/sessionsModel');
 const defaultSettingsModel = require('../models/settingsModel');
-const { createEmailService } = require('../../emails/utils/emailService');
-const defaultEmailTemplates = require('../../emails/utils/emailTemplates');
+const { createEmailService } = require('../utils/emailService');
+const defaultEmailTemplates = require('../utils/emailTemplates');
 const { generateTemporaryPassword: defaultGenerateTemporaryPassword } = require('../utils/passwordGenerator');
 const { ROLES, ADMIN, isKnownRole } = require('../constants/roles');
 const { MIN_PASSWORD_LENGTH, DEFAULT_ADMIN_EMAIL } = require('../constants/authDefaults');
 const { quotaRefusal } = require('../utils/planQuota');
-const { ROLE_PLUGINS } = require('../../../plugins/hostSupport/plugins');
+const { ROLE_PLUGINS } = require('../utils/pluginCatalogue');
 const { sendError } = require('../../../shared/httpError');
-const { isValidEmailAddress } = require('../../clients/utils/emailAddress');
-const { asText, isOptionalText } = require('../../emails/utils/bodyText');
+const { isValidEmailAddress } = require('../../../shared/emailAddress');
+const { asText, isOptionalText } = require('../../../shared/bodyText');
 
 function isValidEmail(value) {
   return isValidEmailAddress(value);
@@ -69,7 +69,7 @@ function buildController({
   planQuota = quotaRefusal,
   twoFactor = null,
   sessionsModel = defaultSessionsModel,
-  isPluginLive = (id) => require('../../../plugins/sdk/registry').isLive(id),
+  isPluginLive = (id) => require('../ports/pluginHost').registry.isLive(id),
 }) {
   // emailService can be passed in pre-built (test isolation). Otherwise we lazily build it from
   // the live SMTP settings on each call — that way settings changes are honoured without restart.

@@ -105,7 +105,7 @@ function buildModel(database) {
   // specs/guest-app/pwa-push-notifications.md rule 13 — devices of an account that is no longer an active admin.
   function dropPushDevices(userId) {
     if (!tableExists('push_subscriptions')) return;
-    database.prepare('DELETE FROM push_subscriptions WHERE userId = ?').run(Number(userId));
+    require('../ports/foreignTables').dropPushDevicesOfUser(database, userId);
   }
 
   function loadRoles(userId) {

@@ -4,7 +4,7 @@
  * takes its tab and its public text away while its published versions and acceptances stay.
  */
 
-const registry = require('../../../plugins/sdk/registry');
+const { registry } = require('../ports/pluginHost');
 
 const LODGING = 'lodging';
 const CORE = [{ key: LODGING, label: 'Hébergement' }];

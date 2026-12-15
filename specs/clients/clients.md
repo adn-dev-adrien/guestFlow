@@ -191,7 +191,7 @@ list.
 | `server/src/domains/clients/controllers/` | `server/src/domains/clients/controllers/clientsController.js` | C | Orchestrates list/get/create/update/delete/force/delete-impact/cleanup; validation + normalization wiring; HTTP statuses (`400`, `404`, `409 CLIENT_IN_USE`). **2026-06-06:** also exposes `cleanupOrphansPreview` (list-only) + `cleanupOrphansDelete` (by-ids, with per-id re-validation). |
 | `server/src/domains/clients/models/` | `server/src/domains/clients/models/clientsModel.js` | C | All DB access: client CRUD (single `phone`), search, impact aggregation (reservations + devis, sorted, with `nights`), orphan cleanup. **2026-06-06:** adds `listOrphans()` (server-sorted by lastName/firstName) + `cleanupOrphansByIds(ids)` (deletes only ids that are still orphan; returns `{ deletedCount, skippedCount }`). Returns API-shaped objects. |
 | `server/src/domains/clients/utils/` | `server/src/domains/clients/utils/clientValidation.js` | T | Simplify to a single `phone` (keep `isValidEmail`/`isValidPhone`; `validateClientPayload` validates one phone). |
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/textFormatters.js` | — | Reused (`sentenceCase`). |
+| `server/src/domains/emails/utils/` | `server/src/shared/textFormatters.js` | — | Reused (`sentenceCase`). |
 | `server/src/database.js` | `server/src/database.js` | T | Drops `phoneNumbers` from the `clients` `CREATE TABLE`; calls `migrateClientPhonesToSingle(db)` on boot. |
 | `server/src/domains/devis/routes/` | `server/src/domains/devis/routes/devis.js` | T | PDF: use `client.phone` instead of parsing the removed `phoneNumbers`. |
 

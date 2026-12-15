@@ -14,7 +14,7 @@
 const financeWrites = require('../../reservations/models/financeWritesModel');
 const linkRetire = require('../../payments/models/linkRetireModel');
 const vatRegimeModel = require('./vatRegimeModel');
-const rules = require('../utils/vatRegime');
+const rules = require('../../settings/utils/vatRegime');
 const { isTouristTaxFrozen, isTouristTaxFrozenAsidePlan } = require('../../pricing/utils/touristTaxFreeze');
 const { comptaCollected } = require('../../reservations/utils/reservationSettlement');
 const { quoteStoredReservation } = require('../../reservations/utils/storedReservationQuote');

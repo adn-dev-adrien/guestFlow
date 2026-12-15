@@ -5,7 +5,7 @@
  */
 const db = require('../../../database');
 const { cautionDefaultOf } = require('../utils/stayComposers');
-const { positiveId } = require('../../emails/utils/bodyText');
+const { positiveId } = require('../../../shared/bodyText');
 const { cotsRefusal, resourceRefusal } = require('../../catalogue/utils/stockPeak');
 const { isCheckoutDone } = require('../utils/endOfStayCheckout');
 const { getTodayIsoDate } = require('../utils/reservationHelpers');

@@ -13,7 +13,7 @@
  *   reported by the client through POST /api/support-access/page.
  */
 
-const { normalizePath, forbiddenReason, isRead } = require('../domains/settings/utils/supportSessionPolicy');
+const { normalizePath, forbiddenReason, isRead } = require('./supportSessionPolicy');
 
 const READ_DEDUPE_MS = 60 * 1000;
 const READ_DEDUPE_MAX = 2000;

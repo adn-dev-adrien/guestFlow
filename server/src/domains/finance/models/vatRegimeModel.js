@@ -13,7 +13,7 @@
 
 const vatRateSetting = require('../../settings/models/vatRateSettingModel');
 const { todayIso } = require('../../../shared/localDate');
-const rules = require('../utils/vatRegime');
+const rules = require('../../settings/utils/vatRegime');
 const { isDevisExpired } = require('../../devis/utils/devisValidity');
 
 const DEFAULT_RATE = 10;

@@ -35,7 +35,7 @@
 
 const { resolveCancelOn, daysBetween, toIsoDay } = require('./paymentSchedule');
 const { isDirectChannel, formatPlatformName } = require('../../calendar/utils/platformNameFormat');
-const { normalizePayoutDueDays } = require('../../finance/utils/platformPayout');
+const { normalizePayoutDueDays } = require('../../../shared/platformPayout');
 const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
 const { dayReached } = require('../../pricing/utils/pricing/stayClock');
 

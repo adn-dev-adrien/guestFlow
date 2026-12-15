@@ -114,14 +114,14 @@ test('rule 2 — a brand-new file under a known folder is unmapped on the real m
   assert.ok(!model.components.some((c) => c.paths.some((p) => /\*\*$/.test(p) && /^(?:server\/src\/utils|control-plane\/server\/src|client\/src)\/\*\*$/.test(p))), 'no component claims a whole source tree');
 });
 
-test('rule 2 — files land in their true domain on the real model: mailers in e-mails, a plugin guard in the plugin host, a boot migration in the boot root', async () => {
+test('rule 2 — files land in their true domain on the real model: the account mailer in settings (its lowest user), the plugins management controller in the plugin host, a boot migration in the boot root', async () => {
   const { mapFiles } = await load('scripts/architecture/check.mjs');
   const model = await load('docs/architecture/model.mjs');
   const expected = {
     'server/src/domains/emails/utils/invoiceMail.js': 'api/emails',
-    'server/src/domains/emails/utils/accountMailer.js': 'api/emails',
-    'server/src/plugins/hostSupport/pluginGovernance.js': 'api/plugin-host',
-    'server/src/middleware/requireSelfManagedPlugins.js': 'api/http-entry',
+    'server/src/domains/settings/utils/accountMailer.js': 'api/settings',
+    'server/src/plugins/hostSupport/pluginsController.js': 'api/plugin-host',
+    'server/src/domains/settings/utils/requireSelfManagedPlugins.js': 'api/settings',
     'server/src/migrations/directPaymentMigration.js': 'api/boot',
     'server/src/migrations/steps/baselineSeeds.js': 'api/boot',
     'server/src/domains/payments/utils/pluginReconciler.js': 'api/payments',

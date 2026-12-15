@@ -4,11 +4,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, fakeRes, fakeSession, withSupportRequest } = require('./accountSecurityFixture');
 const authController = require('../domains/settings/controllers/authController');
-const { createReauthGuard, MAX_FAILURES } = require('../domains/payments/utils/reauthGuard');
+const { createReauthGuard, MAX_FAILURES } = require('../domains/settings/utils/reauthGuard');
 const totp = require('../domains/settings/utils/totp');
 const { todayIso } = require('../shared/localDate');
 const { buildController: buildPlanning } = require('../domains/calendar/controllers/planningController');
-const { createSupportAudit } = require('../middleware/supportAudit');
+const { createSupportAudit } = require('../domains/settings/utils/supportAudit');
 const { startApp } = require('./inputShapeApp');
 
 const T = JSON.parse('{"toString":1}');

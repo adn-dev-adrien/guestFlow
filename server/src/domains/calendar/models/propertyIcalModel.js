@@ -5,8 +5,8 @@
 const db = require('../../../database');
 const { defaultMarksStaysClosed } = require('../utils/icalClosedFeed');
 const { KNOWN_PLATFORM_COLORS, DEFAULT_PLATFORM_COLOR } = require('../constants/platformColors');
-const { validateCalendarColor } = require('../../emails/utils/colorContrast');
-const { isOptionalText, isFlag } = require('../../emails/utils/bodyText');
+const { validateCalendarColor } = require('../../../shared/colorContrast');
+const { isOptionalText, isFlag } = require('../../../shared/bodyText');
 const {
   normalizePlatformKey,
   normalizeIcalSummary,
@@ -20,11 +20,11 @@ const {
   shouldSkipIcalReservationUpdate,
   isLockedDateDrift,
   buildIcalCreationHistoryChanges,
-} = require('../utils/icalParser');
+} = require('../../../shared/icalParser');
 const icalDateDriftModel = require('./icalDateDriftModel');
 const clientHistory = require('../../clients/utils/clientHistory');
 const platformsModel = require('./platformsModel');
-const { DEFAULT_PAYOUT_DUE_DAYS } = require('../../finance/utils/platformPayout');
+const { DEFAULT_PAYOUT_DUE_DAYS } = require('../../../shared/platformPayout');
 const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
 const { formatPlatformName } = require('../utils/platformNameFormat');
 const { getTodayIsoDate } = require('../../reservations/utils/reservationHelpers');
@@ -37,7 +37,7 @@ const { classifyBookingEvent } = require('../utils/icalBookingEcho');
 const { effectiveRange, timeColumnsOf } = require('../../reservations/utils/occupancy');
 const { heldStays, EVER } = require('../../reservations/utils/stayHolds');
 const notificationService = require('../../emails/utils/notificationService');
-const { emit: emitPluginEvent } = require('../../../plugins/sdk/eventBus');
+const { emit: emitPluginEvent } = require('../../settings/ports/pluginHost');
 const { fetchPublic, readCapped, MAX_FEED_BYTES, FeedFetchError } = require('../utils/safeFeedFetch');
 const { removeOrphanIcalPlaceholders, removeOrphanIcalImportClients } = require('./icalPlaceholderClientsMigration');
 // Establishment closures (2026-06-06, narrowed 2026-10-27 — specs/platforms/lodgify-decommission.md §3 rule 17):

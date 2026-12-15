@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { buildVatGoldenDb } = require('./vatRegimeGoldenFixture');
-const rules = require('../domains/finance/utils/vatRegime');
+const rules = require('../domains/settings/utils/vatRegime');
 
 const db = buildVatGoldenDb();
 // The fixture's devis expired on 2027-06-30 / 07-15; a live offer is what these suites are about (rule 25).

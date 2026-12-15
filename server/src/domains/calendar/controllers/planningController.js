@@ -11,7 +11,7 @@ const planningAlertsModel = require('../models/planningAlertsModel');
 const planningDaysModel = require('../models/planningDaysModel');
 const propertyLookupModel = require('../../catalogue/models/propertyLookupModel');
 const reservationsModel = require('../../reservations/models/reservationsModel');
-const { asText, isOptionalText, numeric, isFlag } = require('../../emails/utils/bodyText');
+const { asText, isOptionalText, numeric, isFlag } = require('../../../shared/bodyText');
 const { getTodayIsoDate } = require('../../reservations/utils/reservationHelpers');
 const { isReceptionOnly } = require('../../settings/constants/roles');
 const { toReceptionReservationView } = require('../../reservations/utils/receptionView');
@@ -40,8 +40,8 @@ function buildController({
   planningDaysModel: injectedDaysModel = planningDaysModel,
   detailOf = (id) => reservationsModel.getByIdWithDetails(id),
   today = getTodayIsoDate,
-  dayEventsOfPlugins = (window) => require('../../../plugins/sdk/coreServices').dayEvents(window),
-  isSasLive = () => { try { return require('../../../plugins/sdk/registry').isLive('sas'); } catch { return false; } },
+  dayEventsOfPlugins = (window) => require('../../settings/ports/pluginHost').dayEvents(window),
+  isSasLive = () => { try { return require('../../settings/ports/pluginHost').registry.isLive('sas'); } catch { return false; } },
   composed = {
     displayOf: (ids) => stayComposers.displayOf(require('../../../database'), ids),
     nameOf: (id) => (propertyLookupModel.nameRow(require('../../../database'), id) || { name: `#${id}` }).name,

@@ -48,7 +48,7 @@ function sendStayAppLink({ database, reservationId, appUrl, deps = {} }) {
     templatesModel: deps.templatesModel || require('../models/emailTemplatesModel'),
     logModel: deps.logModel || require('../models/emailLogModel'),
     settingsModel: deps.settingsModel || require('../../settings/models/settingsModel'),
-    emailServiceFactory: deps.emailServiceFactory || require('./emailService').createEmailService,
+    emailServiceFactory: deps.emailServiceFactory || require('../../settings/utils/emailService').createEmailService,
     reservationId,
     stableKey: STABLE_KEY,
     extraContext: { vars: stay ? { appUrl, appOccasion: stayOccasion(stay.startDate, stay.endDate, lang) } : { appUrl } },

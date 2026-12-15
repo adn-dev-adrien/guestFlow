@@ -9,7 +9,7 @@ const { buildVatGoldenDb } = require('./vatRegimeGoldenFixture');
 
 const db = buildVatGoldenDb();
 const { updateSettings, getSettings } = require('../domains/settings/controllers/settingsController');
-const { parseThreshold, MESSAGES } = require('../domains/finance/utils/vatFranchise');
+const { parseThreshold, MESSAGES } = require('../domains/settings/utils/vatFranchise');
 
 async function call(handler, req) {
   const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };

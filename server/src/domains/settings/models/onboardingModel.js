@@ -2,7 +2,9 @@
  * Onboarding model — `app_settings.onboardingCompletedAt` (specs/plugins/plugins-phase-p-productisation.md
  * §3.D rules 20–22). Empty means the start assistant is still open.
  *
- * API: buildModel(db) → { isOpen(), complete() }
+ * `app_settings.onboardingPropertyId` is the property the assistant created (rule 29).
+ *
+ * API: buildModel(db) → { isOpen(), complete(), assistantPropertyId(), setAssistantProperty(id) }
  */
 
 function buildModel(database) {
@@ -22,7 +24,16 @@ function buildModel(database) {
     `).run();
   }
 
-  return { isOpen, complete };
+  function assistantPropertyId() {
+    try { return (database.prepare('SELECT onboardingPropertyId AS id FROM app_settings ORDER BY id LIMIT 1').get() || {}).id; } catch { return null; }
+  }
+
+  function setAssistantProperty(id) {
+    database.prepare(`INSERT INTO app_settings (id, onboardingPropertyId) VALUES (1, @id)
+      ON CONFLICT (id) DO UPDATE SET onboardingPropertyId = @id`).run({ id });
+  }
+
+  return { isOpen, complete, assistantPropertyId, setAssistantProperty };
 }
 
 module.exports = { buildModel };

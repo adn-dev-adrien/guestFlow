@@ -9,8 +9,8 @@ const f = require('./reservationSaveFixture');
 const devisController = require('../domains/devis/controllers/devisController');
 const dashboardController = require('../domains/dashboard/controllers/dashboardController');
 const icalDateDriftModel = require('../domains/calendar/models/icalDateDriftModel');
-const { isRealIsoDay, stayDatesRefusal } = require('../domains/reservations/utils/stayDates');
-const { parseIcsEvents } = require('../domains/calendar/utils/icalParser');
+const { isRealIsoDay, stayDatesRefusal } = require('../shared/stayDates');
+const { parseIcsEvents } = require('../shared/icalParser');
 
 const ORDER = "La date de départ doit suivre la date d'arrivée.";
 const INVALID = 'Date de séjour invalide.';

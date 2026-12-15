@@ -19,7 +19,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 const { promisify } = require('util');
-const { parseManifest } = require('./manifest');
+const { parseManifest } = require('../shared/pluginManifest');
 
 const execFileAsync = promisify(execFile);
 

@@ -22,6 +22,8 @@
  * survive as `Logify`. Operator cleans these up manually from the dedicated config page.
  */
 
+const platformLookupModel = require('../models/platformLookupModel');
+
 function formatPlatformName(input) {
   if (input === null || input === undefined) return null;
   const raw = String(input).trim();
@@ -72,7 +74,7 @@ function setDirectChannels(names = []) {
 function refreshDirectChannels(database) {
   let names = [];
   try {
-    names = database.prepare('SELECT name FROM platforms WHERE countsAsDirect = 1').all().map((r) => r.name);
+    names = platformLookupModel.directChannelNames(database);
   } catch {
     names = [];
   }
@@ -114,7 +116,7 @@ function setChoreFreeChannels(names = []) {
 function refreshChoreFreeChannels(database) {
   let names = [];
   try {
-    names = database.prepare('SELECT name FROM platforms WHERE forbidsGuestChores = 1').all()
+    names = platformLookupModel.choreFreeChannelRows(database)
       .map((r) => r.name).filter((name) => !isDirectChannel(name));
   } catch {
     names = [];
@@ -168,7 +170,7 @@ function setPlatformReviewWhere(map = {}) {
 function refreshGuestContactChannels(database) {
   let rows = [];
   try {
-    rows = database.prepare('SELECT name, relaysGuestEmail, reviewWhereFr, reviewWhereEn FROM platforms').all()
+    rows = platformLookupModel.guestContactRows(database)
       .filter((r) => !isDirectChannel(r.name));
   } catch {
     rows = [];

@@ -12,7 +12,7 @@
 // The house speaks under its own name (specs/plugins/plugins-phase-p-productisation.md rule 17): `{name}` is
 // the company name, « GuestFlow » while none is set.
 const emailLookupsModel = require('../../models/emailLookupsModel');
-const { asText } = require('../../utils/bodyText');
+const { asText } = require('../../../../shared/bodyText');
 
 const COPY = {
   fr: {

@@ -2,11 +2,11 @@
 // in-memory database, a licence stand-in, and the real plugins controller / reconciler on top.
 const Database = require('better-sqlite3');
 
-const { PLUGIN_CATALOG, findPlugin } = require('../plugins/hostSupport/plugins');
+const { PLUGIN_CATALOG, findPlugin } = require('../domains/settings/utils/pluginCatalogue');
 const { ensurePluginsTable, ensureProvisioningTables } = require('../plugins/hostSupport/pluginsSchema');
 const pluginsModel = require('../domains/settings/models/pluginsModel');
 const provisioningModel = require('../domains/settings/models/pluginProvisioningModel');
-const { createController } = require('../domains/settings/controllers/pluginsController');
+const { createController } = require('../plugins/hostSupport/pluginsController');
 const { createReconciler } = require('../domains/payments/utils/pluginReconciler');
 
 // A licence reader as the reconciler and the governance read it.

@@ -5,7 +5,7 @@
  * what the row already stores passes when sent back unchanged. Internal writers (a plugin through `performUpdate`,
  * the public form through `devisModel`) do not come through here: they build their own values.
  */
-const { isOptionalText, positiveId, isFlag, isClockTime } = require('../../emails/utils/bodyText');
+const { isOptionalText, positiveId, isFlag, isClockTime } = require('../../../shared/bodyText');
 
 const MAX_RESERVATION_NUMBER = 64;
 

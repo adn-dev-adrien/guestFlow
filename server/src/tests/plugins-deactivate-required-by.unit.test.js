@@ -7,10 +7,10 @@ const { skipWithout } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { findPlugin } = require('../plugins/hostSupport/plugins');
+const { findPlugin } = require('../domains/settings/utils/pluginCatalogue');
 const { ensurePluginsTable } = require('../plugins/hostSupport/pluginsSchema');
 const pluginsModel = require('../domains/settings/models/pluginsModel');
-const { createController } = require('../domains/settings/controllers/pluginsController');
+const { createController } = require('../plugins/hostSupport/pluginsController');
 
 function setup(installed) {
   const db = new Database(':memory:');

@@ -3,7 +3,7 @@
  * (specs/clients/clients-upcoming-past-directory.md rule 14). Pure and French, so the page renders it as is.
  */
 
-const { bookingDayOf } = require('../../finance/utils/vatRegime');
+const { bookingDayOf } = require('../../settings/utils/vatRegime');
 
 const MS_PER_DAY = 86400000;
 const DEVIS_STATUS_LABEL = {

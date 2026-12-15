@@ -686,11 +686,11 @@ operator came from. Interactive summary:
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/propertyFacts.js` | C | The facts left unsaid by the assistant and their answers (rule 28, 2026-10-18) |
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/propertyArticle.js` | C | The article derived from the name, its contraction, the chips worth offering (rule 30, 2026-10-18) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailHtml.js` | C | The HTML part derived from the rendered text, `guestEmailMessage` (rules 37–39, 2026-10-19) |
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailService.js` | T | Sends `html` beside `text` when given (rule 37) |
-| `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/mailOutbox.js`, `server/src/domains/emails/utils/accountMailer.js` | T | The catcher keeps `html` and the raw `mime`; the test send carries the HTML (rule 37) |
+| `server/src/domains/emails/utils/` | `server/src/domains/settings/utils/emailService.js` | T | Sends `html` beside `text` when given (rule 37) |
+| `server/src/domains/emails/utils/` | `server/src/domains/settings/utils/mailOutbox.js`, `server/src/domains/settings/utils/accountMailer.js` | T | The catcher keeps `html` and the raw `mime`; the test send carries the HTML (rule 37) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/guestEmailSequenceRunner.js`, `server/src/domains/reservations/utils/reservationEmailSender.js`, `server/src/domains/emails/utils/emailAutoSendRunner.js` | T | Send through `guestEmailMessage` (rule 37) |
 | `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailsController.js`, `server/src/domains/emails/utils/emailDraftPreview.js` | T | Preview answers `html`; manual and test sends carry it (rule 37) |
-| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/onboardingController.js` | T | Step 2 edits its own property; « Vos emails » saves the deposit, cleaning, towels and code (rules 28–32, 2026-10-18) |
+| `server/src/domains/settings/controllers/` | `server/src/domains/dashboard/controllers/onboardingController.js` | T | Step 2 edits its own property; « Vos emails » saves the deposit, cleaning, towels and code (rules 28–32, 2026-10-18) |
 | `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailReadinessController.js` | T | Lists broken texts, unsaid facts and an empty CGV link (rules 27, 28, 36, 2026-10-18) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailTextsCsv.js` | C | Export/import on top of `server/src/domains/emails/utils/translationCsv.js` (rules 16–18) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/textTranslator.js` | C | Token-safe translation through the platform key (rules 19–20) |
@@ -710,8 +710,8 @@ operator came from. Interactive summary:
 | `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailsController.js`, `server/src/domains/emails/controllers/emailTemplatesController.js` | T | Rule 48: display names in the history and the pending list; the template list in stay order |
 | `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/propertyArrivalFactsController.js` | C | `GET/PUT /api/properties/:id/arrival-facts` |
 | `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailTemplatesController.js` | T | Shared validation (rule 11), `GET /:id/variables`, `textsSection` (rule 12) |
-| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/onboardingController.js` | T | `emails` block and `PUT /api/onboarding/emails` (rule 21) |
-| `server/src/domains/emails/routes/` | `server/src/domains/emails/routes/emailReadiness.js`, `server/src/domains/settings/routes/onboarding.js`, `server/src/domains/emails/routes/emailTemplates.js` | C/T | Thin |
+| `server/src/domains/settings/controllers/` | `server/src/domains/dashboard/controllers/onboardingController.js` | T | `emails` block and `PUT /api/onboarding/emails` (rule 21) |
+| `server/src/domains/emails/routes/` | `server/src/domains/emails/routes/emailReadiness.js`, `server/src/domains/dashboard/routes/onboarding.js`, `server/src/domains/emails/routes/emailTemplates.js` | C/T | Thin |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/templateTokens.js` | T | `closestVariable`: the suggestion of a refusal (rule 41); sections named by purpose with their « Quand » (rule 44); the private tag characters refused (rule 45) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/previewTags.js` | C | Tags a stored text with its key, splits a tagged rendering into segments and plain text (rule 45) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailDraftPreview.js` | T | Tags every stored text inside the rolled-back transaction; answers `segments`, `subjectKey`, `toTranslate` (rules 42, 45) |

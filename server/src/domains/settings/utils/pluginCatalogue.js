@@ -2,7 +2,7 @@
 // the owner arbitrated on 2026-09-28 (docs/rapports/plugins-inventory.md §5.3); everything else is core.
 // Mirrored client-side in client/src/constants/plugins.js (ids only).
 
-const { readSourceManifest } = require('../manifest');
+const { readSourceManifest } = require('../../../shared/pluginManifest');
 
 const HOURLY_RESOURCES = 'hourly-resources';
 const LINEN = 'linen';

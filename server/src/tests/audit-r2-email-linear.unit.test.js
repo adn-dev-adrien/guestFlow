@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { isValidEmailAddress } = require('../domains/clients/utils/emailAddress');
+const { isValidEmailAddress } = require('../shared/emailAddress');
 const { isValidEmail } = require('../domains/clients/utils/clientValidation');
 const { validateEmail } = require('../domains/settings/utils/settingsValidation');
 

@@ -12,7 +12,7 @@ const { resolveWindow, monthLabel } = require('../utils/financeWindow');
 const occupancy = require('../utils/financeOccupancy');
 const yoy = require('../utils/yearOverYear');
 const { buildInsights } = require('../utils/financeInsights');
-const { readRevenueGoals } = require('../utils/revenueGoals');
+const { readRevenueGoals } = require('../../settings/utils/revenueGoals');
 const { exerciseMonths } = require('../utils/exerciseOverview');
 const { labelRevenueMonths } = require('../utils/financeChartLabels');
 const { nightRevenueMonths } = require('../utils/nightRevenueMonths');
@@ -38,7 +38,7 @@ const prepaidSources = require('../utils/prepaidSources');
 const H = financeModel.helpers;
 
 // The settings' own wording for an exercise that does not exist, with the data checks' code (D-HC16).
-const UNKNOWN_EXERCISE = require('../utils/revenueGoals').MESSAGES.badExercise;
+const UNKNOWN_EXERCISE = require('../../settings/utils/revenueGoals').MESSAGES.badExercise;
 const { PROPERTY_ORDER_SQL } = require('../../catalogue/utils/propertyOrder');
 
 /**

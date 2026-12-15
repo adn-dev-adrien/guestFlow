@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { getProgressiveExtraNightPrice, buildProgressivePreview } = require('../domains/pricing/utils/pricing/nights');
-const { MAX_STAY_NIGHTS } = require('../domains/reservations/utils/stayDates');
+const { MAX_STAY_NIGHTS } = require('../shared/stayDates');
 
 const RULE = { pricePerNight: 100, progressiveTiers: [{ nightNumber: 2, extraNightPrice: 50 }] };
 

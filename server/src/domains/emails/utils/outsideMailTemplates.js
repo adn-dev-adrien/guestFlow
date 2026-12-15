@@ -13,11 +13,11 @@
 
 const { renderTemplate } = require('./emailTemplateRenderer');
 const { normaliseLang, pickTemplateSide, englishMissing } = require('./emailTemplateLanguage');
-const { resolveEmailIdentity } = require('./emailIdentity');
+const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
 const { buildCgvUrl } = require('./emailContextBuilder');
 const { mapLinkOf } = require('./stayContentContext');
 const { oneLineAddress } = require('../../catalogue/utils/oneLineAddress');
-const { parsePosition } = require('../../catalogue/utils/geoPosition');
+const { parsePosition } = require('../../settings/utils/geoPosition');
 
 const SESSION_BOOKING = 'session_booking_confirmation';
 const VOUCHER_USE = 'voucher_use_confirmation';

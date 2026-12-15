@@ -9,7 +9,7 @@ const dashboardModel = require('../../finance/models/financeDashboardModel');
 const { exerciseMonths } = require('../../finance/utils/exerciseOverview');
 const { bookingChannelOf } = require('../utils/attributionChannel');
 const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
-const { bookingDayOf } = require('../../finance/utils/vatRegime');
+const { bookingDayOf } = require('../../settings/utils/vatRegime');
 const { profileOf } = require('../utils/stayProfile');
 const { DIRECT_CHANNEL } = require('../../pricing/constants/stayProfileBuckets');
 

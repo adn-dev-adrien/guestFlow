@@ -18,6 +18,6 @@ db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 // Every `db.transaction(fn)()` takes the write lock up front: a read-then-write handler no longer fails with SQLITE_BUSY
 // when another connection commits in between (specs/plugins/plugins-phase-3a-online-payment.md rule 29).
-require('./domains/payments/utils/immediateTransactions').makeImmediateByDefault(db);
+require('./shared/immediateTransactions').makeImmediateByDefault(db);
 
 module.exports = db;

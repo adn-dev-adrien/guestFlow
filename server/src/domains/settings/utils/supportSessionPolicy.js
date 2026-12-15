@@ -40,12 +40,12 @@ const ARRIVAL_SECRET_KEYS = ['accessCode', 'wifiPassword'];
 function defaultIsSecretRoute(method, path) {
   // Express answers a HEAD with the GET handler.
   const verb = String(method || '').toUpperCase() === 'HEAD' ? 'GET' : String(method || '').toUpperCase();
-  return require('../../../plugins/sdk/registry').all().some((record) => (record.secretRoutes || [])
+  return require('../ports/pluginHost').registry.all().some((record) => (record.secretRoutes || [])
     .some((e) => (e.method === '*' || e.method.toUpperCase() === verb) && e.re.test(path)));
 }
 
 function defaultIsSecretSetting(pluginId, key) {
-  const record = require('../../../plugins/sdk/registry').get(pluginId);
+  const record = require('../ports/pluginHost').registry.get(pluginId);
   return Boolean(record && record.settings.some((s) => s.key === key && s.secret));
 }
 
@@ -87,7 +87,7 @@ function changesGuardedSetting(path, body, currentSettings) {
   const stored = currentSettings() || {};
   if (sent.some(({ group, key, column, normalize }) => normalize(body[group][key]) !== normalize(stored[column]))) return true;
   if (!Object.keys(patch).length) return false;
-  const { resolveEmailIdentity } = require('../../emails/utils/emailIdentity');
+  const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
   const before = resolveEmailIdentity(stored);
   const after = resolveEmailIdentity({ ...stored, ...patch });
   const same = (x, y) => String(x).toLowerCase() === String(y).toLowerCase();
@@ -97,7 +97,7 @@ function changesGuardedSetting(path, body, currentSettings) {
 // A `supportLocked` setting is readable and its form sends every key: only a value that differs from the
 // stored one (or from the default, when nothing is stored) is a change.
 function defaultIsLockedChange(pluginId, key, value) {
-  const record = require('../../../plugins/sdk/registry').get(pluginId);
+  const record = require('../ports/pluginHost').registry.get(pluginId);
   const decl = record && record.settings.find((s) => s.key === key);
   if (!decl || !decl.supportLocked) return false;
   const stored = require('../models/pluginSettingsModel').raw(pluginId, key);

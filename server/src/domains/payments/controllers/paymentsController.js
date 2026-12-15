@@ -8,7 +8,7 @@
  * handler answers 409 NO_PAYMENT_PROVIDER.
  */
 
-const { asText } = require('../../emails/utils/bodyText');
+const { asText } = require('../../../shared/bodyText');
 const database = require('../../../database');
 const settingsModel = require('../../settings/models/settingsModel');
 const paymentLinksModel = require('../models/paymentLinksModel');
@@ -21,7 +21,7 @@ const { sendReservationTemplateEmail } = require('../../reservations/utils/reser
 const emailTemplatesModel = require('../../emails/models/emailTemplatesModel');
 const emailLogModel = require('../../emails/models/emailLogModel');
 const { englishMissing, normaliseLang } = require('../../emails/utils/emailTemplateLanguage');
-const { createEmailService } = require('../../emails/utils/emailService');
+const { createEmailService } = require('../../settings/utils/emailService');
 const financeModel = require('../../finance/models/financeModel');
 const vatRegimeModel = require('../../finance/models/vatRegimeModel');
 const { storedLinkComponents, saleLineComponents } = require('../../reservations/utils/storedLinkComponents');

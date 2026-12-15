@@ -8,7 +8,7 @@
  */
 
 const arrivalFactsModel = require('../models/propertyArrivalFactsModel');
-const { isOptionalText } = require('../../emails/utils/bodyText');
+const { isOptionalText } = require('../../../shared/bodyText');
 const propertyArrivalFactsControllerModel = require('../models/propertyArrivalFactsControllerModel');
 
 const FIELDS = ['address', 'mapUrl', 'accessFr', 'accessEn', 'accessCode', 'wifiName', 'wifiPassword'];

@@ -9,7 +9,7 @@
 // `createdAt` is when the row was written — deliberately two columns, because a rollout is often
 // declared after the fact (spec rule 4). Statistics read `occurredAt`.
 
-const { dateWindowMessage } = require('../../reservations/utils/stayDates');
+const { dateWindowMessage } = require('../../../shared/stayDates');
 
 const KINDS = Object.freeze(['recipe', 'platforms']);
 const SOURCES = Object.freeze(['apply', 'manual', 'backfill']);

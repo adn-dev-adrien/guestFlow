@@ -299,7 +299,7 @@ that deadline passes with the money still not in.
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentDeadlines.js` | T | The `platform_payout_overdue` and `platform_amount_missing` branches, their actions, the per-channel visibility windows |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | New `platformPayoutDueDays` input, forwarded with `endDate` + `platform` to `resolveBalanceDueDate` |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailAutoSendRunner.js` | T | Direct-channel filter on the two payment anchors (rule 33) |
-| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/platformPayout.js` | C | **Pure**: the default (10), the max (365), `normalizePayoutDueDays` (storage-side, falls back) and `parsePayoutDueDaysInput` (API-side, rejects) |
+| `server/src/domains/finance/utils/` | `server/src/shared/platformPayout.js` | C | **Pure**: the default (10), the max (365), `normalizePayoutDueDays` (storage-side, falls back) and `parsePayoutDueDaysInput` (API-side, rejects) |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/forceItemContribsCapture.js` | — | (none — it recomputes for the contrib buckets and never persists a due date) |
 | `server/src/scheduledTasks.js` | — | — | (none — no new job) |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent `ALTER TABLE platforms ADD COLUMN payoutDueDays INTEGER NOT NULL DEFAULT 10`. **No reservation backfill** (rule 10). |

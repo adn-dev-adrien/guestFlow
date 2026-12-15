@@ -19,7 +19,7 @@ const eventBus = require('../plugins/sdk/eventBus');
 const MODULES = require('../plugins');
 const { buildModel: buildPluginSettingsModel } = require('../domains/settings/models/pluginSettingsModel');
 const { buildModel: buildPluginsModel } = require('../domains/settings/models/pluginsModel');
-const { createController } = require('../domains/settings/controllers/pluginsController');
+const { createController } = require('../plugins/hostSupport/pluginsController');
 const {
   ensurePluginsTable, ensurePluginSettingsTable, copyAppSettingsToPlugins, resyncAfterRollback, SETTINGS_COPY_MIGRATION,
 } = require('../plugins/hostSupport/pluginsSchema');

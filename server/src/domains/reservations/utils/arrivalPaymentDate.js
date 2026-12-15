@@ -15,7 +15,7 @@
  * exactly the same thing to the operator.
  */
 
-const { dateBeforeHorizon, PAST_HORIZON_MESSAGE } = require('./stayDates');
+const { dateBeforeHorizon, PAST_HORIZON_MESSAGE } = require('../../../shared/stayDates');
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 

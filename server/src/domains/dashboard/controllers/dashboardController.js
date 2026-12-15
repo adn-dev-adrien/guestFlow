@@ -13,7 +13,7 @@ const { buildPaymentDeadlineRows } = require('../../payments/utils/paymentDeadli
 const { decorateDeadlineRows } = require('../../payments/utils/pluginPaymentDeadlineDecorators');
 const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
 const platformsModel = require('../../calendar/models/platformsModel');
-const { DEFAULT_PAYOUT_DUE_DAYS } = require('../../finance/utils/platformPayout');
+const { DEFAULT_PAYOUT_DUE_DAYS } = require('../../../shared/platformPayout');
 const { getTodayIsoDate } = require('../../reservations/utils/reservationHelpers');
 const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
 

@@ -11,10 +11,10 @@
 
 const { validateRange } = require('../utils/establishmentClosuresValidation');
 const propertyLookupModel = require('../../catalogue/models/propertyLookupModel');
-const { sentenceCase } = require('../../emails/utils/textFormatters');
+const { sentenceCase } = require('../../../shared/textFormatters');
 const { emitPricingChanged } = require('../../pricing/utils/pricingChanged');
 const { closureConflicts, MESSAGES } = require('../../reservations/utils/closureConflicts');
-const { isOptionalText, positiveId } = require('../../emails/utils/bodyText');
+const { isOptionalText, positiveId } = require('../../../shared/bodyText');
 
 function normalizePropertyId(raw) {
   if (raw == null || raw === '' || raw === 'null') return null;

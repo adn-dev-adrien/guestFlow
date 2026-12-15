@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('http');
 const express = require('express');
-const { createSupportAudit } = require('../middleware/supportAudit');
+const { createSupportAudit } = require('../domains/settings/utils/supportAudit');
 const { listenLocal } = require('./listenLocal');
 
 async function serve(handler) {

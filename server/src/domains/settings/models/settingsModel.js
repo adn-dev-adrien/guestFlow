@@ -20,7 +20,7 @@
 const db = require('../../../database');
 const { encrypt, decrypt, isEncrypted, safeDecrypt } = require('../utils/encryption');
 const { smtpPortForSecure } = require('../utils/settingsValidation');
-const { resolveEmailIdentity } = require('../../emails/utils/emailIdentity');
+const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
 
 // PM2-visible marker emitted when an encrypted value can't be decrypted with the current
 // `GUESTFLOW_ENCRYPTION_KEY` — typically because a previous deploy regenerated
@@ -277,7 +277,7 @@ function createSettingsModel(databaseInstance) {
     smtpConfigured() {
       const row = readRaw();
       const host = String(row.smtpHost || '').trim();
-      if (!host) return require('../../emails/utils/platformMail').available();
+      if (!host) return require('../utils/platformMail').available();
       return Boolean(resolveEmailIdentity(row).fromEmail);
     },
 

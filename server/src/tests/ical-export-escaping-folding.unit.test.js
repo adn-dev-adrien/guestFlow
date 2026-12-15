@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const icalModel = require('../domains/calendar/models/icalModel');
-const { parseIcsEvents } = require('../domains/calendar/utils/icalParser');
+const { parseIcsEvents } = require('../shared/icalParser');
 
 const { escapeIcalText, foldLine } = icalModel.__test;
 

@@ -10,7 +10,7 @@ const router = require('express').Router();
 const controller = require('../controllers/dashboardController');
 const db = require('../../../database');
 const vatRegimeModel = require('../../finance/models/vatRegimeModel');
-const { franchiseApplies } = require('../../finance/utils/vatFranchise');
+const { franchiseApplies } = require('../../settings/utils/vatFranchise');
 const { guardReadOnly } = require('../../reservations/utils/reservationReadOnly');
 
 router.get('/ical-date-drift', controller.icalDateDrift);
@@ -100,7 +100,7 @@ function coreAttentionSources() {
     {
       key: 'plugins-switched-off',
       rank: 45,
-      handler: require('../../settings/controllers/pluginsAttentionController').handler(require('../../settings/models/pluginsModel'), require('../../../plugins/hostSupport/pluginGovernance').isOperatorManaged),
+      handler: require('../../settings/controllers/pluginsAttentionController').handler(require('../../settings/models/pluginsModel'), require('../../settings/utils/pluginGovernance').isOperatorManaged),
       // Whoever cannot switch a plugin on has nothing to do with this line.
       skip: (req) => !userHasRole(req.user, ADMIN),
     },

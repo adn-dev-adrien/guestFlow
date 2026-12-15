@@ -259,7 +259,7 @@ function defaultDeps() {
     templatesModel: require('../models/emailTemplatesModel'),
     logModel: require('../models/emailLogModel'),
     settingsModel: require('../../settings/models/settingsModel'),
-    emailServiceFactory: require('./emailService').createEmailService,
+    emailServiceFactory: require('../../settings/utils/emailService').createEmailService,
   };
 }
 

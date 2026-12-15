@@ -66,5 +66,5 @@ test('rule 5: more decimals than the field holds are refused, never rounded; -0 
 });
 
 test('rule 8: the payout bound is the one of the payout module', () => {
-  assert.equal(PLATFORM_LIMITS.payoutDueDays.max, require('../domains/finance/utils/platformPayout').MAX_PAYOUT_DUE_DAYS);
+  assert.equal(PLATFORM_LIMITS.payoutDueDays.max, require('../shared/platformPayout').MAX_PAYOUT_DUE_DAYS);
 });

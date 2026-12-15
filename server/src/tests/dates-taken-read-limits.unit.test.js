@@ -87,7 +87,7 @@ test('rule 64 (R1) — a stay whose link closed with a payment in flight is neve
 });
 
 test('rule 52 (R1) — the guard names withdrawn links too', () => {
-  const { lastLookBlocker } = require('../domains/settings/controllers/pluginsController').__test;
+  const { lastLookBlocker } = require('../plugins/hostSupport/pluginsController').__test;
   assert.equal(lastLookBlocker(1).message, '1 lien retiré ou expiré dont le paiement reste à vérifier : réessayer plus tard.');
   assert.equal(lastLookBlocker(2).message, '2 liens retirés ou expirés dont le paiement reste à vérifier : réessayer plus tard.');
 });

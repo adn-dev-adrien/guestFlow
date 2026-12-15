@@ -15,11 +15,11 @@ const {
 } = require('../utils/deletionGuard');
 const { todayIso: localTodayIso, stayHasEnded } = require('../../../shared/localDate');
 const db = require('../../../database');
-const { sentenceCase, capitalizeFirst, personNameCase } = require('../../emails/utils/textFormatters');
+const { sentenceCase, capitalizeFirst, personNameCase } = require('../../../shared/textFormatters');
 const { clientWhenLabel, stayDatesLabel } = require('../utils/clientWhenLabel');
-const { storedEmail } = require('../utils/emailAddress');
+const { storedEmail } = require('../../../shared/emailAddress');
 const { dayReached, dayPassed } = require('../../pricing/utils/pricing/stayClock');
-const { isRealIsoDay } = require('../../reservations/utils/stayDates');
+const { isRealIsoDay } = require('../../../shared/stayDates');
 const { normalizeSearchText } = require('../../../shared/searchText');
 const clientAudit = require('../utils/clientAudit');
 const clientHistory = require('../utils/clientHistory');

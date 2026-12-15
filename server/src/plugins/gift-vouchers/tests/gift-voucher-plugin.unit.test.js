@@ -11,11 +11,11 @@ const registry = require('../../sdk/registry');
 const loader = require('../../loader');
 const gv = require('..');
 const settings = require('../settings');
-const { readSourceManifest } = require('../../manifest');
-const { PLUGIN_IDS, findPlugin } = require('../../hostSupport/plugins');
+const { readSourceManifest } = require('../../../shared/pluginManifest');
+const { PLUGIN_IDS, findPlugin } = require('../../../domains/settings/utils/pluginCatalogue');
 const { buildModel: buildPluginSettingsModel } = require('../../../domains/settings/models/pluginSettingsModel');
 const { buildModel: buildPluginsModel } = require('../../../domains/settings/models/pluginsModel');
-const { createController } = require('../../../domains/settings/controllers/pluginsController');
+const { createController } = require('../../hostSupport/pluginsController');
 const { ensurePluginsTable, ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');

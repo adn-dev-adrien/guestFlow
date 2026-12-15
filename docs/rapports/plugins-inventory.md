@@ -212,7 +212,7 @@ These must become generic whatever the plugin design, because they reach every i
 | Lodgify treated as a direct channel | `server/src/domains/calendar/utils/platformNameFormat.js:60` | platform attribute, not a constant |
 | Platform list and colours in client code | `client/src/constants/platforms.js:7`, `server/src/domains/calendar/constants/platformColors.js` | read from the `platforms` table |
 | Default `websiteUrl: 'https://domainesolio.com'` | `client/src/pages/PaymentsSettingsPage.jsx:66` | empty |
-| VAPID subject fallback `mailto:contact@domainesolio.com` | `server/src/domains/emails/utils/vapid.js:20` | company email |
+| VAPID subject fallback `mailto:contact@domainesolio.com` | `server/src/domains/settings/utils/vapid.js:20` | company email |
 | "Piscine ouverte du/au", Instagram, Google review, "Cafetière familiale", extinguisher check | `SettingsEmailContentSection.jsx:37-63`, `PropertyStayTab.jsx:35,54`, `ReservationSasDialog.jsx:1525-1536` | configurable stay facts / checklist |
 | `Europe/Paris` hard-coded outside `serverTimezone` | 7 server files | one source |
 | EUR only, admin UI French only, French tourist-tax model | 38 server / 24 client files for "€" | **decided 2026-09-28: French market only.** Admin UI stays French, amounts stay EUR; English remains for guests (emails, website) |

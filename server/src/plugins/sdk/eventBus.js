@@ -118,3 +118,4 @@ function sasData(reservationId) {
 }
 
 module.exports = { EVENTS, PLUGIN_EMITTABLE, emit, dispatch, emailContext, editorTokens, sasData };
+require('../../domains/settings/ports/pluginHost').wire({ emit });

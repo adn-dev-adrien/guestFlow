@@ -13,8 +13,8 @@ const semver = require('semver');
 const CONTRACT = require('../plugins/sdk/coreModules.json');
 const HISTORY = require('../plugins/sdk/coreModuleHistory.json');
 const { SDK_VERSION } = require('../plugins/sdk/version');
-const { readSourceManifest } = require('../plugins/manifest');
-const { PLUGIN_IDS } = require('../plugins/hostSupport/plugins');
+const { readSourceManifest } = require('../shared/pluginManifest');
+const { PLUGIN_IDS } = require('../domains/settings/utils/pluginCatalogue');
 
 const PLUGINS = path.join(__dirname, '..', 'plugins');
 
@@ -74,7 +74,7 @@ test('the audit case: accounting-export reaches paymentSettlementsModel (SDK 2.2
 // guest-app joins with specs/guest-app/guest-app.md rules 28, 40 (the service-hour exception dates, the slot dates it reads); domain-privatization reads the stay's date guard for its quote.
 test('rule 37: stayDates is an SDK 2.20.0 module; accounting-export, linen, online-payment, school-holidays, hourly-resources and guest-app declare ^2.20.0 at least', () => {
   assert.equal(moduleSince.get('stayDates'), '2.20.0');
-  assert.deepEqual(Object.keys(require('../domains/reservations/utils/stayDates')).sort(), [...CONTRACT.stayDates].sort());
+  assert.deepEqual(Object.keys(require('../shared/stayDates')).sort(), [...CONTRACT.stayDates].sort());
   assert.ok(CONTRACT.stayDates.includes('stayItemDatesRefusal'));
   const consumers = PLUGIN_IDS.filter((id) => /coreModule\('stayDates'\)/.test(pluginSources(id))).sort();
   assert.deepEqual(consumers, ['accounting-export', 'domain-privatization', 'guest-app', 'hourly-resources', 'linen', 'online-payment', 'school-holidays'].filter((id) => PLUGIN_IDS.includes(id)));

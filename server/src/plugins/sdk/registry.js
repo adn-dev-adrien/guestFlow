@@ -168,3 +168,4 @@ module.exports = {
     allowsImpl = (id) => require('../../domains/settings/utils/licence').allowsPlugin(id);
   },
 };
+require('../../domains/settings/ports/pluginHost').wire({ registry: module.exports });

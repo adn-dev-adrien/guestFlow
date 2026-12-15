@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const crypto = require('crypto');
 
 const { createLicenceReader, signLicence } = require('../domains/settings/utils/licence');
-const { operatorManaged, desiredPlugins, pendingEraseOrders } = require('../plugins/hostSupport/pluginGovernance');
+const { operatorManaged, desiredPlugins, pendingEraseOrders } = require('../domains/settings/utils/pluginGovernance');
 
 const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
 const NOW = new Date('2026-10-28T10:00:00Z');

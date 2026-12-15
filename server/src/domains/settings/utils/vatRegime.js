@@ -7,7 +7,7 @@
 
 const crypto = require('crypto');
 const { localIsoDate, todayIso } = require('../../../shared/localDate');
-const { isRealIsoDay } = require('../../reservations/utils/stayDates');
+const { isRealIsoDay } = require('../../../shared/stayDates');
 
 const REGIMES = Object.freeze({ SUBJECT: 'subject', NOT_SUBJECT: 'not_subject' });
 const BASES = Object.freeze({ ALL: 'all', BOOKING: 'booking', ARRIVAL: 'arrival' });

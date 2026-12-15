@@ -21,7 +21,7 @@ const { encrypt } = require('../../../domains/settings/utils/encryption');
 const { buildModel: buildPluginSettingsModel } = require('../../../domains/settings/models/pluginSettingsModel');
 const { buildModel: buildPluginsModel } = require('../../../domains/settings/models/pluginsModel');
 const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
-const { createController } = require('../../../domains/settings/controllers/pluginsController');
+const { createController } = require('../../hostSupport/pluginsController');
 const { ensurePluginsTable, ensurePluginSettingsTable } = require('../../hostSupport/pluginsSchema');
 const { current: currentStore } = require('../settingsStore');
 

@@ -6,7 +6,7 @@
  * the server would answer — the client never hardcodes a bound.
  */
 
-const { MAX_PAYOUT_DUE_DAYS } = require('../../finance/utils/platformPayout');
+const { MAX_PAYOUT_DUE_DAYS } = require('../../../shared/platformPayout');
 
 const PROPERTY_LIMITS = {
   depositDueDays: { min: 0, max: 30, integer: true, unit: 'jours' },

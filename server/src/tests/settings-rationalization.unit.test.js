@@ -15,7 +15,7 @@ const { applyPluginSchema, skipWithout } = require('../plugins/sdk/testing');
 const { shapeResponse } = require('../domains/settings/utils/settingsResponse');
 const { __test: { SMTP_FIELDS } } = require('../domains/settings/controllers/settingsController');
 const { smtpPortForSecure } = require('../domains/settings/utils/settingsValidation');
-const { resolveEmailIdentity } = require('../domains/emails/utils/emailIdentity');
+const { resolveEmailIdentity } = require('../shared/emailIdentity');
 
 // The `app_settings` columns the rationalization dropped: schema.sql never creates them.
 const DEAD_SETTINGS_COLUMNS = [

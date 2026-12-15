@@ -40,7 +40,7 @@ test('rule 12: the preload drops every GUESTFLOW_* flag the shell exports, the r
 
 test('rule 12: under the preload, GUESTFLOW_MANAGED=1 in the shell no longer hands the plugins to the operator', () => {
   const out = inChild(['--require', PRELOAD], `
-    const { operatorManaged } = require('./src/plugins/hostSupport/pluginGovernance');
+    const { operatorManaged } = require('./src/domains/settings/utils/pluginGovernance');
     const before = operatorManaged();
     process.env.GUESTFLOW_MANAGED = '1';
     console.log(JSON.stringify({ before, inline: operatorManaged() }));

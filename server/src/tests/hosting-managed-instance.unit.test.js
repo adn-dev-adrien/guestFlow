@@ -12,8 +12,8 @@ const path = require('node:path');
 const controller = require('../domains/settings/controllers/systemController');
 const { createUpdateStateModel } = require('../domains/settings/models/updateStateModel');
 const { resolvePaths, selfUpdateSupported } = require('../db/deploymentPaths');
-const { createEmailService } = require('../domains/emails/utils/emailService');
-const platformMail = require('../domains/emails/utils/platformMail');
+const { createEmailService } = require('../domains/settings/utils/emailService');
+const platformMail = require('../domains/settings/utils/platformMail');
 const { shapeResponse } = require('../domains/settings/utils/settingsResponse');
 const { uploadsDir, localEnvPath, SERVER_DIR } = require('../db/instancePaths');
 
@@ -249,7 +249,7 @@ test('rule 21 — forwarded headers count only with the proxy’s secret; withou
 });
 
 test('rule 19 — « M’envoyer un test » and the account emails go through the platform on a managed instance', async () => {
-  const { createAccountMailer } = require('../domains/emails/utils/accountMailer');
+  const { createAccountMailer } = require('../domains/settings/utils/accountMailer');
   const settingsModel = require('../domains/settings/models/settingsModel');
   const dir = tmp();
   const env = {

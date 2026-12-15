@@ -4,8 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const nodemailer = require('nodemailer');
 
-const { headers } = require('../domains/emails/utils/platformMail');
-const { createEmailService } = require('../domains/emails/utils/emailService');
+const { headers } = require('../domains/settings/utils/platformMail');
+const { createEmailService } = require('../domains/settings/utils/emailService');
 const { validateDisplayName } = require('../domains/settings/utils/settingsValidation');
 
 const PAYLOADS = [

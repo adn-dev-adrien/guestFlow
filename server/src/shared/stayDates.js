@@ -14,7 +14,7 @@
  * `stayItemDatesRefusal` keeps the option occurrences and hourly sessions of a stay on its own days.
  */
 
-const { todayIso } = require('../../../shared/localDate');
+const { todayIso } = require('./localDate');
 
 const ISO_DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 

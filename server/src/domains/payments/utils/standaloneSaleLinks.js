@@ -271,7 +271,7 @@ async function emailLink(saleId, linkId, { deps = {}, to: typedTo = null } = {})
   const templatesModel = deps.templatesModel || require('../../emails/models/emailTemplatesModel');
   const logModel = deps.logModel || require('../../emails/models/emailLogModel');
   const settingsModel = deps.settingsModel || require('../../settings/models/settingsModel');
-  const emailServiceFactory = deps.emailServiceFactory || require('../../emails/utils/emailService').createEmailService;
+  const emailServiceFactory = deps.emailServiceFactory || require('../../settings/utils/emailService').createEmailService;
   const template = templatesModel.findByStableKey(TEMPLATE_KEY);
   if (!template || !template.enabled) return refuse(409, 'TEMPLATE_DISABLED', 'Le modèle de l’e-mail est désactivé.');
 
@@ -280,7 +280,7 @@ async function emailLink(saleId, linkId, { deps = {}, to: typedTo = null } = {})
   const { emailAmount } = require('../../emails/utils/emailMoney');
   const { formatMomentLong } = require('../../../shared/dateFr');
   const { guestEmailMessage } = require('../../emails/utils/guestEmailHtml');
-  const { resolveEmailIdentity } = require('../../emails/utils/emailIdentity');
+  const { resolveEmailIdentity } = require('../../../shared/emailIdentity');
   const { displayNameOf } = require('../../emails/utils/emailTimeline');
 
   const client = sale.clientId ? sales.clientById(sale.clientId) : null;

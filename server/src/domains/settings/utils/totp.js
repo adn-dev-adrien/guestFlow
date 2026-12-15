@@ -9,7 +9,7 @@
 
 const crypto = require('crypto');
 const { hashPassword, verifyPassword } = require('./passwordHash');
-const { asText } = require('../../emails/utils/bodyText');
+const { asText } = require('../../../shared/bodyText');
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const STEP_SECONDS = 30;
