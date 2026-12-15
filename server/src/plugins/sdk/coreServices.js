@@ -335,3 +335,4 @@ module.exports = Object.freeze({
     attachInvoice: (args) => basketPayments().attachInvoice(args),
   }),
 });
+require('../../domains/settings/ports/pluginHost').wire({ dayEvents });

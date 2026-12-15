@@ -131,7 +131,7 @@ Changing the platform before saving takes it back off.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/domains/catalogue/routes/` | `server/src/domains/catalogue/routes/properties.js` | T | `GET /:id/welcome-pack` → `welcomePackController.forProperty` |
-| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/welcomePackController.js` | C | Parses/validates the query context, calls the model + the builder, returns the payload |
+| `server/src/domains/settings/controllers/` | `server/src/domains/reservations/controllers/welcomePackController.js` | C | Parses/validates the query context, calls the model + the builder, returns the payload |
 | `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | T | `listWelcomePackOptions(propertyId)` — the options with `freeUnits > 0` for this property, with their priceType / card config / unit price |
 | `server/src/middleware/` | — | — | (none) |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/welcomePack.js` | C | Pure builder: `buildWelcomePackLines({ packOptions, platform, startDate, endDate, checkInTime, adults, children, teens })` → the lines to apply. Owns rules 3, 7, 8, 9 |

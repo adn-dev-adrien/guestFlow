@@ -4,7 +4,7 @@
  * the provider of the stay's platform and never names a platform itself.
  */
 
-const registry = require('../../../plugins/sdk/registry');
+const { registry } = require('../../settings/ports/pluginHost');
 const { formatPlatformName } = require('./platformNameFormat');
 
 /** « Booking », « Booking.com », « Gîtes de France » → `booking`, `booking`, `gitesdefrance`. */

@@ -37,7 +37,7 @@ const { classifyBookingEvent } = require('../utils/icalBookingEcho');
 const { effectiveRange, timeColumnsOf } = require('../../reservations/utils/occupancy');
 const { heldStays, EVER } = require('../../reservations/utils/stayHolds');
 const notificationService = require('../../emails/utils/notificationService');
-const { emit: emitPluginEvent } = require('../../../plugins/sdk/eventBus');
+const { emit: emitPluginEvent } = require('../../settings/ports/pluginHost');
 const { fetchPublic, readCapped, MAX_FEED_BYTES, FeedFetchError } = require('../utils/safeFeedFetch');
 const { removeOrphanIcalPlaceholders, removeOrphanIcalImportClients } = require('./icalPlaceholderClientsMigration');
 // Establishment closures (2026-06-06, narrowed 2026-10-27 — specs/platforms/lodgify-decommission.md §3 rule 17):

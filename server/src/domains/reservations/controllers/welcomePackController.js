@@ -15,7 +15,7 @@
  */
 
 const propertiesModel = require('../../catalogue/models/propertiesModel');
-const { buildWelcomePackLines } = require('../../reservations/utils/welcomePack');
+const { buildWelcomePackLines } = require('../utils/welcomePack');
 
 function parseIdParam(value) {
   const n = Number(value);

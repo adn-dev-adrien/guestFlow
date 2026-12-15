@@ -743,7 +743,7 @@ every change still writes the journal, the secret still never leaves the server 
     `useMediaQuery('(pointer: coarse)')`, presentational.
 - Rule 37 (2026-10-27): `client/src/pages/OnboardingPage.jsx` shows the « Utiliser aussi cette adresse pour se
   connecter » box at step 1 when `GET /api/onboarding` returns `login.canAdopt`; server
-  `server/src/domains/settings/controllers/onboardingController.js` (`adoptLoginEmail` only on `useAsLogin: true`, `login` in `get`).
+  `server/src/domains/dashboard/controllers/onboardingController.js` (`adoptLoginEmail` only on `useAsLogin: true`, `login` in `get`).
 
 ### 4.4 API
 

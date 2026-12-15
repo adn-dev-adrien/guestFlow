@@ -275,6 +275,7 @@ app.use('/api', enforceSubscription());
 
 // Routes
 app.use('/api/clients', require('./domains/clients/routes/clients'));
+app.use('/api/properties', require('./domains/reservations/routes/welcomePack'));
 app.use('/api/properties', require('./domains/catalogue/routes/properties'));
 app.use('/api/options', require('./domains/catalogue/routes/options'));
 app.use('/api/resources', require('./domains/catalogue/routes/resources'));
@@ -310,7 +311,7 @@ app.use('/api/stay-texts',      require('./domains/emails/routes/stayTexts'));
 app.use('/api/email-texts',     require('./domains/emails/routes/emailTexts'));
 app.use('/api/email-readiness', require('./domains/emails/routes/emailReadiness'));
 app.use('/api/email-mentions',  require('./domains/emails/routes/emailMentions'));
-app.use('/api/onboarding',      require('./domains/settings/routes/onboarding'));
+app.use('/api/onboarding',      require('./domains/dashboard/routes/onboarding'));
 // specs/hosting/self-update-and-releases.md — version probe + self-update control. Admin-only: the role
 // guard above is deny-by-default for every non-admin role, so no allowlist entry is needed.
 app.use('/api/system', require('./domains/settings/routes/system'));

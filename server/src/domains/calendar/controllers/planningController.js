@@ -40,8 +40,8 @@ function buildController({
   planningDaysModel: injectedDaysModel = planningDaysModel,
   detailOf = (id) => reservationsModel.getByIdWithDetails(id),
   today = getTodayIsoDate,
-  dayEventsOfPlugins = (window) => require('../../../plugins/sdk/coreServices').dayEvents(window),
-  isSasLive = () => { try { return require('../../../plugins/sdk/registry').isLive('sas'); } catch { return false; } },
+  dayEventsOfPlugins = (window) => require('../../settings/ports/pluginHost').dayEvents(window),
+  isSasLive = () => { try { return require('../../settings/ports/pluginHost').registry.isLive('sas'); } catch { return false; } },
   composed = {
     displayOf: (ids) => stayComposers.displayOf(require('../../../database'), ids),
     nameOf: (id) => (propertyLookupModel.nameRow(require('../../../database'), id) || { name: `#${id}` }).name,

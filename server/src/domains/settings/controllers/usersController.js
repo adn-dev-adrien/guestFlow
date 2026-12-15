@@ -69,7 +69,7 @@ function buildController({
   planQuota = quotaRefusal,
   twoFactor = null,
   sessionsModel = defaultSessionsModel,
-  isPluginLive = (id) => require('../../../plugins/sdk/registry').isLive(id),
+  isPluginLive = (id) => require('../ports/pluginHost').registry.isLive(id),
 }) {
   // emailService can be passed in pre-built (test isolation). Otherwise we lazily build it from
   // the live SMTP settings on each call — that way settings changes are honoured without restart.

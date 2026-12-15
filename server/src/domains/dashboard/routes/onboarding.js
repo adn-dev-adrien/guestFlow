@@ -4,12 +4,12 @@ const { buildController } = require('../controllers/onboardingController');
 
 const controller = buildController({
   database: require('../../../database'),
-  settingsModel: require('../models/settingsModel'),
+  settingsModel: require('../../settings/models/settingsModel'),
   propertiesModel: require('../../catalogue/models/propertiesModel'),
-  usersModel: require('../models/usersModel'),
+  usersModel: require('../../settings/models/usersModel'),
   plugins: require('../../../plugins/hostSupport/pluginsController'),
-  ensureVapid: (settings) => require('../utils/vapid').ensureVapid(settings),
-  pluginStep: () => !require('../utils/pluginGovernance').isOperatorManaged(),
+  ensureVapid: (settings) => require('../../settings/utils/vapid').ensureVapid(settings),
+  pluginStep: () => !require('../../settings/utils/pluginGovernance').isOperatorManaged(),
 });
 
 router.get('/', controller.get);

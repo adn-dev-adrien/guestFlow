@@ -14,7 +14,7 @@ const { PLUGIN_CATALOG } = require('../domains/settings/utils/pluginCatalogue');
 const { create: createGuard } = require('../domains/settings/utils/requireSelfManagedPlugins');
 const enforceRoleAccess = require('../middleware/enforceRoleAccess');
 const authController = require('../domains/settings/controllers/authController');
-const { buildController: buildOnboarding } = require('../domains/settings/controllers/onboardingController');
+const { buildController: buildOnboarding } = require('../domains/dashboard/controllers/onboardingController');
 
 const LIFECYCLE = [
   ['GET', '/status'], ['GET', '/page?path=/comptabilite'], ['POST', '/refresh'], ['POST', '/update-all'],

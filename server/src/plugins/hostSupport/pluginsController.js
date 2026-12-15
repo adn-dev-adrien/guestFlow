@@ -1246,3 +1246,4 @@ const defaultController = createController();
 module.exports = defaultController;
 module.exports.createController = createController;
 module.exports.__test = { lastLookBlocker };
+require('../../domains/settings/ports/pluginHost').wire({ pluginViews: () => defaultController.views() });

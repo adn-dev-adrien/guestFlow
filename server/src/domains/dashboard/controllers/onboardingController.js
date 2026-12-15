@@ -24,14 +24,14 @@
 
 const { asText, fieldText, isOptionalText, positiveId, withoutControls } = require('../../../shared/bodyText');
 const { usableNumber } = require('../../pricing/utils/lineInputBounds');
-const validation = require('../utils/settingsValidation');
+const validation = require('../../settings/utils/settingsValidation');
 const { validatePropertyInput } = require('../../catalogue/utils/propertyValidation');
-const { quotaRefusal } = require('../utils/planQuota');
-const onboardingModel = require('../models/onboardingModel');
+const { quotaRefusal } = require('../../settings/utils/planQuota');
+const onboardingModel = require('../../settings/models/onboardingModel');
 const arrivalFactsModel = require('../../reservations/models/propertyArrivalFactsModel');
 const propertyArticle = require('../../catalogue/utils/propertyArticle');
 const { pendingFactsOf, withoutPending, answeredFlag, PENDABLE, FLAG_FACTS } = require('../../catalogue/utils/propertyFacts');
-const { DEFAULT_ADMIN_EMAIL } = require('../constants/authDefaults');
+const { DEFAULT_ADMIN_EMAIL } = require('../../settings/constants/authDefaults');
 const { sendError } = require('../../../shared/httpError');
 
 // The articles a property name may take (models/propertiesModel.js).
@@ -43,7 +43,7 @@ const RECOMMENDED = new Set(ONBOARDING_QUESTIONS.filter((q) => q.recommended).fl
 const { defaultCapacity: capacityFor, MAX_CAPACITY } = require('../../reservations/utils/defaultCapacity');
 
 const { capture } = require('../../payments/utils/captureHandler');
-const { PROPERTY_ORDER_SQL } = require('../../catalogue/utils/propertyOrder');
+const propertyModel = require('../../catalogue/models/onboardingPropertyModel');
 
 // Rule 37 — the reason a plugin was not activated, in the words the step prints.
 const PLUGIN_FAILURES = Object.freeze({
@@ -70,8 +70,8 @@ function activeSummary(count) {
 
 function buildController({
   database, settingsModel, propertiesModel, plugins, usersModel = null, ensureVapid = () => {}, pluginStep = () => true,
-  sessionsModel = require('../models/sessionsModel'),
-  reauthenticate = (user, credentials) => require('../utils/accountSecurityServices').twoFactor.reauthenticateForChange(user, credentials),
+  sessionsModel = require('../../settings/models/sessionsModel'),
+  reauthenticate = (user, credentials) => require('../../settings/utils/accountSecurityServices').twoFactor.reauthenticateForChange(user, credentials),
 }) {
   const model = () => onboardingModel.buildModel(database);
 
@@ -138,7 +138,7 @@ function buildController({
   // 2026-10-17): the address typed at step 1 is not asked twice.
   function emailsOf(row) {
     const arrival = arrivalFactsModel.buildModel(database);
-    const properties = database.prepare(`SELECT * FROM properties ${PROPERTY_ORDER_SQL}`).all().map((p) => {
+    const properties = propertyModel.listOrdered(database).map((p) => {
       const facts = arrival.forForm(p.id);
       const pending = pendingFactsOf(p);
       return {
@@ -171,21 +171,20 @@ function buildController({
 
   // Rule 29 — the property the assistant created, so step 2 edits it instead of adding a second one.
   function assistantProperty() {
-    let id = null;
-    try { id = (database.prepare('SELECT onboardingPropertyId AS id FROM app_settings ORDER BY id LIMIT 1').get() || {}).id; } catch { id = null; }
+    const id = model().assistantPropertyId();
     if (!id) return null;
-    return database.prepare('SELECT * FROM properties WHERE id = ?').get(Number(id)) || null;
+    return propertyModel.findById(database, id);
   }
 
   // Rule 29 (2026-10-18) — the rule the assistant created with the property is its first one; the
   // seasons added since are the owner's, and the assistant never writes them.
   function assistantRule(propertyId) {
-    return database.prepare('SELECT id, pricePerNight FROM pricing_rules WHERE propertyId = ? ORDER BY id LIMIT 1').get(propertyId) || null;
+    return propertyModel.findFirstRule(database, propertyId);
   }
 
   function propertyStep() {
     const own = assistantProperty();
-    const count = database.prepare('SELECT COUNT(*) AS n FROM properties').get().n;
+    const count = propertyModel.count(database);
     if (own) {
       return {
         id: own.id, existing: count,
@@ -224,7 +223,7 @@ function buildController({
     for (const key of ['phone', 'senderName']) {
       if (!isOptionalText(b[key])) errors[key] = 'Texte attendu.';
     }
-    const known = new Set(database.prepare('SELECT id FROM properties').all().map((p) => p.id));
+    const known = new Set(propertyModel.listIds(database));
     list.forEach((p, i) => {
       if (!p || !known.has(positiveId(p.id))) errors[`properties.${i}`] = 'Logement inconnu';
       else if (p.nameArticle !== undefined && !NAME_ARTICLES.includes(p.nameArticle)) errors[`properties.${i}.nameArticle`] = 'Article inconnu';
@@ -250,23 +249,23 @@ function buildController({
       for (const p of list) {
         const id = Number(p.id);
         if (p.nameArticle !== undefined) {
-          database.prepare('UPDATE properties SET nameArticle = ?, nameArticleConfirmed = 1 WHERE id = ?').run(p.nameArticle, id);
+          propertyModel.setNameArticleConfirmed(database, id, p.nameArticle);
         }
         // Rule 28 — an answered fact is stored and leaves the pending list.
         const answered = [];
         if (p.caution !== undefined && p.caution !== null) {
-          database.prepare('UPDATE properties SET defaultCautionAmount = ? WHERE id = ?').run(Number(String(p.caution).replace(',', '.')), id);
+          propertyModel.setCaution(database, id, Number(String(p.caution).replace(',', '.')));
           answered.push('caution');
         }
         for (const [field, fact] of FLAG_FACTS) {
           const flag = answeredFlag(p[field]);
           if (flag === null) continue;
-          database.prepare(`UPDATE properties SET ${field} = ? WHERE id = ?`).run(Number(flag), id);
+          propertyModel.setFlagFact(database, id, field, Number(flag));
           answered.push(fact);
         }
         if (answered.length) {
-          const row = database.prepare('SELECT pendingFacts FROM properties WHERE id = ?').get(id);
-          database.prepare('UPDATE properties SET pendingFacts = ? WHERE id = ?').run(withoutPending(row.pendingFacts, answered), id);
+          const row = propertyModel.findPendingFacts(database, id);
+          propertyModel.setPendingFacts(database, id, withoutPending(row.pendingFacts, answered));
         }
         const patch = {};
         // The company's address left as it was stays derived, so a later change of it follows.
@@ -383,19 +382,22 @@ function buildController({
     // is edited, never created twice; an instance that already has properties gets none from it.
     const own = assistantProperty();
     if (own) {
-      database.prepare(`UPDATE properties SET name = ?, doubleBeds = ?, singleBeds = ?, maxGuests = ?, defaultCheckIn = ?, defaultCheckOut = ?,
-        updatedAt = datetime('now') WHERE id = ?`).run(
-        body.name, Number(body.doubleBeds) || 0, Number(body.singleBeds) || 0, capacity,
-        body.defaultCheckIn || own.defaultCheckIn || '15:00', body.defaultCheckOut || own.defaultCheckOut || '10:00', own.id,
-      );
+      propertyModel.updateAssistantProperty(database, own.id, {
+        name: body.name,
+        doubleBeds: Number(body.doubleBeds) || 0,
+        singleBeds: Number(body.singleBeds) || 0,
+        maxGuests: capacity,
+        defaultCheckIn: body.defaultCheckIn || own.defaultCheckIn || '15:00',
+        defaultCheckOut: body.defaultCheckOut || own.defaultCheckOut || '10:00',
+      });
       if (b.name && b.name.trim() !== own.name) renamed(own.id, body.name);
       const rule = assistantRule(own.id);
       if (rule && Number(rule.pricePerNight) !== price) {
-        database.prepare('UPDATE pricing_rules SET pricePerNight = ? WHERE id = ?').run(price, rule.id);
+        propertyModel.setRulePrice(database, rule.id, price);
       }
       return res.json({ id: own.id });
     }
-    if (database.prepare('SELECT COUNT(*) AS n FROM properties').get().n > 0) {
+    if (propertyModel.count(database) > 0) {
       return res.status(409).json({ error: 'PROPERTIES_EXIST', message: 'Logements déjà créés : les modifier dans Logements.' });
     }
     const refusal = quotaRefusal('units', () => propertiesModel.count());
@@ -404,19 +406,17 @@ function buildController({
     // and the towels are not asked here, so the emails say nothing of them until they are answered.
     const article = propertyArticle.derive(body.name);
     const created = await propertiesModel.create({ ...body, nameArticle: article.article, pricePerNight: price, defaultCautionAmount: 0 });
-    database.prepare('UPDATE properties SET nameArticleConfirmed = ?, pendingFacts = ? WHERE id = ?')
-      .run(article.certain ? 1 : 0, PENDABLE.join(','), Number(created.id));
-    database.prepare(`INSERT INTO app_settings (id, onboardingPropertyId) VALUES (1, @id)
-      ON CONFLICT (id) DO UPDATE SET onboardingPropertyId = @id`).run({ id: Number(created.id) });
+    propertyModel.setArticleState(database, Number(created.id), article.certain ? 1 : 0, PENDABLE.join(','));
+    model().setAssistantProperty(Number(created.id));
     return res.json(created);
   }
 
   // A renamed property takes the article its new name says, unless the owner chose one.
   function renamed(id, name) {
-    const row = database.prepare('SELECT nameArticleConfirmed FROM properties WHERE id = ?').get(id);
+    const row = propertyModel.findNameArticleConfirmed(database, id);
     const article = propertyArticle.derive(name);
     if (row && Number(row.nameArticleConfirmed) === 1 && !article.certain) return;
-    database.prepare('UPDATE properties SET nameArticle = ?, nameArticleConfirmed = ? WHERE id = ?').run(article.article, article.certain ? 1 : 0, id);
+    propertyModel.setArticle(database, id, article.article, article.certain ? 1 : 0);
   }
 
   async function savePlugins(req, res) {

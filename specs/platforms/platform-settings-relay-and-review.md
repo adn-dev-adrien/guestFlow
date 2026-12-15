@@ -129,7 +129,7 @@ display name, so a GreenGo guest's J+1 reads « GreenGo » (the brand's spelling
 | `server/src/domains/payments/controllers/` | `server/src/domains/payments/controllers/paymentsController.js` | T | Answers a provider-described error as is; no Qonto code (rule 9) |
 | `server/src/plugins/online-payment/` | `server/src/plugins/online-payment/provider.js`, `server/src/plugins/online-payment/manifest.json` | T | Words `QONTO_NOT_CONNECTED` itself (1.3.0) |
 | `server/src/domains/catalogue/controllers/` / `server/src/domains/reservations/utils/` | `server/src/domains/catalogue/controllers/optionsController.js`, `server/src/domains/reservations/utils/insuranceOffer.js` | T | Neutral insurance wording (rule 9) |
-| `server/src/domains/settings/constants/` | `server/src/domains/settings/constants/onboardingQuestions.js` | T | Neutral examples (rule 10) |
+| `server/src/domains/settings/constants/` | `server/src/domains/dashboard/constants/onboardingQuestions.js` | T | Neutral examples (rule 10) |
 | `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | T | `displayNames` in the platform colours payload (rule 12) |
 | `server/src/database.js` | `server/src/database.js` | T | Wires both migrations and the cache refresh |
 

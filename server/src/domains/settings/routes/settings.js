@@ -10,7 +10,7 @@ const summary = require('../controllers/settingsSummaryController').createSettin
   db: require('../../../database'),
   settings: () => require('../models/settingsModel').read(),
   platformAvailable: () => require('../utils/platformMail').available(),
-  plugins: () => require('../../../plugins/hostSupport/pluginsController').views(),
+  plugins: () => require('../ports/pluginHost').pluginViews(),
   appVersion: () => require('../utils/appVersion').getAppVersion(),
   twoFactorEnabled: (userId) => require('../models/twoFactorModel').default.isEnabled(userId),
   today: () => require('../../../shared/localDate').localIsoDate(),
