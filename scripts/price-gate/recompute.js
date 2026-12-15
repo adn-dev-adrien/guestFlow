@@ -123,7 +123,7 @@ function withheldOf(db, id) {
   let withheld = null;
   try {
     db.transaction(() => {
-      const done = cancelReservation(deps, id, { today: app('domains/reservations/utils/reservationHelpers.js').getTodayIsoDate(), vatRate: app('domains/finance/models/vatRegimeModel.js').rateForRow(db, { id }) });
+      const done = cancelReservation(deps, id, { today: app('domains/pricing/utils/reservationHelpers.js').getTodayIsoDate(), vatRate: app('domains/finance/models/vatRegimeModel.js').rateForRow(db, { id }) });
       if (done.error) throw ROLLBACK;
       const buckets = {};
       let total = 0;
