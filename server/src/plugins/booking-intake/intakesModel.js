@@ -1,5 +1,5 @@
 /**
- * The plugin's tables (specs/booking-extranet-intake.md §5): one row per page the userscript sent, and
+ * The plugin's tables (specs/platforms/booking-extranet-intake.md §5): one row per page the userscript sent, and
  * the stays the operator said are not Booking's. `parsed` keeps the parsed fields of an applied or
  * proposed intake as JSON — never the raw page.
  */
