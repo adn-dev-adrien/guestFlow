@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented (§3.G and §3.H implemented 2026-11-26; §3.I implemented 2026-11-26) — §3.L Approved (2026-12-15) |
+| **Status** | Implemented (§3.G and §3.H implemented 2026-11-26; §3.I implemented 2026-11-26) — §3.L implemented 2026-12-15 |
 | **Branch** | `feature/outside-resource-booking-site` |
 | **Created** | 2026-11-25 |
 | **Author** | Adrien |
@@ -463,6 +463,7 @@ sticky, in-flow button hidden. Texts French, short, impersonal.
 
 **Server unit tests** (one file per subject):
 - §3.J (rules 39, 41): `hourly-resources/tests/public-session-terms-outdated.unit.test.js` and `public-session-english.unit.test.js`; `gift-vouchers/tests/gift-voucher-terms-outdated.unit.test.js` and `gift-voucher-english-answers.unit.test.js`; client `wordpress-session-booking.terms-outdated.test.js`, `wordpress-gift-voucher.terms-outdated.test.js`; `server/src/tests/wordpress-plugin-english-coverage.unit.test.js`.
+- §3.L (rule 46): `tests/add-on-groups.unit.test.js` (3: `groupsOf` order, empty group omitted, `priced` category and `alwaysVisible`), `hourly-resources/tests/public-session-add-on-groups.unit.test.js` (2: `resources()` groups in the operator's order) and `gift-vouchers/tests/gift-voucher-use-add-on-groups.unit.test.js` (1: the voucher opening); client (rules 47-50): `wordpress-session-booking.add-on-categories.test.js` (7: no heading, collapsed groups and toggles, pinned and counted lines with the focus kept, `alwaysVisible`, the server's figure under each name, older server without groups, the quote's `addOns` unchanged) — `wordpress-session-booking.add-ons.test.js` and `wordpress-session-booking.test.js` follow the lines replacing the fold.
 - `hourly-resources/tests/public-session-booking.unit.test.js`: offerable resources; slots respect duration, horizon, holds; quote
   across the evening switch (19:00–21:00 = day first + evening following; 20:00–22:00 = evening first + evening following); confirm
   holds and links; paid books with channel `site`, `people`, card tender; paid after lapse → booked or refund owed; refusals.
@@ -547,6 +548,8 @@ existing one, nothing migrated · its ↑ ↓ order is the site's · the tab is 
 - [x] §3.J (2026-11-28, loop round 1): terms version adopted, 44 px targets, English answers, accepted contact cleaning — connector 1.27.1, hourly-resources 1.13.1, gift-vouchers 1.10.2
 - [x] §3.I (2026-11-26): the code field never takes the focus on its own — connector 1.26.1
 - [x] §3.H (2026-11-26): one list for arrival and site, « Options proposées », checklist picker, shared add-on pricing, « par séance » — connector 1.26.0, SDK 2.36.0, hourly-resources 1.12.0, gift-vouchers 1.9.0
+
+- [x] §3.L (2026-12-15): the session's options grouped by category like the lodging's, `addOnGroups` from the server, no heading, the fold kept on the voucher purchase page — connector 1.37.0, hourly-resources 1.42.0, gift-vouchers 1.27.0
 
 Deviations from the first draft, all written above: the notification links open `/passages/<id>` and `/bons-cadeaux?bon=<id>` (the pages that exist);
 `sessionMaxPeople` is a core column; the people are corrected through their own `PATCH` so no price moves; a settled voucher is named from its tender's label

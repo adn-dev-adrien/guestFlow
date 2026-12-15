@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.26.0",
+  "version": "1.27.0",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "surfaces": [
@@ -19,6 +19,10 @@
   "guestflow": ">=3.10.0",
   "sdk": "^2.79.0",
   "changelog": {
+    "1.27.0": [
+      "« Mon bain » regroupe les options à ajouter au bon par catégorie, dans l’ordre de la campagne : chaque option porte sa catégorie et son affichage permanent, et la réponse d’ouverture donne les groupes déjà prêts à dessiner.",
+      "Demande le SDK 2.79.0 de GuestFlow."
+    ],
     "1.26.0": [
       "Le bon « Séjour » s’explique : un montant libre à valoir sur une nuit ou plus, dans le logement et aux dates de son choix.",
       "Chaque idée de prix annonce un « à partir de » unique (le plus bas des saisons retenues), avec le logement et le nombre de nuits ; le bon dans son ensemble annonce le plus bas de ses idées. Les montants par saison restent envoyés pour un ancien connecteur du site.",

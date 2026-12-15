@@ -2,7 +2,7 @@
 // server's `addOnGroups`, a picked line pinned above the fold (focus kept), `alwaysVisible` pinned without counting, no heading, the server's figure under each name.
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import {
-  BATH, setup, flat, resetPage,
+  BATH, setup, flat, callsTo, pickSlot, resetPage,
 } from './wordpressSessionFixtures';
 
 afterEach(resetPage);
@@ -97,4 +97,15 @@ test('rule 46 — an older server without addOnGroups draws one ungrouped list, 
   await screen.findByLabelText('Ajouter : Bougie');
   expect(groups()).toHaveLength(0);
   expect(document.querySelectorAll('.gf-addon')).toHaveLength(6);
+});
+
+test('rule 50 — a line taken inside a category is sent as before (articleRef, qty) to the quote, and the recap stays a flat list of the chosen lines', async () => {
+  const { calls } = setup({ resources: [{ ...BATH, addOns: ADD_ONS, addOnGroups: GROUPS }] });
+  await screen.findByLabelText('Ajouter : Bougie');
+  await pickSlot('19:00');
+  fireEvent.click(more('Jus'));
+  fireEvent.click(more('Jus'));
+  fireEvent.click(more('Bougie'));
+  await waitFor(() => expect(callsTo(calls, '/sessions/quote').at(-1).body.addOns).toEqual([{ articleRef: 'option:4', qty: 2 }, { articleRef: 'option:2', qty: 1 }]));
+  expect(document.querySelector('.gf-summary .gf-group')).toBeNull();
 });
