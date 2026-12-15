@@ -7,6 +7,7 @@
  * Pure over the database it is given: it requires nothing that opens one.
  */
 const { isNamedChannel } = require('../../catalogue/utils/saleChannel');
+const platformLookupModel = require('../models/platformLookupModel');
 
 // GLOBAL per-platform tourist-tax mode resolver (specs/tourist-tax/per-platform-tourist-tax-three-way.md). The
 // mode lives on the `platforms` table (one row per platform, shared across all properties), like the
@@ -21,17 +22,11 @@ function resolveGlobalPlatformTaxRow(db, platform) {
   if (!isNamedChannel(platform)) return null;
   const needle = String(platform).toLowerCase();
   try {
-    let row = db.prepare(
-      'SELECT collectsTouristTax AS c, touristTaxRemittedByPlatform AS r FROM platforms WHERE lower(name) = ? LIMIT 1'
-    ).get(needle);
+    let row = platformLookupModel.taxRowByName(db, needle);
     if (row) return row;
     // Bridge: an iCal-imported reservation stores the hyphenated key; map it to the canonical label
     // via any ical_sources row, then read the global mode for that label.
-    row = db.prepare(`
-      SELECT pl.collectsTouristTax AS c, pl.touristTaxRemittedByPlatform AS r
-      FROM ical_sources s JOIN platforms pl ON lower(pl.name) = lower(s.platformLabel)
-      WHERE lower(s.platformKey) = ? OR lower(s.platformLabel) = ? LIMIT 1
-    `).get(needle, needle);
+    row = platformLookupModel.taxRowByIcalSource(db, needle);
     return row || null;
   } catch (_) {
     // `platforms`/`ical_sources` table or the tax columns may be absent in minimal test DBs.

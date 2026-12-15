@@ -18,7 +18,7 @@ const fs = require('fs');
 
 const db = require('../../../database');
 const settingsModel = require('../models/settingsModel');
-const vatRegimeModel = require('../../finance/models/vatRegimeModel');
+const vatRegimeModel = require('../ports/vatRegime');
 const vatRegime = require('../utils/vatRegime');
 const vatFranchise = require('../utils/vatFranchise');
 const { todayIso } = require('../../../shared/localDate');
@@ -370,7 +370,7 @@ async function updateSettings(req, res) {
   db.transaction(() => {
     // Rule 27 — the stored tourist tax of the period's stays follows the rate the same way a switch's does.
     if (vatChange.rate !== undefined) {
-      const edited = require('../../finance/models/vatRegimeSwitchModel').editRateInForce(db, vatChange.rate);
+      const edited = vatRegimeModel.editRateInForce(db, vatChange.rate);
       notRepriced = edited.notRepriced;
       retiredLinks = edited.retiredLinks || [];
     }
@@ -378,7 +378,7 @@ async function updateSettings(req, res) {
     if (vatChange.franchiseThreshold !== undefined) settingsModel.setVatFranchiseThreshold(vatChange.franchiseThreshold, todayIso());
     settingsModel.upsert(payload);
   })();
-  require('../../finance/models/vatRegimeSwitchModel').deactivateAfterCommit(retiredLinks);
+  vatRegimeModel.deactivateAfterCommit(retiredLinks);
 
   const row = settingsModel.read();
   // The push subject follows the company and sender addresses (specs/plugins/plugins-phase-p-productisation.md rule 18).

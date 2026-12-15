@@ -234,6 +234,14 @@ None: every screen, mobile and desktop, is identical.
   (rules 5–6) that need a port: measured at ~1 000 import sites with nearly every domain pair importing both ways, too
   large to prove unchanged in one PR. Follow-up PRs, one per importing domain, each shrinking the baseline
   (decision 2026-12-14).
+- 2026-12-15 — lot 7, low domains (persistence, settings, clients, calendar): 16 import entries, 3 SQL-outside-models entries and 5
+  foreign-write entries removed from the ratchet; no behaviour change. Pure helpers moved down to `server/src/shared/`, settings-only
+  helpers (mail transport, plugin catalogue, the four authentication and upload middlewares) into `server/src/domains/settings/utils/`,
+  the plugins management controller and routes into `server/src/plugins/hostSupport/`, the start assistant into the dashboard root, the
+  welcome pack route into reservations and the VAT regime routes into finance. Ports: `settings/ports/pluginHost.js` (wired by the plugin
+  host modules when they load), `settings/ports/vatRegime.js`, `settings/ports/foreignTables.js` and `clients/ports/paymentLinks.js`
+  (wired by `server/src/db/bootstrap.js`). Left: `clients -> pricing` (one site: `stayClock` is a pricing unit that may neither be moved
+  nor import) and the two calendar cycles, which run through `reservations -> calendar` imports and belong to the reservations lot.
 
 ## 9. Open questions
 

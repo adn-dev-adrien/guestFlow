@@ -289,6 +289,7 @@ app.use('/api/calendar-notes', require('./domains/calendar/routes/calendarNotes'
 app.use('/api/ical', require('./domains/calendar/routes/ical'));
 app.use('/api/suggested-articles', require('./domains/emails/routes/suggestedArticles').resolved);
 app.use('/api/settings/suggested-articles', require('./domains/emails/routes/suggestedArticles').settings);
+app.use('/api/settings', require('./domains/finance/routes/vatRegime'));
 app.use('/api/settings', require('./domains/settings/routes/settings'));
 app.use('/api/push', require('./domains/emails/routes/push'));
 app.use('/api/payments', require('./middleware/stayVersionsTrail').stayVersionsTrail());
