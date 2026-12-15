@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivi financier : retouches, fusion de pages, plan comptable</title>
+<meta name="claude:search" content="Page de décision interactive pour un tableau de bord financier de location saisonnière. On essaie en direct trois retouches de mise en page (tuiles, bandeau des logements, graphiques), la fusion de deux pages d'analyse en une seule avec un choix de nom et de mesure, et un onglet Plan comptable dans la page Comptabilité. Des questions à choix multiple produisent un résumé à copier.">
+<style>
+/* GuestFlow tokens (DESIGN.md « Maison »): paper, fir, honey, sand — the real screens, redrawn, answering each choice */
+:root{color-scheme:light;--bg:#F8F5EF;--paper:#fff;--ink:#27251F;--muted:#6E6A5E;--fir:#2F5D46;--honey:#B07F2E;--sand:#D9CFBA;--edge:#8E8470;--div:#E4DED2;--err:#A8433A;--soft:#EAF1EC;--errsoft:#F6E3E0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Iowan Old Style","Source Serif 4",Charter,Georgia,serif;font-weight:600;line-height:1.15;margin:0}
+h1{font-size:clamp(26px,4vw,38px);text-wrap:balance}
+h2{font-size:1.3rem;margin:0 0 .3rem}
+h3{font-size:1.05rem;margin:0 0 .4rem}
+.wrap{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+.lede{max-width:75ch;color:var(--muted);margin:.6rem 0 1.2rem}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin-bottom:28px}
+.fact{background:var(--paper);border:1px solid var(--div);border-radius:14px;padding:14px 16px;font-size:14.5px}
+.fact b{display:block;font-size:13px;color:var(--fir);margin-bottom:2px}
+.fact .big{font-size:2rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--fir);line-height:1.1}
+section.block{margin:36px 0}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
+@media(max-width:1050px){.main{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;margin-bottom:10px}
+.seg{display:inline-flex;border:1px solid var(--div);border-radius:10px;overflow:hidden;background:var(--paper);flex-wrap:wrap}
+.seg button{font:inherit;font-size:13.5px;border:0;background:none;padding:0 12px;min-height:40px;cursor:pointer;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--div)}
+.seg button[aria-pressed=true]{background:var(--fir);color:#fff}
+button:focus-visible,.opt:focus-within{outline:2px solid var(--fir);outline-offset:2px}
+.viewport{overflow:hidden;border:1px dashed var(--sand);border-radius:16px;padding:12px;background:var(--bg)}
+.stage{display:flex;flex-direction:column;gap:12px;transform-origin:top left}
+.card{background:var(--paper);border-radius:14px;padding:14px 16px;box-shadow:0 3px 16px rgba(60,54,36,.09)}
+.caption{font-size:12.5px;color:var(--muted)}
+.strip{display:flex;gap:10px;padding:2px 2px 6px}
+.strip.scroll{overflow-x:auto}
+.strip.wrapped{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr))}
+.strip .c{flex:0 0 auto;min-width:172px;background:var(--paper);border:1.5px solid transparent;border-radius:10px;padding:9px 12px;box-shadow:0 2px 10px rgba(60,54,36,.07);font-size:12.5px}
+.strip .c.on{border-color:var(--fir);background:#F2F6F3}
+.strip .c b{display:block;font-size:14px;font-variant-numeric:tabular-nums}
+.strip .c span{color:var(--muted)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.stripwrap{position:relative}
+.arrows{display:flex;justify-content:flex-end;gap:6px;margin-top:4px}
+.arrows button{width:36px;height:36px;border-radius:50%;border:1px solid var(--div);background:var(--paper);cursor:pointer}
+.tiles{display:grid;gap:10px}
+.tile{background:var(--paper);border-radius:14px;padding:10px 12px;box-shadow:0 3px 16px rgba(60,54,36,.09);overflow:hidden}
+.tile small{display:block;font-size:11.5px;font-weight:600;color:var(--muted)}
+.tile b{display:block;font-size:1.45rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.25}
+.tile.tight b{font-size:1.05rem}
+.tile span{font-size:11.5px;color:var(--muted)}
+.tile.over b{color:var(--err);outline:1.5px dashed var(--err);outline-offset:2px;overflow:visible}
+.grid2{display:grid;gap:12px;align-items:start}
+.grid2.stretch{align-items:stretch}
+.chart{height:150px;display:flex;align-items:flex-end;gap:4%;padding:8px 4px 0;border-bottom:1px solid var(--div)}
+.chart div{flex:1;background:var(--fir);border-radius:4px 4px 0 0;min-height:2px}
+.chart div.up{background:var(--honey)}
+.ticks{display:flex;gap:4%;font-size:10.5px;color:var(--muted);padding:0 4px}
+.ticks span{flex:1;text-align:center}
+svg.line{width:100%;height:150px;display:block}
+.mini{display:grid;gap:8px;margin-top:10px}
+.mini .m{border:1px solid var(--div);border-radius:10px;padding:6px 8px;font-size:12px;height:86px}
+.hole{background:repeating-linear-gradient(45deg,transparent 0 8px,rgba(168,67,58,.08) 8px 10px);border:1.5px dashed var(--err);border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--err);font-size:13px;min-height:60px}
+.qcard{background:var(--paper);border-radius:14px;padding:14px 16px;box-shadow:0 3px 16px rgba(60,54,36,.09)}
+.qcard + .qcard{margin-top:12px}
+.qcard p{font-size:13.5px;margin:.1rem 0 .5rem;color:var(--muted)}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:7px 6px;border-radius:10px;cursor:pointer;font-size:14px}
+.opt:hover{background:var(--bg)}
+.opt input{margin-top:4px;accent-color:var(--fir);width:18px;height:18px;flex:none}
+.opt small{display:block;color:var(--muted);font-size:12.5px}
+.rec{font-size:11.5px;font-weight:600;color:var(--fir);background:var(--soft);border-radius:999px;padding:1px 8px;margin-left:4px;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{font-size:11.5px;font-weight:600;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--div)}
+td{padding:7px 8px;border-bottom:1px solid var(--div);font-variant-numeric:tabular-nums}
+td.n,th.n{text-align:right}
+.track{height:8px;background:#F0ECE4;border-radius:4px;overflow:hidden;min-width:60px}
+.track i{display:block;height:100%;border-radius:4px}
+.pill{font-size:11.5px;border-radius:999px;padding:1px 7px;white-space:nowrap}
+.pill.up{background:var(--soft);color:var(--fir)}.pill.dn{background:var(--errsoft);color:var(--err)}
+.stack{display:flex;flex-direction:column-reverse;flex:1;height:100%;gap:1px}
+.pagebar{background:var(--paper);border-radius:14px 14px 0 0;padding:12px 16px 0;border-bottom:1px solid var(--div)}
+.tabs{display:flex;gap:18px;margin-top:8px;font-size:14px}
+.tabs button{font:inherit;border:0;background:none;padding:8px 0;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;min-height:40px}
+.tabs button[aria-selected=true]{color:var(--fir);font-weight:600;border-color:var(--fir)}
+.menu{font-size:13.5px;background:var(--paper);border-radius:14px;padding:10px;box-shadow:0 3px 16px rgba(60,54,36,.09)}
+.menu div{padding:5px 10px;border-radius:999px}
+.menu div.sel{background:#EDF2EE;color:var(--fir);font-weight:600}
+.menu div.gone{text-decoration:line-through;color:var(--err)}
+.menu div.add{color:var(--fir)}
+.out{background:var(--paper);border-radius:14px;padding:16px 18px;box-shadow:0 3px 16px rgba(60,54,36,.09);margin-top:28px}
+.out textarea{width:100%;min-height:200px;font:13px/1.5 ui-monospace,Menlo,monospace;border:1px solid var(--div);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink)}
+.btn{font:inherit;font-size:14.5px;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--fir);color:#fff;cursor:pointer}
+.copyrow{display:flex;gap:12px;align-items:center;margin-top:10px}
+ul.plain{margin:.3rem 0;padding-left:1.1rem;font-size:14px}
+.note{font-size:12.5px;color:var(--muted);margin-top:6px}
+@media(max-width:600px){table{font-size:12.5px}td,th{padding:6px 4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Suivi financier : aucun écart dû à la refonte, trois retouches et deux pages à fusionner</h1>
+  <p class="lede">J'ai fait tourner trois versions côte à côte sur la même copie de la prod du 15/12 : la 4.30.0 (ta prod), master juste avant la refonte, et master actuel. Sur chacun des 79 écrans, j'ai comparé le texte affiché et toutes les réponses du serveur. Plus bas, les retouches que tu as demandées, à essayer directement, puis les questions. En bas de page, le bouton « Copier » donne le résumé de tes choix.</p>
+
+  <div class="facts">
+    <div class="fact"><b>Refonte (#1333)</b><span class="big">0</span> écart sur 79 écrans, en dehors des numéros de version des plugins.</div>
+    <div class="fact"><b>Écarts avec ta prod</b>Ils viennent tous de trois changements validés : #1332 (l'an dernier sur tout l'exercice), #1330 (devis payé en entier ou en trois fois), #1331 (tableau de la taxe de séjour).</div>
+    <div class="fact"><b>Bons cadeaux absents</b>La faute était au shadow, pas au code : il lui manquait le secret des bons, qui n'est pas copié depuis la prod. C'est corrigé : 70 € apparaissent maintenant.</div>
+    <div class="fact"><b>Comparaisons N-1</b>Depuis #1332, chaque comparaison porte sur l'exercice entier des deux côtés : −58 % au lieu de +442 % sur 2 mois. C'était ta décision du 14/12, et une note l'explique sous le chiffre.</div>
+  </div>
+
+  <!-- 1. Vue générale -->
+  <section class="block">
+    <h2>1. Vue générale : trois retouches</h2>
+    <p class="lede">Ces trois défauts existaient déjà en 4.30.0. Choisis une option à droite, et la maquette suit, avec les vrais chiffres. La largeur d'écran se change ci-dessous.</p>
+    <div class="main">
+      <div>
+        <div class="bar"><span>Écran</span>
+          <div class="seg" id="vw"><button data-v="390">Téléphone</button><button data-v="976" aria-pressed="true">Portable 1280 px</button><button data-v="1240">Grand écran 1920 px</button></div>
+        </div>
+        <div class="viewport"><div class="stage" id="stage1"></div></div>
+      </div>
+      <div id="q-ov"></div>
+    </div>
+  </section>
+
+  <!-- 2. Fusion -->
+  <section class="block">
+    <h2>2. « Profil des séjours » et « Plateformes par mois » : une seule page</h2>
+    <p class="lede">Aujourd'hui, la répartition par canal du Profil (séjours et montant par plateforme) fait double emploi avec le classement de Plateformes par mois. Je propose de garder la présentation de Plateformes par mois, d'y ajouter la mesure « Séjours » et de mettre à la suite ce que seul le Profil montre (durée, délai de réservation, tranche de prix). Le panier moyen devient une mesure. Dans le menu, une seule entrée remplace les deux, et les anciennes adresses mènent à la nouvelle page.</p>
+    <div class="main">
+      <div><div class="viewport"><div class="stage" id="stage2" style="max-width:976px;margin:0 auto"></div></div></div>
+      <div id="q-merge"></div>
+    </div>
+  </section>
+
+  <!-- 3. Comptabilité -->
+  <section class="block">
+    <h2>3. Plan comptable : un onglet de Comptabilité</h2>
+    <p class="lede">« Plan comptable » quitte le menu et devient le second onglet de Comptabilité, à côté de l'export. Le lien « Plan comptable » des Paramètres ouvre directement cet onglet.</p>
+    <div class="main">
+      <div><div class="viewport"><div class="stage" id="stage3" style="max-width:976px;margin:0 auto"></div></div></div>
+      <div id="q-acc"></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Ce qui ne change pas, et ce que je corrige au passage</h2>
+    <ul class="plain">
+      <li><b>Aucun chiffre ne change :</b> les retouches et la fusion touchent la disposition, pas les calculs. Les nouvelles mesures, « Séjours » et « Panier moyen » par canal, sont calculées par le serveur.</li>
+      <li><b>Corrigé au passage :</b> la note sous « Détail par mois » annonce encore « mois à venir comparés à l'an dernier à la même date », ce qui n'est plus vrai depuis #1332. Les chiffres du détail par mois sont aussi désalignés par rapport aux tirets.</li>
+      <li><b>Hors de cette page :</b> la taxe de séjour, les indemnités d'annulation et le rapprochement restent comme ils sont.</li>
+      <li><b>Risque :</b> faible, rien ne touche à l'argent. Les tests des deux anciennes pages sont repris sur la nouvelle.</li>
+    </ul>
+  </section>
+
+  <div class="out">
+    <h2>Résumé de tes choix</h2>
+    <textarea id="sum" readonly aria-label="Résumé des choix"></textarea>
+    <div class="copyrow"><button class="btn" id="copy" type="button">Copier</button><span id="copied" aria-live="polite"></span></div>
+  </div>
+</div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const eur = (n) => Math.round(n).toLocaleString('fr-FR') + ' €';
+const QUESTIONS = [
+  { id: 'tiles', slot: 'q-ov', title: 'Tuiles chiffrées', text: 'Sur grand écran, les 8 tuiles tiennent sur une seule ligne et « 4 logements » sort de son cadre.', opts: [
+    ['four', '4 tuiles par ligne à partir de 1200 px', 'Deux lignes de 4 : chaque tuile garde la place de son chiffre.', true],
+    ['small', 'Une seule ligne, chiffres plus petits', 'Tout tient en une ligne, au prix d\'une lecture moins nette.'],
+    ['now', 'Laisser comme aujourd\'hui', ''] ] },
+  { id: 'strip', slot: 'q-ov', title: 'Bandeau des logements', text: 'La rangée du haut coupe « Bons cadeaux » sur un portable, sans signe qu\'il reste des cartes à droite.', opts: [
+    ['wrap', 'Passer à la ligne sur ordinateur, défiler sur téléphone', 'Toutes les cartes sont visibles dès 600 px.', true],
+    ['arrows', 'Défiler partout, avec deux flèches', 'Une seule ligne ; les flèches montrent qu\'il en reste.'],
+    ['now', 'Laisser comme aujourd\'hui', ''] ] },
+  { id: 'charts', slot: 'q-ov', title: 'Revenu par mois et taux d\'occupation', text: 'Les deux cartes sont côte à côte, chacune à sa hauteur, ce qui laisse un vide sous « Revenu par mois ».', opts: [
+    ['pair', 'Côte à côte à la même hauteur, « Par logement » en dessous sur toute la largeur', 'Les deux graphiques principaux s\'alignent ; les 4 petits graphiques par logement forment une rangée.', true],
+    ['stack', 'L\'un sous l\'autre, en pleine largeur', 'Aucun vide possible, mais la page s\'allonge.'],
+    ['now', 'Laisser comme aujourd\'hui', ''] ] },
+  { id: 'name', slot: 'q-merge', title: 'Nom de la page fusionnée', text: 'Il apparaît dans le menu et dans la barre de la page.', opts: [
+    ['canaux', 'Canaux et séjours', 'Dit les deux choses que la page montre : d\'où viennent les séjours, et lesquels.', true],
+    ['ventes', 'Ventes par canal', 'Plus court ; l\'accent est mis sur les plateformes.'],
+    ['analyse', 'Analyse des séjours', 'Large ; le mot « canal » disparaît.'],
+    ['origine', 'Origine des réservations', 'Tourné vers la provenance.'] ] },
+  { id: 'basket', slot: 'q-merge', title: 'Panier moyen', text: 'Aujourd\'hui, c\'est un tableau par mois à part.', opts: [
+    ['measure', 'Une mesure du sélecteur (Nuits · Séjours · Montant · Panier moyen)', 'Le classement et le graphique par mois l\'affichent comme les autres mesures.', true],
+    ['card', 'Garder une carte « Panier moyen par mois » à part', 'Le tableau actuel, sous le graphique par mois.'] ] },
+  { id: 'count', slot: 'q-merge', title: 'Un séjour à cheval sur deux périodes', text: 'Profil comptait le séjour, Plateformes comptait ses nuits. Exemple réel : 1 nuit Abracadaroom en octobre, d\'un séjour arrivé fin septembre.', opts: [
+    ['arrival', 'Le séjour compte une fois, dans la période de son arrivée ; ses nuits et son montant se répartissent par mois', 'Le total des séjours reste juste ; Abracadaroom affiche 1 nuit pour 0 séjour cet exercice.', true],
+    ['each', 'Le séjour compte dans chaque période où il a une nuit', 'Le total peut compter deux fois un même séjour.'] ] },
+  { id: 'acc', slot: 'q-acc', title: 'Plan comptable', text: 'Où le trouver une fois devenu un onglet ?', opts: [
+    ['tab', 'Onglet seulement : l\'entrée de menu disparaît, l\'ancienne adresse ouvre l\'onglet', 'Une seule porte d\'entrée, celle de Comptabilité.', true],
+    ['both', 'Onglet, en gardant aussi l\'entrée de menu', 'Deux chemins vers la même chose.'] ] },
+];
+const state = {};
+QUESTIONS.forEach((q) => { state[q.id] = q.opts[0][0]; });
+let vw = 976;
+
+function renderQuestions() {
+  for (const slot of ['q-ov', 'q-merge', 'q-acc']) {
+    $(slot).innerHTML = QUESTIONS.filter((q) => q.slot === slot).map((q) => `<div class="qcard"><h3>${q.title}</h3><p>${q.text}</p>${q.opts.map(([v, l, d, rec]) => `<label class="opt"><input type="radio" name="${q.id}" value="${v}" ${state[q.id] === v ? 'checked' : ''}><span>${l}${rec ? '<span class="rec">Recommandé</span>' : ''}${d ? `<small>${d}</small>` : ''}</span></label>`).join('')}</div>`).join('');
+  }
+  document.querySelectorAll('.opt input').forEach((i) => i.addEventListener('change', () => { state[i.name] = i.value; draw(); }));
+}
+
+// ── 1. Overview ──
+const CARDS = [['Tout le domaine', '13 948 €', '7 % occupé', null], ['Annexe Granja', '0 €', '— occupé', '#C93848'], ['Billard', '0 €', '— occupé', '#1B3F8B'], ['Estiva', '810 €', '4 % occupé · 147 €/nuit', '#B07F2E'], ['Granja', '12 968 €', '10 % occupé · 343 €/nuit', '#2F5D46'], ['Bain nordique', '100 €', '0 % occupé · 25 €/h', null], ['Bons cadeaux', '70 €', '1 bon vendu', null]];
+const TILES = [['Encaissé', '7 741 €', '56 % du chiffre'], ['Reste à encaisser', '6 207 €', '11 paiements'], ['Caisse interne', '147 €', 'hors compta'], ['Versements à venir', '628 €', '1 client'], ['En retard', '0 €', 'rien à relancer'], ['Réservations', '15 séjours', '7 à venir'], ['Logements', '4 logements', 'en tête : Granja'], ['Canaux', '1 591 €', 'de commissions']];
+const REV = [[3502, 0], [2950, 0], [0, 1180], [0, 0], [0, 0], [0, 0], [0, 0], [0, 835], [0, 1044], [0, 888], [0, 1711], [0, 0]];
+const OCC = [[0.14, 0.06], [0.13, 0.17], [0.32, 0.23], [0.03, 0.13], [0, 0.39], [0, 0.06], [0.07, 0.33], [0.05, 0.23], [0.07, 0.15], [0.16, 0.36], [0, 0.71], [0, 0.13]];
+const MONTHS = ['oct.', 'nov.', 'déc.', 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.'];
+const phone = () => vw <= 390;
+
+function stripHtml() {
+  const s = state.strip;
+  const mode = phone() || s === 'now' || s === 'arrows' ? 'scroll' : 'wrapped';
+  const cards = CARDS.map(([l, f, c, col], i) => `<div class="c${i === 0 ? ' on' : ''}">${col ? `<i class="dot" style="background:${col}"></i>` : ''}${l}<b>${f}</b><span>${c}</span></div>`).join('');
+  return `<div class="stripwrap"><div class="strip ${mode}" id="strip">${cards}</div>${s === 'arrows' && !phone() ? '<div class="arrows"><button type="button" data-d="-1" aria-label="Précédent">‹</button><button type="button" data-d="1" aria-label="Suivant">›</button></div>' : ''}</div>`;
+}
+function tilesHtml() {
+  const t = state.tiles;
+  let cols;
+  if (phone()) cols = 2; else if (vw >= 1240) cols = t === 'four' ? 4 : 8; else cols = t === 'small' ? 8 : (t === 'four' ? 4 : 3);
+  const per = (vw - 24 - (cols - 1) * 10) / cols;
+  return `<div class="tiles" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${TILES.map(([l, v, c]) => {
+    const tight = t === 'small' && !phone();
+    const need = v.length * (tight ? 9.5 : 13.5) + 24;
+    const over = !tight && need > per;
+    return `<div class="tile${tight ? ' tight' : ''}${over ? ' over' : ''}"><small>${l}</small><b>${v}</b><span>${c}</span></div>`;
+  }).join('')}</div>`;
+}
+function revChart() {
+  const max = 3600;
+  return `<div class="chart">${REV.map(([p, u]) => `<div class="${u ? 'up' : ''}" style="height:${((p + u) / max) * 100}%"></div>`).join('')}</div><div class="ticks">${MONTHS.map((m) => `<span>${m}</span>`).join('')}</div>`;
+}
+function occLine(h) {
+  const pts = (k) => OCC.map((o, i) => `${(i / 11) * 100},${100 - o[k] * 100}`).join(' ');
+  return `<svg class="line" viewBox="0 0 100 100" preserveAspectRatio="none" style="height:${h}px" aria-hidden="true"><polyline points="${pts(1)}" fill="none" stroke="#8E8470" stroke-dasharray="2 2" stroke-width="1" vector-effect="non-scaling-stroke"/><polyline points="${pts(0)}" fill="none" stroke="#2F5D46" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function minis(cols) {
+  return `<div class="caption" style="margin-top:12px">Par logement</div><div class="mini" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${['Annexe Granja', 'Billard', 'Estiva · moy. 4 %', 'Granja · moy. 10 %'].map((n) => `<div class="m">${n}</div>`).join('')}</div>`;
+}
+function chartsHtml() {
+  const c = state.charts;
+  const rev = (extra = '') => `<div class="card"${extra}><h3>Revenu par mois</h3><div class="caption">Exercice 2026-2027 · payé ou passé, à venir</div>${revChart()}</div>`;
+  if (phone() || c === 'stack') return `${rev()}<div class="card"><h3>Taux d'occupation</h3><div class="caption">Nuits vendues ÷ nuits ouvertes</div>${occLine(150)}${minis(phone() ? 2 : 4)}</div>`;
+  if (c === 'pair') return `<div class="grid2 stretch" style="grid-template-columns:1fr 1fr">${rev()}<div class="card"><h3>Taux d'occupation</h3><div class="caption">Nuits vendues ÷ nuits ouvertes, tous les logements</div>${occLine(150)}</div></div><div class="card"><h3>Taux d'occupation par logement</h3>${minis(4)}</div>`;
+  return `<div class="grid2" style="grid-template-columns:1fr 1fr"><div>${rev()}<div class="hole" style="margin-top:12px;height:230px">vide sur grand écran</div></div><div class="card"><h3>Taux d'occupation</h3><div class="caption">Nuits vendues ÷ nuits ouvertes, tous les logements</div>${occLine(150)}${minis(2)}</div></div>`;
+}
+function fit() {
+  const st = $('stage1'); const box = st.parentElement;
+  const k = Math.min(1, (box.clientWidth - 24) / vw);
+  st.style.transform = k < 1 ? `scale(${k})` : '';
+  st.style.marginLeft = k < 1 ? '0' : `${Math.max(0, (box.clientWidth - 24 - vw) / 2)}px`;
+  box.style.height = `${st.offsetHeight * k + 24}px`;
+}
+const fitObserver = new ResizeObserver(fit);
+function drawOverview() {
+  const st = $('stage1');
+  st.style.width = vw + 'px';
+  st.innerHTML = stripHtml() + tilesHtml() + chartsHtml();
+  fit();
+  st.querySelectorAll('.arrows button').forEach((b) => b.addEventListener('click', () => $('strip').scrollBy({ left: Number(b.dataset.d) * 360, behavior: 'smooth' })));
+}
+
+// ── 2. Merged page ──
+const CH = [['Booking', '#1B3F8B', 19, 4946, 6, 8], ['Direct', '#2F5D46', 11, 4823, 4, 11], ['Airbnb', '#C93848', 6, 1743, 2, 7], ['GreenGo', '#8BC34A', 3, 745, 1, 4], ['Gîtes de France', '#F2CC3D', 2, 534, 2, 47], ['Abracadaroom', '#8A55B2', 1, 241, 0, 2]];
+const PREV = { Booking: [11, 2840, 8], Direct: [26, 6361, 13], Airbnb: [9, 1925, null], GreenGo: [4, 1524, null], 'Gîtes de France': [70, 17209, 16], Abracadaroom: [6, 1168, null] };
+const DIMS = {
+  'Durée': [['1–2 nuits', 7, 5404], ['3–4 nuits', 7, 6662], ['5–6 nuits', 0, 0], ['7 nuits et +', 1, 1711]],
+  'Délai': [['Moins de 7 j', 0, 0], ['7–30 j', 3, 1835], ['1–3 mois', 5, 6142], ['Plus de 3 mois', 6, 5015], ['Date inconnue', 1, 786]],
+  'Tranche de prix': [['Moins de 300 €', 1, 275], ['300–800 €', 8, 5402], ['Plus de 800 €', 6, 8101]],
+};
+const NAMES = { canaux: 'Canaux et séjours', ventes: 'Ventes par canal', analyse: 'Analyse des séjours', origine: 'Origine des réservations' };
+let measure = 'nuits';
+let dim = 'Durée';
+const valueOf = (row, m) => (m === 'nuits' ? row[2] : m === 'sejours' ? row[4] : m === 'montant' ? row[3] : (row[4] ? row[3] / row[4] : null));
+const prevOf = (name, m) => { const p = PREV[name]; return m === 'nuits' ? p[0] : m === 'sejours' ? p[2] : m === 'montant' ? p[1] : (p[2] ? p[1] / p[2] : null); };
+const fmt = (v, m) => (v == null ? '—' : m === 'montant' || m === 'panier' ? eur(v) : String(v));
+function drawMerge() {
+  if (state.basket === 'card' && measure === 'panier') measure = 'nuits';
+  const ms = [['nuits', 'Nuits'], ['sejours', 'Séjours'], ['montant', 'Montant'], ...(state.basket === 'measure' ? [['panier', 'Panier moyen']] : [])];
+  const rows = CH.map((r) => ({ name: r[0], color: r[1], v: valueOf(r, measure), p: prevOf(r[0], measure) })).sort((a, b) => (b.v ?? -1) - (a.v ?? -1));
+  const total = rows.reduce((s, r) => s + (r.v || 0), 0);
+  const max = Math.max(...rows.map((r) => r.v || 0));
+  const share = measure !== 'panier';
+  const tbl = `<table><thead><tr><th>#</th><th>Canal</th><th class="n">${ms.find((x) => x[0] === measure)[1]}</th><th style="width:34%">${share ? 'Part' : ''}</th><th class="n">vs 2025-26</th></tr></thead><tbody>${rows.map((r, i) => {
+    const ch = r.v != null && r.p ? Math.round(((r.v - r.p) / r.p) * 100) : null;
+    const w = share ? (total ? (r.v / total) * 100 : 0) : (max ? ((r.v || 0) / max) * 100 : 0);
+    return `<tr><td>${i + 1}</td><td><i class="dot" style="background:${r.color}"></i>${r.name}</td><td class="n">${fmt(r.v, measure)}</td><td><div style="display:flex;gap:8px;align-items:center"><div class="track" style="flex:1"><i style="width:${w}%;background:${r.color}"></i></div>${share ? `<span style="width:3em;text-align:right">${Math.round(w)} %</span>` : ''}</div></td><td class="n">${ch == null ? '—' : `<span class="pill ${ch >= 0 ? 'up' : 'dn'}">${ch >= 0 ? '↑ +' : '↓ '}${ch} %</span>`}</td></tr>`;
+  }).join('')}</tbody></table>`;
+  const dimRows = DIMS[dim];
+  const dt = dimRows.reduce((s, r) => s + r[1], 0);
+  const basketCard = state.basket === 'card' ? `<div class="card"><h3>Panier moyen par mois</h3><div class="caption">Le tableau actuel, inchangé : 12 mois, 2025-2026 face à 2026-2027, écart.</div></div>` : '';
+  $('stage2').innerHTML = `
+    <div class="card" style="padding:12px 16px"><h3 style="margin:0">${NAMES[state.name]}</h3><div class="caption">Suivi financier › ${NAMES[state.name]}</div></div>
+    <div class="bar"><div class="seg">${['Exercice 2026-2027', 'Tous les logements'].map((t) => `<button type="button" tabindex="-1">${t} ▾</button>`).join('')}</div><div class="seg" id="ms">${ms.map(([k, l]) => `<button type="button" data-m="${k}" aria-pressed="${k === measure}">${l}</button>`).join('')}</div></div>
+    <div class="card"><h3>Classement · exercice 2026-2027</h3>${tbl}<div class="note">${state.count === 'arrival' ? 'Un séjour compte une fois, dans la période de son arrivée ; ses nuits et son montant se répartissent par mois.' : 'Un séjour compte dans chaque période où il a une nuit.'}${measure === 'panier' ? ' Panier moyen = montant ÷ séjours, hors taxe de séjour.' : ''}</div></div>
+    <div class="card"><h3>Par mois</h3><div class="caption">Graphique empilé par canal, année précédente en pointillé, dans la mesure choisie, comme sur Plateformes par mois aujourd'hui.</div><div class="caption" style="margin-top:4px">Puis « Détail par mois » : le tableau actuel, réaligné.</div></div>
+    ${basketCard}
+    <div class="card"><h3>Répartition des séjours</h3><div class="bar"><div class="seg" id="dims">${Object.keys(DIMS).map((k) => `<button type="button" data-d="${k}" aria-pressed="${k === dim}">${k}</button>`).join('')}</div></div>
+      <table><thead><tr><th>${dim}</th><th class="n">Séjours</th><th class="n">Montant</th><th class="n">Part</th></tr></thead><tbody>${dimRows.map(([l, c, a]) => `<tr><td>${l}</td><td class="n">${c}</td><td class="n">${c ? eur(a) : '—'}</td><td class="n">${dt ? Math.round((c / dt) * 100) : 0} %</td></tr>`).join('')}</tbody></table>
+      <div class="note">« Canal » sort de cette carte : le classement ci-dessus le montre déjà.</div></div>`;
+  $('ms').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { measure = b.dataset.m; drawMerge(); }));
+  $('dims').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { dim = b.dataset.d; drawMerge(); }));
+}
+
+// ── 3. Accounting ──
+let accTab = 'export';
+function drawAcc() {
+  const keepMenu = state.acc === 'both';
+  $('stage3').innerHTML = `<div class="grid2" style="grid-template-columns:${'minmax(170px,220px) 1fr'}">
+    <div class="menu"><div>Vue générale</div><div class="add">${NAMES[state.name]}</div><div class="gone">Profil des séjours</div><div class="gone">Plateformes par mois</div><div>Taxe de séjour</div><div>Indemnités d'annulation</div><div class="sel">Comptabilité</div><div class="${keepMenu ? '' : 'gone'}">Plan comptable</div></div>
+    <div><div class="pagebar"><h3 style="margin:0">Comptabilité</h3><div class="tabs" role="tablist">${[['export', 'Export'], ['plan', 'Plan comptable']].map(([k, l]) => `<button role="tab" type="button" data-t="${k}" aria-selected="${k === accTab}">${l}</button>`).join('')}</div></div>
+    <div class="card" style="border-radius:0 0 14px 14px">${accTab === 'export' ? '<h3>Export du mois</h3><div class="caption">Le contenu actuel de Comptabilité, sans changement : mois, journaux, export CSV.</div>' : '<h3>Comptes</h3><div class="caption">Le contenu actuel du Plan comptable, sans changement : comptes par plateforme, journal Mollie, Enregistrer et Annuler dans la barre.</div>'}</div></div></div>
+    <div class="note">${keepMenu ? 'L\'entrée « Plan comptable » reste dans le menu et ouvre l\'onglet.' : 'L\'ancienne adresse /comptabilite/plateformes ouvre l\'onglet Plan comptable ; les liens des Paramètres aussi.'} Menu : en barré, ce qui disparaît ; en vert, ce qui arrive.</div>`;
+  $('stage3').querySelectorAll('[role=tab]').forEach((b) => b.addEventListener('click', () => { accTab = b.dataset.t; drawAcc(); }));
+}
+
+function drawSummary() {
+  const lines = ['Choix sur la page « Suivi financier : retouches, fusion de pages, plan comptable » :'];
+  for (const q of QUESTIONS) { const o = q.opts.find((x) => x[0] === state[q.id]); lines.push(`- ${q.title} : ${o[1]}${o[3] ? ' (recommandé)' : ''}`); }
+  $('sum').value = lines.join('\n');
+}
+function draw() { drawOverview(); drawMerge(); drawAcc(); drawSummary(); }
+
+$('vw').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+  vw = Number(b.dataset.v);
+  $('vw').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  drawOverview();
+}));
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('sum').value); $('copied').textContent = 'Copié'; }
+  catch { $('sum').select(); $('copied').textContent = 'Sélectionné : copie avec ⌘C'; }
+});
+renderQuestions();
+draw();
+fitObserver.observe($('stage1').parentElement);
+}
+</script>
+</body>
+</html>
