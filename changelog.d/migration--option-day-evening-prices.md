@@ -1,0 +1,1 @@
+- `options` gains `momentPricing` (default 0), `momentPrices` and `momentClockResourceId`, added on boot (`server/src/migrations/steps/sinceV4300.js`, idempotent). Every existing option stays off: no price changes.

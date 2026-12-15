@@ -118,6 +118,10 @@ label + the client + the property. Clicking the card opens the reservation fiche
     follows the selection; the price per unit is replayed from `reservation_options.unitPrice` for as long
     as the booking is price-locked. Raising a catalogue / per-property price never re-prices a card option
     on an existing reservation — that used to surface as an unexplained end-of-stay complement.
+    **Priced by moment** (`specs/options/option-day-evening-prices.md` rules 6, 9): with the switch « Prix selon le moment », each
+    occurrence is priced at its own date and time and stores its `unitPrice` in `reservation_options.cardOccurrences`; that price is the
+    locked one (an occurrence kept at the same date and time keeps it, one added or moved takes the grid). The line's `unitPrice` is the
+    shared price, else the Journée · Semaine one; `totalPrice` stays authoritative.
 
 > **Candidate days** (decision 2026-06-17): every day the guest is present, `startDate … endDate`
 > inclusive, **all pre-checked**; the operator unchecks unwanted days (the departure-day case is handled by

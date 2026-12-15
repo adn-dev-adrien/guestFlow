@@ -139,6 +139,10 @@ to eight per sheet, two-sided or folded.
 
 14. **The voucher covers a value**: the price, at the day's rates, of its band, minutes and period
     (its reference).
+14.bis **The options and add-ons a voucher holds join the value** (`specs/options/option-day-evening-prices.md` rule 8): an option priced by moment
+    is valued at the voucher's own band and period, and at use at the slot's. The slot's total (session + held options) is compared with the
+    reference (session + held options) in the one comparison of rules 15-17: same tags, one supplement line whose cause is judged on the session
+    and the options together, the same free drink and « Écart de créneau » trace. Never a second supplement line.
 15. **Every slot is offered, in every direction** (amends campaigns rule 14). For each slot the
     server returns one tag:
     - **« Inclus »** — the slot's price equals the reference;

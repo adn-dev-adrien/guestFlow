@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Options : prix journée / soirée — résumé de spec</title>
+<meta name="claude:search" content="Résumé de spécification pour un éditeur d'options de location : quatre prix selon le moment (journée ou soirée, semaine ou week-end). On manipule une maquette de l'éditeur, on simule le prix facturé pour une séance ou un repas, puis on répond à quatre questions à choix et on copie le résumé. Sobre, papier chaud et vert sapin.">
+<style>:root{color-scheme:light}</style>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --honey: #C99038;
+    --paper: #F8F5EF; --white: #FFF; --ink: #27251F; --muted: #6E6A5E;
+    --divider: rgba(60,54,36,.1); --error: #A8433A; --error-soft: #F6E3E0;
+    --info: #31556E; --info-soft: #E3ECF2; --success: #3E7D54; --success-soft: #E2EFE6;
+    --warning: #8F6A1D; --warning-soft: #F5ECD9;
+    --r: 14px; --shadow: 0 3px 16px rgba(60,54,36,.09);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 16px 80px; }
+  h1, h2 { font-family: "Iowan Old Style", "Source Serif 4", Georgia, serif; font-weight: 600; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  h2 { font-size: 1.3rem; margin: 0 0 12px; line-height: 1.25; }
+  h3 { font-size: 1rem; font-weight: 600; margin: 16px 0 8px; }
+  p { margin: 0 0 10px; max-width: 75ch; }
+  .muted { color: var(--muted); }
+  .small { font-size: .875rem; }
+  .card { background: var(--white); border-radius: var(--r); box-shadow: var(--shadow); padding: 16px; margin: 0 0 24px; }
+  @media (min-width: 600px) { .card { padding: 20px; } main { padding: 32px 24px 96px; } }
+  ul.facts { margin: 0; padding-left: 20px; }
+  ul.facts li { margin-bottom: 6px; }
+  .tag { display: inline-block; font-size: .74rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Mock of the side panel */
+  .panel { border: 1px solid var(--divider); border-radius: var(--r); overflow: hidden; background: var(--white); }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--divider); gap: 12px; flex-wrap: wrap; }
+  .panel-head strong { font-family: "Iowan Old Style", Georgia, serif; font-size: 1.15rem; }
+  .nav { display: flex; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--divider); overflow-x: auto; }
+  .nav span { white-space: nowrap; font-size: .875rem; padding: 6px 10px; border-radius: 28px; color: var(--muted); }
+  .nav span.on { background: rgba(47,93,70,.08); color: var(--fir); font-weight: 600; }
+  .sec { padding: 16px; border-bottom: 1px solid var(--divider); }
+  .sec:last-child { border-bottom: 0; }
+  .sec h3 { margin-top: 0; }
+  label.field { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 4px; }
+  input[type=text], select, input[type=time], input[type=date] {
+    font: inherit; font-size: 16px; color: var(--ink); background: var(--white);
+    border: 1px solid rgba(60,54,36,.28); border-radius: 10px; padding: 9px 12px; min-height: 44px; width: 100%;
+  }
+  input:focus-visible, select:focus-visible, button:focus-visible, .switch input:focus-visible + .track { outline: 2px solid var(--fir); outline-offset: 2px; }
+  input.err { border-color: var(--error); }
+  .help { font-size: .8rem; color: var(--muted); margin: 4px 0 0; }
+  .help.err { color: var(--error); }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+  .row > * { flex: 1 1 200px; }
+
+  .switch { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+  .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .track { width: 38px; height: 22px; border-radius: 11px; background: rgba(60,54,36,.25); position: relative; flex: none; transition: background-color .18s ease-out; }
+  .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--white); box-shadow: 0 1px 2px rgba(39,37,31,.3); transition: transform .18s cubic-bezier(.2,0,0,1); }
+  .switch input:checked + .track { background: var(--fir); }
+  .switch input:checked + .track::after { transform: translateX(16px); }
+  .switch input:disabled + .track { opacity: .45; }
+  .switch.disabled { cursor: not-allowed; color: var(--muted); }
+
+  .grid { display: grid; grid-template-columns: max-content 1fr 1fr; gap: 10px 12px; align-items: start; margin-top: 8px; }
+  .grid .colhead { font-size: .8rem; color: var(--muted); }
+  .grid .rowhead { padding-top: 10px; font-size: .9rem; }
+  .cell { position: relative; }
+  .cell input { text-align: right; padding-right: 28px; font-variant-numeric: tabular-nums; }
+  .cell .eur { position: absolute; right: 10px; top: 11px; color: var(--muted); font-size: .85rem; pointer-events: none; }
+  .cell .cap { display: none; font-size: .8rem; color: var(--muted); margin-bottom: 4px; }
+  @media (max-width: 599px) {
+    .grid { grid-template-columns: 1fr; }
+    .grid .colhead, .grid .spacer { display: none; }
+    .grid .rowhead { font-weight: 600; padding-top: 6px; }
+    .cell .cap { display: block; }
+  }
+
+  table.props { width: 100%; border-collapse: collapse; font-size: .9rem; margin-top: 8px; }
+  table.props th { text-align: left; font-weight: 500; color: var(--muted); font-size: .8rem; padding: 6px 8px; border-bottom: 1px solid var(--divider); }
+  table.props td { padding: 6px 8px; border-bottom: 1px solid var(--divider); vertical-align: middle; }
+  table.props td.c, table.props th.c { text-align: center; }
+  table.props input[type=text] { width: 96px; text-align: right; }
+  @media (max-width: 599px) {
+    table.props thead { display: none; }
+    table.props tr { display: block; border-bottom: 1px solid var(--divider); padding: 6px 0; }
+    table.props td { display: flex; justify-content: space-between; align-items: center; border: 0; padding: 4px 0; min-height: 44px; }
+    table.props td::before { content: attr(data-l); color: var(--muted); font-size: .85rem; }
+    table.props td.name { font-weight: 600; }
+    table.props td.name::before { content: ""; }
+  }
+  .chk { width: 22px; height: 22px; accent-color: var(--fir); }
+
+  .hint { background: var(--info-soft); color: var(--info); border-radius: 10px; padding: 10px 12px; font-size: .875rem; margin-top: 10px; }
+  .clockline { font-size: .875rem; color: var(--muted); margin-top: 6px; }
+
+  /* Simulator */
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .seg button { font: inherit; font-size: .9rem; min-height: 44px; padding: 8px 14px; border-radius: 28px; border: 1px solid rgba(60,54,36,.25); background: var(--white); color: var(--ink); cursor: pointer; transition: background-color .15s ease-out, border-color .15s ease-out; }
+  .seg button[aria-pressed=true] { background: rgba(47,93,70,.1); border-color: var(--fir); color: var(--fir); font-weight: 600; }
+  .result { margin-top: 14px; border-top: 1px solid var(--divider); padding-top: 12px; }
+  .line { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .line .amt { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .detail { color: var(--muted); font-size: .875rem; }
+  .badge { display: inline-block; font-size: .78rem; font-weight: 600; padding: 2px 10px; border-radius: 99px; background: var(--success-soft); color: var(--success); margin-right: 6px; }
+  .badge.ev { background: var(--warning-soft); color: var(--warning); }
+  .occ { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .occ .lbl { grid-column: 1 / -1; font-size: .8rem; color: var(--muted); margin-bottom: -4px; }
+  .btn { font: inherit; font-size: .9rem; min-height: 44px; padding: 8px 16px; border-radius: 10px; border: 1px solid rgba(60,54,36,.25); background: var(--white); color: var(--ink); cursor: pointer; }
+  .btn.icon { min-width: 44px; padding: 8px; }
+  .btn.primary { background: var(--fir); color: var(--white); border-color: var(--fir); font-weight: 500; }
+  .btn.primary:hover { background: var(--fir-dark); }
+
+  /* Before / after peignoir */
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 599px) { .ba { grid-template-columns: 1fr; } }
+  .ba .panel { font-size: .9rem; }
+  .strike { text-decoration: line-through; color: var(--muted); }
+
+  /* Questions */
+  fieldset { border: 0; padding: 0; margin: 0 0 20px; }
+  legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--divider); border-radius: 10px; margin-bottom: 8px; cursor: pointer; transition: border-color .15s ease-out, background-color .15s ease-out; }
+  .opt:has(input:checked) { border-color: var(--fir); background: rgba(47,93,70,.05); }
+  .opt input { margin-top: 4px; accent-color: var(--fir); width: 18px; height: 18px; flex: none; }
+  .opt b { font-weight: 600; }
+  .rec { font-size: .74rem; font-weight: 600; color: var(--fir); margin-left: 6px; }
+  textarea { width: 100%; min-height: 150px; font: .85rem/1.5 ui-monospace, Menlo, monospace; border: 1px solid var(--divider); border-radius: 10px; padding: 10px; color: var(--ink); background: var(--paper); }
+  .copybar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  @media (max-width: 599px) { .copybar .btn.primary { width: 100%; } }
+  .toast { color: var(--success); font-size: .875rem; }
+  @media (prefers-reduced-motion: reduce) { .track::after { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <span class="tag">Spec · options · brouillon</span>
+  <h1>Options : prix journée / soirée, semaine / week-end</h1>
+  <p class="muted">Référence : <code>specs/options/option-day-evening-prices.md</code> — 15/12/2026</p>
+
+  <section class="card">
+    <h2>En bref</h2>
+    <ul class="facts">
+      <li><b>Constat.</b> Une option n'a qu'un prix. Pour vendre un plateau plus cher le soir, il a fallu un deuxième article, « Plateau en soirée ». Le switch « Peignoir » apparaît sur toutes les options, y compris les boissons et les repas.</li>
+      <li><b>Proposé.</b> Un switch « Prix selon le moment » : 4 prix (Journée / Soirée × Semaine / Week-end), comme le bain. Le prix suit la séance de bain avec laquelle l'option est vendue, ou l'heure de chaque service sur le planning du séjour. Le peignoir passe dans une section « Linge ».</li>
+      <li><b>Pas fait.</b> Prix « 1re heure / heures suivantes » pour une option ; fusion automatique de « Plateau en soirée » avec « Plateau » (à faire à la main une fois livré).</li>
+      <li><b>Risque.</b> Touche au moteur de prix sur toutes les ventes (fiche, site, bons, « Mon bain », SAS). Une option sans le switch ne change pas : aucun prix existant ne bouge. Les lignes déjà verrouillées gardent leur prix.</li>
+      <li><b>À trancher.</b> 4 questions, en bas de page.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>L'éditeur d'option</h2>
+    <p class="small muted">Maquette manipulable. Changez le type de prix, activez le switch, tapez un prix vide ou négatif pour voir le refus.</p>
+    <div class="panel" id="editor">
+      <div class="panel-head">
+        <strong id="optTitle">Plateau apéritif</strong>
+        <label class="switch small"><input type="checkbox" id="linenOn" checked><span class="track"></span>Plugin linge actif (pour la démo)</label>
+      </div>
+      <div class="nav" id="nav"></div>
+      <div class="sec">
+        <h3>Général</h3>
+        <div class="row">
+          <div><label class="field" for="optPick">Option (démo)</label>
+            <select id="optPick">
+              <option value="plateau">Plateau apéritif</option>
+              <option value="repas">Repas (carte planning)</option>
+              <option value="jus">Jus de pomme</option>
+              <option value="peignoir">Peignoir</option>
+            </select></div>
+          <div><label class="field">Catégorie</label><input type="text" id="cat" value="Alimentation" readonly></div>
+        </div>
+        <p class="help">Plus de switch « Peignoir » ici.</p>
+      </div>
+      <div class="sec">
+        <h3>Logements et prix</h3>
+        <div class="row">
+          <div><label class="field" for="ptype">Type de prix</label>
+            <select id="ptype">
+              <option value="per_stay">Prix fixe</option>
+              <option value="per_person">Par personne</option>
+              <option value="per_night">Par jour</option>
+              <option value="per_person_per_night">Par personne / jour</option>
+              <option value="percent_of_stay">% du montant du séjour</option>
+              <option value="free">Gratuit</option>
+            </select></div>
+        </div>
+        <label class="switch" id="momentWrap" style="margin-top:8px"><input type="checkbox" id="moment" aria-describedby="momentHelp"><span class="track"></span>Prix selon le moment</label>
+        <p class="help" id="momentHelp"></p>
+
+        <div id="basePrice" class="row" style="margin-top:8px">
+          <div style="max-width:240px"><label class="field" for="base">Prix de base</label>
+            <div class="cell"><input type="text" id="base" value="25" inputmode="decimal"><span class="eur">€</span></div></div>
+        </div>
+
+        <div id="momentBlock" hidden>
+          <div class="grid" role="group" aria-label="Prix selon le moment">
+            <span class="spacer"></span><span class="colhead">Semaine</span><span class="colhead">Week-end</span>
+            <span class="rowhead">Journée</span>
+            <div class="cell"><span class="cap">Semaine</span><input type="text" data-k="weekDay" value="22" inputmode="decimal" aria-label="Journée, semaine"><span class="eur">€</span><p class="help err" hidden></p></div>
+            <div class="cell"><span class="cap">Week-end</span><input type="text" data-k="weekendDay" value="25" inputmode="decimal" aria-label="Journée, week-end"><span class="eur">€</span><p class="help err" hidden></p></div>
+            <span class="rowhead" id="evLabel">Soirée (dès 18:00)</span>
+            <div class="cell"><span class="cap">Semaine</span><input type="text" data-k="weekEvening" value="28" inputmode="decimal" aria-label="Soirée, semaine"><span class="eur">€</span><p class="help err" hidden></p></div>
+            <div class="cell"><span class="cap">Week-end</span><input type="text" data-k="weekendEvening" value="32" inputmode="decimal" aria-label="Soirée, week-end"><span class="eur">€</span><p class="help err" hidden></p></div>
+          </div>
+          <div id="clockA" style="margin-top:12px">
+            <label class="field" for="clockRes">Horaires du</label>
+            <select id="clockRes"><option>Bain nordique</option></select>
+            <p class="clockline">Soirée dès 18:00 · week-end du vendredi 17:00 au dimanche 20:00, jours fériés compris.</p>
+          </div>
+          <div id="clockB" hidden style="margin-top:12px">
+            <div class="row">
+              <div style="max-width:200px"><label class="field" for="ownEv">Soirée dès</label><input type="time" id="ownEv" value="18:00"></div>
+            </div>
+            <p class="clockline">Week-end : vendredi 17:00 → dimanche 20:00 (même réglage que celui du bain, propre à l'option).</p>
+          </div>
+        </div>
+
+        <table class="props" aria-label="Logements">
+          <thead><tr><th>Logement</th><th class="c">Proposée</th><th class="c pcol">Prix</th><th class="c">Inclus</th><th class="c">Offert</th></tr></thead>
+          <tbody>
+            <tr><td class="name">Gîte</td><td class="c" data-l="Proposée"><input class="chk" type="checkbox" checked aria-label="Gîte proposée"></td><td class="c pcol" data-l="Prix"><input type="text" placeholder="25" aria-label="Prix Gîte"></td><td class="c" data-l="Inclus"><input class="chk" type="checkbox" aria-label="Gîte inclus"></td><td class="c" data-l="Offert"><input class="chk" type="checkbox" aria-label="Gîte offert"></td></tr>
+            <tr><td class="name">L'Estiva</td><td class="c" data-l="Proposée"><input class="chk" type="checkbox" checked aria-label="L'Estiva proposée"></td><td class="c pcol" data-l="Prix"><input type="text" placeholder="25" aria-label="Prix L'Estiva"></td><td class="c" data-l="Inclus"><input class="chk" type="checkbox" aria-label="L'Estiva inclus"></td><td class="c" data-l="Offert"><input class="chk" type="checkbox" aria-label="L'Estiva offert"></td></tr>
+          </tbody>
+        </table>
+        <p class="help" id="pcolHelp" hidden>Les 4 prix s'appliquent à tous les logements proposés.</p>
+        <div id="flatHint" class="hint" hidden>Variante A2-b : la colonne « Prix » reste, un prix unique par logement pour les clients logés, quel que soit le moment.</div>
+      </div>
+      <div class="sec" id="linenSec">
+        <h3>Linge</h3>
+        <label class="switch"><input type="checkbox" id="bathrobe"><span class="track"></span>Peignoir</label>
+        <p class="help" id="bathrobeHelp">Un seul article : proposé comme le linge de toilette, suivi en blanchisserie et en stock.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Quel prix est facturé ?</h2>
+    <p class="small muted">Utilise les 4 prix saisis plus haut (switch activé). Horaires de démo : soirée dès 18:00, week-end du vendredi 17:00 au dimanche 20:00.</p>
+    <div class="seg" role="group" aria-label="Contexte">
+      <button type="button" data-ctx="bath" aria-pressed="true">Avec une séance de bain</button>
+      <button type="button" data-ctx="card" aria-pressed="false">Repas sur le planning</button>
+      <button type="button" data-ctx="none" aria-pressed="false">Sans moment</button>
+      <button type="button" data-ctx="voucher" aria-pressed="false">Bon cadeau</button>
+    </div>
+    <div id="ctx-bath">
+      <div class="row">
+        <div><label class="field" for="bDate">Date de la séance</label><input type="date" id="bDate" value="2027-01-16"></div>
+        <div><label class="field" for="bTime">Début</label><input type="time" id="bTime" value="19:00" step="1800"></div>
+        <div><label class="field" for="bQty">Quantité</label><input type="text" id="bQty" value="2" inputmode="numeric"></div>
+      </div>
+      <p class="help">Le prix suit le <b>début</b> de la séance : une séance 17:00 → 19:00 reste en journée.</p>
+    </div>
+    <div id="ctx-card" hidden>
+      <div id="occList"></div>
+      <button type="button" class="btn" id="addOcc">Ajouter un service</button>
+    </div>
+    <div id="ctx-none" hidden><p class="small">Une option sans carte planning ni séance (ex. ajoutée au séjour) prend le prix <b>Journée · Semaine</b>. Un service « à planifier » aussi, jusqu'à ce qu'il soit planifié.</p></div>
+    <div id="ctx-voucher" hidden>
+      <div class="row">
+        <div><label class="field" for="vPeriod">Bon</label>
+          <select id="vPeriod"><option value="week">Semaine</option><option value="weekend">Week-end</option></select></div>
+        <div><label class="field" for="vBand">Séance</label>
+          <select id="vBand"><option value="day">Journée</option><option value="evening">Soirée</option><option value="any">Au choix du client</option></select></div>
+      </div>
+    </div>
+    <div class="result" id="result" aria-live="polite"></div>
+  </section>
+
+  <section class="card">
+    <h2>Le peignoir</h2>
+    <div class="ba">
+      <div class="panel"><div class="sec"><h3>Avant — « Général » de chaque option</h3>
+        <p>Nom · Description · Catégorie</p><p class="strike">Peignoir (switch)</p>
+        <p class="small muted">Visible sur « Bière locale », « Repas », « Jus de pomme »…</p></div></div>
+      <div class="panel"><div class="sec"><h3>Après — section « Linge »</h3>
+        <p>Peignoir (switch)</p>
+        <p class="small muted">Section listée seulement quand le plugin linge est actif (il n'y a ni blanchisserie ni stock sans lui). Mêmes règles : un seul article, prix fixe, pas de carte planning.</p></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>À trancher</h2>
+    <form id="q">
+      <fieldset><legend>A1 — Où commence la soirée et le week-end ?</legend>
+        <label class="opt"><input type="radio" name="A1" value="Horaires du bain" checked><span><b>Les horaires du bain</b><span class="rec">Recommandé</span><br><span class="small muted">Champ « Horaires du » : l'option reprend la bascule soirée et la fenêtre week-end du bain. Une séance du soir n'a jamais un plateau au prix journée.</span></span></label>
+        <label class="opt"><input type="radio" name="A1" value="Horaires propres à l'option"><span><b>Des horaires propres à l'option</b><br><span class="small muted">« Soirée dès » et fenêtre week-end réglés sur l'option (utile pour un repas midi / soir). Deux réglages à garder d'accord avec le bain.</span></span></label>
+      </fieldset>
+      <fieldset><legend>A2 — Prix par logement quand le switch est actif</legend>
+        <label class="opt"><input type="radio" name="A2" value="Aucun, les 4 prix partout" checked><span><b>Aucun : les 4 prix partout</b><span class="rec">Recommandé</span><br><span class="small muted">La colonne « Prix » disparaît ; les prix déjà saisis sont gardés et reviennent si on coupe le switch.</span></span></label>
+        <label class="opt"><input type="radio" name="A2" value="Un prix unique par logement pour les logés"><span><b>Un prix unique par logement pour les clients logés</b><br><span class="small muted">Les 4 prix pour les extérieurs ; un logé paie le prix de son logement, quel que soit le moment.</span></span></label>
+        <label class="opt"><input type="radio" name="A2" value="Une grille de 4 prix par logement"><span><b>Une grille de 4 prix par logement</b><br><span class="small muted">Le plus fin, mais 4 cases × logements à remplir.</span></span></label>
+      </fieldset>
+      <fieldset><legend>A3 — Bon cadeau dont la séance est « au choix du client »</legend>
+        <label class="opt"><input type="radio" name="A3" value="Prix soirée" checked><span><b>Prix soirée de la période</b><span class="rec">Recommandé</span><br><span class="small muted">Le bon couvre le moment le plus cher : le client peut réserver le soir sans complément.</span></span></label>
+        <label class="opt"><input type="radio" name="A3" value="Prix journée"><span><b>Prix journée de la période</b><br><span class="small muted">Moins cher à l'achat ; une réservation le soir n'est pas rattrapée.</span></span></label>
+      </fieldset>
+      <fieldset><legend>A4 — Plusieurs prix sur une même option du séjour</legend>
+        <label class="opt"><input type="radio" name="A4" value="Une ligne avec le détail" checked><span><b>Une ligne, le détail dessous</b><span class="rec">Recommandé</span><br><span class="small muted">« Repas — 66,00 € » puis « 3 × 12,00 € · 1 × 18,00 € » (fiche, devis, facture, appli).</span></span></label>
+        <label class="opt"><input type="radio" name="A4" value="Une ligne par prix"><span><b>Une ligne par prix</b><br><span class="small muted">« Repas (journée) » et « Repas (soirée) » séparés sur le devis et la facture.</span></span></label>
+      </fieldset>
+      <label class="field" for="note">Remarque libre (facultatif)</label>
+      <textarea id="note" style="min-height:70px" placeholder="Ex. : le plateau n'est vendu que le soir…"></textarea>
+    </form>
+    <h3>Résumé à copier</h3>
+    <textarea id="summary" readonly aria-label="Résumé des choix"></textarea>
+    <div class="copybar"><button type="button" class="btn primary" id="copy">Copier</button><span class="toast" id="copied" aria-live="polite"></span></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var EV = 18 * 60;
+  var fmt = function (n) { return n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; };
+  var ALLOWED = { per_stay: 1, per_person: 1 };
+  var OPTS = {
+    plateau: { title: 'Plateau apéritif', cat: 'Alimentation', type: 'per_stay', card: false },
+    repas: { title: 'Repas', cat: 'Repas', type: 'per_person', card: true },
+    jus: { title: 'Jus de pomme', cat: 'Boissons', type: 'per_stay', card: false },
+    peignoir: { title: 'Peignoir', cat: 'Linge', type: 'per_stay', card: false, bathrobe: true }
+  };
+  var current = 'plateau';
+
+  function prices() {
+    var out = {}, ok = true;
+    $$('#momentBlock input[data-k]').forEach(function (inp) {
+      var raw = inp.value.trim().replace(',', '.');
+      var msg = '';
+      if (raw === '') msg = 'Indiquez un prix (0 pour offert).';
+      else if (!/^-?\d+(\.\d{1,2})?$/.test(raw)) msg = 'Un montant en euros, ex. 12,50.';
+      else if (Number(raw) < 0) msg = 'Le prix ne peut pas être négatif.';
+      var help = inp.parentNode.querySelector('.help.err');
+      inp.classList.toggle('err', !!msg);
+      inp.setAttribute('aria-invalid', msg ? 'true' : 'false');
+      help.hidden = !msg; help.textContent = msg;
+      if (msg) ok = false; else out[inp.dataset.k] = Number(raw);
+    });
+    return ok ? out : null;
+  }
+
+  function sync() {
+    var o = OPTS[current];
+    var type = $('#ptype').value;
+    var allowed = ALLOWED[type] || o.card;
+    var m = $('#moment');
+    if (!allowed) m.checked = false;
+    m.disabled = !allowed;
+    $('#momentWrap').classList.toggle('disabled', !allowed);
+    $('#momentHelp').textContent = allowed
+      ? (o.card ? 'Chaque service de la carte planning prend le prix de son moment.' : 'Le prix suit la séance de bain avec laquelle l\'option est vendue.')
+      : 'Seulement pour un prix fixe, par personne ou une option avec carte planning.';
+    var on = m.checked;
+    $('#momentBlock').hidden = !on;
+    $('#basePrice').hidden = on || type === 'free';
+    var a2 = ($('input[name=A2]:checked') || {}).value || '';
+    var flat = a2.indexOf('unique') >= 0;
+    $$('.pcol').forEach(function (el) { el.style.display = (on && !flat) || type === 'free' ? 'none' : ''; });
+    $('#pcolHelp').hidden = !(on && !flat);
+    $('#flatHint').hidden = !(on && flat);
+    var a1own = (($('input[name=A1]:checked') || {}).value || '').indexOf('propres') >= 0;
+    $('#clockA').hidden = a1own; $('#clockB').hidden = !a1own;
+    if (a1own) { var t = $('#ownEv').value || '18:00'; EV = toMin(t); $('#evLabel').textContent = 'Soirée (dès ' + t + ')'; }
+    else { EV = 18 * 60; $('#evLabel').textContent = 'Soirée (dès 18:00)'; }
+    var linen = $('#linenOn').checked;
+    $('#linenSec').hidden = !linen;
+    $('#bathrobe').checked = !!o.bathrobe;
+    $('#bathrobeHelp').textContent = 'Un seul article : proposé comme le linge de toilette, suivi en blanchisserie et en stock.';
+    var nav = ['Général', 'Logements et prix'];
+    if (!o.bathrobe) nav.push('Planning');
+    nav.push('Visibilité', 'Vente hors séjour');
+    if (linen) nav.push('Linge');
+    $('#nav').innerHTML = nav.map(function (n, i) { return '<span class="' + (i === 1 ? 'on' : '') + '">' + n + '</span>'; }).join('');
+    compute();
+    summary();
+  }
+
+  $('#bathrobe').addEventListener('change', function (e) {
+    if (e.target.checked && current !== 'peignoir') {
+      e.target.checked = false;
+      $('#bathrobeHelp').innerHTML = '<span style="color:var(--error)">« Peignoir » est déjà le peignoir : un seul article peut l\'être.</span>';
+    }
+  });
+
+  function toMin(t) { var p = (t || '0:0').split(':'); return Number(p[0]) * 60 + Number(p[1]); }
+  function period(dateStr, t) {
+    var d = new Date(dateStr + 'T00:00:00'); if (isNaN(d)) return 'week';
+    var dow = d.getDay(), m = toMin(t);
+    if (dow === 6) return 'weekend';
+    if (dow === 5 && m >= 17 * 60) return 'weekend';
+    if (dow === 0 && m < 20 * 60) return 'weekend';
+    return 'week';
+  }
+  function key(band, per) { return (per === 'weekend' ? 'weekend' : 'week') + (band === 'evening' ? 'Evening' : 'Day'); }
+  function label(band, per) { return (band === 'evening' ? 'Soirée' : 'Journée') + ' · ' + (per === 'weekend' ? 'week-end' : 'semaine'); }
+  function badge(band, per) { return '<span class="badge' + (band === 'evening' ? ' ev' : '') + '">' + label(band, per) + '</span>'; }
+
+  var occ = [{ d: '2027-01-15', t: '12:30' }, { d: '2027-01-15', t: '19:30' }, { d: '2027-01-16', t: '12:30' }, { d: '2027-01-16', t: '19:30' }];
+  function drawOcc() {
+    $('#occList').innerHTML = occ.map(function (o, i) {
+      return '<div class="occ"><span class="lbl">Service ' + (i + 1) + '</span>' +
+        '<input type="date" data-i="' + i + '" data-f="d" value="' + o.d + '" aria-label="Date du service ' + (i + 1) + '">' +
+        '<input type="time" data-i="' + i + '" data-f="t" value="' + o.t + '" aria-label="Heure du service ' + (i + 1) + '">' +
+        '<button type="button" class="btn icon" data-rm="' + i + '" aria-label="Retirer le service ' + (i + 1) + '" title="Retirer">✕</button></div>';
+    }).join('');
+  }
+  $('#occList').addEventListener('input', function (e) { var i = e.target.dataset.i; if (i == null) return; occ[i][e.target.dataset.f] = e.target.value; compute(); });
+  $('#occList').addEventListener('click', function (e) { var i = e.target.dataset.rm; if (i == null) return; occ.splice(Number(i), 1); drawOcc(); compute(); });
+  $('#addOcc').addEventListener('click', function () { occ.push({ d: '2027-01-17', t: '12:30' }); drawOcc(); compute(); });
+
+  var ctx = 'bath';
+  $$('.seg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      ctx = b.dataset.ctx;
+      $$('.seg button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      ['bath', 'card', 'none', 'voucher'].forEach(function (c) { $('#ctx-' + c).hidden = c !== ctx; });
+      compute();
+    });
+  });
+
+  function compute() {
+    var r = $('#result');
+    if (!$('#moment').checked) { r.innerHTML = '<p class="small muted">Activez « Prix selon le moment » dans l\'éditeur pour voir le prix choisi.</p>'; return; }
+    var p = prices();
+    if (!p) { r.innerHTML = '<p class="small" style="color:var(--error)">Prix refusés : corrigez les cases en rouge, l\'option ne peut pas être enregistrée.</p>'; return; }
+    var name = OPTS[current].title;
+    if (ctx === 'bath') {
+      var t = $('#bTime').value, band = toMin(t) >= EV ? 'evening' : 'day', per = period($('#bDate').value, t);
+      var q = parseInt($('#bQty').value, 10); if (!(q > 0)) q = 1;
+      var u = p[key(band, per)];
+      r.innerHTML = '<div class="line"><span>' + q + ' × ' + name + '</span><span class="amt">' + fmt(u * q) + '</span></div><div class="detail">' + badge(band, per) + q + ' × ' + fmt(u) + '</div>';
+    } else if (ctx === 'card') {
+      if (!occ.length) { r.innerHTML = '<p class="small muted">Aucun service : la ligne reste « à planifier », au prix Journée · semaine.</p>'; return; }
+      var groups = {}, order = [], total = 0;
+      occ.forEach(function (o) {
+        var band = toMin(o.t) >= EV ? 'evening' : 'day', per = period(o.d, o.t), k = key(band, per);
+        if (!groups[k]) { groups[k] = { n: 0, band: band, per: per }; order.push(k); }
+        groups[k].n++; total += p[k];
+      });
+      var a4split = (($('input[name=A4]:checked') || {}).value || '').indexOf('par prix') >= 0;
+      if (a4split) {
+        r.innerHTML = order.map(function (k) { var g = groups[k]; return '<div class="line"><span>' + name + ' (' + label(g.band, g.per) + ')</span><span class="amt">' + fmt(g.n * p[k]) + '</span></div><div class="detail">' + g.n + ' × ' + fmt(p[k]) + '</div>'; }).join('');
+      } else {
+        r.innerHTML = '<div class="line"><span>' + name + '</span><span class="amt">' + fmt(total) + '</span></div><div class="detail">' +
+          order.map(function (k) { var g = groups[k]; return g.n + ' × ' + fmt(p[k]) + ' <span class="muted">(' + label(g.band, g.per) + ')</span>'; }).join(' · ') + '</div>';
+      }
+    } else if (ctx === 'none') {
+      r.innerHTML = '<div class="line"><span>' + name + '</span><span class="amt">' + fmt(p.weekDay) + '</span></div><div class="detail">' + badge('day', 'week') + 'à planifier</div>';
+    } else {
+      var vp = $('#vPeriod').value, vb = $('#vBand').value;
+      var soir = (($('input[name=A3]:checked') || {}).value || '').indexOf('soirée') >= 0;
+      var b = vb === 'any' ? (soir ? 'evening' : 'day') : vb;
+      r.innerHTML = '<div class="line"><span>' + name + ' (dans le bon)</span><span class="amt">' + fmt(p[key(b, vp)]) + '</span></div><div class="detail">' + badge(b, vp) + (vb === 'any' ? 'séance au choix du client' : '') + '</div>';
+    }
+  }
+
+  function summary() {
+    var lines = ['Spec option-day-evening-prices — mes choix :'];
+    ['A1', 'A2', 'A3', 'A4'].forEach(function (q) { var c = $('input[name=' + q + ']:checked'); lines.push('- ' + q + ' : ' + (c ? c.value : '—')); });
+    var n = $('#note').value.trim(); if (n) lines.push('- Remarque : ' + n);
+    $('#summary').value = lines.join('\n');
+  }
+
+  $('#optPick').addEventListener('change', function (e) {
+    current = e.target.value; var o = OPTS[current];
+    $('#optTitle').textContent = o.title; $('#cat').value = o.cat; $('#ptype').value = o.type;
+    $('#moment').checked = false;
+    ctx = o.card ? 'card' : 'bath';
+    $$('.seg button').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.ctx === ctx ? 'true' : 'false'); });
+    ['bath', 'card', 'none', 'voucher'].forEach(function (c) { $('#ctx-' + c).hidden = c !== ctx; });
+    sync();
+  });
+  ['#ptype', '#moment', '#linenOn', '#ownEv'].forEach(function (s) { $(s).addEventListener('change', sync); });
+  $('#momentBlock').addEventListener('input', compute);
+  ['#bDate', '#bTime', '#bQty', '#vPeriod', '#vBand'].forEach(function (s) { $(s).addEventListener('input', compute); $(s).addEventListener('change', compute); });
+  $('#q').addEventListener('change', sync);
+  $('#note').addEventListener('input', summary);
+  $('#copy').addEventListener('click', function () {
+    var t = $('#summary');
+    var done = function () { $('#copied').textContent = 'Copié. Collez-le dans la conversation.'; setTimeout(function () { $('#copied').textContent = ''; }, 4000); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t.value).then(done, function () { t.select(); document.execCommand('copy'); done(); });
+    else { t.select(); document.execCommand('copy'); done(); }
+  });
+
+  $('#moment').checked = true;
+  drawOcc(); sync();
+})();
+</script>
+</body>
+</html>

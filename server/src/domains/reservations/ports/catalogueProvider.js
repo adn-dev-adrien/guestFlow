@@ -14,6 +14,7 @@
  * shape of the rows it returns. `resourcePriceOverride` is the hourly booking's read of its own price row (SDK 2.30.0).
  */
 const settingsProvider = require('./settingsProvider');
+const settingsProviderModel = require('../models/settingsProviderModel');
 
 const { prepared } = settingsProvider;
 
@@ -101,9 +102,13 @@ function soldArticles(db, propertyId, reservationId) {
 }
 
 function optionPriceOverride(db, optionId, propertyId) {
+  // An option priced by moment has no per-property price (specs/options/option-day-evening-prices.md rule 4).
+  const byMoment = settingsProviderModel.optionsPricedByMoment(db);
   let override;
   try {
-    override = prepared(db, 'SELECT price FROM property_option_prices WHERE optionId = ? AND propertyId = ?')
+    override = prepared(db, byMoment
+      ? `SELECT p.price FROM property_option_prices p JOIN options o ON o.id = p.optionId WHERE p.optionId = ? AND p.propertyId = ? AND o.momentPricing != 1`
+      : 'SELECT price FROM property_option_prices WHERE optionId = ? AND propertyId = ?')
       .get(optionId, Number(propertyId));
   } catch { override = undefined; }
   return override;

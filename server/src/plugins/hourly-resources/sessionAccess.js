@@ -4,7 +4,7 @@
  *
  *   sessionOf(bookingId) → { bookingId, resourceId, resourceName, date, start, end, people, firstName, clientEmail, ignitionDoneAt } | null   a live outside booking (no stay)
  *   sessionsAround({ from, to }) → the same, for the outside bookings whose day is in [from, to]
- *   priceLines({ lines: [{ articleRef, quantity }] }) → { ok, totalCents, lines: [{ articleRef, label, quantity, totalCents }] } | { ok: false, code, message }   the engine's price, nothing written
+ *   priceLines({ lines: [{ articleRef, quantity }], bookingId? }) → { ok, totalCents, lines: [{ articleRef, label, quantity, totalCents }] } | { ok: false, code, message }   the engine's price, nothing written
  *   addLines({ bookingId, lines, paid?, history?, now? }) → { ok, saleId } | refusal   the lines join the booking's document under « En fin de séance » (rule 18)
  *   extendQuote({ bookingId, now? }) → { ok: true, minutes: 60, endTime, totalCents, label } | { ok: false, code: 'NEXT_HOUR_TAKEN' | 'CLOSED' | 'ENDED' | 'TOO_LATE' | 'NOT_FOUND' | 'PRICE_UNAVAILABLE', message }   rule 19
  *   extendQuote({ session: { resourceId, date, start, end }, now? }) → the same for a fictitious session (the demo of « Mon bain », specs/guest-app/guest-app-demo-mode.md rule 30): no booking id, only the hour after it is judged on the real planning
@@ -17,6 +17,7 @@ const sdk = require('../sdk');
 const { toMinutes } = require('./hourlyPricing');
 const { sessionRefOf } = require('./visitModel');
 const { isPlaceholderName } = require('./clientNames');
+const { momentOfSession } = require('./momentClock');
 
 const { wallClockToDate } = sdk.coreModule('stayWindow');
 
@@ -75,8 +76,12 @@ function createSessionAccess({
       .all(String(from), String(to)).map(view);
   }
 
-  function priceLines({ lines }) {
-    const answer = standaloneSale().quote({ lines });
+  // `bookingId` (SDK 2.83.0, specs/options/option-day-evening-prices.md rule 5): the lines are priced at the moment of that session.
+  function priceLines({ lines, bookingId = null }) {
+    const booking = bookingId ? db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(Number(bookingId)) : null;
+    const resource = booking ? db.prepare('SELECT * FROM resources WHERE id = ?').get(booking.resourceId) : null;
+    const moment = resource ? momentOfSession(resource, { date: booking.date, time: booking.startTime, weekendWindow: booking.weekendWindow }) : null;
+    const answer = standaloneSale().quote({ lines: moment ? lines.map((line) => ({ ...line, moment })) : lines });
     if (answer.status !== 200) return refuse('PRICE_UNAVAILABLE', answer.body && answer.body.error ? answer.body.error : MESSAGES.PRICE_UNAVAILABLE);
     if (answer.refusals.length) return { ...refuse(answer.refusals[0].code, answer.refusals[0].message), articleRef: answer.refusals[0].articleRef || null };
     const document = answer.document;

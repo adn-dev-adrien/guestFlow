@@ -15,6 +15,7 @@ const {
   resolveExtraGuestPdfRow, timeToDecimalHour, formatHoursLabel, diffDays, formatDate,
 } = require("./devisHelpers");
 const { labels } = require("./devisPdfLabels");
+const { priceDetailText } = require("../../../shared/priceDetailText");
 const { isDirectChannel } = require("../../calendar/utils/platformNameFormat");
 const { referenceNumberOf, buildReference } = require("../../payments/utils/transferReference");
 const { netFirst } = require("../../pricing/utils/pricing/vat");
@@ -782,6 +783,10 @@ function renderDevisPdf(storedFull, storedSettings, storedQuote, logoBytes) {
   for (const opt of orderedOptions) {
     let optionLabelText = optionTitle(opt);
     if (composition && opt.propertyId != null && propertyRank.has(Number(opt.propertyId))) optionLabelText = `${optionLabelText} — ${propertyRank.get(Number(opt.propertyId)).name}`;
+    // Rule 10 of specs/options/option-day-evening-prices.md — units charged at different prices read « 3 × 12,00 € · 1 × 18,00 € » under the option, as the quote groups them (never recomputed here).
+    const quotedLine = ((quote && quote.optionLines) || []).find((line) => Number(line.optionId) === Number(opt.optionId) && Array.isArray(line.priceDetail) && line.priceDetail.length > 0);
+    const detailText = priceDetailText(quotedLine ? quotedLine.priceDetail : opt.priceDetail, formatCurrency);
+    if (detailText) optionLabelText = `${optionLabelText} — ${detailText}`;
     if (opt.autoOptionType === 'early_check_in' || opt.autoOptionType === 'late_check_out') {
       const isEarly = opt.autoOptionType === 'early_check_in';
       // Composed-stay-solo-parity rule 11 — each property bills its own hours: the row names each one's amount, not hours read from the lead property's default times.
