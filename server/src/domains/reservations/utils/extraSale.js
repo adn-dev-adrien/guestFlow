@@ -37,6 +37,7 @@
  * Server-side money and labels only; the client renders what it gets.
  */
 const paymentsPort = require('../ports/payments');
+const stayFacade = require('../ports/stayFacade');
 const {
   storedBody, optionRows, composedScope, mergeOrderLines, personsRefusal, remainderByKey, deltaOf,
 } = require('./stayOrderLines');
@@ -57,8 +58,6 @@ const { isArrivalValidated } = require('../../pricing/utils/pricing/stayClock');
 const { PAID_LINE_REMOVED } = require('./paidLineMessages');
 
 const database = () => require('../../../database');
-const reservations = () => require('../models/reservationsModel');
-const controller = () => require('../controllers/reservationsController');
 const extraSalesModel = () => require('../models/extraSalesModel');
 const stayClock = () => require('../models/stayClockModel');
 const events = () => require('../ports/eventPublisher');
@@ -114,7 +113,7 @@ function parseRequests(requests) {
 const stayStarted = (reservationId, now) => {
   const phase = stayClock().phaseForReservation(reservationId, now);
   const started = Boolean(phase && phase.started);
-  return { phase, started, carved: started || reservations().extrasCarvedOut(Number(reservationId)) };
+  return { phase, started, carved: started || stayFacade.extrasCarvedOut(Number(reservationId)) };
 };
 
 // A stay not started takes a new line in its arrival complement (rule 19): every line the request appends is marked (a breakfast merged into the stay's own keeps its routing).
@@ -145,7 +144,7 @@ function fulfilmentDrafts(reservationId, lines, now, { heatFromNow = false, cust
 const refusalOf = (articleRef, refusal) => ({ articleRef, code: refusal.code, message: refusal.message });
 
 function dryRunFor(reservationId, body, source, saleBase = null, { atArrival = false } = {}) {
-  const result = controller().performUpdate(Number(reservationId), structuredClone(body), {
+  const result = stayFacade.performUpdate(Number(reservationId), structuredClone(body), {
     dryRun: true, sale: salePipelineOf(source), saleBase, now: stayClock().gestureNow(), atArrival,
   });
   return result.status === 200 ? result : { refused: { status: result.status, body: result.body } };
@@ -255,7 +254,7 @@ function pricedRequests(reservationId, lines, { now, source, atArrival = false }
   if (refusal) return { error: refusal };
   const base = dryRunFor(id, { ...stored, restatePricing: true }, source);
   if (base.refused) return { error: base.refused };
-  const storedRow = reservations().getRow(id);
+  const storedRow = stayFacade.getRow(id);
   let body = stored;
   let previous = storedRow;
   const priced = [];
@@ -377,7 +376,7 @@ function sellAt(reservationId, requests, {
       }
       const before = extraSalesModel().lineIds(id);
       const factsBefore = paid && !result.started ? lineFactsOf(id) : null;
-      const written = controller().performUpdate(id, result.body, {
+      const written = stayFacade.performUpdate(id, result.body, {
         sale: salePipelineOf(source), saleBase: result.saleBase, now, atArrival: result.atArrival,
       });
       if (written.status !== 200) { outcome = { status: written.status, body: written.body }; throw ROLLBACK; }
@@ -388,18 +387,18 @@ function sellAt(reservationId, requests, {
         source, collectAt: moment, soldAt: now.toISOString(), orderRef: ref, noAllowance,
       });
       extraSalesModel().stampCustomQuantities(id, added, parsed.lines.filter((line) => line.kind === 'custom'));
-      reservations().addHistoryEntry(id, 'update', [(typeof history === 'function' ? history() : history) || {
+      stayFacade.addHistoryEntry(id, 'update', [(typeof history === 'function' ? history() : history) || {
         field: 'extraSale', label: 'Vente', from: null, to: `${added.length ? added.map((line) => line.label).join(', ') : 'Ligne complétée'} — ${source}${actor ? ` (${actor})` : ''}`,
       }]);
       let money = { settledCents: 0, overpaidCents: 0 };
       if (paid) {
-        const byKey = result.started ? deltaOf(remainderByKey(result.base), remainderByKey(reservations().getRow(id))).byKey : null;
+        const byKey = result.started ? deltaOf(remainderByKey(result.base), remainderByKey(stayFacade.getRow(id))).byKey : null;
         money = settleCard(id, added, {
           ...paid, source: paid.source || source, ref: paid.ref || ref, started: result.started, now, byKey, grown: factsBefore ? grownLines(factsBefore, lineFactsOf(id)) : [],
         });
         if (money.error) { outcome = money.error; throw ROLLBACK; }
       } else if (PAYMENTS[payment]) {
-        const settled = settleNow(id, deltaOf(remainderByKey(result.base), remainderByKey(reservations().getRow(id))).byKey, { source, payment, now });
+        const settled = settleNow(id, deltaOf(remainderByKey(result.base), remainderByKey(stayFacade.getRow(id))).byKey, { source, payment, now });
         if (settled.error) { outcome = settled.error; throw ROLLBACK; }
       }
       outcome = {
@@ -457,7 +456,7 @@ function settleCard(id, added, {
   const base = started ? null : restatedBase(id, source);
   if (base && base.refused) return { error: base.refused };
   const note = started
-    ? reservations().settleMidStayNote(id, { items, cash: false })
+    ? stayFacade.settleMidStayNote(id, { items, cash: false })
     : extraSalesModel().writeCardNote(id, { items });
   const db = database();
   const notes = parseNotes(db.prepare('SELECT midStaySettledNotes FROM reservations WHERE id = ?').get(id).midStaySettledNotes)
@@ -468,7 +467,7 @@ function settleCard(id, added, {
       : n));
   db.prepare("UPDATE reservations SET midStaySettledNotes = ?, updatedAt = datetime('now') WHERE id = ?").run(JSON.stringify(notes), id);
   if (base) {
-    const netted = controller().performUpdate(id, { ...storedBody(id), restatePricing: true }, { sale: salePipelineOf(source), saleBase: base.row, now });
+    const netted = stayFacade.performUpdate(id, { ...storedBody(id), restatePricing: true }, { sale: salePipelineOf(source), saleBase: base.row, now });
     if (netted.status !== 200) return { error: { status: netted.status, body: netted.body } };
   }
   syncAllocations(db, id);
@@ -498,7 +497,7 @@ function settleNow(id, byKey, { source, payment, now }) {
   if (!items.length) return {};
   let note;
   try {
-    note = reservations().settleMidStayNote(id, { items, cash: PAYMENTS[payment].cash });
+    note = stayFacade.settleMidStayNote(id, { items, cash: PAYMENTS[payment].cash });
   } catch (err) {
     if (err.code) return { error: refuse(409, err.code, err.message) };
     throw err;
@@ -521,7 +520,7 @@ function departureRemainderByKey(row) {
 function saleDetailOfAt(reservationId, now = new Date()) {
   const id = Number(reservationId);
   const db = database();
-  const row = reservations().getRow(id);
+  const row = stayFacade.getRow(id);
   if (!row) return null;
   const { quoteStoredReservation } = require('./storedReservationQuote');
   const quote = quoteStoredReservation(db, row);
@@ -533,7 +532,7 @@ function saleDetailOfAt(reservationId, now = new Date()) {
   const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
   const arrivalCollected = Number(row.complementPaid || 0) === 1 || Number(row.complementPaidCash || 0) === 1;
   // Rule 91 — the tax part and the added guests the arrival complement collects, read where every e-mail reads them.
-  const arrival = reservations().buildArrivalComplementDetail(id, { includeOffered: true }).detail || [];
+  const arrival = stayFacade.buildArrivalComplementDetail(id, { includeOffered: true }).detail || [];
   const taxLine = arrival.find((line) => line.kind === 'tax');
   const guestsLine = arrival.find((line) => line.kind === 'extraGuests');
   return buildSaleDetail({
@@ -581,7 +580,7 @@ function withInstallmentRest(lines, row, complementEuros) {
   // Rule 12 of specs/sas/arrival-complement-gap-lines.md — the tax inside the rest reads « Taxe de séjour ». The sale detail already holds the rest
   // out of the complement's adjustment (loop r4 R4-5): it is listed here, once, after the gap lines and before the unexplained remainder.
   const taxHeld = lines.filter((line) => line.kind === 'tax').reduce((sum, line) => sum + line.amount, 0);
-  const restLines = reservations().installmentRestLinesOf(row, rest, taxHeld);
+  const restLines = stayFacade.installmentRestLinesOf(row, rest, taxHeld);
   // What the plan lines carry beyond the plan's bucket and no gap line names stays the plain « Complément d'arrivée »: the lines add up to the complement.
   const unnamed = roundMoneyOrZero(room - rest);
   const unnamedLines = unnamed > 0.01 ? [{ kind: 'remainder', label: ARRIVAL_COMPLEMENT_LABEL, qty: 1, unitPrice: unnamed, amount: unnamed }] : [];
@@ -592,7 +591,7 @@ function withInstallmentRest(lines, row, complementEuros) {
 function arrivalComplementDetailOfAt(reservationId, now = new Date()) {
   const detail = saleDetailOf(reservationId, now);
   if (!detail) return null;
-  const row = reservations().getRow(Number(reservationId));
+  const row = stayFacade.getRow(Number(reservationId));
   const { ADDED_GUESTS_TAX_LABEL } = require('../../../shared/platformPaidGuests');
   const paid = Number(row.complementPaid || 0) === 1 ? 1 : 0;
   return {
@@ -647,9 +646,9 @@ function changeLineAt(reservationId, ref, patch, { now = new Date(), forceOverpa
         const moved = model.moveLine(id, line, wants.collectAt, { started });
         if (moved) {
           movedTo = wants.collectAt;
-          const restated = controller().performUpdate(id, { ...storedBody(id), restatePricing: true }, { sale: 'fiche', saleBase: base.row, now });
+          const restated = stayFacade.performUpdate(id, { ...storedBody(id), restatePricing: true }, { sale: 'fiche', saleBase: base.row, now });
           if (restated.status !== 200) { outcome = moveRefusal(restated); throw ROLLBACK; }
-          reservations().addHistoryEntry(id, 'update', [{
+          stayFacade.addHistoryEntry(id, 'update', [{
             field: 'lineMoment', label: line.label, from: moved.fromLabel, to: moved.toLabel,
           }]);
         }
@@ -665,11 +664,11 @@ function changeLineAt(reservationId, ref, patch, { now = new Date(), forceOverpa
         // confirmed excess opens the `lineLowered` obligation there, and rule 104's 409 LINE_PAID (money nothing absorbs on a platform stay)
         // is that save's too (`utils/paidLineJudgment`, loop t5 S5-1) — one formula, one place, whichever screen saved.
         const owedBefore = model.openLoweredCents(id);
-        const restated = controller().performUpdate(id, { ...lowered.body, restatePricing: true, forceOverpayment: Boolean(forceOverpayment) }, { sale: 'fiche', saleBase: base.row, unpaidLine: !lowered.paidLine, now });
+        const restated = stayFacade.performUpdate(id, { ...lowered.body, restatePricing: true, forceOverpayment: Boolean(forceOverpayment) }, { sale: 'fiche', saleBase: base.row, unpaidLine: !lowered.paidLine, now });
         if (restated.status !== 200) { outcome = { status: restated.status, body: restated.body }; throw ROLLBACK; }
         model.storeDiscount(line, lowered.discountCents, { arrivalOpen: arrivalOpenAtAt(id, now) });
         owedCents = model.openLoweredCents(id) - owedBefore;
-        reservations().addHistoryEntry(id, 'update', [{ field: 'lineLowered', label: line.label, from: null, to: lowered.text }]);
+        stayFacade.addHistoryEntry(id, 'update', [{ field: 'lineLowered', label: line.label, from: null, to: lowered.text }]);
       }
       outcome = { status: 200, saleDetail: saleDetailOf(id, now) };
     })();
@@ -703,9 +702,9 @@ function removeLineAt(reservationId, ref, { now = new Date(), actor = null } = {
     db.transaction(() => {
       const base = restatedBase(id, 'fiche');
       if (base.refused) { outcome = base.refused; throw ROLLBACK; }
-      const restated = controller().performUpdate(id, { ...model.withoutLine(body, line), restatePricing: true }, { sale: 'fiche', saleBase: base.row, unpaidLine: true, now });
+      const restated = stayFacade.performUpdate(id, { ...model.withoutLine(body, line), restatePricing: true }, { sale: 'fiche', saleBase: base.row, unpaidLine: true, now });
       if (restated.status !== 200) { outcome = { status: restated.status, body: restated.body }; throw ROLLBACK; }
-      reservations().addHistoryEntry(id, 'update', [{
+      stayFacade.addHistoryEntry(id, 'update', [{
         field: 'lineRemoved', label: line.label, from: `${(line.totalCents / 100).toFixed(2).replace('.', ',')} €`, to: `retirée${actor ? ` (${actor})` : ''}`,
       }]);
       outcome = { status: 200, saleDetail: saleDetailOf(id, now) };
@@ -726,7 +725,7 @@ const withRefundOwed = (section, reservationId) => (section ? { ...section, refu
 // stay is not a live reservation. The one judge of the shop, the e-mail flags and the sale.
 function collectionOfAt(reservationId, now = new Date()) {
   const id = Number(reservationId);
-  const row = reservations().getRow(id);
+  const row = stayFacade.getRow(id);
   if (!row || String(row.kind || 'reservation') !== 'reservation' || departureCollected(id)) return 'closed';
   return stayStarted(id, now).carved ? 'departure' : 'arrival';
 }
@@ -741,14 +740,14 @@ function unmarkArrivalAt(reservationId, now = new Date()) {
   const db = database();
   let undone = false;
   db.transaction(() => {
-    const row = reservations().getRow(id);
+    const row = stayFacade.getRow(id);
     if (!row) return;
     const wasMarked = Number(row.checkInDone || 0) === 1;
     const base = wasMarked && row.arrivalExtrasBaseline && !row.arrivalSasDoneAt ? restatedBase(id, 'fiche') : null;
     db.prepare("UPDATE reservations SET checkInDone = 0, updatedAt = datetime('now') WHERE id = ?").run(id);
     syncAllocations(db, id);
     if (!base || base.refused) return;
-    const after = reservations().getRow(id);
+    const after = stayFacade.getRow(id);
     const collected = [after.complementPaid, after.complementPaidCash, after.endOfStayComplementPaid, after.endOfStayComplementPaidCash].some((flag) => Number(flag || 0) === 1);
     const notes = parseNotes(after.midStaySettledNotes).filter((note) => note && !note.beforeArrival);
     // Loop t4 S4-2 — a complement the operator forced (COMPLEMENT_OVERRIDDEN) takes no line back: the carved lines keep their departure money.
@@ -766,10 +765,10 @@ function unmarkArrivalAt(reservationId, now = new Date()) {
       }
     }
     db.prepare("UPDATE reservations SET arrivalExtrasBaseline = NULL, updatedAt = datetime('now') WHERE id = ?").run(id);
-    const restated = controller().performUpdate(id, { ...storedBody(id), restatePricing: true }, { sale: 'fiche', saleBase: base.row, now });
+    const restated = stayFacade.performUpdate(id, { ...storedBody(id), restatePricing: true }, { sale: 'fiche', saleBase: base.row, now });
     if (restated.status !== 200) throw Object.assign(new Error(restated.body && restated.body.error), { status: restated.status, body: restated.body });
     if (moved.length) {
-      reservations().addHistoryEntry(id, 'update', [{
+      stayFacade.addHistoryEntry(id, 'update', [{
         field: 'lineMoment', label: moved.join(', '), from: 'à payer au départ (arrivée cochée)', to: 'à payer à l’arrivée (arrivée décochée)',
       }]);
     }
@@ -786,7 +785,7 @@ function restateStayAt(reservationId, { now = new Date(), equipmentBefore = null
   const id = Number(reservationId);
   const base = restatedBase(id, 'fiche');
   if (base.refused) return base.refused;
-  const restated = controller().performUpdate(id, { ...storedBody(id), restatePricing: true }, { sale: 'fiche', saleBase: base.row, now, equipmentBefore });
+  const restated = stayFacade.performUpdate(id, { ...storedBody(id), restatePricing: true }, { sale: 'fiche', saleBase: base.row, now, equipmentBefore });
   return restated.status === 200 ? { status: 200 } : { status: restated.status, body: restated.body };
 }
 

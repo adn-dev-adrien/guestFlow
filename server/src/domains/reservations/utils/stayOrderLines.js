@@ -32,7 +32,7 @@ const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 
 const database = () => require('../../../database');
 const stayComposers = () => require('../../catalogue/utils/stayComposers');
-const reservations = () => require('../models/reservationsModel');
+const stayFacade = require('../ports/stayFacade');
 const stayOrderLinesModel = require('../models/stayOrderLinesModel');
 
 const minutesOf = (time) => {
@@ -50,7 +50,7 @@ function autoEnabledIds(db) {
 
 /** The fiche's PUT body for the stored stay, or null when it is not a live reservation. */
 function storedBody(reservationId) {
-  const current = reservations().getByIdWithDetails(Number(reservationId));
+  const current = stayFacade.getByIdWithDetails(Number(reservationId));
   if (!current || current.kind !== 'reservation') return null;
   return toUpdateBody(current, autoEnabledIds(database()));
 }
@@ -66,7 +66,7 @@ function optionRows(db, lines) {
 // `placedPersons`: propertyId → the people placed there — what a breakfast line holding no count of its own serves on its own property (rule 3).
 function composedScope(db, reservationId) {
   if (!stayComposers().composes(db, Number(reservationId))) return { composed: false };
-  const row = reservations().getRow(Number(reservationId));
+  const row = stayFacade.getRow(Number(reservationId));
   const { storedEngineInput } = require('./storedReservationQuote');
   const loaded = row ? require('../models/pricingInputModel').load(storedEngineInput(db, row)) : null;
   const entries = loaded && !loaded.error && loaded.composedStay && Array.isArray(loaded.composedStay.optionProperties) ? loaded.composedStay.optionProperties : [];
@@ -261,7 +261,7 @@ function personsShortfall(body, lines, rows, maxGuests, scope = null) {
 }
 
 function personsRefusal(body, lines, rows, scope = null) {
-  const capacity = reservations().getPropertyCapacity(Number(body.propertyId)) || {};
+  const capacity = stayFacade.getPropertyCapacity(Number(body.propertyId)) || {};
   const short = personsShortfall(body, lines, rows, capacity.maxGuests, scope);
   if (!short) return null;
   return {

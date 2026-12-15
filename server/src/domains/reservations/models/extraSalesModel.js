@@ -21,6 +21,7 @@
  *   vatClassOf(line, kind)                       the VAT class of a priced line: the article's own, else its family's
  */
 const paymentsPort = require('../ports/payments');
+const stayFacade = require('../ports/stayFacade');
 const { toCents, roundMoney } = require('../../../shared/money');
 const { extraLineKey } = require('../../pricing/utils/pricing/storedLines');
 const { keyLines } = require('../../pricing/utils/pricing/lineKeys');
@@ -178,10 +179,9 @@ function momentRefusal(reservationId, line, to, moments) {
 function moveLine(reservationId, line, to, { started = true } = {}) {
   if ((line.collectAt || null) === to) return null;
   const db = database();
-  const reservations = require('./reservationsModel');
   // Rule 95 — only a started stay carries a baseline: before the arrival the line's routing (`inComplement`) is the whole move.
   if (started) {
-    const baseline = JSON.parse(reservations.peekArrivalExtrasBaseline(Number(reservationId)) || '{}');
+    const baseline = JSON.parse(stayFacade.peekArrivalExtrasBaseline(Number(reservationId)) || '{}');
     // What the engine weighs the line at against the baseline: its amount net of its own discount (rule 39) — the gross would leave a discounted
     // line below the floor it was just given, and the move would be refused as a reduction.
     const total = Math.max(0, line.totalCents - Number((line.row && line.row.discountCents) || 0)) / 100;

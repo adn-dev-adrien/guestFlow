@@ -6,9 +6,10 @@
 
 const { textOf } = require('../util');
 
-const lazyTypes = () => require('./index'); // eslint-disable-line global-require
+// The catalogue's lookup (`get(type)` of `./index`), bound by it when it is built: this file never imports the catalogue that imports it.
+let typeOf = null;
 
-module.exports = {
+const handler = {
   type: 'rows',
   saveable: true,
   validate(def, value, frame, path) {
@@ -25,7 +26,7 @@ module.exports = {
       }
       const clean = {};
       spec.fields.forEach((sub) => {
-        const handler = lazyTypes().get(sub.type);
+        const handler = typeOf(sub.type);
         const checked = handler.validate({ ...sub, trim: sub.trim !== false }, row[sub.key], frame, `${path}.${index}.${sub.key}`);
         if (checked.errors) Object.assign(errors, checked.errors);
         else if (!checked.skip && checked.value !== '' && checked.value !== null && checked.value !== undefined) clean[sub.key] = checked.value;
@@ -48,3 +49,7 @@ module.exports = {
     };
   },
 };
+
+Object.defineProperty(handler, 'bindCatalogue', { value: (get) => { typeOf = get; } });
+
+module.exports = handler;

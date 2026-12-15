@@ -116,7 +116,31 @@ function paidLinkMailSenders() {
   return paidLinkSenders;
 }
 
+// The reservations model built on a database other than the application's (the poll and webhook effects bring theirs): once per handle.
+const reservationsModelsByDb = new WeakMap();
+function reservationsModelOn(handle) {
+  const model = require('../domains/reservations/models/reservationsModel');
+  if (handle === require('../database')) return model;
+  if (!reservationsModelsByDb.has(handle)) reservationsModelsByDb.set(handle, model.create(handle));
+  return reservationsModelsByDb.get(handle);
+}
+
 function wirePorts() {
+  require('../domains/reservations/ports/stayFacade').wire({
+    getRow: (id) => require('../domains/reservations/models/reservationsModel').getRow(id),
+    getByIdWithDetails: (id) => require('../domains/reservations/models/reservationsModel').getByIdWithDetails(id),
+    getPropertyCapacity: (propertyId) => require('../domains/reservations/models/reservationsModel').getPropertyCapacity(propertyId),
+    extrasCarvedOut: (id) => require('../domains/reservations/models/reservationsModel').extrasCarvedOut(id),
+    addHistoryEntry: (...args) => require('../domains/reservations/models/reservationsModel').addHistoryEntry(...args),
+    settleMidStayNote: (id, options) => require('../domains/reservations/models/reservationsModel').settleMidStayNote(id, options),
+    buildArrivalComplementDetail: (id, options) => require('../domains/reservations/models/reservationsModel').buildArrivalComplementDetail(id, options),
+    installmentRestLinesOf: (...args) => require('../domains/reservations/models/reservationsModel').installmentRestLinesOf(...args),
+    resolveArrivalExtrasBaseline: (id) => require('../domains/reservations/models/reservationsModel').resolveArrivalExtrasBaseline(id),
+    peekArrivalExtrasBaseline: (id) => require('../domains/reservations/models/reservationsModel').peekArrivalExtrasBaseline(id),
+    getRowIn: (handle, id) => reservationsModelOn(handle).getRow(id),
+    releaseStayBucketIn: (handle, id, bucket) => reservationsModelOn(handle).releaseStayBucket(id, bucket),
+    performUpdate: (...args) => require('../domains/reservations/controllers/reservationsController').performUpdate(...args),
+  });
   require('../domains/settings/ports/vatRegime').wire({
     inForce: (db) => require('../domains/finance/models/vatRegimeModel').inForce(db),
     inForceBlock: (db) => require('../domains/finance/models/vatRegimeModel').inForceBlock(db),

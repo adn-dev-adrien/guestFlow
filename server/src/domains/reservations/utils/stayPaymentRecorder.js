@@ -19,6 +19,7 @@ const captureContribsOnFlip = (...args) => paymentsPort.captureContribsOnFlip(..
 const captureBucketSplit = (...args) => paymentsPort.captureBucketSplit(...args);
 const syncAllocations = (...args) => paymentsPort.syncStayAllocations(...args);
 const paymentsPort = require('../ports/payments');
+const stayFacade = require('../ports/stayFacade');
 const stayPaymentRecorderModel = require('../models/stayPaymentRecorderModel');
 
 const BUCKETS = { deposit: ['deposit'], balance: ['balance'], full: ['deposit', 'balance'] };
@@ -101,11 +102,10 @@ function recordStayPayment({ db, reservationsModel, emit }, { reservationId, buc
 // theirs injected). Neat listens to `reservation.paid` (specs/plugins/plugins-phase-3b-neat.md rule 9).
 function depsFor(database) {
   const appDb = require('../../../database');
-  const reservationsModel = require('../models/reservationsModel');
-  const onApp = !database || database === appDb;
+  const db = database || appDb;
   return {
-    db: onApp ? appDb : database,
-    reservationsModel: onApp ? reservationsModel : reservationsModel.create(database),
+    db,
+    reservationsModel: { getRow: (id) => stayFacade.getRowIn(db, id), releaseStayBucket: (id, bucket) => stayFacade.releaseStayBucketIn(db, id, bucket) },
     emit: require('../../settings/ports/pluginHost').emit,
   };
 }
