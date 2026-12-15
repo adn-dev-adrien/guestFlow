@@ -77,6 +77,7 @@ operator wants the year to read whole: last year as it ended, every month, next 
    figures over the same window shifted one year back, clamped to the coverage start only (dashboard
    rule 20 keeps the coverage clamp, loses the months-over clamp). `hero.yoy.current` equals the hero's
    revenue on a window fully covered.
+    > 2026-12-15: amended by specs/accounting/finance-channels-and-stays.md rule 1 — the badge compares the months of the window up to and including the current one (whole on both sides), against last year's final figures of the same months; `hero.yoy.current` is no longer the hero's revenue while months are to come.
 7. **Notice.** One notice per page (D-HC6), naming every reason that applies:
    - coverage (unchanged): « Comparé à l'an dernier sur N mois sur M : les données commencent en
      <mois année>. »;
@@ -85,10 +86,12 @@ operator wants the year to read whole: last year as it ended, every month, next 
      jours à venir ne comptent que les séjours déjà réservés. » for a month or custom window. Both
      reasons may appear, joined in one sentence.
    A window entirely past (or ending today) and fully covered has no notice.
+    > 2026-12-15: amended by specs/accounting/finance-channels-and-stays.md rule 4 — the notice names the span (« Comparé à l'an dernier d'octobre à décembre, mois en cours compris. »), joined with the coverage reason; the « Année en cours / Période en cours » sentences are gone.
 8. **Reasons.** `notYetKnown` and `comparableFrom` no longer occur on these pages (a comparable month
    always has a final last year). `noHistory`, `noPreviousValue` and `noCurrentValue` are unchanged.
 9. **« Encaissé » last year** compares on last year's final collected amount over the shifted window
    (all payments received for it), not on the amount received by `today − 1 year`.
+    > 2026-12-15: amended by specs/accounting/finance-channels-and-stays.md rule 2 — « Encaissé » of last year is its final collected amount over the same compared months, not the whole shifted window.
 10. **The accounting synthesis keeps its months-over comparison.** It reads `dashboard.lastYearRange`
    with `asItStood: true`: last year as it stood, months-over clamp, `notYetKnown` and `comparableFrom`
    as before. Its output is byte-identical to before this spec; on an ongoing window the synthesis and
@@ -127,8 +130,8 @@ stood » subset (`staysKnownN1`) is no longer used by the dashboard.
 | components | `client/src/components/PlatformMonthlyTable.jsx`, `client/src/components/PlatformRanking.jsx`, `client/src/constants/platformMonthly.js` | M | The « à la même date » wording dropped with the `asOf` flags (last year is read final) |
 | components | `client/src/components/MonthlyRevenueChart.jsx` | — | Unchanged: already draws every non-null `previous` |
 | pages | `client/src/pages/FinancePage.jsx` | — | Unchanged (occupancy charts draw non-null `previous`); verify the notice |
-| pages | `client/src/pages/StayProfilePage.jsx` | — | Unchanged; verify |
-| pages | `client/src/pages/PlatformMonthlyPage.jsx` | — | Unchanged; verify |
+| pages | `client/src/pages/ChannelsAndStaysPage.jsx` (was `StayProfilePage`) | — | Unchanged; verify |
+| pages | `client/src/pages/ChannelsAndStaysPage.jsx` (was `PlatformMonthlyPage`) | — | Unchanged; verify |
 
 **Component reuse declaration:** consumes `FinanceHero`, `MonthlyRevenueChart`, the existing occupancy
 chart; creates none.

@@ -21,28 +21,28 @@ const visible = (user) => FINANCE_MENU.filter((e) => canSeeFinanceEntry(user, e)
 
 test('specs/plugins/plugins-phase-2-hosts.md rule 19 — finance.menu ranks the contributed entries after the core ones', () => {
   expect(financeMenu([accountingExport]).map((e) => e.path)).toEqual([
-    '/finance', '/finance/profil', '/finance/plateformes', '/finance/tourist-tax', '/finance/indemnites', '/comptabilite', '/comptabilite/plateformes',
+    '/finance', '/finance/canaux', '/finance/tourist-tax', '/finance/indemnites', '/comptabilite',
   ]);
-  expect(financeMenu([]).map((e) => e.key)).toEqual(['overview', 'stay-profile', 'platform-monthly', 'tourist-tax', 'compensations']);
+  expect(financeMenu([]).map((e) => e.key)).toEqual(['overview', 'channels-and-stays', 'tourist-tax', 'compensations']);
   const late = { id: 'probe', contributes: { 'finance.menu': [{ key: 'p', path: '/finance/probe', label: 'Probe', order: 25 }] } };
-  expect(financeMenu([late]).map((e) => e.key)).toEqual(['overview', 'stay-profile', 'platform-monthly', 'tourist-tax', 'p', 'compensations']);
+  expect(financeMenu([late]).map((e) => e.key)).toEqual(['overview', 'channels-and-stays', 'tourist-tax', 'p', 'compensations']);
   expect(isFinancePath('/comptabilite/plateformes')).toBe(true);
   expect(isFinancePath('/finance/indemnites')).toBe(true);
   expect(isFinancePath('/planning')).toBe(false);
 });
 
-test('specs/plugins/plugins-phase-2-hosts.md rule 19 — the admin sees Comptabilité and Plan comptable only while the plugin is active', () => {
+test('specs/plugins/plugins-phase-2-hosts.md rule 19, amended by specs/accounting/finance-channels-and-stays.md rule 19 — the admin sees Comptabilité (Plan comptable is its tab) only while the plugin is active', () => {
   expect(visible({ roles: ['admin'], enabledPlugins: [ID] })).toEqual([
-    'Vue générale', 'Profil des séjours', 'Plateformes par mois', 'Taxe de séjour', "Indemnités d'annulation", 'Comptabilité', 'Plan comptable',
+    'Vue générale', 'Canaux et séjours', 'Taxe de séjour', "Indemnités d'annulation", 'Comptabilité',
   ]);
   expect(visible({ roles: ['admin'], enabledPlugins: [] })).toEqual([
-    'Vue générale', 'Profil des séjours', 'Plateformes par mois', 'Taxe de séjour', "Indemnités d'annulation",
+    'Vue générale', 'Canaux et séjours', 'Taxe de séjour', "Indemnités d'annulation",
   ]);
 });
 
 test('specs/plugins/plugins-phase-2-hosts.md rule 3 — the accountant sees the compensations and the export while it is live, nothing without it', () => {
   expect(visible({ roles: ['accountant'], enabledPlugins: [ID] })).toEqual([
-    "Indemnités d'annulation", 'Comptabilité', 'Plan comptable',
+    "Indemnités d'annulation", 'Comptabilité',
   ]);
   expect(visible({ roles: ['accountant'], enabledPlugins: [] })).toEqual([]);
 });
@@ -51,7 +51,7 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 19 — the « Plan comptable �
   livePlugins = [ID];
   const { unmount } = render(<MemoryRouter><Slot name="settings.platforms.links" page="vat" /></MemoryRouter>);
   const link = await screen.findByRole('link', { name: 'Plan comptable' }, { timeout: 5000 });
-  expect(link).toHaveAttribute('href', '/comptabilite/plateformes');
+  expect(link).toHaveAttribute('href', '/comptabilite?tab=plan');
   expect(screen.getByText(/indemnités d'annulation se règlent/)).toBeInTheDocument();
   unmount();
 

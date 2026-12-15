@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   Box, Card, CardContent, Typography, Table, TableHead, TableRow,
@@ -10,15 +10,16 @@ import SaveIcon from '@mui/icons-material/Save';
 import CancelIcon from '@mui/icons-material/Cancel';
 import SyncIcon from '@mui/icons-material/Sync';
 import {
-  api, PageActionBar, ErrorAlert, LoadingState, ConfirmDialog, useDirtyFormGuard, useToast, formatPlatformLabel,
+  api, ErrorAlert, LoadingState, ConfirmDialog, useDirtyFormGuard, useToast, formatPlatformLabel,
 } from '../sdk';
 import { accountGroupsFor } from './accountGroups';
 import MollieJournalCard from './MollieJournalCard';
 
 /**
- * PlatformAccountsPage — `/comptabilite/plateformes`.
+ * PlatformAccountsPage — the « Plan comptable » tab of Comptabilité (`/comptabilite?tab=plan`,
+ * specs/accounting/finance-channels-and-stays.md rules 18-19; it was the page `/comptabilite/plateformes`).
  *
- * Dedicated page where admin AND accountant configure the accounting accounts: one « Comptes » card
+ * The tab where admin AND accountant configure the accounting accounts: one « Comptes » card
  * (grouped, see accountGroups.js) + per-platform commission overrides (bottom TableCard).
  *
  * The global VAT rate applied to commissions (of a platform whose regime is « France — TVA 20 % déductible », and to the VAT an EU platform's
@@ -35,6 +36,12 @@ import MollieJournalCard from './MollieJournalCard';
  * Each platform carries the VAT regime of its commission (« Régime de TVA », specs/platforms/platform-host-statement-and-commission-vat.md rules 13-14):
  * choosing one proposes its account — when the platform has none, or still holds the previous regime's proposal; a typed account stays.
  *
+ * The page's bar belongs to Comptabilité: this tab reports its « Rafraîchir », « Enregistrer » and « Annuler » through `onBar`
+ * (the props of the bar, plus `dirty`) while it is mounted, and `null` when it leaves.
+ *
+ * Props:
+ *   onBar?  (bar | null) => void
+ *
  * Spec: accounting-platform-commission-and-no-deposit.md §3.7 + §6.
  */
 
@@ -45,7 +52,7 @@ function normalizeAccount(value) {
   return String(value).replace(/\s+/g, '');
 }
 
-export default function PlatformAccountsPage() {
+export default function PlatformAccountsPage({ onBar }) {
   const navigate = useNavigate();
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down('md'));
@@ -128,6 +135,27 @@ export default function PlatformAccountsPage() {
     saved: dirtyProjection(savedDefaultAccount, savedCompensationAccount, savedPlatforms, savedVatRateCommission, savedVatRateCompensation, savedPlan),
     navigate,
   });
+
+  // The bar is Comptabilité's: the handlers are read through a ref so the reported props only change with the flags.
+  const handlers = useRef({});
+  handlers.current = { handleSave, handleCancel, handleRefresh };
+  useEffect(() => {
+    if (!onBar) return;
+    onBar({
+      dirty: isDirty,
+      actionsBefore: [
+        { icon: <SyncIcon />, tooltip: 'Rafraîchir la liste', onClick: () => handlers.current.handleRefresh(), color: 'info', disabled: refreshing || saving },
+      ],
+      onSave: () => handlers.current.handleSave(),
+      saveDisabled: !isDirty || saving,
+      saveBusy: saving,
+      saveTooltip: 'Enregistrer',
+      onCancel: () => handlers.current.handleCancel(),
+      cancelDisabled: !isDirty || saving,
+      cancelTooltip: 'Annuler',
+    });
+  }, [onBar, isDirty, saving, refreshing]);
+  useEffect(() => () => { if (onBar) onBar(null); }, [onBar]);
 
   function handleDefaultAccountChange(value) {
     setDefaultAccount(normalizeAccount(value));
@@ -350,21 +378,6 @@ export default function PlatformAccountsPage() {
 
   return (
     <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 1100, mx: 'auto' }}>
-      <PageActionBar
-        title="Plan comptable"
-        backTo="/comptabilite"
-        actionsBefore={[
-          { icon: <SyncIcon />, tooltip: 'Rafraîchir la liste', onClick: handleRefresh, color: 'info', disabled: refreshing || saving },
-        ]}
-        onSave={handleSave}
-        saveDisabled={!isDirty || saving}
-        saveBusy={saving}
-        saveTooltip="Enregistrer"
-        onCancel={handleCancel}
-        cancelDisabled={!isDirty || saving}
-        cancelTooltip="Annuler"
-      />
-
       {loadError && (
         <ErrorAlert
           message="Impossible de charger la configuration."

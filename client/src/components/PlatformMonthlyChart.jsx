@@ -1,6 +1,6 @@
 /**
- * PlatformMonthlyChart — « Par mois » of « Plateformes par mois » (specs/accounting/platform-monthly-nights-and-revenue.md
- * rule 17): one stacked column per month of the exercise, one segment per platform in the server's order,
+ * PlatformMonthlyChart — « Par mois » of « Canaux et séjours » (specs/accounting/platform-monthly-nights-and-revenue.md
+ * rule 17; « Panier moyen » draws one line per channel instead of stacked bars, specs/accounting/finance-channels-and-stays.md rule 13): one stacked column per month of the exercise, one segment per platform in the server's order,
  * the months not yet over hatched, the previous exercise's monthly total as a dashed line on the months
  * the server compares. Axis and legend only — no figure on the marks and no tooltip (the table under it
  * carries every figure, rule 14); the `aria-label` points to it. Feature-local: it draws `months` as sent.
@@ -8,7 +8,7 @@
  * Props:
  *   channels:  Array<{ key, label, color }>   in the ranking's order
  *   months:    Array<{ month, short, over, cells, total }>   server months (`cells[key][measure]`, `total.previous`)
- *   measure:   'nights' | 'net'
+ *   measure:   'nights' | 'stays' | 'net' | 'basket'
  *   label:     string                          accessible name (the chart's subject)
  *   previousLabel: string                      legend of the dashed line
  */
@@ -16,7 +16,7 @@ import React from 'react';
 import { Box, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import {
-  BarChart, Bar, Line, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Rectangle,
+  BarChart, Bar, Line, LineChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Rectangle,
 } from 'recharts';
 import { chart as c } from '../utils/chartColors';
 import { formatAxis } from '../utils/platformMonthlyFormat';
@@ -54,12 +54,16 @@ export default function PlatformMonthlyChart({ channels, months, measure, label,
   const isXs = useMediaQuery(theme.breakpoints.down('sm'));
   // Recharts reads a dataKey as a path: the channel's key (« platform:booking.com ») would be split, so the series are indexed.
   const data = months.map((m) => {
-    const row = { month: m.month, short: m.short, over: m.over, previousLine: m.total.previous ? Math.max(0, m.total.previous[measure]) : null };
-    channels.forEach((ch, i) => { row[`s${i}`] = Math.max(0, m.cells[ch.key][measure]); });
+    const before = m.total.previous ? m.total.previous[measure] : null;
+    const row = { month: m.month, short: m.short, over: m.over, previousLine: before == null ? null : Math.max(0, before) };
+    channels.forEach((ch, i) => {
+      const value = m.cells[ch.key][measure];
+      row[`s${i}`] = value == null ? null : Math.max(0, value);
+    });
     return row;
   });
   const hasPrevious = data.some((r) => r.previousLine != null);
-  const hasAhead = months.some((m) => !m.over);
+  const hasAhead = measure !== 'basket' && months.some((m) => !m.over);
   return (
     <Box>
       <Legend items={[
@@ -75,6 +79,23 @@ export default function PlatformMonthlyChart({ channels, months, measure, label,
         sx={{ '& .recharts-wrapper:focus, & .recharts-surface:focus': { outline: 'none' } }}
       >
         <ResponsiveContainer width="100%" height={isXs ? 200 : 240}>
+          {measure === 'basket' ? (
+            <LineChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+              <CartesianGrid vertical={false} stroke={c.grid} />
+              <XAxis dataKey="short" interval={isXs ? 2 : 0} height={26} tickLine={false} axisLine={{ stroke: theme.palette.divider }} tick={{ fontSize: 11, fill: c.tick }} />
+              <YAxis width={52} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: c.tick }} tickFormatter={(v) => formatAxis(measure, v)} />
+              {channels.map((ch, i) => (
+                <Line key={ch.key} type="linear" dataKey={`s${i}`} stroke={ch.color} strokeWidth={2} dot={{ r: 2.6, fill: ch.color }} activeDot={false} connectNulls={false} isAnimationActive={false} />
+              ))}
+              {hasPrevious && (
+                <Line
+                  type="linear" dataKey="previousLine" stroke={c.lastYearEdge} strokeWidth={1.5} strokeDasharray="4 3"
+                  dot={{ r: 2.6, fill: '#fff', stroke: c.lastYearEdge, strokeWidth: 1.5 }} activeDot={false}
+                  connectNulls={false} isAnimationActive={false}
+                />
+              )}
+            </LineChart>
+          ) : (
           <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 0 }} barCategoryGap={isXs ? '12%' : '20%'}>
             <HatchDefs prefix="pm-hatch" channels={channels} />
             <CartesianGrid vertical={false} stroke={c.grid} />
@@ -105,6 +126,7 @@ export default function PlatformMonthlyChart({ channels, months, measure, label,
               />
             )}
           </BarChart>
+          )}
         </ResponsiveContainer>
       </Box>
     </Box>

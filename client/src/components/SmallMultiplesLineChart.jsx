@@ -38,7 +38,7 @@ export default function SmallMultiplesLineChart({ series, currentLabel, previous
         <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}><Box component="span" sx={{ width: 16, borderTop: '3px solid', borderColor: 'text.primary' }} />{currentLabel} (trait plein)</Box>
         {hasPrevious && <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}><Box component="span" sx={{ width: 16, borderTop: '2.5px dashed', borderColor: 'text.primary' }} />{previousLabel} (pointillé)</Box>}
       </Box>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.25 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, gap: 1.25 }}>
         {series.map((s) => (
           <Box key={s.key} data-testid={`small-multiple-${s.key}`} sx={{ border: 1, borderColor: 'divider', borderRadius: '10px', px: 1.25, pt: 1, pb: 0.5, minWidth: 0 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, fontSize: 12.5, fontWeight: 600, mb: 0.5 }}>

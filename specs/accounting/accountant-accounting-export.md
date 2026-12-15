@@ -355,6 +355,7 @@ standard).
 41. **The plan names the drinks account « Boissons »** _(loop 2 round 4 third pass, accounting-export-e6, 2026-12-10)_. The « Plan comptable » card shows the account of the drinks sold outside a
     stay under the « Ventes » group, labelled « Boissons » (`PLAN_LABELS.drinksRevenueAccount`), with no « Par défaut : » line while its default is empty. Test:
     `client/src/plugins/accounting-export/__tests__/PlatformAccountsPage.drinks-label`.
+    > 2026-12-15: amended by specs/accounting/finance-channels-and-stays.md rules 18-19 — the « Plan comptable » card is the fourth tab of Comptabilité (`/comptabilite?tab=plan`); the menu entry is removed and `/comptabilite/plateformes` opens the tab.
 
 ## 4. Architecture
 

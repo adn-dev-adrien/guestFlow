@@ -73,6 +73,7 @@
   "react": "*",
   "react-router": [
     "Link",
+    "Navigate",
     "useLocation",
     "useNavigate",
     "useParams",

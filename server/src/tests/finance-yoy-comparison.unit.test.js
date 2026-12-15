@@ -122,7 +122,8 @@ test('rule 6 — the month in progress without last year\'s snapshot compares on
   assert.equal(c.comparable, true);
   assert.equal(c.reason, null);
   assert.equal(c.comparableFrom, null);
-  assert.match(c.notice, /^Période en cours : les jours à venir/);
+  // specs/accounting/finance-channels-and-stays.md rule 4 — a month window ends within the current month: compared whole, no notice.
+  assert.equal(c.notice, null);
   assert.equal(c.metrics.revenue.previous, 900);
   assert.equal(c.metrics.revenue.current, 200);
 });

@@ -1,32 +1,34 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-// specs/accounting/stay-profile.md §3 rules 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 and 16 — the « Profil
-// des séjours »: the dashboard's window and logement filter, non-cancelled stays only, the four
-// breakdowns and their bucket edges, shares adding up to 100, the monthly average basket against last
-// year (tourist tax excluded) and the source of every panel.
-const { freshDb, insert, TODAY } = require('./financeDashboardFixture');
+// specs/accounting/stay-profile.md §3 rules 2, 3, 4, 6-10 and 16, as amended by specs/accounting/finance-channels-and-stays.md
+// rule 15 — the « Répartition des séjours »: the exercise and logement filter, non-cancelled stays only, counted at
+// arrival, the three breakdowns (length, lead time, price band) and their bucket edges, shares adding up to 100 and the
+// source of every panel. The channel breakdown and the monthly basket moved to « Canaux et séjours »
+// (platformMonthly.stays-basket tests).
+const { freshDb, insert, TODAY, THIS_YEAR } = require('./financeDashboardFixture');
 const stayProfileModel = require('../domains/reservations/models/stayProfileModel');
 const {
-  bucketOf, percentShares, leadDays, basketDelta, withoutTouristTax,
+  bucketOf, percentShares, leadDays, withoutTouristTax,
 } = require('../domains/reservations/utils/stayProfile');
 const {
   LENGTH_BUCKETS, LEAD_BUCKETS, PRICE_BUCKETS,
 } = require('../domains/pricing/constants/stayProfileBuckets');
 const { addDays } = require('../domains/finance/utils/financeOccupancy');
+const fiscalYearUtil = require('../domains/finance/utils/fiscalYear');
 const yoy = require('../domains/finance/utils/yearOverYear');
-const { MAX_CUSTOM_WINDOW_DAYS } = require('../domains/finance/utils/financeWindow');
 
 const at = (n) => addDays(TODAY, n);
-const stamp = (n) => `${at(n)} 12:00:00`;
 const sumOf = (rows, key) => rows.reduce((n, r) => n + (r[key] || 0), 0);
 
-// A window of 120 days around today, and the initial import far before it (so later booking days are trusted).
-const WINDOW = { period: 'custom', from: at(-60), to: at(60) };
+// The current exercise (calendar year in the fixture): stays are placed by arrival inside it, whatever today is. The
+// initial import is far before, so later booking days are trusted.
+const day = (mm, dd) => `${THIS_YEAR}-${mm}-${dd}`;
+const booked = (mm, dd) => `${day(mm, dd)} 12:00:00`;
 function setup() {
   const env = freshDb();
   env.profile = stayProfileModel.buildModel(env.db);
-  insert(env.db, { startDate: at(-400), endDate: at(-398), createdAt: stamp(-400), balanceAmount: 100 });
+  insert(env.db, { startDate: `${THIS_YEAR - 2}-01-10`, endDate: `${THIS_YEAR - 2}-01-12`, createdAt: `${THIS_YEAR - 2}-01-02 12:00:00`, balanceAmount: 100 });
   return env;
 }
 const dim = (data, key) => data.dimensions.find((d) => d.key === key).rows;
@@ -61,20 +63,18 @@ test('rule 7 — the lead time: same day is 0, a fiche entered after arrival or 
   assert.equal(leadDays(at(3), start, null), null);
 });
 
-test('rules 2, 4 and 9 — non-cancelled stays of the window, totals equal to the dashboard hero', () => {
+test('rules 2, 4 and 9 — non-cancelled stays arriving in the exercise, totals equal to the exercise\'s stays', () => {
   const { db, profile, dashboard } = setup();
-  insert(db, { startDate: at(-10), endDate: at(-8), createdAt: stamp(-40), balanceAmount: 250 });
-  insert(db, { startDate: at(5), endDate: at(12), createdAt: stamp(-100), balanceAmount: 900.5 });
-  insert(db, { kind: 'cancelled', startDate: at(20), endDate: at(25), createdAt: stamp(-30), balanceAmount: 600 });
-  insert(db, { kind: 'devis', startDate: at(20), endDate: at(25), createdAt: stamp(-30), balanceAmount: 700 });
-  insert(db, { startDate: at(100), endDate: at(103), createdAt: stamp(-5), balanceAmount: 400 });
-  const { data } = profile.getStayProfile(WINDOW);
-  const hero = dashboard.getDashboard(WINDOW).data.hero;
+  insert(db, { startDate: day('03', '10'), endDate: day('03', '12'), createdAt: booked('02', '20'), balanceAmount: 250 });
+  insert(db, { startDate: day('05', '05'), endDate: day('05', '12'), createdAt: booked('01', '02'), balanceAmount: 900.5 });
+  insert(db, { kind: 'cancelled', startDate: day('06', '20'), endDate: day('06', '25'), createdAt: booked('02', '01'), balanceAmount: 600 });
+  insert(db, { kind: 'devis', startDate: day('06', '20'), endDate: day('06', '25'), createdAt: booked('02', '01'), balanceAmount: 700 });
+  const { data } = profile.getStayProfile({ fiscalYear: THIS_YEAR });
+  const hero = dashboard.getDashboard({ fiscalYear: THIS_YEAR }).data.hero;
   assert.deepEqual(data.totals, { count: 2, amount: 1150.5 });
   assert.equal(data.totals.count, hero.stays);
-  assert.equal(data.totals.amount, hero.revenue);
   assert.equal(data.empty, false);
-  assert.deepEqual(data.dimensions.map((d) => d.key), ['channel', 'length', 'lead', 'price']);
+  assert.deepEqual(data.dimensions.map((d) => d.key), ['length', 'lead', 'price']);
   for (const d of data.dimensions) {
     assert.equal(sumOf(d.rows, 'count'), 2, d.key);
     assert.equal(Math.round(sumOf(d.rows, 'amount') * 100), 115050, d.key);
@@ -89,35 +89,24 @@ test('rules 2, 4 and 9 — non-cancelled stays of the window, totals equal to th
   assert.equal(row(data, 'price', 'p0-299').amountPercent, 22);
 });
 
-test('rule 5 — channels: one « Direct » row for every own channel, platforms as the « Canaux » tile reads them, ranked by amount', () => {
-  const { db, profile, dashboard } = setup();
-  insert(db, { startDate: at(-20), endDate: at(-17), createdAt: stamp(-50), balanceAmount: 300 });
-  insert(db, { startDate: at(-15), endDate: at(-13), createdAt: stamp(-50), balanceAmount: 200, requestOrigin: 'public', attributionChannel: 'search' });
-  insert(db, { startDate: at(-12), endDate: at(-9), createdAt: stamp(-50), balanceAmount: 700, platform: 'Airbnb', platformCommissionAmount: 100 });
-  insert(db, { startDate: at(-8), endDate: at(-6), createdAt: stamp(-50), balanceAmount: 450, platform: 'Booking', platformCommissionAmount: 50 });
-  insert(db, { startDate: at(-5), endDate: at(-3), createdAt: stamp(-50), balanceAmount: 420, platform: 'Booking', platformCommissionAmount: 20 });
-  const { data } = profile.getStayProfile(WINDOW);
-  const channels = dim(data, 'channel');
-  assert.deepEqual(channels.map((c) => [c.label, c.count, c.amount]), [['Booking', 2, 800], ['Airbnb', 1, 600], ['Direct', 2, 500]]);
-  assert.equal(sumOf(channels, 'countPercent'), 100);
-  assert.deepEqual(channels.map((c) => c.amountBar), [1, 0.75, 0.625]);
-  assert.deepEqual(channels.map((c) => c.countBar), [1, 0.5, 1]);
-  // Same figures as the « Canaux » tile of the dashboard.
-  const tile = dashboard.getDashboardDetail('channels', WINDOW).data;
-  const directTile = tile.site.subtotal.revenue + tile.others.filter((r) => r.group === 'direct').reduce((n, r) => n + r.revenue, 0);
-  assert.equal(channels.find((c) => c.key === 'direct').amount, directTile);
-  for (const p of tile.others.filter((r) => r.group === 'platform')) {
-    const mine = channels.find((c) => c.key === p.key);
-    assert.deepEqual([mine.label, mine.count, mine.amount], [p.label, p.reservations, p.revenue]);
-  }
+test('rule 15 — a stay counts in the exercise of its arrival, wherever it is paid', () => {
+  const { db, profile } = setup();
+  // Arrives last December, paid and ending this year: it belongs to last year's exercise.
+  insert(db, {
+    startDate: `${THIS_YEAR - 1}-12-29`, endDate: day('01', '03'), createdAt: `${THIS_YEAR - 1}-11-01 12:00:00`,
+    balanceAmount: 400, balancePaid: 1, balancePaidDate: day('01', '03'),
+  });
+  insert(db, { startDate: day('07', '10'), endDate: day('07', '12'), createdAt: booked('02', '01'), balanceAmount: 100 });
+  assert.equal(profile.getStayProfile({ fiscalYear: THIS_YEAR }).data.totals.count, 1);
+  assert.equal(profile.getStayProfile({ fiscalYear: THIS_YEAR - 1 }).data.totals.count, 1);
 });
 
 test('rule 7 — a fiche created after its arrival and a stay of the initial import have no lead time', () => {
   const { db, profile } = setup();
-  insert(db, { startDate: at(-30), endDate: at(-28), createdAt: stamp(-27), balanceAmount: 100 });
-  insert(db, { startDate: at(-20), endDate: at(-18), createdAt: stamp(-20), balanceAmount: 100 });
-  insert(db, { startDate: at(-15), endDate: at(-12), createdAt: stamp(-400), balanceAmount: 100 });
-  const { data } = profile.getStayProfile(WINDOW);
+  insert(db, { startDate: day('03', '10'), endDate: day('03', '12'), createdAt: booked('03', '13'), balanceAmount: 100 });
+  insert(db, { startDate: day('04', '10'), endDate: day('04', '12'), createdAt: booked('04', '10'), balanceAmount: 100 });
+  insert(db, { startDate: day('05', '10'), endDate: day('05', '13'), createdAt: `${THIS_YEAR - 2}-01-02 12:00:00`, balanceAmount: 100 });
+  const { data } = profile.getStayProfile({ fiscalYear: THIS_YEAR });
   const lead = dim(data, 'lead');
   assert.deepEqual(lead.map((r) => r.key), ['d0-6', 'd7-30', 'd31-90', 'd91+', 'unknown']);
   assert.equal(row(data, 'lead', 'unknown').count, 2);
@@ -127,38 +116,37 @@ test('rule 7 — a fiche created after its arrival and a stay of the initial imp
 
 test('rules 8 and 10 — a stay at 0 € is « Sans montant », listed last and only when it holds a stay', () => {
   const { db, profile } = setup();
-  insert(db, { startDate: at(-10), endDate: at(-8), createdAt: stamp(-40), balanceAmount: 300 });
-  let { data } = profile.getStayProfile(WINDOW);
+  insert(db, { startDate: day('03', '10'), endDate: day('03', '12'), createdAt: booked('02', '01'), balanceAmount: 300 });
+  let { data } = profile.getStayProfile({ fiscalYear: THIS_YEAR });
   assert.deepEqual(dim(data, 'price').map((r) => r.key), ['p0-299', 'p300-800', 'p800+']);
   assert.equal(row(data, 'price', 'p300-800').count, 1);
-  insert(db, { startDate: at(-6), endDate: at(-4), createdAt: stamp(-40), balanceAmount: 0 });
-  ({ data } = profile.getStayProfile(WINDOW));
+  insert(db, { startDate: day('04', '10'), endDate: day('04', '12'), createdAt: booked('02', '01'), balanceAmount: 0 });
+  ({ data } = profile.getStayProfile({ fiscalYear: THIS_YEAR }));
   assert.deepEqual(dim(data, 'price').map((r) => r.key), ['p0-299', 'p300-800', 'p800+', 'unpriced']);
   assert.deepEqual([row(data, 'price', 'unpriced').count, row(data, 'price', 'unpriced').amountPercent], [1, 0]);
 });
 
 test('rule 3 — the logement filter narrows every breakdown', () => {
   const { db, profile } = setup();
-  insert(db, { propertyId: 1, startDate: at(-10), endDate: at(-8), createdAt: stamp(-40), balanceAmount: 250 });
-  insert(db, { propertyId: 2, startDate: at(-10), endDate: at(-3), createdAt: stamp(-40), balanceAmount: 900 });
-  const { data } = profile.getStayProfile({ ...WINDOW, propertyId: '2' });
+  insert(db, { propertyId: 1, startDate: day('03', '10'), endDate: day('03', '12'), createdAt: booked('02', '01'), balanceAmount: 250 });
+  insert(db, { propertyId: 2, startDate: day('03', '10'), endDate: day('03', '17'), createdAt: booked('02', '01'), balanceAmount: 900 });
+  const { data } = profile.getStayProfile({ fiscalYear: THIS_YEAR, propertyId: '2' });
   assert.equal(data.propertyId, 2);
   assert.deepEqual(data.totals, { count: 1, amount: 900 });
   assert.equal(row(data, 'length', 'n7+').count, 1);
   assert.deepEqual(data.properties.map((p) => p.name), ['Gite', 'Tente', 'Yourte']);
 });
 
-test('rule 4 — an empty window: every fixed bucket at 0, no share, no channel', () => {
+test('rule 4 — an empty exercise: every fixed bucket at 0, no share', () => {
   const { profile } = setup();
-  const { data } = profile.getStayProfile(WINDOW);
+  const { data } = profile.getStayProfile({ fiscalYear: THIS_YEAR });
   assert.equal(data.empty, true);
   assert.deepEqual(data.totals, { count: 0, amount: 0 });
-  assert.deepEqual(dim(data, 'channel'), []);
   assert.deepEqual(dim(data, 'length').map((r) => [r.count, r.countPercent, r.amountPercent, r.countBar]), [[0, null, null, 0], [0, null, null, 0], [0, null, null, 0], [0, null, null, 0]]);
   assert.equal(dim(data, 'lead').length, 4);
 });
 
-test('rule 1 — the dashboard\'s window and its refusals', () => {
+test('rule 1 — the dashboard\'s exercise and logement refusals; no month or custom window any more (finance-channels-and-stays rule 12)', () => {
   const { profile, dashboard } = setup();
   const same = (params) => {
     const a = profile.getStayProfile(params);
@@ -166,60 +154,9 @@ test('rule 1 — the dashboard\'s window and its refusals', () => {
     assert.deepEqual([a.ok, a.status, a.error], [b.ok, b.status, b.error]);
     return a;
   };
-  assert.equal(same({ period: 'custom', from: at(10), to: at(1) }).error, 'La date de début doit précéder la date de fin.');
-  assert.equal(same({ period: 'custom', from: at(0), to: '' }).error, 'Deux dates à choisir.');
-  assert.equal(same({ period: 'custom', from: `${TODAY.slice(0, 4)}-02-30`, to: at(1) }).error, 'Deux dates à choisir.');
-  assert.equal(same({ period: 'custom', from: at(-MAX_CUSTOM_WINDOW_DAYS - 1), to: at(0) }).status, 400);
-  assert.equal(same({ period: 'week' }).error, 'Période inconnue.');
   assert.equal(same({ propertyId: '99' }).error, 'Logement inconnu.');
-  assert.equal(same({ period: 'month', month: '1999-01' }).status, 400);
-  const fy = same({});
-  assert.equal(fy.data.window.kind, 'fy');
-  assert.deepEqual(fy.data.window, dashboard.getDashboard({}).data.window);
-});
-
-test('rules 11-15 — the average basket: tourist tax excluded, last year beside it on comparable months', () => {
-  const env = setup();
-  const { db, profile } = env;
-  // This month: two stays, one carrying 30 € of tourist tax in its 330 €.
-  insert(db, { startDate: at(-3), endDate: at(0), createdAt: stamp(-30), balanceAmount: 330, finalPrice: 300, touristTaxTotal: 30 });
-  insert(db, { startDate: at(-6), endDate: at(0), createdAt: stamp(-30), balanceAmount: 500, finalPrice: 500 });
-  // The same day last year, booked before then (known as it stood a year ago).
-  const lastYear = yoy.shiftYear(TODAY, -1);
-  insert(db, { startDate: addDays(lastYear, -2), endDate: lastYear, createdAt: stamp(-380), balanceAmount: 320, finalPrice: 320 });
-  const { data } = profile.getStayProfile({});
-  const { basket } = data;
-  assert.equal(basket.source, 'stays');
-  assert.equal(basket.sourceLabel, 'Sur les montants des séjours, hors taxe de séjour');
-  assert.equal(basket.excludesTouristTax, true);
-  assert.equal(basket.comparable, true);
-  assert.equal(basket.notice, null);
-  assert.equal(basket.currentLabel, data.fiscalYear.label);
-  assert.equal(basket.previousLabel, data.fiscalYear.previousLabel);
-  const now = basket.rows.find((r) => r.month === TODAY.slice(0, 7));
-  assert.deepEqual(now.current, { stays: 2, revenue: 800, average: 400 });
-  assert.deepEqual(now.previous, { stays: 1, revenue: 320, average: 320 });
-  assert.deepEqual(now.delta, { amount: 80, change: 25, trend: 'up' });
-  // The dashboard's own N-1 reading of that month is untouched by the shared helper (rule 12).
-  const chart = env.dashboard.getDashboard({}).data.revenueMonths.find((m) => m.month === TODAY.slice(0, 7));
-  assert.deepEqual([chart.revenue, chart.previous], [830, 320]);
-  // The breakdowns keep the tax (they read the page's « total de séjour »).
-  const panels = profile.getStayProfile(WINDOW).data;
-  assert.equal(panels.totals.amount, 830);
-  assert.ok(panels.dimensions.every((d) => d.source === 'stays' && d.sourceLabel === 'Sur les montants des séjours'));
-  // Every listed month holds a stay on one side at least.
-  assert.ok(basket.rows.every((r) => r.current.stays > 0 || (r.previous && r.previous.stays > 0)));
-});
-
-test('rules 12-13 — no history a year back: no N-1, no delta, one notice', () => {
-  const env = freshDb();
-  const profile = stayProfileModel.buildModel(env.db);
-  insert(env.db, { startDate: at(-3), endDate: at(0), createdAt: stamp(-30), balanceAmount: 400, finalPrice: 400 });
-  const { basket } = profile.getStayProfile({}).data;
-  assert.equal(basket.comparable, false);
-  assert.match(basket.notice, /^Historique depuis .+ : pas encore d'an dernier à comparer\.$/);
-  const now = basket.rows.find((r) => r.month === TODAY.slice(0, 7));
-  assert.deepEqual([now.current.average, now.previous, now.delta], [400, null, null]);
+  assert.equal(profile.getStayProfile({ period: 'custom', from: at(10), to: at(1) }).ok, true, 'the period parameters are ignored');
+  assert.deepEqual(profile.getStayProfile({}).data.fiscalYear, dashboard.getDashboard({}).data.fiscalYear);
 });
 
 test('rule 12 — before a year of booking dates, a month not over has no N-1', () => {
@@ -229,12 +166,7 @@ test('rule 12 — before a year of booking dates, a month not over has no N-1', 
   assert.equal(yoy.lastYearReading('2026-11', { today: '2026-11-05', snapshotKnown: true }), 'knownAt'); // date-literal-ok: a pure function of its input
 });
 
-test('rules 12 and 14 — the delta and the tax split on their edges', () => {
-  assert.equal(basketDelta({ average: 300 }, { average: null }), null);
-  assert.equal(basketDelta({ average: null }, { average: 300 }), null);
-  assert.equal(basketDelta({ average: 300 }, null), null);
-  assert.deepEqual(basketDelta({ average: 300 }, { average: 300 }), { amount: 0, change: 0, trend: 'stable' });
-  assert.deepEqual(basketDelta({ average: 270 }, { average: 300 }), { amount: -30, change: -10, trend: 'down' });
+test('rule 14 — the tax split on its edges', () => {
   assert.equal(withoutTouristTax({ totalSejour: 330, taxInTotal: 30 }), 300);
   assert.equal(withoutTouristTax({ totalSejour: 150 }), 150);
   assert.equal(withoutTouristTax({ totalSejour: 150, taxInTotal: -5 }), 150);
@@ -242,10 +174,10 @@ test('rules 12 and 14 — the delta and the tax split on their edges', () => {
 
 test('rule 16 — the 0–1 shares are the whole percents over 100, null with them', () => {
   const { db, profile } = setup();
-  insert(db, { startDate: at(-10), endDate: at(-8), createdAt: stamp(-40), balanceAmount: 100 });
-  insert(db, { startDate: at(-7), endDate: at(-5), createdAt: stamp(-40), balanceAmount: 100 });
-  insert(db, { startDate: at(-4), endDate: at(-1), createdAt: stamp(-40), balanceAmount: 100, platform: 'Airbnb' });
-  const { data } = profile.getStayProfile(WINDOW);
+  insert(db, { startDate: day('03', '10'), endDate: day('03', '12'), createdAt: booked('02', '01'), balanceAmount: 100 });
+  insert(db, { startDate: day('04', '10'), endDate: day('04', '12'), createdAt: booked('02', '01'), balanceAmount: 100 });
+  insert(db, { startDate: day('05', '10'), endDate: day('05', '13'), createdAt: booked('02', '01'), balanceAmount: 100, platform: 'Airbnb' });
+  const { data } = profile.getStayProfile({ fiscalYear: THIS_YEAR });
   for (const d of data.dimensions) {
     for (const r of d.rows) {
       assert.equal(r.countShare, r.countPercent == null ? null : r.countPercent / 100);
@@ -253,7 +185,17 @@ test('rule 16 — the 0–1 shares are the whole percents over 100, null with th
     }
     assert.equal(Math.round(sumOf(d.rows, 'countShare') * 100), 100, d.key);
   }
-  assert.deepEqual(dim(data, 'channel').map((r) => r.countShare), [0.67, 0.33]);
-  const empty = setup().profile.getStayProfile(WINDOW).data;
+  const empty = setup().profile.getStayProfile({ fiscalYear: THIS_YEAR }).data;
   assert.ok(dim(empty, 'price').every((r) => r.countShare === null && r.amountShare === null));
+  assert.ok(data.dimensions.every((d) => d.source === 'stays' && d.sourceLabel === 'Sur les montants des séjours'));
+});
+
+test('rule 30 — an exercise before the first one with data is still listed among the options', () => {
+  const { db } = freshDb();
+  insert(db, { startDate: day('03', '10'), endDate: day('03', '12'), balanceAmount: 100 });
+  const current = fiscalYearUtil.containing(12, TODAY);
+  const data = stayProfileModel.buildModel(db).getStayProfile({ fiscalYear: current.key - 3 }).data;
+  assert.equal(data.fiscalYear.key, current.key - 3);
+  assert.ok(data.fiscalYears.some((f) => f.key === current.key - 3));
+  assert.deepEqual(data.fiscalYears.map((f) => f.key), [...data.fiscalYears.map((f) => f.key)].sort((a, b) => b - a));
 });

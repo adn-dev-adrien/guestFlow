@@ -7,6 +7,8 @@ const assert = require('node:assert/strict');
 // Integration of 2026-11-06: the two lots had each kept their own reading.
 const { freshDb, insert, TODAY } = require('./financeDashboardFixture');
 const stayProfileModel = require('../domains/reservations/models/stayProfileModel');
+const platformMonthlyModel = require('../domains/finance/models/platformMonthlyModel');
+const fiscalYearUtil = require('../domains/finance/utils/fiscalYear');
 const { addDays } = require('../domains/finance/utils/financeOccupancy');
 
 const at = (n) => addDays(TODAY, n);
@@ -47,7 +49,7 @@ test('rules 56 / 28 — a reversing platform: both screens remove the whole tax 
 });
 
 test('rules 56 / 28 — a tax collected at arrival in the caisse interne is not in the total: neither screen removes it', () => {
-  const { db, finance, dashboard, profile } = richDb();
+  const { db, finance, dashboard } = richDb();
   insert(db, {
     platform: 'Abracadaroom', startDate: at(-3), endDate: TODAY, createdAt: stamp(-40),
     balanceAmount: 250.74, finalPrice: 250.74, touristTaxTotal: 11.96,
@@ -55,8 +57,9 @@ test('rules 56 / 28 — a tax collected at arrival in the caisse interne is not 
   });
   assert.equal(finance.getPaceStays({ withTax: true }).find((s) => s.startDate === at(-3)).taxInTotal, 0);
   assert.equal(dashboard.getDashboard(window).data.hero.revenuePerNight, round2(250.74 / 3));
-  const month = profile.getStayProfile({}).data.basket.rows.find((r) => r.month === TODAY.slice(0, 7));
-  assert.equal(month.current.revenue, 250.74);
+  // The stay's amount at arrival (the basket's measure, specs/accounting/finance-channels-and-stays.md rule 13) leaves out the same tax.
+  const { all } = platformMonthlyModel.buildModel(db).getPlatformsMonthly({ exercice: fiscalYearUtil.containing(12, at(-3)).key }).data.totals;
+  assert.equal(all.basket, 250.74);
 });
 
 test('rules 56 / 28 — a book larger than one statement\'s parameters is read in chunks, never a 500', () => {

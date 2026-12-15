@@ -45,7 +45,7 @@ beforeEach(() => {
 test('rule 23 — the page opens on « Synthèse », the other tabs counted by the server', async () => {
   renderPage();
   const tabs = screen.getByRole('tablist', { name: 'Vues de la comptabilité' });
-  expect(within(tabs).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Synthèse', expect.stringMatching(/^Encaissements/), expect.stringMatching(/^Écritures/)]);
+  expect(within(tabs).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Synthèse', expect.stringMatching(/^Encaissements/), expect.stringMatching(/^Écritures/), 'Plan comptable']);
   expect(within(tabs).getByRole('tab', { selected: true })).toHaveTextContent('Synthèse');
   await waitFor(() => expect(within(tabs).getByRole('tab', { name: /Encaissements 96/ })).toBeInTheDocument());
   // Rule 43 (D-HC13) — « Écritures » counts the entries of the month it shows (here none).

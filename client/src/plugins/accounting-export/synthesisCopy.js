@@ -1,7 +1,7 @@
 // French copy of the « Synthèse » and « Encaissements » tabs (specs/accounting/accounting-synthesis.md §6). Impersonal,
 // short. Every figure comes from the server; this file only names things.
 
-export const TABS = { synthese: 'Synthèse', encaissements: 'Encaissements', ecritures: 'Écritures' };
+export const TABS = { synthese: 'Synthèse', encaissements: 'Encaissements', ecritures: 'Écritures', plan: 'Plan comptable' };
 
 export const PERIOD_KINDS = [
   { value: 'month', label: 'Mois' },
