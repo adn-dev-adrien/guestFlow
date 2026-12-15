@@ -44,7 +44,7 @@ test('money — a number rounded back with toFixed(2) or 1e2 is caught, a toFixe
 
 test('vat — a CSS line-height and the sRGB luminance divisor are not VAT', () => {
   assert.deepEqual(verdict('vat', { 'controllers/page.js': '<style>h1{font:24px/1.2 Georgia}</style>\n' }).unlisted, []);
-  assert.deepEqual(verdict('vat', { 'domains/emails/utils/colorContrast.js': 'return ((c + 0.055) / 1.055) ** 2.4;\n' }).unlisted, []);
+  assert.deepEqual(verdict('vat', { 'shared/colorContrast.js': 'return ((c + 0.055) / 1.055) ** 2.4;\n' }).unlisted, []);
 });
 
 test('vat — the departmental surcharge of the tourist tax is not a VAT, a percentage-shaped VAT divisor is', () => {

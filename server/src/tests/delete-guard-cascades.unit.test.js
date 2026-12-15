@@ -182,6 +182,9 @@ test('rule 52 — a link marked paid during the provider await refuses the clien
       return origRequire.call(this, id);
     };
     let controller;
+    require('../domains/clients/ports/paymentLinks').wire({
+      deactivateOpenLinksBeforeDelete: (ids) => util.deactivateOpenLinksBeforeDelete(ids, { paymentLinksModel: links, providerFor: () => provider }),
+    });
     try {
       const target = which === 'client' ? '../domains/clients/controllers/clientsController' : '../domains/catalogue/controllers/propertiesController';
       delete require.cache[require.resolve(target)];
@@ -194,6 +197,7 @@ test('rule 52 — a link marked paid during the provider await refuses the clien
     assert.equal(res.statusCode, 409, which);
     assert.equal(count(db, which === 'client' ? 'clients' : 'properties'), 1, which);
     assert.equal(count(db, 'reservations'), 1, which);
+    require('../db/bootstrap').wirePorts();
   }
 });
 
