@@ -41,9 +41,9 @@ test('rule 2 — the sections come in the order of the lodging tunnel, the recap
   setup();
   await screen.findByText('Réserver une séance');
   const titles = [...document.querySelectorAll('.gf-sb-sec-t')].map((t) => t.firstChild.textContent);
-  expect(titles).toEqual(['Activité', 'Code bon cadeau', 'Séance', 'Date', 'Créneau', 'Ajouter à la séance', 'Vos coordonnées'].filter((t) => t !== 'Ajouter à la séance'));
-  expect(document.querySelector('.gf-fold-title').textContent).toBe('Ajouter à la séance');
-  expect(document.querySelector('.gf-sb-sec .gf-fold').compareDocumentPosition(document.querySelector('.gf-sb-who')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(titles).toEqual(['Activité', 'Code bon cadeau', 'Séance', 'Date', 'Créneau', 'Vos coordonnées']);
+  expect(document.querySelector('.gf-fold-title')).toBeNull();
+  expect(document.querySelector('.gf-sb-sec .gf-addons').compareDocumentPosition(document.querySelector('.gf-sb-who')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   const children = [...document.querySelector('.gf-sb').children].map((c) => c.className);
   expect(children).toEqual(['gf-sb-main', 'gf-summary', 'gf-bar']);
   expect(document.querySelector('.gf-summary').tagName).toBe('ASIDE');

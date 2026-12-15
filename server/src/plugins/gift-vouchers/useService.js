@@ -135,6 +135,9 @@ function createUseService({
   const offeredAddOns = (voucher, contents) => extrasPricing.priced(offeredAddOnRefs(voucher, contents)
     .map((articleRef) => ({ articleRef, label: (catalogue.element(articleRef) || {}).label || articleRef, maxQty: campaignRules.MAX_QTY })));
 
+  /** The offered add-ons and their groups, in the list's order (specs/site/site-outside-resource-booking.md rule 46). */
+  const addOnsWithGroups = (addOns) => ({ addOns, addOnGroups: sdk.coreModule('addOnPricing').groupsOf(addOns) });
+
   /** What a session of the resource may ask — the step, the longest, the party — as the booking offer says it; the page asks nothing of the resource beyond this and the voucher. */
   function limitsOf(resourceId) {
     const limits = hook() && hook().limits({ resourceId });
@@ -221,7 +224,7 @@ function createUseService({
         message: voucher.message || '',
         expiresOn: voucher.expiresOn,
         usedOn: used ? rules.parisDate(new Date(used.settledAt)) : null,
-        addOns: offeredAddOns(voucher, contents),
+        ...addOnsWithGroups(offeredAddOns(voucher, contents)),
         extraTime: offeredExtraTime(contents, mode),
         horizonUntil: probe && probe.ok ? probe.horizonUntil : null,
         termsVersionId: (terms.current('resource') || {}).id || null,

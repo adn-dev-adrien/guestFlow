@@ -157,7 +157,7 @@ test('« Mon bain » opens a voucher: its contents, the names, the validity, the
   ]);
   assert.deepEqual([data.kind, data.recipientName, data.senderName, data.message, data.expiresOn], ['resource', 'Léa', 'Paul', 'Joyeux anniversaire', '2027-11-15']); // date-literal-ok: the suite runs on its own clock, never the real today
   assert.deepEqual(data.addOns.map(({ prices, ...rest }) => rest), [{
-    articleRef: `option:${ids.drink}`, label: 'Boisson', maxQty: 20, unitLabel: 'l’unité', linear: true,
+    articleRef: `option:${ids.drink}`, label: 'Boisson', maxQty: 20, unitLabel: 'l’unité', linear: true, category: '', alwaysVisible: false,
   }]);
   assert.deepEqual(data.addOns[0].prices.slice(0, 2), [{ qty: 1, cents: 650 }, { qty: 2, cents: 1300 }], 'rule 64: the figures come from the server');
   assert.deepEqual([data.extraTime.stepMinutes, 'maxMinutes' in data.extraTime, data.horizonUntil, data.usedOn], [60, false, '2027-02-15', null]); // date-literal-ok: the suite runs on its own clock, never the real today

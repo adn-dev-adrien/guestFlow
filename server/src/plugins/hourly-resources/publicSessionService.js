@@ -2,7 +2,7 @@
  * The website's booking of a session outside a stay (specs/site/site-outside-resource-booking.md rules 1-13, 16-17, §4.4): which resources are on offer, the free starts of a duration with what
  * each would cost, the recap of a choice, and the confirmation — which holds the slot for 15 minutes and sends the visitor to the bank. Nothing is booked before the bank confirms (`paid`).
  *
- *   resources()                                         → [{ id, name, blurb, fromCents, minMinutes, stepMinutes, maxMinutes, maxPeople, horizonUntil, termsVersionId, addOns: [{ articleRef, label, maxQty, unitLabel, linear, prices }] }]
+ *   resources()                                         → [{ id, name, blurb, fromCents, minMinutes, stepMinutes, maxMinutes, maxPeople, horizonUntil, termsVersionId, addOns: [{ articleRef, label, maxQty, unitLabel, linear, prices, category, alwaysVisible }], addOnGroups: [{ category, articleRefs }] }]
  *   slots({ resourceId, from, to, minutes })            → { horizonUntil, days: [{ date, slots: [{ start, end, dueCents, evening } | { start, end, taken: true }] }] }, the days with a free start only (rules 5, 6)
  *   quote({ resourceId, start, minutes, people?, addOns?, promoCode?, visitor?, language? }) → { date, start, end, parts, extras, dueCents, vat, promoCodeTargets, promo?, promoRefusal? }   `promoCode` is judged on what the session costs (specs/site/promo-codes.md rule 14); a refused one never fails the quote   `people` re-prices the equipment per person (specs/resources/per-person-equipment.md rules 8-9), merged into `parts`
  *   confirm({ resourceId, start, minutes, addOns?, people, firstName, lastName, email, phone, termsVersionId, visitor, returnUrl?, language? }) → { payUrl, heldUntil, dueCents }   `language` (`fr` | `en`) is stored on the order: its confirmation leaves in it
@@ -78,6 +78,9 @@ function createPublicSessionService({
     articleRef: entry.articleRef, label: entry.label, maxQty: Math.min(entry.max || MAX_ADDON_QTY, MAX_ADDON_QTY),
   }))).map((entry) => ({ ...entry, maxQty: entry.prices.length }));
 
+  /** The offered add-ons and their groups, the page draws both as given (rule 46 of specs/site/site-outside-resource-booking.md). */
+  const addOnsWithGroups = (addOns) => ({ addOns, addOnGroups: sdk.coreModule('addOnPricing').groupsOf(addOns) });
+
   function resources() {
     const rows = db.prepare("SELECT * FROM resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1 AND sellableExternally = 1 ORDER BY name, id").all().filter(isOfferedOnline);
     const version = terms.current('resource');
@@ -94,7 +97,7 @@ function createPublicSessionService({
         maxPeople: maxPeopleOf(resource),
         horizonUntil: horizonUntil(resource, now()),
         termsVersionId: version ? version.id : null,
-        addOns: addOnsOffered(resource),
+        ...addOnsWithGroups(addOnsOffered(resource)),
       };
     });
   }

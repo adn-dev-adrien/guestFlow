@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bain nordique — options rangées par catégorie</title>
+<meta name="claude:search" content="Maquette interactive d'un tunnel de réservation : les options d'une séance de bain nordique rangées par catégorie (Boissons, Restauration) plutôt que dans un seul dépliant. On compare l'écran actuel et celui proposé, on ajoute des articles avec des boutons plus et moins, puis on répond à quatre questions et on copie le résumé des choix.">
+
+<style>
+  :root {
+    --accent: #2F5D46; --fill: #26493A; --ink: #27251F; --muted: #6E6A5E; --border: #E4E0D6;
+    --surface: #F6F5F2; --range: #DCE5DF; --ok: #356B48; --ok-soft: #E6EFE7; --warn: #73551A; --warn-soft: #F6EDD7;
+    --page: #FBFAF7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--page); -webkit-text-size-adjust: 100%; }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 .3rem; letter-spacing: -.01em; }
+  h2 { font-size: 1.15rem; margin: 2rem 0 .6rem; }
+  .lede { color: var(--muted); margin: 0 0 1.2rem; }
+  .facts { display: grid; gap: 12px; grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .facts { grid-template-columns: 1fr 1fr; } }
+  .fact { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .fact h3 { margin: 0 0 .35rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .fact p, .fact ul { margin: 0; font-size: .95rem; }
+  .fact ul { padding-left: 1.1rem; }
+
+  .stage { display: grid; gap: 20px; grid-template-columns: 1fr; align-items: start; }
+  @media (min-width: 900px) { .stage { grid-template-columns: 420px 1fr; } }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; margin-bottom: 12px; }
+  .seg button { min-height: 44px; padding: 0 18px; border: 0; background: none; font: inherit; cursor: pointer; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .phone { background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 16px; }
+  .phone-note { font-size: .82rem; color: var(--muted); margin: .5rem 0 0; }
+
+  /* --- the connector's own classes, copied from assets/style.css --- */
+  .gf-section-title { font-weight: 700; font-size: 1.05rem; margin-bottom: .3rem; }
+  .gf-lines { display: flex; flex-direction: column; }
+  .gf-line { border-bottom: 1px solid var(--border); padding: .55rem 0; }
+  .gf-lines > .gf-line:last-child { border-bottom: 0; }
+  .gf-line-head { display: flex; align-items: center; gap: .75rem; }
+  .gf-line-main { flex: 1; min-width: 0; }
+  .gf-line-title { font-size: 1rem; font-weight: 600; }
+  .gf-line-sub { display: block; font-size: .82rem; color: var(--muted); }
+  .gf-line-price { font-style: italic; color: var(--muted); font-size: .95rem; white-space: nowrap; }
+  .gf-line-note { font-size: .82rem; color: var(--warn); background: var(--warn-soft); border-radius: 6px; padding: .3rem .5rem; margin-top: .35rem; }
+  .gf-line.is-on .gf-line-title { color: var(--fill); }
+  .gf-group { border-top: 1px solid var(--border); margin-top: .5rem; }
+  .gf-group-head { display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 44px; padding: .55rem .25rem; border: 0; background: none; cursor: pointer; text-align: left; font: inherit; color: inherit; border-radius: 8px; }
+  .gf-group-title { flex: 1; font-weight: 700; }
+  .gf-group-count:not(:empty) { min-width: 22px; height: 22px; padding: 0 .4rem; border-radius: 11px; background: var(--ok-soft); color: var(--ok); font-size: .8rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+  .gf-group-chevron { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid var(--muted); transition: transform .2s ease; }
+  .gf-group-head[aria-expanded="true"] .gf-group-chevron { transform: rotate(180deg); }
+  .gf-group-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .25s ease; }
+  .gf-group-body > div { overflow: hidden; }
+  .gf-group-body.is-open { grid-template-rows: 1fr; }
+  .gf-group-toggle { border: 0; background: none; cursor: pointer; min-height: 44px; padding: 0 .25rem; font: inherit; font-size: .9rem; color: var(--fill); }
+  .gf-step { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; flex: 0 0 auto; }
+  .gf-step button { width: 44px; height: 44px; border: 0; background: var(--surface); cursor: pointer; font-size: 1.2rem; color: inherit; }
+  .gf-step button:disabled { color: #B9B5AA; cursor: default; }
+  .gf-step span { min-width: 2rem; text-align: center; font-variant-numeric: tabular-nums; }
+  /* the current fold */
+  .fold { border: 1px solid var(--border); border-radius: 12px; }
+  .fold-head { display: flex; gap: .6rem; align-items: center; width: 100%; min-height: 56px; padding: .6rem .8rem; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+  .fold-head b { display: block; }
+  .fold-head small { color: var(--muted); }
+  .fold-badge:not(:empty) { min-width: 22px; height: 22px; border-radius: 11px; background: var(--accent); color: #fff; font-size: .8rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+  .fold-pad { padding: 0 .8rem .6rem; }
+  .fold-foot { font-size: .8rem; color: var(--muted); margin: .4rem 0 0; }
+  .summary { margin-top: 16px; background: var(--surface); border-radius: 12px; padding: 12px 14px; font-size: .92rem; }
+  .summary div { display: flex; justify-content: space-between; gap: 1rem; }
+  .summary .total { font-weight: 700; border-top: 1px solid var(--border); margin-top: .4rem; padding-top: .4rem; }
+  .summary .head { font-weight: 700; margin-bottom: .2rem; }
+
+  /* questions */
+  .q { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+  .q h3 { margin: 0 0 .5rem; font-size: 1rem; }
+  .q label { display: flex; gap: .6rem; align-items: flex-start; min-height: 44px; padding: .45rem .2rem; cursor: pointer; border-radius: 8px; }
+  .q label:hover { background: var(--surface); }
+  .q input { margin-top: .3rem; accent-color: var(--accent); width: 18px; height: 18px; flex: 0 0 auto; }
+  .q small { display: block; color: var(--muted); }
+  .rec { font-size: .75rem; font-weight: 700; color: var(--ok); background: var(--ok-soft); border-radius: 6px; padding: 0 .35rem; margin-left: .3rem; }
+  .copy { position: sticky; bottom: 0; background: var(--page); padding: 12px 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .copy button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .copy pre { flex: 1 1 100%; margin: 0; white-space: pre-wrap; font-size: .82rem; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .ok { color: var(--ok); font-weight: 600; }
+  @media (prefers-reduced-motion: reduce) { .gf-group-body, .gf-group-chevron { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Bain nordique : les options rangées par catégorie</h1>
+  <p class="lede">Spec : <code>specs/site/site-outside-resource-booking.md</code> §3.L (règles 46 à 50), statut « Draft ».</p>
+
+  <div class="facts">
+    <div class="fact"><h3>Constat</h3><p>Sur la page du bain, les 11 options sont empilées dans un seul dépliant « Ajouter à la séance », fermé par défaut. Pour un logement, la page les range par catégorie (Boissons, Restauration…). Dix des onze options du bain ont déjà une catégorie dans le catalogue, mais le serveur ne l’envoie pas au site.</p></div>
+    <div class="fact"><h3>Ce qu’on propose</h3><ul><li>Le serveur envoie la catégorie et les groupes prêts à afficher.</li><li>La page reprend la présentation des logements : options sans catégorie toujours visibles, puis une rubrique repliable par catégorie, avec le nombre d’options choisies.</li><li>Une option choisie reste visible quand on replie sa rubrique.</li></ul></div>
+    <div class="fact"><h3>Ce qu’on ne fait pas</h3><ul><li>Pas de nouvelle liste : la liste reste celle de « Options proposées », et la catégorie se règle dans le catalogue.</li><li>Rien ne change dans le récapitulatif, les prix ou le paiement.</li><li>La page logement n’est pas modifiée.</li></ul></div>
+    <div class="fact"><h3>Risque</h3><p>Faible. L’affichage change, les appels envoyés restent les mêmes. Il faudra mettre à jour le connecteur WordPress : nouvelle version publiée avec la release, puis installée sur le site.</p></div>
+  </div>
+
+  <h2>Essayez-le</h2>
+  <div class="stage">
+    <div>
+      <div class="seg" role="group" aria-label="Version">
+        <button type="button" data-view="before" aria-pressed="false">Aujourd’hui</button>
+        <button type="button" data-view="after" aria-pressed="true">Proposé</button>
+      </div>
+      <div class="phone"><div id="block"></div><div class="summary" id="summary"></div></div>
+      <p class="phone-note">Données : la liste du bain en production, dans votre ordre. Prix tirés du catalogue, sauf celui de la serviette (exemple). 10 au plus par option : au 10e, le « + » se désactive et la limite s’affiche. Le prix de la séance est un exemple.</p>
+    </div>
+
+    <div>
+      <div class="q" data-q="order">
+        <h3>1. Dans quel ordre ?</h3>
+        <label><input type="radio" name="order" value="operator" checked><span>Votre ordre (↑ ↓ de « Options proposées ») <span class="rec">Recommandé</span><small>Chaque catégorie se place là où se trouve son premier article. Ce que vous réglez dans GuestFlow reste ce que le site montre.</small></span></label>
+        <label><input type="radio" name="order" value="alpha"><span>Celui des logements<small>Catégories par ordre alphabétique, articles par titre. Votre ordre n’est plus pris en compte sur le site.</small></span></label>
+      </div>
+      <div class="q" data-q="scope">
+        <h3>2. Sur quelles pages ?</h3>
+        <label><input type="radio" name="scope" value="session" checked><span>La page du bain, avec ou sans code de bon cadeau <span class="rec">Recommandé</span><small>La séance payée et « Utiliser un bon cadeau » passent par le même bloc : les deux changent ensemble.</small></span></label>
+        <label><input type="radio" name="scope" value="all"><span>Aussi « Ajouter au bon » à l’achat d’un bon cadeau<small>Ce dépliant porte aussi le temps en plus. Il est replié pour ne pas encombrer l’achat d’un cadeau.</small></span></label>
+      </div>
+      <div class="q" data-q="title">
+        <h3>3. Titre de la rubrique</h3>
+        <label><input type="radio" name="title" value="seance" checked><span>« Ajouter à la séance » <span class="rec">Recommandé</span><small>Le titre actuel, qui dit à quoi s’ajoutent les options.</small></span></label>
+        <label><input type="radio" name="title" value="logement"><span>« Options &amp; suppléments »<small>Le même mot que sur la page d’un logement.</small></span></label>
+      </div>
+      <div class="q" data-q="price">
+        <h3>4. Où afficher le prix ?</h3>
+        <label><input type="radio" name="price" value="under" checked><span>Sous le nom, calculé par GuestFlow <span class="rec">Recommandé</span><small>« 7,50 € l’unité », puis « 2 × 7,50 € = 15 € » quand on en ajoute. Comme aujourd’hui.</small></span></label>
+        <label><input type="radio" name="price" value="right"><span>À droite, en italique, comme pour un logement<small>Le prix unitaire seul. Le total ne se lit que dans le récapitulatif.</small></span></label>
+      </div>
+      <div class="copy">
+        <button type="button" id="copy">Copier mes choix</button><span id="copied" class="ok" hidden>Copié</span>
+        <pre id="choices"></pre>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  var ITEMS = [
+    { ref: 'option:35', label: 'Serviette', cat: '', cents: 400 },
+    { ref: 'option:20', label: 'Mad Max 75cl - 5,5°', cat: 'Boissons', cents: 750 },
+    { ref: 'option:19', label: 'Biscanna 75cl - 5°', cat: 'Boissons', cents: 750 },
+    { ref: 'option:18', label: 'Blonde du Pilat 75cl - 4,5°', cat: 'Boissons', cents: 650 },
+    { ref: 'option:25', label: 'Champagne - bouteille 75cl', cat: 'Boissons', cents: 4000 },
+    { ref: 'option:22', label: 'Jus de poire William’s 1L', cat: 'Boissons', cents: 600 },
+    { ref: 'option:21', label: 'Jus de pomme 1L', cat: 'Boissons', cents: 500 },
+    { ref: 'option:23', label: 'Jus pomme-kiwi 1L', cat: 'Boissons', cents: 550 },
+    { ref: 'option:29', label: 'Planche L — 4 pers. (Apéro Famille)', cat: 'Restauration', cents: 5200 },
+    { ref: 'option:28', label: 'Planche M — 2-3 pers. (Apéro Couple)', cat: 'Restauration', cents: 3200 },
+    { ref: 'option:27', label: 'Planche S — 1-2 pers. (Apéro Solo/Duo)', cat: 'Restauration', cents: 1700 },
+  ];
+  var MAX = 10, SESSION_CENTS = 7000;
+  var st = { view: 'after', qty: {}, open: {}, foldOpen: false };
+  var coll = new Intl.Collator('fr', { sensitivity: 'base', numeric: true });
+  function ans(name) { return document.querySelector('input[name="' + name + '"]:checked').value; }
+  function money(c) { var e = c / 100; return (e % 1 ? e.toFixed(2).replace('.', ',') : String(e)) + ' €'; }
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) { if (k === 'text') n.textContent = attrs[k]; else n.setAttribute(k, attrs[k]); });
+    (kids || []).forEach(function (k) { if (k) n.appendChild(typeof k === 'string' ? document.createTextNode(k) : k); });
+    return n;
+  }
+
+  // What the server would send (rule 46): the groups, already ordered.
+  function groups() {
+    var list = ITEMS.slice();
+    if (ans('order') === 'alpha') list.sort(function (a, b) { return coll.compare(a.label, b.label); });
+    var out = [{ cat: '', items: list.filter(function (i) { return !i.cat; }) }];
+    var cats = [];
+    list.forEach(function (i) { if (i.cat && cats.indexOf(i.cat) < 0) cats.push(i.cat); });
+    if (ans('order') === 'alpha') cats.sort(coll.compare);
+    cats.forEach(function (c) { out.push({ cat: c, items: list.filter(function (i) { return i.cat === c; }) }); });
+    return out;
+  }
+
+  function subText(i) {
+    var n = st.qty[i.ref] || 0;
+    if (!n) return money(i.cents) + ' l’unité';
+    var t = n + ' × ' + money(i.cents) + ' = ' + money(n * i.cents);
+    return n >= MAX ? t + ' · ' + MAX + ' au maximum par séance' : t;
+  }
+
+  var nodes = {};
+  function lineNode(i, onChange) {
+    var under = st.view === 'before' || ans('price') === 'under';
+    var sub = el('span', { class: 'gf-line-sub' });
+    var price = under ? null : el('span', { class: 'gf-line-price', text: money(i.cents) });
+    var val = el('span', { 'aria-live': 'polite' });
+    var minus = el('button', { type: 'button', 'aria-label': 'Retirer : ' + i.label, text: '−' });
+    var plus = el('button', { type: 'button', 'aria-label': 'Ajouter : ' + i.label, text: '+' });
+    var note = el('div', { class: 'gf-line-note', hidden: '' });
+    var row = el('div', { class: 'gf-line' }, [
+      el('div', { class: 'gf-line-head' }, [el('div', { class: 'gf-line-main' }, [el('div', { class: 'gf-line-title', text: i.label }), under ? sub : null]), price, el('span', { class: 'gf-step', role: 'group', 'aria-label': i.label }, [minus, val, plus])]),
+      under ? null : note,
+    ]);
+    function paint() {
+      var n = st.qty[i.ref] || 0;
+      val.textContent = String(n);
+      minus.disabled = n <= 0; plus.disabled = n >= MAX;
+      sub.textContent = subText(i);
+      row.classList.toggle('is-on', n > 0);
+      if (!under) { note.hidden = n < MAX; note.textContent = MAX + ' au maximum par séance'; }
+    }
+    function set(n) { st.qty[i.ref] = Math.max(0, Math.min(MAX, n)); paint(); if (onChange) onChange(); paintSummary(); }
+    minus.addEventListener('click', function () { set((st.qty[i.ref] || 0) - 1); });
+    plus.addEventListener('click', function () { set((st.qty[i.ref] || 0) + 1); });
+    paint();
+    nodes[i.ref] = row;
+    return row;
+  }
+
+  function groupNode(g) {
+    var picked = function (i) { return (st.qty[i.ref] || 0) > 0; };
+    var count = el('span', { class: 'gf-group-count' });
+    var head = el('button', { type: 'button', class: 'gf-group-head', 'aria-expanded': st.open[g.cat] ? 'true' : 'false' }, [el('span', { class: 'gf-group-title', text: g.cat }), count, el('span', { class: 'gf-group-chevron' })]);
+    var pinned = el('div', { class: 'gf-lines' });
+    var rest = el('div', { class: 'gf-lines' });
+    var body = el('div', { class: 'gf-group-body' + (st.open[g.cat] ? ' is-open' : '') }, [el('div', {}, [rest])]);
+    var toggle = el('button', { type: 'button', class: 'gf-group-toggle' });
+    var mine = {};
+    g.items.forEach(function (i) { mine[i.ref] = lineNode(i, sync); });
+    function place(box, list) {
+      list.forEach(function (i, k) { var n = mine[i.ref]; if (box.children[k] !== n) box.insertBefore(n, box.children[k] || null); });
+    }
+    function sync() {
+      var active = document.activeElement;
+      place(pinned, g.items.filter(picked));
+      place(rest, g.items.filter(function (i) { return !picked(i); }));
+      if (active && document.activeElement !== active) active.focus();
+      var n = g.items.filter(picked).length;
+      count.textContent = n ? String(n) : '';
+      var left = g.items.length - n;
+      toggle.hidden = left === 0;
+      toggle.textContent = st.open[g.cat] ? 'Réduire' : (n ? (left === 1 ? 'Voir l’autre' : 'Voir les ' + left + ' autres') : (left === 1 ? 'Voir l’option' : 'Voir les ' + left + ' options'));
+    }
+    function flip() {
+      st.open[g.cat] = !st.open[g.cat];
+      head.setAttribute('aria-expanded', st.open[g.cat] ? 'true' : 'false');
+      body.classList.toggle('is-open', !!st.open[g.cat]);
+      if (st.open[g.cat]) body.removeAttribute('inert'); else body.setAttribute('inert', '');
+      sync();
+    }
+    if (!st.open[g.cat]) body.setAttribute('inert', '');
+    head.addEventListener('click', flip);
+    toggle.addEventListener('click', flip);
+    sync();
+    return el('div', { class: 'gf-group' }, [head, pinned, body, toggle]);
+  }
+
+  function paintBefore(root) {
+    var chosen = ITEMS.filter(function (i) { return st.qty[i.ref] > 0; });
+    var badge = el('span', { class: 'fold-badge', text: chosen.length ? String(chosen.length) : '' });
+    var sub = chosen.length ? chosen.map(function (i) { return i.label + (st.qty[i.ref] > 1 ? ' ×' + st.qty[i.ref] : ''); }).join(', ') : '11 disponibles · dès 4 €';
+    var head = el('button', { type: 'button', class: 'fold-head', 'aria-expanded': st.foldOpen ? 'true' : 'false' }, [el('span', { style: 'flex:1' }, [el('b', { text: 'Ajouter à la séance' }), el('small', { text: sub })]), badge, el('span', { class: 'gf-group-chevron' })]);
+    var pad = el('div', { class: 'fold-pad' }, [el('div', { class: 'gf-lines' }, ITEMS.map(function (i) { return lineNode(i, function () { paint(); }); })), el('p', { class: 'fold-foot', text: 'Prix TTC, ajoutés au montant de la séance.' })]);
+    pad.hidden = !st.foldOpen;
+    head.addEventListener('click', function () { st.foldOpen = !st.foldOpen; paint(); });
+    root.appendChild(el('div', { class: 'fold' }, [head, pad]));
+  }
+
+  function paintAfter(root) {
+    var gs = groups();
+    var title = ans('title') === 'seance' ? 'Ajouter à la séance' : 'Options & suppléments';
+    var box = el('div', {}, [el('div', { class: 'gf-section-title', text: title })]);
+    box.appendChild(el('div', { class: 'gf-lines' }, gs[0].items.map(function (i) { return lineNode(i); })));
+    gs.slice(1).forEach(function (g) { box.appendChild(groupNode(g)); });
+    if (ans('price') === 'under') box.appendChild(el('p', { class: 'fold-foot', text: 'Prix TTC, ajoutés au montant de la séance.' }));
+    root.appendChild(box);
+  }
+
+  function paintSummary() {
+    var s = document.getElementById('summary');
+    s.innerHTML = '';
+    s.appendChild(el('div', { class: 'head' }, [el('span', { text: 'Bain nordique · sam. 20 déc. · 18:00 – 20:00 · 2 pers.' })]));
+    s.appendChild(el('div', {}, [el('span', { text: 'Séance 2 h' }), el('span', { text: money(SESSION_CENTS) })]));
+    var total = SESSION_CENTS;
+    ITEMS.forEach(function (i) {
+      var n = st.qty[i.ref] || 0;
+      if (!n) return;
+      total += n * i.cents;
+      s.appendChild(el('div', {}, [el('span', { text: i.label + (n > 1 ? ' ×' + n : '') }), el('span', { text: money(n * i.cents) })]));
+    });
+    s.appendChild(el('div', { class: 'total' }, [el('span', { text: 'À payer' }), el('span', { text: money(total) })]));
+  }
+
+  function paint() {
+    var root = document.getElementById('block');
+    root.innerHTML = '';
+    nodes = {};
+    if (st.view === 'before') paintBefore(root); else paintAfter(root);
+    paintSummary();
+    paintChoices();
+  }
+
+  var LABELS = {
+    order: { q: 'Ordre', operator: 'mon ordre de « Options proposées » (catégorie placée à son premier article)', alpha: 'celui des logements (catégories puis titres alphabétiques)' },
+    scope: { q: 'Pages', session: 'la page du bain, avec ou sans code de bon cadeau', all: 'la page du bain et « Ajouter au bon » de l’achat d’un bon cadeau' },
+    title: { q: 'Titre', seance: '« Ajouter à la séance »', logement: '« Options & suppléments »' },
+    price: { q: 'Prix', under: 'sous le nom, calculé par GuestFlow (« 2 × 7,50 € = 15 € »)', right: 'à droite en italique, prix unitaire seul' },
+  };
+  function paintChoices() {
+    var lines = ['Bain nordique, options par catégorie (§3.L), mes choix :'];
+    ['order', 'scope', 'title', 'price'].forEach(function (k, n) { lines.push((n + 1) + '. ' + LABELS[k].q + ' : ' + LABELS[k][ans(k)]); });
+    document.getElementById('choices').textContent = lines.join('\n');
+  }
+
+  document.querySelectorAll('[data-view]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      st.view = b.getAttribute('data-view');
+      document.querySelectorAll('[data-view]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      paint();
+    });
+  });
+  document.querySelectorAll('.q input').forEach(function (i) { i.addEventListener('change', paint); });
+  document.getElementById('copy').addEventListener('click', function () {
+    var text = document.getElementById('choices').textContent;
+    var done = function () { var c = document.getElementById('copied'); c.hidden = false; setTimeout(function () { c.hidden = true; }, 1800); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+    function fallback() { var t = el('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) {} t.remove(); }
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

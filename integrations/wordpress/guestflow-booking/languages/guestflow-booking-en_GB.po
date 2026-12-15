@@ -453,6 +453,14 @@ msgstr "See the other %d"
 msgid "Voir les %d options"
 msgstr "See the %d options"
 
+#: includes/class-gf-blocks.php:257
+msgid "Voir l’option"
+msgstr "See the option"
+
+#: includes/class-gf-blocks.php:258
+msgid "Voir l’autre"
+msgstr "See the other one"
+
 #: includes/class-gf-blocks.php:129
 msgid "Votre séjour"
 msgstr "Your stay"
@@ -1379,10 +1387,6 @@ msgstr "Choose a date first."
 #: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
 msgid "Aucun créneau de %s ce jour-là. Réduisez la durée ou choisissez un autre jour."
 msgstr "No %s slot on that day. Shorten the duration or choose another day."
-
-#: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
-msgid "Ajouter à la séance"
-msgstr "Add to the session"
 
 #: loop-r1 — session tunnel, gift-voucher block and admin strings (specs/site/site-english-version.md rule 49)
 msgid "Prix TTC, ajoutés au montant de la séance."
