@@ -31,6 +31,12 @@ const POSTE_BY_KIND = {
   // specs/platforms/platform-extra-guest-complement.md rule 10 — a supplement on the nights: stay revenue.
   extraGuests: 'accommodation',
   remainder: 'accommodation',
+  // specs/sas/arrival-complement-gap-lines.md rule 7 — the gap, line by line: each part is booked where its line is.
+  gapAccommodation: 'accommodation',
+  gapOption: 'options',
+  gapResource: 'resources',
+  gapTax: 'tax',
+  planTax: 'tax',
   // specs/payments/direct-installments.md rules 58-59 — what a closed installment plan leaves to the arrival is stay money, booked like the auto-gap.
   installmentRest: 'accommodation',
 };
@@ -47,7 +53,13 @@ const POSTE_BY_KIND = {
 function splitComplementByPoste(detailLines, autoAmount) {
   const split = { accommodation: 0, options: 0, resources: 0, tax: 0 };
   for (const line of (detailLines || [])) {
-    const poste = POSTE_BY_KIND[line && line.kind];
+    if (!line) continue;
+    // Rule 12 (specs/sas/arrival-complement-gap-lines.md) — a line says what the BOOKS do with it (`postes`, or `bucket`) before its label does.
+    if (line.postes) {
+      for (const [poste, amount] of Object.entries(line.postes)) if (poste in split) split[poste] = round2(split[poste] + Number(amount || 0));
+      continue;
+    }
+    const poste = (line.bucket in split ? line.bucket : null) || POSTE_BY_KIND[line.kind];
     if (!poste) continue;
     split[poste] = round2(split[poste] + Number(line.amount || 0));
   }

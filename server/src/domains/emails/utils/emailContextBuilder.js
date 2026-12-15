@@ -329,6 +329,9 @@ function buildContext({ reservation, client, property, options = [], resources =
       .filter((it) => Number(it.amount) > 0 || (it.kind === 'credit' && Number(it.amount) < 0))
       .map((it) => ({
         kind: it.kind, addedGuests: Boolean(it.addedGuests), label: safeStr(it.label).trim(), qty: Number(it.qty || 1), unitPrice: Number(it.unitPrice || 0), amount: round2c(it.amount),
+        // specs/sas/arrival-complement-gap-lines.md rule 6 — the gap lines carry their detail and their English label, shaped by the server.
+        ...(it.detail ? { detail: safeStr(it.detail).trim(), detailEn: safeStr(it.detailEn || it.detail).trim() } : {}),
+        ...(it.labelEn ? { labelEn: safeStr(it.labelEn).trim() } : {}),
         ...(it.kind === 'credit' ? { paidLabels: Array.isArray(it.paidLabels) ? it.paidLabels.map((name) => safeStr(name).trim()) : [] } : {}),
       }));
   } else {
@@ -345,6 +348,7 @@ function buildContext({ reservation, client, property, options = [], resources =
     if (l.kind === 'tax' && l.addedGuests) return addedGuestsTaxLabel;
     if (l.kind === 'tax') return isEn ? 'Tourist tax' : 'Taxe de séjour';
     if (l.kind === 'remainder') return isEn ? 'Arrival balance' : "Complément d'arrivée";
+    if (isEn && l.labelEn) return l.labelEn;
     if (l.kind === 'installmentRest') return isEn ? 'Rest of the payment schedule' : l.label;
     if (l.kind === 'credit' && isEn) return `Already paid${l.paidLabels && l.paidLabels.length ? ` (${l.paidLabels.join(', ')})` : ''}`;
     return l.label;
@@ -362,6 +366,8 @@ function buildContext({ reservation, client, property, options = [], resources =
   };
   const complementLineText = (l) => {
     const label = localizedComplementLabel(l);
+    // The accommodation and the tax of a gap name their arithmetic (« 1 × 25 € × 2 nuits ») instead of a quantity.
+    if ((l.kind === 'gapAccommodation' || l.kind === 'gapTax' || l.kind === 'planTax') && l.detail) return `- ${label}${complementSep}${isEn ? l.detailEn : l.detail} = ${money(l.amount)}`;
     const units = new Set(l.parts.map(([, unit]) => unit));
     if (l.parts.length > 1 && l.parts.every(([, unit]) => unit > 0)) {
       const shown = units.size === 1 ? [[l.parts.reduce((sum, [qty]) => sum + qty, 0), l.parts[0][1]]] : l.parts;

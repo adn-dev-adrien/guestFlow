@@ -125,9 +125,9 @@ test('rule 48 — a cancelled plan offers what the installments collected, never
   cancel(deps);
   const register = call(controllerOf(deps).list).body;
   const byKey = Object.fromEntries(register.refundableLines.map((l) => [l.key, l]));
-  assert.equal(byKey.accommodation.refundableTtc, 1333.24, 'two installments of 666,62 € of accommodation');
-  assert.equal(byKey['opt:1'].refundableTtc, 702.76);
-  assert.equal(byKey.touristTax.refundableTtc, 24);
+  assert.equal(byKey.accommodation.refundableTtc, 1348.96, 'two installments of 674,48 € of accommodation');
+  assert.equal(byKey['opt:1'].refundableTtc, 711.04);
+  assert.equal((byKey.touristTax || {}).refundableTtc || 0, 0, 'stay first, tax last: the tax rode on the installment never collected');
   assert.equal(round2(register.refundableLines.reduce((t, l) => t + l.refundableTtc, 0)), 2060, 'Σ = what was collected');
   assert.equal(register.collectedTtc, 2060);
 });
@@ -144,14 +144,14 @@ test('rule 48 — refunding 500 € of a cancelled plan reduces the indemnity: 7
   assert.equal(net['75880000'], -1560, 'the indemnity is reduced by the 500 € given back');
   assert.equal(net.CTEST, 1560, 'the client account carries what was kept');
   assert.equal(out.body.collectedTtc, 1560);
-  assert.equal(out.body.refundableLines.find((l) => l.key === 'accommodation').refundableTtc, 833.24);
+  assert.equal(out.body.refundableLines.find((l) => l.key === 'accommodation').refundableTtc, 848.96);
 });
 
 test('rule 48 — on a cancelled stay, a refund above what was collected is refused', () => {
   const { deps } = seedPlan();
   cancel(deps);
   const controller = controllerOf(deps);
-  const tooMuchOnLine = refund(controller, [{ key: 'accommodation', amountTtc: 1333.25 }]);
+  const tooMuchOnLine = refund(controller, [{ key: 'accommodation', amountTtc: 1348.97 }]);
   assert.equal(tooMuchOnLine.statusCode, 409);
   assert.equal(tooMuchOnLine.body.code, 'REFUND_EXCEEDS_LINE');
   const tooMuchFree = refund(controller, [{ label: 'Geste', bucket: 'options', amountTtc: 2060.01 }]);
@@ -213,7 +213,7 @@ test('rule 48 — at a 20 % indemnity rate, an indemnity given back in two refun
   cancel(deps);
   const controller = controllerOf(deps);
   assert.equal(refund(controller, [{ key: 'accommodation', amountTtc: 1030 }]).statusCode, 201);
-  const rest = refund(controller, [{ key: 'accommodation', amountTtc: 303.24 }, { key: 'opt:1', amountTtc: 702.76 }, { key: 'touristTax', amountTtc: 24 }]);
+  const rest = refund(controller, [{ key: 'accommodation', amountTtc: 318.96 }, { key: 'opt:1', amountTtc: 711.04 }]);
   assert.equal(rest.statusCode, 201, JSON.stringify(rest.body));
   const net = netByAccount(db);
   for (const [account, amount] of Object.entries(net)) assert.equal(amount, 0, `${account} nets to zero`);
@@ -240,7 +240,7 @@ test('rule 48 — the refusals write their amounts the French way', () => {
   cancel(deps);
   const controller = controllerOf(deps);
   assert.equal(refund(controller, [{ label: 'Geste', bucket: 'options', amountTtc: 2060.01 }]).body.error, 'Dépasse l’encaissé (2\u00a0060,00\u00a0€).');
-  assert.match(refund(controller, [{ key: 'accommodation', amountTtc: 1333.25 }]).body.error, /\(1\u00a0333,24\u00a0€\)/);
+  assert.match(refund(controller, [{ key: 'accommodation', amountTtc: 1348.97 }]).body.error, /\(1\u00a0348,96\u00a0€\)/);
 });
 
 // Review of #925, rule 48: the compensation card keeps what the cancellation kept; a refund reduces it in the

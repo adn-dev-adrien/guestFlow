@@ -180,7 +180,7 @@ function ArrivalPaymentCard({ payment, busy, error, readOnly, onCommitTotal, onU
  * Marking it perceived is the row's own action now. Shared by the arrival, end-of-stay and merged
  * complements (specs/sas/defer-arrival-complement-to-checkout.md §3.2), so they can never drift apart.
  *
- * Props: `lines` ([{ label, amount }]), the adjustment (`overrideValue`, `onOverrideCommit`,
+ * Props: `lines` ([{ label, amount, detail? }] — `detail` is the server's arithmetic of an itemised gap line, « 1 × 25 € × 2 nuits »), the adjustment (`overrideValue`, `onOverrideCommit`,
  * `autoAmount`, `allocation`, `floor`, `adjustDisabledReason`) and `extra`.
  */
 function ComplementDetail({
@@ -203,7 +203,7 @@ function ComplementDetail({
         <Box>
           {lines.map((line, i) => (
             <Typography key={i} variant="body2" sx={{ color: 'text.secondary' }}>
-              {line.label} : {formatCurrency(line.amount || 0)}
+              {line.detail ? `${line.label} · ${line.detail}` : line.label} : {formatCurrency(line.amount || 0)}
             </Typography>
           ))}
         </Box>

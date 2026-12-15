@@ -35,7 +35,8 @@ const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return
 const TODAY = inDays(0);
 
 // 990 € = 660 € of accommodation + 330 € of options (a 220 € dinner and a 110 € basket), plus 12 € of tax,
-// in 3 × 334 €: each installment carries 4 € of tax, 220 € of accommodation and 110 € of options.
+// in 3 × 334 €: stay first, tax last (arrival-complement-gap-lines rule 10) — the first two installments hold 334 € of stay each,
+// split 222,67 € / 111,33 € then 222,66 € / 111,34 € of accommodation and options; the last carries 322 € of stay and the 12 € of tax.
 function seed({ paid = 2, frozen = true } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
@@ -98,11 +99,10 @@ test('the avoir reverses each paid installment bucket by bucket, one line each',
   const out = cancel(deps);
   assert.equal(out.retainedDepositAmount, 668);
   assert.deepEqual(avoirLines(db, out.refundId), [
-    ['accommodation', 'Hébergement — échéance 1/3', 220, 10],
-    ['options', 'Options — échéance 1/3', 110, 10],
-    ['accommodation', 'Hébergement — échéance 2/3', 220, 10],
-    ['options', 'Options — échéance 2/3', 110, 10],
-    ['touristTax', 'Taxe de séjour', 8, 0],
+    ['accommodation', 'Hébergement — échéance 1/3', 222.67, 10],
+    ['options', 'Options — échéance 1/3', 111.33, 10],
+    ['accommodation', 'Hébergement — échéance 2/3', 222.66, 10],
+    ['options', 'Options — échéance 2/3', 111.34, 10],
   ]);
 });
 
@@ -134,34 +134,33 @@ test('the refund register no longer offers the options already requalified, and 
   });
   const byKey = Object.fromEntries(lines.map((l) => [l.key, l.refundableTtc]));
   assert.ok(out.refundId);
-  assert.equal(byKey.accommodation, 220, 'what the unpaid installment would have collected');
-  assert.equal(Math.round((byKey['opt:1'] + byKey['opt:2']) * 100) / 100, 110, '330 € of options, 220 € requalified');
-  assert.equal(byKey['opt:1'], 73.33);
-  assert.equal(byKey['opt:2'], 36.67);
+  assert.equal(byKey.accommodation, 214.67, 'what the unpaid installment would have collected (its 322 € of stay, the tax riding on top)');
+  assert.equal(Math.round((byKey['opt:1'] + byKey['opt:2']) * 100) / 100, 107.33, '330 € of options, 222,67 € requalified');
+  assert.equal(byKey['opt:1'], 71.55);
+  assert.equal(byKey['opt:2'], 35.78);
   const dinner = lines.find((l) => l.key === 'opt:1');
-  assert.equal(dinner.requalifiedTtc, 146.67, 'refunds rule 46: requalified, never given back');
+  assert.equal(dinner.requalifiedTtc, 148.45, 'refunds rule 46: requalified, never given back');
   assert.equal(dinner.refundedTtc, 0);
-  assert.equal(lines.find((l) => l.key === 'accommodation').requalifiedTtc, 440);
+  assert.equal(lines.find((l) => l.key === 'accommodation').requalifiedTtc, 445.33);
 });
 
 test('an installment collected before rule 47 is reversed on the split the export spread it with', () => {
   const { db, deps } = seed({ frozen: false });
   const [first, second] = deps.installmentsModel.listFor(10);
   const spread = [first, second].map((i) => computeInstallmentPaidSplit(db, i.id));
-  assert.deepEqual(spread[0], { taxCents: 400, accommodationCents: 22000, optionsCents: 11000, resourcesCents: 0 });
+  assert.deepEqual(spread[0], { taxCents: 0, accommodationCents: 22267, optionsCents: 11133, resourcesCents: 0 });
   const out = cancel(deps);
   assert.deepEqual(avoirLines(db, out.refundId), [
-    ['accommodation', 'Hébergement — échéance 1/3', 220, 10],
-    ['options', 'Options — échéance 1/3', 110, 10],
-    ['accommodation', 'Hébergement — échéance 2/3', 220, 10],
-    ['options', 'Options — échéance 2/3', 110, 10],
-    ['touristTax', 'Taxe de séjour', 8, 0],
+    ['accommodation', 'Hébergement — échéance 1/3', 222.67, 10],
+    ['options', 'Options — échéance 1/3', 111.33, 10],
+    ['accommodation', 'Hébergement — échéance 2/3', 222.66, 10],
+    ['options', 'Options — échéance 2/3', 111.34, 10],
   ]);
 });
 
 // Stay #22326, anonymised: 3 053,60 € with 1 054 € of options and 36 € of tax, in 1 030 + 1 030 + 1 029,60 €.
-// Each paid installment books 666,62 € of accommodation, 351,38 € of options and 12 € of tax; 351,38 € splits
-// into 319,44 € HT + 31,94 € of VAT, and 702,76 € into 638,87 € + 63,89 €: one avoir line per installment is
+// Stay first, tax last: each paid installment books 674,48 € of accommodation and 355,52 € of options, the 36 € of tax
+// riding on the last one; the halves split into HT + VAT with rounding cents, so one avoir line per installment is
 // what keeps 70600010 and 44571100 at the cent.
 function seedRealStay() {
   const db = new Database(':memory:');
@@ -193,23 +192,22 @@ function seedRealStay() {
   return { db, deps, plan };
 }
 
-test('stay #22326: two paid installments with 351,38 € of options each net to 0 on 70600010 and 44571100', { skip: skipWithout(['accounting-export']) }, () => {
+test('stay #22326: two paid installments with 355,52 € of options each net to 0 on 70600010 and 44571100', { skip: skipWithout(['accounting-export']) }, () => {
   const { db, deps, plan } = seedRealStay();
-  assert.deepEqual(deps.installmentsModel.paidSplitOf(plan[0].id), { taxCents: 1200, accommodationCents: 66662, optionsCents: 35138, resourcesCents: 0 });
+  assert.deepEqual(deps.installmentsModel.paidSplitOf(plan[0].id), { taxCents: 0, accommodationCents: 67448, optionsCents: 35552, resourcesCents: 0 });
   const out = cancel(deps);
   assert.equal(out.retainedDepositAmount, 2060);
   assert.deepEqual(avoirLines(db, out.refundId), [
-    ['accommodation', 'Hébergement — échéance 1/3', 666.62, 10],
-    ['options', 'Options — échéance 1/3', 351.38, 10],
-    ['accommodation', 'Hébergement — échéance 2/3', 666.62, 10],
-    ['options', 'Options — échéance 2/3', 351.38, 10],
-    ['touristTax', 'Taxe de séjour', 24, 0],
+    ['accommodation', 'Hébergement — échéance 1/3', 674.48, 10],
+    ['options', 'Options — échéance 1/3', 355.52, 10],
+    ['accommodation', 'Hébergement — échéance 2/3', 674.48, 10],
+    ['options', 'Options — échéance 2/3', 355.52, 10],
   ]);
   const { net } = netByAccount(db);
   assert.equal(net['70600010'], 0);
   assert.equal(net['44571100'], 0);
   assert.equal(net['70600000'], 0);
-  assert.equal(net['46710000'], 0);
+  assert.equal(net['46710000'] || 0, 0, 'no tax was collected, none is reversed');
   for (const account of Object.keys(net).filter((a) => /^(706|445|467)/.test(a))) {
     assert.equal(net[account], 0, `${account} nets to zero`);
   }
@@ -221,7 +219,7 @@ test('stay #22326 paid before rule 47: the export spread and the avoir agree, ev
   plan.forEach((i) => db.prepare('UPDATE reservation_installments SET paidSplit = NULL WHERE id = ?').run(i.id));
   const out = cancel(deps);
   assert.deepEqual(avoirLines(db, out.refundId).map(([key, , amount]) => [key, amount]), [
-    ['accommodation', 666.62], ['options', 351.38], ['accommodation', 666.62], ['options', 351.38], ['touristTax', 24],
+    ['accommodation', 674.48], ['options', 355.52], ['accommodation', 674.48], ['options', 355.52],
   ]);
   const { net } = netByAccount(db);
   for (const account of Object.keys(net).filter((a) => /^(706|445|467)/.test(a))) {

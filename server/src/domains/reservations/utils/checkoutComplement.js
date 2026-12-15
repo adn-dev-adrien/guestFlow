@@ -88,6 +88,8 @@ function buildCheckoutComplement(reservation, arrivalDetail) {
       qty: Number(l.qty || 1),
       unitPrice: round2(l.unitPrice),
       amount: round2(l.amount),
+      // specs/sas/arrival-complement-gap-lines.md — the gap lines keep their arithmetic on the merged card.
+      ...(l.detail ? { kind: l.kind, detail: l.detail } : {}),
       origin: 'arrival',
     })),
     ...endOfStayLines.map((l) => ({

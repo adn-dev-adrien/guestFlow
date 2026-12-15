@@ -302,16 +302,16 @@ test('rule 29 — accounting: each paid installment is an encaissement of its ow
   assert.equal(round2(credit), 200, 'the entry balances');
 });
 
-test('accounting — the tourist tax rides every installment in proportion; the last one takes what is left, so the books add up to the tax', { skip: skipWithout(['accounting-export']) }, () => {
+test('accounting — the tourist tax rides the last installment, the stay served first, so the books add up to the tax', { skip: skipWithout(['accounting-export']) }, () => {
   const db = plannedStay(booksDb(), { tax: 31 });
   db.prepare('UPDATE reservation_installments SET amountCents = 21000, paid = 1, paidDate = ? WHERE reservationId = 1').run('2027-01-10');
   db.prepare('UPDATE reservation_installments SET paidDate = ? WHERE reservationId = 1 AND number = 2').run('2027-03-10');
-  db.prepare('UPDATE reservation_installments SET paidDate = ? WHERE reservationId = 1 AND number = 3').run('2027-05-10');
+  db.prepare('UPDATE reservation_installments SET paidDate = ?, amountCents = 21100 WHERE reservationId = 1 AND number = 3').run('2027-05-10');
   db.prepare('UPDATE reservations SET installmentsTarget = 631, installmentsPaidAmount = 630, installmentsUnpaidAmount = 0 WHERE id = 1').run();
   const accounting = createAccountingModel(db);
   const entries = [1, 3, 5].flatMap((month) => accounting.encaissementsByMonth({ month, year: 2027 }));
-  assert.deepEqual(entries.map((e) => e.encaissementTtc), [210, 210, 210]);
-  assert.deepEqual(entries.map((e) => e.taxTtc), [10.33, 10.33, 10.34], 'the share of the last installment closes the tax');
+  assert.deepEqual(entries.map((e) => e.encaissementTtc), [210, 210, 211]);
+  assert.deepEqual(entries.map((e) => e.taxTtc), [0, 0, 31], 'the stay is served first: the last installment carries the whole tax');
   assert.equal(round2(entries.reduce((sum, e) => sum + e.taxTtc, 0)), 31);
 });
 

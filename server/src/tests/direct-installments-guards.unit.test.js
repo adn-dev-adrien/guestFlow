@@ -256,7 +256,7 @@ test('rule 39 — the link carries a VAT basket that adds up to the installment,
   assert.equal(args.expectedTotalCents, 33350);
   const taxLine = args.items.find((item) => /Taxe de séjour/.test(item.title));
   assert.equal(taxLine.vatRate, 0);
-  assert.equal(taxLine.amountCents, 3100 - 1034 - 1034, 'the last installment takes what the others left of the tax');
+  assert.equal(taxLine.amountCents, 3100, 'stay first, tax last: the last installment takes the whole tax');
   assert.ok(args.items.some((item) => item.vatRate > 0), 'the rest is taxable at the global rate');
 });
 

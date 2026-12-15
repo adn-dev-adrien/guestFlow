@@ -6,6 +6,8 @@
  */
 
 const installmentSummaryModel = require('../models/installmentSummaryModel');
+const { taxShares, frozenTaxOf } = require('./installmentPlan');
+const { toCents } = require('../../../shared/money');
 function readInstallmentSummary(db, reservationId) {
   if (!db || !reservationId || Number(reservationId) <= 0) return null;
   // `amountEdited` is the pin of rule 9a; a schema that predates it has no pinned installment, hence no closed plan.
@@ -33,4 +35,18 @@ function readInstallmentSummary(db, reservationId) {
   };
 }
 
-module.exports = { readInstallmentSummary };
+// specs/sas/arrival-complement-gap-lines.md rules 10-12 — what the stored plan says of its tourist tax, read the one way by the books, the stored
+// readers and the engine: the stay price it asks (its target less the tax), the tax its installments book (frozen when collected, stay first tax
+// last for the others) and the stay's frozen rate. Null for a stay with no plan target.
+function readPlanTaxBooks(db, reservationId, planTaxCents) {
+  if (!db || !reservationId || Number(reservationId) <= 0 || !(planTaxCents > 0)) return null;
+  const facts = installmentSummaryModel.findPlanTaxFactsByReservationId(db, Number(reservationId));
+  const targetCents = facts ? toCents(facts.installmentsTarget || 0) : 0;
+  if (!(targetCents > 0)) return null;
+  const stayCents = Math.max(0, targetCents - planTaxCents);
+  const rows = installmentSummaryModel.listReservationInstallmentsForTaxByReservationId(db, Number(reservationId));
+  const bookedTaxCents = taxShares(planTaxCents, rows.map((r) => Number(r.amountCents)), { stayCents, frozen: frozenTaxOf(rows) }).reduce((sum, c) => sum + c, 0);
+  return { stayCents, bookedTaxCents, rateCents: toCents(facts.touristTaxRate || 0) };
+}
+
+module.exports = { readInstallmentSummary, readPlanTaxBooks };
