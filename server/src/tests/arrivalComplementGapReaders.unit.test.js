@@ -70,7 +70,7 @@ test('rule 6 — the engine\'s live detail gives the same lines as the stored re
 
 test('rule 6 — the sale detail splits its « Complément d\'arrivée » adjustment into the same lines', () => {
   const id = stayRaisedAfterTheSolde();
-  const { arrivalComplementDetailOf, saleDetailOf } = require('../domains/pricing/utils/extraSale');
+  const { arrivalComplementDetailOf, saleDetailOf } = require('../domains/reservations/utils/extraSale');
   const lines = arrivalComplementDetailOf(id).detail;
   assert.deepEqual(pairs(lines), EXPECTED);
   const sale = saleDetailOf(id);
@@ -160,7 +160,7 @@ test('rule 9 — a stay with nothing captured at payment keeps the single line',
 test('rule 2 — the sale detail keeps the rest as its own « Complément d\'arrivée » line beside the gap lines', () => {
   const id = stayRaisedAfterTheSolde();
   db.prepare('UPDATE reservations SET complementAmount = complementAmount + 5 WHERE id = ?').run(id);
-  const { arrivalComplementDetailOf } = require('../domains/pricing/utils/extraSale');
+  const { arrivalComplementDetailOf } = require('../domains/reservations/utils/extraSale');
   const lines = arrivalComplementDetailOf(id).detail;
   assert.deepEqual(lines.map((l) => [l.kind, l.amount]), [['gapAccommodation', 75], ['gapOption', 16], ['gapTax', 3.6], ['remainder', 5]]);
 });

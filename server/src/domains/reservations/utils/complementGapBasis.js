@@ -8,7 +8,7 @@
  */
 const { buildPerLineData } = require('./storedMoneySplit');
 const { allLines } = require('./complementPaidSplit');
-const { extraLineKey } = require('./midStayExtras');
+const { extraLineKey } = require('../../pricing/utils/midStayExtras');
 const { gapBasis, extraGuestFactsOf } = require('../../catalogue/utils/complementGapLines');
 const { toCents } = require('../../../shared/money');
 

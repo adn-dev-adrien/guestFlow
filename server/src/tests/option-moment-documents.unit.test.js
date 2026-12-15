@@ -7,9 +7,9 @@ const assert = require('node:assert/strict');
 
 const { priceDetailText } = require('../shared/priceDetailText');
 const { generateDevisPdf } = require('../domains/devis/utils/devisPdf');
-const { formatCurrency } = require('../domains/devis/utils/devisHelpers');
+const { formatCurrency } = require('../domains/pricing/utils/devisHelpers');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const DETAIL = [{ label: 'a', count: 3, unitPrice: 12 }, { label: 'b', count: 1, unitPrice: 18 }];
 

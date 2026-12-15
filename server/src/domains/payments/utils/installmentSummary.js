@@ -6,7 +6,7 @@
  */
 
 const installmentSummaryModel = require('../models/installmentSummaryModel');
-const { taxShares, frozenTaxOf } = require('./installmentPlan');
+const { taxShares, frozenTaxOf } = require('../../pricing/utils/installmentPlan');
 const { toCents } = require('../../../shared/money');
 function readInstallmentSummary(db, reservationId) {
   if (!db || !reservationId || Number(reservationId) <= 0) return null;

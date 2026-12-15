@@ -11,14 +11,14 @@ const assert = require('node:assert/strict');
 
 const db = require('../database');
 const model = require('../domains/reservations/models/reservationsModel');
-const extraSale = require('../domains/pricing/utils/extraSale');
-const { taxShares, frozenTaxOf, planStayCents } = require('../domains/payments/utils/installmentPlan');
+const extraSale = require('../domains/reservations/utils/extraSale');
+const { taxShares, frozenTaxOf, planStayCents } = require('../domains/pricing/utils/installmentPlan');
 const { computeInstallmentPaidSplit } = require('../domains/payments/utils/installmentPaidSplit');
 const { computeComplementPaidSplit } = require('../domains/reservations/utils/complementPaidSplit');
 const { splitComplementByPoste } = require('../domains/reservations/utils/complementAllocation');
 const { planRestLines } = require('../domains/catalogue/utils/complementGapLines');
 const { todayIso } = require('../shared/localDate');
-const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
+const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 
 const sum = (list) => list.reduce((total, n) => total + n, 0);
 const frozenTax = (tax, amount) => JSON.stringify({ taxCents: tax, accommodationCents: amount - tax, optionsCents: 0, resourcesCents: 0 });
