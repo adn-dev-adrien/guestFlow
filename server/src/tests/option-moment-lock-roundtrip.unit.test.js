@@ -72,3 +72,16 @@ test('rule 9 — turning the switch off keeps a stored mixed line at its own pri
   const line = price(row({ momentPricing: 0, price: 12 }), storedLock());
   assert.equal(line.offeredFigures.totalPrice, 44);
 });
+
+test('rule 9 — the fiche echoing the stored unit price back as a lock does not flatten a mixed line', () => {
+  const locked = storedLock();
+  const line = articles.quote({
+    requests: [{
+      article: articles.makeArticle(row({ momentPrices: JSON.stringify(RAISED) })), portions: () => ({ quantity: 0, clampedFrom: null }),
+      quantity: OCCURRENCES.length, occurrences: OCCURRENCES, locked, unitOverride: Number(locked.unitPrice),
+    }],
+    stayContext: STAY,
+  }).lines[0];
+  assert.equal(line.offeredFigures.totalPrice, 44);
+  assert.deepEqual(line.figures.priceDetail.map((d) => [d.count, d.unitPrice]), [[1, 14], [1, 18], [1, 12]], 'the grouped detail is still given');
+});

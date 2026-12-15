@@ -50,7 +50,7 @@ test('rule 6 — each occurrence is priced at its own date and time; the detail 
   });
   assert.deepEqual(line.figures.cardOccurrences.map((o) => o.unitPrice), [14, 18, 12]);
   assert.equal(line.offeredFigures.totalPrice, 44);
-  assert.equal(line.figures.unitPrice, 12, 'a mixed line keeps the Journée · Semaine price as its unit price');
+  assert.equal(line.figures.unitPrice, 14.67, 'a mixed line stores the average of its units');
   assert.deepEqual(line.figures.priceDetail.map((d) => [d.count, d.unitPrice]), [[1, 14], [1, 18], [1, 12]]);
 });
 

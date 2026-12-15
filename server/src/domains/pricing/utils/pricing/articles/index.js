@@ -318,7 +318,11 @@ function priceCard(family, article, request, stay, allowance) {
   // Prices by moment (specs/options/option-day-evening-prices.md): placed occurrences are priced one by one, the plain price stands otherwise.
   // A line stored with per-occurrence prices keeps them once the switch is turned off (rule 9): new occurrences then take the plain price.
   const byMoment = occurrences.length > 0 && (Boolean(config.momentPrices) || storedOccurrencesOf(locked).some(hasStoredPrice));
-  const perOccurrence = byMoment ? priceOccurrencesByMoment(config, occurrences, locked, Number.isFinite(Number(request.unitOverride)) ? Number(request.unitOverride) : null) : null;
+  // The fiche sends back a saved line's stored unit price to lock it; on a line sold occurrence by occurrence that unit is only the Journée · Semaine
+  // reference, not a typed price: echoed back, it must not flatten the occurrences (rule 9).
+  const typedUnit = Number.isFinite(Number(request.unitOverride)) ? Number(request.unitOverride) : null;
+  const lockEcho = typedUnit != null && locked && storedOccurrencesOf(locked).some(hasStoredPrice) && typedUnit === Number(locked.unitPrice);
+  const perOccurrence = byMoment ? priceOccurrencesByMoment(config, occurrences, locked, lockEcho ? null : typedUnit) : null;
   const flatUnit = perOccurrence && perOccurrence.every((entry) => entry.unitPrice === perOccurrence[0].unitPrice) ? perOccurrence[0].unitPrice : null;
   const cardUnit = perOccurrence ? (flatUnit != null ? flatUnit : roundMoney(config.price)) : unitBase;
   const free = consumeAllowance({
@@ -332,7 +336,9 @@ function priceCard(family, article, request, stay, allowance) {
   }
   const common = {
     quantity: priced.quantity,
-    unitPrice: cardUnit,
+    // A mixed line stores the average of its units (rule 9 / §5): the readers that value a line at 0 € as unit × units read its real worth, and the
+    // figure does not follow a later grid change.
+    unitPrice: mixed && billedUnits > 0 ? roundMoney(mixed.gross / billedUnits) : cardUnit,
     billedUnits,
     freeUnits: free.used,
     freeUnitsAmount: free.amount,

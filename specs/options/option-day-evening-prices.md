@@ -150,8 +150,11 @@ No price is computed on the client: the grid is edited, the server prices.
 - `options.momentPrices TEXT` (JSON, four cells, euros)
 - `options.momentClockResourceId INTEGER` (→ `resources.id`, null when no hourly resource)
 - `reservation_options.cardOccurrences` items gain `unitPrice` (stored at pricing, frozen when locked).
-  `reservation_options.unitPrice` keeps the price when all occurrences share it, else the
-  Journée · Semaine price; `totalPrice` stays authoritative.
+  `reservation_options.unitPrice` keeps the price when all occurrences share it, else the average of
+  the units rounded to the cent (the readers that value a 0 € line as unit × units read its worth, and the
+  figure does not follow a later grid change); `totalPrice` stays authoritative. The fiche echoes that
+  stored unit back as a lock: on a line whose occurrences carry their price, the echo is not a typed price
+  and does not flatten them.
 - Boot migration: add the columns; existing rows off — no price changes. CHANGELOG `Migration` note.
 
 ## 6. UI / UX
@@ -161,7 +164,7 @@ own row with its caption (like `HourlyPriceGrids`). « Linge » is the last sect
 
 ## 7. Test plan
 
-### Server unit tests (63)
+### Server unit tests (64)
 - `server/src/tests/option-moment-pricing.unit.test.js` (20): the grid by cell; validation (types, cells, comma, clock, a save that
   does not send the switch); card occurrences priced each at its moment, grouped detail, per-person covers, free units on the first
   units; unplanned → Journée · Semaine with its note; lock keeps occurrence prices after a grid change (a moved occurrence is new);
@@ -173,8 +176,8 @@ own row with its caption (like `HourlyPriceGrids`). « Linge » is the last sect
   moment ignored), switch off unchanged, the boot migration.
 - `server/src/plugins/gift-vouchers/tests/gift-voucher-option-moments.unit.test.js` (6): one supplement for session + options,
   cause judged on both, free drink, options at the slot's moment, no moment option → session only.
-- `server/src/tests/option-moment-lock-roundtrip.unit.test.js` (3): rule 9 through the real store — written, read back by the pricing
-  snapshot loader, re-priced after a raised grid and after the switch is turned off: the occurrences keep their prices.
+- `server/src/tests/option-moment-lock-roundtrip.unit.test.js` (4): rule 9 through the real store — written, read back by the pricing
+  snapshot loader, re-priced after a raised grid, after the switch is turned off and with the fiche echoing the stored unit as a lock: the occurrences keep their prices.
 - `server/src/tests/option-moment-documents.unit.test.js` (4): the detail text (French formatter, devis formatter, nothing to say), the devis PDF
   prints it in French and in English, an option at one price prints none.
 - `server/src/tests/option-moment-from-price.unit.test.js` (4): « dès » + lowest price per quantity before a slot, the exact cell once the moment is named
