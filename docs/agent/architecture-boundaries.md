@@ -15,8 +15,9 @@ and `ci lite`) against the ratchet `docs/architecture/baseline.json`. This page 
   `middleware/`, `db/bootstrap.js`, `migrations/`, `scheduledTasks.js`, `tasks/`, `server/scripts/`). A file imports
   its own domain and the ones below it. The order is declared once, in `docs/architecture/model.mjs` (`layers`).
 - **Needing something above you:** add a port in your domain (`domains/<domain>/ports/<name>.js`: a setter called by a
-  composition root at boot, and a getter your code calls) or emit an event on the bus. A lazy `require` inside a
-  function is still an import. Often the better fix is to move the shared piece down into the lower domain or into
+  composition root at boot, and a getter your code calls) or emit an event on the bus. A port exposes named
+  functions, never a module by its name: it lists each function your domain calls, and the composition root supplies
+  any model the function above needs. A lazy `require` inside a function is still an import. Often the better fix is to move the shared piece down into the lower domain or into
   `shared/`.
 - **Tables.** Every table of `server/src/schema.sql` has one owner domain (`tableOwners` in `model.mjs`). Only the
   owner's `models/` (or `migrations/`, `db/`) writes it. Another domain calls a function of the owner's model.

@@ -26,8 +26,8 @@ const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { extraLineKey } = require('../../pricing/utils/pricing/storedLines');
 const { notDepartureCharge } = require('./departureChargeLines');
 const { lineRef } = require('../../pricing/utils/pricing/lineKeys');
-const lineRefsByKey = (...args) => paymentsPort.paymentAllocationsSync.lineRefsByKey(...args);
-const taxRoutedToComplement = (...args) => paymentsPort.paymentAllocationsSync.taxRoutedToComplement(...args);
+const lineRefsByKey = (...args) => paymentsPort.lineRefsByKey(...args);
+const taxRoutedToComplement = (...args) => paymentsPort.taxRoutedToComplement(...args);
 const { computeTaxTtcForKind } = require('../../pricing/utils/legacyBucketSplit');
 const { coverageOf } = require('../../pricing/utils/paymentCoverage');
 const { methodLabel } = require('../../pricing/utils/paymentTenders');
@@ -230,8 +230,8 @@ function unfiledMoneyOf(db, row, allocations) {
   }
   if (installmentKeys.size) {
     // Required here: installmentPaidSplit reads from touristTaxFreeze, which this module's callers already load.
-    const computeInstallmentPaidSplit = (...args) => paymentsPort.installmentPaidSplit.computeInstallmentPaidSplit(...args);
-    const parsePaidSplit = (...args) => paymentsPort.installmentPaidSplit.parsePaidSplit(...args);
+    const computeInstallmentPaidSplit = (...args) => paymentsPort.computeInstallmentPaidSplit(...args);
+    const parsePaidSplit = (...args) => paymentsPort.parsePaidSplit(...args);
     for (const [id, keys] of installmentKeys) {
       let split = null;
       try {

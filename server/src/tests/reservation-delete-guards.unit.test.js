@@ -48,8 +48,7 @@ function controllerFor(db, provider) {
     if (id === '../models/reservationsModel') return model;
     if (id === '../ports/payments') {
       return Object.assign(Object.create(origRequire.call(this, id)), {
-        paymentLinksModel: links,
-        paymentLinkDeactivation: { ...util, deactivateOpenLinksBeforeDelete: (rid, deps) => util.deactivateOpenLinksBeforeDelete(rid, { ...deps, providerFor: () => provider }) },
+        deactivateOpenLinksBeforeDelete: (rid) => util.deactivateOpenLinksBeforeDelete(rid, { paymentLinksModel: links, providerFor: () => provider }),
       });
     }
     if (id === '../../../plugins/sdk/eventBus') return { emit() {} };

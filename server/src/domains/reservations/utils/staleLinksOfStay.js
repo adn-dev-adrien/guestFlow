@@ -10,7 +10,7 @@
 
 const financePort = require('../ports/finance');
 const { withConvertedDevis } = require('../../clients/utils/deletionGuard');
-const linkAmountCents = (...args) => financePort.ledgerLinks.linkAmountCents(...args);
+const linkAmountCents = (...args) => financePort.linkAmountCents(...args);
 const staleLinksOfStayModel = require('../models/staleLinksOfStayModel');
 
 function retireStaleLinksOfStay(database, stayId) {

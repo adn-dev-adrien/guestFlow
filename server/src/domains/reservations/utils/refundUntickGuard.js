@@ -8,8 +8,7 @@ const { untickRefusal: judgeUntickRefusal } = require('../../pricing/utils/prici
 
 // The split aggregates once the gesture is written; without the settlements table, every one of them goes.
 function projectedSplit(nextRow) {
-  const settlements = paymentsPort.paymentSettlementsModel;
-  const projected = typeof settlements.projectedAggregates === 'function' ? settlements.projectedAggregates(nextRow) : null;
+  const projected = paymentsPort.projectedSettlementAggregates(nextRow);
   return projected || { splitOffBooksAmount: 0, splitWaivedAmount: 0, splitShortfallDue: 0 };
 }
 

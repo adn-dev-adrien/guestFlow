@@ -20,7 +20,7 @@ const paymentLedgerModel = require('../models/paymentLedgerModel');
 function allocationsOf(db, id) {
   const present = paymentLedgerModel.findSqliteMasterByTypeAndName(db);
   if (!present) return [];
-  paymentsPort.paymentAllocationsSync.flushDirty(db, id);
+  paymentsPort.flushDirtyAllocations(db, id);
   return paymentLedgerModel.listPaymentAllocationsByDocumentRef(db, `reservation:${Number(id)}`);
 }
 
@@ -31,7 +31,7 @@ function receiptsOf(db, id) {
   let allocations;
   return {
     get settlements() {
-      if (settlements === undefined) settlements = Number(id) > 0 ? paymentsPort.paymentSettlementsModel.buildModel(db).listFor(id) : [];
+      if (settlements === undefined) settlements = Number(id) > 0 ? paymentsPort.buildSettlementsModel(db).listFor(id) : [];
       return settlements;
     },
     get allocations() {
@@ -46,10 +46,10 @@ function create(db) {
   return {
     allocations: (id) => allocationsOf(db, id),
     receipts: (id) => receiptsOf(db, id),
-    installments: (id) => paymentsPort.installmentSummary.readInstallmentSummary(db, id),
-    planTaxBooks: (id, planTaxCents) => paymentsPort.installmentSummary.readPlanTaxBooks(db, id, planTaxCents),
+    installments: (id) => paymentsPort.readInstallmentSummary(db, id),
+    planTaxBooks: (id, planTaxCents) => paymentsPort.readPlanTaxBooks(db, id, planTaxCents),
     splitReceived: (id) => receiptsOf(db, id).splitReceived,
-    refunds: (id) => financePort.refundsModel.createModel(db).totalsByReservation(id),
+    refunds: (id) => financePort.createRefundsModel(db).totalsByReservation(id),
   };
 }
 

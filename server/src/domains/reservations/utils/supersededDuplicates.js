@@ -9,7 +9,7 @@ const paymentsPort = require('../ports/payments');
 const { todayIso } = require('../../../shared/localDate');
 const { heldStays } = require('../../catalogue/utils/stayHolds');
 const supersededDuplicatesModel = require('../models/supersededDuplicatesModel');
-const withdrawSupersededLinks = (...args) => paymentsPort.paymentLinkLifecycle.withdrawSupersededLinks(...args);
+const withdrawSupersededLinks = (...args) => paymentsPort.withdrawSupersededLinks(...args);
 
 const OPERATOR_REASON = 'operator-duplicate';
 

@@ -16,18 +16,14 @@ const paymentsPort = require('../ports/payments');
 const { isOptionalText } = require('../../../shared/bodyText');
 const db = require('../../../database');
 const reservationsModel = require('../models/reservationsModel');
-const refundsModel = financePort.refundsModel;
 const compensationsModel = require('../models/cancellationCompensationsModel');
-const paymentLinksModel = paymentsPort.paymentLinksModel;
-const installmentsModel = paymentsPort.installmentsModel;
 const settingsModel = require('../../settings/models/settingsModel');
-const vatRegimeModel = financePort.vatRegimeModel;
 const emails = require('../ports/emails');
 const { emit: emitPluginEvent } = require('../../settings/ports/pluginHost');
 const { createEmailService } = require('../../settings/utils/emailService');
 const { sendReservationTemplateEmail } = require('../utils/reservationEmailSender');
 const { cancelReservation, cancellationPreview } = require('../utils/cancelReservation');
-const deactivateAbandonedLinks = (...args) => paymentsPort.paymentLinkDeactivation.deactivateAbandonedLinks(...args);
+const deactivateAbandonedLinks = (...args) => paymentsPort.deactivateAbandonedLinks(...args);
 const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
 const { ENGLISH_VERSION_MISSING } = require('../../../shared/emailTemplateLanguage');
 
@@ -41,12 +37,20 @@ function cancellationNoticeWarning(reason) {
   return `Mail d’annulation non envoyé : ${NOTICE_NOT_SENT[reason] || 'envoi impossible'}.`;
 }
 
-const cancellationDeps = () => ({ database: db, reservationsModel, refundsModel, compensationsModel, paymentLinksModel, installmentsModel });
+// cancelReservation takes its models as dependencies; the money ones are made of the payments and finance ports' named functions.
+const cancellationDeps = () => ({
+  database: db,
+  reservationsModel,
+  compensationsModel,
+  refundsModel: { listByReservation: financePort.listRefundsByReservation, create: financePort.addRefundRow },
+  paymentLinksModel: { listForReservation: paymentsPort.listLinksForReservation, updateStatus: paymentsPort.updateLinkStatus },
+  installmentsModel: { listFor: paymentsPort.listInstallmentsFor, paidSplitOf: paymentsPort.installmentPaidSplitOf },
+});
 
 // specs/payments/payment-schedule-and-cancellation.md rule 60 — what cancelling stay `id` now would keep and write off, from the
 // very figures `cancel` writes; the refusal the cancel would answer otherwise.
 function previewFor(id) {
-  return cancellationPreview(cancellationDeps(), id, { today: getTodayIsoDate(), vatRate: vatRegimeModel.rateForRow(db, { id }) });
+  return cancellationPreview(cancellationDeps(), id, { today: getTodayIsoDate(), vatRate: financePort.vatRateForRow(db, { id }) });
 }
 
 // GET /api/reservations/:id/cancel-preview
@@ -71,14 +75,14 @@ async function cancel(req, res) {
     reason: (req.body && req.body.reason) || '',
     cancelledBy: req.user ? req.user.id : null,
     today: getTodayIsoDate(),
-    vatRate: vatRegimeModel.rateForRow(db, { id }),
+    vatRate: financePort.vatRateForRow(db, { id }),
   });
   if (result.error) return res.status(result.status).json({ error: result.message, code: result.error });
 
   // specs/plugins/plugins-phase-3a-online-payment.md rules 7, 9 — the stay is cancelled whatever the provider
   // answers; a link it could not deactivate is retried by the poll and named to the operator.
-  const { notDeactivated } = await deactivateAbandonedLinks(result.cancelledLinks, { paymentLinksModel });
-  const providerLabel = (paymentsPort.paymentProviders.declared() || {}).label || 'le prestataire de paiement';
+  const { notDeactivated } = await deactivateAbandonedLinks(result.cancelledLinks);
+  const providerLabel = (paymentsPort.declaredPaymentProvider() || {}).label || 'le prestataire de paiement';
 
   let emailSent = false;
   let emailReason = null;

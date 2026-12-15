@@ -113,10 +113,10 @@ function scheduleDeactivation(database, links) {
   setImmediate(() => {
     const appDb = require('../../../database');
     if (database !== appDb) return;
-    const provider = paymentsPort.paymentProviders.active();
+    const provider = paymentsPort.activePaymentProvider();
     if (!provider) return;
-    const retryPendingCancellations = (...args) => paymentsPort.paymentPollRunner.retryPendingCancellations(...args);
-    const deps = { ...paymentsPort.paymentEffectDeps.buildPaymentEffectDeps(), provider };
+    const retryPendingCancellations = (...args) => paymentsPort.retryPendingCancellations(...args);
+    const deps = { ...paymentsPort.buildPaymentEffectDeps(), provider };
     (async () => {
       for (const link of links) {
         if (!link.remoteCancelPendingAt) continue;
@@ -134,7 +134,7 @@ function withdrawForStay(database, stayId, { deactivate = scheduleDeactivation, 
   let links;
   const wasInTx = database.inTransaction;
   try {
-    links = database.transaction(() => paymentsPort.paymentLinkLifecycle.withdrawLinksOverlapping(database, { ...stay, causeId: stay.id, now }))();
+    links = database.transaction(() => paymentsPort.withdrawLinksOverlapping(database, { ...stay, causeId: stay.id, now }))();
   } catch (err) {
     // Re-review of #907 (N1) — SQLite aborted the caller's whole transaction (disk full, I/O): going on would run
     // the rest of the caller in autocommit. The caller fails as a whole instead.

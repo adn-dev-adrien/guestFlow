@@ -45,7 +45,7 @@ const { storedStayDiscount } = require('../../pricing/utils/stayDiscountStored')
 const { GAP_KINDS, ARRIVAL_COMPLEMENT_LABEL } = require('../../catalogue/utils/complementGapLines');
 const { extraLineKey, numberedLabel, settledByKey, isPricedCustomLine } = require('../../pricing/utils/pricing/storedLines');
 const { parseNotes } = require('../../pricing/utils/midStayExtras');
-const syncAllocations = (...args) => paymentsPort.paymentAllocationsSync.syncStay(...args);
+const syncAllocations = (...args) => paymentsPort.syncStayAllocations(...args);
 const {
   buildSaleDetail, stayOpenCents, departureSection, paidSection, arrivalComplementLines, partsText, PAID_TITLE,
 } = require('./saleDetail');

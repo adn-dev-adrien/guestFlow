@@ -91,7 +91,7 @@ function build(ctx) {
   const LINE_TABLE_OF = { option: ['reservation_options', 'optionId'], resource: ['reservation_resources', 'resourceId'] };
   const paidOfferKeysOf = (reservationId, refs) => {
     if (!Array.isArray(refs) || refs.length === 0) return [];
-    const notesOnKey = (...args) => paymentsPort.paidLineJudgment.notesOnKey(...args);
+    const notesOnKey = (...args) => paymentsPort.notesOnKey(...args);
     const facts = require('../ports/stayRepository').create(database).lineFacts(reservationId);
     const keyOf = detailRefKeyOf(reservationId);
     const keys = [];
@@ -118,7 +118,7 @@ function build(ctx) {
     const facts = require('../ports/stayRepository').create(database).lineFacts(reservationId);
     const keyOf = detailRefKeyOf(reservationId);
     const keys = [];
-    for (const factKey of Object.keys(paymentsPort.paidLineJudgment.owedBackByKey(database, reservationId))) {
+    for (const factKey of Object.keys(paymentsPort.owedBackByKey(database, reservationId))) {
       const fact = facts[factKey];
       if (!fact || !ID_COLUMN_OF[fact.table] || !hasLineId(database, ID_COLUMN_OF[fact.table][0])) continue;
       const [table, column] = ID_COLUMN_OF[fact.table];

@@ -33,7 +33,6 @@ function midStayQuoteInputs(db, reservationId) {
   const row = createStayRepository(db).stayRow(reservationId);
   if (!row) return {};
   const model = require('../models/reservationsModel');
-  const refundsModel = financePort.refundsModel;
   return {
     arrivalExtrasBaseline: model.resolveArrivalExtrasBaseline(Number(reservationId)),
     endOfStaySasAmount: sasDetailAmount(row.endOfStayComplementDetail),
@@ -46,22 +45,22 @@ function midStayQuoteInputs(db, reservationId) {
     // of the frozen pre-arrival buckets.
     midStaySettledNotes: row.midStaySettledNotes || null,
     // specs/pricing/pricing-components.md rule 110 (loop t7 B7-1) — what a refund on the trop-perçu gave back of that money: no credit any more.
-    refundedNoteCredit: paymentsPort.paidLineJudgment.refundedLoweredCents(db, Number(reservationId)) / 100,
+    refundedNoteCredit: paymentsPort.refundedLoweredCents(db, Number(reservationId)) / 100,
     // Rule 121 (loop t9 B9-2) — what the refunds on the trop-perçu gave back of the stay's OWN money (not a note's): no credit any more.
-    refundedStayCredit: refundLinesReady(db) ? Math.max(0, Math.round(refundsModel.overpaymentRefundedTtc(Number(reservationId)) * 100)
-      - paymentsPort.paidLineJudgment.refundedLoweredCents(db, Number(reservationId))) / 100 : 0,
+    refundedStayCredit: refundLinesReady(db) ? Math.max(0, Math.round(financePort.overpaymentRefundedTtc(Number(reservationId)) * 100)
+      - paymentsPort.refundedLoweredCents(db, Number(reservationId))) / 100 : 0,
     // Rule 116 reading (loop t9 B9-3) — a platform stay's collected arrival complement claims its lines as a note does; on a platform stay every
     // settled cent of a `lineLowered` row is claimed money, its note part stamped (`noteCents`), the rest the complement's.
-    complementClaims: paymentsPort.paidLineJudgment.platformComplementClaims(row),
-    refundedComplementCredit: isDirectChannel(row.platform) ? 0 : Math.max(0, paymentsPort.paidLineJudgment.settledLoweredCents(db, Number(reservationId))
-      - paymentsPort.paidLineJudgment.refundedLoweredCents(db, Number(reservationId))) / 100,
+    complementClaims: paymentsPort.platformComplementClaims(row),
+    refundedComplementCredit: isDirectChannel(row.platform) ? 0 : Math.max(0, paymentsPort.settledLoweredCents(db, Number(reservationId))
+      - paymentsPort.refundedLoweredCents(db, Number(reservationId))) / 100,
     complementCollected: Number(row.complementPaid || 0) === 1,
     // specs/sas/defer-arrival-complement-to-checkout.md §3.3 rule 16 — a complement the operator moved to
     // the door reads under « fin de séjour » straight away, without waiting for the stay to start.
     complementDeferredToCheckout: Number(row.complementDeferredToCheckout || 0) === 1,
     // specs/payments/reservation-refunds.md §3.3 — book-money refunds only: a caisse-interne refund is off the
     // books, exactly like the cash complements it mirrors.
-    refundsTotal: refundsModel.totalsByReservation(Number(reservationId)).book,
+    refundsTotal: financePort.refundTotalsByReservation(Number(reservationId)).book,
     platformPenaltyAmount: row.platformPenaltyAmount,
     // specs/sas/arrival-payment-detail-and-adjustment.md rule 21 — a réduction accordée on the single
     // arrival payment lowers the « total du séjour » exactly as a refund does (and a pourboire raises

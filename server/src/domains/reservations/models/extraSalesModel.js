@@ -150,7 +150,7 @@ function findLine(reservationId, ref) {
     totalCents: toCents(match[1] === 'custom' ? row.amount : row.totalPrice), offered: Number(row.offered || 0) === 1,
     settledCents: Number(fact.settledCents || 0), collectAt: row.collectAt || null, collectAtDefault: row.collectAtDefault || null,
     // Loop t5 S5-4 — what the notes paid on the line, gross: an offered paid line carries no allocation any more, but its money is still the note's.
-    paidCents: paymentsPort.paidLineJudgment.notesOnKey(db, reservationId, key),
+    paidCents: paymentsPort.notesOnKey(db, reservationId, key),
   };
 }
 

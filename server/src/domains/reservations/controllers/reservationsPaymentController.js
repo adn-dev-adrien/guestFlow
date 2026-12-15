@@ -14,12 +14,11 @@ const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
 const { taxPaidOf } = require('../utils/platformCommission');
 const platformsModel = require('../ports/calendar');
 const { paymentMarkEntries } = require('../utils/paymentMarkHistory');
-const clearContribsOnUnflip = (...args) => paymentsPort.forceItemContribsCapture.clearContribsOnUnflip(...args);
+const clearContribsOnUnflip = (...args) => paymentsPort.clearContribsOnUnflip(...args);
 const { recordStayPayment, defaultDeps: stayPaymentDeps } = require('../utils/stayPaymentRecorder');
 const { resolveComplementPayment } = require('../utils/complementPayment');
 const { emit: emitPluginEvent } = require('../../settings/ports/pluginHost');
 const reservationsModel = require('../models/reservationsModel');
-const refundsModel = financePort.refundsModel;
 const { grossOf } = require('../../pricing/utils/pricing/platformPayment');
 const { isReceptionOnly } = require('../../settings/constants/roles');
 const { readOnlyRefusal, cautionReturnOnCancelled } = require('../utils/reservationReadOnly');
@@ -32,8 +31,6 @@ const { stampComplementPaidSplit } = require('../utils/complementPaidSplit');
 const { untickRefusal } = require('../utils/refundUntickGuard');
 const { validateCollectionDate } = require('../utils/arrivalPaymentDate');
 const { parseNotes: parseMidStayNotes } = require('../../pricing/utils/midStayExtras');
-const paymentSettlementsModel = paymentsPort.paymentSettlementsModel;
-const paymentSettlementService = paymentsPort.paymentSettlementService;
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const model = reservationsModel;
 const { captureRes, mergedComplementAmount, paymentPatchChanges } = require('./reservationsArrivalPaymentController');
@@ -298,12 +295,12 @@ function updatePaymentWrite(req, res) {
   // would leave its lines describing another payment.
   const adjust = req.body && req.body.adjustMidStayNote;
   if (adjust && adjust.id != null
-    && paymentSettlementsModel.listForTarget(Number(req.params.id), 'midStayNote', adjust.id).length > 0) {
+    && paymentsPort.listSettlementsForTarget(Number(req.params.id), 'midStayNote', adjust.id).length > 0) {
     return res.status(409).json({ error: 'Ce paiement est réparti sur plusieurs moyens : modifiez-le plutôt.' });
   }
   const capture = captureRes();
   updatePaymentCore(req, capture);
-  if (capture.statusCode < 400) paymentSettlementsModel.sync(Number(req.params.id));
+  if (capture.statusCode < 400) paymentsPort.syncSettlements(Number(req.params.id));
   return res.status(capture.statusCode).json(capture.body);
 }
 const SPLIT_BUCKETS = ['deposit', 'balance', 'complement', 'endOfStayComplement'];
@@ -330,7 +327,7 @@ function updatePaymentSplit(req, res) {
     || (['deposit', 'balance'].includes(flagged[0]) && !isDirectChannel(row.platform))) {
     return res.status(400).json({ error: 'Un versement de plateforme ne se répartit pas.', field: 'tenders' });
   }
-  const prepared = paymentSettlementService.prepareSettlement({
+  const prepared = paymentsPort.prepareSettlement({
     tenders, dueCents: rest.expectedAmountCents, shortfall,
     reservationId: id, target: note ? { kind: 'midStayNote', buckets: [] } : { kind: 'bucket', buckets: splitBucketsOf(row, flagged[0]) },
   });
@@ -356,21 +353,21 @@ function updatePaymentSplit(req, res) {
     const totalCents = Math.round((Number(written.total) || 0) * 100);
     if (totalCents !== prepared.dueCents) {
       model.cancelMidStayNote(id, written.id);
-      paymentSettlementsModel.sync(id);
+      paymentsPort.syncSettlements(id);
       return res.status(409).json({ error: 'Le montant de la note a changé. Rechargez la fiche.', code: 'AMOUNT_CHANGED' });
     }
     target = { kind: 'midStayNote', key: written.id, date: written.paidDate, parts: [{ kind: 'note', key: written.id, amountCents: totalCents }] };
   } else {
-    target = { kind: 'bucket', key: flagged[0], date: after[`${flagged[0]}PaidDate`], parts: paymentSettlementService.flippedParts(before, after) };
+    target = { kind: 'bucket', key: flagged[0], date: after[`${flagged[0]}PaidDate`], parts: paymentsPort.flippedParts(before, after) };
   }
   // Rule 11 — the acompte and the solde have no caisse-interne field on the PATCH: the service sets it.
-  const recorded = paymentSettlementService.record({
+  const recorded = paymentsPort.recordSettlement({
     reservationId: id, targetKind: target.kind, targetKey: target.key, paidDate: target.date || getTodayIsoDate(), prepared, parts: target.parts,
   });
   if (!recorded.ok) {
     if (note) model.cancelMidStayNote(id, target.key);
     else updatePaymentCore({ ...req, body: { [`${flagged[0]}Paid`]: false } }, captureRes());
-    paymentSettlementsModel.sync(id);
+    paymentsPort.syncSettlements(id);
     return res.status(recorded.status).json({ error: recorded.error });
   }
   return res.status(capture.statusCode).json(capture.body);
@@ -405,10 +402,10 @@ function updatePaymentCore(req, res) {
   {
     const stored = model.getRow(Number(req.params.id)) || {};
     const changes = paymentPatchChanges(stored, req.body, getTodayIsoDate());
-    const refusal = untickRefusal(stored, changes, refundsModel.listByReservation(Number(req.params.id)));
+    const refusal = untickRefusal(stored, changes, financePort.listRefundsByReservation(Number(req.params.id)));
     if (refusal) return res.status(refusal.status).json(refusal.body);
     // specs/payments/mixed-method-payments.md rule 43 — nor a split payment matched at the bank.
-    const reconciled = paymentSettlementService.takeBackReconciledRefusal(stored, changes);
+    const reconciled = paymentsPort.takeBackReconciledRefusal(stored, changes);
     if (reconciled) return res.status(reconciled.status).json(reconciled.body);
   }
 
@@ -640,7 +637,7 @@ function updatePaymentCore(req, res) {
   // specs/plugins/plugins-phase-3a-online-payment.md rule 23 — a bucket settled by hand retires its open link
   // at once; the next poll deactivates it at the provider after checking it was not paid meanwhile.
   if (depositPaid || balancePaid || complementPaid) {
-    try { paymentsPort.paymentLinksModel.retireSettled(); } catch { /* no link table: nothing to retire */ }
+    try { paymentsPort.retireSettledLinks(); } catch { /* no link table: nothing to retire */ }
   }
   // A mark taken or undone leaves its trace: who received what, and when (reservation-payment-ledger rule 23 reading of 2026-11-28).
   traceMarks();

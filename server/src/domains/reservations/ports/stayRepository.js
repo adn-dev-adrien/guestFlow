@@ -139,7 +139,7 @@ function lineFacts(db, id) {
   const paidAt = new Map();
   if (hasAllocations) {
     // Loop t5 D5-6 — rule 48: the read is never late, the same flush as `paymentLedger.allocationsOf`.
-    paymentsPort.paymentAllocationsSync.flushDirty(db, id);
+    paymentsPort.flushDirtyAllocations(db, id);
     for (const r of stayRepositoryModel.listPaymentAllocationsByDocumentRefAndLineRef(db, `reservation:${id}`)) {
       settled.set(r.lineRef, r.cents);
       paidAt.set(r.lineRef, r.paidAt);

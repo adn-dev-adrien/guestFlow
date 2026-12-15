@@ -32,7 +32,7 @@ function applyPaymentMark({ reservationId, body, user }) {
   };
   // specs/payments/direct-installments.md rule 38 — an installment is marked through its own handler, same guards.
   if (body && body.installmentId != null) {
-    paymentsPort.installmentsController.markPaid({
+    paymentsPort.markInstallmentPaid({
       params: { id: String(reservationId), installmentId: String(body.installmentId) },
       body: { paidDate: body.installmentPaidDate, method: body.installmentMethod || 'transfer' },
       user,
@@ -53,9 +53,9 @@ function takeBackRefusal(reservationId, { flags = [], installmentCents = 0 } = {
   const changes = Object.fromEntries(flags.map((flag) => [flag, 0]));
   if (installmentCents > 0) changes.installmentsPaidAmount = (Math.round(Number(row.installmentsPaidAmount || 0) * 100) - installmentCents) / 100;
   const { untickRefusal } = require('./refundUntickGuard');
-  return untickRefusal(row, changes, financePort.refundsModel.listByReservation(Number(reservationId)))
+  return untickRefusal(row, changes, financePort.listRefundsByReservation(Number(reservationId)))
     // specs/payments/mixed-method-payments.md rule 43 — nor a split payment matched at the bank.
-    || paymentsPort.paymentSettlementService.takeBackReconciledRefusal(row, changes);
+    || paymentsPort.takeBackReconciledRefusal(row, changes);
 }
 
 module.exports = { applyPaymentMark, computePlatformCommission, takeBackRefusal };

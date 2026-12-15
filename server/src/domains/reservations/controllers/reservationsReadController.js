@@ -16,8 +16,6 @@ const { datesTakenMarker } = require('../utils/datesTaken');
 const { buildOccupiedDatesFromReservations } = require('../utils/occupancy');
 const { suggestBedDistribution } = require('../utils/bedDistribution');
 const { statementCommission } = require('../utils/platformCommission');
-const paidLineJudgment = paymentsPort.paidLineJudgment;
-const paymentProviders = paymentsPort.paymentProviders;
 const { planMidStayNote } = require('../utils/midStayNotePlan');
 const calendarPort = require('../ports/calendar');
 const reservationsModel = require('../models/reservationsModel');
@@ -25,14 +23,12 @@ const termsController = require('../../settings/controllers/termsController');
 const insuranceOffer = require('../utils/insuranceOffer');
 const resourceOffer = require('../../catalogue/utils/resourceOffer');
 const { reservationBlocks } = require('../../settings/utils/pluginReservationBlocks');
-const refundsController = financePort.refundsController;
 const { isReceptionOnly } = require('../../settings/constants/roles');
 const { toOccupancyRow } = require('../utils/upcomingArrivals');
 const { heldOccupancyRows } = require('../utils/heldOccupancyRows');
 const { toReceptionReservationView, toReceptionReservationList } = require('../utils/receptionView');
 const { midStayNoteLocks } = require('../../pricing/utils/midStayExtras');
 const { taxInComplementLockedReason } = require('../../pricing/utils/touristTaxFreeze');
-const installments = paymentsPort.installmentsController;
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { isGeneralDepositOff } = require('../../settings/utils/directPaymentPolicy');
 const model = reservationsModel;
@@ -157,7 +153,7 @@ function getById(req, res) {
   // specs/payments/reservation-refunds.md §4.3 — the register + the still-refundable lines ride the fiche
   // payload, so opening the reservation needs no extra round-trip (and the reception view, which is
   // finance-stripped by construction, never sees them).
-  const register = refundsController.buildRegister(Number(req.params.id), reservation);
+  const register = financePort.buildRefundRegister(Number(req.params.id), reservation);
   res.json({
     ...reservation,
     ...(register ? register.payload : {}),
@@ -167,7 +163,7 @@ function getById(req, res) {
     // rides along untouched for the SAS, which re-reads it as the stored group.
     arrivalPayment: buildArrivalPaymentView(reservation),
     // specs/payments/direct-installments.md §4.3 — the plan of a direct reservation, ready to render.
-    installmentPlan: installments.planFor(reservation.id),
+    installmentPlan: paymentsPort.installmentPlanFor(reservation.id),
     // specs/payments/reservation-payment-ledger.md rule 1 — the payments ledger, ready to render.
     ledger: ledgerFor({
       row: { ...model.getRow(reservation.id), cautionAmount: reservation.cautionAmount },
@@ -185,7 +181,7 @@ function getById(req, res) {
     // guest-app rule 113 a (loop t6 A6-2) — the notes the fiche can neither adjust nor put back to the departure: { [noteId]: reason }.
     midStayNoteLocks: midStayNoteLocks(reservation.midStaySettledNotes),
     // specs/pricing/pricing-components.md rule 108 (loop t7 D7-1) — the offered paid lines whose money a refund gave back: the fiche does not offer to put them back.
-    refundedLoweredLines: paidLineJudgment.refundedLoweredLines(db, reservation.id),
+    refundedLoweredLines: paymentsPort.refundedLoweredLines(db, reservation.id),
     // specs/sas/force-item-to-complement.md rule 20 — null while « Taxe de séjour en complément » can be switched on.
     touristTaxInComplementLockedReason: taxInComplementLockedReason(db, model.getRow(reservation.id)),
     // specs/plugins/plugins-phase-3b-neat.md rule 12 — what live plugins show on this stay (Neat: the
@@ -195,7 +191,7 @@ function getById(req, res) {
     cgv: termsController.buildFicheBlock(reservation),
     // specs/plugins/plugins-phase-3a-online-payment.md rules 5, 18 — the payment buttons follow this, null
     // while no payment provider is ready.
-    onlinePayment: paymentProviders.summary(),
+    onlinePayment: paymentsPort.paymentProviderSummary(),
     // specs/plugins/plugins-phase-3b-neat.md rule 22 — the options this stay carries that the catalogue now
     // hides (the insurance without Neat): the fiche draws them read-only.
     frozenOptions: insuranceOffer.frozenOptions(db, reservation.id),

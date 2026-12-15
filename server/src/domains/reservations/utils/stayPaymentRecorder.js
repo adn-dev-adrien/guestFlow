@@ -14,10 +14,10 @@
  * never vanish from the stay.
  */
 
-const captureContribsOnFlip = (...args) => paymentsPort.forceItemContribsCapture.captureContribsOnFlip(...args);
+const captureContribsOnFlip = (...args) => paymentsPort.captureContribsOnFlip(...args);
 
-const captureBucketSplit = (...args) => paymentsPort.forceItemContribsCapture.captureBucketSplit(...args);
-const syncAllocations = (...args) => paymentsPort.paymentAllocationsSync.syncStay(...args);
+const captureBucketSplit = (...args) => paymentsPort.captureBucketSplit(...args);
+const syncAllocations = (...args) => paymentsPort.syncStayAllocations(...args);
 const paymentsPort = require('../ports/payments');
 const stayPaymentRecorderModel = require('../models/stayPaymentRecorderModel');
 

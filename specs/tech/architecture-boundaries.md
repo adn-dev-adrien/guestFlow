@@ -285,10 +285,11 @@ None: every screen, mobile and desktop, is identical.
   to their owner: `paidLineSessions` (+ its model), `paymentMarkHistory`, `resultRecorder`, `operationalCollection`, `platformStatementOptions` (+ `platformOptionsAdjustment` from calendar),
   `platformStatementReadout`, `ledgerAmountEdit`, `platformCommission` (reads the platform tax mode through `reservations/ports/calendar.js`) and `refundUntickGuard` into reservations;
   `bookingPaceModel`, `stayProfileModel` and `stayProfileController` into finance (the finance router already mounted them). Ports: `reservations/ports/payments.js` and
-  `reservations/ports/finance.js`, built by `server/src/shared/lazyModulePort.js`: each name stands for the module of that name in the domain above, read when it is first used (a function comes
-  back bound to its module, a constant as it is), wired lazily by `server/src/db/bootstrap.js`; the router resolves the finance and payments handlers when a request arrives. A stay's VAT regime is read
+  `reservations/ports/finance.js` name each function reservations call (never a module handed out by its name, decided on 2026-12-15), throw
+  `RESERVATIONS_PAYMENTS_PORT_UNWIRED` / `RESERVATIONS_FINANCE_PORT_UNWIRED` until wired, and are wired lazily by `server/src/db/bootstrap.js`, which also
+  hands the payment links model to the link deactivations; `cancelReservation` receives narrow models built from those functions. The router resolves the finance and payments handlers when a request arrives. A stay's VAT regime is read
   through the existing `settings/ports/vatRegime.js`. The `try/catch` that already wrapped a port call (`reservationsSupport` payment links and platform penalties, the retire-settled calls of
-  `reservationsModelShared` and `reservationsPaymentController`) are kept as they were. Left: the reservations cycles that stay inside the domain, and the payments / finance imports of other domains.
+  `reservationsModelShared` and `reservationsPaymentController`) are kept as they were. Left: the reservations cycles that stay inside the domain, the payments / finance imports of other domains, and the four e-mail models `reservations/ports/emails.js` still hands out whole (`templatesModel`, `logModel`, `ledgerModel`, `preferencesModel`), to be turned into named functions with the emails domain.
 
 ## 9. Open questions
 

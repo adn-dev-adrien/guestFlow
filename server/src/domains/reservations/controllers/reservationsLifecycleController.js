@@ -13,8 +13,7 @@ const { emit: emitPluginEvent } = require('../../settings/ports/pluginHost');
 const reservationsModel = require('../models/reservationsModel');
 const staySeams = require('../utils/staySeams');
 const reservationsControllerModel = require('../models/reservationsControllerModel');
-const deactivateOpenLinksBeforeDelete = (...args) => paymentsPort.paymentLinkDeactivation.deactivateOpenLinksBeforeDelete(...args);
-const paymentLinksStore = paymentsPort.paymentLinksModel;
+const deactivateOpenLinksBeforeDelete = (...args) => paymentsPort.deactivateOpenLinksBeforeDelete(...args);
 const model = reservationsModel;
 const { pastUnlockRequested, refuseSessionConflict } = require('./reservationsSupport');
 
@@ -38,7 +37,7 @@ async function remove(req, res) {
   const blocker = model.deletionBlocker(existing.id);
   if (blocker) return res.status(409).json({ error: blocker, code: 'RESERVATION_CARRIES_MONEY' });
   try {
-    await deactivateOpenLinksBeforeDelete(model.rowIdsToDelete(existing.id), { paymentLinksModel: paymentLinksStore });
+    await deactivateOpenLinksBeforeDelete(model.rowIdsToDelete(existing.id));
   } catch (err) {
     return res.status((err && err.httpStatus) || 500).json({ error: (err && err.message) || 'Suppression impossible.', code: (err && err.error) || 'DELETE_FAILED' });
   }

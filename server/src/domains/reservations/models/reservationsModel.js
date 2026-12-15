@@ -45,7 +45,7 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
   // can take a payment back (a bucket released, a group undone or dissolved, a note cancelled, a SAS
   // re-committed, the fiche saved) drops the settlements whose target is no longer paid and refreshes the
   // stay's split aggregates.
-  const settlements = paymentsPort.paymentSettlementsModel.buildModel(database);
+  const settlements = paymentsPort.buildSettlementsModel(database);
   for (const name of ['releaseStayBucket', 'releaseEndOfStayBucket', 'releaseComplementBucket', 'releaseArrivalPaymentGroup',
     'settleArrivalBuckets', 'cancelMidStayNote', 'commitArrivalSas', 'commitDepartureSas', 'updateReservation']) {
     const original = model[name];

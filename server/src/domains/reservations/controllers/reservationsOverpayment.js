@@ -8,15 +8,14 @@ const paymentsPort = require('../ports/payments');
 const db = require('../../../database');
 const { calculateReservationQuote } = require('../../pricing/utils/pricing');
 const { quoteStoredReservation } = require('../utils/storedReservationQuote');
-const paidLineJudgment = paymentsPort.paidLineJudgment;
-const cashNoteExcessCents = (...args) => financePort.cashNoteExcess.cashNoteExcessCents(...args);
+const cashNoteExcessCents = (...args) => financePort.cashNoteExcessCents(...args);
 const reservationsModel = require('../models/reservationsModel');
 const quotePostProcessors = require('../../catalogue/utils/quotePostProcessors');
 const { toCents } = require('../../../shared/money');
 const { overpayment, overpaymentLinesOf, cashPartOf } = require('../../pricing/utils/pricing/refunds/overpayment');
 const { owedOnLineLowered } = require('../../pricing/utils/pricing/refunds/owed');
-const overpaymentContext = (...args) => financePort.refundInputModel.overpaymentContext(...args);
-const postesLeft = (...args) => financePort.refundInputModel.postesLeft(...args);
+const overpaymentContext = (...args) => financePort.overpaymentContext(...args);
+const postesLeft = (...args) => financePort.postesLeft(...args);
 const { readSplitReceived } = require('../../pricing/utils/splitReceived');
 const { readComplementPaidSplit } = require('../utils/complementPaidSplit');
 const { formatCurrency } = require('../../pricing/utils/devisHelpers');
@@ -111,7 +110,7 @@ function liveOverpayment(reservationId, engineInput) {
   // keeps the floor the stored one reads (storedOverpayment), or a platform stay's « Trop-perçu » vanishes until the save.
   // Loop t7 N7-1 — the floor is the part of it the save keeps (`syncLoweredObligations`: min(held, excess)): the note money no line claims.
   // A draft that absorbs a confirmed trop-perçu (the discount taken back) shows what the save leaves, not the obligation it closes.
-  const keptOwed = Math.min(openLoweredCents(reservationId), paidLineJudgment.noteExcessCents(db, reservationId));
+  const keptOwed = Math.min(openLoweredCents(reservationId), paymentsPort.noteExcessCents(db, reservationId));
   const floored = Math.max(Math.round(reported * 100), keptOwed) / 100;
   return overpaymentResultOf(reservationId, row, asSaved, floored);
 }
@@ -201,32 +200,30 @@ function leftOfStayOf(reservationId, row, quote, { storedOnly = false } = {}) {
   const left = postesLeft(db, reservationId, { scope: 'schedule', quote: storedOnly ? null : quote });
   // Loop t8 B8-5 — a platform stay's collected arrival complement is the establishment's money (`platformComplementClaims`): a line it
   // collected and that now charges less leaves that money on the line's poste, so its refund reverses the account the complement booked.
-  if (!paidLineJudgment.platformComplementClaims(row)) return left;
+  if (!paymentsPort.platformComplementClaims(row)) return left;
   const complement = postesLeft(db, reservationId, { scope: 'complement', quote: storedOnly ? null : quote });
   return Object.fromEntries(Object.entries(left).map(([poste, euros]) => [poste, round2(euros + Number(complement[poste] || 0))]));
 }
 // Rule 23 — what the operator confirmed owing back when a paid line went down is held in the register of obligations, at the
 // trop-perçu the save left (more only when this save is the confirmed one; a save that shrank it shrinks the obligation).
 function syncLoweredObligations(reservationId, quote, { confirmed, lineDiscounts = null }) {
-  const obligations = financePort.refundObligationsModel;
-  if (!obligations.ready()) return;
+  if (!financePort.refundObligationsReady()) return;
   const row = model.getRow(reservationId);
   if (!row) return;
   // Loop t5 A5-1 — the note money no line claims any more is the establishment's own receipt, on a platform stay too: it stays owed.
   const excess = Math.max(
     tropPercuCents(reservationId, { autoComplementCents: Math.round(Number(quote.complementRoutedAmount || 0) * 100) }),
-    paidLineJudgment.noteExcessCents(db, reservationId, lineDiscounts),
+    paymentsPort.noteExcessCents(db, reservationId, lineDiscounts),
   );
-  const held = obligations.openAmountFor(reservationId, 'lineLowered');
+  const held = financePort.openObligationAmountFor(reservationId, 'lineLowered');
   const { owedCents } = owedOnLineLowered({ overpaymentCents: excess, alreadyOwedCents: held });
   // Loop t5 S5-2 — a confirmed save that SHRANK the excess shrinks the obligation too: what stays owed is never above what was received beyond the total.
-  obligations.trimLowered(reservationId, Math.min(held, excess) + (confirmed ? owedCents : 0));
+  financePort.trimLoweredObligations(reservationId, Math.min(held, excess) + (confirmed ? owedCents : 0));
 }
 // What the register still holds as owed on lowered paid lines (rule 23): money the fiche shows and refunds even when the stay's
 // trop-perçu reads 0 (a platform stay whose establishment-collected note no line claims any more, loop t5 A5-1 / t6 UI6-5).
 function openLoweredCents(reservationId) {
-  const obligations = financePort.refundObligationsModel;
-  return obligations.ready() ? obligations.openAmountFor(reservationId, 'lineLowered') : 0;
+  return financePort.refundObligationsReady() ? financePort.openObligationAmountFor(reservationId, 'lineLowered') : 0;
 }
 // The same, for a fiche read from the database (a locked fiche shows the stored ledger): measured against the STORED price and
 // what was collected (rule 8), the engine only splitting it by poste.

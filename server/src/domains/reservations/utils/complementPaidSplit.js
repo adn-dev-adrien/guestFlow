@@ -23,9 +23,9 @@ const { taxRidesTheComplement } = require('../../pricing/utils/touristTaxFreeze'
 const { readingOf, fallCents, booksOfDeclared } = require('../../pricing/utils/touristTaxFall');
 const { soldeBooksShare, soldeTaxOnBooksCents } = require('../../pricing/utils/touristTaxBooksHeld');
 const { planShortfall } = require('../../pricing/utils/installmentPlan');
-const planBaseCents = (...args) => paymentsPort.installmentPaidSplit.planBaseCents(...args);
-const computeInstallmentPaidSplit = (...args) => paymentsPort.installmentPaidSplit.computeInstallmentPaidSplit(...args);
-const parsePaidSplit = (...args) => paymentsPort.installmentPaidSplit.parsePaidSplit(...args);
+const planBaseCents = (...args) => paymentsPort.planBaseCents(...args);
+const computeInstallmentPaidSplit = (...args) => paymentsPort.computeInstallmentPaidSplit(...args);
+const parsePaidSplit = (...args) => paymentsPort.parsePaidSplit(...args);
 const complementPaidSplitModel = require('../models/complementPaidSplitModel');
 const { readComplementPaidSplit } = require('../../pricing/utils/storedComplementSplit');
 

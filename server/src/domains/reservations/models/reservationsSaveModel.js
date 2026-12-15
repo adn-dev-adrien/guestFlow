@@ -5,7 +5,7 @@
  * the former single factory; `ctx` carries the database and the helpers of the parts built before this one.
  */
 
-const syncAllocations = (...args) => paymentsPort.paymentAllocationsSync.syncStay(...args);
+const syncAllocations = (...args) => paymentsPort.syncStayAllocations(...args);
 const paymentsPort = require('../ports/payments');
 const { capitalizeFirst } = require('../../../shared/textFormatters');
 const { formatPlatformName } = require('../../catalogue/utils/platformNameFormat');

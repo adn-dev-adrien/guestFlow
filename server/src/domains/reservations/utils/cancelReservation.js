@@ -29,13 +29,12 @@ const {
 } = require('../../pricing/utils/pricing/refunds/cancellation');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { taxShares, planStayCents } = require('../../pricing/utils/installmentPlan');
-const computeInstallmentPaidSplit = (...args) => paymentsPort.installmentPaidSplit.computeInstallmentPaidSplit(...args);
+const computeInstallmentPaidSplit = (...args) => paymentsPort.computeInstallmentPaidSplit(...args);
 const { isOffBooks, isRetainedDeposit } = require('../../pricing/utils/refunds');
 const { storedMoneyBuckets } = require('./storedMoneySplit');
 const { taxRidesTheComplement } = require('../../pricing/utils/touristTaxFreeze');
 const { bucketSharesOf } = require('../../pricing/utils/paymentTenders');
 const { settleTaxFall } = require('../../pricing/utils/touristTaxFallBooking');
-const paymentSettlementsModel = paymentsPort.paymentSettlementsModel;
 
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const cancelReservationModel = require('../models/cancelReservationModel');
@@ -117,7 +116,7 @@ function saleCollectedOf(database, reservationsModel, row, vatRate) {
 // (rule 54).
 function saleBooksOf(database, reservationsModel, row, vatRate) {
   const gross = saleCollectedOf(database, reservationsModel, row, vatRate);
-  const split = gross && bucketSharesOf(paymentSettlementsModel.buildModel(database).listFor(row.id), row).balance;
+  const split = gross && bucketSharesOf(paymentsPort.buildSettlementsModel(database).listFor(row.id), row).balance;
   if (!split) return gross;
   // Exact cents, rounded once at the end (largest remainder) like the register's split reading (rule 55).
   const out = Object.fromEntries(Object.entries(gross).map(([bucket, amount]) => [bucket, Number(amount || 0) * 100 * split.books]));

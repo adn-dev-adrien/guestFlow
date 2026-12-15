@@ -21,7 +21,7 @@ const platformsModel = require('../ports/calendar');
 const { settleStatementOptions } = require('../utils/platformStatementOptions');
 const { statementReadout } = require('../utils/platformStatementReadout');
 const { touristTaxGapOf } = require('../../pricing/utils/pricing/storedSaleFigures');
-const commissionBookingSentence = (...args) => financePort.commissionBooking.commissionBookingSentence(...args);
+const commissionBookingSentence = (...args) => financePort.commissionBookingSentence(...args);
 const { judgeStayRules, quoteWithJudgement, stayMovement } = require('../utils/stayRuleJudgement');
 const { extraLineKey } = require('../../pricing/utils/midStayExtras');
 const reservationsModel = require('../models/reservationsModel');

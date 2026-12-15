@@ -15,20 +15,17 @@ const db = require('../../../database');
 const { guardReadOnly, guardNotDevis } = require('../utils/reservationReadOnly');
 const { ficheVersionHeaders } = require('../utils/ficheVersionHeaders');
 
-// The handlers of the domains above are resolved when a request arrives, not when the router is built.
-const lazyHandler = (module, name) => (...args) => module[name](...args);
-const refundsController = { list: lazyHandler(financePort.refundsController, 'list'), create: lazyHandler(financePort.refundsController, 'create'), remove: lazyHandler(financePort.refundsController, 'remove') };
-const installmentsController = {
-  put: lazyHandler(paymentsPort.installmentsController, 'put'),
-  remove: lazyHandler(paymentsPort.installmentsController, 'remove'),
-  markPaid: lazyHandler(paymentsPort.installmentsController, 'markPaid'),
+// The handlers of the domains above are the port's functions, which reach them when a request arrives, not when the router is built.
+const refundsController = { list: financePort.listRefunds, create: financePort.createRefund, remove: financePort.removeRefund };
+const installmentsController = { put: paymentsPort.putInstallments, remove: paymentsPort.removeInstallments, markPaid: paymentsPort.markInstallmentPaid };
+const platformPenalties = {
+  list: financePort.listPlatformPenalties,
+  preview: financePort.previewPlatformPenalty,
+  declare: financePort.declarePlatformPenalty,
+  remove: financePort.removePlatformPenalty,
 };
-const platformPenalties = financePort.platformPenaltiesController;
-const settlementsController = {
-  collectRemainder: lazyHandler(paymentsPort.paymentSettlementsController, 'collectRemainder'),
-  modify: lazyHandler(paymentsPort.paymentSettlementsController, 'modify'),
-};
-const platformStatementController = { update: lazyHandler(financePort.platformStatementController, 'update'), preview: lazyHandler(financePort.platformStatementController, 'preview') };
+const settlementsController = { collectRemainder: paymentsPort.collectRemainder, modify: paymentsPort.modifySettlement };
+const platformStatementController = { update: financePort.updatePlatformStatement, preview: financePort.previewPlatformStatement };
 
 // A duplicate set aside takes no write (specs/planning/calendar-property-parity.md rule 22); a cancelled stay keeps the
 // writes its history needs (refunds, the plan it was cancelled with).
@@ -75,7 +72,7 @@ router.post('/:id/extras', stayId, notDevis, noWriteOnClosedStay, notReception(e
 router.patch('/:id/extras/:ref', stayId, notDevis, noWriteOnClosedStay, notReception(extraSalesController.patchLine));
 router.delete('/:id/extras/:ref', stayId, notDevis, noWriteOnClosedStay, notReception(extraSalesController.removeLine));
 // Remboursements à faire (specs/pricing/pricing-components.md rule 75) : clore une ligne « À rembourser ».
-router.patch('/:id/refund-obligations/:oid', stayId, lazyHandler(financePort.refundObligationsController, 'closeObligation'));
+router.patch('/:id/refund-obligations/:oid', stayId, financePort.closeRefundObligation);
 // Annulation d'un séjour (specs/payments/payment-schedule-and-cancellation.md §3.5). Operator-confirmed only —
 // nothing in GuestFlow cancels a stay on its own.
 router.post('/:id/cancel', stayId, noWriteOnDuplicate, cancellationController.cancel);
