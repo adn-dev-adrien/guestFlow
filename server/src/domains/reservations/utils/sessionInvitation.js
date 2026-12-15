@@ -19,7 +19,7 @@
 const { oneLineAddress } = require('../../catalogue/utils/oneLineAddress');
 const {
   buildCalendarInvitation, foldLine, escapeText, parisToUtc, TIMEZONE, slug,
-} = require('../../calendar/utils/calendarInvitation');
+} = require('../../../shared/calendarInvitation');
 
 const TEXT = Object.freeze({
   fr: {

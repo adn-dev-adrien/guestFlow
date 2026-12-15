@@ -124,7 +124,7 @@ mechanics and the review fixes of #1243.
 
 | Layer | File | Responsibility |
 |---|---|---|
-| utils | `server/src/domains/calendar/utils/calendarInvitation.js` (new) | Rules 1–2: pure generic builder (request or cancel) — described event → `{ method, filename, content }`. Takes over `foldLine`, `escapeText`, `parisToUtc`, `VTIMEZONE`. |
+| utils | `server/src/shared/calendarInvitation.js` (new) | Rules 1–2: pure generic builder (request or cancel) — described event → `{ method, filename, content }`. Takes over `foldLine`, `escapeText`, `parisToUtc`, `VTIMEZONE`. |
 | utils | `server/src/domains/reservations/utils/sessionInvitation.js` (edit) | Rule 3: session words only, delegates; same exports; `cancel` mode for rule 9. |
 | utils | `server/src/domains/reservations/utils/stayInvitation.js` (new) | Rules 4–8: pure stay event from the rendered facts; `stayCalendarPartFor({ database, stableKey, reservationId, lang, vars, settings })` → request for the confirmation, cancel for the notice (rule 8), null otherwise. |
 | utils | `server/src/domains/emails/utils/guestEmailHtml.js` (edit) | `guestEmailMessage` passes `icalEvent` through to `emailService.send`. |

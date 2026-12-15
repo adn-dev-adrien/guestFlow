@@ -10,7 +10,7 @@ const { timeToHour, addIsoDays, getNightBlocksFromTimes, EARLY_CHECKIN_BLOCK_HOU
 const { heldStays } = require('../../catalogue/utils/stayHolds');
 const { peakCotsHeld, peakResourceHeld, cotsRefusal, resourceRefusal } = require('../../catalogue/utils/stockPeak');
 const { dayPassed } = require('../../pricing/utils/pricing/stayClock');
-const establishmentClosuresModel = require('../../calendar/models/establishmentClosuresModel');
+const calendarPort = require('../ports/calendar');
 
 function build(ctx) {
   const { database, model } = ctx;
@@ -134,7 +134,7 @@ function build(ctx) {
         }
       }
 
-      const coveringClosure = establishmentClosuresModel.findCoveringClosure(propertyId, newEffStart, newEffEnd);
+      const coveringClosure = calendarPort.findCoveringClosure(propertyId, newEffStart, newEffEnd);
       if (coveringClosure) {
         return {
           error: `Fermeture en place sur cette période : « ${coveringClosure.label} » du ${formatDateNumeric(coveringClosure.startDate)} au ${formatDateNumeric(coveringClosure.endDate)}.`,

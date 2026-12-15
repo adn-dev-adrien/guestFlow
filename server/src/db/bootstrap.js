@@ -143,6 +143,20 @@ function wirePorts() {
     dropInsurance: (db, rows) => require('../domains/reservations/utils/insuranceOffer').dropInsurance(db, rows),
     lockedResourceLines: (db, bookingId) => require('../domains/reservations/models/bookingLinesModel').buildModel(db).getPricingSnapshot(bookingId).lockedResourceLines,
   });
+  require('../domains/reservations/ports/calendar').wire({
+    findForStay: (platform) => require('../domains/calendar/models/platformsModel').findForStay(platform),
+    getTouristTaxCollection: (platform) => require('../domains/calendar/models/platformsModel').getTouristTaxCollection(platform),
+    getDepositMode: (platform) => require('../domains/calendar/models/platformsModel').getDepositMode(platform),
+    getPayoutDueDays: (platform) => require('../domains/calendar/models/platformsModel').getPayoutDueDays(platform),
+    closuresList: (query) => require('../domains/calendar/models/establishmentClosuresModel').list(query),
+    expandClosuresToDates: (closures, range) => require('../domains/calendar/models/establishmentClosuresModel').expandClosuresToDates(closures, range),
+    findCoveringClosure: (propertyId, start, end) => require('../domains/calendar/models/establishmentClosuresModel').findCoveringClosure(propertyId, start, end),
+    findCoveringClosureOn: (db, propertyId, start, end) => require('../domains/calendar/models/establishmentClosuresModel').create(db).findCoveringClosure(propertyId, start, end),
+    closeAmountsEntry: (db, reservationId) => require('../domains/calendar/models/icalDateDriftModel').closeAmountsEntry(db, reservationId),
+  });
+  require('../domains/reservations/ports/devis').wire({
+    convertToDevisLockedReason: (reservationId) => require('../domains/devis/models/devisModel').convertToDevisLockedReason(reservationId),
+  });
   require('../domains/pricing/ports/devis').wire({
     findById: (id) => require('../domains/devis/models/devisModel').findById(id),
     recomputeQuote: (id) => require('../domains/devis/models/devisModel').recomputeQuote(id),

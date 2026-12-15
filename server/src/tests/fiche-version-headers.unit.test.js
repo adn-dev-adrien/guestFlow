@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { ficheVersionHeaders, BEFORE, AFTER } = require('../middleware/ficheVersionHeaders');
+const { ficheVersionHeaders, BEFORE, AFTER } = require('../domains/reservations/utils/ficheVersionHeaders');
 
 function fresh() {
   const db = new Database(':memory:');

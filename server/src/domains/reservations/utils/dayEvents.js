@@ -9,7 +9,7 @@
  */
 
 const { frenchDayLabel } = require('./upcomingArrivals');
-const { daysBetween } = require('../../calendar/utils/planningDays');
+const { daysBetween } = require('./planningDays');
 
 // Equal hours: the guests leaving come before the ones arriving, a session on a stay last.
 const KIND_ORDER = Object.freeze({ departure: 0, arrival: 1, session: 2 });

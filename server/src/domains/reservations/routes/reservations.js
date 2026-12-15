@@ -16,7 +16,7 @@ const platformStatementController = require('../../finance/controllers/platformS
 const { isReceptionOnly } = require('../../settings/constants/roles');
 const db = require('../../../database');
 const { guardReadOnly, guardNotDevis } = require('../utils/reservationReadOnly');
-const { ficheVersionHeaders } = require('../../../middleware/ficheVersionHeaders');
+const { ficheVersionHeaders } = require('../utils/ficheVersionHeaders');
 
 // A duplicate set aside takes no write (specs/planning/calendar-property-parity.md rule 22); a cancelled stay keeps the
 // writes its history needs (refunds, the plan it was cancelled with).

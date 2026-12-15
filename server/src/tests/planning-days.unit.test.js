@@ -7,7 +7,7 @@ const http = require('node:http');
 
 const planningDaysModel = require('../domains/calendar/models/planningDaysModel');
 const { buildController } = require('../domains/calendar/controllers/planningController');
-const { windowDays, checkWindow, MAX_WINDOW_DAYS } = require('../domains/calendar/utils/planningDays');
+const { windowDays, checkWindow, MAX_WINDOW_DAYS } = require('../domains/reservations/utils/planningDays');
 
 // specs/planning/dashboard-planning-scroll.md rules 8–10 — GET /api/planning/days: every day of a bounded
 // window with its stays, breakfast, option cards and alerts; the replaced reads are gone.

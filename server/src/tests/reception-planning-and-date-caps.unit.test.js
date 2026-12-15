@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
 
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
-const { checkPlanningRange, isIsoDate, daysBetween, MAX_PLANNING_RANGE_DAYS } = require('../domains/calendar/utils/planningDateRange');
+const { checkPlanningRange, isIsoDate, daysBetween, MAX_PLANNING_RANGE_DAYS } = require('../shared/planningDateRange');
 const { toReceptionPlanningEvent, PLANNING_EVENT_KEEP } = require('../domains/reservations/utils/receptionView');
 const { createController } = optionalPlugin(() => require('../plugins/hourly-resources/controller'));
 const { buildController: buildPlanning } = optionalPlugin(() => require('../plugins/linen/planningController'));

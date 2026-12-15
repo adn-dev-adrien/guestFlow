@@ -248,7 +248,7 @@ function build(ctx) {
       const sameAmount = (before, after) => (before == null ? null : Number(before)) === (after == null ? null : Number(after));
       if (!sameAmount(beforeStay.platformGrossAmount, platformGrossForStore) || !sameAmount(beforeStay.platformPayoutAmount, platformPayoutForStore)
         || !sameAmount(beforeStay.platformTouristTaxAmount, platformTouristTaxForStore) || !sameAmount(beforeStay.platformCommissionAmount, platformCommissionForStore)) {
-        require('../../calendar/models/icalDateDriftModel').closeAmountsEntry(database, reservationId);
+        require('../ports/calendar').closeAmountsEntry(database, reservationId);
       }
       persistBreakfastTime(reservationId, payload);
       persistDiscountTarget(reservationId, payload);

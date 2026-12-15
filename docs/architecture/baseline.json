@@ -1,7 +1,6 @@
 {
   "about": "The architecture ratchet (specs/tech/architecture-boundaries.md rule 12): what is still tolerated. It only shrinks; never add an entry to make a check pass.",
   "entries": {
-    "cycle:server/src/domains/calendar/models/icalDateDriftModel.js": 1,
     "cycle:server/src/domains/calendar/utils/platformOptionsAdjustment.js": 1,
     "cycle:server/src/domains/devis/models/devisModel.js": 1,
     "cycle:server/src/domains/devis/utils/devisPaymentConfirmation.js": 1,
@@ -90,7 +89,6 @@
     "cycle:server/src/plugins/guest-app/studio/fieldTypes/index.js": 1,
     "cycle:server/src/plugins/guest-app/studio/fieldTypes/rows.js": 1,
     "import:api/devis->api/calendar": 1,
-    "import:api/devis->api/http-entry": 1,
     "import:api/devis->api/plugin-host": 2,
     "import:api/emails->api/calendar": 4,
     "import:api/emails->api/devis": 4,
@@ -125,11 +123,8 @@
     "import:api/plugin-host->plugins/tariff-recipes": 1,
     "import:api/plugin-host->plugins/weather-alerts": 1,
     "import:api/plugin-host->plugins/website-booking": 1,
-    "import:api/reservations->api/calendar": 12,
-    "import:api/reservations->api/devis": 1,
     "import:api/reservations->api/emails": 26,
     "import:api/reservations->api/finance": 55,
-    "import:api/reservations->api/http-entry": 1,
     "import:api/reservations->api/payments": 78,
     "size:client/src/pages/PropertyPricingSeasonsPage.jsx": 1546,
     "size:client/src/plugins/sas/ReservationSasDialog.jsx": 1758,

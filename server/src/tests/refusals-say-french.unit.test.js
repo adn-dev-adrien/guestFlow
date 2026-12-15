@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { buildController } = require('../domains/settings/controllers/usersController');
-const { checkPlanningRange, MAX_PLANNING_RANGE_DAYS } = require('../domains/calendar/utils/planningDateRange');
+const { checkPlanningRange, MAX_PLANNING_RANGE_DAYS } = require('../shared/planningDateRange');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 

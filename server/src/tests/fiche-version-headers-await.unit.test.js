@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const express = require('express');
 const Database = require('better-sqlite3');
 
-const { ficheVersionHeaders, BEFORE, AFTER } = require('../middleware/ficheVersionHeaders');
+const { ficheVersionHeaders, BEFORE, AFTER } = require('../domains/reservations/utils/ficheVersionHeaders');
 
 async function serve(handler) {
   const db = new Database(':memory:');

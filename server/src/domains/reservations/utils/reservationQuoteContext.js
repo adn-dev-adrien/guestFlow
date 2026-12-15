@@ -143,14 +143,14 @@ function editedDevisValidUntil(db, row, startDate) {
 // platform name, to feed the pricing engine. Direct / unknown → 0 (no acompte).
 function resolvePlatformTakesDeposit(platform) {
   if (platform == null || String(platform).trim() === '' || String(platform).toLowerCase() === 'direct') return 0;
-  try { return require('../../calendar/models/platformsModel').getDepositMode(platform); } catch (_) { return 0; }
+  try { return require('../ports/calendar').getDepositMode(platform); } catch (_) { return 0; }
 }
 
 // specs/platforms/platform-payout-due-date.md rule 6 — resolve the GLOBAL per-platform payout delay from the
 // platform name, to feed the pricing engine. Own channels and unknown platforms fall back to the
 // default; the engine ignores the value entirely on a direct booking.
 function resolvePlatformPayoutDueDays(platform) {
-  try { return require('../../calendar/models/platformsModel').getPayoutDueDays(platform); } catch (_) { return DEFAULT_PAYOUT_DUE_DAYS; }
+  try { return require('../ports/calendar').getPayoutDueDays(platform); } catch (_) { return DEFAULT_PAYOUT_DUE_DAYS; }
 }
 
 // specs/tourist-tax/tourist-tax-matches-the-office-calculation.md rules 10-12 — the freeze is the SERVER's call,
