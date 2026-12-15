@@ -4,13 +4,14 @@
  * the former single factory; `ctx` carries the database and the helpers of the parts built before this one.
  */
 
+const paymentsPort = require('../ports/payments');
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
 const { cautionDefaultOf } = require('../../catalogue/utils/stayComposers');
-const { paymentMarkEntries } = require('../../payments/utils/paymentMarkHistory');
+const { paymentMarkEntries } = require('../utils/paymentMarkHistory');
 const { stampComplementPaidSplit } = require('../utils/complementPaidSplit');
 const { serialiseGroup, groupCovers, parseGroup, collectibleArrivalBuckets } = require('../../pricing/utils/arrivalPaymentGroup');
 const { isCheckoutDone } = require('../utils/endOfStayCheckout');
-const { clearContribsOnUnflip } = require('../../payments/utils/forceItemContribsCapture');
+const clearContribsOnUnflip = (...args) => paymentsPort.clearContribsOnUnflip(...args);
 const { buildArrivalPaymentDetail } = require('../utils/arrivalPaymentDetail');
 const { resolveArrivalPaymentAdjustment } = require('../utils/arrivalPaymentAdjustment');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');

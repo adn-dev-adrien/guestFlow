@@ -14,6 +14,7 @@
  *                                     appeared on nights or moved onto them; their deactivation follows the commit
  */
 
+const paymentsPort = require('../ports/payments');
 const { buildOccupiedDatesFromReservations, addIsoDays, timeColumnsOf, rangeHasBlockedNight } = require('./occupancy');
 const { holdsDates, carriesMoney } = require('./stayMoney');
 const { heldStays } = require('../../catalogue/utils/stayHolds');
@@ -81,7 +82,7 @@ function datesTakenRefusal(database, rowId) {
 
 function stayRefs(database, rows, year = null) {
   const { shortDate } = require('./reservationLedger');
-  const { guestName } = require('../../payments/utils/paymentLinkLabel');
+  const { guestName } = require('../../../shared/paymentLinkLabel');
   const columns = new Set(datesTakenModel.pragmaTableInfo(database).map((c) => c.name));
   const read = datesTakenModel.prepareStayWithClientQuery(database, columns.has('reservationNumber') ? 'r.reservationNumber' : 'NULL AS reservationNumber');
   return rows.map((row) => {
@@ -112,14 +113,12 @@ function scheduleDeactivation(database, links) {
   setImmediate(() => {
     const appDb = require('../../../database');
     if (database !== appDb) return;
-    const provider = require('../../payments/utils/paymentProviders').active();
+    const provider = paymentsPort.activePaymentProvider();
     if (!provider) return;
-    const { retryPendingCancellations } = require('../../payments/utils/paymentPollRunner');
-    const deps = { ...require('../../payments/utils/paymentEffectDeps').buildPaymentEffectDeps(), provider };
     (async () => {
       for (const link of links) {
         if (!link.remoteCancelPendingAt) continue;
-        await retryPendingCancellations({ ...deps, only: link.id });
+        await paymentsPort.retryLinkCancellation(provider, link.id);
       }
     })().catch((err) => console.error('[payments] dates-taken deactivation:', err && err.message ? err.message : err));
   });
@@ -133,7 +132,7 @@ function withdrawForStay(database, stayId, { deactivate = scheduleDeactivation, 
   let links;
   const wasInTx = database.inTransaction;
   try {
-    links = database.transaction(() => require('../../payments/utils/paymentLinkLifecycle').withdrawLinksOverlapping(database, { ...stay, causeId: stay.id, now }))();
+    links = database.transaction(() => paymentsPort.withdrawLinksOverlapping(database, { ...stay, causeId: stay.id, now }))();
   } catch (err) {
     // Re-review of #907 (N1) — SQLite aborted the caller's whole transaction (disk full, I/O): going on would run
     // the rest of the caller in autocommit. The caller fails as a whole instead.

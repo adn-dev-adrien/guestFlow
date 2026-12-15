@@ -3,6 +3,8 @@
  * Part of the reservations controller (specs/tech/architecture-boundaries.md rule 9): moved verbatim from the former
  * single file; `reservationsController.js` re-exports the endpoints.
  */
+const financePort = require('../ports/finance');
+const paymentsPort = require('../ports/payments');
 const { parseGroup, collectibleArrivalBuckets } = require('../../pricing/utils/arrivalPaymentGroup');
 const { endOfStayCollectRefusal, isCheckoutDone } = require('../utils/endOfStayCheckout');
 const { validateArrivalPaymentDate } = require('../utils/arrivalPaymentDate');
@@ -14,13 +16,10 @@ const { resolveComplementPayment } = require('../utils/complementPayment');
 const reservationsModel = require('../models/reservationsModel');
 const { bookingDayOf } = require('../../settings/utils/vatRegime');
 const { roundMoneyStrict } = require('../../../shared/money');
-const refundsModel = require('../../finance/models/refundsModel');
 const { isReceptionOnly } = require('../../settings/constants/roles');
 const { isComplementDeferred, mergedEndOfStayAmount, markCarriesEndOfStay } = require('../utils/checkoutComplement');
-const { untickRefusal } = require('../../finance/utils/refundUntickGuard');
+const { untickRefusal } = require('../utils/refundUntickGuard');
 const { parseNotes: parseMidStayNotes } = require('../../pricing/utils/midStayExtras');
-const paymentSettlementsModel = require('../../payments/models/paymentSettlementsModel');
-const paymentSettlementService = require('../../payments/utils/paymentSettlementService');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const model = reservationsModel;
 
@@ -97,23 +96,23 @@ function settleArrivalPayment(req, res) {
   const mode = String(req.body?.mode || '');
   const row = model.getRow(id);
   if (mode === 'adjust' && row && parseGroup(row.arrivalPaymentGroup)
-    && paymentSettlementsModel.listForTarget(id, 'arrivalGroup', parseGroup(row.arrivalPaymentGroup).at).length > 0) {
+    && paymentsPort.listSettlementsForTarget(id, 'arrivalGroup', parseGroup(row.arrivalPaymentGroup).at).length > 0) {
     return res.status(409).json({ error: 'Ce paiement est réparti sur plusieurs moyens : modifiez-le plutôt.' });
   }
   if (mode !== 'split') {
     const capture = captureRes();
     settleArrivalPaymentCore(req, capture);
-    if (capture.statusCode < 400) paymentSettlementsModel.sync(id);
+    if (capture.statusCode < 400) paymentsPort.syncSettlements(id);
     return res.status(capture.statusCode).json(capture.body);
   }
   if (!row) return res.status(404).json({ error: 'Réservation non trouvée' });
   if (isReceptionOnly(req.user)) return res.status(403).json({ error: 'FORBIDDEN' });
   const collectible = collectibleArrivalBuckets(row, { endOfStayCollectible: isCheckoutDone(row, { today: getTodayIsoDate() }) });
   const dueCents = collectible.reduce((sum, b) => sum + Math.round(Number(b.amount) * 100), 0);
-  if (dueCents > 0 && paymentSettlementService.toCents(req.body?.expectedAmountCents) !== dueCents) {
+  if (dueCents > 0 && paymentsPort.settlementToCents(req.body?.expectedAmountCents) !== dueCents) {
     return res.status(409).json({ error: 'Le montant à encaisser a changé. Rechargez la fiche.', code: 'AMOUNT_CHANGED' });
   }
-  const prepared = paymentSettlementService.prepareSettlement({
+  const prepared = paymentsPort.prepareSettlement({
     tenders: req.body?.tenders, dueCents, shortfall: req.body?.shortfall,
     reservationId: id, target: { kind: 'arrivalGroup', buckets: collectible.map((b) => b.bucket) },
   });
@@ -125,16 +124,16 @@ function settleArrivalPayment(req, res) {
   if (capture.statusCode >= 400) return res.status(capture.statusCode).json(capture.body);
   const after = model.getRow(id);
   const group = parseGroup(after.arrivalPaymentGroup);
-  const parts = paymentSettlementService.flippedParts(before, after);
+  const parts = paymentsPort.flippedParts(before, after);
   const target = group
     ? { kind: 'arrivalGroup', key: group.at, date: group.at }
     : { kind: 'bucket', key: parts[0] && parts[0].kind, date: parts[0] && after[`${parts[0].kind}PaidDate`] };
-  const recorded = paymentSettlementService.record({
+  const recorded = paymentsPort.recordSettlement({
     reservationId: id, targetKind: target.kind, targetKey: target.key, paidDate: target.date || getTodayIsoDate(), prepared, parts,
   });
   if (!recorded.ok) {
     settleArrivalPaymentCore({ ...req, body: { mode: 'undo' } }, captureRes());
-    paymentSettlementsModel.sync(id);
+    paymentsPort.syncSettlements(id);
     return res.status(recorded.status).json({ error: recorded.error });
   }
   const detailed = model.getByIdWithDetails(id);
@@ -201,10 +200,10 @@ function settleArrivalPaymentCore(req, res) {
 
   // specs/payments/reservation-refunds.md rule 52 — the undo takes every bucket of the group back, and its réduction or pourboire.
   if (mode === 'undo') {
-    const refusal = untickRefusal(row, arrivalUndoChanges(row), refundsModel.listByReservation(id));
+    const refusal = untickRefusal(row, arrivalUndoChanges(row), financePort.listRefundsByReservation(id));
     if (refusal) return res.status(refusal.status).json(refusal.body);
     // specs/payments/mixed-method-payments.md rule 43 — nor a split payment matched at the bank.
-    const reconciled = paymentSettlementService.takeBackReconciledRefusal(row, arrivalUndoChanges(row));
+    const reconciled = paymentsPort.takeBackReconciledRefusal(row, arrivalUndoChanges(row));
     if (reconciled) return res.status(reconciled.status).json(reconciled.body);
   }
   const result = model.settleArrivalBuckets(id, { mode, date });

@@ -4,6 +4,7 @@
  * the former single factory; `ctx` carries the database and the helpers of the parts built before this one.
  */
 
+const paymentsPort = require('../ports/payments');
 const { isChoreFreeChannel } = require('../../catalogue/utils/platformNameFormat');
 const { END_OF_STAY_CLEANING_LABEL } = require('../utils/checkoutComplement');
 const { extraLineKey, settledByKey } = require('../../pricing/utils/midStayExtras');
@@ -73,10 +74,10 @@ function build(ctx) {
         : require('./extraSalesModel').keyOfLine(reservationId, x.refKind, x.lineId));
       // Rule 108 (loop t7 D7-1) — an offered paid line whose money a refund gave back is not put back: the dialog shows it offered, no toggle.
       const refundedKeys = withExistingLines && HAS_MID_STAY_NOTES
-        ? new Set(require('../../payments/utils/paidLineJudgment').refundedLoweredLines(database, reservationId).map((line) => line.key)) : new Set();
+        ? new Set(paymentsPort.refundedLoweredLines(database, reservationId).map((line) => line.key)) : new Set();
       // Reception-role-checkin-only rule 18 (loop t8 A8-1) — for reception, an offered paid line whose money is owed back stays offered too.
       const owedKeys = lockOwedPaidLines && withExistingLines && HAS_MID_STAY_NOTES
-        ? new Set(Object.keys(require('../../payments/utils/paidLineJudgment').owedBackByKey(database, reservationId))) : new Set();
+        ? new Set(Object.keys(paymentsPort.owedBackByKey(database, reservationId))) : new Set();
       for (const x of extras) {
         // A line the fiche stamped at the arrival (the excess of a settled plan, loop t3 T3-4) is collected there whatever its routing flag.
         if ((Number(x.inComplement) !== 1 && x.collectAt !== 'arrival') || Number(x.sasArrivalOrigin || 0) === 1) continue;
@@ -415,10 +416,10 @@ function build(ctx) {
         if (withLines) {
           // Rule 108 (loop t7 D7-1) — the recalled line whose money a refund gave back stays offered, no toggle.
           const refundedKeys = HAS_MID_STAY_NOTES
-            ? new Set(require('../../payments/utils/paidLineJudgment').refundedLoweredLines(database, reservationId).map((line) => line.key)) : new Set();
+            ? new Set(paymentsPort.refundedLoweredLines(database, reservationId).map((line) => line.key)) : new Set();
           // Reception-role-checkin-only rule 18 (loop t8 A8-1) — for reception, a recalled paid line whose money is owed back stays offered too.
           if (lockOwedPaidLines && HAS_MID_STAY_NOTES) {
-            for (const key of Object.keys(require('../../payments/utils/paidLineJudgment').owedBackByKey(database, reservationId))) refundedKeys.add(key);
+            for (const key of Object.keys(paymentsPort.owedBackByKey(database, reservationId))) refundedKeys.add(key);
           }
           const refundedRef = (ref) => Boolean(ref && ref.lineId != null && refundedKeys.size
             && refundedKeys.has(ref.kind === 'custom' ? null : require('./extraSalesModel').keyOfLine(reservationId, ref.kind, ref.lineId)));

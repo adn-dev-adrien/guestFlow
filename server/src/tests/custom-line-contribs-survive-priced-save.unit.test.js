@@ -14,7 +14,7 @@ const model = require('../domains/reservations/models/reservationsModel');
 const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
 const { matchStoredCustomLines } = require('../domains/reservations/utils/storedCustomLines');
 const { cancelReservation } = require('../domains/reservations/utils/cancelReservation');
-const { collectedByLine } = require('../domains/finance/utils/refunds');
+const { collectedByLine } = require('../domains/pricing/utils/refunds');
 const { todayIso } = require('../shared/localDate');
 
 const { create: accountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));

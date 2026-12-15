@@ -49,12 +49,12 @@ const DUE = {
 function buildController(captures, { settled, row = DUE } = {}) {
   return withMocks({
     '../../pricing/utils/pricing': { calculateReservationQuote: () => ({ error: null }) },
-    '../../finance/utils/financeValidation': { validateFinanceInputs: () => null, validateStayFinance: () => null, validateClientGrossAmount: () => null },
+    '../../pricing/utils/financeValidation': { validateFinanceInputs: () => null, validateStayFinance: () => null, validateClientGrossAmount: () => null },
     '../utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
     '../utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-09-01' },
     '../utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
     '../utils/bedDistribution': { suggestBedDistribution: () => null },
-    '../../payments/utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
+    '../ports/payments': Object.assign(Object.create(require('../domains/reservations/ports/payments')), { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null }),
     '../../calendar/models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
     '../models/reservationsModel': new Proxy({}, {
       get: (_, k) => {

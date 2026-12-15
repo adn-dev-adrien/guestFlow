@@ -8,7 +8,7 @@ const f = require('./reservationSaveFixture');
 const devis = require('../domains/devis/models/devisModel');
 const devisController = require('../domains/devis/controllers/devisController');
 const { lineInputRefusal, usableNumber, readNumber, numberRefused } = require('../domains/catalogue/utils/lineInputBounds');
-const { validateMoneyAmount, validatePercentage, validateStayFinance, validateClientGrossAmount } = require('../domains/finance/utils/financeValidation');
+const { validateMoneyAmount, validatePercentage, validateStayFinance, validateClientGrossAmount } = require('../domains/pricing/utils/financeValidation');
 
 const OPTION = 70;
 const RESOURCE = 71;

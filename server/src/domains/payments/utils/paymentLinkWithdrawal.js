@@ -16,7 +16,7 @@
  */
 
 const { retireOpenLink } = require('./paymentLinkDeactivation');
-const { LINK_REASONS } = require('../../finance/constants/paymentLinks');
+const { LINK_REASONS } = require('../../../shared/paymentLinks');
 const paymentLinkWithdrawalModel = require('../models/paymentLinkWithdrawalModel');
 
 const READ_ONLY_KINDS = new Set(['cancelled', 'superseded']);

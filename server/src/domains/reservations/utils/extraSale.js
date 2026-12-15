@@ -36,6 +36,7 @@
  * booking inside its transaction and answers 409 `SLOT_TAKEN` when it is gone.
  * Server-side money and labels only; the client renders what it gets.
  */
+const paymentsPort = require('../ports/payments');
 const {
   storedBody, optionRows, composedScope, mergeOrderLines, personsRefusal, remainderByKey, deltaOf,
 } = require('./stayOrderLines');
@@ -44,7 +45,7 @@ const { storedStayDiscount } = require('../../pricing/utils/stayDiscountStored')
 const { GAP_KINDS, ARRIVAL_COMPLEMENT_LABEL } = require('../../catalogue/utils/complementGapLines');
 const { extraLineKey, numberedLabel, settledByKey, isPricedCustomLine } = require('../../pricing/utils/pricing/storedLines');
 const { parseNotes } = require('../../pricing/utils/midStayExtras');
-const { syncStay: syncAllocations } = require('../../payments/utils/paymentAllocationsSync');
+const syncAllocations = (...args) => paymentsPort.syncStayAllocations(...args);
 const {
   buildSaleDetail, stayOpenCents, departureSection, paidSection, arrivalComplementLines, partsText, PAID_TITLE,
 } = require('./saleDetail');
@@ -53,7 +54,7 @@ const { overpaidBy } = require('../../pricing/utils/pricing/refunds/basketOutcom
 const { makeArticle } = require('../../pricing/utils/pricing/articles');
 const { nextLineId } = require('./lineRowTarget');
 const { isArrivalValidated } = require('../../pricing/utils/pricing/stayClock');
-const { PAID_LINE_REMOVED } = require('../../payments/utils/paidLineJudgment');
+const { PAID_LINE_REMOVED } = require('./paidLineMessages');
 
 const database = () => require('../../../database');
 const reservations = () => require('../models/reservationsModel');

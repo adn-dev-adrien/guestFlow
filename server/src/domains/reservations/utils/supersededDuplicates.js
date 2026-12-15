@@ -5,10 +5,11 @@
  * their `supersededReason` and read as before.
  */
 
+const paymentsPort = require('../ports/payments');
 const { todayIso } = require('../../../shared/localDate');
 const { heldStays } = require('../../catalogue/utils/stayHolds');
 const supersededDuplicatesModel = require('../models/supersededDuplicatesModel');
-const { withdrawSupersededLinks } = require('../../payments/utils/paymentLinkLifecycle');
+const withdrawSupersededLinks = (...args) => paymentsPort.withdrawSupersededLinks(...args);
 
 const OPERATOR_REASON = 'operator-duplicate';
 

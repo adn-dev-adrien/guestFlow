@@ -89,7 +89,7 @@ test('D7-2 — two card orders, the beer offered then the stay cancelled: a refu
 });
 
 test('S6-6 — when the budget is short, an arrival line a note paid is not the first capped: the accommodation gives way, not the order', () => {
-  const { buildRefundableLines } = require('../domains/finance/utils/refunds');
+  const { buildRefundableLines } = require('../domains/pricing/utils/refunds');
   const base = {
     finalPrice: 545, touristTaxTotal: 0, vatRate: 10, nights: 2,
     options: [{ optionId: 12, title: 'Animation', totalPrice: 45, unitPrice: 45, quantity: 1, inComplement: 1, offered: 0 }],

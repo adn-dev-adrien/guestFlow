@@ -279,6 +279,18 @@ None: every screen, mobile and desktop, is identical.
   a port call are kept as they were (`reservationQuoteContext` platform deposit and payout reads, `stayFactsModel` stay texts and mentions); the cancellation controller resolves the e-mail
   models before its own try block. Left: `reservations -> payments | finance` (the next PR).
 
+- 2026-12-15 — lot 7, the money core of reservations: every `reservations -> payments | finance` import entry and the cycles they closed removed from the ratchet (baseline 134 → 83 entries);
+  no behaviour change. Pure helpers moved down: `refunds`, `vatRecap`, `financeValidation`, `paymentStatus` and `paymentCoverage` to `server/src/domains/pricing/utils/`,
+  `paymentLinkLabel`, `paymentLinks` (the link constants) and `moneyExpression` to `server/src/shared/`, the paid-line refusal text to `reservations/utils/paidLineMessages.js`. Misfiled files moved
+  to their owner: `paidLineSessions` (+ its model), `paymentMarkHistory`, `resultRecorder`, `operationalCollection`, `platformStatementOptions` (+ `platformOptionsAdjustment` from calendar),
+  `platformStatementReadout`, `ledgerAmountEdit`, `platformCommission` (reads the platform tax mode through `reservations/ports/calendar.js`) and `refundUntickGuard` into reservations;
+  `bookingPaceModel`, `stayProfileModel` and `stayProfileController` into finance (the finance router already mounted them). Ports: `reservations/ports/payments.js` and
+  `reservations/ports/finance.js` name each function reservations call (never a module handed out by its name, decided on 2026-12-15), throw
+  `RESERVATIONS_PAYMENTS_PORT_UNWIRED` / `RESERVATIONS_FINANCE_PORT_UNWIRED` until wired, and are wired lazily by `server/src/db/bootstrap.js`, which also
+  hands the payment links model to the link deactivations and the payment effects' dependencies to `retryLinkCancellation`; a call on another database takes it as its first argument (`listSettlementsIn`, `syncSettlementsIn`, `retireSettledLinksIn`, `listInstallmentsIn`, `refundTotalsIn`), never a model built for the caller; `cancelReservation` receives narrow models built from those functions. The router resolves the finance and payments handlers when a request arrives. A stay's VAT regime is read
+  through the existing `settings/ports/vatRegime.js`. Every `try/catch` around one of these calls already wrapped the same call on master (`reservationsSupport`, `reservationsModelShared`,
+  `reservationsPaymentController`, `reservationsUpdateController`, `datesTaken`); none was added. Left: the reservations cycles that stay inside the domain, the payments / finance imports of other domains, and the five e-mail models `reservations/ports/emails.js` still hands out whole (`templatesModel`, `logModel`, `ledgerModel`, `preferencesModel`, `mentionsModel`), to be turned into named functions with the emails domain.
+
 ## 9. Open questions
 
 None.

@@ -19,7 +19,7 @@ const penaltiesModel = require('../domains/finance/models/platformPenaltiesModel
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
 const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
 const { comptaCollected, remainingToPay } = require('../domains/pricing/utils/reservationSettlement');
-const { computePlatformCommission } = require('../domains/finance/utils/platformCommission');
+const { computePlatformCommission } = require('../domains/reservations/utils/platformCommission');
 
 const TODAY = '2026-10-28';
 const controller = buildController({ database: db, penaltiesModel, reservationsModel, todayOf: () => TODAY });

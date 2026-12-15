@@ -223,7 +223,7 @@ concept server-side and exposes it cleanly in the finance section of the form.
 | `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js` | T | `calculate-price`: validate money/percentage inputs before quoting (delegate to new util). Add effective-quantity fields to the planning/list payload. iCal re-sync path: never overwrite `customPrice` of a locked reservation (verify existing `icalSyncLocked` guard). |
 | `server/src/domains/devis/routes/` | `server/src/domains/devis/routes/devis.js` | T | **Targeted only** (full MVC split is Bloc 4): remove the `totalPrice=0 → offered` SQL inference ([224,242](../../server/src/domains/devis/routes/devis.js#L224)); source offered from the explicit column; rely on the engine for the real line price (rule 18). No other devis refactor. |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | `calculateReservationQuote` returns `engineFinalPrice` + `priceOverridden` alongside `finalPrice`. Deposit/balance keep deriving from effective `finalPrice`. **Rework the offered-line handling (rule 14):** always recompute the real line price; `offered` only zeroes the billed `totalPrice` while `originalTotalPrice` holds the real one; remove the fragile `total===0` recovery + `shouldBypassLockedTotal` hacks. Surface per-line effective quantity (no new math). |
-| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/financeValidation.js` | C | Pure validators: `validateMoneyAmount(v)`, `validatePercentage(v)`. Returns null or a machine error code. Unit-tested. Reused by Bloc S. |
+| `server/src/domains/finance/utils/` | `server/src/domains/pricing/utils/financeValidation.js` | C | Pure validators: `validateMoneyAmount(v)`, `validatePercentage(v)`. Returns null or a machine error code. Unit-tested. Reused by Bloc S. |
 | `server/src/domains/devis/controllers/` | — | — | Full reservations MVC extraction is **Bloc 3**, not here. Keep the route change minimal/targeted. |
 | `server/src/database.js` | — | — | No schema change (`customPrice` + `sourceType`/`icalSyncLocked` already exist). |
 
@@ -231,7 +231,7 @@ concept server-side and exposes it cleanly in the finance section of the form.
 - Targeted edits only to `server/src/domains/reservations/routes/reservations.js` (its full controller/model split is Bloc 3). We add input
   validation, the engine/override fields, effective quantities, and confirm the iCal override guard —
   no broader refactor.
-- `server/src/domains/finance/utils/financeValidation.js` is a pure, unit-testable module designed for reuse at every write boundary.
+- `server/src/domains/pricing/utils/financeValidation.js` is a pure, unit-testable module designed for reuse at every write boundary.
 - The override concept is pure data shaping on existing columns — no migration.
 
 ### 4.2 Client side (`client/src/`)

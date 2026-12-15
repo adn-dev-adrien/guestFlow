@@ -12,6 +12,7 @@
  * `server/src/plugins/sdk/coreModules.json`.
  */
 
+const paymentsPort = require('../ports/payments');
 const db = require('../../../database');
 const { deriveCommissionAmount, arrivalComplementDetailFromReservation, resolveEffectiveCaution } = require('./reservationsModelShared');
 
@@ -44,14 +45,13 @@ function createReservationsModel(database, { arrivalComplementEngine = null } = 
   // can take a payment back (a bucket released, a group undone or dissolved, a note cancelled, a SAS
   // re-committed, the fiche saved) drops the settlements whose target is no longer paid and refreshes the
   // stay's split aggregates.
-  const settlements = require('../../payments/models/paymentSettlementsModel').buildModel(database);
   for (const name of ['releaseStayBucket', 'releaseEndOfStayBucket', 'releaseComplementBucket', 'releaseArrivalPaymentGroup',
     'settleArrivalBuckets', 'cancelMidStayNote', 'commitArrivalSas', 'commitDepartureSas', 'updateReservation']) {
     const original = model[name];
     if (typeof original !== 'function') continue;
     model[name] = function keepingSettlementsInStep(...args) {
       const out = original.apply(this, args);
-      settlements.sync(args[0]);
+      paymentsPort.syncSettlementsIn(database, args[0]);
       return out;
     };
   }

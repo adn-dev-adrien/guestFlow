@@ -27,7 +27,7 @@
  */
 
 const emails = require('../ports/emails');
-const { LINK_REASONS } = require('../../finance/constants/paymentLinks');
+const { LINK_REASONS } = require('../../../shared/paymentLinks');
 const { localIsoDate } = require('../../../shared/localDate');
 const { ENGLISH_VERSION_MISSING } = require('../../../shared/emailTemplateLanguage');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');

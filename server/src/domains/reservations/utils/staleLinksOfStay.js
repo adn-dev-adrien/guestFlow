@@ -8,8 +8,9 @@
  * deactivates the retired links at the provider and books any the guest paid anyway.
  */
 
+const financePort = require('../ports/finance');
 const { withConvertedDevis } = require('../../clients/utils/deletionGuard');
-const { linkAmountCents } = require('../../finance/utils/ledgerLinks');
+const linkAmountCents = (...args) => financePort.linkAmountCents(...args);
 const staleLinksOfStayModel = require('../models/staleLinksOfStayModel');
 
 function retireStaleLinksOfStay(database, stayId) {

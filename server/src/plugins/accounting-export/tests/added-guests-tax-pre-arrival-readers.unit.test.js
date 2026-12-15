@@ -16,7 +16,7 @@ const paymentsController = require('../../../domains/payments/controllers/paymen
 const { storedLinkComponents } = require('../../../domains/reservations/utils/storedLinkComponents');
 const { computeInstallmentPaidSplit } = require('../../../domains/payments/utils/installmentPaidSplit');
 const { bookedStayBuckets } = require('../../../domains/reservations/utils/cancelReservation');
-const { collectedByLine } = require('../../../domains/finance/utils/refunds');
+const { collectedByLine } = require('../../../domains/pricing/utils/refunds');
 const reservationsModel = require('../../../domains/reservations/models/reservationsModel');
 const installmentsModel = require('../../../domains/payments/models/installmentsModel');
 

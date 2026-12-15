@@ -13,7 +13,7 @@
  */
 const { roundMoneyStrict: round2, toCents } = require('../../../shared/money');
 const { isPlatformLine } = require('../../pricing/utils/pricing/platformPrice');
-const { formatEuros } = require('../../reservations/utils/reservationLedger');
+const { formatEuros } = require('./reservationLedger');
 
 const CUSTOM_KEY = 'platform_options';
 

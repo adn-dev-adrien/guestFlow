@@ -6,7 +6,7 @@ const {
   ERROR_NOT_A_NUMBER,
   ERROR_NEGATIVE_AMOUNT,
   ERROR_GROSS_BELOW_NET,
-} = require('../domains/finance/utils/financeValidation');
+} = require('../domains/pricing/utils/financeValidation');
 
 // Platform gross is what the guest paid the platform (TTC). The owner's net = `finalPrice`. Commission =
 // gross − net. A gross below the net implies a negative commission, which we refuse at the write boundary.

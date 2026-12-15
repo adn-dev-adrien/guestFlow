@@ -9,7 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Module = require('module');
 
-const { computePlatformCommission } = require('../domains/finance/utils/platformCommission');
+const { computePlatformCommission } = require('../domains/reservations/utils/platformCommission');
 
 test('specs/platforms/platform-host-statement-and-commission-vat.md rule 8 — Victor (Gîtes de France): host amount 733, transfer 668 → 65,00', () => {
   assert.equal(computePlatformCommission({ gross: 733, payout: 668 }), 65);

@@ -17,11 +17,10 @@ test('rule 7 — a foreign write landing during the provider await refuses the s
   const id = Number(db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults, platform, sourceType, updatedAt)
     VALUES ('reservation', 1, 1, '2099-06-01', '2099-06-04', 2, 'Airbnb', 'ical', '2099-01-01 10:00:00')`).run().lastInsertRowid);
 
-  const realLinks = require('../domains/payments/models/paymentLinksModel');
   const origRequire = Module.prototype.require;
   Module.prototype.require = function patched(request) {
     if (!isControllerPart(this.filename)) return origRequire.call(this, request);
-    if (request === '../../payments/models/paymentLinksModel') return { ...realLinks, listForReservation: () => [{ id: 1, status: 'open', amountCents: 100 }] };
+    if (request === '../ports/payments') return Object.assign(Object.create(origRequire.call(this, request)), { listLinksForReservation: () => [{ id: 1, status: 'open', amountCents: 100 }] });
     return origRequire.call(this, request);
   };
   const origFind = ledgerLinks.findPaidStaleLink;

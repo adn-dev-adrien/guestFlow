@@ -9,11 +9,12 @@
  * Pure but for the reads it is handed (`db`, the settings VAT rate): the controller owns the caller.
  */
 
+const paymentsPort = require('../ports/payments');
 const { summaryCascade, storedWithheldTax } = require('../../pricing/utils/quoteHeadline');
 const { isPlatformCollectingTouristTax, isTouristTaxRemittedByOwner } = require('../../pricing/utils/pricing');
 const { saleChannel } = require('../../catalogue/utils/saleChannel');
 const { splitTtc } = require('../../pricing/utils/pricing/vat');
-const { vatByRateOfSingleRate } = require('../../finance/utils/vatRecap');
+const { vatByRateOfSingleRate } = require('../../pricing/utils/vatRecap');
 const { totalCommission: platformTotalCommission } = require('../../pricing/utils/pricing/platformPayment');
 const { displayCountOf } = require('./typedCounts');
 const { isComplementDeferred } = require('./checkoutComplement');
@@ -25,9 +26,10 @@ const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { extraLineKey } = require('../../pricing/utils/pricing/storedLines');
 const { notDepartureCharge } = require('./departureChargeLines');
 const { lineRef } = require('../../pricing/utils/pricing/lineKeys');
-const { lineRefsByKey, taxRoutedToComplement } = require('../../payments/utils/paymentAllocationsSync');
+const lineRefsByKey = (...args) => paymentsPort.lineRefsByKey(...args);
+const taxRoutedToComplement = (...args) => paymentsPort.taxRoutedToComplement(...args);
 const { computeTaxTtcForKind } = require('../../pricing/utils/legacyBucketSplit');
-const { coverageOf } = require('../../payments/utils/paymentCoverage');
+const { coverageOf } = require('../../pricing/utils/paymentCoverage');
 const { methodLabel } = require('../../pricing/utils/paymentTenders');
 const storedSummaryModel = require('../models/storedSummaryModel');
 const storedSummaryReadsModel = require('../models/storedSummaryReadsModel');
@@ -228,7 +230,8 @@ function unfiledMoneyOf(db, row, allocations) {
   }
   if (installmentKeys.size) {
     // Required here: installmentPaidSplit reads from touristTaxFreeze, which this module's callers already load.
-    const { computeInstallmentPaidSplit, parsePaidSplit } = require('../../payments/utils/installmentPaidSplit');
+    const computeInstallmentPaidSplit = (...args) => paymentsPort.computeInstallmentPaidSplit(...args);
+    const parsePaidSplit = (...args) => paymentsPort.parsePaidSplit(...args);
     for (const [id, keys] of installmentKeys) {
       let split = null;
       try {

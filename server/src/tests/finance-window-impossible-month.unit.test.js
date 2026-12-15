@@ -10,7 +10,7 @@ const { resolveWindow, MESSAGES } = require('../domains/pricing/utils/financeWin
 const fiscalYearUtil = require('../domains/finance/utils/fiscalYear');
 const { todayIso } = require('../shared/localDate');
 const finance = require('../domains/finance/controllers/financeController');
-const stayProfile = require('../domains/reservations/controllers/stayProfileController');
+const stayProfile = require('../domains/finance/controllers/stayProfileController');
 
 const TODAY = todayIso();
 const exercise = fiscalYearUtil.containing(9, TODAY);

@@ -46,7 +46,7 @@ function recordOn(database) {
 
 const { linkAmountCents, acompteIsLinkMoney, bookPaidAfterAmountChange } = require('../../finance/utils/ledgerLinks');
 const { withConvertedDevis } = require('../../clients/utils/deletionGuard');
-const { LINK_REASONS } = require('../../finance/constants/paymentLinks');
+const { LINK_REASONS } = require('../../../shared/paymentLinks');
 const { unavailableNights } = require('../../reservations/utils/closedStayDates');
 
 const STANDALONE_SALE_SOURCE = 'standalone-sale';
@@ -852,7 +852,7 @@ function paymentMayBeInFlight(pay) {
 }
 
 function inFlightPastLimit(paymentLinksModel, link, now) {
-  const { DATES_TAKEN_READ_LIMIT_HOURS } = require('../../finance/constants/paymentLinks');
+  const { DATES_TAKEN_READ_LIMIT_HOURS } = require('../../../shared/paymentLinks');
   const sinceMs = paymentLinksModel.withdrawnAtMs(link.id);
   return sinceMs != null && now.getTime() - sinceMs >= DATES_TAKEN_READ_LIMIT_HOURS * 60 * 60 * 1000;
 }
@@ -861,7 +861,7 @@ function inFlightPastLimit(paymentLinksModel, link, now) {
 async function alertStuckDeactivations({ paymentLinksModel, pending, now, notifyDeactivationStuck, providerLabel }) {
   if (typeof notifyDeactivationStuck !== 'function') return;
   const { parseTimestampMs } = require('../models/paymentLinksModel');
-  const { DEACTIVATION_ALERT_AFTER_HOURS } = require('../../finance/constants/paymentLinks');
+  const { DEACTIVATION_ALERT_AFTER_HOURS } = require('../../../shared/paymentLinks');
   const limitMs = now.getTime() - DEACTIVATION_ALERT_AFTER_HOURS * 60 * 60 * 1000;
   for (const result of pending.filter((r) => r.status === 'deactivation-pending')) {
     const link = paymentLinksModel.findById(result.id);

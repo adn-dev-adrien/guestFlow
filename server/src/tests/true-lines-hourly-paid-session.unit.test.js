@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 
 require('./hourlyResourcesFixture').liveHourlyResources();
 const { db, stayWithTwoSales } = require('./trueLinesFixture');
-const { splitPaidLineSessions } = require('../domains/payments/utils/paidLineSessions');
+const { splitPaidLineSessions } = require('../domains/reservations/utils/paidLineSessions');
 const controller = require('../domains/reservations/controllers/reservationsController');
 const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 

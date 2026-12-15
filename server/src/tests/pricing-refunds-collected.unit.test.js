@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const collected = require('../domains/pricing/utils/pricing/refunds/collected');
-const legacy = require('../domains/finance/utils/refunds');
+const legacy = require('../domains/pricing/utils/refunds');
 
 const { collectedByLine, collectedLinesGone, takeGesteOff, settleSplitCents, collectedAfterArrival } = collected;
 

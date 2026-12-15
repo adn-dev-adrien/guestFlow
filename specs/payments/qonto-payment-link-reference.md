@@ -92,7 +92,7 @@ une seule requête, aucun constructeur de composants modifié.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentLinkLabel.js` | **C** | Helper pur `buildStayLineLabel({ propertyName, reference, guest, startDate, endDate, kind })` → `{ title, description }`. Applique règles 1-2-4-7-8-9. Unit-testé. |
+| `server/src/domains/payments/utils/` | `server/src/shared/paymentLinkLabel.js` | **C** | Helper pur `buildStayLineLabel({ propertyName, reference, guest, startDate, endDate, kind })` → `{ title, description }`. Applique règles 1-2-4-7-8-9. Unit-testé. |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentRequestService.js` | T | `enrichStayComponent(database, id, type, components)` : un JOIN reservations⋈clients⋈properties, pose `title`/`description` sur `components[0]` (la ligne séjour taxable) via le helper. Appelé dans `ensurePaymentLink` avant `buildVatItems`. Échoue en silence → titres génériques conservés. |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paymentLinkItems.js` | T | `buildVatItems` : transporte un `description` optionnel des `components` vers les `items` de sortie (préservé quand une ligne est repliée ; jamais de clé vide). |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/qonto/qontoClient.js` | T | `createPaymentLink`/`toLine` : ajoute `description` au wire item quand présent (champ API Qonto). Payload sinon inchangé. |

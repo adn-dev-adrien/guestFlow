@@ -2,9 +2,9 @@
 // — never re-deriving a stay's amount — and hands them to utils/bookingPace.
 
 const db = require('../../../database');
-const financeModel = require('../../finance/models/financeModel');
-const pace = require('../../finance/utils/bookingPace');
-const yoy = require('../../finance/utils/yearOverYear');
+const financeModel = require('./financeModel');
+const pace = require('../utils/bookingPace');
+const yoy = require('../utils/yearOverYear');
 
 const HORIZONS = ['year', 'rolling'];
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;

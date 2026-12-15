@@ -6,17 +6,26 @@ const updateController = require('../controllers/reservationsUpdateController');
 const paymentController = require('../controllers/reservationsPaymentController');
 const arrivalPaymentController = require('../controllers/reservationsArrivalPaymentController');
 const lifecycleController = require('../controllers/reservationsLifecycleController');
-const refundsController = require('../../finance/controllers/refundsController');
 const cancellationController = require('../controllers/reservationCancellationController');
 const upcomingController = require('../controllers/upcomingReservationsController');
-const installmentsController = require('../../payments/controllers/installmentsController');
-const platformPenalties = require('../../finance/controllers/platformPenaltiesController');
-const settlementsController = require('../../payments/controllers/paymentSettlementsController');
-const platformStatementController = require('../../finance/controllers/platformStatementController');
+const financePort = require('../ports/finance');
+const paymentsPort = require('../ports/payments');
 const { isReceptionOnly } = require('../../settings/constants/roles');
 const db = require('../../../database');
 const { guardReadOnly, guardNotDevis } = require('../utils/reservationReadOnly');
 const { ficheVersionHeaders } = require('../utils/ficheVersionHeaders');
+
+// The handlers of the domains above are the port's functions, which reach them when a request arrives, not when the router is built.
+const refundsController = { list: financePort.listRefunds, create: financePort.createRefund, remove: financePort.removeRefund };
+const installmentsController = { put: paymentsPort.putInstallments, remove: paymentsPort.removeInstallments, markPaid: paymentsPort.markInstallmentPaid };
+const platformPenalties = {
+  list: financePort.listPlatformPenalties,
+  preview: financePort.previewPlatformPenalty,
+  declare: financePort.declarePlatformPenalty,
+  remove: financePort.removePlatformPenalty,
+};
+const settlementsController = { collectRemainder: paymentsPort.collectRemainder, modify: paymentsPort.modifySettlement };
+const platformStatementController = { update: financePort.updatePlatformStatement, preview: financePort.previewPlatformStatement };
 
 // A duplicate set aside takes no write (specs/planning/calendar-property-parity.md rule 22); a cancelled stay keeps the
 // writes its history needs (refunds, the plan it was cancelled with).
@@ -63,7 +72,7 @@ router.post('/:id/extras', stayId, notDevis, noWriteOnClosedStay, notReception(e
 router.patch('/:id/extras/:ref', stayId, notDevis, noWriteOnClosedStay, notReception(extraSalesController.patchLine));
 router.delete('/:id/extras/:ref', stayId, notDevis, noWriteOnClosedStay, notReception(extraSalesController.removeLine));
 // Remboursements à faire (specs/pricing/pricing-components.md rule 75) : clore une ligne « À rembourser ».
-router.patch('/:id/refund-obligations/:oid', stayId, require('../../finance/controllers/refundObligationsController').closeObligation);
+router.patch('/:id/refund-obligations/:oid', stayId, financePort.closeRefundObligation);
 // Annulation d'un séjour (specs/payments/payment-schedule-and-cancellation.md §3.5). Operator-confirmed only —
 // nothing in GuestFlow cancels a stay on its own.
 router.post('/:id/cancel', stayId, noWriteOnDuplicate, cancellationController.cancel);

@@ -9,7 +9,7 @@
 const { positiveId, scalarQuery } = require('../../../shared/bodyText');
 const { stayShapeRefusal } = require('../../reservations/utils/stayInputShape');
 const { reservationBlocks } = require('../../settings/utils/pluginReservationBlocks');
-const { validateStayFinance, financeErrorBody } = require('../../finance/utils/financeValidation');
+const { validateStayFinance, financeErrorBody } = require('../../pricing/utils/financeValidation');
 const settingsModel = require('../../settings/models/settingsModel');
 const { generateDevisPdf } = require('../utils/devisPdf');
 

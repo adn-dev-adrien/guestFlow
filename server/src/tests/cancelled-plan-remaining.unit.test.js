@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
 const { remainingToPay } = require('../domains/pricing/utils/reservationSettlement');
-const { computePaymentStatus } = require('../domains/payments/utils/paymentStatus');
+const { computePaymentStatus } = require('../domains/pricing/utils/paymentStatus');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 

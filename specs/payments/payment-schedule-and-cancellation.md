@@ -35,7 +35,7 @@ Three consequences, all visible in daily operation:
    unpaid solde is noticed, the stay is 6 days away, the dates cannot be resold, and no cancellation
    is realistically possible.
 3. **Nothing is ever chased.** `computePaymentStatus`
-   ([paymentStatus.js:30-31](../../server/src/domains/payments/utils/paymentStatus.js#L30-L31)) already computes
+   ([paymentStatus.js:30-31](../../server/src/domains/pricing/utils/paymentStatus.js#L30-L31)) already computes
    `depositOverdue` / `balanceOverdue`, but **no screen consumes them**: rule 3 of
    [dashboard-collection-alert.md](../planning/dashboard-collection-alert.md) deliberately excludes acompte and
    solde from the dashboard's red signal ("chasing a late direct-booking balance belongs to the
@@ -818,7 +818,7 @@ acompte is kept as an indemnity, and the books say so correctly.
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationLedger.js` | T | Rule 55 reading — an avoir of a commission alone reads « Commission retenue », one adding the solde's commission « Acompte et commission conservés » (`retainedLabel`, review of PR #929); « Supprimer » on the refunds `refundDeletionRefusal` lets through |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/cancellationRequalification.js` | T | Rule 55 reading (review of PR #929, F1) — `soldeHeldOf`: what the books still hold of the solde per bucket; `withCommissions` spreads the solde's commission over it |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Delegates the two due dates to `server/src/domains/pricing/utils/paymentSchedule.js`; takes `bookingDate` + the stored `depositDueDate` as inputs |
-| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/refunds.js` | T | `retained` added to `REFUND_METHODS` (book money, never off-books) and kept out of `SELECTABLE_REFUND_METHODS`, so the manual refund API refuses it |
+| `server/src/domains/finance/utils/` | `server/src/domains/pricing/utils/refunds.js` | T | `retained` added to `REFUND_METHODS` (book money, never off-books) and kept out of `SELECTABLE_REFUND_METHODS`, so the manual refund API refuses it |
 | `server/src/domains/reservations/utils/` | ~~`server/src/utils/balanceRequestRunner.js`~~ | **D** | **Deleted** (rule 38) — its eligibility query moves into `paymentDeadlines.js` as the `balance_to_request` state |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/emailAutoSendRunner.js` | T | Anchor-aware reservation lookup |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | `deposit_reminder` re-anchored + rewritten; `balance_reminder` and `cancellation_notice` added; the two reminders flipped to `sendMode: 'manual'` and `PAYMENT_STABLE_KEYS` exported (rule 44) |

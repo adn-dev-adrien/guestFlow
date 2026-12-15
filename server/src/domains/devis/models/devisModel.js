@@ -46,7 +46,7 @@ const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
 const { todayIso } = require('../../../shared/localDate');
 const { bookingDayOf } = require('../../settings/utils/vatRegime');
 const { carriesMoney } = require('../../clients/utils/deletionGuard');
-const { PRE_ARRIVAL_TYPES } = require('../../finance/constants/paymentLinks');
+const { PRE_ARRIVAL_TYPES } = require('../../../shared/paymentLinks');
 
 // Helpers shared between create + convertFromReservation
 // (specs/devis/devis-pdf-and-tourist-tax-fixes.md §3).

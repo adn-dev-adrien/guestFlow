@@ -3,6 +3,7 @@
  * single file so the parts of the model (`reservations*Model.js`) share them without a factory.
  */
 
+const paymentsPort = require('../ports/payments');
 const { formatPlatformName } = require('../../catalogue/utils/platformNameFormat');
 const { platformDisplayName } = require('../../../shared/attributionChannel');
 const { formatDateNumeric } = require('../../../shared/dateFr');
@@ -333,7 +334,7 @@ function arrivalComplementDetailFromReservation(r, { includeOffered = false, wit
 // specs/plugins/plugins-phase-3a-online-payment.md rule 39 — a bucket collected at arrival retires its open payment link at
 // once (rule 23), so a payment landing before the next poll meets a settled bucket instead of a live link.
 function retireSettledLinksOf(database) {
-  try { require('../../payments/models/paymentLinksModel').buildModel(database).retireSettled(); } catch { /* no link table: nothing to retire */ }
+  try { paymentsPort.retireSettledLinksIn(database); } catch { /* no link table: nothing to retire */ }
 }
 
 module.exports = { BATHROBE_LABEL, BATH_LINEN_LABEL, SAS_UPSELL_NAMES, anyUpsellDecided, arrivalComplementDetailFromReservation, clearArrivalPaymentAdjustment, complementTaxIsAddition, installmentRestLines, deriveCommissionAmount, endOfStayCollectedElsewhere, markEndOfStayPaidAtDeparture, midStayError, newReservationOriginLabel, parseDetailLines, resolveEffectiveCaution, retireSettledLinksOf, settledByThisSas, storedCommission, storedDepositDueDate, traceGroupDissolved, upsellCountsOf, upsellIdsOf, upsellIntentsOf, upsellLabelOf };

@@ -18,6 +18,7 @@
  *   storedStayPrice(id)        the price the stay was sold at, in cents: `{ totalCents, accommodationCents, touristTaxCents, extrasCents }`;
  *                              the stored total is authoritative, no reader re-prices a stored line (rule 74)
  */
+const paymentsPort = require('./payments');
 const stayClockModel = require('../models/stayClockModel');
 const { toCents } = require('../../../shared/money');
 const { extraLineKey } = require('../../pricing/utils/pricing/storedLines');
@@ -138,7 +139,7 @@ function lineFacts(db, id) {
   const paidAt = new Map();
   if (hasAllocations) {
     // Loop t5 D5-6 — rule 48: the read is never late, the same flush as `paymentLedger.allocationsOf`.
-    require('../../payments/utils/paymentAllocationsSync').flushDirty(db, id);
+    paymentsPort.flushDirtyAllocations(db, id);
     for (const r of stayRepositoryModel.listPaymentAllocationsByDocumentRefAndLineRef(db, `reservation:${id}`)) {
       settled.set(r.lineRef, r.cents);
       paidAt.set(r.lineRef, r.paidAt);

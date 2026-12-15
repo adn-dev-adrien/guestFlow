@@ -19,8 +19,8 @@
  * Pure apart from the injected `evaluate(customPrice) → quote`.
  */
 
-const { evaluateArithmetic } = require('../../emails/utils/moneyExpression');
-const { formatEuros } = require('../../reservations/utils/reservationLedger');
+const { evaluateArithmetic } = require('../../../shared/moneyExpression');
+const { formatEuros } = require('./reservationLedger');
 
 const { roundMoneyOrZero: round2, roundedToCents: toCents } = require('../../../shared/money');
 const MAX_PASSES = 8;

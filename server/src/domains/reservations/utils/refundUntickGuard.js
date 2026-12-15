@@ -3,12 +3,12 @@
  * stays collected: the reverse order of rule 50, which left a negative collected and negative revenue in the journal. Shared
  * by the payment PATCH, the arrival undo and the reconciliation's « Défaire ».
  */
+const paymentsPort = require('../ports/payments');
 const { untickRefusal: judgeUntickRefusal } = require('../../pricing/utils/pricing/refunds/judge');
 
 // The split aggregates once the gesture is written; without the settlements table, every one of them goes.
 function projectedSplit(nextRow) {
-  const settlements = require('../../payments/models/paymentSettlementsModel');
-  const projected = typeof settlements.projectedAggregates === 'function' ? settlements.projectedAggregates(nextRow) : null;
+  const projected = paymentsPort.projectedSettlementAggregates(nextRow);
   return projected || { splitOffBooksAmount: 0, splitWaivedAmount: 0, splitShortfallDue: 0 };
 }
 

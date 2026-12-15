@@ -8,7 +8,7 @@
  *
  * Pure of the clock; reads the stored sessions and the allocations of the stay; writes nothing.
  */
-const { create } = require('../../reservations/ports/stayRepository');
+const { create } = require('../ports/stayRepository');
 const { roundMoney } = require('../../../shared/money');
 const paidLineSessionsModel = require('../models/paidLineSessionsModel');
 

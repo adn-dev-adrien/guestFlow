@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const refundableUnit = require('../domains/pricing/utils/pricing/refunds/refundable');
-const legacy = require('../domains/finance/utils/refunds');
+const legacy = require('../domains/pricing/utils/refunds');
 const money = require('../shared/money');
 
 const { budget, refundable, capInOrder, spreadBucketRefund } = refundableUnit;

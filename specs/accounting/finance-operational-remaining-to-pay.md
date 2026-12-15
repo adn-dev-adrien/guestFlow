@@ -19,7 +19,7 @@
 The « Suivi financier » → « Suivi opérationnel » → **Paiements en attente** table
 ([FinancePage.js](../client/src/pages/FinancePage.js) ~L398-486) shows, per past-unsettled
 reservation: Acompte, Solde, **Reste à payer**, Total de séjour. The "Reste à payer" comes from
-`computePaymentStatus().remainingDue` ([paymentStatus.js](../../server/src/domains/payments/utils/paymentStatus.js)),
+`computePaymentStatus().remainingDue` ([paymentStatus.js](../../server/src/domains/pricing/utils/paymentStatus.js)),
 which is `finalPrice − (depositPaid ? deposit) − (balancePaid ? balance)` — it **ignores the two
 complements** (complément d'arrivée + complément de fin de séjour). So the operational view
 disagrees with the reservation fiche ([FinanceSection.js](../client/src/components/reservation/FinanceSection.js)),
@@ -97,7 +97,7 @@ fiche.
 |---|---|---|---|
 | `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | Add a pure `remainingToPay(r)` helper (sum of still-owed buckets, §3 rule 3); include it on each enriched reservation; add `remainingToPay` + `complementAmount` + `endOfStayComplementAmount` to `pending.totals`. |
 
-No change to `server/src/domains/payments/utils/paymentStatus.js`, accounting, or the API route shape (additive fields).
+No change to `server/src/domains/pricing/utils/paymentStatus.js`, accounting, or the API route shape (additive fields).
 
 ### 4.2 Client (`client/src/`)
 

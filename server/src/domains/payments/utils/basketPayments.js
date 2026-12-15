@@ -14,7 +14,7 @@
 const paymentsController = () => require('../controllers/paymentsController');
 const paymentLinksModel = () => require('../models/paymentLinksModel');
 const paymentProviders = () => require('./paymentProviders');
-const { LINK_REASONS } = require('../../finance/constants/paymentLinks');
+const { LINK_REASONS } = require('../../../shared/paymentLinks');
 
 async function basketLink(reservationId, basket, { redirectUrl = null } = {}) {
   const link = await paymentsController().ensureBasketLinkFor(Number(reservationId), basket, { redirectUrl });

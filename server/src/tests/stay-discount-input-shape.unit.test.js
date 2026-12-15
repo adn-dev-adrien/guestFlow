@@ -1,7 +1,7 @@
 // specs/devis/devis-discount-line.md rule 5 (a refused value is never saved) — the fields are judged for shape before the engine judges the figure — loop-dec finance-devis-7.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { validateStayFinance, financeErrorBody } = require('../domains/finance/utils/financeValidation');
+const { validateStayFinance, financeErrorBody } = require('../domains/pricing/utils/financeValidation');
 const { stayDiscountOf, stayDiscountFields } = require('../domains/pricing/utils/stayDiscountInput');
 
 test('rule 5 — a boolean, an array or an object as the value, a non-text mode or label is a 400, nothing written', () => {

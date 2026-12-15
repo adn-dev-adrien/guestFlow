@@ -41,8 +41,8 @@ const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { readComplementPaidSplit } = require('../../reservations/utils/complementPaidSplit');
 const paidLineJudgmentModel = require('../models/paidLineJudgmentModel');
 const stayPaymentWritesModel = require('../../reservations/models/stayPaymentWritesModel');
+const { PAID_LINE_REMOVED } = require('../../reservations/utils/paidLineMessages');
 
-const PAID_LINE_REMOVED = 'Ligne déjà payée : elle peut être offerte, pas retirée.';
 const LINE_REFUNDED = 'Ligne remboursée : la revendre comme une nouvelle ligne.';
 // Loop t11 S11-1 (rule 123) — a paid free line is named by its label: renamed, the money it holds would no longer find it.
 const PAID_LINE_RENAMED = 'Ligne déjà payée : son libellé ne change pas.';

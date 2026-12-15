@@ -1,5 +1,5 @@
 /**
- * SQL moved out of server/src/domains/payments/utils/paidLineSessions.js (specs/tech/architecture-boundaries.md rule 6): one function per statement, same text.
+ * SQL moved out of server/src/domains/reservations/utils/paidLineSessions.js (specs/tech/architecture-boundaries.md rule 6): one function per statement, same text.
  */
 
 function listReservationResourcesByReservationId(db, reservationId) {

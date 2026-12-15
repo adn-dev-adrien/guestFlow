@@ -3,6 +3,7 @@
  * Part of the reservations controller (specs/tech/architecture-boundaries.md rule 9): moved verbatim from the former
  * single file; `reservationsController.js` re-exports the endpoints.
  */
+const financePort = require('../ports/finance');
 const db = require('../../../database');
 const { calculateReservationQuote } = require('../../pricing/utils/pricing');
 const { lineInputRefusal } = require('../../catalogue/utils/lineInputBounds');
@@ -10,17 +11,17 @@ const { stayShapeRefusal } = require('../utils/stayInputShape');
 const { positiveId } = require('../../../shared/bodyText');
 const { midStayQuoteInputs, scheduleQuoteInputs, resolvePlatformTakesDeposit, resolvePlatformPayoutDueDays, frozenTouristTaxInputs } = require('../utils/reservationQuoteContext');
 const { resolvePlatformPaidGuests, resolvePlatformPaidAdults, resolvePlatformPaidOccupants } = require('../../../shared/platformPaidGuests');
-const { validateStayFinance, financeErrorBody } = require('../../finance/utils/financeValidation');
+const { validateStayFinance, financeErrorBody } = require('../../pricing/utils/financeValidation');
 const { stayDiscountOf } = require('../../pricing/utils/stayDiscountInput');
 const { stayDatesRefusal, stayDatesRefusalBody, stayItemDatesRefusal } = require('../../../shared/stayDates');
 const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
 const { isNamedChannel } = require('../../catalogue/utils/saleChannel');
 const { platformDisplayName } = require('../../../shared/attributionChannel');
 const platformsModel = require('../ports/calendar');
-const { settleStatementOptions } = require('../../finance/utils/platformStatementOptions');
-const { statementReadout } = require('../../finance/utils/platformStatementReadout');
+const { settleStatementOptions } = require('../utils/platformStatementOptions');
+const { statementReadout } = require('../utils/platformStatementReadout');
 const { touristTaxGapOf } = require('../../pricing/utils/pricing/storedSaleFigures');
-const { commissionBookingSentence } = require('../../finance/utils/commissionBooking');
+const commissionBookingSentence = (...args) => financePort.commissionBookingSentence(...args);
 const { judgeStayRules, quoteWithJudgement, stayMovement } = require('../utils/stayRuleJudgement');
 const { extraLineKey } = require('../../pricing/utils/midStayExtras');
 const reservationsModel = require('../models/reservationsModel');
@@ -39,10 +40,10 @@ const { splitComplementBuckets } = require('../utils/complementBuckets');
 const { platformPriceCheck } = require('../../pricing/utils/platformPriceCheck');
 const { touristTaxStale, platformCommissionOdd } = require('../../pricing/utils/fichePricingNotices');
 const { attachLiveCoverage } = require('../utils/storedSummary');
-const { vatByRateOf } = require('../../finance/utils/vatRecap');
+const { vatByRateOf } = require('../../pricing/utils/vatRecap');
 const propertiesModel = require('../../catalogue/models/propertiesModel');
 const { getDefaultModel: getTariffJournal } = require('../../pricing/models/tariffChangeJournalModel');
-const { evaluateLedgerEdit } = require('../../finance/utils/ledgerAmountEdit');
+const { evaluateLedgerEdit } = require('../utils/ledgerAmountEdit');
 const { taxInComplementLockedReason } = require('../../pricing/utils/touristTaxFreeze');
 const { buildManualPriceReview } = require('../utils/manualPriceReview');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');

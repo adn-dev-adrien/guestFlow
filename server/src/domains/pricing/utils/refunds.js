@@ -11,10 +11,10 @@
  * models/refundsModel.js, orchestration to controllers/refundsController.js.
  */
 
-const register = require('../../pricing/utils/pricing/refunds/register');
-const collected = require('../../pricing/utils/pricing/refunds/collected');
-const refundable = require('../../pricing/utils/pricing/refunds/refundable');
-const judge = require('../../pricing/utils/pricing/refunds/judge');
+const register = require('./pricing/refunds/register');
+const collected = require('./pricing/refunds/collected');
+const refundable = require('./pricing/refunds/refundable');
+const judge = require('./pricing/refunds/judge');
 
 module.exports = {
   lastBookPaymentDateOf: judge.lastBookPaymentDateOf,

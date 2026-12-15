@@ -13,8 +13,9 @@
  * arithmetic of its own.
  */
 
+const paymentsPort = require('../ports/payments');
 const { remainingToPay, platformPenalty, round2 } = require('../../pricing/utils/reservationSettlement');
-const { isRetainedDeposit, isIndemnityLine, refundDeletionRefusal, COMMISSION_KEY } = require('../../finance/utils/refunds');
+const { isRetainedDeposit, isIndemnityLine, refundDeletionRefusal, COMMISSION_KEY } = require('../../pricing/utils/refunds');
 const { parseGroup } = require('../../pricing/utils/arrivalPaymentGroup');
 const { isComplementDeferred, endOfStaySettledApart } = require('./checkoutComplement');
 const { END_OF_STAY_BEFORE_CHECKOUT_CAPTION } = require('./endOfStayCheckout');
@@ -151,7 +152,7 @@ function lapsedLabel(link, stayYear, providerLabel) {
 const BUCKET_LINK_TYPES = new Set(['deposit', 'balance', 'full']);
 // specs/payments/payment-link-lifecycle.md rule 56 — paid after its withdrawal by hand, not settled yet.
 // Audit R11 (M1): also a `dates-taken` bucket payment held beside an installment plan (rule 63).
-const unsettledPayment = (link) => require('../../payments/utils/withdrawnPayments').isUnsettled(link);
+const unsettledPayment = (link) => paymentsPort.isUnsettledPayment(link);
 // Review of #902 (O2, O3) — the amount in both confirmations; « Enregistrer » says what it does (a devis becomes a
 // reservation; the guest is confirmed unless the nights are closed or taken) and is not offered on a read-only stay.
 const CONFIRMING_LINK_TYPES = new Set(['deposit', 'full']);

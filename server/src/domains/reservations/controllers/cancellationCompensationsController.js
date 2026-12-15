@@ -10,6 +10,7 @@
  * routes (they are under `/accounting/*`) but every write stays admin-only. Nothing here relaxes it.
  */
 
+const financePort = require('../ports/finance');
 const defaultModel = require('../models/cancellationCompensationsModel');
 const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
 const {
@@ -43,7 +44,6 @@ function parseId(req) {
 
 // The refunds model is required on first use: a test that builds this controller on a bare compensations model never
 // opens the production database through it.
-const defaultRefundsModel = () => require('../../finance/models/refundsModel');
 
 function createController(model = defaultModel, { today = getTodayIsoDate, refundsModel = null } = {}) {
   // specs/payments/reservation-refunds.md rule 48 — a kept acompte's card records what the cancellation kept; refunds reduce
@@ -51,7 +51,7 @@ function createController(model = defaultModel, { today = getTodayIsoDate, refun
   // it at a lower amount (the reduction would then count twice).
   const withIndemnityRefunds = (c) => {
     if (c.origin !== 'retained_deposit' || !c.reservationId) return c;
-    return { ...c, indemnityRefundedTtc: (refundsModel || defaultRefundsModel()).indemnityGivenBack(c.reservationId) };
+    return { ...c, indemnityRefundedTtc: (refundsModel ? refundsModel.indemnityGivenBack(c.reservationId) : financePort.indemnityGivenBack(c.reservationId)) };
   };
 
   // Business errors travel as `{ error, status }` from the model; validators as `{ error, field }`.

@@ -8,7 +8,7 @@ const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { remainingToPay, comptaCollected, isSettled, bucketStates } = require('../domains/pricing/utils/reservationSettlement');
-const { computePaymentStatus } = require('../domains/payments/utils/paymentStatus');
+const { computePaymentStatus } = require('../domains/pricing/utils/paymentStatus');
 const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
 const { buildPlanPayload } = require('../domains/pricing/utils/installmentPlan');
 const { buildPaymentDeadlineRows } = require('../domains/payments/utils/paymentDeadlines');

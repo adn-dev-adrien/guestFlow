@@ -1,6 +1,6 @@
 const router = require('express').Router();
 const ctrl = require('../controllers/financeController');
-const stayProfile = require('../../reservations/controllers/stayProfileController');
+const stayProfile = require('../controllers/stayProfileController');
 const platformMonthly = require('../controllers/platformMonthlyController');
 const touristTaxReport = require('../controllers/touristTaxReportController');
 

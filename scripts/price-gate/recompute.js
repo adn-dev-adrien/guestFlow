@@ -110,7 +110,7 @@ function ficheOf(id) {
  */
 function withheldOf(db, id) {
   const { cancelReservation } = app('domains/reservations/utils/cancelReservation.js');
-  const { COMMISSION_KEY } = app('domains/finance/utils/refunds.js');
+  const { COMMISSION_KEY } = app('domains/pricing/utils/refunds.js');
   const refundsModel = app('domains/finance/models/refundsModel.js');
   const deps = {
     database: db,
@@ -232,7 +232,7 @@ function figuresOfStay(db, id) {
       cancellation: row.kind === 'devis' ? null : previewFor(id),
       withheld: row.kind === 'reservation' ? withheldOf(db, id) : null,
       splits: row.kind === 'devis' ? null : splitsOf(db, id, row),
-      paymentStatus: row.kind === 'devis' ? null : app('domains/payments/utils/paymentStatus.js').computePaymentStatus(row, app('shared/localDate.js').todayIso()),
+      paymentStatus: row.kind === 'devis' ? null : app('domains/pricing/utils/paymentStatus.js').computePaymentStatus(row, app('shared/localDate.js').todayIso()),
       installments: installments.listFor(id),
     });
   } catch (err) {

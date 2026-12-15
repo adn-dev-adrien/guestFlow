@@ -3,11 +3,13 @@
  * Part of the reservations controller (specs/tech/architecture-boundaries.md rule 9): moved verbatim from the former
  * single file; `reservationsController.js` re-exports the endpoints.
  */
+const financePort = require('../ports/finance');
+const paymentsPort = require('../ports/payments');
 const { localNow } = require('../../../shared/localDate');
 const { settleTaxFall } = require('../../pricing/utils/touristTaxFallBooking');
 const db = require('../../../database');
 const sessionEquipment = require('../utils/sessionEquipment');
-const { splitPaidLineSessions } = require('../../payments/utils/paidLineSessions');
+const { splitPaidLineSessions } = require('../utils/paidLineSessions');
 const { calculateReservationQuote } = require('../../pricing/utils/pricing');
 const { storedSaleFiguresOfRow } = require('../../pricing/utils/pricing/storedSaleFigures');
 const { lineInputRefusal } = require('../../catalogue/utils/lineInputBounds');
@@ -16,7 +18,7 @@ const { isWrongFieldType, WRONG_FIELD_TYPE } = require('../../settings/utils/bod
 const { pricingUnchangedFromStored, pinStoredPricing, pinSaleDelta } = require('../utils/storedReservationQuote');
 const { midStayQuoteInputs, scheduleQuoteInputs, resolvePlatformTakesDeposit, resolvePlatformPayoutDueDays, frozenTouristTaxInputs } = require('../utils/reservationQuoteContext');
 const { resolvePlatformPaidGuests, resolvePlatformPaidAdults, resolvePlatformPaidOccupants } = require('../../../shared/platformPaidGuests');
-const { validateStayFinance, financeErrorBody } = require('../../finance/utils/financeValidation');
+const { validateStayFinance, financeErrorBody } = require('../../pricing/utils/financeValidation');
 const { stayDiscountOf, hasStayDiscountFields, stayDiscountRefusal, stayDiscountHistoryText } = require('../../pricing/utils/stayDiscountInput');
 const { stayDatesRefusal, stayDatesRefusalBody, stayItemDatesRefusal } = require('../../../shared/stayDates');
 const { withdrawForStay } = require('../utils/datesTaken');
@@ -24,14 +26,12 @@ const { getNightBlocksFromTimes } = require('../utils/occupancy');
 const { computeNextIcalSyncLocked } = require('../../pricing/utils/reservationHelpers');
 const { buildAuditSnapshotFromPayload, computeAuditChanges } = require('../utils/reservationAudit');
 const { saleChannel } = require('../../catalogue/utils/saleChannel');
-const { settleStatementOptions, hasStatementOptions } = require('../../finance/utils/platformStatementOptions');
+const { settleStatementOptions, hasStatementOptions } = require('../utils/platformStatementOptions');
 const { carriesMoney } = require('../utils/stayMoney');
 const { unclaimedRise, unlockedPriceRefusal, platformSwitchRefusal } = require('../utils/savePriceGuards');
-const paidLineJudgment = require('../../payments/utils/paidLineJudgment');
 const { readsSaleLines } = require('../utils/saleLinesReaders');
 const { judgeStayRules, stayMovement } = require('../utils/stayRuleJudgement');
 const { typedCountsErrorPayload } = require('../utils/typedCounts');
-const paymentProviders = require('../../payments/utils/paymentProviders');
 const { emit: emitPluginEvent } = require('../../settings/ports/pluginHost');
 const reservationsModel = require('../models/reservationsModel');
 const bookingLinesModel = require('../models/bookingLinesModel');
@@ -40,7 +40,6 @@ const staySeams = require('../utils/staySeams');
 const { composes: composesStay } = require('../../catalogue/utils/stayComposers');
 const { toCents } = require('../../../shared/money');
 const reservationsControllerModel = require('../models/reservationsControllerModel');
-const refundsModel = require('../../finance/models/refundsModel');
 const sessionMoveLock = require('../utils/sessionMoveLock');
 const propertyOptionDefaultsModel = require('../../catalogue/models/propertyOptionDefaultsModel');
 const { carriedOfferedDefaultsToRestore } = require('../../catalogue/utils/propertyDefaultOptions');
@@ -51,13 +50,10 @@ const { fixedDiscountEuros } = require('../../pricing/utils/pricing/discounts');
 const { midStayExtrasWindow, arrivalExtrasViolations, extrasContentChanged } = require('../utils/midStayExtrasWindow');
 const { pricedCustomLinesNamingRows } = require('../utils/storedCustomLines');
 const { withStoredLineContribs } = require('../utils/storedLineContribs');
-const { createResultRecorder } = require('../../payments/utils/resultRecorder');
-const { untickRefusal } = require('../../finance/utils/refundUntickGuard');
+const { createResultRecorder } = require('../utils/resultRecorder');
+const { untickRefusal } = require('../utils/refundUntickGuard');
 const { contribLinesOf, recordRemovedLineContribs } = require('../utils/removedLineContribs');
-const paymentSettlementService = require('../../payments/utils/paymentSettlementService');
-const ledgerLinks = require('../../finance/utils/ledgerLinks');
 const { taxInComplementLockedReason, platformTakesTaxOnArrival } = require('../../pricing/utils/touristTaxFreeze');
-const installments = require('../../payments/controllers/installmentsController');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const model = reservationsModel;
 const { CLIENT_REQUIRED, CreationRefused, PLAN_ACOMPTE_TAKEN_BACK, TAX_IN_COMPLEMENT_LOCKED_MESSAGE, acompteOffRefusal, alertsForQuote, availabilityRefusalBody, changeoverErrorPayload, checkBabyBeds, checkCapacity, compositionRefusalBody, customTextChangesOf, depositDisabledOf, gateInsurance, hasBedLinenOption, hasUnstoredAutoOption, insertResourceLines, lineFactsForSave, maxNightsErrorPayload, normalisePlatform, pastUnlockRequested, refuseLockedSessionMove, refuseMisplacedSession, refuseSessionConflict, reservationNumberOverrideError, sameStayAsSold, stayIsOpenForLines, stayStartedNow, unknownClient, withoutUnstoredAutoLines } = require('./reservationsSupport');
@@ -85,7 +81,7 @@ function ledgerAmountRefusal({ body, stored, quote, engineInput }) {
   }
   // Rule 18 floor — a solde typed in the ledger never takes the accommodation under the acompte received.
   if (body.ledgerAmountEdit === 'balance' && depositPaid && quote.accommodationPreArrival < round2(stored.depositAmount) - 0.004) {
-    const { floorPrice } = require('../../finance/utils/ledgerAmountEdit');
+    const { floorPrice } = require('../utils/ledgerAmountEdit');
     const evaluate = (customPrice) => calculateReservationQuote({ ...engineInput, customPrice });
     const floorQuote = evaluate(floorPrice({ evaluate, startPrice: quote.accommodationAdjustedPrice, acompte: round2(stored.depositAmount) }));
     return `Pas en dessous de ${formatEurosFr(floorQuote.balanceAmount)} : l'acompte perçu (${formatEurosFr(stored.depositAmount)}) couvre déjà l'hébergement.`;
@@ -143,8 +139,8 @@ async function update(req, res) {
     if (open.length > 0) {
       const preview = performUpdate(id, req.body, { unlockPast, dryRun: true });
       if (preview.status !== 200) return res.status(preview.status).json(preview.body);
-      stale = ledgerLinks.staleLinks(open, preview.row);
-      const paidLink = await ledgerLinks.findPaidStaleLink(stale, paymentProviders.active());
+      stale = financePort.staleLinks(open, preview.row);
+      const paidLink = await financePort.findPaidStaleLink(stale, paymentsPort.activePaymentProvider());
       if (paidLink) {
         return res.status(409).json({
           error: `Le lien de ${formatEurosFr(Number(paidLink.amountCents) / 100)} vient d'être payé : montant non modifié.`,
@@ -176,9 +172,8 @@ function linkOwnerIds(reservationId) {
 }
 function openPaymentLinks(reservationId) {
   try {
-    const paymentLinksModel = require('../../payments/models/paymentLinksModel');
     // The links of the devis converted into the stay keep the devis id.
-    return linkOwnerIds(reservationId).flatMap((ownerId) => paymentLinksModel.listForReservation(ownerId))
+    return linkOwnerIds(reservationId).flatMap((ownerId) => paymentsPort.listLinksForReservation(ownerId))
       .filter((l) => l.status === 'open');
   } catch {
     return [];
@@ -187,16 +182,15 @@ function openPaymentLinks(reservationId) {
 // Rule 29 — retire every open link whose amount no longer matches the stored row, then deactivate it
 // at the provider; a provider that cannot answer leaves the remote-deactivation marker for the poll.
 async function retireStaleLinks(reservationId) {
-  const paymentLinksModel = require('../../payments/models/paymentLinksModel');
   const row = model.getRow(Number(reservationId));
   if (!row) return;
   const retired = [];
-  for (const link of ledgerLinks.staleLinks(openPaymentLinks(reservationId), row)) {
-    retired.push(...paymentLinksModel.retireForAmountChange(link.reservationId, link.type, ledgerLinks.linkAmountCents(link.type, row)));
+  for (const link of financePort.staleLinks(openPaymentLinks(reservationId), row)) {
+    retired.push(...paymentsPort.retireLinksForAmountChange(link.reservationId, link.type, financePort.linkAmountCents(link.type, row)));
   }
   if (retired.length === 0) return;
   try {
-    await require('../../payments/utils/paymentLinkDeactivation').deactivateAbandonedLinks(retired, { paymentLinksModel });
+    await paymentsPort.deactivateAbandonedLinks(retired);
   } catch { /* the marker stays: the poll retries */ }
 }
 // `body` is the full PUT payload of the fiche (the model rewrites every column from it). `unlockPast`
@@ -235,7 +229,7 @@ function performUpdateNow(reservationId, body, {
     if (result.status === 200) withdrawForStay(db, Number(reservationId));
     // specs/payments/direct-installments.md rule 17 — whoever saved (the fiche, a plugin, the SAS), the links that bill
     // an amount the save just changed are abandoned and deactivated; the poll retries should the provider fail.
-    if (result.status === 200) installments.retireChangedLinks(reservationId);
+    if (result.status === 200) paymentsPort.retireChangedInstallmentLinks(reservationId);
     return result;
   }
   let preview = null;
@@ -316,7 +310,7 @@ function applyUpdate(req, res, pastUnlocked, {
   if (!req.body.clientId) return res.status(400).json(CLIENT_REQUIRED);
 
   // specs/payments/direct-installments.md rule 1 — a plan with money in keeps the reservation on the own channels.
-  const planRefusal = installments.platformChangeRefusal(id, req.body.platform);
+  const planRefusal = paymentsPort.installmentPlatformChangeRefusal(id, req.body.platform);
   if (planRefusal) return res.status(planRefusal.status).json(planRefusal.body);
 
   // specs/payments/reservation-payment-ledger.md rule 13 — the save never writes a payment state: the four
@@ -596,7 +590,7 @@ function applyUpdate(req, res, pastUnlocked, {
   // specs/payments/direct-installments.md rule 62 — a hand-set complement can never carry a closed plan's rest. Judged on the quote the save stores (after the pin): a save that moves no money cannot trip it.
   if (existingReservation) {
     const planTarget = Math.max(0, Math.round(Number(quote.preArrivalAmount || 0) * 100) - require('../../pricing/utils/installmentPlan').collectedDepositCents(storedPaymentForQuote));
-    const overrideRefusal = require('../../payments/utils/installmentOverrideGuard').newOverrideRefusal(db, { ...storedPaymentForQuote, id }, req.body.complementAmountOverride, { targetCents: planTarget });
+    const overrideRefusal = paymentsPort.newOverrideRefusal(db, { ...storedPaymentForQuote, id }, req.body.complementAmountOverride, { targetCents: planTarget });
     if (overrideRefusal) return res.status(overrideRefusal.status).json({ error: overrideRefusal.message, code: overrideRefusal.error });
   }
   // Adrien, 2026-10-29: a custom line renamed alone saves its text, nothing is re-priced.
@@ -608,10 +602,10 @@ function applyUpdate(req, res, pastUnlocked, {
     return res.status(400).json({ error: ARRIVAL_LINE_RENAME_MESSAGE, code: 'ARRIVAL_LINE_RENAME' });
   }
   // Rule 123 (loop t11 S11-1) — a free line a note or a collected platform complement paid keeps its label, whatever the window.
-  const renameRefusal = renamedLines.length > 0 ? paidLineJudgment.paidLineRenameRefusal(reservationsControllerModel.findStayRowById(db, Number(id)), renamedLines) : null;
+  const renameRefusal = renamedLines.length > 0 ? paymentsPort.paidLineRenameRefusal(reservationsControllerModel.findStayRowById(db, Number(id)), renamedLines) : null;
   if (renameRefusal) return res.status(renameRefusal.status).json(renameRefusal.body);
   // Rule 123 (loop t12 S12-1) — nor onto the label of another free line of the stay: two lines would share one key, one payment.
-  const takenRefusal = renamedLines.length > 0 ? paidLineJudgment.labelTakenRefusal(reservationCustomOptions, renamedLines) : null;
+  const takenRefusal = renamedLines.length > 0 ? paymentsPort.labelTakenRefusal(reservationCustomOptions, renamedLines) : null;
   if (takenRefusal) return res.status(takenRefusal.status).json(takenRefusal.body);
 
   // specs/platforms/platform-payout-due-date.md §3.5 rule 38 — a started or finished stay keeps the solde
@@ -686,10 +680,10 @@ function applyUpdate(req, res, pastUnlocked, {
     const switchRefusal = platformSwitchRefusal(storedPaymentForQuote, quote, req.body.platform, db);
     if (switchRefusal) return res.status(409).json(switchRefusal);
   }
-  const adjustRefusal = untickRefusal(storedPaymentForQuote, { ...adjustedComplementChanges(req.body), ...depositTakenBack }, refundsModel.listByReservation(id));
+  const adjustRefusal = untickRefusal(storedPaymentForQuote, { ...adjustedComplementChanges(req.body), ...depositTakenBack }, financePort.listRefundsByReservation(id));
   if (adjustRefusal) return res.status(adjustRefusal.status).json(adjustRefusal.body);
   // specs/payments/mixed-method-payments.md rule 43 — a split acompte matched at the bank is not taken back by « Sans acompte ».
-  const reconciledTakeBack = paymentSettlementService.takeBackReconciledRefusal(storedPaymentForQuote, depositTakenBack);
+  const reconciledTakeBack = paymentsPort.takeBackReconciledRefusal(storedPaymentForQuote, depositTakenBack);
   if (reconciledTakeBack) return res.status(reconciledTakeBack.status).json(reconciledTakeBack.body);
   if (pastReservationLocked) {
     const allowedLockedFields = new Set([
@@ -736,7 +730,7 @@ function applyUpdate(req, res, pastUnlocked, {
     // Audit R27-RES-1 — the trop-perçu still open before the save is money collected: it claims a rise up to its amount.
     if (raisesCollectedStay
       && unclaimedRise(storedPaymentForQuote, quote, {
-        planClaim: installments.planClaimOf(id, quote, savedPlatform),
+        planClaim: paymentsPort.installmentPlanClaimOf(id, quote, savedPlatform),
         openOverpayment: (storedOverpayment(id) || { overpaymentTtc: 0 }).overpaymentTtc,
       }) > 0) {
       return res.status(400).json({ error: MID_STAY_EXTRAS_CLOSED_MESSAGE, code: 'MID_STAY_EXTRAS_CLOSED' });
@@ -887,7 +881,7 @@ function applyUpdate(req, res, pastUnlocked, {
   // lines half rewritten (specs/sas/mid-stay-extras-on-locked-fiche.md).
   let lineIdsBefore = null;
   // Rules 23, 104 (loop t5 S5-1) — one judgment of a paid line offered, lowered or removed, whichever screen saved: taken before the write, answered after it.
-  const paidLines = paidLineJudgment.begin(db, id);
+  const paidLines = paymentsPort.beginPaidLines(db, id);
   const writeAll = () => {
     // specs/sas/mid-stay-extras-to-end-of-stay-complement.md §3.1 rule 3 — capture the baseline BEFORE the
     // lines are replaced: the state the reservation had entering this save is exactly « what was sold
@@ -926,7 +920,7 @@ function applyUpdate(req, res, pastUnlocked, {
     // Rule 70 — the skip reads the very bucket the sale helpers pin (`storedPlanBucketCents`), so a lowering never leaves a stale target behind.
     const planCents = () => require('../../pricing/utils/installmentPlan').storedPlanBucketCents(
       reservationsControllerModel.findDepositFactsById(db, id) || {});
-    if (!(saleBase && Math.round(Number(quote.preArrivalAmount || 0) * 100) === planCents())) installments.syncAfterSave(id, quote);
+    if (!(saleBase && Math.round(Number(quote.preArrivalAmount || 0) * 100) === planCents())) paymentsPort.syncInstallmentsAfterSave(id, quote);
 
     // Nights are never rewritten on a locked fiche, but its extras are while the window is open.
     const writesExtras = !pastReservationLocked || Boolean(midStayWindow);

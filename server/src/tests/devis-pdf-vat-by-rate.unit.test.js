@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const PDFDocument = require('pdfkit');
 
 const { generateDevisPdf } = require('../domains/devis/utils/devisPdf');
-const { vatByRateOf, vatByRateOfSingleRate } = require('../domains/finance/utils/vatRecap');
+const { vatByRateOf, vatByRateOfSingleRate } = require('../domains/pricing/utils/vatRecap');
 const { labels } = require('../domains/devis/utils/devisPdfLabels');
 
 const SUBJECT = { regime: 'subject', rate: 10 };

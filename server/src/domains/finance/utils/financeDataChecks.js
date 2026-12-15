@@ -6,7 +6,7 @@
 
 const { emailAmount } = require('../../../shared/emailMoney');
 const { shortDate } = require('../../reservations/utils/reservationLedger');
-const { guestName } = require('../../payments/utils/paymentLinkLabel');
+const { guestName } = require('../../../shared/paymentLinkLabel');
 const { monthLabel } = require('../../pricing/utils/financeWindow');
 
 // Rule 4 — at most this many items per check; `count` always tells the whole number.

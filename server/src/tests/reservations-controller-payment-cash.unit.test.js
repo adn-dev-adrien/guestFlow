@@ -49,12 +49,12 @@ function buildController({ captures, prev = {} }) {
     // utils/complementPayment is deliberately NOT mocked → the real resolveComplementPayment is
     // required, so this test exercises (and guards) the controller's import wiring.
     '../../pricing/utils/pricing': { calculateReservationQuote: () => ({}) },
-    '../../finance/utils/financeValidation': require('../domains/finance/utils/financeValidation'),
+    '../../pricing/utils/financeValidation': require('../domains/pricing/utils/financeValidation'),
     '../utils/occupancy': { getNightBlocksFromTimes: () => ({}), buildOccupiedDatesFromReservations: () => [] },
     '../utils/reservationHelpers': { computeNextIcalSyncLocked: () => 0, getTodayIsoDate: () => '2026-06-15' },
     '../utils/reservationAudit': { buildAuditSnapshotFromPayload: () => ({}), computeAuditChanges: () => [] },
     '../utils/bedDistribution': { suggestBedDistribution: () => null },
-    '../../payments/utils/forceItemContribsCapture': { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null },
+    '../ports/payments': Object.assign(Object.create(require('../domains/reservations/ports/payments')), { captureContribsOnFlip: () => null, clearContribsOnUnflip: () => null }),
     '../../calendar/models/establishmentClosuresModel': new Proxy({}, { get: () => () => null }),
     '../models/reservationsModel': reservationsModelMock,
     '../../settings/models/settingsModel': { read: () => ({}) },

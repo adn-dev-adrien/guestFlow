@@ -9,7 +9,7 @@
  */
 
 const paymentProviders = require('./paymentProviders');
-const { LAPSED_REASONS, LINK_REASONS } = require('../../finance/constants/paymentLinks');
+const { LAPSED_REASONS, LINK_REASONS } = require('../../../shared/paymentLinks');
 
 const defaultProviderFor = (providerId) => {
   const provider = paymentProviders.declared();

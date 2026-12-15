@@ -246,7 +246,7 @@ test('rules 1, 10 — the single arrival payment with several methods records on
 });
 
 test('rules 13, 38 — taking a mark back drops only its own settlement from the refund guard', () => {
-  const { untickRefusal } = require('../domains/finance/utils/refundUntickGuard');
+  const { untickRefusal } = require('../domains/reservations/utils/refundUntickGuard');
   const id = departedStay();
   payEndOfStay(id, [cashIn(5000), card(7200)]);
   const r = row(id);

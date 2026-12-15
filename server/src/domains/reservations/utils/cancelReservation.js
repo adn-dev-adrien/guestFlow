@@ -22,19 +22,19 @@
  * Business failures are returned (`{ error, status }`), never thrown — the controller maps them to HTTP.
  */
 
+const paymentsPort = require('../ports/payments');
 const { withConvertedDevis } = require('../../clients/utils/deletionGuard');
 const {
   buildCancellationRequalification, resolveCancellationReason, givenBackByBucket, keptSignature, cashDepositKeptOf, cancellationFigures,
 } = require('../../pricing/utils/pricing/refunds/cancellation');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { taxShares, planStayCents } = require('../../pricing/utils/installmentPlan');
-const { computeInstallmentPaidSplit } = require('../../payments/utils/installmentPaidSplit');
-const { isOffBooks, isRetainedDeposit } = require('../../finance/utils/refunds');
+const computeInstallmentPaidSplit = (...args) => paymentsPort.computeInstallmentPaidSplit(...args);
+const { isOffBooks, isRetainedDeposit } = require('../../pricing/utils/refunds');
 const { storedMoneyBuckets } = require('./storedMoneySplit');
 const { taxRidesTheComplement } = require('../../pricing/utils/touristTaxFreeze');
 const { bucketSharesOf } = require('../../pricing/utils/paymentTenders');
 const { settleTaxFall } = require('../../pricing/utils/touristTaxFallBooking');
-const paymentSettlementsModel = require('../../payments/models/paymentSettlementsModel');
 
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const cancelReservationModel = require('../models/cancelReservationModel');
@@ -116,7 +116,7 @@ function saleCollectedOf(database, reservationsModel, row, vatRate) {
 // (rule 54).
 function saleBooksOf(database, reservationsModel, row, vatRate) {
   const gross = saleCollectedOf(database, reservationsModel, row, vatRate);
-  const split = gross && bucketSharesOf(paymentSettlementsModel.buildModel(database).listFor(row.id), row).balance;
+  const split = gross && bucketSharesOf(paymentsPort.listSettlementsIn(database, row.id), row).balance;
   if (!split) return gross;
   // Exact cents, rounded once at the end (largest remainder) like the register's split reading (rule 55).
   const out = Object.fromEntries(Object.entries(gross).map(([bucket, amount]) => [bucket, Number(amount || 0) * 100 * split.books]));

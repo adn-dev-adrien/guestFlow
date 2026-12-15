@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const { seedDb, addStay, addLink, fakeProvider, spies, HOUR } = require('./paymentLinkLifecycleFixture');
 const { retireLapsedAndWithdrawn } = require('../domains/payments/utils/paymentLinkLifecycle');
 const { runPaymentPoll } = require('../domains/payments/utils/paymentPollRunner');
-const { LINK_REASONS, LAPSED_REASONS } = require('../domains/finance/constants/paymentLinks');
+const { LINK_REASONS, LAPSED_REASONS } = require('../shared/paymentLinks');
 
 const NOW = new Date('2026-11-02T08:00:00Z');
 const pass = (db, links, now = NOW) => retireLapsedAndWithdrawn(db, { now, paymentLinksModel: links });
