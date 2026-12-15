@@ -186,9 +186,9 @@ const clientGroups = {
     `${C}/hooks/usePostalCodeCities.js`,
   ],
   finance: [
-    `${C}/pages/{FinancePage,PlatformMonthlyPage,CompensationsPage,TouristTaxPage}.jsx`,
+    `${C}/pages/{FinancePage,ChannelsAndStaysPage,CompensationsPage,TouristTaxPage}.jsx`,
     `${C}/components/finance/**`,
-    `${C}/components/{Finance*,Platform{MonthlyChart,MonthlyTable,Ranking},Ledger*,Operational*,Payment{Deadlines,sReceived,Deactivations}Alert,Cash*,Vat*,Trend*,Tourist*,Pace*,BookingPaceCard,Monthly*,AlignedDailyCumulativeCharts,CumulativeMonthCalendar,Chart*,Lazy{Report}Charts,LazyReportCharts,Insight*,Threshold*,SmallMultiples*,Year*,NoComparison*,Cancellation*,InvoicePdfDialog,InvoiceMailDialog,InvoiceAttachmentBlock,IncomingPayments*,TransactionRef,BankTranches,ShareTable,DataChecksPanel,CollectionStatusCell}.jsx`,
+    `${C}/components/{Finance*,Platform{MonthlyChart,MonthlyTable,Ranking},Ledger*,Operational*,Payment{Deadlines,sReceived,Deactivations}Alert,Cash*,Vat*,Trend*,Tourist*,Pace*,BookingPaceCard,Monthly*,AlignedDailyCumulativeCharts,CumulativeMonthCalendar,Chart*,Lazy{Report}Charts,LazyReportCharts,Insight*,Threshold*,SmallMultiples*,Year*,NoComparison*,Cancellation*,InvoicePdfDialog,InvoiceMailDialog,InvoiceAttachmentBlock,IncomingPayments*,TransactionRef,BankTranches,ShareTable,StayBreakdownCard,DataChecksPanel,CollectionStatusCell}.jsx`,
     `${C}/utils/{chartColors,comparisonPill,platformMonthlyFormat,platformTouristTaxPrefill,reportChart}.js`,
     `${C}/pages/{ReportGrammarPreview.jsx,reportGrammarFixtures.js}`,
     `${C}/constants/{financeDefinitions,financeMenu,paymentDeadlines,paymentLinks,platformMonthly,touristTaxReport,vatRegime}.js`,
@@ -220,7 +220,7 @@ const clientGroups = {
     `${C}/constants/{plugins,roles,settingsKeywords,settingsMenu}.js`,
   ],
   catalogue: [
-    `${C}/pages/{PropertiesPage,PropertyDetail,PropertyPricingSeasonsPage,SeasonsClosuresPage,EstablishmentClosuresPage,OptionsPage,OptionsResourcesPage,ResourcesPage,StayProfilePage}.jsx`,
+    `${C}/pages/{PropertiesPage,PropertyDetail,PropertyPricingSeasonsPage,SeasonsClosuresPage,EstablishmentClosuresPage,OptionsPage,OptionsResourcesPage,ResourcesPage}.jsx`,
     `${C}/pages/options/**`,
     `${C}/components/property/**`,
     `${C}/components/{Option*,Property*,Resource*,Platform{ColorPicker,Chip},AddProductDialog,Bed*,Baguette*,Wheat*,Breakfast*}.jsx`,

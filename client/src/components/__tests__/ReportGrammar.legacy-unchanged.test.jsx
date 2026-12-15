@@ -34,8 +34,9 @@ const CASES = {
 };
 
 const RECORDED = {
-  'SelectableTile closed': '5b86f31e73a220ee',
-  'SelectableTile open, alert value': 'c679aaea9b82b43b',
+  // Re-recorded on 2026-12-15 (specs/accounting/finance-channels-and-stays.md rules 6 and 8): the label holds on one line, the figure never leaves its tile.
+  'SelectableTile closed': '3a936f9a6d2de381', // 2026-12-15: finance-channels-and-stays rules 6-8 (title on one line, no ellipsis)
+  'SelectableTile open, alert value': '9e89af67e8613e82',
   'YearOverYearBadge partial': '395fb4b7709153f4',
   'YearOverYearBadge drop': '1df0bfcc5d28d0f5',
   'YearOverYearBadge none': 'e3b0c44298fc1c14',

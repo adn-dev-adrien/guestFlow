@@ -57,7 +57,7 @@ import {
 import { CALENDAR_ENTRIES, CALENDAR_PATHS, isCalendarPath } from './constants/calendarMenu';
 import { withPluginEntries } from './constants/navMenu';
 import { isPluginEnabled, isRouteEnabled, SAS } from './constants/plugins';
-import { FINANCE_MENU, COMPENSATIONS_PATH, STAY_PROFILE_PATH, PLATFORM_MONTHLY_PATH, canSeeFinanceEntry, isFinancePath } from './constants/financeMenu';
+import { FINANCE_MENU, COMPENSATIONS_PATH, CHANNELS_AND_STAYS_PATH, canSeeFinanceEntry, isFinancePath } from './constants/financeMenu';
 import { OFFERS_MENU, OFFERS_PATH, isOffersPath } from './constants/offersMenu';
 import { allContributions } from './plugins/sdk/registry';
 import { DATA_CHANGED_EVENT } from './constants/appEvents';
@@ -85,8 +85,7 @@ const ReservationPage = lazyPage(() => import('./pages/ReservationPage'));
 const ReservationsUpcomingPage = lazyPage(() => import('./pages/ReservationsUpcomingPage'));
 const FinancePage = lazyPage(() => import('./pages/FinancePage'));
 const TouristTaxPage = lazyPage(() => import('./pages/TouristTaxPage'));
-const StayProfilePage = lazyPage(() => import('./pages/StayProfilePage'));
-const PlatformMonthlyPage = lazyPage(() => import('./pages/PlatformMonthlyPage'));
+const ChannelsAndStaysPage = lazyPage(() => import('./pages/ChannelsAndStaysPage'));
 const PlanningPage = lazyPage(() => import('./pages/PlanningPage'));
 const EstablishmentSettingsPage = lazyPage(() => import('./pages/settings/EstablishmentSettingsPage'));
 const PlatformsSettingsPage = lazyPage(() => import('./pages/settings/PlatformsSettingsPage'));
@@ -119,8 +118,7 @@ const PAGE_ROUTES = [
   ['/devis', DevisPage],
   ['/finance', FinancePage],
   ['/finance/tourist-tax', TouristTaxPage],
-  [STAY_PROFILE_PATH, StayProfilePage],
-  [PLATFORM_MONTHLY_PATH, PlatformMonthlyPage],
+  [CHANNELS_AND_STAYS_PATH, ChannelsAndStaysPage],
   ['/planning', PlanningPage],
   ['/establishment-closures', EstablishmentClosuresPage],
   ['/settings', SettingsHomePage],
@@ -583,6 +581,15 @@ function useTopBarTitleRoom(toolbarRef, titleRef, title, active) {
   }, [toolbarRef, titleRef, title, active, setTitleRoom]);
 }
 
+export function ChannelsRedirect() {
+  const { search } = useLocation();
+  const kept = new URLSearchParams();
+  const incoming = new URLSearchParams(search);
+  ['exercice', 'logement'].forEach((key) => { if (incoming.get(key)) kept.set(key, incoming.get(key)); });
+  const query = kept.toString();
+  return <Navigate to={`${CHANNELS_AND_STAYS_PATH}${query ? `?${query}` : ''}`} replace />;
+}
+
 /**
  * Where a non-admin role is sent when the URL is outside its surface, or null when it may stay.
  * Computed during render so the forbidden page is never mounted (its calls would only be refused;
@@ -834,8 +841,10 @@ function AppShell() {
           <Route path="/devis" element={<DevisPage />} />
           <Route path="/finance" element={<FinancePage />} />
           <Route path="/finance/tourist-tax" element={<TouristTaxPage />} />
-          <Route path={STAY_PROFILE_PATH} element={<StayProfilePage />} />
-          <Route path={PLATFORM_MONTHLY_PATH} element={<PlatformMonthlyPage />} />
+          <Route path={CHANNELS_AND_STAYS_PATH} element={<ChannelsAndStaysPage />} />
+          {/* specs/accounting/finance-channels-and-stays.md rule 11 — the two former pages open the merged one, the exercise and the logement kept. */}
+          <Route path="/finance/profil" element={<ChannelsRedirect />} />
+          <Route path="/finance/plateformes" element={<ChannelsRedirect />} />
           <Route path={COMPENSATIONS_PATH} element={<CompensationsPage />} />
           <Route path="/planning" element={<PlanningPage />} />
           <Route path="/establishment-closures" element={<EstablishmentClosuresPage />} />

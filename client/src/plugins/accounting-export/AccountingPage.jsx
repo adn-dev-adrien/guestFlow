@@ -15,10 +15,11 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { alpha } from '@mui/material/styles';
 import {
   api, PageActionBar, MonthYearPicker, useAuth, userHasRole, ADMIN, formatCurrency, displayDate, useToast,
-  ErrorAlert, EmptyState, LoadingState, StatusBadge, PlatformChip, PageTabs, useServerToday,
+  ErrorAlert, EmptyState, LoadingState, StatusBadge, PlatformChip, PageTabs, useServerToday, ConfirmDialog,
 } from '../sdk';
 import AccountingSynthesisTab from './AccountingSynthesisTab';
 import AccountingCollectionsTab from './AccountingCollectionsTab';
+import PlatformAccountsPage from './PlatformAccountsPage';
 import MollieClearingCard from './MollieClearingCard';
 import SynthesisPeriodBar from './SynthesisPeriodBar';
 import { TABS } from './synthesisCopy';
@@ -122,6 +123,14 @@ export default function AccountingPage() {
       .finally(() => { if (alive) setSynthesisLoading(false); });
     return () => { alive = false; };
   }, [synthesisKey, synthesisNonce]);
+  // The « Plan comptable » tab's own bar (« Rafraîchir », « Enregistrer », « Annuler »), shown on that tab only, and the tab switch it blocks while it has unsaved changes.
+  const [planBar, setPlanBar] = useState(null);
+  const [leavingTo, setLeavingTo] = useState(null);
+  const planBarProps = tab === 'plan' && planBar ? Object.fromEntries(Object.entries(planBar).filter(([key]) => key !== 'dirty')) : {};
+  const switchTab = (next) => {
+    if (tab === 'plan' && next !== 'plan' && planBar && planBar.dirty) setLeavingTo(next);
+    else patchParams({ tab: next });
+  };
   const [preview, setPreview] = useState(null);
   const [sales, setSales] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -176,7 +185,7 @@ export default function AccountingPage() {
         tabs={(
           <PageTabs
             value={tab}
-            onChange={(next) => patchParams({ tab: next })}
+            onChange={switchTab}
             ariaLabel="Vues de la comptabilité"
             items={[
               { value: 'synthese', label: TABS.synthese },
@@ -184,6 +193,7 @@ export default function AccountingPage() {
               // D-HC13 (rule 43) — the badge counts the entries of the month this tab shows.
               // Rule 52 (V2-9) — no count while its month loads or after it failed: never the previous month's.
               { value: 'ecritures', label: TABS.ecritures, count: sales && !salesLoading && !loadError ? sales.totals.entriesCount : undefined },
+              { value: 'plan', label: TABS.plan },
             ]}
           />
         )}
@@ -198,9 +208,22 @@ export default function AccountingPage() {
             ariaLabel: 'Télécharger le CSV des ventes',
           },
         ] : []}
+        {...planBarProps}
       />
 
-      {tab !== 'ecritures' && (
+      {tab === 'plan' && <PlatformAccountsPage onBar={setPlanBar} />}
+      <ConfirmDialog
+        open={Boolean(leavingTo)}
+        onClose={() => setLeavingTo(null)}
+        onConfirm={() => { const next = leavingTo; setLeavingTo(null); patchParams({ tab: next }); }}
+        title="Modifications non enregistrées"
+        message="Des modifications ne sont pas enregistrées. Quitter sans enregistrer ?"
+        confirmLabel="Quitter sans enregistrer"
+        cancelLabel="Rester"
+        confirmColor="error"
+      />
+
+      {(tab === 'synthese' || tab === 'encaissements') && (
         <Box sx={{ maxWidth: { xs: '100%', lg: 1180 }, mx: 'auto', px: { xs: 0, sm: 1 }, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <SynthesisPeriodBar
             window={synthesis ? synthesis.window : null}

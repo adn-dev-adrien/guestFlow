@@ -9,18 +9,21 @@ import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi } from 'vitest';
 
 vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getToday: vi.fn() } }));
-vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getPlatformsMonthly: vi.fn() } }));
+vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { getPlatformsMonthly: vi.fn(), getFinanceStayProfile: vi.fn() } }));
 
 import { dashboardApi } from '../../services/dashboardApi';
 import { financeApi } from '../../services/financeApi';
-import PlatformMonthlyPage from '../PlatformMonthlyPage';
+import ChannelsAndStaysPage from '../ChannelsAndStaysPage';
+import { PROFILE } from './stayProfileFixtures';
 import { PAYLOAD, setupMatchMedia } from './platformMonthlyFixtures';
 
-const renderAt = (entry = '/finance/plateformes') => render(
+const renderAt = (entry = '/finance/canaux') => render(
   <MemoryRouter initialEntries={[entry]}>
-    <Routes><Route path="/finance/plateformes" element={<PlatformMonthlyPage />} /></Routes>
+    <Routes><Route path="/finance/canaux" element={<ChannelsAndStaysPage />} /></Routes>
   </MemoryRouter>,
 );
+const detailTable = () => within(screen.getByText('Détail par mois').closest('section')).getByRole('table');
+const queryDetailTable = () => within(screen.getByText('Détail par mois').closest('section')).queryByRole('table');
 const text = (el) => el.textContent.replace(/\s+/g, ' ');
 const spaced = (el) => Array.from(el.children).map((c) => c.textContent.trim()).filter(Boolean).join(' ');
 
@@ -28,6 +31,7 @@ beforeEach(() => {
   setupMatchMedia(false);
   dashboardApi.getToday.mockReset().mockResolvedValue({ today: '2026-12-12' }); // date-literal-ok: a fixture day
   financeApi.getPlatformsMonthly.mockReset().mockResolvedValue(PAYLOAD);
+  financeApi.getFinanceStayProfile.mockReset().mockResolvedValue(PROFILE);
 });
 
 test('§6 — a refused reload keeps the toolbar above the error, and the retry brings the panels back', async () => {
@@ -53,19 +57,19 @@ test('§6 — while the panels reload they are a skeleton marked busy, never the
   financeApi.getPlatformsMonthly.mockReturnValueOnce(new Promise((resolve) => { release = resolve; }));
   fireEvent.click(screen.getByRole('button', { name: 'Tous' }));
   await waitFor(() => expect(screen.queryByTestId('ranking-group-2027')).toBeNull());
-  expect(screen.queryByRole('table')).toBeNull();
+  expect(queryDetailTable()).toBeNull();
   expect(document.querySelectorAll('[aria-busy="true"]').length).toBeGreaterThan(0);
   expect(screen.getByLabelText('Exercice')).toBeInTheDocument();
   await act(async () => { release(PAYLOAD); });
   await screen.findByTestId('ranking-group-2027');
-  expect(screen.getByRole('table')).toBeInTheDocument();
+  expect(detailTable()).toBeInTheDocument();
 });
 
 test('rule 16 — the group has a header row (platform, measure, share, vs the previous exercise) and the share change is whole points', async () => {
   renderAt();
   const group = await screen.findByTestId('ranking-group-2027');
   const header = group.querySelector('[aria-hidden="true"]');
-  expect(spaced(header)).toBe('Plateforme Nuits Part vs 2025-26');
+  expect(spaced(header)).toBe('Canal Nuits Part vs 2025-26');
   fireEvent.click(screen.getByRole('button', { name: 'Montant' }));
   expect(spaced(screen.getByTestId('ranking-group-2027').querySelector('[aria-hidden="true"]'))).toContain('Net');
   expect(text(screen.getByTestId('ranking-row-2027-direct'))).toContain('+2 pt');
@@ -76,7 +80,7 @@ test('rule 16 — a group with no change says the server\'s reason, and no « vs
   renderAt();
   const oldest = await screen.findByTestId('ranking-group-2026');
   expect(text(oldest)).toContain("pas d'an dernier");
-  expect(spaced(oldest.querySelector('[aria-hidden="true"]'))).toBe('Plateforme Nuits Part');
+  expect(spaced(oldest.querySelector('[aria-hidden="true"]'))).toBe('Canal Nuits Part');
   const out = JSON.parse(JSON.stringify(PAYLOAD));
   out.ranking.exercises[0].change = null;
   financeApi.getPlatformsMonthly.mockResolvedValue(out);

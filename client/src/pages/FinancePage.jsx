@@ -59,21 +59,22 @@ const toCollectCaption = (t) => {
 // The tiles, in order, each with what its figure reads from `dashboard.tiles` (rule 13).
 const TILES = [
   { key: 'collected', label: 'Encaissé', dot: 'success.main', read: (t) => [formatCurrencyRounded(t.amount), t.shareOfRevenue == null ? '' : `${percent(t.shareOfRevenue)} du chiffre d'affaires`] },
-  { key: 'toCollect', label: 'Reste à encaisser', dot: 'secondary.main', read: (t) => [formatCurrencyRounded(t.amount), toCollectCaption(t)] },
+  { key: 'toCollect', label: 'À encaisser', dot: 'secondary.main', read: (t) => [formatCurrencyRounded(t.amount), toCollectCaption(t)] },
   // specs/accounting/finance-internal-cash-and-plugin-activity.md rule 6 — the caisse interne, beside the revenue and never inside it.
   { key: 'internalCash', label: 'Caisse interne', dot: 'chart.upcoming', read: (t) => [formatCurrencyRounded(t.amount), 'hors compta'] },
   // Rule 12 — a plugin card's units (« Séances », « Bons vendus »), named by the server.
   { key: 'units', label: (t) => capitalise(t.label), dot: 'primary.main', read: (t) => [String(t.count), 'sur la période'] },
-  { key: 'incoming', label: 'Versements à venir', dot: 'info.main', read: (t) => [formatCurrencyRounded(t.amount), t.clients ? `${plural(t.clients, 'client')}${t.nextDateLabel ? ` · prochain le ${t.nextDateLabel}` : ''}` : 'rien à recevoir'] },
+  { key: 'incoming', label: 'Versements', dot: 'info.main', read: (t) => [formatCurrencyRounded(t.amount), t.clients ? `${plural(t.clients, 'client')}${t.nextDateLabel ? ` · prochain le ${t.nextDateLabel}` : ''}` : 'rien à recevoir'] },
   { key: 'late', label: 'En retard', dot: 'error.main', read: (t) => [formatCurrencyRounded(t.amount), t.stays ? `${plural(t.stays, 'séjour')} · tous exercices` : 'rien à relancer'], alert: (t) => t.stays > 0 },
-  { key: 'stays', label: 'Réservations', dot: 'info.main', read: (t) => [plural(t.count, 'séjour'), `${t.upcoming} à venir`] },
-  { key: 'properties', label: 'Logements', dot: 'primary.main', read: (t) => (t.count === 1 && t.name ? [formatCurrencyRounded(t.revenue), t.name] : [plural(t.count, 'logement'), t.leader ? `en tête : ${t.leader}` : '']) },
+  // specs/accounting/finance-channels-and-stays.md rule 7 — the count alone: the title says what it counts.
+  { key: 'stays', label: 'Séjours', dot: 'info.main', read: (t) => [String(t.count), `${t.upcoming} à venir`] },
+  { key: 'properties', label: 'Logements', dot: 'primary.main', read: (t) => (t.count === 1 && t.name ? [formatCurrencyRounded(t.revenue), t.name] : [String(t.count), t.leader ? `en tête : ${t.leader}` : '']) },
   { key: 'channels', label: 'Canaux', dot: 'chart.channels', read: (t) => [formatCurrencyRounded(t.commission), 'de commissions'] },
 ];
 
 // specs/accounting/finance-revpar-year-over-year.md rule 16 — the figures that carry a year-over-year pill, and how
 // last year's value is written in it.
-const TILE_PILLS = { collected: formatCurrencyRounded, stays: (n) => plural(n, 'séjour'), internalCash: formatCurrencyRounded };
+const TILE_PILLS = { collected: formatCurrencyRounded, stays: (n) => String(n), internalCash: formatCurrencyRounded };
 // Rule 24 — the per-night amounts to the cent under 100 €.
 const HERO_PILLS = {
   nights: (n) => n.toLocaleString('fr-FR'), occupancy: rateOneDecimal,
@@ -362,12 +363,12 @@ export default function FinancePage() {
               </Box>
             )}
 
-            {/* Rule 13 — six tiles; the open one shows its table just below the row. */}
+            {/* Rule 13 — the tiles, two per row on a phone, four from md, one row from xl (specs/accounting/finance-channels-and-stays.md rule 6); the open one shows its table just below. */}
             <Grid container spacing={1.5}>
               {TILES.filter((t) => d.tiles[t.key]).map((t) => {
                 const [value, caption] = t.read(d.tiles[t.key]);
                 return (
-                  <Grid key={t.key} size={{ xs: 6, md: 4, xl: 'grow' }}>
+                  <Grid key={t.key} size={{ xs: 6, md: 3, xl: 'grow' }}>
                     <SelectableTile
                       label={typeof t.label === 'function' ? t.label(d.tiles[t.key]) : t.label}
                       value={value}
@@ -425,9 +426,9 @@ export default function FinancePage() {
               </CardContent>
             </Card>}
 
-            {/* Rule 26 — each card at its own height: the shorter one leaves no blank inside. */}
+            {/* specs/accounting/finance-channels-and-stays.md rule 10 — revenue, then occupancy, each at the full width: no blank beside a card. */}
             <Grid container spacing={2} sx={{ mt: 0.5, alignItems: 'flex-start' }}>
-              <Grid size={{ xs: 12, lg: logementOnly ? 6 : 12 }}>
+              <Grid size={12}>
                 <Card sx={{ height: '100%' }}>
                   <CardContent>
                     {/* The title never breaks: on a half-width card the switch wraps under it instead. */}
@@ -448,7 +449,7 @@ export default function FinancePage() {
                   </CardContent>
                 </Card>
               </Grid>
-              {logementOnly && <Grid size={{ xs: 12, lg: 6 }}>
+              {logementOnly && <Grid size={12}>
                 <Card sx={{ height: '100%' }}>
                   <CardContent>
                     <Typography variant="sectionHeader">Taux d'occupation</Typography>

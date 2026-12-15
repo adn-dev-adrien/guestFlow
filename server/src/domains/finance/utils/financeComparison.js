@@ -9,7 +9,7 @@
 // figure's comparison.
 
 const yoy = require('./yearOverYear');
-const { monthLabel } = require('./financeWindow');
+const { monthLabel, MONTH_NAMES } = require('./financeWindow');
 
 // Rule 23 — « 1er janvier 2027 ».
 const { formatDateLongFr: longDate } = require('../../../shared/dateFr');
@@ -20,7 +20,22 @@ function firstDayAfter(ym) {
   return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`;
 }
 
-const REASONS = ['noHistory', 'notYetKnown', 'noPreviousValue', 'noCurrentValue'];
+const REASONS = ['noHistory', 'notYetKnown', 'notStarted', 'noPreviousValue', 'noCurrentValue'];
+
+const lastDayOfMonth = (ym) => `${ym}-${String(new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).getUTCDate()).padStart(2, '0')}`;
+
+// « d'octobre », « de décembre ».
+const monthOf = (ym) => {
+  const name = MONTH_NAMES[Number(ym.slice(5, 7)) - 1];
+  return /^[aeiouéèh]/.test(name) ? `d'${name}` : `de ${name}`;
+};
+const monthName = (ym) => MONTH_NAMES[Number(ym.slice(5, 7)) - 1];
+
+// specs/accounting/finance-channels-and-stays.md rule 4 — « d'octobre à décembre », « du mois d'octobre ».
+function spanText(from, to) {
+  const [a, b] = [from.slice(0, 7), to.slice(0, 7)];
+  return a === b ? `sur le mois ${monthOf(a)}` : `${monthOf(a)} à ${monthName(b)}`;
+}
 
 /**
  * Rules 4-7 — the comparable range of a window and what the page says about it. The range is clamped to
@@ -36,14 +51,21 @@ const REASONS = ['noHistory', 'notYetKnown', 'noPreviousValue', 'noCurrentValue'
 function comparisonWindow({ window, coverage, today, trackingStart, asItStood = false }) {
   const snapshotKnown = yoy.lastYearSnapshotKnown(today, trackingStart);
   const natural = yoy.comparableRange(window, coverage);
-  const range = natural && asItStood && !snapshotKnown ? yoy.clampToMonthsOver(natural, today) : natural;
   const totalMonths = yoy.monthsTouched(window.from, window.to);
+  // The dashboard compares the months of the window up to and including the current month, whole on both sides
+  // (specs/accounting/finance-channels-and-stays.md rule 1); the synthesis keeps its former reading.
+  const monthEnd = lastDayOfMonth(today.slice(0, 7));
+  const notStarted = !asItStood && window.from > monthEnd;
+  const spanned = !asItStood && window.to > monthEnd ? yoy.comparableRange({ ...window, to: monthEnd }, coverage) : natural;
+  let range;
+  if (asItStood) range = natural && !snapshotKnown ? yoy.clampToMonthsOver(natural, today) : natural;
+  else range = spanned && { ...spanned, totalMonths };
   const base = {
     comparable: false, reason: null, notice: null, months: 0, totalMonths, complete: false,
     comparableFrom: null, current: null, previous: null,
   };
   let status;
-  if (!natural) {
+  if (!natural || (!asItStood && !notStarted && !range)) {
     status = {
       ...base,
       reason: 'noHistory',
@@ -51,6 +73,8 @@ function comparisonWindow({ window, coverage, today, trackingStart, asItStood = 
         ? `Pas de comparaison avec l'an dernier : les données commencent en ${monthLabel(coverage)}.`
         : "Pas de comparaison avec l'an dernier : aucun séjour enregistré.",
     };
+  } else if (notStarted) {
+    status = { ...base, reason: 'notStarted', notice: "Pas de comparaison avec l'an dernier : la période n'a pas encore commencé." };
   } else if (!range) {
     // Synthesis only — the first day a part of the window compares: its first month is over, or a year of
     // booking dates is reached (the booking pace's own `comparableFrom`), whichever comes first.
@@ -87,17 +111,15 @@ function comparisonWindow({ window, coverage, today, trackingStart, asItStood = 
       previous: { ...range.previous },
     };
   } else {
-    // Rule 7 — « sur N mois sur M » is said here, once, never in the pills (finance-revpar-year-over-year rule 27).
-    const reasons = [
-      ...(range.complete ? [] : [`les données commencent en ${monthLabel(coverage)}`]),
-      ...(window.to > today ? ['les mois à venir ne comptent que les séjours déjà réservés'] : []),
-    ];
+    // specs/accounting/finance-channels-and-stays.md rule 4 — the span shorter than the window is said once; the
+    // coverage reason joins the same sentence (finance-last-year-whole-exercise rule 7).
+    const shorter = range.current.to < window.to;
     let notice = null;
-    if (!range.complete) notice = `Comparé à l'an dernier sur ${range.months} mois sur ${totalMonths} : ${reasons.join(', et ')}.`;
-    else if (reasons.length) {
-      notice = window.kind && window.kind !== 'fy'
-        ? 'Période en cours : les jours à venir ne comptent que les séjours déjà réservés.'
-        : 'Année en cours : les mois à venir ne comptent que les séjours déjà réservés.';
+    if (shorter) {
+      const byCoverage = !range.complete ? `, les données commençant en ${monthLabel(coverage)}` : '';
+      notice = `Comparé à l'an dernier ${spanText(range.current.from, range.current.to)}, mois en cours compris${byCoverage}.`;
+    } else if (!range.complete) {
+      notice = `Comparé à l'an dernier sur ${range.months} mois sur ${totalMonths} : les données commencent en ${monthLabel(coverage)}.`;
     }
     status = {
       ...base,
@@ -109,7 +131,8 @@ function comparisonWindow({ window, coverage, today, trackingStart, asItStood = 
       previous: { ...range.previous },
     };
   }
-  return { range, snapshotKnown, knownAt: yoy.shiftYear(today, -1), status };
+  status.span = status.comparable ? { ...range.current } : null;
+  return { range, wholeRange: natural, snapshotKnown, knownAt: yoy.shiftYear(today, -1), status };
 }
 
 const notComparable = (unit, reason) => ({ current: null, previous: null, change: null, unit, comparable: false, reason });

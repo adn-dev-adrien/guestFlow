@@ -55,7 +55,7 @@ beforeEach(() => {
 
 test('rule 21: the tile reads the server\'s figure with the client count and the next date', async () => {
   renderPage();
-  const tile = await screen.findByRole('button', { name: 'Versements à venir : afficher le détail' });
+  const tile = await screen.findByRole('button', { name: 'Versements : afficher le détail' });
   expect(within(tile).getByText(/146\s?€/)).toBeInTheDocument();
   expect(within(tile).getByText('1 client · prochain le jeu. 11/02')).toBeInTheDocument();
 });
@@ -64,12 +64,12 @@ test('rule 21: a dashboard without the tile (no payload field) shows no tile', a
   financeApi.getFinanceDashboard.mockResolvedValue(DASHBOARD);
   renderPage();
   await screen.findByRole('button', { name: 'En retard : afficher le détail' });
-  expect(screen.queryByRole('button', { name: /Versements à venir/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^Versements :/ })).not.toBeInTheDocument();
 });
 
 test('rules 22, 26: opening the tile reads /finance/incoming, not the windowed dashboard detail', async () => {
   renderPage();
-  fireEvent.click(await screen.findByRole('button', { name: 'Versements à venir : afficher le détail' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Versements : afficher le détail' }));
   const panel = await screen.findByRole('region', { name: 'Versements à venir' });
   expect(await within(panel).findByRole('region', { name: 'Jean Dupont' })).toBeInTheDocument();
   expect(financeApi.getIncomingPayments).toHaveBeenCalledWith({ recent: false });
@@ -78,7 +78,7 @@ test('rules 22, 26: opening the tile reads /finance/incoming, not the windowed d
 
 test('rule 24: « Reçus ces 30 derniers jours » re-reads the recent payload', async () => {
   renderPage();
-  fireEvent.click(await screen.findByRole('button', { name: 'Versements à venir : afficher le détail' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Versements : afficher le détail' }));
   const panel = await screen.findByRole('region', { name: 'Versements à venir' });
   await userEvent.click(await within(panel).findByRole('switch', { name: 'Reçus ces 30 derniers jours' }));
   expect(await within(panel).findByText('Reçu le 30/10')).toBeInTheDocument();
@@ -87,7 +87,7 @@ test('rule 24: « Reçus ces 30 derniers jours » re-reads the recent payload', 
 
 test('rule 22: the header of a client opens its fiche', async () => {
   renderPage();
-  fireEvent.click(await screen.findByRole('button', { name: 'Versements à venir : afficher le détail' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Versements : afficher le détail' }));
   await userEvent.click(await screen.findByRole('button', { name: 'Ouvrir la fiche : Jean Dupont' }));
   expect(await screen.findByText('Fiche ouverte')).toBeInTheDocument();
 });

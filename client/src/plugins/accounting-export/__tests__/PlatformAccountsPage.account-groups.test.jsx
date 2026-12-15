@@ -10,7 +10,7 @@ vi.mock('../../../services/financeApi', () => ({ __esModule: true, financeApi: {
 vi.mock('../../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: { roles: ['admin'] } }) }));
 
 import { financeApi } from '../../../services/financeApi';
-import PlatformAccountsPage from '../PlatformAccountsPage';
+import PlatformAccountsPage from './planTabHost';
 import { accountGroupsFor } from '../accountGroups';
 
 const row = (key, value = '70600000') => ({ key, value, default: value });

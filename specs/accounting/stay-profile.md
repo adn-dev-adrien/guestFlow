@@ -8,6 +8,8 @@
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
 
+> 2026-12-15: amended by specs/accounting/finance-channels-and-stays.md — the page « Profil des séjours » is replaced by « Canaux et séjours » (`client/src/pages/ChannelsAndStaysPage.jsx`): its breakdowns by length, lead time and price band live on in « Répartition des séjours » (counted at arrival, the exercise only, no channel split); the channel breakdown is the ranking, the basket a measure. Its payload loses `channel`, `basket` and `window`.
+
 Validation summary with the interactive mock-up: the HIPPOCAMP benchmark report of 2026-11-05 (not versioned: it holds third-party screenshots; archived outside the repository),
 section « Profil des séjours » (lot 4), approved by Adrien on 2026-11-05. The mock-up's figures are fake.
 
@@ -99,6 +101,7 @@ and the average basket per stay for each month of the exercise against last year
     figure once the month is over, else none. Both pages read it through
     `yearOverYear.lastYearReading`. Otherwise `previous: null`, never a 0.
     > 2026-12-14: amended by specs/accounting/finance-last-year-whole-exercise.md rule 1 — the basket of last year is read final on every comparable month; no « as it stood » reading, no months-over clamp.
+    > 2026-12-15: amended by specs/accounting/finance-channels-and-stays.md rule 16 — the monthly average basket is no longer a card of this page: it is the « Panier moyen » measure of « Canaux et séjours », and its change reads the months up to the current one.
 13. **Delta.** `{ amount, change, trend }`: the difference of the two averages, its change in percent
     (one decimal, `yearOverYear.change`), and `up` / `down` / `stable`. `null` when either average is
     missing. When no month of the exercise is comparable, `comparable: false` and ONE notice: « Historique
@@ -125,6 +128,7 @@ and the average basket per stay for each month of the exercise against last year
     percents. The client never divides.
 17. **Menu and route.** « Profil des séjours » is the second entry of « Suivi financier », right after
     « Vue générale »; route `/finance/profil`, admin only (the dashboard's roles).
+    > 2026-12-15: amended by specs/accounting/finance-channels-and-stays.md rule 11 — « Profil des séjours » has no menu entry or route of its own: `/finance/profil` redirects to « Canaux et séjours » (`/finance/canaux`, order 15).
 18. **The dashboard's URL and refusals.** Exercise, window and logement live in the URL with the
     dashboard's names (`?exercice=&periode=&mois=&du=&au=&logement=`). A custom window the client
     refuses (judged from the server's day, `useServerToday`) is not sent; any server refusal shows its
@@ -236,7 +240,7 @@ and the average basket per stay for each month of the exercise against last year
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `client/src/services/financeApi.js` | `client/src/services/financeApi.js` | T | `getFinanceStayProfile(params)` |
-| `client/src/pages/` | `client/src/pages/StayProfilePage.jsx` | C | Route `/finance/profil`: `PageActionBar` (« Actualiser »), exercise + period + logement selector in the URL, the breakdown panel (two switches + `ShareTable`) and the basket panel; never dead-ends on a refusal (rules 18-21) |
+| `client/src/pages/` | `client/src/pages/ChannelsAndStaysPage.jsx` (was `StayProfilePage`) | C | Route `/finance/profil`: `PageActionBar` (« Actualiser »), exercise + period + logement selector in the URL, the breakdown panel (two switches + `ShareTable`) and the basket panel; never dead-ends on a refusal (rules 18-21) |
 | `client/src/constants/` | `client/src/constants/stayProfile.js` | C | The page's path and French strings, the « Mesure » options |
 | `client/src/constants/` | `client/src/constants/financeMenu.js` | T | Entry « Profil des séjours », order 15 (rule 17) |
 | `client/src/constants/` | `client/src/constants/roles.js` | T | `/finance/profil` → `[ADMIN]` |
