@@ -96,11 +96,13 @@ without losing anything today's page shows.
 
 12. Placed **above** the hero, because it filters it. One card per logement plus « Tous les
     logements »: revenue of the window, occupancy, revenue per night. The selected card is outlined.
+    > 2026-12-15: amended by specs/accounting/finance-channels-and-stays.md rule 9 — the strip is one scroll-snapping row with « Précédent » / « Suivant » buttons, disabled at its ends and hidden when every card fits.
 
 ### 3.5 Tiles and detail tables
 
 13. Six tiles, each opening **its** table directly under the tile row; clicking the open tile (or ✕)
     closes it. **No tile is open on arrival.** Only one table is open at a time.
+    > 2026-12-15: amended by specs/accounting/finance-channels-and-stays.md rules 6-8 — the tiles sit on one row from 1536 px, four per row from 900 px, two on a phone, with short one-line titles (« À encaisser », « Versements », « Séjours », « Logements »); « Séjours » and « Logements » show the count alone.
 
 | Tile | Headline · caption | Table (heir of) |
 |---|---|---|
@@ -157,10 +159,12 @@ without losing anything today's page shows.
     Tooltip (2026-09-29): **one line per year**, month + year + amount — « Juillet 2026 : 11 938 € »
     (with « (dont X € à venir) » on the same line when non-zero), then « Juillet 2025 : 12 257 € » on
     comparable months.
+    > 2026-12-15: amended by specs/accounting/finance-channels-and-stays.md rule 10 — « Revenu par mois » takes the full width, then « Taux d'occupation » the full width.
 23. **Taux d'occupation** — **one small chart per logement** (one colour per logement), 12 months,
     this year solid with points, last year dashed on comparable months; header « moy. N % ». A closed
     month is a gap, never a 0. The tooltip of a small chart speaks **of its logement only**: month,
     this year, last year.
+    > 2026-12-15: amended by specs/accounting/finance-channels-and-stays.md rule 10 — « Par logement » is a row of small charts, four per row from `md`, two on a phone.
 24. **Occupancy** = nights sold ÷ sellable nights. Sellable nights of a logement in a month = days of
     the month minus nights covered by `establishment_closures` (global rows and that logement's rows;
     `endDate` exclusive). Nights sold = nights of `kind = 'reservation'` stays falling in the month
@@ -178,6 +182,7 @@ without losing anything today's page shows.
 26. Settings → **TVA & exercice** → card « Exercice comptable », under the closing month: section
     « Objectif de chiffre d'affaires » with **two fields**, the current exercise and the next one
     (labelled with their exercise label, « (en cours) » on the first).
+    > 2026-12-15: amended by specs/accounting/finance-channels-and-stays.md rule 10 — void: the two cards are stacked at the full width, no card leaves a blank beside it.
 27. An empty field means « no goal » (the bar disappears). A value must be a number **> 0 and
     ≤ 10 000 000 €**, at most 2 decimals; spaces and a decimal comma are accepted. Invalid → the field
     turns red with its message (« L'objectif doit être supérieur à 0 €… », « Un montant en euros, sans

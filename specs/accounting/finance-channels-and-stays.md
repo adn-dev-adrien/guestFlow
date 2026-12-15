@@ -155,7 +155,7 @@ A server file that would pass 1 500 lines is split, never added to the size base
 | Layer | Path | Status | Responsibility |
 |---|---|---|---|
 | pages | `client/src/pages/ChannelsAndStaysPage.jsx` | C | The merged page (rules 11-17): toolbar, ranking, chart, detail table, « Répartition des séjours » |
-| pages | `client/src/pages/PlatformMonthlyPage.jsx`, `client/src/pages/StayProfilePage.jsx` | D | Replaced by the merged page |
+| pages | the two former pages « Profil des séjours » and « Plateformes par mois » | D | Deleted, replaced by the merged page |
 | components | `client/src/components/PlatformRanking.jsx`, `client/src/components/PlatformMonthlyChart.jsx`, `client/src/components/PlatformMonthlyTable.jsx` | M | The two new measures (no share column, line chart for « Panier moyen »), the aligned cells and the footnote (rule 17) |
 | components | `client/src/components/StayBreakdownCard.jsx` | C | « Répartition des séjours »: segmented Durée · Délai · Tranche de prix over a `ShareTable` (stays, amount, share) |
 | components | `client/src/components/ChoiceCardStrip.jsx` | M | Scroll-snap, the two arrow buttons, disabled at the ends, hidden when all fits (rule 9) |

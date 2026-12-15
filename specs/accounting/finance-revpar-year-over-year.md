@@ -163,6 +163,7 @@ server.
     direct » have no pill (rule 8). The revenue keeps its existing badge (`hero.yoy`). The hero's grid
     gains « RevPAR · par nuit ouverte » and « nuits ouvertes » (rules 1-2): six figures, two by row.
     Labels follow rule 25 of the dashboard: « revenu moyen / nuit », never « prix ».
+    > 2026-12-15: amended by specs/accounting/finance-channels-and-stays.md rules 1, 2 and 7 — the pills compare the months up to the current one; « Séjours » (formerly « Réservations ») reads « N-1 : 52 », its figure is the count alone.
 17. **One notice.** `NoComparisonNotice` shows `comparison.notice` once, under the hero, above the
     pills it explains; nothing when the server sends none.
 18. **Occupancy chart, last year dashed.** The « Taux d'occupation » card draws `occupancyAll` first
