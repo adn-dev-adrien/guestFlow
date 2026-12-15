@@ -3,11 +3,10 @@ const assert = require('node:assert/strict');
 
 // specs/accounting/finance-last-year-whole-exercise.md §3 — last year at its final figure on every comparable
 // month (rules 1-3), the cumulative curve over the whole window with this year's `upcoming` part (rules 4-5),
-// the badges over the whole window and the notice (rules 6-9), the average basket and the platforms' months.
+// the badges over the whole window and the notice (rules 6-9), the platforms' months (the average basket moved to « Canaux et séjours », specs/accounting/finance-channels-and-stays.md rule 16).
 // The clock is pinned for the whole file on a day in the middle of exercise 2026, so that months to come exist.
 require('node:test').mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 9, 18, 11) });
 const { freshDb, insert } = require('./financeDashboardFixture');
-const stayProfileModel = require('../domains/reservations/models/stayProfileModel');
 const platformMonthlyModel = require('../domains/finance/models/platformMonthlyModel');
 const { comparisonWindow } = require('../domains/finance/utils/financeComparison');
 
@@ -66,12 +65,9 @@ test('rule 1 — a last-year stay created after the same day a year ago counts e
   assert.equal(monthOf(d.revenueMonthsByNight, '2026-11').previous, 470);
   assert.ok(monthOf(d.occupancyAll.months, '2026-11').previous > monthOf(base.occupancyAll.months, '2026-11').previous);
   assert.ok(monthOf(d.occupancy[0].months, '2026-11').previous > monthOf(base.occupancy[0].months, '2026-11').previous);
-  assert.equal(d.hero.yoy.previous, 1070);
+  // The curve keeps last year whole; the badge compares the months up to the current one (specs/accounting/finance-channels-and-stays.md rule 1).
+  assert.equal(d.hero.yoy.previous, 400);
   assert.equal(d.hero.cumulative[d.hero.cumulative.length - 1].previous, 1070);
-  const profile = stayProfileModel.buildModel(setupWithLateStay().db).getStayProfile({ fiscalYear: 2026 }).data.basket;
-  const november = profile.rows.find((r) => r.month === '2026-11');
-  assert.equal(november.previous.stays, 2);
-  assert.equal(november.previous.average, 235);
 });
 
 test('rule 4 — cumulative: a point sits on today itself, off the 7-day grid, with the share still to come', () => {
@@ -134,33 +130,33 @@ test('rule 4 — cumulative: points before the coverage start are gaps', () => {
   assert.equal(h.cumulative[h.cumulative.length - 1].previous, 50);
 });
 
-test('rule 6 — the badge compares the whole window: this year with its stays to come against last year final', () => {
+test('rule 6 — the badge compares the months up to the current one, against last year final (specs/accounting/finance-channels-and-stays.md rule 1)', () => {
   const { dashboard } = setup();
   const d = dashboard.getDashboard({ fiscalYear: 2026 }).data;
   assert.equal(d.comparison.comparable, true);
-  assert.equal(d.comparison.months, 12);
-  assert.equal(d.hero.yoy.current, 400, 'passé + à venir');
-  assert.equal(d.hero.yoy.previous, 1000);
-  assert.equal(d.hero.yoy.current, d.hero.revenue, 'on a fully covered window it is the hero\'s revenue');
-  assert.equal(d.hero.yoy.change, -60);
-  assert.equal(d.comparison.metrics.revenue.previous, 1000);
+  assert.equal(d.comparison.months, 10, 'January to October');
+  assert.equal(d.hero.revenue, 400, 'the hero keeps the whole window, booked stays included');
+  assert.equal(d.hero.yoy.current, 150, 'the stay booked in December is outside the compared months');
+  assert.equal(d.hero.yoy.previous, 400, 'February + October of last year');
+  assert.equal(d.hero.yoy.change, -62.5);
+  assert.equal(d.comparison.metrics.revenue.previous, 400);
 });
 
 test('rule 9 — « Encaissé » of last year is its final amount over the shifted window', () => {
   const { dashboard } = setup();
   const m = dashboard.getDashboard({ fiscalYear: 2026 }).data.comparison.metrics.collected;
-  assert.equal(m.previous, 1000, 'the whole of last year\'s payments, not those received by today − 1 year');
+  assert.equal(m.previous, 400, 'last year\'s payments of the compared months, final — not those received by today − 1 year');
   assert.equal(m.current, 150);
 });
 
 test('rules 7-8 — the notice: coverage, window not over, both, none; never notYetKnown', () => {
   const cover = '2024-12';
   const notOver = comparisonWindow({ window: { from: '2026-01-01', to: '2026-12-31' }, coverage: cover, today: '2026-10-18', trackingStart: '2024-12-03' }).status;
-  assert.equal(notOver.notice, 'Année en cours : les mois à venir ne comptent que les séjours déjà réservés.');
+  assert.equal(notOver.notice, "Comparé à l'an dernier de janvier à octobre, mois en cours compris."); // specs/accounting/finance-channels-and-stays.md rule 4
   const partial = comparisonWindow({ window: { from: '2025-01-01', to: '2025-12-31' }, coverage: cover, today: '2026-10-18', trackingStart: '2024-12-03' }).status;
   assert.equal(partial.notice, `Comparé à l'an dernier sur 1 mois sur 12 : les données commencent en ${MONTH_OVER}.`);
   const both = comparisonWindow({ window: { from: '2025-06-01', to: '2026-05-31' }, coverage: '2024-09', today: '2025-12-01', trackingStart: '2024-09-03' }).status;
-  assert.equal(both.notice, "Comparé à l'an dernier sur 9 mois sur 12 : les données commencent en septembre 2024, et les mois à venir ne comptent que les séjours déjà réservés.");
+  assert.equal(both.notice, "Comparé à l'an dernier de septembre à décembre, mois en cours compris, les données commençant en septembre 2024.");
   const none = comparisonWindow({ window: { from: '2025-01-01', to: '2025-12-31' }, coverage: '2023-01', today: '2026-10-18', trackingStart: '2023-01-03' }).status;
   assert.equal(none.notice, null);
   for (const s of [notOver, partial, both, none]) {
@@ -173,26 +169,13 @@ test('rule 7 — a window is « not over » only when it ends after today; the s
   const cover = '2024-01';
   const ongoing = comparisonWindow({ window: { kind: 'month', from: '2026-10-01', to: '2026-10-31' }, coverage: cover, today: '2026-10-18', trackingStart: '2024-01-03' }).status;
   assert.equal(ongoing.comparable, true, 'a window whose first month is not over compares now');
-  assert.equal(ongoing.notice, 'Période en cours : les jours à venir ne comptent que les séjours déjà réservés.');
+  assert.equal(ongoing.notice, null, 'a month window is compared whole: no span shorter than the window');
   const fy = comparisonWindow({ window: { kind: 'fy', from: '2026-01-01', to: '2026-12-31' }, coverage: cover, today: '2026-10-18', trackingStart: '2024-01-03' }).status;
-  assert.equal(fy.notice, 'Année en cours : les mois à venir ne comptent que les séjours déjà réservés.');
+  assert.equal(fy.notice, "Comparé à l'an dernier de janvier à octobre, mois en cours compris.");
   const endsToday = comparisonWindow({ window: { kind: 'month', from: '2026-10-01', to: '2026-10-18' }, coverage: cover, today: '2026-10-18', trackingStart: '2024-01-03' }).status;
   assert.equal(endsToday.notice, null, 'nothing to come when the window ends today');
   const past = comparisonWindow({ window: { from: '2026-09-01', to: '2026-09-30' }, coverage: cover, today: '2026-10-18', trackingStart: '2024-01-03' }).status;
   assert.equal(past.notice, null);
-});
-
-test('rules 1, 3 — stay profile: the basket of last year is final on a month to come', () => {
-  const env = setup();
-  const profile = stayProfileModel.buildModel(env.db);
-  const out = profile.getStayProfile({ fiscalYear: 2026 });
-  assert.equal(out.ok, true);
-  const basket = out.data.basket;
-  assert.equal(basket.comparable, true);
-  const november = basket.rows.find((r) => r.month === '2026-11');
-  assert.ok(november, 'November 2026 has a row because last November sold');
-  assert.equal(november.previous.stays, 1);
-  assert.equal(november.previous.average, 400);
 });
 
 test('rules 1-2 — platforms per month: last exercise\'s months are read final on a month to come', () => {
@@ -227,7 +210,9 @@ test('rule 10 — dashboard.lastYearRange(asItStood) is the synthesis\'s clamped
   const { dashboard } = setup();
   const win = { kind: 'fy', from: '2025-01-01', to: '2025-12-31' };
   const read = (asItStood) => dashboard.lastYearRange({ window: win, today: '2025-11-15', asItStood }); // date-literal-ok: a year is not yet reached since the tracking start
-  assert.equal(read(false).range.months, 1, 'the dashboard compares December 2025 with December 2024');
+  // specs/accounting/finance-channels-and-stays.md rule 1 — the dashboard compares the months up to November 2025, none of which has a twin yet.
+  assert.equal(read(false).range, null);
+  assert.equal(read(false).wholeRange.months, 1, 'the curve still reads December 2025 against December 2024');
   assert.equal(read(true).range, null, 'the synthesis waits for that month to be over');
   assert.equal(read(true).status.reason, 'notYetKnown');
 });

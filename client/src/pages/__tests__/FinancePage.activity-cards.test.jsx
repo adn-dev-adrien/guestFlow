@@ -149,7 +149,7 @@ test('rule 12 — a plugin card selected: its measure and notes in the hero, its
   expect(screen.getByText('dont 41 h pendant des séjours, comptées dans les logements')).toBeInTheDocument();
   expect(financeApi.getFinanceDashboard).toHaveBeenLastCalledWith(expect.objectContaining({ propertyId: BATH }));
   expect(screen.getByRole('button', { name: 'Séances : afficher le détail' })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /Réservations : afficher/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Séjours : afficher/ })).not.toBeInTheDocument();
   expect(screen.queryByText("Taux d'occupation")).not.toBeInTheDocument();
   expect(screen.queryByTestId('booking-pace')).not.toBeInTheDocument();
   expect(screen.queryByTestId('cash-projection-card')).not.toBeInTheDocument();

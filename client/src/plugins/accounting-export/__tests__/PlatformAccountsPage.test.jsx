@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 /**
- * Vitest coverage for the dedicated `/comptabilite/plateformes` page (spec
+ * Vitest coverage for the « Plan comptable » tab of Comptabilité, once the dedicated `/comptabilite/plateformes` page (spec
  * accounting-platform-commission-and-no-deposit.md §3.7 + §7.3).
  *
  * Pins:
@@ -31,7 +31,7 @@ vi.mock('../../../hooks/useAuth', () => ({
 
 import { financeApi } from '../../../services/financeApi';
 import { useAuth } from '../../../hooks/useAuth';
-import PlatformAccountsPage from '../PlatformAccountsPage';
+import PlatformAccountsPage from './planTabHost';
 
 function setAuth(user) {
   useAuth.mockReturnValue({ user });

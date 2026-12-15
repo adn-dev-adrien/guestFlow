@@ -1,8 +1,9 @@
-// « Plateformes par mois » (specs/accounting/platform-monthly-nights-and-revenue.md §6). Renders
-// `/finance/platforms-monthly`: the nights and the net amount sold by each platform in each month of an
-// exercise, against the previous one — a ranking by exercise, one monthly chart and the months × platforms
-// table. Every figure, share, rank, change and series is the server's; the local state is the URL
-// (exercise + logement), the measure switch and the number of exercises ranked.
+// « Canaux et séjours » (specs/accounting/finance-channels-and-stays.md; the former « Plateformes par mois » and « Profil des
+// séjours » pages). Renders `/finance/platforms-monthly` and `/finance/stay-profile`: the nights, stays, net amount and
+// average basket of each channel in each month of an exercise, against the previous one — a ranking by exercise, one
+// monthly chart, the months × channels table — then the split of the exercise's stays (length, lead time, price band).
+// Every figure, share, rank, change and series is the server's; the local state is the URL (exercise + logement), the
+// measure switch and the number of exercises ranked.
 import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
@@ -20,6 +21,7 @@ import NoComparisonNotice from '../components/NoComparisonNotice';
 import PlatformRanking from '../components/PlatformRanking';
 import PlatformMonthlyChart from '../components/PlatformMonthlyChart';
 import PlatformMonthlyTable from '../components/PlatformMonthlyTable';
+import StayBreakdownCard from '../components/StayBreakdownCard';
 import useLatestRequest from '../hooks/useLatestRequest';
 import { longExercise, shortExercise } from '../utils/platformMonthlyFormat';
 import { PLATFORM_MONTHLY_TEXT as T, MEASURES } from '../constants/platformMonthly';
@@ -28,7 +30,7 @@ import { financeApi } from '../services/financeApi';
 const TOOLBAR_SX = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.25, mb: 1.75 };
 const SELECT_SX = { minWidth: 190, flex: { xs: '1 1 100%', sm: '0 0 auto' } };
 
-export default function PlatformMonthlyPage() {
+export default function ChannelsAndStaysPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const exercice = searchParams.get('exercice') || '';
   const logement = searchParams.get('logement') || '';
@@ -42,6 +44,7 @@ export default function PlatformMonthlyPage() {
   };
 
   const [data, setData] = useState(null);
+  const [breakdown, setBreakdown] = useState(null);
   // What the toolbar needs, kept across reloads and refusals so the selectors never vanish (spec §6).
   const [shell, setShell] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -55,20 +58,24 @@ export default function PlatformMonthlyPage() {
     setLoadError(null);
     setLoading(true);
     try {
-      const answer = await financeApi.getPlatformsMonthly({ exercice, logement, rang: shown });
+      const [answer, split] = await Promise.all([
+        financeApi.getPlatformsMonthly({ exercice, logement, rang: shown }),
+        financeApi.getFinanceStayProfile({ fiscalYear: exercice, propertyId: logement }),
+      ]);
       if (current()) {
         setData(answer);
+        setBreakdown(split);
         setShell({ exerciseKey: answer.exercise.key, exercises: answer.exercises, propertyId: answer.propertyId, properties: answer.properties });
       }
     } catch (err) {
-      if (current()) { setData(null); setLoadError((err && err.error) || T.loadError); }
+      if (current()) { setData(null); setBreakdown(null); setLoadError((err && err.error) || T.loadError); }
     } finally {
       if (current()) setLoading(false);
     }
   }, [exercice, logement, shown, begin]);
   useEffect(() => { load(); }, [load]);
 
-  const measureLabel = measure === 'net' ? 'Montant net' : 'Nuits';
+  const measureLabel = MEASURES.find((m) => m.value === measure).label;
   return (
     <Box>
       <PageActionBar
@@ -104,7 +111,7 @@ export default function PlatformMonthlyPage() {
               <MenuItem value="">{T.allProperties}</MenuItem>
               {shell.properties.map((p) => <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>)}
             </TextField>
-            <SegmentedSelect label={T.measureLabel} options={MEASURES} value={measure} onChange={setMeasure} />
+            <SegmentedSelect label={T.measureLabel} options={MEASURES} value={measure} onChange={setMeasure} maxSegments={4} />
           </Box>
         )}
         {loadError && <ErrorAlert message={loadError} onRetry={load} sx={{ mb: 2 }} />}
@@ -113,6 +120,7 @@ export default function PlatformMonthlyPage() {
             <Panel label={T.rankingPanel}><LoadingState variant="skeleton" rows={4} /></Panel>
             <Panel label={T.monthlyPanel}><LoadingState variant="skeleton" rows={3} /></Panel>
             <Panel label={T.tablePanel}><LoadingState variant="skeleton" rows={5} /></Panel>
+            <StayBreakdownCard data={null} loading />
           </Box>
         )}
         {data && (data.empty && !loading ? (
@@ -129,10 +137,10 @@ export default function PlatformMonthlyPage() {
                     channels={data.channels}
                     months={data.months}
                     measure={measure}
-                    label={`${measureLabel} par mois et par plateforme, ${longExercise(data.exercise.label)}, avec ${longExercise(data.previousExercise.label)} en pointillé. Les chiffres sont dans le tableau « ${T.tablePanel} ».`}
+                    label={`${measureLabel} par mois et par canal, ${longExercise(data.exercise.label)}, avec ${longExercise(data.previousExercise.label)} en pointillé. Les chiffres sont dans le tableau « ${T.tablePanel} ».`}
                     previousLabel={longExercise(data.previousExercise.label)}
                   />
-                  <NoComparisonNotice text={data.notice} />
+                  <NoComparisonNotice text={data.comparison.notice} />
                 </>
               )}
             </Panel>
@@ -145,12 +153,11 @@ export default function PlatformMonthlyPage() {
                     measure={measure}
                     previousLabel={shortExercise(data.previousExercise.label)}
                   />
-                  <Typography variant="caption" component="p" color="text.secondary" sx={{ mt: 1, mb: 0 }}>
-                    Sous chaque valeur, la part de la plateforme dans le mois. Nuits comptées dans le mois où elles sont dormies ; montant net hors taxe de séjour, réparti au prorata des nuits ; mois à venir comparés à l'an dernier à la même date. Touchez une case pour son détail.
-                  </Typography>
+                  <Typography variant="caption" component="p" color="text.secondary" sx={{ mt: 1, mb: 0 }}>{T.tableNote}</Typography>
                 </>
               )}
             </Panel>
+            <StayBreakdownCard data={breakdown} loading={loading} />
           </Box>
         ))}
       </Box>

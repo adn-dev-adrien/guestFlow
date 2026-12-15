@@ -27,7 +27,7 @@ import YearOverYearBadge from './YearOverYearBadge';
 
 const STATIC_SX = {
   position: 'relative', display: 'block', width: '100%', height: '100%', textAlign: 'left', minHeight: 44, minWidth: 0,
-  bgcolor: 'background.paper', borderRadius: 1, px: 2, py: 1.5,
+  bgcolor: 'background.paper', borderRadius: 1, px: { xs: 1.5, sm: 2 }, py: 1.5,
   boxShadow: '0 3px 16px rgba(60,54,36,0.09)',
 };
 
@@ -35,10 +35,10 @@ function Body({ label, value, caption, valueColor, comparison, labelEnd }) {
   return (
     <>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 0.75, minHeight: 24 }}>
-        <Typography variant="kpiLabel" sx={{ color: 'text.secondary', minWidth: 0, overflowWrap: 'anywhere' }}>{label}</Typography>
+        <Typography variant="kpiLabel" sx={{ color: 'text.secondary', minWidth: 0, whiteSpace: 'nowrap' }}>{label}</Typography>
         {labelEnd}
       </Box>
-      <Typography sx={{ fontWeight: 700, fontSize: { xs: '1.18rem', sm: '1.3rem' }, lineHeight: 1.25, my: 0.25, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: valueColor }}>{value}</Typography>
+      <Typography sx={{ fontWeight: 700, fontSize: { xs: '1.18rem', sm: '1.3rem', xl: '1.1rem' }, lineHeight: 1.25, my: 0.25, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: valueColor }}>{value}</Typography>
       {caption && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontVariantNumeric: 'tabular-nums', mb: comparison ? 0.75 : 0 }}>{caption}</Typography>}
       {comparison && (
         <Box sx={{ mt: caption ? 0 : 0.5 }}>
@@ -88,8 +88,8 @@ export default function SelectableTile({ label, value, caption, dotColor, valueC
         }}
       >
         {dotColor && <Box component="span" sx={{ position: 'absolute', top: 12, right: 12, width: 8, height: 8, borderRadius: '50%', bgcolor: dotColor }} />}
-        <Typography variant="kpiLabel" sx={{ color: 'text.secondary' }}>{label}</Typography>
-        <Typography sx={{ fontWeight: 700, fontSize: '1.3rem', lineHeight: 1.25, my: 0.25, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: valueColor }}>{value}</Typography>
+        <Typography variant="kpiLabel" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>{label}</Typography>
+        <Typography sx={{ fontWeight: 700, fontSize: { xs: '1.18rem', sm: '1.3rem', xl: '1.1rem' }, lineHeight: 1.25, my: 0.25, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: valueColor }}>{value}</Typography>
         {caption && <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{caption}</Typography>}
       </ButtonBase>
     );

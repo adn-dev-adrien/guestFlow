@@ -228,10 +228,10 @@ function createDashboardModel(database, finance) {
   // `asItStood` is the synthesis's opt-in (finance-last-year-whole-exercise rule 8): last year as it stood, months-over clamp included.
   function lastYearRange({ window: win, today, propertyId = null, paceStays = null, asItStood = false }) {
     const cover = coverage(propertyId);
-    const { range, snapshotKnown, knownAt, status } = comparisonWindow({
+    const { range, wholeRange, snapshotKnown, knownAt, status } = comparisonWindow({
       window: win, coverage: cover, today, trackingStart: asItStood ? trackingStart(propertyId, paceStays) : null, asItStood,
     });
-    return { cover, range, snapshotKnown, knownN1: knownAt, status };
+    return { cover, range, wholeRange, snapshotKnown, knownN1: knownAt, status };
   }
 
   // Each point after today carries `toCome`: this year's booked stays still to come, i.e. its `upcoming` minus
@@ -249,14 +249,23 @@ function createDashboardModel(database, finance) {
     // One read of the stays with their nights' amounts: the tracking start (rule 33) and the revenue of the
     // nights (rule 53) both come from it.
     const paceStays = finance.getPaceStays({ withTax: true });
-    const { cover, range, status } = lastYearRange({ window: win, today, propertyId, paceStays });
+    const { cover, range, wholeRange, status } = lastYearRange({ window: win, today, propertyId, paceStays });
+    // The comparison figures read the months up to the current one (specs/accounting/finance-channels-and-stays.md
+    // rule 1); the curve keeps last year whole (`chart`, finance-last-year-whole-exercise rules 1-5).
+    const read = (r) => finance.getSummary({ from: r.from, to: r.to, fiscalYear: exercise.key, propertyId });
     let comparable = null;
+    let prevRead = null;
     if (range) {
-      const cur = range.complete ? summary : finance.getSummary({ from: range.current.from, to: range.current.to, fiscalYear: exercise.key, propertyId });
-      const prev = finance.getSummary({ from: range.previous.from, to: range.previous.to, fiscalYear: exercise.key, propertyId });
-      comparable = { range, cur, prev };
+      const isWhole = range.current.from === win.from && range.current.to === win.to;
+      prevRead = read(range.previous);
+      comparable = { range, cur: isWhole ? summary : read(range.current), prev: prevRead };
     }
-    return { summary, cover, comparable, status, paceStays };
+    let chart = null;
+    if (wholeRange) {
+      const samePrevious = range && wholeRange.previous.to === range.previous.to;
+      chart = { range: wholeRange, prev: samePrevious ? prevRead : read(wholeRange.previous) };
+    }
+    return { summary, cover, comparable, chart, status, paceStays };
   }
 
   /**
@@ -302,7 +311,7 @@ function createDashboardModel(database, finance) {
     const ctx = context(params);
     if (!ctx.ok) return ctx;
     const { window: win, exercise, propertyId, today, allProperties, scopeProperties } = ctx;
-    const { summary, cover, comparable, status, paceStays } = figures(ctx);
+    const { summary, cover, comparable, chart, status, paceStays } = figures(ctx);
     const operational = finance.getOperational({ propertyId });
     const everywhere = propertyId ? finance.getSummary({ from: win.from, to: win.to, fiscalYear: exercise.key }) : summary;
     const allClosures = closures();
@@ -311,7 +320,7 @@ function createDashboardModel(database, finance) {
     const prevExercise = { from: yoy.shiftYear(exercise.from, -1), to: yoy.shiftYear(exercise.to, -1) };
     // specs/accounting/finance-revpar-year-over-year.md rule 11 — the same read also covers the comparable range a
     // year back, which a custom window may start before last exercise.
-    const earliestRead = [win.from, prevExercise.from, ...(comparable ? [comparable.range.previous.from] : [])].sort()[0];
+    const earliestRead = [win.from, prevExercise.from, ...(chart ? [chart.range.previous.from] : [])].sort()[0];
     const stays = stayNights(earliestRead, win.to > exercise.to ? win.to : exercise.to, null);
     const startOf = coverageStarts();
     const windowOcc = occupancy.occupancyOver(allProperties, stays, allClosures, win.from, win.to, { startOf });
@@ -384,8 +393,8 @@ function createDashboardModel(database, finance) {
     const width = daysBetween(win.from, win.to);
     const daily = width <= CUMULATIVE_DAILY_UP_TO;
     const step = daily ? 1 : 7;
-    const prevStays = comparable ? comparable.prev.reservations : null;
-    const prevFrom = comparable ? comparable.range.previous.from : null;
+    const prevStays = chart ? chart.prev.reservations : null;
+    const prevFrom = chart ? chart.range.previous.from : null;
     // Every 7 days on a wide window, plus a point on today itself so the « aujourd'hui » marker and the share still
     // to come read the real day (specs/accounting/finance-last-year-whole-exercise.md rule 4).
     const days = [];
@@ -563,7 +572,8 @@ function createDashboardModel(database, finance) {
         } : null,
       };
       // Rule 9 — the cumulative curve adds the entries' own, last year's from the previous range's entries.
-      const prevEntries = comparable ? entriesOf(pick(cardsOver(comparable.range.previous.from, comparable.range.previous.to), comparable.range.previous.from, comparable.range.previous.to), comparable.range.previous) : null;
+      const prevWhole = chart ? chart.range.previous : null;
+      const prevEntries = chart ? entriesOf(pick(cardsOver(prevWhole.from, prevWhole.to), prevWhole.from, prevWhole.to), prevWhole) : null;
       out.hero.cumulative = withToCome(heroOwn.cumulative.map((point) => ({
         ...point,
         current: point.current == null ? null : round2(keep(point.current) + cumulativeAt(windowEntries, point.day)),

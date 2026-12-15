@@ -12,7 +12,7 @@ vi.mock('../../../services/financeApi', () => ({ __esModule: true, financeApi: {
 vi.mock('../../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: { roles: ['admin'] } }) }));
 
 import { financeApi } from '../../../services/financeApi';
-import PlatformAccountsPage from '../PlatformAccountsPage';
+import PlatformAccountsPage from './planTabHost';
 
 const GET = {
   defaultAccount: '622600', vatRateCommission: 20, cancellationCompensationAccount: '75880000', vatRateCancellationCompensation: 0,

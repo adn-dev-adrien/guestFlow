@@ -17,8 +17,9 @@ test('rule 21 — clamped by the coverage AND window not over: both reasons in o
   // specs/accounting/finance-last-year-whole-exercise.md rule 7 — the second reason is now the stays still to come.
   // date-literal-ok: inputs of a pure function, today passed in.
   const s = comparisonWindow({ window: { from: '2026-10-01', to: '2027-09-30' }, coverage: '2025-12', today: '2027-03-15', trackingStart: '2026-06-01' }).status;
-  assert.equal(s.months, 10, 'December to September');
-  assert.equal(s.notice, "Comparé à l'an dernier sur 10 mois sur 12 : les données commencent en décembre 2025, et les mois à venir ne comptent que les séjours déjà réservés.");
+  // specs/accounting/finance-channels-and-stays.md rule 4 — the span (to the current month) and the coverage in one sentence.
+  assert.equal(s.months, 4, 'December to March');
+  assert.equal(s.notice, "Comparé à l'an dernier de décembre à mars, mois en cours compris, les données commençant en décembre 2025.");
 });
 
 test('rule 22 — a tracking start on 29 February is known on 1 March a year later', () => {

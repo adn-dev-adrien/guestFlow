@@ -8,6 +8,8 @@
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
 
+> 2026-12-15: amended by specs/accounting/finance-channels-and-stays.md — the page « Plateformes par mois » is replaced by « Canaux et séjours » (`client/src/pages/ChannelsAndStaysPage.jsx`), which adds the measures « Séjours » and « Panier moyen » and « Répartition des séjours ».
+
 Validation summary with the interactive mock-up: `docs/specs/2026-12-12-platform-monthly-nights-and-revenue.html`.
 
 ---
@@ -69,6 +71,7 @@ the nights sold and the amount earned by each platform in each month, next to th
    the exercise's net, then nights, descending, then label.
 7. **Totals.** Each month carries its total over the channels; the exercise carries each channel's
    total and the grand total. Every total is a sum of cents computed on the server.
+    > 2026-12-15: amended by specs/accounting/finance-channels-and-stays.md rules 1 and 2 — the exercise's totals compare the months up to and including the current one, on both sides.
 
 ### 3.3 Previous exercise
 
@@ -92,6 +95,7 @@ the nights sold and the amount earned by each platform in each month, next to th
 13. **Menu and route.** « Plateformes par mois », third entry of « Suivi financier » (after « Profil
     des séjours », `order: 17`), route `/finance/plateformes`, admin only (the dashboard's roles).
     `exercice` and `logement` live in the URL.
+    > 2026-12-15: amended by specs/accounting/finance-channels-and-stays.md rule 11 — « Plateformes par mois » has no menu entry or route of its own: `/finance/plateformes` redirects to « Canaux et séjours » (`/finance/canaux`, order 15).
 14. **One figure, one place** (Adrien, 2026-12-12): no figure appears twice on the page. Hence no
     key-figure tiles (the ranking carries the exercise's total and its leader), no « Exercice » total
     row in the table (the ranking carries each channel's exercise total), no figure written on the
@@ -122,6 +126,7 @@ the nights sold and the amount earned by each platform in each month, next to th
     - sub-precision (negative total): a channel whose exercise total in the measure is negative (a refund)
       has no share (« — »); the shares are computed over the other channels of the group and still add up
       to exactly 100.
+    > 2026-12-15: amended by specs/accounting/finance-channels-and-stays.md rules 1, 2 and 13 — the ranking's change and each channel's share points read the months up to the current one; the measures are Nuits · Séjours · Montant · Panier moyen.
 16b. **Year view** (Adrien, 2026-12-12): at the top of the ranking panel, a small chart with **one
     stacked column per exercise shown** (oldest left), each segment a channel's cumulative total over
     the exercise in the measure, stacked in the monthly chart's order (the selected exercise's ranking); the part
@@ -178,7 +183,7 @@ the nights sold and the amount earned by each platform in each month, next to th
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `client/src/pages/` | `client/src/pages/PlatformMonthlyPage.jsx` | C | Selectors, measure switch, ranking / chart / table panels, URL state (`exercice`, `logement`) |
+| `client/src/pages/` | `client/src/pages/ChannelsAndStaysPage.jsx` (was `PlatformMonthlyPage`) | C | Selectors, measure switch, ranking / chart / table panels, URL state (`exercice`, `logement`) |
 | `client/src/components/` | `client/src/components/PlatformMonthlyChart.jsx` | C | Stacked monthly columns per channel + previous exercise line (Recharts); also exports the legend and hatch helpers the ranking's year view reuses |
 | `client/src/components/` | `client/src/components/PlatformMonthlyTable.jsx` | C | Months × channels table (`TableCard` from md), month cards on xs, cell detail |
 | `client/src/components/` | `client/src/components/PlatformRanking.jsx` | C | Ranking panel: year view chart (rule 16b), exercise groups with share bars, « 1 exercice · 2 · Tous » switch |
