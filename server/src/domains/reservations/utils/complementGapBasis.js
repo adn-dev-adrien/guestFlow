@@ -36,6 +36,8 @@ function unitPriceByKey(reservation) {
  */
 function complementGapBasisOf(db, reservation) {
   if (!reservation || Number(reservation.complementPaid || 0) === 1) return null;
+  // No auto-gap before the plan is paid: skip the per-line reads on every other load.
+  if (Number(reservation.depositPaid || 0) !== 1 && Number(reservation.balancePaid || 0) !== 1 && !(Number(reservation.installmentsPaidAmount || 0) > 0)) return null;
   const perLine = buildPerLineData(db, reservation);
   if (!perLine.hasContribs) return null;
   const units = unitPriceByKey(reservation);

@@ -65,7 +65,7 @@ function extraGuestFactsOf({ tariff, persons }) {
   const nightly = tariff.extraGuestNights && typeof tariff.extraGuestNights === 'object' ? Object.values(tariff.extraGuestNights) : [];
   if (nightly.length) {
     const units = new Set(nightly.map((night) => Number(night && night.unit)));
-    if (units.size !== 1 || ![...units][0] > 0) return null;
+    if (units.size !== 1 || !([...units][0] > 0)) return null;
     [unit] = [...units];
   }
   const count = Math.max(0, Number(persons || 0) - Math.max(0, Number(tariff.includedGuests || 0)));

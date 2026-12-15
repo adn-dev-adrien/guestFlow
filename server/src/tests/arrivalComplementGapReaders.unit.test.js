@@ -1,7 +1,7 @@
 /**
  * specs/sas/arrival-complement-gap-lines.md rules 1-2, 6-9 — every reader of the arrival complement reads the same gap lines.
  * A stay of 2 adults for 3 nights, linen at 8 € a guest, an extra guest at 25 € a night above 2 guests; acompte and solde paid, then a
- * 3rd guest joins: the complement asks the extra guest (75 €), the linen (8 €) and the tourist tax (3,60 €) — 86,60 €.
+ * 3rd guest joins: the complement asks the extra guest (75 €), the linen (2 × 8 €) and the tourist tax (3,60 €) — 94,60 €.
  */
 process.env.DB_PATH = ':memory:';
 
@@ -163,4 +163,23 @@ test('rule 2 — the sale detail keeps the rest as its own « Complément d\'arr
   const { arrivalComplementDetailOf } = require('../domains/pricing/utils/extraSale');
   const lines = arrivalComplementDetailOf(id).detail;
   assert.deepEqual(lines.map((l) => [l.kind, l.amount]), [['gapAccommodation', 75], ['gapOption', 16], ['gapTax', 3.6], ['remainder', 5]]);
+});
+
+test('rule 7 — an adjusted complement keeps the postes of its auto amount: the cut falls on the prestations, the floor stays', () => {
+  const id = stayRaisedAfterTheSolde();
+  save(id, (body) => { body.complementAmountOverride = 90; });
+  const reservation = model.getByIdWithDetails(id);
+  assert.equal(reservation.complementAmount, 90);
+  assert.deepEqual(JSON.parse(rowOf(id).complementAllocation), { accommodation: 75, options: 11.4, resources: 0, tax: 3.6, auto: 94.6 });
+  assert.equal(reservation.complementAdjustment.floor, 78.6);
+  assert.equal(reservation.complementAdjustment.tax, 3.6);
+  assert.equal(model.complementAdjustmentFloor(id, 94.6).floor, 78.6);
+});
+
+test('rule 6 — the complement deferred to check-out keeps the gap lines and their arithmetic', () => {
+  const id = stayRaisedAfterTheSolde();
+  db.prepare('UPDATE reservations SET complementDeferredToCheckout = 1 WHERE id = ?').run(id);
+  const merged = model.getByIdWithDetails(id).checkoutComplement;
+  assert.equal(merged.deferred, true);
+  assert.deepEqual(merged.lines.filter((l) => l.origin === 'arrival').map((l) => [l.label, l.detail, l.amount]), EXPECTED.map(([, label, detail, amount]) => [label, detail, amount]));
 });

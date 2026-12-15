@@ -200,7 +200,9 @@ function complementTaxIsAddition(r, tax) {
   return added > 0 && round2(tax) === added;
 }
 const installmentRestOf = (r, room) => require('../../payments/utils/installmentPlan').restOfPlan(r, room);
-function arrivalComplementDetailFromReservation(r, { includeOffered = false, withLineIds = false } = {}) {
+// `against` — the amount the lines must sum to, when it is not the stored complement: the poste split of an ADJUSTED complement
+// reads the auto amount (specs/sas/arrival-complement-gap-lines.md rule 7), so its gap is still itemised.
+function arrivalComplementDetailFromReservation(r, { includeOffered = false, withLineIds = false, against = null } = {}) {
   if (!r) return { amount: 0, paid: 0, detail: [] };
   const lines = [];
   // specs/sas/mid-stay-extras-to-end-of-stay-complement.md §3.2 — une ligne « en complément » peut avoir
@@ -292,7 +294,7 @@ function arrivalComplementDetailFromReservation(r, { includeOffered = false, wit
   }
   const amount = round2(r.complementAmount || 0);
   const listed = round2(lines.reduce((s, l) => s + l.amount, 0));
-  let remainder = round2(amount - listed);
+  let remainder = round2((against != null && Number.isFinite(Number(against)) ? round2(against) : amount) - listed);
   // Rule 58 — that rest rides this complement on a line of its own; the lines still sum to the complement.
   const planRest = installmentRestOf(r, remainder);
   if (planRest > 0) {

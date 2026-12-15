@@ -276,11 +276,19 @@ function buildSaleDetail({
   // itemised line by line: `stored.gapLines`, the stored stay's gap lines in cents. Parts above the gap say nothing (the single line stays); what they
   // do not reach keeps a « Complément d'arrivée » line. `arrivalGapLines` are the e-mail's lines; the adjustment of the list splits into them when it
   // is the whole gap (the plan lines already carry the rest of the money, they are never counted twice).
-  const gapLines = ((stored && stored.gapLines) || []).filter((gap) => gap.totalCents > 0);
+  const storedGapLines = ((stored && stored.gapLines) || []).filter((gap) => gap.totalCents > 0);
   const gapCents = planUncovered + Math.max(0, adjustmentCents > 1 ? adjustmentCents : 0);
-  const itemisedCents = gapLines.reduce((sum, gap) => sum + gap.totalCents, 0);
-  const itemises = gapLines.length > 0 && itemisedCents <= gapCents + RESIDUE_TOLERANCE_CENTS;
+  const itemisedCents = storedGapLines.reduce((sum, gap) => sum + gap.totalCents, 0);
+  const itemises = storedGapLines.length > 0 && itemisedCents <= gapCents + RESIDUE_TOLERANCE_CENTS;
   const gapRest = gapCents - itemisedCents;
+  // A rounding rest (± 2 cents) goes to the largest line, as `itemiseGap` does: the lines sum to the gap exactly. That line's
+  // arithmetic no longer holds, so it loses its detail.
+  const largest = storedGapLines.reduce((best, gap, index) => (gap.totalCents > storedGapLines[best].totalCents ? index : best), 0);
+  const gapLines = itemises && gapRest !== 0 && Math.abs(gapRest) <= RESIDUE_TOLERANCE_CENTS
+    ? storedGapLines.map((gap, index) => (index === largest
+      ? { ...gap, totalCents: gap.totalCents + gapRest, unitCents: gap.totalCents + gapRest, quantity: 1, detail: null, detailEn: null }
+      : gap))
+    : storedGapLines;
   const arrivalGapLines = itemises ? [
     ...gapLines,
     ...(gapRest > RESIDUE_TOLERANCE_CENTS ? [{ key: 'remainder', gapKind: 'remainder', label: ARRIVAL_ADJUSTMENT_LABEL, quantity: 1, unitCents: gapRest, totalCents: gapRest }] : []),

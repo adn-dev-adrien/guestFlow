@@ -231,7 +231,12 @@ function build(ctx) {
       // neither of which an adjustment ever touches) and the ventilation the accounting will book,
       // ready to display. Decided here, rendered there.
       const storedAllocation = parseComplementAllocation(reservation.complementAllocation);
-      const posteBase = splitComplementByPoste(arrivalDetail.detail, reservation.complementAmount);
+      // specs/sas/arrival-complement-gap-lines.md rule 7 — an adjusted complement's postes are those of its auto amount.
+      const posteAuto = storedAllocation && storedAllocation.auto != null ? storedAllocation.auto : Number(reservation.complementAmount || 0);
+      const posteDetail = posteAuto === Number(reservation.complementAmount || 0)
+        ? arrivalDetail.detail
+        : arrivalComplementDetailFromReservation(reservation, { against: posteAuto }).detail;
+      const posteBase = splitComplementByPoste(posteDetail, posteAuto);
       const accommodationShare = storedAllocation ? storedAllocation.accommodation : posteBase.accommodation;
       reservation.complementAdjustment = {
         floor: round2(accommodationShare + posteBase.tax),
