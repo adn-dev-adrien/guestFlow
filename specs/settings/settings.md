@@ -113,7 +113,7 @@ UX kept simple: **one page, three cards stacked, all fields editable inline**, w
 | `server/src/domains/settings/controllers/settingsController.js` | C | C | `getSettings`, `updateSettings`, `uploadLogo`, `deleteLogo`. |
 | `server/src/plugins/google-calendar/controller.js` | C | C | Only `testConnection`. |
 | `server/src/domains/settings/models/settingsModel.js` | C | C | `read()`, `upsert(payload)`, `updateLogoPath(path)`. Factory `(db) => {...}` for testability. |
-| `server/src/middleware/multerLogoUpload.js` | C | C | Multer config (2 MB, image MIME only). |
+| `server/src/domains/settings/utils/multerLogoUpload.js` | C | C | Multer config (2 MB, image MIME only). |
 | `server/src/domains/settings/utils/settingsValidation.js` | C | C | Pure validators: `validateEmail`, `validateSiret`, `validateTvaIntracom`, `validateIban`, `validateBic`, `validatePrivateKey`, `validateQuoteValidityDays`. Return `null` (valid) or French message. |
 | `server/src/domains/settings/utils/settingsResponse.js` | C | C | Pure helpers: `maskEmail`, `fingerprintPrivateKey`, `computeConfigured`, `computeStatusLabel`, `formatUpdatedAtLabel`, `shapeResponse`. |
 | `server/src/plugins/google-calendar/client.js` | C | C | `getGoogleCalendarConfig` (reads from `settingsModel`), `getGoogleCalendarClient` (lazy `require('googleapis')`), `testConnection(config, { calendarApi? })` with French error mapping. |

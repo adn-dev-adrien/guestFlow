@@ -9,7 +9,7 @@ const loader = require('../plugins/loader');
 const registry = require('../plugins/sdk/registry');
 const { buildModel: buildPluginsModel } = require('../domains/settings/models/pluginsModel');
 const { buildModel: buildPluginSettingsModel } = require('../domains/settings/models/pluginSettingsModel');
-const { createController } = require('../domains/settings/controllers/pluginsController');
+const { createController } = require('../plugins/hostSupport/pluginsController');
 const { ensurePluginsTable, ensurePluginSettingsTable } = require('../plugins/hostSupport/pluginsSchema');
 
 const ID = 'settings-shape-fixture';

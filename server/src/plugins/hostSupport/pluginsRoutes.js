@@ -1,7 +1,7 @@
 const router = require('express').Router();
-const ctrl = require('../controllers/pluginsController');
+const ctrl = require('./pluginsController');
 // specs/plugins/plugin-operator-provisioning.md rule 4 — the lifecycle does not exist on an operator-managed space.
-const selfManaged = require('../../../middleware/requireSelfManagedPlugins');
+const selfManaged = require('../../domains/settings/utils/requireSelfManagedPlugins');
 
 router.get('/', ctrl.list);
 // specs/plugins/plugins-phase-4-registry.md rules 9, 13, 16, 20.

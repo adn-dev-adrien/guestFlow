@@ -9,10 +9,10 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const { PLUGIN_PAGES, pluginsOfPage, PLUGIN_IDS, CATALOG_ORDER } = require('../plugins/hostSupport/plugins');
+const { PLUGIN_PAGES, pluginsOfPage, PLUGIN_IDS, CATALOG_ORDER } = require('../domains/settings/utils/pluginCatalogue');
 const { ensurePluginsTable } = require('../plugins/hostSupport/pluginsSchema');
 const pluginsModel = require('../domains/settings/models/pluginsModel');
-const { createController } = require('../domains/settings/controllers/pluginsController');
+const { createController } = require('../plugins/hostSupport/pluginsController');
 
 function controller() {
   const db = new Database(':memory:');
@@ -93,7 +93,7 @@ test('rule 42: Intégrations is named while none of its nine plugins is active, 
 // specs/plugins/plugin-removal-resilience.md rule 1 — a page whose plugin this release never shipped, and that no
 // row remembers, still names it properly.
 test('rule 1: the core display names follow the manifests, and a page names a plugin nobody installed', () => {
-  const { PLUGIN_DISPLAY_NAMES, findPlugin } = require('../plugins/hostSupport/plugins');
+  const { PLUGIN_DISPLAY_NAMES, findPlugin } = require('../domains/settings/utils/pluginCatalogue');
   PLUGIN_IDS.forEach((id) => assert.equal(PLUGIN_DISPLAY_NAMES[id], findPlugin(id).name, id));
   const { db, ctrl } = controller();
   const answer = ask(ctrl, '/comptabilite');

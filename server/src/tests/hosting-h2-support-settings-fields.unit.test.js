@@ -54,7 +54,7 @@ test('rule 18 — a read of the settings is untouched', () => {
 test('rule 18 — the refusal is answered 403, never reaches the handler, and is logged like the others', async (t) => {
   const http = require('http');
   const express = require('express');
-  const { createSupportAudit } = require('../middleware/supportAudit');
+  const { createSupportAudit } = require('../domains/settings/utils/supportAudit');
   const log = [];
   const reached = [];
   const controller = { sessionAccess: () => ({ id: 1 }), record: (id, entry) => log.push(entry) };

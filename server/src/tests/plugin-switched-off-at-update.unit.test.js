@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 
 const h = require('./pluginPackagesFixture');
 const host = require('../plugins/host');
-const { readSourceManifest } = require('../plugins/manifest');
+const { readSourceManifest } = require('../shared/pluginManifest');
 const { buildModel } = require('../domains/settings/models/pluginsModel');
 const { switchedOffNotices } = require('../domains/settings/controllers/pluginsAttentionController');
 const { CORE_SUMMARIES } = require('../domains/dashboard/utils/dashboardAttention');

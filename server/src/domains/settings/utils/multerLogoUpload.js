@@ -9,9 +9,9 @@
 
 const fs = require('fs');
 const multer = require('multer');
-const { isAllowedUpload } = require('../domains/settings/utils/uploadSafety');
+const { isAllowedUpload } = require('./uploadSafety');
 
-const uploadsDir = require('../db/instancePaths').uploadsDir();
+const uploadsDir = require('../../../db/instancePaths').uploadsDir();
 if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
 
 const LOGO_FORMAT_REFUSAL = 'Logo en PNG ou JPEG uniquement.';

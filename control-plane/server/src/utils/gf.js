@@ -21,7 +21,7 @@ module.exports = {
   passwordHash: require(path.join(GF_SERVER, 'src', 'domains', 'settings', 'utils', 'passwordHash')),
   totp: require(path.join(GF_SERVER, 'src', 'domains', 'settings', 'utils', 'totp')),
   supportAccess: require(path.join(GF_SERVER, 'src', 'domains', 'settings', 'utils', 'supportAccess')),
-  plugins: require(path.join(GF_SERVER, 'src', 'plugins', 'hostSupport', 'plugins')),
+  plugins: require(path.join(GF_SERVER, 'src', 'domains', 'settings', 'utils', 'pluginCatalogue')),
   // specs/plugins/plugin-dependencies.md rule 17 — the space's own dependency graph, read by the console unchanged.
   pluginGraph: require(path.join(GF_SERVER, 'src', 'plugins', 'hostSupport', 'pluginGraph')),
   // specs/plugins/plugins-phase-4-registry.md rule 8 — the registry checks a package with the instance's own
@@ -42,7 +42,7 @@ module.exports = {
   semver: require(path.join(GF_SERVER, 'src', 'shared', 'semver')),
   proxySecret: require(path.join(GF_SERVER, 'src', 'domains', 'settings', 'utils', 'proxySecret')),
   // specs/hosting/admin-account-management.md rule 21 — the console's SMTP client greets with its From domain, as the instance's.
-  smtpEhloName: require(path.join(GF_SERVER, 'src', 'domains', 'emails', 'utils', 'smtpEhloName')),
+  smtpEhloName: require(path.join(GF_SERVER, 'src', 'domains', 'settings', 'utils', 'smtpEhloName')),
   // specs/hosting/control-plane-plans-and-access.md rule 36 — the instance's same-origin gate for writes.
   sameOriginWrites: require(path.join(GF_SERVER, 'src', 'middleware', 'sameOriginWrites')),
 };

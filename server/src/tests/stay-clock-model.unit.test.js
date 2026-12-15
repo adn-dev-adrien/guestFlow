@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 const stayClockModel = require('../domains/reservations/models/stayClockModel');
-const { phaseOf } = require('../shared/stayClock');
+const { phaseOf } = require('../domains/pricing/utils/pricing/stayClock');
 
 const START = '2027-06-10'; // date-literal-ok: pure function input, nothing compares with today
 const END = '2027-06-12'; // date-literal-ok: pure function input, nothing compares with today

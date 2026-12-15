@@ -33,7 +33,7 @@ const { isDirectChannel } = require('../utils/platformNameFormat');
 const { stayDatesRefusal, stayItemDatesRefusal } = require('../../../shared/stayDates');
 const { platformDisplay } = require('../utils/platformDisplay');
 const { getTodayIsoDate } = require('../../reservations/utils/reservationHelpers');
-const { dayReached } = require('../../../shared/stayClock');
+const { dayReached } = require('../../pricing/utils/pricing/stayClock');
 const icalSyncWrites = require('../../reservations/models/icalSyncWritesModel');
 
 const APPLIED_OUTCOMES = "('approved', 'auto_approved')";

@@ -470,7 +470,7 @@ export function copyExtraAssets(id, serverDir, { root = ROOT, apps = pluginWebAp
 
 export async function buildPackage(id, outDir, usage = {}) {
   const own = {};
-  const { readSourceManifest } = require(path.join(SERVER_PLUGINS, 'manifest.js'));
+  const { readSourceManifest } = require(path.join(SERVER_PLUGINS, '..', 'shared', 'pluginManifest.js'));
   const manifest = readSourceManifest(id);
   // Rule 62 (D24) — the core reads `guestflow` as a floor, so a manifest writes nothing else: a ceiling
   // would claim a refusal no core applies.
@@ -503,7 +503,7 @@ async function main() {
   const args = process.argv.slice(2);
   const at = (flag) => { const i = args.indexOf(flag); return i === -1 ? null : args[i + 1]; };
   const outDir = path.resolve(ROOT, at('--out') || 'plugins-dist');
-  const { PLUGIN_IDS } = require(path.join(ROOT, 'server', 'src', 'plugins', 'hostSupport', 'plugins.js'));
+  const { PLUGIN_IDS } = require(path.join(ROOT, 'server', 'src', 'domains', 'settings', 'utils', 'pluginCatalogue.js'));
   const only = at('--only') ? at('--only').split(',') : PLUGIN_IDS;
   if (!at('--only')) fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });

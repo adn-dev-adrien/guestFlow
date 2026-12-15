@@ -20,7 +20,7 @@ const { applyPluginSchema } = require('../../sdk/testing');
 const { SETTINGS_COPY_MARKER } = require('../migrations');
 const { buildModel: buildPluginSettingsModel } = require(path.join(SRC, 'domains/settings/models/pluginSettingsModel'));
 const { buildModel: buildPluginsModel } = require(path.join(SRC, 'domains/settings/models/pluginsModel'));
-const { createController } = require(path.join(SRC, 'domains/settings/controllers/pluginsController'));
+const { createController } = require(path.join(SRC, 'plugins/hostSupport/pluginsController'));
 const { ensurePluginsTable, ensurePluginSettingsTable } = require(path.join(SRC, 'plugins/hostSupport/pluginsSchema'));
 
 const SCHEMA = fs.readFileSync(path.join(SRC, 'schema.sql'), 'utf8');

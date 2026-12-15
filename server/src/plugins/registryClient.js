@@ -14,7 +14,7 @@
 
 const crypto = require('crypto');
 const fs = require('fs');
-const { validateManifest, normalizeManifest } = require('./manifest');
+const { validateManifest, normalizeManifest } = require('../shared/pluginManifest');
 const { isAllowedRegistryUrl, readLimited } = require('./packageStore');
 
 const POLL_MS = 6 * 60 * 60 * 1000;

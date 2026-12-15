@@ -59,7 +59,7 @@ what is installed and active. A new customer starts with none; Solio keeps all t
 
    > **2026-11-26:** the table is the phase-0 set. Six plugins joined it: `gites-de-france-intake`,
    > `booking-intake`, `airbnb-intake`, `google-vacation-rentals`, `guest-app`, `gift-vouchers` (18 in
-   > `CATALOG_ORDER`, `server/src/plugins/hostSupport/plugins.js`).
+   > `CATALOG_ORDER`, `server/src/domains/settings/utils/pluginCatalogue.js`).
 
 2. The catalogue is a server constant — since phase 4 only the **order** (`CATALOG_ORDER`); each
    plugin's id, French name, description, icon, surfaces and `requires` come from its `manifest.json`
@@ -323,13 +323,13 @@ rules bring it back as its own focused run, and record what that run found.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/domains/settings/constants/` | `server/src/plugins/hostSupport/plugins.js` | C | The 12-plugin catalogue (rule 2) and the id constants; `PLUGIN_SETTINGS_PLACES` (rule 25) |
-| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/pluginsController.js` | T | Rule 25: `setup` in each view, `toConfigure` in the status, `views()` for the core's readers |
+| `server/src/domains/settings/constants/` | `server/src/domains/settings/utils/pluginCatalogue.js` | C | The 12-plugin catalogue (rule 2) and the id constants; `PLUGIN_SETTINGS_PLACES` (rule 25) |
+| `server/src/domains/settings/controllers/` | `server/src/plugins/hostSupport/pluginsController.js` | T | Rule 25: `setup` in each view, `toConfigure` in the status, `views()` for the core's readers |
 | `server/src/plugins/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js`, `server/src/plugins/sdk/version.js` | T | Rule 25: `ctx.setupStatus(fn)`; SDK 1.5.0 |
 | `server/src/plugins/` | `google-calendar`, `neat`, `online-payment`, `weather-alerts` (`server/src/plugins/{google-calendar,neat,online-payment,weather-alerts}/index.js`, `server/src/plugins/{google-calendar,neat,online-payment,weather-alerts}/manifest.json`) | T | Rule 25: each declares its check; 1.1.0, `sdk ^1.5.0` and `guestflow >=3.10.0`, a French changelog line |
 | `server/src/domains/settings/models/` | `server/src/domains/settings/models/pluginsModel.js` | C | Reads/writes the `plugins` table; `isActive(id)`, `listActiveIds()` read the table each time (no cache: a write by another process, e.g. the E2E seed, is seen at once); blocker counts |
-| `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/pluginsController.js` | C | List with states and blockers; install / activate / deactivate / uninstall; refusal rules (rule 8) |
-| `server/src/domains/settings/routes/` | `server/src/domains/settings/routes/plugins.js` | C | `GET /api/plugins`, `POST /:id/install`, `POST /:id/activate`, `POST /:id/deactivate`, `DELETE /:id` |
+| `server/src/domains/settings/controllers/` | `server/src/plugins/hostSupport/pluginsController.js` | C | List with states and blockers; install / activate / deactivate / uninstall; refusal rules (rule 8) |
+| `server/src/domains/settings/routes/` | `server/src/plugins/hostSupport/pluginsRoutes.js` | C | `GET /api/plugins`, `POST /:id/install`, `POST /:id/activate`, `POST /:id/deactivate`, `DELETE /:id` |
 | `server/src/middleware/` | `server/src/middleware/requirePlugin.js` | C | `requirePlugin(id)` → 404 `PLUGIN_INACTIVE` (rule 15) |
 | `server/src/index.js` | `server/src/index.js` | T | Mounts `/api/plugins`; wraps the plugin mounts: `/api/resource-bookings`, `/api/laundry`, `/api/neat`, `/api/payments` (webhook included), `/api/google-calendar`, `/api/tariff-recipes`, `/api/school-holidays`, `/public/v1`, `/public/v1/gate` |
 | `server/src/domains/finance/routes/` | `server/src/domains/finance/routes/accounting.js` | T | `requirePlugin` on the export routes only; the cancellation compensations stay core (rule 15) |

@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const requireAuth = require('../middleware/requireAuth');
+const requireAuth = require('../domains/settings/utils/requireAuth');
 
 // requireAuth now RE-VALIDATES the session against the DB on every call (2026-10-08 audit AUTH-1),
 // so the tests inject a fake users model through the factory. `rows` can be mutated between calls

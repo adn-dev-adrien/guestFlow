@@ -395,7 +395,7 @@ event's dates; the resources stay bookable from the event's guest app.
 | `server/src/plugins/hourly-resources/occupancyModel.js` | — | T | A hold with an exempt reservation does not block that reservation's guest app and fiche |
 | `server/src/domains/pricing/models/touristTaxReportModel.js` | — | T | Expands a split stay into one row per property, declared per row (rules 19, 19bis) |
 | `server/src/domains/devis/utils/devisPdf.js` | — | T | Per-property table block when the fiche carries a privatization block |
-| `server/src/plugins/hostSupport/plugins.js` | — | T | Catalogue order entry |
+| `server/src/domains/settings/utils/pluginCatalogue.js` | — | T | Catalogue order entry |
 | `server/src/database.js` | — | — | (none — plugin migrations) |
 
 ### 4.2 Client side (`client/src/`)

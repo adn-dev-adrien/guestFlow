@@ -6,9 +6,9 @@ const { skipWithout } = require('../plugins/sdk/testing');
 const h = require('./pluginPackagesFixture');
 const loader = require('../plugins/loader');
 const { requirementPlan } = require('../plugins/hostSupport/pluginOffers');
-const { createController } = require('../domains/settings/controllers/pluginsController');
-const { readSourceManifest } = require('../plugins/manifest');
-const { findPlugin } = require('../plugins/hostSupport/plugins');
+const { createController } = require('../plugins/hostSupport/pluginsController');
+const { readSourceManifest } = require('../shared/pluginManifest');
+const { findPlugin } = require('../domains/settings/utils/pluginCatalogue');
 
 const WB = 'website-booking';
 const GVR = 'google-vacation-rentals';

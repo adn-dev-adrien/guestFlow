@@ -328,7 +328,7 @@ Targets **`master`**, on top of `specs/plugins/plugins-phase-1-sdk.md`.
 | `server/src/plugins/booking-intake/intakesModel.js` | C | CRUD on the plugin tables through `ctx.db`. |
 | `server/src/plugins/booking-intake/routes.js` | C | `/api/booking-intake` (admin) and `/public/booking-intake` (secret). |
 | `server/src/tests/*.unit.test.js` | C | §7. |
-| `server/src/plugins/hostSupport/plugins.js`, `server/src/plugins/index.js` | T | Catalogue and registration. |
+| `server/src/domains/settings/utils/pluginCatalogue.js`, `server/src/plugins/index.js` | T | Catalogue and registration. |
 
 > 2026-10-18 — `server/src/plugins/booking-intake/index.js` no longer declares `sourceKeys`; `server/src/plugins/booking-intake/pendingFiches.js` joins `ical_sources` to
 > decide which feeds count (rule 21 amendment).

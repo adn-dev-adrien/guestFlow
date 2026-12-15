@@ -4,8 +4,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { readSourceManifest } = require('../plugins/manifest');
-const { PLUGIN_IDS } = require('../plugins/hostSupport/plugins');
+const { readSourceManifest } = require('../shared/pluginManifest');
+const { PLUGIN_IDS } = require('../domains/settings/utils/pluginCatalogue');
 const { SDK_VERSION } = require('../plugins/sdk/version');
 const { satisfies } = require('../shared/semverRange');
 

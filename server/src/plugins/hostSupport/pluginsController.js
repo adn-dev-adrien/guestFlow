@@ -7,19 +7,19 @@
  * refusals in French; install from a package, update and rollback with a restart.
  */
 
-const pluginTablesModel = require('../models/pluginTablesModel');
-const defaultModel = require('../models/pluginsModel');
-const registry = require('../../../plugins/sdk/registry');
-const { forgetPluginMigrations } = require('../../../plugins/sdk/pluginMigrations');
+const pluginTablesModel = require('../../domains/settings/models/pluginTablesModel');
+const defaultModel = require('../../domains/settings/models/pluginsModel');
+const registry = require('../sdk/registry');
+const { forgetPluginMigrations } = require('../sdk/pluginMigrations');
 const {
   PLUGIN_CATALOG, PLUGIN_DISPLAY_NAMES, PLUGIN_SETTINGS_PLACES, findPlugin, pluginsOfPage, ONLINE_PAYMENT, SAS, ACCOUNTING_EXPORT, DOMAIN_PRIVATIZATION,
-} = require('../../../plugins/hostSupport/plugins');
-const { RECEPTION, ACCOUNTANT } = require('../constants/roles');
-const { compare, satisfies, rangeNeed } = require('../../../shared/semverRange');
+} = require('../../domains/settings/utils/pluginCatalogue');
+const { RECEPTION, ACCOUNTANT } = require('../../domains/settings/constants/roles');
+const { compare, satisfies, rangeNeed } = require('../../shared/semverRange');
 const {
   MESSAGES, rangeRefusal, bestCandidate, bestRefusal, requirementPlan, changelogBetween,
-} = require('../../../plugins/hostSupport/pluginOffers');
-const { createGraph, cycleLabel } = require('../../../plugins/hostSupport/pluginGraph');
+} = require('./pluginOffers');
+const { createGraph, cycleLabel } = require('./pluginGraph');
 
 const ROLLBACK_DAYS = 7;
 const DAY_MS = 86400000;
@@ -114,15 +114,15 @@ function blockerFor(id, model) {
 // plugin settings model, the loader's migrate + install hooks. All injectable for tests.
 function createController(model = defaultModel, deps = {}) {
   const reg = deps.registry || registry;
-  const getDb = deps.db || (() => require('../../../database'));
-  const settingsModel = deps.settingsModel || (() => require('../models/pluginSettingsModel'));
-  const loader = deps.loader || (() => require('../../../plugins/loader'));
-  const licence = deps.licence || (() => require('../utils/licence').default);
-  const host = deps.host || (() => require('../../../plugins/host'));
-  const coreVersion = deps.coreVersion || (() => require('../utils/appVersion').getAppVersion());
-  const sdkVersion = deps.sdkVersion || require('../../../plugins/sdk/version').SDK_VERSION;
+  const getDb = deps.db || (() => require('../../database'));
+  const settingsModel = deps.settingsModel || (() => require('../../domains/settings/models/pluginSettingsModel'));
+  const loader = deps.loader || (() => require('../loader'));
+  const licence = deps.licence || (() => require('../../domains/settings/utils/licence').default);
+  const host = deps.host || (() => require('../host'));
+  const coreVersion = deps.coreVersion || (() => require('../../domains/settings/utils/appVersion').getAppVersion());
+  const sdkVersion = deps.sdkVersion || require('../sdk/version').SDK_VERSION;
   const now = deps.now || (() => new Date());
-  const operatorManaged = deps.operatorManaged || (() => require('../../../plugins/hostSupport/pluginGovernance').isOperatorManaged());
+  const operatorManaged = deps.operatorManaged || (() => require('../../domains/settings/utils/pluginGovernance').isOperatorManaged());
 
   const packages = () => host().mode() === 'packages';
   const env = () => ({ coreVersion: coreVersion(), sdkVersion, hostExports: host().hostExports() });
@@ -243,7 +243,7 @@ function createController(model = defaultModel, deps = {}) {
       const dir = host().store().packageDirFor(row.id, { source: 'registry', version: row.previousVersion });
       if (!dir) return null;
       try {
-        return require('../../../plugins/manifest').parseManifest(require('fs').readFileSync(require('path').join(dir, 'manifest.json'), 'utf8'));
+        return require('../../shared/pluginManifest').parseManifest(require('fs').readFileSync(require('path').join(dir, 'manifest.json'), 'utf8'));
       } catch {
         return null;
       }

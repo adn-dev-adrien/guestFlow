@@ -14,7 +14,7 @@ const { createPackageStore } = require('../plugins/packageStore');
 const { createRegistryClient, signIndex } = require('../plugins/registryClient');
 const { ensurePluginsTable, ensurePluginSettingsTable } = require('../plugins/hostSupport/pluginsSchema');
 const { buildModel: buildPluginsModel } = require('../domains/settings/models/pluginsModel');
-const { createController } = require('../domains/settings/controllers/pluginsController');
+const { createController } = require('../plugins/hostSupport/pluginsController');
 const registry = require('../plugins/sdk/registry');
 const loader = require('../plugins/loader');
 

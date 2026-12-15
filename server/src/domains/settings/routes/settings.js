@@ -1,7 +1,7 @@
 const router = require('express').Router();
 
 const settingsController = require('../controllers/settingsController');
-const logoUpload = require('../../../middleware/multerLogoUpload');
+const logoUpload = require('../utils/multerLogoUpload');
 
 router.get('/', settingsController.getSettings);
 
@@ -10,11 +10,11 @@ const summary = require('../controllers/settingsSummaryController').createSettin
   db: require('../../../database'),
   settings: () => require('../models/settingsModel').read(),
   platformAvailable: () => require('../utils/platformMail').available(),
-  plugins: () => require('../controllers/pluginsController').views(),
+  plugins: () => require('../../../plugins/hostSupport/pluginsController').views(),
   appVersion: () => require('../utils/appVersion').getAppVersion(),
   twoFactorEnabled: (userId) => require('../models/twoFactorModel').default.isEnabled(userId),
   today: () => require('../../../shared/localDate').localIsoDate(),
-  pluginsManageable: () => !require('../../../plugins/hostSupport/pluginGovernance').isOperatorManaged(),
+  pluginsManageable: () => !require('../utils/pluginGovernance').isOperatorManaged(),
 });
 router.get('/summary', summary.get);
 

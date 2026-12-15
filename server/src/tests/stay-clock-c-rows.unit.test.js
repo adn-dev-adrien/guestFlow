@@ -3,7 +3,7 @@
 // `no-duplicate-formulas`; this suite is the behaviour side, through the sites that are pure.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const stayClock = require('../shared/stayClock');
+const stayClock = require('../domains/pricing/utils/pricing/stayClock');
 const stayClockModel = require('../domains/reservations/models/stayClockModel');
 const sdk = require('../plugins/sdk');
 const { isIntakeOnStartedStay } = require('../domains/calendar/utils/platformIntakePort');

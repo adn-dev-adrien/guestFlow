@@ -54,7 +54,7 @@ test('rule 16: the manifests this tree ships pass the check', async () => {
 });
 
 test('rule 20: weather-alerts requires sas ^1.7.0, in 1.3.0, with its French changelog line', { skip: skipWithout(['weather-alerts', 'sas']) }, () => {
-  const { readSourceManifest: read } = require('../plugins/manifest');
+  const { readSourceManifest: read } = require('../shared/pluginManifest');
   const weather = read('weather-alerts');
   assert.deepEqual(weather.requires, [{ id: 'sas', range: '^1.7.0' }]);
   assert.equal(weather.changelog['1.3.0'][0], 'Nécessite Arrivée et départ guidés.');
@@ -63,7 +63,7 @@ test('rule 20: weather-alerts requires sas ^1.7.0, in 1.3.0, with its French cha
 });
 
 test('rule 20: the other implicit links stay undeclared — the only edges shipped are the two arbitrated', { skip: skipWithout(['weather-alerts', 'sas', 'google-vacation-rentals', 'website-booking']) }, () => {
-  const { PLUGIN_CATALOG } = require('../plugins/hostSupport/plugins');
+  const { PLUGIN_CATALOG } = require('../domains/settings/utils/pluginCatalogue');
   const edges = PLUGIN_CATALOG.flatMap((p) => (p.requires || []).map((r) => `${p.id}>${r.id}`)).sort();
   assert.deepEqual(edges, ['google-vacation-rentals>website-booking', 'weather-alerts>sas']);
 });

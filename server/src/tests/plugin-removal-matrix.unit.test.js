@@ -7,7 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { CATALOG_ORDER } = require('../plugins/hostSupport/plugins');
+const { CATALOG_ORDER } = require('../domains/settings/utils/pluginCatalogue');
 const { listPlugins, missingPlugins, skipWithout } = require('../plugins/sdk/testing');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');

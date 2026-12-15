@@ -138,7 +138,7 @@ supports multiple users later, but ships with a single admin account for now.
 | `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/authController.js` | C | Orchestrates login/logout/me/change-password. |
 | `server/src/domains/settings/models/` | `server/src/domains/settings/models/usersModel.js` | C | `users` CRUD: find by email, verify password, create, update password, seed admin. |
 | `server/src/domains/settings/models/` | `server/src/domains/settings/models/sessionsModel.js` | C | Revoke stored session rows (all of a user's, or all-but-current) on deactivation / role change / password reset / voluntary password change. |
-| `server/src/middleware/` | `server/src/middleware/requireAuth.js` | C | Rejects unauthenticated requests with `401 UNAUTHENTICATED`; attaches `req.user`. |
+| `server/src/middleware/` | `server/src/domains/settings/utils/requireAuth.js` | C | Rejects unauthenticated requests with `401 UNAUTHENTICATED`; attaches `req.user`. |
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/passwordHash.js` | C | `hashPassword`/`verifyPassword` via `crypto.scrypt` (+ salt), constant-time compare. |
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/encryption.js` | C | AES-256-GCM `encrypt`/`decrypt`, `isEncrypted`, key bootstrap (read/generate `GUESTFLOW_ENCRYPTION_KEY` in `.env.local`). |
 | `server/src/domains/settings/models/` | `server/src/domains/settings/models/settingsModel.js` | T | Encrypt Google fields on write, decrypt on read; boot migration of cleartext rows. |

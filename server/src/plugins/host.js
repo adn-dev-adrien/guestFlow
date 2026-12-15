@@ -79,7 +79,7 @@ function runningCopy(id) {
     return pkg ? { manifest: pkg.manifest, sha256: pkg.sha256 } : null;
   }
   try {
-    return { manifest: require('./manifest').readSourceManifest(id), sha256: null };
+    return { manifest: require('../shared/pluginManifest').readSourceManifest(id), sha256: null };
   } catch {
     return null;
   }

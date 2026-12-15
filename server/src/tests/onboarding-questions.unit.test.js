@@ -10,7 +10,7 @@ const { freshDb } = require('./guestEmailSequenceFixtures');
 const { applyProductisationSchema } = require('./helpers/solioProductisation');
 const { buildController } = require('../domains/settings/controllers/onboardingController');
 const { ONBOARDING_QUESTIONS } = require('../domains/settings/constants/onboardingQuestions');
-const { PLUGIN_IDS } = require('../plugins/hostSupport/plugins');
+const { PLUGIN_IDS } = require('../domains/settings/utils/pluginCatalogue');
 
 function call(handler, req) {
   return new Promise((resolve) => {

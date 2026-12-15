@@ -162,7 +162,7 @@ const CORE_MODULES = Object.freeze({
   // guest-app — its own session cookie is Secure exactly when the core's is (`HTTPS_ENABLED`, specs/guest-app/guest-app.md rule 4)
   securityConfig: '../../domains/settings/utils/securityConfig',
   // guest-app — the studio re-reads its admin like every `/api` route does (specs/guest-app/guest-app.md rule 47)
-  requireAuth: '../../middleware/requireAuth',
+  requireAuth: '../../domains/settings/utils/requireAuth',
   // accounting-export — the accounting synthesis reads the core's own finance figures, never a second
   // derivation (specs/accounting/accounting-synthesis.md rules 7-10, SDK 2.23.0)
   financeModel: '../../domains/finance/models/financeModel', // the stays' revenue of a window and the tourist-tax extraction

@@ -193,7 +193,7 @@ Rules are numbered here and keep their numbers. When this spec is implemented, `
 | `server/src/domains/catalogue/routes/properties.js`, `server/src/domains/catalogue/controllers/propertiesController.js` | — | T | `GET /api/properties/min-nights` (rule 26) |
 | `server/src/domains/pricing/utils/pricing/nights.js` | — | T | Export a `minNightsAt(rules, date)` helper used by the endpoint (no behaviour change) |
 | `server/src/domains/devis/utils/devisPdf.js` | — | T | Option rows grouped per property on a composed fiche, the « Séjour » group last |
-| `server/src/domains/settings/controllers/pluginsController.js`, `server/src/domains/settings/models/pluginsModel.js` | — | T | Blocker counts multi fiches (edge case) |
+| `server/src/plugins/hostSupport/pluginsController.js`, `server/src/domains/settings/models/pluginsModel.js` | — | T | Blocker counts multi fiches (edge case) |
 
 ### 4.2 Client side (`client/src/`)
 

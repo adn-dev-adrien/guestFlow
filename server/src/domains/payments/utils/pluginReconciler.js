@@ -12,7 +12,7 @@
  */
 
 const { capture } = require('./captureHandler');
-const { desiredPlugins, pendingEraseOrders } = require('../../../plugins/hostSupport/pluginGovernance');
+const { desiredPlugins, pendingEraseOrders } = require('../../settings/utils/pluginGovernance');
 const { postOrder } = require('../../../plugins/hostSupport/pluginGraph');
 
 const BLOCKED_RETRY_MS = 60 * 60 * 1000;

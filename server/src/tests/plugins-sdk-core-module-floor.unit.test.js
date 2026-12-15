@@ -13,8 +13,8 @@ const semver = require('semver');
 const CONTRACT = require('../plugins/sdk/coreModules.json');
 const HISTORY = require('../plugins/sdk/coreModuleHistory.json');
 const { SDK_VERSION } = require('../plugins/sdk/version');
-const { readSourceManifest } = require('../plugins/manifest');
-const { PLUGIN_IDS } = require('../plugins/hostSupport/plugins');
+const { readSourceManifest } = require('../shared/pluginManifest');
+const { PLUGIN_IDS } = require('../domains/settings/utils/pluginCatalogue');
 
 const PLUGINS = path.join(__dirname, '..', 'plugins');
 

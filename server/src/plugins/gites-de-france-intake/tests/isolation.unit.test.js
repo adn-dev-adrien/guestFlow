@@ -8,7 +8,7 @@ const path = require('path');
 const SRC = path.join(__dirname, '..', '..', '..');
 const ALLOWED = new Set([
   path.join('plugins', 'index.js'),
-  path.join('plugins', 'hostSupport', 'plugins.js'),
+  path.join('domains', 'settings', 'utils', 'pluginCatalogue.js'),
 ]);
 
 function walk(dir, out = []) {

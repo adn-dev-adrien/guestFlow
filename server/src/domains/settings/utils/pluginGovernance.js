@@ -24,7 +24,7 @@ function pendingEraseOrders(licence) {
   return licence.eraseOrders();
 }
 
-const defaultLicence = () => require('../../domains/settings/utils/licence').default;
+const defaultLicence = () => require('./licence').default;
 
 module.exports = {
   operatorManaged,

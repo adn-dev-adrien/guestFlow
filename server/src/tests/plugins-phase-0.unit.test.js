@@ -9,11 +9,11 @@ const path = require('path');
 const express = require('express');
 const Database = require('better-sqlite3');
 
-const { PLUGIN_CATALOG, PLUGIN_IDS, SEEDED_ON_EXISTING_IDS, findPlugin } = require('../plugins/hostSupport/plugins');
+const { PLUGIN_CATALOG, PLUGIN_IDS, SEEDED_ON_EXISTING_IDS, findPlugin } = require('../domains/settings/utils/pluginCatalogue');
 const { listPlugins, skipWithout } = require('../plugins/sdk/testing');
 const { ensurePluginsTable, seedBuiltinPlugins, SEED_MIGRATION } = require('../plugins/hostSupport/pluginsSchema');
 const pluginsModel = require('../domains/settings/models/pluginsModel');
-const { createController } = require('../domains/settings/controllers/pluginsController');
+const { createController } = require('../plugins/hostSupport/pluginsController');
 const requirePlugin = require('../middleware/requirePlugin');
 const { whenPluginActive } = require('../plugins/hostSupport/pluginScheduling');
 const authController = require('../domains/settings/controllers/authController');

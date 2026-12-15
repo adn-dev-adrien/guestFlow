@@ -653,7 +653,7 @@ every change still writes the journal, the secret still never leaves the server 
 | `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/twoFactorController.js` | C | Rules 6–10 |
 | `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/supportAccessController.js` | C | Rules 12–17 |
 | `server/src/domains/settings/models/` | `server/src/domains/settings/models/passwordResetModel.js`, `server/src/domains/settings/models/twoFactorModel.js`, `server/src/domains/settings/models/supportAccessModel.js` | C | Tokens, secrets, accesses, log |
-| `server/src/middleware/` | `server/src/middleware/supportAudit.js` | C | Rules 15, 18, 19: the support session's guard (by its session marker) and trace |
+| `server/src/middleware/` | `server/src/domains/settings/utils/supportAudit.js` | C | Rules 15, 18, 19: the support session's guard (by its session marker) and trace |
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/supportSessionPolicy.js` | C | Rules 15, 18: what a support session may not do, on the normalised path |
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/supportLogLabels.js` | C | Rule 20: the log entries worded for the customer |
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/rateLimiter.js` | C | Rule 3: an in-memory sliding window, swept and capped (express-rate-limit answers 429; the forgotten password must answer the same). Rule 8 is counted in `user_two_factor` |

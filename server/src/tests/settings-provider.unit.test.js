@@ -8,7 +8,7 @@ const settingsProvider = require('../domains/reservations/ports/settingsProvider
 const nights = require('../domains/pricing/utils/pricing/nights');
 const extraGuests = require('../domains/pricing/utils/pricing/extraGuests');
 const touristTax = require('../domains/pricing/utils/pricing/touristTax');
-const stayClock = require('../shared/stayClock');
+const stayClock = require('../domains/pricing/utils/pricing/stayClock');
 
 function seeded() {
   const db = new Database(':memory:');

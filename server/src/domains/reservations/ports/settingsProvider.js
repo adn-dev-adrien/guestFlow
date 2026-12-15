@@ -22,7 +22,7 @@
 const { settingsSchema: nightsSchema, parseJsonArray } = require('../../pricing/utils/pricing/nights');
 const { settingsSchema: extraGuestsSchema } = require('../../pricing/utils/pricing/extraGuests');
 const { settingsSchema: touristTaxSchema } = require('../../pricing/utils/pricing/touristTax');
-const { settingsSchema: stayClockSchema } = require('../../../shared/stayClock');
+const { settingsSchema: stayClockSchema } = require('../../pricing/utils/pricing/stayClock');
 const { settingsSchema: scheduleSchema } = require('../../pricing/utils/pricing/schedule');
 const { settingsSchema: platformPriceSchema } = require('../../pricing/utils/pricing/platformPrice');
 const { settingsSchema: vatSchema } = require('../../pricing/utils/pricing/vat');

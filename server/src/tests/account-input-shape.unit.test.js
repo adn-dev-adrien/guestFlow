@@ -8,7 +8,7 @@ const { createReauthGuard, MAX_FAILURES } = require('../domains/settings/utils/r
 const totp = require('../domains/settings/utils/totp');
 const { todayIso } = require('../shared/localDate');
 const { buildController: buildPlanning } = require('../domains/calendar/controllers/planningController');
-const { createSupportAudit } = require('../middleware/supportAudit');
+const { createSupportAudit } = require('../domains/settings/utils/supportAudit');
 const { startApp } = require('./inputShapeApp');
 
 const T = JSON.parse('{"toString":1}');

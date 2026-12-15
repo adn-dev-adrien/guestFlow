@@ -13,11 +13,11 @@ process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || c
 const registry = require('../../sdk/registry');
 const loader = require('../../loader');
 const bookingIntake = require('..');
-const { PLUGIN_IDS, findPlugin } = require('../../hostSupport/plugins');
+const { PLUGIN_IDS, findPlugin } = require('../../../domains/settings/utils/pluginCatalogue');
 const { buildModel: buildPluginsModel } = require('../../../domains/settings/models/pluginsModel');
 const { buildModel: buildPluginSettingsModel } = require('../../../domains/settings/models/pluginSettingsModel');
 const { ensurePluginsTable, ensurePluginSettingsTable, seedBuiltinPlugins } = require('../../hostSupport/pluginsSchema');
-const { validateManifest } = require('../../manifest');
+const { validateManifest } = require('../../../shared/pluginManifest');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
 

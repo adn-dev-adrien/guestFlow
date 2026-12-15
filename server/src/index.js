@@ -15,7 +15,7 @@ const fs = require('fs');
 const session = require('express-session');
 const { startScheduledTasks } = require('./scheduledTasks');
 const { loadLocalEnv, getOrCreateSecret } = require('./domains/settings/utils/localEnv');
-const requireAuth = require('./middleware/requireAuth');
+const requireAuth = require('./domains/settings/utils/requireAuth');
 const enforceRoleAccess = require('./middleware/enforceRoleAccess');
 const { enforceSubscription } = require('./middleware/enforceSubscription');
 const { apiLimiter, loginLimiter } = require('./middleware/rateLimiters');
@@ -44,7 +44,7 @@ pluginHost.boot({
   loader: pluginLoader,
   registry: require('./plugins/sdk/registry'),
   model: require('./domains/settings/models/pluginsModel'),
-  catalogue: require('./plugins/hostSupport/plugins').PLUGIN_CATALOG,
+  catalogue: require('./domains/settings/utils/pluginCatalogue').PLUGIN_CATALOG,
 });
 
 function logErrorMarker(message) {
@@ -238,10 +238,10 @@ app.use('/api/auth/login', loginLimiter);
 // A support session lives only while its access is open, cannot touch the account it borrows, and
 // leaves a trace of every write (specs/hosting/hosting-h2-account-security.md rules 14-16). Before every
 // /api router, the auth routes included.
-app.use('/api', require('./middleware/supportAudit').createSupportAudit({
+app.use('/api', require('./domains/settings/utils/supportAudit').createSupportAudit({
   controller: require('./domains/settings/utils/accountSecurityServices').supportAccess,
   // specs/plugins/plugin-operator-provisioning.md rule 30 — the hidden plugin lifecycle is not the audit's to answer.
-  isHidden: require('./middleware/requireSelfManagedPlugins').isHidden,
+  isHidden: require('./domains/settings/utils/requireSelfManagedPlugins').isHidden,
 }));
 
 // Auth routes are public (login/me) or session-checked in the controller (logout/change-password),
@@ -317,7 +317,7 @@ app.use('/api/system', require('./domains/settings/routes/system'));
 // specs/reservations/terms-acceptance-record.md — the CGV the operator writes and publishes. Admin-only.
 app.use('/api/terms', require('./domains/settings/routes/terms'));
 // specs/plugins/plugins-phase-0-foundation.md — the Plugins page. Admin-only through the same role guard.
-app.use('/api/plugins', require('./domains/settings/routes/plugins'));
+app.use('/api/plugins', require('./plugins/hostSupport/pluginsRoutes'));
 // specs/hosting/control-plane-plans-and-access.md — the subscription banner. Admin-only through the role guard.
 app.use('/api/subscription', require('./domains/settings/routes/subscription'));
 // specs/hosting/hosting-h2-account-security.md rules 12-17 — Accès du support. Admin-only through the role guard.
@@ -345,7 +345,7 @@ app.get('/api/version', require('./domains/settings/controllers/versionControlle
 // below, which serves the bundled defaults when no logo is configured. Must be mounted BEFORE
 // `express.static(clientBuildDir)` to win the route race.
 const settingsModelForFavicon = require('./domains/settings/models/settingsModel');
-const { uploadsDir: faviconUploadsDir } = require('./middleware/multerLogoUpload');
+const { uploadsDir: faviconUploadsDir } = require('./domains/settings/utils/multerLogoUpload');
 const { buildFaviconHandler } = require('./middleware/dynamicFavicon');
 const { bodyParserRefusal, requestRefusal } = require('./domains/settings/utils/bodyParserRefusal');
 const { answerBodyRefusal } = require('./middleware/publicHttp');
@@ -439,7 +439,7 @@ const server = serverHandle.listen(...listenArgs, () => {
   pluginLoader.startJobs();
   pluginLoader.runPendingInstallHooks(require('./domains/settings/models/pluginsModel')).catch((err) => console.error('[plugins] pending install hooks:', err && err.message ? err.message : err));
   // Rule 9 — the registry index at boot, then every 6 hours; rule 16 — the expired rollback copies.
-  pluginHost.startBackground({ model: require('./domains/settings/models/pluginsModel'), ids: require('./plugins/hostSupport/plugins').PLUGIN_IDS });
+  pluginHost.startBackground({ model: require('./domains/settings/models/pluginsModel'), ids: require('./domains/settings/utils/pluginCatalogue').PLUGIN_IDS });
 });
 
 function shutdown(signal) {

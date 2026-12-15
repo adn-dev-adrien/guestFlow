@@ -100,7 +100,7 @@ function coreAttentionSources() {
     {
       key: 'plugins-switched-off',
       rank: 45,
-      handler: require('../../settings/controllers/pluginsAttentionController').handler(require('../../settings/models/pluginsModel'), require('../../../plugins/hostSupport/pluginGovernance').isOperatorManaged),
+      handler: require('../../settings/controllers/pluginsAttentionController').handler(require('../../settings/models/pluginsModel'), require('../../settings/utils/pluginGovernance').isOperatorManaged),
       // Whoever cannot switch a plugin on has nothing to do with this line.
       skip: (req) => !userHasRole(req.user, ADMIN),
     },

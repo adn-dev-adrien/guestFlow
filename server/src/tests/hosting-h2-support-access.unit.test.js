@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { setup, fakeRes, fakeSession, keyPair } = require('./accountSecurityFixture');
 const supportTokens = require('../domains/settings/utils/supportAccess');
-const { createSupportAudit, isForbidden } = require('../middleware/supportAudit');
+const { createSupportAudit, isForbidden } = require('../domains/settings/utils/supportAudit');
 const authController = require('../domains/settings/controllers/authController');
 
 const { withSupportRequest: withRequest, supportLink: link, openSupportAccess: openAccess } = require('./accountSecurityFixture');

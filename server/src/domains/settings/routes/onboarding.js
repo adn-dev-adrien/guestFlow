@@ -7,9 +7,9 @@ const controller = buildController({
   settingsModel: require('../models/settingsModel'),
   propertiesModel: require('../../catalogue/models/propertiesModel'),
   usersModel: require('../models/usersModel'),
-  plugins: require('../controllers/pluginsController'),
+  plugins: require('../../../plugins/hostSupport/pluginsController'),
   ensureVapid: (settings) => require('../utils/vapid').ensureVapid(settings),
-  pluginStep: () => !require('../../../plugins/hostSupport/pluginGovernance').isOperatorManaged(),
+  pluginStep: () => !require('../utils/pluginGovernance').isOperatorManaged(),
 });
 
 router.get('/', controller.get);

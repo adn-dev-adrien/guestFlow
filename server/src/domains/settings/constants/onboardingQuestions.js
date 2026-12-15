@@ -8,7 +8,7 @@
 
 const {
   HOURLY_RESOURCES, LINEN, SAS, WEBSITE_BOOKING, ONLINE_PAYMENT,
-} = require('../../../plugins/hostSupport/plugins');
+} = require('../utils/pluginCatalogue');
 
 const ONBOARDING_QUESTIONS = Object.freeze([
   {

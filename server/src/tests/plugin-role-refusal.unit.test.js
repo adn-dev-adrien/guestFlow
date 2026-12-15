@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { buildController } = require('../domains/settings/controllers/usersController');
-const { ROLE_PLUGINS, SAS, ACCOUNTING_EXPORT } = require('../plugins/hostSupport/plugins');
+const { ROLE_PLUGINS, SAS, ACCOUNTING_EXPORT } = require('../domains/settings/utils/pluginCatalogue');
 
 function fakeRes() {
   return {

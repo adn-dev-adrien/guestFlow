@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const VAPID = path.join(__dirname, '..', 'domains', 'emails', 'utils', 'vapid.js');
+const VAPID = path.join(__dirname, '..', 'domains', 'settings', 'utils', 'vapid.js');
 
 function boot(envFile) {
   const env = { ...process.env, GUESTFLOW_LOCAL_ENV: envFile, DB_PATH: ':memory:' };

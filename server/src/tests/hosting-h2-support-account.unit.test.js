@@ -12,7 +12,7 @@ const { execFileSync } = require('child_process');
 const Database = require('better-sqlite3');
 const { setup, makeDb, fakeRes, fakeSession, keyPair, withSupportRequest, supportLink, openSupportAccess } = require('./accountSecurityFixture');
 const usersModelModule = require('../domains/settings/models/usersModel');
-const { createSupportAudit } = require('../middleware/supportAudit');
+const { createSupportAudit } = require('../domains/settings/utils/supportAudit');
 const supportTokens = require('../domains/settings/utils/supportAccess');
 const { createLicenceReader, signLicence } = require('../domains/settings/utils/licence');
 

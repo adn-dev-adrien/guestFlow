@@ -14,7 +14,7 @@
 const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
 const { matchNightRule, calculateBaseStayPrice } = require('./pricing');
 const { platformLinesTotal } = require('./pricing/platformPrice');
-const { dayReached } = require('../../../shared/stayClock');
+const { dayReached } = require('./pricing/stayClock');
 
 const BELOW_PERCENT = -15;
 const ABOVE_PERCENT = 25;

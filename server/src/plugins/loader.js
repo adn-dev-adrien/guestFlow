@@ -366,7 +366,7 @@ function registerLive(mod, { db, settingsModel = defaultSettingsModel } = {}) {
  */
 function loadPackages({ store, rows, order, env, nameOf = (id) => id }) {
   const { rangeRefusal } = require('./hostSupport/pluginOffers');
-  const { parseManifest } = require('./manifest');
+  const { parseManifest } = require('../shared/pluginManifest');
   const readManifestFrom = (dir) => {
     try { return parseManifest(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')); } catch { return null; }
   };

@@ -355,7 +355,7 @@ secret setting, a route, `ctx.data`, a settings section, tests).
 | `server/src/plugins/gites-de-france-intake/intakesModel.js` | C | CRUD on the plugin table through `ctx.db`. |
 | `server/src/plugins/gites-de-france-intake/intakeService.js` | C | Pass: fetch → parse → match → `ctx.core.reservations.update` or proposal; apply / ignore / choose-rent. |
 | `server/src/tests/*.unit.test.js` | C | §7. |
-| `server/src/plugins/hostSupport/plugins.js` | T | `PLUGIN_CATALOG` entry. |
+| `server/src/domains/settings/utils/pluginCatalogue.js` | T | `PLUGIN_CATALOG` entry. |
 | `server/src/plugins/index.js` | T | Registration. |
 | `server/package.json` | T | `imapflow` (single dependency file; plugins are built in). |
 
