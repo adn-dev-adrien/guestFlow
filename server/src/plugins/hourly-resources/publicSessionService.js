@@ -27,6 +27,7 @@ const { HOLD_MINUTES } = require('./holdsModel');
 const { refundNotice, mailFailedNotice } = require('./sessionNotices');
 const { sessionFacts, frDate } = require('./sessionFacts');
 const { withDiscount } = require('./promoDiscount');
+const { momentOfSession } = require('./momentClock');
 
 const promoCodes = sdk.coreModule('promoCodes');
 const PROMO_KIND = 'session';
@@ -229,7 +230,10 @@ function createPublicSessionService({
     const owed = offer.equipmentFor({ resourceId: resource.id, people: party.value, fulfilmentRef: 'site:equipment' });
     if (!owed.ok) return refuse(owed.code, owed.message, 409);
     const fulfilments = [{ role: 'session', ...priced.session.line }, ...(owed.line ? [{ role: 'equipment', ...owed.line }] : [])];
-    const lines = added.value.map((o) => ({ articleRef: o.articleRef, quantity: o.qty, ...(checkSlot ? {} : { confirmed: true }) }));
+    // Rule 5 of specs/options/option-day-evening-prices.md — the add-ons are priced at the session's moment: the band of its start, the period of the window of the order.
+    const slot = momentOfSession(resource, { date, time, weekendWindow: windowOfOrder });
+    const moment = slot ? { band: bandAt(resource, time), period: slot.period } : null;
+    const lines = added.value.map((o) => ({ articleRef: o.articleRef, quantity: o.qty, ...(moment ? { moment } : {}), ...(checkSlot ? {} : { confirmed: true }) }));
     const answer = engine.quote({ lines, fulfilments: fulfilments.map(({ role, ...line }) => ({ ...line, fulfilmentRef: `site:${role}` })) });
     if (answer.status !== 200) return refuse('PRICE_UNAVAILABLE', answer.body && answer.body.error ? answer.body.error : 'Prix indisponible.', 409);
     if (answer.refusals.length) return refuse('PRICE_UNAVAILABLE', answer.refusals[0].message, 409);

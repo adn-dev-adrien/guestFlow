@@ -370,7 +370,7 @@ function buildBathSessionController({
       return { asked, entry, title: entry.title };
     });
     const available = judged.filter((l) => !l.unavailable);
-    const priced = available.length ? offer().priceLines({ lines: available.map((l) => ({ articleRef: `option:${l.asked.id}`, quantity: l.asked.quantity })) }) : { ok: true, totalCents: 0, lines: [] };
+    const priced = available.length ? offer().priceLines({ lines: available.map((l) => ({ articleRef: `option:${l.asked.id}`, quantity: l.asked.quantity })), ...(guest.demo || !guest.booking ? {} : { bookingId: guest.booking.bookingId }) }) : { ok: true, totalCents: 0, lines: [] };
     if (!priced.ok) {
       const refused = available.find((l) => `option:${l.asked.id}` === priced.articleRef);
       return { refusal: refusal(409, 'ITEM_UNAVAILABLE', 'sessionItemNotBillable', { title: (refused || available[0]).title }) };

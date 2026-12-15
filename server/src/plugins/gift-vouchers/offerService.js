@@ -111,8 +111,10 @@ function createOfferService({
     }
     // Rules 5, 12, 27 — the equipment of the people the voucher is sold for: a line of the sale the engine prices, read as its own « Personne supplémentaire » line right after the session.
     if (contents.equipment) { lines.push({ articleRef: contents.equipment.articleRef, quantity: contents.equipment.units, confirmed: true }); descriptors.push({ kind: 'equipment', label: EXTRA_PERSON_LABEL }); }
-    contents.options.forEach((o) => { lines.push({ articleRef: o.articleRef, quantity: o.qty }); descriptors.push({ kind: 'option' }); });
-    contents.addOns.forEach((o) => { lines.push({ articleRef: o.articleRef, quantity: o.qty }); descriptors.push({ kind: 'addOn' }); });
+    // Rule 8 of specs/options/option-day-evening-prices.md — the options and add-ons are valued at the voucher's band and period, like its session.
+    const moment = { band: resource.band, period };
+    contents.options.forEach((o) => { lines.push({ articleRef: o.articleRef, quantity: o.qty, moment }); descriptors.push({ kind: 'option' }); });
+    contents.addOns.forEach((o) => { lines.push({ articleRef: o.articleRef, quantity: o.qty, moment }); descriptors.push({ kind: 'addOn' }); });
     return { lines, descriptors };
   }
 

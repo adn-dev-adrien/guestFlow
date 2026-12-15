@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.41.1",
+  "version": "1.42.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "surfaces": [
@@ -18,8 +18,13 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.81.0",
+  "sdk": "^2.82.0",
   "changelog": {
+    "1.42.0": [
+      "Les options à quatre prix (journée ou soirée, semaine ou week-end) suivent les horaires du bain : le début de la soirée et la fenêtre de week-end de la ressource, la fenêtre de week-end propre à chaque séance déjà vendue faisant foi.",
+      "Les options vendues avec une séance (commande du site, fiche et mini SAS de la séance, application « Mon bain ») sont facturées au moment de la séance ; avec un bon cadeau, la comparaison du créneau avec la valeur du bon compte aussi les options.",
+      "Demande le SDK 2.82.0 de GuestFlow."
+    ],
     "1.41.1": [
       "Aucun changement visible : les écritures passent par le cœur.",
       "Demande le SDK 2.81.0 de GuestFlow."
