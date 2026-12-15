@@ -22,7 +22,7 @@ const siteQuoteLinksModel = require('../../payments/models/siteQuoteLinksModel')
 const { isDevisExpired } = require('../../devis/utils/devisValidity');
 const { normaliseLang } = require('./emailTemplateLanguage');
 const { formatMomentLong } = require('../../../shared/dateFr');
-const { emailAmount } = require('./emailMoney');
+const { emailAmount } = require('../../../shared/emailMoney');
 
 const STABLE_KEY = 'site_quote';
 

@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 require('../../../domains/reservations/utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
 const Module = require('module');
 const { validateGuest, withFieldMessages } = require('../publicInputValidation');
-const { labels } = require('../../../domains/devis/utils/publicLabels');
+const { labels } = require('../../../domains/catalogue/utils/publicLabels');
 
 test('an empty field reads « Champ requis. », a malformed address « Adresse e-mail incomplète. »', () => {
   const bad = validateGuest({ firstName: 'Aleksandra', lastName: '', email: 'jo@', phone: '' });

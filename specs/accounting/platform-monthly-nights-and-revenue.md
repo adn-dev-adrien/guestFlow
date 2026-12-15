@@ -176,7 +176,7 @@ the nights sold and the amount earned by each platform in each month, next to th
 | `server/src/domains/finance/models/` | `server/src/domains/finance/models/platformMonthlyModel.js` | C | Loads the two exercises' stays (plus the « as of a year ago » snapshot), commission and channel per stay, calls the pure builder |
 | `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeDashboardModel.js` | T | Exports `commissionOf` (already defined) for reuse |
 | `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/platformMonthly.js` | C | Pure: spreads nights and cents over months (rule 4), groups by channel, totals, changes, ranking, chart series |
-| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/yearOverYear.js`, `server/src/domains/finance/utils/financeOccupancy.js`, `server/src/domains/reservations/utils/attributionChannel.js` | — | Reused as is |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/yearOverYear.js`, `server/src/domains/finance/utils/financeOccupancy.js`, `server/src/shared/attributionChannel.js` | — | Reused as is |
 | `server/src/database.js` | — | — | (none) |
 
 ### 4.2 Client side (`client/src/`)

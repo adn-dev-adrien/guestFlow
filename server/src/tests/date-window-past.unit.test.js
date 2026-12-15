@@ -19,7 +19,7 @@ const {
   entryDateMessage, rangesWindowMessage, stayDatesRefusal,
 } = require('../shared/stayDates');
 const { validateRange } = require('../domains/calendar/utils/establishmentClosuresValidation');
-const { resolveWindow } = require('../domains/finance/utils/financeWindow');
+const { resolveWindow } = require('../domains/pricing/utils/financeWindow');
 const { validateCollectionDate, validateArrivalPaymentDate } = require('../domains/reservations/utils/arrivalPaymentDate');
 const installmentPlan = require('../domains/payments/utils/installmentPlan');
 const { validateRefundPayload } = require('../domains/finance/utils/refunds');

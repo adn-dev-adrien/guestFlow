@@ -19,7 +19,7 @@ const { bookingDayOf } = require('../../settings/utils/vatRegime');
 const { dateBeyondHorizon, isRealIsoDay } = require('../../../shared/stayDates');
 const { addMonthsIso } = require('../../../shared/dateDays');
 const { roundMoneyOrZero } = require('../../../shared/money');
-const { buildReference, installmentSuffix } = require('./transferReference');
+const { buildReference, installmentSuffix } = require('../../pricing/utils/transferReference');
 
 const MIN_COUNT = 2;
 // Owner's rule of 2026-12-14 (quote-full-or-installments rule 5, direct-installments rule 3a): paying in installments is allowed only

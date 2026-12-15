@@ -10,7 +10,7 @@ const db = require('../database');
 const model = require('../domains/reservations/models/reservationsModel');
 const extraSale = require('../domains/pricing/utils/extraSale');
 const { buildSaleDetail, arrivalComplementLines } = require('../domains/catalogue/utils/saleDetail');
-const { ADDED_GUESTS_TAX_LABEL } = require('../domains/calendar/utils/platformPaidGuests');
+const { ADDED_GUESTS_TAX_LABEL } = require('../shared/platformPaidGuests');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/devis/utils/devisHelpers');
 

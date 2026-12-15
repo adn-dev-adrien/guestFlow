@@ -10,7 +10,7 @@ const pluginIncoming = require('../utils/pluginIncomingPayments');
 const { platformPenalty } = require('../../reservations/utils/reservationSettlement');
 const { normalizePayoutDueDays, DEFAULT_PAYOUT_DUE_DAYS } = require('../../../shared/platformPayout');
 const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
-const { platformDisplayName } = require('../../reservations/utils/attributionChannel');
+const { platformDisplayName } = require('../../../shared/attributionChannel');
 
 const RECENT_DAYS = 30;
 const frShort = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;

@@ -17,8 +17,8 @@
  * re-export it. The two netting copies of `complementPaidSplit.prepaidNetter` / `arrivalPaymentDetail` stay where they are
  * (PR B). Pure: no DB, no clock, no settings.
  */
-const { parseGroup } = require('../../../reservations/utils/arrivalPaymentGroup');
-const { ADDED_GUESTS_TAX_LABEL } = require('../../../calendar/utils/platformPaidGuests');
+const { parseGroup } = require('../arrivalPaymentGroup');
+const { ADDED_GUESTS_TAX_LABEL } = require('../../../../shared/platformPaidGuests');
 const { roundMoney, toCents } = require('../../../../shared/money');
 const { itemiseGap, planRestLines } = require('../../../catalogue/utils/complementGapLines');
 const { extraLineKey, parseNotes, settledByKey, parseDetail } = require('./storedLines');

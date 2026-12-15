@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
-const { resolveChangeover, checkChangeover } = require('../domains/reservations/utils/changeover');
+const { resolveChangeover, checkChangeover } = require('../domains/pricing/utils/changeover');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 
 // specs/pricing/tariff-recipes.md §3.4 rules 21-24 — arrival resolved on the FIRST night, departure on

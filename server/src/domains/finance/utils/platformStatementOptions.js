@@ -7,7 +7,7 @@ const { calculateReservationQuote } = require('../../pricing/utils/pricing').__t
 const { getApplicableOptions } = require('../../reservations/ports/catalogueProvider');
 const { adjustOptionLines } = require('../../calendar/utils/platformOptionsAdjustment');
 const { isNamedChannel } = require('../../catalogue/utils/saleChannel');
-const { platformDisplayName } = require('../../reservations/utils/attributionChannel');
+const { platformDisplayName } = require('../../../shared/attributionChannel');
 
 const blank = (value) => value === '' || value == null || !Number.isFinite(Number(value));
 

@@ -17,7 +17,7 @@ const {
 } = require('../../pricing/utils/pricing');
 const { grossFromNet } = require('../../pricing/utils/pricing/platformPrice');
 const settingsProvider = require('../../reservations/ports/settingsProvider');
-const { normalizeExtraGuestTiers } = require('../../reservations/utils/extraGuestTiers');
+const { normalizeExtraGuestTiers } = require('../utils/extraGuestTiers');
 const { rangesWindowMessage } = require('../../../shared/stayDates');
 
 // Rule 4 of specs/options/option-day-evening-prices.md — an option priced by moment shows its Journée · Semaine price, never the lodging's. A minimal test schema has no such column.
@@ -34,7 +34,7 @@ const { formatDateNumeric } = require('../../../shared/dateFr');
 const { isDirectChannel, formatPlatformName } = require('../../calendar/utils/platformNameFormat');
 const { positiveId } = require('../../../shared/bodyText');
 const { normalizePlatformKey } = require('../../../shared/icalParser');
-const { KNOWN_PLATFORM_COLORS, isBuiltinColor } = require('../../calendar/constants/platformColors');
+const { KNOWN_PLATFORM_COLORS, isBuiltinColor } = require('../../../shared/platformColors');
 const { textColorFor } = require('../../../shared/colorContrast');
 const platformsModel = require('../../calendar/models/platformsModel');
 const { platformDisplay } = require('../../calendar/utils/platformDisplay');

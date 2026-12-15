@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { resolveTaxPeriod, MESSAGES } = require('../domains/pricing/utils/touristTaxPeriod');
-const { MESSAGES: WINDOW_MESSAGES } = require('../domains/finance/utils/financeWindow');
+const { MESSAGES: WINDOW_MESSAGES } = require('../domains/pricing/utils/financeWindow');
 const { addDays } = require('../shared/dateDays');
 
 const Y = new Date().getFullYear() + 1;

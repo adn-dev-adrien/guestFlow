@@ -29,7 +29,7 @@
 
 const { parseParts, reservationAggregates, currentCentsOf } = require('../utils/paymentTenders');
 const { syncStay: syncAllocations } = require('../utils/paymentAllocationsSync');
-const { parseGroup } = require('../../reservations/utils/arrivalPaymentGroup');
+const { parseGroup } = require('../../pricing/utils/arrivalPaymentGroup');
 const { soldeBooksShareOf } = require('../../pricing/utils/touristTaxBooksHeld');
 const { parseNotes } = require('../../reservations/utils/midStayExtras');
 const stayPaymentWritesModel = require('../../reservations/models/stayPaymentWritesModel');

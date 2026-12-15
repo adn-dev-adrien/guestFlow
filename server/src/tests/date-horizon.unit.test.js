@@ -17,7 +17,7 @@ const {
   MAX_HORIZON_YEARS, HORIZON_MESSAGE, horizonEnd, dateBeyondHorizon, stayDatesRefusal,
 } = require('../shared/stayDates');
 const { validateRange, MESSAGES: CLOSURE_MESSAGES } = require('../domains/calendar/utils/establishmentClosuresValidation');
-const { resolveWindow, MESSAGES: WINDOW_MESSAGES } = require('../domains/finance/utils/financeWindow');
+const { resolveWindow, MESSAGES: WINDOW_MESSAGES } = require('../domains/pricing/utils/financeWindow');
 const closures = require('./closureConflictsFixture');
 const finance = require('./financeDashboardFixture');
 

@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { db, addReservation, TODAY, dayAt } = require('./reconciliationFixture');
 const { expectedReceipts } = require('../reconciliation/expectedReceipts');
 const { buildLedger } = require('../../../domains/reservations/utils/reservationLedger');
-const { parseGroup } = require('../../../domains/reservations/utils/arrivalPaymentGroup');
+const { parseGroup } = require('../../../domains/pricing/utils/arrivalPaymentGroup');
 const sdk = require('../../sdk');
 
 const base = { db, startDate: dayAt(-22), today: TODAY, buildLedger, parseGroup, listLinks: () => [] };

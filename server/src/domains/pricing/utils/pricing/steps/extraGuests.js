@@ -7,7 +7,7 @@
  */
 
 const { roundMoney } = require('../../../../../shared/money');
-const { isBrutPinned } = require('../../../../calendar/utils/platformPaidGuests');
+const { isBrutPinned } = require('../../../../../shared/platformPaidGuests');
 const { computeExtraGuestSurcharge, splitExtraGuestCount } = require('../extraGuests');
 
 const step = {

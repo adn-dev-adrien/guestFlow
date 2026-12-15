@@ -4,7 +4,7 @@
 
 const model = require('../models/touristTaxReportModel');
 const { MESSAGES: PERIOD_MESSAGES } = require('../utils/touristTaxPeriod');
-const { MESSAGES: WINDOW_MESSAGES } = require('../../finance/utils/financeWindow');
+const { MESSAGES: WINDOW_MESSAGES } = require('../utils/financeWindow');
 const { touristTaxReportCsv, csvFileName, VIEWS } = require('../utils/touristTaxReportCsv');
 
 const BAD_VIEW = 'Vue inconnue.';

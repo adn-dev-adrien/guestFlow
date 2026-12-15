@@ -26,7 +26,7 @@ const {
   isSettled, remainingToPay, midStayNotesTotal, refundsBook, comptaCollected, arrivalPaymentAdjustment, platformPenalty, splitAdjustment, soldeCommissionOnBooks,
 } = require('../../reservations/utils/reservationSettlement');
 const fiscalYearUtil = require('../utils/fiscalYear');
-const { bookingChannelOf, platformDisplayName } = require('../../reservations/utils/attributionChannel');
+const { bookingChannelOf, platformDisplayName } = require('../../../shared/attributionChannel');
 const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
 const { DEFAULT_PAYOUT_DUE_DAYS, normalizePayoutDueDays } = require('../../../shared/platformPayout');
 const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');

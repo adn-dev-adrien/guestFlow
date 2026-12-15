@@ -9,12 +9,12 @@
  * Pure: no DB access of its own (the schedule of a composed stay is the one thing asked of its plugin). The caller passes raw rows; this module just shapes them.
  */
 
-const { ADDED_GUESTS_TAX_LABEL } = require('../../calendar/utils/platformPaidGuests');
+const { ADDED_GUESTS_TAX_LABEL } = require('../../../shared/platformPaidGuests');
 const propertyArticle = require('../../catalogue/utils/propertyArticle');
 const { pendingFactsOf } = require('../../catalogue/utils/propertyFacts');
 const { formatDateLong, formatTimeShort } = require('../../../shared/dateFr');
 const { renderText } = require('../../reservations/utils/stayTextCatalogue');
-const { emailAmount } = require('./emailMoney');
+const { emailAmount } = require('../../../shared/emailMoney');
 const { isClientVisibleOption, isListedInEmail } = require('../../catalogue/utils/optionVisibility');
 const { isCleaningOption } = require('../../pricing/utils/cleaningOption');
 const { isChoreFreeChannel } = require('../../calendar/utils/platformNameFormat');
@@ -26,7 +26,7 @@ const { isPlaceholderClient } = require('../../clients/utils/placeholderClient')
 const { roundMoneyOrZero, roundMoneyOrZero: round2c } = require('../../../shared/money');
 const { modeOf: publicPaymentModeOf } = require('../../payments/utils/publicPaymentMode');
 const { buildPaymentOffer } = require('../../pricing/utils/quoteInstallmentOffer');
-const { installmentSuffix, buildReference } = require('../../payments/utils/transferReference');
+const { installmentSuffix, buildReference } = require('../../pricing/utils/transferReference');
 const reservationHelpers = require('../../reservations/utils/reservationHelpers');
 
 function safeStr(v) {

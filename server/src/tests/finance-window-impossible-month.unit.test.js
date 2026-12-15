@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 // when it sorts inside an exercise closing in September; every endpoint reading a month window answers
 // that 400, never a 200 on garbage nor a 500.
 const db = require('../database');
-const { resolveWindow, MESSAGES } = require('../domains/finance/utils/financeWindow');
+const { resolveWindow, MESSAGES } = require('../domains/pricing/utils/financeWindow');
 const fiscalYearUtil = require('../domains/finance/utils/fiscalYear');
 const { todayIso } = require('../shared/localDate');
 const finance = require('../domains/finance/controllers/financeController');

@@ -4,7 +4,7 @@
  *   confirmedCard(db)   « Devis confirmés » — one line per devis converted by a payment, the last 7 days, opening the new reservation
  *   transfersCard(db)   « Virement à rattacher à un devis » — one line per credit that names a devis and was not confirmed by itself, with its reason
  */
-const { emailAmount } = require('../../emails/utils/emailMoney');
+const { emailAmount } = require('../../../shared/emailMoney');
 const { formatMomentLong } = require('../../../shared/dateFr');
 const { confirmedWords } = require('./devisPaymentConfirmation');
 const { reasonText } = require('../../pricing/utils/quoteTransferMatching');

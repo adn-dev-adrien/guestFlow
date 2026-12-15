@@ -11,7 +11,7 @@ const { localIsoDate } = require('../../../shared/localDate');
 const { addMonthsIso } = require('../../../shared/dateDays');
 const { formatDateLong, formatDateLongFr } = require('../../../shared/dateFr');
 const bookingHorizonModel = require('../../settings/models/bookingHorizonModel');
-const { errorMessage } = require('../../devis/utils/publicLabels');
+const { errorMessage } = require('../../catalogue/utils/publicLabels');
 
 const DEFAULT_LODGING_MONTHS = 12;
 

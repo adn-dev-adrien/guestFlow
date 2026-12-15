@@ -22,7 +22,7 @@
  *                           (specs/emails/guest-email-texts-made-simple.md rules 1–5)
  */
 
-const { emailAmount } = require('./emailMoney');
+const { emailAmount } = require('../../../shared/emailMoney');
 const { formatDateLong } = require('../../../shared/dateFr');
 const { isCleaningOption, normalizeOptionName } = require('../../pricing/utils/cleaningOption');
 const { isClientVisibleOption, isListedInEmail } = require('../../catalogue/utils/optionVisibility');

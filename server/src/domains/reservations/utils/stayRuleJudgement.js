@@ -13,7 +13,7 @@
  *     decided here and stay blocking.
  */
 const { isNamedChannel } = require('../../catalogue/utils/saleChannel');
-const { platformDisplayName } = require('./attributionChannel');
+const { platformDisplayName } = require('../../../shared/attributionChannel');
 
 const sameNum = (a, b) => Number(a || 0) === Number(b || 0);
 const sameStr = (a, b) => String(a == null ? '' : a) === String(b == null ? '' : b);

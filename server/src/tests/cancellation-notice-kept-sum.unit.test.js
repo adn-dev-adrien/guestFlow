@@ -14,7 +14,7 @@ const cancellationController = require('../domains/reservations/controllers/rese
 const installmentsController = require('../domains/payments/controllers/installmentsController');
 const { sendReservationTemplateEmail } = require('../domains/reservations/utils/reservationEmailSender');
 const { cancellationKeptForEmail } = require('../domains/emails/utils/cancellationKeptForEmail');
-const { emailAmount } = require('../domains/emails/utils/emailMoney');
+const { emailAmount } = require('../shared/emailMoney');
 
 const cents = (euros) => Math.round(Number(euros) * 100);
 

@@ -16,7 +16,7 @@ const {
   supportedLanguages,
   FR,
   EN,
-} = require('../domains/devis/utils/publicLabels');
+} = require('../domains/catalogue/utils/publicLabels');
 
 /** Walk both maps together and report every key whose shape differs. */
 function shapeDiff(a, b, path = '') {

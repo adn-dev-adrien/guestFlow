@@ -3,7 +3,7 @@
  * Part of the reservations controller (specs/tech/architecture-boundaries.md rule 9): moved verbatim from the former
  * single file; `reservationsController.js` re-exports the endpoints.
  */
-const { parseGroup, collectibleArrivalBuckets } = require('../utils/arrivalPaymentGroup');
+const { parseGroup, collectibleArrivalBuckets } = require('../../pricing/utils/arrivalPaymentGroup');
 const { endOfStayCollectRefusal, isCheckoutDone } = require('../utils/endOfStayCheckout');
 const { validateArrivalPaymentDate } = require('../utils/arrivalPaymentDate');
 const { buildArrivalPaymentDetail } = require('../utils/arrivalPaymentDetail');

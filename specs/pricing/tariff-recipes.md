@@ -711,7 +711,7 @@ Part B stay in core.
   rules 8-12, 64), `server/src/plugins/tariff-recipes/controller.js` (thin), `server/src/plugins/tariff-recipes/horizon.js` (daily horizon pass, rule 12), `server/src/plugins/tariff-recipes/attention.js` (Dashboard
   alert), `server/src/plugins/tariff-recipes/labels.js`, `server/src/plugins/tariff-recipes/platformCleaningFee.js`, `server/src/plugins/tariff-recipes/index.js` (routes + the `tariff_recipe_runs` migration),
   `server/src/plugins/tariff-recipes/recipes/*.json` (the bundled recipes: data, no code).
-- `server/src/domains/reservations/utils/changeover.js` — pure arrival/departure weekday check (rules 21-24).
+- `server/src/domains/pricing/utils/changeover.js` — pure arrival/departure weekday check (rules 21-24).
   `server/src/domains/pricing/utils/pricing.js` and `server/src/domains/pricing/utils/pricing/platformPrice.js` — extra-guest per night, tier carry-forward,
   `grossFromNet`; `server/src/domains/catalogue/models/propertiesModel.js` `platformPrices`; `server/src/database.js` — the §5 columns, idempotent.
 - `client/src/plugins/tariff-recipes/` — `client/src/plugins/tariff-recipes/TariffRecipesPage.jsx` (browser), `client/src/plugins/tariff-recipes/TariffRecipeCard.jsx` (card + apply

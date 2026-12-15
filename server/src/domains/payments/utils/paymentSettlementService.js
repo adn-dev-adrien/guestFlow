@@ -16,7 +16,7 @@ const settlementsModel = require('../models/paymentSettlementsModel');
 const {
   validateSettlement, targetFigures, currentCentsOf, settlementText, frDate, euros, METHODS, toCents,
 } = require('./paymentTenders');
-const { parseGroup, serialiseGroup } = require('../../reservations/utils/arrivalPaymentGroup');
+const { parseGroup, serialiseGroup } = require('../../pricing/utils/arrivalPaymentGroup');
 const { parseNotes } = require('../../reservations/utils/midStayExtras');
 const { comptaCollected } = require('../../reservations/utils/reservationSettlement');
 const { takeBackRefusal } = require('../../pricing/utils/pricing/refunds/judge');

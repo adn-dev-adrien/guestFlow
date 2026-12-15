@@ -12,7 +12,7 @@ const { applyPluginSchema, optionalPlugin, skipWithout } = require('../plugins/s
 const paymentLinks = require('../domains/payments/models/paymentLinksModel');
 const installmentsModel = require('../domains/payments/models/installmentsModel');
 const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
-const { parseGroup } = require('../domains/reservations/utils/arrivalPaymentGroup');
+const { parseGroup } = require('../domains/pricing/utils/arrivalPaymentGroup');
 
 /** The readings the receipts of a stay are built from, bound to `db` (as `connectorRoutes` does for the route). */
 const coreOf = (db) => ({

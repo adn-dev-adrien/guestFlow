@@ -5,7 +5,7 @@
  *   sampleFacts(stableKey, lang, { today }) → { vars, flags }
  */
 
-const { emailAmount } = require('./emailMoney');
+const { emailAmount } = require('../../../shared/emailMoney');
 const { todayIso } = require('../../../shared/localDate');
 const facts = require('./sessionMailFacts');
 

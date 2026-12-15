@@ -18,7 +18,7 @@ const propertyArticle = require('../utils/propertyArticle');
 const { strictestMinNights } = require('../../reservations/utils/strictestMinNights');
 const db = require('../../../database');
 const { emitPricingChanged, priceBearingRow, priceBearingChanged } = require('../../pricing/utils/pricingChanged');
-const { sendRooted } = require('../../emails/utils/sendRooted');
+const { sendRooted } = require('../../../shared/sendRooted');
 
 // Map a model result ({ data } | { error, status, conflictingRule?, code? }) to an HTTP response.
 function respond(res, result) {

@@ -17,7 +17,7 @@ const {
 const { labels } = require("./devisPdfLabels");
 const { priceDetailText } = require("../../../shared/priceDetailText");
 const { isDirectChannel } = require("../../calendar/utils/platformNameFormat");
-const { referenceNumberOf, buildReference } = require("../../payments/utils/transferReference");
+const { referenceNumberOf, buildReference } = require("../../pricing/utils/transferReference");
 const { netFirst } = require("../../pricing/utils/pricing/vat");
 const { unitFromTotal } = require("../../pricing/utils/pricing/touristTax");
 const { readableLogo } = require("../../settings/utils/logoImage");

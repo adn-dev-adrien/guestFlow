@@ -28,7 +28,7 @@ const CORE_MODULES = Object.freeze({
   sasOptionSale: '../../domains/reservations/utils/sasOptionSale', // what the check-in may sell, priced by the core — kept under this name over `extraSale` (SDK 2.30.0, pricing-components D24)
   arrivalSasPlan: '../../domains/reservations/utils/arrivalSasPlan', // the arithmetic of the arrival plan, shared by preview and commit
   departureSasPlan: '../../domains/reservations/utils/departureSasPlan', // the arithmetic of the departure plan, shared by preview and commit
-  arrivalPaymentGroup: '../../domains/reservations/utils/arrivalPaymentGroup', // the single arrival payment the commit recorded
+  arrivalPaymentGroup: '../../domains/pricing/utils/arrivalPaymentGroup', // the single arrival payment the commit recorded
   optionCategoriesMigration: '../../domains/catalogue/models/optionCategoriesMigration', // CATERING_CATEGORY, the « Restauration » catalogue
   roles: '../../domains/settings/constants/roles', // isReceptionOnly — the reception role stays core (rule 13)
   sasEditWindow: '../../domains/reservations/utils/sasEditWindow', // the reception's day window, shared with the fiche and the status toggle
@@ -56,7 +56,7 @@ const CORE_MODULES = Object.freeze({
   capacity: '../../domains/reservations/utils/capacity', // guest capacity of a property
   devisHelpers: '../../domains/devis/utils/devisHelpers', // the extra-guest row of a quote, read from its pricing
   blockedDates: '../../domains/reservations/utils/blockedDates', // availability, shared with the public payment
-  changeover: '../../domains/reservations/utils/changeover', // arrival/departure weekdays, for the site's next bookable night (SDK 1.3.0)
+  changeover: '../../domains/pricing/utils/changeover', // arrival/departure weekdays, for the site's next bookable night (SDK 1.3.0)
   mealPortions: '../../domains/reservations/utils/mealPortions', // per-person card options and their caps
   quotePostProcessors: '../../domains/pricing/utils/quotePostProcessors', // the insurance price a plugin sets on a quote (phase 3b rule 2)
   insuranceOffer: '../../domains/reservations/utils/insuranceOffer', // no insurance on the site while no plugin offers it (phase 3b rule 6)
@@ -64,11 +64,11 @@ const CORE_MODULES = Object.freeze({
   translationResolver: '../../domains/emails/utils/translationResolver', // the English catalogue
   optionVisibility: '../../domains/catalogue/utils/optionVisibility', // internal options never reach the site
   optionGrouping: '../../domains/catalogue/utils/optionGrouping', // options grouped by category
-  publicLabels: '../../domains/devis/utils/publicLabels', // public wording, shared with the core meal portions
+  publicLabels: '../../domains/catalogue/utils/publicLabels', // public wording, shared with the core meal portions
   publicDevisToken: '../../domains/devis/utils/publicDevisToken', // the capability token of a website devis
   publicPaymentMode: '../../domains/payments/utils/publicPaymentMode', // full or deposit, shared with the public payment
   paymentProviders: '../../domains/payments/utils/paymentProviders', // whether the site can take a payment now (public-online-payment rule 12)
-  attributionChannel: '../../domains/reservations/utils/attributionChannel', // request origin, read by finance (rule 26)
+  attributionChannel: '../../shared/attributionChannel', // request origin, read by finance (rule 26)
   babyBedResource: '../../domains/catalogue/utils/babyBedResource', // the baby-bed flag of a public resource
   releaseClient: '../../domains/settings/utils/releaseClient', // the allowed download hosts of the plugin manifest
   notificationService: '../../domains/emails/utils/notificationService', // « Nouvelle demande de devis » (rule 26)
@@ -137,7 +137,7 @@ const CORE_MODULES = Object.freeze({
   quoteTransferMatching: '../../domains/pricing/utils/quoteTransferMatching', // `decide` / `confirm` / `recordPaid` / `announce`: what a bank credit says about an open devis and the one entry point that turns a devis paid by transfer into a reservation (quote-full-or-installments rules 16-20, SDK 2.80.0)
   localDate: '../../shared/localDate', // `localIsoDate` / `localHourMinute`: the day and the time of day on the server's clock, the operator's own (resource-ignition-and-session-push rule 10, SDK 2.76.0)
   scheduledPushPass: '../../domains/emails/utils/scheduledPushPass', // `runScheduledPushPass({ pushService, events, firstRun })`: the send-once, stamp, no-flood-after-restart pass the lodging, breakfast and resource pushes share (resource-ignition-and-session-push rules 10-13, SDK 2.76.0)
-  emailMoney: '../../domains/emails/utils/emailMoney', // an amount as a guest e-mail writes it, in the mail's language: `emailAmount(amount, lang)` (outside-stay-email-log rule 19, SDK 2.51.0)
+  emailMoney: '../../shared/emailMoney', // an amount as a guest e-mail writes it, in the mail's language: `emailAmount(amount, lang)` (outside-stay-email-log rule 19, SDK 2.51.0)
   dateFr: '../../shared/dateFr', // the planning cards' and the occupancy strip's French times
   // linen, school-holidays, hourly-resources — the date window of every entered date (reservations-backend-mvc rule 13)
   stayDates: '../../shared/stayDates',
@@ -167,7 +167,7 @@ const CORE_MODULES = Object.freeze({
   // derivation (specs/accounting/accounting-synthesis.md rules 7-10, SDK 2.23.0)
   financeModel: '../../domains/finance/models/financeModel', // the stays' revenue of a window and the tourist-tax extraction
   financeDashboardModel: '../../domains/finance/models/financeDashboardModel', // the one « comparable with last year » reading
-  financeWindow: '../../domains/finance/utils/financeWindow', // the custom window's refusals, shared with the Suivi financier
+  financeWindow: '../../domains/pricing/utils/financeWindow', // the custom window's refusals, shared with the Suivi financier
   fiscalYear: '../../domains/finance/utils/fiscalYear', // the exercise bounds of the app's closing month
   yearOverYear: '../../domains/finance/utils/yearOverYear', // one year earlier, and the change in percent
   // accounting-export, online-payment, sas — one payment split over several methods (specs/payments/mixed-method-payments.md,

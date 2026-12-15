@@ -1,7 +1,7 @@
 // specs/payments/quote-full-or-installments.md §3.4, rules 14-15 — the transfer reference: how it is written and how it is read back.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildReference, installmentSuffix, referenceNumberOf, normalize, parseReference, KINDS } = require('../domains/payments/utils/transferReference');
+const { buildReference, installmentSuffix, referenceNumberOf, normalize, parseReference, KINDS } = require('../domains/pricing/utils/transferReference');
 
 test('rule 14 — the reference is « <number> <SUFFIX> »', () => {
   assert.equal(buildReference('2026-12-004', 'INTEGRAL'), '2026-12-004 INTEGRAL');

@@ -277,7 +277,7 @@ async function emailLink(saleId, linkId, { deps = {}, to: typedTo = null } = {})
 
   const { renderTemplate } = require('../../emails/utils/emailTemplateRenderer');
   const { normaliseLang, pickTemplateSide, englishMissing } = require('../../emails/utils/emailTemplateLanguage');
-  const { emailAmount } = require('../../emails/utils/emailMoney');
+  const { emailAmount } = require('../../../shared/emailMoney');
   const { formatMomentLong } = require('../../../shared/dateFr');
   const { guestEmailMessage } = require('../../emails/utils/guestEmailHtml');
   const { resolveEmailIdentity } = require('../../../shared/emailIdentity');

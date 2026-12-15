@@ -4,11 +4,11 @@
  */
 
 const { formatPlatformName } = require('../../calendar/utils/platformNameFormat');
-const { platformDisplayName } = require('../utils/attributionChannel');
+const { platformDisplayName } = require('../../../shared/attributionChannel');
 const { formatDateNumeric } = require('../../../shared/dateFr');
 const { extraLineKey, storedMidStayLines, resolveMidStaySplit } = require('../utils/midStayExtras');
 const { INSTALLMENT_REST_LABEL } = require('../../pricing/utils/pricing/settlement');
-const { ADDED_GUESTS_TAX_LABEL } = require('../../calendar/utils/platformPaidGuests');
+const { ADDED_GUESTS_TAX_LABEL } = require('../../../shared/platformPaidGuests');
 const { keyLines } = require('../../pricing/utils/pricing/lineKeys');
 const { roundMoneyOrZero: round2, toCents } = require('../../../shared/money');
 const { itemiseGap, planRestLines } = require('../../catalogue/utils/complementGapLines');

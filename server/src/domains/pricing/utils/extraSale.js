@@ -592,7 +592,7 @@ function arrivalComplementDetailOfAt(reservationId, now = new Date()) {
   const detail = saleDetailOf(reservationId, now);
   if (!detail) return null;
   const row = reservations().getRow(Number(reservationId));
-  const { ADDED_GUESTS_TAX_LABEL } = require('../../calendar/utils/platformPaidGuests');
+  const { ADDED_GUESTS_TAX_LABEL } = require('../../../shared/platformPaidGuests');
   const paid = Number(row.complementPaid || 0) === 1 ? 1 : 0;
   return {
     amount: detail.buckets.arrival / 100,

@@ -3,7 +3,7 @@
  * « Gîtes de France », « GreenGo », « Abracadaroom » — never the stored key « GitesDeFrance » nor a
  * drifted lowercase spelling. Served with the reservation list so the client prints it as is.
  */
-const { platformDisplayName } = require('../../reservations/utils/attributionChannel');
+const { platformDisplayName } = require('../../../shared/attributionChannel');
 const { formatPlatformName } = require('./platformNameFormat');
 
 function platformDisplay(platform) {

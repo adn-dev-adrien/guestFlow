@@ -11,7 +11,7 @@ const { extraLineKey, buildMidStayLine, storedMidStayLines } = require('../utils
 const { stampComplementPaidSplit } = require('../utils/complementPaidSplit');
 const { bucketStates } = require('../utils/reservationSettlement');
 const { resolveStayPayment } = require('../utils/stayPayment');
-const { serialiseGroup, parseGroup } = require('../utils/arrivalPaymentGroup');
+const { serialiseGroup, parseGroup } = require('../../pricing/utils/arrivalPaymentGroup');
 const { clearContribsOnUnflip, captureBucketSplit } = require('../../payments/utils/forceItemContribsCapture');
 const { SAS_UPSELL_NAMES, anyUpsellDecided, clearArrivalPaymentAdjustment, markEndOfStayPaidAtDeparture, retireSettledLinksOf, settledByThisSas, traceGroupDissolved, upsellCountsOf, upsellIdsOf, upsellIntentsOf } = require('./reservationsModelShared');
 

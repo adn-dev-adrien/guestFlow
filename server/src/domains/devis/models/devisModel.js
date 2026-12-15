@@ -16,7 +16,7 @@ const { withComposedPropertyLabel, composes } = require('../../reservations/util
 const vatRegimeModel = require('../../finance/models/vatRegimeModel');
 const { isGeneralDepositOff, areQuoteInstallmentsEnabled } = require('../../payments/utils/directPaymentPolicy');
 const { buildPaymentOffer } = require('../../pricing/utils/quoteInstallmentOffer');
-const { referenceNumberOf } = require('../../payments/utils/transferReference');
+const { referenceNumberOf } = require('../../pricing/utils/transferReference');
 const { calculateReservationQuote } = require('../../pricing/utils/pricing');
 const { stayDatesRefusal, entryDateMessage, stayItemDatesRefusal } = require('../../../shared/stayDates');
 const { lineInputRefusal } = require('../../pricing/utils/lineInputBounds');
@@ -40,7 +40,7 @@ const {
   isDevisExpired, isDevisExtendable, computeValidUntil, devisValidUntil, readQuoteValidityDays: readValidityDaysOf,
 } = require('../utils/devisValidity');
 const { isDirectChannel } = require('../../calendar/utils/platformNameFormat');
-const { originDisplay } = require('../../reservations/utils/attributionChannel');
+const { originDisplay } = require('../../../shared/attributionChannel');
 const { devisListRow } = require('../utils/devisListRow');
 const { getTodayIsoDate } = require('../../reservations/utils/reservationHelpers');
 const { todayIso } = require('../../../shared/localDate');

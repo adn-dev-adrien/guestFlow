@@ -13,7 +13,7 @@
  */
 
 const { parseNotes } = require('./midStayExtras');
-const { parseGroup } = require('./arrivalPaymentGroup');
+const { parseGroup } = require('../../pricing/utils/arrivalPaymentGroup');
 const { netOfCommission } = require('../../pricing/utils/pricing/platformPayment');
 
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');

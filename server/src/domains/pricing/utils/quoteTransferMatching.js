@@ -14,7 +14,7 @@
  */
 
 const pricingReads = require('../models/pricingReadsModel');
-const { parseReference, devisNumbersIn, KINDS } = require('../../payments/utils/transferReference');
+const { parseReference, devisNumbersIn, KINDS } = require('./transferReference');
 const { referenceNumberOfStay } = require('../../reservations/utils/stayTransferReference');
 const confirmation = require('../../devis/utils/devisPaymentConfirmation');
 

@@ -160,7 +160,7 @@ function refundInputsOf(db, id, row, quote) {
     if (quote && !quote.error) {
       const model = app('domains/reservations/models/reservationsModel.js');
       const overpaymentModule = app('domains/finance/utils/overpayment.js');
-      const { readSplitReceived } = app('domains/finance/utils/splitReceived.js');
+      const { readSplitReceived } = app('domains/pricing/utils/splitReceived.js');
       const received = readSplitReceived(db, id);
       // The one formula of rule 76 on the branch (the stored stay re-priced is its own posted fiche: no drift); the three-argument
       // reader of the baseline when the gate runs on the tag.

@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { emailAmount, NARROW_NBSP } = require('../domains/emails/utils/emailMoney');
+const { emailAmount, NARROW_NBSP } = require('../shared/emailMoney');
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
 
 // « 1 234,56_€ »: the thousands take the narrow no-break space, « _ » is the plain space before « € ».

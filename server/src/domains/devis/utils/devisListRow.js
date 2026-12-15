@@ -13,7 +13,7 @@
  * Pure.
  */
 const { roundMoney } = require('./devisHelpers');
-const { originDisplay } = require('../../reservations/utils/attributionChannel');
+const { originDisplay } = require('../../../shared/attributionChannel');
 const { isDevisExpired, isDevisExtendable } = require('./devisValidity');
 
 function devisListRow(row, todayIso) {

@@ -13,7 +13,7 @@
 const { daysBetween } = require('../../payments/utils/paymentSchedule');
 const { addDaysToIsoDate } = require('../../devis/utils/devisHelpers');
 const { splitEuros, installmentsAllowedFor } = require('../../payments/utils/installmentPlan');
-const { buildReference, installmentSuffix } = require('../../payments/utils/transferReference');
+const { buildReference, installmentSuffix } = require('./transferReference');
 const { roundMoney } = require('../../../shared/money');
 
 const COUNT = 3;

@@ -2,7 +2,7 @@
  * The number a stay's bank-transfer references carry (specs/payments/quote-full-or-installments.md rule 14): the number of the devis it was
  * converted from — the guest already holds it — and the reservation number otherwise. The one DB read next to the pure `transferReference`.
  */
-const { referenceNumberOf, buildReference } = require('../../payments/utils/transferReference');
+const { referenceNumberOf, buildReference } = require('../../pricing/utils/transferReference');
 const stayTransferReferenceModel = require('../models/stayTransferReferenceModel');
 
 function convertedFromDevisNumber(db, reservationId) {

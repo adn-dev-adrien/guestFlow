@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 // never refuses (rule 15), the channel classification (rule 16), the ready-to-render origin (rule 19)
 // and the row of the « Canaux de réservation » card a reservation belongs to (rule 21).
 const { validateAttribution } = optionalPlugin(() => require('../plugins/website-booking/publicInputValidation'));
-const { classifyAttribution, originDisplay, bookingChannelOf, platformDisplayName } = require('../domains/reservations/utils/attributionChannel');
+const { classifyAttribution, originDisplay, bookingChannelOf, platformDisplayName } = require('../shared/attributionChannel');
 const { isDirectChannel } = require('../domains/calendar/utils/platformNameFormat');
 
 // ── rule 15 — validateAttribution ─────────────────────────────────────────────────────────

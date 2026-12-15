@@ -5,7 +5,7 @@
 
 const { getMonthBounds } = require('../../finance/utils/financeCalcs');
 const { addDays } = require('../../../shared/dateDays');
-const { resolveWindow, monthLabel, MESSAGES: WINDOW_MESSAGES } = require('../../finance/utils/financeWindow');
+const { resolveWindow, monthLabel, MESSAGES: WINDOW_MESSAGES } = require('./financeWindow');
 const { horizonStart } = require('../../../shared/stayDates');
 
 const SHORT_MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];

@@ -15,7 +15,7 @@ const NOON = 12;
 
 // The words themselves live in `publicLabels`, beside every other string the site renders, so one
 // file answers « what does an English visitor read » (specs/site/site-english-version.md §3 rule 3).
-const { labels: labelsFor } = require('../../devis/utils/publicLabels');
+const { labels: labelsFor } = require('../../catalogue/utils/publicLabels');
 
 function isBreakfast(option) {
   return String(option?.autoOptionType || '') === BREAKFAST_TYPE;

@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { calculateReservationQuote, resolveAddedGuestsTouristTax } = require('../domains/pricing/utils/pricing').__test;
-const { resolvePlatformPaidAdults, resolvePlatformPaidOccupants } = require('../domains/calendar/utils/platformPaidGuests');
+const { resolvePlatformPaidAdults, resolvePlatformPaidOccupants } = require('../shared/platformPaidGuests');
 
 const MODES = { reversed: [1, 0], remits: [1, 1], owner: [0, 0] };
 

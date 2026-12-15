@@ -4,10 +4,10 @@
  * stay or month. The model decides WHICH stays and months a check holds; this file only shapes them.
  */
 
-const { emailAmount } = require('../../emails/utils/emailMoney');
+const { emailAmount } = require('../../../shared/emailMoney');
 const { shortDate } = require('../../reservations/utils/reservationLedger');
 const { guestName } = require('../../payments/utils/paymentLinkLabel');
-const { monthLabel } = require('./financeWindow');
+const { monthLabel } = require('../../pricing/utils/financeWindow');
 
 // Rule 4 — at most this many items per check; `count` always tells the whole number.
 const ITEM_LIMIT = 20;

@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const {
   controller, respond, ADMIN, TODAY, rowOf, NO_ACOMPTE, forced, fiche,
 } = require('./moneyLedgerFixture');
-const { readSplitReceived } = require('../domains/finance/utils/splitReceived');
+const { readSplitReceived } = require('../domains/pricing/utils/splitReceived');
 const paymentLedger = require('../domains/reservations/ports/paymentLedger');
 const db = require('../database');
 

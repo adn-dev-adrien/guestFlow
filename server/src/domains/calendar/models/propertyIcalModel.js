@@ -4,7 +4,7 @@
 
 const db = require('../../../database');
 const { defaultMarksStaysClosed } = require('../utils/icalClosedFeed');
-const { KNOWN_PLATFORM_COLORS, DEFAULT_PLATFORM_COLOR } = require('../constants/platformColors');
+const { KNOWN_PLATFORM_COLORS, DEFAULT_PLATFORM_COLOR } = require('../../../shared/platformColors');
 const { validateCalendarColor } = require('../../../shared/colorContrast');
 const { isOptionalText, isFlag } = require('../../../shared/bodyText');
 const {

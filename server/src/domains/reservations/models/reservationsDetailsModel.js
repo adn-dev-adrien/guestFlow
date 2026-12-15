@@ -5,7 +5,7 @@
  */
 
 const { cautionDefaultOf } = require('../utils/stayComposers');
-const { originDisplay } = require('../utils/attributionChannel');
+const { originDisplay } = require('../../../shared/attributionChannel');
 const { CUSTOM_OPTION_SIGNATURE_BASE, getOptionsSignature, getResourcesSignature } = require('../utils/reservationAudit');
 const { computeBedLinenAlert } = require('../../catalogue/utils/bedLinenAdequacy');
 const { LINEN } = require('../../settings/utils/pluginCatalogue');
@@ -22,7 +22,7 @@ const paymentLedger = require('../ports/paymentLedger');
 const { buildOperationalCollection } = require('../../payments/utils/operationalCollection');
 const { discountAmountCentsOf } = require('../../pricing/utils/pricing/discounts');
 const { stayDiscountOf, stayDiscountHistoryText } = require('../../pricing/utils/stayDiscountInput');
-const { ADDED_GUESTS_TAX_LABEL } = require('../../calendar/utils/platformPaidGuests');
+const { ADDED_GUESTS_TAX_LABEL } = require('../../../shared/platformPaidGuests');
 const { keyLines } = require('../../pricing/utils/pricing/lineKeys');
 const { roundMoneyOrZero: round2, toCents } = require('../../../shared/money');
 const { arrivalComplementDetailFromReservation, complementTaxIsAddition, deriveCommissionAmount, parseDetailLines, resolveEffectiveCaution } = require('./reservationsModelShared');

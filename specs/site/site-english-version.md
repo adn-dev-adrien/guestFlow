@@ -584,7 +584,7 @@ below was already shipped and already wrong; none of it could have been seen fro
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Accepts `pdfLanguage` when the reservation is created from a request |
 | `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | `carryOverColumns` also carries `requestOrigin` and the request's language to the reservation (rule 13) |
 | `server/src/domains/emails/controllers/` | `server/src/domains/emails/controllers/emailsController.js` | — | **(unchanged)** — it already accepts a `lang` override; only the dialog was not sending it |
-| `server/src/domains/devis/utils/` | `server/src/domains/devis/utils/publicLabels.js` | **C** | The single FR/EN dictionary for public labels **and** error messages; loud failure on a missing key |
+| `server/src/domains/devis/utils/` | `server/src/domains/catalogue/utils/publicLabels.js` | **C** | The single FR/EN dictionary for public labels **and** error messages; loud failure on a missing key |
 | `server/src/domains/devis/utils/` | `server/src/plugins/website-booking/publicProjections.js` | T | Every projection takes `lang`: resolves `title`/`name`, calls `publicLabels`, empties `nameArticle` in English, drops the French `description` |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/mealPortions.js` | T | `priceUnitLabel`, `quantityLabel` and `hint` move into the dictionary |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | `touristTaxLabel` is composed in the requested language |
@@ -593,7 +593,7 @@ below was already shipped and already wrong; none of it could have been seen fro
 | `server/src/database.js` | — | — | **(none — no migration: every column this needs already exists)** |
 
 **Notes:**
-- `server/src/domains/devis/utils/publicLabels.js` is a pure module with no I/O, unit-testable on its own, and its FR/EN maps
+- `server/src/domains/catalogue/utils/publicLabels.js` is a pure module with no I/O, unit-testable on its own, and its FR/EN maps
   are asserted to have identical key sets — the same guard `devisPdfLabels` has.
 - No new dependency.
 

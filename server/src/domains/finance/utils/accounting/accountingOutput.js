@@ -10,7 +10,7 @@
 
 const { taxShares, frozenTaxOf, planStayCents } = require('../../../payments/utils/installmentPlan');
 const { parseNotes } = require('../../../reservations/utils/midStayExtras');
-const { parseGroup } = require('../../../reservations/utils/arrivalPaymentGroup');
+const { parseGroup } = require('../../../pricing/utils/arrivalPaymentGroup');
 const { storedMoneyCollected } = require('../../../reservations/utils/storedMoneySplit');
 const { parseComplementAllocation } = require('../../../reservations/utils/complementAllocation');
 const { isDirectChannel } = require('../../../calendar/utils/platformNameFormat');

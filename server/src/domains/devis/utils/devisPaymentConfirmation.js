@@ -104,7 +104,7 @@ function confirmedWords({ devisNumber, clientName, choice }) {
 
 function operatorNotice({ devisNumber, clientName, choice, reservationId, amountCents }) {
   const { sentence } = confirmedWords({ devisNumber, clientName, choice });
-  const { emailAmount } = require('../../emails/utils/emailMoney');
+  const { emailAmount } = require('../../../shared/emailMoney');
   const amount = emailAmount(Number(amountCents || 0) / 100);
   return {
     channel: 'stay-payments',

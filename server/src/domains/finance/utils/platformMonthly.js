@@ -13,7 +13,7 @@ const { comparisonWindow } = require('./financeComparison');
 const { percentShares } = require('../../reservations/utils/stayProfile');
 const { exerciseMonths } = require('./exerciseOverview');
 const { toCents, fromCentsStrict: euros } = require('../../../shared/money');
-const { KNOWN_PLATFORM_COLORS } = require('../../calendar/constants/platformColors');
+const { KNOWN_PLATFORM_COLORS } = require('../../../shared/platformColors');
 
 const FALLBACK_COLORS = ['#0E7C86', '#7A5C99', '#B5651D', '#4A6FA5', '#8C8C3A', '#B0487A'];
 const round1 = (n) => Math.round(n * 10) / 10;

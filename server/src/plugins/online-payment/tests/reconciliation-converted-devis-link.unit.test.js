@@ -8,7 +8,7 @@ const path = require('path');
 const { db, TODAY, addReservation, reset, dayAt } = require('./reconciliationFixture');
 const { expectedReceiptsOfReservation } = require('../reconciliation/expectedReceipts');
 const { buildLedger } = require('../../../domains/reservations/utils/reservationLedger');
-const { parseGroup } = require('../../../domains/reservations/utils/arrivalPaymentGroup');
+const { parseGroup } = require('../../../domains/pricing/utils/arrivalPaymentGroup');
 const paymentLinks = require('../../../domains/payments/models/paymentLinksModel');
 
 test.beforeEach(() => { reset(); });

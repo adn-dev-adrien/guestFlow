@@ -14,7 +14,7 @@ const { performAutoEmailPass } = require('../domains/emails/utils/emailAutoSendR
 const emailTemplatesModel = require('../domains/emails/models/emailTemplatesModel');
 const emailLogModel = require('../domains/emails/models/emailLogModel');
 const settingsModel = require('../domains/settings/models/settingsModel');
-const { emailAmount } = require('../domains/emails/utils/emailMoney');
+const { emailAmount } = require('../shared/emailMoney');
 
 const cents = (euros) => Math.round(Number(euros) * 100);
 const keptSentence = (amount) => `la somme de ${emailAmount(amount, 'fr')} déjà versée reste acquise`;

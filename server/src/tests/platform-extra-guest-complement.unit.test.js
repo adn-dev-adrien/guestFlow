@@ -8,7 +8,7 @@ const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 const { splitExtraGuestCount } = require('../domains/pricing/utils/pricing');
-const { resolvePlatformPaidGuests } = require('../domains/calendar/utils/platformPaidGuests');
+const { resolvePlatformPaidGuests } = require('../shared/platformPaidGuests');
 const { create: createReservationsModel, __test: { arrivalComplementDetailFromReservation } } = require('../domains/reservations/models/reservationsModel');
 
 // Lodgify counts as a direct sale on Solio (specs/plugins/plugins-phase-p-productisation.md): a fresh process

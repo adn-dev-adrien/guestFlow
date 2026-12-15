@@ -7,7 +7,7 @@ const {
 } = require('../reconciliation/molliePaymentSplits');
 const { expectedReceiptsOfReservation } = require('../reconciliation/expectedReceipts');
 const { buildLedger } = require('../../../domains/reservations/utils/reservationLedger');
-const { parseGroup } = require('../../../domains/reservations/utils/arrivalPaymentGroup');
+const { parseGroup } = require('../../../domains/pricing/utils/arrivalPaymentGroup');
 const paymentLinks = require('../../../domains/payments/models/paymentLinksModel');
 const { mountReconciliation } = require('../reconciliation');
 const { db, TODAY, dayAt, reset, paidStay } = require('./mollieFixture');

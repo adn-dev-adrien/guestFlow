@@ -8,7 +8,7 @@
  *   receivedLine({ type, amountCents, stay, paidAt }) → { reservationId, clientName, propertyName, bucketLabel, amountLabel, whenLabel }
  */
 
-const { emailAmount } = require('../../emails/utils/emailMoney');
+const { emailAmount } = require('../../../shared/emailMoney');
 const { formatDateNumeric, formatMomentLong } = require('../../../shared/dateFr');
 
 const CHANNEL = 'stay-payments';

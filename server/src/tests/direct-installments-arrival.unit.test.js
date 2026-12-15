@@ -9,7 +9,7 @@ const { stayDueAtArrival } = require('../domains/reservations/utils/reservationS
 const { buildPaymentDeadlineRows } = require('../domains/payments/utils/paymentDeadlines');
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
-const { parseGroup } = require('../domains/reservations/utils/arrivalPaymentGroup');
+const { parseGroup } = require('../domains/pricing/utils/arrivalPaymentGroup');
 const { receiptsOfReservation } = optionalPlugin(() => require('../plugins/online-payment/reconciliation/expectedReceipts'));
 const { createFicheWriter } = optionalPlugin(() => require('../plugins/online-payment/reconciliation/ficheWriter'));
 const { applyPaymentMark } = require('../domains/reservations/utils/reservationPaymentMark');
