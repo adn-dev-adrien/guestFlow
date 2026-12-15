@@ -88,9 +88,40 @@ unexplained amount.
 9. **Stays concerned** _(Q2, owner 2026-12-15)_: every stay whose arrival complement is not collected yet, old stays
    (`readsSaleLines = 0`) included: this is a presentation correction, no amount moves.
 
+### 3.1 The rest of an installment plan, and its tourist tax _(owner, 2026-12-15, stay 202610002 Veillas)_
+
+Case: a plan of 3 × 603 € = 1 809 € (the stay price) on a stay of 1 834,20 €, closed; the 25,20 € left for the
+arrival is, for the guest, exactly the tourist tax (1,20 € × 7 adultes × 3 nuits). Today the fiche reads
+« Reste de l'échéancier 25,20 € » and the books read it as stay money: `taxShares` spread the whole tax over the
+**scheduled** installments (1 809 €), so the three paid installments already booked 8,40 € of tax each (frozen
+`paidSplit`, months possibly sent to the accountant). Owner: « je veux que ce soit réglé pour toutes les prochaines
+correctement » — choices « Séjour d'abord, taxe en dernier » and, for Veillas, « Afficher Taxe de séjour, compta
+inchangée ».
+
+10. **Stay first, tax last** (amends direct-installments rules 39 and 59). An installment collected from now on books
+    its money to the stay first and to the tourist tax only for what goes beyond the stay: walking the plan in
+    order, an installment's tax share = min(its amount − its stay share, tax total − tax already booked), its stay
+    share = min(its amount, stay total − stay already covered), where « already » counts the **frozen** splits of
+    the installments collected before (whatever rule booked them) and the shares of the earlier scheduled ones. A
+    full plan therefore books the tax in its last installment(s); a plan that stops at the stay price books none.
+    One function gives these shares to every reader that used `taxShares`: the frozen split at collection
+    (`installmentPaidSplit`), the payment-link VAT basket, the accounting export, the cancellation and the quote's
+    installment deposit. A split already frozen never moves.
+11. **The rest at the arrival** books as tax = tax total − tax the paid installments booked (frozen), capped by the
+    rest; the remainder of the rest stays stay money, pro rata of the stay buckets as today (rule 59). Veillas:
+    25,20 − 25,20 = 0 → the rest stays stay money, exactly as the months already sent say.
+12. **What the screens and e-mails say** is the guest's arithmetic: of the rest R, the part min(R, tax total −
+    max(0, paid − stay total)) is the tax — line « Taxe de séjour » with « 1,20 € × 7 adultes × 3 nuits » when it
+    divides exactly (rules 4-5) — and the remainder keeps the line « Reste de l'échéancier ». Fiche « Détail »,
+    arrival SAS, check-out card and J-2/J-1 e-mails (FR/EN) read it. Each line also carries the **bucket the books
+    use** (rule 11): the adjustment field's floor and ventilation (rule 7) read that bucket, never the label, so a
+    stay like Veillas (label tax, books stay) is never booked as tax twice. For every plan collected under rule 10
+    the label and the bucket agree.
+
 **Edge cases:**
 - Gap and lines forced to the complement together → the forced lines are listed as today, then the gap lines.
-- Closed installment plan (« Reste de l'échéancier », rule 58) → unchanged, not itemised by this spec.
+- Closed installment plan (« Reste de l'échéancier », rule 58) → split by rules 11-12 (tax part, stay part); not mixed with the auto-gap lines.
+- Plan collected partly before and partly after this change → rule 10 counts the frozen splits first; the total tax booked never exceeds the tax.
 - Line offered after the solde → offered lines are not gap lines (0 €).
 - Platform stay with « Voyageurs ajoutés » (rule 91) → unchanged; this spec only reads the direct auto-gap.
 - Complement deferred to check-out → the merged check-out complement lists the same gap lines.
@@ -126,6 +157,21 @@ consumers, so `pricing`, `reservations` and `emails` import it downward.
 | `utils/` | `server/src/domains/reservations/utils/complementPaidSplit.js` | T | `contribSplit` delegates to the pure function — output unchanged (rule 8) |
 | `utils/` | `server/src/domains/emails/utils/emailContextBuilder.js` | T | Localised labels/detail of the new kinds |
 | SDK | `server/src/plugins/sdk/coreModules.json` | T/— | Only if `complementAdjustmentFloor`'s signature changes (it should not): then SDK bump |
+
+**Rules 10-12 (installment plan rest and its tax):**
+
+| Layer | File | T/C | Responsibility in this change |
+|---|---|---|---|
+| `utils/` | `server/src/domains/payments/utils/installmentPlan.js` | T | `taxShares` becomes « stay first, tax last », aware of the frozen splits already collected (rule 10) |
+| `utils/` | `server/src/domains/payments/utils/installmentPaidSplit.js` | T | The split frozen at collection uses the rule-10 shares |
+| `controllers/` | `server/src/domains/payments/controllers/paymentsController.js` | T | Installment link VAT basket from the rule-10 shares |
+| `utils/` | `server/src/domains/finance/utils/accounting/accountingOutput.js` | T | Export reads the same shares (frozen split first) |
+| `utils/` | `server/src/domains/reservations/utils/cancelReservation.js` | T | Same shares |
+| `utils/` | `server/src/domains/pricing/utils/quoteInstallmentDeposit.js` | T | Same shares |
+| `utils/` | `server/src/domains/reservations/utils/complementPaidSplit.js` | T | `complementTaxCents` / `planRestSplit`: the rest books as tax what the paid installments did not (rule 11) |
+| `utils/` | `server/src/domains/pricing/utils/pricing/settlement.js` | T | The engine's « Reste de l'échéancier » line splits into a tax line and a rest line, each with its books bucket (rule 12) |
+| `models/` | `server/src/domains/reservations/models/reservationsModelShared.js` | T | Same split in the stored reader (e-mails, SAS, check-out card) |
+| `utils/` | `server/src/domains/reservations/utils/complementAllocation.js` | T | Postes read a line's books `bucket` before its kind (rule 12) |
 
 No route, controller, migration or column: the payload fields keep their names (`complementDetailLines`,
 `arrivalComplementLines`, `complementAdjustment`), their lines gain an optional `detail` string.
@@ -187,13 +233,20 @@ Interactive summary: `docs/specs/arrival-complement-gap-lines.html`.
 - Proof on a fresh prod copy: `computeComplementPaidSplit` identical for every stay before/after (rule 8); list of
   stays whose display changes.
 
+- `server/src/tests/installmentTaxLast.unit.test.js` (C): rule 10 shares (full plan → tax in the last
+  installment; plan stopping at the stay price → no tax; frozen earlier splits counted; Σ tax never above the tax);
+  rule 11 rest booking (Veillas-like fixture with pro-rata frozen splits → rest books stay; same plan collected under
+  rule 10 → rest books tax); rule 12 lines (label « Taxe de séjour » + detail, bucket from the books) and the
+  adjustment floor never booking the tax twice.
+
 ### Manual UI verification
 - Fiche 202611001 on a prod copy: « Détail » of the complement row, adjustment field floor 52,40 €, J-2 e-mail
   preview; arrival SAS opened on the same stay: complement detail lists the three lines; desktop and mobile (≤ 600 px).
 
 ## 8. Out of scope
 
-- Platform « Voyageurs ajoutés » and closed-plan « Reste de l'échéancier » lines (already itemised).
+- Platform « Voyageurs ajoutés » lines (already itemised).
+- Re-booking installments already collected (frozen `paidSplit`): never, whatever their month.
 - Payment-link baskets (rule 91: not switched).
 - Any change to amounts, to the books or to a collected complement.
 - Offering or lowering a gap line from the arrival SAS (the fiche's adjustment field does it).
