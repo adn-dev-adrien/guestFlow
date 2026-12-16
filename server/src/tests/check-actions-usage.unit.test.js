@@ -74,3 +74,36 @@ test('ci-lite-local-proof rule 18: an API error is a warning and the exit code s
   assert.equal(res.status, 0);
   assert.match(res.stdout, /^::warning::Consommation Actions illisible : /);
 });
+
+test('ci-lite-local-proof rule 18: a run not started counts as a run and 0 minutes; a cancelled run counts only the jobs that started', async () => {
+  const { countUsage, readsJobs } = await load();
+  ['queued', 'waiting', 'pending', 'requested'].forEach((status) => {
+    const waiting = run(20, { status, conclusion: null, run_started_at: at(15 * DAY - 40 * MIN), created_at: at(15 * DAY - 40 * MIN) });
+    assert.deepEqual(countUsage([waiting], { now: NOW }), { runs: 1, minutes: 0 }, status);
+  });
+  const cancelled = run(21, { conclusion: 'cancelled', updated_at: at(9 * DAY + 40 * MIN) });
+  const jobs = [
+    { started_at: at(9 * DAY), completed_at: at(9 * DAY + 90_000), conclusion: 'cancelled' },
+    { started_at: null, completed_at: at(9 * DAY + 40 * MIN), conclusion: 'cancelled' },
+  ];
+  assert.deepEqual(countUsage([cancelled], { now: NOW, jobsByRun: { 21: jobs } }), { runs: 1, minutes: 2 });
+  assert.deepEqual(countUsage([cancelled], { now: NOW, jobsByRun: { 21: [jobs[1]] } }), { runs: 1, minutes: 0 }, 'no job started: 0');
+  assert.equal(readsJobs(cancelled, () => false), true, 'a cancelled run of a single-job workflow is read job by job');
+  assert.equal(readsJobs(run(22), () => false), false);
+  assert.equal(readsJobs(run(23, { conclusion: 'skipped' }), () => true), false);
+});
+
+test('ci-lite-local-proof rule 18: every API read carries a 20 s timeout, and a timeout is an error the step turns into its usual warning', async () => {
+  const { githubGet, FETCH_TIMEOUT_MS } = await load();
+  assert.equal(FETCH_TIMEOUT_MS, 20_000);
+  let seen;
+  const never = (url, init) => new Promise((resolve, reject) => {
+    seen = init;
+    init.signal.addEventListener('abort', () => reject(init.signal.reason));
+  });
+  await assert.rejects(githubGet({ repo: 'o/r', token: 't', url: 'actions/runs', timeoutMs: 20, fetchImpl: never }), (err) => err.name === 'TimeoutError');
+  assert.ok(seen.signal instanceof AbortSignal);
+  const ok = await githubGet({ repo: 'o/r', token: 't', url: 'x', fetchImpl: async (u, init) => ({ ok: true, json: async () => ({ signal: init.signal instanceof AbortSignal }) }) });
+  assert.deepEqual(ok, { signal: true });
+  assert.doesNotMatch(require('fs').readFileSync(SCRIPT, 'utf8').replace(/githubGet[\s\S]*?\n}\n/, ''), /\bfetch\(/, 'the one fetch is the timed one');
+});

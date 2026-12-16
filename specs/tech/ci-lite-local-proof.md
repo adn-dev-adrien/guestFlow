@@ -114,12 +114,16 @@ and refuses a pull request whose last commit carries no green local proof. Actio
     ≈ 100 runs are expected. A last step of `ci lite`, `node scripts/check-actions-usage.mjs` (permission
     `actions: read`), counts on the repository, since the first day of the calendar month (UTC):
     - **runs**: every workflow run created, whatever its event or conclusion (a skipped run counts);
-    - **minutes**: per job, `completed_at − started_at` rounded up to the minute, as GitHub bills; jobs are read only for
-      the runs of workflows with more than one job (`unit-tests`, `e2e`, `release`…), a `ci lite` run counts its own
-      duration rounded up, a skipped run counts 0; a run still in progress counts its elapsed time.
+    - **minutes**: per job, `completed_at − started_at` rounded up to the minute, as GitHub bills; jobs are read for
+      the runs of workflows with more than one job (`unit-tests`, `e2e`, `release`…) and for every **cancelled** run (only
+      the jobs that started count), a `ci lite` run counts its own duration rounded up, a skipped run counts 0; a run
+      `queued`, `waiting`, `pending` or `requested`, or one that never started a job, is a run and counts 0 minutes; a run
+      is « in progress » once a job has started, and then counts its elapsed time.
     It writes one line in the job summary, « Actions ce mois : N runs, M min (plafonds 500 runs / 3 000 min) ». At or
     above **either ceiling (500 runs, 3 000 min — Adrien, 2026-12-16)** it adds a `::warning::` annotation with both
-    numbers. The step never fails: a red would make more runs. An API error gives the warning « Consommation Actions
+    numbers. The step never fails: a red would make more runs. Every API read carries a 20-second timeout
+    (`AbortSignal.timeout`), and the workflow step has `timeout-minutes: 3` and `continue-on-error: true`, so a stuck or
+    crashing step cannot turn `ci lite` red either. An API error, a timeout included, gives the warning « Consommation Actions
     illisible : <raison> », never a red. The ceilings are two constants at the top of the script. When a pull
     request's `ci lite` carries the warning, Claude merges nothing more that day before telling Adrien
     (CLAUDE.md §5.1). Only this repository is counted: `GITHUB_TOKEN` reads no other.

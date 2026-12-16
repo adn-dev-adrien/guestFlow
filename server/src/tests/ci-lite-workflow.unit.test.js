@@ -123,7 +123,8 @@ test('ci-lite-local-proof rule 18: the last step of ci lite reads the month\'s A
   assert.match(last, /node scripts\/check-actions-usage\.mjs/);
   assert.match(last, /GITHUB_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}/);
   assert.match(last, /if: \$\{\{ !cancelled\(\) \}\}/, 'it runs even when the proof is red');
-  assert.doesNotMatch(last, /continue-on-error/);
+  assert.match(last, /timeout-minutes: 3\n/, 'a stuck step is cut after 3 minutes');
+  assert.match(last, /continue-on-error: true\n/, 'whatever happens, the step never turns the job red');
   assert.match(text, /permissions:\n  contents: read\n  statuses: read\n  actions: read\n/);
 });
 

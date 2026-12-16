@@ -5,8 +5,9 @@
  *   GITHUB_TOKEN=… GITHUB_REPOSITORY=owner/repo node scripts/check-actions-usage.mjs
  *
  * Counts, since the first day of the calendar month (UTC): the workflow runs (every event and conclusion) and the job-minutes
- * (per job, `completed_at − started_at` rounded up to the minute; jobs are read only for the runs of workflows with more than one
- * job; a single-job run counts its own duration, a skipped run 0, a run in progress its elapsed time). One line goes to the job
+ * (per job, `completed_at − started_at` rounded up to the minute; jobs are read for the runs of workflows with more than one
+ * job and for cancelled runs; a single-job run counts its own duration, a skipped run 0, a run in progress its elapsed time; a run not started — queued,
+ * waiting, pending, requested — counts 0 minutes, and a cancelled run counts only the jobs that started, which are read). One line goes to the job
  * summary; at or above either ceiling a `::warning::` annotation carries both numbers. The step never fails: an API error is a
  * warning too, and the exit code is always 0 — a red would make more runs. The counting is pure and exported; the CLI only does I/O.
  */
@@ -28,9 +29,16 @@ export function minutesBetween(start, end) {
   return Number.isFinite(ms) && ms > 0 ? Math.ceil(ms / 60_000) : 0;
 }
 
-/** → the billed minutes of one run: its jobs when they were read, its own duration otherwise; a skipped run or job counts 0. */
+export const FETCH_TIMEOUT_MS = 20_000;
+/** A run in one of these states has started no job: it is a run, not a minute. */
+const NOT_STARTED = new Set(['queued', 'waiting', 'pending', 'requested']);
+
+/** → true when a run's jobs must be read: its workflow has several jobs, or it was cancelled (only the jobs that started cost). */
+export const readsJobs = (run, isMulti) => run.conclusion !== 'skipped' && (run.conclusion === 'cancelled' || isMulti(String(run.path).split('@')[0]));
+
+/** → the billed minutes of one run: only the jobs that started when they were read, its own duration otherwise; a skipped or not-started run or job counts 0. */
 export function runMinutes(run, jobs, now) {
-  if (run.conclusion === 'skipped') return 0;
+  if (run.conclusion === 'skipped' || NOT_STARTED.has(run.status)) return 0;
   if (jobs) {
     return jobs.reduce((sum, job) => {
       if (job.conclusion === 'skipped' || !job.started_at) return sum;
@@ -70,17 +78,21 @@ export function isMultiJobWorkflow(source) {
   return jobs.length !== 1 || /^\s+matrix:/m.test(source);
 }
 
+/** → the parsed body of one GitHub API read; it gives up after `timeoutMs` (rule 18: the step must never hang or turn `ci lite` red). */
+export async function githubGet({ repo, token, url, timeoutMs = FETCH_TIMEOUT_MS, fetchImpl = fetch }) {
+  const res = await fetchImpl(`https://api.github.com/repos/${repo}/${url}`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+  return res.json();
+}
+
 async function main() {
   const { GITHUB_TOKEN: token, GITHUB_REPOSITORY: repo, GITHUB_STEP_SUMMARY: summary } = process.env;
   try {
     if (!token || !repo) throw new Error('GITHUB_TOKEN ou GITHUB_REPOSITORY absent');
-    const get = async (url) => {
-      const res = await fetch(`https://api.github.com/repos/${repo}/${url}`, {
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
-      });
-      if (!res.ok) throw new Error(`GitHub API ${res.status}`);
-      return res.json();
-    };
+    const get = (url) => githubGet({ repo, token, url });
     const now = new Date();
     const since = monthStart(now).toISOString().slice(0, 10);
     const runs = [];
@@ -100,7 +112,7 @@ async function main() {
       return multi.get(file);
     };
     const jobsByRun = {};
-    for (const run of runs.filter((r) => r.conclusion !== 'skipped' && isMulti(String(r.path).split('@')[0]))) {
+    for (const run of runs.filter((r) => readsJobs(r, isMulti))) {
       jobsByRun[run.id] = (await get(`actions/runs/${run.id}/jobs?per_page=${PER_PAGE}`)).jobs;
     }
     const { line, warning } = evaluateUsage(countUsage(runs, { now, jobsByRun }));
