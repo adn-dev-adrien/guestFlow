@@ -1,0 +1,2 @@
+- Internal: the emails domain publishes three `read_` views (the e-mail log, the templates and the manual queue); the devis, the website booking and the hourly resources plugins read them instead of the tables.
+- Internal: what payments and reservations read of the e-mail tables moved into the emails models behind their `emails` ports (installment notice pass, confirmation template lookup, occurrence log lookup, payment deadline candidates): they read data above the domain that asked; `docs/architecture/model.mjs` enforces the emails owner.

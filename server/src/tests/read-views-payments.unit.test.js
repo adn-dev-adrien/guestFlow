@@ -133,7 +133,7 @@ test('the pricing reads the installments, settlements and tenders of a stay thro
   assert.equal(pricingPayments.settlementsOf(db, stay)[0].targetKey, 'balance');
 });
 
-test('the reservations read the links, allocations, settlements and the payment deadline candidates through their payments port', () => {
+test('the reservations read the links, allocations and settlements through their payments port', () => {
   const db = freshDb();
   const stay = seedStay(db);
   db.prepare("INSERT INTO payment_links (reservationId, type, status, amountCents) VALUES (?, 'deposit', 'open', 100)").run(stay);
@@ -148,8 +148,6 @@ test('the reservations read the links, allocations, settlements and the payment 
   assert.equal(reservationsPayments.listVatExternalRates(db)[0].vatClass, 'catering');
   assert.deepEqual(reservationsPayments.listInstallmentPaidSplitRows(db, stay), []);
   assert.deepEqual(reservationsPayments.listPaymentSettlementMethodsByReservationId(db, stay), []);
-  require('../domains/catalogue/utils/platformNameFormat').registerDirectChannelSql(db);
-  assert.deepEqual(reservationsPayments.listPaymentDeadlineCandidates(db, '2027-01-01'), []); // date-literal-ok: a day with no candidate
   const terms = reservationsPayments.paymentMoneyTerms({ installments: true, links: false }, 'r');
   assert.match(terms.installments, /FROM reservation_installments i WHERE i\.reservationId = r\.id AND i\.paid = 1/);
   assert.equal(terms.links, '');
