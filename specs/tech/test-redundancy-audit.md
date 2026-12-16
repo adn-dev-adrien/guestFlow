@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | In progress — phase 1 (rules 1–9) delivered 2026-12-16; phase 2 (rules 10–12) once Adrien has chosen in the report |
+| **Status** | Implemented — phase 1 (rules 1–9) and the first wave of phase 2 (rules 10–12) delivered 2026-12-16 |
 | **Branch** | `feature/ci-frugality` (phase 1: the audit and its report); phase 2 on its own branch once Adrien has chosen |
 | **Created** | 2026-12-16 |
 | **Author** | Adrien |
@@ -84,22 +84,30 @@ unchanged.
 9. **Re-runnable.** `node scripts/test-audit/run.mjs [--suite server|client|guest|studio|control-plane]` rebuilds the
    measure and the report from the tree. It is not part of `verify` and not part of any CI.
 
-### 3.2 Phase 2 — the removal (after Adrien's choice)
+### 3.2 Phase 2 — the removal (decided by Claude, Adrien informed)
 
-10. **Only what Adrien accepted.** Phase 2 applies the families or candidates Adrien ticks in the report, nothing more.
-    It is one pull request with one commit per family (`moins-de-pr-pour-la-ci`).
+10. **Claude decides, file by file, on the reviewers' verdicts** (Adrien, 2026-12-16: « je veux surtout que tu fasses le
+    travail à ma place » — the report is no longer a form he fills in). Fresh Opus reviewers classify each candidate as
+    rule 6 says; Claude applies the `delete` and `merge` verdicts and keeps every `keep` and every doubt. The first wave
+    takes the candidates that make 80 % of the redundant time (398 of 948 files on 2026-12-16); the rest follows only if
+    the first wave pays. Adrien receives a short summary (tests and files removed, `verify` minutes saved, the rule 11
+    proof). It is one pull request per wave (`moins-de-pr-pour-la-ci`).
     Phase 2 refuses a `candidates.json` whose `sample` is not 0 (the committed one is the 20-file sample of phase 1):
     `assertFullAudit(candidates)` in `scripts/test-audit/redundancy.mjs`, called first by whatever consumes the file.
-    > **Pending** — the phase 2 pull request, once Adrien has chosen in the report.
+    *First wave, 2026-12-16:* of the 398 candidates reviewed, 3 were deleted, 77 merged into kept tests and 318 kept —
+    equal coverage rarely meant equal checks. 80 test files and ≈ 1 minute of cumulated test time went; the 550 remaining
+    candidates (20 % of the redundant time) are not pursued: the first wave showed the gain is not in duplicates.
 11. **The proof of unchanged coverage.** Before and after, on the same tree apart from the tests, per suite: the
     covered lines and branches of production code are identical (the same set, not only the same percentage), and
     `check-spec-coverage` finds every rule still cited. The PR body gives both tables. A single line lost means the
-    PR goes back to merge or keep for that file.
-    > **Pending** — the phase 2 pull request, once Adrien has chosen in the report.
+    PR goes back to merge or keep for that file. The per-suite union can hide a loss when the « before » run is degraded
+    (a loaded machine left files unmeasured), so the decisive check is per removed file: every line and branch arm it
+    covered before is covered after, a file unmeasured before being measured alone on the base tree.
+    > **Sans test** — a one-off proof per pull request, run with the audit's cache and given in the PR body.
 12. **No test rewritten to pass.** A merge moves expected values into a kept test. It never loosens an assertion,
-    never adds a `skip`, never widens a tolerance.
-
-    > **Pending** — the phase 2 pull request, once Adrien has chosen in the report.
+    never adds a `skip`, never widens a tolerance. A literal date a merge carries over keeps its value and is marked
+    `// date-literal-ok` when nothing compares it with today (server-test-isolation rule 7).
+    > **Sans test** — a review rule on the merge diff, not a behaviour a test can pin.
 ## 4. Architecture
 
 ### 4.1 Server side (`server/src/`)

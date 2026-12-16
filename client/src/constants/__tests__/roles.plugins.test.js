@@ -2,7 +2,7 @@
 // (available or installed-inactive: only the active ids reach the client) is not visible, whatever the
 // role; the settings submenu drops the entries and the dividers left empty.
 import { canSeeRoute, canSeeAnyRoute, ROUTE_ROLES } from '../roles';
-import { PLUGIN_IDS, ROUTE_PLUGINS, isRouteEnabled, isPluginEnabled } from '../plugins';
+import { PLUGIN_IDS, ROUTE_PLUGINS, MODULE_ROUTE_ROLES, isRouteEnabled, isPluginEnabled } from '../plugins';
 import { visibleSettingsMenu, SETTINGS_MENU } from '../settingsMenu';
 import PLUGIN_MODULES from '../../plugins';
 
@@ -87,5 +87,21 @@ describe('visibleSettingsMenu', () => {
   test('a family emptied out loses its divider', () => {
     const menu = paths(visibleSettingsMenu((path) => path === '/settings/etablissement' || path === '/settings/systeme'));
     expect(menu).toEqual(['/settings/etablissement', '—', '/settings/systeme']);
+  });
+});
+
+// specs/plugins/plugins-phase-3a-online-payment.md rule 17 — the Paiements page and its menu entry are the online-payment module's: the entry opens the family it always opened, right before « TVA & exercice ».
+describe('online-payment menu entry', () => {
+  test('rule 17 — the entry sits right after the divider, before « TVA & exercice »', () => {
+    const at = SETTINGS_MENU.findIndex((e) => e && e.path === '/parametres/paiements');
+    expect(at).toBeGreaterThan(0);
+    expect(SETTINGS_MENU[at - 1]).toBeNull();
+    expect(SETTINGS_MENU[at + 1].path).toBe('/settings/tva-exercice');
+    expect(SETTINGS_MENU[at].label).toBe('Paiements en ligne');
+  });
+
+  test('rule 17 — the page belongs to the module, for the admin only', () => {
+    expect(ROUTE_PLUGINS['/parametres/paiements']).toBe('online-payment');
+    expect(MODULE_ROUTE_ROLES['/parametres/paiements']).toEqual(['admin']);
   });
 });

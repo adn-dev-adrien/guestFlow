@@ -63,3 +63,46 @@ test('UI2-5 — a paid visit on an install without Qonto: the refusal is silent;
   const owing = (await f.call('commit', { id: due, body: { extras: [f.extra(f.beer, 2)] } })).body.visit.invoiceable;
   assert.deepEqual([owing.ok, owing.code, owing.silent], [false, 'REMAINING_DUE', false]);
 });
+
+// specs/resources/outside-booking-fiche-page.md rules 15-16 — the state of an outside visit's mini SAS on every booking payload: `arrivalSasLock` on the reception's payload (a booking whose day is past is
+// locked `past`, a client marked absent `done`), the reception's planning projection keeps `arrivalSasDone` and the lock and carries no finance, `actions.arrive` gone (`actions.noShow` kept).
+const onDay = (iso) => `${iso}T12:00:00Z`;
+async function atDay(iso, fn) {
+  const before = f.now();
+  f.setNow(onDay(iso));
+  try {
+    return await fn();
+  } finally {
+    f.setNow(before.toISOString());
+  }
+}
+
+test('rule 15 — getOne as the reception of a booking whose day is past is locked `past`', async () => {
+  const id = f.book({ date: new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10) });
+  assert.equal((await run('getOne', { params: { id: String(id) }, user: f.RECEPTION })).body.arrivalSasLock, 'past');
+});
+
+test('rule 15 — a client marked absent closes the mini SAS for the reception (`done`)', () => atDay(f.DAY, async () => {
+  const id = f.book();
+  assert.equal((await f.call('noShow', { id })).code, 200);
+  assert.equal((await run('getOne', { params: { id: String(id) }, user: f.RECEPTION })).body.arrivalSasLock, 'done');
+}));
+
+test('rule 15 — a done visit: the reception planning projection keeps arrivalSasDone and the lock, and carries no finance', () => atDay(f.DAY, async () => {
+  const id = f.book();
+  assert.equal((await f.call('commit', { id, body: {}, user: f.RECEPTION })).code, 200);
+  const projected = (await run('planningEvents', { query: { from: f.DAY, to: f.DAY }, user: f.RECEPTION })).body.find((b) => b.id === id);
+  assert.equal(projected.arrivalSasDone, true);
+  assert.equal(projected.arrivalSasLock, 'done');
+  assert.ok(!('totalPrice' in projected), 'the reception projection still carries no finance');
+}));
+
+test('rule 16 — every booking payload (one booking, a list, the planning events) carries no actions.arrive; actions.noShow stays', () => atDay(f.DAY, async () => {
+  const id = f.book();
+  const one = (await run('getOne', { params: { id: String(id) } })).body;
+  assert.deepEqual(Object.keys(one.actions), ['noShow']);
+  const listed = (await run('list', { query: { resourceId: String(one.resourceId), date: f.DAY } })).body.find((b) => b.id === id);
+  assert.ok(!('arrive' in listed.actions));
+  const events = (await run('planningEvents', { query: { from: f.DAY, to: f.DAY } })).body.find((b) => b.id === id);
+  assert.ok(!('arrive' in events.actions));
+}));

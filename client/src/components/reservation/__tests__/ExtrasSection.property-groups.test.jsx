@@ -157,6 +157,22 @@ describe('rule 17 — a group\'s defaults are applied once, when it appears', ()
     expect(view.form().selectedOptions).toEqual([{ optionId: 12, quantity: 1, totalPrice: 0, propertyId: 3, offered: false }]);
   });
 
+  const SAME_ARTICLE = [
+    { propertyId: 1, defaults: [{ optionId: 10, quantity: 1, offered: true }] },
+    { propertyId: 2, defaults: [{ optionId: 10, quantity: 1, offered: false }] },
+  ];
+
+  test('each group\'s default line carries its own « offered », the same article on both properties included', () => {
+    const view = mount({ groups: SAME_ARTICLE });
+    expect(view.form().selectedOptions.map((l) => [l.propertyId, l.optionId, l.offered])).toEqual([[1, 10, true], [2, 10, false]]);
+  });
+
+  test('a property ticked later brings its own defaults, and the lines already there are left as they are', () => {
+    const view = mount({ groups: [SAME_ARTICLE[0]] });
+    act(() => { view.hook.rerender({ groups: SAME_ARTICLE }); });
+    expect(view.form().selectedOptions.map((l) => [l.propertyId, l.offered])).toEqual([[1, true], [2, false]]);
+  });
+
   test('a privatization group offers nothing: its line is not offered', () => {
     const view = mount({ mode: 'privatization', groups: [{ propertyId: 1, defaults: [{ optionId: 10, quantity: 1, offered: false }] }] });
     expect(view.form().selectedOptions).toEqual([{ optionId: 10, quantity: 1, totalPrice: 0, propertyId: 1, offered: false }]);

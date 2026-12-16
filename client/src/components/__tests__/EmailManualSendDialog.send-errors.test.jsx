@@ -3,7 +3,7 @@
 // envoyé » date is the server's Paris time (specs/emails/email-history-rolling-window.md rule 8).
 import React from 'react';
 import { vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 vi.mock('../../services/emailsApi', () => ({ __esModule: true, emailsApi: { getEmailTemplates: vi.fn(), previewEmail: vi.fn(), sendEmail: vi.fn() } }));
@@ -49,4 +49,30 @@ test('specs/emails/email-history-rolling-window.md rule 8: « déjà envoyé » 
   await screen.findByDisplayValue('À samedi');
   await userEvent.setup().click(screen.getByRole('button', { name: /^Envoyer$/ }));
   expect(await screen.findByText('Ce mail a déjà été envoyé le 18/10/2026 02:11. Le renvoyer quand même ?')).toBeInTheDocument();
+});
+
+// specs/payments/payment-link-lifecycle.md rule 50 — a request e-mail sent from the dialog and refused 409 LINK_ALREADY_PAID has booked the payment: the dialog keeps the refusal on screen and asks
+// its page to re-read the money (`onMoneyChanged`, the installment card's hook); any other refusal re-reads nothing, and `onSent` stays for a mail that left.
+const PAID_BOOKED = 'Le lien en cours vient d’être payé : paiement enregistré, aucun nouveau lien créé.';
+
+async function sendRefused(error) {
+  emailsApi.sendEmail.mockRejectedValue(error);
+  const onMoneyChanged = vi.fn();
+  const onSent = vi.fn();
+  render(<EmailManualSendDialog open reservationId={5} defaultTemplateId={20} onClose={() => {}} onSent={onSent} onMoneyChanged={onMoneyChanged} />);
+  await screen.findByDisplayValue('À samedi');
+  await userEvent.setup().click(screen.getByRole('button', { name: /^Envoyer$/ }));
+  return { alert: await screen.findByRole('alert'), onMoneyChanged, onSent };
+}
+
+test('payment-link-lifecycle rule 50 — refused as already paid: the message stays and the page re-reads the money', async () => {
+  const { alert, onMoneyChanged, onSent } = await sendRefused(Object.assign(new Error(PAID_BOOKED), { error: 'LINK_ALREADY_PAID', status: 409 }));
+  expect(alert).toHaveTextContent(PAID_BOOKED);
+  await waitFor(() => expect(onMoneyChanged).toHaveBeenCalledTimes(1));
+  expect(onSent).not.toHaveBeenCalled();
+});
+
+test('payment-link-lifecycle rule 50 — another refusal re-reads nothing', async () => {
+  const { onMoneyChanged } = await sendRefused(Object.assign(new Error('Prestataire de paiement injoignable : réessayer.'), { error: 'PROVIDER_UNREACHABLE', status: 502 }));
+  expect(onMoneyChanged).not.toHaveBeenCalled();
 });

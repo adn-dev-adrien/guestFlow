@@ -151,3 +151,66 @@ test('la taxe de séjour annonce son unité et se rembourse par nuit', async () 
   expect(line.key).toBe('touristTax');
   expect(line.amountTtc).toBe(4.4);
 });
+
+// specs/payments/reservation-refunds.md rule 34 — le trop-perçu calculé par le serveur : la fenêtre de remboursement pré-remplie sur ce montant.
+test('rule 34 — la fenêtre ouverte sur un trop-perçu porte une ligne libre « Trop-perçu » à ce montant', () => {
+  render(<RefundDialog open onClose={vi.fn()} refundableLines={[]} collectedTtc={798.2} overpaymentTtc={133.2} onSubmit={vi.fn()} />);
+  expect(screen.getByDisplayValue('Trop-perçu')).toBeInTheDocument();
+  expect(screen.getByDisplayValue('133,20')).toBeInTheDocument();
+});
+
+test('rule 34 — ouverte sans trop-perçu, la fenêtre n’a aucune ligne libre', () => {
+  render(<RefundDialog open onClose={vi.fn()} refundableLines={[]} collectedTtc={100} onSubmit={vi.fn()} />);
+  expect(screen.queryByDisplayValue('Trop-perçu')).not.toBeInTheDocument();
+});
+
+test('rule 34 — le moyen par défaut est le virement ; un trop-perçu pris « caisse interne » ouvre sur ce moyen, modifiable (2026-10-29)', async () => {
+  const props = { open: true, onClose: vi.fn(), refundableLines: [], collectedTtc: 100, overpaymentTtc: 21, onSubmit: vi.fn() };
+  const { unmount } = render(<RefundDialog {...props} />);
+  expect(screen.getByRole('radio', { name: /Virement/ })).toBeChecked();
+  unmount();
+  render(<RefundDialog {...props} defaultMethod="internal" />);
+  expect(screen.getByRole('radio', { name: /Caisse interne/ })).toBeChecked();
+  await userEvent.click(screen.getByRole('radio', { name: /Virement/ }));
+  expect(screen.getByRole('radio', { name: /Virement/ })).toBeChecked();
+});
+
+// specs/payments/reservation-refunds.md rule 35 — le trop-perçu réparti par poste par le serveur : la fenêtre de remboursement ouvre une ligne par poste.
+const TAX_ONLY = [{ bucket: 'touristTax', label: 'Taxe de séjour', amountTtc: 14.4, collectedTtc: 21.6, dueTtc: 7.2 }];
+
+test('rule 35 — un trop-perçu venu de la taxe s’ouvre sur une ligne « Taxe de séjour », pas « Hébergement »', async () => {
+  const onSubmit = vi.fn().mockResolvedValue();
+  render(<RefundDialog open onClose={vi.fn()} refundableLines={[]} collectedTtc={329.6} overpaymentTtc={14.4} overpaymentLines={TAX_ONLY} onSubmit={onSubmit} />);
+  expect(screen.getByText('Taxe de séjour')).toBeInTheDocument();
+  expect(screen.queryByText('Hébergement')).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le remboursement' }));
+  expect(onSubmit.mock.calls[0][0].lines).toEqual([{ label: 'Trop-perçu', bucket: 'touristTax', amountTtc: 14.4 }]);
+});
+
+test('rule 35 — plusieurs postes en excès : une ligne chacun', () => {
+  render(
+    <RefundDialog
+      open
+      onClose={vi.fn()}
+      refundableLines={[]}
+      collectedTtc={500}
+      overpaymentTtc={50}
+      overpaymentLines={[
+        { bucket: 'options', label: 'Prestations complémentaires', amountTtc: 40, collectedTtc: 60, dueTtc: 20 },
+        { bucket: 'touristTax', label: 'Taxe de séjour', amountTtc: 10, collectedTtc: 15, dueTtc: 5 },
+      ]}
+      onSubmit={vi.fn()}
+    />,
+  );
+  expect(screen.getAllByDisplayValue('Trop-perçu')).toHaveLength(2);
+  expect(screen.getByDisplayValue('40,00')).toBeInTheDocument();
+  expect(screen.getByDisplayValue('10,00')).toBeInTheDocument();
+});
+
+// specs/payments/reservation-refunds.md rule 44 — a dialog already opened on the trop-perçu does not warn.
+test('rule 44 — no warning without an open trop-perçu, nor when the dialog is opened on it', () => {
+  const { rerender } = render(<RefundDialog open onClose={vi.fn()} refundableLines={LINES} collectedTtc={480} onUseOverpayment={vi.fn()} onSubmit={vi.fn()} />);
+  expect(screen.queryByText(/est ouvert/)).not.toBeInTheDocument();
+  rerender(<RefundDialog open onClose={vi.fn()} refundableLines={LINES} collectedTtc={480} overpaymentTtc={176.3} openOverpaymentTtc={176.3} onUseOverpayment={vi.fn()} onSubmit={vi.fn()} />);
+  expect(screen.queryByText(/est ouvert/)).not.toBeInTheDocument();
+});

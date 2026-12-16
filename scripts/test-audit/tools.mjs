@@ -44,7 +44,8 @@ export function ensureVitestProvider(pkgDir) {
   if (!fs.existsSync(installed) || JSON.parse(fs.readFileSync(installed, 'utf8')).version !== version) {
     fs.rmSync(prefix, { recursive: true, force: true });
     fs.mkdirSync(prefix, { recursive: true });
-    fs.writeFileSync(path.join(prefix, 'package.json'), '{"private":true}\n');
+    // Private and UNLICENSED like every package.json of the tree: the licence check walks the folders, work dir included.
+    fs.writeFileSync(path.join(prefix, 'package.json'), '{"private":true,"license":"UNLICENSED"}\n');
     const r = spawnSync('npm', ['install', '--no-save', '--no-package-lock', '--ignore-scripts', '--legacy-peer-deps', '--no-audit', '--no-fund', `@vitest/coverage-v8@${version}`], { cwd: prefix, encoding: 'utf8' });
     if (r.status !== 0) throw new Error(`Cannot install @vitest/coverage-v8@${version} in ${prefix}: ${r.stderr.slice(-400)}`);
   }

@@ -48,3 +48,12 @@ test('rule 23 — the seed only hands the next entry a convention: it fires once
   expect(seeded).toBe(19.20);
   expect(resolve({ currentValue: seeded })).toBeNull();
 });
+
+// specs/tourist-tax/platform-tourist-tax-out-of-the-commission.md rule 4 — the « Taxe de séjour retenue » box is seeded with the engine's figure on a fiche that has nothing typed in it yet, and never written into again.
+test('rule 4 — no seed before the first quote comes back', () => {
+  expect(resolve({ quote: null })).toBeNull();
+});
+
+test('rule 4 — a box that already holds a value is left alone: the platform’s number is the operator’s', () => {
+  expect(resolve({ currentValue: 16.02 })).toBeNull();
+});

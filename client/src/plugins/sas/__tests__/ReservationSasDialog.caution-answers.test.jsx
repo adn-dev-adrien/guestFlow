@@ -79,3 +79,16 @@ test('a stay already answered « Non » reopens on that answer, with the propert
   expect(screen.getByText('Aucune caution pour ce séjour')).toBeInTheDocument();
   expect(screen.getByText(/500,00/)).toBeInTheDocument();
 });
+
+// specs/sas/arrival-departure-sas.md rule 12 (2026-10-27 spec review) — the arrival recap states the caution either way: « perçue » after « Caution perçue », « en attente » after « En attente ».
+test('rule 12 — a caution collected keeps its own line, never the deferred one', async () => {
+  api.getReservationSas.mockResolvedValue(payload());
+  renderDialog({ mode: 'arrival' });
+  await screen.findByText('Commencer');
+  clickBtn('Commencer');
+  await screen.findByText(/Caution à percevoir/);
+  clickBtn('Caution perçue');
+  await screen.findByText('Récapitulatif — complément à percevoir');
+  expect(screen.getByText('Caution marquée comme perçue.')).toBeInTheDocument();
+  expect(screen.queryByText(/en attente/)).toBeNull();
+});

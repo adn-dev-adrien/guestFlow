@@ -252,3 +252,9 @@ test('rule 10 — a booking made before a window was set elsewhere is never rewr
   const rows = db.prepare('SELECT weekendWindow FROM resource_bookings WHERE resourceId = 1 ORDER BY id').all().map((r) => JSON.parse(r.weekendWindow));
   assert.deepEqual(rows, [legacyWindow('20:00'), BATH_WINDOW], 'the old booking keeps the legacy window, the new row takes the window in force');
 });
+
+// specs/gift-vouchers/gift-voucher-week-weekend-and-print.md rule 11 (loop R12, 2026-11-28) — the week hint warns that a public holiday (and, in the evening, its eve) is priced as the week-end,
+// as `periodOf` does; the default window the gift-voucher fixture uses reads the same.
+test('gift-voucher-week-weekend-and-print rule 11 — the evening week hint of the default window excludes the public holidays and their eve', NEEDS_PLUGIN, () => {
+  assert.match(weekendWindowText(legacyWindow('20:00'), { band: 'evening', period: 'week', eveningStart: '20:00' }), /^Semaine : du lundi au jeudi en soirée, hors jours fériés et leur veille\./);
+});

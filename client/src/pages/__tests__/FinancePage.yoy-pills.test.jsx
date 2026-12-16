@@ -10,6 +10,7 @@ vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { ge
 vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
 import { financeApi } from '../../services/financeApi';
+import { comparisonPill, rateOneDecimal, perNightAmount } from '../../utils/comparisonPill';
 import FinancePage from '../FinancePage';
 import { DASHBOARD } from './financePageFixtures';
 import { COMPARED, NO_HISTORY } from './financeComparisonFixtures';
@@ -85,4 +86,21 @@ test('rule 18 — an older payload renders as before: no pill, no « i », no no
   expect(screen.queryByText(/N-1 :|— vs N-1/)).toBeNull();
   expect(screen.queryByRole('note')).toBeNull();
   expect(screen.queryByText('RevPAR · par nuit ouverte')).toBeNull();
+});
+
+// specs/accounting/finance-revpar-year-over-year.md §3 rules 16, 24 and 27 — a server metric becomes the pill's props: its change and unit as sent, last year's value formatted, « — vs N-1 » (change null) when it
+// does not compare.
+test('rule 16 — a rate is written with one decimal and a comma', () => {
+  expect(rateOneDecimal(0.5)).toBe('50,0 %');
+  expect(rateOneDecimal(0.12345)).toBe('12,3 %');
+});
+
+test('rule 27 — even on a partial comparison the pill stays short: the notice says the span, once', () => {
+  expect(comparisonPill({ previous: 76, change: -61.8, unit: 'percent', comparable: true }, String))
+    .toEqual({ change: -61.8, previous: '76', unit: 'percent' });
+  expect(comparisonPill(undefined, String)).toBeUndefined();
+});
+
+test('rule 24 — a per-night amount keeps no cents from 100 €', () => {
+  expect(perNightAmount(167.4)).toMatch(/^167\s?€$/);
 });
