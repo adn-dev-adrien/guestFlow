@@ -3,7 +3,7 @@
  * links of the rows about to go are deactivated first, and a failure refuses the deletion. `db/bootstrap.js` (a composition root) wires it.
  *
  *   deactivateOpenLinksBeforeDelete(rowIds)   `payments/utils/paymentLinkDeactivation.js`
- *   findPaymentLinksPaid(db, marks, ids) / findPaidInstallments(db, marks, ids)   `payments/models/clientPaymentReadsModel.js` (the delete guard's reads, the owner-read-views spec rule 6)
+ *   findPaymentLinksPaid(db, marks, ids) / findPaidInstallments(db, marks, ids)   `payments/models/clientPaymentReadsModel.js` (the delete guard's reads, specs/tech/owner-read-views.md rule 6)
  */
 let impl = null;
 

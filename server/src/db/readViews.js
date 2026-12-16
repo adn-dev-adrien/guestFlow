@@ -1,5 +1,5 @@
 /**
- * The published read views (the owner-read-views spec): the persistence layer's own, and the boot step that drops every
+ * The published read views (specs/tech/owner-read-views.md): the persistence layer's own, and the boot step that drops every
  * `read_` view and creates the ones every owner publishes (`domains/<domain>/models/readViews.js`, same `{ name, sql }` shape).
  * A view is a plain projection of one table the owner holds; `docs:check` (rule 11) refuses any other form.
  */

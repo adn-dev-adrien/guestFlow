@@ -13,7 +13,7 @@
  * copy, and its history says so. Every such client is also renamed « Ical <platform> » (rule 8).
  *
  * Idempotent: once split and renamed, nothing matches any more. Runs at every boot, from `everyBootRepairs`, before the
- * read views exist: it reads the tables (the owner-read-views spec, rule 7).
+ * read views exist: it reads the tables (specs/tech/owner-read-views.md, rule 7).
  */
 
 const { parseGuestName, resolveIcalClientIdentity } = require('../../shared/icalParser');

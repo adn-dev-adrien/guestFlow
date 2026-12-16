@@ -1,5 +1,5 @@
 /**
- * What the client delete guard reads of the payments (the owner-read-views spec, rule 6): the links and the installments are above the
+ * What the client delete guard reads of the payments (specs/tech/owner-read-views.md, rule 6): the links and the installments are above the
  * clients, so the clients ask through their `paymentLinks` port, wired by `db/bootstrap.js`. Same statement text as before the move.
  */
 

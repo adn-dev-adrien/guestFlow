@@ -11,7 +11,7 @@
  *   notDepartureCharge(db, alias)            `reservations/utils/departureChargeLines.js`
  *   writeTouristTaxFreeze(db, base, occupants, unit, frozenAt, id)  `reservations/models/touristTaxFreezeWritesModel.js`
  *
- * The reads of the stay tables (the owner-read-views spec, rule 6), all in `reservations/models/pricingStayReadsModel.js`:
+ * The reads of the stay tables (specs/tech/owner-read-views.md, rule 6), all in `reservations/models/pricingStayReadsModel.js`:
  *   stayRow(db, id) / listStayLinesWithRowid(db, id, notDepartureCharge) / sumPricedExtrasCents(db, id, notDepartureCharge)
  *   bucketAmountsOf(db, id) / taxOnArrivalOfStay(db, fragment, id) / storedFreezeRow(db, id) / stayTaxFacts(db, id)
  */

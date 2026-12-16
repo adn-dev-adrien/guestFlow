@@ -1,5 +1,5 @@
 // What the breakfast planning reads of the stays and their option lines, which sit above the catalogue: the reservations domain
-// prepares the two statements, `catalogue/ports/reservations.js` hands them to `breakfastModel` (the owner-read-views spec, rule 6).
+// prepares the two statements, `catalogue/ports/reservations.js` hands them to `breakfastModel` (specs/tech/owner-read-views.md, rule 6).
 // Same text as the catalogue ran; the catalogue and client tables are read through their views.
 
 /**

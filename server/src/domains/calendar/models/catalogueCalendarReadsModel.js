@@ -1,5 +1,5 @@
 /**
- * What the catalogue reads of the calendar tables (the owner-read-views spec, rule 6): the platforms, the iCal sources and the closures are
+ * What the catalogue reads of the calendar tables (specs/tech/owner-read-views.md, rule 6): the platforms, the iCal sources and the closures are
  * above the catalogue, so it asks through its `calendar` port, wired by `db/bootstrap.js`. Same statement text as before the move. The
  * channel lookups let a missing table throw: their callers answer their own defaults.
  */

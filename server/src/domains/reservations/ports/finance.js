@@ -29,7 +29,7 @@
  * `db/bootstrap.js` (a composition root) wires it, lazily: nothing of the domain above is loaded until a function is called, and an
  * unwired port throws `RESERVATIONS_FINANCE_PORT_UNWIRED`. Each function is a thin delegation with the arguments and the return value of the function
  * it names.
- * The read of the refund obligations the stays make (the owner-read-views spec, rule 6), in `finance/models/stayFinanceReadsModel.js`:
+ * The read of the refund obligations the stays make (specs/tech/owner-read-views.md, rule 6), in `finance/models/stayFinanceReadsModel.js`:
  *   sumOpenLoweredObligations(db, reservationId)
  */
 let impl = null;

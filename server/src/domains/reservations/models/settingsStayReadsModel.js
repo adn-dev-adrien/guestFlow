@@ -1,5 +1,5 @@
 // What the settings screens read of the stays, which sit above settings: the reservations domain answers, `db/bootstrap.js` (a
-// composition root) wires it into the settings `foreignTables` port (the owner-read-views spec, rule 6). Same statements as the
+// composition root) wires it into the settings `foreignTables` port (specs/tech/owner-read-views.md, rule 6). Same statements as the
 // settings models ran, the settings tables read through their views.
 
 /** The privatizations (a plugin table) that still hold their properties: a stay, not ended. */

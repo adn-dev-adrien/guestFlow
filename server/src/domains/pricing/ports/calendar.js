@@ -1,7 +1,7 @@
 /**
  * Calendar — what the pricing reads of the platforms and the iCal sources, owned by the calendar (above the pricing): the channels that count as
  * direct, and the owner's text of the three-way tourist-tax predicates over a stay. `db/bootstrap.js` (a composition root) wires it (the
- * owner-read-views spec, rule 6).
+ * specs/tech/owner-read-views.md, rule 6).
  *
  *   listDirectPlatformNames(db)                         `calendar/models/pricingCalendarReadsModel.js`
  *   weRemitPlatformSql() / taxOnArrivalPlatformSql()    idem: SQL fragments over a stay aliased `r`, embedded in the pricing's own queries

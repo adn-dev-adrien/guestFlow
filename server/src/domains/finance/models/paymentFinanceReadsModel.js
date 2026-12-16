@@ -1,5 +1,5 @@
 /**
- * What the payments read of the refund register and the refund obligations (the owner-read-views spec, rule 6): both are above the
+ * What the payments read of the refund register and the refund obligations (specs/tech/owner-read-views.md, rule 6): both are above the
  * payments, so they ask through their `finance` port, wired by `db/bootstrap.js`. Same statement text as before the move.
  */
 

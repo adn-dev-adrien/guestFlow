@@ -1,5 +1,5 @@
 /**
- * What the payments read of the e-mail tables (the owner-read-views spec, rule 6): the log and the manual queue are above the payments,
+ * What the payments read of the e-mail tables (specs/tech/owner-read-views.md, rule 6): the log and the manual queue are above the payments,
  * so the installment notice pass asks through the payments `emails` port, wired by `db/bootstrap.js`. Same statement text as before the move.
  */
 

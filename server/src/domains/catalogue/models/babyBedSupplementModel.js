@@ -1,6 +1,6 @@
 /**
  * Reads behind catalogue/utils/babyBedSupplement.js: the stay's cots and its option lines belong to the reservations domain, above the
- * catalogue, which answers through the `reservations` port (the owner-read-views spec, rule 6).
+ * catalogue, which answers through the `reservations` port (specs/tech/owner-read-views.md, rule 6).
  */
 const stays = () => require('../ports/reservations');
 

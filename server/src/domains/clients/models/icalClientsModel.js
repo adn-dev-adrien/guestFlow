@@ -19,7 +19,7 @@ function insertPlaceholderStatement(database) {
   return database.prepare("INSERT INTO clients (lastName, firstName, notes) VALUES (?, ?, '')");
 }
 
-// The clients no stay names are asked of the reservations domain through the port, then deleted by id (the owner-read-views spec, rule 6).
+// The clients no stay names are asked of the reservations domain through the port, then deleted by id (specs/tech/owner-read-views.md, rule 6).
 const CHUNK = 500;
 
 function deleteWithoutStay(db, candidates) {

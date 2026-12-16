@@ -1,5 +1,5 @@
 /**
- * What the reservations read of the refund obligations (the owner-read-views spec, rule 6): they are above the reservations, so the
+ * What the reservations read of the refund obligations (specs/tech/owner-read-views.md, rule 6): they are above the reservations, so the
  * reservations ask through their `finance` port, wired by `db/bootstrap.js`. Same statement text as before the move.
  */
 

@@ -1,4 +1,4 @@
-// the owner-read-views spec rule 9 — `server/scripts/query-plan-compare.cjs`: identical plans pass, a swapped join order, a view
+// specs/tech/owner-read-views.md rule 9 — `server/scripts/query-plan-compare.cjs`: identical plans pass, a swapped join order, a view
 // statement the master log does not hold and a comparison of nothing all fail.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');

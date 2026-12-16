@@ -6,7 +6,7 @@ const clientStays = require('../ports/clientStays');
 const { findPaymentLinksPaid, findPaidInstallments } = require('../ports/paymentLinks');
 const { findRefunds, findPlatformPenalties } = require('../ports/finance');
 
-// The statements that read the stays and their compensations moved into the reservations domain, above the clients (the owner-read-views spec, rule 6).
+// The statements that read the stays and their compensations moved into the reservations domain, above the clients (specs/tech/owner-read-views.md, rule 6).
 const {
   listReservationsByKindAndConvertedReservationId, findReservationsById, listReservationsByColumn, findReservationsPaidFlag,
   findCancellationCompensations, findReservationsSettledNotes, findCancelledReservations, findSupersededReservations,

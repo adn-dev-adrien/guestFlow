@@ -10,7 +10,7 @@
  *   findCoveringClosureOn(db, propertyId, start, end)   the same model on the handle the caller passes
  *   closeAmountsEntry(db, reservationId)                `calendar/models/icalDateDriftModel.js`
  *   findPlatformCommission, findPlatforms, findDatesTakenNoticesByReservationIdAndConvertedReservationId, listDatesTakenNoticesByAcknowledgedAtAndKind, listNewReservationRows
- *                                                       the reads of the calendar tables the stays make (the owner-read-views spec, rule 6), in `calendar/models/stayCalendarReadsModel.js`
+ *                                                       the reads of the calendar tables the stays make (specs/tech/owner-read-views.md, rule 6), in `calendar/models/stayCalendarReadsModel.js`
  *   claimDatesTakenNotice, markDatesTakenNoticeSent, markDatesTakenNoticeNotSent, acknowledgeDatesTakenNotice (each takes the database as first argument)
  *                                                       `calendar/models/datesTakenNoticesModel.js`
  */

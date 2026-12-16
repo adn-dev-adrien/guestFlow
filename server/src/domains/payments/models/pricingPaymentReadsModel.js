@@ -1,5 +1,5 @@
 /**
- * What the pricing reads of the payments (the owner-read-views spec, rule 6): the installments, the settlements and their tenders are
+ * What the pricing reads of the payments (specs/tech/owner-read-views.md, rule 6): the installments, the settlements and their tenders are
  * above the pricing, so it asks through its `payments` port, wired by `db/bootstrap.js`. Same statement text as before the move.
  */
 

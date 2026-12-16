@@ -1,5 +1,5 @@
 /**
- * The views the emails domain publishes for the other domains and the plugins to read (the owner-read-views spec): a plain
+ * The views the emails domain publishes for the other domains and the plugins to read (specs/tech/owner-read-views.md): a plain
  * projection of one table each. Created at the end of `bootstrap` by `db/readViews.js`.
  *
  * The log exposes the columns its readers name: the stay and the template of a mail, its status and send day, the occurrence a

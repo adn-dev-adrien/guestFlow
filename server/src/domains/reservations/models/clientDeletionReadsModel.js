@@ -1,5 +1,5 @@
 // What the clients' delete guard reads of the stays and the compensations of a cancelled stay, which sit above the clients: the
-// reservations domain answers through the clients' `clientStays` port, wired by `db/bootstrap.js` (the owner-read-views spec,
+// reservations domain answers through the clients' `clientStays` port, wired by `db/bootstrap.js` (specs/tech/owner-read-views.md,
 // rule 6). Same statements as `clients/models/deletionGuardModel.js` ran.
 
 function listReservationsByKindAndConvertedReservationId(db, placeholders, ...base) {

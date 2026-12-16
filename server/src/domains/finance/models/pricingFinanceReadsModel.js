@@ -1,5 +1,5 @@
 /**
- * What the pricing reads of the refund register (the owner-read-views spec, rule 6): the tourist-tax journal sums the refund lines, which
+ * What the pricing reads of the refund register (specs/tech/owner-read-views.md, rule 6): the tourist-tax journal sums the refund lines, which
  * are above the pricing, so it asks through its `finance` port, wired by `db/bootstrap.js`. Same statement text as before the move;
  * `absorbedSql`, `scopeFragment` and `totalFragment` are the fragments `pricing/utils/touristTaxFall.js` builds from the register's scope.
  */

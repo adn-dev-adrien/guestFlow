@@ -38,7 +38,7 @@ const { roundMoneyEpsilon: round2 } = require('../../../shared/money');
 // frozen), read before the platform's live mode. The fragments below are the platform's live mode only; `taxOnArrivalSql(db)` / `weRemitSql(db)` put the
 // snapshot first on a database that has the column (a minimal test schema may not).
 // The platform predicates read the platforms and the iCal sources, which the calendar owns (above the pricing): it hands its text back
-// through the `calendar` port (the owner-read-views spec, rule 6), and the fragments are built on first use, once the port is wired.
+// through the `calendar` port (specs/tech/owner-read-views.md, rule 6), and the fragments are built on first use, once the port is wired.
 const calendarPort = require('../ports/calendar');
 const WE_REMIT_PLATFORM_SQL = () => calendarPort.weRemitPlatformSql();
 const WE_REMIT_SQL = () => `(

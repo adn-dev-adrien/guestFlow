@@ -1,5 +1,5 @@
 /**
- * the owner-read-views spec rule 17 item 9 — the emails domain publishes its views, the devis and the plugins read the log and the
+ * specs/tech/owner-read-views.md rule 17 item 9 — the emails domain publishes its views, the devis and the plugins read the log and the
  * templates through them, the lower domains read the e-mail tables through ports the owner answers, and nothing outside the emails
  * domain names one of its tables in a literal FROM or JOIN.
  */

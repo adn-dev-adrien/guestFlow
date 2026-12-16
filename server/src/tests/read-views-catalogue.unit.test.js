@@ -1,5 +1,5 @@
 /**
- * the owner-read-views spec rule 17 item 4 — the catalogue domain publishes its views; a join through them keeps the plan of
+ * specs/tech/owner-read-views.md rule 17 item 4 — the catalogue domain publishes its views; a join through them keeps the plan of
  * the join on the tables, the boot readers keep reading the tables, and no foreign model reads a catalogue table any more.
  */
 const { test } = require('node:test');

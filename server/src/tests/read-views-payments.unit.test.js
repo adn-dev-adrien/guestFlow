@@ -1,5 +1,5 @@
 /**
- * the owner-read-views spec rule 17 item 7 — the payments domain publishes its views; a join through them keeps the plan it has on the
+ * specs/tech/owner-read-views.md rule 17 item 7 — the payments domain publishes its views; a join through them keeps the plan it has on the
  * tables, the lower domains read the payment tables through ports the owner answers, and nothing outside the payments names one of its
  * tables in a literal FROM or JOIN (the plugins read the views).
  */

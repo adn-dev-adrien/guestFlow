@@ -1,6 +1,6 @@
 /**
  * Calendar — what the emails read of the iCal sources, owned by the calendar (above the emails): the reservation row of a notification, with
- * the name of the feed it came from. `db/bootstrap.js` (a composition root) wires it (the owner-read-views spec, rule 6).
+ * the name of the feed it came from. `db/bootstrap.js` (a composition root) wires it (specs/tech/owner-read-views.md, rule 6).
  *
  *   reservationRow(db, reservationId)   `calendar/models/emailCalendarReadsModel.js`
  */

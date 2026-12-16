@@ -1,5 +1,5 @@
 /**
- * the owner-read-views spec rule 17 item 6 (part 1) — the reservations domain publishes its views; a join or a NOT EXISTS through them
+ * specs/tech/owner-read-views.md rule 17 item 6 (part 1) — the reservations domain publishes its views; a join or a NOT EXISTS through them
  * keeps the plan it has on the tables, the lower domains read the stays through ports the owner answers, and no domain model outside the
  * reservations still names one of its tables. The plugins and the enforcement come with the second part.
  */

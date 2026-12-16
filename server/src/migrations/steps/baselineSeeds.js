@@ -289,7 +289,7 @@ function run(db, { fresh = false } = {}) {
 /**
  * Paid online payments left without a stay: `payment_links` carries no foreign key, so a stay deleted before the delete guard
  * (specs/plugins/plugins-phase-3a-online-payment.md rule 27) left its money record behind. A link retired after the guest paid it keeps
- * its `paidAt` (rule 8), so it counts too. A boot step: it reads the tables, the views not existing yet (the owner-read-views spec, rule 7).
+ * its `paidAt` (rule 8), so it counts too. A boot step: it reads the tables, the views not existing yet (specs/tech/owner-read-views.md, rule 7).
  */
 function countOrphanPaidLinks(db) {
   if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'payment_links'").get()) return 0;

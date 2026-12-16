@@ -1,5 +1,5 @@
 /**
- * The payment-link counts the settings read of the links (the owner-read-views spec, rule 6): the links are above the settings, so
+ * The payment-link counts the settings read of the links (specs/tech/owner-read-views.md, rule 6): the links are above the settings, so
  * the settings ask through their `foreignTables` port, wired by `db/bootstrap.js`. Same statement text as before the move.
  */
 

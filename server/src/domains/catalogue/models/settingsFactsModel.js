@@ -1,5 +1,5 @@
 // What the settings screens say of the catalogue (the summary counts, the property figures of the terms variables): settings sits
-// below the catalogue, so it asks for them through its `catalogueFacts` port (the owner-read-views spec, rule 6).
+// below the catalogue, so it asks for them through its `catalogueFacts` port (specs/tech/owner-read-views.md, rule 6).
 
 const count = (db, sql) => db.prepare(sql).get().n;
 

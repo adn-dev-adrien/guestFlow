@@ -3,7 +3,7 @@
  * platform and the platform rows, for the calendar legend of the property list. `db/bootstrap.js` (a composition root) wires it.
  *
  *   colorMap(db) / listAll(db)   `calendar/models/platformsModel.js`
- * The reads of the calendar tables the catalogue makes (the owner-read-views spec, rule 6), all in `calendar/models/catalogueCalendarReadsModel.js`:
+ * The reads of the calendar tables the catalogue makes (specs/tech/owner-read-views.md, rule 6), all in `calendar/models/catalogueCalendarReadsModel.js`:
  *   directChannelNames, choreFreeChannelRows, guestContactRows, taxRowByName, taxRowByIcalSource, listActiveIcalSourceColors, listClosureRangesOfProperty, listIcalSourcesOfProperty, listPlatformIdsAndNames
  */
 let impl = null;

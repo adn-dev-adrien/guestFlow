@@ -1,5 +1,5 @@
 /**
- * the owner-read-views spec rule 17 item 9 — the devis domain publishes no view: its two tables (the payment events of the home and the
+ * specs/tech/owner-read-views.md rule 17 item 9 — the devis domain publishes no view: its two tables (the payment events of the home and the
  * retired quote numbers) are read by nobody outside it (the boot step that seeds the number counter reads the table, rule 7).
  */
 const { test } = require('node:test');

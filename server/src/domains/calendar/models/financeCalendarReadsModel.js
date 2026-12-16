@@ -1,5 +1,5 @@
 /**
- * What the finance reads of the calendar tables (the owner-read-views spec, rule 6): the closures, the booking-pace ledger, the platforms and
+ * What the finance reads of the calendar tables (specs/tech/owner-read-views.md, rule 6): the closures, the booking-pace ledger, the platforms and
  * the iCal sources are above the finance, so it asks through its `calendar` port, wired by `db/bootstrap.js`. Same statement text as before the move.
  *
  * `platformCollectsSql` is the owner's text of the predicate « the platform collects the tourist tax from the guest » over a stay

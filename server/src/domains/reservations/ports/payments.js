@@ -47,7 +47,7 @@
  * `db/bootstrap.js` (a composition root) wires it, lazily: nothing of the domain above is loaded until a function is called, and an
  * unwired port throws `RESERVATIONS_PAYMENTS_PORT_UNWIRED`. Each function is a thin delegation with the arguments and the return value of the function
  * it names; the link deactivations get the payment links model from the composition root, never from the caller.
- * The reads of the payment tables the stays make (the owner-read-views spec, rule 6), all in `payments/models/stayPaymentReadsModel.js`:
+ * The reads of the payment tables the stays make (specs/tech/owner-read-views.md, rule 6), all in `payments/models/stayPaymentReadsModel.js`:
  *   listInstallmentPaidSplitRows, listPaymentLinksByCancelReasonAndReservationId, listPaymentLinksByStatusAndCancelReason, listPaymentAllocationsByDocumentRef, listPaymentAllocationsByDocumentRefAndLineRef, listPaymentSettlementsByReservationIdAndId, findReservationInstallmentsByIdAndReservationId, listPaymentSettlementMethodsByReservationId, listReservationInstallmentNumbersByReservationId, listOpenDepositLinksOfStay, listOpenInstallmentDepositLinks, listVatExternalRates, paymentMoneyTerms
  */
 let impl = null;

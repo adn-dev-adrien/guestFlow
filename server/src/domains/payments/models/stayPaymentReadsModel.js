@@ -1,5 +1,5 @@
 /**
- * What the reservations read of the payments (the owner-read-views spec, rule 6): the links, the installments, the settlements and the
+ * What the reservations read of the payments (specs/tech/owner-read-views.md, rule 6): the links, the installments, the settlements and the
  * allocations are above the reservations, so they ask through their `payments` port, wired by `db/bootstrap.js`. Same statement text
  * as before the move, the tables of the stays read through their views.
  */

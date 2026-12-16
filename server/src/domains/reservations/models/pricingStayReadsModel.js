@@ -1,5 +1,5 @@
 // What the pricing reads of the stays and their lines, which sit above it: the reservations domain answers through the pricing's
-// `reservations` port, wired by `db/bootstrap.js` (the owner-read-views spec, rule 6). Same statements as the pricing models ran.
+// `reservations` port, wired by `db/bootstrap.js` (specs/tech/owner-read-views.md, rule 6). Same statements as the pricing models ran.
 
 function stayRow(database, reservationId) {
   return database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(reservationId));

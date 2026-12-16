@@ -1,5 +1,5 @@
 /**
- * the owner-read-views spec rule 17 item 2 — the settings domain publishes its read views; a join through one keeps the
+ * specs/tech/owner-read-views.md rule 17 item 2 — the settings domain publishes its read views; a join through one keeps the
  * plan of the join on the tables.
  */
 const { test } = require('node:test');

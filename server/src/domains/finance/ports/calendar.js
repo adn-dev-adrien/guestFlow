@@ -6,7 +6,7 @@
  *   getTouristTaxCollection(platform) / findForStay(platform)
  *       `calendar/models/platformsModel.js`: who collects the tourist tax of a platform, and the platform row of a stay
  *   listClosures(db) / listPaceCancellations(db, propertyId) / listPaceCancellationDays(db, propertyId) / prepareIcalLabelOfKey(db) / platformCollectsSql()
- *       `calendar/models/financeCalendarReadsModel.js`: the reads of the calendar tables the finance makes (the owner-read-views spec, rule 6)
+ *       `calendar/models/financeCalendarReadsModel.js`: the reads of the calendar tables the finance makes (specs/tech/owner-read-views.md, rule 6)
  * `db/bootstrap.js` (a composition root) wires it, lazily: nothing of the domain above is loaded until a function is called, and an
  * unwired port throws `FINANCE_CALENDAR_PORT_UNWIRED`. Each function is a thin delegation with the arguments and the return value of the function it names.
  */

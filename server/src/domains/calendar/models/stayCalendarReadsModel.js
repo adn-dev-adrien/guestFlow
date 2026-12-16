@@ -1,5 +1,5 @@
 /**
- * What the reservations read of the calendar tables (the owner-read-views spec, rule 6): the platforms, the iCal sources and the dates-taken
+ * What the reservations read of the calendar tables (specs/tech/owner-read-views.md, rule 6): the platforms, the iCal sources and the dates-taken
  * notices are above the reservations, so they ask through their `calendar` port, wired by `db/bootstrap.js`. Same statement text as before the
  * move, the tables of the stays, the clients and the properties read through their views.
  */

@@ -1,5 +1,5 @@
 /**
- * The views the calendar domain publishes for the plugins to read (the owner-read-views spec): a plain projection of one table each.
+ * The views the calendar domain publishes for the plugins to read (specs/tech/owner-read-views.md): a plain projection of one table each.
  * Created at the end of `bootstrap` by `db/readViews.js`.
  *
  * Every core reader of the calendar's tables sits below it and asks through a port the calendar answers (rule 6); only the plugins and the

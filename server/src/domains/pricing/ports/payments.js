@@ -3,7 +3,7 @@
  * wires the function.
  *
  *   computeInstallmentPaidSplit(db, installmentId)   `payments/utils/installmentPaidSplit.js`
- *   the payments' reads of a stay, `payments/models/pricingPaymentReadsModel.js` (the owner-read-views spec, rule 6):
+ *   the payments' reads of a stay, `payments/models/pricingPaymentReadsModel.js` (specs/tech/owner-read-views.md, rule 6):
  *   installmentPaidRows / installmentPlanOf / settlementReceipts / hasInternalTender / soldeTendersOf / settlementsOf  (each takes the database, then the stay id)
  */
 let impl = null;

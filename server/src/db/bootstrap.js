@@ -57,7 +57,7 @@ function bootstrap(db) {
   try {
     refuseOlderDatabase(db);
     const fresh = isFreshDatabase(db);
-    // Before the schema and the migrations: SQLite refuses a table rebuild or a column drop on a table a view reads (the owner-read-views spec rule 4).
+    // Before the schema and the migrations: SQLite refuses a table rebuild or a column drop on a table a view reads (specs/tech/owner-read-views.md rule 4).
     require('./readViews').dropReadViews(db);
     db.exec(SCHEMA_SQL);
     if (fresh) {
@@ -74,7 +74,7 @@ function bootstrap(db) {
     require('../domains/reservations/utils/stayWriteTrail').install(db);
     // One compiled statement per SQL text (pricing-components rule 48, handle-wide since loop t19). Last: over every prepare wrapper.
     require('../shared/statementCache').install(db);
-    // The views the owners publish for the other domains to read (the owner-read-views spec rule 4): created last, after the schema and every boot migration.
+    // The views the owners publish for the other domains to read (specs/tech/owner-read-views.md rule 4): created last, after the schema and every boot migration.
     require('./readViews').createReadViews(db);
     // The plugin host copies the legacy `app_settings` columns into the plugins' settings through the views, so after them.
     const { copyAppSettingsToPlugins, resyncAfterRollback } = require('../plugins/hostSupport/pluginsSchema');

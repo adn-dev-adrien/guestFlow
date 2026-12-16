@@ -1,6 +1,6 @@
 /**
  * CatalogueFacts — what the settings screens say of the catalogue, which sits above settings: the catalogue answers and
- * `db/bootstrap.js` (a composition root) wires it (the owner-read-views spec, rule 6).
+ * `db/bootstrap.js` (a composition root) wires it (specs/tech/owner-read-views.md, rule 6).
  *
  *   countProperties(db) / countActiveOptions(db) / countResources(db)   `catalogue/models/settingsFactsModel.js`
  *   propertiesForTerms(db, orderSql)                                    idem

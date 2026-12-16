@@ -24,7 +24,7 @@
  * `db/bootstrap.js` (a composition root) wires it, lazily: nothing of the domain above is loaded until a function is called, and an
  * unwired port throws `PAYMENTS_FINANCE_PORT_UNWIRED`. Each function is a thin delegation with the arguments and the return value of the function it names;
  * a model a function needs is supplied by the composition root, never by the caller.
- * The reads of the refund tables the payments make (the owner-read-views spec, rule 6), all in `finance/models/paymentFinanceReadsModel.js`:
+ * The reads of the refund tables the payments make (specs/tech/owner-read-views.md, rule 6), all in `finance/models/paymentFinanceReadsModel.js`:
  *   findRefundObligationsByReservationIdAndOrigin, listReservationRefundsByReservationIdAndMethod, listReservationRefundLinesByRefundId
  */
 let impl = null;

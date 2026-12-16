@@ -18,7 +18,7 @@
  *   outsideStayVisitKind() / recordOutsideStayMail(entry, deps)
  *       `emails/utils/outsideStayMailLog.js`
  *   findEmailLogByTemplateIdAndReservationId(db, ph0, ...params) / listEmailManualQueueByTemplateId(db, id)
- *       `emails/models/paymentEmailReadsModel.js`: the reads of the e-mail tables the installment notice pass makes (the owner-read-views spec, rule 6)
+ *       `emails/models/paymentEmailReadsModel.js`: the reads of the e-mail tables the installment notice pass makes (specs/tech/owner-read-views.md, rule 6)
  * `db/bootstrap.js` (a composition root) wires it, lazily: nothing of the domain above is loaded until a function is called, and an
  * unwired port throws `PAYMENTS_EMAILS_PORT_UNWIRED`. Each function is a thin delegation with the arguments and the return value of the function it names;
  * a model a function needs is supplied by the composition root, never by the caller.

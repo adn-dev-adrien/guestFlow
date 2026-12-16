@@ -85,7 +85,7 @@ const KNOWN_PLATFORM_NAMES = Object.keys(KNOWN_PLATFORM_COLORS)
   .map((slug) => BUILTIN_NAME_OVERRIDES[slug] || formatPlatformName(slug))
   .filter(Boolean);
 
-// the owner-read-views spec rule 13 — the payout delay of a platform on any handle, one statement, no model built.
+// specs/tech/owner-read-views.md rule 13 — the payout delay of a platform on any handle, one statement, no model built.
 function readPayoutDueDaysIn(database, name) {
   if (isDirectChannel(name)) return DEFAULT_PAYOUT_DUE_DAYS;
   const slug = platformSlug(name);

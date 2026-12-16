@@ -1,5 +1,5 @@
 /**
- * The views the pricing domain publishes for the other domains and the plugins to read (the owner-read-views spec): a plain
+ * The views the pricing domain publishes for the other domains and the plugins to read (specs/tech/owner-read-views.md): a plain
  * projection of one table each, the columns the readers use. Created at the end of `bootstrap` by `db/readViews.js`.
  * `tariff_change_events` has no view: nobody outside pricing reads it.
  */

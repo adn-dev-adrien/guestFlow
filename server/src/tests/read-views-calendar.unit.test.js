@@ -1,5 +1,5 @@
 /**
- * the owner-read-views spec rule 17 item 10 — the calendar domain publishes the three views the plugins read; every core reader of its
+ * specs/tech/owner-read-views.md rule 17 item 10 — the calendar domain publishes the three views the plugins read; every core reader of its
  * tables sits below it and asks through a port the owner answers (settings, catalogue, pricing, reservations, finance, emails), the tourist-tax
  * predicates come back as the owner's SQL text, and nothing outside the calendar names one of its tables in a literal FROM or JOIN.
  */

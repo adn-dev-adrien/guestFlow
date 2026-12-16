@@ -1,7 +1,7 @@
 /**
  * ClientStays — the stays of a client, joined to the property's name, that the client lists and the client fiche show: they read
  * the stays and the catalogue, both above clients, so the reservations domain answers and `db/bootstrap.js` (a composition root)
- * wires it (the owner-read-views spec, rule 6).
+ * wires it (specs/tech/owner-read-views.md, rule 6).
  *
  *   listStayRowsWithPlatform(db) / listStayRows(db)                  `reservations/models/clientStayReadsModel.js`
  *   listReservationRowsOfClient(db, clientId) / listDevisRowsOfClient(db, clientId)   idem

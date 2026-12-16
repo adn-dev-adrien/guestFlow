@@ -1,5 +1,5 @@
 /**
- * the owner-read-views spec rule 17 item 3 — the clients domain publishes `read_clients`; a join through it keeps the
+ * specs/tech/owner-read-views.md rule 17 item 3 — the clients domain publishes `read_clients`; a join through it keeps the
  * plan of the join on the table, and no foreign model reads the table any more.
  */
 const { test } = require('node:test');

@@ -1,5 +1,5 @@
 /**
- * the owner-read-views spec rule 17 item 5 — the pricing domain publishes the two views its outside readers use; a read
+ * specs/tech/owner-read-views.md rule 17 item 5 — the pricing domain publishes the two views its outside readers use; a read
  * through a view keeps the plan of the read on the table, and no foreign model reads a pricing table any more.
  */
 const { test } = require('node:test');

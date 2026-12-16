@@ -16,7 +16,7 @@
  *   sendToOperators(preference, payload)                  `emails/utils/pushService.js` (`sendToPref`)
  *   stayTexts(db, propertyId)                             `emails/models/stayTextsModel.js` (`forContext`)
  *   listMentions(db) / mentionsConfirmationOrder(db)      `emails/models/emailMentionsModel.js`
- * The reads of the e-mail tables the stays make (the owner-read-views spec, rule 6), all in `emails/models/stayEmailReadsModel.js`:
+ * The reads of the e-mail tables the stays make (specs/tech/owner-read-views.md, rule 6), all in `emails/models/stayEmailReadsModel.js`:
  *   findEmailTemplatesByStableKey, findEmailLogByReservationIdAndOccurrenceKey, listPaymentDeadlineCandidates (the whole statement: it reads the stays, the clients, the properties, the payment links and the log)
  */
 let impl = null;

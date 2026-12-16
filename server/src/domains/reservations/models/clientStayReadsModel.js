@@ -1,5 +1,5 @@
 // The stays of a client as the client lists and the client fiche show them, joined to the property's name: the clients domain sits
-// below reservations and the catalogue, so it asks for these rows through its `clientStays` port (the owner-read-views spec, rule 6).
+// below reservations and the catalogue, so it asks for these rows through its `clientStays` port (specs/tech/owner-read-views.md, rule 6).
 
 function listStayRowsWithPlatform(database) {
   return database.prepare(`

@@ -65,7 +65,7 @@ const FORBIDDEN_CLOSURE = [/(^|\/)models\//, /(^|\/)database$/, /plugins\/sdk\/r
 
 // A model that imports nothing but ports is a bundle of statements run on the handle it is given (the SQL a util used to carry): it
 // holds no database module, no registry, no other model, so reaching it brings nothing the rule forbids. A port is a holder of named
-// functions the composition root wires, and the reads of a stay that sit above the pricing go through one (the owner-read-views spec, rule 6).
+// functions the composition root wires, and the reads of a stay that sit above the pricing go through one (specs/tech/owner-read-views.md, rule 6).
 const isStatementBundle = (readFile, file, posix) => {
   if (!/(^|\/)models\//.test(posix)) return false;
   const source = readFile(file);

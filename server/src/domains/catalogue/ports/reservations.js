@@ -7,7 +7,7 @@
  *   dropInsurance(db, rows)               `reservations/utils/insuranceOffer.js`
  *   lockedResourceLines(db, bookingId)    `reservations/models/bookingLinesModel.js` (`getPricingSnapshot(bookingId).lockedResourceLines`)
  *
- * What the catalogue reads of the stays' tables (the owner-read-views spec, rule 6), all in `reservations/models/catalogueStayReadsModel.js`:
+ * What the catalogue reads of the stays' tables (specs/tech/owner-read-views.md, rule 6), all in `reservations/models/catalogueStayReadsModel.js`:
  *   findBabyBedsOfStay(db, id) / findOptionLineOfStay(db, id, optionId) / listClientIdsOfProperty(db, propertyId)
  *   listStoredResourceLines(db, bookingId) / listSessionsOfStaysUsingResource(db, resourceId) / listStoredSessionsOfStay(db, reservationId, resourceId)
  *   listStaysUsingResource(db, resourceId) / listCotsHeldRows(db, args) / listResourceHeldRows(db, args)

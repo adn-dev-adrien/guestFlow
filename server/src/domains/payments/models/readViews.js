@@ -1,5 +1,5 @@
 /**
- * The views the payments domain publishes for the other domains and the plugins to read (the owner-read-views spec): a plain
+ * The views the payments domain publishes for the other domains and the plugins to read (specs/tech/owner-read-views.md): a plain
  * projection of one table each. Created at the end of `bootstrap` by `db/readViews.js`.
  *
  * `payment_links` exposes every column: the readers pass the whole row to the quote fiche, the ledger and the reconciliation

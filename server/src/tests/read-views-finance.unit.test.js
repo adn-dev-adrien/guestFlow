@@ -1,5 +1,5 @@
 /**
- * the owner-read-views spec rule 17 item 8 — the finance domain publishes its one view, the lower domains read the refund register, the
+ * specs/tech/owner-read-views.md rule 17 item 8 — the finance domain publishes its one view, the lower domains read the refund register, the
  * obligations and the platform penalties through ports the owner answers, and nothing outside the finance names one of its tables in a
  * literal FROM or JOIN.
  */
