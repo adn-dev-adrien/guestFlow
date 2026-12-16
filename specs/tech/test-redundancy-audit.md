@@ -101,7 +101,7 @@ Studio and the control-plane tests. No component is consumed or created.
 | Area | File | T/C | Responsibility |
 |---|---|---|---|
 | scripts | `scripts/test-audit/run.mjs` | C | Rule 9: runs the measures per suite, the calibration (`--sample N`) and builds the report |
-| scripts | `scripts/test-audit/coverage.mjs` | C | Rule 2: per-file V8 coverage reduced to Istanbul lines and branch arms, attribution by process, cache under `.test-audit-work/` |
+| scripts | `scripts/test-audit/coverage.mjs` | C | Rule 2: per-file V8 coverage reduced to Istanbul lines and branch arms, attribution by process, cache in a gitignored work folder at the repository root |
 | scripts | `scripts/test-audit/v8-collector.cjs` | C | Rule 2: preloaded into every `node:test` process (and those a test spawns); tags the process with its owner test file and dumps its V8 coverage of production scripts |
 | scripts | `scripts/test-audit/production-filter.cjs` | C | Rule 2: what counts as production code (not a test, fixture, helper or dependency) |
 | scripts | `scripts/test-audit/node-reporter.mjs` | C | `node:test` reporter: tests, outcome and duration per file |
