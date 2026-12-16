@@ -46,6 +46,7 @@ test('a row written to a pricing table is read back through its view', () => {
   const client = db.prepare("INSERT INTO clients (lastName, firstName) VALUES ('Martin', 'Léa')").run().lastInsertRowid;
   // date-literal-ok: the stay is only read back, no rule compares it with today
   const stay = db.prepare("INSERT INTO reservations (clientId, propertyId, startDate, endDate, kind) VALUES (?, ?, '2027-01-10', '2027-01-12', 'reservation')").run(client, property).lastInsertRowid;
+  // date-literal-ok: the sale stamp is only read back, no rule compares it with today
   db.prepare("INSERT INTO reservation_stay_lines (reservationId, kind, label, totalCents, vatClass, soldAt) VALUES (?, 'accommodation', 'Hébergement', 10000, 'lodging', '2027-01-10')").run(stay);
   // date-literal-ok: the entry is only read back, no rule compares it with today
   db.prepare("INSERT INTO tourist_tax_fall_entries (reservationId, entryDate, amountCents) VALUES (?, '2027-01-11', 250)").run(stay);
