@@ -7,6 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const { runPluginMigrations } = require('./pluginMigrations');
+const { refreshReadViews } = require('../../db/readViews');
 
 const PLUGINS_DIR = path.join(__dirname, '..');
 
@@ -27,6 +28,7 @@ function applyPluginSchema(db, id) {
   const migrations = [];
   mod.register(captureContext(id, migrations));
   db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
+  refreshReadViews(db);
   return runPluginMigrations(db, id, migrations);
 }
 
