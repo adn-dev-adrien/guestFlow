@@ -501,7 +501,7 @@ function bookingsInvitationSent(db) {
   if (!hasColumn(db, 'resource_bookings', 'invitationSentAt')) db.exec('ALTER TABLE resource_bookings ADD COLUMN invitationSentAt TEXT');
   if (!hasColumn(db, 'email_log', 'mailKey')) return;
   db.exec(`UPDATE resource_bookings SET invitationSentAt = (
-      SELECT MAX(l.sentAt) FROM email_log l WHERE l.mailKey = 'session-booking:booking-' || resource_bookings.id AND l.status = 'sent'
+      SELECT MAX(l.sentAt) FROM read_email_log l WHERE l.mailKey = 'session-booking:booking-' || resource_bookings.id AND l.status = 'sent'
     ) WHERE invitationSentAt IS NULL`);
 }
 

@@ -71,8 +71,8 @@ function findOpenSameStay(email, { propertyId, startDate, endDate }) {
                   OR r.operatorSeenAt IS NOT NULL
                   OR EXISTS (SELECT 1 FROM read_reservation_history h WHERE h.reservationId = r.id
                               AND h.eventType NOT IN ('create', 'public_update', 'public_message', 'terms_accepted'))
-                  OR EXISTS (SELECT 1 FROM email_log l WHERE l.reservationId = r.id
-                              AND l.templateId NOT IN (SELECT id FROM email_templates WHERE stableKey = 'site_quote'))
+                  OR EXISTS (SELECT 1 FROM read_email_log l WHERE l.reservationId = r.id
+                              AND l.templateId NOT IN (SELECT id FROM read_email_templates WHERE stableKey = 'site_quote'))
                 THEN 1 ELSE 0 END AS operatorTouched,
            CASE WHEN EXISTS (SELECT 1 FROM read_payment_links p WHERE p.reservationId = r.id
                               AND NOT (COALESCE(p.origin, '') = 'site-quote-mail' AND p.status <> 'paid')) THEN 1 ELSE 0 END AS hasLinks

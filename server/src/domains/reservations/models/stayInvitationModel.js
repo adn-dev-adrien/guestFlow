@@ -7,7 +7,7 @@ function findReservationsById(db, id) {
 }
 
 function findEmailTemplatesByStableKey(db, CONFIRMATION) {
-  return db.prepare('SELECT id FROM email_templates WHERE stableKey = ?').get(CONFIRMATION);
+  return require('../ports/emails').findEmailTemplatesByStableKey(db, CONFIRMATION);
 }
 
 module.exports = {

@@ -29,7 +29,7 @@ function findReservationsClientIdById(db, id) {
 }
 
 function findEmailLogByReservationIdAndOccurrenceKey(db, id, occurrenceKeyOf) {
-  return db.prepare('SELECT id FROM email_log WHERE reservationId = ? AND occurrenceKey = ? ORDER BY id DESC LIMIT 1').get(id, occurrenceKeyOf);
+  return require('../ports/emails').findEmailLogByReservationIdAndOccurrenceKey(db, id, occurrenceKeyOf);
 }
 
 function listPaymentLinksByStatusAndCancelReason(db, DATES_TAKEN) {

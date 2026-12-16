@@ -108,7 +108,7 @@ const DEVIS_HISTORY_FIELD_LABELS = {
 
 // The quote e-mail sent on its own after a website request is no operator action (specs/emails/site-quote-email.md rule 4): it
 // neither makes the devis « sent » nor stops the visitor from changing it.
-const SITE_QUOTE_EXCLUDED = "AND l.templateId NOT IN (SELECT id FROM email_templates WHERE stableKey = 'site_quote')";
+const SITE_QUOTE_EXCLUDED = "AND l.templateId NOT IN (SELECT id FROM read_email_templates WHERE stableKey = 'site_quote')";
 
 // specs/devis/devis-extras-parity-and-price-lock.md rule 23 (owner, 2026-12-10) — a devis is always a direct sale: a body that names a platform channel is refused.
 function devisChannelRefusal(payload) {
@@ -1420,7 +1420,7 @@ function createModel(database) {
     const status = existing.devisStatus || 'draft';
     const emailed = (() => {
       try {
-        return Boolean(database.prepare(`SELECT 1 FROM email_log l WHERE l.reservationId = ? AND l.status = 'sent' ${SITE_QUOTE_EXCLUDED} LIMIT 1`).get(numId));
+        return Boolean(database.prepare(`SELECT 1 FROM read_email_log l WHERE l.reservationId = ? AND l.status = 'sent' ${SITE_QUOTE_EXCLUDED} LIMIT 1`).get(numId));
       } catch { return false; }
     })();
     const wasSent = status === 'sent' || status === 'accepted' || emailed;
@@ -1455,7 +1455,7 @@ function createModel(database) {
     const status = existing.devisStatus || 'draft';
     const emailed = (() => {
       try {
-        return Boolean(database.prepare(`SELECT 1 FROM email_log l WHERE l.reservationId = ? AND l.status = 'sent' ${SITE_QUOTE_EXCLUDED} LIMIT 1`).get(numId));
+        return Boolean(database.prepare(`SELECT 1 FROM read_email_log l WHERE l.reservationId = ? AND l.status = 'sent' ${SITE_QUOTE_EXCLUDED} LIMIT 1`).get(numId));
       } catch { return false; }
     })();
     const wasSent = status === 'sent' || status === 'accepted' || emailed;
@@ -1499,7 +1499,7 @@ function createModel(database) {
            AND r.operatorSeenAt IS NULL
            AND NOT EXISTS (SELECT 1 FROM read_reservation_history h WHERE h.reservationId = r.id
                             AND h.eventType NOT IN ('create', 'public_update', 'public_message', 'terms_accepted'))
-           AND NOT EXISTS (SELECT 1 FROM email_log l WHERE l.reservationId = r.id AND l.templateId NOT IN (SELECT id FROM email_templates WHERE stableKey = 'site_quote'))
+           AND NOT EXISTS (SELECT 1 FROM read_email_log l WHERE l.reservationId = r.id AND l.templateId NOT IN (SELECT id FROM read_email_templates WHERE stableKey = 'site_quote'))
            AND NOT EXISTS (SELECT 1 FROM read_payment_links p WHERE p.reservationId = r.id
                             AND NOT (COALESCE(p.origin, '') = 'site-quote-mail' AND p.status IN ('expired', 'cancelled')
                                      AND p.remoteCancelPendingAt IS NULL AND p.lastLookAt IS NULL))

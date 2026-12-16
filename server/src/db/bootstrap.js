@@ -278,6 +278,9 @@ function wirePorts() {
     stayTexts: (db, propertyId) => require('../domains/emails/models/stayTextsModel').buildModel(db).forContext(propertyId),
     listMentions: (db) => require('../domains/emails/models/emailMentionsModel').buildModel(db).list(),
     mentionsConfirmationOrder: (db) => require('../domains/emails/models/emailMentionsModel').buildModel(db).confirmationOrder(),
+    findEmailTemplatesByStableKey: (...args) => require('../domains/emails/models/stayEmailReadsModel').findEmailTemplatesByStableKey(...args),
+    findEmailLogByReservationIdAndOccurrenceKey: (...args) => require('../domains/emails/models/stayEmailReadsModel').findEmailLogByReservationIdAndOccurrenceKey(...args),
+    listPaymentDeadlineCandidates: (...args) => require('../domains/emails/models/stayEmailReadsModel').listPaymentDeadlineCandidates(...args),
   });
   require('../domains/reservations/ports/devis').wire({
     convertToDevisLockedReason: (reservationId) => require('../domains/devis/models/devisModel').convertToDevisLockedReason(reservationId),
@@ -369,7 +372,6 @@ function wirePorts() {
     listOpenInstallmentDepositLinks: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listOpenInstallmentDepositLinks(...args),
     listVatExternalRates: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listVatExternalRates(...args),
     paymentMoneyTerms: (...args) => require('../domains/payments/models/stayPaymentReadsModel').paymentMoneyTerms(...args),
-    listPaymentDeadlineCandidates: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listPaymentDeadlineCandidates(...args),
   });
   require('../domains/reservations/ports/finance').wire({
     cashNoteExcessCents: (...args) => require('../domains/finance/utils/cashNoteExcess').cashNoteExcessCents(...args),
@@ -463,6 +465,8 @@ function wirePorts() {
     emailDisplayNameOf: (...args) => require('../domains/emails/utils/emailTimeline').displayNameOf(...args),
     outsideStayVisitKind: () => require('../domains/emails/utils/outsideStayMailLog').VISIT_KIND,
     recordOutsideStayMail: (...args) => require('../domains/emails/utils/outsideStayMailLog').record(...args),
+    findEmailLogByTemplateIdAndReservationId: (...args) => require('../domains/emails/models/paymentEmailReadsModel').findEmailLogByTemplateIdAndReservationId(...args),
+    listEmailManualQueueByTemplateId: (...args) => require('../domains/emails/models/paymentEmailReadsModel').listEmailManualQueueByTemplateId(...args),
   });
   require('../domains/payments/ports/calendar').wire({
     getPayoutDueDaysIn: (database, platform) => require('../domains/calendar/models/platformsModel').readPayoutDueDaysIn(database, platform),

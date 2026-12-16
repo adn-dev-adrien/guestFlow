@@ -16,6 +16,8 @@
  *   sendToOperators(preference, payload)                  `emails/utils/pushService.js` (`sendToPref`)
  *   stayTexts(db, propertyId)                             `emails/models/stayTextsModel.js` (`forContext`)
  *   listMentions(db) / mentionsConfirmationOrder(db)      `emails/models/emailMentionsModel.js`
+ * The reads of the e-mail tables the stays make (the owner-read-views spec, rule 6), all in `emails/models/stayEmailReadsModel.js`:
+ *   findEmailTemplatesByStableKey, findEmailLogByReservationIdAndOccurrenceKey, listPaymentDeadlineCandidates (the whole statement: it reads the stays, the clients, the properties, the payment links and the log)
  */
 let impl = null;
 
@@ -44,4 +46,7 @@ module.exports = {
   stayTexts: (db, propertyId) => wired().stayTexts(db, propertyId),
   listMentions: (db) => wired().listMentions(db),
   mentionsConfirmationOrder: (db) => wired().mentionsConfirmationOrder(db),
+  findEmailTemplatesByStableKey: (...args) => wired().findEmailTemplatesByStableKey(...args),
+  findEmailLogByReservationIdAndOccurrenceKey: (...args) => wired().findEmailLogByReservationIdAndOccurrenceKey(...args),
+  listPaymentDeadlineCandidates: (...args) => wired().listPaymentDeadlineCandidates(...args),
 };

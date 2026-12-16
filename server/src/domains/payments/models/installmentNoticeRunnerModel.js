@@ -3,7 +3,7 @@
  */
 
 function findEmailLogByTemplateIdAndReservationId(db, ph0, ...prest0) {
-  return db.prepare(`SELECT 1 FROM email_log WHERE templateId = ? AND reservationId = ? AND occurrenceKey = ? AND status IN ('sent', 'acknowledged-skip')${ph0} LIMIT 1`).get(...prest0);
+  return require('../ports/emails').findEmailLogByTemplateIdAndReservationId(db, ph0, ...prest0);
 }
 
 function listReservationInstallmentsByPaidAndCancelledAt(db, today) {
@@ -17,7 +17,7 @@ function listReservationInstallmentsByPaidAndCancelledAt(db, today) {
 }
 
 function listEmailManualQueueByTemplateId(db, id) {
-  return db.prepare('SELECT reservationId, occurrenceKey FROM email_manual_queue WHERE templateId = ?').all(id);
+  return require('../ports/emails').listEmailManualQueueByTemplateId(db, id);
 }
 
 module.exports = {

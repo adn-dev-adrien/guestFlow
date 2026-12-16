@@ -48,7 +48,7 @@
  * unwired port throws `RESERVATIONS_PAYMENTS_PORT_UNWIRED`. Each function is a thin delegation with the arguments and the return value of the function
  * it names; the link deactivations get the payment links model from the composition root, never from the caller.
  * The reads of the payment tables the stays make (the owner-read-views spec, rule 6), all in `payments/models/stayPaymentReadsModel.js`:
- *   listInstallmentPaidSplitRows, listPaymentLinksByCancelReasonAndReservationId, listPaymentLinksByStatusAndCancelReason, listPaymentAllocationsByDocumentRef, listPaymentAllocationsByDocumentRefAndLineRef, listPaymentSettlementsByReservationIdAndId, findReservationInstallmentsByIdAndReservationId, listPaymentSettlementMethodsByReservationId, listReservationInstallmentNumbersByReservationId, listOpenDepositLinksOfStay, listOpenInstallmentDepositLinks, listVatExternalRates, paymentMoneyTerms, listPaymentDeadlineCandidates
+ *   listInstallmentPaidSplitRows, listPaymentLinksByCancelReasonAndReservationId, listPaymentLinksByStatusAndCancelReason, listPaymentAllocationsByDocumentRef, listPaymentAllocationsByDocumentRefAndLineRef, listPaymentSettlementsByReservationIdAndId, findReservationInstallmentsByIdAndReservationId, listPaymentSettlementMethodsByReservationId, listReservationInstallmentNumbersByReservationId, listOpenDepositLinksOfStay, listOpenInstallmentDepositLinks, listVatExternalRates, paymentMoneyTerms
  */
 let impl = null;
 
@@ -147,5 +147,4 @@ module.exports = {
   listOpenInstallmentDepositLinks: (...args) => wired().listOpenInstallmentDepositLinks(...args),
   listVatExternalRates: (...args) => wired().listVatExternalRates(...args),
   paymentMoneyTerms: (...args) => wired().paymentMoneyTerms(...args),
-  listPaymentDeadlineCandidates: (...args) => wired().listPaymentDeadlineCandidates(...args),
 };

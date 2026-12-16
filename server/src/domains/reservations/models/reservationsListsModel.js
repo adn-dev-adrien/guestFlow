@@ -460,7 +460,7 @@ function build(ctx) {
     // échéance (rule 21). It used to be 30 days here, which would have cut a platform row down to
     // nine days of visibility.
     listPaymentDeadlineCandidates(today) {
-      return require('../ports/payments').listPaymentDeadlineCandidates(database, today);
+      return require('../ports/emails').listPaymentDeadlineCandidates(database, today);
     },
     // The booking channel alone — all the dunning guard needs to know before sending anything
     // (specs/platforms/platform-payout-due-date.md rule 20). Returns null when the reservation is gone.
