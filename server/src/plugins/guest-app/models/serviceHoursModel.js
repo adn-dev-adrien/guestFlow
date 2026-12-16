@@ -1,5 +1,5 @@
 /**
- * `guest_app_service_hours` / `guest_app_service_exceptions` — the service hours (specs/guest-app.md rule 40).
+ * `guest_app_service_hours` / `guest_app_service_exceptions` — the service hours (specs/guest-app/guest-app.md rule 40).
  * One shared configuration (`propertyId IS NULL`) that every lodging follows, unless a lodging holds rows of
  * its own: then those are its hours, whole. The all-properties establishment closures come from the core's
  * own model.

@@ -1,5 +1,5 @@
 /**
- * What the feed reads from the core (specs/google-vacation-rentals-feed.md §4.1): the property, its
+ * What the feed reads from the core (specs/site/google-vacation-rentals-feed.md §4.1): the property, its
  * pricing rules, its blocked nights and closures, and the website's quote. Everything goes through
  * the SDK; the arithmetic stays in the core.
  */
@@ -30,7 +30,7 @@ function createSource({ db }) {
   const websiteQuote = (stay) => directQuote.buildEngineQuote(stayInput(stay));
 
   // The same quote for a whole run, bound to the database this source reads. Each SQL statement is compiled once per
-  // handle by the core's statement cache (specs/pricing-components.md rule 48, utils/statementCache.js), which replaced
+  // handle by the core's statement cache (specs/pricing/pricing-components.md rule 48, utils/statementCache.js), which replaced
   // this module's own per-run cache (loop t20). Nothing else differs from the website's call; the price check (rule 17)
   // compares the two.
   function runQuote() {

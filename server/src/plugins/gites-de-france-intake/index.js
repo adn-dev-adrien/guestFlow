@@ -1,5 +1,5 @@
 /**
- * Saisie Gîtes de France (specs/gites-de-france-mail-intake.md). Reads the centrale's « nouvelle
+ * Saisie Gîtes de France (specs/platforms/gites-de-france-mail-intake.md). Reads the centrale's « nouvelle
  * réservation » mails in the mailbox GuestFlow sends from, and fills the matching iCal fiche — guest,
  * party, booking number, supplements and « Paiement plateforme » — through the fiche's own save path.
  */
@@ -34,7 +34,7 @@ function register(ctx) {
     { name: 'intakes_parser_version_v3', up: addParserVersionColumn },
   ]);
 
-  // specs/gites-de-france-mail-intake.md rule 36 (audit R42-EXT-L2 class) — a key names a logement of the core, or one already stored (a deleted
+  // specs/platforms/gites-de-france-mail-intake.md rule 36 (audit R42-EXT-L2 class) — a key names a logement of the core, or one already stored (a deleted
   // logement's line never blocks a save). A phantom key bypassed the « nothing tied yet » skip and tied a logement
   // created later to a listing nobody chose.
   const unknownLogementKey = (raw) => {

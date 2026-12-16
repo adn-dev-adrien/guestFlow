@@ -1,12 +1,12 @@
 // Tariff recipes controller — thin handlers over the recipe store + tariffRecipeModel
-// (specs/tariff-recipes/spec.md §3.5). Read-only browser + property-scoped preview/apply +
+// (specs/pricing/tariff-recipes.md §3.5). Read-only browser + property-scoped preview/apply +
 // the scheduled-run journal the Dashboard consumes.
 
 const { missingEventYears } = require('./seasonPlan');
 const { lengthOfStayDiscountsLabel } = require('./labels');
 
 // deps: { db, store(), model(), properties(), journal(), announce(propertyId) } — injected by the
-// plugin's register. `announce` emits `pricing.changed` (specs/google-vacation-rentals-feed.md rule 12).
+// plugin's register. `announce` emits `pricing.changed` (specs/site/google-vacation-rentals-feed.md rule 12).
 function createController({ db, store: getStore, model: getModel, properties, journal, announce = () => {} }) {
   function list(req, res) {
     const store = getStore();
@@ -26,7 +26,7 @@ function createController({ db, store: getStore, model: getModel, properties, jo
     const recipe = getStore().getRecipe(req.params.id);
     if (!recipe) return res.status(404).json({ error: 'Recette introuvable' });
     // The years of the horizon whose event dates are still unknown
-    // (specs/tariff-events-and-extra-guest-tiers/spec.md §3.3 rules 16-17). Computed here rather than
+    // (specs/pricing/tariff-events-and-extra-guest-tiers.md §3.3 rules 16-17). Computed here rather than
     // in the client so the property card and the Dashboard alert cannot disagree about what is missing.
     const fromYear = new Date().getFullYear();
     const missingEvents = missingEventYears(recipe, fromYear, fromYear + (recipe.horizonYears || 2) - 1);
@@ -51,7 +51,7 @@ function createController({ db, store: getStore, model: getModel, properties, jo
 
   // Detach: the property keeps its seasons verbatim, only the pointer is cleared
   // (the « Recette introuvable → détacher » escape hatch of spec §3 edge cases). The platform cleaning
-  // fees go with the recipe: nothing else edits them (specs/tariff-recipe-platform-cleaning-fee.md rule 14).
+  // fees go with the recipe: nothing else edits them (specs/pricing/tariff-recipe-platform-cleaning-fee.md rule 14).
   function detachFromProperty(req, res) {
     properties().setTariffRecipe(req.params.id, '', '');
     properties().setPlatformCleaningFees(req.params.id, []);
@@ -60,7 +60,7 @@ function createController({ db, store: getStore, model: getModel, properties, jo
 
   function listRuns(req, res) {
     // Alongside the run journal, the event years still missing from the horizon of every
-    // recipe-driven property (specs/tariff-events-and-extra-guest-tiers/spec.md §3.3 rule 17): the
+    // recipe-driven property (specs/pricing/tariff-events-and-extra-guest-tiers.md §3.3 rule 17): the
     // Dashboard is where a December « les dates de l'Ardéchoise sont sorties » must land without
     // anyone opening a property page. Same derivation as the property card — they cannot disagree.
     const store = getStore();
@@ -82,7 +82,7 @@ function createController({ db, store: getStore, model: getModel, properties, jo
     return res.json({ ok: true });
   }
 
-  // ── Journal des changements tarifaires (specs/tariff-change-journal.md §4.3) ──────────────────
+  // ── Journal des changements tarifaires (specs/pricing/tariff-change-journal.md §4.3) ──────────────────
   // The register of WHEN the grid changed. Thin handlers: the model owns validation and shaping, so
   // the client renders a list it never has to interpret.
 
