@@ -69,13 +69,32 @@ function wrapChildProcess() {
     if (inherited && !(env.NODE_OPTIONS || '').includes(inherited)) env.NODE_OPTIONS = [env.NODE_OPTIONS, inherited].filter(Boolean).join(' ');
     return { ...options, env };
   };
-  for (const name of ['fork', 'spawn', 'spawnSync', 'execFile', 'execFileSync']) {
+  const inject = (args) => {
+    // The options object is the first plain object after the command (the arguments array and a callback are skipped).
+    const i = args.findIndex((a, n) => n > 0 && a && typeof a === 'object' && !Array.isArray(a));
+    if (i > 0) args[i] = withCollector(args[i]);
+    return args;
+  };
+  const { promisify } = require('node:util');
+  for (const name of ['fork', 'spawn', 'spawnSync', 'exec', 'execSync', 'execFile', 'execFileSync']) {
     const original = cp[name];
-    cp[name] = function patched(...args) {
-      // The options object is the first plain object after the command (the arguments array and a callback are skipped).
-      const i = args.findIndex((a, n) => n > 0 && a && typeof a === 'object' && !Array.isArray(a));
-      if (i > 0) args[i] = withCollector(args[i]);
-      return original.apply(this, args);
+    const patched = function patched(...args) {
+      return original.apply(this, inject(args));
     };
+    // Every own property of the original survives (name, length, `util.promisify.custom`): a wrapper that drops them changes what
+    // `promisify(execFile)` resolves to (a string instead of `{ stdout, stderr }`).
+    const { [promisify.custom]: custom, ...descriptors } = Object.getOwnPropertyDescriptors(original);
+    Object.defineProperties(patched, descriptors);
+    if (custom) {
+      // The original's custom version is non-configurable: the wrapper gets its own, which injects and then delegates.
+      Object.defineProperty(patched, promisify.custom, {
+        value: function patchedCustom(...args) {
+          return custom.value.apply(this, inject(args));
+        },
+        configurable: true,
+        writable: true,
+      });
+    }
+    cp[name] = patched;
   }
 }

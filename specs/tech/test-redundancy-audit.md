@@ -41,7 +41,10 @@ unchanged.
    each file already runs in its own process and the test file is identified by its URL in the dump. The Vitest suites
    can run one process per file. The audit is a one-off run on the Mac: hours are acceptable, and wrong attribution is
    not. Before the full run, the method is proved on 20 files per suite: run on its own, a file's coverage must equal
-   what the full run attributed to it.
+   what the full run attributed to it. The collector preloaded into each process wraps the `child_process` launchers
+   (`fork`, `spawn`, `exec`, `execFile` and their sync forms) so a child given an explicit `env` still inherits it and
+   its coverage is attributed to the spawning file; the wrappers keep every property of the original, in particular
+   `util.promisify.custom`, so `promisify(execFile)` still resolves to `{ stdout, stderr }`.
 3. **Rules cited.** For every file, the spec rules it cites, read exactly as `scripts/check-spec-coverage.mjs` reads
    them (one shared parser, no second regex) and **from the files the gate lists** (`citationFiles` in
    `scripts/check-spec-coverage.mjs`: `.test.js` only in a plugin's `tests/`, never its fixtures), so a rule counts as
