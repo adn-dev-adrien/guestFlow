@@ -62,7 +62,7 @@ function postpone(devisId, { now = Date.now(), db } = {}) {
 
 // The address a devis's mail would go to, as the per-address cap compares it ('' when it has none).
 function addressOf(handle, devisId) {
-  const row = handle.prepare('SELECT lower(trim(c.email)) AS email FROM reservations r JOIN clients c ON c.id = r.clientId WHERE r.id = ?').get(Number(devisId));
+  const row = handle.prepare('SELECT lower(trim(c.email)) AS email FROM reservations r JOIN read_clients c ON c.id = r.clientId WHERE r.id = ?').get(Number(devisId));
   return (row && row.email) || '';
 }
 

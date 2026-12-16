@@ -58,7 +58,7 @@ function buildModel(database) {
         FROM reservation_options ro
         JOIN options o ON o.id = ro.optionId
         JOIN reservations res ON res.id = ro.reservationId
-        LEFT JOIN clients cli ON cli.id = res.clientId
+        LEFT JOIN read_clients cli ON cli.id = res.clientId
         LEFT JOIN properties prop ON prop.id = res.propertyId
         WHERE o.showsPlanningCard = 1
           AND res.kind = 'reservation'

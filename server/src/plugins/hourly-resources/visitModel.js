@@ -283,7 +283,7 @@ function createVisitModel({
   function linkOf(row, document) {
     const saleId = saleIdOf(row);
     if (saleId) return links().linkOf(saleId, { now: now() });
-    const email = row.clientId ? (db.prepare('SELECT email FROM clients WHERE id = ?').get(row.clientId) || {}).email : '';
+    const email = row.clientId ? (db.prepare('SELECT email FROM read_clients WHERE id = ?').get(row.clientId) || {}).email : '';
     return links().draftLinkOf({ remainingCents: document ? document.totals.remainingCents : 0, email });
   }
 

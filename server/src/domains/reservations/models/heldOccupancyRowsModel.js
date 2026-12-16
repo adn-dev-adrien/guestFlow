@@ -4,7 +4,7 @@
 
 function prepareSelectReservationsById(db) {
   return db.prepare(`
-    SELECT r.platform, r.departureSasDoneAt, c.firstName, c.lastName FROM reservations r LEFT JOIN clients c ON c.id = r.clientId WHERE r.id = ?
+    SELECT r.platform, r.departureSasDoneAt, c.firstName, c.lastName FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId WHERE r.id = ?
   `);
 }
 

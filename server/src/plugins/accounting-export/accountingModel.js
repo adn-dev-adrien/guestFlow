@@ -174,7 +174,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
     const splits = new Map();
     const row = database.prepare(`
       SELECT r.*, c.firstName, c.lastName, p.name AS propertyName
-        FROM reservations r LEFT JOIN clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId
+        FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId
        WHERE r.id = ?`).get(Number(reservationId));
     const paid = kind === 'deposit'
       ? row && Number(row.depositPaid) && !Number(row.depositPaidCash || 0) && !Number(row.installmentsPaidAmount || 0)
@@ -228,7 +228,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
                  c.firstName, c.lastName,
                  p.name AS propertyName
           FROM reservations r
-          JOIN clients c ON r.clientId = c.id
+          JOIN read_clients c ON r.clientId = c.id
           JOIN properties p ON r.propertyId = p.id
           -- specs/payments/payment-schedule-and-cancellation.md §3.6 rule 34 — a stay cancelled for non-payment
           -- keeps kind = 'cancelled', which drops it from every operational read at once. Accounting
@@ -441,7 +441,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
       const account = String(settings.read().platformPenaltyAccount || PLATFORM_PENALTY_ACCOUNT);
       const stayOf = database.prepare(`
         SELECT r.id, r.platform, r.finalPrice, c.firstName, c.lastName, p.name AS propertyName
-        FROM reservations r JOIN clients c ON c.id = r.clientId JOIN properties p ON p.id = r.propertyId WHERE r.id = ?`);
+        FROM reservations r JOIN read_clients c ON c.id = r.clientId JOIN properties p ON p.id = r.propertyId WHERE r.id = ?`);
       return penalties.listByDate({ from, before })
         .map((penalty) => buildPenaltyEntry(penalty, stayOf.get(penalty.reservationId), account))
         .filter(Boolean);

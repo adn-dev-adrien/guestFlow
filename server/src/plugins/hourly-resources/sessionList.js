@@ -71,7 +71,7 @@ function createSessionList(database) {
         FROM reservation_resources rr
         JOIN resources rs ON rs.id = rr.resourceId
         JOIN reservations res ON res.id = rr.reservationId
-        LEFT JOIN clients cli ON cli.id = res.clientId
+        LEFT JOIN read_clients cli ON cli.id = res.clientId
         LEFT JOIN properties prop ON prop.id = res.propertyId
         WHERE rs.showsPlanningCard = 1
           AND res.kind = 'reservation'
@@ -104,7 +104,7 @@ function createSessionList(database) {
           COALESCE(prop.name, '') AS propertyName
         FROM resource_bookings rb
         JOIN resources rs ON rs.id = rb.resourceId
-        LEFT JOIN clients cli ON cli.id = ${has('clientId') ? 'rb.clientId' : 'NULL'}
+        LEFT JOIN read_clients cli ON cli.id = ${has('clientId') ? 'rb.clientId' : 'NULL'}
         LEFT JOIN properties prop ON prop.id = ${has('propertyId') ? 'rb.propertyId' : 'NULL'}
         WHERE rs.showsPlanningCard = 1
           ${has('noShowAt') ? 'AND rb.noShowAt IS NULL' : ''}

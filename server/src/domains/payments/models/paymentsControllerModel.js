@@ -5,7 +5,7 @@
 function findReservationsById(db, id) {
   return db.prepare(`
     SELECT r.emailLanguage AS reservationLang, c.emailLanguage AS clientLang
-    FROM reservations r LEFT JOIN clients c ON c.id = r.clientId WHERE r.id = ?
+    FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId WHERE r.id = ?
   `).get(id);
 }
 

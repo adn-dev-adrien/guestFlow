@@ -45,9 +45,9 @@ function createFicheModel({
   }
 
   function clientOf(row, document) {
-    const stored = row.clientId ? db.prepare('SELECT id, firstName, lastName, email, phone, emailLanguage FROM clients WHERE id = ?').get(row.clientId) : null;
+    const stored = row.clientId ? db.prepare('SELECT id, firstName, lastName, email, phone, emailLanguage FROM read_clients WHERE id = ?').get(row.clientId) : null;
     const linked = document && document.document.client && document.document.client.id && document.document.client.kind !== 'passage' ? document.document.client : null;
-    const clientRow = stored || (linked ? db.prepare('SELECT id, firstName, lastName, email, phone, emailLanguage FROM clients WHERE id = ?').get(linked.id) : null);
+    const clientRow = stored || (linked ? db.prepare('SELECT id, firstName, lastName, email, phone, emailLanguage FROM read_clients WHERE id = ?').get(linked.id) : null);
     const name = clientRow ? `${clientRow.firstName || ''} ${clientRow.lastName || ''}`.trim() : '';
     return {
       name: name || (document && document.document.customerName) || 'Client',

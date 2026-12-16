@@ -49,7 +49,7 @@ function build(ctx) {
           -- shows on a card option (specs/options/card-option-served-persons.md §3.1 rule 3).
           p.maxGuests as propertyMaxGuests
         FROM reservations r
-        JOIN clients c ON r.clientId = c.id
+        JOIN read_clients c ON r.clientId = c.id
         JOIN properties p ON r.propertyId = p.id
         -- specs/payments/payment-schedule-and-cancellation.md §3.5 rule 26 — a cancelled stay stays
         -- reachable: its fiche opens read-only so the operator can see what was cancelled and why.

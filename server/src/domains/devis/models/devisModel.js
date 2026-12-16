@@ -408,7 +408,7 @@ function createModel(database) {
     // One catalogue read for the whole devis, rather than one per line.
     require('../../emails/utils/translationResolver').attachEnglishNames(database, { options, resources });
     const nights = database.prepare('SELECT * FROM reservation_nights WHERE reservationId = ? ORDER BY date').all(row.id);
-    const client = database.prepare('SELECT * FROM clients WHERE id = ?').get(row.clientId);
+    const client = database.prepare('SELECT * FROM read_clients WHERE id = ?').get(row.clientId);
     const property = database.prepare('SELECT id, name, defaultCheckIn AS checkInTime, defaultCheckOut AS checkOutTime, defaultCautionAmount, depositPercent, balanceDaysBefore FROM properties WHERE id = ?').get(row.propertyId);
     // Validity state, decided here so the fiche only renders it (specs/devis/devis-extras-parity-and-price-lock.md
     // §3 rule 16). `validUntil` is resolved rather than echoed: a legacy row stored NULL, and the
@@ -884,7 +884,7 @@ function createModel(database) {
     let sql = `
       SELECT d.*, d.devisStatus AS status, c.firstName, c.lastName, p.name as propertyName
       FROM reservations d
-      LEFT JOIN clients c ON d.clientId = c.id
+      LEFT JOIN read_clients c ON d.clientId = c.id
       LEFT JOIN properties p ON d.propertyId = p.id
       WHERE d.kind = 'devis'`;
     const params = [];

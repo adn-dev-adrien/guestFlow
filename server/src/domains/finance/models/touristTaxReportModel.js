@@ -100,7 +100,7 @@ function createTouristTaxReportModel(database, finance) {
       SELECT r.*, p.name AS propertyName, c.firstName, c.lastName
       FROM reservations r
       JOIN properties p ON p.id = r.propertyId
-      JOIN clients c ON c.id = r.clientId
+      JOIN read_clients c ON c.id = r.clientId
       WHERE r.kind = 'reservation'
         AND ${weRemitSql(database)}
         AND (r.complementPaid = 1 OR r.endOfStayComplementPaid = 1)
@@ -148,7 +148,7 @@ function createTouristTaxReportModel(database, finance) {
       SELECT r.*, p.name AS propertyName, c.firstName, c.lastName
       FROM reservations r
       JOIN properties p ON p.id = r.propertyId
-      JOIN clients c ON c.id = r.clientId
+      JOIN read_clients c ON c.id = r.clientId
       WHERE r.kind = 'reservation'
         AND NOT ${weRemitSql(database)}
         AND DATE(r.endDate, '-1 day') >= ?
@@ -197,7 +197,7 @@ function createTouristTaxReportModel(database, finance) {
       SELECT r.*, p.name AS propertyName, c.firstName, c.lastName
       FROM reservations r
       JOIN properties p ON p.id = r.propertyId
-      JOIN clients c ON c.id = r.clientId
+      JOIN read_clients c ON c.id = r.clientId
       WHERE r.kind = 'reservation'
         AND ${weRemitSql(database)}
         AND ${PLATFORM_COLLECTS_SQL}

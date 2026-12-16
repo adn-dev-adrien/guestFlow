@@ -27,7 +27,7 @@ function prepareStayWithClientQuery(db, ph0) {
   return db.prepare(`
     SELECT r.id, ${ph0}, r.startDate, r.endDate,
            c.firstName, c.lastName
-      FROM reservations r LEFT JOIN clients c ON c.id = r.clientId WHERE r.id = ?
+      FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId WHERE r.id = ?
   `);
 }
 

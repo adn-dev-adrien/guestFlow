@@ -27,7 +27,7 @@ const JOIN_QUERY = `
     p.name AS propertyName
   FROM resource_bookings rb
   LEFT JOIN resources r ON rb.resourceId = r.id
-  LEFT JOIN clients c ON rb.clientId = c.id
+  LEFT JOIN read_clients c ON rb.clientId = c.id
   LEFT JOIN properties p ON rb.propertyId = p.id
 `;
 
@@ -410,7 +410,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
 
   // Rule 23 — what a booking links to: not sent, or a row that exists; a stored link sent back is not re-judged.
   const LINKS = [
-    ['clientId', 'clients', 'Client non trouvé'],
+    ['clientId', 'read_clients', 'Client non trouvé'],
     ['propertyId', 'properties', 'Logement non trouvé'],
   ];
   // Rules 1, 3 — judged where the booking is written: the client is the server's to demand, the fiche only says it earlier.
@@ -418,7 +418,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
   function clientRefusal({ reservationId, clientId, date, requireEmail = true }) {
     if (!notSent(reservationId)) return null;
     const id = positiveId(clientId);
-    const client = id === null ? null : database.prepare('SELECT email FROM clients WHERE id = ?').get(id);
+    const client = id === null ? null : database.prepare('SELECT email FROM read_clients WHERE id = ?').get(id);
     if (!client) return { error: CLIENT_REQUIRED_MESSAGE, status: 400, code: 'CLIENT_REQUIRED', field: 'client' };
     const past = typeof date === 'string' && date < todayInParis(now());
     const email = String(client.email || '').trim();
@@ -457,7 +457,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
       SELECT rb.id, rb.startTime, rb.endTime, r.turnoverMinutes, c.firstName, c.lastName
       FROM resource_bookings rb
       LEFT JOIN resources r ON rb.resourceId = r.id
-      LEFT JOIN clients c ON rb.clientId = c.id
+      LEFT JOIN read_clients c ON rb.clientId = c.id
       WHERE rb.resourceId = ? AND rb.date = ?
       ORDER BY rb.startTime
     `).all(resourceId, date);
@@ -516,7 +516,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
         FROM reservation_resources rr
         JOIN resources r ON r.id = rr.resourceId
         JOIN reservations res ON res.id = rr.reservationId
-        LEFT JOIN clients c ON c.id = res.clientId
+        LEFT JOIN read_clients c ON c.id = res.clientId
         LEFT JOIN properties p ON p.id = res.propertyId
         WHERE rr.resourceId = ? AND res.kind = 'reservation'
           AND rr.sessions IS NOT NULL AND TRIM(rr.sessions) != ''
@@ -699,7 +699,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     const followClient = () => {
       const saleId = clientMoved && /^standalone:\d+$/.test(String(existing.saleRef || '')) ? Number(String(existing.saleRef).split(':')[1]) : null;
       if (!saleId) return;
-      const passage = database.prepare('SELECT id FROM clients WHERE COALESCE(isPassage, 0) = 1 ORDER BY id LIMIT 1').get();
+      const passage = database.prepare('SELECT id FROM read_clients WHERE COALESCE(isPassage, 0) = 1 ORDER BY id LIMIT 1').get();
       database.prepare('UPDATE standalone_sales SET clientId = ?, version = version + 1 WHERE id = ? AND invoiceNumber IS NULL')
         .run(clientId || (passage ? passage.id : null), saleId);
     };
@@ -867,7 +867,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
       resource, startTime: row.startTime, endTime: row.endTime, propertyId: row.propertyId, reservationId: row.reservationId,
       offeredMinutes: row.offeredMinutes, date: row.date, frozenVat: frozenVatOf(row), stored: row,
     });
-    const client = row.clientId ? database.prepare('SELECT * FROM clients WHERE id = ?').get(row.clientId) : null;
+    const client = row.clientId ? database.prepare('SELECT * FROM read_clients WHERE id = ?').get(row.clientId) : null;
     const text = (value) => (typeof value === 'string' ? value.trim() : (value === null || value === undefined ? '' : String(value).trim()));
     // Rule 14, outside-booking-client-record rule 20 — the invoice's address is the client record's, as a stay's.
     const address = client
@@ -923,7 +923,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
   // The bookings whose invoice at payment is still to make: `pending` ones, and the ones that asked for an address once a whole one is on the booking.
   // `since` (ISO day) bounds it to the sessions of the last 60 days, the window `invoicedToWatch` keeps.
   function autoInvoicesToRetry({ since = null } = {}) {
-    return database.prepare(`SELECT rb.id FROM resource_bookings rb LEFT JOIN clients c ON c.id = rb.clientId
+    return database.prepare(`SELECT rb.id FROM resource_bookings rb LEFT JOIN read_clients c ON c.id = rb.clientId
       WHERE rb.qontoInvoiceId IS NULL AND rb.date >= COALESCE(?, date('now', '-60 days')) AND (rb.invoiceAutoState = 'pending'
       OR (rb.invoiceAutoState = 'needs-address' AND COALESCE(NULLIF(c.street, ''), NULLIF(c.address, '')) IS NOT NULL AND COALESCE(c.postalCode, '') <> '' AND COALESCE(c.city, '') <> '')) ORDER BY rb.id`).all(since).map((r) => r.id);
   }
@@ -947,7 +947,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
    */
   function standaloneSales({ from, to }) {
     const rows = database.prepare(`SELECT rb.*, c.firstName, c.lastName, r.name AS resourceName FROM resource_bookings rb
-      LEFT JOIN clients c ON c.id = rb.clientId LEFT JOIN resources r ON r.id = rb.resourceId
+      LEFT JOIN read_clients c ON c.id = rb.clientId LEFT JOIN resources r ON r.id = rb.resourceId
       WHERE rb.reservationId IS NULL AND rb.paid = 1 AND rb.paymentRecordedAt IS NOT NULL AND rb.paidAt >= ? AND rb.paidAt <= ? ORDER BY rb.paidAt, rb.id`).all(from, to);
     return rows.map((row) => {
       const tenders = parseTenders(row.paymentTenders) || [];

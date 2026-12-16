@@ -32,7 +32,7 @@ const KINDS = { option: { table: 'options' }, resource: { table: 'resources' } }
 
 function passageClientId() {
   const db = database();
-  const row = db.prepare('SELECT id FROM clients WHERE isPassage = 1 ORDER BY id LIMIT 1').get();
+  const row = db.prepare('SELECT id FROM read_clients WHERE isPassage = 1 ORDER BY id LIMIT 1').get();
   if (row) return row.id;
   const info = standaloneSalesWritesModel.insertClients(db);
   return Number(info.lastInsertRowid);
@@ -41,11 +41,11 @@ function passageClientId() {
 function clientsByEmail(email) {
   const wanted = String(email || '').trim().toLowerCase();
   if (!wanted) return [];
-  return database().prepare("SELECT id, firstName, lastName, email FROM clients WHERE isPassage = 0 AND lower(trim(email)) = ? ORDER BY id").all(wanted);
+  return database().prepare("SELECT id, firstName, lastName, email FROM read_clients WHERE isPassage = 0 AND lower(trim(email)) = ? ORDER BY id").all(wanted);
 }
 
 function clientById(id) {
-  return database().prepare('SELECT id, firstName, lastName, email, isPassage FROM clients WHERE id = ?').get(Number(id)) || null;
+  return database().prepare('SELECT id, firstName, lastName, email, isPassage FROM read_clients WHERE id = ?').get(Number(id)) || null;
 }
 
 // Rule 17 of specs/resources/outside-booking-client-record.md — « Enregistrer comme client » writes through the clients model: its history says where the record comes from.

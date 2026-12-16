@@ -129,7 +129,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
       return insertIcalClient(lastName, firstName);
     }
     const existing = database.prepare(`
-      SELECT id FROM clients
+      SELECT id FROM read_clients
       WHERE lower(firstName) = lower(?) AND lower(lastName) = lower(?)
       ORDER BY id
       LIMIT 1

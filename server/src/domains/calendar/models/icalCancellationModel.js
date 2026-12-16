@@ -114,7 +114,7 @@ function buildModel(database) {
            s.name AS sourceName
       FROM ical_cancellation_alerts c
       LEFT JOIN reservations r ON r.id = c.reservationId
-      LEFT JOIN clients cl ON cl.id = r.clientId
+      LEFT JOIN read_clients cl ON cl.id = r.clientId
       LEFT JOIN properties p ON p.id = r.propertyId
       LEFT JOIN ical_sources s ON s.id = c.sourceId
      WHERE c.acknowledgedAt IS NULL
@@ -159,7 +159,7 @@ function buildModel(database) {
                p.name AS propertyName, c.firstName, c.lastName
           FROM reservations r
           LEFT JOIN properties p ON p.id = r.propertyId
-          LEFT JOIN clients c ON c.id = r.clientId
+          LEFT JOIN read_clients c ON c.id = r.clientId
          WHERE r.id = ?
       `);
     }

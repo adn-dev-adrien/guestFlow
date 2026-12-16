@@ -1,7 +1,7 @@
 {
   "id": "accounting-export",
   "name": "Export comptable",
-  "version": "1.6.3",
+  "version": "1.6.4",
   "description": "Écritures, plan comptable et export pour le cabinet comptable.",
   "icon": "book",
   "surfaces": [
@@ -10,7 +10,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.85.0",
+  "sdk": "^2.86.0",
   "changelog": {
     "1.6.2": [
       "Les échéances d’un paiement en plusieurs fois encaissées à partir de maintenant portent d’abord le séjour, puis la taxe de séjour dans les dernières : le journal lit ces parts. Les échéances déjà encaissées gardent leur ventilation.",
@@ -265,6 +265,10 @@
     "1.6.3": [
       "Lit les réglages du cœur par les vues publiées.",
       "Demande le SDK 2.85.0 de GuestFlow."
+    ],
+    "1.6.4": [
+      "Lit les clients du cœur par la vue publiée.",
+      "Demande le SDK 2.86.0 de GuestFlow."
     ]
   }
 }

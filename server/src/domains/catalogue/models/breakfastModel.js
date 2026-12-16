@@ -182,7 +182,7 @@ function buildModel(database) {
     FROM reservations res
     JOIN (${eligibilitySubQuery}
     ) sub ON sub.reservationId = res.id
-    LEFT JOIN clients   cli  ON cli.id  = res.clientId
+    LEFT JOIN read_clients   cli  ON cli.id  = res.clientId
     LEFT JOIN properties prop ON prop.id = res.propertyId
     WHERE res.kind = 'reservation'
       AND res.startDate < ?   -- to:   exclude reservations starting after the window

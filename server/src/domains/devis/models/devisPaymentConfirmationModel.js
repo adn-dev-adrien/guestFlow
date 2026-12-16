@@ -7,7 +7,7 @@ function findReservationsById(db, id) {
 }
 
 function findReservationsFirstNameLastNameById(db, id) {
-  return db.prepare('SELECT c.firstName, c.lastName FROM reservations r LEFT JOIN clients c ON c.id = r.clientId WHERE r.id = ?').get(id);
+  return db.prepare('SELECT c.firstName, c.lastName FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId WHERE r.id = ?').get(id);
 }
 
 function findReservationsDepositAmountById(db, reservationId) {

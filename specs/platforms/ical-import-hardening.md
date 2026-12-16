@@ -211,7 +211,8 @@ nothing, and the platforms tab says in one short line what the last sync did.
 | `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/platformsModel.js` | T | `listForProperty` rows carry `isActive`, `syncStatus`, boolean `disabled` (rules 2, 9, 10). |
 | `server/src/domains/calendar/utils/` | `server/src/shared/icalParser.js` | T | `isCompleteIcs` (rule 5), repeated-UID keys with their `baseUid` (rules 6, 12), UTC instant in the server zone (rule 7), placeholder words (rules 8, 11); trailing blanks on the event markers, `DURATION`, description-only unavailability (rule 16). |
 | `server/src/domains/calendar/utils/` | `server/src/domains/calendar/utils/icalSyncStatus.js` | C | Pure `describeIcalSync(row, { now, timeZone })` → `{ tone, text, detail }` (rule 9). |
-| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/models/icalPlaceholderClientsMigration.js` | C | `splitSharedIcalPlaceholderClients(db)` (rule 1, data side); `removeOrphanIcalPlaceholders(db)` (rule 14). |
+| `server/src/domains/calendar/utils/` | `server/src/domains/calendar/models/icalPlaceholderClientsMigration.js` | C | `removeOrphanIcalPlaceholders(db)` (rule 14). |
+| `server/src/migrations/steps/` | `server/src/migrations/steps/icalPlaceholderClientSplit.js` | C | `splitSharedIcalPlaceholderClients(db)` (rule 1, data side), run at every boot by `everyBootRepairs` before the read views exist, so it reads the tables. |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/notificationService.js` | T | The `ical` conflict copy names the platform (rule 3). |
 | `server/src/scheduledTasks.js` | — | T | `performAutoSync` goes through `syncMany` (rule 4). |
 | `server/src/database.js` | — | T | Runs the placeholder split at boot (rule 1). |

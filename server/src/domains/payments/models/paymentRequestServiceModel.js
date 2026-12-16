@@ -6,7 +6,7 @@ function findReservationsById(db, id) {
   return db.prepare(`
       SELECT res.*, c.firstName, c.lastName, p.name AS propertyName
       FROM reservations res
-      LEFT JOIN clients c ON c.id = res.clientId
+      LEFT JOIN read_clients c ON c.id = res.clientId
       LEFT JOIN properties p ON p.id = res.propertyId
       WHERE res.id = ?`).get(id);
 }

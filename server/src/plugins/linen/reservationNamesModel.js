@@ -12,7 +12,7 @@ function create(database) {
       return database.prepare(`
         SELECT r.id, r.startDate, r.endDate, c.firstName, c.lastName
           FROM reservations r
-          LEFT JOIN clients c ON c.id = r.clientId
+          LEFT JOIN read_clients c ON c.id = r.clientId
          WHERE r.id IN (${placeholders})
       `).all(...cleanIds);
     },

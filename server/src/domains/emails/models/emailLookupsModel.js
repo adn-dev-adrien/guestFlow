@@ -50,7 +50,7 @@ function hasEmailLanguageColumn(database, table) {
 
 function hasEnglishStayBetween(database, clientLang, from, to) {
   return Boolean(database.prepare(`
-      SELECT 1 FROM reservations r LEFT JOIN clients c ON c.id = r.clientId
+      SELECT 1 FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId
        WHERE r.cancelledAt IS NULL AND COALESCE(r.kind, 'reservation') = 'reservation'
          AND r.startDate >= ? AND r.startDate <= ? AND COALESCE(${clientLang} r.emailLanguage, 'fr') = 'en'
        LIMIT 1
@@ -74,7 +74,7 @@ function reservationPickerRows(database, whereSearch, params) {
         r.startDate AS startDate,
         r.endDate   AS endDate
       FROM reservations r
-      LEFT JOIN clients    c ON c.id = r.clientId
+      LEFT JOIN read_clients    c ON c.id = r.clientId
       LEFT JOIN properties p ON p.id = r.propertyId
       WHERE COALESCE(r.kind, 'reservation') = 'reservation'
       ${whereSearch}
@@ -87,7 +87,7 @@ function companyName(database) {
 }
 
 function clientEmailLanguage(database, clientId) {
-  return database.prepare('SELECT emailLanguage FROM clients WHERE id = ?').get(Number(clientId));
+  return database.prepare('SELECT emailLanguage FROM read_clients WHERE id = ?').get(Number(clientId));
 }
 
 function storedKeptColumn(database, reservationId) {
@@ -108,7 +108,7 @@ function lastCancelEntry(database, reservationId) {
 }
 
 function stayLanguages(database, reservationId) {
-  return database.prepare('SELECT r.startDate, r.endDate, r.emailLanguage AS reservationLanguage, c.emailLanguage AS clientLanguage FROM reservations r LEFT JOIN clients c ON c.id = r.clientId WHERE r.id = ?').get(Number(reservationId));
+  return database.prepare('SELECT r.startDate, r.endDate, r.emailLanguage AS reservationLanguage, c.emailLanguage AS clientLanguage FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId WHERE r.id = ?').get(Number(reservationId));
 }
 
 function optionLinenRow(db, id) {

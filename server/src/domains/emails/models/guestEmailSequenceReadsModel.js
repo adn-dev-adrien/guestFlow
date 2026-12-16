@@ -1,7 +1,7 @@
 // The reads behind the guest e-mail sequence plan (utils/guestEmailSequenceRunner.js).
 
 function clientsByIds(database, chunk) {
-  return database.prepare(`SELECT * FROM clients WHERE id IN (${chunk.map(() => '?').join(', ')})`).all(...chunk);
+  return database.prepare(`SELECT * FROM read_clients WHERE id IN (${chunk.map(() => '?').join(', ')})`).all(...chunk);
 }
 
 function staysInWindow(database, from, to) {

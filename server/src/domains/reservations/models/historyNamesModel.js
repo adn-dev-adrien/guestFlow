@@ -19,7 +19,7 @@ function buildHistoryNameContext(database) {
       database.prepare('SELECT id, name FROM properties').all().map((p) => [Number(p.id), p.name]),
     ),
     clientNames: Object.fromEntries(
-      database.prepare('SELECT id, firstName, lastName FROM clients').all()
+      database.prepare('SELECT id, firstName, lastName FROM read_clients').all()
         .map((c) => [Number(c.id), `${c.firstName || ''} ${c.lastName || ''}`.trim() || `#${c.id}`]),
     ),
   };

@@ -177,7 +177,7 @@ No endpoint, page or payload changes. `docs/architecture/model.mjs` is updated f
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `models/` | `server/src/domains/catalogue/models/readViews.js` (planned) | C | Views of the catalogue tables read by pricing, reservations, payments, finance, emails, devis, calendar |
-| `models/` | `server/src/domains/clients/models/readViews.js` (planned) | C | `read_clients` and the client tables read above |
+| `models/` | `server/src/domains/clients/models/readViews.js` | C | `read_clients`, every column: the quote fiche returns the whole client row and the e-mail graphs pass it whole to the templates |
 | `models/` | `server/src/domains/settings/models/readViews.js` | C | Views of `app_settings`, terms and users read above |
 | `models/` | `server/src/domains/pricing/models/readViews.js` (planned) | C | Views of the pricing tables read by payments and finance |
 | `models/` | `server/src/domains/reservations/models/readViews.js` (planned) | C | Views of the stay tables (stays, nights, lines) read by payments, finance, emails, devis, calendar |
@@ -191,6 +191,7 @@ No endpoint, page or payload changes. `docs/architecture/model.mjs` is updated f
 | ports | `server/src/domains/*/ports/` | T/C | Named functions for the queries moved up (rule 6), one port per lower → upper pair |
 | db | `server/src/db/readViews.js` | C | Persistence's own views, and the drop-and-create of every published view (rule 4) |
 | db | `server/src/db/bootstrap.js` | T | Runs the views step after the migrations; wires the new ports and `readPayoutDueDaysIn`; the plugin-settings copy and its resync (`copyAppSettingsToPlugins`, `resyncAfterRollback`) run after the views, which they read |
+| migrations | `server/src/migrations/steps/icalPlaceholderClientSplit.js` | C | The every-boot split of the shared iCal placeholder clients, moved out of the calendar model: a boot step reads the tables, the views not existing yet (rule 7) |
 | migrations | `server/src/migrations/steps/baselineSeeds.js` | T | The boot push-device cleanup (`pruneIneligiblePushSubscriptions`), moved out of the emails model: a boot step may read any table (rule 7) |
 | models | `server/src/domains/settings/models/termsAcceptancePresenceModel.js` | C | `hasTermsAcceptanceIn(db, reservationIds)`, the owner's answer to a point check (rule 9a) |
 | plugins | `server/src/plugins/hostSupport/pluginsSchema.js` | T | The host's legacy settings copy reads `read_app_settings` |
@@ -239,6 +240,7 @@ None.
 ### Server unit tests
 - [x] `server/src/tests/read-views-settings.unit.test.js`: the settings views and their columns, no credential in `read_users`, the plans of two joins.
 - [x] `server/src/tests/terms-acceptance-presence.unit.test.js`: rule 9a's first owner function and the deletion guard that uses it.
+- [x] `server/src/tests/read-views-clients.unit.test.js`: `read_clients` and its columns against the real view, the plan of a stay-to-client join, no foreign reader of the table left.
 - [ ] `server/src/tests/architecture-read-views.unit.test.js`: rule 11 on fixtures — a foreign table in a
   model fails, a lower view passes, an upper view fails, a view with `WHERE` / `JOIN` / `*` fails, an unpublished
   `read_` name fails; `db/` and `migrations/` pass.
