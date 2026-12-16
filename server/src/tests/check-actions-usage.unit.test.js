@@ -96,14 +96,83 @@ test('ci-lite-local-proof rule 18: a run not started counts as a run and 0 minut
 test('ci-lite-local-proof rule 18: every API read carries a 20 s timeout, and a timeout is an error the step turns into its usual warning', async () => {
   const { githubGet, FETCH_TIMEOUT_MS } = await load();
   assert.equal(FETCH_TIMEOUT_MS, 20_000);
-  let seen;
+  // The signal is injected: no real timer decides whether the test passes (Node 22 does not keep the loop alive for AbortSignal.timeout).
+  const controller = new AbortController();
   const never = (url, init) => new Promise((resolve, reject) => {
-    seen = init;
     init.signal.addEventListener('abort', () => reject(init.signal.reason));
   });
-  await assert.rejects(githubGet({ repo: 'o/r', token: 't', url: 'actions/runs', timeoutMs: 20, fetchImpl: never }), (err) => err.name === 'TimeoutError');
-  assert.ok(seen.signal instanceof AbortSignal);
-  const ok = await githubGet({ repo: 'o/r', token: 't', url: 'x', fetchImpl: async (u, init) => ({ ok: true, json: async () => ({ signal: init.signal instanceof AbortSignal }) }) });
+  const pending = githubGet({ repo: 'o/r', token: 't', url: 'actions/runs', signal: controller.signal, fetchImpl: never });
+  controller.abort(new DOMException('timed out', 'TimeoutError'));
+  await assert.rejects(pending, (err) => err.name === 'TimeoutError');
+  let seen;
+  const ok = await githubGet({ repo: 'o/r', token: 't', url: 'x', fetchImpl: async (u, init) => { seen = init; return { ok: true, json: async () => ({ signal: init.signal instanceof AbortSignal }) }; } });
   assert.deepEqual(ok, { signal: true });
+  assert.ok(seen.signal instanceof AbortSignal, 'the default is the timed signal');
   assert.doesNotMatch(require('fs').readFileSync(SCRIPT, 'utf8').replace(/githubGet[\s\S]*?\n}\n/, ''), /\bfetch\(/, 'the one fetch is the timed one');
+});
+
+test('ci-lite-local-proof rule 18: a run waiting for approval, or ended action_required / startup_failure / stale, is a run and 0 minutes', async () => {
+  const { countUsage, readsJobs } = await load();
+  const waiting = run(30, { status: 'action_required', conclusion: null, created_at: at(9 * DAY), run_started_at: at(9 * DAY) });
+  assert.deepEqual(countUsage([waiting], { now: NOW }), { runs: 1, minutes: 0 });
+  ['action_required', 'startup_failure', 'stale'].forEach((conclusion) => {
+    const ended = run(31, { conclusion, updated_at: at(9 * DAY + 40 * MIN) });
+    assert.deepEqual(countUsage([ended], { now: NOW }), { runs: 1, minutes: 0 }, conclusion);
+    assert.equal(readsJobs(ended, () => true), false, `${conclusion}: no job to read`);
+  });
+});
+
+const page = (runs, total) => ({ total_count: total ?? runs.length, workflow_runs: runs });
+const many = (n, extra) => Array.from({ length: n }, (_, i) => run(1000 + i, extra));
+
+test('ci-lite-local-proof rule 18: the run line and its warning come before any job read, and at the run ceiling no job is read', async () => {
+  const { measureUsage, MAX_RUNS } = await load();
+  const urls = [];
+  const emitted = [];
+  const get = async (url) => {
+    urls.push(url);
+    if (url.startsWith('actions/runs?')) return page(many(100), MAX_RUNS);
+    throw new Error('a job read');
+  };
+  const out = await measureUsage({ get, now: NOW, isMulti: () => true, emit: (line, warning) => emitted.push({ line, warning }) });
+  assert.equal(urls.some((u) => u.includes('/jobs')), false);
+  assert.equal(out.warning !== null, true);
+  assert.match(emitted[0].line, /500 runs, minutes non comptées/);
+  assert.match(emitted[0].warning, /plafond atteint/);
+  assert.equal(emitted.length, 1);
+});
+
+test('ci-lite-local-proof rule 18: below the ceiling the line is emitted first, jobs are read 5 at a time with filter=all, and at most MAX_JOB_READS', async () => {
+  const { measureUsage, MAX_JOB_READS, JOB_READ_PARALLELISM } = await load();
+  assert.equal(JOB_READ_PARALLELISM, 5);
+  const runs = many(MAX_JOB_READS + 20, { conclusion: 'cancelled' });
+  let inFlight = 0;
+  let peak = 0;
+  let reads = 0;
+  const emitted = [];
+  const get = async (url) => {
+    if (url.startsWith('actions/runs?')) return url.endsWith('page=1') ? page(runs.slice(0, 100), runs.length) : page(runs.slice(100), runs.length);
+    assert.match(url, /\/jobs\?filter=all&/);
+    assert.equal(emitted.length, 1, 'the run line was emitted before the first job read');
+    inFlight += 1; reads += 1; peak = Math.max(peak, inFlight);
+    await new Promise((r) => setImmediate(r));
+    inFlight -= 1;
+    return { jobs: [{ started_at: at(9 * DAY), completed_at: at(9 * DAY + MIN), conclusion: 'cancelled' }] };
+  };
+  const out = await measureUsage({ get, now: NOW, isMulti: () => false, emit: (line, warning) => emitted.push({ line, warning }) });
+  assert.equal(reads, MAX_JOB_READS);
+  assert.equal(peak <= JOB_READ_PARALLELISM && peak > 1, true, `peak ${peak}`);
+  assert.match(out.line, /≥ \d+ min/, 'unread jobs make the minutes a lower bound');
+});
+
+test('ci-lite-local-proof rule 18: pagination stops at page 10 (the API cap of 1 000 results) and says « ≥ 1 000 runs » with a warning', async () => {
+  const { measureUsage, MAX_PAGES } = await load();
+  assert.equal(MAX_PAGES, 10);
+  const pages = [];
+  const emitted = [];
+  const get = async (url) => { pages.push(url); return page(many(100), 1500); };
+  const out = await measureUsage({ get, now: NOW, isMulti: () => true, emit: (line, warning) => emitted.push({ line, warning }) });
+  assert.equal(pages.length, 10);
+  assert.match(out.line, /≥ 1 000 runs/);
+  assert.notEqual(out.warning, null);
 });

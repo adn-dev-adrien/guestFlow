@@ -90,7 +90,7 @@ and refuses a pull request whose last commit carries no green local proof. Actio
 ### 3.2 CI lite on GitHub
 
 10. A new workflow `ci-lite.yml` runs on `pull_request` to `master` and `inte/**`: **one** job `ci lite` on
-    `ubuntu-latest`, timeout 15 minutes, which:
+    `ubuntu-latest`, timeout 20 minutes (the 10-minute proof wait, the 3-minute usage step of rule 18 and the checkout plus gates must fit), which:
     1. runs the spec-rules gate (`check-spec-coverage --changed`, against the base, as the current `spec rules` job);
     2. runs `check-plugin-versions`, `check-test-dates --strict` and the release lockfile test;
     3. checks the local proof: reads the combined statuses of the pull request's head SHA and passes only when
@@ -117,12 +117,18 @@ and refuses a pull request whose last commit carries no green local proof. Actio
     - **minutes**: per job, `completed_at − started_at` rounded up to the minute, as GitHub bills; jobs are read for
       the runs of workflows with more than one job (`unit-tests`, `e2e`, `release`…) and for every **cancelled** run (only
       the jobs that started count), a `ci lite` run counts its own duration rounded up, a skipped run counts 0; a run
-      `queued`, `waiting`, `pending` or `requested`, or one that never started a job, is a run and counts 0 minutes; a run
-      is « in progress » once a job has started, and then counts its elapsed time.
+      `queued`, `waiting`, `pending`, `requested` or `action_required`, one ended `skipped`, `action_required`,
+      `startup_failure` or `stale`, or any run with no job that started, is a run and counts 0 minutes; a run is
+      « in progress » once a job has started, and then counts its elapsed time. Jobs are read with `filter=all`, so the
+      minutes of re-run attempts count.
+    The run count and its warning are written **before** any job is read. At 500 runs or more, or when the runs list
+    is cut by the API (the `created` filter returns at most 1 000 results: pagination stops at page 10 and the line says
+    « ≥ 1 000 runs » with the warning), no job is read at all. Otherwise jobs are read 5 at a time, at most 150 reads;
+    past that the minutes are a lower bound (« ≥ M min »).
     It writes one line in the job summary, « Actions ce mois : N runs, M min (plafonds 500 runs / 3 000 min) ». At or
     above **either ceiling (500 runs, 3 000 min — Adrien, 2026-12-16)** it adds a `::warning::` annotation with both
     numbers. The step never fails: a red would make more runs. Every API read carries a 20-second timeout
-    (`AbortSignal.timeout`), and the workflow step has `timeout-minutes: 3` and `continue-on-error: true`, so a stuck or
+    (`AbortSignal.timeout`, injectable for tests), and the workflow step has `timeout-minutes: 3` and `continue-on-error: true`, so a stuck or
     crashing step cannot turn `ci lite` red either. An API error, a timeout included, gives the warning « Consommation Actions
     illisible : <raison> », never a red. The ceilings are two constants at the top of the script. When a pull
     request's `ci lite` carries the warning, Claude merges nothing more that day before telling Adrien

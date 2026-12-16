@@ -7,7 +7,7 @@
  * Counts, since the first day of the calendar month (UTC): the workflow runs (every event and conclusion) and the job-minutes
  * (per job, `completed_at − started_at` rounded up to the minute; jobs are read for the runs of workflows with more than one
  * job and for cancelled runs; a single-job run counts its own duration, a skipped run 0, a run in progress its elapsed time; a run not started — queued,
- * waiting, pending, requested — counts 0 minutes, and a cancelled run counts only the jobs that started, which are read). One line goes to the job
+ * waiting, pending, requested, action_required — counts 0 minutes, and a cancelled run counts only the jobs that started, which are read). One line goes to the job
  * summary; at or above either ceiling a `::warning::` annotation carries both numbers. The step never fails: an API error is a
  * warning too, and the exit code is always 0 — a red would make more runs. The counting is pure and exported; the CLI only does I/O.
  */
@@ -18,7 +18,10 @@ import { fileURLToPath } from 'node:url';
 export const MAX_RUNS = 500;
 export const MAX_MINUTES = 3000;
 const PER_PAGE = 100;
-const MAX_PAGES = 30;
+/** The `created` filter of the runs API returns at most 1 000 results: ten pages of 100. */
+export const MAX_PAGES = 10;
+export const MAX_JOB_READS = 150;
+export const JOB_READ_PARALLELISM = 5;
 
 /** → the first instant of the calendar month of `now`, UTC, as a Date. */
 export const monthStart = (now) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
@@ -31,14 +34,16 @@ export function minutesBetween(start, end) {
 
 export const FETCH_TIMEOUT_MS = 20_000;
 /** A run in one of these states has started no job: it is a run, not a minute. */
-const NOT_STARTED = new Set(['queued', 'waiting', 'pending', 'requested']);
+const NOT_STARTED = new Set(['queued', 'waiting', 'pending', 'requested', 'action_required']);
+/** A run that ended with one of these conclusions never started a job either. */
+const NEVER_RAN = new Set(['skipped', 'action_required', 'startup_failure', 'stale']);
 
 /** → true when a run's jobs must be read: its workflow has several jobs, or it was cancelled (only the jobs that started cost). */
-export const readsJobs = (run, isMulti) => run.conclusion !== 'skipped' && (run.conclusion === 'cancelled' || isMulti(String(run.path).split('@')[0]));
+export const readsJobs = (run, isMulti) => !NEVER_RAN.has(run.conclusion) && (run.conclusion === 'cancelled' || isMulti(String(run.path).split('@')[0]));
 
 /** → the billed minutes of one run: only the jobs that started when they were read, its own duration otherwise; a skipped or not-started run or job counts 0. */
 export function runMinutes(run, jobs, now) {
-  if (run.conclusion === 'skipped' || NOT_STARTED.has(run.status)) return 0;
+  if (NEVER_RAN.has(run.conclusion) || NOT_STARTED.has(run.status)) return 0;
   if (jobs) {
     return jobs.reduce((sum, job) => {
       if (job.conclusion === 'skipped' || !job.started_at) return sum;
@@ -65,11 +70,63 @@ export function countUsage(runs, { now, jobsByRun = {} }) {
 
 const spaced = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
-/** → `{ line, warning }`: the summary line, and the annotation text when either ceiling is reached (null otherwise). */
-export function evaluateUsage({ runs, minutes }) {
-  const line = `Actions ce mois : ${runs} runs, ${spaced(minutes)} min (plafonds ${MAX_RUNS} runs / ${spaced(MAX_MINUTES)} min)`;
-  const over = runs >= MAX_RUNS || minutes >= MAX_MINUTES;
-  return { line, warning: over ? `${line} — plafond atteint : ${runs} runs, ${spaced(minutes)} min` : null };
+/**
+ * → `{ line, warning }`: the summary line, and the annotation text when either ceiling is reached (null otherwise).
+ * `minutes: null` = not counted (the run ceiling was already reached); `runsCapped` = the API's 1 000-result cap was hit;
+ * `minutesPartial` = some jobs were not read, the minutes are a lower bound.
+ */
+export function evaluateUsage({ runs, minutes, runsCapped = false, minutesPartial = false }) {
+  const runsText = `${runsCapped ? '≥ ' : ''}${spaced(runs)} runs`;
+  const minutesText = minutes === null ? 'minutes non comptées' : `${minutesPartial ? '≥ ' : ''}${spaced(minutes)} min`;
+  const line = `Actions ce mois : ${runsText}, ${minutesText} (plafonds ${MAX_RUNS} runs / ${spaced(MAX_MINUTES)} min)`;
+  const over = runs >= MAX_RUNS || runsCapped || (minutes !== null && minutes >= MAX_MINUTES);
+  return { line, warning: over ? `${line} — plafond atteint : ${runsText}, ${minutesText}` : null };
+}
+
+/** → `items` mapped by `fn`, at most `limit` calls in flight. */
+export async function mapBounded(items, limit, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next;
+      next += 1;
+      out[i] = await fn(items[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
+/**
+ * The whole measurement, with its reads injected. The run count (and its warning) is emitted before any job is read; once
+ * the run ceiling is reached, or the runs list was cut by the API cap, no job is read at all.
+ * @param {{ get: (url: string) => Promise<object>, now: Date, isMulti: (file: string) => boolean, emit: (line: string, warning: string|null) => void }} io
+ */
+export async function measureUsage({ get, now, isMulti, emit }) {
+  const since = monthStart(now).toISOString().slice(0, 10);
+  const runs = [];
+  let total = 0;
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const body = await get(`actions/runs?created=%3E%3D${since}&per_page=${PER_PAGE}&page=${page}`);
+    total = body.total_count ?? 0;
+    runs.push(...body.workflow_runs);
+    if (body.workflow_runs.length < PER_PAGE || runs.length >= total) break;
+  }
+  const runsCapped = total > runs.length;
+  const first = evaluateUsage({ runs: runs.length, minutes: null, runsCapped });
+  emit(first.line, first.warning);
+  if (runs.length >= MAX_RUNS || runsCapped) return first;
+  const wanted = runs.filter((r) => readsJobs(r, isMulti));
+  const toRead = wanted.slice(0, MAX_JOB_READS);
+  const jobsByRun = {};
+  await mapBounded(toRead, JOB_READ_PARALLELISM, async (run) => {
+    jobsByRun[run.id] = (await get(`actions/runs/${run.id}/jobs?filter=all&per_page=${PER_PAGE}`)).jobs;
+  });
+  const counted = countUsage(runs, { now, jobsByRun });
+  const final = evaluateUsage({ ...counted, minutesPartial: wanted.length > toRead.length });
+  emit(final.line, final.warning);
+  return final;
 }
 
 /** → the workflow files with more than one job, or a matrix: only their runs are read job by job. */
@@ -78,11 +135,11 @@ export function isMultiJobWorkflow(source) {
   return jobs.length !== 1 || /^\s+matrix:/m.test(source);
 }
 
-/** → the parsed body of one GitHub API read; it gives up after `timeoutMs` (rule 18: the step must never hang or turn `ci lite` red). */
-export async function githubGet({ repo, token, url, timeoutMs = FETCH_TIMEOUT_MS, fetchImpl = fetch }) {
+/** → the parsed body of one GitHub API read; it gives up after `timeoutMs` (or when the injected `signal` aborts) (rule 18: the step must never hang or turn `ci lite` red). */
+export async function githubGet({ repo, token, url, timeoutMs = FETCH_TIMEOUT_MS, signal = AbortSignal.timeout(timeoutMs), fetchImpl = fetch }) {
   const res = await fetchImpl(`https://api.github.com/repos/${repo}/${url}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
-    signal: AbortSignal.timeout(timeoutMs),
+    signal,
   });
   if (!res.ok) throw new Error(`GitHub API ${res.status}`);
   return res.json();
@@ -93,14 +150,6 @@ async function main() {
   try {
     if (!token || !repo) throw new Error('GITHUB_TOKEN ou GITHUB_REPOSITORY absent');
     const get = (url) => githubGet({ repo, token, url });
-    const now = new Date();
-    const since = monthStart(now).toISOString().slice(0, 10);
-    const runs = [];
-    for (let page = 1; page <= MAX_PAGES; page += 1) {
-      const body = await get(`actions/runs?created=%3E%3D${since}&per_page=${PER_PAGE}&page=${page}`);
-      runs.push(...body.workflow_runs);
-      if (body.workflow_runs.length < PER_PAGE || runs.length >= body.total_count) break;
-    }
     const root = process.env.GITHUB_WORKSPACE || process.cwd();
     const multi = new Map();
     const isMulti = (file) => {
@@ -111,14 +160,12 @@ async function main() {
       }
       return multi.get(file);
     };
-    const jobsByRun = {};
-    for (const run of runs.filter((r) => readsJobs(r, isMulti))) {
-      jobsByRun[run.id] = (await get(`actions/runs/${run.id}/jobs?per_page=${PER_PAGE}`)).jobs;
-    }
-    const { line, warning } = evaluateUsage(countUsage(runs, { now, jobsByRun }));
-    console.log(line);
-    if (summary) fs.appendFileSync(summary, `${line}\n`);
-    if (warning) console.log(`::warning::${warning}`);
+    const emit = (line, warning) => {
+      console.log(line);
+      if (summary) fs.appendFileSync(summary, `${line}\n`);
+      if (warning) console.log(`::warning::${warning}`);
+    };
+    await measureUsage({ get, now: new Date(), isMulti, emit });
   } catch (err) {
     console.log(`::warning::Consommation Actions illisible : ${err.message || err}`);
   }

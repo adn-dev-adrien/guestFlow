@@ -13,14 +13,14 @@ const jobNames = (name) => [...code(name).split('\njobs:\n')[1].matchAll(/^  ([a
 const crons = (name) => [...code(name).matchAll(/cron: '([^']+)'/g)].map((m) => m[1]);
 
 // specs/tech/ci-lite-local-proof.md rule 10
-test('ci-lite-local-proof rule 10: ci-lite.yml is one job, `ci lite`, on pull requests to master and inte/**, 15 minutes at most', () => {
+test('ci-lite-local-proof rule 10: ci-lite.yml is one job, `ci lite`, on pull requests to master and inte/**, 20 minutes at most (the 10-minute proof wait, the 3-minute usage step and the checkout plus gates fit)', () => {
   const text = code('ci-lite.yml');
   assert.match(text, /on:\n  pull_request:\n    branches: \[master, 'inte\/\*\*'\]\n/);
   assert.doesNotMatch(text, /\n  push:|workflow_dispatch|schedule:/);
   assert.deepEqual(jobNames('ci-lite.yml'), ['ci-lite']);
   assert.match(text, /name: ci lite\n/);
   assert.match(text, /runs-on: ubuntu-latest/);
-  assert.match(text, /timeout-minutes: 15/);
+  assert.match(text, /\n    timeout-minutes: 20\n/);
   assert.match(text, /permissions:\n  contents: read\n  statuses: read\n  actions: read\n/);
   assert.doesNotMatch(text, /self-hosted/);
 });
