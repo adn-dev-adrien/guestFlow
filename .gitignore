@@ -196,3 +196,6 @@ playwright-report-removal/
 
 # Local build of `npm run docs:open` (specs/tech/architecture-docs-site.md rule 9)
 docs/architecture/.build/
+
+# Test redundancy audit work directory (specs/tech/test-redundancy-audit.md rule 2)
+.test-audit-work/
