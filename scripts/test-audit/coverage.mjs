@@ -177,6 +177,7 @@ async function reduceNodeDumps(pkg, files, rawDir, repFile, outDir) {
     let wall = 0;
     for (const d of dumps) {
       wall += d.ms;
+      if (d.partial) continue;
       for (const script of d.scripts) {
         const src = load(script.url);
         if (!src.parsable) { unparsed.add(src.rel); continue; }
@@ -187,7 +188,7 @@ async function reduceNodeDumps(pkg, files, rawDir, repFile, outDir) {
     }
     const st = stats.get(file);
     const rec = {
-      file, package: pkg, processes: dumps.length, measured: dumps.length > 0,
+      file, package: pkg, processes: dumps.length, measured: dumps.length > 0 && !dumps.some((d) => d.partial), partial: dumps.some((d) => d.partial),
       tests: st?.tests ?? 0, passed: st?.passed ?? 0, failed: st?.failed ?? 0, skipped: st?.skipped ?? 0,
       ms: Math.round(wall), cov: freeze(cov),
     };

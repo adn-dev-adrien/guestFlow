@@ -59,7 +59,8 @@ export function findRedundantFiles(records, { citations = new Map(), ruleCounts 
   const eligible = [];
   for (const f of info) {
     const r = f.rec;
-    if (!r.measured) unmeasured.push({ file: r.file, reason: 'no coverage recorded (the process left no dump)' });
+    if (r.partial) unmeasured.push({ file: r.file, reason: 'a child process it started was killed by a signal: its coverage is partial' });
+    else if (!r.measured) unmeasured.push({ file: r.file, reason: 'no coverage recorded (the process left no dump)' });
     else if (r.failed > 0) unmeasured.push({ file: r.file, reason: 'failed during the audit run: its coverage is partial' });
     else if (r.tests === 0) unmeasured.push({ file: r.file, reason: 'ran no test' });
     else if (r.tests - (r.skipped || 0) <= 0) unmeasured.push({ file: r.file, reason: 'every test was skipped' });

@@ -132,6 +132,7 @@ test('ci-lite-local-proof rule 18: the last step of ci lite reads the month\'s A
 test('ci-lite-local-proof rule 18: CLAUDE.md §5.1 step 7 tells Claude to merge nothing more that day when `ci lite` carries the usage warning', () => {
   assert.match(read('CLAUDE.md'), /carries the Actions usage warning[^\n]*merge nothing more that day/);
   assert.match(read('CLAUDE.md'), /after each merge read it: `gh run view[^`]*Actions ce mois/);
+  assert.match(read('CLAUDE.md'), /Consommation Actions\|##\\\[warning\\\]/, 'the unreadable-usage warning and the rewritten annotation are matched too');
 });
 
 // specs/tech/ci-lite-local-proof.md rule 14

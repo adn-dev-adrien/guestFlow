@@ -145,14 +145,14 @@ test('specs/tech/test-redundancy-audit.md rule 7: bodies that differ only by lit
   assert.deepEqual(groups.map((g) => g.kind), ['shape']);
 });
 
-test('specs/tech/test-redundancy-audit.md rule 7: bodies that differ in structure are not paired', async () => {
+test('specs/tech/test-redundancy-audit.md rule 7: bodies that differ in structure are not paired', { skip: NO_PARSER }, async () => {
   const groups = await duplicates({
     'a.test.js': `test('one', ${body(3)});\ntest('two', () => { const a = build(3); for (const x of a.items) { assert.ok(check(x)); assert.equal(price(x), 1); } assert.equal(a.total, 9); });`,
   });
   assert.deepEqual(groups, []);
 });
 
-test('specs/tech/test-redundancy-audit.md rule 7: a body too small to be telling is never reported', async () => {
+test('specs/tech/test-redundancy-audit.md rule 7: a body too small to be telling is never reported', { skip: NO_PARSER }, async () => {
   const groups = await duplicates({ 'a.test.js': "test('one', () => assert.ok(a));\ntest('two', () => assert.ok(a));" });
   assert.deepEqual(groups, []);
 });

@@ -58,6 +58,30 @@ if (dir && root && owner) {
   }
 }
 
+/**
+ * A child ended by a signal (`SIGKILL` cannot be caught) never reaches its exit hook, so its coverage is lost: the parent
+ * writes a `partial` marker for the owner instead, and the audit reports that test file as unmeasured (rule 2) rather than
+ * judge it on what its own process alone covered.
+ */
+function markPartial(signal) {
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const name = `${process.pid}-partial-${process.hrtime.bigint()}.json`;
+    fs.writeFileSync(path.join(dir, name), JSON.stringify({ owner, partial: true, signal, ms: 0, scripts: [] }));
+  } catch {
+    // Best effort: a marker that cannot be written leaves the file judged on its own process, as before.
+  }
+}
+
+function watchSignal(result) {
+  if (result && typeof result.once === 'function' && typeof result.kill === 'function') {
+    result.once('exit', (code, signal) => { if (signal) markPartial(signal); });
+  } else if (result && typeof result === 'object' && result.signal) {
+    markPartial(result.signal);
+  }
+  return result;
+}
+
 /** Makes every child launched with an explicit `env` inherit the collector (this process's NODE_OPTIONS and audit variables). */
 function wrapChildProcess() {
   const cp = require('node:child_process');
@@ -79,7 +103,7 @@ function wrapChildProcess() {
   for (const name of ['fork', 'spawn', 'spawnSync', 'exec', 'execSync', 'execFile', 'execFileSync']) {
     const original = cp[name];
     const patched = function patched(...args) {
-      return original.apply(this, inject(args));
+      return watchSignal(original.apply(this, inject(args)));
     };
     // Every own property of the original survives (name, length, `util.promisify.custom`): a wrapper that drops them changes what
     // `promisify(execFile)` resolves to (a string instead of `{ stdout, stderr }`).

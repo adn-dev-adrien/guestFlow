@@ -97,3 +97,42 @@ test('specs/tech/test-redundancy-audit.md rule 2: exec and execSync with an expl
   `);
   assert.equal(res.status, 0, res.stderr);
 });
+
+test('specs/tech/test-redundancy-audit.md rule 2: a child killed by a signal leaves a partial marker, and its owner is unmeasured', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-audit-kill-'));
+  try {
+    const parent = path.join(dir, 'parent.js');
+    fs.writeFileSync(parent, `
+      const cp = require('node:child_process');
+      const child = cp.spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { env: { PATH: process.env.PATH } });
+      child.on('spawn', () => child.kill('SIGKILL'));
+      child.on('exit', () => {});
+    `);
+    const dumps = path.join(dir, 'dumps');
+    const res = spawnSync(process.execPath, [parent], {
+      encoding: 'utf8',
+      env: {
+        PATH: process.env.PATH,
+        NODE_OPTIONS: `--require ${COLLECTOR}`,
+        GUESTFLOW_TEST_AUDIT_DIR: dumps,
+        GUESTFLOW_TEST_AUDIT_ROOT: dir,
+        GUESTFLOW_TEST_AUDIT_OWNER: path.join(dir, 'owner.test.js'),
+      },
+    });
+    assert.equal(res.status, 0, res.stderr);
+    const rows = fs.readdirSync(dumps).map((f) => JSON.parse(fs.readFileSync(path.join(dumps, f), 'utf8')));
+    const marker = rows.find((r) => r.partial);
+    assert.ok(marker, 'a partial marker is written for the killed child');
+    assert.equal(marker.signal, 'SIGKILL');
+    assert.equal(marker.owner, path.join(dir, 'owner.test.js'));
+    const { findRedundantFiles } = await import(path.join(__dirname, '..', '..', '..', 'scripts', 'test-audit', 'redundancy.mjs'));
+    const res2 = findRedundantFiles([
+      { file: 'a.test.js', ms: 50, tests: 2, failed: 0, measured: false, partial: true, cov: {} },
+      { file: 'b.test.js', ms: 10, tests: 2, failed: 0, measured: true, cov: { 'src/p.js': { l: [1], b: [] } } },
+    ]);
+    assert.deepEqual(res2.unmeasured.map((u) => u.file), ['a.test.js']);
+    assert.match(res2.unmeasured[0].reason, /killed by a signal/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
