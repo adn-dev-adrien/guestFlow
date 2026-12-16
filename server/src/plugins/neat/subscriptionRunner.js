@@ -1,5 +1,5 @@
 /**
- * Neat subscription worker (specs/neat-cancellation-insurance-subscription.md §3.2).
+ * Neat subscription worker (specs/plugins/neat-cancellation-insurance-subscription.md §3.2).
  *
  * One pass = scan (enqueue eligible reservations, drop disqualified pending jobs) + process the due
  * jobs: externalId idempotency lookup → /price → /subscriptions → active. A failure schedules the
