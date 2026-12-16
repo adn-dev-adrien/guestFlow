@@ -18,39 +18,49 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 /** The tokens of criterion (c): one list, imported by the static guard as well. */
 export const { GENERIC_PLUGIN_TOKENS, GENERIC_PLUGIN_MODULES } = require('./plugin-removal-tokens.cjs');
 
-/**
- * → `source` without its comments (line, block and JSDoc comments), string and template literals kept: a comment never executes, so a plugin
- * named only there cannot make a test reach it. Any doubt keeps the text (a quote inside a regex literal only makes the scanner
- * keep more; a `//` after a backslash is not a comment).
- */
-export function stripComments(source) {
-  let out = '';
-  let i = 0;
-  while (i < source.length) {
-    const c = source[i];
-    const next = source[i + 1];
-    if (c === '"' || c === "'" || c === '`') {
-      let j = i + 1;
-      while (j < source.length && source[j] !== c && !(c !== '`' && source[j] === '\n')) j += source[j] === '\\' ? 2 : 1;
-      out += source.slice(i, j + 1);
-      i = j + 1;
-    } else if (c === '/' && next === '/' && source[i - 1] !== '\\') {
-      while (i < source.length && source[i] !== '\n') i += 1;
-    } else if (c === '/' && next === '*') {
-      const end = source.indexOf('*/', i + 2);
-      i = end === -1 ? source.length : end + 2;
-      out += ' ';
-    } else {
-      out += c;
-      i += 1;
+const BABEL_OPTIONS = { sourceType: 'unambiguous', errorRecovery: true, allowReturnOutsideFunction: true, allowAwaitOutsideFunction: true, plugins: ['jsx'] };
+let parser;
+/** → `@babel/parser` as `client/node_modules` ships it (the audit's own lookup, `scripts/test-audit/tools.mjs`), or null when it is not installed. */
+function babelParser() {
+  if (parser === undefined) {
+    try {
+      parser = createRequire(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'client', 'package.json'))('@babel/parser');
+    } catch {
+      parser = null;
     }
   }
-  return out;
+  return parser;
+}
+
+/**
+ * → `source` without its comments (line, block and JSDoc comments), string, template and regular-expression literals kept: a comment
+ * never executes, so a plugin named only there cannot make a test reach it. The comment ranges come from a real parse
+ * (`@babel/parser`, error recovery on), so no quote in a regex, nested template or `/*` in a regex can hide code. When the parse
+ * throws or reports an error, or the parser is not installed, the raw source is returned: that over-selects, which is safe.
+ */
+export function stripComments(source) {
+  const babel = babelParser();
+  if (!babel) return source;
+  let ast;
+  try {
+    ast = babel.parse(source, BABEL_OPTIONS);
+  } catch {
+    return source;
+  }
+  if (ast.errors?.length) return source;
+  let out = '';
+  let from = 0;
+  ast.comments.forEach((comment) => {
+    out += `${source.slice(from, comment.start)} `;
+    from = comment.end;
+  });
+  return out + source.slice(from);
 }
 
 const SPEC_PATH = /\bspecs\/[A-Za-z0-9_./-]*\.md\b/g;

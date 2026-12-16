@@ -466,10 +466,13 @@ including the ones added later.
     spelling. The guard builds its patterns from the pieces of the list it needs and is unchanged; the selection reads the
     whole list, a superset.
     *Amended 2026-12-16 (precision, no false negative):* sources are read **without their comments** (line, block and
-    JSDoc; string and template literals are kept) and **without `specs/…/*.md` paths**, in the test files, the fixtures and
+    JSDoc; string, template and regular-expression literals are kept: the comment ranges come from a real parse with
+    `@babel/parser`, error recovery on, found in `client/node_modules`, and when the parse throws or reports an error, or
+    the parser is not installed, the raw source is read, which over-selects) and **without `specs/…/*.md` paths**, in the test files, the fixtures and
     the production sources (b) reads: a comment never executes, and a spec's file name is not a plugin the test reaches.
-    `applyPluginSchema` is a generic token (c) only when its second argument is not a string literal (or the call has fewer
-    than two arguments): a literal equal to a removed id is already caught by (a), any other literal reaches no removed
+    `applyPluginSchema` is a generic token (c) unless its second argument is exactly one plain string literal (`'x'`, `"x"` or a
+    template without `${`; a concatenation or an interpolation builds the id at run time) or the call has fewer than two
+    arguments: a literal equal to a removed id is already caught by (a), any other literal reaches no removed
     plugin. Measured on the real tree, this takes the selected files from 12 385 to 5 934 over the 20 cells (22.4 % to
     10.7 % of the 2 765 server test files on average) with no file newly selected. Restricting (b) further (to imports,
     routes and tables) waits for rule 35's full comparison.

@@ -58,19 +58,52 @@ test('rule 33 (b): a surviving plugin whose production code names the removed on
 });
 
 // specs/plugins/plugin-removal-resilience.md rule 33 (c)
-test('rule 33 (c): applyPluginSchema with a literal id is not generic (the literal is read by (a)); a variable id, or a literal naming the removed plugin, selects', async () => {
+test('rule 33 (c): applyPluginSchema with a literal id is not generic (the literal is read by (a)); a variable, concatenated or interpolated id, or a literal naming the removed plugin, selects', async () => {
   const out = await selected({
     'server/src/tests/schema-literal.unit.test.js': "applyPluginSchema(db, 'fx-c');",
     'server/src/tests/schema-import-only.unit.test.js': "const { applyPluginSchema } = require('../plugins/sdk/testing');",
     'server/src/tests/schema-variable.unit.test.js': 'applyPluginSchema(db, id);',
     'server/src/tests/schema-one-arg.unit.test.js': 'applyPluginSchema(db);',
     'server/src/tests/schema-removed.unit.test.js': "applyPluginSchema(db, 'fx-a');",
+    'server/src/tests/schema-concat.unit.test.js': "applyPluginSchema(db, 'p-' + id);",
+    'server/src/tests/schema-template.unit.test.js': 'applyPluginSchema(db, `p-${id}`);',
+    'server/src/tests/schema-plain-template.unit.test.js': 'applyPluginSchema(db, `fx-c`);',
   });
-  assert.deepEqual(out, ['src/tests/schema-one-arg.unit.test.js', 'src/tests/schema-removed.unit.test.js', 'src/tests/schema-variable.unit.test.js']);
+  assert.deepEqual(out, ['src/tests/schema-concat.unit.test.js', 'src/tests/schema-one-arg.unit.test.js', 'src/tests/schema-removed.unit.test.js', 'src/tests/schema-template.unit.test.js', 'src/tests/schema-variable.unit.test.js']);
 });
 
 // specs/plugins/plugin-removal-resilience.md rule 33
 test('rule 33: stripComments keeps string and template literals and drops only comments', async () => {
   const { stripComments } = await selection();
-  assert.equal(stripComments("a('x//y'); // c\nb(`t /* k */ ${1}`); /* z */ c"), "a('x//y'); \nb(`t /* k */ ${1}`);   c");
+  assert.equal(stripComments("a('x//y'); // c\nb(`t /* k */ ${1}`); /* z */ c"), "a('x//y');  \nb(`t /* k */ ${1}`);   c");
+});
+
+// specs/plugins/plugin-removal-resilience.md rule 33
+test('rule 33: a quote, a backtick or a star inside a regular expression, or a nested template, never hides the code after it', async () => {
+  const { stripComments } = await selection();
+  const traps = {
+    quote: "s.replace(/'/g, 'x'); fetch('http://h/api/laundry'); // c",
+    backtick: "const r = /`/;\nuse('fx-a'); // c",
+    nested: "const u = `${`http://h/api/laundry`}`;\nuse('fx-a'); // c",
+    star: "const u = base.replace(/\\/*$/, '');\nuse('fx-a'); // c",
+  };
+  Object.entries(traps).forEach(([name, code]) => {
+    const out = stripComments(code);
+    assert.match(out, /fx-a|\/api\/laundry/, name);
+    assert.doesNotMatch(out, /\/\/ c/, `${name}: the comment itself is dropped`);
+  });
+  const out = await selected({
+    'server/src/tests/quote.unit.test.js': traps.quote.replace('/api/laundry', '/api/fx-a'),
+    'server/src/tests/backtick.unit.test.js': traps.backtick,
+    'server/src/tests/nested.unit.test.js': traps.nested.replace('/api/laundry', '/api/fx-a'),
+    'server/src/tests/star.unit.test.js': traps.star,
+  });
+  assert.deepEqual(out, ['src/tests/backtick.unit.test.js', 'src/tests/nested.unit.test.js', 'src/tests/quote.unit.test.js', 'src/tests/star.unit.test.js']);
+});
+
+// specs/plugins/plugin-removal-resilience.md rule 33
+test('rule 33: a source that does not parse is read raw (over-selects, never under-selects)', async () => {
+  const { stripComments } = await selection();
+  const broken = "const a = ; // fx-a\n}}}";
+  assert.equal(stripComments(broken), broken);
 });

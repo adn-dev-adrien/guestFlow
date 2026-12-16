@@ -34,10 +34,11 @@ const WORD_TOKENS = [
 ];
 
 /**
- * `applyPluginSchema(db, 'guest-app')` names its plugin in a string literal, which criterion (a) already reads: it is generic only
- * when its second argument is not a literal (or the call has fewer than two arguments).
+ * `applyPluginSchema(db, 'guest-app')` names its plugin in a string literal, which criterion (a) already reads: it is generic
+ * unless its second argument is exactly one plain `'x'`, `"x"` or `` `x` `` (no interpolation, no concatenation: `'p-' + id` and
+ * `` `p-${id}` `` build the id at run time), or when the call has fewer than two arguments.
  */
-const SCHEMA_CALL_NOT_LITERAL = /\bapplyPluginSchema\((?!\s*[^,()]+,\s*['"`])/;
+const SCHEMA_CALL_NOT_LITERAL = /\bapplyPluginSchema\((?!\s*[^,()]+,\s*(?:'[^'\n]*'|"[^"\n]*"|`[^`$]*`)\s*[,)])/;
 
 /** Every regular expression that marks a test file as reading the plugin set generically. */
 const GENERIC_PLUGIN_TOKENS = [
