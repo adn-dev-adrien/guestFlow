@@ -37,6 +37,7 @@ test('after a reinstall the first order id is above the order an open card link 
            CREATE TABLE reservation_resources (lineId INTEGER PRIMARY KEY, orderRef TEXT);
            CREATE TABLE reservation_custom_options (lineId INTEGER PRIMARY KEY, orderRef TEXT);`);
   citedViews(db);
+  db.exec('CREATE VIEW read_payment_links AS SELECT * FROM payment_links');
   db.prepare("INSERT INTO reservation_options (orderRef) VALUES ('order:10:1')").run();
   db.prepare('INSERT INTO payment_links (basketJson) VALUES (?), (?), (?), (NULL)').run(JSON.stringify({ source: 'guestOrder', ref: 12 }), JSON.stringify({ source: 'shopOrder', ref: '40' }), 'not json');
   run(db);

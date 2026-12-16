@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 const { up, upV2, upV3, upV3b } = require('../reconciliation/schema');
 
 // A fixed instant stored as inert data in a throwaway database: no behaviour depends on today.
@@ -16,6 +17,7 @@ function freshDb() {
   upV2(db);
   db.exec(`CREATE TABLE payment_links (id INTEGER PRIMARY KEY, reservationId INTEGER, type TEXT, status TEXT, paidAt TEXT, amountCents INTEGER, installmentId INTEGER, basketJson TEXT);
     CREATE TABLE reservation_installments (id INTEGER PRIMARY KEY, reservationId INTEGER, number INTEGER);`);
+  shimReadViews(db);
   return db;
 }
 

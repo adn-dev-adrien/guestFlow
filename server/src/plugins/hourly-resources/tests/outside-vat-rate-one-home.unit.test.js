@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 const { outsideVatRateOf } = require('../settings');
 const settingsProvider = require('../../../domains/reservations/ports/settingsProvider');
 
@@ -11,6 +12,7 @@ test('B-3 — the plugin and the core read the same outside rate, before and aft
   db.exec(`CREATE TABLE plugins (id TEXT PRIMARY KEY); INSERT INTO plugins (id) VALUES ('hourly-resources');
     CREATE TABLE plugin_settings (plugin_id TEXT, key TEXT, value TEXT); INSERT INTO plugin_settings VALUES ('hourly-resources', 'standaloneVatRate', '20');
     CREATE TABLE vat_external_rates (vatClass TEXT PRIMARY KEY, rate REAL NOT NULL);`);
+  shimReadViews(db);
   const core = () => settingsProvider.create(db).for('vat', {})['vat.rate.resources.external'];
   assert.deepEqual([outsideVatRateOf(db, () => 20), core()], [20, 20]);
   db.prepare("INSERT INTO vat_external_rates (vatClass, rate) VALUES ('resources', 10)").run();
