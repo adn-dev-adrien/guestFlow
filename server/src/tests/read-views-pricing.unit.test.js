@@ -48,8 +48,8 @@ test('a row written to a pricing table is read back through its view', () => {
   const stay = db.prepare("INSERT INTO reservations (clientId, propertyId, startDate, endDate, kind) VALUES (?, ?, '2027-01-10', '2027-01-12', 'reservation')").run(client, property).lastInsertRowid;
   db.prepare("INSERT INTO reservation_stay_lines (reservationId, kind, label, totalCents, vatClass, soldAt) VALUES (?, 'accommodation', 'Hébergement', 10000, 'lodging', '2027-01-10')").run(stay);
   db.prepare("INSERT INTO tourist_tax_fall_entries (reservationId, entryDate, amountCents) VALUES (?, '2027-01-11', 250)").run(stay);
-  assert.deepEqual(db.prepare('SELECT kind FROM read_reservation_stay_lines WHERE reservationId = ?').all(stay), [{ kind: 'accommodation' }]);
-  assert.equal(db.prepare('SELECT amountCents FROM read_tourist_tax_fall_entries WHERE reservationId = ?').get(stay).amountCents, 250);
+  assert.deepEqual(db.prepare('SELECT id, kind FROM read_reservation_stay_lines WHERE reservationId = ?').all(stay).map((r) => r.kind), ['accommodation']);
+  assert.equal(db.prepare('SELECT COALESCE(SUM(amountCents), 0) AS total FROM read_tourist_tax_fall_entries WHERE reservationId = ?').get(stay).total, 250);
 });
 
 test('no model, port or plugin outside the pricing domain names a pricing table in a literal FROM or JOIN (docs:check also catches dynamic names)', () => {
