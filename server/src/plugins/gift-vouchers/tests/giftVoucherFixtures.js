@@ -29,8 +29,8 @@ const COMPANY = async () => ({
 
 function freshDb() {
   const db = new Database(':memory:');
+  db.exec('CREATE TABLE users (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, isActive INTEGER, isSupportAccount INTEGER)');
   applyPluginSchema(db, 'gift-vouchers');
-  db.exec("CREATE TABLE users (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT)");
   db.prepare('INSERT INTO users (id, firstName, lastName, email) VALUES (7, ?, ?, ?)').run('Adrien', 'Test', 'adrien@example.test');
   return db;
 }

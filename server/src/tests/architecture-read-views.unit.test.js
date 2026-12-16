@@ -129,9 +129,9 @@ test('rule 11 — only the owners of readViewsEnforced are held to it', async ()
   assert.equal((await run(sources, ['clients'])).length, 1);
 });
 
-test('docs/architecture/model.mjs enforces the persistence owner and nothing else yet', async () => {
+test('docs/architecture/model.mjs enforces the owners delivered so far: persistence and settings', async () => {
   const { readViewsEnforced } = await load('docs/architecture/model.mjs');
-  assert.deepEqual(readViewsEnforced, ['persistence']);
+  assert.deepEqual(readViewsEnforced, ['persistence', 'settings']);
 });
 
 test('the extractor records the views a file reads and the ones a read-views file publishes, with table and columns', async () => {

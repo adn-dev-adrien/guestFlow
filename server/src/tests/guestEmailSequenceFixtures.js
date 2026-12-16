@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
+const { refreshReadViews } = require('../db/readViews');
 
 const { ensureDefaultEmailTemplates } = require('../domains/emails/models/defaultEmailTemplatesSeed');
 
@@ -15,6 +16,7 @@ const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8')
 function freshDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   ensureDefaultEmailTemplates(db, { logger: { log() {} } });
   // The suites state the English of the templates they read themselves: none is stored at the start.
   db.exec('UPDATE email_templates SET subjectEn = NULL, bodyEn = NULL');

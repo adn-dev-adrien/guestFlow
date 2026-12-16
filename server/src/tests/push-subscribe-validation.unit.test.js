@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const net = require('net');
 const nodeUrl = require('url');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('./readViewsFixture');
 const webpush = require('web-push');
 
 const { create } = require('../domains/emails/models/pushSubscriptionsModel');
@@ -14,6 +15,7 @@ const { buildPushService } = require('../domains/emails/utils/pushService');
 
 function fresh() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`CREATE TABLE push_subscriptions (id INTEGER PRIMARY KEY AUTOINCREMENT, userId INTEGER, endpoint TEXT UNIQUE, p256dh TEXT, auth TEXT);
     CREATE TABLE user_push_prefs (userId INTEGER PRIMARY KEY, newReservation INT, arrivals INT, departures INT, breakfast INT);
     CREATE TABLE users (id INTEGER PRIMARY KEY, isActive INT, isSupportAccount INT);

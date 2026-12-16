@@ -3,6 +3,7 @@
 
 const { todayIso: localTodayIso } = require('../shared/localDate');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('./readViewsFixture');
 const financeModel = require('../domains/finance/models/financeModel');
 const dashboardModel = require('../domains/finance/models/financeDashboardModel');
 
@@ -33,6 +34,7 @@ const TODAY = localTodayIso();
 
 function freshDb({ closingMonth = 12, properties = ['Gite', 'Tente', 'Yourte'] } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare('INSERT INTO app_settings (id, vatRate, fiscalYearEndMonth) VALUES (1, 10, ?)').run(closingMonth);
   properties.forEach((name, i) => db.prepare('INSERT INTO properties (id, name) VALUES (?, ?)').run(i + 1, name));

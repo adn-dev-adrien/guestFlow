@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
+const { refreshReadViews } = require('../../../db/readViews');
 const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
 const { applyPluginSchema } = require('../../sdk/testing');
@@ -26,6 +27,7 @@ function addColumn(db, table, name, type) {
 function seed() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   addColumn(db, 'reservation_options', 'propertyId', 'INTEGER');
   addColumn(db, 'reservation_options', 'stayWide', 'INTEGER NOT NULL DEFAULT 0');
   addColumn(db, 'options', 'stayWide', 'INTEGER NOT NULL DEFAULT 0');

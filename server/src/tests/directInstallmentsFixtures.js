@@ -5,6 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
+const { refreshReadViews } = require('../db/readViews');
 
 const { registerDirectChannelSql } = require('../domains/catalogue/utils/platformNameFormat');
 const { buildModel: buildInstallmentsModel } = require('../domains/payments/models/installmentsModel');
@@ -18,6 +19,7 @@ function createDb({ balanceDaysBefore = 30 } = {}) {
   const db = new Database(':memory:');
   db.pragma('foreign_keys = ON');
   db.exec(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8'));
+  refreshReadViews(db);
   registerDirectChannelSql(db);
   db.prepare("INSERT INTO properties (id, name, balanceDaysBefore) VALUES (1, 'La Granja', ?)").run(balanceDaysBefore);
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Camille', 'Martin', 'camille@example.com')").run();

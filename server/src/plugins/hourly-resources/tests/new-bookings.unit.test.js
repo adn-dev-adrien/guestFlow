@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 const { createNewBookings } = require('../newBookings');
 
 const DDL = `
@@ -22,6 +23,7 @@ const day = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
 
 function fresh() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO resources (id, name) VALUES (1, 'Bain nordique')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Claire', 'Martin')").run();

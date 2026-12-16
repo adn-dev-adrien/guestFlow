@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('./readViewsFixture');
 
 const { create: createModel } = require('../domains/emails/models/pushSubscriptionsModel');
 
@@ -8,6 +9,7 @@ const { create: createModel } = require('../domains/emails/models/pushSubscripti
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE push_subscriptions (
       id INTEGER PRIMARY KEY AUTOINCREMENT, userId INTEGER NOT NULL, endpoint TEXT NOT NULL UNIQUE,

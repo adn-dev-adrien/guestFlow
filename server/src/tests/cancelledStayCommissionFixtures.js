@@ -4,6 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const Database = require('better-sqlite3');
+const { refreshReadViews } = require('../db/readViews');
 
 const { cancelReservation } = require('../domains/reservations/utils/cancelReservation');
 const { localIsoDate } = require('../shared/localDate');
@@ -57,6 +58,7 @@ function seedLegacy() {
 function baseDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   require('../migrations/steps/baselineSeeds').ensureLineSequencesAndVatPeriod(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte Test')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Test')").run();

@@ -28,7 +28,7 @@ const views = [
   { name: 'read_users', sql: 'SELECT id, email, firstName, lastName, isActive, isSupportAccount FROM users' },
   { name: 'read_user_roles', sql: 'SELECT userId, role FROM user_roles' },
   { name: 'read_terms_versions', sql: 'SELECT id, activity, version FROM terms_versions' },
-  { name: 'read_terms_acceptances', sql: 'SELECT id, reservationId, termsVersionId, subjectType, subjectRef, channel FROM terms_acceptances' },
+  { name: 'read_terms_acceptances', sql: 'SELECT id, reservationId, termsVersionId, activity, subjectType, subjectRef, channel FROM terms_acceptances' },
 ];
 
 module.exports = { views };

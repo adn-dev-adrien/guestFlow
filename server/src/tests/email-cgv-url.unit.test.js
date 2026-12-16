@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
+const { refreshReadViews } = require('../db/readViews');
 
 const { buildContext } = require('../domains/emails/utils/emailContextBuilder');
 const { renderTemplate } = require('../shared/emailTemplateRenderer');
@@ -40,6 +41,7 @@ test('rule 27 — the default confirmation renders the paragraph before « Une q
 function dbWithVersions() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'P')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'C', 'M')").run();
   db.prepare("INSERT INTO reservations (id, propertyId, clientId, startDate, endDate) VALUES (1, 1, 1, '2026-10-01', '2026-10-03'), (2, 1, 1, '2026-11-01', '2026-11-03')").run();
