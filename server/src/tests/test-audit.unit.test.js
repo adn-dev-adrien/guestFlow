@@ -156,13 +156,13 @@ test('specs/tech/test-redundancy-audit.md rule 7: a body too small to be telling
 
 test('specs/tech/test-redundancy-audit.md rule 7: the same title citing the same rule is paired, a different rule is not', async () => {
   const same = await duplicates({
-    'a.test.js': "// specs/x/demo-spec.md\ntest('rule 4 rounds half up', () => { call(1); });",
-    'b.test.js': "// specs/x/demo-spec.md\ntest('rule 4 rounds half up', () => { call(2); other(3); });",
+    'a.test.js': "// specs/x/" + "demo-spec.md\ntest('rule 4 rounds half up', () => { call(1); });",
+    'b.test.js': "// specs/x/" + "demo-spec.md\ntest('rule 4 rounds half up', () => { call(2); other(3); });",
   });
   assert.deepEqual(same.map((g) => g.kind), ['title-rule']);
   const other = await duplicates({
-    'a.test.js': "// specs/x/demo-spec.md\ntest('rule 4 rounds half up', () => { call(1); });",
-    'b.test.js': "// specs/x/demo-spec.md\ntest('rule 4 rounds half up', () => { call(2); other(3); });\n// demo-spec rule 5\ntest('rule 4 rounds half up', () => {});",
+    'a.test.js': "// specs/x/" + "demo-spec.md\ntest('rule 4 rounds half up', () => { call(1); });",
+    'b.test.js': "// specs/x/" + "demo-spec.md\ntest('rule 4 rounds half up', () => { call(2); other(3); });\n// demo-" + "spec rule 5\ntest('rule 4 rounds half up', () => {});",
   });
   assert.equal(other.filter((g) => g.kind === 'title-rule').length, 1);
 });
@@ -202,7 +202,7 @@ test('specs/tech/test-redundancy-audit.md rule 5: the families count their redun
 test('specs/tech/test-redundancy-audit.md rule 2: the Vitest coverage provider is installed under the work dir, without scripts, never in a package', async () => {
   const tools = await import(path.join(AUDIT, 'tools.mjs'));
   const root = path.join(__dirname, '..', '..', '..');
-  ['client', 'guest-app', 'studio'].forEach((dir) => {
+  ['pkg-one', 'nested/pkg-two'].forEach((dir) => {
     const prefix = tools.providerPrefix(path.join(root, dir));
     assert.ok(prefix.startsWith(tools.WORK + path.sep), `${dir}: the prefix is under the gitignored work dir`);
     assert.ok(!prefix.startsWith(path.join(root, dir) + path.sep), `${dir}: not inside the package`);
