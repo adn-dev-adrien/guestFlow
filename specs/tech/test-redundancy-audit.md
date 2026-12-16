@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | In progress — phase 1 (rules 1–9) delivered 2026-12-16; phase 2 (rules 10–12) once Adrien has chosen in the report |
 | **Branch** | `feature/ci-frugality` (phase 1: the audit and its report); phase 2 on its own branch once Adrien has chosen |
 | **Created** | 2026-12-16 |
 | **Author** | Adrien |
@@ -61,6 +61,7 @@ unchanged.
      a table-driven test, and F goes;
    - **keep**: F proves an outcome the others do not (an error path asserted, a rounding, an ordering), and the
      reviewer names it in one line.
+   > **Sans test** — a judgement by a reviewer reading the assertions, recorded in `classification.json`; no script decides it.
 7. **Duplicates inside files.** Coverage per file does not see two `it` that repeat each other. The tool also lists
    pairs of tests whose normalised body is identical (same AST once literals are abstracted) or whose title and cited
    rule are identical, with their files.
@@ -77,13 +78,16 @@ unchanged.
 
 10. **Only what Adrien accepted.** Phase 2 applies the families or candidates Adrien ticks in the report, nothing more.
     It is one pull request with one commit per family (`moins-de-pr-pour-la-ci`).
+    > **Pending** — the phase 2 pull request, once Adrien has chosen in the report.
 11. **The proof of unchanged coverage.** Before and after, on the same tree apart from the tests, per suite: the
     covered lines and branches of production code are identical (the same set, not only the same percentage), and
     `check-spec-coverage` finds every rule still cited. The PR body gives both tables. A single line lost means the
     PR goes back to merge or keep for that file.
+    > **Pending** — the phase 2 pull request, once Adrien has chosen in the report.
 12. **No test rewritten to pass.** A merge moves expected values into a kept test. It never loosens an assertion,
     never adds a `skip`, never widens a tolerance.
 
+    > **Pending** — the phase 2 pull request, once Adrien has chosen in the report.
 ## 4. Architecture
 
 ### 4.1 Server side (`server/src/`)
