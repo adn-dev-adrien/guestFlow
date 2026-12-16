@@ -10,7 +10,7 @@ function listReservationInstallmentsByPaidAndCancelledAt(db, today) {
   return db.prepare(`
     SELECT i.id, i.reservationId, i.number, i.dueDate
       FROM reservation_installments i
-      JOIN reservations r ON r.id = i.reservationId
+      JOIN read_reservations r ON r.id = i.reservationId
      WHERE i.paid = 0 AND COALESCE(r.kind, 'reservation') = 'reservation' AND r.cancelledAt IS NULL
        AND is_direct_channel(r.platform) = 1 AND date(r.startDate) > date(?)
      ORDER BY i.reservationId, i.number`).all(today);

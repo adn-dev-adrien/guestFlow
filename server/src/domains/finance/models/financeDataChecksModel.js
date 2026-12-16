@@ -57,7 +57,7 @@ function createDataChecksModel(database, finance) {
     return database.prepare(`
       SELECT r.*, ${optional('reservationNumber')}, ${optional('requestOrigin')}, ${optional('platformGrossAmount')},
              p.name AS propertyName, c.firstName, c.lastName
-        FROM reservations r
+        FROM read_reservations r
         JOIN read_properties p ON p.id = r.propertyId
         LEFT JOIN read_clients c ON c.id = r.clientId
        WHERE r.kind = 'reservation'
@@ -103,7 +103,7 @@ function createDataChecksModel(database, finance) {
   // Rule 24 — accept (or restore) the missing tax of one stay: stored per stay, nothing else reads it.
   function setTouristTaxMissingAccepted({ reservationId, accepted }) {
     const id = Number(reservationId);
-    const stay = Number.isInteger(id) && database.prepare("SELECT id FROM reservations WHERE id = ? AND kind = 'reservation'").get(id);
+    const stay = Number.isInteger(id) && database.prepare("SELECT id FROM read_reservations WHERE id = ? AND kind = 'reservation'").get(id);
     if (!stay) return { ok: false, status: 404, error: 'Réservation non trouvée' };
     financeWrites.setTouristTaxMissingAcknowledgedAt(database, accepted ? new Date().toISOString() : null, id);
     return { ok: true, data: { accepted: Boolean(accepted) } };
@@ -115,7 +115,7 @@ function createDataChecksModel(database, finance) {
   // the part not declarable yet is named.
   function touristTaxUndeclared(ctx) {
     const anyTick = database.prepare(`
-      SELECT 1 AS found FROM reservations WHERE kind = 'reservation' AND touristTaxDeclaredAt IS NOT NULL LIMIT 1
+      SELECT 1 AS found FROM read_reservations WHERE kind = 'reservation' AND touristTaxDeclaredAt IS NOT NULL LIMIT 1
     `).get();
     const currentMonth = ctx.today.slice(0, 7);
     const startMonth = anyTick ? ctx.exercise.from.slice(0, 7) : null;
@@ -165,7 +165,7 @@ function createDataChecksModel(database, finance) {
   function devisChannel(ctx) {
     const items = database.prepare(`
       SELECT r.id, r.platform, r.startDate, r.endDate, p.name AS propertyName, c.firstName, c.lastName
-        FROM reservations r
+        FROM read_reservations r
         JOIN read_properties p ON p.id = r.propertyId
         LEFT JOIN read_clients c ON c.id = r.clientId
        WHERE r.kind = 'devis' AND LOWER(TRIM(COALESCE(r.platform, 'direct'))) NOT IN ('', 'direct')

@@ -5,30 +5,30 @@
 function findReservationsById(db, id) {
   return db.prepare(`
       SELECT res.*, c.firstName, c.lastName, p.name AS propertyName
-      FROM reservations res
+      FROM read_reservations res
       LEFT JOIN read_clients c ON c.id = res.clientId
       LEFT JOIN read_properties p ON p.id = res.propertyId
       WHERE res.id = ?`).get(id);
 }
 
 function findReservationsDepositPaidBalancePaidConvertedReservationIdById(db, id) {
-  return db.prepare('SELECT depositPaid, balancePaid, convertedReservationId FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT depositPaid, balancePaid, convertedReservationId FROM read_reservations WHERE id = ?').get(id);
 }
 
 function findReservationsDepositPaidBalancePaidById(db, convertedReservationId) {
-  return db.prepare('SELECT depositPaid, balancePaid FROM reservations WHERE id = ?').get(convertedReservationId);
+  return db.prepare('SELECT depositPaid, balancePaid FROM read_reservations WHERE id = ?').get(convertedReservationId);
 }
 
 function findReservationsConvertedReservationIdById(db, id) {
-  return db.prepare('SELECT convertedReservationId FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT convertedReservationId FROM read_reservations WHERE id = ?').get(id);
 }
 
 function findReservationsIdKindById(db, id) {
-  return db.prepare('SELECT id, kind FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT id, kind FROM read_reservations WHERE id = ?').get(id);
 }
 
 function findStayMoneyById(db, id) {
-  return db.prepare('SELECT id, kind, depositAmount, balanceAmount, finalPrice, touristTaxTotal, depositPaid, balancePaid FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT id, kind, depositAmount, balanceAmount, finalPrice, touristTaxTotal, depositPaid, balancePaid FROM read_reservations WHERE id = ?').get(id);
 }
 
 function findPaymentLinksByStatusAndRemoteCancelPendingAt(db, where, ...params) {
@@ -57,15 +57,15 @@ function listPaymentLinksIdByStatusAndCancelReason(db, where, ...args) {
 }
 
 function findReservationsKindById(db, id) {
-  return db.prepare('SELECT kind FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT kind FROM read_reservations WHERE id = ?').get(id);
 }
 
 function findReservationsIdKindConvertedReservationIdById(db, id) {
-  return db.prepare('SELECT id, kind, convertedReservationId FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT id, kind, convertedReservationId FROM read_reservations WHERE id = ?').get(id);
 }
 
 function findReservationsIdKindDepositAmountById(db, id) {
-  return db.prepare('SELECT id, kind, depositAmount FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT id, kind, depositAmount FROM read_reservations WHERE id = ?').get(id);
 }
 
 module.exports = {

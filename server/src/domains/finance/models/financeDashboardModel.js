@@ -161,20 +161,20 @@ function createDashboardModel(database, finance) {
   // Rule 17 — the coverage starts with the earliest reservation of the scope.
   const coverage = (propertyId) => {
     const row = propertyId
-      ? database.prepare("SELECT MIN(startDate) AS d FROM reservations WHERE kind = 'reservation' AND propertyId = ?").get(propertyId)
-      : database.prepare("SELECT MIN(startDate) AS d FROM reservations WHERE kind = 'reservation'").get();
+      ? database.prepare("SELECT MIN(startDate) AS d FROM read_reservations WHERE kind = 'reservation' AND propertyId = ?").get(propertyId)
+      : database.prepare("SELECT MIN(startDate) AS d FROM read_reservations WHERE kind = 'reservation'").get();
     return yoy.coverageMonth(row && row.d);
   };
 
   // Per logement, the first day it has data (rule 24): the first day of the month of its earliest stay.
   const coverageStarts = () => {
-    const rows = database.prepare("SELECT propertyId, MIN(startDate) AS d FROM reservations WHERE kind = 'reservation' GROUP BY propertyId").all();
+    const rows = database.prepare("SELECT propertyId, MIN(startDate) AS d FROM read_reservations WHERE kind = 'reservation' GROUP BY propertyId").all();
     const byId = new Map(rows.map((r) => [r.propertyId, r.d ? `${String(r.d).slice(0, 7)}-01` : null]));
     return (p) => byId.get(p.id) || null;
   };
 
   const stayNights = (from, to, propertyId) => database.prepare(`
-    SELECT propertyId, startDate, endDate, DATE(createdAt) AS createdDay FROM reservations
+    SELECT propertyId, startDate, endDate, DATE(createdAt) AS createdDay FROM read_reservations
     WHERE kind = 'reservation' AND endDate > ? AND startDate <= ?${propertyId ? ' AND propertyId = ?' : ''}
   `).all(...[from, to, ...(propertyId ? [propertyId] : [])]);
 

@@ -95,11 +95,11 @@ function storedLinesOf(db, reservationId) {
   // Rule 85: an article's first line keeps `opt:<id>` / `res:<id>`, a later sale is named by its ref.
   const keyed = (table, rows, make) => keyLines(table, rows).map(({ row, key }) => make(row, key));
   return [
-    ...keyed('reservation_options', read('reservation_options', `SELECT lineId, optionId, totalPrice, offered${discount('reservation_options')} FROM reservation_options WHERE reservationId = ?`, (r) => r),
+    ...keyed('reservation_options', read('reservation_options', `SELECT lineId, optionId, totalPrice, offered${discount('reservation_options')} FROM read_reservation_options WHERE reservationId = ?`, (r) => r),
       (r, key) => ({ ref: lineRef('reservation_options', r.lineId), key, poste: 'options', totalPrice: net(r.totalPrice, r), offered: r.offered })),
-    ...keyed('reservation_resources', read('reservation_resources', `SELECT lineId, resourceId, totalPrice, offered${discount('reservation_resources')} FROM reservation_resources WHERE reservationId = ?`, (r) => r),
+    ...keyed('reservation_resources', read('reservation_resources', `SELECT lineId, resourceId, totalPrice, offered${discount('reservation_resources')} FROM read_reservation_resources WHERE reservationId = ?`, (r) => r),
       (r, key) => ({ ref: lineRef('reservation_resources', r.lineId), key, poste: 'resources', totalPrice: net(r.totalPrice, r), offered: r.offered })),
-    ...read('reservation_custom_options', `SELECT lineId, description, amount, offered${discount('reservation_custom_options')} FROM reservation_custom_options WHERE reservationId = ?${notDepartureCharge(db)}`,
+    ...read('reservation_custom_options', `SELECT lineId, description, amount, offered${discount('reservation_custom_options')} FROM read_reservation_custom_options WHERE reservationId = ?${notDepartureCharge(db)}`,
       (r) => ({ ref: `line:reservation_custom_options:${r.lineId}`, key: extraLineKey({ isCustom: true, description: r.description }), poste: 'options', totalPrice: net(r.amount, r), offered: r.offered })),
   ];
 }

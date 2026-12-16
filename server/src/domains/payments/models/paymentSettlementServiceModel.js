@@ -3,7 +3,7 @@
  */
 
 function findReservationsById(db, id) {
-  return db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(id);
 }
 
 function findBankReconciliationLinesByReservationIdAndLedgerKey(db, join, value, ...keys) {

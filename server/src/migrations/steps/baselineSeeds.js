@@ -251,7 +251,7 @@ function run(db, { fresh = false } = {}) {
   // No template of a new installation sends by itself until the operator asks for it (the safe default is « ask me »).
   if (fresh) db.prepare("UPDATE email_templates SET sendMode = 'manual' WHERE sendMode = 'auto'").run();
 
-  const orphans = require('../../domains/payments/utils/paidPaymentLinks').countOrphanPaidLinks(db);
+  const orphans = countOrphanPaidLinks(db);
   if (orphans > 0) console.warn(`[integrity] ${orphans} lien(s) de paiement payé(s) sans séjour (supprimé avant le garde-fou) : conservés tels quels`);
 
   const { seedBuiltinPlugins } = require('./builtinPluginsSeed');
@@ -286,6 +286,20 @@ function run(db, { fresh = false } = {}) {
  * administrator, so a row left by an older version cannot come back to life when the account is reactivated.
  * Idempotent. Returns the number of rows deleted.
  */
+/**
+ * Paid online payments left without a stay: `payment_links` carries no foreign key, so a stay deleted before the delete guard
+ * (specs/plugins/plugins-phase-3a-online-payment.md rule 27) left its money record behind. A link retired after the guest paid it keeps
+ * its `paidAt` (rule 8), so it counts too. A boot step: it reads the tables, the views not existing yet (the owner-read-views spec, rule 7).
+ */
+function countOrphanPaidLinks(db) {
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'payment_links'").get()) return 0;
+  return db.prepare(`
+    SELECT COUNT(*) AS n FROM payment_links l
+     WHERE (l.status = 'paid' OR l.paidAt IS NOT NULL)
+       AND NOT EXISTS (SELECT 1 FROM reservations r WHERE r.id = l.reservationId)
+  `).get().n;
+}
+
 function pruneIneligiblePushSubscriptions(db) {
   const has = (name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
   if (!has('push_subscriptions') || !has('users') || !has('user_roles')) return 0;
@@ -299,4 +313,4 @@ function pruneIneligiblePushSubscriptions(db) {
   `).run().changes;
 }
 
-module.exports = { pruneIneligiblePushSubscriptions, run, ensureSchemaRows, ensureLineSequencesAndVatPeriod, ensureSupportAccount, seedNeutralMentions };
+module.exports = { countOrphanPaidLinks, pruneIneligiblePushSubscriptions, run, ensureSchemaRows, ensureLineSequencesAndVatPeriod, ensureSupportAccount, seedNeutralMentions };

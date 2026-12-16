@@ -3,7 +3,7 @@
  */
 
 function findReservationsById(db, id) {
-  return db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(id);
 }
 
 function findPropertiesById(db, propertyId) {
@@ -19,7 +19,7 @@ function findPaymentLinksLastLookAtRemoteCancelPendingAtById(db, id) {
 }
 
 function findReservationsConvertedReservationIdById(db, id) {
-  return db.prepare('SELECT convertedReservationId FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT convertedReservationId FROM read_reservations WHERE id = ?').get(id);
 }
 
 module.exports = {

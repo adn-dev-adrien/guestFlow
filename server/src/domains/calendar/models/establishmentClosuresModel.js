@@ -105,7 +105,7 @@ function createModel(database) {
     // as reservationsModel.validateAvailability. Cleaned up in the 2026-06-01 security audit (M5).
     let sql = `
       SELECT r.id, r.propertyId, r.startDate, r.endDate, p.name AS propertyName
-      FROM reservations r
+      FROM read_reservations r
       JOIN read_properties p ON p.id = r.propertyId
       WHERE r.kind = 'reservation'
         AND (CASE WHEN CAST(SUBSTR(COALESCE(r.checkInTime, '15:00'), 1, 2) AS INTEGER) * 60
@@ -131,7 +131,7 @@ function createModel(database) {
     let sql = `
       SELECT r.id, r.propertyId, r.startDate, r.endDate, r.reservationNumber, p.name AS propertyName,
              c.firstName, c.lastName
-      FROM reservations r
+      FROM read_reservations r
       JOIN read_properties p ON p.id = r.propertyId
       LEFT JOIN read_clients c ON c.id = r.clientId
       WHERE r.kind = 'reservation'
@@ -167,7 +167,7 @@ function createModel(database) {
              r.id AS reservationId, r.kind, r.devisNumber, r.reservationNumber, r.startDate, r.endDate,
              p.name AS propertyName, c.firstName, c.lastName
       FROM payment_links l
-      JOIN reservations r ON r.id = l.reservationId
+      JOIN read_reservations r ON r.id = l.reservationId
       JOIN read_properties p ON p.id = r.propertyId
       LEFT JOIN read_clients c ON c.id = r.clientId
       WHERE l.status = 'open'
@@ -182,7 +182,7 @@ function createModel(database) {
     return database.prepare(`
       SELECT r.id AS reservationId, r.devisNumber, r.startDate, r.endDate,
              p.name AS propertyName, c.firstName, c.lastName
-      FROM reservations r
+      FROM read_reservations r
       JOIN read_properties p ON p.id = r.propertyId
       LEFT JOIN read_clients c ON c.id = r.clientId
       WHERE r.kind = 'devis' AND COALESCE(r.devisStatus, '') != 'converted'

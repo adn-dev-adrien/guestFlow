@@ -55,7 +55,7 @@ function buildModel(database) {
       ) AS lastSentAt
     FROM email_manual_queue q
     JOIN email_templates t ON t.id = q.templateId
-    JOIN reservations    r ON r.id = q.reservationId
+    JOIN read_reservations    r ON r.id = q.reservationId
     LEFT JOIN read_clients    c ON c.id = r.clientId
     LEFT JOIN read_properties p ON p.id = r.propertyId
     WHERE COALESCE(r.kind, 'reservation') = 'reservation'

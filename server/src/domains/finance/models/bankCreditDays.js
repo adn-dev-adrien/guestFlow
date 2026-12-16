@@ -103,7 +103,7 @@ function createReader(db) {
   const stayLinkOf = (entry) => {
     if (!hasLinks) return null;
     const paidOn = (l) => parisDayOf(l.paidAt) === entry.paidDate;
-    const holders = [Number(entry.reservationId), ...(hasStays ? db.prepare('SELECT id FROM reservations WHERE convertedReservationId = ?').all(Number(entry.reservationId)).map((r) => r.id) : [])];
+    const holders = [Number(entry.reservationId), ...(hasStays ? db.prepare('SELECT id FROM read_reservations WHERE convertedReservationId = ?').all(Number(entry.reservationId)).map((r) => r.id) : [])];
     const paid = db.prepare(`SELECT * FROM payment_links WHERE reservationId IN (${holders.map(() => '?').join(',')}) AND status = 'paid'`).all(...holders).filter((l) => !l.saleRef && !l.basketJson);
     if (entry.kind === 'installment' && entry.installment) {
       const row = hasInstallments ? db.prepare('SELECT id FROM reservation_installments WHERE reservationId = ? AND number = ?').get(Number(entry.reservationId), entry.installment.number) : null;

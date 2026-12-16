@@ -38,7 +38,7 @@ function propertyNamesOrdered(database, orderSql) {
 function upcomingStayRows(database, today) {
   return database.prepare(`
       SELECT propertyId, MIN(startDate) AS first
-        FROM reservations
+        FROM read_reservations
        WHERE cancelledAt IS NULL AND COALESCE(kind, 'reservation') = 'reservation' AND endDate >= ?
        GROUP BY propertyId
     `).all(today);
@@ -50,7 +50,7 @@ function hasEmailLanguageColumn(database, table) {
 
 function hasEnglishStayBetween(database, clientLang, from, to) {
   return Boolean(database.prepare(`
-      SELECT 1 FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId
+      SELECT 1 FROM read_reservations r LEFT JOIN read_clients c ON c.id = r.clientId
        WHERE r.cancelledAt IS NULL AND COALESCE(r.kind, 'reservation') = 'reservation'
          AND r.startDate >= ? AND r.startDate <= ? AND COALESCE(${clientLang} r.emailLanguage, 'fr') = 'en'
        LIMIT 1
@@ -58,7 +58,7 @@ function hasEnglishStayBetween(database, clientLang, from, to) {
 }
 
 function arrivalFacts(database) {
-  return database.prepare('SELECT propertyId, address, accessFr, accessCodeEncrypted, wifiName FROM property_arrival_facts').all();
+  return database.prepare('SELECT propertyId, address, accessFr, accessCodeEncrypted, wifiName FROM read_property_arrival_facts').all();
 }
 
 function latestLodgingTermsVersion(database) {
@@ -73,7 +73,7 @@ function reservationPickerRows(database, whereSearch, params) {
         COALESCE(p.name,'') AS propertyName,
         r.startDate AS startDate,
         r.endDate   AS endDate
-      FROM reservations r
+      FROM read_reservations r
       LEFT JOIN read_clients    c ON c.id = r.clientId
       LEFT JOIN read_properties p ON p.id = r.propertyId
       WHERE COALESCE(r.kind, 'reservation') = 'reservation'
@@ -91,24 +91,24 @@ function clientEmailLanguage(database, clientId) {
 }
 
 function storedKeptColumn(database, reservationId) {
-  return database.prepare('SELECT cancellationKeptCents AS kept FROM reservations WHERE id = ?').get(Number(reservationId));
+  return database.prepare('SELECT cancellationKeptCents AS kept FROM read_reservations WHERE id = ?').get(Number(reservationId));
 }
 
 function hasKeptFromGuestEntry(database, reservationId) {
-  return Boolean(database.prepare(`SELECT 1 FROM reservation_history WHERE reservationId = ? AND eventType = 'cancel'
+  return Boolean(database.prepare(`SELECT 1 FROM read_reservation_history WHERE reservationId = ? AND eventType = 'cancel'
       AND changedFields LIKE '%"keptFromGuest"%' LIMIT 1`).get(Number(reservationId)));
 }
 
 function lastCancelEntry(database, reservationId) {
   return database.prepare(`
-    SELECT changedFields FROM reservation_history
+    SELECT changedFields FROM read_reservation_history
      WHERE reservationId = ? AND eventType = 'cancel'
      ORDER BY id DESC LIMIT 1
   `).get(Number(reservationId));
 }
 
 function stayLanguages(database, reservationId) {
-  return database.prepare('SELECT r.startDate, r.endDate, r.emailLanguage AS reservationLanguage, c.emailLanguage AS clientLanguage FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId WHERE r.id = ?').get(Number(reservationId));
+  return database.prepare('SELECT r.startDate, r.endDate, r.emailLanguage AS reservationLanguage, c.emailLanguage AS clientLanguage FROM read_reservations r LEFT JOIN read_clients c ON c.id = r.clientId WHERE r.id = ?').get(Number(reservationId));
 }
 
 function optionLinenRow(db, id) {

@@ -24,7 +24,7 @@ function setArrivalAccess(database, propertyId, fr, en) {
 function candidateRows(database, where, order, params) {
   return database.prepare(`
         SELECT r.id, r.startDate, c.firstName, c.lastName, p.name AS propertyName
-          FROM reservations r
+          FROM read_reservations r
           LEFT JOIN read_clients c ON c.id = r.clientId
           LEFT JOIN read_properties p ON p.id = r.propertyId
          WHERE ${where}

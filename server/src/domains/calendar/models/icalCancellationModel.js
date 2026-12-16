@@ -113,7 +113,7 @@ function buildModel(database) {
            p.name AS propertyName,
            s.name AS sourceName
       FROM ical_cancellation_alerts c
-      LEFT JOIN reservations r ON r.id = c.reservationId
+      LEFT JOIN read_reservations r ON r.id = c.reservationId
       LEFT JOIN read_clients cl ON cl.id = r.clientId
       LEFT JOIN read_properties p ON p.id = r.propertyId
       LEFT JOIN ical_sources s ON s.id = c.sourceId
@@ -145,7 +145,7 @@ function buildModel(database) {
       FROM ical_cancellation_alerts
      WHERE id = ?
   `);
-  const reservationExists = database.prepare('SELECT * FROM reservations WHERE id = ?');
+  const reservationExists = database.prepare('SELECT * FROM read_reservations WHERE id = ?');
   // Everything a cancellation compensation needs to survive the reservation it came from
   // (specs/payments/cancellation-compensation.md §3.1 rule 1). Read INSIDE the approve transaction, before
   // the DELETE — after it there is nothing left to snapshot. Prepared LAZILY: it reaches for columns
@@ -157,7 +157,7 @@ function buildModel(database) {
       snapshotStmt = database.prepare(`
         SELECT r.id, r.propertyId, r.startDate, r.endDate, r.finalPrice, r.platform,
                p.name AS propertyName, c.firstName, c.lastName
-          FROM reservations r
+          FROM read_reservations r
           LEFT JOIN read_properties p ON p.id = r.propertyId
           LEFT JOIN read_clients c ON c.id = r.clientId
          WHERE r.id = ?
@@ -186,7 +186,7 @@ function buildModel(database) {
   const recordPaceCancellation = (reservationId) => {
     const hasLedger = database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'booking_pace_cancellations'").get();
     if (!hasLedger) return;
-    const row = database.prepare('SELECT * FROM reservations WHERE id = ?').get(reservationId);
+    const row = database.prepare('SELECT * FROM read_reservations WHERE id = ?').get(reservationId);
     if (!row || (row.kind || 'reservation') !== 'reservation') return;
     database.prepare(`
       INSERT INTO booking_pace_cancellations (reservationId, propertyId, startDate, endDate, totalSejour, reservationCreatedAt)

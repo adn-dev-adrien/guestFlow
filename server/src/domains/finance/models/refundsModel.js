@@ -65,12 +65,12 @@ function createRefundsModel(database) {
   const insertHeader = () => (hasWideSchema() ? prep(`
     INSERT INTO reservation_refunds (reservationId, refundDate, method, totalTtc, reason, afterCancellation, kind, origin, amountCents, providerRefundRef)
     VALUES (@reservationId, @refundDate, @method, @totalTtc, @reason,
-            (SELECT CASE WHEN kind = 'cancelled' THEN 1 ELSE 0 END FROM reservations WHERE id = @reservationId),
+            (SELECT CASE WHEN kind = 'cancelled' THEN 1 ELSE 0 END FROM read_reservations WHERE id = @reservationId),
             @kind, @origin, @amountCents, @providerRefundRef)
   `) : prep(`
     INSERT INTO reservation_refunds (reservationId, refundDate, method, totalTtc, reason, afterCancellation)
     VALUES (@reservationId, @refundDate, @method, @totalTtc, @reason,
-            (SELECT CASE WHEN kind = 'cancelled' THEN 1 ELSE 0 END FROM reservations WHERE id = @reservationId))
+            (SELECT CASE WHEN kind = 'cancelled' THEN 1 ELSE 0 END FROM read_reservations WHERE id = @reservationId))
   `));
   const insertLine = () => (hasWideSchema() ? prep(`
     INSERT INTO reservation_refund_lines (refundId, lineKey, label, bucket, quantity, unitPrice, amountTtc, vatRate, amountCents, source, revenueBucket, lineRef)
@@ -225,7 +225,7 @@ function createRefundsModel(database) {
     nettedRefundIds(reservationId) {
       const avoir = prep("SELECT MAX(id) AS id FROM reservation_refunds WHERE reservationId = ? AND method = 'retained'").get(reservationId);
       if (!avoir || avoir.id == null) return null;
-      return new Set(prep('SELECT refundId FROM refund_nettings WHERE avoirId = ?').all(avoir.id).map((r) => Number(r.refundId)));
+      return new Set(prep('SELECT refundId FROM read_refund_nettings WHERE avoirId = ?').all(avoir.id).map((r) => Number(r.refundId)));
     },
 
     // TTC of tourist tax every refund of a stay gave back on the books (accounting-books-the-money-collected rule 19: a tax fall already refunded is not booked again).
@@ -250,7 +250,7 @@ function createRefundsModel(database) {
       return prep(`
         SELECT e.id, e.reservationId, e.entryDate, e.amountCents, r.platform, r.finalPrice, c.firstName, c.lastName, p.name AS propertyName
           FROM read_tourist_tax_fall_entries e
-          JOIN reservations r ON r.id = e.reservationId
+          JOIN read_reservations r ON r.id = e.reservationId
           JOIN read_clients c ON c.id = r.clientId
           JOIN read_properties p ON p.id = r.propertyId
          WHERE e.entryDate >= ? AND e.entryDate < ? AND (? IS NULL OR e.reservationId = ?)
@@ -273,7 +273,7 @@ function createRefundsModel(database) {
                c.firstName, c.lastName,
                p.name AS propertyName
         FROM reservation_refunds rf
-        JOIN reservations r ON rf.reservationId = r.id
+        JOIN read_reservations r ON rf.reservationId = r.id
         JOIN read_clients c ON r.clientId = c.id
         JOIN read_properties p ON r.propertyId = p.id
         WHERE ${refundScopeSql('journal', 'book', 'rf.method')}

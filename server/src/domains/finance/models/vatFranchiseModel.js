@@ -52,11 +52,11 @@ function createModel(database) {
   };
 
   const receivedCompensations = () => (hasTable('cancellation_compensations')
-    ? database.prepare("SELECT reservationId, receivedAmount AS amount, SUBSTR(receivedDate, 1, 10) AS date FROM cancellation_compensations WHERE status = 'received'").all()
+    ? database.prepare("SELECT reservationId, receivedAmount AS amount, SUBSTR(receivedDate, 1, 10) AS date FROM read_cancellation_compensations WHERE status = 'received'").all()
     : []);
 
   const pendingCompensations = () => (hasTable('cancellation_compensations')
-    ? database.prepare("SELECT expectedAmount AS amount, SUBSTR(expectedDate, 1, 10) AS date FROM cancellation_compensations WHERE status = 'pending'").all()
+    ? database.prepare("SELECT expectedAmount AS amount, SUBSTR(expectedDate, 1, 10) AS date FROM read_cancellation_compensations WHERE status = 'pending'").all()
     : []);
 
   /** Rule 37 — a payment's turnover: its HT share at the rate of the period its stay was sold under. */

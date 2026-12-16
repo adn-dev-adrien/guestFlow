@@ -23,7 +23,7 @@ function createModel(database) {
   const key = (r) => `${r.startDate}|${r.endDate}`;
   const listStays = database.prepare(`
     SELECT ${['startDate', 'endDate', 'sourceIcalSourceId', ...timeColumnsOf(database)].join(', ')}
-    FROM reservations
+    FROM read_reservations
     WHERE propertyId = ? AND kind = 'reservation' AND startDate IS NOT NULL AND endDate IS NOT NULL
   `);
   // The ranges the feed publishes are the nights each stay takes (early check-in / late check-out

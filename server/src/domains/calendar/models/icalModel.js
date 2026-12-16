@@ -163,7 +163,7 @@ function createIcalModel(database) {
       // before, a late check-out the night after (the times are read, never exported).
       const reservations = database.prepare(`
         SELECT ${['id', 'startDate', 'endDate', ...timeColumnsOf(database)].join(', ')}
-        FROM reservations
+        FROM read_reservations
         WHERE propertyId = ? AND kind = 'reservation'
         ORDER BY startDate
       `).all(propertyId).map((r) => ({ id: r.id, ...effectiveRange(r) }));

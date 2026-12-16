@@ -29,7 +29,7 @@ const placeholders = (ids) => ids.map(() => '?').join(', ');
 
 /** The reservations (stays and cancelled stays) a period would take, by rule 5's predicate. */
 function reservationsTakenBy(db, candidate) {
-  return db.prepare("SELECT * FROM reservations WHERE kind IN ('reservation', 'cancelled') ORDER BY id").all()
+  return db.prepare("SELECT * FROM read_reservations WHERE kind IN ('reservation', 'cancelled') ORDER BY id").all()
     .filter((row) => rules.appliesTo(candidate, { bookingDay: rules.bookingDayOf(row.createdAt), startDate: row.startDate }));
 }
 
@@ -51,7 +51,7 @@ function monthsOfPayments(db, ids) {
       balancePaid, balancePaidDate, balanceAmount, COALESCE(balancePaidCash, 0) AS balanceCash,
       complementPaid, complementPaidDate, complementAmount, COALESCE(complementPaidCash, 0) AS complementCash,
       endOfStayComplementPaid, endOfStayComplementPaidDate, endOfStayComplementAmount, COALESCE(endOfStayComplementPaidCash, 0) AS endOfStayCash,
-      midStaySettledNotes FROM reservations WHERE id IN (${placeholders(ids)})`).all(...ids);
+      midStaySettledNotes FROM read_reservations WHERE id IN (${placeholders(ids)})`).all(...ids);
   const booked = (paid, date, amount, cash) => { if (paid && !cash && Number(amount) > 0) dates.push(date); };
   for (const r of rows) {
     booked(r.depositPaid, r.depositPaidDate, r.depositAmount, r.depositCash);
@@ -78,7 +78,7 @@ function monthsOfPayments(db, ids) {
       .forEach((i) => dates.push(i.refundDate));
   }
   if (tableExists(db, 'cancellation_compensations')) {
-    db.prepare(`SELECT receivedDate FROM cancellation_compensations WHERE receivedAmount > 0 AND reservationId IN (${placeholders(ids)}) AND status = 'received'`).all(...ids)
+    db.prepare(`SELECT receivedDate FROM read_cancellation_compensations WHERE receivedAmount > 0 AND reservationId IN (${placeholders(ids)}) AND status = 'received'`).all(...ids)
       .forEach((i) => dates.push(i.receivedDate));
   }
   return [...new Set(dates.filter(Boolean).map((d) => String(d).slice(0, 7)))].sort();
@@ -126,7 +126,7 @@ function quotesBefore(db, rows) {
  * stored figure shifted by what the engine's own figure shifted by.
  */
 function planReprice(db, row, quoteBefore) {
-  const stored = db.prepare('SELECT * FROM reservations WHERE id = ?').get(row.id);
+  const stored = db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(row.id);
   // Rule 27 — a stay with an installment plan: no installment carries the tax, so it is not re-priced.
   if (hasInstallmentPlan(db, row.id)) return { id: row.id, ok: false, reason: 'plan' };
   const after = engineQuote(db, stored);
@@ -162,9 +162,9 @@ function linksOutOfDate(db, plans) {
   if (!plans.length || !tableExists(db, 'payment_links')) return [];
   const out = [];
   for (const plan of plans.filter((p) => p.ok && Object.keys(p.after).length)) {
-    const stored = db.prepare('SELECT * FROM reservations WHERE id = ?').get(plan.id);
+    const stored = db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(plan.id);
     const stay = { ...stored, ...plan.after };
-    const devisIds = db.prepare("SELECT id FROM reservations WHERE kind = 'devis' AND convertedReservationId = ?").all(plan.id).map((r) => r.id);
+    const devisIds = db.prepare("SELECT id FROM read_reservations WHERE kind = 'devis' AND convertedReservationId = ?").all(plan.id).map((r) => r.id);
     const owners = [plan.id, ...devisIds];
     const open = db.prepare(`SELECT * FROM payment_links WHERE status = 'open' AND reservationId IN (${placeholders(owners)}) ORDER BY id`).all(...owners);
     // Rule 34 — only the links THIS write makes stale: one that already disagreed with its bucket is left alone.
@@ -206,7 +206,7 @@ function editRateInForce(db, rate) {
   let retired = [];
   const result = db.transaction(() => {
     const current = vatRegimeModel.inForce(db);
-    const rows = current ? repriceable(db, db.prepare("SELECT * FROM reservations WHERE kind = 'reservation' AND vatPeriodId = ?").all(current.id)) : [];
+    const rows = current ? repriceable(db, db.prepare("SELECT * FROM read_reservations WHERE kind = 'reservation' AND vatPeriodId = ?").all(current.id)) : [];
     const before = quotesBefore(db, rows);
     const written = vatRegimeModel.setRateInForce(db, rate);
     if (!written.ok) return { ...written, notRepriced: [] };
@@ -241,7 +241,7 @@ function previewSwitch(db, input, { today = todayIso() } = {}) {
   const movable = repriceable(db, changed);
   const frozen = stays.filter((row) => isTouristTaxFrozenAsidePlan(db, row)).length;
 
-  const draftIds = db.prepare("SELECT id FROM reservations WHERE kind = 'devis' AND COALESCE(devisStatus, 'draft') != 'converted'").all().map((r) => r.id);
+  const draftIds = db.prepare("SELECT id FROM read_reservations WHERE kind = 'devis' AND COALESCE(devisStatus, 'draft') != 'converted'").all().map((r) => r.id);
   const devisBefore = new Map(draftIds.map((id) => [id, vatRegimeModel.forRow(db, { id })]));
   const before = quotesBefore(db, movable);
 
@@ -326,9 +326,9 @@ function applySwitch(db, input, { userId = null, fingerprint, acknowledged = fal
 
     const periods = vatRegimeModel.listPeriods(db);
     const candidate = rules.periodFromInput(input);
-    const repricedRows = repriceable(db, db.prepare(`SELECT * FROM reservations WHERE id IN (${placeholders(preview.changedIds.length ? preview.changedIds : [0])})`).all(...(preview.changedIds.length ? preview.changedIds : [0])));
+    const repricedRows = repriceable(db, db.prepare(`SELECT * FROM read_reservations WHERE id IN (${placeholders(preview.changedIds.length ? preview.changedIds : [0])})`).all(...(preview.changedIds.length ? preview.changedIds : [0])));
     const repriced = { rows: repricedRows, before: quotesBefore(db, repricedRows) };
-    const previousOf = new Map(db.prepare("SELECT id, vatPeriodId FROM reservations WHERE kind IN ('reservation', 'cancelled')").all()
+    const previousOf = new Map(db.prepare("SELECT id, vatPeriodId FROM read_reservations WHERE kind IN ('reservation', 'cancelled')").all()
       .filter((r) => preview.ids.includes(r.id)).map((r) => [r.id, r.vatPeriodId]));
     const periodId = Number(db.prepare(`INSERT INTO vat_periods (regime, rate, legalMention, basis, effectiveFrom, createdBy, movedFrom)
       VALUES (@regime, @rate, @legalMention, @basis, @effectiveFrom, @createdBy, @movedFrom)`)
@@ -375,7 +375,7 @@ const hasNotStarted = (period, today) => Boolean(period.effectiveFrom) && period
 /** The settings card's state (§4.3): the period in force, the history newest first, the mentions. */
 function readState(db, { accountingExportActive = false, today = todayIso() } = {}) {
   const periods = vatRegimeModel.listPeriods(db);
-  const counts = new Map(db.prepare("SELECT vatPeriodId, COUNT(*) AS n FROM reservations WHERE kind IN ('reservation', 'cancelled') GROUP BY vatPeriodId").all()
+  const counts = new Map(db.prepare("SELECT vatPeriodId, COUNT(*) AS n FROM read_reservations WHERE kind IN ('reservation', 'cancelled') GROUP BY vatPeriodId").all()
     .map((r) => [r.vatPeriodId, r.n]));
   const authors = new Map(db.prepare('SELECT id, firstName, lastName FROM read_users').all().map((u) => [u.id, userName(u)]));
   const latest = periods[periods.length - 1];
@@ -418,7 +418,7 @@ function deletePeriod(db, id, { today = todayIso() } = {}) {
   if (!target) return { error: 'not_found' };
   if (target.id === periods[0].id) return { error: 'initial_period' };
   if (target.id !== periods[periods.length - 1].id) return { error: 'not_latest' };
-  const used = db.prepare("SELECT COUNT(*) AS n FROM reservations WHERE vatPeriodId = ? AND kind IN ('reservation', 'cancelled')").get(target.id).n;
+  const used = db.prepare("SELECT COUNT(*) AS n FROM read_reservations WHERE vatPeriodId = ? AND kind IN ('reservation', 'cancelled')").get(target.id).n;
   if (used && !hasNotStarted(target, today)) return { error: 'period_in_use' };
   const stored = db.prepare('SELECT movedFrom, repriced FROM vat_periods WHERE id = ?').get(target.id);
   const parse = (text) => { try { return JSON.parse(text || '{}') || {}; } catch { return {}; } };
@@ -431,7 +431,7 @@ function deletePeriod(db, id, { today = todayIso() } = {}) {
   // tourist-tax return would disagree with the money. The way back is a new switch.
   // Only the bucket the switch RE-PRICED counts: a balance paid before the switch, on a stay whose tax rode on
   // the complement, takes nothing from the undo.
-  const settled = Object.keys(repricedBy).map(Number).map((stayId) => db.prepare('SELECT * FROM reservations WHERE id = ?').get(stayId))
+  const settled = Object.keys(repricedBy).map(Number).map((stayId) => db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(stayId))
     .filter((row) => row && row.vatPeriodId === target.id && (() => {
       const after = repricedBy[row.id].after || {};
       return isTouristTaxFrozen(db, row)
@@ -444,7 +444,7 @@ function deletePeriod(db, id, { today = todayIso() } = {}) {
 
   const notRepriced = [];
   db.transaction(() => {
-    const rows = db.prepare("SELECT * FROM reservations WHERE vatPeriodId = ? AND kind IN ('reservation', 'cancelled')").all(target.id);
+    const rows = db.prepare("SELECT * FROM read_reservations WHERE vatPeriodId = ? AND kind IN ('reservation', 'cancelled')").all(target.id);
     const movedIds = rows.map((r) => r.id);
     // Rule 26 — a stay born under the period since (not in `movedFrom`) is priced under the regime it falls
     // back to by the same targeted write, with the same refusals (frozen, paid, plan: reported, not written).
@@ -479,7 +479,7 @@ function deletePeriod(db, id, { today = todayIso() } = {}) {
     for (const id of movedIds) {
       const record = repricedBy[id];
       if (!record) continue;
-      const current = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+      const current = db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(id);
       const before = {};
       const after = {};
       for (const column of Object.keys(record.after)) {

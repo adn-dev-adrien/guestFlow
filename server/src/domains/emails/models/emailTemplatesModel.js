@@ -141,7 +141,7 @@ function buildModel(database) {
     try {
       const row = database.prepare(`
         SELECT r.id, r.startDate, r.endDate, p.name AS propertyName
-          FROM reservations r LEFT JOIN read_properties p ON p.id = r.propertyId
+          FROM read_reservations r LEFT JOIN read_properties p ON p.id = r.propertyId
          WHERE r.cancelledAt IS NULL AND COALESCE(r.kind, 'reservation') = 'reservation'
            AND date(r.startDate, ? || ' days') >= date(?)
          ORDER BY r.startDate ASC LIMIT 1

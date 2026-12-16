@@ -271,7 +271,7 @@ function createModel(database) {
    */
   function restoreSinglePayments({ propertyId = null } = {}) {
     const byProperty = propertyId != null;
-    const rows = database.prepare(`SELECT * FROM reservations WHERE kind = 'devis' AND convertedReservationId IS NULL
+    const rows = database.prepare(`SELECT * FROM read_reservations WHERE kind = 'devis' AND convertedReservationId IS NULL
       AND COALESCE(devisStatus, 'draft') != 'converted'${byProperty ? ' AND propertyId = ?' : ''}`)
       .all(...(byProperty ? [Number(propertyId)] : []));
     const restored = [];
@@ -303,7 +303,7 @@ function createModel(database) {
    * returns what it changed, or null when the row already is direct.
    */
   function normalizeChannelOf(id) {
-    const row = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis'").get(Number(id));
+    const row = database.prepare("SELECT * FROM read_reservations WHERE id = ? AND kind = 'devis'").get(Number(id));
     if (!row || isDirectLabel(row.platform)) return null;
     const open = !row.convertedReservationId && (row.devisStatus || 'draft') !== 'converted';
     const before = snapshotFromDb(row.id);
@@ -336,7 +336,7 @@ function createModel(database) {
 
   /** Every devis not stored as direct, normalized (`normalizeChannelOf`). Run at every boot, before `restoreSinglePayments`. Returns the ids. */
   function normalizeLegacyChannels() {
-    const rows = database.prepare("SELECT id FROM reservations WHERE kind = 'devis' AND LOWER(TRIM(COALESCE(platform, 'direct'))) NOT IN ('', 'direct')").all();
+    const rows = database.prepare("SELECT id FROM read_reservations WHERE kind = 'devis' AND LOWER(TRIM(COALESCE(platform, 'direct'))) NOT IN ('', 'direct')").all();
     return rows.map((row) => normalizeChannelOf(row.id)).filter(Boolean).map((done) => done.id);
   }
 
@@ -368,7 +368,7 @@ function createModel(database) {
 
   // A download of the PDF is not a sending: it only guarantees that the conversion has a printed offer to read.
   function ensureOfferSnapshot(id) {
-    const row = database.prepare("SELECT quoteOfferSnapshot FROM reservations WHERE id = ? AND kind = 'devis'").get(Number(id));
+    const row = database.prepare("SELECT quoteOfferSnapshot FROM read_reservations WHERE id = ? AND kind = 'devis'").get(Number(id));
     return row && !row.quoteOfferSnapshot ? recordOfferSnapshot(id) : null;
   }
 
@@ -383,7 +383,7 @@ function createModel(database) {
         COALESCE(NULLIF(ro.totalPrice, 0), NULLIF(round(COALESCE(ro.unitPrice, 0) * COALESCE(ro.billedUnits, ro.quantity, 0), 2), 0),
           round(COALESCE(o.price, 0) * COALESCE(ro.billedUnits, ro.quantity, 0), 2)) as originalTotalPrice,
         ro.offered as offered
-      FROM reservation_options ro JOIN read_options o ON ro.optionId = o.id
+      FROM read_reservation_options ro JOIN read_options o ON ro.optionId = o.id
       WHERE ro.reservationId = ?${HAS_OPTION_DISPLAY_TO_CLIENT ? ' AND COALESCE(o.displayToClient, 1) != 0' : ''}
     `).all(row.id);
     const customOptions = database.prepare(`
@@ -391,14 +391,14 @@ function createModel(database) {
         rco.amount as unitPrice, 1 as billedUnits, 'per_stay' as priceType,
         CASE WHEN COALESCE(rco.offered, 0) = 1 THEN 0 ELSE rco.amount END as totalPrice,
         rco.amount as originalTotalPrice, COALESCE(rco.offered, 0) as offered, ${HAS_CUSTOM_IN_COMPLEMENT ? 'COALESCE(rco.inComplement, 0)' : '0'} AS inComplement, 1 as isCustom
-      FROM reservation_custom_options rco WHERE rco.reservationId = ?${notDepartureCharge(database, 'rco')} ORDER BY rco.sortOrder, rco.id
+      FROM read_reservation_custom_options rco WHERE rco.reservationId = ?${notDepartureCharge(database, 'rco')} ORDER BY rco.sortOrder, rco.id
     `).all(row.id);
     const resources = database.prepare(`
       SELECT rr.*, r.name, r.priceType as resourcePriceType,
         COALESCE(NULLIF(rr.totalPrice, 0), NULLIF(round(COALESCE(rr.unitPrice, 0) * COALESCE(rr.billedUnits, rr.quantity, 0), 2), 0),
           round(COALESCE(r.price, 0) * COALESCE(rr.billedUnits, rr.quantity, 0), 2)) as originalTotalPrice,
         rr.offered as offered
-      FROM reservation_resources rr JOIN read_resources r ON rr.resourceId = r.id WHERE rr.reservationId = ?
+      FROM read_reservation_resources rr JOIN read_resources r ON rr.resourceId = r.id WHERE rr.reservationId = ?
     `).all(row.id);
     // The scheduled occurrences and the hourly sessions are stored as JSON strings; the fiche wants
     // arrays — same contract as `GET /reservations/:id`, so the shared hydrator can read either
@@ -407,7 +407,7 @@ function createModel(database) {
     for (const resource of resources) resource.sessions = parseJsonArray(resource.sessions);
     // One catalogue read for the whole devis, rather than one per line.
     require('../../emails/utils/translationResolver').attachEnglishNames(database, { options, resources });
-    const nights = database.prepare('SELECT * FROM reservation_nights WHERE reservationId = ? ORDER BY date').all(row.id);
+    const nights = database.prepare('SELECT * FROM read_reservation_nights WHERE reservationId = ? ORDER BY date').all(row.id);
     const client = database.prepare('SELECT * FROM read_clients WHERE id = ?').get(row.clientId);
     const property = database.prepare('SELECT id, name, defaultCheckIn AS checkInTime, defaultCheckOut AS checkOutTime, defaultCautionAmount, depositPercent, balanceDaysBefore FROM read_properties WHERE id = ?').get(row.propertyId);
     // Validity state, decided here so the fiche only renders it (specs/devis/devis-extras-parity-and-price-lock.md
@@ -448,7 +448,7 @@ function createModel(database) {
   }
 
   function snapshotFromDb(devisId) {
-    const row = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis'").get(devisId);
+    const row = database.prepare("SELECT * FROM read_reservations WHERE id = ? AND kind = 'devis'").get(devisId);
     if (!row) return null;
     return {
       propertyId: Number(row.propertyId), clientId: Number(row.clientId),
@@ -715,7 +715,7 @@ function createModel(database) {
   // fiche shows. Returns null when the devis (or its property) is gone or the engine refuses — the
   // caller then falls back to the stored row rather than serving a half-computed quote.
   function recomputeQuote(id) {
-    const existing = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis'").get(Number(id));
+    const existing = database.prepare("SELECT * FROM read_reservations WHERE id = ? AND kind = 'devis'").get(Number(id));
     if (!existing) return null;
     const property = database.prepare('SELECT * FROM read_properties WHERE id = ?').get(Number(existing.propertyId));
     if (!property) return null;
@@ -759,7 +759,7 @@ function createModel(database) {
   }
 
   function loadExtendable(id) {
-    const existing = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis'").get(Number(id));
+    const existing = database.prepare("SELECT * FROM read_reservations WHERE id = ? AND kind = 'devis'").get(Number(id));
     if (!existing) return { error: 'Devis non trouvé', status: 404 };
     // specs/tech/reservations-backend-mvc.md rule 13 — an extension enters no date: the horizon holds none of them.
     const datesRefusal = stayDatesRefusal(existing.startDate, existing.endDate, { stored: existing });
@@ -883,7 +883,7 @@ function createModel(database) {
   function list({ propertyId, status, from, to, requestOrigin } = {}) {
     let sql = `
       SELECT d.*, d.devisStatus AS status, c.firstName, c.lastName, p.name as propertyName
-      FROM reservations d
+      FROM read_reservations d
       LEFT JOIN read_clients c ON d.clientId = c.id
       LEFT JOIN read_properties p ON d.propertyId = p.id
       WHERE d.kind = 'devis'`;
@@ -911,20 +911,20 @@ function createModel(database) {
   }
 
   function findById(id) {
-    const row = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis'").get(Number(id));
+    const row = database.prepare("SELECT * FROM read_reservations WHERE id = ? AND kind = 'devis'").get(Number(id));
     return row ? withDatesTaken(enrichDevis(row)) : null;
   }
 
   function storedVersion(id) {
-    const row = database.prepare("SELECT updatedAt FROM reservations WHERE id = ? AND kind = 'devis'").get(Number(id));
+    const row = database.prepare("SELECT updatedAt FROM read_reservations WHERE id = ? AND kind = 'devis'").get(Number(id));
     return row ? row.updatedAt : null;
   }
 
   function getHistory(id) {
-    const devis = database.prepare("SELECT id FROM reservations WHERE id = ? AND kind = 'devis'").get(Number(id));
+    const devis = database.prepare("SELECT id FROM read_reservations WHERE id = ? AND kind = 'devis'").get(Number(id));
     if (!devis) return null;
     const names = buildHistoryNameContext(database);
-    return database.prepare('SELECT id, eventType, changedFields, createdAt FROM reservation_history WHERE reservationId = ? ORDER BY createdAt DESC').all(Number(id))
+    return database.prepare('SELECT id, eventType, changedFields, createdAt FROM read_reservation_history WHERE reservationId = ? ORDER BY createdAt DESC').all(Number(id))
       .map((row) => {
         let stored = [];
         try { stored = JSON.parse(row.changedFields || '[]'); } catch { stored = []; }
@@ -934,7 +934,7 @@ function createModel(database) {
   }
 
   function updateStatus(id, status) {
-    const existing = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis'").get(Number(id));
+    const existing = database.prepare("SELECT * FROM read_reservations WHERE id = ? AND kind = 'devis'").get(Number(id));
     if (!existing) return { error: 'Devis non trouvé', status: 404 };
     const allowed = new Set(['draft', 'sent', 'accepted']);
     const next = typeof status === 'string' ? status.trim() : '';
@@ -1151,14 +1151,14 @@ function createModel(database) {
   }
   function hasPlacedSessions(reservationId) {
     try {
-      return database.prepare('SELECT sessions FROM reservation_resources WHERE reservationId = ?').all(Number(reservationId))
+      return database.prepare('SELECT sessions FROM read_reservation_resources WHERE reservationId = ?').all(Number(reservationId))
         .some((row) => parseJsonArray(row.sessions).length > 0);
     } catch { return false; }
   }
 
   function update(id, rawPayload, { source = 'operator', flagAfterSend = false } = {}) {
     const numId = Number(id);
-    const existing = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis'").get(numId);
+    const existing = database.prepare("SELECT * FROM read_reservations WHERE id = ? AND kind = 'devis'").get(numId);
     if (!existing) return { error: 'Devis non trouvé', status: 404 };
     const judged = staySeams.judge(rawPayload, existing);
     if (judged.refusal) return judged.refusal;
@@ -1214,7 +1214,7 @@ function createModel(database) {
     const restoredIncludedOptionIds = payload.stayComposition || composes(database, numId) ? [] : carriedOfferedDefaultsToRestore({
       propertyId: Number(payload.propertyId || existing.propertyId),
       carriedOptionIds: database
-        .prepare('SELECT optionId FROM reservation_options WHERE reservationId = ?')
+        .prepare('SELECT optionId FROM read_reservation_options WHERE reservationId = ?')
         .all(numId)
         .map((r) => Number(r.optionId)),
       submittedOptionIds: (payload.selectedOptions || []).map((o) => Number(o.optionId)),
@@ -1224,7 +1224,7 @@ function createModel(database) {
     const restoredIncludedLines = payload.stayComposition && ['multi', 'privatization'].includes(payload.stayCompositionMode)
       ? carriedIncludedServicesToRestore({
         leadPropertyId: Number(payload.propertyId || existing.propertyId),
-        carriedLines: database.prepare('SELECT optionId, propertyId, COALESCE(stayWide, 0) AS stayWide FROM reservation_options WHERE reservationId = ?').all(numId),
+        carriedLines: database.prepare('SELECT optionId, propertyId, COALESCE(stayWide, 0) AS stayWide FROM read_reservation_options WHERE reservationId = ?').all(numId),
         submittedLines: payload.selectedOptions || [],
         includedPropertyIds: (payload.stayComposition.properties || []).filter((row) => row.occupied).map((row) => Number(row.propertyId)),
         defaultsModel: propertyOptionDefaultsModel.buildModel(database),
@@ -1350,7 +1350,7 @@ function createModel(database) {
     const exists = database.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'payment_links'").get();
     if (!exists) return [];
     const { staleLinks } = require('../../finance/utils/ledgerLinks');
-    const row = database.prepare("SELECT depositAmount, balanceAmount FROM reservations WHERE id = ? AND kind = 'devis'").get(devisId);
+    const row = database.prepare("SELECT depositAmount, balanceAmount FROM read_reservations WHERE id = ? AND kind = 'devis'").get(devisId);
     const open = database.prepare("SELECT * FROM payment_links WHERE reservationId = ? AND status = 'open' ORDER BY id").all(devisId);
     const hasSplit = row && row.depositAmount != null && row.balanceAmount != null;
     let stale = hasSplit ? staleLinks(open, row) : [];
@@ -1365,7 +1365,7 @@ function createModel(database) {
     // links are then judged by that amount, so a link already reduced is kept (site-quote-email rule 14d).
     const pay = require('../../payments/utils/publicDevisPaymentLink');
     if (open.some(pay.isPublicLink) && require('../../finance/utils/prepaidSources').heldCentsFor(devisId) > 0) {
-      const full = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis'").get(devisId);
+      const full = database.prepare("SELECT * FROM read_reservations WHERE id = ? AND kind = 'devis'").get(devisId);
       stale = stale.filter((l) => !pay.isPublicLink(l)).concat(pay.mismatchedPublicLinks(full, open));
     }
     return retireLinks(devisId, stale);
@@ -1415,7 +1415,7 @@ function createModel(database) {
    */
   function updateFromPublicRequest(id, payload, { note = '' } = {}) {
     const numId = Number(id);
-    const existing = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis'").get(numId);
+    const existing = database.prepare("SELECT * FROM read_reservations WHERE id = ? AND kind = 'devis'").get(numId);
     if (!existing) return { error: 'Devis non trouvé', status: 404 };
     const status = existing.devisStatus || 'draft';
     const emailed = (() => {
@@ -1450,7 +1450,7 @@ function createModel(database) {
    */
   function appendPublicMessage(id, note) {
     const numId = Number(id);
-    const existing = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis'").get(numId);
+    const existing = database.prepare("SELECT * FROM read_reservations WHERE id = ? AND kind = 'devis'").get(numId);
     if (!existing) return { error: 'Devis non trouvé', status: 404 };
     const status = existing.devisStatus || 'draft';
     const emailed = (() => {
@@ -1492,12 +1492,12 @@ function createModel(database) {
     const numId = Number(id);
     const tx = database.transaction(() => {
       const row = database.prepare(`
-        SELECT r.id, r.devisNumber, r.clientId FROM reservations r
+        SELECT r.id, r.devisNumber, r.clientId FROM read_reservations r
          WHERE r.id = ? AND r.kind = 'devis' AND r.requestOrigin = 'public'
            AND COALESCE(r.devisStatus, 'draft') = 'draft'
            AND r.convertedReservationId IS NULL
            AND r.operatorSeenAt IS NULL
-           AND NOT EXISTS (SELECT 1 FROM reservation_history h WHERE h.reservationId = r.id
+           AND NOT EXISTS (SELECT 1 FROM read_reservation_history h WHERE h.reservationId = r.id
                             AND h.eventType NOT IN ('create', 'public_update', 'public_message', 'terms_accepted'))
            AND NOT EXISTS (SELECT 1 FROM email_log l WHERE l.reservationId = r.id AND l.templateId NOT IN (SELECT id FROM email_templates WHERE stableKey = 'site_quote'))
            AND NOT EXISTS (SELECT 1 FROM payment_links p WHERE p.reservationId = r.id
@@ -1528,7 +1528,7 @@ function createModel(database) {
 
   function removeRefusal(id) {
     const existing = database.prepare(`SELECT id, convertedReservationId, platform, startDate, validUntil, depositAmount
-      FROM reservations WHERE id = ? AND kind = 'devis'`).get(Number(id));
+      FROM read_reservations WHERE id = ? AND kind = 'devis'`).get(Number(id));
     if (!existing) return { error: 'Devis non trouvé', status: 404 };
     // The CGV acceptance of a converted request lives on this row and is the stay's proof
     // (specs/reservations/terms-acceptance-record.md rule 29): deleting the devis would cascade it away.
@@ -1543,7 +1543,7 @@ function createModel(database) {
     // is never re-priced nor brought back, so it holds no deadline any more (rule 23). Only a devis that made the promise
     // holds one (rule 26, R36-RES-L2): a direct devis owing one payment (rules 22, 24), the same condition as the engine.
     const stay = existing.convertedReservationId
-      ? database.prepare("SELECT propertyId FROM reservations WHERE id = ? AND kind NOT IN ('devis', 'cancelled')").get(existing.convertedReservationId)
+      ? database.prepare("SELECT propertyId FROM read_reservations WHERE id = ? AND kind NOT IN ('devis', 'cancelled')").get(existing.convertedReservationId)
       : null;
     if (stay && holdsPromise(existing, stay)) {
       return { error: "Ce devis porte l'échéance de la réservation qui en est issue : il ne peut pas être supprimé.", status: 409, code: 'DEVIS_HOLDS_PROMISE' };
@@ -1614,11 +1614,11 @@ function createModel(database) {
   function provenComplementOf(reservationId) {
     const sum = (table, amount) => {
       try {
-        return Number(database.prepare(`SELECT COALESCE(SUM(${amount}), 0) AS t FROM ${table}
+        return Number(database.prepare(`SELECT COALESCE(SUM(${amount}), 0) AS t FROM read_${table}
           WHERE reservationId = ? AND COALESCE(offered, 0) = 0 AND COALESCE(inComplement, 0) = 1`).get(reservationId).t || 0);
       } catch { return 0; }
     };
-    const row = database.prepare('SELECT finalPrice, touristTaxTotal, touristTaxInComplement, depositAmount, balanceAmount FROM reservations WHERE id = ?').get(reservationId);
+    const row = database.prepare('SELECT finalPrice, touristTaxTotal, touristTaxInComplement, depositAmount, balanceAmount FROM read_reservations WHERE id = ?').get(reservationId);
     return provenComplementAmount({
       ...row,
       optionsTotal: sum('reservation_options', 'totalPrice'),
@@ -1658,7 +1658,7 @@ function createModel(database) {
   // `options.paidLinkType` names the link whose payment converts (convertedSchedule).
   function convertToReservation(id, options = {}) {
     const numId = Number(id);
-    let devisRow = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis'").get(numId);
+    let devisRow = database.prepare("SELECT * FROM read_reservations WHERE id = ? AND kind = 'devis'").get(numId);
     if (!devisRow) return { error: 'Devis non trouvé', status: 404 };
     if (devisRow.convertedReservationId) return { error: 'Ce devis a déjà été converti en réservation', status: 400 };
     // specs/tech/reservations-backend-mvc.md rule 13 — the stay takes the devis's dates as stored, past the horizon or not.
@@ -1669,7 +1669,7 @@ function createModel(database) {
     const channelRefusal = options.allowConflict ? null : staySeams.conversionChannelRefusal(devisRow);
     if (channelRefusal) return channelRefusal;
     // Rule 23 — a devis stored before the rule on another channel converts as the direct sale its link charged (migration at boot; here for a row stored since).
-    if (normalizeChannelOf(numId)) devisRow = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis'").get(numId);
+    if (normalizeChannelOf(numId)) devisRow = database.prepare("SELECT * FROM read_reservations WHERE id = ? AND kind = 'devis'").get(numId);
     const property = database.prepare('SELECT * FROM read_properties WHERE id = ?').get(devisRow.propertyId);
     if (!property) return { error: 'Logement introuvable', status: 404 };
 
@@ -1746,7 +1746,7 @@ function createModel(database) {
       reservationWrites.markDevisConverted(database, reservationId, numId);
 
       const insertHistory = reservationWrites.prepareInsertReservationHistory(database);
-      for (const entry of database.prepare('SELECT id, eventType, changedFields, createdAt FROM reservation_history WHERE reservationId = ? ORDER BY createdAt ASC').all(numId)) {
+      for (const entry of database.prepare('SELECT id, eventType, changedFields, createdAt FROM read_reservation_history WHERE reservationId = ? ORDER BY createdAt ASC').all(numId)) {
         insertHistory.run(reservationId, entry.eventType, entry.changedFields, entry.createdAt);
       }
       require('../../reservations/utils/staleLinksOfStay').retireStaleLinksOfStay(database, reservationId);
@@ -1757,7 +1757,7 @@ function createModel(database) {
     });
     const reservationId = tx();
     // specs/site/promo-codes.md rule 9 — the quote became a stay: the promo code's held use becomes a confirmed one, now naming the reservation.
-    const stayNumber = hasReservationColumn('reservationNumber') ? (database.prepare('SELECT reservationNumber FROM reservations WHERE id = ?').get(reservationId) || {}).reservationNumber : null;
+    const stayNumber = hasReservationColumn('reservationNumber') ? (database.prepare('SELECT reservationNumber FROM read_reservations WHERE id = ?').get(reservationId) || {}).reservationNumber : null;
     require('../../pricing/utils/promoCodes').confirm(`lodging:${numId}`, { label: `Réservation ${stayNumber || reservationId}`, path: `/reservations/${reservationId}` });
     return { ok: true, data: { success: true, reservationId } };
   }
@@ -1791,7 +1791,7 @@ function createModel(database) {
   }
 
   function convertToDevisLockedReason(reservationId) {
-    const reservation = database.prepare("SELECT id, propertyId, startDate, endDate, platform FROM reservations WHERE id = ? AND kind = 'reservation'").get(Number(reservationId));
+    const reservation = database.prepare("SELECT id, propertyId, startDate, endDate, platform FROM read_reservations WHERE id = ? AND kind = 'reservation'").get(Number(reservationId));
     if (!reservation) return null;
     const refused = convertRefusalOf(reservation);
     return refused && refused.locksStay ? refused.refusal.error : null;
@@ -1799,7 +1799,7 @@ function createModel(database) {
 
   function convertFromReservation(reservationId) {
     const numId = Number(reservationId);
-    const reservation = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'reservation'").get(numId);
+    const reservation = database.prepare("SELECT * FROM read_reservations WHERE id = ? AND kind = 'reservation'").get(numId);
     if (!reservation) return { error: 'Réservation introuvable', status: 404 };
 
     const refused = convertRefusalOf(reservation);

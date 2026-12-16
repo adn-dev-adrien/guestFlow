@@ -3,11 +3,11 @@
  */
 
 function findReservationsKindConvertedReservationIdById(db, id) {
-  return db.prepare('SELECT kind, convertedReservationId FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT kind, convertedReservationId FROM read_reservations WHERE id = ?').get(id);
 }
 
 function findReservationsKindById(db, id) {
-  return db.prepare('SELECT kind FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT kind FROM read_reservations WHERE id = ?').get(id);
 }
 
 module.exports = {

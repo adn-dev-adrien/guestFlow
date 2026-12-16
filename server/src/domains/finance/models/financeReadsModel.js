@@ -1,7 +1,7 @@
 // Small reads the finance utils and controllers run on neighbouring tables.
 
 function stayRow(database, id) {
-  return database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id));
+  return database.prepare('SELECT * FROM read_reservations WHERE id = ?').get(Number(id));
 }
 
 function pluginSettingRows(db, pluginId) {
@@ -19,11 +19,11 @@ function cashReturned(db, column, reservationId) {
 }
 
 function articleLineRows(database, table, field, reservationId) {
-  return database.prepare(`SELECT lineId, ${field}, orderRef FROM ${table} WHERE reservationId = ?`).all(reservationId);
+  return database.prepare(`SELECT lineId, ${field}, orderRef FROM read_${table} WHERE reservationId = ?`).all(reservationId);
 }
 
 function customLineRows(database, reservationId, like) {
-  return database.prepare("SELECT description, 1 AS isCustom FROM reservation_custom_options WHERE reservationId = ? AND orderRef LIKE 'order:%' AND orderRef LIKE ?").all(reservationId, like);
+  return database.prepare("SELECT description, 1 AS isCustom FROM read_reservation_custom_options WHERE reservationId = ? AND orderRef LIKE 'order:%' AND orderRef LIKE ?").all(reservationId, like);
 }
 
 module.exports = {

@@ -98,7 +98,7 @@ function createTouristTaxReportModel(database, finance) {
   function splitComplementRows({ start, endExclusive }) {
     const stays = database.prepare(`
       SELECT r.*, p.name AS propertyName, c.firstName, c.lastName
-      FROM reservations r
+      FROM read_reservations r
       JOIN read_properties p ON p.id = r.propertyId
       JOIN read_clients c ON c.id = r.clientId
       WHERE r.kind = 'reservation'
@@ -130,7 +130,7 @@ function createTouristTaxReportModel(database, finance) {
   const properties = () => database.prepare(`SELECT id, name FROM read_properties ${PROPERTY_ORDER_SQL}`).all();
   // Rule 15 — the first month a stay could be declared in: its last night's.
   const firstStayMonth = () => {
-    const row = database.prepare("SELECT MIN(DATE(endDate, '-1 day')) AS d FROM reservations WHERE kind = 'reservation'").get();
+    const row = database.prepare("SELECT MIN(DATE(endDate, '-1 day')) AS d FROM read_reservations WHERE kind = 'reservation'").get();
     return row && row.d ? String(row.d).slice(0, 7) : null;
   };
 
@@ -146,7 +146,7 @@ function createTouristTaxReportModel(database, finance) {
   function platformRemittedRows({ start, endExclusive }) {
     const rows = database.prepare(`
       SELECT r.*, p.name AS propertyName, c.firstName, c.lastName
-      FROM reservations r
+      FROM read_reservations r
       JOIN read_properties p ON p.id = r.propertyId
       JOIN read_clients c ON c.id = r.clientId
       WHERE r.kind = 'reservation'
@@ -195,7 +195,7 @@ function createTouristTaxReportModel(database, finance) {
   function frozenAtZeroPlatformRows({ start, endExclusive }) {
     const rows = database.prepare(`
       SELECT r.*, p.name AS propertyName, c.firstName, c.lastName
-      FROM reservations r
+      FROM read_reservations r
       JOIN read_properties p ON p.id = r.propertyId
       JOIN read_clients c ON c.id = r.clientId
       WHERE r.kind = 'reservation'
@@ -233,7 +233,7 @@ function createTouristTaxReportModel(database, finance) {
     const byId = new Map();
     for (let i = 0; i < ids.length; i += 500) {
       const chunk = ids.slice(i, i + 500);
-      database.prepare(`SELECT id, babies, platform FROM reservations WHERE id IN (${chunk.map(() => '?').join(', ')})`)
+      database.prepare(`SELECT id, babies, platform FROM read_reservations WHERE id IN (${chunk.map(() => '?').join(', ')})`)
         .all(...chunk)
         .forEach((r) => byId.set(Number(r.id), r));
     }

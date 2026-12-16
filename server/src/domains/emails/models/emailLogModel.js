@@ -156,7 +156,7 @@ function buildModel(database) {
         '' AS occurrenceKey,
         NULL AS installmentNumber
       FROM email_templates t
-      JOIN reservations r
+      JOIN read_reservations r
         ON COALESCE(r.kind, 'reservation') = 'reservation'
        AND r.${anchor} IS NOT NULL
        AND COALESCE(r.${amountColumn}, 0) > 0
@@ -200,7 +200,7 @@ function buildModel(database) {
       FROM email_templates t
       JOIN reservation_installments i
         ON i.paid = 0 AND i.requestedAt IS NULL AND i.dueDate <= date(?)
-      JOIN reservations r
+      JOIN read_reservations r
         ON r.id = i.reservationId
        AND COALESCE(r.kind, 'reservation') = 'reservation'
        AND NOT (r.installmentsTarget > 0 AND ROUND(r.installmentsPaidAmount * 100) >= ROUND(r.installmentsTarget * 100))
@@ -246,7 +246,7 @@ function buildModel(database) {
         '' AS occurrenceKey,
         NULL AS installmentNumber
       FROM email_templates t
-      JOIN reservations r
+      JOIN read_reservations r
         ON COALESCE(r.kind, 'reservation') = 'reservation'
        AND date(r.startDate, t.dayOffset || ' days') BETWEEN date(?, '-' || ? || ' days') AND date(?)
        AND (t.dayOffset > 0 OR date(r.startDate) >= date(?))
@@ -278,7 +278,7 @@ function buildModel(database) {
         '' AS occurrenceKey,
         NULL AS installmentNumber
       FROM email_templates t
-      JOIN reservations r
+      JOIN read_reservations r
         ON COALESCE(r.kind, '') = 'devis'
        AND r.validUntil IS NOT NULL
        AND COALESCE(r.devisStatus, '') NOT IN ('converted', 'abandoned')
@@ -361,7 +361,7 @@ function buildModel(database) {
     const total = database.prepare(`
       SELECT COUNT(*) AS n
       FROM email_log l
-      LEFT JOIN reservations r ON r.id = l.reservationId
+      LEFT JOIN read_reservations r ON r.id = l.reservationId
       ${whereClause}
     `).get(...params).n;
 
@@ -375,7 +375,7 @@ function buildModel(database) {
         r.startDate AS reservationStartDate,
         r.endDate   AS reservationEndDate${outsideColumns}
       FROM email_log l
-      LEFT JOIN reservations    r ON r.id = l.reservationId
+      LEFT JOIN read_reservations    r ON r.id = l.reservationId
       LEFT JOIN email_templates t ON t.id = l.templateId
       LEFT JOIN read_clients         c ON c.id = r.clientId
       LEFT JOIN read_properties      p ON p.id = r.propertyId
@@ -397,7 +397,7 @@ function buildModel(database) {
     const stays = database.prepare(`
       DELETE FROM email_log
       WHERE ${HAS_SALE_REF ? 'email_log.saleRef IS NULL AND ' : ''}${HAS_OUTSIDE ? 'email_log.kind IS NULL AND ' : ''}NOT EXISTS (
-        SELECT 1 FROM reservations r
+        SELECT 1 FROM read_reservations r
         WHERE r.id = email_log.reservationId
           AND ${CURRENT_ROW_SQL('email_log')}
       )

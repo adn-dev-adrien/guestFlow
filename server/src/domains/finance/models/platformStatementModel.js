@@ -71,7 +71,7 @@ function createPlatformStatementModel(database) {
   }
 
   function correct(id, body, { dryRun = false } = {}) {
-    const stored = database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id));
+    const stored = database.prepare('SELECT * FROM read_reservations WHERE id = ?').get(Number(id));
     if (!stored) return fail(404, 'Réservation non trouvée');
     if (stored.kind !== 'reservation' || stored.cancelledAt) {
       return fail(400, 'Séjour annulé ou hors réservation : aucun relevé à corriger.', { code: 'NOT_A_PLATFORM_STAY' });
@@ -172,7 +172,7 @@ function createPlatformStatementModel(database) {
       // The solde's split was frozen at its reception: re-captured on the corrected amount so it still sums to it.
       // Moved option lines count too, the solde amount staying: their money leaves the rent (rule 2 reading of 2026-11-28).
       if (received && balanceContribsCaptured(stored) && (changes.includes('balanceAmount') || optionLinesMove)) {
-        captureBucketSplit({ db: database, reservation: database.prepare('SELECT * FROM reservations WHERE id = ?').get(stored.id), bucket: 'balance' });
+        captureBucketSplit({ db: database, reservation: database.prepare('SELECT * FROM read_reservations WHERE id = ?').get(stored.id), bucket: 'balance' });
         if (optionLinesMove && stored.balancePaidDate) {
           // The lines the receipt is cut over follow the lines the split was just re-captured on.
           database.prepare('DELETE FROM receipt_line_splits WHERE reservationId = ? AND paidDate = ?').run(stored.id, String(stored.balancePaidDate).slice(0, 10));

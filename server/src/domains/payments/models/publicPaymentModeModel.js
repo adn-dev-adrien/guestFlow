@@ -3,7 +3,7 @@
  */
 
 function findReservationsById(db, id) {
-  return db.prepare('SELECT depositAmount FROM reservations WHERE id = ?').get(id);
+  return db.prepare('SELECT depositAmount FROM read_reservations WHERE id = ?').get(id);
 }
 
 function findPropertiesById(db, id) {

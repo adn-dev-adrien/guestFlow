@@ -8,7 +8,7 @@ function findReservationInstallmentsById(db, id) {
 
 function findReservationsById(db, taxOnArrivalSql, reservationId) {
   return db.prepare(`SELECT r.*, ${taxOnArrivalSql} AS taxOnArrival
-    FROM reservations r WHERE r.id = ?`).get(reservationId);
+    FROM read_reservations r WHERE r.id = ?`).get(reservationId);
 }
 
 function listReservationInstallmentsByReservationId(db, reservationId) {

@@ -239,7 +239,7 @@ function createFinanceModel(database) {
   // without the platform tables has no platform to remit anything: the stay is ours.
   const remittedByPlatform = (id) => {
     try {
-      return Boolean(database.prepare(`SELECT NOT ${WE_REMIT} AS theirs FROM reservations r WHERE r.id = ?`).get(id).theirs);
+      return Boolean(database.prepare(`SELECT NOT ${WE_REMIT} AS theirs FROM read_reservations r WHERE r.id = ?`).get(id).theirs);
     } catch { return false; }
   };
   // specs/tourist-tax/tourist-tax-declared-checkbox.md rule 10 — the same « frozen at 0 € » reading as the extraction (D-HC10).
@@ -392,7 +392,7 @@ function createFinanceModel(database) {
         for (let i = 0; i < ids.length; i += TAX_FACTS_CHUNK) {
           const chunk = ids.slice(i, i + TAX_FACTS_CHUNK);
           database.prepare(`SELECT r.id, ${onArrival} AS taxOnArrival, ${plan} AS hasPlan, ${refunded} AS refundedTax
-            FROM reservations r WHERE r.id IN (${chunk.map(() => '?').join(',')})`).all(...chunk)
+            FROM read_reservations r WHERE r.id IN (${chunk.map(() => '?').join(',')})`).all(...chunk)
             .forEach((f) => facts.set(f.id, { taxOnArrival: Boolean(f.taxOnArrival), hasPlan: Boolean(f.hasPlan), refundedTax: Number(f.refundedTax || 0) }));
         }
       }
@@ -429,7 +429,7 @@ function createFinanceModel(database) {
       const hasCancelledAt = hasReservationColumn('cancelledAt');
       const rows = database.prepare(`
         SELECT r.*, ${REFUND_COLS}
-        FROM reservations r
+        FROM read_reservations r
         WHERE r.kind ${hasCancelledAt ? "IN ('reservation', 'cancelled')" : "= 'reservation'"}${scope.sql}
       `).all(...scope.params);
       const taxed = withTax ? new Map(model.withTouristTaxInTotal(rows).map((r) => [r.id, r.taxInTotal])) : null;
@@ -438,7 +438,7 @@ function createFinanceModel(database) {
       if (database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'reservation_nights'").get()) {
         database.prepare(`
           SELECT rn.reservationId AS id, rn.date AS date, rn.price AS price
-          FROM reservation_nights rn JOIN reservations r ON r.id = rn.reservationId
+          FROM read_reservation_nights rn JOIN read_reservations r ON r.id = rn.reservationId
           WHERE r.kind ${hasCancelledAt ? "IN ('reservation', 'cancelled')" : "= 'reservation'"}${scope.sql}
           ORDER BY rn.reservationId, rn.date
         `).all(...scope.params).forEach((n) => {
@@ -484,7 +484,7 @@ function createFinanceModel(database) {
       const scope = scopeSql({ propertyId });
       const hasCancelledAt = hasReservationColumn('cancelledAt');
       const days = database.prepare(`
-        SELECT r.createdAt AS createdAt FROM reservations r
+        SELECT r.createdAt AS createdAt FROM read_reservations r
         WHERE r.kind ${hasCancelledAt ? "IN ('reservation', 'cancelled')" : "= 'reservation'"}${scope.sql}
       `).all(...scope.params).map((r) => ({ bookedOn: bookingDayOf(r.createdAt) }));
       const hasLedger = database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'booking_pace_cancellations'").get();
@@ -499,8 +499,8 @@ function createFinanceModel(database) {
 
     getSummary({ from, to, fiscalYear, propertyId, knownAt } = {}) {
       const scope = scopeSql({ propertyId, knownAt });
-      const devisScope = scopeSql({ propertyId, knownAt }, 'reservations');
-      const operationalScope = scopeSql({ propertyId }, 'reservations');
+      const devisScope = scopeSql({ propertyId, knownAt }, 'read_reservations');
+      const operationalScope = scopeSql({ propertyId }, 'read_reservations');
       const today = todayIso();
       const start = from || today;
       const end = to || '2099-12-31';
@@ -511,7 +511,7 @@ function createFinanceModel(database) {
       const currentExercise = fiscalYearUtil.containing(endMonth, today);
       const attributionRange = database.prepare(`
         SELECT MIN(${ATTRIBUTION_DATE_SQL}) AS minDate, MAX(${ATTRIBUTION_DATE_SQL}) AS maxDate
-        FROM reservations r WHERE r.kind = 'reservation'
+        FROM read_reservations r WHERE r.kind = 'reservation'
       `).get() || {};
       const fiscalYears = fiscalYearUtil.list(endMonth, {
         minDate: attributionRange.minDate,
@@ -523,7 +523,7 @@ function createFinanceModel(database) {
         SELECT r.*, c.lastName, c.firstName, c.email, p.name as propertyName,
                ${ATTRIBUTION_DATE_SQL} AS attributionDate,
                ${REFUND_COLS}
-        FROM reservations r
+        FROM read_reservations r
         JOIN read_clients c ON r.clientId = c.id
         JOIN read_properties p ON r.propertyId = p.id
         WHERE r.kind = 'reservation'
@@ -596,7 +596,7 @@ function createFinanceModel(database) {
       const requestStats = database.prepare(`
         SELECT attributionChannel, COUNT(*) AS requests,
                SUM(CASE WHEN devisStatus = 'converted' THEN 1 ELSE 0 END) AS converted
-        FROM reservations
+        FROM read_reservations
         WHERE kind = 'devis' AND requestOrigin = 'public'
           AND date(createdAt) >= ? AND date(createdAt) <= ?${devisScope.sql}
         GROUP BY attributionChannel
@@ -695,7 +695,7 @@ function createFinanceModel(database) {
                ${ARRIVAL_ADJUSTMENT_COLS},
                ${SPLIT_COLS},
                ${REFUND_COLS}
-        FROM reservations r JOIN read_properties p ON r.propertyId = p.id
+        FROM read_reservations r JOIN read_properties p ON r.propertyId = p.id
         WHERE r.kind = 'reservation'
           AND ${ATTRIBUTION_DATE_SQL} >= ? AND ${ATTRIBUTION_DATE_SQL} <= ?${scope.sql}
       `).all(exercise.from, exercise.to, ...scope.params);
@@ -788,7 +788,7 @@ function createFinanceModel(database) {
         SELECT r.*, c.lastName, c.firstName, p.name AS propertyName,
                ${ATTRIBUTION_DATE_SQL} AS attributionDate,
                ${REFUND_COLS}
-        FROM reservations r
+        FROM read_reservations r
         JOIN read_clients c ON r.clientId = c.id
         JOIN read_properties p ON r.propertyId = p.id
         WHERE r.kind IN ('reservation', 'cancelled')
@@ -822,7 +822,7 @@ function createFinanceModel(database) {
         SELECT r.*, c.lastName, c.firstName, c.email, p.name as propertyName,
                ${ATTRIBUTION_DATE_SQL} AS attributionDate,
                ${REFUND_COLS}
-        FROM reservations r
+        FROM read_reservations r
         JOIN read_clients c ON r.clientId = c.id
         JOIN read_properties p ON r.propertyId = p.id
         WHERE r.kind = 'reservation' AND ${ATTRIBUTION_DATE_SQL} <= ?${scope.sql}
@@ -868,7 +868,7 @@ function createFinanceModel(database) {
       const allRows = database.prepare(`
         SELECT r.*, c.lastName, c.firstName, c.email, c.phone, p.name as propertyName,
                ${REFUND_COLS}
-        FROM reservations r
+        FROM read_reservations r
         JOIN read_clients c ON r.clientId = c.id
         JOIN read_properties p ON r.propertyId = p.id
         WHERE r.kind = 'reservation'${scope.sql}
@@ -1081,7 +1081,7 @@ function createFinanceModel(database) {
           COALESCE(
             (
               SELECT COUNT(1)
-              FROM reservation_nights rn
+              FROM read_reservation_nights rn
               WHERE rn.reservationId = r.id
             ),
             0
@@ -1089,14 +1089,14 @@ function createFinanceModel(database) {
           COALESCE(
             (
             SELECT ROUND(SUM(rn.price), 2)
-            FROM reservation_nights rn
+            FROM read_reservation_nights rn
             WHERE rn.reservationId = r.id
             ),
             COALESCE(r.totalPrice, 0),
             0
           ) as accommodationRawAmount,
-          COALESCE((SELECT SUM(ro.totalPrice) FROM reservation_options ro WHERE ro.reservationId = r.id), 0) as optionsTotal,
-          COALESCE((SELECT SUM(rr.totalPrice) FROM reservation_resources rr WHERE rr.reservationId = r.id), 0) as resourcesTotal,
+          COALESCE((SELECT SUM(ro.totalPrice) FROM read_reservation_options ro WHERE ro.reservationId = r.id), 0) as optionsTotal,
+          COALESCE((SELECT SUM(rr.totalPrice) FROM read_reservation_resources rr WHERE rr.reservationId = r.id), 0) as resourcesTotal,
           COALESCE(r.finalPrice, 0) as finalPrice,
           r.touristTaxDeclaredAt as touristTaxDeclaredAt,
           DATE(r.endDate, '-1 day') as lastNightDate,
@@ -1110,7 +1110,7 @@ function createFinanceModel(database) {
             ELSE MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day')))
           END as declarationDay,
           MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day'))) as addedGuestsDeclarationDay
-        FROM reservations r
+        FROM read_reservations r
         JOIN read_properties p ON p.id = r.propertyId
         JOIN read_clients c ON c.id = r.clientId
       `;
@@ -1203,7 +1203,7 @@ function createFinanceModel(database) {
       const storedById = new Map();
       for (let i = 0; i < listedIds.length; i += TAX_FACTS_CHUNK) {
         const chunk = listedIds.slice(i, i + TAX_FACTS_CHUNK);
-        database.prepare(`SELECT * FROM reservations WHERE id IN (${chunk.map(() => '?').join(', ')})`)
+        database.prepare(`SELECT * FROM read_reservations WHERE id IN (${chunk.map(() => '?').join(', ')})`)
           .all(...chunk)
           .forEach((r) => storedById.set(Number(r.id), r));
       }
@@ -1473,7 +1473,7 @@ function createFinanceModel(database) {
       if (!Number.isInteger(id) || id <= 0) {
         return { ok: false, status: 400, error: 'Réservation invalide.' };
       }
-      const stored = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'reservation'").get(id);
+      const stored = database.prepare("SELECT * FROM read_reservations WHERE id = ? AND kind = 'reservation'").get(id);
       if (!stored) {
         return { ok: false, status: 404, error: 'Réservation introuvable.' };
       }
@@ -1535,7 +1535,7 @@ function createFinanceModel(database) {
           const told = declared ? (diff >= 0 ? { told: Math.max(Number(snap.told || 0), diff) } : { toldFall: Math.min(Number(snap.toldFall || 0), diff) }) : { told: 0, toldFall: 0 };
           financeWrites.setDeclaredRow(database, JSON.stringify({ ...snap, ...told }), id);
         }
-        const row = database.prepare('SELECT touristTaxAddedGuestsDeclaredAt AS at FROM reservations WHERE id = ?').get(id);
+        const row = database.prepare('SELECT touristTaxAddedGuestsDeclaredAt AS at FROM read_reservations WHERE id = ?').get(id);
         return { ok: true, data: { declaredAt: row.at || null } };
       }
       if (declared) {
@@ -1566,7 +1566,7 @@ function createFinanceModel(database) {
           financeWrites.clearDeclaredWithAddedAmount(database, id);
         }
       }
-      const declaredAt = database.prepare('SELECT touristTaxDeclaredAt FROM reservations WHERE id = ?').get(id).touristTaxDeclaredAt || null;
+      const declaredAt = database.prepare('SELECT touristTaxDeclaredAt FROM read_reservations WHERE id = ?').get(id).touristTaxDeclaredAt || null;
       return { ok: true, data: { declaredAt } };
     },
   };

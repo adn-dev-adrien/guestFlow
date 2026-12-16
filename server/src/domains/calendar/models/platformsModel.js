@@ -213,7 +213,7 @@ function createPlatformsModel(database) {
       const used = database.prepare(`
         SELECT platformLabel AS name FROM ical_sources WHERE platformLabel IS NOT NULL AND platformLabel != ''
         UNION
-        SELECT platform AS name FROM reservations WHERE platform IS NOT NULL AND platform != '' AND LOWER(platform) != 'direct'
+        SELECT platform AS name FROM read_reservations WHERE platform IS NOT NULL AND platform != '' AND LOWER(platform) != 'direct'
       `).all();
       let inserted = 0;
       for (const { name } of used) {

@@ -5,7 +5,7 @@ const { notDepartureCharge } = require('../../reservations/utils/departureCharge
 
 function staysByStartStatement(database) {
   return database.prepare(`
-    SELECT * FROM reservations
+    SELECT * FROM read_reservations
     WHERE COALESCE(kind, 'reservation') = 'reservation'
       AND date(startDate, ? || ' days') = ?
   `);
@@ -13,7 +13,7 @@ function staysByStartStatement(database) {
 
 function paymentAnchorStatement(database, anchor, amountColumn, paidColumn) {
   return database.prepare(`
-    SELECT * FROM reservations
+    SELECT * FROM read_reservations
     WHERE COALESCE(kind, 'reservation') = 'reservation'
       AND ${anchor} IS NOT NULL
       AND COALESCE(${amountColumn}, 0) > 0
@@ -34,7 +34,7 @@ function propertyStatement(database) {
 function optionsStatement(database) {
   return database.prepare(`
     SELECT ro.*, o.title, o.autoOptionType, o.displayToClient
-    FROM reservation_options ro
+    FROM read_reservation_options ro
     JOIN read_options o ON o.id = ro.optionId
     WHERE ro.reservationId = ?
   `);
@@ -43,7 +43,7 @@ function optionsStatement(database) {
 function resourcesStatement(database) {
   return database.prepare(`
     SELECT rr.*, res.name
-    FROM reservation_resources rr
+    FROM read_reservation_resources rr
     JOIN read_resources res ON res.id = rr.resourceId
     WHERE rr.reservationId = ?
   `);
@@ -51,7 +51,7 @@ function resourcesStatement(database) {
 
 function customOptionsStatement(database) {
   return database.prepare(`
-    SELECT * FROM reservation_custom_options WHERE reservationId = ?${notDepartureCharge(database)}
+    SELECT * FROM read_reservation_custom_options WHERE reservationId = ?${notDepartureCharge(database)}
   `);
 }
 

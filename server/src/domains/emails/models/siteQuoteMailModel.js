@@ -1,7 +1,7 @@
 // Reads and queue writes of the site quote mail (emails/utils/siteQuoteMail.js).
 
 function devisRow(db, devisId) {
-  return db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(devisId));
+  return db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(Number(devisId));
 }
 
 function clientRow(db, clientId) {
@@ -18,7 +18,7 @@ function sentToAddressLastDay(db, stableKey, address) {
 function pruneGoneDevis(db, templateId, today) {
   return db.prepare(`
     DELETE FROM email_manual_queue WHERE templateId = ? AND reservationId IN (
-      SELECT id FROM reservations WHERE kind = 'devis'
+      SELECT id FROM read_reservations WHERE kind = 'devis'
          AND (convertedReservationId IS NOT NULL OR validUntil IS NULL OR date(validUntil) < date(?)
               OR COALESCE(devisStatus, 'draft') IN ('sent', 'accepted')))
   `).run(templateId, today).changes;
@@ -29,7 +29,7 @@ function removeFromQueueStatement(db) {
 }
 
 function queuedDevis(db, templateId) {
-  return db.prepare("SELECT r.* FROM email_manual_queue q JOIN reservations r ON r.id = q.reservationId WHERE q.templateId = ? AND r.kind = 'devis'").all(templateId);
+  return db.prepare("SELECT r.* FROM email_manual_queue q JOIN read_reservations r ON r.id = q.reservationId WHERE q.templateId = ? AND r.kind = 'devis'").all(templateId);
 }
 
 module.exports = { devisRow, clientRow, sentToAddressLastDay, pruneGoneDevis, removeFromQueueStatement, queuedDevis };
