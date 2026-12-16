@@ -20,7 +20,7 @@ name: Unit tests
 
 on:
   schedule:
-    # Monday 01:23 UTC; node-canary.yml and plugin-removal.yml run on other nights (rule 13).
+    # Monday 01:23 UTC; node-canary.yml runs on another night, the removal matrix on the Mac (rule 13).
     - cron: '23 1 * * 1'
   workflow_dispatch:
     inputs:

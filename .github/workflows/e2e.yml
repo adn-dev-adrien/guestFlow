@@ -10,7 +10,7 @@ name: E2E smoke (Playwright)
 
 on:
   schedule:
-    # Monday 02:07 UTC, after unit-tests.yml; node-canary.yml and plugin-removal.yml run on other nights (rule 13).
+    # Monday 02:07 UTC, after unit-tests.yml; node-canary.yml runs on another night, the removal matrix on the Mac (rule 13).
     - cron: '7 2 * * 1'
   workflow_dispatch:
 

@@ -246,3 +246,9 @@ export function extractPackageTests(files, knownSpecs) {
 
 /** Rule 3: the files whose citations count are the gate's own list (`citationFiles`), not a second walk of the tree. */
 export const citingFiles = (root = ROOT) => citationFiles(root);
+
+/** Rule 10: phase 2 consumes only the full audit. → `candidates` when its `sample` is 0, throws on the 20-file sample (or any partial run). */
+export function assertFullAudit(candidates) {
+  if (!candidates || candidates.sample !== 0) throw new Error(`candidates.json is a sample run (sample: ${candidates?.sample}); run the full audit before phase 2`);
+  return candidates;
+}

@@ -78,6 +78,8 @@ unchanged.
 
 10. **Only what Adrien accepted.** Phase 2 applies the families or candidates Adrien ticks in the report, nothing more.
     It is one pull request with one commit per family (`moins-de-pr-pour-la-ci`).
+    Phase 2 refuses a `candidates.json` whose `sample` is not 0 (the committed one is the 20-file sample of phase 1):
+    `assertFullAudit(candidates)` in `scripts/test-audit/redundancy.mjs`, called first by whatever consumes the file.
     > **Pending** — the phase 2 pull request, once Adrien has chosen in the report.
 11. **The proof of unchanged coverage.** Before and after, on the same tree apart from the tests, per suite: the
     covered lines and branches of production code are identical (the same set, not only the same percentage), and

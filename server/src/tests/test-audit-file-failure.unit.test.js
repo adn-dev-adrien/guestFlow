@@ -40,3 +40,11 @@ test('specs/tech/test-redundancy-audit.md rule 5: a file that failed at file lev
   const out = findRedundantFiles([rec('hook.test.js', 1), rec('clean.test.js', 0)], { citations: new Map(), ruleCounts: new Map() });
   assert.deepEqual(out.redundant.map((r) => r.file), []);
 });
+
+test('specs/tech/test-redundancy-audit.md rule 10: phase 2 refuses a candidates.json that is a sample run', async () => {
+  const { assertFullAudit } = await import(path.join(REPORTER, '..', 'redundancy.mjs'));
+  assert.throws(() => assertFullAudit({ sample: 20 }), /sample run/);
+  assert.throws(() => assertFullAudit(null), /sample run/);
+  const full = { sample: 0, suites: {} };
+  assert.equal(assertFullAudit(full), full);
+});

@@ -149,13 +149,15 @@ export function routesOf(root, id) {
 
 // ---------------------------------------------------------------------------------------- the cell
 
-const COPY_SKIP = new Set(['node_modules', '.git', 'dist', 'plugins-dist', '.auth', 'playwright-report', 'playwright-report-removal', 'test-results']);
+/** Folders a sandbox never needs (builds, reports, the code graph, the audit's work folder): one list, any depth. */
+export const COPY_SKIP = new Set(['node_modules', '.git', 'dist', 'plugins-dist', '.auth', 'test-results', 'graphify-out', '.test-audit-work']);
+export const isCopySkipped = (name) => COPY_SKIP.has(name) || name.startsWith('playwright-report');
 
 export function copyTree(from, to) {
   fs.mkdirSync(to, { recursive: true });
   fs.cpSync(from, to, {
     recursive: true,
-    filter: (src) => !COPY_SKIP.has(path.basename(src)) || src === from,
+    filter: (src) => !isCopySkipped(path.basename(src)) || src === from,
   });
   ['', 'server', 'client'].forEach((dir) => {
     const target = path.join(to, dir, 'node_modules');
