@@ -72,6 +72,7 @@ test('the settings read the catalogue counts through the catalogueFacts port, th
   const db = freshDb();
   db.prepare("INSERT INTO properties (name) VALUES ('A')").run();
   db.prepare("INSERT INTO options (title, priceType, price) VALUES ('Actif', 'per_stay', 1)").run();
+  // date-literal-ok: an archive stamp nothing compares with today
   db.prepare("INSERT INTO options (title, priceType, price, archivedAt) VALUES ('Rangé', 'per_stay', 1, '2026-01-01')").run();
   db.prepare("INSERT INTO resources (name, priceType, price) VALUES ('R', 'per_hour', 1)").run();
   const count = (sql) => db.prepare(sql).get().n;
@@ -86,6 +87,7 @@ test('the client fiche reads the stays and the property name through the clientS
   const db = freshDb();
   const property = db.prepare("INSERT INTO properties (name) VALUES ('Le Lodge')").run().lastInsertRowid;
   const client = db.prepare("INSERT INTO clients (lastName, firstName) VALUES ('Martin', 'Léa')").run().lastInsertRowid;
+  // date-literal-ok: the stay is only read back, no rule compares it with today
   db.prepare("INSERT INTO reservations (clientId, propertyId, startDate, endDate, kind) VALUES (?, ?, '2027-01-10', '2027-01-12', 'reservation')").run(client, property);
   assert.equal(clientStays.listReservationRowsOfClient(db, client)[0].propertyName, 'Le Lodge');
   assert.deepEqual(clientStays.listDevisRowsOfClient(db, client), []);
