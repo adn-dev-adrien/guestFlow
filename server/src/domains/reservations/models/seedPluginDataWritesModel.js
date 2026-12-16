@@ -13,11 +13,6 @@ function insertSampleDevis(db, propertyId, clientId, quoteStart, addDays, addDay
     VALUES (?, ?, ?, ?, 2, 'direct', 'devis', 'sent', ?, 600, 600, 180, 420)`).run(propertyId, clientId, quoteStart, addDays, addDays2);
 }
 
-/** The general « Acompte » switch (quote-full-or-installments): off, a sent quote carries no deposit and its open link is cancelled at once. */
-function enableDirectDeposit(db) {
-  return db.prepare('UPDATE app_settings SET directDepositEnabled = 1').run();
-}
-
 function insertReservationResources(db, id, resourceId, json) {
   return db.prepare(`INSERT INTO reservation_resources (reservationId, resourceId, quantity, unitPrice, billedUnits, priceType, totalPrice, sessions)
     VALUES (?, ?, 1, 30, 1, 'per_hour', 30, ?)`).run(id, resourceId, json);
@@ -26,6 +21,5 @@ function insertReservationResources(db, id, resourceId, json) {
 module.exports = {
   insertReservations,
   insertSampleDevis,
-  enableDirectDeposit,
   insertReservationResources,
 };

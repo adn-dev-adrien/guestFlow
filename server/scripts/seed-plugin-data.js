@@ -25,6 +25,7 @@ const { PLUGIN_CATALOG } = require('../src/domains/settings/utils/pluginCatalogu
 const catalogueWrites = require('../src/domains/catalogue/models/seedPluginDataWritesModel');
 const clientWrites = require('../src/domains/clients/models/seedPluginDataWritesModel');
 const reservationWrites = require('../src/domains/reservations/models/seedPluginDataWritesModel');
+const settingsWrites = require('../src/domains/settings/models/seedPluginDataWritesModel');
 const seedPluginDataModel = require('../src/domains/reservations/models/seedPluginDataModel');
 
 const PLUGINS_DIR = path.join(__dirname, '..', 'src', 'plugins');
@@ -48,7 +49,7 @@ function seedCore() {
   const stays = { direct: stay('direct', 30), platform: stay('booking', 60) };
   // A sent quote: the deposit reminder offers its open payment link (specs/plugins/plugin-removal-resilience.md rule 6).
   // With the general « Acompte » switch off a sent quote carries no deposit (spec quote-full-or-installments), so the seed turns it on.
-  reservationWrites.enableDirectDeposit(db);
+  settingsWrites.enableDirectDeposit(db);
   const quoteStart = addDays(90);
   const quoteId = reservationWrites.insertSampleDevis(db, propertyId, clientId, quoteStart, addDays(93), addDays(20)).lastInsertRowid;
   const quote = { id: Number(quoteId), propertyId: Number(propertyId), clientId: Number(clientId) };
