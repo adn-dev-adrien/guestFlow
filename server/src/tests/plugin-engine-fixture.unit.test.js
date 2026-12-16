@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const express = require('express');
 const Database = require('better-sqlite3');
 
+const { skipWithoutAnyPlugin } = require('../plugins/sdk/testing');
 const loader = require('../plugins/loader');
 const registry = require('../plugins/sdk/registry');
 const { buildModel: buildPluginsModel } = require('../domains/settings/models/pluginsModel');
@@ -121,7 +122,7 @@ test('rule 17: onActivate runs when the module is activated or installed, never 
 });
 
 test('rule 17: an install of a catalogued plugin runs its activation hooks after its install hooks', { skip: skipWithoutAnyPlugin() }, async () => {
-  const { listPlugins, skipWithoutAnyPlugin } = require('../plugins/sdk/testing');
+  const { listPlugins } = require('../plugins/sdk/testing');
   const id = listPlugins()[0];
   const { plugins, settingsModel, db } = boot({ installed: false });
   plugins.uninstall(ID);
