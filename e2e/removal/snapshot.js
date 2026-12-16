@@ -64,7 +64,7 @@ async function main() {
   const reminder = templates.find((t) => t.stableKey === 'deposit_reminder');
   const mail = await (await call('GET', `/api/emails/preview?reservationId=${seed.quote.id}&templateId=${reminder.id}`)).json();
   reference.quoteReminder = { templateId: reminder.id, offersLink: /pay\.example\.test\/pl_removal_open/.test(`${mail.subject}\n${mail.body}`) };
-  if (!reference.quoteReminder.offersLink) throw new Error('[snapshot] the quote reminder does not offer its open link with every plugin present');
+  if (!reference.quoteReminder.offersLink) throw new Error(`[snapshot] the quote reminder does not offer its open link with every plugin present: ${JSON.stringify(mail).slice(0, 600)}`);
   fs.writeFileSync(path.join(WORK, 'reference.json'), JSON.stringify(reference, null, 2));
 }
 
