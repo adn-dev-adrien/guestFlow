@@ -49,7 +49,7 @@ function splitSharedIcalPlaceholderClients(db) {
 
   const listStays = db.prepare('SELECT id, platform FROM reservations WHERE clientId = ? ORDER BY id');
   // Rule 17 of specs/resources/outside-booking-client-record.md — both writes leave their line in the client's history, origin « Calendrier iCal ».
-  // (Not through the clients model: this pass runs from database.js, before the model can be loaded.)
+  // (Not through the clients model nor its view: this pass runs among the boot steps, before the views exist.)
   const source = { type: 'label', label: 'Calendrier iCal' };
   const readClient = db.prepare('SELECT * FROM clients WHERE id = ?');
   const renameSql = icalClientsModel.renameStatement(db);

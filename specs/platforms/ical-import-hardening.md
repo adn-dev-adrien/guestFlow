@@ -215,7 +215,6 @@ nothing, and the platforms tab says in one short line what the last sync did.
 | `server/src/migrations/steps/` | `server/src/migrations/steps/icalPlaceholderClientSplit.js` | C | `splitSharedIcalPlaceholderClients(db)` (rule 1, data side), run at every boot by `everyBootRepairs` before the read views exist, so it reads the tables. |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/notificationService.js` | T | The `ical` conflict copy names the platform (rule 3). |
 | `server/src/scheduledTasks.js` | — | T | `performAutoSync` goes through `syncMany` (rule 4). |
-| `server/src/database.js` | — | T | Runs the placeholder split at boot (rule 1). |
 | `server/src/middleware/` | — | — | (none) |
 
 ### 4.2 Client side (`client/src/`)

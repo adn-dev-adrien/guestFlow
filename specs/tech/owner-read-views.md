@@ -92,8 +92,9 @@ the constant cost measured above, and no query plan changes.
     fast or faster; otherwise the query moves into the owner (rule 6). A plan that differs only by a label naming the
     table instead of its alias (`BLOOM FILTER ON`) is the same plan. Decided by Adrien on 2026-12-16. A one-shot plugin
     migration (run once per install, never on a request) may keep a correlated `EXISTS` through a view.
-9b. Schema introspection (`PRAGMA table_info`) is not a data read: a plugin migration that checks which legacy columns
-    a core table still has may name the table; the copy of the values goes through the view.
+9b. Schema introspection (`PRAGMA table_info`, `sqlite_master`) is not a data read: a plugin migration that checks which
+    legacy columns a core table still has, or a core model that checks whether an optional column exists, may name the
+    table; the values themselves are read through the view.
 9c. `read_app_settings` exposes the encrypted legacy secrets (Qonto, Neat, Google, Météo-France) only because the
     plugins copy them once at install; they stay AES-256-GCM encrypted, and any reader could already read the table.
 10. Behaviour is unchanged: no endpoint, payload, status code, schema table, UI text, e-mail or amount differs. Proof:

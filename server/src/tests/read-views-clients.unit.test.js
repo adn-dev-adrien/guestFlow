@@ -39,7 +39,14 @@ test('a stay joined to its client through the view has the plan of the join on t
   assert.equal(normalisePlan(viewPlan.join('\n'), onViews), normalisePlan(plan(onTables).join('\n'), onTables));
 });
 
-test('no model or plugin outside the clients domain reads the clients table', () => {
+test('a row written to clients is read back through the view', () => {
+  const db = freshDb();
+  const id = db.prepare("INSERT INTO clients (lastName, firstName, email) VALUES ('Martin', 'Léa', 'lea@example.test')").run().lastInsertRowid;
+  const row = db.prepare('SELECT * FROM read_clients WHERE id = ?').get(id);
+  assert.deepEqual([row.lastName, row.firstName, row.email], ['Martin', 'Léa', 'lea@example.test']);
+});
+
+test('no model or plugin outside the clients domain names the clients table in a literal FROM or JOIN (docs:check also catches dynamic names)', () => {
   const root = path.join(__dirname, '..');
   const offenders = [];
   const walk = (dir) => {

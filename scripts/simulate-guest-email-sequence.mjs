@@ -46,6 +46,8 @@ const from = arg('from') || today;
 const to = arg('to') || from;
 
 const database = new Database(target, { readonly: true, fileMustExist: true });
+// A copy taken before the read views shipped has none: the temp schema stays writable on a read-only handle.
+for (const { name, sql } of require('./db/readViews').publishedViews()) database.exec(`CREATE TEMP VIEW IF NOT EXISTS "${name}" AS ${sql}`);
 const hasTable = (name) => Boolean(database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
 const settingsRow = database.prepare('SELECT * FROM app_settings WHERE id = 1').get() || {};
 const settings = { ...settingsRow, guestSequenceStartDate: arg('start') || settingsRow.guestSequenceStartDate || null };
