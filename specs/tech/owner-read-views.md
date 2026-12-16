@@ -1,0 +1,243 @@
+# Owner read views — a domain reads another domain's data only through the views its owner publishes
+
+| Field | Value |
+|---|---|
+| **Status** | Approved |
+| **Branch** | `refactor/owner-read-views` |
+| **Created** | 2026-12-16 |
+| **Author** | Adrien |
+| **Related PR** | (link once opened) |
+
+---
+
+## 1. Context
+
+`specs/tech/architecture-boundaries.md` rule 5 gives every core table one owner domain and says that reads cross
+domains "only through the owner's model". `docs:check` enforces the writes only. Measured on `d67beb6bb`: 140 files of
+`server/src/domains/*/models/` name in SQL (`FROM` / `JOIN`) a table of another domain, about 770 times. 116 files
+(626 reads) read a domain **below** them (reservations → catalogue 130, payments → reservations 73, finance →
+reservations 71, devis → reservations 43…), and 41 files (143 reads) read a domain **above** them (clients →
+reservations 26, catalogue → reservations 18, reservations → payments 14, pricing → reservations 13…), which is a
+dependency against the order that no import shows.
+
+Replacing those reads by calls to the owner's JavaScript model would cost performance: a query that filters, sorts or
+paginates on a joined column (the stay search of
+`server/src/domains/reservations/models/reservationsListsModel.js` filters on the stay number **or** the guest's name,
+sorts by date and keeps 20 rows) would become two queries merged in memory, or one query per row.
+
+A SQL view that only projects columns of one table is flattened by SQLite into the query that reads it. Measured on a
+copy of the dev database (SQLite 3.53.4, better-sqlite3): the stay search joined to `clients` and `properties` through
+two views has the same `EXPLAIN QUERY PLAN` and the same VDBE program, opcode for opcode, as the query on the tables
+(only the cursor numbers differ); the indexes are used the same way. The one measurable cost is the cursor slots the
+flattened view still reserves: about 2 µs on a 21 µs query, constant, not proportional to the rows.
+
+Separately, finance (`server/src/domains/finance/models/financeModel.js`, `financeDashboardModel.js`,
+`vatFranchiseModel.js`) and payments (`server/src/domains/payments/models/incomingPaymentsModel.js`) read a platform's
+payout delay through `getPayoutDueDaysIn(db, platform)`, wired in `server/src/db/bootstrap.js` as
+`platformsModel.create(db).getPayoutDueDays(platform)`: each call builds the whole platforms model (its prepared
+statements) to run one query. The two dashboards cache per channel; the VAT franchise model does not cache at all.
+
+## 2. Goal
+
+A domain's tables are read by nobody but that domain: the others read the views it publishes, the columns it chose to
+expose. A domain may change its tables freely as long as its views keep their columns. No request gets slower beyond
+the constant cost measured above, and no query plan changes.
+
+## 3. Functional rules
+
+### Published views
+
+1. A domain that lets other domains read one of its tables publishes a **read view** of it, named `read_<table>`, in
+   `server/src/domains/<domain>/models/readViews.js`; the persistence layer publishes its own in
+   `server/src/db/readViews.js`. The file exports a list of `{ name, sql }`, one per view.
+2. A read view is a plain projection of **one** table the domain owns: `SELECT <columns> FROM <table>`, with an explicit
+   column list. No `*`, no `WHERE`, no `JOIN`, no aggregate, no `DISTINCT`, no `GROUP BY`, no `ORDER BY`, no `LIMIT`, no
+   window function, no subquery: SQLite flattens exactly that form into the reading query (rule 9). A column may be
+   renamed (`SELECT a AS b`); an expression is allowed only when the owner turns a stored value into the exposed one.
+3. The columns of a view are the ones other domains read today, found while rewriting the reads (§4.1). A column no
+   foreign reader uses is not published.
+4. Views are not part of `server/src/schema.sql` and carry no boot migration: at every start,
+   `server/src/db/bootstrap.js` drops every view named `read_%` and creates the published ones again, after the schema
+   and the boot migrations, in one transaction. A changed view is therefore live at the next start, and a removed one
+   disappears.
+
+### Reading
+
+5. In `server/src/domains/*/models/`, a SQL statement names only tables of its own domain and read views of domains
+   **below** its own (the order of `architecture-boundaries` rule 2). It never names a table of another domain.
+6. A query that needs data of a domain **above** its own moves into that upper domain's `models/`, which joins its own
+   tables and the views of the lower domain; the lower domain calls it through a port of named functions
+   (`architecture-boundaries` rules 3 and 4, the `docs/agent/architecture-boundaries.md` rule on ports), wired by
+   `server/src/db/bootstrap.js`. The statement keeps its text apart from the table and view names, so its plan stays
+   the same.
+7. `server/src/db/` and `server/src/migrations/` keep reading and writing any table (schema, boot migrations, the
+   views of rule 4). Writes do not change: only the owner writes its tables (`architecture-boundaries` rule 5).
+8. `architecture-boundaries` rule 5 is rewritten to say the above: reads of another domain's data go through its read
+   views (downward) or through a port (upward); the "through the owner's model" wording goes.
+
+### Proof that nothing changes
+
+9. Every statement rewritten here has, on the same database, the same `EXPLAIN QUERY PLAN` before and after, once the
+   view names are mapped back to the tables. A view SQLite would not flatten (a `CO-ROUTINE` or `MATERIALIZE` line in
+   the plan) is refused. Proof tool: `server/scripts/query-plan-log.cjs` (planned), preloaded with `node --require`, records the
+   plan of every statement prepared while the server suites and the E2E run; the logs of master and of the branch are
+   compared statement by statement.
+10. Behaviour is unchanged: no endpoint, payload, status code, schema table, UI text, e-mail or amount differs. Proof:
+    the full suites and E2E pass, and the JSON of the fixed list of read endpoints used by lot 7, served from the same
+    copy of the production database by master and by the branch, is identical.
+
+### Check
+
+11. `npm run docs:check` (`scripts/architecture/check.mjs`) fails on:
+    - a statement in a domain's `models/` naming another domain's table (`read:<file>:<table>`);
+    - a read view named from a domain at or below its owner (`upread:<file>:<view>`);
+    - a read view that breaks rule 2, or whose name does not match `read_<table>` of a table its file's domain owns;
+    - a `read_` name that no `readViews.js` publishes.
+    The extractor (`scripts/architecture/extract.mjs`) records the views a file reads next to the tables it reads. The
+    check applies to the owner domains listed in `readViewsEnforced` (`docs/architecture/model.mjs`): each PR of rule
+    17 adds its owner to the list once every reader of its tables is rewritten; the last PR replaces the list by "every
+    owner". No entry is ever added to `docs/architecture/baseline.json` for a read.
+12. The architecture site lists, for each view, its owner, its columns and the files that read it, so a schema change
+    shows who reads the table.
+
+### Platform payout delay
+
+13. `server/src/domains/calendar/models/platformsModel.js` exports `readPayoutDueDaysIn(database, name)`: the same
+    lookup as `getPayoutDueDays(name)` (own channel → the default; match by slug, not by name; a missing table or
+    column → the default), one statement, no model built. `getPayoutDueDays` delegates to it. The two port wirings of
+    `getPayoutDueDaysIn` in `server/src/db/bootstrap.js` call it; the four callers and their caches do not change.
+
+### Plugins
+
+14. Bundled plugins (`server/src/plugins/<id>/`) and the plugin host (`server/src/plugins/sdk/`,
+    `server/src/plugins/hostSupport/`) sit above every domain: their SQL reads core data only through read views, never
+    a core table (`architecture-boundaries` rule 6 already forbids them any write). Rule 11 covers their files, tests
+    excepted; a plugin's own tables are not concerned.
+15. A plugin migration that reads a core table is rewritten to the view too, including one already recorded in the
+    production ledger (it will not run again there; its text must still pass the check and still work on a fresh
+    install, where views exist before any plugin migration runs, rule 4).
+16. The first PR raises the SDK minor version (`server/src/plugins/sdk/`): read views are a contract plugins rely on.
+    Every plugin a PR touches gets its version bumped (`node scripts/check-plugin-versions.mjs --bump`), a French
+    changelog entry in its `manifest.json` stating that it now reads the core through the published views, and the line
+    « Demande le SDK <version> de GuestFlow. ». An external plugin package built before this work keeps working: the
+    tables it reads still exist.
+
+### Delivery
+
+17. One pull request per owner domain, each one rewriting **every** reader of that owner's tables (core models
+    downward → views; core models upward → the query moves into the owner behind a port, rule 6; plugins and plugin
+    host → views), then adding the owner to `readViewsEnforced`:
+    1. Mechanism: `server/src/db/readViews.js`, the boot step, rule 11's check with an empty `readViewsEnforced`, the
+       plan-log tool, the SDK bump, the persistence owner (`migrations` table) and rule 13 (platform payout delay).
+    2. settings · 3. clients · 4. catalogue · 5. pricing · 6. reservations · 7. payments · 8. finance · 9. emails ·
+       10. calendar (its core readers are all below it and move up; it publishes only the views the plugins read) — the
+       last one also makes the check cover every owner and updates
+       `architecture-boundaries` rule 5, `docs/agent/architecture-boundaries.md` and `CLAUDE.md` §6.1.
+    Each PR carries its own plan-log proof (rule 9) and endpoint replay (rule 10).
+
+**Edge cases:**
+- A database created before this PR (production) → the views are created at its first start; nothing to migrate.
+- A test database built from `schema.sql` without `db/bootstrap.js` → it has no view; every test that reads across
+  domains already starts through `db/bootstrap.js`. A suite that does not is moved to it in this PR.
+- A plugin migration that renames or drops a core column a view exposes → impossible: plugins have no SQL on core
+  tables (`architecture-boundaries` rule 6).
+- Two views needed on the same table with different columns → one view, the union of the columns.
+- A statement built dynamically (a column or an `ORDER BY` chosen at run time) → each variant the suites prepare is in
+  the plan log; the variants the suites do not reach are listed in the PR and checked by hand with `EXPLAIN QUERY PLAN`.
+- A bug found while moving a query → not fixed here (the proof of rule 10 would lie); listed in the PR description.
+
+---
+
+## 4. Architecture
+
+No endpoint, page or payload changes. `docs/architecture/model.mjs` is updated for the new files and the views.
+
+### 4.1 Server side (`server/src/`)
+
+| Layer | File | T/C | Responsibility in this change |
+|---|---|---|---|
+| `models/` | `server/src/domains/catalogue/models/readViews.js` (planned) | C | Views of the catalogue tables read by pricing, reservations, payments, finance, emails, devis, calendar |
+| `models/` | `server/src/domains/clients/models/readViews.js` (planned) | C | `read_clients` and the client tables read above |
+| `models/` | `server/src/domains/settings/models/readViews.js` (planned) | C | Views of `app_settings`, terms and users read above |
+| `models/` | `server/src/domains/pricing/models/readViews.js` (planned) | C | Views of the pricing tables read by payments and finance |
+| `models/` | `server/src/domains/reservations/models/readViews.js` (planned) | C | Views of the stay tables (stays, nights, lines) read by payments, finance, emails, devis, calendar |
+| `models/` | `server/src/domains/payments/models/readViews.js` (planned) | C | Views of links, settlements, tenders, installments read above |
+| `models/` | `server/src/domains/finance/models/readViews.js` (planned) | C | Views of the refund tables read above |
+| `models/` | `server/src/domains/emails/models/readViews.js` (planned) | C | Views of `email_log`, `email_templates` read above |
+| `models/` | `server/src/domains/calendar/models/readViews.js` (planned) | C | Only the views the plugins and the plugin host read: every core reader of calendar's tables is below it and moves up (rule 6) |
+| `models/` | the 140 files of `server/src/domains/*/models/` found in §1 | T | Read views instead of foreign tables (116 files); 41 files hand their upward queries to the upper domain (rule 6) |
+| `models/` | `server/src/domains/calendar/models/platformsModel.js` | T | `readPayoutDueDaysIn(database, name)` (rule 13) |
+| plugins | the bundled plugins and `server/src/plugins/sdk/`, `server/src/plugins/hostSupport/` | T | Read views instead of core tables (rules 14–16), version bump and changelog per plugin |
+| ports | `server/src/domains/*/ports/` | T/C | Named functions for the queries moved up (rule 6), one port per lower → upper pair |
+| db | `server/src/db/readViews.js` (planned) | C | Persistence's own views, and the drop-and-create of every published view (rule 4) |
+| db | `server/src/db/bootstrap.js` | T | Runs the views step after the migrations; wires the new ports and `readPayoutDueDaysIn` |
+| scripts | `server/scripts/query-plan-log.cjs` (planned) | C | Preload that logs the plan of every prepared statement (rule 9) |
+
+### 4.2 Tooling and documentation
+
+| File | T/C | Responsibility in this change |
+|---|---|---|
+| `scripts/architecture/extract.mjs` | T | Records the views a file reads and the views each owner's read-view file publishes, with their columns |
+| `scripts/architecture/check.mjs` | T | Rule 11 |
+| `scripts/architecture/render.mjs` | T | Rule 12: views in the table panel, with owner, columns and readers |
+| `docs/architecture/model.mjs` | T | Maps the new files |
+| `specs/tech/architecture-boundaries.md` | T | Rule 5 rewritten (rule 8), rule 12 lists the read check |
+| `docs/agent/architecture-boundaries.md` | T | How to publish a view and when a query moves up |
+| `CLAUDE.md` | T | §6.1 boundaries: "reads of another domain go through its read views" |
+
+### 4.3 Client side (`client/src/`)
+
+None.
+
+### 4.4 API contract
+
+Unchanged.
+
+---
+
+## 5. Data model
+
+No table or column changes. New read views `read_<table>`, created at every start (rule 4), never written. No data
+impact; nothing to migrate. Changelog: a `changed` fragment (internal), no `migration` note.
+
+## 6. UI / UX
+
+None.
+
+## 7. Test plan
+
+### Server unit tests
+- [ ] `server/src/tests/architecture-read-views.unit.test.js` (planned): rule 11 on fixtures — a foreign table in a
+  model fails, a lower view passes, an upper view fails, a view with `WHERE` / `JOIN` / `*` fails, an unpublished
+  `read_` name fails; `db/` and `migrations/` pass.
+- [ ] `server/src/tests/owner-read-views-bootstrap.unit.test.js` (planned): rule 4 — after `bootstrap`, every published view
+  exists; a stale `read_x` view is dropped; a second bootstrap is idempotent; each view's plan in a join is flattened
+  (no `CO-ROUTINE` / `MATERIALIZE`).
+- [ ] `server/src/tests/platform-payout-due-days-reader.unit.test.js` (planned): rule 13 — slug match
+  (`gites-de-france` ↔ `GitesDeFrance`), own channel, unknown platform, missing table → the default; same answer as
+  `getPayoutDueDays`.
+
+### Whole suites and proofs
+- [ ] `npm run verify` (full suites + E2E).
+- [ ] Plan log master vs branch: every statement whose text differs only by view names has the same plan (rule 9).
+- [ ] Lot 7's read-endpoint replay on a copy of the production database: identical JSON (rule 10).
+
+### Manual verification
+- [ ] Start the server on a copy of the production database: views created, planning, reservation list, finance
+  dashboard and a stay fiche open; on a phone too (no UI change expected).
+
+## 8. Out of scope
+
+- Writes: unchanged (`architecture-boundaries` rule 5 already holds them).
+- Merging the projections into richer views (a stay with its client and property): a view stays one table, so the
+  plan stays the reader's.
+- Any optimisation of a query beyond keeping its plan.
+
+## 9. Open questions
+
+### Resolved
+
+- Q: Reads through the owner's JavaScript model, or SQL views? — **2026-12-16, Adrien:** clean and pure, without
+  hurting performance → owner-published read views (flattened, same plan), upward reads behind ports.
+- Q: The plugins' SQL reads of core tables: now or later? — **2026-12-16, Adrien:** in this work (rules 14–16).
+- Q: One PR or one per owner domain? — **2026-12-16, Adrien:** one PR per owner domain (rule 17).
