@@ -44,7 +44,7 @@ function ignitionReminderTimeOf(settings) {
 // provider reads it: one rate for a session paid in the booking dialog and one sold at the visit's mini SAS.
 function outsideVatRateOf(db, fallback) {
   try {
-    const row = db.prepare("SELECT rate FROM vat_external_rates WHERE vatClass = 'resources'").get();
+    const row = db.prepare("SELECT rate FROM read_vat_external_rates WHERE vatClass = 'resources'").get();
     if (row && Number.isFinite(Number(row.rate))) return Number(row.rate);
   } catch { /* a schema without the table: the plugin's setting */ }
   return fallback();

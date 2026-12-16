@@ -132,7 +132,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
   // without the table (a minimal test one) simply has none.
   const hasInstallments = hasTable(database, 'reservation_installments');
   const installmentClause = hasInstallments
-    ? `OR EXISTS (SELECT 1 FROM reservation_installments i WHERE i.reservationId = r.id AND i.paid = 1 AND i.paidDate >= ? AND i.paidDate < ?)`
+    ? `OR EXISTS (SELECT 1 FROM read_reservation_installments i WHERE i.reservationId = r.id AND i.paid = 1 AND i.paidDate >= ? AND i.paidDate < ?)`
     : '';
   // specs/accounting/accounting-books-the-money-collected.md rule 14 — the split frozen when the installment was
   // collected. A schema without the column (older test fixtures) reads NULL: the live split.
@@ -156,7 +156,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
   const settlementsStore = buildSettlementsModel(database);
   const hasSettlements = hasTable(database, 'payment_settlements');
   const settlementClause = hasSettlements
-    ? 'OR EXISTS (SELECT 1 FROM payment_settlements s WHERE s.reservationId = r.id AND s.paidDate >= ? AND s.paidDate < ?)'
+    ? 'OR EXISTS (SELECT 1 FROM read_payment_settlements s WHERE s.reservationId = r.id AND s.paidDate >= ? AND s.paidDate < ?)'
     : '';
   // Tax collected at check-in (→ complement) only when WE charge the guest directly, i.e. a non-direct platform that
   // does NOT collect the tax from the guest (case 3 « owner » of specs/tourist-tax/per-platform-tourist-tax-three-way.md).
@@ -266,7 +266,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
         taxContextOf,
         settlementsOf: (id) => settlementsStore.listFor(id),
         installmentsOf: (id) => (hasInstallments
-          ? database.prepare(`SELECT id, number, amountCents, paidDate, paid, ${paidSplitCol} FROM reservation_installments WHERE reservationId = ? ORDER BY number`).all(id)
+          ? database.prepare(`SELECT id, number, amountCents, paidDate, paid, ${paidSplitCol} FROM read_reservation_installments WHERE reservationId = ? ORDER BY number`).all(id)
           : []),
       });
   };

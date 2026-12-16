@@ -324,7 +324,7 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
           ...payments.filter((p) => Number(p.saleId) === id).map((p) => credit(p.transactionId, p.amountCents)),
         ];
         // A card payment taken by a payment link Qonto acquired is credited whole the next day: a Mollie split left on its day is no money to wait for.
-        const qontoDays = new Set([...linkIds].map((linkId) => db.prepare('SELECT paidAt FROM payment_links WHERE id = ?').get(Number(linkId)))
+        const qontoDays = new Set([...linkIds].map((linkId) => db.prepare('SELECT paidAt FROM read_payment_links WHERE id = ?').get(Number(linkId)))
           .filter((link) => link && isQontoAcquired(link)).map((link) => day(link.paidAt)));
         const splitRows = db.prepare('SELECT ledgerKey, grossCents, immediateCents, reserveCents FROM mollie_payment_splits WHERE ledgerKey LIKE ?').all(`${prefix}%`)
           .filter((split) => !qontoDays.has(String(split.ledgerKey).slice(prefix.length, prefix.length + 10)));

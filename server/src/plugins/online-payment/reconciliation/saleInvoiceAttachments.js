@@ -82,7 +82,7 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
       .find((tx) => isMollieCredit(tx) && normalizeReference(settlementReferenceOf(tx) || '') === wanted) || null;
   };
 
-  const linkOf = (paymentLinkId) => (paymentLinkId != null && hasTable(db, 'payment_links') ? db.prepare("SELECT * FROM payment_links WHERE id = ? AND status = 'paid'").get(paymentLinkId) || null : null);
+  const linkOf = (paymentLinkId) => (paymentLinkId != null && hasTable(db, 'payment_links') ? db.prepare("SELECT * FROM read_payment_links WHERE id = ? AND status = 'paid'").get(paymentLinkId) || null : null);
   // Rule 3 — a split Mollie really carried (its payment id stored) keeps the link Mollie's, whatever its day.
   const mollieCarried = (linkId) => hasTable(db, 'mollie_payment_splits') && Boolean(db.prepare(
     "SELECT 1 FROM mollie_payment_splits WHERE sourceType = 'link' AND sourceKey = ? AND molliePaymentId IS NOT NULL",
@@ -193,7 +193,7 @@ function createSaleInvoiceAttachments({ db, issuer, invoiceOf, now = () => new D
       ? db.prepare(`SELECT p.splitId FROM mollie_settlement_payments p JOIN mollie_settlements s ON s.id = p.settlementId
         WHERE p.splitId LIKE 'link:%' AND p.kind IN ('immediate', 'release') GROUP BY p.splitId ORDER BY MAX(s.settledAt) DESC, p.splitId DESC`).all() : [];
     const qontoLinks = hasTable(db, 'payment_links')
-      ? db.prepare("SELECT id, paidAt FROM payment_links WHERE status = 'paid' AND paidAt IS NOT NULL ORDER BY paidAt DESC, id DESC").all()
+      ? db.prepare("SELECT id, paidAt FROM read_payment_links WHERE status = 'paid' AND paidAt IS NOT NULL ORDER BY paidAt DESC, id DESC").all()
         .filter(qontoCarried).map((row) => ({ splitId: `link:${row.id}` })) : [];
     const qontoIds = new Set(qontoLinks.map((row) => row.splitId));
     const links = [...qontoLinks, ...mollieLinks.filter((row) => !qontoIds.has(row.splitId))];

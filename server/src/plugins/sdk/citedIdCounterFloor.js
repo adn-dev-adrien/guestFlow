@@ -24,7 +24,7 @@ function highestCitedId(db, prefix, sources) {
 /** → the highest numeric `ref` of the payment links whose basket names `source` (a link outlives the plugin's erase and can still be paid); 0 when none. */
 function highestBasketRef(db, source) {
   if (!hasColumn(db, 'payment_links', 'basketJson')) return 0;
-  const row = db.prepare(`SELECT MAX(CAST(json_extract(basketJson, '$.ref') AS INTEGER)) AS highest FROM payment_links
+  const row = db.prepare(`SELECT MAX(CAST(json_extract(basketJson, '$.ref') AS INTEGER)) AS highest FROM read_payment_links
     WHERE json_valid(basketJson) AND json_extract(basketJson, '$.source') = ?`).get(source);
   return Math.max(0, Number(row && row.highest) || 0);
 }

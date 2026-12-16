@@ -74,7 +74,7 @@ function findOpenSameStay(email, { propertyId, startDate, endDate }) {
                   OR EXISTS (SELECT 1 FROM email_log l WHERE l.reservationId = r.id
                               AND l.templateId NOT IN (SELECT id FROM email_templates WHERE stableKey = 'site_quote'))
                 THEN 1 ELSE 0 END AS operatorTouched,
-           CASE WHEN EXISTS (SELECT 1 FROM payment_links p WHERE p.reservationId = r.id
+           CASE WHEN EXISTS (SELECT 1 FROM read_payment_links p WHERE p.reservationId = r.id
                               AND NOT (COALESCE(p.origin, '') = 'site-quote-mail' AND p.status <> 'paid')) THEN 1 ELSE 0 END AS hasLinks
       FROM read_reservations r
       JOIN read_clients c ON c.id = r.clientId
@@ -83,7 +83,7 @@ function findOpenSameStay(email, { propertyId, startDate, endDate }) {
        AND r.propertyId = ? AND r.startDate = ? AND r.endDate = ?
        AND COALESCE(r.devisStatus, 'draft') IN ('draft', 'sent', 'accepted')
        AND r.convertedReservationId IS NULL
-       AND NOT EXISTS (SELECT 1 FROM payment_links p WHERE p.reservationId = r.id AND p.status = 'paid')
+       AND NOT EXISTS (SELECT 1 FROM read_payment_links p WHERE p.reservationId = r.id AND p.status = 'paid')
      ORDER BY r.id DESC
      LIMIT 1
   `).get(normalisedEmail(email), Number(propertyId), startDate, endDate) || null;

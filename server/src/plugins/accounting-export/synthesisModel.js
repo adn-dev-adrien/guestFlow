@@ -75,7 +75,7 @@ function createSynthesisModel(database, deps = {}) {
       const installmentIdOf = (reservationId, number) => {
         if (!hasInstallments) return null;
         if (!installmentNumbers.has(reservationId)) {
-          installmentNumbers.set(reservationId, new Map(database.prepare('SELECT id, number FROM reservation_installments WHERE reservationId = ?')
+          installmentNumbers.set(reservationId, new Map(database.prepare('SELECT id, number FROM read_reservation_installments WHERE reservationId = ?')
             .all(reservationId).map((r) => [Number(r.number), Number(r.id)])));
         }
         return installmentNumbers.get(reservationId).get(Number(number)) ?? null;

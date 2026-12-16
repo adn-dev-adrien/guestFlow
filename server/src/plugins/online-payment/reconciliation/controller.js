@@ -127,7 +127,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
 
   /** Rule 32 — the paid links of sales outside a stay (`saleRef`, no stay) paid on or after `startDate` (a Paris day). */
   function paidSaleLinks(startDate) {
-    return db.prepare(`SELECT l.* FROM payment_links l WHERE l.saleRef IS NOT NULL AND l.reservationId IS NULL AND ${PAID_LINK_FILTER} ORDER BY l.paidAt, l.id`).all()
+    return db.prepare(`SELECT l.* FROM read_payment_links l WHERE l.saleRef IS NOT NULL AND l.reservationId IS NULL AND ${PAID_LINK_FILTER} ORDER BY l.paidAt, l.id`).all()
       .filter((l) => (day(l.paidAt) || '') >= startDate);
   }
 
