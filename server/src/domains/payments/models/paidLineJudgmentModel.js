@@ -11,7 +11,7 @@ function findSqliteMasterByTypeAndName(db) {
 }
 
 function findRefundObligationsByReservationIdAndOrigin(db, column, reservationId, status) {
-  return db.prepare(`SELECT COALESCE(SUM(${column}), 0) AS cents FROM refund_obligations WHERE reservationId = ? AND origin = 'lineLowered' AND status = ?`).get(reservationId, status);
+  return require('../ports/finance').findRefundObligationsByReservationIdAndOrigin(db, column, reservationId, status);
 }
 
 function findStayRowById(db, id) {

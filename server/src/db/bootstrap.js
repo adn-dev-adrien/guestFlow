@@ -404,6 +404,7 @@ function wirePorts() {
     vatRateForRow: (...args) => require('../domains/finance/models/vatRegimeModel').rateForRow(...args),
     createRefund: (...args) => require('../domains/finance/controllers/refundsController').create(...args),
     removeRefund: (...args) => require('../domains/finance/controllers/refundsController').remove(...args),
+    sumOpenLoweredObligations: (...args) => require('../domains/finance/models/stayFinanceReadsModel').sumOpenLoweredObligations(...args),
   });
   require('../plugins/hostSupport/bundledPlugins').wire({
     bundledModules: () => require('../plugins/index'),
@@ -429,6 +430,9 @@ function wirePorts() {
     confirmPrepaidWithoutLink: (args) => require('../domains/finance/utils/prepaidReceipts').confirmWithoutLink({ ...args, devisModel: require('../domains/devis/models/devisModel') }),
     freezeReceiptLineSplits: (...args) => require('../domains/finance/utils/receiptLineSplits').freezeStay(...args),
     salesOfDocument: (...args) => require('../domains/finance/utils/accounting/standaloneDocuments').salesOfDocument(...args),
+    findRefundObligationsByReservationIdAndOrigin: (...args) => require('../domains/finance/models/paymentFinanceReadsModel').findRefundObligationsByReservationIdAndOrigin(...args),
+    listReservationRefundsByReservationIdAndMethod: (...args) => require('../domains/finance/models/paymentFinanceReadsModel').listReservationRefundsByReservationIdAndMethod(...args),
+    listReservationRefundLinesByRefundId: (...args) => require('../domains/finance/models/paymentFinanceReadsModel').listReservationRefundLinesByRefundId(...args),
   });
   require('../domains/payments/ports/devis').wire({
     convertToReservation: (...args) => require('../domains/devis/models/devisModel').convertToReservation(...args),
@@ -487,6 +491,10 @@ function wirePorts() {
     dayReached: (...args) => require('../domains/pricing/utils/pricing/stayClock').dayReached(...args),
     dayPassed: (...args) => require('../domains/pricing/utils/pricing/stayClock').dayPassed(...args),
   });
+  require('../domains/pricing/ports/finance').wire({
+    refundLinesFreeingNights: (...args) => require('../domains/finance/models/pricingFinanceReadsModel').refundLinesFreeingNights(...args),
+    refundLinesTotal: (...args) => require('../domains/finance/models/pricingFinanceReadsModel').refundLinesTotal(...args),
+  });
   require('../domains/pricing/ports/payments').wire({
     computeInstallmentPaidSplit: (db, installmentId) => require('../domains/payments/utils/installmentPaidSplit').computeInstallmentPaidSplit(db, installmentId),
     installmentPaidRows: (...args) => require('../domains/payments/models/pricingPaymentReadsModel').installmentPaidRows(...args),
@@ -495,6 +503,10 @@ function wirePorts() {
     hasInternalTender: (...args) => require('../domains/payments/models/pricingPaymentReadsModel').hasInternalTender(...args),
     soldeTendersOf: (...args) => require('../domains/payments/models/pricingPaymentReadsModel').soldeTendersOf(...args),
     settlementsOf: (...args) => require('../domains/payments/models/pricingPaymentReadsModel').settlementsOf(...args),
+  });
+  require('../domains/clients/ports/finance').wire({
+    findRefunds: (...args) => require('../domains/finance/models/clientFinanceReadsModel').findRefunds(...args),
+    findPlatformPenalties: (...args) => require('../domains/finance/models/clientFinanceReadsModel').findPlatformPenalties(...args),
   });
   require('../domains/clients/ports/clientStays').wire({
     listStayRowsWithPlatform: (db) => require('../domains/reservations/models/clientStayReadsModel').listStayRowsWithPlatform(db),

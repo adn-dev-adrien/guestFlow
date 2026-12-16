@@ -306,8 +306,7 @@ function fitArrivalBaseline(line, cents, arrivalOpen) {
 
 // What the stay owes back for lowered lines, still open (the sale service compares it before and after a confirmed lowering).
 function openLoweredCents(reservationId) {
-  return Number(database().prepare("SELECT COALESCE(SUM(amountCents), 0) AS cents FROM refund_obligations WHERE reservationId = ? AND origin = 'lineLowered' AND status = 'open'")
-    .get(Number(reservationId)).cents);
+  return Number(require('../ports/finance').sumOpenLoweredObligations(database(), reservationId).cents);
 }
 
 function vatClassOf(line, kind) {

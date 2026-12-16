@@ -53,11 +53,11 @@ function listPaymentTendersBySettlementId(db, id) {
 }
 
 function listReservationRefundsByReservationIdAndMethod(db, reservationId) {
-  return db.prepare("SELECT id, refundDate, method FROM reservation_refunds WHERE reservationId = ? AND method <> 'retained' ORDER BY id").all(reservationId);
+  return require('../ports/finance').listReservationRefundsByReservationIdAndMethod(db, reservationId);
 }
 
 function listReservationRefundLinesByRefundId(db, id) {
-  return db.prepare("SELECT lineRef, amountTtc, amountCents FROM reservation_refund_lines WHERE refundId = ? AND COALESCE(source, 'sale') <> 'commission'").all(id);
+  return require('../ports/finance').listReservationRefundLinesByRefundId(db, id);
 }
 
 function listReservationOptionsLineIdOptionIdByReservationId(db, reservationId) {

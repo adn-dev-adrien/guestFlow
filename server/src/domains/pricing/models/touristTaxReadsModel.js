@@ -31,13 +31,11 @@ function tableColumns(db, table) {
 
 // `absorbedSql` and `scopeSql` are the fragments utils/touristTaxFall.js builds (the register's refund scope).
 function refundLinesFreeingNights(db, absorbedSql, scopeFragment, reservationId) {
-  return db.prepare(`SELECT COALESCE(rl.quantity, 0) AS quantity, rl.amountTtc AS amountTtc, ${absorbedSql} AS absorbed
-        FROM reservation_refund_lines rl JOIN reservation_refunds rf ON rf.id = rl.refundId
-       WHERE rf.reservationId = ? AND rl.lineKey = 'touristTax' AND ${scopeFragment}`).all(Number(reservationId));
+  return require('../ports/finance').refundLinesFreeingNights(db, absorbedSql, scopeFragment, reservationId);
 }
 
 function refundLinesTotal(db, totalFragment, reservationId) {
-  return db.prepare(`SELECT ${totalFragment} AS total`).get(reservationId);
+  return require('../ports/finance').refundLinesTotal(db, totalFragment, reservationId);
 }
 
 function fallBookedTotal(db, reservationId) {
