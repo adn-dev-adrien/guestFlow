@@ -135,3 +135,18 @@ test('rule 33 (c): a test that loads a script module reading the plugin set is s
   assert.ok(files.includes('src/tests/gate.unit.test.js'));
   assert.ok(!files.includes('src/tests/plain-script.unit.test.js'));
 });
+
+test('rule 33: a tree whose own path holds `src` still has its script modules followed', async () => {
+  const { selectTests } = await selection();
+  const outer = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-src-'));
+  const root = path.join(outer, 'src', 'repo');
+  try {
+    const write = (file, text) => { fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true }); fs.writeFileSync(path.join(root, file), text); };
+    write('server/src/plugins/fx-a/manifest.json', JSON.stringify({ id: 'fx-a' }));
+    write('scripts/gate/recompute.js', 'const shipped = new Set(listPlugins());');
+    write('server/src/tests/gate.unit.test.js', "require('../../../scripts/gate/recompute');");
+    assert.ok(selectTests(root, ['fx-a'], {}).map((e) => e.file).includes('src/tests/gate.unit.test.js'));
+  } finally {
+    fs.rmSync(outer, { recursive: true, force: true });
+  }
+});

@@ -88,10 +88,12 @@ test('rule 36: a job of `all` running past its cap is reported red and killed wi
     fs.writeFileSync(script, `
       const { spawn, spawnSync } = require('child_process');
       const server = spawn('sleep', ['60'], { detached: true, stdio: 'ignore' });
+      const sandbox = process.argv[process.argv.indexOf('--sandbox') + 1];
+      require('fs').mkdirSync(require('path').join(sandbox, 'test-results', 'trace'), { recursive: true });
       require('fs').writeFileSync(${JSON.stringify(pidFile)}, String(server.pid));
       spawnSync('sleep', ['60']);
     `);
-    const r = await runJob({ name: 'cell fx', args: [] }, { folder, script, timeoutMs: 1500 });
+    const r = await runJob({ name: 'cell fx', args: [] }, { folder, script, timeoutMs: 5000 });
     assert.equal(r.ok, false);
     assert.match(r.failing[0], /killed after/);
     const server = Number(fs.readFileSync(pidFile, 'utf8'));
@@ -99,6 +101,7 @@ test('rule 36: a job of `all` running past its cap is reported red and killed wi
     for (let i = 0; i < 50 && alive(server); i += 1) await new Promise((res) => setTimeout(res, 20));
     assert.equal(alive(server), false, 'the detached server the job started is gone');
     assert.equal(fs.existsSync(path.join(folder, 'sandbox-cell_fx')), false, 'the copy of the tree is removed, red or green');
+    assert.equal(fs.existsSync(path.join(r.dir, 'test-results', 'trace')), true, 'a red job keeps its Playwright traces next to its logs');
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }
@@ -120,6 +123,6 @@ test('rule 36: the cap kills a job with the steps it started, none left running'
 test('rule 36: removal:all kills its running jobs when it is interrupted', () => {
   const source = require('fs').readFileSync(require('path').join(__dirname, '..', '..', '..', 'scripts', 'plugin-removal.mjs'), 'utf8');
   const all = source.slice(source.indexOf('async function all()'));
-  assert.match(all, /\['SIGINT', 'SIGTERM'\]\.forEach\(\(signal\) => process\.on\(signal/);
-  assert.match(all, /running\.forEach\(\(child\) => killGroup\(child\)\)/);
+  assert.match(all, /SIGNAL_CODES = \{ SIGHUP: 129, SIGINT: 130, SIGTERM: 143 \}/);
+  assert.match(all, /killGroup\(child\);\s+fs\.rmSync\(child\.sandbox/);
 });

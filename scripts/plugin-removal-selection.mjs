@@ -122,25 +122,33 @@ function resolveRelative(fromFile, specifier) {
 
 const specifiersOf = (source) => [...source.matchAll(RELATIVE_SPECIFIER)].map((m) => m[1]);
 // A test fixture (a non-test file under a `tests/` folder) or a script module (under a `scripts/` folder, outside `src/`): a
-// test that loads `scripts/price-gate/recompute.js` reaches whatever that module reads, `listPlugins()` included.
-const isFixture = (file) => {
+// test that loads `scripts/price-gate/recompute.js` reaches whatever that module reads, `listPlugins()` included. Judged on
+// the path inside the tree, so a sandbox or a TMPDIR whose own path holds `src`, `tests` or `scripts` changes nothing.
+const isFixture = (file, root) => {
   if (!CODE_FILE.test(file) || file.endsWith('.test.js')) return false;
-  const parts = file.split(path.sep);
+  const parts = path.relative(root, file).split(path.sep);
   return parts.includes('tests') || (parts.includes('scripts') && !parts.includes('src'));
+};
+
+/** → the root of the tree a server test file belongs to (the folder holding its `server/`), when the caller gives none. */
+const treeRootOf = (file) => {
+  const parts = file.split(path.sep);
+  const at = parts.lastIndexOf('server');
+  return at > 0 ? parts.slice(0, at).join(path.sep) || path.sep : path.dirname(file);
 };
 
 /**
  * → the test fixtures a test file loads, transitively (rule 33 (a), (c)): the non-test `.js`/`.cjs`/`.mjs` files under a `tests/`
  * folder reached through relative `require`/`import`. Production files are not followed. Paths are absolute.
  */
-export function fixtureClosure(file, read = (f) => fs.readFileSync(f, 'utf8')) {
+export function fixtureClosure(file, read = (f) => fs.readFileSync(f, 'utf8'), root = treeRootOf(file)) {
   const seen = new Set();
   const queue = [file];
   while (queue.length) {
     const current = queue.pop();
     specifiersOf(read(current)).forEach((spec) => {
       const target = resolveRelative(current, spec);
-      if (target && isFixture(target) && !seen.has(target)) {
+      if (target && isFixture(target, root) && !seen.has(target)) {
         seen.add(target);
         queue.push(target);
       }
@@ -215,7 +223,7 @@ export function selectTests(root, removed, footprints) {
     const criteria = [];
     if (owner && namingFolders.has(owner)) criteria.push(namingFolders.get(owner));
     criteria.push(...labelsOf(full));
-    fixtureClosure(full, read).forEach((fixture) => {
+    fixtureClosure(full, read, root).forEach((fixture) => {
       const via = path.relative(path.join(root, 'server'), fixture).split(path.sep).join('/');
       labelsOf(fixture).forEach((label) => criteria.push(`${label} (fixture ${via})`));
     });

@@ -242,3 +242,21 @@ test('ci-lite-local-proof rule 18: a month with a minutesFrom counts runs over t
   assert.equal(from.runs, 2, 'every run of the month still counts');
   assert.equal(from.minutes, all.minutes - 30, 'the minutes before minutesFrom are left out');
 });
+
+test('ci-lite-local-proof rule 18: a run created while the pages are read does not make the count « capped »', async () => {
+  const { measureUsage } = await load();
+  const emitted = [];
+  let created = false;
+  const get = async (url) => {
+    if (!url.startsWith('actions/runs?')) return { jobs: [] };
+    // 250 runs when page 1 is read; one more appears before page 2, shifting the list by one.
+    const total = created ? 251 : 250;
+    const p = pageOf(url);
+    created = true;
+    const ids = Array.from({ length: total }, (_, i) => total - i).slice((p - 1) * 100, p * 100);
+    return page(ids.map((id) => run(id)), total);
+  };
+  await measureUsage({ get, now: NOW, isMulti: () => false, emit: (line, warning) => emitted.push({ line, warning }) });
+  assert.doesNotMatch(emitted[0].line, /≥/);
+  assert.equal(emitted[0].warning, null);
+});

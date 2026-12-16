@@ -134,8 +134,9 @@ and refuses a pull request whose last commit carries no green local proof. Actio
     illisible : <raison> », never a red. The ceilings are two constants at the top of the script. A month may carry ceilings of its own
     (`MONTH_CEILINGS`): **December 2026 (Adrien, 2026-12-16)** already held 835 runs and 27 824 job-minutes spent before the
     2026-12-13 switch, so its runs are counted over the month against **1 000**, and its minutes only from 2026-12-13 against
-    the usual 3 000 (the line says « min depuis le 13/12 »): those runs are few and all read job by job, whereas a ceiling set
-    on the 770 earlier multi-job runs would compare to their wall-time fallback. January 2027 is back to 500 / 3 000. When a pull
+    the usual 3 000 (the line says « min depuis le 13/12 »): from that day the multi-job runs are few enough to be read job
+    by job, whereas a ceiling set on the 770 earlier ones would compare to their wall-time fallback. The run count is
+    « capped » (« ≥ ») only when the API's tenth page was full; a run created while the pages were read does not warn. January 2027 is back to 500 / 3 000. When a pull
     request's `ci lite` carries the warning, Claude merges nothing more that day before telling Adrien
     (CLAUDE.md §5.1). The warning sits on a green check that the merge command does not read, so Claude reads the
     step's log line after each merge (the command is in CLAUDE.md §5.1 step 7). Only this repository is counted: `GITHUB_TOKEN` reads no other.

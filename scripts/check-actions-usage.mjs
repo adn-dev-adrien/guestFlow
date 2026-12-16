@@ -20,8 +20,9 @@ export const MAX_MINUTES = 3000;
 /**
  * Rule 18: a month whose ceilings differ (Adrien, 2026-12-16). December 2026 already held 835 runs and 27 824 job-minutes
  * spent before the 2026-12-13 switch to the local proof: its runs are counted over the month against 1 000, and its minutes
- * only from `minutesFrom` against the usual 3 000 (those few runs are all read job by job, so the count is exact; the
- * month's 770 earlier multi-job runs could not be, and a ceiling set on their wall-time fallback would mean nothing).
+ * only from `minutesFrom` against the usual 3 000 (from that day the multi-job runs are few enough to be read job by job,
+ * so the count is as exact as any month's; the month's 770 earlier ones could not be, and a ceiling set on their wall-time
+ * fallback would mean nothing).
  */
 export const MONTH_CEILINGS = { '2026-12': { runs: 1000, minutes: 3000, minutesFrom: '2026-12-13' } };
 /** → the ceilings of the calendar month (UTC) of `now`. */
@@ -119,14 +120,18 @@ export async function measureUsage({ get, now, isMulti, emit }) {
   const runs = [];
   const seen = new Set();
   let total = 0;
+  let lastFull = false;
   for (let page = 1; page <= MAX_PAGES; page += 1) {
     const body = await get(`actions/runs?created=%3E%3D${since}&per_page=${PER_PAGE}&page=${page}`);
     total = body.total_count ?? 0;
     // A run created while the pages are read shifts the next page: dedupe by id.
     for (const run of body.workflow_runs) if (!seen.has(run.id)) { seen.add(run.id); runs.push(run); }
+    lastFull = page === MAX_PAGES && body.workflow_runs.length === PER_PAGE;
     if (body.workflow_runs.length < PER_PAGE || runs.length >= total) break;
   }
-  const runsCapped = total > runs.length;
+  // Capped only when the API's last readable page was full: a run created while the pages were read raises `total_count`
+  // past the runs listed, and is not a reason to warn.
+  const runsCapped = lastFull && total > runs.length;
   const ceilings = ceilingsFor(now);
   const first = evaluateUsage({ runs: runs.length, minutes: null, runsCapped, ceilings });
   emit(first.line, first.warning);

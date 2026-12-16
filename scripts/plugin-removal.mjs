@@ -377,6 +377,7 @@ export function runJob(job, { folder, script, timeoutMs = JOB_TIMEOUT_MS, runnin
     // Its own process group, so the cap kills the steps it started (node --test, Playwright, the E2E server) with it.
     const child = spawn(process.execPath, [script, ...job.args, '--sandbox', sandbox, '--work', dir], { stdio: ['ignore', out, out], env: process.env, detached: true });
     // A step that never returns would hold the release forever: the job is killed, and reported red, after JOB_TIMEOUT_MS.
+    child.sandbox = sandbox;
     running.add(child);
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; killGroup(child); }, timeoutMs);
@@ -398,7 +399,12 @@ export function runJob(job, { folder, script, timeoutMs = JOB_TIMEOUT_MS, runnin
         if (timedOut) failing.unshift(`killed after ${Math.round(timeoutMs / 60000)} min without finishing`);
         if (!failing.length) failing.push(`exit ${code}, see ${path.join(dir, 'job.out')}`);
       }
-      // The logs and the database stay in the job's folder; the copy of the tree is not needed, red or green.
+      // A red job keeps its Playwright report and traces (written at the sandbox's root, CI=true) next to its logs; then the
+      // copy of the tree goes, red or green.
+      if (code !== 0) ['playwright-report-removal', 'test-results'].forEach((name) => {
+        const from = path.join(sandbox, name);
+        if (fs.existsSync(from)) fs.renameSync(from, path.join(dir, name));
+      });
       fs.rmSync(sandbox, { recursive: true, force: true });
       resolve({ job, ok: code === 0, seconds, failing, dir });
     });
@@ -422,10 +428,15 @@ async function all() {
   const taken = new Set();
   // The jobs run in groups of their own, out of the terminal's reach: a Ctrl-C (or a kill) of removal:all takes them down too.
   const running = new Set();
-  ['SIGINT', 'SIGTERM'].forEach((signal) => process.on(signal, () => {
-    running.forEach((child) => killGroup(child));
-    console.log(`\nremoval:all interrupted (${signal}): ${running.size} running job(s) killed.`);
-    process.exit(130);
+  // SIGHUP too: the jobs are in sessions of their own, so closing the terminal would otherwise leave them running uncapped.
+  const SIGNAL_CODES = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 };
+  Object.keys(SIGNAL_CODES).forEach((signal) => process.on(signal, () => {
+    running.forEach((child) => {
+      killGroup(child);
+      fs.rmSync(child.sandbox, { recursive: true, force: true });
+    });
+    console.log(`\nremoval:all interrupted (${signal}): ${running.size} running job(s) killed, their copies removed.`);
+    process.exit(SIGNAL_CODES[signal]);
   }));
   const worker = async () => {
     for (let planned = queue.shift(); planned; planned = queue.shift()) {
