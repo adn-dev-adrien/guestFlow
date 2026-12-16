@@ -96,7 +96,7 @@ function createModel(database) {
         SELECT ${HAS_LINE_ID ? 'rr.lineId' : 'NULL AS lineId'}, rr.resourceId, rr.quantity, rr.unitPrice, rr.billedUnits, rr.totalPrice, rr.offered,
           ${HAS_RANK ? 'rr.rankAfterMinutes' : 'NULL AS rankAfterMinutes'}, ${HAS_SESSIONS ? 'rr.sessions' : 'NULL AS sessions'}, ${HAS_COMPONENTS ? 'rr.components' : 'NULL AS components'}
         FROM reservation_resources rr
-        JOIN resources r ON r.id = rr.resourceId
+        JOIN read_resources r ON r.id = rr.resourceId
         WHERE rr.reservationId = ? ${scheduledOnly ? 'AND r.showsPlanningCard = 1' : ''} AND r.priceType = 'per_hour'
       `).all(Number(reservation.id));
     } catch { return []; }
@@ -381,7 +381,7 @@ function createModel(database) {
         try { const list = JSON.parse(row.sessions || '[]'); return Array.isArray(list) ? list.filter((s) => s && s.date) : []; } catch { return []; }
       });
     const heatUpOf = (resourceId) => {
-      try { return (database.prepare('SELECT heatUpMinutes FROM resources WHERE id = ?').get(resourceId) || {}).heatUpMinutes; } catch { return 0; }
+      try { return (database.prepare('SELECT heatUpMinutes FROM read_resources WHERE id = ?').get(resourceId) || {}).heatUpMinutes; } catch { return 0; }
     };
     return sdk.coreModule('sessionMoveLock').firstLockedMoveOfLines(
       [...byResource].map(([resourceId, sessions]) => ({ resourceId, sessions })),

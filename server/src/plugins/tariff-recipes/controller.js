@@ -11,7 +11,7 @@ function createController({ db, store: getStore, model: getModel, properties, jo
   function list(req, res) {
     const store = getStore();
     const usedBy = db.prepare(
-      "SELECT id, name, tariffRecipeId, tariffRecipeVersion FROM properties WHERE tariffRecipeId != ''"
+      "SELECT id, name, tariffRecipeId, tariffRecipeVersion FROM read_properties WHERE tariffRecipeId != ''"
     ).all();
     const recipes = store.listRecipes().map((recipe) => ({
       ...recipe,
@@ -66,7 +66,7 @@ function createController({ db, store: getStore, model: getModel, properties, jo
     const store = getStore();
     const fromYear = new Date().getFullYear();
     const missingEvents = [];
-    for (const property of db.prepare("SELECT id, name, tariffRecipeId FROM properties WHERE tariffRecipeId != ''").all()) {
+    for (const property of db.prepare("SELECT id, name, tariffRecipeId FROM read_properties WHERE tariffRecipeId != ''").all()) {
       const recipe = store.getRecipe(property.tariffRecipeId);
       if (!recipe) continue; // the vanished-recipe case already journals its own blocking run
       for (const gap of missingEventYears(recipe, fromYear, fromYear + (recipe.horizonYears || 2) - 1)) {

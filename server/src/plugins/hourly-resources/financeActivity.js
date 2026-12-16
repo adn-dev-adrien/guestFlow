@@ -207,7 +207,7 @@ function createFinanceActivity({ db, occupancy, vatRateFor }) {
 
   return function financeActivity(window) {
     if (!hasTable('resource_bookings') || !hasTable('resources')) return [];
-    const resources = db.prepare("SELECT * FROM resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1 ORDER BY name, id").all();
+    const resources = db.prepare("SELECT * FROM read_resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1 ORDER BY name, id").all();
     return resources.map((resource, index) => cardOf(resource, index, window));
   };
 }

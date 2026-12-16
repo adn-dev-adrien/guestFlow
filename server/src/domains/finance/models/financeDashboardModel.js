@@ -104,7 +104,7 @@ function createDashboardModel(database, finance) {
   // One colour slot per logement, by id rank, so a logement keeps its colour on every chart and when the operator
   // reorders the list (specs/settings/property-display-order.md); the colour itself is a theme token (rule 45).
   const properties = () => {
-    const rows = database.prepare(`SELECT id, name FROM properties ${PROPERTY_ORDER_SQL}`).all();
+    const rows = database.prepare(`SELECT id, name FROM read_properties ${PROPERTY_ORDER_SQL}`).all();
     const colorOf = new Map(rows.map((p) => p.id).sort((a, b) => a - b).map((id, i) => [id, i]));
     return rows.map((p) => ({ id: p.id, name: p.name, colorIndex: colorOf.get(p.id) }));
   };

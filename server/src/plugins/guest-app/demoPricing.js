@@ -22,7 +22,7 @@ function buildDemoPricing({ db, sale }) {
       db().transaction(() => {
         const clientId = sdk.core.clients.insertDemoClient(db(), { firstName: stay.clientFirstName, lastName: stay.clientLastName, email: 'demo@example.invalid' });
         // The lodging's own night rate, so a surcharge proportional to it (an early arrival) is shown as it would cost; 0 where the lodging has no tariff.
-        const rate = db().prepare('SELECT pricePerNight FROM pricing_rules WHERE propertyId = ? ORDER BY id LIMIT 1').get(stay.propertyId);
+        const rate = db().prepare('SELECT pricePerNight FROM read_pricing_rules WHERE propertyId = ? ORDER BY id LIMIT 1').get(stay.propertyId);
         const reservationId = sdk.core.reservations.insertDemoStay(db(), {
           propertyId: stay.propertyId,
           clientId,

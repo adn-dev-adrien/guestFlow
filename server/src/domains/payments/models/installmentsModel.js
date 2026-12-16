@@ -179,7 +179,7 @@ function buildModel(database) {
         FROM reservation_installments i
         JOIN reservations r ON r.id = i.reservationId AND r.kind = 'reservation'
         JOIN read_clients c ON c.id = r.clientId
-        JOIN properties p ON p.id = r.propertyId
+        JOIN read_properties p ON p.id = r.propertyId
        WHERE i.paid = 0 AND (i.dueDate <= ? OR r.startDate <= ?)
          AND NOT (r.installmentsTarget > 0 AND ROUND(r.installmentsPaidAmount * 100) >= ROUND(r.installmentsTarget * 100))
        ORDER BY i.dueDate, i.reservationId, i.number`).all(String(cutoff), String(today));

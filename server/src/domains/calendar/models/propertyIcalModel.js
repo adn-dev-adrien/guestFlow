@@ -219,7 +219,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
 
   const model = {
     listSources(propertyId) {
-      const property = database.prepare('SELECT id FROM properties WHERE id = ?').get(propertyId);
+      const property = database.prepare('SELECT id FROM read_properties WHERE id = ?').get(propertyId);
       if (!property) return { error: 'Logement non trouvé', status: 404 };
       const data = database.prepare(`
         SELECT ${SOURCE_COLUMNS}
@@ -235,7 +235,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
     },
 
     createSource(propertyId, body = {}) {
-      const property = database.prepare('SELECT id FROM properties WHERE id = ?').get(propertyId);
+      const property = database.prepare('SELECT id FROM read_properties WHERE id = ?').get(propertyId);
       if (!property) return { error: 'Logement non trouvé', status: 404 };
       const input = resolveSourceInput(body);
       if (input.error) return { ...input, status: 400 };
@@ -351,7 +351,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
 
     syncSource(source, { prefetched = null } = {}) {
       return (async () => {
-        const property = database.prepare('SELECT id, defaultCheckIn, defaultCheckOut, defaultCautionAmount FROM properties WHERE id = ?').get(source.propertyId);
+        const property = database.prepare('SELECT id, defaultCheckIn, defaultCheckOut, defaultCautionAmount FROM read_properties WHERE id = ?').get(source.propertyId);
         if (!property) {
           throw new Error('Logement introuvable pour cette source iCal.');
         }
@@ -552,8 +552,8 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
           const hasFollowsColumn = database.prepare('PRAGMA table_info(reservation_options)').all().some((c) => c.name === 'countFollowsParty');
           const listPropertyOptionDefaults = database.prepare(`
             SELECT d.optionId, d.offered, o.priceType${skipScopeSelect}${hasBathrobe ? ', o.countsAsBathrobe' : ''}
-            FROM property_option_defaults d
-            JOIN options o ON o.id = d.optionId
+            FROM read_property_option_defaults d
+            JOIN read_options o ON o.id = d.optionId
             WHERE d.propertyId = ?
           `);
           const insertReservationOption = icalSyncWrites.insertOption(database, hasFollowsColumn);
@@ -561,7 +561,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
           const optionRowsHaveLineId = hasLineId(database, 'reservation_options');
           // `quantity` and the bathrobe flag ride along: a stored bathrobe row that does not follow the party is re-priced at its own count, never at a typed 1.
           const listReservationOptionRows = database.prepare(`SELECT ${optionRowsHaveLineId ? 'ro.lineId, ' : ''}ro.optionId, ro.offered, ro.quantity${hasFollowsColumn ? ', ro.countFollowsParty' : ''}${hasBathrobe ? ', o.countsAsBathrobe' : ''}
-            FROM reservation_options ro JOIN options o ON o.id = ro.optionId WHERE ro.reservationId = ?`);
+            FROM reservation_options ro JOIN read_options o ON o.id = ro.optionId WHERE ro.reservationId = ?`);
           const updateReservationOptionAmount = icalSyncWrites.updateOptionAmount(database, optionRowsHaveLineId);
           const isInternalLinen = (d) => hasDisplayToClient
             && Number(d.displayToClient) === 0

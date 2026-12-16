@@ -27,7 +27,7 @@ const resourceOfScope = (scope) => (Number(scope) < 0 ? -Number(scope) : null);
 
 function createBathSpacesModel(db) {
   const subjectValues = createSubjectValuesModel(db);
-  const resourceOf = (resourceId) => db.prepare("SELECT id, name FROM resources WHERE id = ? AND priceType = 'per_hour'").get(Number(resourceId)) || null;
+  const resourceOf = (resourceId) => db.prepare("SELECT id, name FROM read_resources WHERE id = ? AND priceType = 'per_hour'").get(Number(resourceId)) || null;
   const valuesOf = (resourceId) => subjectValues.read(TYPE, resourceId);
 
   function toSpace(resource, values, contacts) {
@@ -51,7 +51,7 @@ function createBathSpacesModel(db) {
   function listAll() {
     const values = subjectValues.all(TYPE);
     const contacts = guestContactsOf(db);
-    return db.prepare(`SELECT id, name FROM resources WHERE ${SOLD_OUTSIDE} ORDER BY name`).all()
+    return db.prepare(`SELECT id, name FROM read_resources WHERE ${SOLD_OUTSIDE} ORDER BY name`).all()
       .map((resource) => toSpace(resource, values.get(String(resource.id)) || {}, contacts));
   }
 
@@ -59,7 +59,7 @@ function createBathSpacesModel(db) {
   function listEnabled() {
     const values = subjectValues.all(TYPE);
     const contacts = guestContactsOf(db);
-    return db.prepare(`SELECT id, name FROM resources WHERE ${SOLD_OUTSIDE} ORDER BY name, id`).all()
+    return db.prepare(`SELECT id, name FROM read_resources WHERE ${SOLD_OUTSIDE} ORDER BY name, id`).all()
       .filter((resource) => (values.get(String(resource.id)) || {}).enabled)
       .map((resource) => toSpace(resource, values.get(String(resource.id)), contacts));
   }
@@ -71,7 +71,7 @@ function createBathSpacesModel(db) {
 
   /** The space of a resource when it is switched on, else null. */
   function findEnabled(resourceId) {
-    const resource = db.prepare(`SELECT id, name FROM resources WHERE id = ? AND ${SOLD_OUTSIDE}`).get(Number(resourceId));
+    const resource = db.prepare(`SELECT id, name FROM read_resources WHERE id = ? AND ${SOLD_OUTSIDE}`).get(Number(resourceId));
     const space = resource ? toSpace(resource, valuesOf(resourceId), guestContactsOf(db)) : null;
     return space && space.enabled ? space : null;
   }

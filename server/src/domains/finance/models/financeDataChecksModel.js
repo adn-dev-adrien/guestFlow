@@ -43,7 +43,7 @@ function createDataChecksModel(database, finance) {
     let scopedId = null;
     if (propertyId != null && propertyId !== '') {
       scopedId = Number(propertyId);
-      const known = Number.isInteger(scopedId) && database.prepare('SELECT 1 FROM properties WHERE id = ?').get(scopedId);
+      const known = Number.isInteger(scopedId) && database.prepare('SELECT 1 FROM read_properties WHERE id = ?').get(scopedId);
       if (!known) return { ok: false, status: 400, error: 'Logement inconnu.' };
     }
     return { ok: true, today, exercise, propertyId: scopedId };
@@ -58,7 +58,7 @@ function createDataChecksModel(database, finance) {
       SELECT r.*, ${optional('reservationNumber')}, ${optional('requestOrigin')}, ${optional('platformGrossAmount')},
              p.name AS propertyName, c.firstName, c.lastName
         FROM reservations r
-        JOIN properties p ON p.id = r.propertyId
+        JOIN read_properties p ON p.id = r.propertyId
         LEFT JOIN read_clients c ON c.id = r.clientId
        WHERE r.kind = 'reservation'
          AND r.cancelledAt IS NULL
@@ -166,7 +166,7 @@ function createDataChecksModel(database, finance) {
     const items = database.prepare(`
       SELECT r.id, r.platform, r.startDate, r.endDate, p.name AS propertyName, c.firstName, c.lastName
         FROM reservations r
-        JOIN properties p ON p.id = r.propertyId
+        JOIN read_properties p ON p.id = r.propertyId
         LEFT JOIN read_clients c ON c.id = r.clientId
        WHERE r.kind = 'devis' AND LOWER(TRIM(COALESCE(r.platform, 'direct'))) NOT IN ('', 'direct')
          ${ctx.propertyId != null ? 'AND r.propertyId = ?' : ''}

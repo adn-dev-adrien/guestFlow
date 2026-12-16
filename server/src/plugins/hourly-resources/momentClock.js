@@ -29,8 +29,8 @@ function momentOfSession(resource, { date, time, weekendWindow = null }) {
 
 function createMomentClock(dbOf) {
   function resourceOf(resourceId) {
-    if (resourceId != null) return dbOf().prepare("SELECT * FROM resources WHERE id = ? AND priceType = 'per_hour'").get(Number(resourceId)) || null;
-    const all = dbOf().prepare("SELECT * FROM resources WHERE priceType = 'per_hour' ORDER BY id").all();
+    if (resourceId != null) return dbOf().prepare("SELECT * FROM read_resources WHERE id = ? AND priceType = 'per_hour'").get(Number(resourceId)) || null;
+    const all = dbOf().prepare("SELECT * FROM read_resources WHERE priceType = 'per_hour' ORDER BY id").all();
     return all.length === 1 ? all[0] : null;
   }
   return {

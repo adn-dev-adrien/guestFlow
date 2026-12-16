@@ -589,11 +589,11 @@ function unionOfContacts(db, stats = {}) {
   const places = [];
   if (tableExists.get('properties')) {
     const lodgings = values('lodging');
-    db.prepare('SELECT id FROM properties ORDER BY name').all().forEach((p) => places.push(lodgings.get(String(p.id))));
+    db.prepare('SELECT id FROM read_properties ORDER BY name').all().forEach((p) => places.push(lodgings.get(String(p.id))));
   }
   if (tableExists.get('resources')) {
     const baths = values('bath');
-    db.prepare("SELECT id FROM resources WHERE priceType = 'per_hour' ORDER BY name, id").all().forEach((r) => places.push(baths.get(String(r.id))));
+    db.prepare("SELECT id FROM read_resources WHERE priceType = 'per_hour' ORDER BY name, id").all().forEach((r) => places.push(baths.get(String(r.id))));
   }
   const merged = new Map();
   places.filter(Boolean).forEach((place) => (Array.isArray(place.contacts) ? place.contacts : []).forEach((row) => {

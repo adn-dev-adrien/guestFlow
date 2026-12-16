@@ -20,8 +20,8 @@ const { prepared } = settingsProvider;
 
 function getApplicableOptions(db, propertyId, { keep = null } = {}) {
   const pid = Number(propertyId);
-  const options = prepared(db, 'SELECT * FROM options ORDER BY title').all();
-  const propStmt = prepared(db, 'SELECT propertyId FROM property_options WHERE optionId = ? ORDER BY propertyId');
+  const options = prepared(db, 'SELECT * FROM read_options ORDER BY title').all();
+  const propStmt = prepared(db, 'SELECT propertyId FROM read_property_options WHERE optionId = ? ORDER BY propertyId');
   const provider = settingsProvider.create(db);
   return options
     .map((option) => {
@@ -47,21 +47,21 @@ function getApplicableResources(db, propertyId, { keep = null } = {}) {
   try {
     resources = prepared(db, `
       SELECT r.*, prp.price as propertyPrice, prp.freeMinutes as propertyFreeMinutes
-      FROM resources r
-      LEFT JOIN property_resource_prices prp ON prp.resourceId = r.id AND prp.propertyId = ?
+      FROM read_resources r
+      LEFT JOIN read_property_resource_prices prp ON prp.resourceId = r.id AND prp.propertyId = ?
       ORDER BY r.name
     `).all(Number(propertyId));
   } catch (error) {
-    if (!String(error?.message || '').toLowerCase().includes('no such table: property_resource_prices')) {
+    if (!/no such table: (?:main\.|read_)?property_resource_prices/i.test(String(error?.message || ''))) {
       throw error;
     }
-    resources = prepared(db, 'SELECT * FROM resources ORDER BY name').all();
+    resources = prepared(db, 'SELECT * FROM read_resources ORDER BY name').all();
   }
   // Applicability from the resource_properties pivot (a resource with no rows = global / all logements).
   let scopedByResource = null; // Map<resourceId, Set<propertyId>>
   try {
     scopedByResource = new Map();
-    for (const row of prepared(db, 'SELECT resourceId, propertyId FROM resource_properties').all()) {
+    for (const row of prepared(db, 'SELECT resourceId, propertyId FROM read_resource_properties').all()) {
       if (!scopedByResource.has(row.resourceId)) scopedByResource.set(row.resourceId, new Set());
       scopedByResource.get(row.resourceId).add(Number(row.propertyId));
     }
@@ -107,8 +107,8 @@ function optionPriceOverride(db, optionId, propertyId) {
   let override;
   try {
     override = prepared(db, byMoment
-      ? `SELECT p.price FROM property_option_prices p JOIN options o ON o.id = p.optionId WHERE p.optionId = ? AND p.propertyId = ? AND o.momentPricing != 1`
-      : 'SELECT price FROM property_option_prices WHERE optionId = ? AND propertyId = ?')
+      ? `SELECT p.price FROM read_property_option_prices p JOIN read_options o ON o.id = p.optionId WHERE p.optionId = ? AND p.propertyId = ? AND o.momentPricing != 1`
+      : 'SELECT price FROM read_property_option_prices WHERE optionId = ? AND propertyId = ?')
       .get(optionId, Number(propertyId));
   } catch { override = undefined; }
   return override;
@@ -118,7 +118,7 @@ function optionPriceOverride(db, optionId, propertyId) {
 function resourcePriceOverride(db, resourceId, propertyId) {
   let override;
   try {
-    override = prepared(db, 'SELECT price, freeMinutes FROM property_resource_prices WHERE propertyId = ? AND resourceId = ?')
+    override = prepared(db, 'SELECT price, freeMinutes FROM read_property_resource_prices WHERE propertyId = ? AND resourceId = ?')
       .get(Number(propertyId), Number(resourceId));
   } catch { override = undefined; }
   return override;

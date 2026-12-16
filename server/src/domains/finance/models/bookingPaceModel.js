@@ -20,7 +20,7 @@ function createBookingPaceModel(database, finance) {
     let propertyId = null;
     if (params.propertyId != null && params.propertyId !== '') {
       propertyId = Number(params.propertyId);
-      if (!database.prepare('SELECT 1 FROM properties WHERE id = ?').get(propertyId)) {
+      if (!database.prepare('SELECT 1 FROM read_properties WHERE id = ?').get(propertyId)) {
         return { ok: false, status: 400, error: 'Logement inconnu.' };
       }
     }

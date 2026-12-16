@@ -47,7 +47,7 @@ function createModel(database) {
 
   return {
     propertyExists(propertyId) {
-      return Boolean(database.prepare('SELECT 1 FROM properties WHERE id = ?').get(Number(propertyId)));
+      return Boolean(database.prepare('SELECT 1 FROM read_properties WHERE id = ?').get(Number(propertyId)));
     },
 
     listRange({ from, to, propertyId = null, today = todayIso() }) {
@@ -56,7 +56,7 @@ function createModel(database) {
                c.firstName, c.lastName, r.platform, r.icalOriginalSummary, r.bookingConflictAt
           FROM reservations r
           JOIN read_clients c ON c.id = r.clientId
-          JOIN properties p ON p.id = r.propertyId
+          JOIN read_properties p ON p.id = r.propertyId
          WHERE r.kind = 'reservation' AND r.endDate >= ? AND r.startDate <= ?
       `;
       const params = [from, to];
@@ -91,7 +91,7 @@ function createModel(database) {
       const holderOf = database.prepare(`
         SELECT r.platform, r.icalOriginalSummary, r.departureSasDoneAt, c.firstName, c.lastName FROM reservations r JOIN read_clients c ON c.id = r.clientId WHERE r.id = ?
       `);
-      const propertyName = database.prepare('SELECT name FROM properties WHERE id = ?');
+      const propertyName = database.prepare('SELECT name FROM read_properties WHERE id = ?');
       heldStays({ propertyId, from, to }).filter((stay) => stay.endDate >= from && stay.startDate <= to).forEach((stay) => {
         const holder = holderOf.get(stay.id);
         const property = propertyName.get(stay.propertyId);

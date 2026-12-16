@@ -28,14 +28,14 @@ function clientStatement(database) {
 }
 
 function propertyStatement(database) {
-  return database.prepare('SELECT * FROM properties WHERE id = ?');
+  return database.prepare('SELECT * FROM read_properties WHERE id = ?');
 }
 
 function optionsStatement(database) {
   return database.prepare(`
     SELECT ro.*, o.title, o.autoOptionType, o.displayToClient
     FROM reservation_options ro
-    JOIN options o ON o.id = ro.optionId
+    JOIN read_options o ON o.id = ro.optionId
     WHERE ro.reservationId = ?
   `);
 }
@@ -44,7 +44,7 @@ function resourcesStatement(database) {
   return database.prepare(`
     SELECT rr.*, res.name
     FROM reservation_resources rr
-    JOIN resources res ON res.id = rr.resourceId
+    JOIN read_resources res ON res.id = rr.resourceId
     WHERE rr.reservationId = ?
   `);
 }
@@ -57,8 +57,8 @@ function customOptionsStatement(database) {
 
 function bedLinenDefaultStatement(database) {
   return database.prepare(`
-    SELECT 1 FROM property_option_defaults d
-    JOIN options o ON o.id = d.optionId
+    SELECT 1 FROM read_property_option_defaults d
+    JOIN read_options o ON o.id = d.optionId
     WHERE d.propertyId = ? AND o.autoOptionType = 'bed_linen' AND d.offered = 1
     LIMIT 1
   `);

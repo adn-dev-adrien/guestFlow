@@ -525,7 +525,7 @@ function createFinanceModel(database) {
                ${REFUND_COLS}
         FROM reservations r
         JOIN read_clients c ON r.clientId = c.id
-        JOIN properties p ON r.propertyId = p.id
+        JOIN read_properties p ON r.propertyId = p.id
         WHERE r.kind = 'reservation'
           AND ${ATTRIBUTION_DATE_SQL} >= ? AND ${ATTRIBUTION_DATE_SQL} <= ?${scope.sql}
         ORDER BY ${ATTRIBUTION_DATE_SQL}
@@ -553,8 +553,8 @@ function createFinanceModel(database) {
       // carries the NIGHTS SOLD over its window (specs/accounting/fiscal-year-and-nights-sold.md §3.3).
       const emptyAgg = (p) => ({ propertyId: p.id, propertyName: p.name, revenue: 0, revenueHt: 0, nights: 0 });
       const allProperties = propertyId != null && propertyId !== ''
-        ? database.prepare('SELECT id, name FROM properties WHERE id = ?').all(Number(propertyId))
-        : database.prepare(`SELECT id, name FROM properties ${PROPERTY_ORDER_SQL}`).all();
+        ? database.prepare('SELECT id, name FROM read_properties WHERE id = ?').all(Number(propertyId))
+        : database.prepare(`SELECT id, name FROM read_properties ${PROPERTY_ORDER_SQL}`).all();
       const byProperty = new Map(allProperties.map((p) => [p.id, emptyAgg(p)]));
       const yearByProperty = new Map(allProperties.map((p) => [p.id, emptyAgg(p)]));
       const yearTotalByProperty = new Map(allProperties.map((p) => [p.id, emptyAgg(p)]));
@@ -695,7 +695,7 @@ function createFinanceModel(database) {
                ${ARRIVAL_ADJUSTMENT_COLS},
                ${SPLIT_COLS},
                ${REFUND_COLS}
-        FROM reservations r JOIN properties p ON r.propertyId = p.id
+        FROM reservations r JOIN read_properties p ON r.propertyId = p.id
         WHERE r.kind = 'reservation'
           AND ${ATTRIBUTION_DATE_SQL} >= ? AND ${ATTRIBUTION_DATE_SQL} <= ?${scope.sql}
       `).all(exercise.from, exercise.to, ...scope.params);
@@ -790,7 +790,7 @@ function createFinanceModel(database) {
                ${REFUND_COLS}
         FROM reservations r
         JOIN read_clients c ON r.clientId = c.id
-        JOIN properties p ON r.propertyId = p.id
+        JOIN read_properties p ON r.propertyId = p.id
         WHERE r.kind IN ('reservation', 'cancelled')
       `).all();
     },
@@ -824,7 +824,7 @@ function createFinanceModel(database) {
                ${REFUND_COLS}
         FROM reservations r
         JOIN read_clients c ON r.clientId = c.id
-        JOIN properties p ON r.propertyId = p.id
+        JOIN read_properties p ON r.propertyId = p.id
         WHERE r.kind = 'reservation' AND ${ATTRIBUTION_DATE_SQL} <= ?${scope.sql}
         ORDER BY ${ATTRIBUTION_DATE_SQL}
       `).all(targetDate, ...scope.params);
@@ -870,7 +870,7 @@ function createFinanceModel(database) {
                ${REFUND_COLS}
         FROM reservations r
         JOIN read_clients c ON r.clientId = c.id
-        JOIN properties p ON r.propertyId = p.id
+        JOIN read_properties p ON r.propertyId = p.id
         WHERE r.kind = 'reservation'${scope.sql}
         ORDER BY r.startDate
       `).all(...scope.params);
@@ -1111,7 +1111,7 @@ function createFinanceModel(database) {
           END as declarationDay,
           MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day'))) as addedGuestsDeclarationDay
         FROM reservations r
-        JOIN properties p ON p.id = r.propertyId
+        JOIN read_properties p ON p.id = r.propertyId
         JOIN read_clients c ON c.id = r.clientId
       `;
       const rows = database.prepare(`

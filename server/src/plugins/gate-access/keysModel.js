@@ -151,7 +151,7 @@ function createGateKeysModel(db) {
                r.propertyId, p.defaultCheckIn, p.name AS propertyName, c.firstName AS clientFirstName,
                g.action AS resultAction, g.ok AS resultOk
         FROM reservations r
-        LEFT JOIN properties p ON p.id = r.propertyId
+        LEFT JOIN read_properties p ON p.id = r.propertyId
         LEFT JOIN read_clients c ON c.id = r.clientId
         LEFT JOIN gate_key_results g ON g.reservationId = r.id
         WHERE r.kind = 'reservation'
@@ -172,7 +172,7 @@ function createGateKeysModel(db) {
                r.propertyId AS livePropertyId, p.defaultCheckIn, p.name AS propertyName, c.firstName AS clientFirstName
         FROM gate_key_results g
         LEFT JOIN reservations r ON r.id = g.reservationId
-        LEFT JOIN properties p ON p.id = COALESCE(r.propertyId, g.propertyId)
+        LEFT JOIN read_properties p ON p.id = COALESCE(r.propertyId, g.propertyId)
         LEFT JOIN read_clients c ON c.id = r.clientId
         WHERE (r.id IS NULL OR r.kind <> 'reservation') AND g.reservationId NOT LIKE 'session-%'
         ORDER BY CAST(g.reservationId AS INTEGER), g.reservationId
@@ -186,7 +186,7 @@ function createGateKeysModel(db) {
         SELECT r.id, r.kind, r.reservationNumber, r.startDate, r.endDate, r.checkInTime, r.checkOutTime,
                r.propertyId, p.defaultCheckIn, p.name AS propertyName, c.firstName AS clientFirstName
         FROM reservations r
-        LEFT JOIN properties p ON p.id = r.propertyId
+        LEFT JOIN read_properties p ON p.id = r.propertyId
         LEFT JOIN read_clients c ON c.id = r.clientId
         WHERE r.id = ?
       `).get(Number(reservationId));

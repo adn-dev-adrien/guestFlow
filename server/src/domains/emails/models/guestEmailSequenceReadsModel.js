@@ -26,7 +26,7 @@ function hasReservationNumber(database) {
 function stayLabelRows(database, hasNumber, chunk) {
   return database.prepare(`
       SELECT r.id, ${hasNumber ? 'r.reservationNumber' : "'' AS reservationNumber"}, r.clientId, p.name AS propertyName
-        FROM reservations r LEFT JOIN properties p ON p.id = r.propertyId
+        FROM reservations r LEFT JOIN read_properties p ON p.id = r.propertyId
        WHERE r.id IN (${chunk.map(() => '?').join(', ')})
     `).all(...chunk);
 }

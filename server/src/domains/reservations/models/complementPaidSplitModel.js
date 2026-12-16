@@ -23,11 +23,11 @@ function updateReservationsComplementPaidSplit(db, json, id) {
 }
 
 function findOptionsLabelById(db, id) {
-  return db.prepare('SELECT title AS label FROM options WHERE id = ?').get(id);
+  return db.prepare('SELECT title AS label FROM read_options WHERE id = ?').get(id);
 }
 
 function findResourcesLabelById(db, id) {
-  return db.prepare('SELECT name AS label FROM resources WHERE id = ?').get(id);
+  return db.prepare('SELECT name AS label FROM read_resources WHERE id = ?').get(id);
 }
 
 module.exports = {

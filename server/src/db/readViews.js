@@ -35,6 +35,17 @@ function createReadViews(db) {
 }
 
 /**
+ * Creates every published view in the temp schema, which stays writable on a read-only handle, over the whole table: for a script
+ * reading a copy of a database of any age, whose tables may lack a column a view lists.
+ */
+function createTempReadViews(db) {
+  for (const { name, sql } of publishedViews()) {
+    const table = sql.replace(/\s+/g, ' ').match(/ FROM (\w+)$/)[1];
+    db.exec(`CREATE TEMP VIEW IF NOT EXISTS "${name}" AS SELECT * FROM ${table}`);
+  }
+}
+
+/**
  * Drops every `read_` view and creates the published ones, in one transaction: a changed view is live at the next start and a
  * removed one disappears (rule 4). Idempotent.
  * @param {import('better-sqlite3').Database} db
@@ -46,4 +57,4 @@ function refreshReadViews(db) {
   }).immediate();
 }
 
-module.exports = { persistenceViews, publishedViews, dropReadViews, createReadViews, refreshReadViews };
+module.exports = { persistenceViews, publishedViews, dropReadViews, createReadViews, createTempReadViews, refreshReadViews };

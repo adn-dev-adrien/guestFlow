@@ -45,8 +45,8 @@ function backfillLineColumns(db, only) {
   const pending = [Number(only.reservationId)];
   const direct = directChannelNames(db);
   const catalogue = {
-    option: db.prepare('SELECT * FROM options WHERE id = ?'),
-    resource: db.prepare('SELECT * FROM resources WHERE id = ?'),
+    option: db.prepare('SELECT * FROM read_options WHERE id = ?'),
+    resource: db.prepare('SELECT * FROM read_resources WHERE id = ?'),
   };
   const update = (table) => db.prepare(`UPDATE ${table} SET collectAt = ?, collectAtDefault = ?, soldAt = ?, articleRef = ?, family = ?, label = ? WHERE rowid = ? AND collectAt IS NULL`);
   const updates = { reservation_options: update('reservation_options'), reservation_resources: update('reservation_resources'), reservation_custom_options: update('reservation_custom_options') };

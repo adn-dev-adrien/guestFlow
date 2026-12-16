@@ -20,11 +20,11 @@ function rowOrUndefined(db, sql, ...params) {
 }
 
 function findPropertyById(db, id) {
-  return prepared(db, 'SELECT * FROM properties WHERE id = ?').get(id);
+  return prepared(db, 'SELECT * FROM read_properties WHERE id = ?').get(id);
 }
 
 function listPricingRulesByPropertyId(db, id) {
-  return prepared(db, 'SELECT * FROM pricing_rules WHERE propertyId = ? ORDER BY startDate').all(id);
+  return prepared(db, 'SELECT * FROM read_pricing_rules WHERE propertyId = ? ORDER BY startDate').all(id);
 }
 
 function findDirectDepositEnabled(db) {
@@ -62,25 +62,25 @@ function optionsPricedByMoment(db) {
 function findOptionPriceWithFreeUnits(db, optionId, propertyId) {
   if (optionsPricedByMoment(db)) {
     return rowOrUndefined(db, `SELECT p.price, p.freeUnits, o.momentPricing = 1 AS byMoment
-      FROM property_option_prices p JOIN options o ON o.id = p.optionId WHERE p.optionId = ? AND p.propertyId = ?`, optionId, propertyId);
+      FROM read_property_option_prices p JOIN read_options o ON o.id = p.optionId WHERE p.optionId = ? AND p.propertyId = ?`, optionId, propertyId);
   }
-  return rowOrUndefined(db, 'SELECT price, freeUnits FROM property_option_prices WHERE optionId = ? AND propertyId = ?', optionId, propertyId);
+  return rowOrUndefined(db, 'SELECT price, freeUnits FROM read_property_option_prices WHERE optionId = ? AND propertyId = ?', optionId, propertyId);
 }
 
 function findOptionPrice(db, optionId, propertyId) {
   if (optionsPricedByMoment(db)) {
     return rowOrUndefined(db, `SELECT p.price, o.momentPricing = 1 AS byMoment
-      FROM property_option_prices p JOIN options o ON o.id = p.optionId WHERE p.optionId = ? AND p.propertyId = ?`, optionId, propertyId);
+      FROM read_property_option_prices p JOIN read_options o ON o.id = p.optionId WHERE p.optionId = ? AND p.propertyId = ?`, optionId, propertyId);
   }
-  return rowOrUndefined(db, 'SELECT price FROM property_option_prices WHERE optionId = ? AND propertyId = ?', optionId, propertyId);
+  return rowOrUndefined(db, 'SELECT price FROM read_property_option_prices WHERE optionId = ? AND propertyId = ?', optionId, propertyId);
 }
 
 function findResourcePriceWithFreeMinutes(db, resourceId, propertyId) {
-  return rowOrUndefined(db, 'SELECT price, freeMinutes FROM property_resource_prices WHERE resourceId = ? AND propertyId = ?', resourceId, propertyId);
+  return rowOrUndefined(db, 'SELECT price, freeMinutes FROM read_property_resource_prices WHERE resourceId = ? AND propertyId = ?', resourceId, propertyId);
 }
 
 function findPropertyMaxGuests(db, id) {
-  return rowOrUndefined(db, 'SELECT maxGuests FROM properties WHERE id = ?', id);
+  return rowOrUndefined(db, 'SELECT maxGuests FROM read_properties WHERE id = ?', id);
 }
 
 function findArticlePrice(db, table, id) {

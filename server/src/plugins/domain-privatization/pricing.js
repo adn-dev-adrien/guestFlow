@@ -153,7 +153,7 @@ function defaultTimesOf(properties) {
 // Whether a stored fiche already holds a « Forfait privatisation » line.
 function storedHoldsFee(db, reservationId) {
   if (!reservationId) return false;
-  return Boolean(db.prepare('SELECT 1 FROM reservation_options ro JOIN options o ON o.id = ro.optionId WHERE ro.reservationId = ? AND o.autoOptionType = ? LIMIT 1')
+  return Boolean(db.prepare('SELECT 1 FROM reservation_options ro JOIN read_options o ON o.id = ro.optionId WHERE ro.reservationId = ? AND o.autoOptionType = ? LIMIT 1')
     .get(Number(reservationId), FEE_TAG));
 }
 
@@ -302,7 +302,7 @@ function createComposer({ db, model, schedule }) {
     const listed = defaults().listForProperty(propertyId).map((d) => ({ optionId: Number(d.optionId), quantity: 1, offered: Boolean(d.offered), ...(d.countsAsBathrobe ? { countFollowsParty: 1 } : {}) }));
     if (mode === 'multi') return listed;
     const { isCleaningOption } = sdk.coreModule('cleaningOption');
-    const cleanings = db.prepare(`SELECT o.* FROM options o JOIN property_options po ON po.optionId = o.id WHERE po.propertyId = ? AND o.archivedAt IS NULL ORDER BY o.id`)
+    const cleanings = db.prepare(`SELECT o.* FROM read_options o JOIN read_property_options po ON po.optionId = o.id WHERE po.propertyId = ? AND o.archivedAt IS NULL ORDER BY o.id`)
       .all(propertyId).filter((option) => isCleaningOption(option));
     const cleaning = cleanings.find((option) => listed.some((d) => d.optionId === Number(option.id))) || cleanings[0];
     const included = listed.filter((d) => d.offered);
@@ -312,7 +312,7 @@ function createComposer({ db, model, schedule }) {
 
   // Composed-stay-shared-options rule 3 — the ids of the articles read once for the whole stay: a property's own group never pre-selects them (the stay's group does, rule 8).
   const stayWideIds = () => {
-    try { return new Set(db.prepare('SELECT id FROM options WHERE stayWide = 1').all().map((row) => Number(row.id))); } catch { return new Set(); }
+    try { return new Set(db.prepare('SELECT id FROM read_options WHERE stayWide = 1').all().map((row) => Number(row.id))); } catch { return new Set(); }
   };
 
   // Multi-property-stays rule 12 — the strictest minimum of the chosen properties at the arrival, which the core judges the nights against (with « Forcer »).

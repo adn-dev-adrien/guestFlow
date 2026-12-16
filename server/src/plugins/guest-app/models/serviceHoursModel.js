@@ -69,7 +69,7 @@ function createServiceHoursModel(db) {
     db.prepare(`SELECT date FROM guest_app_service_exceptions WHERE ${scoped()}`).all(scopeOf(propertyId)).map((r) => r.date),
   );
 
-  const propertyExists = (propertyId) => Boolean(db.prepare('SELECT 1 FROM properties WHERE id = ?').get(Number(propertyId)));
+  const propertyExists = (propertyId) => Boolean(db.prepare('SELECT 1 FROM read_properties WHERE id = ?').get(Number(propertyId)));
 
   /** Whether any range or exception is stored, shared or of a lodging: until then the service is unconstrained. */
   const isConfigured = () => Boolean(

@@ -7,7 +7,7 @@ function findReservationsById(db, id) {
 }
 
 function findPropertiesById(db, id) {
-  return db.prepare('SELECT depositEnabled FROM properties WHERE id = ?').get(id);
+  return db.prepare('SELECT depositEnabled FROM read_properties WHERE id = ?').get(id);
 }
 
 module.exports = {

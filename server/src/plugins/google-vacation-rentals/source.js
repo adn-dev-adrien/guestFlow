@@ -17,9 +17,9 @@ function createSource({ db }) {
   const directQuote = sdk.coreModule('directQuote');
   const closures = sdk.models.closures(db);
 
-  const propertyRow = (id) => db.prepare('SELECT * FROM properties WHERE id = ?').get(Number(id)) || null;
+  const propertyRow = (id) => db.prepare('SELECT * FROM read_properties WHERE id = ?').get(Number(id)) || null;
   // The engine's own read of the rules (pricing.calculateReservationQuote): same rows, same order.
-  const rulesOf = (id) => db.prepare('SELECT * FROM pricing_rules WHERE propertyId = ? ORDER BY startDate').all(Number(id));
+  const rulesOf = (id) => db.prepare('SELECT * FROM read_pricing_rules WHERE propertyId = ? ORDER BY startDate').all(Number(id));
   const capacityOf = (id) => publicGuestCap(propertyRow(id) || {});
 
   // The website's quote with no option chosen: the property's default options are merged by

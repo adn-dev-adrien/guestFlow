@@ -45,7 +45,7 @@ const TYPE = 'lodging';
 
 function createLodgingsModel(db) {
   const subjectValues = createSubjectValuesModel(db);
-  const propertyOf = (propertyId) => db.prepare('SELECT id, name FROM properties WHERE id = ?').get(Number(propertyId)) || null;
+  const propertyOf = (propertyId) => db.prepare('SELECT id, name FROM read_properties WHERE id = ?').get(Number(propertyId)) || null;
   const rowOf = (propertyId) => db.prepare('SELECT * FROM guest_app_lodgings WHERE propertyId = ?').get(Number(propertyId)) || null;
 
   function toLodging(property, row, values, contacts) {
@@ -76,7 +76,7 @@ function createLodgingsModel(db) {
     const rows = new Map(db.prepare('SELECT * FROM guest_app_lodgings').all().map((row) => [Number(row.propertyId), row]));
     const values = subjectValues.all(TYPE);
     const contacts = guestContactsOf(db);
-    return db.prepare('SELECT id, name FROM properties ORDER BY sortOrder, name COLLATE NOCASE, id').all()
+    return db.prepare('SELECT id, name FROM read_properties ORDER BY sortOrder, name COLLATE NOCASE, id').all()
       .map((property) => toLodging(property, rows.get(Number(property.id)) || null, values.get(String(property.id)) || {}, contacts));
   }
 
@@ -104,7 +104,7 @@ function createLodgingsModel(db) {
 
   /** Demo mode rule 5 — the lodging's own check-in and check-out times (the fictitious stay takes them). */
   function checkTimes(propertyId) {
-    const row = db.prepare('SELECT defaultCheckIn, defaultCheckOut FROM properties WHERE id = ?').get(Number(propertyId)) || {};
+    const row = db.prepare('SELECT defaultCheckIn, defaultCheckOut FROM read_properties WHERE id = ?').get(Number(propertyId)) || {};
     return { checkInTime: row.defaultCheckIn || null, checkOutTime: row.defaultCheckOut || null };
   }
 
@@ -156,16 +156,16 @@ function createLodgingsModel(db) {
     const id = Number(propertyId);
     const options = db.prepare(`
       SELECT COUNT(*) AS n FROM guest_app_items i
-      JOIN options o ON o.id = i.itemId AND o.archivedAt IS NULL
-      JOIN property_options po ON po.optionId = o.id AND po.propertyId = ?
+      JOIN read_options o ON o.id = i.itemId AND o.archivedAt IS NULL
+      JOIN read_property_options po ON po.optionId = o.id AND po.propertyId = ?
       WHERE i.kind = 'option' AND i.sold = 1
     `).get(id).n;
     const resources = db.prepare(`
       SELECT r.priceType FROM guest_app_items i
-      JOIN resources r ON r.id = i.itemId
+      JOIN read_resources r ON r.id = i.itemId
       WHERE i.kind = 'resource' AND i.sold = 1
-        AND (EXISTS (SELECT 1 FROM resource_properties rp WHERE rp.resourceId = r.id AND rp.propertyId = ?)
-          OR NOT EXISTS (SELECT 1 FROM resource_properties rp WHERE rp.resourceId = r.id))
+        AND (EXISTS (SELECT 1 FROM read_resource_properties rp WHERE rp.resourceId = r.id AND rp.propertyId = ?)
+          OR NOT EXISTS (SELECT 1 FROM read_resource_properties rp WHERE rp.resourceId = r.id))
     `).all(id).filter(isOffered);
     return {
       soldItems: options + resources.length,

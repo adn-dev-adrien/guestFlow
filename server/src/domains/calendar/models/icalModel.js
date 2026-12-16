@@ -120,7 +120,7 @@ function createIcalModel(database) {
 
   const model = {
     propertyExists(propertyId) {
-      return !!database.prepare('SELECT id FROM properties WHERE id = ?').get(Number(propertyId));
+      return !!database.prepare('SELECT id FROM read_properties WHERE id = ?').get(Number(propertyId));
     },
 
     findPropertyIdByToken(token) {
@@ -155,7 +155,7 @@ function createIcalModel(database) {
     // Build the property's iCal feed: real reservations (kind='reservation', never a devis) followed
     // by the closures that apply to this property.
     exportProperty(propertyId) {
-      const property = database.prepare('SELECT * FROM properties WHERE id = ?').get(propertyId);
+      const property = database.prepare('SELECT * FROM read_properties WHERE id = ?').get(propertyId);
       if (!property) return null;
 
       // Only what the event needs: the guest's columns never leave the database (privacy rule 2).

@@ -3,7 +3,7 @@
  */
 
 function findPropertiesById(db, id) {
-  return db.prepare('SELECT defaultCheckIn, defaultCheckOut FROM properties WHERE id = ?').get(id);
+  return db.prepare('SELECT defaultCheckIn, defaultCheckOut FROM read_properties WHERE id = ?').get(id);
 }
 
 module.exports = {

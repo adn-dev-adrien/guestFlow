@@ -67,13 +67,13 @@ function composedStayOptions(db, composedStay, optionsById, selectedOptions, {
     const cotOption = findBabyBedOption(Array.from(catalogue.values()));
     // Rule 32 — cots typed on the tile are this property's own count: they open the gate whatever the stay's total says.
     // Each property's own capacity: a line sold there is bounded by it (a bathrobe count), never by the lead's.
-    const capacity = Number(entry.maxGuests) > 0 ? Number(entry.maxGuests) : Number((db.prepare('SELECT maxGuests FROM properties WHERE id = ?').get(pid) || {}).maxGuests) || 0;
+    const capacity = Number(entry.maxGuests) > 0 ? Number(entry.maxGuests) : Number((db.prepare('SELECT maxGuests FROM read_properties WHERE id = ?').get(pid) || {}).maxGuests) || 0;
     return { ...entry, maxGuests: capacity, billableBabyBeds: resolveBillableBabyBeds({ database: db, bookingId, option: cotOption, babyBeds: entry.cotsTyped ? entry.babyBeds : babyBeds, platform }) };
   });
   const stayWide = stayWideOf(db, composedStay, optionProperties, optionsByProperty, { bookingId, keepSold });
   const mandatory = (composedStay.mandatoryOptionIds || []).map(Number);
   const stayOptions = mandatory.length
-    ? db.prepare(`SELECT * FROM options WHERE id IN (${mandatory.map(() => '?').join(',')})`).all(...mandatory).map((option) => ({ ...option, price: Number(option.price) || 0, freeUnits: 0, propertyIds: [] }))
+    ? db.prepare(`SELECT * FROM read_options WHERE id IN (${mandatory.map(() => '?').join(',')})`).all(...mandatory).map((option) => ({ ...option, price: Number(option.price) || 0, freeUnits: 0, propertyIds: [] }))
     : [];
   const perProperty = composedStay.mandatoryPerProperty
     ? mandatoryPropertyLines(db, optionProperties, optionsByProperty, { bookingId, keepSold: keepSold && quoteKind === 'reservation', leadId })
@@ -202,7 +202,7 @@ function timedPropertiesOf(db, composedStay, optionProperties, optionsByProperty
     const part = partOf.get(propertyId);
     if (!part || !Array.isArray(part.nights)) return;
     const catalogue = Array.from((optionsByProperty.get(propertyId) || new Map()).values());
-    const row = db.prepare('SELECT name FROM properties WHERE id = ?').get(propertyId);
+    const row = db.prepare('SELECT name FROM read_properties WHERE id = ?').get(propertyId);
     let scope = null;
     TIMED_TYPES.forEach((type) => {
       const option = catalogue.find((o) => o.autoOptionType === type && Number(o.autoEnabled || 0) === 1 && !o.archivedAt && isStayWideEligible(o));
@@ -255,7 +255,7 @@ function load(input) {
     kind: quoteKind = 'reservation',
   } = input;
   // The display rank is no pricing fact: the quote echoes the logement without it (specs/settings/property-display-order.md).
-  const { sortOrder: displayRank, ...property } = db.prepare('SELECT * FROM properties WHERE id = ?').get(propertyId) || {};
+  const { sortOrder: displayRank, ...property } = db.prepare('SELECT * FROM read_properties WHERE id = ?').get(propertyId) || {};
   if (!property.id) {
     return { error: 'Logement non trouvé', status: 404 };
   }
@@ -308,7 +308,7 @@ function load(input) {
   const defaultOfferedOptionIds = (() => {
     try {
       return new Set(
-        db.prepare('SELECT optionId FROM property_option_defaults WHERE propertyId = ? AND offered = 1')
+        db.prepare('SELECT optionId FROM read_property_option_defaults WHERE propertyId = ? AND offered = 1')
           .all(propertyId)
           .map((r) => Number(r.optionId)),
       );

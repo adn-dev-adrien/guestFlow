@@ -85,7 +85,7 @@ function monthsOfPayments(db, ids) {
 }
 
 const proportionalTax = (db, row) => {
-  const property = db.prepare('SELECT touristTaxMode FROM properties WHERE id = ?').get(row.propertyId);
+  const property = db.prepare('SELECT touristTaxMode FROM read_properties WHERE id = ?').get(row.propertyId);
   return Boolean(property) && String(property.touristTaxMode || '').startsWith('percentage');
 };
 

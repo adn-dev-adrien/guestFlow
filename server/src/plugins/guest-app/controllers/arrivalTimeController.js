@@ -121,7 +121,7 @@ function buildArrivalTimeController({
   // The stay's resource lines with their stored sessions (ignition ticks included), as the fiche holds them.
   const resourceLinesOf = (stay) => (stay.demo ? [] : (stayLines().ofStay(stay.id) || { resourceLines: [] }).resourceLines);
 
-  const resourceRow = (resourceId) => db().prepare('SELECT id, name, heatUpMinutes, slotDuration FROM resources WHERE id = ?').get(Number(resourceId)) || null;
+  const resourceRow = (resourceId) => db().prepare('SELECT id, name, heatUpMinutes, slotDuration FROM read_resources WHERE id = ?').get(Number(resourceId)) || null;
   const resourceNameOf = (row, lang) => {
     const tr = typeof translator === 'function' ? translator(lang) : null;
     return (tr && typeof tr.resourceName === 'function' && tr.resourceName(Number(row.id), row.name)) || row.name;
@@ -877,7 +877,7 @@ function buildArrivalTimeController({
   /** The bath resources of the stay with what is left to place: `{ row, soldMinutes, placedMinutes }`, or null when the stay holds no such line. */
   function bathLineOf(stay, resourceId) {
     const lines = resourceLinesOf(stay).filter((line) => Number(line.resourceId) === Number(resourceId));
-    const row = lines.length ? db().prepare("SELECT id, name, heatUpMinutes, slotDuration FROM resources WHERE id = ? AND priceType = 'per_hour'").get(Number(resourceId)) : null;
+    const row = lines.length ? db().prepare("SELECT id, name, heatUpMinutes, slotDuration FROM read_resources WHERE id = ? AND priceType = 'per_hour'").get(Number(resourceId)) : null;
     if (!row) return null;
     const placed = lines.flatMap((line) => line.sessions || []);
     return {

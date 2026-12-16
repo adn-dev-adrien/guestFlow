@@ -19,6 +19,7 @@ const { sentenceCase, capitalizeFirst, personNameCase } = require('../../../shar
 const { clientWhenLabel, stayDatesLabel } = require('../utils/clientWhenLabel');
 const { storedEmail } = require('../../../shared/emailAddress');
 const { dayReached, dayPassed } = require('../ports/stayClock');
+const clientStays = require('../ports/clientStays');
 const { isRealIsoDay } = require('../../../shared/stayDates');
 const { normalizeSearchText } = require('../../../shared/searchText');
 const clientAudit = require('../utils/clientAudit');
@@ -145,11 +146,7 @@ function createModel(database) {
     const clients = database.prepare(`SELECT * FROM clients ${where}`).all(...(search ? Array(7).fill(like) : []));
 
     const staysByClient = new Map();
-    for (const r of database.prepare(`
-      SELECT r.id, r.clientId, r.startDate, r.endDate, r.platform, p.name AS propertyName
-      FROM reservations r LEFT JOIN properties p ON p.id = r.propertyId
-      WHERE r.kind = 'reservation' AND r.clientId IS NOT NULL
-    `).all()) {
+    for (const r of clientStays.listStayRowsWithPlatform(database)) {
       if (!staysByClient.has(r.clientId)) staysByClient.set(r.clientId, []);
       staysByClient.get(r.clientId).push(r);
     }
@@ -260,11 +257,7 @@ function createModel(database) {
     const clients = database.prepare('SELECT id, firstName, lastName, email, phone FROM clients').all();
 
     const staysByClient = new Map();
-    for (const r of database.prepare(`
-      SELECT r.id, r.clientId, r.startDate, r.endDate, p.name AS propertyName
-      FROM reservations r LEFT JOIN properties p ON p.id = r.propertyId
-      WHERE r.kind = 'reservation' AND r.clientId IS NOT NULL
-    `).all()) {
+    for (const r of clientStays.listStayRows(database)) {
       if (!staysByClient.has(r.clientId)) staysByClient.set(r.clientId, []);
       staysByClient.get(r.clientId).push(r);
     }
@@ -501,13 +494,7 @@ function createModel(database) {
   }
 
   function listReservationsForClient(clientId) {
-    const rows = database.prepare(`
-      SELECT r.id, r.clientId, r.propertyId, p.name AS propertyName, r.startDate, r.endDate,
-        r.kind, r.platform, r.finalPrice, r.adults, r.children, r.teens, r.babies, r.departureSasDoneAt
-      FROM reservations r
-      LEFT JOIN properties p ON p.id = r.propertyId
-      WHERE r.kind IN ('reservation', 'cancelled', 'superseded') AND r.clientId = ?
-    `).all(Number(clientId));
+    const rows = clientStays.listReservationRowsOfClient(database, clientId);
     // `past` is the server's judgement (the departure SAS done, or two days past the departure day), the same as the calendars' (rule 3 of
     // calendar-property-parity.md): the page dims by it, it compares no date.
     const today = localTodayIso();
@@ -517,13 +504,7 @@ function createModel(database) {
   }
 
   function listDevisForClient(clientId) {
-    const rows = database.prepare(`
-      SELECT d.id, d.clientId, d.propertyId, p.name AS propertyName, d.devisNumber, d.devisStatus AS status,
-        d.startDate, d.endDate, d.finalPrice
-      FROM reservations d
-      LEFT JOIN properties p ON p.id = d.propertyId
-      WHERE d.kind = 'devis' AND d.clientId = ?
-    `).all(Number(clientId));
+    const rows = clientStays.listDevisRowsOfClient(database, clientId);
     return rows
       .map((d) => ({ ...d, nights: computeNights(d.startDate, d.endDate) }))
       .sort(compareByCurrentDate);

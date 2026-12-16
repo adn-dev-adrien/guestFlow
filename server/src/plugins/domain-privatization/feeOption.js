@@ -13,20 +13,20 @@ const FEE_TITLE = 'Forfait privatisation';
  * and a second one is created (rule 13, accepted). → the option's id.
  */
 function ensureFeeOption(db) {
-  const found = db.prepare('SELECT id FROM options WHERE autoOptionType = ? ORDER BY id LIMIT 1').get(FEE_TAG);
+  const found = db.prepare('SELECT id FROM read_options WHERE autoOptionType = ? ORDER BY id LIMIT 1').get(FEE_TAG);
   if (found) return Number(found.id);
   return sdk.core.catalogue.insertTaggedOption(db, { title: FEE_TITLE, priceType: 'per_night', autoOptionType: FEE_TAG });
 }
 
 /** The live fee option (not archived), or null: archived or untagged, a new privatization carries no forfait line (rule 13). */
 function liveFeeOption(db) {
-  const row = db.prepare('SELECT id, title, price FROM options WHERE autoOptionType = ? AND archivedAt IS NULL ORDER BY id LIMIT 1').get(FEE_TAG);
+  const row = db.prepare('SELECT id, title, price FROM read_options WHERE autoOptionType = ? AND archivedAt IS NULL ORDER BY id LIMIT 1').get(FEE_TAG);
   return row ? { id: Number(row.id), title: row.title, perNight: Number(row.price) || 0 } : null;
 }
 
 /** Rule 21ter — the fee option's id, archived or not (a stored fiche keeps its sold line), or null: where a blocked-only property folds on the devis PDF. */
 function feeOptionId(db) {
-  const row = db.prepare('SELECT id FROM options WHERE autoOptionType = ? ORDER BY id LIMIT 1').get(FEE_TAG);
+  const row = db.prepare('SELECT id FROM read_options WHERE autoOptionType = ? ORDER BY id LIMIT 1').get(FEE_TAG);
   return row ? Number(row.id) : null;
 }
 

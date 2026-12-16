@@ -264,7 +264,7 @@ const RESERVATION_SQL = `
     (SELECT d.devisNumber FROM reservations d WHERE d.kind = 'devis' AND d.convertedReservationId = r.id ORDER BY d.id LIMIT 1) AS sourceDevisNumber
   FROM reservations r
   LEFT JOIN read_clients c ON c.id = r.clientId
-  LEFT JOIN properties p ON p.id = r.propertyId
+  LEFT JOIN read_properties p ON p.id = r.propertyId
   WHERE COALESCE(r.kind, 'reservation') = 'reservation' AND r.cancelledAt IS NULL AND r.endDate >= ?`;
 
 // Every fiche, whatever its dates (specs/accounting/reconciliation-link-any-fiche.md rule 1): the search and the rows a link rests on.
@@ -273,7 +273,7 @@ const RESERVATION_ANY_SQL = `
     (SELECT d.devisNumber FROM reservations d WHERE d.kind = 'devis' AND d.convertedReservationId = r.id ORDER BY d.id LIMIT 1) AS sourceDevisNumber
   FROM reservations r
   LEFT JOIN read_clients c ON c.id = r.clientId
-  LEFT JOIN properties p ON p.id = r.propertyId
+  LEFT JOIN read_properties p ON p.id = r.propertyId
   WHERE COALESCE(r.kind, 'reservation') = 'reservation' AND r.cancelledAt IS NULL`;
 
 // The ledger rows that bring money in without being a receipt of the period (rule 2): the date column of each.

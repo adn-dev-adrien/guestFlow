@@ -27,7 +27,7 @@ function findStayById(db, id) {
   SELECT r.id, r.kind, r.convertedReservationId, r.startDate, r.endDate, c.firstName, c.lastName, p.name AS propertyName
     FROM reservations r
     LEFT JOIN read_clients c    ON c.id = r.clientId
-    LEFT JOIN properties p ON p.id = r.propertyId
+    LEFT JOIN read_properties p ON p.id = r.propertyId
    WHERE r.id = ?`).get(id);
 }
 

@@ -170,7 +170,7 @@ const ADAPTERS = {
     },
     global(db, scope) {
       const ref = scope.articleRef;
-      const table = ref && ref.kind === 'option' ? 'options' : ref && ref.kind === 'resource' ? 'resources' : null;
+      const table = ref && ref.kind === 'option' ? 'read_options' : ref && ref.kind === 'resource' ? 'read_resources' : null;
       if (!table) return undefined;
       const row = settingsProviderModel.findArticlePrice(db, table, ref.id);
       return row ? { price: row.price } : undefined;

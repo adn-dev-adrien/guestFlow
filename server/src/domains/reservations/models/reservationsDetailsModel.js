@@ -50,7 +50,7 @@ function build(ctx) {
           p.maxGuests as propertyMaxGuests
         FROM reservations r
         JOIN read_clients c ON r.clientId = c.id
-        JOIN properties p ON r.propertyId = p.id
+        JOIN read_properties p ON r.propertyId = p.id
         -- specs/payments/payment-schedule-and-cancellation.md §3.5 rule 26 — a cancelled stay stays
         -- reachable: its fiche opens read-only so the operator can see what was cancelled and why.
         -- A duplicate set aside (specs/planning/calendar-property-parity.md rule 22) opens read-only too.
@@ -84,7 +84,7 @@ function build(ctx) {
           ) as originalTotalPrice,
           ro.offered as offered
         FROM reservation_options ro
-        JOIN options o ON ro.optionId = o.id
+        JOIN read_options o ON ro.optionId = o.id
         WHERE ro.reservationId = ?
       `).all(id).map(({ lineIsCard, lineIsInsurance, ...line }) => ({
         ...line,
@@ -135,7 +135,7 @@ function build(ctx) {
           ) as originalTotalPrice,
           rr.offered as offered
         FROM reservation_resources rr
-        JOIN resources rs ON rr.resourceId = rs.id
+        JOIN read_resources rs ON rr.resourceId = rs.id
         WHERE rr.reservationId = ?
       `).all(id).map((rr) => ({
         ...rr,
@@ -202,8 +202,8 @@ function build(ctx) {
       // (specs/plugins/plugins-phase-2-hosts.md rule 17).
       if (require('../../settings/ports/pluginHost').registry.isLive(LINEN)) {
         const bedLinenProvidedByDefault = Boolean(database.prepare(`
-          SELECT 1 FROM property_option_defaults d
-          JOIN options o ON o.id = d.optionId
+          SELECT 1 FROM read_property_option_defaults d
+          JOIN read_options o ON o.id = d.optionId
           WHERE d.propertyId = ? AND o.autoOptionType = 'bed_linen' AND d.offered = 1
           LIMIT 1
         `).get(reservation.propertyId));

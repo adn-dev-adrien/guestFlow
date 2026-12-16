@@ -28,7 +28,7 @@ const standaloneSalesWritesModel = require('../../clients/models/standaloneSales
 const documentRef = (id) => `standalone:${Number(id)}`;
 const lineRef = (lineId) => `line:standalone_sale_lines:${Number(lineId)}`;
 
-const KINDS = { option: { table: 'options' }, resource: { table: 'resources' } };
+const KINDS = { option: { table: 'read_options' }, resource: { table: 'read_resources' } };
 
 function passageClientId() {
   const db = database();

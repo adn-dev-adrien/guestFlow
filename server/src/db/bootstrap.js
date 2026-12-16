@@ -457,6 +457,18 @@ function wirePorts() {
   require('../domains/pricing/ports/payments').wire({
     computeInstallmentPaidSplit: (db, installmentId) => require('../domains/payments/utils/installmentPaidSplit').computeInstallmentPaidSplit(db, installmentId),
   });
+  require('../domains/clients/ports/clientStays').wire({
+    listStayRowsWithPlatform: (db) => require('../domains/reservations/models/clientStayReadsModel').listStayRowsWithPlatform(db),
+    listStayRows: (db) => require('../domains/reservations/models/clientStayReadsModel').listStayRows(db),
+    listReservationRowsOfClient: (db, clientId) => require('../domains/reservations/models/clientStayReadsModel').listReservationRowsOfClient(db, clientId),
+    listDevisRowsOfClient: (db, clientId) => require('../domains/reservations/models/clientStayReadsModel').listDevisRowsOfClient(db, clientId),
+  });
+  require('../domains/settings/ports/catalogueFacts').wire({
+    countProperties: (db) => require('../domains/catalogue/models/settingsFactsModel').countProperties(db),
+    countActiveOptions: (db) => require('../domains/catalogue/models/settingsFactsModel').countActiveOptions(db),
+    countResources: (db) => require('../domains/catalogue/models/settingsFactsModel').countResources(db),
+    propertiesForTerms: (db, orderSql) => require('../domains/catalogue/models/settingsFactsModel').propertiesForTerms(db, orderSql),
+  });
   require('../domains/settings/ports/foreignTables').wire({
     addReservationHistory: (db, reservationId, eventType, json) => require('../domains/reservations/models/financeWritesModel').addHistory(db, reservationId, eventType, json),
     dropPushDevicesOfUser: (db, userId) => require('../domains/emails/models/pushSubscriptionsCleanup').dropDevicesOfUser(db, userId),

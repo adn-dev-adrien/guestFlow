@@ -23,7 +23,7 @@ const id = 'google-vacation-rentals';
 function register(ctx) {
   ctx.migrations(MIGRATIONS);
 
-  const listProperties = () => ctx.db.prepare('SELECT id, name FROM properties ORDER BY sortOrder, name COLLATE NOCASE, id').all();
+  const listProperties = () => ctx.db.prepare('SELECT id, name FROM read_properties ORDER BY sortOrder, name COLLATE NOCASE, id').all();
   ctx.settings.declare(declared(ctx.settings, { listProperties }));
   const settings = createSettings({ store: ctx.settings, listProperties });
 

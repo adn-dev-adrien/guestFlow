@@ -611,7 +611,7 @@ function updatePaymentCore(req, res) {
       // specs/payments/caution-live-from-property.md §3 rule 2 — freeze the live property caution on receipt.
       // Multi-property-stays rule 19 — a composed stay freezes the sum of its properties' cautions.
       const composedCaution = cautionDefaultOf(db, id);
-      model.updatePaymentField('UPDATE reservations SET cautionReceived = 1, cautionReceivedDate = ?, cautionAmount = COALESCE(?, (SELECT defaultCautionAmount FROM properties WHERE id = reservations.propertyId)), cautionWaived = 0, updatedAt = datetime(\'now\') WHERE id = ?', date, composedCaution, id);
+      model.updatePaymentField('UPDATE reservations SET cautionReceived = 1, cautionReceivedDate = ?, cautionAmount = COALESCE(?, (SELECT defaultCautionAmount FROM read_properties WHERE id = reservations.propertyId)), cautionWaived = 0, updatedAt = datetime(\'now\') WHERE id = ?', date, composedCaution, id);
     } else {
       // specs/payments/reservation-payment-ledger.md rule 14 — undoing the receipt undoes the return too: a
       // caution never received cannot have been given back.

@@ -1,7 +1,7 @@
 {
   "id": "gate-access",
   "name": "Accès au portail (Sowel)",
-  "version": "1.8.5",
+  "version": "1.8.6",
   "description": "Codes et clés du portail envoyés à Sowel ; mesures et lumières de la maison pour la page Domotique de l’appli séjour.",
   "icon": "key",
   "surfaces": [
@@ -14,7 +14,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.86.0",
+  "sdk": "^2.87.0",
   "changelog": {
     "1.8.2": [
       "Dans l’alerte des clés du portail, l’heure d’une séance du matin s’écrit « 9 h » et non « 09 h ».",
@@ -105,6 +105,10 @@
     "1.8.5": [
       "Lit les clients du cœur par la vue publiée.",
       "Demande le SDK 2.86.0 de GuestFlow."
+    ],
+    "1.8.6": [
+      "Lit le catalogue du cœur par les vues publiées.",
+      "Demande le SDK 2.87.0 de GuestFlow."
     ]
   }
 }

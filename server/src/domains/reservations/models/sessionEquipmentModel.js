@@ -3,7 +3,7 @@
  */
 
 function findResourcesById(db, id) {
-  return db.prepare('SELECT equipmentArticleRef, sessionMaxPeople FROM resources WHERE id = ?').get(id);
+  return db.prepare('SELECT equipmentArticleRef, sessionMaxPeople FROM read_resources WHERE id = ?').get(id);
 }
 
 function listReservationResourcesByReservationIdAndSessions(db, reservationId) {
@@ -23,7 +23,7 @@ function listReservationResourcesResourceIdByReservationId(db, reservationId) {
 }
 
 function findOptionsCountsAsBathrobeById(db, optionId) {
-  return db.prepare('SELECT countsAsBathrobe FROM options WHERE id = ?').get(optionId);
+  return db.prepare('SELECT countsAsBathrobe FROM read_options WHERE id = ?').get(optionId);
 }
 
 function findReservationsById(db, id) {
@@ -35,7 +35,7 @@ function listReservationOptionsByReservationIdAndOptionId(db, reservationId, opt
 }
 
 function findOptionsTitleById(db, optionId) {
-  return db.prepare('SELECT title FROM options WHERE id = ?').get(optionId);
+  return db.prepare('SELECT title FROM read_options WHERE id = ?').get(optionId);
 }
 
 function listReservationResourcesResourceIdSessionsByReservationId(db, reservationId) {

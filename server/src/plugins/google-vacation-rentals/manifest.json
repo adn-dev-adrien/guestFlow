@@ -1,7 +1,7 @@
 {
   "id": "google-vacation-rentals",
   "name": "Google Vacation Rentals",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "description": "Envoie à Google les prix du site et les disponibilités de chaque logement.",
   "icon": "travel-explore",
   "surfaces": [
@@ -14,7 +14,7 @@
     }
   ],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.77.0",
+  "sdk": "^2.87.0",
   "changelog": {
     "1.0.0": [
       "Première version : prix des séjours, disponibilités et restrictions calculés par le moteur du site, en simulation tant que Google n’a pas ouvert le compte (SDK 2.4)."
@@ -53,6 +53,10 @@
     "1.0.9": [
       "Les logements sont envoyés dans l’ordre choisi dans la page « Logements » de GuestFlow.",
       "Demande le SDK 2.77.0 de GuestFlow."
+    ],
+    "1.0.10": [
+      "Lit le catalogue du cœur par les vues publiées.",
+      "Demande le SDK 2.87.0 de GuestFlow."
     ]
   }
 }

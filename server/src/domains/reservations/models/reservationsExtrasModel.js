@@ -128,14 +128,14 @@ function build(ctx) {
       const lineSlot = (row) => (row.lineId != null ? `line:${row.lineId}` : `article:${row.optionId}`);
       const optionCounts = new Map(database.prepare(`
         SELECT ${optionLid}ro.optionId, ro.billedUnits, ro.priceType FROM reservation_options ro
-        JOIN options o ON o.id = ro.optionId
+        JOIN read_options o ON o.id = ro.optionId
         WHERE ro.reservationId = ? AND COALESCE(o.showsPlanningCard, 0) = 0
       `).all(reservationId).map((row) => [lineSlot(row), typedCountOf(row, stay)]));
       // specs/options/non-card-option-served-persons.md rule 37 (audit R22-6, 2026-11-05) — an offered planning-card line bills
       // 0 €: only the persons it stored can say what was sold. NULL follows the party and is never compared.
       for (const row of database.prepare(`
         SELECT ${optionLid}ro.optionId, ro.cardPersons FROM reservation_options ro
-        JOIN options o ON o.id = ro.optionId
+        JOIN read_options o ON o.id = ro.optionId
         WHERE ro.reservationId = ? AND COALESCE(o.showsPlanningCard, 0) = 1 AND COALESCE(ro.offered, 0) = 1 AND ro.cardPersons IS NOT NULL
       `).all(reservationId)) optionCounts.set(lineSlot(row), Number(row.cardPersons));
       const optionOccurrences = new Map(database.prepare(`SELECT ${optionLid.replace(/ro\./g, '')}optionId, cardOccurrences FROM reservation_options WHERE reservationId = ?`)
@@ -146,7 +146,7 @@ function build(ctx) {
         }));
       const resourceUnits = quantities('reservation_resources', 'resourceId');
       const hourlyResources = new Set(database.prepare(
-        "SELECT id FROM resources WHERE priceType = 'per_hour' OR COALESCE(isComplex, 0) = 1",
+        "SELECT id FROM read_resources WHERE priceType = 'per_hour' OR COALESCE(isComplex, 0) = 1",
       ).all().map((row) => Number(row.id)));
       return model.readExtraLines(reservationId).map((line) => {
         if (line.optionId != null) {

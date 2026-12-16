@@ -18,7 +18,7 @@ function createInvoiceMail({
   function find(id) {
     const raw = bookings().rawById(Number(id));
     if (!raw || !raw.qontoInvoiceId) return null;
-    const resource = db.prepare('SELECT name FROM resources WHERE id = ?').get(raw.resourceId);
+    const resource = db.prepare('SELECT name FROM read_resources WHERE id = ?').get(raw.resourceId);
     const order = orderOf(raw.id);
     const document = raw.saleRef && visits ? visits().documentOf(raw) : null;
     const client = raw.clientId ? db.prepare('SELECT firstName, lastName, email FROM read_clients WHERE id = ?').get(raw.clientId) : null;

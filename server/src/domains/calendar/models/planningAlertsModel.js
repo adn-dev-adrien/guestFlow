@@ -32,7 +32,7 @@ function buildModel(database) {
       LEFT JOIN read_clients c ON c.id = r.clientId
      WHERE r.kind = 'reservation' AND r.endDate >= ? AND r.startDate <= ?
   `);
-  const propertiesStmt = database.prepare('SELECT id, cleaningHours, defaultCheckIn, defaultCheckOut FROM properties');
+  const propertiesStmt = database.prepare('SELECT id, cleaningHours, defaultCheckIn, defaultCheckOut FROM read_properties');
 
   return {
     alertsInRange({ from, to }) {

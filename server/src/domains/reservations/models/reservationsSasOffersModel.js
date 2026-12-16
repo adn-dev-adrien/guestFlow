@@ -33,7 +33,7 @@ function build(ctx) {
     getSasUpsellOptions(reservationId, counts = {}) {
       const res = database.prepare(`
         SELECT id, propertyId, adults, teens, children,
-               ${HAS_PROPERTY_MAX_GUESTS ? '(SELECT COALESCE(p.maxGuests, 0) FROM properties p WHERE p.id = reservations.propertyId)' : '0'} AS maxGuests,
+               ${HAS_PROPERTY_MAX_GUESTS ? '(SELECT COALESCE(p.maxGuests, 0) FROM read_properties p WHERE p.id = reservations.propertyId)' : '0'} AS maxGuests,
                (SELECT COUNT(*) FROM reservation_nights rn WHERE rn.reservationId = reservations.id) AS nights
           FROM reservations WHERE id = ?
       `).get(reservationId);
@@ -53,7 +53,7 @@ function build(ctx) {
       const wholeCount = (value) => (value === undefined || value === null || value === '' || !Number.isFinite(Number(value)) ? null : Math.max(1, Math.min(capacity, Math.floor(Number(value)))));
 
       const resolve = (autoOptionType) => {
-        const opt = database.prepare('SELECT id, title, price, priceType FROM options WHERE autoOptionType = ? LIMIT 1').get(autoOptionType);
+        const opt = database.prepare('SELECT id, title, price, priceType FROM read_options WHERE autoOptionType = ? LIMIT 1').get(autoOptionType);
         if (!opt) return { ...empty, persons };
         const override = catalogue.optionPriceOverride(opt.id, res.propertyId);
         const unitPrice = roundMoneyStrict(override ? Number(override.price) : Number(opt.price || 0));
@@ -81,7 +81,7 @@ function build(ctx) {
         }
         if (autoOptionType === 'bathrobe') {
           // Rule 9 — offerable when linked to the stay's property and not archived; a row this SAS wrote stays, so it can be undone.
-          const offerable = database.prepare('SELECT 1 FROM options o JOIN property_options po ON po.optionId = o.id WHERE o.id = ? AND po.propertyId = ? AND o.archivedAt IS NULL').get(opt.id, res.propertyId);
+          const offerable = database.prepare('SELECT 1 FROM read_options o JOIN read_property_options po ON po.optionId = o.id WHERE o.id = ? AND po.propertyId = ? AND o.archivedAt IS NULL').get(opt.id, res.propertyId);
           if (!own && !offerable) return { ...empty, persons };
           // Adults + teens, at least one; units of the article, `quantity` (the stay's own part, never the sessions' units).
           const byDefault = Math.max(1, (Number(res.adults) || 0) + (Number(res.teens) || 0));
@@ -117,7 +117,7 @@ function build(ctx) {
       return database.prepare(`
         SELECT ro.optionId AS optionId, o.title AS label, ro.billedUnits AS qty, ro.totalPrice AS amount,
                ro.quantity AS moments${HAS_RO_CARD_PERSONS ? ', ro.cardPersons AS cardPersons' : ', NULL AS cardPersons'}, ${HAS_RO_SAS_SESSION_UNITS ? 'ro.sasSessionUnits' : 'NULL AS sasSessionUnits'}
-          FROM reservation_options ro JOIN options o ON o.id = ro.optionId
+          FROM reservation_options ro JOIN read_options o ON o.id = ro.optionId
          WHERE ro.reservationId = ? AND COALESCE(ro.sasArrivalOrigin, 0) = 1
          ORDER BY o.title
       `).all(reservationId)
@@ -138,7 +138,7 @@ function build(ctx) {
     isCleaningSoldForReservation(reservationId) {
       const booked = database.prepare(`
         SELECT o.title AS title, o.autoOptionType AS autoOptionType
-        FROM reservation_options ro JOIN options o ON ro.optionId = o.id
+        FROM reservation_options ro JOIN read_options o ON ro.optionId = o.id
         WHERE ro.reservationId = ?
       `).all(reservationId);
       if (booked.some(isCleaningOption)) return true;
@@ -148,8 +148,8 @@ function build(ctx) {
       if (!row) return false;
       try {
         return Boolean(database.prepare(`
-          SELECT 1 FROM property_option_defaults d
-          JOIN options o ON o.id = d.optionId
+          SELECT 1 FROM read_property_option_defaults d
+          JOIN read_options o ON o.id = d.optionId
           WHERE d.propertyId = ? AND o.autoOptionType = 'cleaning' AND d.offered = 1 LIMIT 1
         `).get(Number(row.propertyId)));
       } catch { return false; }
@@ -158,7 +158,7 @@ function build(ctx) {
     // per-property override (property_option_prices) wins over the option's base price.
     // null when there is no cleaning option configured.
     getCleaningPriceForProperty(propertyId) {
-      const opt = database.prepare("SELECT id, price FROM options WHERE autoOptionType = 'cleaning' LIMIT 1").get();
+      const opt = database.prepare("SELECT id, price FROM read_options WHERE autoOptionType = 'cleaning' LIMIT 1").get();
       if (!opt) return null;
       const override = catalogue.optionPriceOverride(opt.id, propertyId);
       return roundMoneyStrict(override ? Number(override.price) : Number(opt.price || 0));
@@ -183,7 +183,7 @@ function build(ctx) {
       if (!reservation) return empty;
       const alreadyTaken = (reservation.options || []).some((o) => o.autoOptionType === 'bathroom_linen');
       if (alreadyTaken) return empty;
-      const opt = database.prepare("SELECT id, price, priceType FROM options WHERE autoOptionType = 'bathroom_linen' LIMIT 1").get();
+      const opt = database.prepare("SELECT id, price, priceType FROM read_options WHERE autoOptionType = 'bathroom_linen' LIMIT 1").get();
       if (!opt) return empty;
       const override = catalogue.optionPriceOverride(opt.id, reservation.propertyId);
       const unitPrice = roundMoneyStrict(override ? Number(override.price) : Number(opt.price || 0));
@@ -235,7 +235,7 @@ function build(ctx) {
                ${HAS_PROPERTY_MAX_GUESTS ? 'COALESCE(p.maxGuests, 0)' : '0'} AS maxGuests,
                (SELECT COUNT(*) FROM reservation_nights rn WHERE rn.reservationId = reservations.id) AS nights
           FROM reservations
-          ${HAS_PROPERTY_MAX_GUESTS ? 'LEFT JOIN properties p ON p.id = reservations.propertyId' : ''}
+          ${HAS_PROPERTY_MAX_GUESTS ? 'LEFT JOIN read_properties p ON p.id = reservations.propertyId' : ''}
          WHERE reservations.id = ?
       `).get(reservationId);
       if (!res) return [];
@@ -261,7 +261,7 @@ function build(ctx) {
       }));
       for (const line of held) if (Number(line.sasArrivalOrigin) === 1) sellable.add(Number(line.optionId));
       equipment.forEach((optionId) => sellable.add(optionId));
-      const readOption = database.prepare('SELECT * FROM options WHERE id = ?');
+      const readOption = database.prepare('SELECT * FROM read_options WHERE id = ?');
       const grantOf = sasFreeUnitsGrant(reservationId, res);
       const out = [];
       const seen = new Set();
@@ -314,7 +314,7 @@ function build(ctx) {
     resolveSasArrivalItems(reservationId, { linenItems, keptLines } = {}) {
       const out = [];
       let priced = [];
-      try { priced = database.prepare('SELECT id, label, price FROM linen_priced_items').all(); } catch { priced = []; }
+      try { priced = database.prepare('SELECT id, label, price FROM read_linen_priced_items').all(); } catch { priced = []; }
       const byId = new Map(priced.map((i) => [Number(i.id), i]));
       for (const line of (Array.isArray(linenItems) ? linenItems : [])) {
         const item = byId.get(Number(line && line.itemId));
@@ -366,7 +366,7 @@ function build(ctx) {
         }
       }
       let priced = [];
-      try { priced = database.prepare('SELECT id, label, price FROM linen_priced_items').all(); } catch { priced = []; }
+      try { priced = database.prepare('SELECT id, label, price FROM read_linen_priced_items').all(); } catch { priced = []; }
       const byId = new Map(priced.map((i) => [Number(i.id), i]));
       const seen = new Set();
       for (const line of (Array.isArray(missingItems) ? missingItems : [])) {
@@ -416,7 +416,7 @@ function build(ctx) {
       };
       if (!row) return seed;
       let priced = [];
-      try { priced = database.prepare('SELECT id, label, price FROM linen_priced_items').all(); } catch { priced = []; }
+      try { priced = database.prepare('SELECT id, label, price FROM read_linen_priced_items').all(); } catch { priced = []; }
       const byLabel = new Map(priced.map((i) => [String(i.label).trim(), i]));
       const { carried, preserved, rebuilt } = classifyStoredLines(
         parseDetailLines(row.endOfStayComplementDetail), new Set(byLabel.keys()), END_OF_STAY_CLEANING_LABEL,

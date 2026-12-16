@@ -163,7 +163,7 @@ function buildModel(database) {
        AND COALESCE(r.${paidColumn}, 0) != 1
        AND date(r.${anchor}, t.dayOffset || ' days') BETWEEN date(?, '-' || ? || ' days') AND date(?)
       LEFT JOIN read_clients    c ON c.id = r.clientId
-      LEFT JOIN properties p ON p.id = r.propertyId
+      LEFT JOIN read_properties p ON p.id = r.propertyId
       WHERE t.enabled = 1
         AND ${sendModePredicate}
         AND COALESCE(t.anchor, 'start') = '${anchor}'
@@ -206,7 +206,7 @@ function buildModel(database) {
        AND NOT (r.installmentsTarget > 0 AND ROUND(r.installmentsPaidAmount * 100) >= ROUND(r.installmentsTarget * 100))
        AND date(r.endDate) >= date(?)
       LEFT JOIN read_clients    c ON c.id = r.clientId
-      LEFT JOIN properties p ON p.id = r.propertyId
+      LEFT JOIN read_properties p ON p.id = r.propertyId
       WHERE t.enabled = 1
         AND ${sendModePredicate}
         AND t.stableKey = '${INSTALLMENT_STABLE_KEY}'
@@ -251,7 +251,7 @@ function buildModel(database) {
        AND date(r.startDate, t.dayOffset || ' days') BETWEEN date(?, '-' || ? || ' days') AND date(?)
        AND (t.dayOffset > 0 OR date(r.startDate) >= date(?))
       LEFT JOIN read_clients    c ON c.id = r.clientId
-      LEFT JOIN properties p ON p.id = r.propertyId
+      LEFT JOIN read_properties p ON p.id = r.propertyId
       WHERE t.enabled = 1
         AND ${sendModePredicate}
         AND COALESCE(t.anchor, 'start') = 'start'
@@ -286,7 +286,7 @@ function buildModel(database) {
        AND COALESCE(r.depositPaid, 0) != 1
        AND date(r.validUntil, t.dayOffset || ' days') BETWEEN date(?, '-' || ? || ' days') AND date(?)
       LEFT JOIN read_clients    c ON c.id = r.clientId
-      LEFT JOIN properties p ON p.id = r.propertyId
+      LEFT JOIN read_properties p ON p.id = r.propertyId
       WHERE t.enabled = 1
         AND ${sendModePredicate}
         AND COALESCE(t.anchor, 'start') = 'validUntil'
@@ -378,7 +378,7 @@ function buildModel(database) {
       LEFT JOIN reservations    r ON r.id = l.reservationId
       LEFT JOIN email_templates t ON t.id = l.templateId
       LEFT JOIN read_clients         c ON c.id = r.clientId
-      LEFT JOIN properties      p ON p.id = r.propertyId
+      LEFT JOIN read_properties      p ON p.id = r.propertyId
       ${saleJoin}
       ${whereClause}
       ORDER BY l.sentAt DESC, l.id DESC

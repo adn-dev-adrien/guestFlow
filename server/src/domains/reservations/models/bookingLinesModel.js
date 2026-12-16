@@ -142,7 +142,7 @@ function createBookingLinesModel(database) {
     if (!HAS_OPTION_DISPLAY_TO_CLIENT) return new Set();
     try {
       return new Set(database.prepare(`
-        SELECT id FROM options
+        SELECT id FROM read_options
          WHERE displayToClient = 0
            AND (COALESCE(countsAsBedLinen, 0) = 1 OR COALESCE(countsAsBathroomLinen, 0) = 1 OR COALESCE(countsAsBathMat, 0) = 1)
       `).all().map((r) => Number(r.id)));

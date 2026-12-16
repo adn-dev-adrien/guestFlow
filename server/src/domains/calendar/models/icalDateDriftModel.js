@@ -110,7 +110,7 @@ function buildModel(database) {
       FROM ical_date_drift_alerts d
       LEFT JOIN reservations r ON r.id = d.reservationId
       LEFT JOIN read_clients c ON c.id = r.clientId
-      LEFT JOIN properties p ON p.id = r.propertyId
+      LEFT JOIN read_properties p ON p.id = r.propertyId
      WHERE d.acknowledgedAt IS NULL
      ORDER BY datetime(d.detectedAt) DESC, d.id DESC
   `);
@@ -354,7 +354,7 @@ function buildModel(database) {
       FROM ical_date_drift_alerts d
       JOIN reservations r ON r.id = d.reservationId
       LEFT JOIN read_clients c ON c.id = r.clientId
-      LEFT JOIN properties p ON p.id = r.propertyId
+      LEFT JOIN read_properties p ON p.id = r.propertyId
      WHERE d.amountsUpdatedAt IS NULL AND d.outcome IN ${APPLIED_OUTCOMES}
        AND r.kind = 'reservation' ${has('cancelledAt') ? 'AND r.cancelledAt IS NULL' : ''}
        AND r.endDate >= ?

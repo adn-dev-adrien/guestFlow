@@ -26,9 +26,9 @@ const JOIN_QUERY = `
     c.firstName, c.lastName,
     p.name AS propertyName
   FROM resource_bookings rb
-  LEFT JOIN resources r ON rb.resourceId = r.id
+  LEFT JOIN read_resources r ON rb.resourceId = r.id
   LEFT JOIN read_clients c ON rb.clientId = c.id
-  LEFT JOIN properties p ON rb.propertyId = p.id
+  LEFT JOIN read_properties p ON rb.propertyId = p.id
 `;
 
 function addDays(dateStr, n) {
@@ -208,7 +208,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
   /** Rule 22 — the equipment to hand out for an outside session: the whole party (the included units are handed out too), shown only when the resource has an equipment and the party is known. */
   function equipmentToPrepare(b) {
     if (b.reservationId || !(Number(b.people) > 0)) return null;
-    const resource = database.prepare('SELECT equipmentArticleRef, equipmentIncludedExternal FROM resources WHERE id = ?').get(b.resourceId);
+    const resource = database.prepare('SELECT equipmentArticleRef, equipmentIncludedExternal FROM read_resources WHERE id = ?').get(b.resourceId);
     const found = resource ? createEquipment({ db: database }).of(resource) : null;
     return found ? { label: found.label, count: Number(b.people) } : null;
   }
@@ -411,7 +411,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
   // Rule 23 — what a booking links to: not sent, or a row that exists; a stored link sent back is not re-judged.
   const LINKS = [
     ['clientId', 'read_clients', 'Client non trouvé'],
-    ['propertyId', 'properties', 'Logement non trouvé'],
+    ['propertyId', 'read_properties', 'Logement non trouvé'],
   ];
   // Rules 1, 3 — judged where the booking is written: the client is the server's to demand, the fiche only says it earlier.
   // Rule 3 (decided 2026-12-10) — the e-mail is demanded on a creation, on a client changed, and on the fiche's own save (`requireEmail`); an arrival SAS, a planning move or any other update of a session whose client has none passes.
@@ -443,7 +443,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
   }
 
   function getResourceForBooking(resourceId) {
-    return database.prepare('SELECT * FROM resources WHERE id = ?')
+    return database.prepare('SELECT * FROM read_resources WHERE id = ?')
       .get(resourceId);
   }
 
@@ -456,13 +456,13 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     const bookings = database.prepare(`
       SELECT rb.id, rb.startTime, rb.endTime, r.turnoverMinutes, c.firstName, c.lastName
       FROM resource_bookings rb
-      LEFT JOIN resources r ON rb.resourceId = r.id
+      LEFT JOIN read_resources r ON rb.resourceId = r.id
       LEFT JOIN read_clients c ON rb.clientId = c.id
       WHERE rb.resourceId = ? AND rb.date = ?
       ORDER BY rb.startTime
     `).all(resourceId, date);
     const held = occupancyModel.listHolds({ resourceId, from: date, to: date });
-    const turnover = held.length ? Number((database.prepare('SELECT turnoverMinutes FROM resources WHERE id = ?').get(Number(resourceId)) || {}).turnoverMinutes || 0) : 0;
+    const turnover = held.length ? Number((database.prepare('SELECT turnoverMinutes FROM read_resources WHERE id = ?').get(Number(resourceId)) || {}).turnoverMinutes || 0) : 0;
     return [
       ...bookings.map((b) => ({
         id: b.id,
@@ -514,10 +514,10 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
                COALESCE(c.firstName, '') AS firstName, COALESCE(c.lastName, '') AS lastName,
                COALESCE(p.name, '') AS propertyName
         FROM reservation_resources rr
-        JOIN resources r ON r.id = rr.resourceId
+        JOIN read_resources r ON r.id = rr.resourceId
         JOIN reservations res ON res.id = rr.reservationId
         LEFT JOIN read_clients c ON c.id = res.clientId
-        LEFT JOIN properties p ON p.id = res.propertyId
+        LEFT JOIN read_properties p ON p.id = res.propertyId
         WHERE rr.resourceId = ? AND res.kind = 'reservation'
           AND rr.sessions IS NOT NULL AND TRIM(rr.sessions) != ''
       `).all(resourceId);
@@ -552,7 +552,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
   function listHeldSlots({ resourceId, from, to }) {
     const holds = occupancyModel.listHolds({ resourceId, from, to });
     if (!holds.length) return [];
-    const resource = database.prepare('SELECT name, turnoverMinutes FROM resources WHERE id = ?').get(Number(resourceId)) || {};
+    const resource = database.prepare('SELECT name, turnoverMinutes FROM read_resources WHERE id = ?').get(Number(resourceId)) || {};
     return holds.map((hold) => ({
       id: `hold-${hold.reservationId || 0}-${hold.date}-${hold.start}`,
       kind: 'session',
@@ -947,7 +947,7 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
    */
   function standaloneSales({ from, to }) {
     const rows = database.prepare(`SELECT rb.*, c.firstName, c.lastName, r.name AS resourceName FROM resource_bookings rb
-      LEFT JOIN read_clients c ON c.id = rb.clientId LEFT JOIN resources r ON r.id = rb.resourceId
+      LEFT JOIN read_clients c ON c.id = rb.clientId LEFT JOIN read_resources r ON r.id = rb.resourceId
       WHERE rb.reservationId IS NULL AND rb.paid = 1 AND rb.paymentRecordedAt IS NOT NULL AND rb.paidAt >= ? AND rb.paidAt <= ? ORDER BY rb.paidAt, rb.id`).all(from, to);
     return rows.map((row) => {
       const tenders = parseTenders(row.paymentTenders) || [];

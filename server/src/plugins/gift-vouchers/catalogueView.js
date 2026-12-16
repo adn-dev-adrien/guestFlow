@@ -67,8 +67,8 @@ function createCatalogueView({ db, articles }) {
   }
 
   const list = () => [
-    ...rowsOf('resources').map(resourceView).sort((a, b) => a.label.localeCompare(b.label, 'fr')),
-    ...rowsOf('options').map(optionView).sort((a, b) => a.label.localeCompare(b.label, 'fr')),
+    ...rowsOf('read_resources').map(resourceView).sort((a, b) => a.label.localeCompare(b.label, 'fr')),
+    ...rowsOf('read_options').map(optionView).sort((a, b) => a.label.localeCompare(b.label, 'fr')),
   ];
 
   function element(articleRef) {
@@ -82,7 +82,7 @@ function createCatalogueView({ db, articles }) {
   function sessionRefusal({
     resourceId, band, minutes, rankOffsetMinutes, period,
   }) {
-    const row = db.prepare('SELECT * FROM resources WHERE id = ?').get(Number(resourceId));
+    const row = db.prepare('SELECT * FROM read_resources WHERE id = ?').get(Number(resourceId));
     if (!row) return 'Ressource inconnue.';
     const article = articles.makeArticle(row, { kind: 'resource' });
     const family = articles.liveFamilies().hourly;

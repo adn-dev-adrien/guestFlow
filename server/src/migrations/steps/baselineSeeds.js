@@ -55,6 +55,12 @@ function ensureSchemaRows(db) {
   db.prepare('INSERT OR IGNORE INTO app_settings (id) VALUES (1)').run();
 }
 
+// The option and resource texts the boot translation collection reads: the tables, the read views being created after the boot steps.
+const TABLE_LOOKUPS = {
+  optionTexts: (db) => db.prepare('SELECT id, title, description, category FROM options').all(),
+  resourceNames: (db) => db.prepare('SELECT id, name FROM resources').all(),
+};
+
 function ensureLineSequencesAndVatPeriod(db) {
   const sequence = db.prepare('INSERT OR IGNORE INTO line_id_sequence (tbl, last) VALUES (?, 0)');
   for (const table of ['reservation_options', 'reservation_resources', 'reservation_custom_options']) sequence.run(table);
@@ -248,7 +254,7 @@ function run(db, { fresh = false } = {}) {
   const orphans = require('../../domains/payments/utils/paidPaymentLinks').countOrphanPaidLinks(db);
   if (orphans > 0) console.warn(`[integrity] ${orphans} lien(s) de paiement payé(s) sans séjour (supprimé avant le garde-fou) : conservés tels quels`);
 
-  const { seedBuiltinPlugins } = require('../../plugins/hostSupport/pluginsSchema');
+  const { seedBuiltinPlugins } = require('./builtinPluginsSeed');
   seedBuiltinPlugins(db);
 
   seedNeutralMentions(db);
@@ -262,7 +268,7 @@ function run(db, { fresh = false } = {}) {
     const { collectSources, isCoreKey } = require('../../domains/emails/utils/translationCollector');
     const { applyDefaultTranslations } = require('../../domains/emails/models/translationCatalogueMigration');
     const catalogue = require('../../domains/emails/models/translationsModel').create(db);
-    catalogue.collect(collectSources(db), { keep: (entryKey) => !isCoreKey(entryKey) });
+    catalogue.collect(collectSources(db, TABLE_LOOKUPS), { keep: (entryKey) => !isCoreKey(entryKey) });
     applyDefaultTranslations(catalogue);
   } catch (err) {
     console.warn('[translations] collecte au démarrage impossible :', err.message);

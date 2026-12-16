@@ -109,7 +109,7 @@ function createStockModel(db) {
                       THEN COALESCE(ro.quantity, 1) * COALESCE(ro.cardPersons, COALESCE(r.adults, 0) + COALESCE(r.teens, 0) + COALESCE(r.children, 0))
                       ELSE ro.quantity END) AS units
         FROM reservation_options ro
-        JOIN options o ON o.id = ro.optionId
+        JOIN read_options o ON o.id = ro.optionId
         JOIN reservations r ON r.id = ro.reservationId
        WHERE ro.reservationId = ? AND COALESCE(o.autoOptionType, '') <> ? GROUP BY ro.optionId
     `).all(Number(reservationId), BREAKFAST).forEach((r) => {
@@ -117,7 +117,7 @@ function createStockModel(db) {
     });
     db.prepare(`
       SELECT rr.resourceId AS id, SUM(rr.quantity) AS units FROM reservation_resources rr
-      JOIN resources r ON r.id = rr.resourceId
+      JOIN read_resources r ON r.id = rr.resourceId
       WHERE rr.reservationId = ? AND r.priceType <> ? GROUP BY rr.resourceId
     `).all(Number(reservationId), HOURLY).forEach((r) => {
       if (keys.has(keyOf('resource', r.id))) target.set(keyOf('resource', r.id), Math.max(0, Math.round(Number(r.units) || 0)));

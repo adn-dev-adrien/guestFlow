@@ -25,7 +25,7 @@ function createStaysModel(db) {
 
   return {
     byId(id) {
-      return withEventClock(db.prepare(`SELECT ${COLUMNS} FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId WHERE r.id = ?`)
+      return withEventClock(db.prepare(`SELECT ${COLUMNS} FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN read_properties p ON p.id = r.propertyId WHERE r.id = ?`)
         .get(Number(id)) || null);
     },
 
@@ -87,7 +87,7 @@ function createStaysModel(db) {
      */
     departingOn(propertyId, endDate, exceptId) {
       return db.prepare(`
-        SELECT ${COLUMNS} FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId
+        SELECT ${COLUMNS} FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN read_properties p ON p.id = r.propertyId
         WHERE r.propertyId = ? AND r.endDate = ? AND r.id != ? AND r.kind = 'reservation' ORDER BY r.id
       `).all(Number(propertyId), String(endDate), Number(exceptId)).map(withEventClock);
     },
@@ -95,7 +95,7 @@ function createStaysModel(db) {
     /** Rule 6 — every live reservation carrying the number: two stays may share one, the name tells them apart. */
     byReservationNumber(number) {
       return db.prepare(`
-        SELECT ${COLUMNS} FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId
+        SELECT ${COLUMNS} FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN read_properties p ON p.id = r.propertyId
         WHERE r.reservationNumber = ? COLLATE NOCASE AND r.kind = 'reservation' ORDER BY r.id
       `).all(String(number)).map(withEventClock);
     },

@@ -120,7 +120,7 @@ function build(ctx) {
       // Rule 85: every line of the breakfast option carries moments of its own, and the hour of the stay applies to all of them.
       optionRows = database.prepare(`
         SELECT ${hasLineId(database, 'reservation_options') ? 'ro.lineId AS lineId, ' : ''}ro.optionId AS optionId, ro.cardOccurrences AS cardOccurrences, o.breakfastTime AS optionTime
-          FROM reservation_options ro JOIN options o ON o.id = ro.optionId
+          FROM reservation_options ro JOIN read_options o ON o.id = ro.optionId
          WHERE ro.reservationId = ? AND o.autoOptionType = 'breakfast'
          ORDER BY ro.optionId${hasLineId(database, 'reservation_options') ? ', ro.lineId' : ''}
       `).all(reservationId);

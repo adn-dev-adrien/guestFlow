@@ -3,7 +3,7 @@
  */
 
 function findOptionsByIsCancellationInsurance(db) {
-  return db.prepare('SELECT id FROM options WHERE isCancellationInsurance = 1 ORDER BY id LIMIT 1').get();
+  return db.prepare('SELECT id FROM read_options WHERE isCancellationInsurance = 1 ORDER BY id LIMIT 1').get();
 }
 
 function findReservationOptionsByReservationIdAndOptionId(db, reservationId, optionId) {
@@ -11,7 +11,7 @@ function findReservationOptionsByReservationIdAndOptionId(db, reservationId, opt
 }
 
 function findOptionsById(db, optionId) {
-  return db.prepare('SELECT * FROM options WHERE id = ?').get(optionId);
+  return db.prepare('SELECT * FROM read_options WHERE id = ?').get(optionId);
 }
 
 module.exports = {

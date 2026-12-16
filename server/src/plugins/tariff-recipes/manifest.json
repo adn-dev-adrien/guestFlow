@@ -1,7 +1,7 @@
 {
   "id": "tariff-recipes",
   "name": "Recettes tarifaires",
-  "version": "1.4.10",
+  "version": "1.4.11",
   "description": "Génère les saisons et les prix à partir d’une recette.",
   "icon": "trending-up",
   "surfaces": [
@@ -11,7 +11,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.81.0",
+  "sdk": "^2.87.0",
   "changelog": {
     "1.4.10": [
       "Aucun changement visible : les écritures passent par le cœur.",
@@ -84,6 +84,10 @@
     "1.4.9": [
       "Paquet reconstruit avec les modules partagés de GuestFlow 4.14 ; rien ne change à l’usage.",
       "Demande le SDK 2.48.0 de GuestFlow."
+    ],
+    "1.4.11": [
+      "Lit le catalogue du cœur par les vues publiées.",
+      "Demande le SDK 2.87.0 de GuestFlow."
     ]
   }
 }

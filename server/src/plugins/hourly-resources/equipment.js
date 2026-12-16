@@ -37,7 +37,7 @@ function createEquipment({ db, standaloneSale = () => sdk.coreModule('standalone
   const rowOf = (articleRef) => {
     const match = REF.exec(String(articleRef || ''));
     if (!match) return null;
-    const table = match[1] === 'option' ? 'options' : 'resources';
+    const table = match[1] === 'option' ? 'read_options' : 'read_resources';
     const row = db.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(Number(match[2]));
     return row ? { kind: match[1], row } : null;
   };

@@ -186,7 +186,7 @@ function createModel(database) {
   // ---- payment schedule ----
   function readDepositEnabled(propertyId) {
     try {
-      const row = database.prepare('SELECT depositEnabled FROM properties WHERE id = ?').get(Number(propertyId));
+      const row = database.prepare('SELECT depositEnabled FROM read_properties WHERE id = ?').get(Number(propertyId));
       return row ? row.depositEnabled : undefined;
     } catch { return undefined; }
   }
@@ -276,7 +276,7 @@ function createModel(database) {
       .all(...(byProperty ? [Number(propertyId)] : []));
     const restored = [];
     for (const row of rows) {
-      const property = database.prepare('SELECT id, depositPercent, balanceDaysBefore FROM properties WHERE id = ?').get(row.propertyId);
+      const property = database.prepare('SELECT id, depositPercent, balanceDaysBefore FROM read_properties WHERE id = ?').get(row.propertyId);
       if (!property) continue;
       const stampValidUntil = row.validUntil ? null : validUntilOf(row);
       const read = scheduleReadOf(row, property);
@@ -383,7 +383,7 @@ function createModel(database) {
         COALESCE(NULLIF(ro.totalPrice, 0), NULLIF(round(COALESCE(ro.unitPrice, 0) * COALESCE(ro.billedUnits, ro.quantity, 0), 2), 0),
           round(COALESCE(o.price, 0) * COALESCE(ro.billedUnits, ro.quantity, 0), 2)) as originalTotalPrice,
         ro.offered as offered
-      FROM reservation_options ro JOIN options o ON ro.optionId = o.id
+      FROM reservation_options ro JOIN read_options o ON ro.optionId = o.id
       WHERE ro.reservationId = ?${HAS_OPTION_DISPLAY_TO_CLIENT ? ' AND COALESCE(o.displayToClient, 1) != 0' : ''}
     `).all(row.id);
     const customOptions = database.prepare(`
@@ -398,7 +398,7 @@ function createModel(database) {
         COALESCE(NULLIF(rr.totalPrice, 0), NULLIF(round(COALESCE(rr.unitPrice, 0) * COALESCE(rr.billedUnits, rr.quantity, 0), 2), 0),
           round(COALESCE(r.price, 0) * COALESCE(rr.billedUnits, rr.quantity, 0), 2)) as originalTotalPrice,
         rr.offered as offered
-      FROM reservation_resources rr JOIN resources r ON rr.resourceId = r.id WHERE rr.reservationId = ?
+      FROM reservation_resources rr JOIN read_resources r ON rr.resourceId = r.id WHERE rr.reservationId = ?
     `).all(row.id);
     // The scheduled occurrences and the hourly sessions are stored as JSON strings; the fiche wants
     // arrays — same contract as `GET /reservations/:id`, so the shared hydrator can read either
@@ -409,7 +409,7 @@ function createModel(database) {
     require('../../emails/utils/translationResolver').attachEnglishNames(database, { options, resources });
     const nights = database.prepare('SELECT * FROM reservation_nights WHERE reservationId = ? ORDER BY date').all(row.id);
     const client = database.prepare('SELECT * FROM read_clients WHERE id = ?').get(row.clientId);
-    const property = database.prepare('SELECT id, name, defaultCheckIn AS checkInTime, defaultCheckOut AS checkOutTime, defaultCautionAmount, depositPercent, balanceDaysBefore FROM properties WHERE id = ?').get(row.propertyId);
+    const property = database.prepare('SELECT id, name, defaultCheckIn AS checkInTime, defaultCheckOut AS checkOutTime, defaultCautionAmount, depositPercent, balanceDaysBefore FROM read_properties WHERE id = ?').get(row.propertyId);
     // Validity state, decided here so the fiche only renders it (specs/devis/devis-extras-parity-and-price-lock.md
     // §3 rule 16). `validUntil` is resolved rather than echoed: a legacy row stored NULL, and the
     // operator still deserves to see the date their quote would carry; a row stored above its start − 2 reads
@@ -533,7 +533,7 @@ function createModel(database) {
     // (specs/site/site-booking-notifications.md §1). `SELECT *` stays resilient to partial/test schemas
     // that lack the autoEnabled column (→ undefined → treated as not engine-managed → kept).
     const optionMetaById = new Map(
-      database.prepare('SELECT * FROM options').all().map((opt) => [Number(opt.id), opt])
+      database.prepare('SELECT * FROM read_options').all().map((opt) => [Number(opt.id), opt])
     );
     const isEngineManagedAuto = (optionId) => {
       const meta = optionMetaById.get(Number(optionId));
@@ -717,7 +717,7 @@ function createModel(database) {
   function recomputeQuote(id) {
     const existing = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis'").get(Number(id));
     if (!existing) return null;
-    const property = database.prepare('SELECT * FROM properties WHERE id = ?').get(Number(existing.propertyId));
+    const property = database.prepare('SELECT * FROM read_properties WHERE id = ?').get(Number(existing.propertyId));
     if (!property) return null;
     try {
       const quote = computeQuote(engineInputFromPersistedDevis(enrichDevis(existing)), existing, property);
@@ -777,7 +777,7 @@ function createModel(database) {
     const loaded = loadExtendable(id);
     if (loaded.error) return loaded;
     const { existing } = loaded;
-    const property = database.prepare('SELECT * FROM properties WHERE id = ?').get(Number(existing.propertyId));
+    const property = database.prepare('SELECT * FROM read_properties WHERE id = ?').get(Number(existing.propertyId));
     if (!property) return { error: 'Logement introuvable', status: 404 };
     const payload = extensionPayload(existing);
     const quote = computeQuote(payload, existing, property);
@@ -885,7 +885,7 @@ function createModel(database) {
       SELECT d.*, d.devisStatus AS status, c.firstName, c.lastName, p.name as propertyName
       FROM reservations d
       LEFT JOIN read_clients c ON d.clientId = c.id
-      LEFT JOIN properties p ON d.propertyId = p.id
+      LEFT JOIN read_properties p ON d.propertyId = p.id
       WHERE d.kind = 'devis'`;
     const params = [];
     if (propertyId) { sql += ' AND d.propertyId = ?'; params.push(Number(propertyId)); }
@@ -958,7 +958,7 @@ function createModel(database) {
   }
 
   function defaultPortionQuantity(database, payload, optionId) {
-    const option = database.prepare('SELECT * FROM options WHERE id = ?').get(Number(optionId));
+    const option = database.prepare('SELECT * FROM read_options WHERE id = ?').get(Number(optionId));
     if (!isPerPersonCardOption(option)) return 1;
     return Math.max(1, Number(payload.adults || 1) + Number(payload.children || 0) + Number(payload.teens || 0));
   }
@@ -1041,7 +1041,7 @@ function createModel(database) {
     if (noSessions) return noSessions;
     const validityRefusal = validUntilRefusal(payload.validUntil);
     if (validityRefusal) return validityRefusal;
-    const property = database.prepare('SELECT * FROM properties WHERE id = ?').get(Number(payload.propertyId));
+    const property = database.prepare('SELECT * FROM read_properties WHERE id = ?').get(Number(payload.propertyId));
     if (!property) return { error: 'Logement introuvable', status: 404 };
 
     const range = { propertyId: payload.propertyId, startDate: payload.startDate, endDate: payload.endDate };
@@ -1174,7 +1174,7 @@ function createModel(database) {
     // specs/tech/reservations-backend-mvc.md rule 15 — what the devis already stores is not re-judged.
     const inputRefusal = lineInputRefusal(payload, bookingLines.getStoredTypedCounts(numId), existing);
     if (inputRefusal) return { ...inputRefusal, status: 400 };
-    const property = database.prepare('SELECT * FROM properties WHERE id = ?').get(Number(payload.propertyId || existing.propertyId));
+    const property = database.prepare('SELECT * FROM read_properties WHERE id = ?').get(Number(payload.propertyId || existing.propertyId));
     if (!property) return { error: 'Logement introuvable', status: 404 };
     // specs/payments/payment-link-lifecycle.md rule 46 — only a move (dates or logement) onto held nights is refused: a devis
     // already there keeps its other edits.
@@ -1521,7 +1521,7 @@ function createModel(database) {
   // The engine's own condition (rule 26 reading R36b L1): the delay of the logement the converted stay is on now.
   // Rule 34 of domain-privatization — a composed stay's delay is its plugin's, as everywhere the schedule is read.
   function holdsPromise(devisRow, stay) {
-    const lead = database.prepare('SELECT balanceDaysBefore FROM properties WHERE id = ?').get(stay.propertyId) || {};
+    const lead = database.prepare('SELECT balanceDaysBefore FROM read_properties WHERE id = ?').get(stay.propertyId) || {};
     const property = stayScheduleSettings(database, { id: devisRow.convertedReservationId }, lead);
     return devisPromiseHeld({ devisPromise: devisRow, balanceDaysBefore: property.balanceDaysBefore });
   }
@@ -1670,7 +1670,7 @@ function createModel(database) {
     if (channelRefusal) return channelRefusal;
     // Rule 23 — a devis stored before the rule on another channel converts as the direct sale its link charged (migration at boot; here for a row stored since).
     if (normalizeChannelOf(numId)) devisRow = database.prepare("SELECT * FROM reservations WHERE id = ? AND kind = 'devis'").get(numId);
-    const property = database.prepare('SELECT * FROM properties WHERE id = ?').get(devisRow.propertyId);
+    const property = database.prepare('SELECT * FROM read_properties WHERE id = ?').get(devisRow.propertyId);
     if (!property) return { error: 'Logement introuvable', status: 404 };
 
     if (!options.allowConflict) {
@@ -1814,7 +1814,7 @@ function createModel(database) {
     const validUntil = computeValidUntil({ createdAtIsoDate: createdAtDate, startDateIso: reservation.startDate, quoteValidityDays }) || null;
     // The quote's own schedule, as findById will read it: its acompte due on its validity date, or no acompte
     // at all when its solde falls on or before that date (D23, specs/payments/deposit-blocks-the-dates.md rule 19).
-    const property = database.prepare('SELECT id, depositPercent, balanceDaysBefore FROM properties WHERE id = ?').get(reservation.propertyId);
+    const property = database.prepare('SELECT id, depositPercent, balanceDaysBefore FROM read_properties WHERE id = ?').get(reservation.propertyId);
     const schedule = resolvePaymentSchedule(
       { ...reservation, validUntil, createdAt },
       { ...property, depositEnabled: readDepositEnabled(reservation.propertyId) },

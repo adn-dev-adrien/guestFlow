@@ -177,7 +177,7 @@ function build(ctx) {
                NULLIF(round(COALESCE(ro.unitPrice, 0) * COALESCE(ro.billedUnits, ro.quantity, 0), 2), 0),
                round(COALESCE(o.price, 0) * COALESCE(ro.billedUnits, ro.quantity, 0), 2)
              ) AS realPrice
-        FROM reservation_options ro JOIN options o ON ro.optionId = o.id
+        FROM reservation_options ro JOIN read_options o ON ro.optionId = o.id
        WHERE ro.reservationId = ? AND COALESCE(ro.inComplement, 0) = 1
     `).all(reservationId);
     // Rule 85: each line is repriced on ITS own row (a second sale of the article is another row with its own amount).
@@ -197,7 +197,7 @@ function build(ctx) {
                NULLIF(round(COALESCE(rr.unitPrice, 0) * COALESCE(rr.billedUnits, rr.quantity, 0), 2), 0),
                round(COALESCE(rs.price, 0) * COALESCE(rr.billedUnits, rr.quantity, 0), 2)
              ) AS realPrice
-        FROM reservation_resources rr JOIN resources rs ON rr.resourceId = rs.id
+        FROM reservation_resources rr JOIN read_resources rs ON rr.resourceId = rs.id
        WHERE rr.reservationId = ? AND COALESCE(rr.inComplement, 0) = 1
     `).all(reservationId);
     const setResource = database.prepare(`UPDATE reservation_resources SET offered = ?, totalPrice = ? WHERE ${hasLineId(database, 'reservation_resources') ? 'lineId = ?' : 'reservationId = ? AND resourceId = ?'}`);

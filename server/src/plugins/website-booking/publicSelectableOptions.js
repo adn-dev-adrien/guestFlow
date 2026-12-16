@@ -17,7 +17,7 @@ const { isClientVisibleOption } = sdk.coreModule('optionVisibility');
 function offeredDefaultOptionIds(db, propertyId) {
   try {
     return new Set(
-      db.prepare('SELECT optionId FROM property_option_defaults WHERE propertyId = ? AND offered = 1')
+      db.prepare('SELECT optionId FROM read_property_option_defaults WHERE propertyId = ? AND offered = 1')
         .all(Number(propertyId)).map((row) => Number(row.optionId))
     );
   } catch { return new Set(); }

@@ -27,7 +27,7 @@ function createNewBookings(db) {
     : 'NULL'} AS termsChannel
         FROM resource_bookings rb
         LEFT JOIN read_clients c   ON c.id = rb.clientId
-        LEFT JOIN resources r ON r.id = rb.resourceId
+        LEFT JOIN read_resources r ON r.id = rb.resourceId
        WHERE rb.reservationId IS NULL
          AND datetime(rb.createdAt) > datetime(?)
        ORDER BY datetime(rb.createdAt) DESC, rb.id DESC

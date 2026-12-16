@@ -45,7 +45,7 @@ const legacySettingsWrites = (db) => require('../../domains/settings/models/sett
 // client behind holding a guest's personal data. The result then carries `clientId`.
 const ROLLBACK = Symbol('rollback');
 
-const autoEnabledOptionIds = () => new Set(database().prepare('SELECT id FROM options WHERE COALESCE(autoEnabled, 0) = 1').all().map((o) => o.id));
+const autoEnabledOptionIds = () => new Set(database().prepare('SELECT id FROM read_options WHERE COALESCE(autoEnabled, 0) = 1').all().map((o) => o.id));
 
 // SDK 2.21.0 (specs/plugins/plugins-phase-1-sdk.md rule 38) — the body `update` spreads a patch over, for a plugin that
 // rewrites one of its lists (`options`, `customOptions`, `resources`): it starts from these lines, so a field the

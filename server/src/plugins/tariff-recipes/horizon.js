@@ -12,7 +12,7 @@
 // deps: { model, store, database, announce? } — the plugin passes its own; tests pass in-memory ones.
 // `announce(propertyId)` emits `pricing.changed` once a pass wrote (specs/google-vacation-rentals-feed.md rule 12).
 function runTariffRecipeHorizonPass(reason = 'cron', { model, store, database, announce = () => {} }) {
-  const properties = database.prepare("SELECT id, name, tariffRecipeId FROM properties WHERE tariffRecipeId != ''").all();
+  const properties = database.prepare("SELECT id, name, tariffRecipeId FROM read_properties WHERE tariffRecipeId != ''").all();
   if (!properties.length) return;
   const pendingByProperty = new Set(model.listPendingRuns().map((run) => run.propertyId));
   const currentYear = new Date().getFullYear();

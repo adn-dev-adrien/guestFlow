@@ -47,7 +47,7 @@ function buildModel(database) {
           AND ${MONEY_ENGAGED}
           AND EXISTS (
             SELECT 1 FROM reservation_options ro
-            JOIN options o ON o.id = ro.optionId
+            JOIN read_options o ON o.id = ro.optionId
             WHERE ro.reservationId = r.id AND o.isCancellationInsurance = 1
           )
           AND NOT EXISTS (
@@ -73,7 +73,7 @@ function buildModel(database) {
             OR NOT ${MONEY_ENGAGED}
             OR NOT EXISTS (
               SELECT 1 FROM reservation_options ro
-              JOIN options o ON o.id = ro.optionId
+              JOIN read_options o ON o.id = ro.optionId
               WHERE ro.reservationId = r.id AND o.isCancellationInsurance = 1
             )
           )

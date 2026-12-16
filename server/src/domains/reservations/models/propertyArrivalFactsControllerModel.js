@@ -3,7 +3,7 @@
  */
 
 function findPropertiesById(db, id) {
-  return db.prepare('SELECT 1 FROM properties WHERE id = ?').get(id);
+  return db.prepare('SELECT 1 FROM read_properties WHERE id = ?').get(id);
 }
 
 module.exports = {

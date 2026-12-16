@@ -31,7 +31,7 @@ function build(ctx) {
           COALESCE((SELECT SUM(rr.totalPrice) FROM reservation_resources rr WHERE rr.reservationId = r.id), 0) as resourcesTotal
         FROM reservations r
         JOIN read_clients c ON r.clientId = c.id
-        JOIN properties p ON r.propertyId = p.id
+        JOIN read_properties p ON r.propertyId = p.id
         WHERE r.kind = 'reservation'
       `;
       const params = [];
@@ -89,7 +89,7 @@ function build(ctx) {
                c.firstName, c.lastName, p.name AS propertyName
         FROM reservations r
         JOIN read_clients c ON r.clientId = c.id
-        JOIN properties p ON r.propertyId = p.id
+        JOIN read_properties p ON r.propertyId = p.id
         WHERE r.kind IN ('reservation', 'cancelled', 'superseded') AND (
           LOWER(COALESCE(r.reservationNumber, '')) LIKE ?
           OR LOWER(COALESCE(c.firstName, '')) LIKE ?
@@ -152,7 +152,7 @@ function build(ctx) {
                c.firstName, c.lastName, p.name AS propertyName
         FROM reservations r
         JOIN read_clients c ON r.clientId = c.id
-        JOIN properties p ON r.propertyId = p.id
+        JOIN read_properties p ON r.propertyId = p.id
         WHERE r.kind = 'reservation' AND r.startDate = ?
           AND COALESCE(r.checkInTime, '15:00') <= ?
           AND (r.arrivalNotifiedAt IS NULL OR r.arrivalNotifiedAt != ?)
@@ -166,7 +166,7 @@ function build(ctx) {
                c.firstName, c.lastName, p.name AS propertyName
         FROM reservations r
         JOIN read_clients c ON r.clientId = c.id
-        JOIN properties p ON r.propertyId = p.id
+        JOIN read_properties p ON r.propertyId = p.id
         WHERE r.kind = 'reservation' AND r.endDate = ?
           AND COALESCE(r.checkOutTime, '10:00') <= ?
           AND (r.departureNotifiedAt IS NULL OR r.departureNotifiedAt != ?)
@@ -214,10 +214,10 @@ function build(ctx) {
         .map((r) => Number(r.optionId));
     },
     getPropertyBeds(propertyId) {
-      return database.prepare('SELECT singleBeds, doubleBeds FROM properties WHERE id = ?').get(propertyId);
+      return database.prepare('SELECT singleBeds, doubleBeds FROM read_properties WHERE id = ?').get(propertyId);
     },
     getPropertyCapacity(propertyId) {
-      return database.prepare('SELECT singleBeds, doubleBeds, maxGuests, maxBabies FROM properties WHERE id = ?').get(propertyId);
+      return database.prepare('SELECT singleBeds, doubleBeds, maxGuests, maxBabies FROM read_properties WHERE id = ?').get(propertyId);
     },
     getPropertyIdOf(reservationId) {
       return database.prepare('SELECT propertyId FROM reservations WHERE id = ?').get(reservationId);
@@ -237,7 +237,7 @@ function build(ctx) {
     // The check-in / check-out times a stay takes when none is given: the property's own defaults
     // (specs/reservations/edit-reservation-blocked-by-overlap.md rule 5, specs/tech/reservations-backend-mvc.md rule 9).
     getPropertyDefaultTimes(propertyId) {
-      const row = database.prepare('SELECT defaultCheckIn, defaultCheckOut FROM properties WHERE id = ?').get(Number(propertyId));
+      const row = database.prepare('SELECT defaultCheckIn, defaultCheckOut FROM read_properties WHERE id = ?').get(Number(propertyId));
       return {
         checkInTime: (row && row.defaultCheckIn) || '15:00',
         checkOutTime: (row && row.defaultCheckOut) || '10:00',
@@ -345,7 +345,7 @@ function build(ctx) {
                c.firstName, c.lastName, p.name AS propertyName
           FROM reservations r
           LEFT JOIN read_clients c      ON c.id = r.clientId
-          LEFT JOIN properties p   ON p.id = r.propertyId
+          LEFT JOIN read_properties p   ON p.id = r.propertyId
           LEFT JOIN ical_sources s ON s.id = r.sourceIcalSourceId
           LEFT JOIN reservations d ON d.kind = 'devis'
                                   AND d.convertedReservationId = r.id
@@ -381,7 +381,7 @@ function build(ctx) {
                  c.firstName, c.lastName, p.name AS propertyName
             FROM reservations r
             LEFT JOIN read_clients c    ON c.id = r.clientId
-            LEFT JOIN properties p ON p.id = r.propertyId
+            LEFT JOIN read_properties p ON p.id = r.propertyId
            WHERE r.kind = 'reservation' AND r.numberRepairedAt IS NOT NULL
            ORDER BY r.startDate, r.id
         `).all();
@@ -421,7 +421,7 @@ function build(ctx) {
                c.firstName, c.lastName, p.name AS propertyName
           FROM reservations r
           LEFT JOIN read_clients c    ON c.id = r.clientId
-          LEFT JOIN properties p ON p.id = r.propertyId
+          LEFT JOIN read_properties p ON p.id = r.propertyId
          WHERE r.kind = 'devis'
            AND r.requestOrigin = 'public'
            AND COALESCE(r.devisStatus, 'draft') = 'draft'
@@ -489,7 +489,7 @@ function build(ctx) {
                           AND l.status = 'sent') AS balanceRequestSent
           FROM reservations r
           JOIN read_clients c ON c.id = r.clientId
-          JOIN properties p ON p.id = r.propertyId
+          JOIN read_properties p ON p.id = r.propertyId
          WHERE r.kind = 'reservation'
            AND (
              -- Money outstanding on an échéance.
@@ -522,7 +522,7 @@ function build(ctx) {
         SELECT r.*, c.firstName, c.lastName, c.email, p.name AS propertyName
           FROM reservations r
           JOIN read_clients c ON c.id = r.clientId
-          JOIN properties p ON p.id = r.propertyId
+          JOIN read_properties p ON p.id = r.propertyId
          WHERE r.id = ? AND r.kind IN ('reservation', 'cancelled')
       `).get(Number(reservationId));
     },

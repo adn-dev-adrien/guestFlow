@@ -21,19 +21,8 @@ function listClientsByClientIdAndSourceType(db, kindFilter) {
   `).all();
 }
 
-function prepareSelectReservationsByClientId(db, number, gross, kindFilter) {
-  return db.prepare(`
-    SELECT r.id, ${number} AS reservationNumber, r.startDate, r.endDate, r.platform, r.sourceType,
-           ${gross} AS platformGrossAmount, p.name AS propertyName
-    FROM reservations r LEFT JOIN properties p ON p.id = r.propertyId
-    WHERE r.clientId = ? ${kindFilter}
-    ORDER BY r.startDate, r.id
-  `);
-}
-
 module.exports = {
   findSqliteMasterByTypeAndName,
   pragmaTableInfo,
   listClientsByClientIdAndSourceType,
-  prepareSelectReservationsByClientId,
 };

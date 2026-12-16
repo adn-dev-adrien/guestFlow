@@ -25,14 +25,14 @@ function findClientsById(db, clientId) {
 }
 
 function findPropertiesById(db, propertyId) {
-  return db.prepare('SELECT * FROM properties WHERE id = ?').get(propertyId);
+  return db.prepare('SELECT * FROM read_properties WHERE id = ?').get(propertyId);
 }
 
 function listReservationOptionsByReservationId(db, id) {
   return db.prepare(`
     SELECT ro.*, o.title, o.autoOptionType, o.displayToClient
     FROM reservation_options ro
-    JOIN options o ON o.id = ro.optionId
+    JOIN read_options o ON o.id = ro.optionId
     WHERE ro.reservationId = ?
   `).all(id);
 }
@@ -41,7 +41,7 @@ function listReservationResourcesByReservationId(db, id) {
   return db.prepare(`
     SELECT rr.*, res.name
     FROM reservation_resources rr
-    JOIN resources res ON res.id = rr.resourceId
+    JOIN read_resources res ON res.id = rr.resourceId
     WHERE rr.reservationId = ?
   `).all(id);
 }
@@ -54,8 +54,8 @@ function listReservationCustomOptionsByReservationId(db, notDepartureCharge, id)
 
 function findPropertyOptionDefaultsByPropertyIdAndAutoOptionType(db, propertyId) {
   return db.prepare(`
-        SELECT 1 FROM property_option_defaults d
-        JOIN options o ON o.id = d.optionId
+        SELECT 1 FROM read_property_option_defaults d
+        JOIN read_options o ON o.id = d.optionId
         WHERE d.propertyId = ? AND o.autoOptionType = 'bed_linen' AND d.offered = 1
         LIMIT 1
       `).get(propertyId);

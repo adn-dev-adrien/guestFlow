@@ -57,7 +57,7 @@ function buildModel(database) {
     JOIN email_templates t ON t.id = q.templateId
     JOIN reservations    r ON r.id = q.reservationId
     LEFT JOIN read_clients    c ON c.id = r.clientId
-    LEFT JOIN properties p ON p.id = r.propertyId
+    LEFT JOIN read_properties p ON p.id = r.propertyId
     WHERE COALESCE(r.kind, 'reservation') = 'reservation'
        -- The quote of a website request waits on its devis while it is still open (specs/emails/site-quote-email.md rules 5, 8).
        OR (r.kind = 'devis' AND t.stableKey = 'site_quote' AND r.convertedReservationId IS NULL

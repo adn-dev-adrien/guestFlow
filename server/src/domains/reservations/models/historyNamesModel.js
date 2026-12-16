@@ -10,13 +10,13 @@
 function buildHistoryNameContext(database) {
   return {
     optionNames: Object.fromEntries(
-      database.prepare('SELECT id, title FROM options').all().map((o) => [Number(o.id), o.title]),
+      database.prepare('SELECT id, title FROM read_options').all().map((o) => [Number(o.id), o.title]),
     ),
     resourceNames: Object.fromEntries(
-      database.prepare('SELECT id, name FROM resources').all().map((r) => [Number(r.id), r.name]),
+      database.prepare('SELECT id, name FROM read_resources').all().map((r) => [Number(r.id), r.name]),
     ),
     propertyNames: Object.fromEntries(
-      database.prepare('SELECT id, name FROM properties').all().map((p) => [Number(p.id), p.name]),
+      database.prepare('SELECT id, name FROM read_properties').all().map((p) => [Number(p.id), p.name]),
     ),
     clientNames: Object.fromEntries(
       database.prepare('SELECT id, firstName, lastName FROM read_clients').all()

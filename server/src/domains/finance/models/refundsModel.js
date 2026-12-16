@@ -252,7 +252,7 @@ function createRefundsModel(database) {
           FROM tourist_tax_fall_entries e
           JOIN reservations r ON r.id = e.reservationId
           JOIN read_clients c ON c.id = r.clientId
-          JOIN properties p ON p.id = r.propertyId
+          JOIN read_properties p ON p.id = r.propertyId
          WHERE e.entryDate >= ? AND e.entryDate < ? AND (? IS NULL OR e.reservationId = ?)
          ORDER BY e.entryDate, e.id`).all(from, nextMonth, reservationId, reservationId);
     },
@@ -275,7 +275,7 @@ function createRefundsModel(database) {
         FROM reservation_refunds rf
         JOIN reservations r ON rf.reservationId = r.id
         JOIN read_clients c ON r.clientId = c.id
-        JOIN properties p ON r.propertyId = p.id
+        JOIN read_properties p ON r.propertyId = p.id
         WHERE ${refundScopeSql('journal', 'book', 'rf.method')}
           -- specs/payments/payment-schedule-and-cancellation.md §3.6 rule 34 — a cancelled stay keeps its
           -- booked money visible: its requalification avoir is precisely an entry of the cancellation

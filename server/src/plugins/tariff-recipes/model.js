@@ -219,7 +219,7 @@ function createTariffRecipeModel(database, recipeStore) {
         conflicts: [], warnings: ['Recette introuvable.'], blocking: true,
       };
     }
-    const property = database.prepare('SELECT id, name FROM properties WHERE id = ?').get(Number(propertyId));
+    const property = database.prepare('SELECT id, name FROM read_properties WHERE id = ?').get(Number(propertyId));
     if (!property) {
       return {
         recipe: { id: recipe.id, version: recipe.version, label: recipe.label },
@@ -263,7 +263,7 @@ function createTariffRecipeModel(database, recipeStore) {
     const planClosures = [...skipClosures, ...existingClosures.map((c) => ({ startDate: c.startDate, endDate: c.endDate }))];
     const plan = buildHorizonPlan(recipe, fromYear, planClosures);
 
-    const rules = database.prepare('SELECT * FROM pricing_rules WHERE propertyId = ? ORDER BY startDate, id').all(Number(propertyId));
+    const rules = database.prepare('SELECT * FROM read_pricing_rules WHERE propertyId = ? ORDER BY startDate, id').all(Number(propertyId));
     const ownedByKey = new Map();
     for (const rule of rules.filter((r) => r.seasonKey != null)) {
       if (ownedByKey.has(rule.seasonKey)) {
@@ -387,10 +387,10 @@ function createTariffRecipeModel(database, recipeStore) {
     }
     // Rule 11 — what the apply would change on the stored fees, so a cleaning-only change is neither
     // announced as « rien à modifier » nor left out of the tariff journal.
-    const storedRow = database.prepare('SELECT platformCleaningFees FROM properties WHERE id = ?').get(Number(propertyId));
+    const storedRow = database.prepare('SELECT platformCleaningFees FROM read_properties WHERE id = ?').get(Number(propertyId));
     const cleaningFeeChanges = diffPlatformCleaningFees(storedRow?.platformCleaningFees, cleaningFees.fees);
     const extraGuestChanges = diffExtraGuestConfig(
-      database.prepare('SELECT extraGuestPriceUnit, basePriceIncludedGuests FROM properties WHERE id = ?').get(Number(propertyId)),
+      database.prepare('SELECT extraGuestPriceUnit, basePriceIncludedGuests FROM read_properties WHERE id = ?').get(Number(propertyId)),
       recipe.extraGuest,
     );
 
@@ -490,7 +490,7 @@ function createTariffRecipeModel(database, recipeStore) {
       SELECT r.id, r.propertyId, p.name AS propertyName, r.recipeId, r.recipeVersion,
              r.generatedYear, r.note, r.blocking, r.createdAt
       FROM tariff_recipe_runs r
-      JOIN properties p ON p.id = r.propertyId
+      JOIN read_properties p ON p.id = r.propertyId
       WHERE r.dismissedAt IS NULL
       ORDER BY r.createdAt DESC, r.id DESC
     `).all();
@@ -503,7 +503,7 @@ function createTariffRecipeModel(database, recipeStore) {
 
   // The last calendar year fully covered by the property's recipe-owned seasons (horizon check).
   function coveredUntilYear(propertyId) {
-    const rules = database.prepare('SELECT dateRanges FROM pricing_rules WHERE propertyId = ? AND seasonKey IS NOT NULL').all(Number(propertyId));
+    const rules = database.prepare('SELECT dateRanges FROM read_pricing_rules WHERE propertyId = ? AND seasonKey IS NOT NULL').all(Number(propertyId));
     let maxEnd = null;
     for (const rule of rules) {
       for (const range of parseRanges(rule.dateRanges)) {

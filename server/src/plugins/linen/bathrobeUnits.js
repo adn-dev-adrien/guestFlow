@@ -26,7 +26,7 @@ function createBathrobeUnits(database) {
   };
   const HAS_FLAG = hasColumn('options', 'countsAsBathrobe');
   const HAS_DISPLAY = hasColumn('options', 'displayToClient');
-  const bathrobeIds = () => (HAS_FLAG ? database.prepare('SELECT id FROM options WHERE countsAsBathrobe = 1').all().map((r) => Number(r.id)) : []);
+  const bathrobeIds = () => (HAS_FLAG ? database.prepare('SELECT id FROM read_options WHERE countsAsBathrobe = 1').all().map((r) => Number(r.id)) : []);
 
   /** Every handout of the sessions of the live plugins (all dates: a stay's managed units are subtracted from its rows whatever the day). */
   const handouts = () => {
@@ -56,7 +56,7 @@ function createBathrobeUnits(database) {
       SELECT r.id AS reservationId, r.endDate AS endDate, COALESCE(SUM(ro.quantity), 0) AS held
         FROM reservations r
         JOIN reservation_options ro ON ro.reservationId = r.id
-        JOIN options o ON o.id = ro.optionId AND o.countsAsBathrobe = 1
+        JOIN read_options o ON o.id = ro.optionId AND o.countsAsBathrobe = 1
        WHERE r.kind = 'reservation'
        GROUP BY r.id
     `).all();
@@ -70,8 +70,8 @@ function createBathrobeUnits(database) {
       const defaults = database.prepare(`
         SELECT res.id AS reservationId, res.endDate AS endDate, COALESCE(res.adults, 0) AS adults, COALESCE(res.teens, 0) AS teens
           FROM reservations res
-          JOIN property_option_defaults pod ON pod.propertyId = res.propertyId
-          JOIN options o ON o.id = pod.optionId
+          JOIN read_property_option_defaults pod ON pod.propertyId = res.propertyId
+          JOIN read_options o ON o.id = pod.optionId
          WHERE o.countsAsBathrobe = 1 AND COALESCE(o.displayToClient, 1) = 0 AND res.kind = 'reservation'
       `).all();
       // The default stands unless the rows hold stay bathrobes of their own: a row that only holds the sessions' units is no stay bathrobe.

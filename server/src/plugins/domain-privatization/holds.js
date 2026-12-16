@@ -19,7 +19,7 @@ function addDays(iso, days) {
 }
 
 function createHolds({ db, model }) {
-  const resourceOf = (id) => db.prepare('SELECT quantity, priceType FROM resources WHERE id = ?').get(Number(id));
+  const resourceOf = (id) => db.prepare('SELECT quantity, priceType FROM read_resources WHERE id = ?').get(Number(id));
 
   function stayHolds({ propertyId = null, from, to }) {
     if (!from || !to) return [];

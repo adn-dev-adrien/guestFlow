@@ -99,7 +99,7 @@ function createTouristTaxReportModel(database, finance) {
     const stays = database.prepare(`
       SELECT r.*, p.name AS propertyName, c.firstName, c.lastName
       FROM reservations r
-      JOIN properties p ON p.id = r.propertyId
+      JOIN read_properties p ON p.id = r.propertyId
       JOIN read_clients c ON c.id = r.clientId
       WHERE r.kind = 'reservation'
         AND ${weRemitSql(database)}
@@ -127,7 +127,7 @@ function createTouristTaxReportModel(database, finance) {
     });
   }
 
-  const properties = () => database.prepare(`SELECT id, name FROM properties ${PROPERTY_ORDER_SQL}`).all();
+  const properties = () => database.prepare(`SELECT id, name FROM read_properties ${PROPERTY_ORDER_SQL}`).all();
   // Rule 15 — the first month a stay could be declared in: its last night's.
   const firstStayMonth = () => {
     const row = database.prepare("SELECT MIN(DATE(endDate, '-1 day')) AS d FROM reservations WHERE kind = 'reservation'").get();
@@ -147,7 +147,7 @@ function createTouristTaxReportModel(database, finance) {
     const rows = database.prepare(`
       SELECT r.*, p.name AS propertyName, c.firstName, c.lastName
       FROM reservations r
-      JOIN properties p ON p.id = r.propertyId
+      JOIN read_properties p ON p.id = r.propertyId
       JOIN read_clients c ON c.id = r.clientId
       WHERE r.kind = 'reservation'
         AND NOT ${weRemitSql(database)}
@@ -196,7 +196,7 @@ function createTouristTaxReportModel(database, finance) {
     const rows = database.prepare(`
       SELECT r.*, p.name AS propertyName, c.firstName, c.lastName
       FROM reservations r
-      JOIN properties p ON p.id = r.propertyId
+      JOIN read_properties p ON p.id = r.propertyId
       JOIN read_clients c ON c.id = r.clientId
       WHERE r.kind = 'reservation'
         AND ${weRemitSql(database)}

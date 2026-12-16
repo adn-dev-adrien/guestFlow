@@ -20,7 +20,7 @@ const RESERVATION_SELECT = `
     c.lastName AS clientLastName,
     c.firstName AS clientFirstName
   FROM reservations r
-  JOIN properties p ON p.id = r.propertyId
+  JOIN read_properties p ON p.id = r.propertyId
   JOIN read_clients c ON c.id = r.clientId
   WHERE r.kind = 'reservation'
 `;
@@ -30,7 +30,7 @@ function createGoogleCalendarModel(database) {
     const optionRows = database.prepare(`
       SELECT ro.reservationId, ${OPTION_LINE_COLUMNS}
       FROM reservation_options ro
-      JOIN options o ON o.id = ro.optionId
+      JOIN read_options o ON o.id = ro.optionId
       JOIN reservations r ON r.id = ro.reservationId
       ORDER BY ro.reservationId ASC, o.title ASC
     `).all();
@@ -65,7 +65,7 @@ function createGoogleCalendarModel(database) {
       const options = database.prepare(`
         SELECT ${OPTION_LINE_COLUMNS}
         FROM reservation_options ro
-        JOIN options o ON o.id = ro.optionId
+        JOIN read_options o ON o.id = ro.optionId
         JOIN reservations r ON r.id = ro.reservationId
         WHERE ro.reservationId = ?
         ORDER BY o.title ASC

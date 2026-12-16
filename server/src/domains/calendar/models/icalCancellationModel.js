@@ -115,7 +115,7 @@ function buildModel(database) {
       FROM ical_cancellation_alerts c
       LEFT JOIN reservations r ON r.id = c.reservationId
       LEFT JOIN read_clients cl ON cl.id = r.clientId
-      LEFT JOIN properties p ON p.id = r.propertyId
+      LEFT JOIN read_properties p ON p.id = r.propertyId
       LEFT JOIN ical_sources s ON s.id = c.sourceId
      WHERE c.acknowledgedAt IS NULL
      ORDER BY datetime(c.detectedAt) DESC, c.id DESC
@@ -158,7 +158,7 @@ function buildModel(database) {
         SELECT r.id, r.propertyId, r.startDate, r.endDate, r.finalPrice, r.platform,
                p.name AS propertyName, c.firstName, c.lastName
           FROM reservations r
-          LEFT JOIN properties p ON p.id = r.propertyId
+          LEFT JOIN read_properties p ON p.id = r.propertyId
           LEFT JOIN read_clients c ON c.id = r.clientId
          WHERE r.id = ?
       `);

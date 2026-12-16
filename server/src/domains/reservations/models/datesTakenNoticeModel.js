@@ -8,7 +8,7 @@ function findReservationsById(db, id) {
            r.clientId, c.firstName, c.lastName, p.name AS propertyName
       FROM reservations r
       LEFT JOIN read_clients c ON c.id = r.clientId
-      LEFT JOIN properties p ON p.id = r.propertyId
+      LEFT JOIN read_properties p ON p.id = r.propertyId
      WHERE r.id = ?
   `).get(id);
 }
@@ -57,7 +57,7 @@ function listDatesTakenNoticesByAcknowledgedAtAndKind(db, today) {
       FROM dates_taken_notices n
       JOIN reservations r ON r.id = n.reservationId
       LEFT JOIN read_clients c ON c.id = r.clientId
-      LEFT JOIN properties p ON p.id = r.propertyId
+      LEFT JOIN read_properties p ON p.id = r.propertyId
      WHERE n.acknowledgedAt IS NULL AND r.kind IN ('devis', 'reservation') AND date(r.endDate) >= date(?)
      ORDER BY n.createdAt DESC, n.id DESC
   `).all(today);

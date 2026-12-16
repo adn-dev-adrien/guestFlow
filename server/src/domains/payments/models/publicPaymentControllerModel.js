@@ -7,7 +7,7 @@ function findReservationsById(db, id) {
 }
 
 function findPropertiesById(db, propertyId) {
-  return db.prepare('SELECT name FROM properties WHERE id = ?').get(propertyId);
+  return db.prepare('SELECT name FROM read_properties WHERE id = ?').get(propertyId);
 }
 
 function findPaymentLinksLastLookAtById(db, id) {

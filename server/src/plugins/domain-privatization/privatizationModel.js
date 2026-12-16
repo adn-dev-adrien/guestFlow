@@ -15,7 +15,7 @@ function createModel(db) {
 
   // Every property of the establishment, the largest first, ties by name (rules 2, 5, 28).
   function establishmentProperties() {
-    return stmt('SELECT id, name, maxGuests, maxBabies, singleBeds, doubleBeds, defaultCautionAmount, defaultCheckIn, defaultCheckOut FROM properties')
+    return stmt('SELECT id, name, maxGuests, maxBabies, singleBeds, doubleBeds, defaultCautionAmount, defaultCheckIn, defaultCheckOut FROM read_properties')
       .all()
       .map((p) => ({ ...p, maxGuests: Number(p.maxGuests) || 2 }))
       .sort(byCapacity)

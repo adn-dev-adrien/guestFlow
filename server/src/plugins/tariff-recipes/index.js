@@ -95,7 +95,7 @@ function register(ctx) {
       const lines = [];
       const runs = db.prepare('SELECT COUNT(*) AS n FROM tariff_recipe_runs').get().n;
       if (runs > 0) lines.push({ label: runs > 1 ? `${runs} exécutions de recette` : '1 exécution de recette', count: runs });
-      const attached = db.prepare("SELECT COUNT(*) AS n FROM properties WHERE tariffRecipeId != ''").get().n;
+      const attached = db.prepare("SELECT COUNT(*) AS n FROM read_properties WHERE tariffRecipeId != ''").get().n;
       if (attached > 0) {
         lines.push({
           label: attached > 1 ? `le rattachement de ${attached} logements à leur recette` : 'le rattachement d’un logement à sa recette',

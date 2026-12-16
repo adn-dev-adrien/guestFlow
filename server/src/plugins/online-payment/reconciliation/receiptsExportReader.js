@@ -70,7 +70,7 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
   const stayRow = (id) => {
     if (!stayRows.has(id)) {
       stayRows.set(id, db.prepare(`SELECT r.*, c.firstName AS firstName, c.lastName AS lastName, p.name AS propertyName
-        FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId WHERE r.id = ?`).get(Number(id)) || null);
+        FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN read_properties p ON p.id = r.propertyId WHERE r.id = ?`).get(Number(id)) || null);
     }
     return stayRows.get(id);
   };
@@ -83,7 +83,7 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
     if (!receiptCache.has(id)) {
       let receipts = [];
       const row = db.prepare(`SELECT r.*, c.firstName AS firstName, c.lastName AS lastName, p.name AS propertyName FROM reservations r
-        LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId
+        LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN read_properties p ON p.id = r.propertyId
         WHERE COALESCE(r.kind, 'reservation') = 'reservation' AND r.cancelledAt IS NULL AND r.id = ?`).get(Number(id));
       if (row) {
         try {
@@ -137,7 +137,7 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
       }
     } else if (type === 'resource-booking' && hasBookings()) {
       const row = db.prepare(`SELECT rb.*, c.firstName AS firstName, c.lastName AS lastName, r.name AS resourceName FROM resource_bookings rb
-        LEFT JOIN read_clients c ON c.id = rb.clientId LEFT JOIN resources r ON r.id = rb.resourceId WHERE rb.id = ?`).get(id);
+        LEFT JOIN read_clients c ON c.id = rb.clientId LEFT JOIN read_resources r ON r.id = rb.resourceId WHERE rb.id = ?`).get(id);
       if (row) {
         const live = row.qontoInvoiceId && !row.invoiceCancelledAt;
         const paidDay = day(row.paidAt);

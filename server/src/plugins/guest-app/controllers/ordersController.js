@@ -81,7 +81,7 @@ const keyOf = (line) => `${line.kind === 'resource' ? 'res' : 'opt'}:${Number(li
 
 /** The most equipment per session the resource takes (its people maximum, 20 when none): what a count above is refused as. */
 function equipmentCapOf(resourceId) {
-  const row = sdk.coreModule('database').prepare('SELECT sessionMaxPeople FROM resources WHERE id = ?').get(Number(resourceId));
+  const row = sdk.coreModule('database').prepare('SELECT sessionMaxPeople FROM read_resources WHERE id = ?').get(Number(resourceId));
   return row && Number(row.sessionMaxPeople) > 0 ? Number(row.sessionMaxPeople) : 20;
 }
 

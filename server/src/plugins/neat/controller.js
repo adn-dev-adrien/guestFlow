@@ -335,7 +335,7 @@ function createNeatController({
       if (!job) return null;
       const hasInsuranceLine = Boolean(db.prepare(`
         SELECT 1 FROM reservation_options ro
-        JOIN options o ON o.id = ro.optionId
+        JOIN read_options o ON o.id = ro.optionId
         WHERE ro.reservationId = ? AND o.isCancellationInsurance = 1
       `).get(reservation.id));
       const status = job.status === 'active' && !hasInsuranceLine ? 'line_removed_active' : job.status;

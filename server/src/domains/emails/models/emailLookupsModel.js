@@ -20,19 +20,19 @@ function keyedTemplateNames(database) {
 }
 
 function optionExists(database, id) {
-  return Boolean(database.prepare('SELECT 1 FROM options WHERE id = ?').get(Number(id)));
+  return Boolean(database.prepare('SELECT 1 FROM read_options WHERE id = ?').get(Number(id)));
 }
 
 function propertyById(database, id) {
-  return database.prepare('SELECT * FROM properties WHERE id = ?').get(id);
+  return database.prepare('SELECT * FROM read_properties WHERE id = ?').get(id);
 }
 
 function propertiesOrdered(database, orderSql) {
-  return database.prepare(`SELECT * FROM properties ${orderSql}`).all();
+  return database.prepare(`SELECT * FROM read_properties ${orderSql}`).all();
 }
 
 function propertyNamesOrdered(database, orderSql) {
-  return database.prepare(`SELECT id, name FROM properties ${orderSql}`).all();
+  return database.prepare(`SELECT id, name FROM read_properties ${orderSql}`).all();
 }
 
 function upcomingStayRows(database, today) {
@@ -75,7 +75,7 @@ function reservationPickerRows(database, whereSearch, params) {
         r.endDate   AS endDate
       FROM reservations r
       LEFT JOIN read_clients    c ON c.id = r.clientId
-      LEFT JOIN properties p ON p.id = r.propertyId
+      LEFT JOIN read_properties p ON p.id = r.propertyId
       WHERE COALESCE(r.kind, 'reservation') = 'reservation'
       ${whereSearch}
       ORDER BY r.startDate DESC
@@ -112,23 +112,23 @@ function stayLanguages(database, reservationId) {
 }
 
 function optionLinenRow(db, id) {
-  return db.prepare('SELECT id, title, countsAsBathroomLinen, towelLargePerPerson, towelMediumPerPerson, towelSmallPerPerson FROM options WHERE id = ?').get(id);
+  return db.prepare('SELECT id, title, countsAsBathroomLinen, towelLargePerPerson, towelMediumPerPerson, towelSmallPerPerson FROM read_options WHERE id = ?').get(id);
 }
 
 function allOptions(database) {
-  return database.prepare('SELECT * FROM options').all();
+  return database.prepare('SELECT * FROM read_options').all();
 }
 
 function allResources(database) {
-  return database.prepare('SELECT * FROM resources').all();
+  return database.prepare('SELECT * FROM read_resources').all();
 }
 
 function optionTexts(database) {
-  return database.prepare('SELECT id, title, description, category FROM options').all();
+  return database.prepare('SELECT id, title, description, category FROM read_options').all();
 }
 
 function resourceNames(database) {
-  return database.prepare('SELECT id, name FROM resources').all();
+  return database.prepare('SELECT id, name FROM read_resources').all();
 }
 
 module.exports = {

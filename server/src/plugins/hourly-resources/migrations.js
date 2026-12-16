@@ -63,7 +63,7 @@ function tagEveningSupplements(db) {
     SELECT rco.id, rr.resourceId
       FROM reservation_custom_options rco
       JOIN reservation_resources rr ON rr.reservationId = rco.reservationId
-      JOIN resources r ON r.id = rr.resourceId AND r.priceType = 'per_hour'
+      JOIN read_resources r ON r.id = rr.resourceId AND r.priceType = 'per_hour'
      WHERE COALESCE(rco.sasArrivalOrigin, 0) = 1
        AND rco.sasLineKey IS NULL
        AND rco.description = r.name || ?
@@ -100,7 +100,7 @@ function resetHourlyColumns(db) {
 function countHourlySettings(db) {
   const differs = presentResets(db).map(([column, value]) => (value === 'NULL' ? `${column} IS NOT NULL` : `COALESCE(${column}, ${value}) != ${value}`));
   if (differs.length === 0) return 0;
-  return db.prepare(`SELECT COUNT(*) AS n FROM resources WHERE ${differs.join(' OR ')}`).get().n;
+  return db.prepare(`SELECT COUNT(*) AS n FROM read_resources WHERE ${differs.join(' OR ')}`).get().n;
 }
 
 // specs/resources/resource-booking-pricing-and-invoicing.md §5 — offered time, the payment (the fiches' tender lines), the arrival,
@@ -248,7 +248,7 @@ function nextHourRates(db) {
     if (!hasColumn(db, 'resources', column)) db.exec(`ALTER TABLE resources ADD COLUMN ${column} REAL`);
   });
   if (!hasColumn(db, 'resources', 'hourlyDegressiveTiers')) return;
-  const rows = db.prepare("SELECT * FROM resources WHERE hourlyDegressiveTiers IS NOT NULL AND hourlyDegressiveTiers NOT IN ('', '[]')").all();
+  const rows = db.prepare("SELECT * FROM read_resources WHERE hourlyDegressiveTiers IS NOT NULL AND hourlyDegressiveTiers NOT IN ('', '[]')").all();
   const write = db.prepare(`UPDATE resources SET ${NEXT_RATE_COLUMNS.map((c) => `${c} = @${c}`).join(', ')} WHERE id = @id`);
   let converted = 0;
   rows.forEach((row) => {
@@ -284,7 +284,7 @@ function explicitHourlyRates(db) {
   [...NEXT_RATE_COLUMNS, ...WEEKEND_COLUMNS].forEach((column) => {
     if (!hasColumn(db, 'resources', column)) db.exec(`ALTER TABLE resources ADD COLUMN ${column} REAL`);
   });
-  const rows = db.prepare("SELECT * FROM resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1").all();
+  const rows = db.prepare("SELECT * FROM read_resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1").all();
   const writeGuests = db.prepare('UPDATE resources SET hourlyNextDayRate = @nd, hourlyNextEveningRate = @ne WHERE id = @id');
   const writeOutside = db.prepare(`UPDATE resources SET hourlyExternalDayRate = @xd, hourlyExternalEveningRate = @xe, hourlyExternalNextDayRate = @xnd, hourlyExternalNextEveningRate = @xne,
     hourlyExternalWeekendDayRate = @wd, hourlyExternalWeekendEveningRate = @we, hourlyExternalWeekendNextDayRate = @wnd, hourlyExternalWeekendNextEveningRate = @wne WHERE id = @id`);
@@ -322,12 +322,12 @@ function explicitHourlyRates(db) {
     });
   });
   if (!hasTable(db, 'property_resource_prices') || !hasTable(db, 'properties')) return;
-  const dropped = db.prepare(`SELECT prp.propertyId, prp.resourceId, prp.price, p.name AS propertyName, r.name AS resourceName FROM property_resource_prices prp
-    JOIN resources r ON r.id = prp.resourceId JOIN properties p ON p.id = prp.propertyId WHERE r.priceType = 'per_hour' AND r.showsPlanningCard = 1 AND prp.price IS NOT NULL`).all();
+  const dropped = db.prepare(`SELECT prp.propertyId, prp.resourceId, prp.price, p.name AS propertyName, r.name AS resourceName FROM read_property_resource_prices prp
+    JOIN read_resources r ON r.id = prp.resourceId JOIN read_properties p ON p.id = prp.propertyId WHERE r.priceType = 'per_hour' AND r.showsPlanningCard = 1 AND prp.price IS NOT NULL`).all();
   dropped.forEach((line) => {
     console.log(`[hourly-resources] lodging "${line.propertyName}" (#${line.propertyId}): its price ${line.price} € on "${line.resourceName}" (#${line.resourceId}) is dropped — the resource's own grid applies.`);
   });
-  db.exec("UPDATE property_resource_prices SET price = NULL WHERE price IS NOT NULL AND resourceId IN (SELECT id FROM resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1)");
+  db.exec("UPDATE property_resource_prices SET price = NULL WHERE price IS NOT NULL AND resourceId IN (SELECT id FROM read_resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1)");
 }
 
 // specs/resources/hourly-weekend-window.md rules 1, 6, 8, 10 — the weekend of an hourly resource becomes a setting, and nothing changes on the day of the update: each hourly resource gets the
@@ -340,7 +340,7 @@ function weekendWindowMigration(db) {
   if (hasTable(db, 'resource_bookings') && !hasColumn(db, 'resource_bookings', 'weekendWindow')) db.exec('ALTER TABLE resource_bookings ADD COLUMN weekendWindow TEXT');
   if (hasTable(db, 'resource_session_orders') && !hasColumn(db, 'resource_session_orders', 'weekendWindow')) db.exec('ALTER TABLE resource_session_orders ADD COLUMN weekendWindow TEXT');
   if (!hasColumn(db, 'resources', 'priceType') || !hasColumn(db, 'resources', 'showsPlanningCard')) return;
-  const hourly = db.prepare("SELECT * FROM resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1").all();
+  const hourly = db.prepare("SELECT * FROM read_resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1").all();
   const setResource = db.prepare('UPDATE resources SET hourlyWeekendWindow = ? WHERE id = ?');
   const setBookings = hasTable(db, 'resource_bookings') ? db.prepare('UPDATE resource_bookings SET weekendWindow = ? WHERE resourceId = ? AND weekendWindow IS NULL') : null;
   const setOrders = hasTable(db, 'resource_session_orders') ? db.prepare('UPDATE resource_session_orders SET weekendWindow = ? WHERE resourceId = ? AND weekendWindow IS NULL') : null;

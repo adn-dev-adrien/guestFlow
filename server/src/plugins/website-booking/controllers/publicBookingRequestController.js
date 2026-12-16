@@ -212,7 +212,7 @@ function create(req, res) {
     return failT(res, req, 400, 'PREPAID_UNAVAILABLE', 'prepaidUnavailable', [{ field: 'prepaid', issue: 'unavailable' }]);
   }
 
-  const property = db.prepare('SELECT maxGuests, maxBabies, basePriceIncludedGuests FROM properties WHERE id = ?').get(v.value.propertyId);
+  const property = db.prepare('SELECT maxGuests, maxBabies, basePriceIncludedGuests FROM read_properties WHERE id = ?').get(v.value.propertyId);
   if (!property) return failT(res, req, 404, 'PROPERTY_NOT_FOUND', 'propertyNotFound');
 
   // Same rule as the back-office (utils/capacity.js), but with NO force override on the public path

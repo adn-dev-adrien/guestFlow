@@ -88,7 +88,7 @@ function buildModel(database) {
     if (ids.length === 0) return new Map();
     const rows = database.prepare(`
       SELECT r.id, r.clientId, r.startDate, r.endDate, c.firstName, c.lastName, p.name AS propertyName
-        FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId
+        FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN read_properties p ON p.id = r.propertyId
        WHERE r.id IN (${ids.map(() => '?').join(',')})`).all(...ids);
     return new Map(rows.map((r) => {
       const start = String(r.startDate).slice(0, 10);

@@ -62,8 +62,8 @@ function buildModel(database) {
   const mentionsModel = emailMentionsModel.buildModel(database);
   const arrival = arrivalFactsModel.buildModel(database);
 
-  const properties = () => database.prepare(`SELECT id, name, emailHook, emailHookEn FROM properties ${PROPERTY_ORDER_SQL}`).all();
-  const optionTitles = () => new Map(database.prepare('SELECT id, title FROM options').all().map((o) => [Number(o.id), o.title]));
+  const properties = () => database.prepare(`SELECT id, name, emailHook, emailHookEn FROM read_properties ${PROPERTY_ORDER_SQL}`).all();
+  const optionTitles = () => new Map(database.prepare('SELECT id, title FROM read_options').all().map((o) => [Number(o.id), o.title]));
   const templates = () => database.prepare('SELECT * FROM email_templates WHERE stableKey IS NOT NULL').all()
     .filter((t) => sectionOfStableKey(t.stableKey))
     .filter((t) => !pluginsOfTemplate(t.stableKey).length || pluginsOfTemplate(t.stableKey).some(isLive));
@@ -259,7 +259,7 @@ function buildModel(database) {
   // Rule 24 — a resource speaks in the J-2 once booked: its sentence is a text like the others.
   function resourceItems() {
     let rows = [];
-    try { rows = database.prepare('SELECT id, name, emailBookedText, emailBookedTextEn FROM resources ORDER BY id').all(); } catch { rows = []; }
+    try { rows = database.prepare('SELECT id, name, emailBookedText, emailBookedTextEn FROM read_resources ORDER BY id').all(); } catch { rows = []; }
     return rows.map((r) => ({
       key: `resource:${r.id}`,
       kind: 'resource',
