@@ -13,7 +13,7 @@ const { normalisePlan } = require('../../scripts/query-plan-compare.cjs');
 
 const freshDb = () => bootstrap(new Database(':memory:'));
 const columnsOf = (db, name) => db.prepare(`PRAGMA table_info(${name})`).all().map((c) => c.name);
-const plan = (db, sql) => db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all().map((r) => r.detail).join('\n');
+const plan = (db, sql, params = []) => db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...params).map((r) => r.detail).join('\n');
 
 test('pricing publishes the two views its outside readers use, none for tariff_change_events', () => {
   assert.deepEqual(views.map((v) => v.name).sort(), ['read_reservation_stay_lines', 'read_tourist_tax_fall_entries']);
@@ -31,12 +31,12 @@ test('the stay-line read and the fall-entry month read keep their plan through t
   const db = freshDb();
   const lines = 'SELECT id, kind FROM read_reservation_stay_lines WHERE reservationId = 1';
   const falls = `SELECT e.id FROM read_tourist_tax_fall_entries e JOIN reservations r ON r.id = e.reservationId
-    WHERE e.entryDate >= '2027-01-01' AND e.entryDate < '2027-02-01' ORDER BY e.entryDate, e.id`;
-  for (const onViews of [lines, falls]) {
+    WHERE e.entryDate >= ? AND e.entryDate < ? ORDER BY e.entryDate, e.id`;
+  for (const [onViews, params] of [[lines, []], [falls, ['from', 'to']]]) {
     const onTables = onViews.replace(/read_(reservation_stay_lines|tourist_tax_fall_entries)/g, '$1');
-    const viewPlan = plan(db, onViews);
+    const viewPlan = plan(db, onViews, params);
     assert.ok(!/CO-ROUTINE|MATERIALIZE/.test(viewPlan), viewPlan);
-    assert.equal(normalisePlan(viewPlan, onViews), normalisePlan(plan(db, onTables), onTables));
+    assert.equal(normalisePlan(viewPlan, onViews), normalisePlan(plan(db, onTables, params), onTables));
   }
 });
 
@@ -47,6 +47,7 @@ test('a row written to a pricing table is read back through its view', () => {
   // date-literal-ok: the stay is only read back, no rule compares it with today
   const stay = db.prepare("INSERT INTO reservations (clientId, propertyId, startDate, endDate, kind) VALUES (?, ?, '2027-01-10', '2027-01-12', 'reservation')").run(client, property).lastInsertRowid;
   db.prepare("INSERT INTO reservation_stay_lines (reservationId, kind, label, totalCents, vatClass, soldAt) VALUES (?, 'accommodation', 'Hébergement', 10000, 'lodging', '2027-01-10')").run(stay);
+  // date-literal-ok: the entry is only read back, no rule compares it with today
   db.prepare("INSERT INTO tourist_tax_fall_entries (reservationId, entryDate, amountCents) VALUES (?, '2027-01-11', 250)").run(stay);
   assert.deepEqual(db.prepare('SELECT id, kind FROM read_reservation_stay_lines WHERE reservationId = ?').all(stay).map((r) => r.kind), ['accommodation']);
   assert.equal(db.prepare('SELECT COALESCE(SUM(amountCents), 0) AS total FROM read_tourist_tax_fall_entries WHERE reservationId = ?').get(stay).total, 250);
