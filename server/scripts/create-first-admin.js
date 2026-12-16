@@ -58,7 +58,7 @@ function pendingChanges(dbPath) {
     const withLedgerView = new Database(copy);
     try {
       if (createFirstAdminModel.findSqliteMasterByTypeAndName(withLedgerView)) {
-        for (const { name, sql } of persistenceViews) withLedgerView.exec(`CREATE VIEW "${name}" AS ${sql}`);
+        for (const { name, sql } of persistenceViews) withLedgerView.exec(`CREATE VIEW IF NOT EXISTS "${name}" AS ${sql}`);
       }
     } finally {
       withLedgerView.close();
