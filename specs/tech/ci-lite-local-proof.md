@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented |
+| **Status** | Implemented (rules 1–16) — rule 17 Approved 2026-12-16 |
 | **Branch** | `feature/ci-lite-local-proof` |
 | **Created** | 2026-12-13 |
 | **Author** | Adrien |
@@ -103,7 +103,26 @@ and refuses a pull request whose last commit carries no green local proof. Actio
     developer's Mac and Linux. Their `spec rules` and `burn-in` jobs are removed (moved to `ci-lite.yml` and to
     `verify`).
 13. `node-canary.yml` and `plugin-removal.yml` go from daily to **weekly**, on different nights from rule 12's runs.
+    *Amended 2026-12-16:* `plugin-removal.yml` is gone; the matrix runs on the Mac before every release
+    ([`plugin-removal-resilience.md`](../plugins/plugin-removal-resilience.md) rules 36–37).
 14. `release.yml` is unchanged (it runs only on a release tag).
+
+### 3.2b The consumption stays far from what got the account flagged
+
+17. **CI lite reads the month's Actions consumption** (2026-12-16). The account was flagged on 2026-12-12 at ≈ 50 000
+    job-minutes and ≈ 1 650 runs a month; after this spec and the removal matrix leaving GitHub, ≈ 500 minutes and
+    ≈ 100 runs are expected. A last step of `ci lite`, `node scripts/check-actions-usage.mjs` (permission
+    `actions: read`), counts on the repository, since the first day of the calendar month (UTC):
+    - **runs**: every workflow run created, whatever its event or conclusion (a skipped run counts);
+    - **minutes**: per job, `completed_at − started_at` rounded up to the minute, as GitHub bills; jobs are read only for
+      the runs of workflows with more than one job (`unit-tests`, `e2e`, `release`…), a `ci lite` run counts its own
+      duration rounded up, a skipped run counts 0; a run still in progress counts its elapsed time.
+    It writes one line in the job summary, « Actions ce mois : N runs, M min (plafonds 500 runs / 3 000 min) ». At or
+    above **either ceiling (500 runs, 3 000 min — Adrien, 2026-12-16)** it adds a `::warning::` annotation with both
+    numbers. The step never fails: a red would make more runs. An API error gives the warning « Consommation Actions
+    illisible : <raison> », never a red. The ceilings are two constants at the top of the script. When a pull
+    request's `ci lite` carries the warning, Claude merges nothing more that day before telling Adrien
+    (CLAUDE.md §5.1). Only this repository is counted: `GITHUB_TOKEN` reads no other.
 
 ### 3.3 Merge rule
 
@@ -155,7 +174,10 @@ None.
 | workflows | `.github/workflows/ci-lite.yml` | C | Rules 10-11 |
 | workflows | `.github/workflows/unit-tests.yml` | T | Rule 12: triggers, `spec-rules` and `burn-in` jobs removed |
 | workflows | `.github/workflows/e2e.yml` | T | Rule 12: triggers, burn-in step removed |
-| workflows | `.github/workflows/node-canary.yml`, `.github/workflows/plugin-removal.yml` | T | Rule 13: weekly |
+| workflows | `.github/workflows/node-canary.yml` | T | Rule 13: weekly |
+| scripts | `scripts/check-actions-usage.mjs` | C | Rule 17: runs and job-minutes of the month, warning at a ceiling, never red |
+| workflows | `.github/workflows/ci-lite.yml` | T | Rule 17: `actions: read`, last step runs `check-actions-usage.mjs` |
+| root | `CLAUDE.md` | T | §5.1: a usage warning stops the merges until Adrien is told |
 | docs | `CLAUDE.md`, `docs/agent/*.md` naming prepush / CI checks | T | Rules 16-17 |
 | specs | `specs/tech/test-suite-overhaul.md` rule 28, `specs/tech/INDEX.md` | T | Rule 17, index line |
 | changelog | `changelog.d/changed--ci-lite-local-proof.md` | C | One bullet |
@@ -183,6 +205,7 @@ No app screen. The pull request shows two checks, `ci lite` and `local/verify`, 
 - [x] `verify-plan.unit.test.js` — rules 1-9 (pure parts)
 - [x] `ci-lite-workflow.unit.test.js` — rules 10-14
 - [x] `ci-workflow-hardening.unit.test.js` — updated for rules 12-13
+- [ ] `check-actions-usage.unit.test.js` — rule 17 (counting on recorded API pages: skipped run 0, rounding per job, multi-job runs read by job, month boundary UTC, each ceiling alone warns, API error warns and exits 0); `ci-lite-workflow.unit.test.js` pins the step and `actions: read`
 
 ### Manual verification
 - [ ] `npm run verify` on this branch: every step runs, the summary prints, the branch is pushed and `local/verify`

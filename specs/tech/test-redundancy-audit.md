@@ -1,0 +1,144 @@
+# Test redundancy audit — fewer tests, the same coverage, no duplicate
+
+| Field | Value |
+|---|---|
+| **Status** | Approved |
+| **Branch** | `feature/ci-frugality` (phase 1: the audit and its report); phase 2 on its own branch once Adrien has chosen |
+| **Created** | 2026-12-16 |
+| **Author** | Adrien |
+| **Related PR** | (link once opened) |
+| **Builds on** | [`test-suite-overhaul.md`](test-suite-overhaul.md) (phase 6 folds one-off instances into invariant probes), [`spec-rule-coverage.md`](spec-rule-coverage.md) (rule citations), [`ci-lite-local-proof.md`](ci-lite-local-proof.md) (where the suites run) |
+
+---
+
+## 1. Context
+
+GitHub Actions flagged the account on 2026-12-12 for its consumption (≈ 50 000 job-minutes a month). Since
+`ci-lite-local-proof` the full suites run on the Mac, so the number of tests no longer costs GitHub minutes. It still
+costs `npm run verify` 28 minutes per pull request, and every extra test is one more chance of a flaky red.
+
+On 2026-12-16 the repository held ≈ 27 000 tests: server 17 835 in 1 721 files (1 040 of them in plugin folders),
+client 5 670 in 1 342 files, control-plane 508, E2E 250, plus the guest app and the Studio. Many were written one
+rule at a time, by successive review loops, each with its own fixture. Nobody knows how many prove what another
+test already proves. Adrien (2026-12-16): « être moins gourmand en nombre de tests pour avoir toujours autant de
+couverture mais aucun doublon ».
+
+## 2. Goal
+
+Measure the redundancy before deleting anything. The deliverable is a report listing the tests that add nothing,
+measured and not guessed. Phase 2 then removes or merges the ones Adrien accepts, and proves that coverage is
+unchanged.
+
+## 3. Functional rules
+
+### 3.1 Phase 1 — the measure
+
+1. **Scope.** The server suite (`server/`, core and plugins), the client suite (`client/`), the guest app and Studio
+   suites, the control-plane suite. E2E is out of scope (§8).
+2. **Per-file coverage.** For every test file F, its own V8 coverage of production code: lines and branches, in the
+   files of the same package that are not tests, fixtures or test helpers. Each file is measured in its own process so
+   nothing leaks from one file to another. The server can run the whole suite at once with `NODE_V8_COVERAGE`, because
+   each file already runs in its own process and the test file is identified by its URL in the dump. The Vitest suites
+   can run one process per file. The audit is a one-off run on the Mac: hours are acceptable, and wrong attribution is
+   not. Before the full run, the method is proved on 20 files per suite: run on its own, a file's coverage must equal
+   what the full run attributed to it.
+3. **Rules cited.** For every file, the spec rules it cites, read exactly as `scripts/check-spec-coverage.mjs` reads
+   them (one shared parser, no second regex).
+4. **Unique contribution.** For every F, `unique(F)` = the lines and branches F covers that no other file of the same
+   suite covers.
+5. **Redundant file.** F is *redundant* when `unique(F)` is empty **and** every rule F cites is cited by another file
+   that is kept. Decisions are taken one file at a time, the most expensive first (duration × flakiness history), and
+   the totals are recomputed after each removal. Two files that cover each other are therefore never both marked
+   redundant.
+6. **Coverage is not the assertion.** Equal coverage does not mean equal checks. For every redundant file, a reviewer
+   (a fresh Opus agent, given F and the kept files that cover it) classifies it as one of:
+   - **delete**: every expected value of F is also asserted by a kept file;
+   - **merge**: some expected values of F are asserted nowhere else; they move into the kept file, usually as a row of
+     a table-driven test, and F goes;
+   - **keep**: F proves an outcome the others do not (an error path asserted, a rounding, an ordering), and the
+     reviewer names it in one line.
+7. **Duplicates inside files.** Coverage per file does not see two `it` that repeat each other. The tool also lists
+   pairs of tests whose normalised body is identical (same AST once literals are abstracted) or whose title and cited
+   rule are identical, with their files.
+8. **The report.** `docs/rapports/2026-12-test-redundancy-audit/index.html` is self-contained (no font, script or
+   image fetched from elsewhere) and has one chart per finding: per suite, the tests and files, how many are redundant
+   and the `verify` time they cost; the families (folder or spec domain) that hold the most redundancy; the split
+   delete / merge / keep. Under the charts sits the list of candidates, filterable by suite and family, each with its
+   reason. `candidates.json` sits next to it, with the machine-readable list phase 2 consumes. The report states the
+   expected gain in tests, files and `verify` minutes. Nothing is deleted in phase 1.
+9. **Re-runnable.** `node scripts/test-audit/run.mjs [--suite server|client|guest|studio|control-plane]` rebuilds the
+   measure and the report from the tree. It is not part of `verify` and not part of any CI.
+
+### 3.2 Phase 2 — the removal (after Adrien's choice)
+
+10. **Only what Adrien accepted.** Phase 2 applies the families or candidates Adrien ticks in the report, nothing more.
+    It is one pull request with one commit per family (`moins-de-pr-pour-la-ci`).
+11. **The proof of unchanged coverage.** Before and after, on the same tree apart from the tests, per suite: the
+    covered lines and branches of production code are identical (the same set, not only the same percentage), and
+    `check-spec-coverage` finds every rule still cited. The PR body gives both tables. A single line lost means the
+    PR goes back to merge or keep for that file.
+12. **No test rewritten to pass.** A merge moves expected values into a kept test. It never loosens an assertion,
+    never adds a `skip`, never widens a tolerance.
+
+## 4. Architecture
+
+### 4.1 Server side (`server/src/`)
+
+No production code changes. Phase 2 deletes or merges files under `server/src/tests/` and
+`server/src/plugins/*/tests/`.
+
+| Layer | File | T/C | Responsibility |
+|---|---|---|---|
+| tests | `server/src/tests/test-audit.unit.test.js` | C | Rules 4, 5, 7 on recorded coverage fixtures |
+
+### 4.2 Client side (`client/src/`)
+
+No production code changes. Phase 2 deletes or merges files under `client/src/**/__tests__/`, the guest app, the
+Studio and the control-plane tests. No component is consumed or created.
+
+### 4.3 Scripts and reports
+
+| Area | File | T/C | Responsibility |
+|---|---|---|---|
+| scripts | `scripts/test-audit/run.mjs` | C | Rule 9: runs the measures per suite and builds the report |
+| scripts | `scripts/test-audit/coverage.mjs` | C | Rule 2: per-file V8 coverage, attribution by process |
+| scripts | `scripts/test-audit/redundancy.mjs` | C | Rules 4, 5, 7: unique contribution, greedy order, body/title duplicates |
+| scripts | `scripts/spec-rule-citations.mjs` | C | Rule 3: the citation parser, extracted from `check-spec-coverage.mjs`, which imports it |
+| reports | `docs/rapports/2026-12-test-redundancy-audit/index.html`, `candidates.json` | C | Rule 8 |
+
+### 4.4 API contract
+
+None.
+
+## 5. Data model
+
+None.
+
+## 6. UI / UX
+
+No application UI. The report is HTML that Adrien reads, opened in Safari once it is ready.
+
+## 7. Test plan
+
+### Server unit tests
+- [ ] `test-audit.unit.test.js`: a file covered entirely by another one is redundant; two files covering each other leave
+  one kept; a file citing a rule no other file cites is kept; the greedy order follows the cost; identical normalised
+  bodies are paired and different literals are not.
+- [ ] `check-spec-coverage` keeps its tests green on the extracted parser.
+
+### Manual verification
+- [ ] Rule 2 calibration on 20 files per suite (equality of attribution), written in the PR.
+- [ ] The report opens from disk without network, in Safari, on a phone width too.
+
+## 8. Out of scope
+
+- E2E: 250 tests that prove integration. Unit coverage cannot judge them; phase 8 of `test-suite-overhaul` handles
+  demoting the E2E tests that only prove unit-level rules.
+- Rewriting families onto shared builders or invariant probes (`test-suite-overhaul` phases 5–6). The audit tells which
+  families are worth that work first.
+- Mutation testing. It would be the strict proof of « same checks », but it is too costly on 27 000 tests. The
+  reviewer of rule 6 stands in for it.
+
+## 9. Open questions
+
+None at drafting. The choices of phase 2 are made in the report.
