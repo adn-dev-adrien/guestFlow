@@ -112,11 +112,15 @@ Studio and the control-plane tests. No component is consumed or created.
 | scripts | `scripts/test-audit/redundancy.mjs` | C | Rules 4, 5, 7: unique contribution, greedy order, body/title duplicates |
 | scripts | `scripts/test-audit/report.mjs` | C | Rule 8: the self-contained HTML report |
 | scripts | `scripts/test-audit/tools.mjs` | C | Paths and the helpers taken from the repository's own installs (`@babel/parser`, `vite`, `ast-v8-to-istanbul`) |
+| scripts | `scripts/test-audit/provider-register.mjs`, `scripts/test-audit/provider-hooks.mjs` | C | Rule 2: lets a package's Vitest load the coverage provider from the audit's prefix |
 | scripts | `scripts/spec-rule-citations.mjs` | C | Rule 3: the citation parser, extracted from `scripts/check-spec-coverage.mjs`, which imports it |
 | reports | `docs/rapports/2026-12-test-redundancy-audit/index.html`, `docs/rapports/2026-12-test-redundancy-audit/candidates.json`, `docs/rapports/2026-12-test-redundancy-audit/calibration.md` | C | Rule 8 and the rule 2 calibration |
 
-The Vitest coverage provider `@vitest/coverage-v8` is installed with `npm install --no-save` in each Vitest package when the
-audit first runs there: it appears in no `package.json` and no lockfile.
+The Vitest coverage provider `@vitest/coverage-v8` (at the package's own Vitest version) is installed with
+`npm install --no-save --ignore-scripts` into a prefix under the gitignored work dir (`.test-audit-work/vitest-provider/<package>/`),
+never in the package: its `node_modules` and lockfile stay as `verify` uses them. Vitest finds it through
+`scripts/test-audit/provider-register.mjs` (a `--import` hook that redirects the one specifier `@vitest/coverage-v8`) and
+`VITEST_SKIP_INSTALL_CHECKS`; the prefix holds a link to the package's own `vitest`, so there is one Vitest.
 
 ### 4.4 API contract
 

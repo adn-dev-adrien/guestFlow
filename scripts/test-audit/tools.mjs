@@ -1,7 +1,7 @@
 /**
  * Where the audit finds its helpers: the repository's own installs, nothing new in any `package.json`.
  * The parsers and the V8 → Istanbul converter come from `client/node_modules` (@babel/parser, vite, ast-v8-to-istanbul);
- * the Vitest coverage provider is installed on demand with `--no-save` (see `ensureVitestProvider`).
+ * the Vitest coverage provider is installed on demand under the work dir (see `ensureVitestProvider`).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,11 +25,34 @@ export async function loadConverter() {
   return { convert: mod.convert, parseAst: vite.parseAst };
 }
 
-/** `@vitest/coverage-v8` at the package's own Vitest version, installed with `--no-save` when missing. */
+/** Where `@vitest/coverage-v8` for the Vitest of `pkgDir` lives: a prefix under the gitignored work dir, never the package's own `node_modules`. */
+export const providerPrefix = (pkgDir) => path.join(WORK, 'vitest-provider', path.relative(ROOT, pkgDir).split(path.sep).join('-'));
+
+/**
+ * `@vitest/coverage-v8` at the package's own Vitest version, installed into `providerPrefix(pkgDir)` with `--ignore-scripts`
+ * (specs/tech/test-redundancy-audit.md rule 2): the package's `node_modules` and lockfile are not touched. Vitest finds it through
+ * the environment that `providerEnv` returns. → that environment.
+ */
 export function ensureVitestProvider(pkgDir) {
-  const nm = path.join(pkgDir, 'node_modules');
-  if (fs.existsSync(path.join(nm, '@vitest', 'coverage-v8', 'package.json'))) return;
-  const version = JSON.parse(fs.readFileSync(path.join(nm, 'vitest', 'package.json'), 'utf8')).version;
-  const r = spawnSync('npm', ['install', '--no-save', '--no-package-lock', '--no-audit', '--no-fund', `@vitest/coverage-v8@${version}`], { cwd: pkgDir, encoding: 'utf8' });
-  if (r.status !== 0) throw new Error(`Cannot install @vitest/coverage-v8@${version} in ${pkgDir}: ${r.stderr.slice(-400)}`);
+  const prefix = providerPrefix(pkgDir);
+  const version = JSON.parse(fs.readFileSync(path.join(pkgDir, 'node_modules', 'vitest', 'package.json'), 'utf8')).version;
+  const installed = path.join(prefix, 'node_modules', '@vitest', 'coverage-v8', 'package.json');
+  if (!fs.existsSync(installed) || JSON.parse(fs.readFileSync(installed, 'utf8')).version !== version) {
+    fs.rmSync(prefix, { recursive: true, force: true });
+    fs.mkdirSync(prefix, { recursive: true });
+    fs.writeFileSync(path.join(prefix, 'package.json'), '{"private":true}\n');
+    const r = spawnSync('npm', ['install', '--no-save', '--no-package-lock', '--ignore-scripts', '--legacy-peer-deps', '--no-audit', '--no-fund', `@vitest/coverage-v8@${version}`], { cwd: prefix, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`Cannot install @vitest/coverage-v8@${version} in ${prefix}: ${r.stderr.slice(-400)}`);
+  }
+  // The provider's own `vitest` import must be the package's Vitest, not a second copy.
+  const link = path.join(prefix, 'node_modules', 'vitest');
+  if (!fs.existsSync(link)) fs.symlinkSync(fs.realpathSync(path.join(pkgDir, 'node_modules', 'vitest')), link);
+  return providerEnv(prefix);
 }
+
+/** → the environment under which the package's Vitest resolves `@vitest/coverage-v8` from `prefix` (register hook + no install prompt). */
+export const providerEnv = (prefix) => ({
+  VITEST_SKIP_INSTALL_CHECKS: '1',
+  TEST_AUDIT_PROVIDER_PREFIX: prefix,
+  NODE_OPTIONS: [process.env.NODE_OPTIONS, `--import=${pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), 'provider-register.mjs')).href}`].filter(Boolean).join(' '),
+});

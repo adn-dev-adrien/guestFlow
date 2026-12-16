@@ -198,3 +198,31 @@ test('specs/tech/test-redundancy-audit.md rule 3: the audit counts citing files 
 test('specs/tech/test-redundancy-audit.md rule 5: the families count their redundant files', () => {
   assert.match(fs.readFileSync(path.join(AUDIT, 'run.mjs'), 'utf8'), /agg\.redundantFiles \+= 1/);
 });
+
+test('specs/tech/test-redundancy-audit.md rule 2: the Vitest coverage provider is installed under the work dir, without scripts, never in a package', async () => {
+  const tools = await import(path.join(AUDIT, 'tools.mjs'));
+  const root = path.join(__dirname, '..', '..', '..');
+  ['client', 'guest-app', 'studio'].forEach((dir) => {
+    const prefix = tools.providerPrefix(path.join(root, dir));
+    assert.ok(prefix.startsWith(tools.WORK + path.sep), `${dir}: the prefix is under the gitignored work dir`);
+    assert.ok(!prefix.startsWith(path.join(root, dir) + path.sep), `${dir}: not inside the package`);
+  });
+  const env = tools.providerEnv('/some/prefix');
+  assert.equal(env.TEST_AUDIT_PROVIDER_PREFIX, '/some/prefix');
+  assert.equal(env.VITEST_SKIP_INSTALL_CHECKS, '1');
+  assert.match(env.NODE_OPTIONS, /--import=file:\/\/\/.*provider-register\.mjs/);
+  const source = fs.readFileSync(path.join(AUDIT, 'tools.mjs'), 'utf8');
+  assert.match(source, /'--ignore-scripts'/);
+  assert.match(source, /\{ cwd: prefix,/, 'npm runs in the prefix, not in the package');
+  assert.doesNotMatch(source, /cwd: pkgDir/);
+  const hooks = await import(path.join(AUDIT, 'provider-hooks.mjs'));
+  hooks.initialize({ prefix: '/some/prefix' });
+  const seen = [];
+  const next = (specifier) => { seen.push(specifier); return { url: specifier }; };
+  hooks.resolve('@vitest/coverage-v8', {}, next);
+  hooks.resolve('@vitest/coverage-v8/browser', {}, next);
+  hooks.resolve('vitest/node', {}, next);
+  assert.match(seen[0], /^file:\/\/\/some\/prefix\/node_modules\/@vitest\/coverage-v8\/dist\/index\.js$/);
+  assert.match(seen[1], /dist\/browser\.js$/);
+  assert.equal(seen[2], 'vitest/node', 'any other specifier is untouched');
+});

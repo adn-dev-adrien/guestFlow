@@ -214,7 +214,7 @@ function runVitestFile(pkg, file, tmpDir) {
     '--reporter=json', `--outputFile=${outFile}`,
   ];
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, args, { cwd: pkgDir, stdio: 'ignore' });
+    const child = spawn(process.execPath, args, { cwd: pkgDir, stdio: 'ignore', env: { ...process.env, ...ensureVitestProvider(pkgDir) } });
     child.on('close', (code) => resolve({ code, covDir, outFile }));
   });
 }
