@@ -408,19 +408,27 @@ function specConventionFailures(mb) {
 
 const knownSpecNames = () => new Set(readSpecs().keys());
 
-function readCitations(knownSpecs) {
-  const files = [
-    ...listFiles(path.join(ROOT, 'server', 'src', 'tests'), isTestFile),
+/**
+ * The files whose citations the gate reads, as paths relative to the repository root (specs/tech/test-redundancy-audit.md rule 3:
+ * the audit counts a rule's citing files from this very list).
+ */
+export function citationFiles(root = ROOT) {
+  return [
+    ...listFiles(path.join(root, 'server', 'src', 'tests'), isTestFile),
     // specs/plugins/plugins-phase-1-sdk.md rule 1 — a plugin module carries its tests in its own folder.
-    ...listFiles(path.join(ROOT, 'server', 'src', 'plugins'), (f) => /\/tests\/.*\.test\.js$/.test(f)),
+    ...listFiles(path.join(root, 'server', 'src', 'plugins'), (f) => /\/tests\/.*\.test\.js$/.test(f)),
     // specs/plugins/plugins-phase-1-sdk.md rule 48 — a plugin's web apps (`server/src/plugins/<id>/apps/<name>`) carry their own suites.
-    ...listFiles(path.join(ROOT, 'server', 'src', 'plugins'), (f) => /\/apps\/[^/]+\/src\/.*__tests__\/.*\.test\.jsx?$/.test(f)),
-    ...listFiles(path.join(ROOT, 'client', 'src'), isTestFile),
-    ...listFiles(path.join(ROOT, 'e2e'), isTestFile),
+    ...listFiles(path.join(root, 'server', 'src', 'plugins'), (f) => /\/apps\/[^/]+\/src\/.*__tests__\/.*\.test\.jsx?$/.test(f)),
+    ...listFiles(path.join(root, 'client', 'src'), isTestFile),
+    ...listFiles(path.join(root, 'e2e'), isTestFile),
     // specs/hosting/control-plane-plans-and-access.md — the control plane is its own app in the same repo.
-    ...listFiles(path.join(ROOT, 'control-plane', 'server', 'src', 'tests'), isTestFile),
-    ...listFiles(path.join(ROOT, 'control-plane', 'client', 'src'), isTestFile),
-  ];
+    ...listFiles(path.join(root, 'control-plane', 'server', 'src', 'tests'), isTestFile),
+    ...listFiles(path.join(root, 'control-plane', 'client', 'src'), isTestFile),
+  ].map((f) => path.relative(root, f).split(path.sep).join('/')).filter((f, i, all) => all.indexOf(f) === i);
+}
+
+function readCitations(knownSpecs) {
+  const files = citationFiles().map((f) => path.join(ROOT, f));
   const out = [];
   for (const f of files) {
     const rel = path.relative(ROOT, f);

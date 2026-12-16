@@ -7,14 +7,14 @@
  *   findDuplicateTests(files)                                 rule 7: identical bodies, identical title + cited rule
  *
  * Cost of a file is its measured duration (wall time of its process(es) for node:test, of the Vitest file run for the
- * Vitest suites). No flakiness history is read: the repository keeps none in a form this script can read cheaply, so the
- * order is duration only, then test count.
+ * Vitest suites). No flakiness history is read: the repository keeps none, so the order is duration, then test count.
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, babelParser } from './tools.mjs';
 import { parseCitations, SPEC_MENTION } from '../spec-rule-citations.mjs';
+import { citationFiles } from '../check-spec-coverage.mjs';
 
 // ── Rule 3: which rules a file cites ─────────────────────────────────────────
 
@@ -50,8 +50,10 @@ export function findRedundantFiles(records, { citations = new Map(), ruleCounts 
   const idOf = (s) => { let i = ids.get(s); if (i === undefined) { i = ids.size; ids.set(s, i); } return i; };
   const info = records.map((r) => ({ rec: r, els: Int32Array.from(elementList(r), idOf) }));
   const counts = new Uint32Array(ids.size);
-  // Every measured file covers, whether or not it may be removed: a failed or empty one still stands in the suite.
-  for (const f of info) if (f.rec.measured) for (const e of f.els) counts[e] += 1;
+  // specs/tech/test-redundancy-audit.md rule 5: a file covers only if it ran at least one test and none failed; a failed file's
+  // coverage is partial and an all-skipped file proves nothing, so neither can stand in for another.
+  const covers = (r) => r.measured && r.failed === 0 && r.tests - (r.skipped || 0) > 0;
+  for (const f of info) if (covers(f.rec)) for (const e of f.els) counts[e] += 1;
 
   const unmeasured = [];
   const eligible = [];
@@ -60,6 +62,7 @@ export function findRedundantFiles(records, { citations = new Map(), ruleCounts 
     if (!r.measured) unmeasured.push({ file: r.file, reason: 'no coverage recorded (the process left no dump)' });
     else if (r.failed > 0) unmeasured.push({ file: r.file, reason: 'failed during the audit run: its coverage is partial' });
     else if (r.tests === 0) unmeasured.push({ file: r.file, reason: 'ran no test' });
+    else if (r.tests - (r.skipped || 0) <= 0) unmeasured.push({ file: r.file, reason: 'every test was skipped' });
     else if (f.els.length === 0) unmeasured.push({ file: r.file, reason: 'covers no production code of its package (its subject is a script, a config or another package)' });
     else eligible.push(f);
   }
@@ -88,7 +91,7 @@ export function findRedundantFiles(records, { citations = new Map(), ruleCounts 
     }
   }
   // Rule 6 input: the kept files that cover each redundant file, smallest set first (greedy cover).
-  const keptRecs = info.filter((f) => f.rec.measured && !redundant.some((r) => r.file === f.rec.file));
+  const keptRecs = info.filter((f) => covers(f.rec) && !redundant.some((r) => r.file === f.rec.file));
   const holders = new Map();
   for (const f of keptRecs) for (const e of f.els) { if (!holders.has(e)) holders.set(e, []); holders.get(e).push(f); }
   for (const r of redundant) {
@@ -240,3 +243,6 @@ export function findDuplicateTests(tests) {
 export function extractPackageTests(files, knownSpecs) {
   return files.flatMap((rel) => extractTests(fs.readFileSync(path.join(ROOT, rel), 'utf8'), rel, knownSpecs));
 }
+
+/** Rule 3: the files whose citations count are the gate's own list (`citationFiles`), not a second walk of the tree. */
+export const citingFiles = (root = ROOT) => citationFiles(root);

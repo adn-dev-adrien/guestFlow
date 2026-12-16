@@ -43,13 +43,17 @@ unchanged.
    not. Before the full run, the method is proved on 20 files per suite: run on its own, a file's coverage must equal
    what the full run attributed to it.
 3. **Rules cited.** For every file, the spec rules it cites, read exactly as `scripts/check-spec-coverage.mjs` reads
-   them (one shared parser, no second regex).
+   them (one shared parser, no second regex) and **from the files the gate lists** (`citationFiles` in
+   `scripts/check-spec-coverage.mjs`: `.test.js` only in a plugin's `tests/`, never its fixtures), so a rule counts as
+   many citing files here as the gate sees.
 4. **Unique contribution.** For every F, `unique(F)` = the lines and branches F covers that no other file of the same
    suite covers.
 5. **Redundant file.** F is *redundant* when `unique(F)` is empty **and** every rule F cites is cited by another file
-   that is kept. Decisions are taken one file at a time, the most expensive first (duration × flakiness history), and
-   the totals are recomputed after each removal. Two files that cover each other are therefore never both marked
-   redundant.
+   that is kept. Decisions are taken one file at a time, the most expensive first (measured duration, then test count; the
+   repository keeps no flakiness history), and the totals are recomputed after each removal. Two files that cover each
+   other are therefore never both marked redundant. A file that failed, or whose tests were all skipped, covers nothing:
+   it is never counted as the file that holds another's lines, and a file whose tests were all skipped is never a
+   candidate.
 6. **Coverage is not the assertion.** Equal coverage does not mean equal checks. For every redundant file, a reviewer
    (a fresh Opus agent, given F and the kept files that cover it) classifies it as one of:
    - **delete**: every expected value of F is also asserted by a kept file;

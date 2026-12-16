@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, WORK, REPORT_DIR } from './tools.mjs';
 import { PACKAGES, packagesOfSuite, discoverTestFiles, pickSample, measurePackage, readReduced, calibrate } from './coverage.mjs';
-import { citationsOf, findRedundantFiles, extractPackageTests, findDuplicateTests, MIN_BODY_NODES } from './redundancy.mjs';
+import { citingFiles, citationsOf, findRedundantFiles, extractPackageTests, findDuplicateTests, MIN_BODY_NODES } from './redundancy.mjs';
 import { buildReport } from './report.mjs';
 import { readSpecEntries } from '../check-spec-coverage.mjs';
 
@@ -34,22 +34,6 @@ const jobs = Number(opt('jobs', 4));
 const VERIFY_BASE_MIN = 28;
 
 const posix = (p) => p.split(path.sep).join('/');
-
-/** Every test file the spec gate reads (e2e and the other suites included): a rule stays cited if any of them cites it. */
-function allTestFiles() {
-  const out = [];
-  const walk = (dir, match) => {
-    let entries = [];
-    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
-    for (const e of entries) {
-      const full = path.join(dir, e.name);
-      if (e.isDirectory()) { if (e.name !== 'node_modules' && e.name !== '.test-audit-work') walk(full, match); } else if (match(full)) out.push(posix(path.relative(ROOT, full)));
-    }
-  };
-  const isTest = (f) => /\.(test|unit\.test|spec)\.[jt]sx?$/.test(f) || /\/tests\/.*\.js$/.test(f);
-  for (const d of ['server/src', 'client/src', 'e2e', 'control-plane/server/src', 'control-plane/client/src']) walk(path.join(ROOT, d), isTest);
-  return [...new Set(out)];
-}
 
 function familyOf(file, pkg, specDomains, cited) {
   const m = /^server\/src\/plugins\/([^/]+)\//.exec(file);
@@ -94,7 +78,8 @@ async function main() {
   const knownSpecs = new Set(entries.map(([f]) => f.replace(/\.md$/, '').toLowerCase()));
   const specDomains = new Map(entries.map(([f, , rel]) => [f.replace(/\.md$/, '').toLowerCase(), rel.split('/')[1]]));
   const citations = new Map();
-  for (const f of allTestFiles()) citations.set(f, citationsOf(fs.readFileSync(path.join(ROOT, f), 'utf8'), knownSpecs));
+  // Rule 3: the citing files are the gate's own list, so a rule is as cited here as the gate sees it.
+  for (const f of citingFiles(ROOT)) citations.set(f, citationsOf(fs.readFileSync(path.join(ROOT, f), 'utf8'), knownSpecs));
   const ruleCounts = new Map();
   for (const set of citations.values()) for (const r of set) ruleCounts.set(r, (ruleCounts.get(r) || 0) + 1);
 
@@ -124,7 +109,8 @@ async function main() {
       for (const r of res.redundant) {
         const rec = byFile.get(r.file);
         const fam = familyOf(r.file, pkg, specDomains, citations.get(r.file) || new Set());
-        famAgg.get(`${suite}|${fam}`).redundantTests += rec.tests;
+        const agg = famAgg.get(`${suite}|${fam}`);
+        agg.redundantTests += rec.tests; agg.redundantFiles += 1;
         s.redundantTests += rec.tests; s.redundantFiles += 1; s.redundantMs += rec.ms;
         const c = classification[r.file];
         items.push({

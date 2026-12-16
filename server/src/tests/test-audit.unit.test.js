@@ -4,6 +4,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 
 const AUDIT = path.join(__dirname, '..', '..', '..', 'scripts', 'test-audit');
@@ -164,4 +165,36 @@ test('specs/tech/test-redundancy-audit.md rule 7: the same title citing the same
     'b.test.js': "// specs/x/demo-spec.md\ntest('rule 4 rounds half up', () => { call(2); other(3); });\n// demo-spec rule 5\ntest('rule 4 rounds half up', () => {});",
   });
   assert.equal(other.filter((g) => g.kind === 'title-rule').length, 1);
+});
+
+test('specs/tech/test-redundancy-audit.md rule 5: a failed file, or one whose tests were all skipped, never stands in for another', async () => {
+  const out = await run([
+    rec('failed.test.js', { lines: [1, 2, 3], failed: 1, ms: 50 }),
+    rec('small.test.js', { lines: [1, 2], ms: 1 }),
+  ].concat([{ ...rec('allskip.test.js', { lines: [1, 2, 3], tests: 2, ms: 40 }), skipped: 2 }]));
+  assert.deepEqual(names(out.kept), ['small.test.js'], 'the only covering file is kept: the failed and the skipped ones cover nothing');
+  assert.deepEqual(out.redundant, []);
+  assert.deepEqual(names(out.unmeasured), ['allskip.test.js', 'failed.test.js']);
+  assert.equal(out.unmeasured.find((u) => u.file === 'allskip.test.js').reason, 'every test was skipped');
+});
+
+test('specs/tech/test-redundancy-audit.md rule 5: the order is the measured duration, the dearest file first', () => {
+  const spec = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'specs', 'tech', 'test-redundancy-audit.md'), 'utf8');
+  assert.doesNotMatch(spec, /duration × flakiness/, 'the spec no longer promises a flakiness factor the code does not read');
+  assert.match(spec, /measured duration/);
+});
+
+test('specs/tech/test-redundancy-audit.md rule 3: the audit counts citing files from the gate\'s own list, plugin fixtures excluded', async () => {
+  const { citingFiles } = await load();
+  const gate = await import(path.join(AUDIT, '..', 'check-spec-coverage.mjs'));
+  const root = path.join(__dirname, '..', '..', '..');
+  assert.deepEqual(citingFiles(root), gate.citationFiles(root));
+  const fixtures = citingFiles(root).filter((f) => /^server\/src\/plugins\/[^/]+\/tests\//.test(f) && !f.endsWith('.test.js'));
+  assert.deepEqual(fixtures, [], 'a plugin tests/ fixture is not a citing file');
+  assert.ok(fs.readdirSync(path.join(root, 'server', 'src', 'plugins', 'gift-vouchers', 'tests')).some((f) => !f.endsWith('.test.js')), 'the tree still has such a fixture');
+  assert.doesNotMatch(fs.readFileSync(path.join(AUDIT, 'run.mjs'), 'utf8'), /readdirSync/, 'run.mjs has no walk of its own');
+});
+
+test('specs/tech/test-redundancy-audit.md rule 5: the families count their redundant files', () => {
+  assert.match(fs.readFileSync(path.join(AUDIT, 'run.mjs'), 'utf8'), /agg\.redundantFiles \+= 1/);
 });
