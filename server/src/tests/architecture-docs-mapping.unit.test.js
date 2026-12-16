@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
+const { skipWithoutWholeCatalogue } = require('../plugins/sdk/testing');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 const load = (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
@@ -54,7 +55,7 @@ test('rule 2 — the analysed set: sources only, no tests, node_modules, build o
     'client/vite.config.js', 'scripts/prepush.mjs', 'e2e/specs/a.spec.js', 'server/node_modules/x/index.js']) assert.ok(!isAnalysed(f), f);
 });
 
-test('rule 7 — docs:check passes on the real repository and is wired as a gate of prepush, ci lite and package.json', async () => {
+test('rule 7 — docs:check passes on the real repository and is wired as a gate of prepush, ci lite and package.json', { skip: skipWithoutWholeCatalogue() }, async () => {
   const r = spawnSync(process.execPath, ['scripts/architecture/build.mjs', '--check'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
   assert.match(r.stdout, /docs:check OK/);

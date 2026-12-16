@@ -11,6 +11,7 @@ const fs = require('fs');
 const path = require('path');
 
 const CONTRACT = require('../plugins/sdk/coreModules.json');
+const { skipWithoutAnyPlugin } = require('../plugins/sdk/testing');
 
 const PLUGINS = path.join(__dirname, '..', 'plugins');
 const MODULE = String.raw`(?:[\w.]+\.|require\([^)]*\)\.)?coreModule\('([^']+)'\)`;
@@ -52,7 +53,7 @@ function pluginReads() {
   return out;
 }
 
-test('rule 35 (R24-P2) — every name a plugin reads from a core module is in the contract', () => {
+test('rule 35 (R24-P2) — every name a plugin reads from a core module is in the contract', { skip: skipWithoutAnyPlugin() }, () => {
   const reads = pluginReads();
   assert.ok(reads.length > 100, `${reads.length} reads: the plugins do take names this way`);
   const outside = [...new Set(reads.filter(([, mod, name]) => CONTRACT[mod] && !CONTRACT[mod].includes(name)).map(([file, mod, name]) => `${mod}#${name} (${file})`))];

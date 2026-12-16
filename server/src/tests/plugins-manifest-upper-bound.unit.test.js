@@ -8,13 +8,14 @@ const fs = require('fs');
 const path = require('path');
 const { isFloorRange, coreFloor } = require('../shared/semverRange');
 const { rangeRefusal } = require('../plugins/hostSupport/pluginOffers');
+const { skipWithoutAnyPlugin } = require('../plugins/sdk/testing');
 
 const PLUGINS = path.join(__dirname, '..', 'plugins');
 const manifests = fs.readdirSync(PLUGINS)
   .filter((d) => fs.existsSync(path.join(PLUGINS, d, 'manifest.json')))
   .map((d) => JSON.parse(fs.readFileSync(path.join(PLUGINS, d, 'manifest.json'), 'utf8')));
 
-test('rule 62 — every source manifest writes its GuestFlow range as a floor, with no ceiling', () => {
+test('rule 62 — every source manifest writes its GuestFlow range as a floor, with no ceiling', { skip: skipWithoutAnyPlugin() }, () => {
   assert.ok(manifests.length >= 14);
   assert.deepEqual(manifests.filter((m) => !isFloorRange(m.guestflow)).map((m) => `${m.id} ${m.guestflow}`), []);
   assert.equal(isFloorRange('>=3.18.0'), true);

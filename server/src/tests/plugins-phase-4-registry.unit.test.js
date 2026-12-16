@@ -4,7 +4,7 @@
 // and the migration of an existing install (Solio: twelve `builtin` rows → `bundled`).
 const { listenLocal } = require('./listenLocal');
 const test = require('node:test');
-const { skipWithout } = require('../plugins/sdk/testing');
+const { skipWithout, skipWithoutAnyPlugin } = require('../plugins/sdk/testing');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
@@ -155,7 +155,7 @@ const fakeLoader = (calls = []) => ({
 
 // ---------- §3.B package and manifest (rules 1–5) ----------
 
-test('rule 2: each plugin has a valid manifest, and the catalogue is built from them', () => {
+test('rule 2: each plugin has a valid manifest, and the catalogue is built from them', { skip: skipWithoutAnyPlugin() }, () => {
   assert.equal(PLUGIN_CATALOG.length, PLUGIN_IDS.length);
   assert.ok(PLUGIN_IDS.length >= 12);
   PLUGIN_IDS.forEach((id) => {

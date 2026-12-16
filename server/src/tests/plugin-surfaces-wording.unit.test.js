@@ -4,14 +4,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { skipWithout } = require('../plugins/sdk/testing');
+const { skipWithout, skipWithoutAnyPlugin } = require('../plugins/sdk/testing');
 
 const PLUGINS = path.join(__dirname, '..', 'plugins');
 const manifests = fs.readdirSync(PLUGINS)
   .filter((d) => fs.existsSync(path.join(PLUGINS, d, 'manifest.json')))
   .map((d) => JSON.parse(fs.readFileSync(path.join(PLUGINS, d, 'manifest.json'), 'utf8')));
 
-test('plugins-phase-0-foundation rule 2 — no surface says « Réglages › » unless it names the Studio', () => {
+test('plugins-phase-0-foundation rule 2 — no surface says « Réglages › » unless it names the Studio', { skip: skipWithoutAnyPlugin() }, () => {
   assert.ok(manifests.length >= 14);
   const wrong = manifests.flatMap((m) => (m.surfaces || []).filter((s) => /^Réglages ›/.test(s) && !/Studio/.test(s)).map((s) => `${m.id}: ${s}`));
   assert.deepEqual(wrong, []);

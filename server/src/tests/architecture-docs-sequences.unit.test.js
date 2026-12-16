@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { skipWithoutWholeCatalogue } = require('../plugins/sdk/testing');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 const load = (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
@@ -48,7 +49,7 @@ test('rule 5 — a message between non-participants, or naming a function withou
   assert.match(checkSequences(model([{ from: 'guest', to: 'guest', text: 'x', fn: 'go' }]), analysis, tree)[0], /no file/);
 });
 
-test('rule 5 — the four first flows exist and verify against the real code', async () => {
+test('rule 5 — the four first flows exist and verify against the real code', { skip: skipWithoutWholeCatalogue() }, async () => {
   const m = await load('docs/architecture/model.mjs');
   assert.deepEqual(m.sequences.map((s) => s.id), ['direct-booking', 'online-payment', 'ical-import', 'self-update']);
   const { loadAll } = await load('scripts/architecture/build.mjs');

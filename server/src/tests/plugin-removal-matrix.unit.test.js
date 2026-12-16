@@ -8,7 +8,7 @@ const os = require('os');
 const path = require('path');
 
 const { CATALOG_ORDER } = require('../domains/settings/utils/pluginCatalogue');
-const { listPlugins, missingPlugins, skipWithout } = require('../plugins/sdk/testing');
+const { listPlugins, missingPlugins, skipWithout, skipWithoutAnyPlugin } = require('../plugins/sdk/testing');
 // specs/plugins/plugin-removal-resilience.md rule 33 (c) — the words the guard reads are the ones the cells' selection runs files for.
 const { GUARD_FUNCTIONS, LOADER_FUNCTIONS, PACKAGES_FIXTURE, PLUGIN_LIST_REQUIRE } = require('../../../scripts/plugin-removal-tokens.cjs');
 
@@ -431,7 +431,7 @@ test('rule 31 (fixture importers): every core test file that imports a plugin-lo
   assert.deepEqual(unmarked, []);
 });
 
-test('rule 4: a missing plugin is named, a shipped one is not', () => {
+test('rule 4: a missing plugin is named, a shipped one is not', { skip: skipWithoutAnyPlugin() }, () => {
   const present = listPlugins()[0];
   assert.deepEqual(missingPlugins([present, 'not-a-plugin']), ['not-a-plugin']);
   assert.deepEqual(missingPlugins(listPlugins()), []);

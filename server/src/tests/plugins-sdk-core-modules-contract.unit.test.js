@@ -14,6 +14,7 @@ console.log = () => {};
 const sdk = require('../plugins/sdk');
 console.log = silent;
 const CONTRACT = require('../plugins/sdk/coreModules.json');
+const { skipWithoutAnyPlugin } = require('../plugins/sdk/testing');
 
 const PLUGINS = path.join(__dirname, '..', 'plugins');
 
@@ -30,7 +31,7 @@ test('rule 35 — every name of the contract is still exported by its core modul
   assert.deepEqual(missing, [], 'removed or renamed: keep them, or raise the SDK major (sdk/version.js)');
 });
 
-test('rule 35 — every coreModule() call of a plugin names an exposed module', () => {
+test('rule 35 — every coreModule() call of a plugin names an exposed module', { skip: skipWithoutAnyPlugin() }, () => {
   const calls = [];
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).forEach((e) => {
     const p = path.join(dir, e.name);
