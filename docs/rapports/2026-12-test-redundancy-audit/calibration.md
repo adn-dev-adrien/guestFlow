@@ -4,11 +4,11 @@ Method: for each sampled file, the coverage the batch run attributes to it (node
 
 | Package | Runner | Files | Identical | Different | Different and explained by the code | Unmeasured |
 |---|---|---|---|---|---|---|
-| server | node:test | 20 | 20 | 0 | 0 | 0 |
+| server | node:test | 20 | 17 | 3 | 3 | 0 |
 | client | Vitest | 20 | 20 | 0 | 0 | 0 |
-| guest | Vitest | 20 | 17 | 3 | 3 | 1 |
+| guest | Vitest | 20 | 16 | 4 | 4 | 0 |
 | studio | Vitest | 20 | 20 | 0 | 0 | 0 |
-| control-plane-server | node:test | 20 | 19 | 1 | 1 | 0 |
+| control-plane-server | node:test | 20 | 20 | 0 | 0 | 1 |
 | control-plane-client | Vitest | 20 | 20 | 0 | 0 | 0 |
 
 ## What the calibration taught
@@ -19,33 +19,36 @@ Method: for each sampled file, the coverage the batch run attributes to it (node
 
 ## server
 
-20 of 20 files identical (79419 covered elements compared).
+17 of 20 files identical (149305 covered elements compared).
+
+| File | In batch only | Alone only | Alone, rerun | Examples |
+|---|---|---|---|---|
+| server/src/tests/devis-delete-promise-holder.unit.test.js | 0 | 4 | 4 element(s) vary between 6 alone runs, which accounts for the difference | `server/src/domains/reservations/utils/stayWriteTrail.js:L38` `server/src/domains/reservations/utils/stayWriteTrail.js:L39` `server/src/domains/reservations/utils/stayWriteTrail.js:L40` |
+| server/src/tests/plugin-intake-client-in-update-transaction.unit.test.js | 0 | 4 | 4 element(s) vary between 6 alone runs, which accounts for the difference | `server/src/domains/reservations/utils/stayWriteTrail.js:L38` `server/src/domains/reservations/utils/stayWriteTrail.js:L39` `server/src/domains/reservations/utils/stayWriteTrail.js:L40` |
+| server/src/tests/sas-departure-charge-lines.unit.test.js | 0 | 4 | 4 element(s) vary between 6 alone runs, which accounts for the difference | `server/src/domains/reservations/utils/stayWriteTrail.js:L38` `server/src/domains/reservations/utils/stayWriteTrail.js:L39` `server/src/domains/reservations/utils/stayWriteTrail.js:L40` |
 
 ## client
 
-20 of 20 files identical (16418 covered elements compared).
+20 of 20 files identical (16412 covered elements compared).
 
 ## guest
 
-17 of 20 files identical (14584 covered elements compared).
+16 of 20 files identical (15585 covered elements compared).
 
 | File | In batch only | Alone only | Alone, rerun | Examples |
 |---|---|---|---|---|
+| server/src/plugins/guest-app/apps/guest/src/__tests__/BathPlanPage.slot-refusal.test.jsx | 12 | 0 | 12 element(s) vary between 6 alone runs, which accounts for the difference | `server/src/plugins/guest-app/apps/guest/src/components/ErrorAlert.jsx:L10` `server/src/plugins/guest-app/apps/guest/src/components/ErrorAlert.jsx:L11` `server/src/plugins/guest-app/apps/guest/src/components/ErrorAlert.jsx:L12` |
 | server/src/plugins/guest-app/apps/guest/src/__tests__/CartPage.session-empty.test.jsx | 0 | 1 | 1 element(s) vary between 6 alone runs, which accounts for the difference | `server/src/plugins/guest-app/apps/guest/src/components/CartBody.jsx:Bbinary-expr@77:30#1` |
-| server/src/plugins/guest-app/apps/guest/src/__tests__/OrderPage.unpaid.test.jsx | 0 | 12 | 12 element(s) vary between 6 alone runs, which accounts for the difference | `server/src/plugins/guest-app/apps/guest/src/hooks/useInAppHistory.jsx:Bif@20:4#0` `server/src/plugins/guest-app/apps/guest/src/hooks/useLoad.js:L12` `server/src/plugins/guest-app/apps/guest/src/hooks/useLoad.js:L13` |
-| server/src/plugins/guest-app/apps/guest/src/__tests__/session.reexchange.test.jsx | 0 | 3 | 3 element(s) vary between 6 alone runs, which accounts for the difference | `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx:Bbinary-expr@142:34#1` `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx:Bbinary-expr@325:133#1` `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx:Bcond-expr@95:31#0` |
+| server/src/plugins/guest-app/apps/guest/src/__tests__/HeatingRoomPage.render.test.jsx | 145 | 0 | 145 element(s) vary between 6 alone runs, which accounts for the difference | `server/src/plugins/guest-app/apps/guest/src/components/EnergyCurve.jsx:L9` `server/src/plugins/guest-app/apps/guest/src/components/EnergyCurve.jsx:L10` `server/src/plugins/guest-app/apps/guest/src/components/EnergyCurve.jsx:L11` |
+| server/src/plugins/guest-app/apps/guest/src/__tests__/session.reexchange.test.jsx | 0 | 3 | 3 element(s) vary between 6 alone runs, which accounts for the difference | `server/src/plugins/guest-app/apps/guest/src/components/QuickTile.jsx:Bcond-expr@34:76#0` `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx:Bbinary-expr@140:32#1` `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx:Bbinary-expr@178:56#2` |
 
 ## studio
 
-20 of 20 files identical (4142 covered elements compared).
+20 of 20 files identical (4054 covered elements compared).
 
 ## control-plane-server
 
-19 of 20 files identical (32386 covered elements compared).
-
-| File | In batch only | Alone only | Alone, rerun | Examples |
-|---|---|---|---|---|
-| control-plane/server/src/tests/hosting-lifecycle.integration.test.js | 2 | 0 | 2 element(s) vary between 6 alone runs, which accounts for the difference | `control-plane/server/src/utils/hostView.js:L25` `control-plane/server/src/utils/hostView.js:Bif@25:2#0` |
+20 of 20 files identical (32468 covered elements compared).
 
 ## control-plane-client
 
