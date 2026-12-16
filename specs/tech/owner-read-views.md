@@ -84,6 +84,13 @@ the constant cost measured above, and no query plan changes.
    the plan) is refused. Proof tool: `server/scripts/query-plan-log.cjs`, preloaded with `node --require`, records the
    plan of every statement prepared while the server suites and the E2E run; the logs of master and of the branch are
    compared statement by statement.
+9a. A view deprives SQLite of its `EXISTS`-to-semi-join rewrite (measured: same index, about +20 % on the `EXISTS`
+    part). A correlated `EXISTS (… FROM <foreign table> …)` is therefore never just renamed: a point check on a few
+    rows becomes a named function of the owner (`server/src/domains/settings/models/termsAcceptancePresenceModel.js`
+    `hasTermsAcceptanceIn(db, reservationIds)` is the first), and a filter over a list becomes
+    `id IN (SELECT … FROM read_<table>)`, kept only when its plan, measured on a copy of the production database, is as
+    fast or faster; otherwise the query moves into the owner (rule 6). A plan that differs only by a label naming the
+    table instead of its alias (`BLOOM FILTER ON`) is the same plan. Decided by Adrien on 2026-12-16.
 10. Behaviour is unchanged: no endpoint, payload, status code, schema table, UI text, e-mail or amount differs. Proof:
     the full suites and E2E pass, and the JSON of the fixed list of read endpoints used by lot 7, served from the same
     copy of the production database by master and by the branch, is identical.
@@ -252,3 +259,5 @@ None.
   hurting performance → owner-published read views (flattened, same plan), upward reads behind ports.
 - Q: The plugins' SQL reads of core tables: now or later? — **2026-12-16, Adrien:** in this work (rules 14–16).
 - Q: One PR or one per owner domain? — **2026-12-16, Adrien:** one PR per owner domain (rule 17).
+- Q: A correlated `EXISTS` through a view loses the semi-join: accept, always `IN`, or the owner answers? —
+  **2026-12-16, Adrien:** the owner answers point checks; list filters go to `IN` only when measured no slower (rule 9a).

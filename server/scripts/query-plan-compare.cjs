@@ -42,7 +42,7 @@ function aliasesOf(sql) {
 function normalisePlan(plan, sql = '') {
   if (plan === null) return null;
   const aliases = aliasesOf(sql);
-  return plan.replace(/\bread_(\w+)\b/g, '$1').replace(/\b(SCAN|SEARCH) (\S+)/g, (_, verb, name) => `${verb} ${aliases.get(name) || name}`);
+  return plan.replace(/\bread_(\w+)\b/g, '$1').replace(/\b(SCAN|SEARCH|BLOOM FILTER ON) (\S+)/g, (_, verb, name) => `${verb} ${aliases.get(name) || name}`);
 }
 
 function load(file) {
