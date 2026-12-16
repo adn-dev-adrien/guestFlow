@@ -10,7 +10,7 @@ const db = require('../../../database');
 function createPlanningDaysModel(database) {
   const from = `
     FROM reservations r
-    JOIN clients c ON r.clientId = c.id
+    JOIN read_clients c ON r.clientId = c.id
     JOIN properties p ON r.propertyId = p.id
     WHERE r.kind = 'reservation'`;
   const arrivalsStmt = database.prepare(`

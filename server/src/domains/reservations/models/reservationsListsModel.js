@@ -30,7 +30,7 @@ function build(ctx) {
           + COALESCE((SELECT SUM(CASE WHEN COALESCE(rco.offered, 0) = 1 THEN 0 ELSE rco.amount END) FROM reservation_custom_options rco WHERE rco.reservationId = r.id${notDepartureCharge(database, 'rco')}), 0) as optionsTotal,
           COALESCE((SELECT SUM(rr.totalPrice) FROM reservation_resources rr WHERE rr.reservationId = r.id), 0) as resourcesTotal
         FROM reservations r
-        JOIN clients c ON r.clientId = c.id
+        JOIN read_clients c ON r.clientId = c.id
         JOIN properties p ON r.propertyId = p.id
         WHERE r.kind = 'reservation'
       `;
@@ -88,7 +88,7 @@ function build(ctx) {
         SELECT r.id, r.reservationNumber, r.startDate, r.endDate, r.kind, r.cancelledAt,
                c.firstName, c.lastName, p.name AS propertyName
         FROM reservations r
-        JOIN clients c ON r.clientId = c.id
+        JOIN read_clients c ON r.clientId = c.id
         JOIN properties p ON r.propertyId = p.id
         WHERE r.kind IN ('reservation', 'cancelled', 'superseded') AND (
           LOWER(COALESCE(r.reservationNumber, '')) LIKE ?
@@ -151,7 +151,7 @@ function build(ctx) {
         SELECT r.id, r.startDate, COALESCE(r.checkInTime, '15:00') AS checkInTime,
                c.firstName, c.lastName, p.name AS propertyName
         FROM reservations r
-        JOIN clients c ON r.clientId = c.id
+        JOIN read_clients c ON r.clientId = c.id
         JOIN properties p ON r.propertyId = p.id
         WHERE r.kind = 'reservation' AND r.startDate = ?
           AND COALESCE(r.checkInTime, '15:00') <= ?
@@ -165,7 +165,7 @@ function build(ctx) {
         SELECT r.id, r.endDate, COALESCE(r.checkOutTime, '10:00') AS checkOutTime,
                c.firstName, c.lastName, p.name AS propertyName
         FROM reservations r
-        JOIN clients c ON r.clientId = c.id
+        JOIN read_clients c ON r.clientId = c.id
         JOIN properties p ON r.propertyId = p.id
         WHERE r.kind = 'reservation' AND r.endDate = ?
           AND COALESCE(r.checkOutTime, '10:00') <= ?
@@ -344,7 +344,7 @@ function build(ctx) {
                d.id AS siteDevisId,
                c.firstName, c.lastName, p.name AS propertyName
           FROM reservations r
-          LEFT JOIN clients c      ON c.id = r.clientId
+          LEFT JOIN read_clients c      ON c.id = r.clientId
           LEFT JOIN properties p   ON p.id = r.propertyId
           LEFT JOIN ical_sources s ON s.id = r.sourceIcalSourceId
           LEFT JOIN reservations d ON d.kind = 'devis'
@@ -380,7 +380,7 @@ function build(ctx) {
           SELECT r.id AS reservationId, r.reservationNumber, r.startDate, r.endDate, r.numberRepairedAt,
                  c.firstName, c.lastName, p.name AS propertyName
             FROM reservations r
-            LEFT JOIN clients c    ON c.id = r.clientId
+            LEFT JOIN read_clients c    ON c.id = r.clientId
             LEFT JOIN properties p ON p.id = r.propertyId
            WHERE r.kind = 'reservation' AND r.numberRepairedAt IS NOT NULL
            ORDER BY r.startDate, r.id
@@ -420,7 +420,7 @@ function build(ctx) {
         SELECT r.id, r.devisNumber, r.startDate, r.endDate, r.finalPrice, r.createdAt,
                c.firstName, c.lastName, p.name AS propertyName
           FROM reservations r
-          LEFT JOIN clients c    ON c.id = r.clientId
+          LEFT JOIN read_clients c    ON c.id = r.clientId
           LEFT JOIN properties p ON p.id = r.propertyId
          WHERE r.kind = 'devis'
            AND r.requestOrigin = 'public'
@@ -488,7 +488,7 @@ function build(ctx) {
                         WHERE l.reservationId = r.id AND t.stableKey IN ('balance_request', 'balance_reminder')
                           AND l.status = 'sent') AS balanceRequestSent
           FROM reservations r
-          JOIN clients c ON c.id = r.clientId
+          JOIN read_clients c ON c.id = r.clientId
           JOIN properties p ON p.id = r.propertyId
          WHERE r.kind = 'reservation'
            AND (
@@ -521,7 +521,7 @@ function build(ctx) {
       return database.prepare(`
         SELECT r.*, c.firstName, c.lastName, c.email, p.name AS propertyName
           FROM reservations r
-          JOIN clients c ON c.id = r.clientId
+          JOIN read_clients c ON c.id = r.clientId
           JOIN properties p ON p.id = r.propertyId
          WHERE r.id = ? AND r.kind IN ('reservation', 'cancelled')
       `).get(Number(reservationId));

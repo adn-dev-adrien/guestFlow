@@ -239,7 +239,7 @@ function buildModel(database) {
       ${HAS_CLIENTS ? 'c.firstName, c.lastName' : "'' AS firstName, '' AS lastName"}
     FROM reservations r
     ${HAS_PROPERTIES ? 'LEFT JOIN properties p ON p.id = r.propertyId' : ''}
-    ${HAS_CLIENTS ? 'LEFT JOIN clients c ON c.id = r.clientId' : ''}
+    ${HAS_CLIENTS ? 'LEFT JOIN read_clients c ON c.id = r.clientId' : ''}
     WHERE r.kind = 'reservation'
       AND r.endDate > ?
       AND r.endDate <= ?

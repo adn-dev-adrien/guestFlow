@@ -43,7 +43,7 @@ function createSessionAccess({
   const clockOf = (at) => (at instanceof Date ? at : now());
 
   const SELECT = `SELECT b.id, b.resourceId, b.date, b.startTime, b.endTime, b.people, c.firstName AS clientFirstName, c.lastName AS clientLastName, b.ignitionDoneAt, b.arrivedAt, b.saleRef, r.name AS resourceName, c.email AS clientEmail, c.emailLanguage AS clientLanguage
-    FROM resource_bookings b JOIN resources r ON r.id = b.resourceId LEFT JOIN clients c ON c.id = b.clientId`;
+    FROM resource_bookings b JOIN resources r ON r.id = b.resourceId LEFT JOIN read_clients c ON c.id = b.clientId`;
 
   // A client with no first name is greeted by its last name; a stored placeholder (clientNames.isPlaceholderName) greets nobody.
   const greetingNameOf = (row) => {

@@ -8,6 +8,7 @@ const Database = require('better-sqlite3');
 
 const { buildModel } = require('../planningCardsModel');
 const { migrationsFor, hasColumn } = require('../migrations');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const HOT_TUB = 2;
 // date-literal-ok: ignition arithmetic is pure wall-clock, nothing compares these days with today
@@ -17,6 +18,7 @@ const RANGE = { from: '2026-11-01', to: '2026-11-30' }; // date-literal-ok: a wi
 
 function makeDb({ withBookings = true, heatUpMinutes = 360, heatRetentionMinutes = 90 } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, showsPlanningCard INTEGER DEFAULT 0,
       heatUpMinutes INTEGER NOT NULL DEFAULT 0, heatRetentionMinutes INTEGER NOT NULL DEFAULT 0);

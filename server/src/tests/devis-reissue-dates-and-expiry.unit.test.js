@@ -9,6 +9,7 @@ const Database = require('better-sqlite3');
 // rule 20); the HT column of the PDF holds the line total (mega review #5, m2 and m3).
 const devisModel = require('../domains/devis/models/devisModel');
 const { FR, EN } = require('../domains/devis/utils/devisPdfLabels');
+const { shimReadViews } = require('./readViewsFixture');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
@@ -45,6 +46,7 @@ const DDL = `
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare('INSERT INTO app_settings (id, quoteValidityDays) VALUES (1, 15)').run();
   db.prepare("INSERT INTO properties (id, name, depositPercent, balanceDaysBefore) VALUES (1, 'Maison test', 0, 30)").run();

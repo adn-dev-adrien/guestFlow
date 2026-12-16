@@ -8,10 +8,12 @@ const Database = require('better-sqlite3');
 const { buildEventDescription, optionDisplayCount } = require('../events');
 const { buildModel } = require('../model');
 const { displayCountOf } = require('../../../domains/reservations/utils/typedCounts');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 
 function seededDb(start, end) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);

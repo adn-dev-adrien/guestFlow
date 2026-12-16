@@ -22,12 +22,14 @@ const { globalFetch } = require('./icalFetchFixture');
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
 const propertiesModel = require('../domains/catalogue/models/propertiesModel');
 const { __test: { isPlatformCollectingTouristTax } } = require('../domains/pricing/utils/pricing');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
 function freshDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
   return db;

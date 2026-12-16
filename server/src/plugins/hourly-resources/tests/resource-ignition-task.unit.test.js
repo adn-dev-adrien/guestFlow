@@ -7,11 +7,13 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { buildModel } = require('../planningCardsModel');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const HOT_TUB = 2;
 
 function makeModel({ heatUpMinutes = 480, heatRetentionMinutes = 0, sessions = [] } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE resources (
       id INTEGER PRIMARY KEY, name TEXT, showsPlanningCard INTEGER DEFAULT 0,

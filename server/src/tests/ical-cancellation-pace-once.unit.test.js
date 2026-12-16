@@ -7,12 +7,14 @@ const path = require('path');
 const Database = require('better-sqlite3');
 
 const icalCancellationModel = require('../domains/calendar/models/icalCancellationModel');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
 function seed({ paid }) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.exec(`CREATE TABLE IF NOT EXISTS booking_pace_cancellations (
     id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER NOT NULL, propertyId INTEGER,
     startDate TEXT NOT NULL, endDate TEXT NOT NULL, totalSejour REAL NOT NULL DEFAULT 0,

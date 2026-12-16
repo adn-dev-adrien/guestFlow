@@ -14,6 +14,7 @@ const Database = require('better-sqlite3');
 const { FAR_YEAR } = require('./farYearFixture');
 const devisModel = require('../domains/devis/models/devisModel');
 const { isDevisExpired, computeValidUntil } = require('../domains/pricing/utils/devisValidity');
+const { shimReadViews } = require('./readViewsFixture');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
@@ -71,6 +72,7 @@ const CLEANING = 1;
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   let serial = 0;
   db.generateDevisNumber = () => `D-LOCK-${++serial}`;

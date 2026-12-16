@@ -77,7 +77,7 @@ function findOpenSameStay(email, { propertyId, startDate, endDate }) {
            CASE WHEN EXISTS (SELECT 1 FROM payment_links p WHERE p.reservationId = r.id
                               AND NOT (COALESCE(p.origin, '') = 'site-quote-mail' AND p.status <> 'paid')) THEN 1 ELSE 0 END AS hasLinks
       FROM reservations r
-      JOIN clients c ON c.id = r.clientId
+      JOIN read_clients c ON c.id = r.clientId
      WHERE r.kind = 'devis' AND r.requestOrigin = 'public'
        AND lower(trim(c.email)) = ?
        AND r.propertyId = ? AND r.startDate = ? AND r.endDate = ?
@@ -92,7 +92,7 @@ function findOpenSameStay(email, { propertyId, startDate, endDate }) {
 /** Rule 7 — new website quotes for this e-mail in the last 24 h (an update is not one). */
 function newDevisLastDay(email, now = Date.now()) {
   return Number((db.prepare(`
-    SELECT COUNT(*) AS n FROM reservations r JOIN clients c ON c.id = r.clientId
+    SELECT COUNT(*) AS n FROM reservations r JOIN read_clients c ON c.id = r.clientId
      WHERE r.kind = 'devis' AND r.requestOrigin = 'public' AND lower(trim(c.email)) = ? AND r.createdAt >= ?
   `).get(normalisedEmail(email), sqliteUtc(now - DAY_MS)) || {}).n || 0);
 }

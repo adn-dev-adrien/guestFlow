@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 /**
  * listPendingPublicDevis (specs/site/site-booking-notifications.md §3 rule 5) — the data source for the
@@ -15,6 +16,7 @@ const TODAY = '2026-06-20'; // date-literal-ok: compared with the injected TODAY
 
 function seedDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, devisNumber TEXT, devisStatus TEXT,
       convertedReservationId INTEGER, requestOrigin TEXT DEFAULT '', clientId INTEGER, propertyId INTEGER,
@@ -59,6 +61,7 @@ test('listPendingPublicDevis returns only public, draft, unconverted, unexpired 
 
 test('empty when nothing pending', () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, devisNumber TEXT, devisStatus TEXT,
       convertedReservationId INTEGER, requestOrigin TEXT DEFAULT '', clientId INTEGER, propertyId INTEGER,

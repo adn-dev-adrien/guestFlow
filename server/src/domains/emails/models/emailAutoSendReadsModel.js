@@ -24,7 +24,7 @@ function paymentAnchorStatement(database, anchor, amountColumn, paidColumn) {
 }
 
 function clientStatement(database) {
-  return database.prepare('SELECT * FROM clients WHERE id = ?');
+  return database.prepare('SELECT * FROM read_clients WHERE id = ?');
 }
 
 function propertyStatement(database) {

@@ -21,6 +21,7 @@ const { liveHourlyResources } = require('./hourlyResourcesFixture');
 // `per_hour` lines are priced by the `hourly-resources` plugin (specs/plugins/plugins-phase-3c-hourly-resources.md rule 11).
 liveHourlyResources();
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { shimReadViews } = require('./readViewsFixture');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
@@ -97,6 +98,7 @@ const NORDIC_BATH = 1; // hourly-scheduled resource
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   let serial = 0;
   db.generateDevisNumber = () => `D-TEST-${++serial}`;

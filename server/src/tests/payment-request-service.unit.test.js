@@ -8,12 +8,14 @@ const path = require('path');
 const Database = require('better-sqlite3');
 
 const { ensurePaymentLink, sendPaymentRequest } = require('../domains/payments/utils/paymentRequestService');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
 function seed() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean@x.fr')").run();
   const info = db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults, finalPrice, depositAmount, balanceAmount, devisStatus)

@@ -7,6 +7,7 @@
  */
 
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 30,
@@ -90,6 +91,7 @@ const MAPPING = { 'f-nights': { source: 'nights' } };
 
 function freshNeatDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare('INSERT INTO app_settings (id) VALUES (1)').run();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Aventura Lodge')").run();

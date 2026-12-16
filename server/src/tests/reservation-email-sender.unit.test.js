@@ -11,12 +11,14 @@ const emailTemplatesModel = require('../domains/emails/models/emailTemplatesMode
 const emailLogModel = require('../domains/emails/models/emailLogModel');
 const { ensureDefaultEmailTemplates } = require('../domains/emails/models/defaultEmailTemplatesSeed');
 const { sendReservationTemplateEmail } = require('../domains/reservations/utils/reservationEmailSender');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
 function seed({ email = 'jean@x.fr' } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   ensureDefaultEmailTemplates(db, { logger: { log() {} } });
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite des Pins')").run();
   db.prepare('INSERT INTO clients (id, firstName, lastName, email) VALUES (1, ?, ?, ?)').run('Jean', 'Dupont', email);

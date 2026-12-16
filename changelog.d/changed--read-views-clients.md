@@ -1,0 +1,3 @@
+- Internal: the clients domain publishes `read_clients`; every core model and bundled plugin that read the `clients` table reads the view instead, and `docs:check` now enforces it for the clients tables (`readViewsEnforced`).
+- Internal: the every-boot split of the shared iCal placeholder clients moved from the calendar model to `server/src/migrations/steps/icalPlaceholderClientSplit.js`: it runs before the views exist, so it reads the tables.
+- Plugins: accounting-export, domain-privatization, gate-access, google-calendar, guest-app, hourly-resources, linen, neat, online-payment, sas and website-booking read the core clients through the published view; SDK 2.86.0.

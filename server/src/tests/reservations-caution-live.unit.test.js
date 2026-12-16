@@ -8,6 +8,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const { shimReadViews } = require('./readViewsFixture');
 const { resolveEffectiveCaution } = reservationsModel.__test;
 
 test('resolveEffectiveCaution: live from property while not received, frozen once received', () => {
@@ -38,6 +39,7 @@ const DDL = `
 
 function fresh() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO properties (id, name, defaultCautionAmount) VALUES (1, 'Gite', 700)").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();

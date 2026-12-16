@@ -17,6 +17,7 @@ const reportController = require('../domains/finance/controllers/touristTaxRepor
 const { ourStayRow, platformStayRow, splitRows, propertyTotals } = require('../domains/pricing/utils/touristTaxReport');
 const { quoteStoredReservation } = require('../domains/reservations/utils/storedReservationQuote');
 const { netFirst } = require('../domains/pricing/utils/pricing/vat');
+const { refreshReadViews } = require('../db/readViews');
 
 const pad2 = (n) => String(n).padStart(2, '0');
 const monthAhead = (k) => {
@@ -95,6 +96,7 @@ test('rule 5 — the tax a reversing platform paid is never part of the accommod
 test('edge case — a refunded night takes its share of the accommodation out, like the tax', () => {
   const mem = new Database(':memory:');
   mem.exec(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8'));
+  refreshReadViews(mem);
   mem.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
   mem.prepare(`INSERT INTO properties (id, name, touristTaxPerDayPerPerson, touristTaxMode, basePriceIncludedGuests, extraGuestPrice)
                VALUES (1, 'Gîte', 2.20, 'per_day_per_person', 0, 0)`).run();

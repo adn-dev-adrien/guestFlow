@@ -26,7 +26,7 @@ function createConversion({ db, model, resourceBookings = () => sdk.core.resourc
   // Rules 9, 10 — each property judged as the core judges a stay of its own (overlap, hours and cleaning, closures): → the entries to list, [] when free.
   function takenProperties(event, propertyIds) {
     const names = new Map(model.establishmentProperties().map((p) => [p.id, p.name]));
-    const label = db.prepare(`SELECT r.reservationNumber, c.firstName, c.lastName FROM reservations r LEFT JOIN clients c ON c.id = r.clientId WHERE r.id = ?`);
+    const label = db.prepare(`SELECT r.reservationNumber, c.firstName, c.lastName FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId WHERE r.id = ?`);
     const taken = [];
     propertyIds.forEach((propertyId) => {
       const refusal = stays().validateAvailability(

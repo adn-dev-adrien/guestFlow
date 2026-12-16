@@ -133,7 +133,7 @@ function createModel(database) {
              c.firstName, c.lastName
       FROM reservations r
       JOIN properties p ON p.id = r.propertyId
-      LEFT JOIN clients c ON c.id = r.clientId
+      LEFT JOIN read_clients c ON c.id = r.clientId
       WHERE r.kind = 'reservation'
         AND (CASE WHEN CAST(SUBSTR(COALESCE(r.checkInTime, '15:00'), 1, 2) AS INTEGER) * 60
                        + CAST(SUBSTR(COALESCE(r.checkInTime, '15:00'), 4, 2) AS INTEGER) <= ?
@@ -169,7 +169,7 @@ function createModel(database) {
       FROM payment_links l
       JOIN reservations r ON r.id = l.reservationId
       JOIN properties p ON p.id = r.propertyId
-      LEFT JOIN clients c ON c.id = r.clientId
+      LEFT JOIN read_clients c ON c.id = r.clientId
       WHERE l.status = 'open'
         AND (r.kind = 'reservation' OR (r.kind = 'devis' AND COALESCE(r.devisStatus, '') != 'converted'))
         AND ${STAY_ON_NIGHTS}
@@ -184,7 +184,7 @@ function createModel(database) {
              p.name AS propertyName, c.firstName, c.lastName
       FROM reservations r
       JOIN properties p ON p.id = r.propertyId
-      LEFT JOIN clients c ON c.id = r.clientId
+      LEFT JOIN read_clients c ON c.id = r.clientId
       WHERE r.kind = 'devis' AND COALESCE(r.devisStatus, '') != 'converted'
         AND ${STAY_ON_NIGHTS}
         AND NOT EXISTS (SELECT 1 FROM payment_links l WHERE l.reservationId = r.id AND l.status = 'open')

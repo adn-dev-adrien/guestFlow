@@ -5,7 +5,7 @@ function devisRow(db, devisId) {
 }
 
 function clientRow(db, clientId) {
-  return db.prepare('SELECT * FROM clients WHERE id = ?').get(clientId);
+  return db.prepare('SELECT * FROM read_clients WHERE id = ?').get(clientId);
 }
 
 function sentToAddressLastDay(db, stableKey, address) {

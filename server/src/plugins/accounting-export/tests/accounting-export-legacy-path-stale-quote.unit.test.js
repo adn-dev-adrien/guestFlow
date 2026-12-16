@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { create: createAccountingModel } = require('../accountingModel');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 // 2026-06-05 regression net.
 //
@@ -36,6 +37,7 @@ const { create: createAccountingModel } = require('../accountingModel');
 
 function createDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,

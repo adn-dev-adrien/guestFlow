@@ -10,7 +10,7 @@ function arrivalIds(database, dateClause, value) {
   return database.prepare(`
     SELECT r.id
     FROM reservations r
-    JOIN clients c ON r.clientId = c.id
+    JOIN read_clients c ON r.clientId = c.id
     JOIN properties p ON r.propertyId = p.id
     WHERE r.kind = 'reservation' AND r.startDate ${dateClause} ?
     ORDER BY r.startDate, COALESCE(NULLIF(r.checkInTime, ''), '23:59'), r.id

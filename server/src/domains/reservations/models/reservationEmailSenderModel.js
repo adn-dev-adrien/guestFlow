@@ -7,7 +7,7 @@ function findReservationsById(db, id) {
 }
 
 function findClientsById(db, clientId) {
-  return db.prepare('SELECT * FROM clients WHERE id = ?').get(clientId);
+  return db.prepare('SELECT * FROM read_clients WHERE id = ?').get(clientId);
 }
 
 function findPropertiesById(db, propertyId) {

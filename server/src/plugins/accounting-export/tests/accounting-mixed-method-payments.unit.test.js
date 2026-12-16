@@ -12,12 +12,14 @@ const Database = require('better-sqlite3');
 const { create: createAccountingModel } = require('../accountingModel');
 const { entryToStructured } = require('../accountingExport');
 const { buildModel: buildSettlements } = require('../../../domains/payments/models/paymentSettlementsModel');
+const { refreshReadViews } = require('../../../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
 
 function seed() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte Revue')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Revue')").run();
   db.prepare(`INSERT INTO reservations (id, propertyId, clientId, kind, platform, startDate, endDate, adults, finalPrice, totalPrice,

@@ -524,7 +524,7 @@ function createFinanceModel(database) {
                ${ATTRIBUTION_DATE_SQL} AS attributionDate,
                ${REFUND_COLS}
         FROM reservations r
-        JOIN clients c ON r.clientId = c.id
+        JOIN read_clients c ON r.clientId = c.id
         JOIN properties p ON r.propertyId = p.id
         WHERE r.kind = 'reservation'
           AND ${ATTRIBUTION_DATE_SQL} >= ? AND ${ATTRIBUTION_DATE_SQL} <= ?${scope.sql}
@@ -789,7 +789,7 @@ function createFinanceModel(database) {
                ${ATTRIBUTION_DATE_SQL} AS attributionDate,
                ${REFUND_COLS}
         FROM reservations r
-        JOIN clients c ON r.clientId = c.id
+        JOIN read_clients c ON r.clientId = c.id
         JOIN properties p ON r.propertyId = p.id
         WHERE r.kind IN ('reservation', 'cancelled')
       `).all();
@@ -823,7 +823,7 @@ function createFinanceModel(database) {
                ${ATTRIBUTION_DATE_SQL} AS attributionDate,
                ${REFUND_COLS}
         FROM reservations r
-        JOIN clients c ON r.clientId = c.id
+        JOIN read_clients c ON r.clientId = c.id
         JOIN properties p ON r.propertyId = p.id
         WHERE r.kind = 'reservation' AND ${ATTRIBUTION_DATE_SQL} <= ?${scope.sql}
         ORDER BY ${ATTRIBUTION_DATE_SQL}
@@ -869,7 +869,7 @@ function createFinanceModel(database) {
         SELECT r.*, c.lastName, c.firstName, c.email, c.phone, p.name as propertyName,
                ${REFUND_COLS}
         FROM reservations r
-        JOIN clients c ON r.clientId = c.id
+        JOIN read_clients c ON r.clientId = c.id
         JOIN properties p ON r.propertyId = p.id
         WHERE r.kind = 'reservation'${scope.sql}
         ORDER BY r.startDate
@@ -1112,7 +1112,7 @@ function createFinanceModel(database) {
           MAX(DATE(r.endDate, '-1 day'), COALESCE(DATE(r.complementPaidDate), DATE(r.endDate, '-1 day'))) as addedGuestsDeclarationDay
         FROM reservations r
         JOIN properties p ON p.id = r.propertyId
-        JOIN clients c ON c.id = r.clientId
+        JOIN read_clients c ON c.id = r.clientId
       `;
       const rows = database.prepare(`
         ${selectRows}

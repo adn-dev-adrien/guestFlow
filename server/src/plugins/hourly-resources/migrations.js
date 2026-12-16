@@ -439,7 +439,7 @@ function visitorsToClients(db) {
   const hasPassage = hasColumn(db, 'clients', 'isPassage');
   const notPassage = hasPassage ? 'AND COALESCE(isPassage, 0) = 0' : '';
   const ordersLanguage = hasColumn(db, 'resource_session_orders', 'bookingId');
-  const everyone = db.prepare(`SELECT id, firstName, lastName, email, phone FROM clients WHERE 1 = 1 ${notPassage}`);
+  const everyone = db.prepare(`SELECT id, firstName, lastName, email, phone FROM read_clients WHERE 1 = 1 ${notPassage}`);
   const linkBooking = db.prepare('UPDATE resource_bookings SET clientId = ? WHERE id = ?');
 
   db.transaction(() => {
@@ -453,7 +453,7 @@ function visitorsToClients(db) {
       const candidates = everyone.all();
 
       let clientId = null;
-      const saleClient = sale && sale.clientId ? db.prepare(`SELECT id FROM clients WHERE id = ? ${notPassage}`).get(sale.clientId) : null;
+      const saleClient = sale && sale.clientId ? db.prepare(`SELECT id FROM read_clients WHERE id = ? ${notPassage}`).get(sale.clientId) : null;
       if (saleClient) clientId = saleClient.id;
       if (!clientId && email) {
         const byEmail = candidates.filter((c) => String(c.email || '').trim().toLowerCase() === email.toLowerCase());
@@ -482,7 +482,7 @@ function visitorsToClients(db) {
       linkBooking.run(clientId, row.id);
 
       if (!sale) continue;
-      const onPassage = hasPassage ? db.prepare('SELECT COALESCE(isPassage, 0) AS passage FROM clients WHERE id = ?').get(sale.clientId) : null;
+      const onPassage = hasPassage ? db.prepare('SELECT COALESCE(isPassage, 0) AS passage FROM read_clients WHERE id = ?').get(sale.clientId) : null;
       if ((!sale.clientId || (onPassage && onPassage.passage === 1)) && !sale.invoiceNumber) {
         db.prepare('UPDATE standalone_sales SET clientId = ?, version = version + 1 WHERE id = ? AND invoiceNumber IS NULL').run(clientId, sale.id);
         if (hasTable(db, 'standalone_sale_history')) {

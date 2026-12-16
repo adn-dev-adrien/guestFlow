@@ -20,6 +20,7 @@ const { FAR_YEAR } = require('./farYearFixture');
 const devisModel = require('../domains/devis/models/devisModel');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { __test: { resolveAmountCents, resolveVatComponents } } = require('../domains/payments/controllers/paymentsController');
+const { shimReadViews } = require('./readViewsFixture');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
@@ -81,6 +82,7 @@ const BED_LINEN = 3;  // property default « offerte » → 0 €
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   let serial = 0;
   db.generateDevisNumber = () => `D-PAYLINK-${++serial}`;

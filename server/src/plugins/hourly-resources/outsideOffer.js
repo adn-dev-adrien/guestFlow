@@ -534,7 +534,7 @@ function createOutsideOffer({
     const rows = db.prepare(`
       SELECT b.id AS bookingId, b.resourceId, r.name AS resourceName, b.date, b.startTime AS start, b.endTime AS end,
              TRIM(COALESCE(c.firstName, '') || ' ' || COALESCE(c.lastName, '')) AS clientName
-        FROM resource_bookings b JOIN resources r ON r.id = b.resourceId LEFT JOIN clients c ON c.id = b.clientId
+        FROM resource_bookings b JOIN resources r ON r.id = b.resourceId LEFT JOIN read_clients c ON c.id = b.clientId
        WHERE b.reservationId IS NULL AND b.date >= ? AND b.date <= ?
        ORDER BY b.date, b.startTime, b.id
     `).all(String(from), String(to));

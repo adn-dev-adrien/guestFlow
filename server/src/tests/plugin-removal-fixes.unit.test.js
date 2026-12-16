@@ -17,6 +17,7 @@ const { createController } = require('../plugins/hostSupport/pluginsController')
 const { buildController } = require('../domains/emails/controllers/emailsController');
 const { buildModel: buildTemplatesModel } = require('../domains/emails/models/emailTemplatesModel');
 const { buildModel: buildLogModel } = require('../domains/emails/models/emailLogModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 const ORPHAN = 'orphan-plugin';
 const GONE = CATALOG_ORDER[0];
@@ -39,6 +40,7 @@ function fakeRes() {
 
 function pluginsDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE migrations (name TEXT PRIMARY KEY, ran_at TEXT DEFAULT (datetime('now')));
     CREATE TABLE payment_links (id INTEGER PRIMARY KEY, status TEXT NOT NULL);
@@ -158,6 +160,7 @@ test('rule 2: /api/auth/me never lists an active row whose module is not loaded'
 
 function emailsFixture() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE email_templates (id INTEGER PRIMARY KEY AUTOINCREMENT, stableKey TEXT UNIQUE, name TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL, dayOffset INTEGER NOT NULL, sendMode TEXT NOT NULL DEFAULT 'manual', enabled INTEGER NOT NULL DEFAULT 1, anchor TEXT NOT NULL DEFAULT 'start', createdAt TEXT NOT NULL DEFAULT (datetime('now')), updatedAt TEXT NOT NULL DEFAULT (datetime('now')));
     CREATE TABLE email_log (id INTEGER PRIMARY KEY AUTOINCREMENT, templateId INTEGER, reservationId INTEGER NOT NULL, sentAt TEXT NOT NULL DEFAULT (datetime('now')), status TEXT NOT NULL, channel TEXT NOT NULL DEFAULT 'smtp', errorMessage TEXT DEFAULT '', renderedSubject TEXT NOT NULL, renderedBody TEXT NOT NULL, recipientEmail TEXT NOT NULL DEFAULT '', occurrenceKey TEXT NOT NULL DEFAULT '');

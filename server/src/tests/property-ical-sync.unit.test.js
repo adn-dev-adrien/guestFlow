@@ -4,6 +4,7 @@ const Database = require('better-sqlite3');
 
 const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const { globalFetch } = require('./icalFetchFixture');
+const { shimReadViews } = require('./readViewsFixture');
 
 // Guards the iCal anti-overbooking contract: create / update / locked-skip / stale-removal /
 // unavailable-filter. The sync engine was moved verbatim from routes/properties.js — this locks it in.
@@ -83,6 +84,7 @@ function stubFetch(events) {
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO properties (id, defaultCheckIn, defaultCheckOut, defaultCautionAmount) VALUES (1, '15:00', '10:00', 500)").run();
   // The empty-feed guard persists its streak on the ical_sources row — the source must exist in DB.

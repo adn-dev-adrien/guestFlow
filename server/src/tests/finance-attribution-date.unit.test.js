@@ -8,6 +8,7 @@ const Database = require('better-sqlite3');
 // against each other.
 const { attributionDate } = require('../domains/pricing/utils/reservationSettlement');
 const financeModel = require('../domains/finance/models/financeModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 // ── the JS authority ─────────────────────────────────────────────────────────────────────
 
@@ -86,6 +87,7 @@ const ROWS = [
 
 test('SQL and JS agree on every attribution case', () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare('INSERT INTO app_settings (id, vatRate, fiscalYearEndMonth) VALUES (1, 10, 9)').run();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();

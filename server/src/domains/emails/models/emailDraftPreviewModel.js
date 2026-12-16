@@ -25,7 +25,7 @@ function candidateRows(database, where, order, params) {
   return database.prepare(`
         SELECT r.id, r.startDate, c.firstName, c.lastName, p.name AS propertyName
           FROM reservations r
-          LEFT JOIN clients c ON c.id = r.clientId
+          LEFT JOIN read_clients c ON c.id = r.clientId
           LEFT JOIN properties p ON p.id = r.propertyId
          WHERE ${where}
          ORDER BY ${order}

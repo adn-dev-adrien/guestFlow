@@ -17,7 +17,7 @@ function run(db) {
   require('../../domains/reservations/models/touristTaxSnapshotRepairModel').catchUpTouristTaxSnapshots(db);
   require('../../domains/settings/models/supportAccountTriggerModel').recreateSupportAccountInertTrigger(db);
   try {
-    const split = require('../../domains/calendar/models/icalPlaceholderClientsMigration').splitSharedIcalPlaceholderClients(db);
+    const split = require('./icalPlaceholderClientSplit').splitSharedIcalPlaceholderClients(db);
     if (split.movedReservations > 0 || split.renamedClients > 0) {
       console.log(`[ical-clients] ${split.movedReservations} séjour(s) iCal détaché(s) de ${split.splitClients} client(s) partagé(s), ${split.renamedClients} client(s) renommé(s).`);
     }

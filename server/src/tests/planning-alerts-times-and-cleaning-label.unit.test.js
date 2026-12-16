@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { computePlanningAlerts, cleaningLabel } = require('../domains/calendar/utils/planningArrivalAlerts');
+const { shimReadViews } = require('./readViewsFixture');
 
 test('a cleaning duration reads hours and minutes', () => {
   assert.equal(cleaningLabel(1.5), '1h30');
@@ -50,6 +51,7 @@ test('without property defaults the app-wide 15:00 / 10:00 still apply', () => {
 
 test('the model hands the properties default times to the computation', () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (id INTEGER PRIMARY KEY, cleaningHours REAL, defaultCheckIn TEXT, defaultCheckOut TEXT);
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);

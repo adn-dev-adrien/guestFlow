@@ -15,12 +15,14 @@ const { buildPaymentDeadlineRows } = require('../domains/payments/utils/paymentD
 const financeModel = require('../domains/finance/models/financeModel');
 const { create: createAccountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
 const { entryToStructured } = optionalPlugin(() => require('../plugins/accounting-export/accountingExport'));
+const { shimReadViews } = require('./readViewsFixture');
 
 const round2 = (n) => Math.round(Number(n) * 100) / 100;
 
 // ── The pricing engine ──────────────────────────────────────────────────────────────────────────────
 function engineDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,
@@ -213,6 +215,7 @@ test('without a plan the ledger keeps its acompte and solde rows', () => {
 // ── Finance and accounting ──────────────────────────────────────────────────────────────────────────
 function booksDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT NOT NULL);
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT, phone TEXT);

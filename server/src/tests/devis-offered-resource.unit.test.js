@@ -15,6 +15,7 @@ const devisModel = require('../domains/devis/models/devisModel');
 const { buildModel: buildBookingLines } = require('../domains/reservations/models/bookingLinesModel');
 const { isLineOffered } = require('../domains/pricing/utils/devisHelpers');
 const { __test: { lineAmounts } } = require('../domains/devis/utils/devisPdf');
+const { shimReadViews } = require('./readViewsFixture');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
@@ -73,6 +74,7 @@ const HOT_TUB = 2; // « Bain nordique », 50 € per stay
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   let serial = 0;
   db.generateDevisNumber = () => `D-OFFER-${++serial}`;
@@ -130,6 +132,7 @@ test('a billed resource is untouched: full price stored, subtracted from the acc
 
 test('insertResourceLine: no total supplied → still falls back to unitPrice × quantity', () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   const lines = buildBookingLines(db);
   lines.insertResourceLine(1, { resourceId: HOT_TUB, billedUnits: 2 }, 30, 2, 'per_unit');

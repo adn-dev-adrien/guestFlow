@@ -5,6 +5,7 @@ const Database = require('better-sqlite3');
 const { buildModel } = require('../domains/catalogue/models/breakfastModel');
 const optionCardsModel = require('../domains/reservations/models/planningOptionCardsModel');
 const { ensureDefaultBreakfastOption } = require('../domains/catalogue/models/breakfastSeed');
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/options/breakfast-option-planning-card.md — the breakfast option gains the per-day occurrence
 // selection: its dedicated card is driven by the CHECKED cardOccurrences (not the auto morning
@@ -44,6 +45,7 @@ const DDL = `
 
 function freshDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();

@@ -17,19 +17,19 @@ const { generateToken, tokensMatch } = require('../../../shared/publicDevisToken
 
 function buildModel(database) {
   function ensureToken(clientId) {
-    const row = database.prepare('SELECT emailPreferencesToken FROM clients WHERE id = ?').get(Number(clientId));
+    const row = database.prepare('SELECT emailPreferencesToken FROM read_clients WHERE id = ?').get(Number(clientId));
     if (!row) return '';
     if (row.emailPreferencesToken) return row.emailPreferencesToken;
     const token = generateToken();
     emailPreferencesWrites.setToken(database, token, clientId);
-    return database.prepare('SELECT emailPreferencesToken FROM clients WHERE id = ?').get(Number(clientId)).emailPreferencesToken;
+    return database.prepare('SELECT emailPreferencesToken FROM read_clients WHERE id = ?').get(Number(clientId)).emailPreferencesToken;
   }
 
   function findByToken(token) {
     const t = String(token || '');
     if (!t || t.length > 128) return null;
     const row = database.prepare(
-      'SELECT id, emailPreferencesToken, marketingUnsubscribedAt FROM clients WHERE emailPreferencesToken = ?'
+      'SELECT id, emailPreferencesToken, marketingUnsubscribedAt FROM read_clients WHERE emailPreferencesToken = ?'
     ).get(t);
     if (!row || !tokensMatch(row.emailPreferencesToken, t)) return null;
     return { id: row.id, marketingUnsubscribedAt: row.marketingUnsubscribedAt || null };

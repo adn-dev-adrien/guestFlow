@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { buildModel } = require('../domains/reservations/models/planningOptionCardsModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/options/option-planning-card.md §3.3 + §4.1 — cardsInRange emits one card per stored occurrence
 // whose date ∈ [from, to], for showsPlanningCard options on real reservations (devis excluded).
@@ -26,6 +27,7 @@ const DDL = `
 
 function freshDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Villa')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();

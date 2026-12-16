@@ -5,7 +5,7 @@ function devisRow(db, devisId) {
       SELECT r.*, c.firstName, c.lastName, c.email AS clientEmail, c.phone AS clientPhone,
              p.name AS propertyName
         FROM reservations r
-        LEFT JOIN clients c    ON c.id = r.clientId
+        LEFT JOIN read_clients c    ON c.id = r.clientId
         LEFT JOIN properties p ON p.id = r.propertyId
        WHERE r.id = ? AND r.kind = 'devis'
     `).get(Number(devisId));
@@ -33,7 +33,7 @@ function reservationRow(db, reservationId) {
   return db.prepare(`
       SELECT r.*, c.firstName, c.lastName, p.name AS propertyName, s.name AS sourceName
         FROM reservations r
-        LEFT JOIN clients c       ON c.id = r.clientId
+        LEFT JOIN read_clients c       ON c.id = r.clientId
         LEFT JOIN properties p    ON p.id = r.propertyId
         LEFT JOIN ical_sources s  ON s.id = r.sourceIcalSourceId
        WHERE r.id = ?

@@ -3,10 +3,12 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { buildModel } = require('../planningCardsModel');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 // specs/resources/resource-hourly-scheduling.md §3.4 — one planning card per session of a showsPlanningCard resource.
 function makeDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, showsPlanningCard INTEGER DEFAULT 0);
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);

@@ -12,6 +12,7 @@ const Database = require('better-sqlite3');
 const financeModel = require('../domains/finance/models/financeModel');
 const refundsModel = require('../domains/finance/models/refundsModel');
 const { buildRefundableLines, validateRefundPayload, round2 } = require('../domains/pricing/utils/refunds');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -25,6 +26,7 @@ function currentMonth() {
 function seed() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
   db.prepare(`INSERT INTO properties (id, name, touristTaxPerDayPerPerson, touristTaxMode, basePriceIncludedGuests, extraGuestPrice)
               VALUES (1, 'Gîte du Pré', 2.20, 'per_day_per_person', 0, 0)`).run();

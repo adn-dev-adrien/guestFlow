@@ -59,7 +59,7 @@ function createDataChecksModel(database, finance) {
              p.name AS propertyName, c.firstName, c.lastName
         FROM reservations r
         JOIN properties p ON p.id = r.propertyId
-        LEFT JOIN clients c ON c.id = r.clientId
+        LEFT JOIN read_clients c ON c.id = r.clientId
        WHERE r.kind = 'reservation'
          AND r.cancelledAt IS NULL
          AND r.endDate < ?
@@ -167,7 +167,7 @@ function createDataChecksModel(database, finance) {
       SELECT r.id, r.platform, r.startDate, r.endDate, p.name AS propertyName, c.firstName, c.lastName
         FROM reservations r
         JOIN properties p ON p.id = r.propertyId
-        LEFT JOIN clients c ON c.id = r.clientId
+        LEFT JOIN read_clients c ON c.id = r.clientId
        WHERE r.kind = 'devis' AND LOWER(TRIM(COALESCE(r.platform, 'direct'))) NOT IN ('', 'direct')
          ${ctx.propertyId != null ? 'AND r.propertyId = ?' : ''}
        ORDER BY r.startDate, r.id

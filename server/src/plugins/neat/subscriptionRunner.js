@@ -1,5 +1,5 @@
 /**
- * Neat subscription worker (specs/neat-cancellation-insurance-subscription.md §3.2).
+ * Neat subscription worker (specs/plugins/neat-cancellation-insurance-subscription.md §3.2).
  *
  * One pass = scan (enqueue eligible reservations, drop disqualified pending jobs) + process the due
  * jobs: externalId idempotency lookup → /price → /subscriptions → active. A failure schedules the
@@ -110,7 +110,7 @@ async function runNeatSubscriptionPass(deps, reason = 'tick') {
     try {
       const snapshot = buildStaySnapshot(db, reservation);
       const serviceFieldValues = buildServiceFieldValues(active.mapping, active.fields, snapshot);
-      const clientRow = db.prepare('SELECT * FROM clients WHERE id = ?').get(reservation.clientId) || {};
+      const clientRow = db.prepare('SELECT * FROM read_clients WHERE id = ?').get(reservation.clientId) || {};
       const client = buildClient({ environment: env, clientId: cfg.clientId, clientSecret: cfg.clientSecret });
 
       // Idempotency (rule 9a): a live subscription with our externalId is adopted, never duplicated.
@@ -149,7 +149,7 @@ async function runNeatSubscriptionPass(deps, reason = 'tick') {
       // swallowed by pushService; a throw here must not poison the other jobs anyway.
       const lastNotified = job.lastNotifiedAt ? new Date(job.lastNotifiedAt).getTime() : 0;
       if (nowDate.getTime() - lastNotified >= NOTIFY_THROTTLE_MS) {
-        const clientRow = db.prepare('SELECT lastName, firstName FROM clients WHERE id = ?').get(reservation.clientId) || {};
+        const clientRow = db.prepare('SELECT lastName, firstName FROM read_clients WHERE id = ?').get(reservation.clientId) || {};
         const who = [clientRow.firstName, clientRow.lastName].filter(Boolean).join(' ') || `réservation ${job.reservationId}`;
         try {
           await pushService.sendToPref('neat', {

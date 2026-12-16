@@ -12,11 +12,13 @@ const Database = require('better-sqlite3');
 
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 const breakfastModel = require('../domains/catalogue/models/breakfastModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 const BREAKFAST_OPTION = 6;
 
 function makeDb({ occurrences } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE reservations (
       id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',

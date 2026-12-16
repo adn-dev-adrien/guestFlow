@@ -26,7 +26,7 @@ function createNewBookings(db) {
     ? "(SELECT t.channel FROM read_terms_acceptances t WHERE t.subjectType = 'outsideBooking' AND t.subjectRef = rb.id ORDER BY t.id DESC LIMIT 1)"
     : 'NULL'} AS termsChannel
         FROM resource_bookings rb
-        LEFT JOIN clients c   ON c.id = rb.clientId
+        LEFT JOIN read_clients c   ON c.id = rb.clientId
         LEFT JOIN resources r ON r.id = rb.resourceId
        WHERE rb.reservationId IS NULL
          AND datetime(rb.createdAt) > datetime(?)

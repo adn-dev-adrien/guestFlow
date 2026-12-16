@@ -12,6 +12,8 @@ const paymentLinksModel = require('../domains/payments/models/paymentLinksModel'
 const devisModel = require('../domains/devis/models/devisModel');
 const { runPaymentPoll, processPaidLink, retryPendingCancellations } = require('../domains/payments/utils/paymentPollRunner');
 const { buildNotificationService } = require('../domains/emails/utils/notificationService');
+const { refreshReadViews } = require('../db/readViews');
+const { shimReadViews } = require('./readViewsFixture');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const FORMER_STAY = 4242;
@@ -20,6 +22,7 @@ const PAID_AT = '2026-10-29T09:15:00Z';
 function seed() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Test', 'Client', 'client@example.test')").run();
   const links = paymentLinksModel.buildModel(db);
@@ -159,6 +162,7 @@ test('rule 3 — retry path: the stay vanishing while an amount-changed booking 
 
 function notifier({ publicUrl = 'https://app.example.test' } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, devisNumber TEXT, clientId INTEGER, propertyId INTEGER, startDate TEXT, endDate TEXT, sourceIcalSourceId INTEGER);
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
@@ -225,6 +229,7 @@ test('rule 4 — the type is worded acompte / solde / séjour / échéance', () 
 
 test('rule 4 — best-effort: notifications off still pushes, never throws', async () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec('CREATE TABLE reservations (id INTEGER PRIMARY KEY, clientId INTEGER, propertyId INTEGER, sourceIcalSourceId INTEGER); CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT); CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, name TEXT);');
   const pushes = [];
   const svc = buildNotificationService({

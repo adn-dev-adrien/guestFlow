@@ -11,6 +11,7 @@ const Database = require('better-sqlite3');
 const financeModel = require('../domains/finance/models/financeModel');
 const { localIsoDate } = require('../shared/localDate');
 const { __test: { arrivalComplementDetailFromReservation } } = require('../domains/reservations/models/reservationsModel');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -30,6 +31,7 @@ function ensureColumn(db, table, column, type) {
 function seed(stay = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.exec(`CREATE TABLE IF NOT EXISTS platforms (id INTEGER PRIMARY KEY, name TEXT)`);
   for (const [table, column, type] of [
     ['platforms', 'collectsTouristTax', 'INTEGER'], ['platforms', 'touristTaxRemittedByPlatform', 'INTEGER'],

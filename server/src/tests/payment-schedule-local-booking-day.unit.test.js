@@ -19,6 +19,7 @@ const Database = require('better-sqlite3');
 
 const devisModel = require('../domains/devis/models/devisModel');
 const { toIsoDay, isLastMinuteStay, resolveDepositDueDate } = require('../domains/pricing/utils/paymentSchedule');
+const { shimReadViews } = require('./readViewsFixture');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
@@ -84,6 +85,7 @@ test('rule 54 — the acompte deadline counts from the Paris booking day', () =>
 
 test('rule 54 — devis: an unchanged re-save keeps the schedule it was created with', () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare('INSERT INTO app_settings (id, quoteValidityDays) VALUES (1, 30)').run();
   db.prepare("INSERT INTO properties (id, name, depositPercent, balanceDaysBefore, depositDaysBefore) VALUES (1, 'Maison test', 30, 30, 7)").run();

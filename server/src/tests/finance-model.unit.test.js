@@ -8,6 +8,7 @@ const Database = require('better-sqlite3');
 // counted by its DEPARTURE date (endDate). « Encaissé » = the accounting total (paid, excl. caisse
 // interne). « En attente » = Σ total-séjour of PAST + non-settled reservations.
 const financeModel = require('../domains/finance/models/financeModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 const DDL = `
   CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL DEFAULT 10);
@@ -41,6 +42,7 @@ const TODAY = localTodayIso();
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite'), (2, 'Tente')").run();

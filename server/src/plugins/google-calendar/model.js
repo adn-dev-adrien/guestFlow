@@ -21,7 +21,7 @@ const RESERVATION_SELECT = `
     c.firstName AS clientFirstName
   FROM reservations r
   JOIN properties p ON p.id = r.propertyId
-  JOIN clients c ON c.id = r.clientId
+  JOIN read_clients c ON c.id = r.clientId
   WHERE r.kind = 'reservation'
 `;
 

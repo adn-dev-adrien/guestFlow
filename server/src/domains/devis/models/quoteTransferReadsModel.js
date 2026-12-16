@@ -4,7 +4,7 @@
 function openDevisCandidates(db) {
   return db.prepare(`
     SELECT r.id, r.devisNumber, r.devisStatus, r.startDate, c.firstName, c.lastName
-      FROM reservations r LEFT JOIN clients c ON c.id = r.clientId
+      FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId
      WHERE r.kind = 'devis' AND r.convertedReservationId IS NULL AND COALESCE(r.devisStatus, 'draft') <> 'converted'
        AND r.devisNumber IS NOT NULL AND r.devisNumber <> ''
      ORDER BY r.id`).all();

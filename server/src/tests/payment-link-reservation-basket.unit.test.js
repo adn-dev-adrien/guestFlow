@@ -13,6 +13,7 @@ const paymentLinksModel = require('../domains/payments/models/paymentLinksModel'
 const { ensurePaymentLink } = require('../domains/payments/utils/paymentRequestService');
 const { storedLinkComponents } = require('../domains/reservations/utils/storedLinkComponents');
 const { __test: { storedReservationComponents } } = require('../domains/payments/controllers/paymentsController');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const TITLES = { deposit: 'Acompte séjour', balance: 'Solde séjour', full: 'Paiement séjour' };
@@ -20,6 +21,7 @@ const TITLES = { deposit: 'Acompte séjour', balance: 'Solde séjour', full: 'Pa
 function seed({ touristTaxInComplement = 0 } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   const cols = db.prepare('PRAGMA table_info(reservations)').all().map((c) => c.name);
   if (!cols.includes('reservationNumber')) db.exec('ALTER TABLE reservations ADD COLUMN reservationNumber TEXT');
   db.prepare('INSERT OR REPLACE INTO app_settings (id, vatRate) VALUES (1, 10)').run();

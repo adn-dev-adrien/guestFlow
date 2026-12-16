@@ -178,7 +178,7 @@ function buildModel(database) {
              c.firstName, c.lastName, c.email, p.name AS propertyName
         FROM reservation_installments i
         JOIN reservations r ON r.id = i.reservationId AND r.kind = 'reservation'
-        JOIN clients c ON c.id = r.clientId
+        JOIN read_clients c ON c.id = r.clientId
         JOIN properties p ON p.id = r.propertyId
        WHERE i.paid = 0 AND (i.dueDate <= ? OR r.startDate <= ?)
          AND NOT (r.installmentsTarget > 0 AND ROUND(r.installmentsPaidAmount * 100) >= ROUND(r.installmentsTarget * 100))

@@ -15,12 +15,14 @@ const Database = require('better-sqlite3');
 const financeModel = require('../domains/finance/models/financeModel');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
 function seed({ paid = 0, target = 515 } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   const today = todayIso();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte Revue')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Revue')").run();

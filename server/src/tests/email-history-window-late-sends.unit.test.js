@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { buildModel } = require('../domains/emails/models/emailLogModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 const DDL = `
   CREATE TABLE email_log (
@@ -27,6 +28,7 @@ const DDL = `
 
 function setup() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   const model = buildModel(db);
   // A 7-night stay: arrival 10/07, departure 17/07; its J+1 leaves on 18/07.

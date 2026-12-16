@@ -4,6 +4,7 @@ const Database = require('better-sqlite3');
 
 const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const { globalFetch } = require('./icalFetchFixture');
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/platforms/ical-sync-mapping-resilience.md — guards against the 2026-07-21 GdF incident:
 // one degenerate empty 200 wiped every UID→reservation mapping, and the next sync
@@ -85,6 +86,7 @@ function stubFetchError() {
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO properties (id, defaultCheckIn, defaultCheckOut, defaultCautionAmount) VALUES (1, '15:00', '10:00', 500)").run();
   db.prepare("INSERT INTO ical_sources (id, propertyId, name, url, platformKey, platformLabel) VALUES (1, 1, 'GitesDeFrance', 'http://feed.test/ical', 'gitesdefrance', 'GitesDeFrance')").run();

@@ -3,7 +3,7 @@
  */
 
 function findClientsById(db, id) {
-  return db.prepare('SELECT 1 FROM clients WHERE id = ?').get(id);
+  return db.prepare('SELECT 1 FROM read_clients WHERE id = ?').get(id);
 }
 
 module.exports = {

@@ -9,6 +9,7 @@ const Database = require('better-sqlite3');
 const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const icalDateDriftModel = require('../domains/calendar/models/icalDateDriftModel');
 const { globalFetch } = require('./icalFetchFixture');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
@@ -22,6 +23,7 @@ function inDays(n) {
 function seed() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   for (const col of ['emptyFeedStreak INTEGER NOT NULL DEFAULT 0', 'lastSyncCounts TEXT']) {
     try { db.exec(`ALTER TABLE ical_sources ADD COLUMN ${col}`); } catch { /* already in the schema */ }
   }

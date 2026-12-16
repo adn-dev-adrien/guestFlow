@@ -9,6 +9,7 @@ const path = require('path');
 const Database = require('better-sqlite3');
 
 const financeModel = require('../domains/finance/models/financeModel');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -23,6 +24,7 @@ function lastMonth() {
 function seed() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
   db.prepare(`INSERT INTO properties (id, name, touristTaxPerDayPerPerson, touristTaxMode, basePriceIncludedGuests, extraGuestPrice)
               VALUES (1, 'Gite', 1.0, 'per_day_per_person', 0, 0)`).run();

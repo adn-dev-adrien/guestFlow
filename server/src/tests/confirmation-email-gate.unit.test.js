@@ -14,6 +14,7 @@ const Database = require('better-sqlite3');
 
 const { buildGatedConfirmationSender } = require('../domains/reservations/utils/reservationEmailSender');
 const guestEmailSendsModel = require('../domains/emails/models/guestEmailSendsModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 const DDL = `
   CREATE TABLE reservations (
@@ -46,6 +47,7 @@ function fixture({ autoSendEnabled, template = CONFIRMATION } = {}) {
     ? { ...template, sendMode: autoSendEnabled ? 'auto' : 'manual' }
     : template;
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Léa', 'Roy', 'lea@r.fr')").run();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Villa A')").run();
@@ -132,6 +134,7 @@ test('a missing confirmation template is a no-op, not a crash', async () => {
 test('a queue failure never breaks the payment flow', async () => {
   const errors = [];
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   const sender = buildGatedConfirmationSender({
     database: db,

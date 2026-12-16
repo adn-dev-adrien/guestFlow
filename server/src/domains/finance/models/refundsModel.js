@@ -251,7 +251,7 @@ function createRefundsModel(database) {
         SELECT e.id, e.reservationId, e.entryDate, e.amountCents, r.platform, r.finalPrice, c.firstName, c.lastName, p.name AS propertyName
           FROM tourist_tax_fall_entries e
           JOIN reservations r ON r.id = e.reservationId
-          JOIN clients c ON c.id = r.clientId
+          JOIN read_clients c ON c.id = r.clientId
           JOIN properties p ON p.id = r.propertyId
          WHERE e.entryDate >= ? AND e.entryDate < ? AND (? IS NULL OR e.reservationId = ?)
          ORDER BY e.entryDate, e.id`).all(from, nextMonth, reservationId, reservationId);
@@ -274,7 +274,7 @@ function createRefundsModel(database) {
                p.name AS propertyName
         FROM reservation_refunds rf
         JOIN reservations r ON rf.reservationId = r.id
-        JOIN clients c ON r.clientId = c.id
+        JOIN read_clients c ON r.clientId = c.id
         JOIN properties p ON r.propertyId = p.id
         WHERE ${refundScopeSql('journal', 'book', 'rf.method')}
           -- specs/payments/payment-schedule-and-cancellation.md §3.6 rule 34 — a cancelled stay keeps its

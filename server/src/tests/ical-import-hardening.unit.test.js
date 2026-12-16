@@ -17,7 +17,9 @@ const platformsModel = require('../domains/calendar/models/platformsModel');
 const notificationService = require('../domains/emails/utils/notificationService');
 const { parseIcsEvents, parseIcalDate, parseGuestName, resolveIcalClientIdentity, isCompleteIcs } = require('../shared/icalParser');
 const { describeIcalSync } = require('../domains/calendar/utils/icalSyncStatus');
-const { splitSharedIcalPlaceholderClients } = require('../domains/calendar/models/icalPlaceholderClientsMigration');
+const { splitSharedIcalPlaceholderClients } = require('../migrations/steps/icalPlaceholderClientSplit');
+const { refreshReadViews } = require('../db/readViews');
+const { shimReadViews } = require('./readViewsFixture');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, defaultCheckIn TEXT, defaultCheckOut TEXT, defaultCautionAmount REAL);
@@ -98,6 +100,7 @@ function stubFeeds(feeds) {
 
 function fresh(options) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO properties (id, name, defaultCheckIn, defaultCheckOut, defaultCautionAmount) VALUES (1, 'Gite', '15:00', '10:00', 0)").run();
   const insertSource = db.prepare('INSERT INTO ical_sources (id, propertyId, name, url, platformKey, platformLabel) VALUES (?, 1, ?, ?, ?, ?)');
@@ -189,6 +192,7 @@ test('rule 2: « Synchroniser » on a stopped source is refused with 409 and fet
 test('rule 2: the platforms payload says a source is stopped', () => {
   const db = new Database(':memory:');
   db.exec(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8'));
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   const pim = propertyIcalModel.buildModel(db, { fetchImpl: globalFetch });
   pim.createSource(1, { platformKey: 'airbnb', platformLabel: 'Airbnb', url: AIRBNB.url, isActive: false });

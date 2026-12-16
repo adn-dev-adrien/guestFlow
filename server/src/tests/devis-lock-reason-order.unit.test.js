@@ -9,6 +9,7 @@ const Database = require('better-sqlite3');
 const devisModel = require('../domains/devis/models/devisModel');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
 const { todayIso } = require('../shared/localDate');
+const { refreshReadViews } = require('../db/readViews');
 
 const START = addDaysToIsoDate(todayIso(), 60);
 const END = addDaysToIsoDate(START, 2);
@@ -18,6 +19,7 @@ const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8')
 function stayWithSession(platform) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean@x.fr')").run();
   db.prepare("INSERT INTO resources (id, name, price, priceType, quantity) VALUES (1, 'Bain', 30, 'per_hour', 1)").run();

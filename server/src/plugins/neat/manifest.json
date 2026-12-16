@@ -1,7 +1,7 @@
 {
   "id": "neat",
   "name": "Assurance annulation Neat",
-  "version": "1.3.9",
+  "version": "1.3.10",
   "description": "Souscription automatique de l’assurance annulation.",
   "icon": "umbrella",
   "surfaces": [
@@ -10,7 +10,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.85.0",
+  "sdk": "^2.86.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet."
@@ -74,6 +74,10 @@
     "1.3.9": [
       "Lit les réglages du cœur par les vues publiées.",
       "Demande le SDK 2.85.0 de GuestFlow."
+    ],
+    "1.3.10": [
+      "Lit les clients du cœur par la vue publiée.",
+      "Demande le SDK 2.86.0 de GuestFlow."
     ]
   }
 }

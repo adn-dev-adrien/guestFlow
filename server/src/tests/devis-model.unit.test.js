@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const devisModel = require('../domains/devis/models/devisModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 // Post-fusion: devis are reservations(kind='devis'); lines live in the reservation_* children.
 const DDL = `
@@ -37,6 +38,7 @@ const DDL = `
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.generateDevisNumber = () => 'D-TEST-001';
   db.prepare('INSERT INTO properties (id, name, depositPercent) VALUES (1, ?, 30)').run('Villa A');

@@ -9,12 +9,15 @@ const path = require('path');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 const financeModel = require('../domains/finance/models/financeModel');
+const { refreshReadViews } = require('../db/readViews');
+const { shimReadViews } = require('./readViewsFixture');
 
 const MODES = { reversed: [1, 0], remits: [1, 1] };
 
 // 2 nights × 300 = 600 ; 2 guests free ; 20 €/guest/night ; 1,20 €/adult/night ; brut 650 (supplement 120 not in it: paid party 2).
 function createDb(mode) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 0,
       depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,
@@ -99,6 +102,7 @@ const day = (d) => `${month}-${pad2(d)}`;
 function seedDeclaration(stay = {}) {
   const db = new Database(':memory:');
   db.exec(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8'));
+  refreshReadViews(db);
   const columns = (table) => db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
   for (const [table, column, type] of [
     ['platforms', 'collectsTouristTax', 'INTEGER'], ['platforms', 'touristTaxRemittedByPlatform', 'INTEGER'],

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const icalCancellationModel = require('../domains/calendar/models/icalCancellationModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 // Approving an iCal cancellation DELETES the reservation, so the compensation it may leave behind
 // has to be built from a snapshot taken before the delete, in the same transaction
@@ -54,6 +55,7 @@ const DDL = `
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Le Lodge')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Claire', 'Notin')").run();

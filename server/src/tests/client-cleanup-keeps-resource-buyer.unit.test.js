@@ -18,12 +18,14 @@ const { noResourceBookingSql } = require('../domains/clients/utils/deletionGuard
 const hourly = optionalPlugin(() => require('../plugins/hourly-resources/migrations'));
 const needs = { skip: skipWithout(['hourly-resources']) };
 const { FAR_YEAR: Y } = require('./farYearFixture');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
 function seed() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.pragma('foreign_keys = ON');
   hourly.createTables(db);
   hourly.bookingsV2(db);
@@ -111,6 +113,7 @@ test('R36-DB-M1 — an unpaid session keeps its client too, as the orphan popup 
 test('R36-DB-M1 — without the plugin table the condition reads nothing', () => {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   assert.doesNotMatch(noResourceBookingSql(db, 'clients'), /resource_bookings/);
   db.prepare("INSERT INTO clients (firstName, lastName, notes) VALUES ('Paul', 'Mer', 'iCal {}')").run();
   assert.equal(removeOrphanIcalImportClients(db), 1);

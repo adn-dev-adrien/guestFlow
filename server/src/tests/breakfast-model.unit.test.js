@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { buildModel } = require('../domains/catalogue/models/breakfastModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/options/breakfast-option-and-planning-card.md §3 + §7.1. Pins:
 //   - rule 4: half-open `(startDate, endDate]` window — startDate morning excluded,
@@ -71,6 +72,7 @@ const DDL = `
 
 function freshDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   // Catalog seed: option id=1 is breakfast-typed (default time 08:00); id=2 is a regular option.
   db.prepare("INSERT INTO options (id, title, autoOptionType, breakfastTime) VALUES (1, 'Petit déjeuner', 'breakfast', '08:00')").run();

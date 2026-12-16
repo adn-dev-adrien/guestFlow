@@ -29,7 +29,7 @@ function buildModel(database) {
     SELECT r.id, r.propertyId, r.startDate, r.endDate, r.checkInTime, r.checkOutTime,
            r.icalOriginalSummary, c.firstName, c.lastName
       FROM reservations r
-      LEFT JOIN clients c ON c.id = r.clientId
+      LEFT JOIN read_clients c ON c.id = r.clientId
      WHERE r.kind = 'reservation' AND r.endDate >= ? AND r.startDate <= ?
   `);
   const propertiesStmt = database.prepare('SELECT id, cleaningHours, defaultCheckIn, defaultCheckOut FROM properties');

@@ -12,6 +12,8 @@ const Database = require('better-sqlite3');
 const financeModel = require('../domains/finance/models/financeModel');
 const refundsModel = require('../domains/finance/models/refundsModel');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
+const { refreshReadViews } = require('../db/readViews');
+const { shimReadViews } = require('./readViewsFixture');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
@@ -19,6 +21,7 @@ const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8')
 function freshDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   // Columns added by a database.js migration after the schema.sql baseline (specs/tech/migrations-baseline.md).
   db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte du Pré')").run();
@@ -103,6 +106,7 @@ test('le tableau des réservations de la période affiche lui aussi le total net
 
 function quoteDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,

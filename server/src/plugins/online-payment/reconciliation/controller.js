@@ -682,7 +682,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
       tokens, offset, startDate: data.startDate, ...readers,
       count: (needles) => {
         const { sql, params } = ficheFilter(needles);
-        return db.prepare(`SELECT COUNT(*) AS n FROM reservations r LEFT JOIN clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId
+        return db.prepare(`SELECT COUNT(*) AS n FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN properties p ON p.id = r.propertyId
           WHERE COALESCE(r.kind, 'reservation') = 'reservation' AND r.cancelledAt IS NULL${sql}`).get(...params).n;
       },
       page: (needles, from, limit) => {

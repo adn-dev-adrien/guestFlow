@@ -13,6 +13,7 @@ const reservationsModelFactory = require('../domains/reservations/models/reserva
 const refundsModelFactory = require('../domains/finance/models/refundsModel');
 const compensationsModelFactory = require('../domains/reservations/models/cancellationCompensationsModel');
 const paymentLinksModelFactory = require('../domains/payments/models/paymentLinksModel');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const TODAY = '2026-08-19';
@@ -20,6 +21,7 @@ const TODAY = '2026-08-19';
 function seed({ depositPaid = 1, platform = 'direct', balancePaid = 0 } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Le Lodge')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Marie', 'Dupont', 'marie@example.com')").run();
   db.prepare(`

@@ -8,6 +8,7 @@ const Database = require('better-sqlite3');
 
 const devisModel = require('../domains/devis/models/devisModel');
 const { parisLocalIso } = require('../shared/parisDateTime');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
@@ -46,6 +47,7 @@ test('rule 4 — a devis with no creation time has none to show', () => {
 test('rule 3 — GET /api/devis rows carry createdAtParis next to createdAt', () => {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean@x.fr')").run();
   const insert = db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults, finalPrice, devisStatus, createdAt)

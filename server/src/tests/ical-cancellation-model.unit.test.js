@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const icalCancellationModel = require('../domains/calendar/models/icalCancellationModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 // Pins the contract of the iCal cancellation approval model
 // (specs/platforms/ical-cancellation-approval.md §3, §4, §5).
@@ -34,6 +35,7 @@ const DDL = `
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte du moulin')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();

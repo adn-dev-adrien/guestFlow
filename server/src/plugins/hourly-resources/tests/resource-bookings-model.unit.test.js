@@ -5,6 +5,7 @@ const Database = require('better-sqlite3');
 
 const resourceBookingsModel = require('../bookingsModel');
 const { FAR_YEAR, farDay } = require('../../../tests/farYearFixture');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
@@ -43,6 +44,7 @@ function tiedBooking(db, resourceId) {
 
 function freshModel(resourceOverrides = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   bookingsV2(db);
   bookingsV5(db);

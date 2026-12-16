@@ -13,6 +13,7 @@ const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
 const { create: createAccountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
 const { entryToStructured } = optionalPlugin(() => require('../plugins/accounting-export/accountingExport'));
+const { refreshReadViews } = require('../db/readViews');
 const NEEDS_BOOKS = { skip: skipWithout(['accounting-export']) };
 
 const TODAY = localIsoDate(new Date());
@@ -21,6 +22,7 @@ const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return
 function stayDb({ deposit }) {
   const db = new Database(':memory:');
   db.exec(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8'));
+  refreshReadViews(db);
   require('../migrations/steps/baselineSeeds').ensureLineSequencesAndVatPeriod(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'G')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'A', 'B')").run();
