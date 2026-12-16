@@ -471,7 +471,7 @@ including the ones added later.
     (rule 18), the root-path sweep of R21-S2, the URL census of R24-S1 and the 2026-12-11 `hourly-resources` red
     (`server-test-isolation` rule 32 reading `client/src/plugins/hourly-resources/__tests__/…`, fixed in the same PR by
     skipping it without the plugin). On the PR's head, `all` (rule 36) and the former full-suite matrix
-    (`--full-suite` on every cell) give the same verdict per cell; both runs are reported in the PR.
+    (`all --full-suite`: every cell on the whole suite, no bare pass nor sweep) give the same verdict per cell; both runs are reported in the PR.
 36. **The matrix runs on the Mac, not on GitHub** (2026-12-16; replaces the workflow of rules 7, 13, 15, 30).
     `.github/workflows/plugin-removal.yml` is deleted with its `alert` job; issue « Plugin removal matrix failing » is
     closed with a link to this rule. `node scripts/plugin-removal.mjs all [--jobs N]` (`npm run removal:all`) runs, on

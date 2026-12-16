@@ -15,9 +15,10 @@
  *   sweep [--shard i/n] [--port n] [--sandbox dir] [--work dir]
  *                                     the toggle sweep: deactivate, reactivate, uninstall, purge and reinstall every plugin
  *                                     of the shard on one server
- *   all [--jobs N]                    the bare pass, every cell and the two sweep shards, N at a time (default 3), each on its
+ *   all [--jobs N] [--full-suite]     the bare pass, every cell and the two sweep shards, N at a time (default 3), each on its
  *                                     own ports; one line per job, the logs folder named at the end; refuses to start when
- *                                     Node is not the .nvmrc one (rule 36). `npm run removal:all`
+ *                                     Node is not the .nvmrc one (rule 36); `--full-suite` runs only the cells, each
+ *                                     on the whole suite (rule 35's comparison). `npm run removal:all`
  *
  * Every step is run even after a failure, so a job reports all it can. Ports: --port (default 4400), the Vite-less production
  * server of the removal E2E listens there; the seed-time snapshot server listens on --snapshot-port (default: port + 2).
@@ -289,10 +290,10 @@ export const PORT_STRIDE = 10;
 export const SWEEP_SHARDS = 2;
 
 /** Rule 36 — the jobs of `all`, in the order they are started (the longest first), each with its own ports: `port` and `port + 2`. */
-export function planJobs(root) {
-  const jobs = [{ name: 'bare', args: ['bare'] }];
-  for (let i = 1; i <= SWEEP_SHARDS; i += 1) jobs.push({ name: `sweep ${i}/${SWEEP_SHARDS}`, args: ['sweep', '--shard', `${i}/${SWEEP_SHARDS}`] });
-  listPlugins(root).forEach((id) => jobs.push({ name: `cell ${id}`, args: ['cell', id] }));
+export function planJobs(root, { fullSuite = false } = {}) {
+  const jobs = fullSuite ? [] : [{ name: 'bare', args: ['bare'] }];
+  if (!fullSuite) for (let i = 1; i <= SWEEP_SHARDS; i += 1) jobs.push({ name: `sweep ${i}/${SWEEP_SHARDS}`, args: ['sweep', '--shard', `${i}/${SWEEP_SHARDS}`] });
+  listPlugins(root).forEach((id) => jobs.push({ name: `cell ${id}`, args: fullSuite ? ['cell', id, '--full-suite'] : ['cell', id] }));
   return jobs.map((job, index) => {
     const port = FIRST_PORT + index * PORT_STRIDE;
     const ports = job.args[0] === 'cell' ? ['--port', String(port), '--snapshot-port', String(port + 2)] : job.args[0] === 'sweep' ? ['--port', String(port)] : [];
@@ -371,7 +372,7 @@ async function all() {
   const concurrency = Math.max(1, Number(flag('--jobs', '3')) || 3);
   const root = path.resolve(HERE, '..');
   const folder = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'gf-removal-all-'));
-  const queue = planJobs(root);
+  const queue = planJobs(root, { fullSuite: args.includes('--full-suite') });
   const started = Date.now();
   console.log(`removal:all — ${queue.length} jobs, ${concurrency} at a time, logs in ${folder}`);
   const done = [];
@@ -411,7 +412,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     } else if (command === 'all') {
       process.exit(await all());
     } else {
-      console.error('usage: plugin-removal.mjs list | remove <id> | routes <id> | cell <id> [--full-suite] | bare | sweep | all [--jobs N]');
+      console.error('usage: plugin-removal.mjs list | remove <id> | routes <id> | cell <id> [--full-suite] | bare | sweep | all [--jobs N] [--full-suite]');
       process.exit(2);
     }
   } catch (err) {
