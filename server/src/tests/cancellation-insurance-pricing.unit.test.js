@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { calculateReservationQuote, computePercentOfStayAmount } = require('../domains/pricing/utils/pricing');
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/payments/cancellation-insurance.md §3.1 — the generic `percent_of_stay` price type. `options.price`
 // holds a PERCENTAGE and the assiette is the ACCOMMODATION only: the nights actually charged (after
@@ -14,6 +15,7 @@ function createDb({
   propertyPercent = null,
 } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 0,
       depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,

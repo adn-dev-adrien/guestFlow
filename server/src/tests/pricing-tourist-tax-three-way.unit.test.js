@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { calculateReservationQuote, isTouristTaxRemittedByOwner } = require('../domains/pricing/utils/pricing').__test;
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/tourist-tax/per-platform-tourist-tax-three-way.md — the per-platform tourist-tax handling is two
 // orthogonal booleans on `ical_sources`:
@@ -13,6 +14,7 @@ const { calculateReservationQuote, isTouristTaxRemittedByOwner } = require('../d
 
 function createDb(sources = []) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,
@@ -111,6 +113,7 @@ test('match is case-insensitive on platformKey AND platformLabel', () => {
 
 test('missing ical_sources table → defensive default (we do NOT remit, no crash)', () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   assert.equal(isTouristTaxRemittedByOwner(db, 1, 'airbnb'), false);
   db.close();
 });

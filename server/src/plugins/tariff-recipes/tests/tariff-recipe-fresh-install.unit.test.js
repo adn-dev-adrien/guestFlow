@@ -6,6 +6,7 @@ const Database = require('better-sqlite3');
 
 const { validateRecipe } = require('../store');
 const { createTariffRecipeModel } = require('../model');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 // specs/pricing/tariff-recipe-platform-cleaning-fee.md rule 15 — spec review 2026-10-27 (L2). On a fresh
 // install the `platforms` table holds only `direct`, and both shipped recipes refused to apply
@@ -16,6 +17,7 @@ const FILES = fs.readdirSync(RECIPES_DIR).filter((f) => f.endsWith('.json'));
 
 function createDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE platforms (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL, commissionPercent REAL NOT NULL DEFAULT 0);
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, basePriceIncludedGuests INTEGER DEFAULT 0,

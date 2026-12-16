@@ -9,9 +9,11 @@ const Database = require('better-sqlite3');
 
 const { create: createReservationsModel, __test: { resolveEffectiveCaution } } = require('../domains/reservations/models/reservationsModel');
 const { buildLedger } = require('../domains/reservations/utils/reservationLedger');
+const { shimReadViews } = require('./readViewsFixture');
 
 function makeDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE reservations (
       id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',

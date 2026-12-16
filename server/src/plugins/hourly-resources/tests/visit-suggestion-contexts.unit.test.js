@@ -8,8 +8,10 @@ const plugin = require('..');
 const registry = require('../../sdk/registry');
 const { createContext } = require('../../sdk/createContext');
 const { SETTINGS } = require('../settings');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const db = new Database(':memory:');
+shimReadViews(db);
 db.exec(`CREATE TABLE resources (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, priceType TEXT DEFAULT 'per_stay', showsPlanningCard INTEGER DEFAULT 0)`);
 db.prepare("INSERT INTO resources (name, priceType, showsPlanningCard) VALUES ('Sauna', 'per_hour', 1), ('Bain nordique', 'per_hour', 1), ('Vélo', 'per_stay', 0), ('Salle', 'per_hour', 0)").run();
 

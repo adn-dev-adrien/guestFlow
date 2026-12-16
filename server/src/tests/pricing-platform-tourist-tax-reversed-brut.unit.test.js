@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/tourist-tax/platform-payment-tourist-tax-as-option.md — for a platform_reversed booking (the platform
 // collects the tourist tax from the guest then reverses it to us, and WE remit it), the operator-
@@ -13,6 +14,7 @@ const { calculateReservationQuote } = require('../domains/pricing/utils/pricing'
 
 function createDb(sources = []) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,

@@ -4,12 +4,14 @@ const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 const { normalizeProgressiveTiers } = require('../domains/pricing/utils/pricing');
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/pricing/tariff-recipes.md §3.6 rule 39 — beyond the last configured tier, that tier's price
 // repeats for every further night. A season with NO configured tier keeps the legacy weekly model.
 
 function createDb({ tiers }) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 30,
       depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,

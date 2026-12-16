@@ -10,12 +10,14 @@ const Database = require('better-sqlite3');
 const icalModel = require('../domains/calendar/models/icalModel');
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
 const icalExportRangesModel = require('../domains/calendar/models/icalExportRangesModel');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
 function seed(times) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Marie', 'Vasseur')").run();
   db.prepare(`INSERT INTO reservations (propertyId, clientId, startDate, endDate, platform, checkInTime, checkOutTime)

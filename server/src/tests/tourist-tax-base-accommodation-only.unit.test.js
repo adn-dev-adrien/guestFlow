@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/tourist-tax/tourist-tax-base-accommodation-only.md — in percentage mode the tax base is the
 // ACCOMMODATION CHARGED. Extras, their Complément routing and the platform brut are all inert; only
@@ -12,6 +13,7 @@ const { calculateReservationQuote } = require('../domains/pricing/utils/pricing'
 
 function createDb({ mode = 'percentage_accommodation', defaultOffered = true, optionPrice = 34.09 } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 0,
       depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,

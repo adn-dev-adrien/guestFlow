@@ -8,12 +8,14 @@ const Database = require('better-sqlite3');
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 const { MID_STAY_SOURCE } = require('../domains/pricing/utils/midStayExtras');
 const { withNow } = require('../shared/localDate');
+const { shimReadViews } = require('./readViewsFixture');
 
 // `checkedIn` — specs/sas/arrival-moment-is-the-check-in.md : c'est l'arrivée constatée (check-in ou
 // SAS d'arrivée), et non la date du calendrier, qui ouvre la fenêtre « vendu en cours de séjour ».
 // date-literal-ok: fixture rows written by raw SQL; the cases that ask the clock pin their moment (withNow)
 function makeDb({ startDate = '2026-07-10', endDate = '2026-07-15', checkedIn = true } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE reservations (
       id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',

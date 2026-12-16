@@ -7,9 +7,11 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { resetHourlyColumns, countHourlySettings } = require('../migrations');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 function db(rows) {
   const d = new Database(':memory:');
+  shimReadViews(d);
   d.exec(`CREATE TABLE resources (
     id INTEGER PRIMARY KEY, name TEXT,
     isComplex INTEGER DEFAULT 0, showsPlanningCard INTEGER DEFAULT 0, turnoverMinutes INTEGER DEFAULT 0,

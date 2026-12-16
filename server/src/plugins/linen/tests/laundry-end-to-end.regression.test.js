@@ -25,6 +25,7 @@ const Database = require('better-sqlite3');
 const laundryModel = require('../laundryModel');
 const { buildController } = require('../planningController');
 const { constantSchedule, fakeScheduleModel } = require('./laundry-schedule-fixtures');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 // The pick-up also names the drop dates it comes from (specs/linen/linen-laundry-days.md rule 11); these
 // pre-feature assertions are about the quantities.
@@ -67,6 +68,7 @@ const DDL = `
 
 function makeStack({ laundryWeekday = 2, skippedDates = [], extraTrips = [] } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   const model = laundryModel.buildModel(db);
   const laundryScheduleModel = fakeScheduleModel(laundryWeekday);

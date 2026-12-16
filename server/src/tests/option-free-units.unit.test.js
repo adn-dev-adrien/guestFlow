@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/pricing/tariff-recipes.md §3.9 items 52bis-52ter — the first N units of an option are included
 // in the rate (the direct welcome pack's two breakfasts). The operator adds the FULL quantity and
@@ -13,6 +14,7 @@ const { calculateReservationQuote } = require('../domains/pricing/utils/pricing'
 
 function createDb({ freeUnits = 2 } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 0,
       depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,

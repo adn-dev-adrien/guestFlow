@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { captureContribsOnFlip, clearContribsOnUnflip } = require('../domains/payments/utils/forceItemContribsCapture');
+const { shimReadViews } = require('./readViewsFixture');
 
 // Per-line per-bucket contribution capture (spec force-item-to-complement.md).
 // Drives `captureContribsOnFlip` directly with a minimal in-memory schema; verifies the
@@ -10,6 +11,7 @@ const { captureContribsOnFlip, clearContribsOnUnflip } = require('../domains/pay
 
 function createDb({ withTax = false } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,

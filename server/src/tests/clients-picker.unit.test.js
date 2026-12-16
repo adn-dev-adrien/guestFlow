@@ -8,6 +8,7 @@ const Database = require('better-sqlite3');
 const clientsModel = require('../domains/clients/models/clientsModel');
 const clientsController = require('../domains/clients/controllers/clientsController');
 const { normalizeSearchText } = require('../shared/searchText');
+const { shimReadViews } = require('./readViewsFixture');
 
 // date-literal-ok: the model receives `today` as a parameter; nothing here reads the real clock.
 const TODAY = '2026-11-12';
@@ -19,6 +20,7 @@ const shift = (days, from = TODAY) => {
 
 function makeModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE clients (
       id INTEGER PRIMARY KEY AUTOINCREMENT, lastName TEXT, firstName TEXT, phone TEXT, email TEXT,

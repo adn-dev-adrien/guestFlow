@@ -4,6 +4,7 @@ const Database = require('better-sqlite3');
 
 const { createTariffRecipeModel } = require('../model');
 const { validateRecipe } = require('../store');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 // specs/pricing/tariff-recipes.md §3 rule 64 — spec review 2026-10-27 (M1). The recipe's
 // `extraGuest.unit` and `appliesAbove` were validated and then never written: applying the Lodge
@@ -12,6 +13,7 @@ const { validateRecipe } = require('../store');
 
 function createDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, basePriceIncludedGuests INTEGER DEFAULT 0,
       tariffRecipeId TEXT DEFAULT '', tariffRecipeVersion TEXT DEFAULT '',

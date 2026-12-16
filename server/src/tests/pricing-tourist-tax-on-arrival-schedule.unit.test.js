@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
+const { shimReadViews } = require('./readViewsFixture');
 
 // When the owner collects the tourist tax on a non-direct platform (toggle OFF in the property's
 // iCal source, i.e. `collectsTouristTax = 0`), the tax is collected at check-in. Consequence on the
@@ -16,6 +17,7 @@ const { calculateReservationQuote } = require('../domains/pricing/utils/pricing'
 
 function createDb({ collectsTouristTax } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,

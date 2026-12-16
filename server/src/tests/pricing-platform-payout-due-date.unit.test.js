@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/platforms/platform-payout-due-date.md §3.1 — end-to-end through the engine: on a NON-direct booking the
 // solde is the platform's payout and falls `payoutDueDays` AFTER the departure, instead of the
@@ -10,6 +11,7 @@ const { calculateReservationQuote } = require('../domains/pricing/utils/pricing'
 
 function createDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 0,
       depositDueDays INTEGER DEFAULT 7, balanceDaysBefore INTEGER DEFAULT 30,

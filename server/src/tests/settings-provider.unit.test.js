@@ -9,9 +9,11 @@ const nights = require('../domains/pricing/utils/pricing/nights');
 const extraGuests = require('../domains/pricing/utils/pricing/extraGuests');
 const touristTax = require('../domains/pricing/utils/pricing/touristTax');
 const stayClock = require('../domains/pricing/utils/pricing/stayClock');
+const { shimReadViews } = require('./readViewsFixture');
 
 function seeded() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (
       id INTEGER PRIMARY KEY, name TEXT, defaultCheckIn TEXT, defaultCheckOut TEXT,
@@ -206,9 +208,11 @@ test('rule 50 — parity: a property row with every column NULL, or a schema wit
   };
   const names = [...new Set(Object.values(columns).map(([, column]) => column))];
   const nullDb = new Database(':memory:');
+  shimReadViews(nullDb);
   nullDb.exec(`CREATE TABLE properties (id INTEGER PRIMARY KEY, ${names.map((name) => `${name} ${name.includes('Mode') || name.includes('Unit') || name.includes('Check') ? 'TEXT' : 'REAL'}`).join(', ')})`);
   nullDb.prepare('INSERT INTO properties (id) VALUES (1)').run();
   const bareDb = new Database(':memory:');
+  shimReadViews(bareDb);
   bareDb.exec('CREATE TABLE properties (id INTEGER PRIMARY KEY)');
   bareDb.prepare('INSERT INTO properties (id) VALUES (1)').run();
   for (const [key, [component, column]] of Object.entries(columns)) {

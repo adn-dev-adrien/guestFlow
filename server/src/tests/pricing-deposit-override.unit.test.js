@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { shimReadViews } = require('./readViewsFixture');
 
 // Manual deposit override (specs/payments/editable-deposit-amount.md).
 // When `depositAmountOverride` is a number, the engine must:
@@ -15,6 +16,7 @@ const { calculateReservationQuote } = require('../domains/pricing/utils/pricing'
 
 function freshDb({ depositPercent = 30 } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,

@@ -3,11 +3,13 @@
  * A minimal schema the engine reads: one property, one season, two options, an optional platform list.
  */
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('./readViewsFixture');
 
 function pricingAuditDb({
   unit = 'per_stay', included = 2, extraGuestPrice = 20, touristTax = 0, depositPercent = 30, platforms = [],
 } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 0,
       depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 30, depositDueDays INTEGER DEFAULT 7,

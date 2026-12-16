@@ -12,6 +12,7 @@ const { rateGridOf, rateConfigOf, priceBookingLines } = optionalPlugin(() => req
 const { validateHourlyRates } = optionalPlugin(() => require('../plugins/hourly-resources/resourceRates'));
 const { explicitHourlyRates } = optionalPlugin(() => require('../plugins/hourly-resources/migrations'));
 const { buildCatalogueLines } = optionalPlugin(() => require('../plugins/hourly-resources/catalogueLines'));
+const { shimReadViews } = require('./readViewsFixture');
 const NEEDS_PLUGIN = { skip: skipWithout(['hourly-resources']) };
 
 const BATH = {
@@ -110,6 +111,7 @@ test('rule 2 — a stored value sent back unchanged is not judged again', NEEDS_
 
 const legacyDb = () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, price REAL, priceType TEXT, showsPlanningCard INTEGER, sellableExternally INTEGER, hourlyEveningRate REAL, hourlyExternalDayRate REAL, hourlyExternalEveningRate REAL,
       hourlyNextDayRate REAL, hourlyNextEveningRate REAL, hourlyExternalNextDayRate REAL, hourlyExternalNextEveningRate REAL);

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
+const { shimReadViews } = require('./readViewsFixture');
 
 // Per-platform tourist-tax collection (spec rule X). Direct → owner always collects. Non-direct →
 // look up `ical_sources.collectsTouristTax` for this property + platformKey:
@@ -12,6 +13,7 @@ const { calculateReservationQuote } = require('../domains/pricing/utils/pricing'
 
 function createDb({ collectsTouristTax } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,
@@ -108,6 +110,7 @@ test('platform key match is case-insensitive (Airbnb / AIRBNB / airbnb)', () => 
 
 test('missing ical_sources table → engine still returns a valid quote (defensive default = collects)', () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   // Minimal DB without ical_sources at all — the helper should swallow the SQL error.
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 30,

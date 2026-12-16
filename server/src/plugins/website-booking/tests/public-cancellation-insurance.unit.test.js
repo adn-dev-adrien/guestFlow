@@ -17,6 +17,7 @@ const Database = require('better-sqlite3');
 
 const { buildModel } = require('../../../domains/catalogue/models/optionsModel');
 const { offerInsurance, withdrawInsurance } = require('../../../tests/insuranceOfferFixture');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 // The insurance is offered while a plugin prices it (specs/plugins/plugins-phase-3b-neat.md rule 5).
 test.before(() => offerInsurance());
@@ -102,6 +103,7 @@ test('a flat-price insurance gets a euro label instead of a percentage', async (
 
 function quoteDb({ percent = 4 } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, maxBabies INTEGER DEFAULT 2, depositPercent REAL DEFAULT 0,
       depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,

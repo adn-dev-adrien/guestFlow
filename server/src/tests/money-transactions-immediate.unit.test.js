@@ -11,6 +11,7 @@ const Database = require('better-sqlite3');
 
 const reservationsModelModule = require('../domains/reservations/models/reservationsModel');
 const { recordStayPayment } = require('../domains/reservations/utils/stayPaymentRecorder');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const HOLD_MS = 400;
@@ -23,6 +24,7 @@ function fileDb(t) {
   t.after(() => db.close());
   db.pragma('journal_mode = WAL');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean@x.fr')").run();
   const id = Number(db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults,

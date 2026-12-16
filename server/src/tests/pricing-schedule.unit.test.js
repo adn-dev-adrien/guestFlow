@@ -4,6 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { planSchedule, settingsSchema } = require('../domains/pricing/utils/pricing/schedule');
+const { shimReadViews } = require('./readViewsFixture');
 
 const DATES = { booking: '2027-01-04', start: '2027-04-10', end: '2027-04-14' }; // date-literal-ok: pure date arithmetic, nothing compares with today
 
@@ -198,6 +199,7 @@ test('rule 50 — SettingsProvider.for("schedule") reads today\'s property colum
   const Database = require('better-sqlite3');
   const settingsProvider = require('../domains/reservations/ports/settingsProvider');
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec('CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, depositPercent REAL, depositEnabled INTEGER, depositDueDays INTEGER, balanceDaysBefore INTEGER, cancelAfterBalanceDueDays INTEGER)');
   db.prepare('INSERT INTO properties (id, depositPercent, depositEnabled, depositDueDays, balanceDaysBefore, cancelAfterBalanceDueDays) VALUES (1, 25, 1, 5, 21, NULL)').run();
   const settings = settingsProvider.create(db).for('schedule', { propertyId: 1 });

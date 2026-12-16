@@ -13,6 +13,7 @@ const { runPluginMigrations } = require('../../sdk/pluginMigrations');
 const createLodgingsModel = require('../models/lodgingsModel');
 const createBathSpacesModel = require('../models/bathSpacesModel');
 const createSubjectValuesModel = require('../models/subjectValuesModel');
+const { refreshReadViews } = require('../../../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
 const NEW = 'guest_app_subject_values_v12';
@@ -30,6 +31,7 @@ function addCoreColumns(db) {
 function legacyDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
   addCoreColumns(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja'), (2, 'L''Estiva'), (3, 'Vide')").run();
@@ -107,6 +109,7 @@ test('rule 25: the copy is idempotent, and never overwrites what the new store a
 test('rule 25: a database with nothing to copy — a fresh install — migrates to an empty store', () => {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
   addCoreColumns(db);
   migrate(db);

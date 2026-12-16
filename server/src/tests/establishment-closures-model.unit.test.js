@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const closuresModel = require('../domains/calendar/models/establishmentClosuresModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
@@ -28,6 +29,7 @@ const DDL = `
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   const ins = db.prepare('INSERT INTO properties (id, name) VALUES (?, ?)');
   ins.run(1, 'Villa A');

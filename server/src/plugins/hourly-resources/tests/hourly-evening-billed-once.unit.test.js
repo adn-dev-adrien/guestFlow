@@ -16,6 +16,7 @@ const Module = require('module');
 const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing').__test;
 const { seed } = require('./hourlySchedulingFixture');
 const { createSasStep } = require('../sasStep');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 require('../../sdk/registry').configure({ isActive: () => true, allows: () => true });
 // The engine prices `per_hour` lines through this plugin's `hourly` family (specs/plugins/plugins-phase-3c-hourly-resources.md rule 11, specs/pricing/pricing-components.md rule 47).
@@ -30,6 +31,7 @@ require('../../sdk/registry').configure({ isActive: () => true, allows: () => tr
 
 function pricingDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,

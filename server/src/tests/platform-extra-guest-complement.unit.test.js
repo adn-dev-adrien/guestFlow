@@ -10,6 +10,7 @@ const { calculateReservationQuote } = require('../domains/pricing/utils/pricing'
 const { splitExtraGuestCount } = require('../domains/pricing/utils/pricing');
 const { resolvePlatformPaidGuests } = require('../shared/platformPaidGuests');
 const { create: createReservationsModel, __test: { arrivalComplementDetailFromReservation } } = require('../domains/reservations/models/reservationsModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 // Lodgify counts as a direct sale on Solio (specs/plugins/plugins-phase-p-productisation.md): a fresh process
 // starts with no direct channel configured.
@@ -18,6 +19,7 @@ require('../domains/catalogue/utils/platformNameFormat').setDirectChannels(['lod
 // 2 nights × 300 = 600 ; 2 guests free ; 20 €/guest/night → 40 € per extra guest.
 function createPricingDb({ unit = 'per_night' } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 0,
       depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,
@@ -197,6 +199,7 @@ test('rule 3: the paid base is server-owned — a value sent by the browser is i
 
 function makeModelDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE reservations (
       id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',

@@ -15,12 +15,14 @@ const { processPaidLink } = require('../domains/payments/utils/paymentPollRunner
 const { deactivateAbandonedLinks } = require('../domains/payments/utils/paymentLinkDeactivation');
 const { ensurePaymentLink } = require('../domains/payments/utils/paymentRequestService');
 const notificationService = require('../domains/emails/utils/notificationService');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
 function seed({ deposit = 100, balance = 355.36 } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean@x.fr')").run();
   const id = Number(db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults,

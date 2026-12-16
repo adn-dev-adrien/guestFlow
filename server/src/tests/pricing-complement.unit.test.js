@@ -3,12 +3,14 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
+const { shimReadViews } = require('./readViewsFixture');
 
 // Complément à percevoir: the engine surfaces the gap that appears when the deposit + balance are
 // frozen-paid and the stay total has since grown. Auto-derived while unpaid; frozen once paid.
 
 function createDb({ totalStayPriceOverride } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { shimReadViews } = require('./readViewsFixture');
 
 // Cross-feature interaction tests: `depositDisabled` (specs/payments/disable-deposit-per-reservation.md)
 // composed with per-item routing to Complément (specs/sas/force-item-to-complement.md). Both
@@ -11,6 +12,7 @@ const { calculateReservationQuote } = require('../domains/pricing/utils/pricing'
 
 function freshDb({ withTax = false, withOption = false } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,

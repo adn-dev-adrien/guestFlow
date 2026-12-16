@@ -6,9 +6,11 @@ const Database = require('better-sqlite3');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
 const { explicitHourlyRates } = optionalPlugin(() => require('../plugins/hourly-resources/migrations'));
+const { shimReadViews } = require('./readViewsFixture');
 
 test('a per-lodging price survives on a per_hour resource without a planning card, and is dropped (and logged) on one with', { skip: skipWithout(['hourly-resources']) }, (t) => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, price REAL, priceType TEXT, showsPlanningCard INTEGER, hourlyEveningRate REAL, hourlyExternalDayRate REAL, hourlyExternalEveningRate REAL,
       hourlyNextDayRate REAL, hourlyNextEveningRate REAL, hourlyExternalNextDayRate REAL, hourlyExternalNextEveningRate REAL);

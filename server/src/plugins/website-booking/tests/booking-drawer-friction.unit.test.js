@@ -6,6 +6,7 @@ const { effectiveMinNightsForDate, getRuleNightBaseForDate } = require('../../..
 const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing').__test;
 const { computeArrivalWindows, addDays } = require('../publicArrivalWindows');
 const { toPublicAvailability, toPublicQuote, perPersonPerNight } = require('../publicProjections');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 // specs/site/booking-drawer-friction.md — rules 8 (price per person), 10 (arrival windows) and 13 (night
 // prices). The windows must agree with the quote's own minimum-stay rule night for night: a departure
@@ -13,6 +14,7 @@ const { toPublicAvailability, toPublicQuote, perPersonPerNight } = require('../p
 
 function createDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,

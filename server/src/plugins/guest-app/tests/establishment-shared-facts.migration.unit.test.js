@@ -10,6 +10,7 @@ process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || B
 
 const { MIGRATIONS, shareEstateFacts, unionOfContacts } = require('../migrations');
 const { runPluginMigrations } = require('../../sdk/pluginMigrations');
+const { refreshReadViews } = require('../../../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
 const ID = 'establishment_shared_facts_v1';
@@ -18,6 +19,7 @@ const ID = 'establishment_shared_facts_v1';
 function legacyDb({ lodgings = [], baths = [], settings = {} } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
   db.exec('INSERT INTO app_settings (id) VALUES (1)');
   db.exec('CREATE TABLE IF NOT EXISTS resources (id INTEGER PRIMARY KEY, name TEXT, priceType TEXT, price REAL, quantity INTEGER)');

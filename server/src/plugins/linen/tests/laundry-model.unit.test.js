@@ -3,11 +3,14 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const laundryModel = require('../laundryModel');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
+const { dropReadViews } = require('../../../db/readViews');
 
 // In-memory DB tests for the bed-linen aggregation (specs/linen/weekly-bed-linen-tracking.md §3.1–3.3).
 
 function makeDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE reservations (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -558,7 +561,9 @@ test('dropOffForWindow: schema without displayToClient falls back to explicit-ro
   // specs/linen/laundry-counts-explicit-option-only.md §3.1 rule 5 — a partially-migrated DB reads every
   // option as visible, so the property default never conjures a contract. No crash either.
   const db = makeDb();
+  dropReadViews(db);
   db.exec('ALTER TABLE options DROP COLUMN displayToClient');
+  shimReadViews(db);
   const opt = db.prepare('INSERT INTO options (title, countsAsBedLinen) VALUES (?, 1)').run('Linge de lit').lastInsertRowid;
   const r = makeReservation(db, {
     propertyId: 10, startDate: '2026-05-30', endDate: '2026-06-02', singleBeds: 3, doubleBeds: 2,

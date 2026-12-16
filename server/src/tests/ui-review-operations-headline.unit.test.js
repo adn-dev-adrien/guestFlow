@@ -6,6 +6,7 @@ const Database = require('better-sqlite3');
 
 const { quoteHeadline, stayGross } = require('../domains/pricing/utils/quoteHeadline');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
+const { shimReadViews } = require('./readViewsFixture');
 
 test('rule 10 — a platform stay leads with « Vous percevez », the guest-paid total second', () => {
   const h = quoteHeadline({
@@ -50,6 +51,7 @@ test('rule 10 — the gross is the summary\'s first line: withheld tax wins, onl
 
 function createDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,

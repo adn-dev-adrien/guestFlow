@@ -5,6 +5,7 @@ const Database = require('better-sqlite3');
 const { buildContractsByReservationId, simulateInventory, ALL_TYPES } = require('../linenInventory');
 const { constantSchedule } = require('./laundry-schedule-fixtures');
 const laundryModel = require('../laundryModel');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 // specs/linen/laundry-bath-mat.md — bath mat as a 7th linen type, driven by the "Tapis de bain" option
 // (active = explicit selection OR property default), with a per-property flat per-stay quantity.
@@ -109,6 +110,7 @@ test('bath mat: conservation invariant holds for the bathMat type through a full
 
 function makeLaundryDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE reservations (
       id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',

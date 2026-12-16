@@ -11,6 +11,7 @@ const {
 } = require('../domains/pricing/models/tariffChangeJournalModel');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
+const { shimReadViews } = require('./readViewsFixture');
 
 /** `YYYY-MM-DD`, `days` after today: the dates of this suite hang on it (specs/tech/server-test-isolation.md rule 6). */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
@@ -20,6 +21,7 @@ const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 
 function makeDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT,
@@ -198,6 +200,7 @@ const RECIPE = (() => {
 
 function makeApplyDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 30,
       basePriceIncludedGuests INTEGER DEFAULT 0, extraGuestPrice REAL DEFAULT 0,

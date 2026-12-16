@@ -122,7 +122,7 @@ function buildController(property, captures) {
     prepare(sql) {
       const s = String(sql || '');
       return {
-        get() { return /FROM properties/i.test(s) ? property : undefined; },
+        get() { return /FROM read_properties/i.test(s) ? property : undefined; },
         run() { return { changes: 1 }; },
       };
     },

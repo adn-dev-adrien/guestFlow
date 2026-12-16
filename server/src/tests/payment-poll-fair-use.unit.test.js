@@ -12,6 +12,7 @@ const Database = require('better-sqlite3');
 const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
 const devisModel = require('../domains/devis/models/devisModel');
 const { runPaymentPoll, processPaidLink } = require('../domains/payments/utils/paymentPollRunner');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const QONTO_ZERO_DATE = '0001-01-01T00:00:00Z';
@@ -26,6 +27,7 @@ const sqliteAgo = (ms) => isoAt(NOW.getTime() - ms).replace('T', ' ').slice(0, 1
 function seed() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean@x.fr')").run();
   const info = db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults,

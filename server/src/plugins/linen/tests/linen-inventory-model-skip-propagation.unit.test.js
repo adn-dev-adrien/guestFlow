@@ -6,6 +6,7 @@ const linenInventoryModel = require('../linenInventoryModel');
 const laundryTripSkipsModel = require('../skipsModel');
 const laundryExtraTripsModel = require('../extraTripsModel');
 const { fakeScheduleModel } = require('./laundry-schedule-fixtures');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 // specs/linen/skip-laundry-trip.md §4.1 — wiring test that pins the propagation chain:
 // `laundry_trip_skips` DB rows → `laundryTripSkipsModel.listAll()` →
@@ -77,6 +78,7 @@ function freshScenario({ today = '2026-06-15' } = {}) {
   // reservation extending the horizon so `findHorizon` returns a date ≥ `today` and the
   // simulation actually runs.
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare(`
     INSERT INTO app_settings (id, bedLinenStockSingle, bedLinenStockDouble, bedLinenStockBaby, laundryWeekday)

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/pricing/pricing-min-nights-per-range.md — a season's date range can carry its OWN minimum nights.
 // The engine resolves the effective minimum per night (range override ?? season default ?? 1) and
@@ -11,6 +12,7 @@ const { calculateReservationQuote } = require('../domains/pricing/utils/pricing'
 
 function createDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,

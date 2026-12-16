@@ -4,6 +4,7 @@ const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 const { computeExtraGuestSurcharge } = require('../domains/pricing/utils/pricing');
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/pricing/tariff-recipes.md §3.6 rules 37-38 + §3.10 rule 55 — the per-night extra-guest
 // supplement follows the season curve; the six D-cases must match to the cent. Tiers are provided
@@ -26,6 +27,7 @@ const tiersFor = (base) => {
 
 function createDb({ perNight = true, seasonOverride = null } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 30,
       depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,

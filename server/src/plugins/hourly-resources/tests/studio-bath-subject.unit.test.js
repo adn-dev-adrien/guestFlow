@@ -11,11 +11,13 @@ const { createBathSubject } = require('../studioSubject');
 const registry = require('../../sdk/registry');
 const studioSubjects = require('../../sdk/studioSubjects');
 const { createContext } = require('../../sdk/createContext');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const SOURCE = fs.readFileSync(path.join(__dirname, '..', 'studioSubject.js'), 'utf8');
 
 function dbWith(rows) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec('CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, priceType TEXT, sellableExternally INTEGER DEFAULT 0)');
   rows.forEach(([id, name, priceType, outside]) => db.prepare('INSERT INTO resources VALUES (?, ?, ?, ?)').run(id, name, priceType, outside));
   return db;

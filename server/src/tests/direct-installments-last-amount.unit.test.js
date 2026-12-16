@@ -13,6 +13,7 @@ const { splitComplementByPoste } = require('../domains/reservations/utils/comple
 const { stayDueAtArrival, comptaCollected, remainingToPay } = require('../domains/pricing/utils/reservationSettlement');
 const financeModel = require('../domains/finance/models/financeModel');
 const { readInstallmentSummary } = require('../domains/payments/utils/installmentSummary');
+const { shimReadViews } = require('./readViewsFixture');
 
 const NB = ' ';
 const row = (number, amountCents, extra = {}) => ({ number, amountCents, paid: 0, amountEdited: 0, dueDate: '2027-01-01', ...extra }); // date-literal-ok: pure rule input, nothing compares it with today
@@ -174,6 +175,7 @@ test('rule 57 — changing the count clears every pin as before', async () => {
 // ── Rules 54, 58 — the engine: the shortfall rides the arrival complement at once ──────────────────
 function engineDb(rows) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,

@@ -10,6 +10,7 @@ const linenInventoryModel = require('../linenInventoryModel');
 const laundryTripSkipsModel = require('../skipsModel');
 const laundryExtraTripsModel = require('../extraTripsModel');
 const { fakeScheduleModel } = require('./laundry-schedule-fixtures');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const TOWEL = { id: 920, countsAsBathroomLinen: 1, countsAsBedLinen: 0, countsAsBathMat: 0, displayToClient: 1, towelLargePerPerson: 1, towelMediumPerPerson: 0, towelSmallPerPerson: 0 };
 
@@ -56,6 +57,7 @@ const DDL = `
 
 test('rule 6 — the projection reads the typed count from the stored line', () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare('INSERT INTO app_settings (id, towelStockLarge) VALUES (1, 10)').run();
   db.prepare('INSERT INTO options (id, countsAsBathroomLinen, towelLargePerPerson) VALUES (920, 1, 1)').run();

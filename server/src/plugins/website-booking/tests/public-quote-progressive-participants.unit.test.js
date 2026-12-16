@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 require('../../../domains/pricing/utils/reservationHelpers').getTodayIsoDate = () => '2026-01-01';
 const Database = require('better-sqlite3');
 const Module = require('module');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 /**
  * End-to-end regression guard for PROGRESSIVE-PER-PARTICIPANT options on the PUBLIC API
@@ -44,6 +45,7 @@ function fakeRes() {
 // nightly rule, and the two progressive options that exist on the real Gîte.
 function createDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL, maxGuests INTEGER DEFAULT 0, maxBabies INTEGER DEFAULT 0,

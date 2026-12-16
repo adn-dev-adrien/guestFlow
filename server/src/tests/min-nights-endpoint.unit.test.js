@@ -10,6 +10,7 @@ const Database = require('better-sqlite3');
 const { strictestMinNights } = require('../domains/reservations/utils/strictestMinNights');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
@@ -17,6 +18,7 @@ const inDays = (days) => addDaysToIsoDate(todayIso(), days);
 function seed() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name, maxGuests) VALUES (1, 'La Granja', 6), (2, 'Estiva', 4), (3, 'Aventura Lodge', 2)").run();
   const rule = db.prepare('INSERT INTO pricing_rules (propertyId, label, pricePerNight, dateRanges, minNights) VALUES (?, ?, 100, ?, ?)');
   rule.run(1, 'haute saison', JSON.stringify([{ startDate: inDays(10), endDate: inDays(40) }]), 3);

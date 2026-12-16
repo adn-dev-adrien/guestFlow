@@ -1,8 +1,10 @@
 // An in-memory database holding just what the pricing engine reads, with a plan of installments on stay 42 (shared by the plan-in-the-engine suites).
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('./readViewsFixture');
 
 function engineDb(rows) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,

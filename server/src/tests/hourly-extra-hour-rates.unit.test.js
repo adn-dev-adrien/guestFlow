@@ -18,6 +18,7 @@ const NEEDS_PLUGIN = { skip: skipWithout(['hourly-resources']) };
 const resourcesController = require('../domains/catalogue/controllers/resourcesController');
 const resourcesModel = require('../domains/catalogue/models/resourcesModel');
 const db = require('../database');
+const { shimReadViews } = require('./readViewsFixture');
 
 const session = (start, end) => [{ date: '2030-01-01', start, end }]; // date-literal-ok: the suite runs on its own clock, never the real today
 const OUTSIDE = {
@@ -223,6 +224,7 @@ test('rule 1, 5 — the four rates are stored as numbers or NULL, read back the 
 
 const legacyDb = (rows) => {
   const legacy = new Database(':memory:');
+  shimReadViews(legacy);
   legacy.exec(`CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, price REAL, hourlyEveningRate REAL, hourlyExternalDayRate REAL, hourlyExternalEveningRate REAL, hourlyDegressiveTiers TEXT)`);
   const insert = legacy.prepare('INSERT INTO resources (id, name, price, hourlyEveningRate, hourlyExternalDayRate, hourlyExternalEveningRate, hourlyDegressiveTiers) VALUES (?, ?, ?, ?, ?, ?, ?)');
   rows.forEach((r) => insert.run(...r));

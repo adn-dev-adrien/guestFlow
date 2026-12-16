@@ -7,12 +7,14 @@ const Database = require('better-sqlite3');
 
 const { calculateReservationQuote, resolveAddedGuestsTouristTax } = require('../domains/pricing/utils/pricing').__test;
 const { resolvePlatformPaidAdults, resolvePlatformPaidOccupants } = require('../shared/platformPaidGuests');
+const { shimReadViews } = require('./readViewsFixture');
 
 const MODES = { reversed: [1, 0], remits: [1, 1], owner: [0, 0] };
 
 // 2 nights × 300 = 600 ; 2 guests free ; 20 €/guest/night ; 1,20 €/adult/night or 5 %.
 function createDb({ mode = 'reversed', taxMode = 'per_day_per_person' } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 0,
       depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,

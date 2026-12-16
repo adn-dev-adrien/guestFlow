@@ -14,6 +14,7 @@ const { legacyWindow } = require('../../hourly-resources/weekendWindow');
 const { memorySettings } = require('..');
 const fx = require('./campaignFixtures');
 const useFx = require('./useFixture');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const BATH_WINDOW = {
   startDay: 5, startTime: '17:00', endDay: 0, endTime: '24:00', holidays: true,
@@ -117,6 +118,7 @@ test('rules 9, 10 — the vouchers migration gives every sold bath voucher and u
   const { MIGRATIONS } = require('../migrations');
   const step = MIGRATIONS.find((m) => m.name === 'gift_vouchers_weekend_window_v8');
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE resources (id INTEGER PRIMARY KEY, hourlyEveningStart TEXT);
     CREATE TABLE gift_vouchers (id INTEGER PRIMARY KEY, contents TEXT);

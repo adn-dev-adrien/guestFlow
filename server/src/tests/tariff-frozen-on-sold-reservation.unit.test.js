@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/pricing/tariff-recipes.md §3.2 rule 12bis — A RESERVATION IS PRICED BY THE TARIFF IT WAS SOLD
 // UNDER. Changing a recipe must never re-price what is already in the database, even when the
@@ -15,6 +16,7 @@ const { calculateReservationQuote } = require('../domains/pricing/utils/pricing'
 
 function createDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT, depositPercent REAL DEFAULT 0,
       depositDaysBefore INTEGER DEFAULT 30, balanceDaysBefore INTEGER DEFAULT 7,
