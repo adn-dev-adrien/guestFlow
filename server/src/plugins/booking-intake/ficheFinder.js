@@ -6,7 +6,7 @@
  */
 
 const findFiches = (db) => ({ propertyId, startDate, endDate }) => db.prepare(`
-  SELECT id FROM reservations
+  SELECT id FROM read_reservations
   WHERE kind = 'reservation' AND cancelledAt IS NULL AND propertyId = ? AND startDate = ? AND endDate = ?
     AND lower(trim(COALESCE(platform, ''))) IN ('', 'booking', 'booking.com', 'lodgify')`).all(propertyId, startDate, endDate);
 

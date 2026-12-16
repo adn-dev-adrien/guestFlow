@@ -61,8 +61,8 @@ function tagEveningSupplements(db) {
   if (!hasColumn(db, 'reservation_custom_options', 'sasLineKey')) return;
   const rows = db.prepare(`
     SELECT rco.id, rr.resourceId
-      FROM reservation_custom_options rco
-      JOIN reservation_resources rr ON rr.reservationId = rco.reservationId
+      FROM read_reservation_custom_options rco
+      JOIN read_reservation_resources rr ON rr.reservationId = rco.reservationId
       JOIN read_resources r ON r.id = rr.resourceId AND r.priceType = 'per_hour'
      WHERE COALESCE(rco.sasArrivalOrigin, 0) = 1
        AND rco.sasLineKey IS NULL

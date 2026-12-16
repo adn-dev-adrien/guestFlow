@@ -62,7 +62,7 @@ function register(ctx) {
   ctx.mount('/api/google-vacation-rentals', router);
 
   const propertyOfReservation = (reservationId) => {
-    const row = ctx.db.prepare('SELECT propertyId FROM reservations WHERE id = ?').get(Number(reservationId));
+    const row = ctx.db.prepare('SELECT propertyId FROM read_reservations WHERE id = ?').get(Number(reservationId));
     return row ? row.propertyId : null;
   };
   ['reservation.created', 'reservation.updated', 'reservation.cancelled', 'reservation.deleted'].forEach((name) => {

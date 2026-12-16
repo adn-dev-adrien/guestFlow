@@ -11,7 +11,7 @@ function create(database) {
       const placeholders = cleanIds.map(() => '?').join(',');
       return database.prepare(`
         SELECT r.id, r.startDate, r.endDate, c.firstName, c.lastName
-          FROM reservations r
+          FROM read_reservations r
           LEFT JOIN read_clients c ON c.id = r.clientId
          WHERE r.id IN (${placeholders})
       `).all(...cleanIds);

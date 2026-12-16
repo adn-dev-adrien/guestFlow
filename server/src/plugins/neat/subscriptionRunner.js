@@ -105,7 +105,7 @@ async function runNeatSubscriptionPass(deps, reason = 'tick') {
   let subscribed = 0;
   let failed = 0;
   for (const job of model.listDue(env, nowIso)) {
-    const reservation = db.prepare('SELECT * FROM reservations WHERE id = ?').get(job.reservationId);
+    const reservation = db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(job.reservationId);
     if (!reservation) { model.dropPending(job.id); continue; }
     try {
       const snapshot = buildStaySnapshot(db, reservation);

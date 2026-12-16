@@ -3,6 +3,7 @@
 // make it, and a confirm that runs inside a rolled-back transaction writes nothing. The plugin declares both interfaces and the core hands them out while it is live.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const { DDL } = require('./hourlySchedulingFixture');
 const { createScheduler } = require('../scheduler');
@@ -19,6 +20,7 @@ const NOW = new Date('2099-07-07T10:00:00+02:00');
 function seed(resource = {}) {
   const Database = require('better-sqlite3');
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja')").run();
   const r = { name: 'Bain nordique', price: 30, openTime: '11:00', closeTime: '22:00', heatUpMinutes: 0, heatRetentionMinutes: 0, ...resource };

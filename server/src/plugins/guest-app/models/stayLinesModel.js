@@ -20,7 +20,7 @@ function createStayLinesModel(db) {
       const id = Number(reservationId);
       const row = db.prepare(`
         SELECT id, kind, startDate, platform, tariffSnapshot, endOfStayComplementPaid, endOfStayComplementPaidCash
-        FROM reservations WHERE id = ?
+        FROM read_reservations WHERE id = ?
       `).get(id);
       if (!row) return null;
       const snapshot = parseJson(row.tariffSnapshot, null);
@@ -34,9 +34,9 @@ function createStayLinesModel(db) {
         },
         platform: row.platform,
         grantedFreeUnitsByOption: granted && typeof granted === 'object' && !Array.isArray(granted) ? granted : null,
-        optionLines: db.prepare(`SELECT optionId, quantity, billedUnits, offered, cardOccurrences${hasScope() ? ', propertyId, stayWide' : ''} FROM reservation_options WHERE reservationId = ?`).all(id)
+        optionLines: db.prepare(`SELECT optionId, quantity, billedUnits, offered, cardOccurrences${hasScope() ? ', propertyId, stayWide' : ''} FROM read_reservation_options WHERE reservationId = ?`).all(id)
           .map((line) => ({ ...line, cardOccurrences: parseJson(line.cardOccurrences, []) })),
-        resourceLines: db.prepare('SELECT resourceId, quantity, sessions FROM reservation_resources WHERE reservationId = ?').all(id)
+        resourceLines: db.prepare('SELECT resourceId, quantity, sessions FROM read_reservation_resources WHERE reservationId = ?').all(id)
           .map((line) => ({ ...line, sessions: parseJson(line.sessions, []) })),
       };
     },
@@ -55,12 +55,12 @@ function createStayLinesModel(db) {
         }));
       // Loop t1 AG-1 — the evening supplement an order sold is a custom line of the stay (rule 83): `kind: 'custom'`, no article. Loop t3 A3-1 — with the
       // stable key that names its bath (`evening:resource:<id>`) and its words, for a line written before the key existed.
-      const customs = db.prepare("SELECT lineId, orderRef, fulfilmentRef, description FROM reservation_custom_options WHERE reservationId = ? AND orderRef LIKE 'order:%'").all(id)
+      const customs = db.prepare("SELECT lineId, orderRef, fulfilmentRef, description FROM read_reservation_custom_options WHERE reservationId = ? AND orderRef LIKE 'order:%'").all(id)
         .map((row) => ({
           orderId: Number(/^order:(\d+)/.exec(row.orderRef)[1]), kind: 'custom', articleId: null, lineId: Number(row.lineId), orderRef: row.orderRef, ref: `custom:${row.lineId}`,
           fulfilmentRef: row.fulfilmentRef || null, description: row.description,
         }));
-      return [...read('reservation_options', 'optionId', 'option'), ...read('reservation_resources', 'resourceId', 'resource'), ...customs].sort((a, b) => a.lineId - b.lineId);
+      return [...read('read_reservation_options', 'optionId', 'option'), ...read('read_reservation_resources', 'resourceId', 'resource'), ...customs].sort((a, b) => a.lineId - b.lineId);
     },
   };
 }

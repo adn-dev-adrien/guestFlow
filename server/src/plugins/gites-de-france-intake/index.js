@@ -83,7 +83,7 @@ function register(ctx) {
     },
     readMails: (cfg, handlers) => sdk.mailbox.readMailsFrom({ ...cfg, ...handlers, log: (line) => ctx.log.warn(line) }),
     findReservations: ({ propertyIds, startDate, endDate }) => ctx.db.prepare(`
-      SELECT id, propertyId, platform, kind, sourceType, icalSyncLocked, platformGrossAmount, cancelledAt FROM reservations
+      SELECT id, propertyId, platform, kind, sourceType, icalSyncLocked, platformGrossAmount, cancelledAt FROM read_reservations
       WHERE propertyId IN (${propertyIds.map(() => '?').join(',')}) AND startDate = ? AND endDate = ?`)
       .all(...propertyIds, startDate, endDate),
     commissionPercent: (platform) => Number((platforms().findByName(platform) || {}).commissionPercent || 0),

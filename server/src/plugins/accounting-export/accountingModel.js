@@ -174,7 +174,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
     const splits = new Map();
     const row = database.prepare(`
       SELECT r.*, c.firstName, c.lastName, p.name AS propertyName
-        FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN read_properties p ON p.id = r.propertyId
+        FROM read_reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN read_properties p ON p.id = r.propertyId
        WHERE r.id = ?`).get(Number(reservationId));
     const paid = kind === 'deposit'
       ? row && Number(row.depositPaid) && !Number(row.depositPaidCash || 0) && !Number(row.installmentsPaidAmount || 0)
@@ -227,7 +227,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
                  ${installmentCols},
                  c.firstName, c.lastName,
                  p.name AS propertyName
-          FROM reservations r
+          FROM read_reservations r
           JOIN read_clients c ON r.clientId = c.id
           JOIN read_properties p ON r.propertyId = p.id
           -- specs/payments/payment-schedule-and-cancellation.md §3.6 rule 34 — a stay cancelled for non-payment
@@ -273,7 +273,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
 
   // The TTC each revenue bucket of the paid solde was captured with (`computeBucketTtcsFromContribs`), keyed like the entry's buckets; null while nothing was captured.
   const frozenSoldeWeights = (reservationId, sample) => {
-    const stay = database.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(reservationId));
+    const stay = database.prepare('SELECT * FROM read_reservations WHERE id = ?').get(Number(reservationId));
     if (!stay || Number(stay.balancePaid || 0) !== 1) return null;
     const perLineData = buildPerLineData(database, stay);
     if (!perLineData || !perLineData.hasContribs) return null;
@@ -361,7 +361,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
   };
   const stayReadsSaleLines = (reservationId) => {
     if (!hasReservationColumn('readsSaleLines')) return false;
-    const stay = database.prepare('SELECT readsSaleLines FROM reservations WHERE id = ?').get(Number(reservationId));
+    const stay = database.prepare('SELECT readsSaleLines FROM read_reservations WHERE id = ?').get(Number(reservationId));
     return Boolean(stay && Number(stay.readsSaleLines) === 1);
   };
   // The stay's refunds on the books before `row`, in the order they were made.
@@ -441,7 +441,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
       const account = String(settings.read().platformPenaltyAccount || PLATFORM_PENALTY_ACCOUNT);
       const stayOf = database.prepare(`
         SELECT r.id, r.platform, r.finalPrice, c.firstName, c.lastName, p.name AS propertyName
-        FROM reservations r JOIN read_clients c ON c.id = r.clientId JOIN read_properties p ON p.id = r.propertyId WHERE r.id = ?`);
+        FROM read_reservations r JOIN read_clients c ON c.id = r.clientId JOIN read_properties p ON p.id = r.propertyId WHERE r.id = ?`);
       return penalties.listByDate({ from, before })
         .map((penalty) => buildPenaltyEntry(penalty, stayOf.get(penalty.reservationId), account))
         .filter(Boolean);

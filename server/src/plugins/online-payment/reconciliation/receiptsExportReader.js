@@ -70,7 +70,7 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
   const stayRow = (id) => {
     if (!stayRows.has(id)) {
       stayRows.set(id, db.prepare(`SELECT r.*, c.firstName AS firstName, c.lastName AS lastName, p.name AS propertyName
-        FROM reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN read_properties p ON p.id = r.propertyId WHERE r.id = ?`).get(Number(id)) || null);
+        FROM read_reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN read_properties p ON p.id = r.propertyId WHERE r.id = ?`).get(Number(id)) || null);
     }
     return stayRows.get(id);
   };
@@ -82,7 +82,7 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
   function receiptsOf(id) {
     if (!receiptCache.has(id)) {
       let receipts = [];
-      const row = db.prepare(`SELECT r.*, c.firstName AS firstName, c.lastName AS lastName, p.name AS propertyName FROM reservations r
+      const row = db.prepare(`SELECT r.*, c.firstName AS firstName, c.lastName AS lastName, p.name AS propertyName FROM read_reservations r
         LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN read_properties p ON p.id = r.propertyId
         WHERE COALESCE(r.kind, 'reservation') = 'reservation' AND r.cancelledAt IS NULL AND r.id = ?`).get(Number(id));
       if (row) {
@@ -359,7 +359,7 @@ function createReceiptsExportReader({ db, settings, core, journal }) {
     }
 
     // The stays (rule 22): a bank-reaching receipt recorded paid on a Paris day of the month.
-    const stays = db.prepare(`SELECT r.id FROM reservations r WHERE COALESCE(r.kind, 'reservation') = 'reservation' AND r.cancelledAt IS NULL AND r.endDate >= ? ORDER BY r.id`).all(startDate);
+    const stays = db.prepare(`SELECT r.id FROM read_reservations r WHERE COALESCE(r.kind, 'reservation') = 'reservation' AND r.cancelledAt IS NULL AND r.endDate >= ? ORDER BY r.id`).all(startDate);
     stays.forEach(({ id }) => {
       const groups = new Map();
       receiptsOf(id).forEach((rc) => {

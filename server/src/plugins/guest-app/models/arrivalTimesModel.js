@@ -30,7 +30,7 @@ function createArrivalTimesModel(db) {
 
     /** The stay's marks that decide the card: the arrival validated, and the dates the fiche holds. */
     marks(reservationId) {
-      const row = db.prepare('SELECT startDate, checkInTime, checkInDone, arrivalSasDoneAt FROM reservations WHERE id = ?').get(Number(reservationId));
+      const row = db.prepare('SELECT startDate, checkInTime, checkInDone, arrivalSasDoneAt FROM read_reservations WHERE id = ?').get(Number(reservationId));
       if (!row) return null;
       return {
         startDate: row.startDate, checkInTime: row.checkInTime, validated: Number(row.checkInDone || 0) === 1 || Boolean(row.arrivalSasDoneAt),

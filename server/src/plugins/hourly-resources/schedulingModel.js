@@ -95,7 +95,7 @@ function createModel(database) {
       rows = database.prepare(`
         SELECT ${HAS_LINE_ID ? 'rr.lineId' : 'NULL AS lineId'}, rr.resourceId, rr.quantity, rr.unitPrice, rr.billedUnits, rr.totalPrice, rr.offered,
           ${HAS_RANK ? 'rr.rankAfterMinutes' : 'NULL AS rankAfterMinutes'}, ${HAS_SESSIONS ? 'rr.sessions' : 'NULL AS sessions'}, ${HAS_COMPONENTS ? 'rr.components' : 'NULL AS components'}
-        FROM reservation_resources rr
+        FROM read_reservation_resources rr
         JOIN read_resources r ON r.id = rr.resourceId
         WHERE rr.reservationId = ? ${scheduledOnly ? 'AND r.showsPlanningCard = 1' : ''} AND r.priceType = 'per_hour'
       `).all(Number(reservation.id));
@@ -176,10 +176,10 @@ function createModel(database) {
     const label = `${resource.name} — supplément soirée`;
     try {
       const rows = keyed
-        ? database.prepare(`SELECT amount FROM reservation_custom_options
+        ? database.prepare(`SELECT amount FROM read_reservation_custom_options
                              WHERE reservationId = ? AND (fulfilmentRef = ? OR (orderRef LIKE 'order:%' AND fulfilmentRef IS NULL AND description = ?))`)
           .all(Number(reservationId), `evening:resource:${Number(resource.id)}`, label)
-        : database.prepare(`SELECT amount FROM reservation_custom_options
+        : database.prepare(`SELECT amount FROM read_reservation_custom_options
                              WHERE reservationId = ? AND orderRef LIKE 'order:%' AND description = ?`)
           .all(Number(reservationId), label);
       return round2(rows.reduce((sum, r) => sum + (Number(r.amount) || 0), 0));
@@ -376,7 +376,7 @@ function createModel(database) {
       const id = Number(block && block.resourceId);
       if (id) byResource.set(id, [...(byResource.get(id) || []), block]);
     }
-    const storedOf = (resourceId) => database.prepare('SELECT sessions FROM reservation_resources WHERE reservationId = ? AND resourceId = ?')
+    const storedOf = (resourceId) => database.prepare('SELECT sessions FROM read_reservation_resources WHERE reservationId = ? AND resourceId = ?')
       .all(Number(reservation.id), resourceId).flatMap((row) => {
         try { const list = JSON.parse(row.sessions || '[]'); return Array.isArray(list) ? list.filter((s) => s && s.date) : []; } catch { return []; }
       });

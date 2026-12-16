@@ -126,8 +126,8 @@ function createModel(database, { now = () => new Date() } = {}) {
     // same rule the planning cards already apply.
     const sessionRows = database.prepare(`
       SELECT rr.reservationId AS reservationId, rr.sessions AS sessions
-      FROM reservation_resources rr
-      JOIN reservations res ON res.id = rr.reservationId
+      FROM read_reservation_resources rr
+      JOIN read_reservations res ON res.id = rr.reservationId
       WHERE rr.resourceId = ?
         AND res.kind = 'reservation'
         AND rr.sessions IS NOT NULL

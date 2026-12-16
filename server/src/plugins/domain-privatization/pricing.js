@@ -153,7 +153,7 @@ function defaultTimesOf(properties) {
 // Whether a stored fiche already holds a « Forfait privatisation » line.
 function storedHoldsFee(db, reservationId) {
   if (!reservationId) return false;
-  return Boolean(db.prepare('SELECT 1 FROM reservation_options ro JOIN read_options o ON o.id = ro.optionId WHERE ro.reservationId = ? AND o.autoOptionType = ? LIMIT 1')
+  return Boolean(db.prepare('SELECT 1 FROM read_reservation_options ro JOIN read_options o ON o.id = ro.optionId WHERE ro.reservationId = ? AND o.autoOptionType = ? LIMIT 1')
     .get(Number(reservationId), FEE_TAG));
 }
 

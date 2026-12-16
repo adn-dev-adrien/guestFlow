@@ -243,7 +243,7 @@ function createOrdersModel(db) {
         params.push(from);
       }
       return db.prepare(`
-        SELECT o.* FROM guest_orders o LEFT JOIN reservations r ON r.id = o.reservationId
+        SELECT o.* FROM guest_orders o LEFT JOIN read_reservations r ON r.id = o.reservationId
          ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
          ORDER BY COALESCE(o.deliverAt, o.createdAt), o.id LIMIT 500
       `).all(...params).map(toOrder);
@@ -253,7 +253,7 @@ function createOrdersModel(db) {
     deliveriesBetween(fromIso, toIso) {
       // Rule 72 — a cancelled stay's orders leave the planning.
       return db.prepare(`
-        SELECT o.* FROM guest_orders o LEFT JOIN reservations r ON r.id = o.reservationId
+        SELECT o.* FROM guest_orders o LEFT JOIN read_reservations r ON r.id = o.reservationId
          WHERE o.deliverAt >= ? AND o.deliverAt < ? AND o.status IN ('confirmed', 'paid', 'delivered') AND (r.kind = 'reservation' OR o.resourceBookingId IS NOT NULL) AND ${NOT_ARRIVAL('o.linesJson')}
          ORDER BY o.deliverAt, o.id
       `).all(fromIso, toIso).map(toOrder);

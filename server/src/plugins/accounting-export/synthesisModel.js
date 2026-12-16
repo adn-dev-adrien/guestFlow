@@ -53,7 +53,7 @@ function createSynthesisModel(database, deps = {}) {
       // money already booked. Read here, beside the journal's entries, so the export's own entries stay as they are.
       const ids = entries.filter((e) => e.direction === 'compensation' && e.compensationId != null).map((e) => Number(e.compensationId));
       if (ids.length === 0 || !hasTable(database, 'cancellation_compensations')) return entries;
-      const origins = new Map(database.prepare(`SELECT id, origin FROM cancellation_compensations WHERE id IN (${ids.map(() => '?').join(', ')})`)
+      const origins = new Map(database.prepare(`SELECT id, origin FROM read_cancellation_compensations WHERE id IN (${ids.map(() => '?').join(', ')})`)
         .all(...ids).map((r) => [Number(r.id), r.origin || 'platform']));
       return entries.map((e) => (e.direction === 'compensation' ? { ...e, origin: origins.get(Number(e.compensationId)) || 'platform' } : e));
     },

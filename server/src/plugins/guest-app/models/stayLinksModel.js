@@ -65,12 +65,12 @@ function createStayLinksModel(db) {
 
   /** Whether the stay's client has an address the reminder e-mails can reach (rule 9bis b). */
   const clientHasEmail = (reservationId) => Boolean(db.prepare(`
-    SELECT 1 FROM reservations r JOIN read_clients c ON c.id = r.clientId WHERE r.id = ? AND TRIM(COALESCE(c.email, '')) <> ''
+    SELECT 1 FROM read_reservations r JOIN read_clients c ON c.id = r.clientId WHERE r.id = ? AND TRIM(COALESCE(c.email, '')) <> ''
   `).get(Number(reservationId)));
 
   /** The address of the stay's client, '' when it has none (rule 3 of guest-app-link-email: the QR's « Envoyer par e-mail »). */
   const clientEmail = (reservationId) => {
-    const row = db.prepare('SELECT c.email AS email FROM reservations r JOIN read_clients c ON c.id = r.clientId WHERE r.id = ?').get(Number(reservationId));
+    const row = db.prepare('SELECT c.email AS email FROM read_reservations r JOIN read_clients c ON c.id = r.clientId WHERE r.id = ?').get(Number(reservationId));
     return row && row.email ? String(row.email).trim() : '';
   };
 

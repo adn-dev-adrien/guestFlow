@@ -34,7 +34,7 @@ function createCalendarItemsModel(database, { now = () => new Date() } = {}) {
       FROM resource_bookings rb
       JOIN read_resources r ON r.id = rb.resourceId
       LEFT JOIN read_clients c ON c.id = rb.clientId
-      LEFT JOIN reservations res ON res.id = rb.reservationId
+      LEFT JOIN read_reservations res ON res.id = rb.reservationId
       LEFT JOIN read_clients sc ON sc.id = res.clientId
       LEFT JOIN read_properties sp ON sp.id = res.propertyId
       LEFT JOIN read_properties p ON p.id = rb.propertyId
@@ -48,9 +48,9 @@ function createCalendarItemsModel(database, { now = () => new Date() } = {}) {
       return database.prepare(`
         SELECT rr.reservationId, rr.resourceId, rr.sessions, r.name AS resourceName,
           c.firstName, c.lastName, COALESCE(p.name, '') AS propertyName
-        FROM reservation_resources rr
+        FROM read_reservation_resources rr
         JOIN read_resources r ON r.id = rr.resourceId AND r.showsPlanningCard = 1
-        JOIN reservations res ON res.id = rr.reservationId AND res.kind = 'reservation'
+        JOIN read_reservations res ON res.id = rr.reservationId AND res.kind = 'reservation'
         LEFT JOIN read_clients c ON c.id = res.clientId
         LEFT JOIN read_properties p ON p.id = res.propertyId
         WHERE rr.sessions IS NOT NULL AND TRIM(rr.sessions) != ''

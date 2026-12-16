@@ -70,7 +70,7 @@ function register(ctx) {
     getReservation: (reservationId) => ctx.core.reservations.getByIdWithDetails(reservationId),
     // Rule 27 — does a reservation other than this one use the client?
     clientShared: (clientId, reservationId) => Boolean(ctx.db
-      .prepare('SELECT 1 FROM reservations WHERE clientId = ? AND id != ? LIMIT 1')
+      .prepare('SELECT 1 FROM read_reservations WHERE clientId = ? AND id != ? LIMIT 1')
       .get(clientId, reservationId == null ? -1 : reservationId)),
     core: {
       updateReservation: ctx.core.reservations.update,

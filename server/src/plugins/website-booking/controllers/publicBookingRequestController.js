@@ -69,14 +69,14 @@ function findOpenSameStay(email, { propertyId, startDate, endDate }) {
     SELECT r.id, r.devisNumber, r.publicToken, r.createdAt, r.finalPrice,
            CASE WHEN COALESCE(r.devisStatus, 'draft') <> 'draft'
                   OR r.operatorSeenAt IS NOT NULL
-                  OR EXISTS (SELECT 1 FROM reservation_history h WHERE h.reservationId = r.id
+                  OR EXISTS (SELECT 1 FROM read_reservation_history h WHERE h.reservationId = r.id
                               AND h.eventType NOT IN ('create', 'public_update', 'public_message', 'terms_accepted'))
                   OR EXISTS (SELECT 1 FROM email_log l WHERE l.reservationId = r.id
                               AND l.templateId NOT IN (SELECT id FROM email_templates WHERE stableKey = 'site_quote'))
                 THEN 1 ELSE 0 END AS operatorTouched,
            CASE WHEN EXISTS (SELECT 1 FROM payment_links p WHERE p.reservationId = r.id
                               AND NOT (COALESCE(p.origin, '') = 'site-quote-mail' AND p.status <> 'paid')) THEN 1 ELSE 0 END AS hasLinks
-      FROM reservations r
+      FROM read_reservations r
       JOIN read_clients c ON c.id = r.clientId
      WHERE r.kind = 'devis' AND r.requestOrigin = 'public'
        AND lower(trim(c.email)) = ?
@@ -92,7 +92,7 @@ function findOpenSameStay(email, { propertyId, startDate, endDate }) {
 /** Rule 7 — new website quotes for this e-mail in the last 24 h (an update is not one). */
 function newDevisLastDay(email, now = Date.now()) {
   return Number((db.prepare(`
-    SELECT COUNT(*) AS n FROM reservations r JOIN read_clients c ON c.id = r.clientId
+    SELECT COUNT(*) AS n FROM read_reservations r JOIN read_clients c ON c.id = r.clientId
      WHERE r.kind = 'devis' AND r.requestOrigin = 'public' AND lower(trim(c.email)) = ? AND r.createdAt >= ?
   `).get(normalisedEmail(email), sqliteUtc(now - DAY_MS)) || {}).n || 0);
 }
@@ -463,7 +463,7 @@ function refusePromo(res, answer) {
  * stay asks before arrival. A refusal rolls the quote back. → the block the page shows.
  */
 function holdPrepaid(devisId, input, visitor) {
-  const stored = db.prepare('SELECT propertyId, depositAmount, balanceAmount FROM reservations WHERE id = ?').get(Number(devisId));
+  const stored = db.prepare('SELECT propertyId, depositAmount, balanceAmount FROM read_reservations WHERE id = ?').get(Number(devisId));
   const depositCents = Math.round(Number(stored.depositAmount || 0) * 100);
   const balanceCents = Math.round(Number(stored.balanceAmount || 0) * 100);
   const answer = prepaidSources.apply(devisId, input, { capCents: depositCents + balanceCents, visitor });

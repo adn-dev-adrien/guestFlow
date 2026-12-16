@@ -74,7 +74,7 @@ function createModel(db) {
     return stmt(`
       SELECT r.id, r.propertyId, r.startDate, r.endDate, r.checkInTime, r.checkOutTime, c.firstName, c.lastName, pr.mode
         FROM privatizations pr
-        JOIN reservations r ON r.id = pr.reservationId
+        JOIN read_reservations r ON r.id = pr.reservationId
         LEFT JOIN read_clients c ON c.id = r.clientId
        WHERE r.kind = 'reservation' AND r.endDate >= ? AND r.startDate <= ?
        ORDER BY r.startDate, r.id

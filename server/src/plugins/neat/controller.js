@@ -298,7 +298,7 @@ function createNeatController({
       }
       model.makeDue(job.id);
       await runPass('retry');
-      const reservation = db.prepare('SELECT * FROM reservations WHERE id = ?').get(reservationId);
+      const reservation = db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(reservationId);
       return res.json({ neat: this.buildFicheBlock(reservation) });
     },
 
@@ -313,7 +313,7 @@ function createNeatController({
       try {
         await clientFromConfig(cfg).voidSubscription(job.neatSubscriptionId);
         model.markVoided(job.id);
-        const reservation = db.prepare('SELECT * FROM reservations WHERE id = ?').get(reservationId);
+        const reservation = db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(reservationId);
         return res.json({ neat: this.buildFicheBlock(reservation) });
       } catch (err) {
         return res.status(502).json({ error: `Résiliation Neat impossible : ${err.message}` });
@@ -334,7 +334,7 @@ function createNeatController({
       const job = model.getByReservationId(reservation.id, cfg.environment);
       if (!job) return null;
       const hasInsuranceLine = Boolean(db.prepare(`
-        SELECT 1 FROM reservation_options ro
+        SELECT 1 FROM read_reservation_options ro
         JOIN read_options o ON o.id = ro.optionId
         WHERE ro.reservationId = ? AND o.isCancellationInsurance = 1
       `).get(reservation.id));

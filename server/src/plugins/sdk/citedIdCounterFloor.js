@@ -3,7 +3,7 @@
  * still cite its ids in a text reference (`order:<id>:<n>`, `resource-booking:<id>`). The AUTOINCREMENT counter
  * of the recreated table must restart above every id still cited, or a new row would inherit an old document.
  */
-const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
+const hasTable = (db, name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type IN ('table', 'view') AND name = ?").get(name));
 const hasColumn = (db, table, column) => hasTable(db, table) && db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column);
 
 /** → the highest id named by `<prefix><id>` (followed by `:` or the end) in the given `{ table, column }` sources; 0 when none. */

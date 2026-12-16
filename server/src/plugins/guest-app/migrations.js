@@ -340,7 +340,7 @@ const rebuildOrdersWithCancelled = (db) => {
 };
 
 // Rule 107 — « offert déjà en place à l'arrivée »: NULL follows the article's class (drinks: on), 1 / 0 is the operator's word.
-const ORDER_REF_SOURCES = ['reservation_options', 'reservation_resources', 'reservation_custom_options'].map((table) => ({ table, column: 'orderRef' }));
+const ORDER_REF_SOURCES = ['read_reservation_options', 'read_reservation_resources', 'read_reservation_custom_options'].map((table) => ({ table, column: 'orderRef' }));
 
 const addOfferedInPlace = (db) => {
   if (db.prepare('PRAGMA table_info(guest_app_items)').all().some((c) => c.name === 'offeredInPlace')) return;

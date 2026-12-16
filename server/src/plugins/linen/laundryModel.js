@@ -53,7 +53,7 @@ function buildModel(database) {
       COALESCE(SUM(CASE WHEN sub.includesSingle = 1 THEN COALESCE(r.singleBeds, 0) ELSE 0 END), 0) AS singleBeds,
       COALESCE(SUM(CASE WHEN sub.includesDouble = 1 THEN COALESCE(r.doubleBeds, 0) ELSE 0 END), 0) AS doubleBeds,
       COALESCE(SUM(CASE WHEN sub.includesBaby   = 1 THEN COALESCE(r.babyBeds,   0) ELSE 0 END), 0) AS babyBeds
-    FROM reservations r
+    FROM read_reservations r
     JOIN (
       SELECT reservationId,
         MAX(includesSingle) AS includesSingle,
@@ -65,7 +65,7 @@ function buildModel(database) {
           o.linenIncludesSingle AS includesSingle,
           o.linenIncludesDouble AS includesDouble,
           o.linenIncludesBaby   AS includesBaby
-        FROM reservation_options ro
+        FROM read_reservation_options ro
         JOIN read_options o ON o.id = ro.optionId
         WHERE o.countsAsBedLinen = 1
 
@@ -76,13 +76,13 @@ function buildModel(database) {
         -- the reservation already has an explicit row (source 1 wins).
         SELECT res.id AS reservationId,
           o.linenIncludesSingle, o.linenIncludesDouble, o.linenIncludesBaby
-        FROM reservations res
+        FROM read_reservations res
         JOIN read_property_option_defaults pod ON pod.propertyId = res.propertyId
         JOIN read_options o ON o.id = pod.optionId
         WHERE o.countsAsBedLinen = 1
           ${INTERNAL_ONLY}
           AND NOT EXISTS (
-            SELECT 1 FROM reservation_options ro2
+            SELECT 1 FROM read_reservation_options ro2
             JOIN read_options o2 ON o2.id = ro2.optionId
             WHERE ro2.reservationId = res.id AND o2.countsAsBedLinen = 1
           )
@@ -125,7 +125,7 @@ function buildModel(database) {
       COALESCE(SUM(ROUND(sub.servedSum * sub.largePerPerson)), 0) AS largeTowels,
       COALESCE(SUM(ROUND(sub.servedSum * sub.mediumPerPerson)), 0) AS mediumTowels,
       COALESCE(SUM(ROUND(sub.servedSum * sub.smallPerPerson)), 0) AS smallTowels
-    FROM reservations r
+    FROM read_reservations r
     JOIN (
       SELECT reservationId,
         SUM(servedSum)      AS servedSum,
@@ -139,9 +139,9 @@ function buildModel(database) {
           o.towelLargePerPerson    AS largePerPerson,
           o.towelMediumPerPerson   AS mediumPerPerson,
           o.towelSmallPerPerson    AS smallPerPerson
-        FROM reservation_options ro
+        FROM read_reservation_options ro
         JOIN read_options o ON o.id = ro.optionId
-        JOIN reservations resv ON resv.id = ro.reservationId
+        JOIN read_reservations resv ON resv.id = ro.reservationId
         WHERE o.countsAsBathroomLinen = 1
 
         UNION ALL
@@ -150,13 +150,13 @@ function buildModel(database) {
         SELECT res.id AS reservationId,
           ${partyExpr('res')} AS servedSum,
           o.towelLargePerPerson, o.towelMediumPerPerson, o.towelSmallPerPerson
-        FROM reservations res
+        FROM read_reservations res
         JOIN read_property_option_defaults pod ON pod.propertyId = res.propertyId
         JOIN read_options o ON o.id = pod.optionId
         WHERE o.countsAsBathroomLinen = 1
           ${INTERNAL_ONLY}
           AND NOT EXISTS (
-            SELECT 1 FROM reservation_options ro2
+            SELECT 1 FROM read_reservation_options ro2
             JOIN read_options o2 ON o2.id = ro2.optionId
             WHERE ro2.reservationId = res.id AND o2.countsAsBathroomLinen = 1
           )
@@ -185,15 +185,15 @@ function buildModel(database) {
   })();
   const sumBathMatStmt = (HAS_BATH_MAT_COL && HAS_BATH_MAT_TABLE) ? database.prepare(`
     SELECT COALESCE(SUM(sub.quantity), 0) AS bathMats
-    FROM reservations r
+    FROM read_reservations r
     JOIN (
       SELECT reservationId, MAX(quantity) AS quantity
       FROM (
         SELECT ro.reservationId AS reservationId,
           COALESCE(pobm.quantity, 0) AS quantity
-        FROM reservation_options ro
+        FROM read_reservation_options ro
         JOIN read_options o ON o.id = ro.optionId
-        JOIN reservations res ON res.id = ro.reservationId
+        JOIN read_reservations res ON res.id = ro.reservationId
         LEFT JOIN read_property_option_bath_mats pobm
           ON pobm.optionId = o.id AND pobm.propertyId = res.propertyId
         WHERE o.countsAsBathMat = 1
@@ -202,14 +202,14 @@ function buildModel(database) {
 
         SELECT res.id AS reservationId,
           COALESCE(pobm.quantity, 0) AS quantity
-        FROM reservations res
+        FROM read_reservations res
         JOIN read_property_option_defaults pod ON pod.propertyId = res.propertyId
         JOIN read_options o ON o.id = pod.optionId
         LEFT JOIN read_property_option_bath_mats pobm
           ON pobm.optionId = o.id AND pobm.propertyId = res.propertyId
         WHERE o.countsAsBathMat = 1
           AND NOT EXISTS (
-            SELECT 1 FROM reservation_options ro2
+            SELECT 1 FROM read_reservation_options ro2
             JOIN read_options o2 ON o2.id = ro2.optionId
             WHERE ro2.reservationId = res.id AND o2.countsAsBathMat = 1
           )
@@ -237,7 +237,7 @@ function buildModel(database) {
     SELECT r.id, r.endDate,
       ${HAS_PROPERTIES ? 'p.name AS propertyName' : "'' AS propertyName"},
       ${HAS_CLIENTS ? 'c.firstName, c.lastName' : "'' AS firstName, '' AS lastName"}
-    FROM reservations r
+    FROM read_reservations r
     ${HAS_PROPERTIES ? 'LEFT JOIN read_properties p ON p.id = r.propertyId' : ''}
     ${HAS_CLIENTS ? 'LEFT JOIN read_clients c ON c.id = r.clientId' : ''}
     WHERE r.kind = 'reservation'
@@ -245,7 +245,7 @@ function buildModel(database) {
       AND r.endDate <= ?
       AND COALESCE(r.singleBeds, 0) + COALESCE(r.doubleBeds, 0) + COALESCE(r.babyBeds, 0) = 0
       AND EXISTS (
-        SELECT 1 FROM reservation_options ro
+        SELECT 1 FROM read_reservation_options ro
         JOIN read_options o ON o.id = ro.optionId
         WHERE ro.reservationId = r.id AND o.countsAsBedLinen = 1
       )

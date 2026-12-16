@@ -18,9 +18,9 @@ function createEquipmentHandouts(db) {
     const optionOf = (ref) => { const match = OPTION_REF.exec(String(ref || '')); return match ? Number(match[1]) : null; };
     const hosted = db.prepare(`
       SELECT rr.reservationId AS reservationId, rr.sessions AS sessions, res.equipmentArticleRef AS ref
-        FROM reservation_resources rr
+        FROM read_reservation_resources rr
         JOIN read_resources res ON res.id = rr.resourceId
-        JOIN reservations r ON r.id = rr.reservationId
+        JOIN read_reservations r ON r.id = rr.reservationId
        WHERE r.kind = 'reservation' AND rr.sessions IS NOT NULL AND res.equipmentArticleRef LIKE 'option:%'
     `).all();
     for (const row of hosted) {

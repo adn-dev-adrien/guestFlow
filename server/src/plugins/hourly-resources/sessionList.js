@@ -68,9 +68,9 @@ function createSessionList(database) {
           COALESCE(cli.lastName,  '') AS lastName,
           res.icalOriginalSummary AS icalOriginalSummary,
           COALESCE(prop.name, '') AS propertyName
-        FROM reservation_resources rr
+        FROM read_reservation_resources rr
         JOIN read_resources rs ON rs.id = rr.resourceId
-        JOIN reservations res ON res.id = rr.reservationId
+        JOIN read_reservations res ON res.id = rr.reservationId
         LEFT JOIN read_clients cli ON cli.id = res.clientId
         LEFT JOIN read_properties prop ON prop.id = res.propertyId
         WHERE rs.showsPlanningCard = 1

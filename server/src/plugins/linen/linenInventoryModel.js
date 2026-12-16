@@ -62,7 +62,7 @@ function buildModel(database, deps = {}) {
     SELECT id, kind, propertyId, startDate, endDate,
            singleBeds, doubleBeds, babyBeds,
            adults, teens, children, babies
-      FROM reservations
+      FROM read_reservations
      WHERE kind = 'reservation'
        AND endDate >= ?
   `);
@@ -80,7 +80,7 @@ function buildModel(database, deps = {}) {
   })();
   const fetchReservationOptionsStmt = database.prepare(`
     SELECT ro.reservationId, ro.optionId, ro.quantity${HAS_CARD_PERSONS ? ', ro.cardPersons' : ''}
-      FROM reservation_options ro
+      FROM read_reservation_options ro
       JOIN read_options o ON o.id = ro.optionId
      WHERE o.countsAsBedLinen = 1 OR o.countsAsBathroomLinen = 1 ${BATH_MAT_OR}
   `);

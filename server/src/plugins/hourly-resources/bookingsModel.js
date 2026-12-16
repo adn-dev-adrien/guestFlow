@@ -513,9 +513,9 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
                r.name AS resourceName, r.turnoverMinutes,
                COALESCE(c.firstName, '') AS firstName, COALESCE(c.lastName, '') AS lastName,
                COALESCE(p.name, '') AS propertyName
-        FROM reservation_resources rr
+        FROM read_reservation_resources rr
         JOIN read_resources r ON r.id = rr.resourceId
-        JOIN reservations res ON res.id = rr.reservationId
+        JOIN read_reservations res ON res.id = rr.reservationId
         LEFT JOIN read_clients c ON c.id = res.clientId
         LEFT JOIN read_properties p ON p.id = res.propertyId
         WHERE rr.resourceId = ? AND res.kind = 'reservation'
