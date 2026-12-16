@@ -91,7 +91,11 @@ the constant cost measured above, and no query plan changes.
     `id IN (SELECT … FROM read_<table>)`, kept only when its plan, measured on a copy of the production database, is as
     fast or faster; otherwise the query moves into the owner (rule 6). A plan that differs only by a label naming the
     table instead of its alias (`BLOOM FILTER ON`) is the same plan. Decided by Adrien on 2026-12-16. A one-shot plugin
-    migration (run once per install, never on a request) may keep a correlated `EXISTS` through a view.
+    migration (run once per install, never on a request) may keep a correlated `EXISTS` through a view. Measured on the
+    catalogue PR (SQLite 3.53.4, a database of 20 000 stays and 5 000 resources): an `EXISTS` whose own table is not the
+    foreign one (`reservation_options JOIN read_options`), or the pair `EXISTS … OR NOT EXISTS` on the resources
+    linked to a lodging, has the same plan and the same time through the views as on the tables (the semi-join
+    rewrite does not apply to them either way), and is kept; the `IN` form of the pair is slower (5.4 µs against 3.5).
 9b. Schema introspection (`PRAGMA table_info`, `sqlite_master`) is not a data read: a plugin migration that checks which
     legacy columns a core table still has, or a core model that checks whether an optional column exists, may name the
     table; the values themselves are read through the view.
@@ -178,6 +182,10 @@ No endpoint, page or payload changes. `docs/architecture/model.mjs` is updated f
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `models/` | `server/src/domains/catalogue/models/readViews.js` | C | Views of the catalogue tables read by pricing, reservations, payments, finance, emails, devis, calendar |
+| `models/` | `server/src/domains/catalogue/models/settingsFactsModel.js` | C | The counts and property figures the settings screens say of the catalogue, from its tables: settings sits below, so it asks through its `catalogueFacts` port (rule 6) |
+| ports | `server/src/domains/settings/ports/catalogueFacts.js` | C | `countProperties`, `countActiveOptions`, `countResources`, `propertiesForTerms`, wired by `server/src/db/bootstrap.js` |
+| `models/` | `server/src/domains/reservations/models/clientStayReadsModel.js` | C | The stay and quote rows of a client joined to the property's name, which `clientsModel` showed from below: the stays and the catalogue are above clients (rule 6); also the diagnostic script's statement |
+| ports | `server/src/domains/clients/ports/clientStays.js` | C | `listStayRowsWithPlatform`, `listStayRows`, `listReservationRowsOfClient`, `listDevisRowsOfClient`, wired by `server/src/db/bootstrap.js` |
 | `models/` | `server/src/domains/clients/models/readViews.js` | C | `read_clients`, every column: the quote fiche returns the whole client row and the e-mail graphs pass it whole to the templates |
 | `models/` | `server/src/domains/settings/models/readViews.js` | C | Views of `app_settings`, terms and users read above |
 | `models/` | `server/src/domains/pricing/models/readViews.js` (planned) | C | Views of the pricing tables read by payments and finance |
@@ -193,7 +201,11 @@ No endpoint, page or payload changes. `docs/architecture/model.mjs` is updated f
 | db | `server/src/db/readViews.js` | C | Persistence's own views, and the drop-and-create of every published view (rule 4) |
 | db | `server/src/db/bootstrap.js` | T | Runs the views step after the migrations; wires the new ports and `readPayoutDueDaysIn`; the plugin-settings copy and its resync (`copyAppSettingsToPlugins`, `resyncAfterRollback`) run after the views, which they read |
 | migrations | `server/src/migrations/steps/icalPlaceholderClientSplit.js` | C | The every-boot split of the shared iCal placeholder clients, moved out of the calendar model: a boot step reads the tables, the views not existing yet (rule 7) |
-| migrations | `server/src/migrations/steps/baselineSeeds.js` | T | The boot push-device cleanup (`pruneIneligiblePushSubscriptions`), moved out of the emails model: a boot step may read any table (rule 7) |
+| migrations | `server/src/migrations/steps/baselineSeeds.js` | T | The boot push-device cleanup (`pruneIneligiblePushSubscriptions`), moved out of the emails model: a boot step may read any table (rule 7); the boot translation collection passes the option and resource texts it reads from the tables (`TABLE_LOOKUPS`) |
+| migrations | `server/src/migrations/steps/builtinPluginsSeed.js` | C | `seedBuiltinPlugins`, moved out of the plugin host's schema file: it runs at boot and reads the property table before the views exist (rule 7) |
+| `utils/` | `server/src/domains/emails/utils/translationCollector.js` | T | `collectSources(database, lookups)`: the option and resource texts come from the read views by default, from the tables at boot |
+| ports | `server/src/domains/reservations/ports/catalogueProvider.js`, `server/src/domains/reservations/ports/settingsProvider.js` | T | Read the catalogue views (a port outside `models/` is not covered by the check, rewritten all the same) |
+| `db` | `server/src/db/readViews.js` | T | `createTempReadViews(db)`: `SELECT *` temp views for a script reading a copy of any age (the diagnostic script) |
 | models | `server/src/domains/settings/models/termsAcceptancePresenceModel.js` | C | `hasTermsAcceptanceIn(db, reservationIds)`, the owner's answer to a point check (rule 9a) |
 | plugins | `server/src/plugins/hostSupport/pluginsSchema.js` | T | The host's legacy settings copy reads `read_app_settings` |
 | tests | `server/src/tests/readViewsFixture.js` | C | `shimReadViews`: `SELECT *` views for minimal hand-built test databases |
@@ -242,6 +254,7 @@ None.
 - [x] `server/src/tests/read-views-settings.unit.test.js`: the settings views and their columns, no credential in `read_users`, the plans of two joins.
 - [x] `server/src/tests/terms-acceptance-presence.unit.test.js`: rule 9a's first owner function and the deletion guard that uses it.
 - [x] `server/src/tests/read-views-clients.unit.test.js`: `read_clients` and its columns against the real view, the plan of a stay-to-client join, no foreign reader of the table left.
+- [x] `server/src/tests/read-views-catalogue.unit.test.js`: the catalogue views and their columns against the real views, the plan of an option join and of the resource-to-lodging filter, a write read back through the views, the two ports, the boot translation collection reading the tables, no foreign reader of a catalogue table left.
 - [ ] `server/src/tests/architecture-read-views.unit.test.js`: rule 11 on fixtures — a foreign table in a
   model fails, a lower view passes, an upper view fails, a view with `WHERE` / `JOIN` / `*` fails, an unpublished
   `read_` name fails; `db/` and `migrations/` pass.
