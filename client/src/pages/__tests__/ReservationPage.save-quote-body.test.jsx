@@ -101,3 +101,16 @@ test('S16-1 — no quote of a fiche holding a free line names a unit under « un
   await waitFor(() => expect(api.calculatePrice).toHaveBeenCalled());
   expect(quoteBodies().every((body) => !Object.prototype.hasOwnProperty.call(body.lockedOptionUnits || {}, 'undefined'))).toBe(true);
 });
+
+test('rule 94 (S15-1) — the live quote of a locked fiche sends no unlock; after « Déverrouiller cette fiche » it sends unlockPast', async () => {
+  openPage();
+  await arrivalField(STARTED.startDate);
+  await waitFor(() => expect(api.calculatePrice).toHaveBeenCalled());
+  expect(quoteBodies().some((body) => body.unlockPast)).toBe(false);
+
+  const since = api.calculatePrice.mock.calls.length;
+  fireEvent.click(await screen.findByRole('button', { name: 'Déverrouiller cette fiche' }));
+  await waitFor(() => expect(api.calculatePrice.mock.calls.length).toBeGreaterThan(since));
+  const after = quoteBodies().slice(since);
+  expect(after.every((body) => body.unlockPast === true && body.reservationId === STAY.id)).toBe(true);
+});

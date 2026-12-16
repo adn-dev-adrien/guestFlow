@@ -13,7 +13,7 @@ vi.mock('../../../components/DialogProvider', () => {
 });
 
 import { calendarApi } from '../../../services/calendarApi';
-import PlatformsSettingsPage from '../PlatformsSettingsPage';
+import PlatformsSettingsPage, { __test } from '../PlatformsSettingsPage';
 import { LIMITS } from './platformLimitsFixtures';
 
 const base = { isDirect: false, countsAsDirect: false, forbidsGuestChores: false, color: '#123456', commissionPercent: 15, takesDeposit: false, touristTaxCollection: 'platform', payoutDueDays: 10 };
@@ -47,4 +47,27 @@ test('a wording the server refuses is shown under its field', async () => {
   fireEvent.change(await screen.findByLabelText('Où laisser un avis (anglais) Abritel'), { target: { value: 'x'.repeat(80) } });
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
   expect(await screen.findByText('80 caractères au plus.')).toBeInTheDocument();
+});
+
+// specs/settings/settings-rationalization.md rule 17 — every per-platform commercial setting in one place; the « Plan comptable » link is
+// a slot of the accounting export (specs/plugins/plugins-phase-2-hosts.md rule 19).
+const COMMERCIAL = [
+  { id: 1, name: 'direct', isDirect: true, color: '#c9a227', commissionPercent: 5, takesDeposit: null, touristTaxCollection: null, payoutDueDays: null },
+  { id: 3, name: 'Airbnb', isDirect: false, color: '#FF5A5F', commissionPercent: 15.5, takesDeposit: false, touristTaxCollection: 'platform', payoutDueDays: 10 },
+  { id: 4, name: 'Lodgify', isDirect: false, color: '#fec700', commissionPercent: 5, takesDeposit: true, touristTaxCollection: 'owner', payoutDueDays: null },
+];
+
+test('rule 17: a value that does not apply to a channel is shown as « — », not as a field', async () => {
+  calendarApi.getPlatformSettings.mockResolvedValue({ limits: LIMITS, platforms: COMMERCIAL });
+  render(<MemoryRouter><PlatformsSettingsPage /></MemoryRouter>);
+  expect(await screen.findByLabelText('Commission Airbnb')).toHaveValue('15,5');
+  expect(screen.getByLabelText('Virement Airbnb')).toHaveValue('10');
+  expect(screen.queryByLabelText('Virement Lodgify')).toBeNull();
+  expect(screen.queryByLabelText('Acompte Direct')).toBeNull();
+  expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+});
+
+test('rule 17: changedRows sends nothing when nothing changed', () => {
+  const saved = __test.toDraft(COMMERCIAL);
+  expect(__test.changedRows(saved, saved)).toEqual([]);
 });

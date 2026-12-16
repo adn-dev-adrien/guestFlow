@@ -81,3 +81,11 @@ test('the refund made on the trop-perçu locks the line; deleting it gives the t
   expect(await screen.findByRole('button', { name: '✓ Offert' })).toBeInTheDocument();
   expect(screen.queryByText('✓ Offert · remboursée')).toBeNull();
 });
+
+test('rule 108 (UI8-5): a key the server did not serve on the line matches nothing, whatever the label', async () => {
+  mockFiche(api);
+  api.getReservation.mockResolvedValue({ ...FICHE, refundedLoweredLines: [{ key: 'custom:bière', table: 'custom', lineId: 3 }] });
+  openFiche();
+  expect(await screen.findByRole('button', { name: '✓ Offert' })).toBeInTheDocument();
+  expect(screen.queryByText('✓ Offert · remboursée')).toBeNull();
+});

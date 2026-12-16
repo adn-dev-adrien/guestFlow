@@ -202,3 +202,24 @@ test('the calendar is navigated by year, and the removed controls stay removed',
   expect(screen.queryByText(/Nombre d'années affichées/i)).not.toBeInTheDocument();
   expect(screen.queryByText(/Retour au logement/i)).not.toBeInTheDocument();
 });
+
+// specs/pricing/pricing-min-nights-per-range.md §6 rule 10 (2026-10-27 audit) — the name is a caption beside the title, the amounts align
+// right, and the table's floor fits the 1280 content column.
+test('rule 10: the title is « Gestion tarifaire », the property name a separate caption', async () => {
+  mockProperty();
+  renderPage();
+  await screen.findByText('Basse saison');
+  expect(screen.getByText('Gestion tarifaire')).toBeInTheDocument();
+  expect(screen.getByText('Aventura Lodge')).toBeInTheDocument();
+  expect(screen.queryByText(/Gestion tarifaire -/)).toBeNull();
+});
+
+test('rule 10: the seasons table no longer demands 980 px and right-aligns its figures', async () => {
+  mockProperty();
+  renderPage();
+  await screen.findByText('Basse saison');
+  const seasons = screen.getAllByRole('table').find((t) => t.textContent.includes('Tarif base 1 nuit'));
+  expect(seasons.style.minWidth || getComputedStyle(seasons).minWidth).not.toBe('980px');
+  const header = screen.getByText('Tarif base 1 nuit');
+  expect(header.className).toMatch(/alignRight/);
+});

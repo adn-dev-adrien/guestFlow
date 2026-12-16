@@ -84,10 +84,14 @@ unchanged.
 9. **Re-runnable.** `node scripts/test-audit/run.mjs [--suite server|client|guest|studio|control-plane]` rebuilds the
    measure and the report from the tree. It is not part of `verify` and not part of any CI.
 
-### 3.2 Phase 2 — the removal (after Adrien's choice)
+### 3.2 Phase 2 — the removal (decided by Claude, Adrien informed)
 
-10. **Only what Adrien accepted.** Phase 2 applies the families or candidates Adrien ticks in the report, nothing more.
-    It is one pull request with one commit per family (`moins-de-pr-pour-la-ci`).
+10. **Claude decides, file by file, on the reviewers' verdicts** (Adrien, 2026-12-16: « je veux surtout que tu fasses le
+    travail à ma place » — the report is no longer a form he fills in). Fresh Opus reviewers classify each candidate as
+    rule 6 says; Claude applies the `delete` and `merge` verdicts and keeps every `keep` and every doubt. The first wave
+    takes the candidates that make 80 % of the redundant time (398 of 948 files on 2026-12-16); the rest follows only if
+    the first wave pays. Adrien receives a short summary (tests and files removed, `verify` minutes saved, the rule 11
+    proof). It is one pull request per wave (`moins-de-pr-pour-la-ci`).
     Phase 2 refuses a `candidates.json` whose `sample` is not 0 (the committed one is the 20-file sample of phase 1):
     `assertFullAudit(candidates)` in `scripts/test-audit/redundancy.mjs`, called first by whatever consumes the file.
     > **Pending** — the phase 2 pull request, once Adrien has chosen in the report.

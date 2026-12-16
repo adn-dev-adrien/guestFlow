@@ -62,3 +62,12 @@ test('rule 32: nothing is read before the server day is known', async () => {
   await waitFor(() => expect(financeApi.getTouristTaxReport).toHaveBeenCalled());
   expect(firstMonthRead()).toBe('2026-02');
 });
+
+test.each([['no real month', '2026-13'], ['text', 'abc']])('rule 16 (finance-data-checks) / rule 17: %s opens the default month, nothing is sent for it', async (_n, month) => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-20T10:00:00') });
+  dashboardApi.getToday.mockResolvedValue({ today: '2026-11-05' });
+  openAt(`/finance/tourist-tax?month=${month}`);
+  await waitFor(() => expect(financeApi.getTouristTaxReport).toHaveBeenCalled());
+  expect(firstMonthRead()).toBe('2026-10');
+  expect(financeApi.getTouristTaxReport.mock.calls.every(([q]) => q.month !== month)).toBe(true);
+});
