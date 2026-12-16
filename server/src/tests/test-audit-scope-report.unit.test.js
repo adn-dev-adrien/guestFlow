@@ -73,3 +73,8 @@ test('specs/tech/test-redundancy-audit.md rule 10: « sample » comes from what 
   const coverage = fs.readFileSync(path.join(AUDIT, 'coverage.mjs'), 'utf8');
   assert.match(coverage, /sampled: !\(state\.of > 0\) \|\| state\.files < state\.of, stale: state\.key !== treeKey\(\)/);
 });
+
+test('specs/tech/test-redundancy-audit.md rule 2: the provider prefix\'s package.json is private and UNLICENSED, like every package.json the licence check walks', () => {
+  const tools = fs.readFileSync(path.join(AUDIT, 'tools.mjs'), 'utf8');
+  assert.match(tools, /'\{"private":true,"license":"UNLICENSED"\}\\n'/);
+});
