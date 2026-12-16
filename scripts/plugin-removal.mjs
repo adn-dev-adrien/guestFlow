@@ -183,7 +183,12 @@ function runStep(name, command, cmdArgs, { cwd, env = {}, logDir, preamble = '' 
   return { name, ok: res.status === 0, seconds, log, summary: tail };
 }
 
-const SUITE_ENV = (work) => ({ TMPDIR: work, DB_PATH: path.join(work, 'suite.db'), GUESTFLOW_SMTP_DETECT: 'off', REMOVAL_WORK: work, GIFT_VOUCHER_PEPPER: REMOVAL_PEPPER });
+/**
+ * Rule 36: `all` runs three jobs at once, each suite four files at a time, so a file's wall time stretches; the 60 s per-file
+ * cap is a speed rule that `npm run verify` enforces (server-test-isolation rule 15), not what a removal cell judges.
+ */
+export const REMOVAL_FILE_CAP_MS = 180000;
+const SUITE_ENV = (work) => ({ TMPDIR: work, DB_PATH: path.join(work, 'suite.db'), GUESTFLOW_SMTP_DETECT: 'off', REMOVAL_WORK: work, GIFT_VOUCHER_PEPPER: REMOVAL_PEPPER, GUESTFLOW_TEST_FILE_CAP_MS: String(REMOVAL_FILE_CAP_MS) });
 
 /** A fresh copy of the tree to work on, and the folder of the job's logs. */
 function jobFolders(label, source) {

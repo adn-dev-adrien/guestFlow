@@ -6,6 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { listPlugins } = require('../plugins/sdk/testing');
 // The comment strip and the test extraction parse with @babel/parser from client/node_modules; a server-only install
 // (the weekly `server` job) has none, and those paths then fall back by design (raw source, no extraction).
 const NO_PARSER = (() => { try { require.resolve('@babel/parser', { paths: [path.join(__dirname, '..', '..', '..', 'client')] }); return false; } catch { return 'needs @babel/parser from client/node_modules (not installed by a server-only job)'; } })();
@@ -194,7 +195,13 @@ test('specs/tech/test-redundancy-audit.md rule 3: the audit counts citing files 
   assert.deepEqual(citingFiles(root), gate.citationFiles(root));
   const fixtures = citingFiles(root).filter((f) => /^server\/src\/plugins\/[^/]+\/tests\//.test(f) && !f.endsWith('.test.js'));
   assert.deepEqual(fixtures, [], 'a plugin tests/ fixture is not a citing file');
-  assert.ok(fs.readdirSync(path.join(root, 'server', 'src', 'plugins', 'gift-vouchers', 'tests')).some((f) => !f.endsWith('.test.js')), 'the tree still has such a fixture');
+  // The exclusion is only proved while some shipped plugin has such a fixture (none in a tree without plugins).
+  const pluginsDir = path.join(root, 'server', 'src', 'plugins');
+  const hasFixture = fs.readdirSync(pluginsDir).some((id) => {
+    const dir = path.join(pluginsDir, id, 'tests');
+    return fs.existsSync(dir) && fs.readdirSync(dir).some((f) => f.endsWith('.js') && !f.endsWith('.test.js'));
+  });
+  if (listPlugins().length) assert.ok(hasFixture, 'the tree still has such a fixture');
   assert.doesNotMatch(fs.readFileSync(path.join(AUDIT, 'run.mjs'), 'utf8'), /readdirSync/, 'run.mjs has no walk of its own');
 });
 

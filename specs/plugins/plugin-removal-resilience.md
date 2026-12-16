@@ -516,7 +516,9 @@ including the ones added later.
     1 on any red. A job still running after 45 minutes is killed and reported red (`JOB_TIMEOUT_MS`), so a step that never
     returns cannot hold the release; each job runs in its own process group, and at the cap the group is killed with
     every descendant read from `ps` beforehand and their own groups (Playwright detaches the E2E server and the browser), so
-    nothing it started outlives it. `removal:all` refuses to start while `server/`, `client/`, `scripts/` or `e2e/` hold an uncommitted change (modified,
+    nothing it started outlives it. The suites of a job run with a 180 s per-file cap (`GUESTFLOW_TEST_FILE_CAP_MS`): three jobs share the Mac, and the 60 s
+    cap of server-test-isolation rule 15 is a speed rule `npm run verify` enforces, not what a removal cell judges.
+    `removal:all` refuses to start while `server/`, `client/`, `scripts/` or `e2e/` hold an uncommitted change (modified,
     staged or untracked): every job copies the working tree, so the matrix would judge code the release does not contain.
     A Ctrl-C, a kill or a closed terminal (SIGINT, SIGTERM, SIGHUP) of `removal:all` kills its running jobs the same way and
     removes their copies. A job's copy of the tree is removed when it ends, red or green; its logs stay, and a red job's
