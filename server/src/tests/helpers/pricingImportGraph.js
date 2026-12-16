@@ -63,12 +63,13 @@ const FORBIDDEN_FOR_ARTICLES = [/^touristTax$/, /^extraGuests$/];
 const REFUNDS_MAY_IMPORT = ['money', 'platformPayment', 'storedLines', 'lineKeys'];
 const FORBIDDEN_CLOSURE = [/(^|\/)models\//, /(^|\/)database$/, /plugins\/sdk\/registry$/, /(^|\/)priceLineContributors$/];
 
-// A model that imports nothing is a bundle of statements run on the handle it is given (the SQL a util used to carry): it holds no
-// database module, no registry, no other model, so reaching it brings nothing the rule forbids.
+// A model that imports nothing but ports is a bundle of statements run on the handle it is given (the SQL a util used to carry): it
+// holds no database module, no registry, no other model, so reaching it brings nothing the rule forbids. A port is a holder of named
+// functions the composition root wires, and the reads of a stay that sit above the pricing go through one (the owner-read-views spec, rule 6).
 const isStatementBundle = (readFile, file, posix) => {
   if (!/(^|\/)models\//.test(posix)) return false;
   const source = readFile(file);
-  return source !== undefined && importsOf(source).length === 0;
+  return source !== undefined && importsOf(source).every((spec) => /^\.\.\/ports\//.test(spec));
 };
 
 const stripComments = (source) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');

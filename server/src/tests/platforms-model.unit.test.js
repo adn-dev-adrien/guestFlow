@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('./readViewsFixture');
 
 const platformsModel = require('../domains/calendar/models/platformsModel');
 
@@ -23,6 +24,7 @@ const DDL = `
 
 function freshModel({ seedIcal = [] } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   for (const label of seedIcal) {
     db.prepare('INSERT INTO ical_sources (platformLabel) VALUES (?)').run(label);
@@ -100,6 +102,7 @@ test('listAll order: Direct first, then platforms sorted case-insensitively', ()
 
 test('rescan unions ical_sources + reservations.platform (idempotent, returns inserted count)', () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE ical_sources (id INTEGER PRIMARY KEY AUTOINCREMENT, platformLabel TEXT NOT NULL DEFAULT '');
     CREATE TABLE reservations (id INTEGER PRIMARY KEY AUTOINCREMENT, platform TEXT);

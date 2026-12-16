@@ -8,6 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('./readViewsFixture');
 
 const registry = require('../plugins/sdk/registry');
 const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
@@ -30,6 +31,7 @@ createContext('hourly-resources', {}).termsActivity({ key: 'resource', label: 'B
 
 function freshDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.pragma('foreign_keys = ON');
   db.exec(SCHEMA);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja')").run();

@@ -4,6 +4,7 @@ process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const platformAccountsModel = require('../platformAccountsModel');
 const platformsModel = require('../../../domains/calendar/models/platformsModel');
@@ -24,6 +25,7 @@ const DDL = `
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   ensurePluginSettingsTable(db);
   db.prepare("INSERT INTO platforms (name) VALUES ('direct')").run();

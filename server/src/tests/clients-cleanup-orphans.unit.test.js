@@ -5,6 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('./readViewsFixture');
 
 const clientsModel = require('../domains/clients/models/clientsModel');
 const clientsController = require('../domains/clients/controllers/clientsController');
@@ -36,6 +37,7 @@ const DDL = `
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   return { model: clientsModel.create(db), db };
 }

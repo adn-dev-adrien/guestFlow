@@ -96,6 +96,9 @@ the constant cost measured above, and no query plan changes.
     foreign one (`reservation_options JOIN read_options`), or the pair `EXISTS … OR NOT EXISTS` on the resources
     linked to a lodging, has the same plan and the same time through the views as on the tables (the semi-join
     rewrite does not apply to them either way), and is kept; the `IN` form of the pair is slower (5.4 µs against 3.5).
+    On the reservations PR the three correlated `EXISTS` over a stay view are all `NOT EXISTS` (the purge of a website request's history,
+    the orphan e-mail log purge, the paid links of no stay): SQLite has no anti-join rewrite, so the plan is the same through the view
+    (`server/src/tests/read-views-reservations.unit.test.js`), and they are kept.
 9b. Schema introspection (`PRAGMA table_info`, `sqlite_master`) is not a data read: a plugin migration that checks which
     legacy columns a core table still has, or a core model that checks whether an optional column exists, may name the
     table; the values themselves are read through the view.
@@ -189,7 +192,13 @@ No endpoint, page or payload changes. `docs/architecture/model.mjs` is updated f
 | `models/` | `server/src/domains/clients/models/readViews.js` | C | `read_clients`, every column: the quote fiche returns the whole client row and the e-mail graphs pass it whole to the templates |
 | `models/` | `server/src/domains/settings/models/readViews.js` | C | Views of `app_settings`, terms and users read above |
 | `models/` | `server/src/domains/pricing/models/readViews.js` | C | `read_reservation_stay_lines` and `read_tourist_tax_fall_entries`, the two pricing tables payments and finance read; `tariff_change_events` has none (no outside reader) |
-| `models/` | `server/src/domains/reservations/models/readViews.js` (planned) | C | Views of the stay tables (stays, nights, lines) read by payments, finance, emails, devis, calendar |
+| `models/` | `server/src/domains/reservations/models/readViews.js` | C | Views of the stay tables read above: `read_reservations`, `read_reservation_nights`, `read_reservation_options`, `read_reservation_custom_options`, `read_reservation_resources`, `read_reservation_history` (every column), and the narrow `read_cancellation_compensations`, `read_refund_nettings`, `read_property_arrival_facts`; `repair_amounts`, `departure_line_deletes`, `line_id_sequence` and `reservation_number_retired` have none (no outside reader) |
+| `models/` | `server/src/domains/reservations/models/settingsStayReadsModel.js` | C | `countUpcomingPrivatizations`, `findTermsAcceptanceOfStay`: the settings reads of the stays, behind the settings `foreignTables` port (rule 6) |
+| `models/` | `server/src/domains/reservations/models/catalogueStayReadsModel.js` | C | The cots, option and resource lines, sessions and held quantities the catalogue read from the stays, behind the catalogue `reservations` port (rule 6) |
+| `models/` | `server/src/domains/reservations/models/breakfastStayReadsModel.js` | C | `prepareBreakfastReads`: the two breakfast planning statements of `server/src/domains/catalogue/models/breakfastModel.js`, the catalogue and client tables read through their views |
+| `models/` | `server/src/domains/reservations/models/pricingStayReadsModel.js` | C | `stayRow`, `listStayLinesWithRowid`, `sumPricedExtrasCents`, `bucketAmountsOf`, `taxOnArrivalOfStay`, `storedFreezeRow`, `stayTaxFacts`: the pricing reads of the stays, behind the pricing `reservations` port (rule 6) |
+| `models/` | `server/src/domains/reservations/models/clientDeletionReadsModel.js` | C | The delete guard's reads of the stays and the compensations, behind the `clientStays` port (rule 6) |
+| ports | `server/src/domains/clients/ports/clientStays.js`, `server/src/domains/catalogue/ports/reservations.js`, `server/src/domains/pricing/ports/reservations.js`, `server/src/domains/settings/ports/foreignTables.js` | T | The new named functions of the four lower domains that read the stays; a client DELETE that read a foreign `NOT EXISTS` selects its ids through the port, then deletes by id |
 | `models/` | `server/src/domains/payments/models/readViews.js` (planned) | C | Views of links, settlements, tenders, installments read above |
 | `models/` | `server/src/domains/finance/models/readViews.js` (planned) | C | Views of the refund tables read above |
 | `models/` | `server/src/domains/emails/models/readViews.js` (planned) | C | Views of `email_log`, `email_templates` read above |
@@ -256,6 +265,7 @@ None.
 - [x] `server/src/tests/read-views-clients.unit.test.js`: `read_clients` and its columns against the real view, the plan of a stay-to-client join, no foreign reader of the table left.
 - [x] `server/src/tests/read-views-catalogue.unit.test.js`: the catalogue views and their columns against the real views, the plan of an option join and of the resource-to-lodging filter, a write read back through the views, the two ports, the boot translation collection reading the tables, no foreign reader of a catalogue table left.
 - [x] `server/src/tests/read-views-pricing.unit.test.js`: the two pricing views and their columns, the plan of the stay-line and fall-entry reads through the views, no foreign reader of a pricing table left.
+- [x] `server/src/tests/read-views-reservations.unit.test.js`: the reservations views and their columns against the real views, the plan of a stay-to-client join and of the three `NOT EXISTS` kept over a view, a write read back through the views, the four ports (settings, catalogue, pricing, clients), no domain model outside the reservations naming one of its tables left.
 - [ ] `server/src/tests/architecture-read-views.unit.test.js`: rule 11 on fixtures — a foreign table in a
   model fails, a lower view passes, an upper view fails, a view with `WHERE` / `JOIN` / `*` fails, an unpublished
   `read_` name fails; `db/` and `migrations/` pass.
