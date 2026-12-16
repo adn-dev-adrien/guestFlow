@@ -4,6 +4,9 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+// The comment strip and the test extraction parse with @babel/parser from client/node_modules; a server-only install
+// (the weekly `server` job) has none, and those paths then fall back by design (raw source, no extraction).
+const NO_PARSER = (() => { try { require.resolve('@babel/parser', { paths: [path.join(__dirname, '..', '..', '..', 'client')] }); return false; } catch { return 'needs @babel/parser from client/node_modules (not installed by a server-only job)'; } })();
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 const selection = () => import(path.join(ROOT, 'scripts', 'plugin-removal-selection.mjs'));
@@ -31,7 +34,7 @@ const selected = async (files) => {
 };
 
 // specs/plugins/plugin-removal-resilience.md rule 33
-test('rule 33: a plugin named only in a comment or in a spec path is not reached; in code, in a string with `//` or after a regex it is', async () => {
+test('rule 33: a plugin named only in a comment or in a spec path is not reached; in code, in a string with `//` or after a regex it is', { skip: NO_PARSER }, async () => {
   const out = await selected({
     'server/src/tests/line-comment.unit.test.js': "// fx-a is mentioned here\nassert.ok(1);",
     'server/src/tests/block-comment.unit.test.js': "/**\n * fx-a again\n */\nassert.ok(1); /* fx-a */",
@@ -44,7 +47,7 @@ test('rule 33: a plugin named only in a comment or in a spec path is not reached
 });
 
 // specs/plugins/plugin-removal-resilience.md rule 33 (b)
-test('rule 33 (b): a surviving plugin whose production code names the removed one only in a comment keeps its tests out', async () => {
+test('rule 33 (b): a surviving plugin whose production code names the removed one only in a comment keeps its tests out', { skip: NO_PARSER }, async () => {
   const out = await selected({
     'server/src/plugins/fx-c/index.js': "/** works with fx-a when present */\nmodule.exports = {};",
     'server/src/plugins/fx-c/tests/own.unit.test.js': 'assert.ok(1);',
@@ -73,13 +76,13 @@ test('rule 33 (c): applyPluginSchema with a literal id is not generic (the liter
 });
 
 // specs/plugins/plugin-removal-resilience.md rule 33
-test('rule 33: stripComments keeps string and template literals and drops only comments', async () => {
+test('rule 33: stripComments keeps string and template literals and drops only comments', { skip: NO_PARSER }, async () => {
   const { stripComments } = await selection();
   assert.equal(stripComments("a('x//y'); // c\nb(`t /* k */ ${1}`); /* z */ c"), "a('x//y');  \nb(`t /* k */ ${1}`);   c");
 });
 
 // specs/plugins/plugin-removal-resilience.md rule 33
-test('rule 33: a quote, a backtick or a star inside a regular expression, or a nested template, never hides the code after it', async () => {
+test('rule 33: a quote, a backtick or a star inside a regular expression, or a nested template, never hides the code after it', { skip: NO_PARSER }, async () => {
   const { stripComments } = await selection();
   const traps = {
     quote: "s.replace(/'/g, 'x'); fetch('http://h/api/laundry'); // c",

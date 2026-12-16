@@ -6,6 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+// The comment strip and the test extraction parse with @babel/parser from client/node_modules; a server-only install
+// (the weekly `server` job) has none, and those paths then fall back by design (raw source, no extraction).
+const NO_PARSER = (() => { try { require.resolve('@babel/parser', { paths: [path.join(__dirname, '..', '..', '..', 'client')] }); return false; } catch { return 'needs @babel/parser from client/node_modules (not installed by a server-only job)'; } })();
 
 const AUDIT = path.join(__dirname, '..', '..', '..', 'scripts', 'test-audit');
 const load = () => import(path.join(AUDIT, 'redundancy.mjs'));
@@ -127,7 +130,7 @@ const duplicates = async (sources) => {
 };
 const body = (n) => `() => { const a = build(${n}); const b = other(a, 'x${n}'); assert.equal(price(a, b), ${n * 2}); assert.ok(b.items.length > 0); }`;
 
-test('specs/tech/test-redundancy-audit.md rule 7: identical bodies in two files are paired as exact duplicates', async () => {
+test('specs/tech/test-redundancy-audit.md rule 7: identical bodies in two files are paired as exact duplicates', { skip: NO_PARSER }, async () => {
   const groups = await duplicates({
     'a.test.js': `test('one', ${body(3)});`,
     'b.test.js': `test('two', ${body(3)});`,
@@ -137,7 +140,7 @@ test('specs/tech/test-redundancy-audit.md rule 7: identical bodies in two files 
   assert.deepEqual(groups[0].members.map((m) => m.file).sort(), ['a.test.js', 'b.test.js']);
 });
 
-test('specs/tech/test-redundancy-audit.md rule 7: bodies that differ only by literals are a shape group, not an exact one', async () => {
+test('specs/tech/test-redundancy-audit.md rule 7: bodies that differ only by literals are a shape group, not an exact one', { skip: NO_PARSER }, async () => {
   const groups = await duplicates({ 'a.test.js': `test('one', ${body(3)});\ntest('two', ${body(4)});` });
   assert.deepEqual(groups.map((g) => g.kind), ['shape']);
 });
@@ -154,7 +157,7 @@ test('specs/tech/test-redundancy-audit.md rule 7: a body too small to be telling
   assert.deepEqual(groups, []);
 });
 
-test('specs/tech/test-redundancy-audit.md rule 7: the same title citing the same rule is paired, a different rule is not', async () => {
+test('specs/tech/test-redundancy-audit.md rule 7: the same title citing the same rule is paired, a different rule is not', { skip: NO_PARSER }, async () => {
   const same = await duplicates({
     'a.test.js': "// specs/x/" + "demo-spec.md\ntest('rule 4 rounds half up', () => { call(1); });",
     'b.test.js': "// specs/x/" + "demo-spec.md\ntest('rule 4 rounds half up', () => { call(2); other(3); });",

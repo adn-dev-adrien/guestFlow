@@ -69,7 +69,6 @@ test('rule 37: the release skill\'s pre-flight runs `removal:all` before any bum
   assert.match(step2, /fix branch, `npm run verify`,\s+a PR, green CI, squash-merge/);
   assert.match(step2, /again — repeat until one run is\s+entirely green/);
   assert.match(step2, /Never skip a red, never rerun « to see »/);
-  assert.ok(step2.indexOf('removal:all') < step2.length, 'inside step 2');
   assert.ok(skill.indexOf('npm run removal:all') < skill.indexOf('## Step 4 — Version bump'), 'before any bump');
   const report = skill.slice(skill.indexOf('## Step 9 — Report'), skill.indexOf('## Step 9b'));
   assert.match(report, /removal:all/);
