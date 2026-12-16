@@ -192,3 +192,13 @@ test('rule 11 — two publishers of one view name fail', async () => {
   }, ['clients']);
   assert.match(errors.join('\n'), /read_clients is also published by/);
 });
+
+test('owner-read-views rule 9b — a plugin migration may introspect a core table with PRAGMA table_info', async () => {
+  const errors = await run({ ...base, 'server/src/plugins/demo/migrations.js': "db.prepare('PRAGMA table_info(clients)').all()" }, ['clients']);
+  assert.deepEqual(errors, []);
+});
+
+test('owner-read-views rule 9a — a one-shot plugin migration may keep a correlated EXISTS through a view', async () => {
+  const errors = await run({ ...base, 'server/src/plugins/demo/migrations.js': "db.prepare('SELECT 1 FROM plugin_things t WHERE NOT EXISTS (SELECT 1 FROM read_clients c WHERE c.id = t.id)')" }, ['clients']);
+  assert.deepEqual(errors, []);
+});

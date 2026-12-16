@@ -1,4 +1,4 @@
-// the owner-read-views spec rule 9 — a converted devis with a terms acceptance still blocks a deletion once the point check
+// owner-read-views rule 9a — a converted devis with a terms acceptance still blocks a deletion once the point check
 // asks the settings owner instead of an `EXISTS` on its table.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');

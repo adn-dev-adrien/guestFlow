@@ -27,6 +27,7 @@ test('read_users never exposes a credential or a note', () => {
   assert.deepEqual(columnsOf(freshDb(), 'read_users').sort(), ['email', 'firstName', 'id', 'isActive', 'isSupportAccount', 'lastName']);
 });
 
+// owner-read-views rule 9c: the legacy secrets stay in the view only for the plugins' one-time copy.
 test('read_app_settings carries the legacy columns the plugins copy at install', () => {
   const exposed = columnsOf(freshDb(), 'read_app_settings');
   for (const column of ['googleCalendarId', 'neatClientId', 'qontoClientId', 'laundryWeekday', 'requireTermsAcceptance', 'vatRateCommission']) {
