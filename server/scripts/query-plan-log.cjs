@@ -5,13 +5,15 @@
  *   GUESTFLOW_PLAN_LOG=/tmp/plans.jsonl NODE_OPTIONS="--require $PWD/scripts/query-plan-log.cjs" npm test
  *
  * One JSON line `{ sql, plan }` per statement text; `plan` is the `EXPLAIN QUERY PLAN` details joined by newlines, run with
- * every parameter bound to NULL (null when SQLite refuses). Without `GUESTFLOW_PLAN_LOG` it does nothing.
+ * every parameter bound to NULL (null when SQLite refuses). Without `GUESTFLOW_PLAN_LOG` it does nothing; child processes of a test run read it as `GUESTFLOW_TEST_PLAN_LOG`.
  * `query-plan-compare.cjs` compares the logs of two runs.
  */
 const fs = require('fs');
 
-const file = process.env.GUESTFLOW_PLAN_LOG;
+// The test runner strips every GUESTFLOW_* variable but GUESTFLOW_TEST_* from the environment its child processes get: the path travels under that name.
+const file = process.env.GUESTFLOW_PLAN_LOG || process.env.GUESTFLOW_TEST_PLAN_LOG;
 if (file) {
+  process.env.GUESTFLOW_TEST_PLAN_LOG = file;
   const Database = require('better-sqlite3');
   const prepare = Database.prototype.prepare;
   const seen = new Set();

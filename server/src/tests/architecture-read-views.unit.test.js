@@ -11,7 +11,7 @@ const load = (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
 
 const TABLES = new Set(['clients', 'reservations', 'migrations', 'plugin_things']);
 const model = (readViewsEnforced) => ({
-  layers: { server: [{ ids: ['api/persistence'] }, { ids: ['api/clients'] }, { ids: ['api/reservations'] }, { ids: ['api/plugin-host'] }, { ids: ['plugins/linen'] }, { ids: ['api/boot'], roots: true }] },
+  layers: { server: [{ ids: ['api/persistence'] }, { ids: ['api/clients'] }, { ids: ['api/reservations'] }, { ids: ['api/plugin-host'] }, { ids: ['plugins/demo'] }, { ids: ['api/boot'], roots: true }] },
   tableOwners: { clients: 'api/clients', reservations: 'api/reservations', migrations: 'api/persistence' },
   readViewsEnforced,
 });
@@ -28,8 +28,8 @@ const OWNERS = {
   'server/src/domains/clients/models/clientsModel.js': 'api/clients',
   'server/src/domains/reservations/models/staysModel.js': 'api/reservations',
   'server/src/domains/clients/models/ownerReader.js': 'api/clients',
-  'server/src/plugins/linen/migrations.js': 'plugins/linen',
-  'server/src/plugins/linen/service.js': 'plugins/linen',
+  'server/src/plugins/demo/migrations.js': 'plugins/demo',
+  'server/src/plugins/demo/service.js': 'plugins/demo',
   'server/src/plugins/sdk/coreServices.js': 'api/plugin-host',
   'server/src/db/bootstrap.js': 'api/boot',
   'server/src/migrations/steps/x.js': 'api/boot',
@@ -100,12 +100,12 @@ test('rule 11 — a read_ name no readViews.js publishes fails', async () => {
 test('rule 14 — a plugin file naming a core table fails, even a plugin migration; its own tables and the views pass', async () => {
   const errors = await run({
     ...base,
-    'server/src/plugins/linen/migrations.js': "db.prepare('SELECT 1 FROM migrations WHERE name = ?')",
-    'server/src/plugins/linen/service.js': "db.prepare('SELECT id FROM plugin_things').all(); db.prepare('SELECT name FROM read_migrations')",
+    'server/src/plugins/demo/migrations.js': "db.prepare('SELECT 1 FROM migrations WHERE name = ?')",
+    'server/src/plugins/demo/service.js': "db.prepare('SELECT id FROM plugin_things').all(); db.prepare('SELECT name FROM read_migrations')",
     'server/src/plugins/sdk/coreServices.js': "db.prepare('SELECT id FROM read_clients')",
   }, ['clients', 'persistence']);
   assert.equal(errors.length, 1);
-  assert.match(errors[0], /read:server\/src\/plugins\/linen\/migrations\.js:migrations/);
+  assert.match(errors[0], /read:server\/src\/plugins\/demo\/migrations\.js:migrations/);
 });
 
 test('rule 14 — a plugin file naming a core table fails (plugin host included)', async () => {

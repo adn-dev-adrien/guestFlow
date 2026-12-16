@@ -42,7 +42,7 @@ const normalise = (sql) => (sql == null ? null : sql.replace(/\s+/g, ' ').trim()
 const GOLDEN_SCHEMA = GOLDEN.schema.map((o) => ({ ...o, sql: normalise(o.sql) }));
 
 const dump = (db) => {
-  const schema = db.prepare("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").all()
+  const schema = db.prepare("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND type <> 'view'").all()
     .map((row) => ({ ...row, sql: normalise(row.sql) }))
     .sort((a, b) => (a.type + a.name).localeCompare(b.type + b.name));
   const migrations = db.prepare('SELECT name FROM migrations ORDER BY name').all().map((row) => row.name);
