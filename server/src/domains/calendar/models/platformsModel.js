@@ -85,6 +85,20 @@ const KNOWN_PLATFORM_NAMES = Object.keys(KNOWN_PLATFORM_COLORS)
   .map((slug) => BUILTIN_NAME_OVERRIDES[slug] || formatPlatformName(slug))
   .filter(Boolean);
 
+// specs/tech/owner-read-views.md rule 13 — the payout delay of a platform on any handle, one statement, no model built.
+function readPayoutDueDaysIn(database, name) {
+  if (isDirectChannel(name)) return DEFAULT_PAYOUT_DUE_DAYS;
+  const slug = platformSlug(name);
+  if (!slug) return DEFAULT_PAYOUT_DUE_DAYS;
+  try {
+    const row = database.prepare('SELECT name, payoutDueDays AS d FROM platforms').all()
+      .find((p) => platformSlug(p.name) === slug);
+    return normalizePayoutDueDays(row && row.d);
+  } catch (_) {
+    return DEFAULT_PAYOUT_DUE_DAYS;
+  }
+}
+
 function createPlatformsModel(database) {
   const stmts = {
     listAll: database.prepare(`
@@ -371,16 +385,7 @@ function createPlatformsModel(database) {
     // lookup would miss it and silently hand back the default — i.e. the per-platform setting would
     // never reach the very reservations it exists for.
     getPayoutDueDays(name) {
-      if (isDirectChannel(name)) return DEFAULT_PAYOUT_DUE_DAYS;
-      const slug = platformSlug(name);
-      if (!slug) return DEFAULT_PAYOUT_DUE_DAYS;
-      try {
-        const row = database.prepare('SELECT name, payoutDueDays AS d FROM platforms').all()
-          .find((p) => platformSlug(p.name) === slug);
-        return normalizePayoutDueDays(row && row.d);
-      } catch (_) {
-        return DEFAULT_PAYOUT_DUE_DAYS;
-      }
+      return readPayoutDueDaysIn(database, name);
     },
 
     // Set the platform's GLOBAL payout delay. Upserts by canonical name (mirrors setDepositMode) so a
@@ -620,5 +625,6 @@ function createPlatformsModel(database) {
 const defaultModel = createPlatformsModel(db);
 defaultModel.create = createPlatformsModel;
 defaultModel.DIRECT_NAME = DIRECT_NAME;
+defaultModel.readPayoutDueDaysIn = readPayoutDueDaysIn;
 
 module.exports = defaultModel;

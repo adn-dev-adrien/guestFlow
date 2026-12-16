@@ -1,7 +1,7 @@
 {
   "id": "linen",
   "name": "Linge et blanchisserie",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Stock de linge, tournées de blanchisserie, lits à préparer.",
   "icon": "laundry",
   "surfaces": [
@@ -12,7 +12,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.56.0",
+  "sdk": "^2.84.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet."
@@ -83,6 +83,10 @@
       "Un séjour compte ses peignoirs au départ ; chaque séance de bain compte les siens le jour même, une seule fois.",
       "Réglages › Linge : un stock « Peignoirs » (0 = non suivi).",
       "Demande le SDK 2.56.0 de GuestFlow."
+    ],
+    "1.4.1": [
+      "Lit l’historique des migrations par la vue publiée du cœur.",
+      "Demande le SDK 2.84.0 de GuestFlow."
     ]
   }
 }

@@ -72,6 +72,8 @@ function bootstrap(db) {
     require('../domains/reservations/utils/stayWriteTrail').install(db);
     // One compiled statement per SQL text (pricing-components rule 48, handle-wide since loop t19). Last: over every prepare wrapper.
     require('../shared/statementCache').install(db);
+    // The views the owners publish for the other domains to read (specs/tech/owner-read-views.md rule 4): after the schema and every boot migration.
+    require('./readViews').refreshReadViews(db);
   } catch (err) {
     bootstrapped.delete(db);
     throw err;
@@ -170,7 +172,7 @@ function wirePorts() {
     resourceHolds: (query) => require('../plugins/sdk/coreServices').resourceHolds(query),
   });
   require('../domains/finance/ports/calendar').wire({
-    getPayoutDueDaysIn: (db, platform) => require('../domains/calendar/models/platformsModel').create(db).getPayoutDueDays(platform),
+    getPayoutDueDaysIn: (db, platform) => require('../domains/calendar/models/platformsModel').readPayoutDueDaysIn(db, platform),
     getTouristTaxCollection: (platform) => require('../domains/calendar/models/platformsModel').getTouristTaxCollection(platform),
     findForStay: (platform) => require('../domains/calendar/models/platformsModel').findForStay(platform),
   });
@@ -427,7 +429,7 @@ function wirePorts() {
     recordOutsideStayMail: (...args) => require('../domains/emails/utils/outsideStayMailLog').record(...args),
   });
   require('../domains/payments/ports/calendar').wire({
-    getPayoutDueDaysIn: (database, platform) => require('../domains/calendar/models/platformsModel').create(database).getPayoutDueDays(platform),
+    getPayoutDueDaysIn: (database, platform) => require('../domains/calendar/models/platformsModel').readPayoutDueDaysIn(database, platform),
   });
   require('../domains/pricing/ports/devis').wire({
     findById: (id) => require('../domains/devis/models/devisModel').findById(id),

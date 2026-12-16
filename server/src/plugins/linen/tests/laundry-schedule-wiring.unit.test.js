@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const Database = require('better-sqlite3');
+const { refreshReadViews } = require('../../../db/readViews');
 const express = require('express');
 
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || crypto.randomBytes(32).toString('base64');
@@ -27,6 +28,7 @@ function boot({ installed }) {
   db.exec(SCHEMA);
   db.exec('INSERT INTO app_settings (id) VALUES (1)');
   db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
+  refreshReadViews(db);
   ensurePluginsTable(db);
   ensurePluginSettingsTable(db);
   registry.reset();

@@ -287,6 +287,44 @@ export function sqlTables(code, known) {
   return { read: [...read].sort(), write: [...write].sort() };
 }
 
+/** Views a SQL-carrying source reads: `FROM read_x` / `JOIN read_x` (specs/tech/owner-read-views.md rule 11). */
+export function viewsRead(code) {
+  const read = new Set();
+  for (const m of code.matchAll(/\b(?:FROM|JOIN)\s+["`[]?(read_\w+)/gi)) read.add(m[1]);
+  return [...read].sort();
+}
+
+/** Files that publish read views: an owner's `models/readViews.js`, or the persistence layer's `db/readViews.js`. */
+export const isReadViewsFile = (file) => /^server\/src\/(?:domains\/[^/]+\/models|db)\/readViews\.js$/.test(file);
+
+const VIEW_FORBIDDEN = /\b(?:WHERE|JOIN|GROUP|ORDER|LIMIT|OFFSET|DISTINCT|UNION|INTERSECT|EXCEPT|HAVING|WINDOW|OVER)\b|\b(?:COUNT|SUM|AVG|MIN|MAX|TOTAL|GROUP_CONCAT)\s*\(|\bSELECT\b[\s\S]*\bSELECT\b/i;
+
+/**
+ * A published view's SQL as rule 2 allows it: `SELECT <explicit columns> FROM <one table>`.
+ * @returns {{table:string|null, columns:string[], problem:string}}  `problem` is '' when the form is allowed
+ */
+export function parseViewSql(sql) {
+  const m = sql.trim().replace(/;$/, '').match(/^SELECT\s+([\s\S]+?)\s+FROM\s+["`[]?([A-Za-z_]\w*)["`\]]?\s*$/i);
+  if (!m) {
+    const word = sql.match(VIEW_FORBIDDEN);
+    return { table: null, columns: [], problem: word ? `uses ${word[0].trim().split(/\s+/)[0].toUpperCase()}, which SQLite would not flatten` : 'is not `SELECT <columns> FROM <one table>`' };
+  }
+  const columns = splitTopLevel(m[1]).map((c) => c.replace(/^[\s\S]*\bAS\s+/i, '').replace(/^.*\./, '').replace(/["`[\]]/g, '').trim());
+  if (/(?:^|[^\w])\*/.test(m[1])) return { table: m[2], columns, problem: 'selects `*`; list the columns' };
+  const forbidden = m[1].match(VIEW_FORBIDDEN) || sql.match(VIEW_FORBIDDEN);
+  if (forbidden) return { table: m[2], columns, problem: `uses ${forbidden[0].trim().split(/\s+/)[0].toUpperCase()}, which SQLite would not flatten` };
+  return { table: m[2], columns, problem: '' };
+}
+
+/** The `{ name, sql }` entries a read-views file publishes, read statically, with the table and columns each projects. */
+export function publishedViews(code) {
+  const out = [];
+  for (const m of code.matchAll(/\bname\s*:\s*(['"`])(\w+)\1\s*,\s*sql\s*:\s*(['"`])([\s\S]*?)\3/g)) {
+    out.push({ name: m[2], sql: m[4].replace(/\s+/g, ' ').trim(), ...parseViewSql(m[4]) });
+  }
+  return out;
+}
+
 /**
  * Number of SQL calls a source makes on a database handle: `.prepare(`, `.pragma(` and `.exec(` on something named like a
  * handle (`db`, `tx`, `getDb()`, `this.db`…; a bare `.exec(` is a RegExp's). Used by the boundaries check (rule 6 of
@@ -398,6 +436,7 @@ export function analyseSource(file, src, tables = new Set()) {
     routes: [],
     mounts: [],
     tables: { read: [], write: [] },
+    views: { read: [], published: [] },
     sql: 0,
     classes: [],
     classUses: [],
@@ -424,6 +463,7 @@ export function analyseSource(file, src, tables = new Set()) {
     out.routes = jsRoutes(code);
     out.mounts = jsMounts(code);
     out.tables = sqlTables(code, tables);
+    out.views = { read: viewsRead(code), published: isReadViewsFile(file) ? publishedViews(code) : [] };
     out.sql = sqlCalls(code);
   }
   return out;

@@ -1,0 +1,3 @@
+- Internal: `server/src/db/readViews.js` publishes read views (`read_<table>`, a plain projection of one table its owner holds) and recreates every published view at each start; `docs:check` refuses a foreign table read, an upward view read, a malformed view and an unpublished `read_` name for the owners listed in `readViewsEnforced` (persistence for now); the architecture site lists each view with its columns and readers.
+- Internal: the migrations ledger is read through `read_migrations` (first-admin script, linen plugin migration); the platform payout delay is read by `readPayoutDueDaysIn(database, name)` without building the platforms model.
+- Internal: `server/scripts/query-plan-log.cjs` and `query-plan-compare.cjs` log and compare the query plans of two runs.

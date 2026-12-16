@@ -313,6 +313,7 @@ function tableCard(name) {
   return h('div', { class: 'card' }, h('div', { class: 'eyebrow' }, 'Table · ' + (t.s === 'core' ? 'main database' : t.s)), h('h3', null, t.n),
     h('p', { class: 'kv' }, 'Defined in ', h('b', { class: 'mono' }, t.o || '—')), h('p', { class: 'kv' }, plural(t.c.length, 'column')),
     h('ul', { class: 'mods' }, t.c.map((c) => h('li', null, h('code', null, (c[2] ? 'PK ' : c[3] ? 'FK ' : '   ') + c[0]), h('small', null, c[3] ? '→ ' + c[3] : (c[1] || '').toLowerCase())))),
+    ...t.v.map((v) => h('details', null, h('summary', null, 'Read view ' + v.n + ' · ' + compName(v.o) + ' · ' + plural(v.c.length, 'column') + ' · ' + plural(v.r.length, 'reader')), h('p', { class: 'kv' }, h('code', null, v.c.join(', '))), h('ul', { class: 'mods' }, v.r.slice(0, 30).map((i) => h('li', null, h('button', { type: 'button', onclick: () => goModule(FILES[i].p) }, base(FILES[i].p)), h('small', null, compName(FILES[i].c))))))),
     t.f.length ? h('details', null, h('summary', null, 'Touched by ' + t.f.length + ' module' + (t.f.length === 1 ? '' : 's')), h('ul', { class: 'mods' }, t.f.slice(0, 30).map((i) => h('li', null, h('button', { type: 'button', onclick: () => goModule(FILES[i].p) }, base(FILES[i].p)), h('small', null, compName(FILES[i].c)))))) : null);
 }
 function componentCard(c, v) {

@@ -79,7 +79,7 @@ the constant cost measured above, and no query plan changes.
 
 9. Every statement rewritten here has, on the same database, the same `EXPLAIN QUERY PLAN` before and after, once the
    view names are mapped back to the tables. A view SQLite would not flatten (a `CO-ROUTINE` or `MATERIALIZE` line in
-   the plan) is refused. Proof tool: `server/scripts/query-plan-log.cjs` (planned), preloaded with `node --require`, records the
+   the plan) is refused. Proof tool: `server/scripts/query-plan-log.cjs`, preloaded with `node --require`, records the
    plan of every statement prepared while the server suites and the E2E run; the logs of master and of the branch are
    compared statement by statement.
 10. Behaviour is unchanged: no endpoint, payload, status code, schema table, UI text, e-mail or amount differs. Proof:
@@ -169,9 +169,9 @@ No endpoint, page or payload changes. `docs/architecture/model.mjs` is updated f
 | `models/` | `server/src/domains/calendar/models/platformsModel.js` | T | `readPayoutDueDaysIn(database, name)` (rule 13) |
 | plugins | the bundled plugins and `server/src/plugins/sdk/`, `server/src/plugins/hostSupport/` | T | Read views instead of core tables (rules 14–16), version bump and changelog per plugin |
 | ports | `server/src/domains/*/ports/` | T/C | Named functions for the queries moved up (rule 6), one port per lower → upper pair |
-| db | `server/src/db/readViews.js` (planned) | C | Persistence's own views, and the drop-and-create of every published view (rule 4) |
+| db | `server/src/db/readViews.js` | C | Persistence's own views, and the drop-and-create of every published view (rule 4) |
 | db | `server/src/db/bootstrap.js` | T | Runs the views step after the migrations; wires the new ports and `readPayoutDueDaysIn` |
-| scripts | `server/scripts/query-plan-log.cjs` (planned) | C | Preload that logs the plan of every prepared statement (rule 9) |
+| scripts | `server/scripts/query-plan-log.cjs` | C | Preload that logs the plan of every prepared statement (rule 9) |
 
 ### 4.2 Tooling and documentation
 
@@ -207,13 +207,13 @@ None.
 ## 7. Test plan
 
 ### Server unit tests
-- [ ] `server/src/tests/architecture-read-views.unit.test.js` (planned): rule 11 on fixtures — a foreign table in a
+- [ ] `server/src/tests/architecture-read-views.unit.test.js`: rule 11 on fixtures — a foreign table in a
   model fails, a lower view passes, an upper view fails, a view with `WHERE` / `JOIN` / `*` fails, an unpublished
   `read_` name fails; `db/` and `migrations/` pass.
-- [ ] `server/src/tests/owner-read-views-bootstrap.unit.test.js` (planned): rule 4 — after `bootstrap`, every published view
+- [ ] `server/src/tests/owner-read-views-bootstrap.unit.test.js`: rule 4 — after `bootstrap`, every published view
   exists; a stale `read_x` view is dropped; a second bootstrap is idempotent; each view's plan in a join is flattened
   (no `CO-ROUTINE` / `MATERIALIZE`).
-- [ ] `server/src/tests/platform-payout-due-days-reader.unit.test.js` (planned): rule 13 — slug match
+- [ ] `server/src/tests/platform-payout-due-days-reader.unit.test.js`: rule 13 — slug match
   (`gites-de-france` ↔ `GitesDeFrance`), own channel, unknown platform, missing table → the default; same answer as
   `getPayoutDueDays`.
 
