@@ -97,7 +97,8 @@ test('the reservations read the confirmation template, the occurrence log and th
   assert.deepEqual(reservationsEmails.listPaymentDeadlineCandidates(db, '2027-01-01'), []); // date-literal-ok: a day with no candidate
 });
 
-test('nothing outside the emails domain names an e-mail table in a literal FROM or JOIN (docs:check also catches dynamic names)', () => {
+// owner-read-views rule 5
+test('nothing outside the {d} domain names an e-mail table in a literal FROM or JOIN (docs:check also catches dynamic names)', () => {
   const root = path.join(__dirname, '..');
   const tables = ['email_log', 'email_manual_queue', 'email_templates', 'translation_entries', 'translation_values', 'push_subscriptions', 'user_push_prefs'].join('|');
   const pattern = new RegExp(`\\b(FROM|JOIN)\\s+(${tables})\\b`);

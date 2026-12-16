@@ -74,6 +74,7 @@ test('rule 11 — a view read from the owner itself or from a domain below it fa
   assert.ok(errors.some((e) => /upread:server\/src\/domains\/clients\/models\/clientsModel\.js:read_reservations/.test(e)));
 });
 
+// owner-read-views rule 2
 test('rule 11 — a view with *, WHERE, JOIN, an aggregate or a subquery fails; a renamed column passes', async () => {
   const bad = ['SELECT * FROM clients', 'SELECT id FROM clients WHERE id > 1', 'SELECT id FROM clients JOIN reservations ON 1', 'SELECT COUNT(id) AS n FROM clients', 'SELECT (SELECT 1) AS n FROM clients', 'SELECT DISTINCT id FROM clients', 'SELECT id FROM clients ORDER BY id'];
   for (const sql of bad) {

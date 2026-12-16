@@ -147,7 +147,8 @@ test('the emails read a reservation with the name of its feed through their cale
   assert.equal(row.propertyName, 'Le Lodge');
 });
 
-test('nothing outside the calendar domain names a calendar table in a literal FROM or JOIN (docs:check also catches dynamic names)', () => {
+// owner-read-views rule 5
+test('nothing outside the {d} domain names a calendar table in a literal FROM or JOIN (docs:check also catches dynamic names)', () => {
   const root = path.join(__dirname, '..');
   const tables = ['calendar_notes', 'establishment_closures', 'platforms', 'dates_taken_notices', 'ical_cancellation_alerts', 'ical_date_drift_alerts',
     'ical_import_events', 'ical_export_ranges', 'ical_export_tombstones', 'ical_superseded_events', 'ical_sources', 'ical_tokens', 'booking_pace_cancellations'].join('|');

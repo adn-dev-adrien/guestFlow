@@ -83,6 +83,8 @@ the constant cost measured above, and no query plan changes.
 8. `architecture-boundaries` rule 5 is rewritten to say the above: reads of another domain's data go through its read
    views (downward) or through a port (upward); the "through the owner's model" wording goes.
 
+> **Sans test** — a rewrite of three documents; `npm run docs:check` reads the rule it states (rule 11).
+
 ### Proof that nothing changes
 
 9. Every statement rewritten here has, on the same database, the same `EXPLAIN QUERY PLAN` before and after, once the
@@ -125,6 +127,8 @@ the constant cost measured above, and no query plan changes.
     the full suites and E2E pass, and the JSON of the fixed list of read endpoints used by lot 7, served from the same
     copy of the production database by master and by the branch, is identical.
 
+> **Sans test** — proven by the full suites, the E2E and the plan comparison of rule 9 (`server/scripts/query-plan-compare.cjs`), not by a unit test.
+
 ### Check
 
 11. `npm run docs:check` (`scripts/architecture/check.mjs`) fails on:
@@ -139,6 +143,8 @@ the constant cost measured above, and no query plan changes.
     its first table: there is no list to extend. No entry is ever added to `docs/architecture/baseline.json` for a read.
 12. The architecture site lists, for each view, its owner, its columns and the files that read it, so a schema change
     shows who reads the table.
+
+> **Sans test** — rendering of the architecture site, read by eye when the site is built (`npm run docs:open`).
 
 ### Platform payout delay
 
@@ -156,11 +162,15 @@ the constant cost measured above, and no query plan changes.
 15. A plugin migration that reads a core table is rewritten to the view too, including one already recorded in the
     production ledger (it will not run again there; its text must still pass the check and still work on a fresh
     install, where views exist before any plugin migration runs, rule 4).
+
+> **Sans test** — held by rule 11's check, which covers the plugin files, and by the plugin suites on a fresh install.
 16. The first PR raises the SDK minor version (`server/src/plugins/sdk/`): read views are a contract plugins rely on.
     Every plugin a PR touches gets its version bumped (`node scripts/check-plugin-versions.mjs --bump`), a French
     changelog entry in its `manifest.json` stating that it now reads the core through the published views, and the line
     « Demande le SDK <version> de GuestFlow. ». An external plugin package built before this work keeps working: the
     tables it reads still exist.
+
+> **Sans test** — held by `node scripts/check-plugin-versions.mjs` in `npm run prepush`, which refuses a changed plugin that kept its version.
 
 ### Delivery
 

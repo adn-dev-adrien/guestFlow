@@ -12,7 +12,8 @@ test('the devis publish no read view', () => {
   assert.equal(fs.existsSync(path.join(__dirname, '..', 'domains', 'devis', 'models', 'readViews.js')), false);
 });
 
-test('nothing outside the devis domain names a devis table in a literal FROM or JOIN (docs:check also catches dynamic names)', () => {
+// owner-read-views rule 5
+test('nothing outside the {d} domain names a devis table in a literal FROM or JOIN (docs:check also catches dynamic names)', () => {
   const root = path.join(__dirname, '..');
   const pattern = /\b(FROM|JOIN)\s+(devis_payment_events|devis_number_retired)\b/;
   const offenders = [];
