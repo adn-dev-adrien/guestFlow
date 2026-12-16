@@ -4,8 +4,8 @@
  *
  *   node scripts/query-plan-compare.cjs <master.jsonl> <branch.jsonl>
  *
- * In the branch log a `read_<table>` view is mapped back to `<table>`. Reports the statements whose text matches and whose plan
- * differs, and every plan line of a `read_` view that SQLite did not flatten (`CO-ROUTINE`, `MATERIALIZE`, or a scan of the view).
+ * In the branch log a `read_<table>` view is mapped back to `<table>`. Reports the statements that read a view, whose text matches
+ * and whose plan differs (a statement that names no view is not this change's: its plan moves with the database's statistics), and every plan line of a `read_` view that SQLite did not flatten (`CO-ROUTINE`, `MATERIALIZE`, or a scan of the view).
  * Exit code 1 when either is found.
  */
 const fs = require('fs');
@@ -25,6 +25,7 @@ function compare(masterEntries, branchEntries) {
   const notFlattened = [];
   let matched = 0;
   let onlyInBranch = 0;
+  let rewritten = 0;
   for (const e of branchEntries) {
     for (const line of (e.plan || '').split('\n')) {
       if (/\bread_\w+/.test(line) && /CO-ROUTINE|MATERIALIZE|SCAN read_/.test(line)) notFlattened.push({ sql: e.sql, line });
@@ -32,18 +33,20 @@ function compare(masterEntries, branchEntries) {
     const key = normalise(e.sql);
     if (!master.has(key)) { onlyInBranch += 1; continue; }
     matched += 1;
+    if (!/\bread_\w+/.test(e.sql)) continue;
+    rewritten += 1;
     const before = master.get(key);
     const after = normalisePlan(e.plan);
     if (before !== null && after !== null && before !== after) differing.push({ sql: e.sql, before, after });
   }
-  return { matched, onlyInBranch, differing, notFlattened };
+  return { matched, rewritten, onlyInBranch, differing, notFlattened };
 }
 
 if (require.main === module) {
   const [masterFile, branchFile] = process.argv.slice(2);
   if (!masterFile || !branchFile) { console.error('usage: query-plan-compare.cjs <master.jsonl> <branch.jsonl>'); process.exit(2); }
   const r = compare(load(masterFile), load(branchFile));
-  console.log(`${r.matched} statements matched by text, ${r.onlyInBranch} only in the branch log; ${r.differing.length} plan(s) differ, ${r.notFlattened.length} view line(s) not flattened.`);
+  console.log(`${r.matched} statements matched by text, ${r.rewritten} of them read a view, ${r.onlyInBranch} only in the branch log; ${r.differing.length} plan(s) differ, ${r.notFlattened.length} view line(s) not flattened.`);
   for (const d of r.differing) console.log(`\nPLAN DIFFERS\n${d.sql}\n--- master\n${d.before}\n--- branch\n${d.after}`);
   for (const n of r.notFlattened) console.log(`\nNOT FLATTENED: ${n.line}\n${n.sql}`);
   process.exit(r.differing.length || r.notFlattened.length ? 1 : 0);

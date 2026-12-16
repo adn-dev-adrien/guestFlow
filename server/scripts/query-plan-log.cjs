@@ -14,7 +14,7 @@ const fs = require('fs');
 const file = process.env.GUESTFLOW_PLAN_LOG || process.env.GUESTFLOW_TEST_PLAN_LOG;
 if (file) {
   process.env.GUESTFLOW_TEST_PLAN_LOG = file;
-  const Database = require('better-sqlite3');
+  const Database = require(require.resolve('better-sqlite3', { paths: [process.cwd()] }));
   const prepare = Database.prototype.prepare;
   const seen = new Set();
 
