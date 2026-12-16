@@ -12,7 +12,8 @@ import { MemoryRouter } from 'react-router';
 let livePlugins = [];
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: (id) => livePlugins.includes(id) }));
 
-import { FINANCE_MENU, financeMenu, canSeeFinanceEntry, isFinancePath } from '../../../constants/financeMenu';
+import { FINANCE_MENU, financeMenu, canSeeFinanceEntry, isFinancePath, CHANNELS_AND_STAYS_PATH } from '../../../constants/financeMenu';
+import { ROUTE_ROLES } from '../../../constants/roles';
 import Slot from '../../sdk/Slot';
 import accountingExport from '..';
 
@@ -58,4 +59,16 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 19 — the « Plan comptable �
   livePlugins = [];
   const { container } = render(<MemoryRouter><Slot name="settings.platforms.links" page="platforms" /></MemoryRouter>);
   expect(container).toBeEmptyDOMElement();
+});
+
+test('specs/accounting/finance-channels-and-stays.md rule 11 — one entry follows « Vue générale », its route is the dashboard\'s roles', () => {
+  const entries = financeMenu([]);
+  expect(entries.map((e) => e.label).slice(0, 3)).toEqual(['Vue générale', 'Canaux et séjours', 'Taxe de séjour']);
+  const entry = entries.find((e) => e.key === 'channels-and-stays');
+  expect(entry.order).toBe(15);
+  expect(entry.path).toBe(CHANNELS_AND_STAYS_PATH);
+  expect(CHANNELS_AND_STAYS_PATH).toBe('/finance/canaux');
+  expect(ROUTE_ROLES[CHANNELS_AND_STAYS_PATH]).toEqual(ROUTE_ROLES['/finance']);
+  expect(ROUTE_ROLES['/finance/profil']).toBeUndefined();
+  expect(ROUTE_ROLES['/finance/plateformes']).toBeUndefined();
 });

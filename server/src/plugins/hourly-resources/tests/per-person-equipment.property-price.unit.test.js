@@ -54,3 +54,26 @@ test('the session editor\'s price follows the stay\'s property; without it, the 
   const otherProperty = priceOf({ count: '3', propertyId: '999' });
   assert.equal(otherProperty.unitCents, BASE * 100, 'a property with no price of its own: the base price');
 });
+
+// specs/linen/bathrobe-stay-option.md rule 2 (§10, M3) — the offer's `equipmentFor` takes the stay's `propertyId`: a hosted guest's line reads the property's price of the article (what the fiche
+// bills); an outside customer's line, or a call with no property, reads the base price.
+test('a hosted line asked with the stay\'s property reads the property\'s price', () => {
+  const owed = fx.offer.equipmentFor({
+    resourceId: bath, count: 3, customer: 'hosted', propertyId: 7701,
+  });
+  assert.deepEqual([owed.units, owed.line.unitCents, owed.line.totalCents], [3, PROPERTY_PRICE * 100, 3 * PROPERTY_PRICE * 100]);
+});
+
+test('a hosted line with no property, or a property with no price of its own, reads the base price', () => {
+  const none = fx.offer.equipmentFor({ resourceId: bath, count: 3, customer: 'hosted' });
+  assert.deepEqual([none.line.unitCents, none.line.totalCents], [BASE * 100, 3 * BASE * 100]);
+  const other = fx.offer.equipmentFor({
+    resourceId: bath, count: 3, customer: 'hosted', propertyId: 999,
+  });
+  assert.equal(other.line.unitCents, BASE * 100);
+});
+
+test('an outside customer pays the base price whatever the property', () => {
+  const owed = fx.offer.equipmentFor({ resourceId: bath, people: 5, propertyId: 7701 });
+  assert.deepEqual([owed.units, owed.line.unitCents], [3, BASE * 100]);
+});

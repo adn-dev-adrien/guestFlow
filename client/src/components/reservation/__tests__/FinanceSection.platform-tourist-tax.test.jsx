@@ -225,3 +225,23 @@ test(`rule 24 — the same entry with an empty box is sent without a tax`, async
 
   await calculate(ctx);
 });
+
+// specs/tourist-tax/platform-added-guests-tourist-tax.md rule 3 (amended 2026-12-09, loop 2 finance-devis-c2) — « Reprendre le calcul » reads the platform's own part of the tax (the party it sold), never
+// the whole live party: the guests added since are ours and ride the complement.
+test('platform-added-guests-tourist-tax rule 3 — added guests: the button reads the platform part (4,80), not the whole party (9,60)', () => {
+  renderFinance({
+    form: { platform: 'Gîtes de France', platformTouristTaxAmount: '' },
+    pricingQuote: { ...OFFERED, touristTaxOriginalTotal: 9.6, touristTaxPlatformEstimate: 4.8, touristTaxPlatformAmount: 4.8 },
+  });
+  fireEvent.click(screen.getByRole('button', { name: /Reprendre le calcul/i }));
+  expect(screen.getByLabelText(boxLabel)).toHaveValue('4,80');
+});
+
+test('platform-added-guests-tourist-tax rule 3 — a withheld amount already stated (12): the button offers the estimate (4,80), not the stated amount back', () => {
+  renderFinance({
+    form: { platform: 'Gîtes de France', platformTouristTaxAmount: 12 },
+    pricingQuote: { ...OFFERED, touristTaxOriginalTotal: 9.6, touristTaxPlatformEstimate: 4.8, touristTaxPlatformAmount: 12 },
+  });
+  fireEvent.click(screen.getByRole('button', { name: /Reprendre le calcul/i }));
+  expect(screen.getByLabelText(boxLabel)).toHaveValue('4,80');
+});

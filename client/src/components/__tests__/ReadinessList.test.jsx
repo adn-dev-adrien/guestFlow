@@ -12,6 +12,7 @@ vi.mock('../../services/emailsApi', () => ({ __esModule: true, emailsApi: { getE
 
 import ReadinessList from '../ReadinessList';
 import EmailReadinessAlert from '../EmailReadinessAlert';
+import withReturnTo from '../../utils/withReturnTo';
 
 const ITEMS = [
   { id: 'company.phone', label: 'Téléphone de l’entreprise', target: { path: '/settings/etablissement' } },
@@ -55,4 +56,8 @@ test('rule 7: « Emails incomplets » on the dashboard only while a stay within 
   unmount();
   const { container } = render(<MemoryRouter><EmailReadinessAlert attention={null} /></MemoryRouter>);
   expect(container).toBeEmptyDOMElement();
+});
+
+test('rule 57: the origin is the path, query and hash of the page left', () => {
+  expect(withReturnTo({ pathname: '/properties/4', search: '?tab=sejour', hash: '#j7' })).toEqual({ from: '/properties/4?tab=sejour#j7' });
 });

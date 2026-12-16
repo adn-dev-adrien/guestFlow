@@ -231,3 +231,42 @@ withCard('rule 35: an unpaid card order carries its link while it lives — « R
   assert.equal(paid.status, 'paid');
   assert.equal(paid.paymentUrl, undefined);
 });
+
+// specs/guest-app/guest-app.md rules 25 and 55 (audit R36b N4) — a priced article the engine adds nothing for is refused ITEM_UNAVAILABLE, except inside the stay's free units or minutes: those confirm at 0 €
+// and the next unit is billed.
+withCard('rules 25, 55: the free hour of the bath is confirmed at 0 €, the next hour is billed', async ({ call }) => {
+  const free = await call('POST', '/public/v1/guest/orders', { lines: [{ kind: 'resource', id: BATH, sessions: [slot('10:00', '11:00')] }], payment: 'none' });
+  assert.equal(free.status, 200, JSON.stringify(free.body));
+  const quote = await call('POST', '/public/v1/guest/orders/quote', { lines: [{ kind: 'resource', id: BATH, sessions: [slot('14:00', '15:00')] }] });
+  assert.equal(quote.status, 200, JSON.stringify(quote.body));
+  assert.equal(quote.body.data.total, 30, 'the next hour is billed');
+}, { skip: !hasHourly });
+
+// specs/guest-app/guest-app.md rules 35, 36, 88 and specs/pricing/pricing-components.md rule 75 — a paid order that can no longer be honoured (a price that rose, a slot gone, an abandoned order, a stay
+// cancelled) opens ONE refund obligation of origin `orderConflict`, for what was paid; `flagBasketRefund` and `deferredCents` are gone.
+const obligationsOf = (stayId) => db.prepare('SELECT origin, amountCents, status, paymentLinkId FROM refund_obligations WHERE reservationId = ?').all(stayId);
+
+withCard('rule 75 — a price raised between the link and the payment: paid_conflict, no line, one open `orderConflict` obligation for the whole payment', async ({ stayId, call, card }) => {
+  const id = cider(6);
+  const { orderId } = (await call('POST', '/public/v1/guest/orders', { lines: [{ kind: 'option', id, quantity: 3 }], payment: 'card' })).body.data;
+  db.prepare('UPDATE options SET price = 8 WHERE id = ?').run(id);
+  const link = linkOf(orderId);
+  await pay(call, card, orderId);
+  assert.equal(orderRow(orderId).status, 'paid_conflict');
+  assert.equal(optionLine(stayId, id), undefined, 'nothing on the fiche');
+  assert.deepEqual(obligationsOf(stayId), [{ origin: 'orderConflict', amountCents: 1800, status: 'open', paymentLinkId: link.id }]);
+});
+
+withCard('rule 75 — an order abandoned before its payment landed is not honoured either: the same obligation, once', async ({ stayId, call, card }) => {
+  const id = cider(6);
+  const { orderId } = (await call('POST', '/public/v1/guest/orders', { lines: [{ kind: 'option', id, quantity: 1 }], payment: 'card' })).body.data;
+  db.prepare("UPDATE guest_orders SET status = 'abandoned', heldUntil = NULL WHERE id = ?").run(orderId);
+  const link = linkOf(orderId);
+  card.pay(link.providerLinkId);
+  const { processPaidLink } = require('../../../domains/payments/utils/paymentPollRunner');
+  const { buildPaymentEffectDeps } = require('../../../domains/payments/utils/paymentEffectDeps');
+  await processPaidLink({
+    ...buildPaymentEffectDeps(), link, paidPayment: { paid: true, paymentId: `pay_${link.providerLinkId}`, paidAt: new Date().toISOString() },
+  });
+  assert.deepEqual(obligationsOf(stayId).map((o) => [o.origin, o.amountCents]), [['orderConflict', 600]]);
+});

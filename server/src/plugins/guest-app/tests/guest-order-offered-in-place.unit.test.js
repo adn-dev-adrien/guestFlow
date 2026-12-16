@@ -13,6 +13,9 @@ const {
 const DRINK = addOption({ id: 3401, title: 'Cidre offert', price: 6, category: 'Boissons' });
 const SNACK = addOption({ id: 3402, title: 'Planche offerte', price: 9, category: 'Autres' });
 const WELCOME = addOption({ id: 3403, title: 'Bouteille de bienvenue', price: 15, category: 'Boissons' });
+const HONEY = addOption({ id: 601, title: 'Pot de miel', priceType: 'per_stay', price: 10 });
+db.prepare('INSERT INTO property_option_prices (propertyId, optionId, price, freeUnits) VALUES (1, ?, 10, 1)').run(HONEY);
+sell('option', HONEY);
 [DRINK, SNACK].forEach((id) => db.prepare('INSERT OR REPLACE INTO property_option_prices (propertyId, optionId, price, freeUnits) VALUES (1, ?, ?, 2)').run(id, id === DRINK ? 6 : 9));
 sell('option', DRINK);
 sell('option', SNACK);
@@ -66,5 +69,23 @@ test('rules 13, 107 — an article the stay already carries offered is ordered a
     assert.equal(db.prepare('SELECT total FROM guest_orders WHERE id = ?').get(placed.body.data.orderId).total, 15);
     const lines = db.prepare('SELECT offered, totalPrice FROM reservation_options WHERE reservationId = ? AND optionId = ? ORDER BY lineId').all(stayId, WELCOME);
     assert.deepEqual(lines.map((l) => [l.offered, l.totalPrice]), [[1, 0], [0, 15]], 'the offered line is untouched, the order is its own line');
+  });
+});
+
+// specs/guest-app/guest-app.md rules 25 and 55 (audit R36b N4) — a priced article the engine adds nothing for is refused ITEM_UNAVAILABLE, except inside the stay's free units: those confirm at 0 € and the next unit is billed.
+test('rules 25, 55: the free unit of a priced option is confirmed at 0 €, the next unit is billed', async () => {
+  const honey = (quantity) => ({ lines: [{ kind: 'option', id: HONEY, quantity }] });
+  await withStay(async ({ stayId, call }) => {
+    const quote = await call('POST', '/public/v1/guest/orders/quote', honey(1));
+    assert.equal(quote.status, 200, JSON.stringify(quote.body));
+    assert.equal(quote.body.data.total, 0);
+    const free = await call('POST', '/public/v1/guest/orders', { ...honey(1), payment: 'none' });
+    assert.equal(free.status, 200, JSON.stringify(free.body));
+    assert.equal(optionLine(stayId, HONEY).totalPrice, 0, 'the fiche carries the free unit at 0 €');
+    const next = await call('POST', '/public/v1/guest/orders', { ...honey(1), payment: 'note' });
+    assert.equal(next.status, 200, JSON.stringify(next.body));
+    // Rule 85: the second order is a line of its own; the article's free unit was taken by the first, so this one is billed.
+    const lines = db.prepare('SELECT billedUnits, totalPrice FROM reservation_options WHERE reservationId = ? AND optionId = ? ORDER BY lineId').all(stayId, HONEY);
+    assert.deepEqual(lines.map((l) => [l.billedUnits, l.totalPrice]), [[1, 0], [1, 10]], 'the second unit is billed, on its own line');
   });
 });

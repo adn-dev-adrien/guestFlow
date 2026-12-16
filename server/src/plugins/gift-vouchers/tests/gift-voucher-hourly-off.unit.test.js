@@ -66,3 +66,17 @@ test('rule 28 — with hourly-resources off every call of the voucher plugin ans
     hookOn = true;
   }
 });
+
+// rule 28 — with the hourly plugin switched off, a bath campaign says the bath is unavailable, not « Une séance se réserve au planning ».
+test('rule 28 — the campaign has a price while the plugin is live, and says the bath is unavailable when it is not', () => {
+  const id = api.campaigns.insert(campaignRules.validateCampaign(fx.bathCampaign(ids, { slug: 'off' }), fx.rulesContext(api)).value);
+  assert.equal(api.offerService.campaignStatus(api.campaigns.find(id)).priceable, true);
+  withdrawHourlyResources();
+  try {
+    const status = api.offerService.campaignStatus(api.campaigns.find(id));
+    assert.equal(status.priceable, false);
+    assert.equal(status.reason, 'Les ressources à l’heure ne sont pas disponibles pour le moment.');
+  } finally {
+    liveHourlyResources();
+  }
+});

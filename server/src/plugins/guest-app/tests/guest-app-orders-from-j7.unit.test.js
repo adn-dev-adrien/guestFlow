@@ -12,6 +12,8 @@ const {
 const { processPaidLink } = require('../../../domains/payments/utils/paymentPollRunner');
 const { buildPaymentEffectDeps } = require('../../../domains/payments/utils/paymentEffectDeps');
 const paymentLinksModel = require('../../../domains/payments/models/paymentLinksModel');
+const reservationsModel = require('../../../domains/reservations/models/reservationsModel');
+const { bucketStates } = require('../../../domains/pricing/utils/reservationSettlement');
 
 const CIDER = addOption({ id: 701, title: 'Cidre', price: 6 });
 const WOOD = addOption({ id: 702, title: 'Panier de bois', price: 15, category: 'Autres' });
@@ -109,3 +111,20 @@ withJ7('rule 74: an order taken before the arrival holds its units until the arr
   const more = await call('POST', '/public/v1/guest/orders', { lines: [{ kind: 'option', id: WINE, quantity: 3 }], payment: 'note' });
   assert.deepEqual([more.status, more.body.error.code], [409, 'OUT_OF_STOCK']);
 });
+
+// specs/guest-app/guest-app.md rules 35, 108 and specs/pricing/pricing-components.md rules 21, 31, 93 — a card order paid before the arrival is netted out of the stored arrival complement in the sale's own
+// transaction: the bucket states (the SAS's « Rien à encaisser ») and a complement link read the row, so the guest is never asked a second time at the door for what the card already paid (end review R2-3).
+withJ7('rule 108 — a card order paid two days before the arrival leaves nothing to collect at the door', async ({ stayId, call, card }) => {
+  const ordered = await call('POST', '/public/v1/guest/orders', { lines: [{ kind: 'option', id: CIDER, quantity: 2 }], payment: 'card' });
+  assert.equal(ordered.status, 200, JSON.stringify(ordered.body));
+  const order = orderRow(ordered.body.data.orderId);
+  card.pay(paymentLinksModel.findById(order.paymentLinkId).providerLinkId);
+  const read = await call('GET', `/public/v1/guest/orders/${order.id}`);
+  assert.equal(read.body.data.status, 'paid');
+
+  const row = db.prepare('SELECT finalPrice, complementAmount, complementPaid FROM reservations WHERE id = ?').get(stayId);
+  assert.deepEqual(row, { finalPrice: 312, complementAmount: 0, complementPaid: 0 }, 'the 12 € are in the price and out of the arrival complement');
+  const full = reservationsModel.getByIdWithDetails(stayId);
+  assert.equal(bucketStates(full).complement.amount, 0);
+  assert.equal(bucketStates(full).complement.applicable, false, 'nothing for the SAS to collect');
+}, { stay: { start: 2, end: 5, balancePaid: 1 }, card: true });

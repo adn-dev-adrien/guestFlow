@@ -123,3 +123,18 @@ test('rule 31 — five wrong codes lock the account for 15 minutes', async () =>
   const again = await auth.login({ email: 'adrien@adn-dev.fr', password: 'correct horse battery' });
   assert.equal(again.operatorId, id);
 });
+
+// specs/hosting/hosting-h2-account-security.md rule 35 (console side, rule 31 above) — the operator's code is read as typed: an email code with a space in the middle, a backup
+// code without its dash.
+test('rule 35 — « 123 456 » and a backup code without its dash are accepted', async () => {
+  const { auth, id, lastCode, now } = setup();
+  await auth.login({ email: 'adrien@adn-dev.fr', password: 'correct horse battery' });
+  const code = lastCode();
+  assert.ok(auth.verify(id, { code: `${code.slice(0, 3)} ${code.slice(3)}` }).operator);
+
+  const started = await auth.startMethod(id, { method: 'totp', password: 'correct horse battery' });
+  const secret = started.secret.replace(/\s/g, '');
+  const { backupCodes } = auth.confirmMethod(id, { code: totp.totp(totp.base32Decode(secret), now()) });
+  await auth.login({ email: 'adrien@adn-dev.fr', password: 'correct horse battery' });
+  assert.ok(auth.verify(id, { code: backupCodes[0].replace('-', '').toUpperCase() }).operator);
+});
