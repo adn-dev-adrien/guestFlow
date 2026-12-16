@@ -29,6 +29,16 @@ if (dir && root && owner) {
   wrapChildProcess();
   // hrtime, not Date: a test may fake the clock.
   const started = process.hrtime.bigint();
+  // One token per process: a `.started` file now, the dump of the same name at exit. A process that started and left
+  // no dump lost its coverage (killed by a signal, a fatal crash, whatever launched it): the audit then reports its
+  // owner as unmeasured (rule 2), never judged on the other processes alone.
+  const token = `${process.pid}-${require('node:worker_threads').threadId}-${started}`;
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, `${token}.started`), JSON.stringify({ owner }));
+  } catch {
+    // A marker that cannot be written leaves this process judged by its dump alone.
+  }
   try {
     const inspector = require('node:inspector');
     const session = new inspector.Session();
@@ -48,38 +58,12 @@ if (dir && root && owner) {
           try { abs = s.url.startsWith('file:') ? fileURLToPath(s.url) : null; } catch { abs = null; }
           if (abs && isProduction(abs, root)) scripts.push({ url: pathToFileURL(abs).href, functions: s.functions });
         }
-        fs.mkdirSync(dir, { recursive: true });
-        const name = `${process.pid}-${require('node:worker_threads').threadId}-${Date.now()}.json`;
-        fs.writeFileSync(path.join(dir, name), JSON.stringify({ owner, ms: Number((process.hrtime.bigint() - started) / 1000000n), scripts }));
+        fs.writeFileSync(path.join(dir, `${token}.json`), JSON.stringify({ owner, ms: Number((process.hrtime.bigint() - started) / 1000000n), scripts }));
       });
     });
   } catch {
     // The inspector is unavailable in this thread: the process leaves no dump and the audit reports it as unmeasured.
   }
-}
-
-/**
- * A child ended by a signal (`SIGKILL` cannot be caught) never reaches its exit hook, so its coverage is lost: the parent
- * writes a `partial` marker for the owner instead, and the audit reports that test file as unmeasured (rule 2) rather than
- * judge it on what its own process alone covered.
- */
-function markPartial(signal) {
-  try {
-    fs.mkdirSync(dir, { recursive: true });
-    const name = `${process.pid}-partial-${process.hrtime.bigint()}.json`;
-    fs.writeFileSync(path.join(dir, name), JSON.stringify({ owner, partial: true, signal, ms: 0, scripts: [] }));
-  } catch {
-    // Best effort: a marker that cannot be written leaves the file judged on its own process, as before.
-  }
-}
-
-function watchSignal(result) {
-  if (result && typeof result.once === 'function' && typeof result.kill === 'function') {
-    result.once('exit', (code, signal) => { if (signal) markPartial(signal); });
-  } else if (result && typeof result === 'object' && result.signal) {
-    markPartial(result.signal);
-  }
-  return result;
 }
 
 /** Makes every child launched with an explicit `env` inherit the collector (this process's NODE_OPTIONS and audit variables). */
@@ -103,7 +87,7 @@ function wrapChildProcess() {
   for (const name of ['fork', 'spawn', 'spawnSync', 'exec', 'execSync', 'execFile', 'execFileSync']) {
     const original = cp[name];
     const patched = function patched(...args) {
-      return watchSignal(original.apply(this, inject(args)));
+      return original.apply(this, inject(args));
     };
     // Every own property of the original survives (name, length, `util.promisify.custom`): a wrapper that drops them changes what
     // `promisify(execFile)` resolves to (a string instead of `{ stdout, stderr }`).

@@ -138,6 +138,32 @@ function runNodeSuite(pkg, files, rawDir, repFile) {
   return r.status;
 }
 
+/**
+ * Rule 2: the dumps of a node:test run, by owner test file (repository-relative). A process that wrote its `.started`
+ * marker and no dump lost its coverage (killed by a signal, a fatal crash, whichever API launched it): its owner gets a
+ * `{ partial: true }` entry, which makes that test file unmeasured.
+ */
+export function groupDumps(rawDir) {
+  const byOwner = new Map();
+  const add = (owner, dump) => {
+    const key = posix(path.relative(ROOT, owner));
+    if (!byOwner.has(key)) byOwner.set(key, []);
+    byOwner.get(key).push(dump);
+  };
+  const names = new Set(fs.readdirSync(rawDir));
+  for (const f of names) {
+    if (f.endsWith('.json')) {
+      const dump = JSON.parse(fs.readFileSync(path.join(rawDir, f), 'utf8'));
+      add(dump.owner, dump);
+    }
+    // A process that started and left no dump lost its coverage (rule 2): its owner is partial.
+    else if (f.endsWith('.started') && !names.has(`${f.slice(0, -'.started'.length)}.json`)) {
+      add(JSON.parse(fs.readFileSync(path.join(rawDir, f), 'utf8')).owner, { partial: true, ms: 0, scripts: [] });
+    }
+  }
+  return byOwner;
+}
+
 async function reduceNodeDumps(pkg, files, rawDir, repFile, outDir) {
   const { dir } = PACKAGES[pkg];
   const pkgDir = path.join(ROOT, dir);
@@ -155,13 +181,7 @@ async function reduceNodeDumps(pkg, files, rawDir, repFile, outDir) {
     }
     return sources.get(url);
   };
-  const byOwner = new Map();
-  for (const f of fs.readdirSync(rawDir)) {
-    const dump = JSON.parse(fs.readFileSync(path.join(rawDir, f), 'utf8'));
-    const owner = posix(path.relative(ROOT, dump.owner));
-    if (!byOwner.has(owner)) byOwner.set(owner, []);
-    byOwner.get(owner).push(dump);
-  }
+  const byOwner = groupDumps(rawDir);
   const stats = new Map();
   if (fs.existsSync(repFile)) {
     for (const line of fs.readFileSync(repFile, 'utf8').split('\n').filter(Boolean)) {
@@ -190,7 +210,8 @@ async function reduceNodeDumps(pkg, files, rawDir, repFile, outDir) {
     const rec = {
       file, package: pkg, processes: dumps.length, measured: dumps.length > 0 && !dumps.some((d) => d.partial), partial: dumps.some((d) => d.partial),
       tests: st?.tests ?? 0, passed: st?.passed ?? 0, failed: st?.failed ?? 0, skipped: st?.skipped ?? 0,
-      ms: Math.round(wall), cov: freeze(cov),
+      // The file's own duration from the reporter: its children run while it runs, so summing their dumps would count them twice.
+      ms: Math.round(st?.ms || wall), cov: freeze(cov),
     };
     fs.writeFileSync(path.join(outDir, `${testId(file)}.json`), JSON.stringify(rec));
   }

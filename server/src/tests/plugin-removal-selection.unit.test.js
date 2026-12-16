@@ -171,6 +171,7 @@ test('rule 33: the selection runs through the server package\'s own test command
   assert.ok(command.endsWith('"src/tests/a.test.js" "src/plugins/x/tests/b.test.js"'));
   assert.doesNotMatch(command, /\*\*/);
   assert.throws(() => testCommand({ scripts: { test: 'node --test x.js' } }, []), /no longer ends with the two test globs/);
+  assert.throws(() => testCommand(real, []), /the selection is empty/, 'an empty list never falls back to node\'s own discovery');
 });
 
 // specs/plugins/plugin-removal-resilience.md rule 33 — the cell prints the count and the criteria, and `--full-suite` keeps the old run.

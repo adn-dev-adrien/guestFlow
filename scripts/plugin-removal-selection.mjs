@@ -223,5 +223,7 @@ export function testCommand(serverPackageJson, files) {
   const script = serverPackageJson.scripts?.test || '';
   const tail = TEST_GLOBS.join(' ');
   if (!script.startsWith('node --test ') || !script.endsWith(tail)) throw new Error('the `test` script of server/package.json no longer ends with the two test globs');
+  // An empty list would fall back to node's own discovery, which also picks up fixtures named `test-*.js`.
+  if (!files.length) throw new Error('no test file selected: the selection is empty');
   return `${script.slice(0, -tail.length)}${files.map((f) => `"${f}"`).join(' ')}`;
 }

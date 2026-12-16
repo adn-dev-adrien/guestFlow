@@ -160,12 +160,16 @@ async function main() {
       }
       return multi.get(file);
     };
+    // The runs line is logged before any job read (so a step cut by its timeout still shows it); the job summary takes
+    // only the last, complete line.
+    let last = null;
     const emit = (line, warning) => {
       console.log(line);
-      if (summary) fs.appendFileSync(summary, `${line}\n`);
+      last = line;
       if (warning) console.log(`::warning::${warning}`);
     };
     await measureUsage({ get, now: new Date(), isMulti, emit });
+    if (summary && last) fs.appendFileSync(summary, `${last}\n`);
   } catch (err) {
     console.log(`::warning::Consommation Actions illisible : ${err.message || err}`);
   }

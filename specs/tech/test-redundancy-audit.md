@@ -37,17 +37,19 @@ unchanged.
    suites, the control-plane suite. E2E is out of scope (§8).
 2. **Per-file coverage.** For every test file F, its own V8 coverage of production code: lines and branches, in the
    files of the same package that are not tests, fixtures or test helpers. Each file is measured in its own process so
-   nothing leaks from one file to another. The server can run the whole suite at once with `NODE_V8_COVERAGE`, because
-   each file already runs in its own process and the test file is identified by its URL in the dump. The Vitest suites
+   nothing leaks from one file to another. The server runs the whole suite at once with a preloaded collector
+   (`scripts/test-audit/v8-collector.cjs`, through `NODE_OPTIONS`), because each file already runs in its own process,
+   which tags its dump with the test file that owns it. Each measured process leaves a `.started` marker; one that left
+   no dump lost its coverage, and its owner is unmeasured. A file's cost is its own duration from the reporter. The Vitest suites
    can run one process per file. The audit is a one-off run on the Mac: hours are acceptable, and wrong attribution is
    not. Before the full run, the method is proved on 20 files per suite: run on its own, a file's coverage must equal
    what the full run attributed to it. The collector preloaded into each process wraps the `child_process` launchers
    (`fork`, `spawn`, `exec`, `execFile` and their sync forms) so a child given an explicit `env` still inherits it and
    its coverage is attributed to the spawning file; the wrappers keep every property of the original, in particular
    `util.promisify.custom`, so `promisify(execFile)` still resolves to `{ stdout, stderr }`.
-   A child ended by a signal (a test's `kill('SIGKILL')` of the app it started) never dumps its coverage; the collector
-   then writes a `partial` marker for the owner, and that test file is reported unmeasured — never a candidate, never
-   covering another — rather than judged on its own process alone.
+   A child that never dumps (a test's `kill('SIGKILL')` of the app it started) leaves its `.started` marker alone, and
+   that test file is reported unmeasured — never a candidate, never covering another — rather than judged on its own
+   process alone.
 3. **Rules cited.** For every file, the spec rules it cites, read exactly as `scripts/check-spec-coverage.mjs` reads
    them (one shared parser, no second regex) and **from the files the gate lists** (`citationFiles` in
    `scripts/check-spec-coverage.mjs`: `.test.js` only in a plugin's `tests/`, never its fixtures), so a rule counts as
@@ -106,6 +108,9 @@ No production code changes. Phase 2 deletes or merges files under `server/src/te
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | tests | `server/src/tests/test-audit.unit.test.js` | C | Rules 4, 5, 7 on recorded coverage fixtures |
+| tests | `server/src/tests/test-audit-collector-env.unit.test.js` | C | Rule 2: children launched with an explicit `env` stay measured; a node child that dies without dumping makes its owner unmeasured |
+| tests | `server/src/tests/test-audit-file-failure.unit.test.js` | C | Rule 5: a file failing at file level counts as failed |
+| tests | `server/src/tests/test-audit-scope-report.unit.test.js` | C | Rules 1, 8, 9 |
 
 ### 4.2 Client side (`client/src/`)
 

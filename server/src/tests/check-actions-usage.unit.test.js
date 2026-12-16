@@ -188,3 +188,21 @@ test('ci-lite-local-proof rule 18: pagination stops at page 10 (the API cap of 1
   assert.match(out.line, /≥ 1 000 runs/);
   assert.notEqual(out.warning, null);
 });
+
+test('ci-lite-local-proof rule 18: the job summary takes one line, the last and complete one', async () => {
+  const fsMod = require('node:fs');
+  const os = require('node:os');
+  const pathMod = require('node:path');
+  const { spawnSync } = require('node:child_process');
+  const dir = fsMod.mkdtempSync(pathMod.join(os.tmpdir(), 'gf-usage-summary-'));
+  try {
+    const summary = pathMod.join(dir, 'summary.md');
+    const script = pathMod.join(__dirname, '..', '..', '..', 'scripts', 'check-actions-usage.mjs');
+    const res = spawnSync(process.execPath, [script], { encoding: 'utf8', env: { PATH: process.env.PATH, GITHUB_STEP_SUMMARY: summary } });
+    assert.equal(res.status, 0);
+    assert.match(res.stdout, /::warning::Consommation Actions illisible/);
+    assert.equal(fsMod.existsSync(summary) ? fsMod.readFileSync(summary, 'utf8') : '', '', 'nothing measured, nothing summarised');
+  } finally {
+    fsMod.rmSync(dir, { recursive: true, force: true });
+  }
+});
