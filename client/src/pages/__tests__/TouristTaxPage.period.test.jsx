@@ -11,6 +11,9 @@ vi.mock('../../services/financeApi', () => ({ __esModule: true, financeApi: { ge
 
 import { dashboardApi } from '../../services/dashboardApi';
 import { financeApi } from '../../services/financeApi';
+import { PERIOD_MESSAGES } from '../../components/PeriodSelector';
+import { horizonStart } from '../../utils/dateHorizon';
+import { addIsoDays, localIsoToday } from '../../utils/isoDay';
 
 const ROW = { reservationId: 7, reservationName: 'Jean Dupont', startDate: '2026-06-20', endDate: '2026-06-22', adults: 2, children: 1, nightsCount: 2, taxAmount: 4.8 };
 
@@ -104,4 +107,26 @@ test('a first read that fails offers a retry', async () => {
   expect(await screen.findByText("Impossible de charger l'extraction.")).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: /Réessayer/ }));
   expect(await screen.findByText('Jean Dupont')).toBeInTheDocument();
+});
+
+// specs/accounting/finance-dashboard-redesign.md rule 51 + specs/tech/reservations-backend-mvc.md rule 13, second reading (review of PR #938, F8 / V2): a custom window is judged from the `today` the
+// page hands in (the server's day), not the device's.
+test('rule 51 — « du » inside the device\'s window but before the server\'s is refused on the spot and never sent', async () => {
+  const serverToday = addIsoDays(localIsoToday(), 400);
+  dashboardApi.getToday.mockResolvedValue({ today: serverToday });
+  renderTaxPage();
+  await screen.findByText('Jean Dupont');
+  fireEvent.click(screen.getByRole('button', { name: 'Personnalisée' }));
+  await screen.findByText('Jean Dupont');
+  await waitFor(() => expect(dashboardApi.getToday).toHaveBeenCalled());
+  const from = addIsoDays(horizonStart(localIsoToday()), 30);
+  fireEvent.change(screen.getByLabelText('Au'), { target: { value: addIsoDays(from, 30) } });
+  const calls = financeApi.getTouristTaxReport.mock.calls.length;
+  fireEvent.change(screen.getByLabelText('Du'), { target: { value: from } });
+  expect(await screen.findByText(PERIOD_MESSAGES.tooOld)).toBeInTheDocument();
+  expect(financeApi.getTouristTaxReport.mock.calls.length).toBe(calls);
+  const serverStart = horizonStart(serverToday);
+  fireEvent.change(screen.getByLabelText('Au'), { target: { value: addIsoDays(serverStart, 30) } });
+  fireEvent.change(screen.getByLabelText('Du'), { target: { value: serverStart } });
+  await waitFor(() => expect(lastQuery()).toMatchObject({ period: 'custom', from: serverStart, to: addIsoDays(serverStart, 30) }));
 });

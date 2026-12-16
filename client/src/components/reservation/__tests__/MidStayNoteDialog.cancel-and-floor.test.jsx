@@ -122,3 +122,35 @@ test('rule 33 — an addition offers it; a second opening compares with its own 
   withLines(raised, true);
   expect(screen.queryByRole('button', { name: 'En fin de séjour' })).not.toBeInTheDocument();
 });
+
+// rule 13 — the note's quantity field is the fiche's: a number of people or nights is carried as typed, counts as an addition, and « Annuler » puts it back.
+test('rule 13 — shows the people served and carries what is typed, unconverted', () => {
+  const { ctx } = setup({ lines: [{ optionId: 40, quantity: 1, totalPrice: 24, cardPersons: 3 }], persons: 5 });
+  const field = screen.getByDisplayValue('3');
+  type(field, '4');
+  expect(ctx.setOptionTypedCount).toHaveBeenCalledWith(40, 'persons', 4);
+  expect(ctx.setOptionQuantity).not.toHaveBeenCalled();
+});
+
+test('rule 13 — a line nobody typed shows the party', () => {
+  setup({ lines: [{ optionId: 40, quantity: 1, totalPrice: 40 }], persons: 5 });
+  expect(screen.getByDisplayValue(/^\d+$/).value).toBe('5');
+});
+
+test('rule 13 — « Annuler » puts the typed number back, though `quantity` never moved', () => {
+  const { ctx, onClose, withLines } = setup({ lines: [{ optionId: 40, quantity: 1, totalPrice: 24, cardPersons: 3 }], persons: 5 });
+  withLines([{ optionId: 40, quantity: 1, totalPrice: 32, cardPersons: 4 }]);
+  fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+  expect(ctx.restoreOptionsState.mock.calls[0][0].selectedOptions[0].cardPersons).toBe(3);
+  expect(onClose).toHaveBeenCalled();
+});
+
+// rule 13 (audit R21-S5) — what the note counts as added is the number typed: the line's `quantity` stays 1 whatever the operator adds, so it can say nothing.
+test('rule 13 — a lower or equal typed count adds nothing', () => {
+  const { withLines } = setup({ lines: [{ optionId: 40, quantity: 1, totalPrice: 24, cardPersons: 3 }], persons: 5 });
+  const sellOnly = () => screen.queryByRole('button', { name: 'En fin de séjour' });
+  withLines([{ optionId: 40, quantity: 1, totalPrice: 16, cardPersons: 2 }]);
+  expect(sellOnly()).not.toBeInTheDocument();
+  withLines([{ optionId: 40, quantity: 1, totalPrice: 24, cardPersons: 3 }]);
+  expect(sellOnly()).not.toBeInTheDocument();
+});

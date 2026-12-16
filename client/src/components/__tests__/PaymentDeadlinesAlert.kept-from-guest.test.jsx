@@ -70,3 +70,18 @@ test('rule 60 reading — after the cancel, the toast names the sum kept beside 
   await userEvent.click(confirm);
   expect(await screen.findByText(/Séjour annulé — les dates sont remises à la vente\. Somme conservée : 180,00 €\./)).toBeInTheDocument();
 });
+
+// specs/emails/email-language-fr-en.md rule 12 (adversarial review of the 2026-10-27 fixes) — a cancellation whose notice to the guest could not leave says so after the cancellation, in the
+// server's words (`emailWarning`); `emailSent: false` used to be read by no screen. (Home subject: specs/planning/shell-and-home-day-first.md rule 6 — server-made.)
+test('email-language-fr-en rule 12 — a notice not sent is named after the cancellation', async () => {
+  const warning = 'Mail d’annulation non envoyé : version anglaise manquante.';
+  dashboardApi.getPaymentDeadlines.mockResolvedValue({ rows: [{ ...ROW, clientName: 'Marie Dupont', clientEmail: 'marie@example.com', propertyName: 'Le Lodge', retainedDepositAmount: 274, keptFromGuest: undefined }] });
+  reservationsApi.getCancellationPreview.mockResolvedValue({ cancellationReason: 'unpaid_balance', retainedDepositAmount: 274, indemnityAmount: 274, writtenOffBalance: 640 });
+  reservationsApi.cancelReservation.mockResolvedValue({ ok: true, retainedDepositAmount: 0, indemnityAmount: 0, emailSent: false, emailWarning: warning, paymentLinksWarning: null });
+  renderCard();
+  await userEvent.click(await screen.findByRole('button', { name: 'Annuler le séjour' }));
+  const dialog = await screen.findByRole('dialog');
+  await within(dialog).findByText('274,00 €');
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Annuler le séjour' }));
+  await waitFor(() => expect(screen.getByText('Séjour annulé — les dates sont remises à la vente. Mail d’annulation non envoyé : version anglaise manquante.')).toBeInTheDocument());
+});

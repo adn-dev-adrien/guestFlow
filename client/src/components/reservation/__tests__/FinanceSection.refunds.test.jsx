@@ -121,3 +121,28 @@ test('rule 44 — the open trop-perçu row of the ledger reaches the refund dial
   await user.click(screen.getByRole('button', { name: 'Rembourser le trop-perçu' }));
   expect(setRefundDialogOpen).toHaveBeenCalledWith({ overpaymentTtc: 176.3, overpaymentLines: lines });
 });
+
+// specs/payments/reservation-refunds.md rule 34 — without a trop-perçu from the server, the Finance card shows no alert.
+test('rule 34 — sans trop-perçu, aucune alerte', () => {
+  renderFinance({ refundOverpaymentTtc: 0 });
+  expect(screen.queryByText(/Trop-perçu/)).not.toBeInTheDocument();
+});
+
+// specs/payments/reservation-refunds.md rule 35 — le trop-perçu réparti par poste par le serveur : la fiche dit d'où il vient (taxe recalculée comprise).
+test('rule 35 — l’alerte montre la taxe encaissée et la taxe recalculée', async () => {
+  const user = userEvent.setup();
+  const setRefundDialogOpen = vi.fn();
+  const taxOnly = [{ bucket: 'touristTax', label: 'Taxe de séjour', amountTtc: 14.4, collectedTtc: 21.6, dueTtc: 7.2 }];
+  renderFinance({
+    setRefundDialogOpen, refundOverpaymentTtc: 14.4, refundOverpaymentLines: taxOnly,
+    ledger: ledgerOf([{
+      key: 'overpayment', label: 'Trop-perçu', amount: 14.4, state: 'due', tone: 'warning', stateLabel: 'À rembourser',
+      action: { kind: 'refund', label: 'Rembourser' }, amountEdit: NONE, detail: { lines: ['Taxe de séjour : 21,60 € encaissés, 7,20 € dus'] },
+    }]),
+  });
+  const overpayment = document.querySelector('[data-row="overpayment"]');
+  expect(within(overpayment).getByText('Trop-perçu')).toBeInTheDocument();
+  expect(within(overpayment).getByText('Taxe de séjour : 21,60 € encaissés, 7,20 € dus')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: /^Rembourser/ }));
+  expect(setRefundDialogOpen).toHaveBeenCalledWith({ overpaymentTtc: 14.4, overpaymentLines: taxOnly });
+});

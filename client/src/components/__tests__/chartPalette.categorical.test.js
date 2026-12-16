@@ -25,3 +25,26 @@ test('rule 13 — default colours: palette order for solid series, last-year edg
   const out = withColors([{ key: 'a' }, { key: 'n1', dashed: true }, { key: 'b' }, { key: 'c', color: '#123456' }]);
   expect(out.map((s) => s.color)).toEqual([chart.categorical[0], chart.lastYearEdge, chart.categorical[1], '#123456']);
 });
+
+// specs/accounting/finance-dashboard-redesign.md rule 45 (UI/UX review 2026-10-18, proposal 9): every chart colour is a theme token, and the ones that carry information hold
+// their contrast on white — 3:1 for a mark (WCAG 1.4.11), 4.5:1 for a tick or a written value (1.4.3).
+const contrast = (a, b = '#FFFFFF') => {
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+test('finance-dashboard-redesign rule 45 — the palette lives in the theme, under palette.chart', () => {
+  expect(theme.palette.chart).toBe(chart);
+  expect(chart.current).toBe(theme.palette.primary.main);
+});
+
+test('finance-dashboard-redesign rule 45 — marks reach 3:1 on white, ticks and values 4.5:1', () => {
+  ['current', 'upcoming', 'lastYearEdge', 'today'].forEach((k) => expect(contrast(chart[k])).toBeGreaterThanOrEqual(3));
+  chart.series.forEach((hex) => expect(contrast(hex)).toBeGreaterThanOrEqual(3));
+  expect(contrast(chart.tick)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(chart.value)).toBeGreaterThanOrEqual(4.5);
+  // The sand bar alone is too light (1.5:1): it is always drawn with its edge, which holds 3:1 on the
+  // white around it.
+  expect(contrast(chart.lastYear)).toBeLessThan(3);
+  expect(contrast(chart.lastYearEdge)).toBeGreaterThanOrEqual(3);
+});
