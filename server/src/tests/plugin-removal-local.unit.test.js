@@ -51,6 +51,7 @@ test('rule 36: `all` runs jobs three at a time by default, from copies under TMP
   assert.match(script, /--sandbox/);
   assert.match(script, /red\.length \? 1 : 0/);
   assert.match(script, /logs: \$\{folder\}/);
+  assert.match(script, /claimPorts\(planned, taken\)/, 'a port block that answers is skipped, not shared');
 });
 
 test('rule 36: the failing titles of a step log are the node `✖` lines and the numbered Playwright failures', async () => {

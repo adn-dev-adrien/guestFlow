@@ -25,6 +25,7 @@
  */
 import fs from 'node:fs';
 import os from 'node:os';
+import net from 'node:net';
 import path from 'node:path';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -311,6 +312,28 @@ export function failingTitles(logText, max = 3) {
   return titles.slice(0, max);
 }
 
+const portIsFree = (port) => new Promise((resolve) => {
+  const probe = net.createServer();
+  probe.once('error', () => resolve(false));
+  probe.listen(port, '127.0.0.1', () => probe.close(() => resolve(true)));
+});
+
+/** The job's ports, moved up by whole strides while one of them answers (a stray server of an earlier run): its own block, or the next free one. */
+async function claimPorts(job, taken) {
+  if (job.port === null) return job;
+  let base = job.port;
+  for (;;) {
+    const block = [base, base + 1, base + 2];
+    if (!block.some((p) => taken.has(p)) && (await Promise.all(block.map(portIsFree))).every(Boolean)) {
+      block.forEach((p) => taken.add(p));
+      const shift = base - job.port;
+      const args = job.args.map((a, i) => (['--port', '--snapshot-port'].includes(job.args[i - 1]) ? String(Number(a) + shift) : a));
+      return { ...job, port: base, args };
+    }
+    base += PORT_STRIDE * 100;
+  }
+}
+
 function runJob(job, { folder, script }) {
   const dir = path.join(folder, job.name.replace(/[^a-z0-9-]+/gi, '_'));
   fs.mkdirSync(dir, { recursive: true });
@@ -352,8 +375,10 @@ async function all() {
   const started = Date.now();
   console.log(`removal:all — ${queue.length} jobs, ${concurrency} at a time, logs in ${folder}`);
   const done = [];
+  const taken = new Set();
   const worker = async () => {
-    for (let job = queue.shift(); job; job = queue.shift()) {
+    for (let planned = queue.shift(); planned; planned = queue.shift()) {
+      const job = await claimPorts(planned, taken);
       const r = await runJob(job, { folder, script: fileURLToPath(import.meta.url) });
       done.push(r);
       console.log(`${r.ok ? 'pass' : 'FAIL'}  ${r.job.name}  ${r.seconds}s${r.failing.length ? `  ${r.failing.join('  /  ')}` : ''}`);
