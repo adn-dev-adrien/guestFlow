@@ -113,7 +113,7 @@ Let a website visitor **pay their full stay online** and have the reservation co
      **required + constant-time compared** on both `pay` and `status`. Without it a visitor could iterate
      ids to read other bookings' recaps or mint their payment links. A bad id / wrong token → `404`
      (indistinguishable from "not found"). Non-numeric / non-positive id → `404` before any DB bind (no
-     `500`). `utils/publicDevisToken.js` (`generateToken` / `tokensMatch`).
+     `500`). `server/src/shared/publicDevisToken.js` (`generateToken` / `tokensMatch`).
    - **`/status` throttle.** `status` is a GET that also drives external Qonto calls + a devis→reservation
      conversion when the link is paid, so it gets its own `paymentStatusLimiter` (default 120 / 5 min /
      IP) — enough for a legit success page (polls every 3 s for ~1 min) but caps a Qonto-quota / cost DoS.
