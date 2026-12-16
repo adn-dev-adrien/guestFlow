@@ -57,9 +57,11 @@ the constant cost measured above, and no query plan changes.
 3. The columns of a view are the ones other domains read today, found while rewriting the reads (§4.1). A column no
    foreign reader uses is not published.
 4. Views are not part of `server/src/schema.sql` and carry no boot migration: at every start,
-   `server/src/db/bootstrap.js` drops every view named `read_%` and creates the published ones again, after the schema
-   and the boot migrations, in one transaction. A changed view is therefore live at the next start, and a removed one
-   disappears.
+   `server/src/db/bootstrap.js` drops every view named `read_%` **first**, before the schema replay, the boot steps and
+   the hygiene pass (SQLite refuses a table rebuild or a column drop on a table a view reads), and creates the
+   published ones again **last**, after the schema and the boot migrations. A changed view is therefore live at the next
+   start, and a removed one disappears. Drop and create are unconditional: skipping the writes when a view is unchanged
+   would need to know whether a migration will touch the table, and a wrong guess blocks the migration.
 
 ### Reading
 
@@ -92,7 +94,9 @@ the constant cost measured above, and no query plan changes.
     - a statement in a domain's `models/` naming another domain's table (`read:<file>:<table>`);
     - a read view named from a domain at or below its owner (`upread:<file>:<view>`);
     - a read view that breaks rule 2, or whose name does not match `read_<table>` of a table its file's domain owns;
-    - a `read_` name that no `readViews.js` publishes.
+    - a `read_` name that no `readViews.js` publishes;
+    - a view name published by two files.
+    The shape of every published view is checked, whatever `readViewsEnforced` lists.
     The extractor (`scripts/architecture/extract.mjs`) records the views a file reads next to the tables it reads. The
     check applies to the owner domains listed in `readViewsEnforced` (`docs/architecture/model.mjs`): each PR of rule
     17 adds its owner to the list once every reader of its tables is rewritten; the last PR replaces the list by "every
@@ -127,7 +131,8 @@ the constant cost measured above, and no query plan changes.
 17. One pull request per owner domain, each one rewriting **every** reader of that owner's tables (core models
     downward → views; core models upward → the query moves into the owner behind a port, rule 6; plugins and plugin
     host → views), then adding the owner to `readViewsEnforced`:
-    1. Mechanism: `server/src/db/readViews.js`, the boot step, rule 11's check with an empty `readViewsEnforced`, the
+    1. Mechanism: `server/src/db/readViews.js`, the boot step, rule 11's check with `readViewsEnforced` starting as
+       `['persistence']` (the migrations ledger), the
        plan-log tool, the SDK bump, the persistence owner (`migrations` table) and rule 13 (platform payout delay).
     2. settings · 3. clients · 4. catalogue · 5. pricing · 6. reservations · 7. payments · 8. finance · 9. emails ·
        10. calendar (its core readers are all below it and move up; it publishes only the views the plugins read) — the
@@ -171,7 +176,13 @@ No endpoint, page or payload changes. `docs/architecture/model.mjs` is updated f
 | ports | `server/src/domains/*/ports/` | T/C | Named functions for the queries moved up (rule 6), one port per lower → upper pair |
 | db | `server/src/db/readViews.js` | C | Persistence's own views, and the drop-and-create of every published view (rule 4) |
 | db | `server/src/db/bootstrap.js` | T | Runs the views step after the migrations; wires the new ports and `readPayoutDueDaysIn` |
+| db | `server/src/migrations/` and `server/src/db/dbHygiene.js` | - | Unchanged: they run with no view present (rule 4) |
 | scripts | `server/scripts/query-plan-log.cjs` | C | Preload that logs the plan of every prepared statement (rule 9) |
+| scripts | `server/scripts/query-plan-compare.cjs` | C | Compares two plan logs: plans keep their table, an unmatched view statement or an empty comparison fails (rule 9) |
+| scripts | `server/scripts/create-first-admin.js` | T | Probes this version's migrations on a copy with only the ledger view, comparing schemas without views |
+| `models/` | `server/src/domains/settings/models/createFirstAdminModel.js` | T | Reads the ledger through `read_migrations`; its schema listing leaves views out |
+| plugins | `server/src/plugins/linen/migrations.js` | T | Reads the ledger through `read_migrations` |
+| plugins | `server/src/plugins/sdk/testing.js` | T | `applyPluginSchema` creates the published views after the ledger table |
 
 ### 4.2 Tooling and documentation
 
