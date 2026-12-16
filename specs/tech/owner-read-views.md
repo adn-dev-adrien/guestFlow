@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `refactor/owner-read-views` |
 | **Created** | 2026-12-16 |
 | **Author** | Adrien |
@@ -71,7 +71,13 @@ the constant cost measured above, and no query plan changes.
    tables and the views of the lower domain; the lower domain calls it through a port of named functions
    (`architecture-boundaries` rules 3 and 4, the `docs/agent/architecture-boundaries.md` rule on ports), wired by
    `server/src/db/bootstrap.js`. The statement keeps its text apart from the table and view names, so its plan stays
-   the same.
+   the same. A lower-domain DELETE or UPDATE filtered by an upper table selects its ids through the port, then writes by
+   id. Where the lower domain must keep an upper predicate inline in its own query (it filters or joins on its own
+   columns), the owner writes the SQL fragment and hands it back through the port, and the lower domain embeds it:
+   `paymentMoneyTerms` of `server/src/domains/payments/models/stayPaymentReadsModel.js` for
+   `server/src/domains/reservations/utils/stayMoney.js`, and the three-way tourist-tax predicates
+   (`weRemitPlatformSql`, `taxOnArrivalPlatformSql`, `platformCollectsSql`) of the calendar models for the pricing and the
+   finance. A boot step that reads the tables before the views exist moves into `server/src/migrations/steps/` (rule 7).
 7. `server/src/db/` and `server/src/migrations/` keep reading and writing any table (schema, boot migrations, the
    views of rule 4). Writes do not change: only the owner writes its tables (`architecture-boundaries` rule 5).
 8. `architecture-boundaries` rule 5 is rewritten to say the above: reads of another domain's data go through its read
@@ -127,11 +133,10 @@ the constant cost measured above, and no query plan changes.
     - a read view that breaks rule 2, or whose name does not match `read_<table>` of a table its file's domain owns;
     - a `read_` name that no `readViews.js` publishes;
     - a view name published by two files.
-    The shape of every published view is checked, whatever `readViewsEnforced` lists.
+    The shape of every published view is checked.
     The extractor (`scripts/architecture/extract.mjs`) records the views a file reads next to the tables it reads. The
-    check applies to the owner domains listed in `readViewsEnforced` (`docs/architecture/model.mjs`): each PR of rule
-    17 adds its owner to the list once every reader of its tables is rewritten; the last PR replaces the list by "every
-    owner". No entry is ever added to `docs/architecture/baseline.json` for a read.
+    check applies to every owner of `tableOwners` (`docs/architecture/model.mjs`), so an owner added later is held to it from
+    its first table: there is no list to extend. No entry is ever added to `docs/architecture/baseline.json` for a read.
 12. The architecture site lists, for each view, its owner, its columns and the files that read it, so a schema change
     shows who reads the table.
 
@@ -159,17 +164,18 @@ the constant cost measured above, and no query plan changes.
 
 ### Delivery
 
-17. One pull request per owner domain, each one rewriting **every** reader of that owner's tables (core models
-    downward → views; core models upward → the query moves into the owner behind a port, rule 6; plugins and plugin
-    host → views), then adding the owner to `readViewsEnforced`:
-    1. Mechanism: `server/src/db/readViews.js`, the boot step, rule 11's check with `readViewsEnforced` starting as
-       `['persistence']` (the migrations ledger), the
-       plan-log tool, the SDK bump, the persistence owner (`migrations` table) and rule 13 (platform payout delay).
+17. The mechanism, the settings and the clients shipped one pull request per owner; every owner after the clients
+    (catalogue, pricing, reservations, payments, finance, emails, devis, calendar) ships in one pull request, one series
+    of commits per owner, each rewriting **every** reader of that owner's tables (core models downward → views; core
+    models upward → the query moves into the owner behind a port, rule 6; plugins and plugin host → views):
+    1. Mechanism: `server/src/db/readViews.js`, the boot step, rule 11's check, the plan-log tool, the SDK bump, the
+       persistence owner (`migrations` table) and rule 13 (platform payout delay).
     2. settings · 3. clients · 4. catalogue · 5. pricing · 6. reservations · 7. payments · 8. finance · 9. emails ·
-       10. calendar (its core readers are all below it and move up; it publishes only the views the plugins read) — the
-       last one also makes the check cover every owner and updates
-       `architecture-boundaries` rule 5, `docs/agent/architecture-boundaries.md` and `CLAUDE.md` §6.1.
-    Each PR carries its own plan-log proof (rule 9) and endpoint replay (rule 10).
+       10. devis (no outside reader: it publishes no view) · 11. calendar (its core readers are all below it and move
+       up; it publishes only the views the plugins read) — the last owner also makes the check cover every owner of
+       `tableOwners` and updates `architecture-boundaries` rule 5, `docs/agent/architecture-boundaries.md` and
+       `CLAUDE.md` §6.1.
+    The pull request carries the plan-log proof (rule 9) and the endpoint replay (rule 10).
 
 **Edge cases:**
 - A database created before this PR (production) → the views are created at its first start; nothing to migrate.
@@ -253,9 +259,9 @@ No endpoint, page or payload changes. `docs/architecture/model.mjs` is updated f
 | File | T/C | Responsibility in this change |
 |---|---|---|
 | `scripts/architecture/extract.mjs` | T | Records the views a file reads and the views each owner's read-view file publishes, with their columns |
-| `scripts/architecture/check.mjs` | T | Rule 11 |
+| `scripts/architecture/check.mjs` | T | Rule 11, for every owner of `tableOwners` |
 | `scripts/architecture/render.mjs` | T | Rule 12: views in the table panel, with owner, columns and readers |
-| `docs/architecture/model.mjs` | T | Maps the new files |
+| `docs/architecture/model.mjs` | T | Maps the new files; `readViewsEnforced` is gone (the check covers every owner of `tableOwners`) |
 | `specs/tech/architecture-boundaries.md` | T | Rule 5 rewritten (rule 8), rule 12 lists the read check |
 | `docs/agent/architecture-boundaries.md` | T | How to publish a view and when a query moves up |
 | `CLAUDE.md` | T | §6.1 boundaries: "reads of another domain go through its read views" |
@@ -293,13 +299,13 @@ None.
 - [x] `server/src/tests/read-views-emails.unit.test.js`: the emails views and their columns against the real views, the plan of the `NOT EXISTS` kept over the log, a write read back through the views, the two ports (payments, reservations), no model outside the emails domain naming one of its tables left.
 - [x] `server/src/tests/read-views-devis.unit.test.js`: the devis publish no view, no model outside the devis domain naming one of its tables left.
 - [x] `server/src/tests/read-views-calendar.unit.test.js`: the three calendar views and their columns against the real views, the plan of a feed joined to its stay, a write read back through the views, the six ports (settings, catalogue, pricing, reservations, finance, emails) and the owner's SQL fragments, no model outside the calendar domain naming one of its tables left.
-- [ ] `server/src/tests/architecture-read-views.unit.test.js`: rule 11 on fixtures — a foreign table in a
+- [x] `server/src/tests/architecture-read-views.unit.test.js`: rule 11 on fixtures — a foreign table in a
   model fails, a lower view passes, an upper view fails, a view with `WHERE` / `JOIN` / `*` fails, an unpublished
-  `read_` name fails; `db/` and `migrations/` pass.
-- [ ] `server/src/tests/owner-read-views-bootstrap.unit.test.js`: rule 4 — after `bootstrap`, every published view
+  `read_` name fails; `db/` and `migrations/` pass; an owner added to `tableOwners` is covered with no list to extend.
+- [x] `server/src/tests/owner-read-views-bootstrap.unit.test.js`: rule 4 — after `bootstrap`, every published view
   exists; a stale `read_x` view is dropped; a second bootstrap is idempotent; each view's plan in a join is flattened
   (no `CO-ROUTINE` / `MATERIALIZE`).
-- [ ] `server/src/tests/platform-payout-due-days-reader.unit.test.js`: rule 13 — slug match
+- [x] `server/src/tests/platform-payout-due-days-reader.unit.test.js`: rule 13 — slug match
   (`gites-de-france` ↔ `GitesDeFrance`), own channel, unknown platform, missing table → the default; same answer as
   `getPayoutDueDays`.
 
@@ -326,6 +332,7 @@ None.
 - Q: Reads through the owner's JavaScript model, or SQL views? — **2026-12-16, Adrien:** clean and pure, without
   hurting performance → owner-published read views (flattened, same plan), upward reads behind ports.
 - Q: The plugins' SQL reads of core tables: now or later? — **2026-12-16, Adrien:** in this work (rules 14–16).
-- Q: One PR or one per owner domain? — **2026-12-16, Adrien:** one PR per owner domain (rule 17).
+- Q: One PR or one per owner domain? — **2026-12-16, Adrien:** one PR per owner domain (rule 17, amended by the next answer).
+- Q: One pull request per owner, or fewer? — **2026-12-16, Adrien:** as few pull requests as possible — catalogue to calendar ship together (rule 17).
 - Q: A correlated `EXISTS` through a view loses the semi-join: accept, always `IN`, or the owner answers? —
   **2026-12-16, Adrien:** the owner answers point checks; list filters go to `IN` only when measured no slower (rule 9a).
