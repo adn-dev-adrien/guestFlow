@@ -251,3 +251,46 @@ test('rule 27: a single payment naming the arrival part alone keeps the end of s
   assert.equal(mark(id, { complementPaid: false }).statusCode, 200);
   assert.equal(rowOf(id).endOfStayComplementPaid, 1);
 });
+
+// Audit R28 verification V1 (2026-11-08) — rules 8 and 22, reservation-payment-ledger rule 69. The merged « Complément de fin de séjour » card settles both buckets with one collection (same date, same caisse
+// flag). That state is still ONE collection: the card stays merged and paid with both amounts, so its « Annuler », its caisse switch and the preview the guards read carry both buckets.
+const { __test: { paymentPatchChanges } } = require('../domains/reservations/controllers/reservationsController');
+const { buildCheckoutComplement } = require('../domains/reservations/utils/checkoutComplement');
+
+test('rules 8, 22: settled together, the merged card stays one paid card holding both amounts, and « Annuler » makes 32 € due again', () => {
+  const id = stay({ marker: 1, arrival: 'paid', eos: 'together' });
+  const block = ficheView(id).checkoutComplement;
+  assert.deepEqual([block.deferred, block.amount, block.endOfStayAmount, block.paid], [true, 32, 12, true]);
+  assert.equal(ficheView(id).ledger.remaining, 0);
+  assert.equal(mark(id, { complementPaid: false }).statusCode, 200);
+  assert.equal(ficheView(id).ledger.remaining, 32);
+});
+
+test('rules 8, 22: settled together, the caisse switch back and forth: both buckets follow, the card stays merged', () => {
+  const id = stay({ marker: 1, arrival: 'paid', eos: 'together' });
+  assert.equal(mark(id, { complementPaidCash: true }).statusCode, 200);
+  assert.equal(mark(id, { complementPaidCash: false }).statusCode, 200);
+  assert.deepEqual(columns(id), [1, 0, 1, 0, ON]);
+  assert.deepEqual(cards(id), [[CC, 32, 'paid']]);
+});
+
+test('rules 8, 22: settled together, preview: the un-mark the guards read takes the end of stay too', () => {
+  const id = stay({ marker: 1, arrival: 'paid', eos: 'together' });
+  const changes = paymentPatchChanges(rowOf(id), { complementPaid: false }, inDays(0));
+  assert.equal(changes.complementPaid, 0);
+  assert.equal(changes.endOfStayComplementPaid, 0);
+});
+
+test('rules 8, 22: buildCheckoutComplement: settled together stays deferred with both parts; apart, it is not', () => {
+  const base = {
+    complementDeferredToCheckout: 1, complementAmount: 20, endOfStayComplementAmount: 12,
+    endOfStayComplementDetail: [{ label: 'Bois', qty: 1, unitPrice: 12, amount: 12 }],
+    complementPaid: 1, complementPaidDate: ON, endOfStayComplementPaid: 1, endOfStayComplementPaidDate: ON,
+  };
+  const arrival = { amount: 20, detail: [{ label: 'Draps', qty: 1, unitPrice: 20, amount: 20 }] };
+  const together = buildCheckoutComplement(base, arrival);
+  assert.deepEqual([together.deferred, together.amount, together.endOfStayAmount], [true, 32, 12]);
+  assert.deepEqual(together.lines.map((l) => l.label), ['Draps', 'Bois']);
+  assert.equal(buildCheckoutComplement({ ...base, endOfStayComplementPaidDate: OTHER_DAY }, arrival).deferred, false);
+  assert.equal(buildCheckoutComplement({ ...base, endOfStayComplementPaidCash: 1 }, arrival).deferred, false);
+});

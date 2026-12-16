@@ -185,3 +185,14 @@ test('A8-1 — departure: the admin offered the paid beer at the arrival (30 €
   assert.equal(kept.statusCode, 200, 'keeping it offered goes through');
   assert.equal(owed(id), 3000);
 });
+
+// specs/sas/reception-role-checkin-only.md rule 18, reading of 2026-11-16 (stabilisation loop t9, A9-3 / A9-4) — while a `lineLowered` obligation is open, every offered paid line is locked offered for reception,
+// read from the stored line whatever the draft: a draft read before the admin offered the line saw it billed with no button.
+test('A9-4 — a stale reception draft: the locked line reads offered, not billed', SAS, () => {
+  const id = paidBeerStay();
+  adminOffersOnFiche(id, at(id, '12:00', -3));
+  const stale = { offered: [], complementSettled: false };
+  const recap = withNow(at(id, '16:00'), () => call('previewArrival', id, stale, RECEPTION)).body;
+  const line = lineOf(recap, `option:${beer}`);
+  assert.deepEqual([line.offered, line.offerLocked, line.billed], [true, true, 0], 'shown as stored, not billed');
+});
