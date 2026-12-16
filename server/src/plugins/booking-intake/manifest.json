@@ -11,7 +11,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.87.0",
+  "sdk": "^2.88.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet : un script du navigateur envoie la page de la réservation ouverte dans l’extranet Booking, et la fiche iCal se remplit.",
@@ -126,7 +126,8 @@
     ],
     "1.4.3": [
       "Lit le catalogue du cœur par les vues publiées.",
-      "Demande le SDK 2.87.0 de GuestFlow."
+      "Lit les réservations du cœur par les vues publiées.",
+      "Demande le SDK 2.88.0 de GuestFlow."
     ]
   }
 }

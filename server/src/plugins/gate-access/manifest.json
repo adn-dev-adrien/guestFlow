@@ -14,7 +14,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.87.0",
+  "sdk": "^2.88.0",
   "changelog": {
     "1.8.2": [
       "Dans l’alerte des clés du portail, l’heure d’une séance du matin s’écrit « 9 h » et non « 09 h ».",
@@ -108,7 +108,8 @@
     ],
     "1.8.6": [
       "Lit le catalogue du cœur par les vues publiées.",
-      "Demande le SDK 2.87.0 de GuestFlow."
+      "Lit les réservations du cœur par les vues publiées.",
+      "Demande le SDK 2.88.0 de GuestFlow."
     ]
   }
 }
