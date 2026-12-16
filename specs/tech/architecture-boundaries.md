@@ -67,7 +67,9 @@ do not change.
 
 5. Every core table of `server/src/schema.sql` has exactly one owner domain, declared in `model.mjs` (`tableOwners`).
    `INSERT`, `UPDATE`, `DELETE` or `REPLACE` on a table happens only in its owner's `models/`, in `migrations/`, or in
-   `db/`; reads may cross domains only through the owner's model.
+   `db/`. Reads of another domain's tables go only through the views its owner publishes (`read_<table>`, in the owner's
+   `models/readViews.js`), and only downward; an upward read goes through a port of named functions, or through an SQL
+   fragment the owner writes and hands back (`specs/tech/owner-read-views.md`, checked by `npm run docs:check`).
 6. SQL (`prepare`, `exec`, `pragma`) is written only in a domain's `models/`, in `db/` and in `migrations/`. Plugins keep
    their SQL on their own tables wherever they put it; on a core table they have none (rule 7).
 7. Plugins write core data only through SDK services (`server/src/plugins/sdk/coreServices.js`): the public-request

@@ -188,7 +188,7 @@ Routes stay thin. Business logic lives in controllers/models with unit tests.
 
 **Boundaries (`specs/tech/architecture-boundaries.md`, checked by `npm run docs:check`):**
 - **Order**, lowest first: `shared` → `database.js` → settings → clients → catalogue → pricing → reservations → payments → finance → emails → devis → calendar → plugin host → composition roots (`dashboard`, `index.js`, `plugins/index.js`, `middleware/`, `db/`, `migrations/`, `scheduledTasks.js`, `tasks/`, `server/scripts/`). A file imports its own domain and those below; an upper need goes through a port (`domains/<domain>/ports/`) wired by a composition root, or the event bus. A lazy `require` is an import. No import cycle.
-- **One owner per table** (`tableOwners` in `docs/architecture/model.mjs`): only its `models/` write it. **SQL only in `models/`, `db/`, `migrations/`.** Plugins write core data through SDK services only.
+- **One owner per table** (`tableOwners` in `docs/architecture/model.mjs`): only its `models/` write it; another domain reads it only through the owner's published read views (`read_<table>`), downward, an upward read going through a port of named functions (or an owner-written SQL fragment). **SQL only in `models/`, `db/`, `migrations/`.** Plugins write core data through SDK services only.
 - **No source file above 1 500 lines.**
 - **Ratchet:** `docs/architecture/baseline.json` lists the debt still tolerated; it only shrinks. **Never add a baseline entry to make a check pass** — fix the code. Touching a file in the baseline is the moment to take it out.
 

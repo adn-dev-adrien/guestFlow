@@ -20,7 +20,11 @@ and `ci lite`) against the ratchet `docs/architecture/baseline.json`. This page 
   any model the function above needs. A lazy `require` inside a function is still an import. Often the better fix is to move the shared piece down into the lower domain or into
   `shared/`.
 - **Tables.** Every table of `server/src/schema.sql` has one owner domain (`tableOwners` in `model.mjs`). Only the
-  owner's `models/` (or `migrations/`, `db/`) writes it. Another domain calls a function of the owner's model.
+  owner's `models/` (or `migrations/`, `db/`) writes it. Another domain reads it only through the owner's published read
+  views (`read_<table>`, a plain `SELECT <columns> FROM <table>` in the owner's `models/readViews.js`), and only downward; a
+  query that needs data of a domain above you moves into that domain's `models/`, behind a port of named functions (or an
+  SQL fragment the owner writes and hands back through it). Plugins read core data through the views too
+  (`specs/tech/owner-read-views.md`).
 - **SQL** (`prepare`, `exec`, `pragma`) only in `models/`, `db/` and `migrations/`. A controller or util that needs data
   calls a named model function (`findStayDatesById`, not `query2`).
 - **Plugins** write core tables only through SDK services (`server/src/plugins/sdk/coreServices.js`), and reach core
