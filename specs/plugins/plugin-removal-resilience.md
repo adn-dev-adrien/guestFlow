@@ -514,8 +514,10 @@ including the ones added later.
     (rule 15), `N` at a time (default 3), each on its own ports (rule 20 flags, allotted by the runner). It prints one
     line per job (`pass`/`FAIL`, seconds, failing tests or E2E titles), writes the logs to one folder it names, and exits
     1 on any red. A job still running after 45 minutes is killed and reported red (`JOB_TIMEOUT_MS`), so a step that never
-    returns cannot hold the release; each job runs in its own process group, killed whole, so the steps it started
-    (`node --test`, Playwright, the E2E server) do not outlive it. Target: under 35 minutes on the Mac. Node must match `.nvmrc` (as `verify`, ci-lite-local-proof
+    returns cannot hold the release; each job runs in its own process group, and at the cap the group is killed with
+    every descendant read from `ps` beforehand and their own groups (Playwright detaches the E2E server and the browser), so
+    nothing it started outlives it. A Ctrl-C or a kill of `removal:all` kills its running jobs the same way. A job's copy
+    of the tree is removed when it ends, red or green; its logs stay. Target: under 35 minutes on the Mac. Node must match `.nvmrc` (as `verify`, ci-lite-local-proof
     rule 4). `cell <id>` and `sweep` stay runnable alone; `--in-place` and its `CI=true` guard go (nothing runs a cell in
     place any more). `npm run verify` does not run the matrix (Adrien, 2026-12-16).
 37. **No release while the matrix is red** (2026-12-16). `/guestflow-release` runs `npm run removal:all` on the

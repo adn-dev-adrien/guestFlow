@@ -339,12 +339,35 @@ async function claimPorts(job, taken) {
   }
 }
 
-/** Kills a job and every process it started (its group); falls back to the job alone where groups are not available. */
-export function killGroup(child) {
-  try { process.kill(-child.pid, 'SIGKILL'); } catch { child.kill('SIGKILL'); }
+/** → every descendant of `pid` (children, their children…), read from `ps` before anything is killed. */
+export function descendantsOf(pid) {
+  const r = spawnSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8' });
+  if (r.status !== 0) return [];
+  const byParent = new Map();
+  r.stdout.split('\n').map((l) => l.trim().split(/\s+/).map(Number)).filter(([c, p]) => c && p).forEach(([c, p]) => {
+    if (!byParent.has(p)) byParent.set(p, []);
+    byParent.get(p).push(c);
+  });
+  const out = [];
+  for (let queue = [pid]; queue.length;) (byParent.get(queue.shift()) || []).forEach((c) => { out.push(c); queue.push(c); });
+  return out;
 }
 
-function runJob(job, { folder, script }) {
+/**
+ * Kills a job and every process it started: its own group, and each descendant with its group — Playwright starts the E2E
+ * server and the browser in groups of their own, which the job's group does not hold. The tree is read before any kill,
+ * since an orphan is re-parented and could no longer be found.
+ */
+export function killGroup(child) {
+  const tree = descendantsOf(child.pid);
+  try { process.kill(-child.pid, 'SIGKILL'); } catch { child.kill('SIGKILL'); }
+  tree.forEach((pid) => {
+    try { process.kill(-pid, 'SIGKILL'); } catch { /* not a group leader */ }
+    try { process.kill(pid, 'SIGKILL'); } catch { /* already gone */ }
+  });
+}
+
+export function runJob(job, { folder, script, timeoutMs = JOB_TIMEOUT_MS, running = new Set() }) {
   const dir = path.join(folder, job.name.replace(/[^a-z0-9-]+/gi, '_'));
   fs.mkdirSync(dir, { recursive: true });
   const started = Date.now();
@@ -354,10 +377,12 @@ function runJob(job, { folder, script }) {
     // Its own process group, so the cap kills the steps it started (node --test, Playwright, the E2E server) with it.
     const child = spawn(process.execPath, [script, ...job.args, '--sandbox', sandbox, '--work', dir], { stdio: ['ignore', out, out], env: process.env, detached: true });
     // A step that never returns would hold the release forever: the job is killed, and reported red, after JOB_TIMEOUT_MS.
+    running.add(child);
     let timedOut = false;
-    const timer = setTimeout(() => { timedOut = true; killGroup(child); }, JOB_TIMEOUT_MS);
+    const timer = setTimeout(() => { timedOut = true; killGroup(child); }, timeoutMs);
     child.on('close', (rawCode) => {
       clearTimeout(timer);
+      running.delete(child);
       const code = timedOut ? 1 : rawCode;
       fs.closeSync(out);
       const seconds = Math.round((Date.now() - started) / 1000);
@@ -370,9 +395,11 @@ function runJob(job, { folder, script }) {
           const steps = JSON.parse(fs.existsSync(path.join(dir, 'result.json')) ? fs.readFileSync(path.join(dir, 'result.json'), 'utf8') : '{"steps":[]}').steps;
           if (steps.some((r) => r.name === f.replace(/\.log$/, '') && !r.ok)) failing.push(`${f.replace(/\.log$/, '')}${titles.length ? `: ${titles.join(' | ')}` : ''}`);
         });
-        if (timedOut) failing.unshift(`killed after ${JOB_TIMEOUT_MS / 60000} min without finishing`);
+        if (timedOut) failing.unshift(`killed after ${Math.round(timeoutMs / 60000)} min without finishing`);
         if (!failing.length) failing.push(`exit ${code}, see ${path.join(dir, 'job.out')}`);
-      } else fs.rmSync(sandbox, { recursive: true, force: true });
+      }
+      // The logs and the database stay in the job's folder; the copy of the tree is not needed, red or green.
+      fs.rmSync(sandbox, { recursive: true, force: true });
       resolve({ job, ok: code === 0, seconds, failing, dir });
     });
   });
@@ -393,10 +420,17 @@ async function all() {
   console.log(`removal:all — ${queue.length} jobs, ${concurrency} at a time, logs in ${folder}`);
   const done = [];
   const taken = new Set();
+  // The jobs run in groups of their own, out of the terminal's reach: a Ctrl-C (or a kill) of removal:all takes them down too.
+  const running = new Set();
+  ['SIGINT', 'SIGTERM'].forEach((signal) => process.on(signal, () => {
+    running.forEach((child) => killGroup(child));
+    console.log(`\nremoval:all interrupted (${signal}): ${running.size} running job(s) killed.`);
+    process.exit(130);
+  }));
   const worker = async () => {
     for (let planned = queue.shift(); planned; planned = queue.shift()) {
       const job = await claimPorts(planned, taken);
-      const r = await runJob(job, { folder, script: fileURLToPath(import.meta.url) });
+      const r = await runJob(job, { folder, script: fileURLToPath(import.meta.url), running });
       done.push(r);
       console.log(`${r.ok ? 'pass' : 'FAIL'}  ${r.job.name}  ${r.seconds}s${r.failing.length ? `  ${r.failing.join('  /  ')}` : ''}`);
     }

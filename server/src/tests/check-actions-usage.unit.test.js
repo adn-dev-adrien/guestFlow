@@ -231,3 +231,14 @@ test('ci-lite-local-proof rule 18: a month with ceilings of its own warns at tho
   assert.ok(evaluateUsage({ runs: own.runs, minutes: 0, ceilings: own }).warning);
   assert.match(evaluateUsage({ runs: 1, minutes: 1, ceilings: own }).line, new RegExp(`plafonds ${String(own.runs).replace(/\B(?=(\d{3})+(?!\d))/g, '[\\s\\u00a0\\u202f]')} runs`));
 });
+
+test('ci-lite-local-proof rule 18: a month with a minutesFrom counts runs over the month but minutes only from that day', async () => {
+  const { countUsage } = await load();
+  const early = run(901, { created_at: at(2 * DAY), run_started_at: at(2 * DAY), updated_at: at(2 * DAY + 30 * MIN) });
+  const late = run(902, { created_at: at(12 * DAY), run_started_at: at(12 * DAY), updated_at: at(12 * DAY + 5 * MIN) });
+  const all = countUsage([early, late], { now: NOW });
+  const from = countUsage([early, late], { now: NOW, minutesFrom: new Date(FIRST.getTime() + 10 * DAY) });
+  assert.equal(all.runs, 2);
+  assert.equal(from.runs, 2, 'every run of the month still counts');
+  assert.equal(from.minutes, all.minutes - 30, 'the minutes before minutesFrom are left out');
+});

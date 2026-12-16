@@ -74,13 +74,34 @@ test('rule 37: the release skill\'s pre-flight runs `removal:all` before any bum
   assert.match(report, /removal:all/);
 });
 
-test('rule 36: a job of `all` is killed and reported red when it runs past its cap', async () => {
-  const { JOB_TIMEOUT_MS } = await import(require('path').join(__dirname, '..', '..', '..', 'scripts', 'plugin-removal.mjs'));
+test('rule 36: a job of `all` running past its cap is reported red and killed with every process it started, a detached one too', async () => {
+  const { runJob, JOB_TIMEOUT_MS } = await import(require('path').join(__dirname, '..', '..', '..', 'scripts', 'plugin-removal.mjs'));
   assert.equal(JOB_TIMEOUT_MS, 45 * 60 * 1000);
-  const source = require('fs').readFileSync(require('path').join(__dirname, '..', '..', '..', 'scripts', 'plugin-removal.mjs'), 'utf8');
-  assert.match(source, /setTimeout\(\(\) => \{ timedOut = true; killGroup\(child\); \}, JOB_TIMEOUT_MS\)/);
-  assert.match(source, /detached: true/);
-  assert.match(source, /const code = timedOut \? 1 : rawCode;/);
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-cap-'));
+  try {
+    const pidFile = path.join(folder, 'pids');
+    const script = path.join(folder, 'job.js');
+    // A step (spawnSync, like the cell's) that starts a detached server, as Playwright does with its webServer, then hangs.
+    fs.writeFileSync(script, `
+      const { spawn, spawnSync } = require('child_process');
+      const server = spawn('sleep', ['60'], { detached: true, stdio: 'ignore' });
+      require('fs').writeFileSync(${JSON.stringify(pidFile)}, String(server.pid));
+      spawnSync('sleep', ['60']);
+    `);
+    const r = await runJob({ name: 'cell fx', args: [] }, { folder, script, timeoutMs: 1500 });
+    assert.equal(r.ok, false);
+    assert.match(r.failing[0], /killed after/);
+    const server = Number(fs.readFileSync(pidFile, 'utf8'));
+    const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+    for (let i = 0; i < 50 && alive(server); i += 1) await new Promise((res) => setTimeout(res, 20));
+    assert.equal(alive(server), false, 'the detached server the job started is gone');
+    assert.equal(fs.existsSync(path.join(folder, 'sandbox-cell_fx')), false, 'the copy of the tree is removed, red or green');
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
 });
 
 test('rule 36: the cap kills a job with the steps it started, none left running', async () => {
@@ -94,4 +115,11 @@ test('rule 36: the cap kills a job with the steps it started, none left running'
   const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
   for (let i = 0; i < 50 && alive(grandchild); i += 1) await new Promise((r) => setTimeout(r, 20));
   assert.equal(alive(grandchild), false, 'the step the job started is gone too');
+});
+
+test('rule 36: removal:all kills its running jobs when it is interrupted', () => {
+  const source = require('fs').readFileSync(require('path').join(__dirname, '..', '..', '..', 'scripts', 'plugin-removal.mjs'), 'utf8');
+  const all = source.slice(source.indexOf('async function all()'));
+  assert.match(all, /\['SIGINT', 'SIGTERM'\]\.forEach\(\(signal\) => process\.on\(signal/);
+  assert.match(all, /running\.forEach\(\(child\) => killGroup\(child\)\)/);
 });

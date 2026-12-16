@@ -76,7 +76,7 @@ jobs:
         run: node scripts/check-local-proof.mjs "${{ github.event.pull_request.head.sha }}"
 
       - name: 📊 La consommation Actions du mois
-        # specs/tech/ci-lite-local-proof.md rule 18 — one summary line, a warning at 500 runs or 3 000 minutes, never a red.
+        # specs/tech/ci-lite-local-proof.md rule 18 — one summary line, a warning at the month's ceilings (scripts/check-actions-usage.mjs), never a red.
         if: ${{ !cancelled() }}
         timeout-minutes: 3
         continue-on-error: true
