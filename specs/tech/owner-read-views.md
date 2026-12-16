@@ -99,6 +99,9 @@ the constant cost measured above, and no query plan changes.
     On the reservations PR the three correlated `EXISTS` over a stay view are all `NOT EXISTS` (the purge of a website request's history,
     the orphan e-mail log purge, the paid links of no stay): SQLite has no anti-join rewrite, so the plan is the same through the view
     (`server/src/tests/read-views-reservations.unit.test.js`), and they are kept.
+    In the plugins, the one-shot `gate-access` migration (`stay_property_v1`) keeps its `EXISTS` over `read_reservations` (rule 9a), and
+    the `EXISTS` of the website-booking `findOpenSameStay` over `read_reservation_history` sits in a `CASE` of the select list, not a
+    `WHERE`: no semi-join rewrite applies to it, and the plan log shows the same plan through the view and through the table.
 9b. Schema introspection (`PRAGMA table_info`, `sqlite_master`) is not a data read: a plugin migration that checks which
     legacy columns a core table still has, or a core model that checks whether an optional column exists, may name the
     table; the values themselves are read through the view.
@@ -217,6 +220,7 @@ No endpoint, page or payload changes. `docs/architecture/model.mjs` is updated f
 | `db` | `server/src/db/readViews.js` | T | `createTempReadViews(db)`: `SELECT *` temp views for a script reading a copy of any age (the diagnostic script) |
 | models | `server/src/domains/settings/models/termsAcceptancePresenceModel.js` | C | `hasTermsAcceptanceIn(db, reservationIds)`, the owner's answer to a point check (rule 9a) |
 | plugins | `server/src/plugins/hostSupport/pluginsSchema.js` | T | The host's legacy settings copy reads `read_app_settings` |
+| plugins | `server/src/plugins/sdk/citedIdCounterFloor.js`, `server/src/plugins/guest-app/migrations.js` | T | The cited-id counter floor accepts a view as a source (`hasTable`), and the guest app names the three `read_reservation_*` line views (reservations PR) |
 | tests | `server/src/tests/readViewsFixture.js` | C | `shimReadViews`: `SELECT *` views for minimal hand-built test databases |
 | db | `server/src/migrations/` and `server/src/db/dbHygiene.js` | - | Unchanged: they run with no view present (rule 4) |
 | scripts | `server/scripts/query-plan-log.cjs` | C | Preload that logs the plan of every prepared statement (rule 9) |
