@@ -106,11 +106,13 @@ export async function mapBounded(items, limit, fn) {
 export async function measureUsage({ get, now, isMulti, emit }) {
   const since = monthStart(now).toISOString().slice(0, 10);
   const runs = [];
+  const seen = new Set();
   let total = 0;
   for (let page = 1; page <= MAX_PAGES; page += 1) {
     const body = await get(`actions/runs?created=%3E%3D${since}&per_page=${PER_PAGE}&page=${page}`);
     total = body.total_count ?? 0;
-    runs.push(...body.workflow_runs);
+    // A run created while the pages are read shifts the next page: dedupe by id.
+    for (const run of body.workflow_runs) if (!seen.has(run.id)) { seen.add(run.id); runs.push(run); }
     if (body.workflow_runs.length < PER_PAGE || runs.length >= total) break;
   }
   const runsCapped = total > runs.length;

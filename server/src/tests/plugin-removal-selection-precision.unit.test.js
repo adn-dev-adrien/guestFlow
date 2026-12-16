@@ -110,3 +110,15 @@ test('rule 33: a source that does not parse is read raw (over-selects, never und
   const broken = "const a = ; // fx-a\n}}}";
   assert.equal(stripComments(broken), broken);
 });
+
+test('rule 33 (c): a test that boots the whole app, in process or through the input-shape child, is a generic read', async () => {
+  const files = await selected({
+    'server/src/tests/boots-app.unit.test.js': "const app = require('../index');",
+    'server/src/tests/shape-app.unit.test.js': "const { startApp } = require('./shapeFixture');",
+    'server/src/tests/shapeFixture.js': "const { fork } = require('child_process'); fork(require('path').join(__dirname, 'inputShapeAppChild.js'));",
+    'server/src/tests/plain.unit.test.js': "const x = require('./other');",
+  });
+  assert.ok(files.includes('src/tests/boots-app.unit.test.js'));
+  assert.ok(files.includes('src/tests/shape-app.unit.test.js'));
+  assert.ok(!files.includes('src/tests/plain.unit.test.js'));
+});

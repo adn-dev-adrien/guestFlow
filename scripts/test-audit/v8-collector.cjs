@@ -23,6 +23,8 @@ const dir = process.env.GUESTFLOW_TEST_AUDIT_DIR;
 const root = process.env.GUESTFLOW_TEST_AUDIT_ROOT;
 const isTestChild = Boolean(process.env.NODE_TEST_CONTEXT) && /\.test\.[cm]?js$/.test(process.argv[1] || '');
 const owner = process.env.GUESTFLOW_TEST_AUDIT_OWNER || (isTestChild ? path.resolve(process.argv[1]) : null);
+// The process the test runner started for the file (not one the test spawned): its wall time is the file's cost.
+const isRunnerProcess = !process.env.GUESTFLOW_TEST_AUDIT_OWNER && isTestChild;
 
 if (dir && root && owner) {
   process.env.GUESTFLOW_TEST_AUDIT_OWNER = owner;
@@ -58,7 +60,7 @@ if (dir && root && owner) {
           try { abs = s.url.startsWith('file:') ? fileURLToPath(s.url) : null; } catch { abs = null; }
           if (abs && isProduction(abs, root)) scripts.push({ url: pathToFileURL(abs).href, functions: s.functions });
         }
-        fs.writeFileSync(path.join(dir, `${token}.json`), JSON.stringify({ owner, ms: Number((process.hrtime.bigint() - started) / 1000000n), scripts }));
+        fs.writeFileSync(path.join(dir, `${token}.json`), JSON.stringify({ owner, runner: isRunnerProcess, ms: Number((process.hrtime.bigint() - started) / 1000000n), scripts }));
       });
     });
   } catch {
@@ -73,7 +75,8 @@ function wrapChildProcess() {
   const withCollector = (options) => {
     if (!options || typeof options !== 'object' || !options.env || typeof options.env !== 'object') return options;
     const env = { ...options.env };
-    for (const [k, v] of Object.entries(process.env)) if (k.startsWith('GUESTFLOW_TEST_AUDIT_')) env[k] = v;
+    // A test that sets its own audit variables (the audit's own tests) keeps them.
+    for (const [k, v] of Object.entries(process.env)) if (k.startsWith('GUESTFLOW_TEST_AUDIT_') && !(k in env)) env[k] = v;
     if (inherited && !(env.NODE_OPTIONS || '').includes(inherited)) env.NODE_OPTIONS = [env.NODE_OPTIONS, inherited].filter(Boolean).join(' ');
     return { ...options, env };
   };

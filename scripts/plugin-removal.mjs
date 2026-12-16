@@ -395,7 +395,7 @@ async function all() {
   return red.length ? 1 : 0;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [command] = positional;
   const root = path.resolve(flag('--root', path.resolve(HERE, '..')));
   try {

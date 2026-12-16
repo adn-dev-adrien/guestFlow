@@ -50,6 +50,10 @@ const GENERIC_PLUGIN_TOKENS = [
   // file that names the `plugins` folder as a string next to a `readdirSync`.
   /\breaddirSync\(\s*[^,)]*plugins/i,
   /^(?=[\s\S]*\breaddirSync\b)[\s\S]*['"]plugins['"]/,
+  // A test that boots the whole app registers every shipped plugin: in-process (`require('../index')` from the tests folder) or
+  // through the input-shape child (`server/src/tests/inputShapeApp.js` forks `inputShapeAppChild.js`), which no require follows.
+  /\binputShapeAppChild\b/,
+  /require\(\s*['"](?:\.\.\/)+index(?:\.js)?['"]\s*\)/,
 ];
 
 /**

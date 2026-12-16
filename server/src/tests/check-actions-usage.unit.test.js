@@ -135,7 +135,9 @@ test('ci-lite-local-proof rule 18: a re-run run of a single-job workflow is read
 });
 
 const page = (runs, total) => ({ total_count: total ?? runs.length, workflow_runs: runs });
-const many = (n, extra) => Array.from({ length: n }, (_, i) => run(1000 + i, extra));
+const many = (n, extra, from = 1000) => Array.from({ length: n }, (_, i) => run(from + i, extra));
+// The page number of a recorded `actions/runs` URL: each page holds runs of its own (the reader dedupes by id).
+const pageOf = (url) => Number(/[?&]page=(\d+)/.exec(url)[1]);
 
 test('ci-lite-local-proof rule 18: the run line and its warning come before any job read, and at the run ceiling no job is read', async () => {
   const { measureUsage, MAX_RUNS } = await load();
@@ -143,7 +145,7 @@ test('ci-lite-local-proof rule 18: the run line and its warning come before any 
   const emitted = [];
   const get = async (url) => {
     urls.push(url);
-    if (url.startsWith('actions/runs?')) return page(many(100), MAX_RUNS);
+    if (url.startsWith('actions/runs?')) return page(many(100, undefined, pageOf(url) * 1000), MAX_RUNS);
     throw new Error('a job read');
   };
   const out = await measureUsage({ get, now: NOW, isMulti: () => true, emit: (line, warning) => emitted.push({ line, warning }) });
@@ -182,7 +184,7 @@ test('ci-lite-local-proof rule 18: pagination stops at page 10 (the API cap of 1
   assert.equal(MAX_PAGES, 10);
   const pages = [];
   const emitted = [];
-  const get = async (url) => { pages.push(url); return page(many(100), 1500); };
+  const get = async (url) => { pages.push(url); return page(many(100, undefined, pageOf(url) * 1000), 1500); };
   const out = await measureUsage({ get, now: NOW, isMulti: () => true, emit: (line, warning) => emitted.push({ line, warning }) });
   assert.equal(pages.length, 10);
   assert.match(out.line, /≥ 1 000 runs/);
@@ -205,4 +207,15 @@ test('ci-lite-local-proof rule 18: the job summary takes one line, the last and 
   } finally {
     fsMod.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('ci-lite-local-proof rule 18: a run seen on two pages (created while they were read) counts once', async () => {
+  const { measureUsage } = await load();
+  const emitted = [];
+  const get = async (url) => {
+    if (url.startsWith('actions/runs?')) return pageOf(url) === 1 ? page(many(100, undefined, 1), 150) : page(many(50, undefined, 100), 150);
+    return { jobs: [] };
+  };
+  await measureUsage({ get, now: NOW, isMulti: () => false, emit: (line) => emitted.push(line) });
+  assert.match(emitted[0], /\b149 runs\b/);
 });

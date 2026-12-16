@@ -40,7 +40,9 @@ unchanged.
    nothing leaks from one file to another. The server runs the whole suite at once with a preloaded collector
    (`scripts/test-audit/v8-collector.cjs`, through `NODE_OPTIONS`), because each file already runs in its own process,
    which tags its dump with the test file that owns it. Each measured process leaves a `.started` marker; one that left
-   no dump lost its coverage, and its owner is unmeasured. A file's cost is its own duration from the reporter. The Vitest suites
+   no dump lost its coverage, and its owner is unmeasured. A file's cost is the wall time of the process the runner started for
+   it (module load, hooks and tests; its children run meanwhile and are not added), or the reporter's duration of its tests
+   when that process left no dump. The Vitest suites
    can run one process per file. The audit is a one-off run on the Mac: hours are acceptable, and wrong attribution is
    not. Before the full run, the method is proved on 20 files per suite: run on its own, a file's coverage must equal
    what the full run attributed to it. The collector preloaded into each process wraps the `child_process` launchers

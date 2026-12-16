@@ -21,7 +21,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import crypto from 'node:crypto';
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -139,6 +138,16 @@ function runNodeSuite(pkg, files, rawDir, repFile) {
 }
 
 /**
+ * Rule 2: a file's cost is the wall time of the process the runner started for it (module load, hooks and its tests; the
+ * children it spawns run meanwhile, so their dumps are not added). Without that dump, the reporter's duration of its tests.
+ */
+export function fileCost(dumps, stats) {
+  const runner = dumps.filter((d) => d.runner && !d.partial);
+  if (runner.length) return Math.round(runner.reduce((a, d) => a + d.ms, 0));
+  return Math.round(stats?.ms ?? 0);
+}
+
+/**
  * Rule 2: the dumps of a node:test run, by owner test file (repository-relative). A process that wrote its `.started`
  * marker and no dump lost its coverage (killed by a signal, a fatal crash, whichever API launched it): its owner gets a
  * `{ partial: true }` entry, which makes that test file unmeasured.
@@ -194,9 +203,7 @@ async function reduceNodeDumps(pkg, files, rawDir, repFile, outDir) {
   for (const file of files) {
     const dumps = byOwner.get(file) || [];
     const cov = {};
-    let wall = 0;
     for (const d of dumps) {
-      wall += d.ms;
       if (d.partial) continue;
       for (const script of d.scripts) {
         const src = load(script.url);
@@ -210,8 +217,7 @@ async function reduceNodeDumps(pkg, files, rawDir, repFile, outDir) {
     const rec = {
       file, package: pkg, processes: dumps.length, measured: dumps.length > 0 && !dumps.some((d) => d.partial), partial: dumps.some((d) => d.partial),
       tests: st?.tests ?? 0, passed: st?.passed ?? 0, failed: st?.failed ?? 0, skipped: st?.skipped ?? 0,
-      // The file's own duration from the reporter: its children run while it runs, so summing their dumps would count them twice.
-      ms: Math.round(st?.ms || wall), cov: freeze(cov),
+      ms: fileCost(dumps, st), cov: freeze(cov),
     };
     fs.writeFileSync(path.join(outDir, `${testId(file)}.json`), JSON.stringify(rec));
   }

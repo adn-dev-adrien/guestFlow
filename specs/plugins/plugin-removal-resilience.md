@@ -481,8 +481,13 @@ including the ones added later.
     registered; and no plugin's production code requires another plugin's files (checked 2026-12-16: no relative
     `require`/`import` from a plugin folder, outside its `tests/`, into another plugin's folder, over the 20 plugins), so a
     test cannot reach P's code through another plugin without naming one of them or reading the set.
+    Booting the whole app is such a read: it registers every shipped plugin, so a test that loads `server/src/index.js`
+    (`require('../index')`) or forks the input-shape child (`inputShapeAppChild`, through `server/src/tests/inputShapeApp.js`)
+    is selected by (c), since no `require` leads from the test to the forked file.
     The cell's log prints the count and, per file, the criterion that selected it. `cell <id> --full-suite` runs the
-    whole suite as before (to compare, or to chase a doubt). The rule 4 helpers are unchanged.
+    whole suite as before (to compare, or to chase a doubt). Rule 34's bare pass adds two helpers to
+    `server/src/plugins/sdk/testing.js`: `skipWithoutAnyPlugin()` (a test that walks every shipped plugin and asserts at least
+    one) and `skipWithoutWholeCatalogue()` (a test run on the real repository's architecture check, which needs every plugin).
 34. **One bare pass replaces the core part of every cell** (2026-12-16). `node scripts/plugin-removal.mjs bare` removes
     every plugin (both module lists empty) and runs the whole server suite once. A core test that needs a plugin without
     naming it — the very miss of rules 18, 19 and 32 — fails there, whichever plugin it needs. A core file that names no

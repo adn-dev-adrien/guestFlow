@@ -141,3 +141,17 @@ test('specs/tech/test-redundancy-audit.md rule 2: a node child that dies without
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('specs/tech/test-redundancy-audit.md rule 2: a file costs its runner process\'s wall time, its children not added; a test\'s own audit variables are kept', async () => {
+  const { fileCost } = await import(path.join(__dirname, '..', '..', '..', 'scripts', 'test-audit', 'coverage.mjs'));
+  assert.equal(fileCost([{ runner: true, ms: 1000 }, { runner: false, ms: 900 }], { ms: 500 }), 1000);
+  assert.equal(fileCost([{ runner: false, ms: 900 }], { ms: 500 }), 500, 'no runner dump: the reporter duration');
+  assert.equal(fileCost([], { ms: 0 }), 0, 'a zero duration is not replaced by the children');
+  const res = underCollector(`
+    const cp = require('node:child_process');
+    const out = cp.execFileSync(process.execPath, ['-e', 'process.stdout.write(process.env.GUESTFLOW_TEST_AUDIT_DIR)'], { env: { PATH: process.env.PATH, GUESTFLOW_TEST_AUDIT_DIR: '/own' } });
+    process.stdout.write(String(out));
+  `);
+  assert.equal(res.status, 0, res.stderr);
+  assert.equal(res.stdout, '/own');
+});
