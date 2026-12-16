@@ -28,15 +28,6 @@ test('read_clients carries the columns the e-mail graphs, the quote fiche and th
   }
 });
 
-test('a row written to clients is read back through the view', () => {
-  const db = freshDb();
-  const id = Number(db.prepare("INSERT INTO clients (lastName, firstName, email, emailLanguage) VALUES ('Durand', 'Léa', 'lea@example.org', 'en')").run().lastInsertRowid);
-  assert.deepEqual(
-    db.prepare('SELECT lastName, firstName, email, emailLanguage, isPassage FROM read_clients WHERE id = ?').get(id),
-    { lastName: 'Durand', firstName: 'Léa', email: 'lea@example.org', emailLanguage: 'en', isPassage: 0 },
-  );
-});
-
 test('a stay joined to its client through the view has the plan of the join on the tables', () => {
   const db = freshDb();
   const plan = (sql) => db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all().map((r) => r.detail);

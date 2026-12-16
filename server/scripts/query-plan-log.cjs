@@ -20,7 +20,7 @@ if (file) {
   const seen = new Set();
 
   const nullParams = (sql) => {
-    const bare = sql.replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"/g, '');
+    const bare = sql.replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"|--[^\n]*|\/\*[\s\S]*?\*\//g, '');
     const named = [...bare.matchAll(/[@:$]([A-Za-z_]\w*)/g)].map((m) => m[1]);
     if (named.length) return [Object.fromEntries(named.map((n) => [n, null]))];
     return [...(bare.match(/\?\d*/g) || [])].map(() => null);
