@@ -96,11 +96,18 @@ export function reduceFileCoverage(fc) {
   for (const [id, hits] of Object.entries(fc.s || {})) {
     if (hits > 0) lines.add(fc.statementMap[id].start.line);
   }
-  const arms = [];
+  // An arm is named by where it sits in the source, never by the converter's running index: that index depends on which
+  // V8 blocks a given run happened to report, so the same arm gets another number from one process to the next.
+  const arms = new Set();
   for (const [id, counts] of Object.entries(fc.b || {})) {
-    counts.forEach((hits, j) => { if (hits > 0) arms.push(`${id}.${j}`); });
+    const map = fc.branchMap[id];
+    counts.forEach((hits, j) => {
+      if (hits <= 0) return;
+      const at = (map.locations[j] || map.loc).start;
+      arms.add(`${map.type}@${at.line}:${at.column}#${j}`);
+    });
   }
-  return { l: [...lines].sort((a, b) => a - b), b: arms };
+  return { l: [...lines].sort((a, b) => a - b), b: [...arms].sort() };
 }
 
 const mergeInto = (target, rel, red) => {
@@ -135,14 +142,16 @@ async function reduceNodeDumps(pkg, files, rawDir, repFile, outDir) {
   const { dir } = PACKAGES[pkg];
   const pkgDir = path.join(ROOT, dir);
   const { convert, parseAst } = await loadConverter();
+  // The converter annotates the AST it is given: a parsed tree reused for a second dump gave other branch arms than a fresh
+  // one, so the code is cached and the tree is parsed again for every conversion.
   const sources = new Map();
   const load = (url) => {
     if (!sources.has(url)) {
       const abs = fileURLToPath(url);
       const code = fs.readFileSync(abs, 'utf8');
-      let ast = null;
-      try { ast = parseAst(code); } catch { ast = null; }
-      sources.set(url, { code, ast, rel: posix(path.relative(ROOT, abs)) });
+      let parsable = true;
+      try { parseAst(code); } catch { parsable = false; }
+      sources.set(url, { code, parsable, rel: posix(path.relative(ROOT, abs)) });
     }
     return sources.get(url);
   };
@@ -170,8 +179,8 @@ async function reduceNodeDumps(pkg, files, rawDir, repFile, outDir) {
       wall += d.ms;
       for (const script of d.scripts) {
         const src = load(script.url);
-        if (!src.ast) { unparsed.add(src.rel); continue; }
-        const map = await convert({ code: src.code, ast: src.ast, coverage: { url: script.url, functions: script.functions }, wrapperLength: 0 });
+        if (!src.parsable) { unparsed.add(src.rel); continue; }
+        const map = await convert({ code: src.code, ast: parseAst(src.code), coverage: { url: script.url, functions: script.functions }, wrapperLength: 0 });
         const fc = Object.values(map)[0];
         if (fc) mergeInto(cov, src.rel, reduceFileCoverage(fc.data || fc));
       }
@@ -306,6 +315,8 @@ export function readReduced(pkg, tag = 'reduced') {
 
 // ── Calibration (rule 2: alone == attributed by the batch run) ───────────────
 
+const ALONE_REPEATS = 5;
+
 /** The covered elements of a record as a flat Set of "script:L<line>" and "script:B<arm>" strings. */
 export const elementsOf = (rec) => {
   const set = new Set();
@@ -317,12 +328,12 @@ export const elementsOf = (rec) => {
 };
 
 /**
- * Compares, for each file of `sample`, the record the batch measure attributed to it with the one a run of that file
+ * Compares, for each file of `sample`, the record the batch measure (`measurePackage` over the sample, already cached) attributed to it with the one a run of that file
  * alone produces. Equal means identical sets of lines and branch arms.
  */
-export async function calibrate(pkg, sample, { jobs = 4, log = () => {} } = {}) {
-  const batch = await measurePackage(pkg, { files: sample, tag: 'calib-batch', jobs, force: true, log });
-  const batchRecs = new Map(readReduced(pkg, 'calib-batch').map((r) => [r.file, r]));
+export async function calibrate(pkg, sample) {
+  // The batch side is the measure the report is built from (`reduced`): the very attribution being proved.
+  const batchRecs = new Map(readReduced(pkg).filter((r) => sample.includes(r.file)).map((r) => [r.file, r]));
   const alone = [];
   fs.rmSync(reducedDir(pkg, 'calib-alone'), { recursive: true, force: true });
   for (const file of sample) {
@@ -337,13 +348,27 @@ export async function calibrate(pkg, sample, { jobs = 4, log = () => {} } = {}) 
     const ea = elementsOf(a); const eb = elementsOf(b);
     const onlyBatch = [...ea].filter((x) => !eb.has(x));
     const onlyAlone = [...eb].filter((x) => !ea.has(x));
+    let aloneVariance = null;
+    if (onlyBatch.length || onlyAlone.length) {
+      // A difference is either the method or the code under test: rerun the file alone a few more times. Elements that
+      // come and go between runs alone are a timing-dependent path of the production code, not an attribution error.
+      const runs = [eb];
+      for (let i = 0; i < ALONE_REPEATS; i += 1) {
+        await measurePackage(pkg, { files: [file], tag: `calib-repeat-${i}`, jobs: 1, force: true });
+        runs.push(elementsOf(readReduced(pkg, `calib-repeat-${i}`)[0]));
+      }
+      const union = new Set(runs.flatMap((r) => [...r]));
+      const flicker = [...union].filter((x) => runs.some((r) => !r.has(x)));
+      const explained = [...onlyBatch, ...onlyAlone].every((x) => flicker.includes(x));
+      aloneVariance = { runs: runs.length, flickering: flicker.length, explained };
+    }
     rows.push({
       file, equal: onlyBatch.length === 0 && onlyAlone.length === 0, elements: ea.size, aloneElements: eb.size,
       onlyBatch: onlyBatch.length, onlyAlone: onlyAlone.length, sample: [...onlyBatch.slice(0, 3), ...onlyAlone.slice(0, 3)],
-      tests: a.tests, batchMs: a.ms, aloneMs: b.ms, unmeasured: !a.measured,
+      aloneVariance, tests: a.tests, batchMs: a.ms, aloneMs: b.ms, unmeasured: !a.measured,
     });
   }
-  return { package: pkg, suite: PACKAGES[pkg].suite, kind: PACKAGES[pkg].kind, n: sample.length, equal: rows.filter((r) => r.equal).length, rows, unparsed: batch.unparsed, os: `${os.platform()} ${os.cpus().length} cpus` };
+  return { package: pkg, suite: PACKAGES[pkg].suite, kind: PACKAGES[pkg].kind, n: sample.length, equal: rows.filter((r) => r.equal).length, rows, unparsed: [], os: `${os.platform()} ${os.cpus().length} cpus` };
 }
 
 // ── CLI ──────────────────────────────────────────────────────────────────────
