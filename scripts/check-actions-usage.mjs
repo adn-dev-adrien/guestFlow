@@ -38,8 +38,8 @@ const NOT_STARTED = new Set(['queued', 'waiting', 'pending', 'requested', 'actio
 /** A run that ended with one of these conclusions never started a job either. */
 const NEVER_RAN = new Set(['skipped', 'action_required', 'startup_failure', 'stale']);
 
-/** → true when a run's jobs must be read: its workflow has several jobs, or it was cancelled (only the jobs that started cost). */
-export const readsJobs = (run, isMulti) => !NEVER_RAN.has(run.conclusion) && (run.conclusion === 'cancelled' || isMulti(String(run.path).split('@')[0]));
+/** → true when a run's jobs must be read: its workflow has several jobs, it was cancelled (only the jobs that started cost) or it was re-run (every attempt is billed). */
+export const readsJobs = (run, isMulti) => !NEVER_RAN.has(run.conclusion) && (run.conclusion === 'cancelled' || run.run_attempt > 1 || isMulti(String(run.path).split('@')[0]));
 
 /** → the billed minutes of one run: only the jobs that started when they were read, its own duration otherwise; a skipped or not-started run or job counts 0. */
 export function runMinutes(run, jobs, now) {

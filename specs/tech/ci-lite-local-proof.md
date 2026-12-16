@@ -115,8 +115,9 @@ and refuses a pull request whose last commit carries no green local proof. Actio
     `actions: read`), counts on the repository, since the first day of the calendar month (UTC):
     - **runs**: every workflow run created, whatever its event or conclusion (a skipped run counts);
     - **minutes**: per job, `completed_at − started_at` rounded up to the minute, as GitHub bills; jobs are read for
-      the runs of workflows with more than one job (`unit-tests`, `e2e`, `release`…) and for every **cancelled** run (only
-      the jobs that started count), a `ci lite` run counts its own duration rounded up, a skipped run counts 0; a run
+      the runs of workflows with more than one job (`unit-tests`, `e2e`, `release`…) for every **cancelled** run (only
+      the jobs that started count) and for every run re-run (`run_attempt` above 1, so the attempts of a single-job
+      `ci lite` add up), a `ci lite` run counts its own duration rounded up, a skipped run counts 0; a run
       `queued`, `waiting`, `pending`, `requested` or `action_required`, one ended `skipped`, `action_required`,
       `startup_failure` or `stale`, or any run with no job that started, is a run and counts 0 minutes; a run is
       « in progress » once a job has started, and then counts its elapsed time. Jobs are read with `filter=all`, so the

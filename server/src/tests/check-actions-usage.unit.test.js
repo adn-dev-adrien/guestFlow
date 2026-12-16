@@ -122,6 +122,18 @@ test('ci-lite-local-proof rule 18: a run waiting for approval, or ended action_r
   });
 });
 
+test('ci-lite-local-proof rule 18: a re-run run of a single-job workflow is read job by job and every attempt is summed', async () => {
+  const { countUsage, readsJobs } = await load();
+  const rerun = run(40, { run_attempt: 2 });
+  assert.equal(readsJobs(rerun, () => false), true);
+  assert.equal(readsJobs(run(41, { run_attempt: 1 }), () => false), false);
+  const jobs = [
+    { started_at: at(9 * DAY), completed_at: at(9 * DAY + 90_000), conclusion: 'success' },
+    { started_at: at(9 * DAY + 10 * MIN), completed_at: at(9 * DAY + 12 * MIN), conclusion: 'success' },
+  ];
+  assert.deepEqual(countUsage([rerun], { now: NOW, jobsByRun: { 40: jobs } }), { runs: 1, minutes: 4 });
+});
+
 const page = (runs, total) => ({ total_count: total ?? runs.length, workflow_runs: runs });
 const many = (n, extra) => Array.from({ length: n }, (_, i) => run(1000 + i, extra));
 
