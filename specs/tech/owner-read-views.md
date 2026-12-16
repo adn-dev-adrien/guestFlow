@@ -90,7 +90,12 @@ the constant cost measured above, and no query plan changes.
     `hasTermsAcceptanceIn(db, reservationIds)` is the first), and a filter over a list becomes
     `id IN (SELECT … FROM read_<table>)`, kept only when its plan, measured on a copy of the production database, is as
     fast or faster; otherwise the query moves into the owner (rule 6). A plan that differs only by a label naming the
-    table instead of its alias (`BLOOM FILTER ON`) is the same plan. Decided by Adrien on 2026-12-16.
+    table instead of its alias (`BLOOM FILTER ON`) is the same plan. Decided by Adrien on 2026-12-16. A one-shot plugin
+    migration (run once per install, never on a request) may keep a correlated `EXISTS` through a view.
+9b. Schema introspection (`PRAGMA table_info`) is not a data read: a plugin migration that checks which legacy columns
+    a core table still has may name the table; the copy of the values goes through the view.
+9c. `read_app_settings` exposes the encrypted legacy secrets (Qonto, Neat, Google, Météo-France) only because the
+    plugins copy them once at install; they stay AES-256-GCM encrypted, and any reader could already read the table.
 10. Behaviour is unchanged: no endpoint, payload, status code, schema table, UI text, e-mail or amount differs. Proof:
     the full suites and E2E pass, and the JSON of the fixed list of read endpoints used by lot 7, served from the same
     copy of the production database by master and by the branch, is identical.
@@ -150,7 +155,10 @@ the constant cost measured above, and no query plan changes.
 **Edge cases:**
 - A database created before this PR (production) → the views are created at its first start; nothing to migrate.
 - A test database built from `schema.sql` without `db/bootstrap.js` → it has no view; every test that reads across
-  domains already starts through `db/bootstrap.js`. A suite that does not is moved to it in this PR.
+  domains already starts through `db/bootstrap.js`; one that replays `schema.sql` by hand calls `refreshReadViews`, and a
+  minimal hand-built database uses `shimReadViews` (`server/src/tests/readViewsFixture.js`, `SELECT *` views). The shim
+  hides a column a view does not expose: a test written against it proves nothing about the view's columns, which the
+  owner's own `read-views-<owner>` test checks against the real views.
 - A plugin migration that renames or drops a core column a view exposes → impossible: plugins have no SQL on core
   tables (`architecture-boundaries` rule 6).
 - Two views needed on the same table with different columns → one view, the union of the columns.
@@ -182,7 +190,11 @@ No endpoint, page or payload changes. `docs/architecture/model.mjs` is updated f
 | plugins | the bundled plugins and `server/src/plugins/sdk/`, `server/src/plugins/hostSupport/` | T | Read views instead of core tables (rules 14–16), version bump and changelog per plugin |
 | ports | `server/src/domains/*/ports/` | T/C | Named functions for the queries moved up (rule 6), one port per lower → upper pair |
 | db | `server/src/db/readViews.js` | C | Persistence's own views, and the drop-and-create of every published view (rule 4) |
-| db | `server/src/db/bootstrap.js` | T | Runs the views step after the migrations; wires the new ports and `readPayoutDueDaysIn` |
+| db | `server/src/db/bootstrap.js` | T | Runs the views step after the migrations; wires the new ports and `readPayoutDueDaysIn`; the plugin-settings copy and its resync (`copyAppSettingsToPlugins`, `resyncAfterRollback`) run after the views, which they read |
+| migrations | `server/src/migrations/steps/baselineSeeds.js` | T | The boot push-device cleanup (`pruneIneligiblePushSubscriptions`), moved out of the emails model: a boot step may read any table (rule 7) |
+| models | `server/src/domains/settings/models/termsAcceptancePresenceModel.js` | C | `hasTermsAcceptanceIn(db, reservationIds)`, the owner's answer to a point check (rule 9a) |
+| plugins | `server/src/plugins/hostSupport/pluginsSchema.js` | T | The host's legacy settings copy reads `read_app_settings` |
+| tests | `server/src/tests/readViewsFixture.js` | C | `shimReadViews`: `SELECT *` views for minimal hand-built test databases |
 | db | `server/src/migrations/` and `server/src/db/dbHygiene.js` | - | Unchanged: they run with no view present (rule 4) |
 | scripts | `server/scripts/query-plan-log.cjs` | C | Preload that logs the plan of every prepared statement (rule 9) |
 | scripts | `server/scripts/query-plan-compare.cjs` | C | Compares two plan logs: plans keep their table, an unmatched view statement or an empty comparison fails (rule 9) |
@@ -225,6 +237,8 @@ None.
 ## 7. Test plan
 
 ### Server unit tests
+- [x] `server/src/tests/read-views-settings.unit.test.js`: the settings views and their columns, no credential in `read_users`, the plans of two joins.
+- [x] `server/src/tests/terms-acceptance-presence.unit.test.js`: rule 9a's first owner function and the deletion guard that uses it.
 - [ ] `server/src/tests/architecture-read-views.unit.test.js`: rule 11 on fixtures — a foreign table in a
   model fails, a lower view passes, an upper view fails, a view with `WHERE` / `JOIN` / `*` fails, an unpublished
   `read_` name fails; `db/` and `migrations/` pass.

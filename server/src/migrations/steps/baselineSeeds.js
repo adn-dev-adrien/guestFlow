@@ -275,9 +275,10 @@ function run(db, { fresh = false } = {}) {
 }
 
 /**
- * Boot cleanup of push subscriptions (specs/guest-app/pwa-push-notifications.md rule 13), reading the tables: the read views
- * are created after the boot steps. Deletes the devices of an owner who is not an active, non-support administrator, so a row left by an older version cannot
- * come back to life when the account is reactivated. Idempotent. Returns the number of rows deleted.
+ * Boot cleanup of push subscriptions (specs/guest-app/pwa-push-notifications.md rule 13), reading the tables: the read
+ * views are created after the boot steps. Deletes the devices of an owner who is not an active, non-support
+ * administrator, so a row left by an older version cannot come back to life when the account is reactivated.
+ * Idempotent. Returns the number of rows deleted.
  */
 function pruneIneligiblePushSubscriptions(db) {
   const has = (name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
