@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | In progress — phase 1 (rules 1–9) delivered 2026-12-16; phase 2 (rules 10–12) once Adrien has chosen in the report |
+| **Status** | Implemented — phase 1 (rules 1–9) and the first wave of phase 2 (rules 10–12) delivered 2026-12-16 |
 | **Branch** | `feature/ci-frugality` (phase 1: the audit and its report); phase 2 on its own branch once Adrien has chosen |
 | **Created** | 2026-12-16 |
 | **Author** | Adrien |
@@ -94,16 +94,20 @@ unchanged.
     proof). It is one pull request per wave (`moins-de-pr-pour-la-ci`).
     Phase 2 refuses a `candidates.json` whose `sample` is not 0 (the committed one is the 20-file sample of phase 1):
     `assertFullAudit(candidates)` in `scripts/test-audit/redundancy.mjs`, called first by whatever consumes the file.
-    > **Pending** — the phase 2 pull request, once Adrien has chosen in the report.
+    *First wave, 2026-12-16:* of the 398 candidates reviewed, 3 were deleted, 77 merged into kept tests and 318 kept —
+    equal coverage rarely meant equal checks. 80 test files and ≈ 1 minute of cumulated test time went; the 550 remaining
+    candidates (20 % of the redundant time) are not pursued: the first wave showed the gain is not in duplicates.
 11. **The proof of unchanged coverage.** Before and after, on the same tree apart from the tests, per suite: the
     covered lines and branches of production code are identical (the same set, not only the same percentage), and
     `check-spec-coverage` finds every rule still cited. The PR body gives both tables. A single line lost means the
-    PR goes back to merge or keep for that file.
-    > **Pending** — the phase 2 pull request, once Adrien has chosen in the report.
+    PR goes back to merge or keep for that file. The per-suite union can hide a loss when the « before » run is degraded
+    (a loaded machine left files unmeasured), so the decisive check is per removed file: every line and branch arm it
+    covered before is covered after, a file unmeasured before being measured alone on the base tree.
+    > **Sans test** — a one-off proof per pull request, run with the audit's cache and given in the PR body.
 12. **No test rewritten to pass.** A merge moves expected values into a kept test. It never loosens an assertion,
-    never adds a `skip`, never widens a tolerance.
-
-    > **Pending** — the phase 2 pull request, once Adrien has chosen in the report.
+    never adds a `skip`, never widens a tolerance. A literal date a merge carries over keeps its value and is marked
+    `// date-literal-ok` when nothing compares it with today (server-test-isolation rule 7).
+    > **Sans test** — a review rule on the merge diff, not a behaviour a test can pin.
 ## 4. Architecture
 
 ### 4.1 Server side (`server/src/`)
