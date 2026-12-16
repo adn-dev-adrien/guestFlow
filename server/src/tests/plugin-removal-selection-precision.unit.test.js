@@ -124,3 +124,14 @@ test('rule 33 (c): a test that boots the whole app, in process or through the in
   assert.ok(files.includes('src/tests/spawns-app.unit.test.js'), 'the app started as a separate process on src/index.js');
   assert.ok(!files.includes('src/tests/plain.unit.test.js'));
 });
+
+test('rule 33 (c): a test that loads a script module reading the plugin set is selected through it', async () => {
+  const files = await selected({
+    'scripts/gate/recompute.js': "const shipped = new Set(listPlugins());",
+    'server/src/tests/gate.unit.test.js': "const { recompute } = require('../../../scripts/gate/recompute');",
+    'server/src/tests/plain-script.unit.test.js': "require('../../../scripts/gate/other');",
+    'scripts/gate/other.js': "module.exports = 1;",
+  });
+  assert.ok(files.includes('src/tests/gate.unit.test.js'));
+  assert.ok(!files.includes('src/tests/plain-script.unit.test.js'));
+});

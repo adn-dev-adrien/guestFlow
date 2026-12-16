@@ -121,7 +121,13 @@ function resolveRelative(fromFile, specifier) {
 }
 
 const specifiersOf = (source) => [...source.matchAll(RELATIVE_SPECIFIER)].map((m) => m[1]);
-const isFixture = (file) => CODE_FILE.test(file) && !file.endsWith('.test.js') && file.split(path.sep).includes('tests');
+// A test fixture (a non-test file under a `tests/` folder) or a script module (under a `scripts/` folder, outside `src/`): a
+// test that loads `scripts/price-gate/recompute.js` reaches whatever that module reads, `listPlugins()` included.
+const isFixture = (file) => {
+  if (!CODE_FILE.test(file) || file.endsWith('.test.js')) return false;
+  const parts = file.split(path.sep);
+  return parts.includes('tests') || (parts.includes('scripts') && !parts.includes('src'));
+};
 
 /**
  * → the test fixtures a test file loads, transitively (rule 33 (a), (c)): the non-test `.js`/`.cjs`/`.mjs` files under a `tests/`

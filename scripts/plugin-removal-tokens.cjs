@@ -22,6 +22,8 @@ const PLUGIN_LIST_REQUIRE = "require\\(\\s*['\"]\\.\\.?/plugins['\"]\\s*\\)";
 // criterion (a) reads; `missingPlugins` also reads the set itself.
 const WORD_TOKENS = [
   'missingPlugins',
+  'skipWithoutAnyPlugin',
+  'skipWithoutWholeCatalogue',
   ...LOADER_FUNCTIONS,
   PACKAGES_FIXTURE,
   'listPlugins',

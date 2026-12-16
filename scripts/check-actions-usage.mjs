@@ -178,4 +178,5 @@ async function main() {
   return 0;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().then((code) => process.exit(code));
+const invokedPath = () => { try { return fs.realpathSync(process.argv[1]); } catch { return null; } };
+if (process.argv[1] && invokedPath() === fs.realpathSync(fileURLToPath(import.meta.url))) main().then((code) => process.exit(code));

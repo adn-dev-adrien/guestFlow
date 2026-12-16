@@ -487,6 +487,8 @@ including the ones added later.
     (`require('../index')`) or forks the input-shape child (`inputShapeAppChild`, through `server/src/tests/inputShapeApp.js`)
     is selected by (c), since no `require` leads from the test to the forked file; so is a test that starts the app as a
     separate process on its entry (`spawn(process.execPath, ['src/index.js'])`, as `property-documents-private` does).
+    The closure of (a) and (c) also follows a test into the script modules it loads (a file under a `scripts/` folder,
+    outside `src/`): `scripts/price-gate/recompute.js` calls `listPlugins()`, so the seven price-gate suites run in every cell.
     The cell's log prints the count and, per file, the criterion that selected it. `cell <id> --full-suite` runs the
     whole suite as before (to compare, or to chase a doubt). Rule 34's bare pass adds two helpers to
     `server/src/plugins/sdk/testing.js`: `skipWithoutAnyPlugin()` (a test that walks every shipped plugin and asserts at least
@@ -512,7 +514,8 @@ including the ones added later.
     (rule 15), `N` at a time (default 3), each on its own ports (rule 20 flags, allotted by the runner). It prints one
     line per job (`pass`/`FAIL`, seconds, failing tests or E2E titles), writes the logs to one folder it names, and exits
     1 on any red. A job still running after 45 minutes is killed and reported red (`JOB_TIMEOUT_MS`), so a step that never
-    returns cannot hold the release. Target: under 35 minutes on the Mac. Node must match `.nvmrc` (as `verify`, ci-lite-local-proof
+    returns cannot hold the release; each job runs in its own process group, killed whole, so the steps it started
+    (`node --test`, Playwright, the E2E server) do not outlive it. Target: under 35 minutes on the Mac. Node must match `.nvmrc` (as `verify`, ci-lite-local-proof
     rule 4). `cell <id>` and `sweep` stay runnable alone; `--in-place` and its `CI=true` guard go (nothing runs a cell in
     place any more). `npm run verify` does not run the matrix (Adrien, 2026-12-16).
 37. **No release while the matrix is red** (2026-12-16). `/guestflow-release` runs `npm run removal:all` on the

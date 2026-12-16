@@ -339,6 +339,11 @@ async function claimPorts(job, taken) {
   }
 }
 
+/** Kills a job and every process it started (its group); falls back to the job alone where groups are not available. */
+export function killGroup(child) {
+  try { process.kill(-child.pid, 'SIGKILL'); } catch { child.kill('SIGKILL'); }
+}
+
 function runJob(job, { folder, script }) {
   const dir = path.join(folder, job.name.replace(/[^a-z0-9-]+/gi, '_'));
   fs.mkdirSync(dir, { recursive: true });
@@ -346,10 +351,11 @@ function runJob(job, { folder, script }) {
   const out = fs.openSync(path.join(dir, 'job.out'), 'w');
   const sandbox = path.join(folder, `sandbox-${path.basename(dir)}`);
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [script, ...job.args, '--sandbox', sandbox, '--work', dir], { stdio: ['ignore', out, out], env: process.env });
+    // Its own process group, so the cap kills the steps it started (node --test, Playwright, the E2E server) with it.
+    const child = spawn(process.execPath, [script, ...job.args, '--sandbox', sandbox, '--work', dir], { stdio: ['ignore', out, out], env: process.env, detached: true });
     // A step that never returns would hold the release forever: the job is killed, and reported red, after JOB_TIMEOUT_MS.
     let timedOut = false;
-    const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, JOB_TIMEOUT_MS);
+    const timer = setTimeout(() => { timedOut = true; killGroup(child); }, JOB_TIMEOUT_MS);
     child.on('close', (rawCode) => {
       clearTimeout(timer);
       const code = timedOut ? 1 : rawCode;

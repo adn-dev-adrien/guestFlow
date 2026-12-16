@@ -78,6 +78,20 @@ test('rule 36: a job of `all` is killed and reported red when it runs past its c
   const { JOB_TIMEOUT_MS } = await import(require('path').join(__dirname, '..', '..', '..', 'scripts', 'plugin-removal.mjs'));
   assert.equal(JOB_TIMEOUT_MS, 45 * 60 * 1000);
   const source = require('fs').readFileSync(require('path').join(__dirname, '..', '..', '..', 'scripts', 'plugin-removal.mjs'), 'utf8');
-  assert.match(source, /setTimeout\(\(\) => \{ timedOut = true; child\.kill\('SIGKILL'\); \}, JOB_TIMEOUT_MS\)/);
+  assert.match(source, /setTimeout\(\(\) => \{ timedOut = true; killGroup\(child\); \}, JOB_TIMEOUT_MS\)/);
+  assert.match(source, /detached: true/);
   assert.match(source, /const code = timedOut \? 1 : rawCode;/);
+});
+
+test('rule 36: the cap kills a job with the steps it started, none left running', async () => {
+  const { killGroup } = await import(require('path').join(__dirname, '..', '..', '..', 'scripts', 'plugin-removal.mjs'));
+  const { spawn } = require('child_process');
+  const job = spawn(process.execPath, ['-e', "const c = require('child_process').spawn('sleep', ['30'], { stdio: 'ignore' }); console.log(c.pid); setInterval(() => {}, 1000);"], { detached: true, stdio: ['ignore', 'pipe', 'ignore'] });
+  const grandchild = await new Promise((resolve) => job.stdout.once('data', (d) => resolve(Number(String(d).trim()))));
+  const closed = new Promise((resolve) => job.once('close', resolve));
+  killGroup(job);
+  await closed;
+  const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+  for (let i = 0; i < 50 && alive(grandchild); i += 1) await new Promise((r) => setTimeout(r, 20));
+  assert.equal(alive(grandchild), false, 'the step the job started is gone too');
 });

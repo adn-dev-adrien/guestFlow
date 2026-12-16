@@ -29,7 +29,8 @@ test('rule 13: the matrix is the folders — the catalogue and the client know t
   let tracked = null;
   try { tracked = require('child_process').execFileSync('git', ['ls-files', 'server/src/plugins'], { cwd: ROOT, encoding: 'utf8' }); } catch { tracked = null; }
   if (tracked !== null) {
-    const orphans = CATALOG_ORDER.filter((id) => !tracked.includes(`server/src/plugins/${id}/manifest.json`));
+    // Tracked, or on disk (a new plugin not yet `git add`-ed is not an orphan).
+    const orphans = CATALOG_ORDER.filter((id) => !tracked.includes(`server/src/plugins/${id}/manifest.json`) && !fs.existsSync(path.join(SERVER_PLUGINS, id, 'manifest.json')));
     assert.deepEqual(orphans, [], 'an id of CATALOG_ORDER (constants/plugins.js) whose plugin is no longer in the repository');
   }
 });
