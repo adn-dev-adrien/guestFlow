@@ -50,8 +50,9 @@ test('the three narrow views carry the columns their readers name', () => {
 test('a stay joined to its client and property through the views has the plan of the join on the tables', () => {
   const db = freshDb();
   // date-literal-ok: a plan, no row compared with today
+  const WINDOW_START = '2027-01-01', WINDOW_END = '2027-02-01'; // date-literal-ok: a plan, no row compared with today
   const onViews = `SELECT r.id FROM read_reservations r JOIN read_clients c ON c.id = r.clientId LEFT JOIN read_properties p ON p.id = r.propertyId
-    WHERE r.kind = 'reservation' AND r.startDate < '2027-02-01' AND r.endDate > '2027-01-01' ORDER BY r.startDate LIMIT 20`;
+    WHERE r.kind = 'reservation' AND r.startDate < '${WINDOW_END}' AND r.endDate > '${WINDOW_START}' ORDER BY r.startDate LIMIT 20`;
   const onTables = onViews.replace(/read_/g, '');
   const viewPlan = plan(db, onViews);
   assert.ok(!/CO-ROUTINE|MATERIALIZE/.test(viewPlan), viewPlan);
@@ -89,11 +90,14 @@ test('a stay and its lines written to the tables are read back through the views
 
 test('the settings read the stays through the foreignTables port: the privatization count and the terms accepted on a converted devis', () => {
   const db = freshDb();
+  // date-literal-ok: fixture, only read back or planned, no rule compares it with today
   assert.throws(() => foreignTables.countUpcomingPrivatizations(db, '2027-01-01'), /privatizations/);
   // date-literal-ok: the stays are only read back, no rule compares them with today
   const property = db.prepare("INSERT INTO properties (name) VALUES ('Le Lodge')").run().lastInsertRowid;
   const client = db.prepare("INSERT INTO clients (lastName, firstName) VALUES ('Martin', 'Léa')").run().lastInsertRowid;
+  // date-literal-ok: fixture, only read back or planned, no rule compares it with today
   const stay = db.prepare("INSERT INTO reservations (clientId, propertyId, startDate, endDate, kind) VALUES (?, ?, '2027-01-10', '2027-01-12', 'reservation')").run(client, property).lastInsertRowid;
+  // date-literal-ok: fixture, only read back or planned, no rule compares it with today
   const devis = db.prepare("INSERT INTO reservations (clientId, propertyId, startDate, endDate, kind, convertedReservationId) VALUES (?, ?, '2027-01-10', '2027-01-12', 'devis', ?)").run(client, property, stay).lastInsertRowid; // date-literal-ok: only read back
   const version = db.prepare("INSERT INTO terms_versions (activity, version, markdownFr, markdownEn, htmlFr, htmlEn, variablesJson, contentHash, publishedAt) VALUES ('lodging', 1, '', '', '', '', '{}', 'h', 'now')").run().lastInsertRowid;
   db.prepare("INSERT INTO terms_acceptances (reservationId, termsVersionId, acceptedAt) VALUES (?, ?, 'now')").run(devis, version);
@@ -115,6 +119,7 @@ test('the catalogue reads the stays through its reservations port, the owner ans
   assert.deepEqual(catalogueReservations.listClientIdsOfProperty(db, property), [{ clientId: Number(client) }]);
   assert.equal(catalogueReservations.listStoredResourceLines(db, stay)[0].quantity, 2);
   assert.equal(catalogueReservations.listStaysUsingResource(db, resource)[0].propertyName, 'Le Lodge');
+  // date-literal-ok: fixture, only read back or planned, no rule compares it with today
   assert.equal(catalogueReservations.listCotsHeldRows(db, { startDate: '2027-01-01', endDate: '2027-02-01' })[0].count, 1); // date-literal-ok: a window around the stay
   assert.equal(catalogueReservations.listResourceHeldRows(db, { resourceId: resource, startDate: '2027-01-01', endDate: '2027-02-01' })[0].count, 2); // date-literal-ok: a window around the stay
   const { stmt, forReservationStmt } = catalogueReservations.prepareBreakfastReads(db);
@@ -127,6 +132,7 @@ test('the pricing reads the stay rows and lines through its reservations port, t
   // date-literal-ok: the stay is only read back, no rule compares it with today
   const property = db.prepare("INSERT INTO properties (name) VALUES ('Le Lodge')").run().lastInsertRowid;
   const client = db.prepare("INSERT INTO clients (lastName, firstName) VALUES ('Martin', 'Léa')").run().lastInsertRowid;
+  // date-literal-ok: fixture, only read back or planned, no rule compares it with today
   const stay = db.prepare("INSERT INTO reservations (clientId, propertyId, startDate, endDate, kind, depositAmount, touristTaxTotal) VALUES (?, ?, '2027-01-10', '2027-01-12', 'reservation', 40, 6)").run(client, property).lastInsertRowid;
   db.prepare("INSERT INTO reservation_custom_options (reservationId, description, amount) VALUES (?, 'Bois', 12)").run(stay);
   assert.equal(pricingReservations.stayRow(db, stay).depositAmount, 40);
@@ -145,6 +151,7 @@ test('the clients read the stays through the clientStays port: orphans, kept dev
   const quoted = clientOf('Devis');
   // date-literal-ok: the stays are only counted, no rule compares them with today
   const stay = db.prepare("INSERT INTO reservations (clientId, propertyId, startDate, endDate, kind, depositPaid) VALUES (?, ?, '2027-01-10', '2027-01-12', 'reservation', 1)").run(booked, property).lastInsertRowid;
+  // date-literal-ok: fixture, only read back or planned, no rule compares it with today
   db.prepare("INSERT INTO reservations (clientId, propertyId, startDate, endDate, kind) VALUES (?, ?, '2027-01-10', '2027-01-12', 'devis')").run(quoted, property); // date-literal-ok: only counted
   assert.deepEqual(clientStays.listOrphanClients(db, '').map((c) => c.id), [Number(orphan)]);
   assert.ok(clientStays.isOrphanClient(db, orphan, ''));

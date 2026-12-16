@@ -1,5 +1,5 @@
 /**
- * specs/plugin-removal-resilience.md rule 22 — a plugin's table can be erased and recreated while core rows
+ * specs/plugins/plugin-removal-resilience.md rule 22 — a plugin's table can be erased and recreated while core rows
  * still cite its ids in a text reference (`order:<id>:<n>`, `resource-booking:<id>`). The AUTOINCREMENT counter
  * of the recreated table must restart above every id still cited, or a new row would inherit an old document.
  */
