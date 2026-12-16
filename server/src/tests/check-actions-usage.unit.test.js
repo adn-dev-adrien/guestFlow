@@ -9,31 +9,38 @@ const ROOT = path.resolve(__dirname, '..', '..', '..');
 const SCRIPT = path.join(ROOT, 'scripts', 'check-actions-usage.mjs');
 const load = () => import(pathToFileURL(SCRIPT).href);
 
-const NOW = new Date('2026-12-16T12:00:00Z');
+// Every instant is an offset from the first of the current month (UTC), so no date is written down.
+const nowReal = new Date();
+const FIRST = new Date(Date.UTC(nowReal.getUTCFullYear(), nowReal.getUTCMonth(), 1));
+const MIN = 60_000;
+const DAY = 24 * 60 * MIN;
+const at = (offsetMs) => new Date(FIRST.getTime() + offsetMs).toISOString();
+const NOW = new Date(FIRST.getTime() + 15 * DAY);
 const run = (id, extra) => ({
-  id, created_at: '2026-12-10T08:00:00Z', run_started_at: '2026-12-10T08:00:00Z', updated_at: '2026-12-10T08:02:10Z',
+  id, created_at: at(9 * DAY), run_started_at: at(9 * DAY), updated_at: at(9 * DAY + 2 * MIN + 10_000),
   status: 'completed', conclusion: 'success', path: '.github/workflows/ci-lite.yml', ...extra,
 });
 
 // A recorded page of `GET /actions/runs`, then of `GET /actions/runs/<id>/jobs` for the one multi-job workflow.
 const RUNS_PAGE = [
   run(1),
-  run(2, { conclusion: 'skipped', updated_at: '2026-12-10T08:00:03Z' }),
-  run(3, { path: '.github/workflows/unit-tests.yml', updated_at: '2026-12-10T08:30:00Z' }),
-  run(4, { created_at: '2026-11-30T23:59:59Z', run_started_at: '2026-11-30T23:59:59Z', updated_at: '2026-12-01T00:10:00Z' }),
-  run(5, { status: 'in_progress', conclusion: null, run_started_at: '2026-12-16T11:56:30Z', created_at: '2026-12-16T11:56:30Z' }),
+  run(2, { conclusion: 'skipped', updated_at: at(9 * DAY + 3000) }),
+  run(3, { path: '.github/workflows/unit-tests.yml', updated_at: at(9 * DAY + 30 * MIN) }),
+  run(4, { created_at: at(-1000), run_started_at: at(-1000), updated_at: at(10 * MIN) }),
+  run(5, { status: 'in_progress', conclusion: null, run_started_at: at(15 * DAY - 3 * MIN - 30_000), created_at: at(15 * DAY - 3 * MIN - 30_000) }),
 ];
 const JOBS_OF_3 = [
-  { started_at: '2026-12-10T08:00:00Z', completed_at: '2026-12-10T08:00:20Z', conclusion: 'success' },
-  { started_at: '2026-12-10T08:00:00Z', completed_at: '2026-12-10T08:12:01Z', conclusion: 'success' },
+  { started_at: at(9 * DAY), completed_at: at(9 * DAY + 20_000), conclusion: 'success' },
+  { started_at: at(9 * DAY), completed_at: at(9 * DAY + 12 * MIN + 1000), conclusion: 'success' },
   { started_at: null, completed_at: null, conclusion: 'skipped' },
 ];
 
 test('ci-lite-local-proof rule 18: a run counts from the first day of the month (UTC), a skipped run 0, a single-job run its own duration rounded up, a run in progress its elapsed time', async () => {
   const { countUsage, monthStart } = await load();
-  assert.equal(monthStart(NOW).toISOString(), '2026-12-01T00:00:00.000Z');
+  assert.equal(monthStart(NOW).toISOString(), FIRST.toISOString());
+  assert.equal(monthStart(new Date(FIRST.getTime() - 1)).getTime() < FIRST.getTime(), true, 'the last millisecond of the previous month is another month');
   const usage = countUsage(RUNS_PAGE.filter((r) => r.id !== 3), { now: NOW });
-  // run 1: 2 min 10 s → 3; run 2: skipped → 0; run 4: created on 30 November (UTC) → not counted; run 5: 3 min 30 s → 4.
+  // run 1: 2 min 10 s → 3; run 2: skipped → 0; run 4: created one second before the month → not counted; run 5: 3 min 30 s → 4.
   assert.deepEqual(usage, { runs: 3, minutes: 7 });
 });
 
