@@ -67,9 +67,11 @@ test('a failing view rolls the whole refresh back', () => {
 test('a join through a view is flattened: the plan names the table, with no co-routine and no materialisation', () => {
   const db = freshDb();
   const plan = (sql) => db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all().map((r) => r.detail);
-  const throughView = plan("SELECT a.name FROM read_migrations a JOIN read_migrations b ON b.name = a.name WHERE a.name = 'x'");
-  const onTables = plan('SELECT a.name FROM migrations a JOIN migrations b ON b.name = a.name WHERE a.name = \'x\'');
-  assert.equal(normalisePlan(throughView.join('\n')), normalisePlan(onTables.join('\n')));
+  const viewSql = "SELECT a.name FROM read_migrations a JOIN read_migrations b ON b.name = a.name WHERE a.name = 'x'";
+  const tableSql = viewSql.replace(/read_migrations/g, 'migrations');
+  const throughView = plan(viewSql);
+  const onTables = plan(tableSql);
+  assert.equal(normalisePlan(throughView.join('\n'), viewSql), normalisePlan(onTables.join('\n'), tableSql));
   assert.ok(!throughView.some((line) => /CO-ROUTINE|MATERIALIZE/.test(line)), throughView.join('\n'));
 });
 

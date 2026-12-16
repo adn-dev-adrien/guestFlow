@@ -9,12 +9,13 @@
  * `query-plan-compare.cjs` compares the logs of two runs.
  */
 const fs = require('fs');
+const path = require('path');
 
 // The test runner strips every GUESTFLOW_* variable but GUESTFLOW_TEST_* from the environment its child processes get: the path travels under that name.
 const file = process.env.GUESTFLOW_PLAN_LOG || process.env.GUESTFLOW_TEST_PLAN_LOG;
 if (file) {
   process.env.GUESTFLOW_TEST_PLAN_LOG = file;
-  const Database = require(require.resolve('better-sqlite3', { paths: [process.cwd()] }));
+  const Database = require(require.resolve('better-sqlite3', { paths: [process.cwd(), path.join(__dirname, '..')] }));
   const prepare = Database.prototype.prepare;
   const seen = new Set();
 
