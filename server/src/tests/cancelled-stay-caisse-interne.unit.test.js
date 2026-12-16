@@ -25,6 +25,7 @@ const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
 const { create: createAccountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
 const { entryToStructured } = optionalPlugin(() => require('../plugins/accounting-export/accountingExport'));
+const { refreshReadViews } = require('../db/readViews');
 
 const accounting = { skip: skipWithout(['accounting-export']) };
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
@@ -37,6 +38,7 @@ const round2 = (n) => Math.round(n * 100) / 100;
 function seed({ depositCash = 0, balancePaid = 0, balanceCash = 0 } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte Test')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Test')").run();
   db.prepare(`

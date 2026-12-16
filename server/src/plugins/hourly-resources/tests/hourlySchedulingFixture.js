@@ -7,6 +7,7 @@ const { bookingsV2, bookingsV5 } = require('../migrations');
 
 const resourceSchedulingModel = require('../schedulingModel');
 const { create: createReservationsModel } = require('../../../domains/reservations/models/reservationsModel');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, defaultCautionAmount REAL DEFAULT 0);
@@ -79,6 +80,7 @@ const DDL = `
 // 15 min turnover, no warm-up unless a test asks for one.
 function seed({ hoursSold = 3, sessions = null, resource = {} } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   bookingsV2(db);
   bookingsV5(db);

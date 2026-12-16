@@ -29,6 +29,7 @@ const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 const { create: createAccountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
 const { entryToStructured } = optionalPlugin(() => require('../plugins/accounting-export/accountingExport'));
 const { __test: accountingInternals } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return localIsoDate(d); };
@@ -40,6 +41,7 @@ const TODAY = inDays(0);
 function seed({ paid = 2, frozen = true } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte Test')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Test')").run();
   db.prepare("INSERT INTO options (id, title, price, priceType) VALUES (1, 'Dîner', 110, 'fixed'), (2, 'Panier', 110, 'fixed')").run();
@@ -165,6 +167,7 @@ test('an installment collected before rule 47 is reversed on the split the expor
 function seedRealStay() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte Test')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Test')").run();
   db.prepare("INSERT INTO options (id, title, price, priceType) VALUES (1, 'Dîner', 1054, 'fixed')").run();

@@ -14,6 +14,7 @@ const { computeValidUntil, isDevisExpired } = require('../domains/pricing/utils/
 const { __test: { resolveDevisDates } } = require('../domains/devis/utils/devisPdf');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const TODAY = todayIso();
@@ -22,6 +23,7 @@ const inDays = (n) => addDaysToIsoDate(TODAY, n);
 function freshModel() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare('INSERT OR REPLACE INTO app_settings (id, quoteValidityDays) VALUES (1, 30)').run();
   db.prepare("INSERT INTO properties (id, name, depositPercent, balanceDaysBefore, maxGuests) VALUES (1, 'Maison test', 30, 30, 6)").run();
   db.prepare('INSERT INTO pricing_rules (propertyId, pricePerNight, minNights) VALUES (1, 120, 1)').run();

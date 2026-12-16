@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/reservations/reservation-number-and-search.md §3 rules 8-9 — live "jump to a reservation" search.
 // Matching + shaping + cap are all server-side (fat backend).
@@ -19,6 +20,7 @@ const DDL = `
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte du Lac')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean.dupont@example.com')").run();

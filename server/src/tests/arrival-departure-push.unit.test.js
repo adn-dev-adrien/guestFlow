@@ -4,12 +4,14 @@ const Database = require('better-sqlite3');
 
 const { create: createReservationsModel } = require('../domains/reservations/models/reservationsModel');
 const { runArrivalDeparturePush } = require('../domains/emails/utils/arrivalDeparturePushRunner');
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/guest-app/pwa-push-notifications.md §3.3 + §3.4 — due arrivals/departures detection, send + stamp once,
 // and the first-run back-stamp (no restart flood).
 
 function freshDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE reservations (
       id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'reservation',

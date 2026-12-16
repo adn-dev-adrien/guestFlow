@@ -14,6 +14,7 @@ const { createPushLogModel } = require('../pushLogModel');
 const { runSessionPush, createSessionPushJob, RESUME_GAP_MS } = require('../sessionPushRunner');
 const { ignitionPushAt } = require('../ignition');
 const { runScheduledPushPass } = require('../../../domains/emails/utils/scheduledPushPass');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const BATH = 2;
 const DAY = '2026-12-11'; // date-literal-ok: pure wall-clock arithmetic, the clock is injected
@@ -22,6 +23,7 @@ const at = (hour, minute = 0, day = 11) => new Date(2026, 11, day, hour, minute)
 
 function makeDb({ heatUpMinutes = 240, heatRetentionMinutes = 90 } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT, showsPlanningCard INTEGER DEFAULT 0,
       heatUpMinutes INTEGER NOT NULL DEFAULT 0, heatRetentionMinutes INTEGER NOT NULL DEFAULT 0);

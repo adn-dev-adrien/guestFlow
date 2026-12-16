@@ -7,6 +7,7 @@ const Database = require('better-sqlite3');
 const { bookingsV2, bookingsV5 } = require('../migrations');
 const bookingsModel = require('../bookingsModel');
 const { FAR_YEAR } = require('../../../tests/farYearFixture');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
@@ -36,6 +37,7 @@ const DATE = `${FAR_YEAR}-06-01`;
 
 function raised() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   bookingsV2(db);
   bookingsV5(db);

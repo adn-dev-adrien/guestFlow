@@ -7,6 +7,7 @@ const Database = require('better-sqlite3');
 
 const { create: createAccountingModel, __test: { buildEntry } } = require('../accountingModel');
 const { entryToRows, buildStructuredEntries } = require('../accountingExport');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const round2 = (n) => Math.round(Number(n) * 100) / 100;
 
@@ -24,6 +25,7 @@ const round2 = (n) => Math.round(Number(n) * 100) / 100;
 
 function createDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT NOT NULL, depositPercent REAL DEFAULT 30);
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);

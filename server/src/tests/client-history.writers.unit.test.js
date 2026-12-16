@@ -10,7 +10,7 @@ const clientsModel = require('../domains/clients/models/clientsModel');
 const sales = require('../domains/payments/models/standaloneSalesModel');
 const { saveWithDraftClient } = require('../domains/clients/utils/draftClient');
 const { sourceOfRequest } = require('../domains/clients/utils/clientAudit');
-const { splitSharedIcalPlaceholderClients } = require('../domains/calendar/models/icalPlaceholderClientsMigration');
+const { splitSharedIcalPlaceholderClients } = require('../migrations/steps/icalPlaceholderClientSplit');
 const coreServices = require('../plugins/sdk/coreServices');
 
 const entries = (id) => db.prepare('SELECT eventType, source FROM client_history WHERE clientId = ? ORDER BY id').all(id);

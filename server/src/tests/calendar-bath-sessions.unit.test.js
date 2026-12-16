@@ -15,11 +15,13 @@ const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
 const { create: createModel } = optionalPlugin(() => require('../plugins/hourly-resources/calendarItemsModel'));
 const { createController } = optionalPlugin(() => require('../plugins/hourly-resources/controller'));
+const { shimReadViews } = require('./readViewsFixture');
 
 const skip = { skip: skipWithout(['hourly-resources']) };
 
 function seed() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT);
     CREATE TABLE properties (id INTEGER PRIMARY KEY, name TEXT);

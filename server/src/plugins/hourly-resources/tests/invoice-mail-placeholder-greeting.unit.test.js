@@ -9,9 +9,11 @@ const { requirePlugins } = require('../../sdk/testing');
 if (!requirePlugins(['hourly-resources'])) return;
 
 const { createInvoiceMail } = require('../invoiceMail');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 function mailer(client) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE resources (id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE clients (id INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT, email TEXT);

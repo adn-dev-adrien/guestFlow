@@ -9,6 +9,7 @@ const { buildModel } = require('../domains/emails/models/emailLogModel');
 const mailLog = require('../domains/emails/utils/outsideStayMailLog');
 const registry = require('../plugins/sdk/registry');
 const { buildController } = require('../domains/emails/controllers/emailsController');
+const { shimReadViews } = require('./readViewsFixture');
 
 const DDL = `
   CREATE TABLE email_templates (
@@ -29,6 +30,7 @@ const DDL = `
 
 function fresh() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   const model = buildModel(db);
   const lines = [];

@@ -4,6 +4,7 @@ const Database = require('better-sqlite3');
 
 const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const { globalFetch } = require('./icalFetchFixture');
+const { shimReadViews } = require('./readViewsFixture');
 
 // iCal import de-duplication / no-overwrite guards. A re-import — same UID, a renamed UID, or the SAME
 // booking arriving from another platform — must map to the EXISTING reservation, never duplicate it, and
@@ -81,6 +82,7 @@ const SOURCE_B = { id: 2, propertyId: 1, url: 'http://booking/ical', platformKey
 
 function fresh() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO properties (id, defaultCheckIn, defaultCheckOut, defaultCautionAmount) VALUES (1, '15:00', '10:00', 500)").run();
   db.prepare("INSERT INTO ical_sources (id, propertyId, name, url, platformKey, platformLabel) VALUES (1, 1, 'Airbnb', 'http://airbnb/ical', 'airbnb', 'Airbnb'), (2, 1, 'Booking', 'http://booking/ical', 'booking', 'Booking')").run();

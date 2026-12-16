@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { buildModel } = require('../domains/emails/models/emailLogModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 const DDL = `
   CREATE TABLE email_templates (
@@ -44,6 +45,7 @@ const DDL = `
 
 function fresh() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   return { db, model: buildModel(db) };
 }

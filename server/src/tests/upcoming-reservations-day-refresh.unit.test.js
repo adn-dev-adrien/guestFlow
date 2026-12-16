@@ -4,12 +4,14 @@ const Database = require('better-sqlite3');
 
 const upcomingModel = require('../domains/reservations/models/upcomingReservationsModel');
 const { buildController } = require('../domains/reservations/controllers/upcomingReservationsController');
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/planning/upcoming-reservations-cards.md rule 8 — after a « prêt » toggle the page refreshes that one
 // day (`?day=`), not the whole season: with 500 stays every click re-read 2.4 MB (review of PR #700).
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE clients (id INTEGER PRIMARY KEY);
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY);

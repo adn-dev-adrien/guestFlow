@@ -11,6 +11,7 @@ const { buildModel: buildLogModel }       = require('../domains/emails/models/em
 const { buildModel: buildManualQueueModel } = require('../domains/emails/models/emailManualQueueModel');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
+const { shimReadViews } = require('./readViewsFixture');
 
 /** `YYYY-MM-DD`, `days` after today: the dates of this suite hang on it (specs/tech/server-test-isolation.md rule 6). */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
@@ -81,6 +82,7 @@ function res() {
 
 function makeFixture() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO email_templates (id, name, subject, body, dayOffset, sendMode, enabled) VALUES (10, 'J-1', 'Sujet {{clientFirstName}}', 'Hello {{clientFirstName}}', -1, 'manual', 1)").run();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Villa A')").run();

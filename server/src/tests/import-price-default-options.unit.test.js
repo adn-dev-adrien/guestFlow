@@ -4,6 +4,7 @@ const Database = require('better-sqlite3');
 
 const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const { globalFetch } = require('./icalFetchFixture');
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/options/import-price-default-options.md — an iCal/Lodgify import must materialise a PAID default
 // option (property_option_defaults.offered = 0) at its REAL amount, not 0 (which used to force the
@@ -94,6 +95,7 @@ function icsFeed(events) {
 
 function buildDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO properties (id, name, defaultCheckIn, defaultCheckOut, defaultCautionAmount) VALUES (1, 'Logement', '15:00', '10:00', 500)").run();
   db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();

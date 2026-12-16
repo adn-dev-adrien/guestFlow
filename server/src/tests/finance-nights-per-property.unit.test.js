@@ -5,6 +5,7 @@ const Database = require('better-sqlite3');
 // specs/accounting/fiscal-year-and-nights-sold.md §3.3 — nights SOLD per logement, on the same windows and the
 // same attribution as the money, so « X € » and « N nuits » on a card always describe the same set.
 const financeModel = require('../domains/finance/models/financeModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 const DDL = `
   CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL DEFAULT 10, fiscalYearEndMonth INTEGER NOT NULL DEFAULT 12);
@@ -40,6 +41,7 @@ function iso(daysFromToday) {
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare('INSERT INTO app_settings (id, vatRate, fiscalYearEndMonth) VALUES (1, 10, 12)').run();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite'), (2, 'Lodge'), (3, 'Cabane')").run();

@@ -12,6 +12,7 @@ const { classifyBookingEvent } = require('../domains/calendar/utils/icalBookingE
 const notificationService = require('../domains/emails/utils/notificationService');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
+const { shimReadViews } = require('./readViewsFixture');
 
 // Every stay hangs on a day 246 days out (specs/tech/server-test-isolation.md rule 6): `day(n)` is n days after it,
 // `compact(n)` the same day as an iCal DATE.
@@ -84,6 +85,7 @@ const closed = (uid, start, end) => ({ uid, start, end, summary: 'CLOSED - Not a
 
 function fresh() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO properties (id, name, defaultCheckIn, defaultCheckOut, defaultCautionAmount) VALUES (1, 'Gite', '15:00', '10:00', 0)").run();
   const insertSource = db.prepare('INSERT INTO ical_sources (id, propertyId, name, url, platformKey, platformLabel) VALUES (?, 1, ?, ?, ?, ?)');

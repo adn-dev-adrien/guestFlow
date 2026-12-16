@@ -14,6 +14,7 @@ const icalCancellationModel = require('../domains/calendar/models/icalCancellati
 const { carriesMoney: deletionCarriesMoney, MONEY_MESSAGE, CLIENT_MONEY_MESSAGE, PROPERTY_MONEY_MESSAGE } = require('../domains/clients/utils/deletionGuard');
 const { carriesMoney, holdsDates } = require('../domains/reservations/utils/stayMoney');
 const { FAR_YEAR: Y } = require('./farYearFixture');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const NOTE = JSON.stringify([{ id: 1, total: 13, paidDate: `${Y}-03-02`, lines: [{ key: 'option:18', label: 'Bois', amount: 13 }] }]);
@@ -21,6 +22,7 @@ const NOTE = JSON.stringify([{ id: 1, total: 13, paidDate: `${Y}-03-02`, lines: 
 function seed({ platform = 'Booking.com', notes = NOTE } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   // Added at boot by database.js, not in schema.sql.
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite fictif')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Ana', 'Lune')").run();

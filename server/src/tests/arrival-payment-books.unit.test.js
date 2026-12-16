@@ -16,6 +16,7 @@ const Database = require('better-sqlite3');
 const financeModel = require('../domains/finance/models/financeModel');
 const { create: createAccountingModel } = optionalPlugin(() => require('../plugins/accounting-export/accountingModel'));
 const { entryToStructured } = optionalPlugin(() => require('../plugins/accounting-export/accountingExport'));
+const { shimReadViews } = require('./readViewsFixture');
 
 const round2 = (n) => Math.round(Number(n) * 100) / 100;
 
@@ -23,6 +24,7 @@ const round2 = (n) => Math.round(Number(n) * 100) / 100;
 // accounting-encaissements-integration), plus les deux colonnes de cette spec.
 function createDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 
       id INTEGER PRIMARY KEY, name TEXT NOT NULL,

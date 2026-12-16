@@ -17,6 +17,7 @@ const accountingModel = optionalPlugin(() => require('../plugins/accounting-expo
 const buildEntry = accountingModel.__test && accountingModel.__test.buildEntry;
 const { CSV_HEADERS, buildRows } = optionalPlugin(() => require('../plugins/accounting-export/accountingExport'));
 const { serializeCsv } = require('../shared/csv');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
@@ -42,6 +43,7 @@ function currentMonth() {
 function seedTaxDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
   // A property with a per-day-per-person tourist tax so the extraction has a non-zero amount.
   db.prepare(`INSERT INTO properties (id, name, touristTaxPerDayPerPerson, touristTaxMode, basePriceIncludedGuests, extraGuestPrice)

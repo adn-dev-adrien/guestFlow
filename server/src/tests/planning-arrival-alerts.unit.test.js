@@ -4,6 +4,7 @@ const Database = require('better-sqlite3');
 
 const { buildModel } = require('../domains/calendar/models/planningAlertsModel');
 const { computePlanningAlerts } = require('../domains/calendar/utils/planningArrivalAlerts');
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/planning/planning-arrival-alerts.md §3 rules 1–3 and 7–10 — the planning cleaning alerts, computed on
 // the server from real check-in / check-out times and each logement's cleaning hours, keyed by card
@@ -23,6 +24,7 @@ const GITE = 1; const TENTE = 2; const STUDIO = 3; const CABANE = 4;
 
 function freshDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   const p = db.prepare('INSERT INTO properties (id, name, cleaningHours) VALUES (?, ?, ?)');
   p.run(GITE, 'Gîte', 4); p.run(TENTE, 'Tente', 2); p.run(STUDIO, 'Studio', 1); p.run(CABANE, 'Cabane', 1);

@@ -11,6 +11,7 @@ const Database = require('better-sqlite3');
 
 const refundsModel = require('../domains/finance/models/refundsModel');
 const refundsController = require('../domains/finance/controllers/refundsController');
+const { refreshReadViews } = require('../db/readViews');
 const { createController: createRefundsController } = refundsController;
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
@@ -18,6 +19,7 @@ const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8')
 function freshDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.pragma('foreign_keys = ON');
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte du Pré')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Durand')").run();

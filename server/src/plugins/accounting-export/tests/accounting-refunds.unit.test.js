@@ -14,6 +14,7 @@ const Database = require('better-sqlite3');
 const accountingModel = require('../accountingModel');
 const refundsModel = require('../../../domains/finance/models/refundsModel');
 const { buildRows, buildStructuredEntries, CSV_HEADERS } = require('../accountingExport');
+const { refreshReadViews } = require('../../../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
 
@@ -24,6 +25,7 @@ const ACCOUNT = CSV_HEADERS.indexOf('Compte');
 function freshDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)')
     .run();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte du Pré')").run();

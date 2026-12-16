@@ -4,6 +4,7 @@ const Database = require('better-sqlite3');
 
 const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
 const { globalFetch } = require('./icalFetchFixture');
+const { shimReadViews } = require('./readViewsFixture');
 
 // Guards the closure-overlap contract on the iCal sync (Adrien 2026-06-06).
 // Until this guard landed, `propertyIcalModel.syncSource` called the prepared INSERT
@@ -82,6 +83,7 @@ function stubFetch(events) {
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO properties (id, name, defaultCheckIn, defaultCheckOut, defaultCautionAmount) VALUES (1, 'Gîte', '15:00', '10:00', 500)").run();
   db.prepare("INSERT INTO ical_sources (id, propertyId, name, url, platformKey, platformLabel) VALUES (1, 1, 'Airbnb', 'http://feed.test/ical', 'airbnb', 'Airbnb')").run();

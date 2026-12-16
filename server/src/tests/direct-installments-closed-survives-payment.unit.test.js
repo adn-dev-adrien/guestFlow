@@ -14,6 +14,7 @@ const { localIsoDate } = require('../shared/localDate');
 const { recordInstallmentPayment } = require('../domains/payments/utils/installmentPayment');
 const { readInstallmentSummary } = require('../domains/payments/utils/installmentSummary');
 const { isClosed } = require('../domains/pricing/utils/installmentPlan');
+const { refreshReadViews } = require('../db/readViews');
 
 const TODAY = localIsoDate(new Date());
 const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return localIsoDate(d); };
@@ -40,6 +41,7 @@ test('rule 53 — closed = no floating installment, and the last one pinned once
 function storedStay({ pinLast }) {
   const db = new Database(':memory:');
   db.exec(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8'));
+  refreshReadViews(db);
   require('../migrations/steps/baselineSeeds').ensureLineSequencesAndVatPeriod(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'G')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'A', 'B')").run();

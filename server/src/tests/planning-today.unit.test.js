@@ -5,6 +5,7 @@ const Database = require('better-sqlite3');
 const planningDaysModel = require('../domains/calendar/models/planningDaysModel');
 const { buildController } = require('../domains/calendar/controllers/planningController');
 const enforceRoleAccess = require('../middleware/enforceRoleAccess');
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/planning/dashboard-planning-scroll.md rules 1–3 and specs/planning/dashboard-upcoming-events.md rules 1–2 — GET /api/planning/today:
 // the home's `events` (today's stays' departures and arrivals) in one call, the next arrival when nobody arrives, the same roles as the planning.
@@ -20,6 +21,7 @@ const DDL = `
 
 function freshDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();

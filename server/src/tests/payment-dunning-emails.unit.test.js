@@ -11,6 +11,7 @@ const Database = require('better-sqlite3');
 const { performAutoEmailPass } = require('../domains/emails/utils/emailAutoSendRunner');
 const { buildModel: buildTemplatesModel } = require('../domains/emails/models/emailTemplatesModel');
 const { buildModel: buildLogModel } = require('../domains/emails/models/emailLogModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 const DDL = `
   CREATE TABLE email_templates (
@@ -57,6 +58,7 @@ const TODAY = '2026-08-19';
 
 function fixture({ sendMode = 'auto' } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Le Lodge')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Marie', 'Dupont', 'marie@example.com')").run();

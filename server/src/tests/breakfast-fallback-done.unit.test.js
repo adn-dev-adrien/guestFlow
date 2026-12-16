@@ -5,6 +5,7 @@ const Database = require('better-sqlite3');
 const { buildModel: buildBreakfastModel } = require('../domains/catalogue/models/breakfastModel');
 const { buildModel: buildOptionCardsModel } = require('../domains/reservations/models/planningOptionCardsModel');
 const { buildController } = require('../domains/calendar/controllers/planningController');
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/options/breakfast-option-planning-card.md rule 8 — added at the 2026-10-27 spec review (F5): a breakfast
 // sold without chosen mornings shows a card every morning (fallback) and its « préparé » toggle must
@@ -70,6 +71,7 @@ const DDL = `
 
 function freshDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO options (id, title, autoOptionType, breakfastTime, showsPlanningCard) VALUES (1, 'Petit déjeuner', 'breakfast', '09:00', 1)").run();
   db.prepare("INSERT INTO options (id, title, autoOptionType) VALUES (2, 'Repas', NULL)").run();

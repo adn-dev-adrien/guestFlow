@@ -10,6 +10,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 const Database = require('better-sqlite3');
+const { refreshReadViews } = require('../db/readViews');
 
 
 const CLI = path.join(__dirname, '..', '..', '..', 'scripts', 'simulate-guest-email-sequence.mjs');
@@ -20,6 +21,7 @@ function targetDatabase() {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gf-sequence-cli-')), 'copy.db');
   const db = new Database(file);
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name, nameArticle) VALUES (1, 'La Granja', 'à')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Camille', 'Martin', 'camille@example.fr')").run();
   db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, createdAt, platform, adults, finalPrice)

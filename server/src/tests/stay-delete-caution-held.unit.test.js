@@ -13,12 +13,14 @@ const propertiesModel = require('../domains/catalogue/models/propertiesModel');
 const icalCancellationModel = require('../domains/calendar/models/icalCancellationModel');
 const { CAUTION_MESSAGES } = require('../domains/clients/utils/deletionGuard');
 const { FAR_YEAR: Y } = require('./farYearFixture');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
 function seed({ returned = 0 } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite fictif')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Ana', 'Lune')").run();
   const stay = Number(db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, platform, sourceType,

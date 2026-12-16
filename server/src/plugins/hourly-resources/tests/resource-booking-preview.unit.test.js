@@ -15,6 +15,7 @@ const plugin = require('..');
 const bookingsModel = require('../bookingsModel');
 const { createController } = require('../controller');
 const { farDay } = require('../../../tests/farYearFixture');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const DDL = `
   CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
@@ -42,6 +43,7 @@ const DDL = `
 
 function seed(overrides = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   bookingsV2(db);
   bookingsV5(db);

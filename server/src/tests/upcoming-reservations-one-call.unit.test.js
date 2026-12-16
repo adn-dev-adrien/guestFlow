@@ -5,6 +5,7 @@ const Database = require('better-sqlite3');
 const upcomingModel = require('../domains/reservations/models/upcomingReservationsModel');
 const { groupArrivalsByDay, frenchDayLabel } = require('../domains/reservations/utils/upcomingArrivals');
 const { buildController } = require('../domains/reservations/controllers/upcomingReservationsController');
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/planning/upcoming-reservations-cards.md rule 6 — « Réservations à venir » is ONE call: the server lists
 // the arrivals from today on, details each one and groups them by day, labelled and counted. The page
@@ -21,6 +22,7 @@ const DDL = `
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();

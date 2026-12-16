@@ -6,6 +6,7 @@ const Database = require('better-sqlite3');
 // website split by source, and « Direct (saisie) »; website rows carry requests + conversion; and the
 // card's total is the per-logement chart's total for the same window (rule 22).
 const financeModel = require('../domains/finance/models/financeModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 const DDL = `
   CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL DEFAULT 10);
@@ -34,6 +35,7 @@ function iso(daysFromToday) {
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite'), (2, 'Tente')").run();

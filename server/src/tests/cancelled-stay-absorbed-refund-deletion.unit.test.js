@@ -22,6 +22,7 @@ const paymentLinksModelFactory = require('../domains/payments/models/paymentLink
 const { createController: createRefundsController } = require('../domains/finance/controllers/refundsController');
 const { setDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
 const fx = require('./cancelledStayCommissionFixtures');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return localIsoDate(d); };
@@ -31,6 +32,7 @@ const TODAY = inDays(0);
 function seed({ balancePaid = 1 } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   require('../migrations/steps/baselineSeeds').ensureLineSequencesAndVatPeriod(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte Test')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Test')").run();

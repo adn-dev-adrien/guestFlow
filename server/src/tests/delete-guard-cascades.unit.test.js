@@ -16,12 +16,14 @@ const paymentLinksModel = require('../domains/payments/models/paymentLinksModel'
 const icalCancellationModel = require('../domains/calendar/models/icalCancellationModel');
 const { buildController: buildClientsController } = require('../domains/clients/controllers/clientsController');
 const { MONEY_MESSAGE, CLIENT_MONEY_MESSAGE, PROPERTY_MONEY_MESSAGE } = require('../domains/clients/utils/deletionGuard');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
 function seed() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
   const insert = db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, platform, sourceType)

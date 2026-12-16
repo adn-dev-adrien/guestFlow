@@ -11,6 +11,7 @@ const { globalFetch } = require('./icalFetchFixture');
 const icalExportRangesModel = require('../domains/calendar/models/icalExportRangesModel');
 const icalCancellationModel = require('../domains/calendar/models/icalCancellationModel');
 const { localIsoDate } = require('../shared/localDate');
+const { shimReadViews } = require('./readViewsFixture');
 
 // Every date is relative to the clock: a cancellation alert is only raised for a stay still to come,
 // so a literal date would turn this suite red the day it passes.
@@ -88,6 +89,7 @@ const STAY = closed('7ab42760@booking.com', compact(S), compact(E));
 
 function fresh() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO properties (id, name, defaultCheckIn, defaultCheckOut, defaultCautionAmount) VALUES (1, 'Gite', '15:00', '10:00', 0)").run();
   const insertSource = db.prepare('INSERT INTO ical_sources (id, propertyId, name, url, platformKey, platformLabel) VALUES (?, 1, ?, ?, ?, ?)');

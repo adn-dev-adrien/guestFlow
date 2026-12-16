@@ -7,9 +7,11 @@ const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
 
 const { buildNotificationService } = require('../domains/emails/utils/notificationService');
+const { shimReadViews } = require('./readViewsFixture');
 
 function seed(platform) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, kind TEXT, devisNumber TEXT, clientId INTEGER, propertyId INTEGER,
       startDate TEXT, endDate TEXT, adults INTEGER, children INTEGER, teens INTEGER, babies INTEGER,

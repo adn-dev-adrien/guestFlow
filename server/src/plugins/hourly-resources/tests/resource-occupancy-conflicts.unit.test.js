@@ -7,6 +7,7 @@ const resourceBookingsModel = require('../bookingsModel');
 const resourceOccupancyModel = require('../occupancyModel');
 const { todayIso } = require('../../../shared/localDate');
 const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 /** `YYYY-MM-DD`, `days` after today: the dates of this suite hang on it, so the date window never drops them. */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
@@ -48,6 +49,7 @@ const DDL = `
 
 function seed({ resource = {}, sessions = [], kind = 'reservation' } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   bookingsV2(db);
   bookingsV5(db);

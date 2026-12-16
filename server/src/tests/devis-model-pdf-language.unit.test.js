@@ -12,6 +12,7 @@ const Database = require('better-sqlite3');
 const devisModel = require('../domains/devis/models/devisModel');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
+const { shimReadViews } = require('./readViewsFixture');
 
 /** `YYYY-MM-DD`, `days` after today: the dates of this suite hang on it (specs/tech/server-test-isolation.md rule 6). */
 const inDays = (days) => addDaysToIsoDate(todayIso(), days);
@@ -75,6 +76,7 @@ const DDL = `
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.generateDevisNumber = () => 'D-LANG-001';
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Villa A')").run();

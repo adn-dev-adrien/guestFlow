@@ -9,6 +9,7 @@ const http = require('node:http');
 const {
   fetchPublic, readCapped, assertPublicHost, guardedLookup, isPrivateAddress, MAX_FEED_BYTES, FeedFetchError,
 } = require('../shared/safeFeedFetch');
+const { refreshReadViews } = require('../db/readViews');
 
 const PRIVATE_MESSAGE = 'Adresse du flux non autorisée (réseau privé).';
 const resolveTo = (...addresses) => (host, cb) => cb(null, addresses.map((address) => ({ address, family: address.includes(':') ? 6 : 4 })));
@@ -147,6 +148,7 @@ test('rule 17 — a source whose URL is a private address fails with a readable 
   const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
   const db = new Database(':memory:');
   db.exec(require('fs').readFileSync(require('path').join(__dirname, '..', 'schema.sql'), 'utf8'));
+  refreshReadViews(db);
   const model = propertyIcalModel.buildModel(db);
   const original = global.fetch;
   const previous = process.env.GUESTFLOW_ICAL_ALLOW_PRIVATE;
@@ -166,6 +168,7 @@ test('rule 17 — the pinning Agent is closed once the body is read, and when th
   const propertyIcalModel = require('../domains/calendar/models/propertyIcalModel');
   const db = new Database(':memory:');
   db.exec(require('fs').readFileSync(require('path').join(__dirname, '..', 'schema.sql'), 'utf8'));
+  refreshReadViews(db);
   let released = 0;
   const feed = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n';
   const model = propertyIcalModel.buildModel(db, {
@@ -192,6 +195,7 @@ test('rule 17 — a non-OK answer with a huge unread body fails fast instead of 
   const Database = require('better-sqlite3');
   const db = new Database(':memory:');
   db.exec(require('fs').readFileSync(require('path').join(__dirname, '..', 'schema.sql'), 'utf8'));
+  refreshReadViews(db);
   const server = http.createServer((req, res) => {
     res.writeHead(500, { 'Content-Type': 'text/plain' });
     res.write(Buffer.alloc(2 * 1024 * 1024, 'x'));

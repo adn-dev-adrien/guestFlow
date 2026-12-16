@@ -14,6 +14,7 @@ const { createContext } = require('../../sdk/createContext');
 const sdk = require('../../sdk');
 const { todayIso } = require('../../../shared/localDate');
 const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 
 const STAY = { startDate: '2099-07-06', endDate: '2099-07-09', checkInTime: '16:00', checkOutTime: '10:00' };
 const NOW = new Date('2099-07-07T10:00:00+02:00');
@@ -22,6 +23,7 @@ const NOW = new Date('2099-07-07T10:00:00+02:00');
 function seed(resource = {}) {
   const Database = require('better-sqlite3');
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'La Granja'), (2, 'L''Estiva')").run();
   const r = {

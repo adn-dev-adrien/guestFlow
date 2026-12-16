@@ -8,6 +8,7 @@ const Database = require('better-sqlite3');
 // `revenueHt`. Both are seeded from the properties table (a logement with no reservation appears at
 // 0 in the payload) and sorted revenue desc, ties broken by name.
 const financeModel = require('../domains/finance/models/financeModel');
+const { shimReadViews } = require('./readViewsFixture');
 
 const DDL = `
   CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL DEFAULT 10);
@@ -39,6 +40,7 @@ const round2 = (n) => Math.round(n * 100) / 100;
 
 function freshModel() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite'), (2, 'Tente')").run();

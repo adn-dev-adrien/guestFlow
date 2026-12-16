@@ -19,6 +19,7 @@ const financeModel = require('../domains/finance/models/financeModel');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing').__test;
 const { buildReservationEngineInput } = require('../domains/reservations/utils/reservationEngineInput');
 const { writeTouristTaxSnapshot } = require('../domains/pricing/utils/touristTaxFreeze');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -33,6 +34,7 @@ function currentMonth() {
 function seedDb({ mode = 'percentage_accommodation' } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
   db.prepare(`INSERT INTO properties
       (id, name, touristTaxMode, touristTaxPercentage, touristTaxDepartmentPercentage, touristTaxPerDayPerPerson,

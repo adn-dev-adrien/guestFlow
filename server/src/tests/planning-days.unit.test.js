@@ -8,6 +8,7 @@ const http = require('node:http');
 const planningDaysModel = require('../domains/calendar/models/planningDaysModel');
 const { buildController } = require('../domains/calendar/controllers/planningController');
 const { windowDays, checkWindow, MAX_WINDOW_DAYS } = require('../domains/reservations/utils/planningDays');
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/planning/dashboard-planning-scroll.md rules 8–10 — GET /api/planning/days: every day of a bounded
 // window with its stays, breakfast, option cards and alerts; the replaced reads are gone.
@@ -23,6 +24,7 @@ const DDL = `
 
 function freshDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();

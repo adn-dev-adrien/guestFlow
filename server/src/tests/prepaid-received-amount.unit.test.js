@@ -20,6 +20,7 @@ const devisModel = require('../domains/devis/models/devisModel');
 const { budget: refundBudget } = require('../domains/pricing/utils/pricing/refunds/refundable');
 const { createController: createRefundsController } = require('../domains/finance/controllers/refundsController');
 const { create: createAccountingOutput } = require('../domains/finance/utils/accounting/accountingOutput');
+const { refreshReadViews } = require('../db/readViews');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
 
@@ -36,6 +37,7 @@ const OLD_TENDERS = `
 function oldDatabase() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.exec('DROP TABLE payment_tenders');
   db.exec(OLD_TENDERS);
   db.exec('CREATE INDEX idx_payment_tenders_settlement ON payment_tenders(settlementId)');
@@ -133,6 +135,7 @@ function liveSource(overrides = {}) {
 function quoteDatabase({ deposit = 80.4, balance = 187.6 } = {}) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean@x.fr')").run();
   const id = Number(db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults, finalPrice, depositAmount, balanceAmount, devisStatus)
@@ -285,6 +288,7 @@ test('refund budget — a stay paid only by prepaid money owes no money back', (
 test('refund register — a cancelled stay paid by a prepaid line and a card offers only the card money', () => {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Jean', 'Dupont')").run();
   db.prepare(`INSERT INTO reservations (id, kind, propertyId, clientId, startDate, endDate, platform, finalPrice, totalPrice, depositAmount, depositPaid, depositPaidDate, balanceAmount, balancePaid, balancePaidDate)
