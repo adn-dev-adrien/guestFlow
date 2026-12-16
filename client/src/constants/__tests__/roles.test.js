@@ -3,6 +3,7 @@ import {
   ROUTE_ROLES, canSeeRoute, canSeeAnyRoute, isReceptionOnly,
 } from '../roles';
 import { PLUGIN_IDS } from '../plugins';
+import { visibleSettingsMenu } from '../settingsMenu';
 
 describe('roles constants', () => {
   test('exports the frozen taxonomy', () => {
@@ -161,5 +162,24 @@ describe('isReceptionOnly', () => {
   test('legacy single-role session shape still resolves', () => {
     expect(isReceptionOnly({ role: 'reception' })).toBe(true);
     expect(isReceptionOnly({ role: 'admin' })).toBe(false);
+  });
+});
+
+// specs/hosting/hosting-h2-account-security.md rules 15 and 17 — Paramètres › Accès du support exists for an administrator of a managed
+// instance only: the server says so in `/auth/me` (`supportAccessEnabled`).
+describe('Accès du support', () => {
+  const PATH = '/parametres/acces-support';
+
+  test('rule 17 — hidden on an instance without a licence key', () => {
+    expect(canSeeRoute({ roles: ['admin'], enabledPlugins: [], supportAccessEnabled: false }, PATH)).toBe(false);
+    const menu = visibleSettingsMenu((p) => canSeeRoute({ roles: ['admin'], enabledPlugins: [] }, p));
+    expect(menu.filter(Boolean).map((e) => e.path)).not.toContain(PATH);
+  });
+
+  test('rule 15 — listed for an administrator of a managed instance, never for another role', () => {
+    expect(canSeeRoute({ roles: ['admin'], enabledPlugins: [], supportAccessEnabled: true }, PATH)).toBe(true);
+    expect(canSeeRoute({ roles: ['accountant'], enabledPlugins: [], supportAccessEnabled: true }, PATH)).toBe(false);
+    const menu = visibleSettingsMenu((p) => canSeeRoute({ roles: ['admin'], enabledPlugins: [], supportAccessEnabled: true }, p));
+    expect(menu.filter(Boolean).map((e) => e.label)).toContain('Accès du support');
   });
 });
