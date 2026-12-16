@@ -78,6 +78,7 @@ test('rule 6 — no address: focusable, reasoned, silent on click; SMTP refusal 
   render(<StayAppQrDialog open onClose={() => {}} reservationId={42} />);
   await clickSendWhenReady();
   expect(await screen.findByText('L’e-mail n’a pas pu partir : le serveur d’e-mails n’est pas configuré.', {}, { timeout: 3000 })).toBeInTheDocument();
+  expect(screen.queryByText(/Lien envoyé/)).toBeNull();
 });
 
 test('rule 6 — a link the server refuses offers no send', async () => {
@@ -85,4 +86,27 @@ test('rule 6 — a link the server refuses offers no send', async () => {
   render(<StayAppQrDialog open onClose={() => {}} reservationId={42} />);
   expect(await screen.findByText('Ce séjour n’est pas une réservation en cours.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Envoyer par e-mail' })).toBeNull();
+});
+
+test('rule 5 — a regenerated link starts a clean answer', async () => {
+  guestAppApi.sendStayLink.mockResolvedValue({ email: 'lina@example.test' });
+  guestAppApi.regenerateStayLink.mockResolvedValue({ ...LINK, qrDataUri: 'data:image/png;base64,BBBB' });
+  render(<StayAppQrDialog open onClose={() => {}} reservationId={42} />);
+  await clickSendWhenReady();
+  await screen.findByText('Lien envoyé à lina@example.test.');
+  fireEvent.click(screen.getByRole('button', { name: 'Régénérer le lien' }));
+  await waitFor(() => expect(screen.queryByText('Lien envoyé à lina@example.test.')).toBeNull());
+});
+
+// specs/sas/arrival-sas-rework.md rules 1, 19 — the fiche's « QR Mon séjour » dialog: the QR, the purpose line, share / copy, open and regenerate (confirmed first).
+test('arrival-sas-rework rule 19 — the dialog is titled « QR Code de l’application « Mon Séjour » »', async () => {
+  render(<StayAppQrDialog open reservationId={42} />);
+  expect(await screen.findByText('QR Code de l’application « Mon Séjour »')).toBeInTheDocument();
+});
+
+test('arrival-sas-rework rule 19 — « Fermer » closes the dialog', async () => {
+  const onClose = vi.fn();
+  render(<StayAppQrDialog open onClose={onClose} reservationId={42} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Fermer' }));
+  expect(onClose).toHaveBeenCalled();
 });
