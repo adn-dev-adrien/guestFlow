@@ -84,10 +84,7 @@ function buildModel(database) {
   // ended): the plugin's table is absent on a database that never installed it, so nothing to count.
   const countUpcomingPrivatizations = () => {
     try {
-      return database.prepare(`
-        SELECT COUNT(*) AS n FROM privatizations pr JOIN reservations r ON r.id = pr.reservationId
-         WHERE r.kind = 'reservation' AND r.endDate >= ?
-      `).get(require('../../../shared/localDate').todayIso()).n;
+      return require('../ports/foreignTables').countUpcomingPrivatizations(database, require('../../../shared/localDate').todayIso());
     } catch {
       return 0;
     }

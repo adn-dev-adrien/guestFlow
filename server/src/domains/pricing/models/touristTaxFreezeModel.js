@@ -6,7 +6,7 @@ function reservationColumns(database) {
 }
 
 function taxOnArrivalOfStay(db, taxOnArrivalFragment, reservationId) {
-  return db.prepare(`SELECT ${taxOnArrivalFragment} AS onArrival FROM reservations r WHERE r.id = ?`).get(reservationId);
+  return require('../ports/reservations').taxOnArrivalOfStay(db, taxOnArrivalFragment, reservationId);
 }
 
 function taxOnArrivalOfPlatform(db, taxOnArrivalFragment, platform) {
@@ -18,11 +18,7 @@ function installmentPlanOf(db, reservationId) {
 }
 
 function storedFreezeRow(database, reservationId) {
-  return database.prepare(`
-    SELECT id, touristTaxInComplement, touristTaxDeclaredAt, touristTaxFrozenAt,
-           balancePaid, complementPaid
-    FROM reservations WHERE id = ?
-  `).get(reservationId);
+  return require('../ports/reservations').storedFreezeRow(database, reservationId);
 }
 
 module.exports = { reservationColumns, taxOnArrivalOfStay, taxOnArrivalOfPlatform, installmentPlanOf, storedFreezeRow };

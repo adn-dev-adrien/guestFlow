@@ -442,14 +442,7 @@ function createModel(database) {
   function getDeleteImpact(id) {
     const resource = database.prepare('SELECT id, name FROM resources WHERE id = ?').get(Number(id));
     if (!resource) return null;
-    const reservations = database.prepare(`
-      SELECT r.id, r.propertyId, p.name AS propertyName, r.startDate, r.endDate, r.platform, rr.quantity
-      FROM reservation_resources rr
-      JOIN reservations r ON r.id = rr.reservationId
-      LEFT JOIN properties p ON p.id = r.propertyId
-      WHERE r.kind = 'reservation' AND rr.resourceId = ?
-      ORDER BY r.startDate DESC, r.id DESC
-    `).all(Number(id));
+    const reservations = require('../ports/reservations').listStaysUsingResource(database, Number(id));
     // The external bookings belong to the `hourly-resources` plugin: its table exists only once it
     // was installed (specs/plugins/plugins-phase-3c-hourly-resources.md rule 16).
     const hasBookings = Boolean(database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'resource_bookings'").get());

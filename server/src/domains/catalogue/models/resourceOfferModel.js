@@ -5,7 +5,7 @@ function listPriceTypes(db) {
 }
 
 function storedLines(db, bookingId) {
-  return db.prepare('SELECT * FROM reservation_resources WHERE reservationId = ?').all(Number(bookingId));
+  return require('../ports/reservations').listStoredResourceLines(db, bookingId);
 }
 
 function byId(db, id) {

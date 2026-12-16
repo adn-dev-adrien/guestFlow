@@ -762,9 +762,7 @@ function createPropertiesModel(database) {
       const existing = database.prepare('SELECT photo FROM properties WHERE id = ?').get(id);
       if (!existing) return { ok: true };
 
-      const affectedClientIds = database
-        .prepare('SELECT DISTINCT clientId FROM reservations WHERE propertyId = ?')
-        .all(id)
+      const affectedClientIds = require('../ports/reservations').listClientIdsOfProperty(database, id)
         .map((r) => r.clientId);
 
       const documentFiles = database.prepare('SELECT filePath FROM documents WHERE propertyId = ?').all(id);

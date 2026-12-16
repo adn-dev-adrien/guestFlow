@@ -1,13 +1,10 @@
 /**
- * SQL moved out of server/src/domains/catalogue/utils/babyBedSupplement.js (specs/tech/architecture-boundaries.md rule 6): one function per statement, same text.
+ * Reads behind catalogue/utils/babyBedSupplement.js: the stay's cots and its option lines belong to the reservations domain, above the
+ * catalogue, which answers through the `reservations` port (the owner-read-views spec, rule 6).
  */
+const stays = () => require('../ports/reservations');
 
-function findBabyBedsOfStay(database, id) {
-  return database.prepare('SELECT babyBeds FROM reservations WHERE id = ?').get(id);
-}
-
-function findOptionLineOfStay(database, id, optionId) {
-  return database.prepare('SELECT 1 AS present FROM reservation_options WHERE reservationId = ? AND optionId = ?').get(id, optionId);
-}
+const findBabyBedsOfStay = (database, id) => stays().findBabyBedsOfStay(database, id);
+const findOptionLineOfStay = (database, id, optionId) => stays().findOptionLineOfStay(database, id, optionId);
 
 module.exports = { findBabyBedsOfStay, findOptionLineOfStay };

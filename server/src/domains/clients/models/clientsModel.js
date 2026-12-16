@@ -151,10 +151,7 @@ function createModel(database) {
       staysByClient.get(r.clientId).push(r);
     }
     const devisByClient = new Map();
-    for (const d of database.prepare(`
-      SELECT id, clientId, devisNumber AS number, devisStatus AS status FROM reservations
-      WHERE kind = 'devis' AND clientId IS NOT NULL AND COALESCE(devisStatus, 'draft') IN ('draft', 'sent', 'accepted') ORDER BY id
-    `).all()) devisByClient.set(d.clientId, d);
+    for (const d of clientStays.listOpenDevisRows(database)) devisByClient.set(d.clientId, d);
 
     const enriched = clients.map((client) => {
       const stays = staysByClient.get(client.id) || [];
@@ -533,12 +530,7 @@ function createModel(database) {
   // List clients with neither a reservation nor a devis — the candidates surfaced in the selective
   // cleanup popup. Same filter as the bulk `cleanupOrphans` (devis-linked clients are protected).
   function listOrphans() {
-    return database.prepare(`
-      SELECT c.id, c.firstName, c.lastName, c.email, c.phone
-        FROM clients c
-       WHERE NOT EXISTS (SELECT 1 FROM reservations r WHERE r.clientId = c.id)${noBookingOf('c')}
-       ORDER BY c.lastName, c.firstName
-    `).all();
+    return clientStays.listOrphanClients(database, noBookingOf('c'));
   }
 
   // Delete only the ids that are STILL orphan at this exact moment (re-checked per id to defuse the
@@ -552,18 +544,14 @@ function createModel(database) {
     ));
     if (ids.length === 0) return { deletedCount: 0, skippedCount: 0 };
 
-    const isOrphan = database.prepare(`
-      SELECT 1 FROM clients c
-       WHERE c.id = ?
-         AND NOT EXISTS (SELECT 1 FROM reservations r WHERE r.clientId = c.id)${noBookingOf('c')}
-    `);
+    const noBooking = noBookingOf('c');
     const del = database.prepare('DELETE FROM clients WHERE id = ?');
 
     const tx = database.transaction((toDelete) => {
       let deletedCount = 0;
       let skippedCount = 0;
       for (const id of toDelete) {
-        if (isOrphan.get(id)) {
+        if (clientStays.isOrphanClient(database, id, noBooking)) {
           del.run(id);
           deletedCount += 1;
         } else {
@@ -579,22 +567,15 @@ function createModel(database) {
   function cleanupOrphans() {
     // devis are now reservations(kind='devis'); a client with any booking row (reservation or devis)
     // is kept. "Kept with devis" = no real reservation but at least one devis.
-    const deletableRow = database.prepare(`
-      SELECT COUNT(*) AS count FROM clients c
-      WHERE NOT EXISTS (SELECT 1 FROM reservations r WHERE r.clientId = c.id)${noBookingOf('c')}
-    `).get();
-    const keptRow = database.prepare(`
-      SELECT COUNT(*) AS count FROM clients c
-      WHERE NOT EXISTS (SELECT 1 FROM reservations r WHERE r.clientId = c.id AND r.kind = 'reservation')
-        AND EXISTS (SELECT 1 FROM reservations r WHERE r.clientId = c.id AND r.kind = 'devis')
-    `).get();
+    const deletableRow = clientStays.countOrphanClients(database, noBookingOf('c'));
+    const keptRow = clientStays.countClientsKeptForTheirDevis(database);
     const deletedCount = Number(deletableRow?.count || 0);
     const keptWithDevisCount = Number(keptRow?.count || 0);
     if (deletedCount > 0) {
-      database.prepare(`
-        DELETE FROM clients
-        WHERE NOT EXISTS (SELECT 1 FROM reservations r WHERE r.clientId = clients.id)${noBookingOf('clients')}
-      `).run();
+      database.transaction(() => {
+        const del = database.prepare('DELETE FROM clients WHERE id = ?');
+        for (const id of clientStays.listOrphanClientIds(database, noBookingOf('c'))) del.run(id);
+      })();
     }
     return { deletedCount, keptWithDevisCount };
   }

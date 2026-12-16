@@ -1,8 +1,7 @@
 // The statements behind utils/splitReceived.js: what each settlement of a stay received, and the amounts its buckets are stored at.
 
 function bucketAmountsOf(db, reservationId) {
-  return db.prepare('SELECT depositAmount, balanceAmount, complementAmount, endOfStayComplementAmount FROM reservations WHERE id = ?')
-    .get(Number(reservationId));
+  return require('../ports/reservations').bucketAmountsOf(db, reservationId);
 }
 
 function settlementReceipts(db, reservationId) {

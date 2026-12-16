@@ -54,7 +54,7 @@ function findOverwrittenClients(db) {
   const kindFilter = resCols.has('kind') ? "AND r.kind = 'reservation'" : '';
   const number = resCols.has('reservationNumber') ? 'r.reservationNumber' : 'NULL';
   const gross = resCols.has('platformGrossAmount') ? 'r.platformGrossAmount' : 'NULL';
-  const clients = diagnoseSharedClientsModel.listClientsByClientIdAndSourceType(db, kindFilter);
+  const clients = clientStayReads.listClientsByClientIdAndSourceType(db, kindFilter);
   const listReservations = clientStayReads.prepareSelectReservationsByClientId(db, number, gross, kindFilter);
   const intakes = appliedIntakesByReservation(db);
 

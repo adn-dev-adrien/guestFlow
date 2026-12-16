@@ -41,12 +41,7 @@ function buildModel(database, { holds = liveHolds, now = () => new Date() } = {}
           .forEach((b) => out.push({ start: b.startTime, end: b.endTime }));
       }
       if (hasColumn('reservation_resources', 'sessions')) {
-        database.prepare(`
-          SELECT rr.reservationId, rr.sessions FROM reservation_resources rr
-            JOIN reservations res ON res.id = rr.reservationId
-           WHERE rr.resourceId = ? AND res.kind = 'reservation'
-             AND rr.sessions IS NOT NULL AND TRIM(rr.sessions) != ''
-        `).all(Number(resourceId))
+        require('../ports/reservations').listSessionsOfStaysUsingResource(database, resourceId)
           .filter((row) => !excluded.has(Number(row.reservationId)))
           .forEach((row) => parseSessions(row.sessions)
             .filter((s) => String(s.date).slice(0, 10) === String(date))
@@ -84,8 +79,8 @@ function buildModel(database, { holds = liveHolds, now = () => new Date() } = {}
     // The sessions this stay already has on the resource, as stored — those of every line that sold it (rule 85).
     storedSessions({ reservationId, resourceId }) {
       if (!reservationId || !hasColumn('reservation_resources', 'sessions')) return [];
-      return database.prepare('SELECT sessions FROM reservation_resources WHERE reservationId = ? AND resourceId = ?')
-        .all(Number(reservationId), Number(resourceId)).flatMap((row) => parseSessions(row.sessions));
+      return require('../ports/reservations').listStoredSessionsOfStay(database, reservationId, resourceId)
+        .flatMap((row) => parseSessions(row.sessions));
     },
   };
 }

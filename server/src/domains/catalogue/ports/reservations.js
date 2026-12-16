@@ -6,6 +6,12 @@
  *   strictestMinNights(db, arrival, ids)  `reservations/utils/strictestMinNights.js`
  *   dropInsurance(db, rows)               `reservations/utils/insuranceOffer.js`
  *   lockedResourceLines(db, bookingId)    `reservations/models/bookingLinesModel.js` (`getPricingSnapshot(bookingId).lockedResourceLines`)
+ *
+ * What the catalogue reads of the stays' tables (the owner-read-views spec, rule 6), all in `reservations/models/catalogueStayReadsModel.js`:
+ *   findBabyBedsOfStay(db, id) / findOptionLineOfStay(db, id, optionId) / listClientIdsOfProperty(db, propertyId)
+ *   listStoredResourceLines(db, bookingId) / listSessionsOfStaysUsingResource(db, resourceId) / listStoredSessionsOfStay(db, reservationId, resourceId)
+ *   listStaysUsingResource(db, resourceId) / listCotsHeldRows(db, args) / listResourceHeldRows(db, args)
+ * and `prepareBreakfastReads(db)` (`reservations/models/breakfastStayReadsModel.js`): the two prepared breakfast statements.
  */
 let impl = null;
 
@@ -24,4 +30,14 @@ module.exports = {
   strictestMinNights: (db, arrival, ids) => wired().strictestMinNights(db, arrival, ids),
   dropInsurance: (db, rows) => wired().dropInsurance(db, rows),
   lockedResourceLines: (db, bookingId) => wired().lockedResourceLines(db, bookingId),
+  findBabyBedsOfStay: (db, id) => wired().findBabyBedsOfStay(db, id),
+  findOptionLineOfStay: (db, id, optionId) => wired().findOptionLineOfStay(db, id, optionId),
+  listClientIdsOfProperty: (db, propertyId) => wired().listClientIdsOfProperty(db, propertyId),
+  listStoredResourceLines: (db, bookingId) => wired().listStoredResourceLines(db, bookingId),
+  listSessionsOfStaysUsingResource: (db, resourceId) => wired().listSessionsOfStaysUsingResource(db, resourceId),
+  listStoredSessionsOfStay: (db, reservationId, resourceId) => wired().listStoredSessionsOfStay(db, reservationId, resourceId),
+  listStaysUsingResource: (db, resourceId) => wired().listStaysUsingResource(db, resourceId),
+  listCotsHeldRows: (db, args) => wired().listCotsHeldRows(db, args),
+  listResourceHeldRows: (db, args) => wired().listResourceHeldRows(db, args),
+  prepareBreakfastReads: (db) => wired().prepareBreakfastReads(db),
 };

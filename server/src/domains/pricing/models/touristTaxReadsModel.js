@@ -2,7 +2,7 @@
 // touristTaxBooksHeld.js). `tourist_tax_fall_entries` is pricing's own table.
 
 function stayRow(db, reservationId) {
-  return db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(reservationId));
+  return require('../ports/reservations').stayRow(db, reservationId);
 }
 
 function installmentPaidRows(db, reservationId) {
@@ -45,7 +45,7 @@ function fallBookedTotal(db, reservationId) {
 }
 
 function stayTaxFacts(db, reservationId) {
-  return db.prepare('SELECT touristTaxTotal, startDate, endDate FROM reservations WHERE id = ?').get(Number(reservationId));
+  return require('../ports/reservations').stayTaxFacts(db, reservationId);
 }
 
 function hasInternalTender(db, reservationId) {
