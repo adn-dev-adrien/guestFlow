@@ -17,7 +17,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.89.0",
+  "sdk": "^2.90.0",
   "changelog": {
     "1.18.0": [
       "L’outil Qonto du cabinet lit le journal des ventes du mois : chaque écriture du CSV comptable en lignes équilibrées au centime, avec une référence de pièce stable, les identifiants des paiements Mollie ou lien Qonto qui l’ont réglée et la clé de ligne des crédits sans identifiant.",
@@ -329,7 +329,8 @@
       "Lit le catalogue du cœur par les vues publiées.",
       "Lit les réservations du cœur par les vues publiées.",
       "Lit les paiements du cœur par les vues publiées.",
-      "Demande le SDK 2.89.0 de GuestFlow."
+      "Lit le calendrier du cœur par les vues publiées.",
+      "Demande le SDK 2.90.0 de GuestFlow."
     ]
   }
 }

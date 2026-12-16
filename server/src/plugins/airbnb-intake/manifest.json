@@ -11,7 +11,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.88.0",
+  "sdk": "^2.90.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet, pour le SDK 2 de GuestFlow : le mail « Réservation confirmée » d’Airbnb remplit la fiche iCal (voyageur, groupe, code de confirmation, message et « Paiement plateforme »).",
@@ -101,7 +101,8 @@
     "1.2.1": [
       "Lit le catalogue du cœur par les vues publiées.",
       "Lit les réservations du cœur par les vues publiées.",
-      "Demande le SDK 2.88.0 de GuestFlow."
+      "Lit le calendrier du cœur par les vues publiées.",
+      "Demande le SDK 2.90.0 de GuestFlow."
     ]
   }
 }
