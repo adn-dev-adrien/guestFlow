@@ -249,7 +249,7 @@ function createRefundsModel(database) {
       if (!hasFallTable(database)) return [];
       return prep(`
         SELECT e.id, e.reservationId, e.entryDate, e.amountCents, r.platform, r.finalPrice, c.firstName, c.lastName, p.name AS propertyName
-          FROM tourist_tax_fall_entries e
+          FROM read_tourist_tax_fall_entries e
           JOIN reservations r ON r.id = e.reservationId
           JOIN read_clients c ON c.id = r.clientId
           JOIN read_properties p ON p.id = r.propertyId

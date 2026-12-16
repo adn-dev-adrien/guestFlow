@@ -81,7 +81,7 @@ function lineAllocationsContext(db, reservationId) {
   const stayLineRefs = { accommodation: null, touristTax: null };
   const present = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'reservation_stay_lines'").get();
   if (present) {
-    for (const row of db.prepare('SELECT id, kind FROM reservation_stay_lines WHERE reservationId = ?').all(reservationId)) stayLineRefs[row.kind] = `line:reservation_stay_lines:${row.id}`;
+    for (const row of db.prepare('SELECT id, kind FROM read_reservation_stay_lines WHERE reservationId = ?').all(reservationId)) stayLineRefs[row.kind] = `line:reservation_stay_lines:${row.id}`;
   }
   return { allocations, stayLineRefs };
 }

@@ -37,7 +37,7 @@ function listReservationCustomOptionsByReservationId(db, notDepartureCharge, id)
 }
 
 function listReservationStayLinesByReservationId(db, id) {
-  return db.prepare('SELECT id, kind FROM reservation_stay_lines WHERE reservationId = ?').all(id);
+  return db.prepare('SELECT id, kind FROM read_reservation_stay_lines WHERE reservationId = ?').all(id);
 }
 
 function listReservationInstallmentsByReservationId(db, id) {

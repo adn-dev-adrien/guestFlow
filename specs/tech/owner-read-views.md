@@ -188,7 +188,7 @@ No endpoint, page or payload changes. `docs/architecture/model.mjs` is updated f
 | ports | `server/src/domains/clients/ports/clientStays.js` | C | `listStayRowsWithPlatform`, `listStayRows`, `listReservationRowsOfClient`, `listDevisRowsOfClient`, wired by `server/src/db/bootstrap.js` |
 | `models/` | `server/src/domains/clients/models/readViews.js` | C | `read_clients`, every column: the quote fiche returns the whole client row and the e-mail graphs pass it whole to the templates |
 | `models/` | `server/src/domains/settings/models/readViews.js` | C | Views of `app_settings`, terms and users read above |
-| `models/` | `server/src/domains/pricing/models/readViews.js` (planned) | C | Views of the pricing tables read by payments and finance |
+| `models/` | `server/src/domains/pricing/models/readViews.js` | C | `read_reservation_stay_lines` and `read_tourist_tax_fall_entries`, the two pricing tables payments and finance read; `tariff_change_events` has none (no outside reader) |
 | `models/` | `server/src/domains/reservations/models/readViews.js` (planned) | C | Views of the stay tables (stays, nights, lines) read by payments, finance, emails, devis, calendar |
 | `models/` | `server/src/domains/payments/models/readViews.js` (planned) | C | Views of links, settlements, tenders, installments read above |
 | `models/` | `server/src/domains/finance/models/readViews.js` (planned) | C | Views of the refund tables read above |
@@ -255,6 +255,7 @@ None.
 - [x] `server/src/tests/terms-acceptance-presence.unit.test.js`: rule 9a's first owner function and the deletion guard that uses it.
 - [x] `server/src/tests/read-views-clients.unit.test.js`: `read_clients` and its columns against the real view, the plan of a stay-to-client join, no foreign reader of the table left.
 - [x] `server/src/tests/read-views-catalogue.unit.test.js`: the catalogue views and their columns against the real views, the plan of an option join and of the resource-to-lodging filter, a write read back through the views, the two ports, the boot translation collection reading the tables, no foreign reader of a catalogue table left.
+- [x] `server/src/tests/read-views-pricing.unit.test.js`: the two pricing views and their columns, the plan of the stay-line and fall-entry reads through the views, no foreign reader of a pricing table left.
 - [ ] `server/src/tests/architecture-read-views.unit.test.js`: rule 11 on fixtures — a foreign table in a
   model fails, a lower view passes, an upper view fails, a view with `WHERE` / `JOIN` / `*` fails, an unpublished
   `read_` name fails; `db/` and `migrations/` pass.
