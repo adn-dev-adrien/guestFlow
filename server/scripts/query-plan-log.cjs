@@ -1,6 +1,6 @@
 /**
  * Preload that logs the query plan of every distinct SELECT / WITH statement prepared in the process
- * (specs/tech/owner-read-views.md rule 9):
+ * (the owner-read-views spec rule 9):
  *
  *   GUESTFLOW_PLAN_LOG=/tmp/plans.jsonl NODE_OPTIONS="--require $PWD/scripts/query-plan-log.cjs" npm test
  *

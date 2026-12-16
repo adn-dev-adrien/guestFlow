@@ -423,7 +423,7 @@ export const tableOwners = Object.fromEntries([
 ]);
 
 /**
- * Owners whose tables the other components read only through the views they publish (specs/tech/owner-read-views.md rule 11):
+ * Owners whose tables the other components read only through the views they publish (the owner-read-views spec rule 11):
  * local ids of `api` components. Each pull request of rule 17 adds its owner once every reader of its tables is rewritten.
  */
 export const readViewsEnforced = ['persistence'];

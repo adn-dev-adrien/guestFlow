@@ -1,4 +1,4 @@
-// specs/tech/owner-read-views.md rules 11 and 14 — the read check of `docs:check`: a foreign table named in a domain's models/ or in
+// the owner-read-views spec rules 11 and 14 — the read check of `docs:check`: a foreign table named in a domain's models/ or in
 // plugin code fails, a view of a lower domain passes, a view read at or below its owner fails, a published view must be
 // `SELECT <columns> FROM <one owned table>`, and only the owners of `readViewsEnforced` are held to it.
 const test = require('node:test');

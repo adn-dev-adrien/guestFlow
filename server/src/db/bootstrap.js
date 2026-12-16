@@ -72,7 +72,7 @@ function bootstrap(db) {
     require('../domains/reservations/utils/stayWriteTrail').install(db);
     // One compiled statement per SQL text (pricing-components rule 48, handle-wide since loop t19). Last: over every prepare wrapper.
     require('../shared/statementCache').install(db);
-    // The views the owners publish for the other domains to read (specs/tech/owner-read-views.md rule 4): after the schema and every boot migration.
+    // The views the owners publish for the other domains to read (the owner-read-views spec rule 4): after the schema and every boot migration.
     require('./readViews').refreshReadViews(db);
   } catch (err) {
     bootstrapped.delete(db);

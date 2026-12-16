@@ -1,5 +1,5 @@
 /**
- * specs/tech/owner-read-views.md rule 4 — at every start `db/bootstrap.js` drops every `read_` view and creates the published
+ * the owner-read-views spec rule 4 — at every start `db/bootstrap.js` drops every `read_` view and creates the published
  * ones, after the schema and the boot migrations; a join through a view keeps the plan of the join on the tables (rule 9).
  */
 const { test } = require('node:test');

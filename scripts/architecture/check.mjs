@@ -355,7 +355,7 @@ export function boundaryViolations({ model, analysis, mapping }) {
   return out;
 }
 
-/* ------------------------------------------------------------------ read views (specs/tech/owner-read-views.md rules 11, 14) */
+/* ------------------------------------------------------------------ read views (the owner-read-views spec rules 11, 14) */
 
 const READER_SCOPE = /^server\/src\/(?:domains\/[^/]+\/models\/|plugins\/[^/]+\/(?!(?:.*\/)?apps\/))/;
 const READ_VIEW_EXEMPT = /^server\/src\/(?:db|migrations)\//;

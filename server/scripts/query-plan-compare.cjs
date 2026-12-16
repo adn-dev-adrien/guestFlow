@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Compares two logs of `query-plan-log.cjs` (specs/tech/owner-read-views.md rule 9):
+ * Compares two logs of `query-plan-log.cjs` (the owner-read-views spec rule 9):
  *
  *   node scripts/query-plan-compare.cjs <master.jsonl> <branch.jsonl>
  *

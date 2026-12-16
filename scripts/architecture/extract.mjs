@@ -287,7 +287,7 @@ export function sqlTables(code, known) {
   return { read: [...read].sort(), write: [...write].sort() };
 }
 
-/** Views a SQL-carrying source reads: `FROM read_x` / `JOIN read_x` (specs/tech/owner-read-views.md rule 11). */
+/** Views a SQL-carrying source reads: `FROM read_x` / `JOIN read_x` (the owner-read-views spec rule 11). */
 export function viewsRead(code) {
   const read = new Set();
   for (const m of code.matchAll(/\b(?:FROM|JOIN)\s+["`[]?(read_\w+)/gi)) read.add(m[1]);
