@@ -274,6 +274,7 @@
       "Lit le catalogue du cœur par les vues publiées.",
       "Lit les réservations du cœur par les vues publiées.",
       "Lit les paiements du cœur par les vues publiées.",
+      "Lit la finance du cœur par les vues publiées.",
       "Demande le SDK 2.89.0 de GuestFlow."
     ]
   }
