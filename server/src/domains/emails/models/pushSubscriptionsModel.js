@@ -20,8 +20,8 @@ const CHANNEL_KEY = /^[a-z][a-z0-9-]{0,39}$/;
 // specs/guest-app/pwa-push-notifications.md rule 13 — a device receives guest data only while its owner is an
 // active, non-support administrator.
 const ELIGIBLE_OWNER = `
-  JOIN users u ON u.id = s.userId AND u.isActive = 1 AND u.isSupportAccount = 0
-  JOIN user_roles ur ON ur.userId = u.id AND ur.role = '${ADMIN}'`;
+  JOIN read_users u ON u.id = s.userId AND u.isActive = 1 AND u.isSupportAccount = 0
+  JOIN read_user_roles ur ON ur.userId = u.id AND ur.role = '${ADMIN}'`;
 const isChannelKey = (key) => !PREF_KEYS.includes(key) && CHANNEL_KEY.test(String(key || ''));
 
 const MAX_ENDPOINT_LENGTH = 2048;

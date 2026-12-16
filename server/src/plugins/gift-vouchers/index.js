@@ -101,7 +101,7 @@ const summarizeChecks = (payload) => (payload && payload.paused ? { count: 1, ..
 function userNameFrom(db) {
   return (id) => {
     try {
-      const row = db.prepare('SELECT firstName, lastName, email FROM users WHERE id = ?').get(id);
+      const row = db.prepare('SELECT firstName, lastName, email FROM read_users WHERE id = ?').get(id);
       if (!row) return null;
       return [row.firstName, row.lastName].filter(Boolean).join(' ').trim() || row.email || null;
     } catch {

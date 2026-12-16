@@ -377,7 +377,7 @@ function readState(db, { accountingExportActive = false, today = todayIso() } = 
   const periods = vatRegimeModel.listPeriods(db);
   const counts = new Map(db.prepare("SELECT vatPeriodId, COUNT(*) AS n FROM reservations WHERE kind IN ('reservation', 'cancelled') GROUP BY vatPeriodId").all()
     .map((r) => [r.vatPeriodId, r.n]));
-  const authors = new Map(db.prepare('SELECT id, firstName, lastName FROM users').all().map((u) => [u.id, userName(u)]));
+  const authors = new Map(db.prepare('SELECT id, firstName, lastName FROM read_users').all().map((u) => [u.id, userName(u)]));
   const latest = periods[periods.length - 1];
   const view = (p) => ({
     id: p.id,

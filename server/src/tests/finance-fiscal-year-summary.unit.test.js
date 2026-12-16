@@ -2,6 +2,7 @@ const { todayIso: localTodayIso } = require('../shared/localDate');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('./readViewsFixture');
 
 // specs/accounting/fiscal-year-and-nights-sold.md §3.1-§3.5 — getSummary read through a NON-calendar exercise
 // (closing September ⇒ 1 Oct … 30 Sep), attributed by the solde payment date, with the nights sold
@@ -41,6 +42,7 @@ const CLOSING_MONTH = ((new Date(`${TODAY}T00:00:00Z`).getUTCMonth() + 6) % 12) 
 
 function freshModel({ closingMonth = CLOSING_MONTH } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare('INSERT INTO app_settings (id, vatRate, fiscalYearEndMonth) VALUES (1, 10, ?)').run(closingMonth);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite'), (2, 'Lodge')").run();

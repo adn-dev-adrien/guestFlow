@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('./readViewsFixture');
 
 const devisModel = require('../domains/devis/models/devisModel');
 
@@ -44,6 +45,7 @@ const DDL = `
 
 function freshModel({ quoteValidityDays = 30 } = {}) {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(DDL);
   db.prepare('INSERT INTO app_settings (id, quoteValidityDays) VALUES (1, ?)').run(quoteValidityDays);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Maison test')").run();

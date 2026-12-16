@@ -44,3 +44,11 @@ test('several master plans for one text are reported, and the branch passes when
   assert.equal(r.ambiguousInMaster.length, 1);
   assert.equal(failed(r), false);
 });
+
+test('a bloom filter named by its alias on master and by its table through the view is the same plan', () => {
+  const r = compare(
+    [{ sql: masterSql, plan: plan('SCAN r', 'BLOOM FILTER ON c (id=?)', 'SEARCH c USING INTEGER PRIMARY KEY (rowid=?)') }],
+    [{ sql: branchSql, plan: plan('SCAN r', 'BLOOM FILTER ON clients (id=?)', 'SEARCH clients USING INTEGER PRIMARY KEY (rowid=?)') }],
+  );
+  assert.equal(failed(r), false);
+});

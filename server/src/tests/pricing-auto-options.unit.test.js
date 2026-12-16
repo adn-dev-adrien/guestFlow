@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('./readViewsFixture');
 
 const pricingUtils = require('../domains/pricing/utils/pricing');
 
@@ -13,6 +14,7 @@ const {
 
 function createPricingTestDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
 
   db.exec(`
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, 

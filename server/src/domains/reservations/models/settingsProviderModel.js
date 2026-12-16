@@ -28,7 +28,7 @@ function listPricingRulesByPropertyId(db, id) {
 }
 
 function findDirectDepositEnabled(db) {
-  return rowOrUndefined(db, 'SELECT directDepositEnabled FROM app_settings WHERE id = 1');
+  return rowOrUndefined(db, 'SELECT directDepositEnabled FROM read_app_settings WHERE id = 1');
 }
 
 function findHourlyResourcesVatRate(db) {

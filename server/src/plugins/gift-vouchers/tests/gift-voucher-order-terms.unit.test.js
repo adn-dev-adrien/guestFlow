@@ -6,6 +6,7 @@ process.env.TZ = 'Europe/Paris';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 const { requirePlugins } = require('../../sdk/testing');
 
 if (!requirePlugins(['hourly-resources'])) return;
@@ -114,6 +115,7 @@ test('the operator’s payment link records the acceptance at the payment, chann
 
 function legacyDb() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   MIGRATIONS.slice(0, 3).forEach((m) => m.up(db));
   db.exec(`CREATE TABLE terms_acceptances (
     id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, termsVersionId INTEGER NOT NULL, acceptedAt TEXT NOT NULL, ip TEXT, userAgent TEXT, pluginVersion TEXT,
@@ -145,6 +147,7 @@ test('migration: the acceptances an order recorded move into the core’s record
 
 test('migration: a host with no record of acceptances has nothing to carry over', () => {
   const db = new Database(':memory:');
+  shimReadViews(db);
   MIGRATIONS.slice(0, 3).forEach((m) => m.up(db));
   db.prepare("INSERT INTO gift_voucher_orders (amountCents, source, createdAt, termsVersionId, termsAcceptedAt) VALUES (5000, 'site', '2026-11-01T10:00:00Z', 3, '2026-11-01T10:00:00.000Z')").run(); // date-literal-ok: the suite runs on its own clock, never the real today
   assert.doesNotThrow(() => MIGRATIONS.find((m) => m.name === 'gift_voucher_visuals_v1').up(db));

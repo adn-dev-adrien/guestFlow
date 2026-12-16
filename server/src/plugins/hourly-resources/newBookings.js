@@ -23,7 +23,7 @@ function createNewBookings(db) {
     ? "EXISTS (SELECT 1 FROM resource_session_orders o WHERE o.bookingId = rb.id AND o.state = 'booked')"
     : '0'} AS fromSite,
              ${withTerms
-    ? "(SELECT t.channel FROM terms_acceptances t WHERE t.subjectType = 'outsideBooking' AND t.subjectRef = rb.id ORDER BY t.id DESC LIMIT 1)"
+    ? "(SELECT t.channel FROM read_terms_acceptances t WHERE t.subjectType = 'outsideBooking' AND t.subjectRef = rb.id ORDER BY t.id DESC LIMIT 1)"
     : 'NULL'} AS termsChannel
         FROM resource_bookings rb
         LEFT JOIN clients c   ON c.id = rb.clientId

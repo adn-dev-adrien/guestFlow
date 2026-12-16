@@ -4,12 +4,14 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 const sdk = require('../../sdk');
 const { KEYS } = require('../settingsStore');
 const { copySettingsFromAppSettings, resetLegacyColumns } = require('../migrations');
 
 function database() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, platformPayoutAmount REAL, platformCommissionAmount REAL, updatedAt TEXT);
     INSERT INTO reservations VALUES (1, 100, 15, '2026-01-01 00:00:00'); -- date-literal-ok: fixture data written and read back, never compared with today

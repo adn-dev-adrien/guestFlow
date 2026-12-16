@@ -9,6 +9,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const Database = require('better-sqlite3');
+const { refreshReadViews } = require('../db/readViews');
 
 const { seedProperty, seedClient, seedReservation } = require('./guestEmailSequenceFixtures');
 const { ensureDefaultEmailTemplates } = require('../domains/emails/models/defaultEmailTemplatesSeed');
@@ -30,6 +31,7 @@ function fileSetup(t) {
   t.after(() => db.close());
   db.pragma('journal_mode = WAL');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   ensureDefaultEmailTemplates(db, { logger: { log() {} } });
   db.prepare('INSERT INTO app_settings (id) VALUES (1)').run();
   seedProperty(db, { id: 1, name: 'Le Gîte', nameArticle: 'au', nameArticleConfirmed: 1 });

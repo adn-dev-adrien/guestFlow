@@ -1,5 +1,5 @@
 /**
- * The `neat` plugin's migrations (specs/plugins-phase-3b-neat.md rules 10, 11, 19).
+ * The `neat` plugin's migrations (specs/plugins/plugins-phase-3b-neat.md rules 10, 11, 19).
  *
  * The two Neat tables left the core baseline: on an existing database they are already there and
  * `CREATE TABLE IF NOT EXISTS` keeps every row; on a new one they appear at install.
@@ -55,11 +55,11 @@ function createTables(db) {
 }
 
 function copySettingsFromAppSettings(db) {
-  if (!hasTable(db, 'app_settings') || !hasTable(db, 'plugin_settings')) return;
-  const cols = tableColumns(db, 'app_settings');
+  if (!hasTable(db, 'plugin_settings')) return;
+  const cols = tableColumns(db, 'read_app_settings');
   const keys = KEYS.filter((key) => cols.has(key));
   if (keys.length === 0) return;
-  const row = db.prepare(`SELECT ${keys.join(', ')} FROM app_settings WHERE id = 1`).get();
+  const row = db.prepare(`SELECT ${keys.join(', ')} FROM read_app_settings WHERE id = 1`).get();
   if (!row) return;
   const insert = db.prepare('INSERT OR IGNORE INTO plugin_settings (plugin_id, key, value) VALUES (?, ?, ?)');
   keys.forEach((key) => {

@@ -1,4 +1,5 @@
 const { todayIso: localTodayIso } = require('../shared/localDate');
+const { shimReadViews } = require('./readViewsFixture');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -78,6 +79,7 @@ test('rules 26 + 28 — the goal context names the current and next exercise and
   const Database = require('better-sqlite3');
   const financeModel = require('../domains/finance/models/financeModel');
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE app_settings (id INTEGER PRIMARY KEY, vatRate REAL DEFAULT 10, fiscalYearEndMonth INTEGER NOT NULL DEFAULT 9);
     CREATE TABLE properties (sortOrder INTEGER NOT NULL DEFAULT 0, id INTEGER PRIMARY KEY, name TEXT NOT NULL);

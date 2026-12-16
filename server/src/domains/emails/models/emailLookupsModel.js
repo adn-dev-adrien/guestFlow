@@ -62,7 +62,7 @@ function arrivalFacts(database) {
 }
 
 function latestLodgingTermsVersion(database) {
-  return (database.prepare("SELECT MAX(version) AS v FROM terms_versions WHERE activity = 'lodging'").get() || {}).v;
+  return (database.prepare("SELECT MAX(version) AS v FROM read_terms_versions WHERE activity = 'lodging'").get() || {}).v;
 }
 
 function reservationPickerRows(database, whereSearch, params) {
@@ -83,7 +83,7 @@ function reservationPickerRows(database, whereSearch, params) {
 }
 
 function companyName(database) {
-  return (database.prepare('SELECT companyName FROM app_settings LIMIT 1').get() || {}).companyName;
+  return (database.prepare('SELECT companyName FROM read_app_settings LIMIT 1').get() || {}).companyName;
 }
 
 function clientEmailLanguage(database, clientId) {

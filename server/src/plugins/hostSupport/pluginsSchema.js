@@ -120,8 +120,8 @@ function ensurePluginSettingsTable(db) {
 function copyAppSettingsToPlugins(db) {
   ensureLegacySeenTable(db);
   if (migrationLedger.isRecorded(db, SETTINGS_COPY_MIGRATION)) return 0;
-  const cols = new Set(db.prepare('PRAGMA table_info(app_settings)').all().map((c) => c.name));
-  const row = db.prepare('SELECT * FROM app_settings WHERE id = 1').get() || {};
+  const cols = new Set(db.prepare('PRAGMA table_info(read_app_settings)').all().map((c) => c.name));
+  const row = db.prepare('SELECT * FROM read_app_settings WHERE id = 1').get() || {};
   const insert = db.prepare('INSERT OR IGNORE INTO plugin_settings (plugin_id, key, value) VALUES (?, ?, ?)');
   let copied = 0;
   db.transaction(() => {
@@ -154,8 +154,8 @@ function remember(db, col, value) {
 function resyncAfterRollback(db) {
   ensureLegacySeenTable(db);
   if (!migrationLedger.isRecorded(db, SETTINGS_COPY_MIGRATION)) return 0;
-  const cols = new Set(db.prepare('PRAGMA table_info(app_settings)').all().map((c) => c.name));
-  const row = db.prepare('SELECT * FROM app_settings WHERE id = 1').get() || {};
+  const cols = new Set(db.prepare('PRAGMA table_info(read_app_settings)').all().map((c) => c.name));
+  const row = db.prepare('SELECT * FROM read_app_settings WHERE id = 1').get() || {};
   const seenStmt = db.prepare('SELECT value FROM legacy_settings_seen WHERE col = ?');
   const upsert = db.prepare(`INSERT INTO plugin_settings (plugin_id, key, value, updated_at) VALUES (?, ?, ?, datetime('now'))
     ON CONFLICT(plugin_id, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`);

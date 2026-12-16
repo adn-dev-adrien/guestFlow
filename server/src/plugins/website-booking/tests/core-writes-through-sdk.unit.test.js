@@ -4,11 +4,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 const sdk = require('../../sdk');
 const { copyFromAppSettings, resetLegacyColumns } = require('../migrations');
 
 function database() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE reservations (id INTEGER PRIMARY KEY, requestOrigin TEXT, publicToken TEXT, attributionChannel TEXT, attributionLabel TEXT, attribution TEXT, attributionAt TEXT);
     INSERT INTO reservations (id) VALUES (1);

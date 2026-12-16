@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
+const { refreshReadViews } = require('../db/readViews');
 
 const termsModel = require('../domains/settings/models/termsModel');
 const devisModel = require('../domains/devis/models/devisModel');
@@ -19,6 +20,7 @@ const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8')
 function seed() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'P')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'C', 'M')").run();
   const ins = db.prepare("INSERT INTO terms_versions (version, markdownFr, markdownEn, htmlFr, htmlEn, variablesJson, contentHash, publishedAt) VALUES (?, '', '', '', '', '{}', 'abcdef0123456789', '2026-09-01')");

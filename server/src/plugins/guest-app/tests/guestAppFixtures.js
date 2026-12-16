@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const Database = require('better-sqlite3');
+const { refreshReadViews } = require('../../../db/readViews');
 
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || Buffer.alloc(32, 7).toString('base64');
 
@@ -20,6 +21,7 @@ const paris = (ymd, time) => new Date(`${ymd}T${time}:00+02:00`);
 function freshDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   const add = (table, column) => {
     if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column.split(' ')[0])) {
       db.exec(`ALTER TABLE ${table} ADD COLUMN ${column}`);

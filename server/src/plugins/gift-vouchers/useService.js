@@ -603,7 +603,7 @@ function createUseService({
   };
 
   const termsVersionOf = (use) => {
-    const row = use.termsVersionId ? db.prepare('SELECT version FROM terms_versions WHERE id = ?').get(use.termsVersionId) : null;
+    const row = use.termsVersionId ? db.prepare('SELECT version FROM read_terms_versions WHERE id = ?').get(use.termsVersionId) : null;
     return row ? row.version : null;
   };
 

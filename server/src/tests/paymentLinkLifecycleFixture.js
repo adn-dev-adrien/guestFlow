@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
+const { refreshReadViews } = require('../db/readViews');
 
 const paymentLinksModel = require('../domains/payments/models/paymentLinksModel');
 const devisModel = require('../domains/devis/models/devisModel');
@@ -15,6 +16,7 @@ const MINUTE = 60 * 1000;
 function seedDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Test', 'Client', 'client@example.test')").run();
   return { db, links: paymentLinksModel.buildModel(db), devis: devisModel.buildModel(db) };

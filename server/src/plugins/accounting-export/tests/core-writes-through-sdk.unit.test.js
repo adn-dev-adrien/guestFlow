@@ -4,12 +4,14 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('../../../tests/readViewsFixture');
 const sdk = require('../../sdk');
 const { DEFAULTS, KEYS, PLUGIN_ID } = require('../settings');
 const { copySettingsFromAppSettings } = require('../migrations');
 
 function database() {
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`
     CREATE TABLE platforms (id INTEGER PRIMARY KEY, name TEXT, commissionAccountNumber TEXT, hasVatOnCommission INTEGER NOT NULL DEFAULT 0, commissionVatRegime TEXT NOT NULL DEFAULT 'no_vat');
     INSERT INTO platforms VALUES (1, 'Booking', '62260000', 1, 'deductible'), (2, 'Airbnb', NULL, 0, 'no_vat');

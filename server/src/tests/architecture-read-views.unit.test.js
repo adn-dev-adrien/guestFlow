@@ -129,9 +129,9 @@ test('rule 11 — only the owners of readViewsEnforced are held to it', async ()
   assert.equal((await run(sources, ['clients'])).length, 1);
 });
 
-test('docs/architecture/model.mjs enforces the persistence owner and nothing else yet', async () => {
+test('docs/architecture/model.mjs enforces the owners delivered so far: persistence and settings', async () => {
   const { readViewsEnforced } = await load('docs/architecture/model.mjs');
-  assert.deepEqual(readViewsEnforced, ['persistence']);
+  assert.deepEqual(readViewsEnforced, ['persistence', 'settings']);
 });
 
 test('the extractor records the views a file reads and the ones a read-views file publishes, with table and columns', async () => {
@@ -191,4 +191,14 @@ test('rule 11 — two publishers of one view name fail', async () => {
     [RESERVATION_VIEWS]: viewsFile(['read_clients', 'SELECT id FROM clients']),
   }, ['clients']);
   assert.match(errors.join('\n'), /read_clients is also published by/);
+});
+
+test('owner-read-views rule 9b — a plugin migration may introspect a core table with PRAGMA table_info', async () => {
+  const errors = await run({ ...base, 'server/src/plugins/demo/migrations.js': "db.prepare('PRAGMA table_info(clients)').all()" }, ['clients']);
+  assert.deepEqual(errors, []);
+});
+
+test('owner-read-views rule 9a — a one-shot plugin migration may keep a correlated EXISTS through a view', async () => {
+  const errors = await run({ ...base, 'server/src/plugins/demo/migrations.js': "db.prepare('SELECT 1 FROM plugin_things t WHERE NOT EXISTS (SELECT 1 FROM read_clients c WHERE c.id = t.id)')" }, ['clients']);
+  assert.deepEqual(errors, []);
 });

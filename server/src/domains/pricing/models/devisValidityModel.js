@@ -3,7 +3,7 @@
  */
 
 function findAppSettingsById(db) {
-  return db.prepare('SELECT quoteValidityDays FROM app_settings WHERE id = 1').get();
+  return db.prepare('SELECT quoteValidityDays FROM read_app_settings WHERE id = 1').get();
 }
 
 module.exports = {

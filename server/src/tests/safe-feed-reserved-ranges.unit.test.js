@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 
 const { isPrivateAddress, assertPublicHost, FeedFetchError } = require('../shared/safeFeedFetch');
 const Database = require('better-sqlite3');
+const { shimReadViews } = require('./readViewsFixture');
 const { create } = require('../domains/emails/models/pushSubscriptionsModel');
 
 const RESERVED = [
@@ -40,6 +41,7 @@ test('rule 17: the dev switch still lifts the literal check for iCal', () => {
 test('pwa-push rule 15: a reserved literal is refused at the push door', () => {
   const keys = { p256dh: Buffer.alloc(65, 4).toString('base64url'), auth: Buffer.alloc(16, 1).toString('base64url') };
   const db = new Database(':memory:');
+  shimReadViews(db);
   db.exec(`CREATE TABLE push_subscriptions (id INTEGER PRIMARY KEY AUTOINCREMENT, userId INTEGER, endpoint TEXT UNIQUE, p256dh TEXT, auth TEXT);
     CREATE TABLE user_push_prefs (userId INTEGER PRIMARY KEY, newReservation INT, arrivals INT, departures INT, breakfast INT);
     CREATE TABLE users (id INTEGER PRIMARY KEY, isActive INT, isSupportAccount INT);

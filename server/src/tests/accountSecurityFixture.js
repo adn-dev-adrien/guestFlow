@@ -5,6 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
+const { refreshReadViews } = require('../db/readViews');
 const crypto = require('crypto');
 const usersModelModule = require('../domains/settings/models/usersModel');
 const { hashPassword } = require('../domains/settings/utils/passwordHash');
@@ -20,6 +21,7 @@ function makeDb() {
   const db = new Database(':memory:');
   db.pragma('foreign_keys = ON');
   db.exec(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8'));
+  refreshReadViews(db);
   require('../migrations/steps/baselineSeeds').ensureSupportAccount(db);
   return db;
 }

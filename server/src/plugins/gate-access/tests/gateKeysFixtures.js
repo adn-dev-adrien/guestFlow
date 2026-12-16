@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
+const { refreshReadViews } = require('../../../db/readViews');
 
 const { createGateKeysModel } = require('../keysModel');
 const { applyPluginSchema } = require('../../sdk/testing');
@@ -13,6 +14,7 @@ const SCHEMA = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'schema.sq
 function freshDb() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  refreshReadViews(db);
   applyPluginSchema(db, 'gate-access');
   // Added by a guarded migration in database.js, not by the baseline.
   const columns = db.prepare('PRAGMA table_info(reservations)').all().map((c) => c.name);

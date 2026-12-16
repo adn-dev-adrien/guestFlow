@@ -29,7 +29,7 @@ function buildModel(database) {
   const clearOptions = database.prepare('DELETE FROM email_mention_options WHERE mentionId = ?');
   const addOption = database.prepare('INSERT OR IGNORE INTO email_mention_options (mentionId, optionId) VALUES (?, ?)');
   const sortStmt = database.prepare('UPDATE email_mentions SET sortOrder = ? WHERE id = ?');
-  const readOrder = database.prepare('SELECT bookedConfirmationOrder AS v FROM app_settings LIMIT 1');
+  const readOrder = database.prepare('SELECT bookedConfirmationOrder AS v FROM read_app_settings LIMIT 1');
   const writeOrder = bookedConfirmationOrderModel.writeOrderStatement(database);
 
   const row = (m, optionIds) => ({ ...m, priceOptionId: m.priceOptionId == null ? null : Number(m.priceOptionId), optionIds });

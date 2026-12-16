@@ -31,7 +31,7 @@ function createModel(database) {
   };
 
   const storedThreshold = () => {
-    try { return database.prepare('SELECT vatFranchiseThreshold AS amount, vatFranchiseThresholdSetAt AS setAt FROM app_settings WHERE id = 1').get() || {}; }
+    try { return database.prepare('SELECT vatFranchiseThreshold AS amount, vatFranchiseThresholdSetAt AS setAt FROM read_app_settings WHERE id = 1').get() || {}; }
     catch { return {}; }
   };
 

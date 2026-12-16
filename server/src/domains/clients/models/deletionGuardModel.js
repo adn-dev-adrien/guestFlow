@@ -1,6 +1,7 @@
 /**
  * SQL moved out of server/src/domains/clients/utils/deletionGuard.js (specs/tech/architecture-boundaries.md rule 6): one function per statement, same text.
  */
+const { hasTermsAcceptanceIn } = require('../../settings/models/termsAcceptancePresenceModel');
 
 function listReservationsByKindAndConvertedReservationId(db, placeholders, ...base) {
   return db.prepare(`SELECT id FROM reservations WHERE kind = 'devis' AND convertedReservationId IN (${placeholders})`).all(...base);
@@ -86,8 +87,9 @@ function findSupersededReservations(db, marks, ids) {
 }
 
 function findConvertedDevisWithTermsAcceptance(db, marks, ids) {
-  return db.prepare(`SELECT 1 FROM reservations r WHERE r.id IN (${marks}) AND r.kind = 'devis' AND r.convertedReservationId IS NOT NULL
-                AND EXISTS (SELECT 1 FROM terms_acceptances a WHERE a.reservationId = r.id)`).get(...ids);
+  const converted = db.prepare(`SELECT r.id FROM reservations r WHERE r.id IN (${marks}) AND r.kind = 'devis' AND r.convertedReservationId IS NOT NULL`)
+    .all(...ids).map((row) => row.id);
+  return hasTermsAcceptanceIn(db, converted);
 }
 
 module.exports = {

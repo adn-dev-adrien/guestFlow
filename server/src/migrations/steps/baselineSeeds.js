@@ -248,10 +248,8 @@ function run(db, { fresh = false } = {}) {
   const orphans = require('../../domains/payments/utils/paidPaymentLinks').countOrphanPaidLinks(db);
   if (orphans > 0) console.warn(`[integrity] ${orphans} lien(s) de paiement payé(s) sans séjour (supprimé avant le garde-fou) : conservés tels quels`);
 
-  const { seedBuiltinPlugins, copyAppSettingsToPlugins, resyncAfterRollback } = require('../../plugins/hostSupport/pluginsSchema');
+  const { seedBuiltinPlugins } = require('../../plugins/hostSupport/pluginsSchema');
   seedBuiltinPlugins(db);
-  copyAppSettingsToPlugins(db);
-  resyncAfterRollback(db);
 
   seedNeutralMentions(db);
   db.prepare("UPDATE platforms SET countsAsDirect = 1 WHERE name = 'direct'").run();
@@ -271,9 +269,28 @@ function run(db, { fresh = false } = {}) {
   }
 
   ensureSupportAccount(db);
-  require('../../domains/emails/models/pushSubscriptionsCleanup').pruneIneligiblePushSubscriptions(db);
+  pruneIneligiblePushSubscriptions(db);
   ensureLineSequencesAndVatPeriod(db);
   require('../../domains/finance/models/vatRegimeModel').syncMirror(db);
 }
 
-module.exports = { run, ensureSchemaRows, ensureLineSequencesAndVatPeriod, ensureSupportAccount, seedNeutralMentions };
+/**
+ * Boot cleanup of push subscriptions (specs/guest-app/pwa-push-notifications.md rule 13), reading the tables: the read
+ * views are created after the boot steps. Deletes the devices of an owner who is not an active, non-support
+ * administrator, so a row left by an older version cannot come back to life when the account is reactivated.
+ * Idempotent. Returns the number of rows deleted.
+ */
+function pruneIneligiblePushSubscriptions(db) {
+  const has = (name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
+  if (!has('push_subscriptions') || !has('users') || !has('user_roles')) return 0;
+  return db.prepare(`
+    DELETE FROM push_subscriptions
+    WHERE userId NOT IN (
+      SELECT u.id FROM users u
+      JOIN user_roles r ON r.userId = u.id AND r.role = 'admin'
+      WHERE u.isActive = 1 AND u.isSupportAccount = 0
+    )
+  `).run().changes;
+}
+
+module.exports = { pruneIneligiblePushSubscriptions, run, ensureSchemaRows, ensureLineSequencesAndVatPeriod, ensureSupportAccount, seedNeutralMentions };
