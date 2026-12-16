@@ -1,5 +1,6 @@
 /* eslint-env jest */
-const { applyQuoteToForm } = require('./applyQuoteToForm');
+const { applyQuoteToForm, applyQuoteToBaseline } = require('./applyQuoteToForm');
+const { selectedOptionsPayload } = require('./ficheQuoteBody');
 
 // Regression tests for the live-recompute → form-sync helper. The critical contract is:
 //   the user's local `inComplement` toggle on options / customOptions / resources MUST
@@ -337,5 +338,73 @@ describe('specs/pricing/pricing-components.md §3 rule 85 — a later sale of an
     });
     expect(next.selectedResources).toHaveLength(1);
     expect(next.selectedResources[0].totalPrice).toBe(40);
+  });
+});
+
+// specs/linen/bathrobe-stay-option.md rules 4, 5, 7bis — the bathrobe's count belongs to the server: the quote's default, bounds, stay and sessions parts come back on the form line, and ride the next request as
+// « follows / typed ».
+describe('the bathrobe count of a quote line', () => {
+  const prev = { customPrice: '', selectedOptions: [{ optionId: 40, quantity: 1, countFollowsParty: 1 }], customOptions: [], selectedResources: [] };
+  const quote = {
+    optionLines: [{
+      optionId: 40, quantity: 6, totalPrice: 30, countFollowsParty: 1, stayCount: 3, sessionsCount: 3, countDefault: 3, countMax: 6,
+    }],
+    resourceLines: [],
+  };
+
+  test('the quote\'s count fields come back on the line', () => {
+    const line = applyQuoteToForm(prev, quote).selectedOptions[0];
+    expect([line.quantity, line.countFollowsParty, line.stayCount, line.sessionsCount, line.countDefault, line.countMax]).toEqual([6, 1, 3, 3, 3, 6]);
+  });
+
+  test('an ordinary line carries none of them', () => {
+    const line = applyQuoteToForm({ ...prev, selectedOptions: [{ optionId: 9, quantity: 1 }] }, { optionLines: [{ optionId: 9, quantity: 1, totalPrice: 4 }], resourceLines: [] }).selectedOptions[0];
+    expect(line).not.toHaveProperty('countFollowsParty');
+    expect(line).not.toHaveProperty('stayCount');
+  });
+});
+
+// specs/linen/bathrobe-stay-option.md §10 « The preview is the save » — the fiche sends the bathrobe's STAY part beside the row's quantity, so the server adds the sessions' units once: the quote's stay part comes back
+// on the line and rides the next quote and the save.
+test('the stay part of a quote rides the next request, beside the quantity the quote echoed', () => {
+  const stayQuote = {
+    optionLines: [{
+      optionId: 40, quantity: 5, totalPrice: 50, countFollowsParty: 0, stayCount: 2, sessionsCount: 3, countDefault: 4, countMax: 6,
+    }],
+    resourceLines: [],
+  };
+  const form = applyQuoteToForm({ customPrice: '', selectedOptions: [{ optionId: 40, quantity: 2, countFollowsParty: 0 }], customOptions: [], selectedResources: [] }, stayQuote);
+  const [line] = selectedOptionsPayload(form, [{ id: 40 }]);
+  expect([line.quantity, line.stayCount, line.countFollowsParty]).toEqual([5, 2, 0]);
+});
+
+// specs/options/non-card-option-served-persons.md rule 30 — the clean baseline takes a numeric echo only when the quote asked for the count the baseline holds, so a number typed meanwhile stays an edit.
+describe('applyQuoteToBaseline — numeric echo (rule 30)', () => {
+  const baselineWith = (line) => ({ customPrice: '', selectedOptions: [{ optionId: 9, quantity: 1, ...line }], customOptions: [], selectedResources: [] });
+  const quoteWith = (line) => ({ optionLines: [{ optionId: 9, quantity: 1, totalPrice: 15, ...line }], resourceLines: [] });
+  const next = (held, asked, echo) => applyQuoteToBaseline(baselineWith(held), quoteWith(echo), [{ optionId: 9, quantity: 1, ...asked }]).selectedOptions[0];
+
+  test('rule 30 — the quote asked for the stored 7 and the engine clamps it to 5: the baseline takes 5', () => {
+    expect(next({ cardPersons: 7 }, { cardPersons: 7 }, { cardPersons: 5 }).cardPersons).toBe(5);
+    expect(next({ cardNights: 7 }, { cardNights: 7 }, { cardNights: 5 }).cardNights).toBe(5);
+  });
+
+  test('rule 30 — the quote asked for a typed 2: the baseline keeps the stored 3', () => {
+    expect(next({ cardPersons: 3 }, { cardPersons: 2 }, { cardPersons: 2 }).cardPersons).toBe(3);
+    expect(next({ cardNights: 3 }, { cardNights: 2 }, { cardNights: 2 }).cardNights).toBe(3);
+  });
+
+  test('rule 30 — a following line typed meanwhile stays following in the baseline', () => {
+    expect(next({}, { cardPersons: 2 }, { cardPersons: 2 })).not.toHaveProperty('cardPersons');
+    expect(next({}, { cardNights: 2 }, { cardNights: 2 })).not.toHaveProperty('cardNights');
+  });
+
+  test('rule 30 — a stored count sent back as following keeps the stored count in the baseline', () => {
+    expect(next({ cardPersons: 3 }, {}, { cardPersons: null }).cardPersons).toBe(3);
+  });
+
+  test('rule 30 — a quote with no known request applies the echo as it comes', () => {
+    const baseline = baselineWith({ cardPersons: 7 });
+    expect(applyQuoteToBaseline(baseline, quoteWith({ cardPersons: 5 }), undefined).selectedOptions[0].cardPersons).toBe(5);
   });
 });

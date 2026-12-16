@@ -60,3 +60,17 @@ test('a devis body names the devis, a new devis its marker, a new booking neithe
   expect(fresh).not.toHaveProperty('reservationId');
   expect(fresh).not.toHaveProperty('devisId');
 });
+
+// specs/linen/bathrobe-stay-option.md rules 4, 5, 7bis and §10 — the request says whether the count follows the party, and the bathrobe's stay part, only for a line that carries them.
+test('the request says whether the count follows the party, only for a line that carries it', () => {
+  const lines = selectedOptionsPayload({
+    selectedOptions: [{ optionId: 40, quantity: 2, countFollowsParty: 0 }, { optionId: 9, quantity: 1 }],
+  }, [{ id: 40 }, { id: 9 }]);
+  expect(lines[0].countFollowsParty).toBe(0);
+  expect(lines[1]).not.toHaveProperty('countFollowsParty');
+});
+
+test('a line the quote gave no stay part (an ordinary option, a stored row not quoted yet) sends none', () => {
+  const [line] = selectedOptionsPayload({ selectedOptions: [{ optionId: 40, quantity: 2, countFollowsParty: 0 }] }, [{ id: 40 }]);
+  expect(line).not.toHaveProperty('stayCount');
+});

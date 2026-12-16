@@ -7,6 +7,7 @@ import { render, fireEvent } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
 import CalendarDayAgenda from '../CalendarDayAgenda';
+import { buildDaySummary, isEmptyDay } from '../../utils/calendarDaySummary';
 
 const stay = (id, startDate, endDate, extra = {}) => ({
   id, propertyId: 1, startDate, endDate, label: `Guest ${id}`, platform: 'Airbnb', platformDisplay: 'Airbnb',
@@ -97,4 +98,27 @@ test('a devis is a dashed grey ribbon', () => {
   const ribbon = day('2026-12-15').querySelector('[data-ribbon]');
   expect(ribbon).toHaveAttribute('data-side', 'full');
   expect(getComputedStyle(ribbon).borderStyle).toBe('dashed');
+});
+
+// specs/planning/calendar-property-parity.md — the pure helpers of the phone's day agenda (what a day holds: arrival, departure, ongoing stay, devis).
+const SUMMARY_RES = [
+  { id: 1, startDate: '2026-07-10', endDate: '2026-07-13', firstName: 'Jane', lastName: 'S', platform: 'direct' },
+];
+
+test('ongoing is a mid-stay day (strictly between start and end); a day with nothing is empty', () => {
+  const s = buildDaySummary('2026-07-11', SUMMARY_RES, []);
+  expect(s.ongoing?.id).toBe(1);
+  expect(s.arrival).toBeNull();
+  expect(s.departure).toBeNull();
+  expect(isEmptyDay(s)).toBe(false);
+  expect(isEmptyDay(buildDaySummary('2026-07-20', SUMMARY_RES, []))).toBe(true);
+});
+
+test('devis surface only when no reservation occupies the slot', () => {
+  const devis = [{ id: 9, startDate: '2026-07-20', endDate: '2026-07-22', firstName: 'D', lastName: 'Q' }];
+  // free day → devis arrival shows
+  expect(buildDaySummary('2026-07-20', SUMMARY_RES, devis).devis).toEqual([{ kind: 'arrival', devis: devis[0] }]);
+  // a day already covered by a reservation arrival → no devis
+  const devis2 = [{ id: 9, startDate: '2026-07-10', endDate: '2026-07-22' }];
+  expect(buildDaySummary('2026-07-10', SUMMARY_RES, devis2).devis).toEqual([]);
 });
