@@ -17,7 +17,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.87.0",
+  "sdk": "^2.90.0",
   "changelog": {
     "1.28.0": [
       "Les options et ajouts d’un bon cadeau sont valorisés à la journée ou à la soirée, en semaine ou en week-end, du bon ; à l’utilisation, ils sont facturés au moment du créneau choisi et comptent, avec la séance, dans la même comparaison : un seul supplément (soirée, week-end ou soirée week-end), la même boisson offerte, le même écart de créneau.",
@@ -263,7 +263,7 @@
     ],
     "1.28.2": [
       "Lit le catalogue du cœur par les vues publiées.",
-      "Demande le SDK 2.87.0 de GuestFlow."
+      "Demande le SDK 2.90.0 de GuestFlow."
     ]
   }
 }

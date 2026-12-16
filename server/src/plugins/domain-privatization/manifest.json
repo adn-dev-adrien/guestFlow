@@ -13,7 +13,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.88.0",
+  "sdk": "^2.90.0",
   "changelog": {
     "1.6.13": [
       "Aucun changement visible : les écritures passent par le cœur.",
@@ -167,7 +167,7 @@
     "1.6.15": [
       "Lit le catalogue du cœur par les vues publiées.",
       "Lit les réservations du cœur par les vues publiées.",
-      "Demande le SDK 2.88.0 de GuestFlow."
+      "Demande le SDK 2.90.0 de GuestFlow."
     ]
   }
 }

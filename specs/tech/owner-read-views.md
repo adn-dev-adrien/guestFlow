@@ -62,6 +62,10 @@ the constant cost measured above, and no query plan changes.
    published ones again **last**, after the schema and the boot migrations. A changed view is therefore live at the next
    start, and a removed one disappears. Drop and create are unconditional: skipping the writes when a view is unchanged
    would need to know whether a migration will touch the table, and a wrong guess blocks the migration.
+   Each view is compiled once it is created, so a view over a column the database lacks stops the start instead of
+   failing at its first read. Drop and create run around the whole boot: a second process booting on a live database
+   (an operator script such as `reset-admin`) leaves the server without views for the length of its boot; such scripts
+   are run with the server stopped.
 
 ### Reading
 
@@ -215,7 +219,7 @@ No endpoint, page or payload changes. `docs/architecture/model.mjs` is updated f
 | `models/` | `server/src/domains/catalogue/models/settingsFactsModel.js` | C | The counts and property figures the settings screens say of the catalogue, from its tables: settings sits below, so it asks through its `catalogueFacts` port (rule 6) |
 | ports | `server/src/domains/settings/ports/catalogueFacts.js` | C | `countProperties`, `countActiveOptions`, `countResources`, `propertiesForTerms`, wired by `server/src/db/bootstrap.js` |
 | `models/` | `server/src/domains/reservations/models/clientStayReadsModel.js` | C | The stay and quote rows of a client joined to the property's name, which `clientsModel` showed from below: the stays and the catalogue are above clients (rule 6); also the diagnostic script's statement |
-| ports | `server/src/domains/clients/ports/clientStays.js` | C | `listStayRowsWithPlatform`, `listStayRows`, `listReservationRowsOfClient`, `listDevisRowsOfClient`, wired by `server/src/db/bootstrap.js` |
+| ports | `server/src/domains/clients/ports/clientStays.js` | C | The clients' named reads of the stays (lists, client card, orphans, deletion guard), wired by `server/src/db/bootstrap.js` |
 | `models/` | `server/src/domains/clients/models/readViews.js` | C | `read_clients`, every column: the quote fiche returns the whole client row and the e-mail graphs pass it whole to the templates |
 | `models/` | `server/src/domains/settings/models/readViews.js` | C | Views of `app_settings`, terms and users read above |
 | `models/` | `server/src/domains/pricing/models/readViews.js` | C | `read_reservation_stay_lines` and `read_tourist_tax_fall_entries`, the two pricing tables payments and finance read; `tariff_change_events` has none (no outside reader) |

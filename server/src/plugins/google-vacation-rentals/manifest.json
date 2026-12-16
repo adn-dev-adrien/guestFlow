@@ -14,7 +14,7 @@
     }
   ],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.88.0",
+  "sdk": "^2.90.0",
   "changelog": {
     "1.0.0": [
       "Première version : prix des séjours, disponibilités et restrictions calculés par le moteur du site, en simulation tant que Google n’a pas ouvert le compte (SDK 2.4)."
@@ -57,7 +57,7 @@
     "1.0.10": [
       "Lit le catalogue du cœur par les vues publiées.",
       "Lit les réservations du cœur par les vues publiées.",
-      "Demande le SDK 2.88.0 de GuestFlow."
+      "Demande le SDK 2.90.0 de GuestFlow."
     ]
   }
 }

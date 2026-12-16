@@ -31,7 +31,10 @@ function dropReadViews(db) {
 
 /** Creates the published views, over a database that holds none. */
 function createReadViews(db) {
-  for (const { name, sql } of publishedViews()) db.exec(`CREATE VIEW "${name}" AS ${sql}`);
+  const views = publishedViews();
+  for (const { name, sql } of views) db.exec(`CREATE VIEW "${name}" AS ${sql}`);
+  // SQLite accepts a view over a missing column: compiling each one makes the boot fail on it instead of the first read.
+  for (const { name } of views) db.prepare(`SELECT * FROM "${name}" LIMIT 0`);
 }
 
 /**

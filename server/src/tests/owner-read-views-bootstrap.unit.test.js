@@ -64,6 +64,12 @@ test('a failing view rolls the whole refresh back', () => {
   assert.deepEqual(viewNames(db), before);
 });
 
+test('a view over a missing column fails its creation, not its first read (rule 4)', () => {
+  const db = freshDb();
+  db.exec('DROP VIEW read_property_arrival_facts; ALTER TABLE property_arrival_facts DROP COLUMN wifiName');
+  assert.throws(() => refreshReadViews(db), /no such column: wifiName/);
+});
+
 test('a join through a view is flattened: the plan names the table, with no co-routine and no materialisation', () => {
   const db = freshDb();
   const plan = (sql) => db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all().map((r) => r.detail);
