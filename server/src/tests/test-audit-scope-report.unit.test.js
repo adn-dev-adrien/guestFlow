@@ -64,3 +64,12 @@ test('specs/tech/test-redundancy-audit.md rule 2: the coverage converter is load
   assert.match(loader, /providerPrefix\(/);
   assert.doesNotMatch(loader, /'client', 'node_modules'|client\/node_modules/);
 });
+
+test('specs/tech/test-redundancy-audit.md rule 10: « sample » comes from what the cache holds, and a cache from another tree is refused', () => {
+  const run = fs.readFileSync(path.join(AUDIT, 'run.mjs'), 'utf8');
+  assert.match(run, /cacheState\(pkg\)/);
+  assert.match(run, /sample: sampleSize/);
+  assert.doesNotMatch(run, /sample: sampled \? sample : 0/);
+  const coverage = fs.readFileSync(path.join(AUDIT, 'coverage.mjs'), 'utf8');
+  assert.match(coverage, /sampled: !\(state\.of > 0\) \|\| state\.files < state\.of, stale: state\.key !== treeKey\(\)/);
+});

@@ -15,7 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, WORK, REPORT_DIR } from './tools.mjs';
-import { PACKAGES, packagesOfSuite, discoverTestFiles, pickSample, measurePackage, readReduced, calibrate } from './coverage.mjs';
+import { PACKAGES, packagesOfSuite, discoverTestFiles, pickSample, measurePackage, readReduced, calibrate, cacheState } from './coverage.mjs';
 import { citingFiles, citationsOf, findRedundantFiles, extractPackageTests, findDuplicateTests, MIN_BODY_NODES } from './redundancy.mjs';
 import { buildReport } from './report.mjs';
 import { readSpecEntries } from '../check-spec-coverage.mjs';
@@ -87,7 +87,13 @@ async function main() {
   const suites = {};
   const items = [];
   const famAgg = new Map();
-  const sampled = Boolean(sample);
+  // Rule 10: « sample » is what the cache holds, whatever this command line says; a cache from another tree is refused.
+  const states = Object.keys(PACKAGES).map((pkg) => [pkg, cacheState(pkg)]).filter(([, st]) => st);
+  const stale = states.filter(([, st]) => st.stale).map(([pkg]) => pkg);
+  if (stale.length) { console.error(`Cache measured on another tree for ${stale.join(', ')}: run again without --report-only (or with --force).`); process.exit(2); }
+  const sampledStates = states.filter(([, st]) => st.sampled);
+  const sampled = sampledStates.length > 0;
+  const sampleSize = sampled ? Math.max(...sampledStates.map(([, st]) => st.files)) : 0;
 
   for (const suite of SUITES) {
     for (const pkg of packagesOfSuite(suite)) {
@@ -138,7 +144,7 @@ async function main() {
   const files = items.filter((i) => i.type === 'file');
   const count = (v) => files.filter((i) => (i.verdict || 'todo') === v).length;
   const data = {
-    sample: sampled ? sample : 0,
+    sample: sampleSize,
     minBodyNodes: MIN_BODY_NODES,
     suites,
     families: [...famAgg.values()].filter((f) => f.redundantTests > 0).sort((a, b) => b.redundantTests - a.redundantTests),

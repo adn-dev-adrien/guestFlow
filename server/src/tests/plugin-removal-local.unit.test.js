@@ -126,3 +126,26 @@ test('rule 36: removal:all kills its running jobs when it is interrupted', () =>
   assert.match(all, /SIGNAL_CODES = \{ SIGHUP: 129, SIGINT: 130, SIGTERM: 143 \}/);
   assert.match(all, /killGroup\(child\);\s+fs\.rmSync\(child\.sandbox/);
 });
+
+test('rule 36: removal:all refuses an uncommitted change in the code folders, and names it', async () => {
+  const { uncommittedCode } = await import(require('path').join(__dirname, '..', '..', '..', 'scripts', 'plugin-removal.mjs'));
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const { execFileSync } = require('child_process');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-dirty-'));
+  try {
+    const git = (...a) => execFileSync('git', a, { cwd: root, stdio: 'ignore' });
+    git('init', '-q');
+    fs.mkdirSync(path.join(root, 'server'));
+    fs.writeFileSync(path.join(root, 'server', 'a.js'), '1');
+    git('add', '.');
+    git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'x');
+    assert.deepEqual(uncommittedCode(root), []);
+    fs.writeFileSync(path.join(root, 'server', 'b.unit.test.js'), '2');
+    fs.writeFileSync(path.join(root, 'notes.md'), 'outside the code folders');
+    assert.deepEqual(uncommittedCode(root), ['?? server/b.unit.test.js']);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

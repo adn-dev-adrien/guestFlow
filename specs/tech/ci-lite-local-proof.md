@@ -132,8 +132,8 @@ and refuses a pull request whose last commit carries no green local proof. Actio
     (`AbortSignal.timeout`, injectable for tests), and the workflow step has `timeout-minutes: 3` and `continue-on-error: true`, so a stuck or
     crashing step cannot turn `ci lite` red either. An API error, a timeout included, gives the warning « Consommation Actions
     illisible : <raison> », never a red. The ceilings are two constants at the top of the script. A month may carry ceilings of its own
-    (`MONTH_CEILINGS`): **December 2026 (Adrien, 2026-12-16)** already held 835 runs and 27 824 job-minutes spent before the
-    2026-12-13 switch, so its runs are counted over the month against **1 000**, and its minutes only from 2026-12-13 against
+    (`MONTH_CEILINGS`): **December 2026 (Adrien, 2026-12-16)** held 835 runs and 27 824 job-minutes on 2026-12-16, almost all
+    from before the 2026-12-13 switch (814 runs), so its runs are counted over the month against **1 000**, and its minutes only from 2026-12-13 against
     the usual 3 000 (the line says « min depuis le 13/12 »): from that day the multi-job runs are few enough to be read job
     by job, whereas a ceiling set on the 770 earlier ones would compare to their wall-time fallback. The run count is
     « capped » (« ≥ ») only when the API's tenth page was full; a run created while the pages were read does not warn. January 2027 is back to 500 / 3 000. When a pull

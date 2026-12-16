@@ -295,7 +295,7 @@ async function pool(items, jobs, fn) {
 
 // ── One package ──────────────────────────────────────────────────────────────
 
-const treeKey = () => execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { cwd: ROOT, encoding: 'utf8' }).trim();
+export const treeKey = () => execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { cwd: ROOT, encoding: 'utf8' }).trim();
 
 /**
  * Measures `files` (default: every test file) and caches one reduced record per file under `tag`.
@@ -338,8 +338,19 @@ export async function measurePackage(pkg, { files, tag = 'reduced', jobs = 4, fo
       });
     }
   }
-  fs.writeFileSync(stateFile, JSON.stringify({ key, files: list.length, at: new Date().toISOString() }));
+  fs.writeFileSync(stateFile, JSON.stringify({ key, files: list.length, of: discoverTestFiles(pkg).length, at: new Date().toISOString() }));
   return result;
+}
+
+/**
+ * Rule 10: what the cache of `pkg` holds — `{ key, files, of }` — and whether it is a sample (fewer files measured than the
+ * package has) or stale (measured on another tree). The report says « sample » from this, not from the command line.
+ */
+export function cacheState(pkg, tag = 'reduced') {
+  const stateFile = path.join(WORK, pkg, `${tag}.state.json`);
+  const state = fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, 'utf8')) : null;
+  if (!state) return null;
+  return { ...state, sampled: !(state.of > 0) || state.files < state.of, stale: state.key !== treeKey() };
 }
 
 export function readReduced(pkg, tag = 'reduced') {

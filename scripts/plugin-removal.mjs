@@ -412,14 +412,30 @@ export function runJob(job, { folder, script, timeoutMs = JOB_TIMEOUT_MS, runnin
 }
 
 /** Rule 36 — everything, `jobs` at a time. */
+/**
+ * Rule 36: the paths under the code folders that differ from HEAD (modified, staged or untracked). Every job copies the working
+ * tree, so an uncommitted test or fixture would be run — a red that blocks the release, or a green the released tree would
+ * not give. Empty when git is not available (a tree copied without it).
+ */
+export function uncommittedCode(root) {
+  const r = spawnSync('git', ['status', '--porcelain', '--untracked-files=all', '--', 'server', 'client', 'scripts', 'e2e'], { cwd: root, encoding: 'utf8' });
+  if (r.status !== 0) return [];
+  return r.stdout.split('\n').filter(Boolean);
+}
+
 async function all() {
   const nvmrc = fs.readFileSync(path.join(HERE, '..', '.nvmrc'), 'utf8').trim();
   if (!nodeMatches(process.version, nvmrc)) {
     console.error(`removal:all refusé : Node ${process.version.replace(/^v/, '')} ne correspond pas à .nvmrc (${nvmrc}) : \`nvm use\`.`);
     return 1;
   }
-  const concurrency = Math.max(1, Number(flag('--jobs', '3')) || 3);
   const root = path.resolve(HERE, '..');
+  const dirty = uncommittedCode(root);
+  if (dirty.length) {
+    console.error(`removal:all refusé : le code a des changements non committés, que les copies emporteraient sans que la release les contienne :\n  ${dirty.slice(0, 10).join('\n  ')}`);
+    return 1;
+  }
+  const concurrency = Math.max(1, Number(flag('--jobs', '3')) || 3);
   const folder = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'gf-removal-all-'));
   const queue = planJobs(root, { fullSuite: args.includes('--full-suite') });
   const started = Date.now();
