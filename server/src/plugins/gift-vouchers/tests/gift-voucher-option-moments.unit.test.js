@@ -79,3 +79,51 @@ test('a voucher whose options are not priced by moment is compared on the sessio
   const slot = slotOf(v, f.TUESDAY, '19:00');
   assert.deepEqual([slot.supplementCents, slot.supplementLabel], [2000, 'Supplément soirée']);
 });
+
+// specs/options/option-day-evening-prices.md rule 10 bis — a gift voucher campaign has its band and its period(s): the add-ons it offers are shown at that band, at the period the buyer picks
+// (one table per period when it offers both), and the price request answers the same figure. Never a « dès », never a figure the voucher will not cost.
+const addOnRef = `option:${s.ids.board}`;
+let addOnCampaigns = false;
+const withAddOn = (slug, band, periods) => s.create({
+  ...s.hour, name: slug, slug, addOns: [addOnRef], composition: { resourceId: s.ids.bath, band, minutes: 60, options: [] }, periods,
+});
+const prepareAddOns = () => {
+  setBoard();
+  if (addOnCampaigns) return;
+  addOnCampaigns = true;
+  withAddOn('jour-deux', 'day', ['week', 'weekend']);
+  withAddOn('soir-deux', 'evening', ['week', 'weekend']);
+  withAddOn('jour-semaine', 'day', ['week']);
+};
+const offered = async (slug) => { prepareAddOns(); return (await s.api.offerService.offer()).campaigns.find((c) => c.slug === slug); };
+const centsOf = (list) => list.find((a) => a.articleRef === addOnRef).prices[0].cents;
+
+test('rule 10 bis — a day campaign that offers both periods shows the Journée price of each: week 10 €, weekend 12 €; the top-level table is the cheapest period\'s', async () => {
+  const view = await offered('jour-deux');
+  assert.deepEqual([centsOf(view.addOnsByPeriod.week), centsOf(view.addOnsByPeriod.weekend), centsOf(view.addOns)], [1000, 1200, 1000]);
+});
+
+test('rule 10 bis — an evening campaign shows the Soirée prices: week 16 €, weekend 25 €', async () => {
+  const view = await offered('soir-deux');
+  assert.deepEqual([centsOf(view.addOnsByPeriod.week), centsOf(view.addOnsByPeriod.weekend)], [1600, 2500]);
+});
+
+test('rule 10 bis — no table is a « dès »: the campaign knows its moment', async () => {
+  for (const slug of ['jour-deux', 'soir-deux', 'jour-semaine']) {
+    const view = await offered(slug);
+    for (const list of [view.addOns, ...Object.values(view.addOnsByPeriod)]) assert.ok(list.every((a) => a.fromPrice === undefined), slug);
+  }
+});
+
+test('rule 10 bis — a campaign that sells one period shows that period\'s price alone', async () => {
+  const view = await offered('jour-semaine');
+  assert.deepEqual([Object.keys(view.addOnsByPeriod), centsOf(view.addOns)], [['week'], 1000]);
+});
+
+test('rule 10 bis — the price request carries the period picked and answers the figure the page showed', async () => {
+  prepareAddOns();
+  for (const [slug, period, expected] of [['jour-deux', 'weekend', 1200], ['jour-deux', 'week', 1000], ['soir-deux', 'weekend', 2500]]) {
+    const answer = s.api.offerService.price({ slug, period, addOns: [{ articleRef: addOnRef, qty: 1 }] });
+    assert.equal(answer.lines.find((l) => l.kind === 'addOn').totalCents, expected, `${slug} ${period}`);
+  }
+});
