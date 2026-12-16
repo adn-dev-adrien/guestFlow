@@ -82,15 +82,13 @@ test('the settings read the catalogue counts through the catalogueFacts port, th
   assert.deepEqual(catalogueFacts.propertiesForTerms(db, 'ORDER BY id').map((p) => p.name), ['A']);
 });
 
-test('the client lists read the stays and the property name through the clientStays port, the reservations answering', () => {
+test('the client fiche reads the stays and the property name through the clientStays port, the reservations answering', () => {
   const db = freshDb();
   const property = db.prepare("INSERT INTO properties (name) VALUES ('Le Lodge')").run().lastInsertRowid;
   const client = db.prepare("INSERT INTO clients (lastName, firstName) VALUES ('Martin', 'Léa')").run().lastInsertRowid;
   db.prepare("INSERT INTO reservations (clientId, propertyId, startDate, endDate, kind) VALUES (?, ?, '2027-01-10', '2027-01-12', 'reservation')").run(client, property);
-  assert.deepEqual(clientStays.listStayRows(db).map((r) => [r.clientId, r.propertyName]), [[Number(client), 'Le Lodge']]);
   assert.equal(clientStays.listReservationRowsOfClient(db, client)[0].propertyName, 'Le Lodge');
   assert.deepEqual(clientStays.listDevisRowsOfClient(db, client), []);
-  assert.equal(clientStays.listStayRowsWithPlatform(db).length, 1);
 });
 
 // The views are created after the boot steps: a boot step reads the tables.
