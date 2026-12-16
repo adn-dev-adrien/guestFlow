@@ -17,6 +17,13 @@ import { fileURLToPath } from 'node:url';
 
 export const MAX_RUNS = 500;
 export const MAX_MINUTES = 3000;
+/**
+ * Rule 18: a month whose ceilings differ (Adrien, 2026-12-16). December 2026 already held 835 runs and 27 824 job-minutes
+ * spent before the 2026-12-13 switch to the local proof; its ceilings leave the rest of the month the same kind of margin.
+ */
+export const MONTH_CEILINGS = { '2026-12': { runs: 1000, minutes: 29000 } };
+/** → the ceilings of the calendar month (UTC) of `now`. */
+export const ceilingsFor = (now) => MONTH_CEILINGS[now.toISOString().slice(0, 7)] || { runs: MAX_RUNS, minutes: MAX_MINUTES };
 const PER_PAGE = 100;
 /** The `created` filter of the runs API returns at most 1 000 results: ten pages of 100. */
 export const MAX_PAGES = 10;
@@ -75,11 +82,11 @@ const spaced = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
  * `minutes: null` = not counted (the run ceiling was already reached); `runsCapped` = the API's 1 000-result cap was hit;
  * `minutesPartial` = some jobs were not read, the minutes are a lower bound.
  */
-export function evaluateUsage({ runs, minutes, runsCapped = false, minutesPartial = false }) {
+export function evaluateUsage({ runs, minutes, runsCapped = false, minutesPartial = false, ceilings = { runs: MAX_RUNS, minutes: MAX_MINUTES } }) {
   const runsText = `${runsCapped ? '≥ ' : ''}${spaced(runs)} runs`;
   const minutesText = minutes === null ? 'minutes non comptées' : `${minutesPartial ? '≥ ' : ''}${spaced(minutes)} min`;
-  const line = `Actions ce mois : ${runsText}, ${minutesText} (plafonds ${MAX_RUNS} runs / ${spaced(MAX_MINUTES)} min)`;
-  const over = runs >= MAX_RUNS || runsCapped || (minutes !== null && minutes >= MAX_MINUTES);
+  const line = `Actions ce mois : ${runsText}, ${minutesText} (plafonds ${spaced(ceilings.runs)} runs / ${spaced(ceilings.minutes)} min)`;
+  const over = runs >= ceilings.runs || runsCapped || (minutes !== null && minutes >= ceilings.minutes);
   return { line, warning: over ? `${line} — plafond atteint : ${runsText}, ${minutesText}` : null };
 }
 
@@ -116,9 +123,10 @@ export async function measureUsage({ get, now, isMulti, emit }) {
     if (body.workflow_runs.length < PER_PAGE || runs.length >= total) break;
   }
   const runsCapped = total > runs.length;
-  const first = evaluateUsage({ runs: runs.length, minutes: null, runsCapped });
+  const ceilings = ceilingsFor(now);
+  const first = evaluateUsage({ runs: runs.length, minutes: null, runsCapped, ceilings });
   emit(first.line, first.warning);
-  if (runs.length >= MAX_RUNS || runsCapped) return first;
+  if (runs.length >= ceilings.runs || runsCapped) return first;
   const wanted = runs.filter((r) => readsJobs(r, isMulti));
   const toRead = wanted.slice(0, MAX_JOB_READS);
   const jobsByRun = {};
@@ -126,7 +134,7 @@ export async function measureUsage({ get, now, isMulti, emit }) {
     jobsByRun[run.id] = (await get(`actions/runs/${run.id}/jobs?filter=all&per_page=${PER_PAGE}`)).jobs;
   });
   const counted = countUsage(runs, { now, jobsByRun });
-  const final = evaluateUsage({ ...counted, minutesPartial: wanted.length > toRead.length });
+  const final = evaluateUsage({ ...counted, minutesPartial: wanted.length > toRead.length, ceilings });
   emit(final.line, final.warning);
   return final;
 }

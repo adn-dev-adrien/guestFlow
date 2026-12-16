@@ -9,9 +9,10 @@ const ROOT = path.resolve(__dirname, '..', '..', '..');
 const SCRIPT = path.join(ROOT, 'scripts', 'check-actions-usage.mjs');
 const load = () => import(pathToFileURL(SCRIPT).href);
 
-// Every instant is an offset from the first of the current month (UTC), so no date is written down.
+// Every instant is an offset from the first of a month (UTC) two years ahead, so no date is written down and no month
+// with ceilings of its own (MONTH_CEILINGS, always a past month) is ever the one under test.
 const nowReal = new Date();
-const FIRST = new Date(Date.UTC(nowReal.getUTCFullYear(), nowReal.getUTCMonth(), 1));
+const FIRST = new Date(Date.UTC(nowReal.getUTCFullYear() + 2, nowReal.getUTCMonth(), 1));
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
 const at = (offsetMs) => new Date(FIRST.getTime() + offsetMs).toISOString();
@@ -218,4 +219,15 @@ test('ci-lite-local-proof rule 18: a run seen on two pages (created while they w
   };
   await measureUsage({ get, now: NOW, isMulti: () => false, emit: (line) => emitted.push(line) });
   assert.match(emitted[0], /\b149 runs\b/);
+});
+
+test('ci-lite-local-proof rule 18: a month with ceilings of its own warns at those, the others at 500 runs / 3 000 min', async () => {
+  const { ceilingsFor, evaluateUsage, MONTH_CEILINGS, MAX_RUNS, MAX_MINUTES } = await load();
+  const [month, own] = Object.entries(MONTH_CEILINGS)[0];
+  const inside = new Date(`${month}-15T12:00:00Z`);
+  assert.deepEqual(ceilingsFor(inside), own);
+  assert.deepEqual(ceilingsFor(NOW), { runs: MAX_RUNS, minutes: MAX_MINUTES });
+  assert.equal(evaluateUsage({ runs: own.runs - 1, minutes: own.minutes - 1, ceilings: own }).warning, null);
+  assert.ok(evaluateUsage({ runs: own.runs, minutes: 0, ceilings: own }).warning);
+  assert.match(evaluateUsage({ runs: 1, minutes: 1, ceilings: own }).line, new RegExp(`plafonds ${String(own.runs).replace(/\B(?=(\d{3})+(?!\d))/g, '[\\s\\u00a0\\u202f]')} runs`));
 });
