@@ -224,8 +224,8 @@ function createFinanceModel(database) {
   // installment leaves balancePaid at 0. A minimal test schema without the table holds no plan.
   const HAS_PLAN_SQL = (() => {
     try {
-      database.prepare('SELECT 1 FROM reservation_installments LIMIT 1').get();
-      return '(EXISTS (SELECT 1 FROM reservation_installments i WHERE i.reservationId = r.id))';
+      database.prepare('SELECT 1 FROM read_reservation_installments LIMIT 1').get();
+      return '(EXISTS (SELECT 1 FROM read_reservation_installments i WHERE i.reservationId = r.id))';
     } catch { return '(0)'; }
   })();
   // Platform-added-guests-tourist-tax rule 3 (amended 2026-12-09) — a stay a platform remits itself still owes the tax of the guests added since, collected in the complement:
@@ -248,7 +248,7 @@ function createFinanceModel(database) {
     const quote = quoteStoredReservation(database, stored) || {};
     return round2(Number(quote.touristTaxTotal || 0)) === 0;
   };
-  const planOfStay = HAS_PLAN_SQL === '(0)' ? null : database.prepare('SELECT 1 FROM reservation_installments WHERE reservationId = ? LIMIT 1');
+  const planOfStay = HAS_PLAN_SQL === '(0)' ? null : database.prepare('SELECT 1 FROM read_reservation_installments WHERE reservationId = ? LIMIT 1');
   // Rule 19 (accounting-books-the-money-collected, D-L2-12) — the nights a refunded tax frees: the refund lines' own reading, less what each gave back of
   // the over-collection (utils/touristTaxFall, the ONE definition the journal reads too).
   const freedNightsOf = (reservationId, nights) => {
@@ -383,7 +383,7 @@ function createFinanceModel(database) {
           ? TAX_ON_ARRIVAL
           : (hasReservationColumn('touristTaxInComplement') ? '(r.touristTaxInComplement = 1)' : '(0)');
         const plan = tableExists('reservation_installments')
-          ? '(EXISTS (SELECT 1 FROM reservation_installments i WHERE i.reservationId = r.id))'
+          ? '(EXISTS (SELECT 1 FROM read_reservation_installments i WHERE i.reservationId = r.id))'
           : '(0)';
         const refunded = tableExists('reservation_refund_lines') && tableExists('reservation_refunds')
           ? refundLinesTotalSql('journal', 'book', "rl.lineKey = 'touristTax'")

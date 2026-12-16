@@ -166,7 +166,7 @@ function createModel(database) {
       SELECT l.id AS linkId, l.type, l.amountCents, l.expiresAt,
              r.id AS reservationId, r.kind, r.devisNumber, r.reservationNumber, r.startDate, r.endDate,
              p.name AS propertyName, c.firstName, c.lastName
-      FROM payment_links l
+      FROM read_payment_links l
       JOIN read_reservations r ON r.id = l.reservationId
       JOIN read_properties p ON p.id = r.propertyId
       LEFT JOIN read_clients c ON c.id = r.clientId
@@ -187,7 +187,7 @@ function createModel(database) {
       LEFT JOIN read_clients c ON c.id = r.clientId
       WHERE r.kind = 'devis' AND COALESCE(r.devisStatus, '') != 'converted'
         AND ${STAY_ON_NIGHTS}
-        AND NOT EXISTS (SELECT 1 FROM payment_links l WHERE l.reservationId = r.id AND l.status = 'open')
+        AND NOT EXISTS (SELECT 1 FROM read_payment_links l WHERE l.reservationId = r.id AND l.status = 'open')
       ORDER BY r.startDate ASC, r.id ASC
     `).all(...stayParams(propertyId, startDate, endDate));
   }

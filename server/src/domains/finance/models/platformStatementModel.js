@@ -86,7 +86,7 @@ function createPlatformStatementModel(database) {
     if (!received && !stayStarted(stored.id)) {
       return fail(409, 'Séjour à venir : saisir le relevé dans la fiche puis enregistrer.', { code: 'STATEMENT_THROUGH_FICHE' });
     }
-    const plan = database.prepare('SELECT COUNT(*) AS n FROM reservation_installments WHERE reservationId = ?').get(stored.id);
+    const plan = database.prepare('SELECT COUNT(*) AS n FROM read_reservation_installments WHERE reservationId = ?').get(stored.id);
     if (plan && plan.n > 0) {
       return fail(409, 'Séjour avec échéancier : le relevé se corrige depuis la fiche.', { code: 'STATEMENT_WITH_PLAN' });
     }

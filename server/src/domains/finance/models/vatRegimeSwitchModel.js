@@ -63,13 +63,13 @@ function monthsOfPayments(db, ids) {
     } catch { /* an unreadable register has no dated note */ }
   }
   if (tableExists(db, 'reservation_installments')) {
-    db.prepare(`SELECT paidDate FROM reservation_installments WHERE paid = 1 AND amountCents > 0 AND reservationId IN (${placeholders(ids)})`).all(...ids)
+    db.prepare(`SELECT paidDate FROM read_reservation_installments WHERE paid = 1 AND amountCents > 0 AND reservationId IN (${placeholders(ids)})`).all(...ids)
       .forEach((i) => dates.push(i.paidDate));
   }
   // specs/payments/mixed-method-payments.md rule 49 (audit R34-M-L1) — a split payment books each settlement in its own month (a reste
   // collected later included), for its lines on the books.
   if (tableExists(db, 'payment_settlements')) {
-    db.prepare(`SELECT DISTINCT s.paidDate FROM payment_settlements s JOIN payment_tenders t ON t.settlementId = s.id AND t.internal = 0
+    db.prepare(`SELECT DISTINCT s.paidDate FROM read_payment_settlements s JOIN read_payment_tenders t ON t.settlementId = s.id AND t.internal = 0
       WHERE s.reservationId IN (${placeholders(ids)})`).all(...ids)
       .forEach((i) => dates.push(i.paidDate));
   }
@@ -107,7 +107,7 @@ const ALLOWLIST = ['touristTaxTotal', 'balanceAmount', 'complementAmount'];
 const FIGURE_OF = { touristTaxTotal: 'touristTaxTotal', balanceAmount: 'balanceAmount', complementAmount: 'complementAmount' };
 
 const hasInstallmentPlan = (db, id) => tableExists(db, 'reservation_installments')
-  && Boolean(db.prepare('SELECT 1 FROM reservation_installments WHERE reservationId = ? LIMIT 1').get(id));
+  && Boolean(db.prepare('SELECT 1 FROM read_reservation_installments WHERE reservationId = ? LIMIT 1').get(id));
 
 const engineQuote = (db, row) => {
   const quote = quoteStoredReservation(db, row);
@@ -166,7 +166,7 @@ function linksOutOfDate(db, plans) {
     const stay = { ...stored, ...plan.after };
     const devisIds = db.prepare("SELECT id FROM read_reservations WHERE kind = 'devis' AND convertedReservationId = ?").all(plan.id).map((r) => r.id);
     const owners = [plan.id, ...devisIds];
-    const open = db.prepare(`SELECT * FROM payment_links WHERE status = 'open' AND reservationId IN (${placeholders(owners)}) ORDER BY id`).all(...owners);
+    const open = db.prepare(`SELECT * FROM read_payment_links WHERE status = 'open' AND reservationId IN (${placeholders(owners)}) ORDER BY id`).all(...owners);
     // Rule 34 — only the links THIS write makes stale: one that already disagreed with its bucket is left alone.
     const staleBefore = new Set(staleLinks(open, stored).map((l) => l.id));
     out.push(...staleLinks(open, stay).filter((l) => !staleBefore.has(l.id)));
@@ -221,7 +221,7 @@ function editRateInForce(db, rate) {
 
 function openLinksOf(db, ids) {
   if (!ids.length || !tableExists(db, 'payment_links')) return 0;
-  return db.prepare(`SELECT COUNT(*) AS n FROM payment_links WHERE status = 'open' AND reservationId IN (${placeholders(ids)})`).get(...ids).n;
+  return db.prepare(`SELECT COUNT(*) AS n FROM read_payment_links WHERE status = 'open' AND reservationId IN (${placeholders(ids)})`).get(...ids).n;
 }
 
 /**

@@ -10,12 +10,12 @@ function stayRow(database, id) {
 
 function otherPaidDepositLink(database, owners, linkId) {
   return database.prepare(
-    `SELECT 1 FROM payment_links WHERE reservationId IN (${owners.map(() => '?').join(',')}) AND type IN ('deposit', 'full') AND status = 'paid' AND id <> ? LIMIT 1`,
+    `SELECT 1 FROM read_payment_links WHERE reservationId IN (${owners.map(() => '?').join(',')}) AND type IN ('deposit', 'full') AND status = 'paid' AND id <> ? LIMIT 1`,
   ).get(...owners, Number(linkId));
 }
 
 function paidDepositLinkExists(database, owners) {
-  return Boolean(database.prepare(`SELECT 1 FROM payment_links WHERE reservationId IN (${owners.map(() => '?').join(',')})
+  return Boolean(database.prepare(`SELECT 1 FROM read_payment_links WHERE reservationId IN (${owners.map(() => '?').join(',')})
     AND type IN ('deposit', 'full') AND status = 'paid' LIMIT 1`).get(...owners));
 }
 

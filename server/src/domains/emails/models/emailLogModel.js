@@ -198,7 +198,7 @@ function buildModel(database) {
         'installment:' || i.id AS occurrenceKey,
         i.number AS installmentNumber
       FROM email_templates t
-      JOIN reservation_installments i
+      JOIN read_reservation_installments i
         ON i.paid = 0 AND i.requestedAt IS NULL AND i.dueDate <= date(?)
       JOIN read_reservations r
         ON r.id = i.reservationId

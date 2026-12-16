@@ -1351,7 +1351,7 @@ function createModel(database) {
     if (!exists) return [];
     const { staleLinks } = require('../../finance/utils/ledgerLinks');
     const row = database.prepare("SELECT depositAmount, balanceAmount FROM read_reservations WHERE id = ? AND kind = 'devis'").get(devisId);
-    const open = database.prepare("SELECT * FROM payment_links WHERE reservationId = ? AND status = 'open' ORDER BY id").all(devisId);
+    const open = database.prepare("SELECT * FROM read_payment_links WHERE reservationId = ? AND status = 'open' ORDER BY id").all(devisId);
     const hasSplit = row && row.depositAmount != null && row.balanceAmount != null;
     let stale = hasSplit ? staleLinks(open, row) : [];
     // « Payer l'acompte » charges installment 1 of the offer as it stands: a devis re-priced (or no longer offering installments) retires it
@@ -1500,7 +1500,7 @@ function createModel(database) {
            AND NOT EXISTS (SELECT 1 FROM read_reservation_history h WHERE h.reservationId = r.id
                             AND h.eventType NOT IN ('create', 'public_update', 'public_message', 'terms_accepted'))
            AND NOT EXISTS (SELECT 1 FROM email_log l WHERE l.reservationId = r.id AND l.templateId NOT IN (SELECT id FROM email_templates WHERE stableKey = 'site_quote'))
-           AND NOT EXISTS (SELECT 1 FROM payment_links p WHERE p.reservationId = r.id
+           AND NOT EXISTS (SELECT 1 FROM read_payment_links p WHERE p.reservationId = r.id
                             AND NOT (COALESCE(p.origin, '') = 'site-quote-mail' AND p.status IN ('expired', 'cancelled')
                                      AND p.remoteCancelPendingAt IS NULL AND p.lastLookAt IS NULL))
       `).get(numId);

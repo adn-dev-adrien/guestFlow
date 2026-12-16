@@ -30,7 +30,7 @@ function adjustedComplementCents(db, row, allocations) {
   if (!adjusted || !paid) return 0;
   const complementSettlements = new Set();
   if (hasTable(db, 'payment_settlements')) {
-    for (const s of db.prepare('SELECT id, parts FROM payment_settlements WHERE reservationId = ?').all(row.id)) {
+    for (const s of db.prepare('SELECT id, parts FROM read_payment_settlements WHERE reservationId = ?').all(row.id)) {
       const kinds = parseParts(s.parts).map((p) => p.kind);
       if (kinds.length > 0 && kinds.every((kind) => kind === 'complement')) complementSettlements.add(String(s.id));
     }
@@ -125,7 +125,7 @@ function postesLeft(db, reservationId, { scope, quote = null }) {
   const stayLineRefs = lineAllocationsContext(db, reservationId).stayLineRefs;
   const complementSettlements = new Set();
   if (hasTable(db, 'payment_settlements')) {
-    for (const s of db.prepare('SELECT id, parts FROM payment_settlements WHERE reservationId = ?').all(reservationId)) {
+    for (const s of db.prepare('SELECT id, parts FROM read_payment_settlements WHERE reservationId = ?').all(reservationId)) {
       const kinds = parseParts(s.parts).map((p) => p.kind);
       if (kinds.length > 0 && kinds.every((kind) => kind === 'complement')) complementSettlements.add(String(s.id));
     }

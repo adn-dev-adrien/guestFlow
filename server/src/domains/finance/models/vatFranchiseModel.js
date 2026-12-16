@@ -43,7 +43,7 @@ function createModel(database) {
   const unpaidInstallments = () => {
     const byStay = new Map();
     if (!hasTable('reservation_installments')) return byStay;
-    for (const row of database.prepare('SELECT reservationId, dueDate, amountCents FROM reservation_installments WHERE paid = 0').all()) {
+    for (const row of database.prepare('SELECT reservationId, dueDate, amountCents FROM read_reservation_installments WHERE paid = 0').all()) {
       const list = byStay.get(row.reservationId) || [];
       list.push(row);
       byStay.set(row.reservationId, list);
