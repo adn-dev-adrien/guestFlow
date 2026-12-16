@@ -14,7 +14,11 @@ export default async function* auditReporter(source) {
     const f = of(d.file);
     if (d.nesting === 0) f.ms += Number(d.details?.duration_ms) || 0;
     if (d.details?.type === 'suite') continue;
-    if (d.name === d.file || d.file.endsWith(`/${d.name}`)) continue;
+    if (d.name === d.file || d.file.endsWith(`/${d.name}`)) {
+      // The file itself failed (a failing `after` hook, an exception after its tests): its coverage is partial, whatever its tests say.
+      if (event.type === 'test:fail') f.failed += 1;
+      continue;
+    }
     f.tests += 1;
     if (d.skip || d.todo) f.skipped += 1;
     else if (event.type === 'test:fail') f.failed += 1;
