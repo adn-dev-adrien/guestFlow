@@ -35,7 +35,7 @@ test('rule 33: a plugin named only in a comment or in a spec path is not reached
   const out = await selected({
     'server/src/tests/line-comment.unit.test.js': "// fx-a is mentioned here\nassert.ok(1);",
     'server/src/tests/block-comment.unit.test.js': "/**\n * fx-a again\n */\nassert.ok(1); /* fx-a */",
-    'server/src/tests/spec-path.unit.test.js': "test('specs/plugins/fx-a/notes.md rule 3: x', () => {});",
+    'server/src/tests/spec-path.unit.test.js': `test('${['specs', 'plugins', 'fx-a', 'notes.md'].join('/')} rule 3: x', () => {});`,
     'server/src/tests/real-code.unit.test.js': "// note\nget('/api/plugins/fx-a/install');",
     'server/src/tests/url-in-string.unit.test.js': "const u = 'http://host/fx-a'; // trailing",
     'server/src/tests/after-regex.unit.test.js': "const re = /a:\\/\\//; use('fx-a');",
