@@ -2,13 +2,15 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented |
+| **Status** | Implemented (rules 1–32) — rules 33–37 Approved 2026-12-16 |
 | **Branch** | `feature/plugin-removal-resilience` (from `inte/plugins` at 645e812d) |
 | **Created** | 2026-10-28 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
 | **Builds on** | [`plugins-phase-0-foundation.md`](plugins-phase-0-foundation.md) rule 28 (bare install), [`plugins-phase-1-sdk.md`](plugins-phase-1-sdk.md) rules 2–4, [`plugins-phase-4-registry.md`](plugins-phase-4-registry.md) rules 14, 19 |
 | **Summary for review** | [`docs/specs/2026-10-28-plugin-removal-resilience.html`](../../docs/specs/2026-10-28-plugin-removal-resilience.html) |
+
+> **Amended 2026-12-16 (rules 33–37, [`ci-lite-local-proof.md`](../tech/ci-lite-local-proof.md) rule 18).** The matrix leaves GitHub Actions: it cost 361 of the ≈ 470 job-minutes the account still spent each week after the 2026-12-12 flag, 85–90 % of each cell being a full server suite. A cell now runs a selection of the server suite, one bare pass replaces nineteen full runs, and the whole matrix runs on the Mac before every release (rule 37). Rules 7, 13, 15 and 30 keep their checks; where they say « nightly », « workflow » or « issue », rules 36–37 now apply.
 
 > **Reviewed 2026-11-26 (spec reorganization).** The « 16 plugins » counts are the 2026-10-28 audit snapshot: the catalogue now holds 18 manifests (`guest-app`, `gift-vouchers` added); the matrix is driven by the plugin folders, so the rules apply to them unchanged.
 
@@ -191,7 +193,8 @@ including the ones added later.
 
 ### 3.B The guarantee in CI
 
-7. **One removal job per plugin, nightly and on demand.** A workflow `plugin-removal.yml` (`schedule` +
+7. **One removal job per plugin, nightly and on demand.** *Superseded in part on 2026-12-16 by rules 33–37: the workflow,
+   its schedule, `--in-place` and its `CI=true` guard are gone; a cell runs on a copy of the tree, from `all` or alone.* A workflow `plugin-removal.yml` (`schedule` +
    `workflow_dispatch`, never a pull-request trigger — Resolved 2026-10-28, Q1) runs a matrix
    with one cell per plugin. A cell starts from the checkout, builds the **seeded database with every
    plugin present** (rule 11), then removes the plugin `P` — its server and client folders and its
@@ -257,7 +260,8 @@ including the ones added later.
     and the folders of `client/src/plugins/` (minus `sdk`), that `remove P` on a temporary copy leaves
     two module lists that still parse and no longer name P, for every P, and that every plugin has its
     `removalSeed.js`. A new plugin therefore gets its cell, its seed and its checks in the PR that adds
-    it, or that PR fails.
+    it, or that PR fails. *(2026-12-16)* The reverse holds too, judged on git's index so a removal cell still passes: every
+    id of `CATALOG_ORDER` has a tracked `manifest.json`, or `skipWithoutWholeCatalogue()` would skip its tests for good.
 14. **A plugin another one requires is removed with it.** `remove P` also removes the plugins whose
     manifest `requires` P, transitively (`website-booking` takes `google-vacation-rentals` with it), and
     prints them; the cell's checks apply to all the removed ids.
@@ -442,6 +446,91 @@ including the ones added later.
 
 ---
 
+33. **A cell runs the part of the server suite that can tell P is gone** (2026-12-16; amends rule 7 (a)). Rule 7's step (a)
+    ran the whole suite (11 to 18 minutes per cell on GitHub, 85–90 % of the cell) to prove that removing P breaks no test.
+    A test can only change verdict without P if it reaches P, so step (a) runs the test files, outside the folders removed,
+    that match at least one of:
+    (a) **names a removed plugin**: its id as a whole token anywhere in the source (a path, a string literal, a URL
+    segment, a `skipWithout`/`requirePlugins`/`optionalPlugin`/`lacksPlugins` argument), one of its route prefixes
+    (`routes <id>`), or one of the tables its erasure declaration lists. (a) and (c) are judged on the test file **and on
+    the test fixtures it loads, transitively**: the non-test `.js`/`.cjs`/`.mjs` files under a `tests/` folder
+    (`server/src/tests/**`, `server/src/plugins/*/tests/**`) reached by relative `require`/`import`; a production file is not
+    followed. The criterion reported is the one met, with the fixture path;
+    (b) **belongs to a surviving plugin whose production code names a removed plugin**: any file of
+    `server/src/plugins/<id>/` outside its `tests/` folders that meets one of the forms of (a), such as
+    `registry.isLive('linen')` in `server/src/plugins/sas/controller.js` (a soft dependency), selects the plugin's whole
+    test folder. The `requires` dependants need no clause of their own: the cascade already puts them in the removed set;
+    (c) **reads the plugin set generically**: every token the static guard of rules 3, 4, 18, 19, 25, 27, 31, 32 reads
+    (`listPlugins`, `missingPlugins`, `shippedPlugins`, `PLUGIN_CATALOG`, `PLUGIN_IDS`, `pluginsController`, `findPlugin`,
+    `applyPluginSchema`, `pluginPackagesFixture`, `require('../plugins')`, a walk over the plugin folders with
+    `readdirSync`), from one shared list that the guard and the selection both import; the loader and the host are
+    recognised by the **resolved target** of any relative `require`/`import` (`../../loader`, `../plugins/host`), not by a
+    spelling. The guard builds its patterns from the pieces of the list it needs and is unchanged; the selection reads the
+    whole list, a superset.
+    *Amended 2026-12-16 (precision, no false negative):* sources are read **without their comments** (line, block and
+    JSDoc; string, template and regular-expression literals are kept: the comment ranges come from a real parse with
+    `@babel/parser`, error recovery on, found in `client/node_modules`, and when the parse throws or reports an error, or
+    the parser is not installed, the raw source is read, which over-selects) and **without `specs/…/*.md` paths**, in the test files, the fixtures and
+    the production sources (b) reads: a comment never executes, and a spec's file name is not a plugin the test reaches.
+    `applyPluginSchema` is a generic token (c) unless its second argument is exactly one plain string literal (`'x'`, `"x"` or a
+    template without `${`; a concatenation or an interpolation builds the id at run time) or the call has fewer than two
+    arguments: a literal equal to a removed id is already caught by (a), any other literal reaches no removed
+    plugin. Measured on the real tree, this takes the selected files from 12 385 to 5 934 over the 20 cells (22.4 % to
+    10.7 % of the 2 765 server test files on average) with no file newly selected. Restricting (b) further (to imports,
+    routes and tables) waits for rule 35's full comparison.
+    *Why a name or a generic token is enough (liveness):* a plugin's code only runs in a test that registers or installs
+    it, by its id (a) or through a generic read of the plugin set (c); `registry.isLive(P)` is true only when P is
+    registered; and no plugin's production code requires another plugin's files (checked 2026-12-16: no relative
+    `require`/`import` from a plugin folder, outside its `tests/`, into another plugin's folder, over the 20 plugins), so a
+    test cannot reach P's code through another plugin without naming one of them or reading the set.
+    Booting the whole app is such a read: it registers every shipped plugin, so a test that loads `server/src/index.js`
+    (`require('../index')`) or forks the input-shape child (`inputShapeAppChild`, through `server/src/tests/inputShapeApp.js`)
+    is selected by (c), since no `require` leads from the test to the forked file; so is a test that starts the app as a
+    separate process on its entry (`spawn(process.execPath, ['src/index.js'])`, as `property-documents-private` does).
+    The closure of (a) and (c) also follows a test into the script modules it loads (a file under a `scripts/` folder,
+    outside `src/`): `scripts/price-gate/recompute.js` calls `listPlugins()`, so the seven price-gate suites run in every cell.
+    The cell's log prints the count and, per file, the criterion that selected it. `cell <id> --full-suite` runs the
+    whole suite as before (to compare, or to chase a doubt). Rule 34's bare pass adds two helpers to
+    `server/src/plugins/sdk/testing.js`: `skipWithoutAnyPlugin()` (a test that walks every shipped plugin and asserts at least
+    one) and `skipWithoutWholeCatalogue()` (a test run on the real repository's architecture check, which needs every plugin).
+34. **One bare pass replaces the core part of every cell** (2026-12-16). `node scripts/plugin-removal.mjs bare` removes
+    every plugin (both module lists empty) and runs the whole server suite once. A core test that needs a plugin without
+    naming it — the very miss of rules 18, 19 and 32 — fails there, whichever plugin it needs. A core file that names no
+    plugin can only pass bare and fail in a single cell if it needs P absent while another plugin is present; that
+    collaboration lives in a plugin's tests, which rule 33 (b) and (c) select. The client build and the removal E2E of a
+    cell (rule 7 (b)–(d)) are unchanged; the bare pass has no E2E (the bare install suite of phase 0 rule 28 already boots
+    with no plugin).
+35. **The selection is proved on the misses it must catch** (2026-12-16). Before rule 33 ships, the past reds are
+    reintroduced one at a time on a scratch copy and the selective cell (or the bare pass) must go red on each: the
+    `plugin-surfaces-wording` manifest lookup (rule 32), a `plugin-dependencies-actions` case without its `skipWithout`
+    (rule 18), the root-path sweep of R21-S2, the URL census of R24-S1 and the 2026-12-11 `hourly-resources` red
+    (`server-test-isolation` rule 32 reading `client/src/plugins/hourly-resources/__tests__/…`, fixed in the same PR by
+    skipping it without the plugin). On the PR's head, `all` (rule 36) and the former full-suite matrix
+    (`all --full-suite`: every cell on the whole suite, no bare pass nor sweep) give the same verdict per cell; both runs are reported in the PR.
+36. **The matrix runs on the Mac, not on GitHub** (2026-12-16; replaces the workflow of rules 7, 13, 15, 30).
+    `.github/workflows/plugin-removal.yml` is deleted with its `alert` job; issue « Plugin removal matrix failing » is
+    closed with a link to this rule. `node scripts/plugin-removal.mjs all [--jobs N]` (`npm run removal:all`) runs, on
+    copies of the tree under `TMPDIR`: the bare pass, one cell per plugin (rule 13's list) and the two sweep shards
+    (rule 15), `N` at a time (default 3), each on its own ports (rule 20 flags, allotted by the runner). It prints one
+    line per job (`pass`/`FAIL`, seconds, failing tests or E2E titles), writes the logs to one folder it names, and exits
+    1 on any red. A job still running after 45 minutes is killed and reported red (`JOB_TIMEOUT_MS`), so a step that never
+    returns cannot hold the release; each job runs in its own process group, and at the cap the group is killed with
+    every descendant read from `ps` beforehand and their own groups (Playwright detaches the E2E server and the browser), so
+    nothing it started outlives it. The suites of a job run with a 180 s per-file cap (`GUESTFLOW_TEST_FILE_CAP_MS`): three jobs share the Mac, and the 60 s
+    cap of server-test-isolation rule 15 is a speed rule `npm run verify` enforces, not what a removal cell judges.
+    `removal:all` refuses to start while `server/`, `client/`, `scripts/` or `e2e/` hold an uncommitted change (modified,
+    staged or untracked): every job copies the working tree, so the matrix would judge code the release does not contain.
+    A Ctrl-C, a kill or a closed terminal (SIGINT, SIGTERM, SIGHUP) of `removal:all` kills its running jobs the same way and
+    removes their copies. A job's copy of the tree is removed when it ends, red or green; its logs stay, and a red job's
+    Playwright report and traces are moved next to them first. Target: under 35 minutes on the Mac. Node must match `.nvmrc` (as `verify`, ci-lite-local-proof
+    rule 4). `cell <id>` and `sweep` stay runnable alone; `--in-place` and its `CI=true` guard go (nothing runs a cell in
+    place any more). `npm run verify` does not run the matrix (Adrien, 2026-12-16).
+37. **No release while the matrix is red** (2026-12-16). `/guestflow-release` runs `npm run removal:all` on the
+    up-to-date `master` at its pre-flight (step 2), before any version bump. A red stops the release: each failure is
+    fixed through the ordinary cycle (fix branch, `verify`, PR, green CI, squash-merge), then `removal:all` runs again
+    on the new `master`, until a run is entirely green; only then does the release go on, and its report names that
+    green run (jobs, duration). A red is never skipped, rerun « to see », or set aside for the next release.
+
 ## 4. Architecture
 
 > Fat backend, thin frontend: nothing of this spec runs in the browser except the E2E driver. The fixes
@@ -467,7 +556,7 @@ including the ones added later.
 | `server/src/plugins/google-vacation-rentals/` | `server/src/plugins/google-vacation-rentals/pushService.js`, `server/src/plugins/google-vacation-rentals/manifest.json` (1.0.2) | T | Rule 17 — the hourly tick re-sends everything after a silence of more than 90 minutes |
 | `server/src/domains/settings/utils/pluginCatalogue.js`, `server/src/plugins/hostSupport/pluginsController.js` | `PLUGIN_DISPLAY_NAMES` | T | Rule 1 — a page names a plugin this release never shipped and no row remembers |
 | `server/src/tests/` | ~45 existing files | T | Rules 3–5 — `requirePlugins` / `skipWithout`; catalogue and module counts read from the folders |
-| `server/src/tests/` | `plugin-removal-fixes`, `plugin-removal-matrix`, `plugin-removal-workflow`, `plugin-engine-fixture` | C | Rules 1, 2, 6 · 3, 4, 13, 14 · 7, 18 · 5 |
+| `server/src/tests/` | `plugin-removal-fixes`, `plugin-removal-matrix`, `plugin-removal-selection`, `plugin-removal-local`, `plugin-engine-fixture` | C | Rules 1, 2, 6 · 3, 4, 13, 14 · 33, 34 · 36, 37 · 5 |
 | `scripts/` (server) | `server/scripts/seed-plugin-data.js` | C | Rule 11 — runs every shipped plugin's seed on the E2E database, writes `seed.json` |
 | `scripts/` (server) | `server/scripts/run-scheduled-passes.js` | C | Rules 9, 17 — one run of every scheduled pass and live plugin job, same database |
 | `server/src/database.js` | — | — | (none) |
@@ -489,8 +578,12 @@ the `PACKAGE_MISSING` state (phase 4 rule 14) with `StatusBadge`; rule 1 only fe
 
 | Area | File | T/C | Responsibility |
 |---|---|---|---|
-| `scripts/` | `scripts/plugin-removal.mjs` | C | `list` (rule 13), `remove <id>` with the requirement cascade (rules 7, 14), `routes <id>`, `cell <id>` (rule 7), `sweep` (rule 15) |
-| `.github/workflows/` | `.github/workflows/plugin-removal.yml` | C | Jobs `list`, `removal: <id>` (matrix), `plugin toggle sweep` (2 shards), `alert` — rules 7, 13, 15, 18 |
+| `scripts/` | `scripts/plugin-removal.mjs` | C | `list` (rule 13), `remove <id>` with the requirement cascade (rules 7, 14), `routes <id>`, `cell <id>` with the selective suite (rules 7, 33), `bare` (rule 34), `sweep` (rule 15), `all` (rule 36) |
+| `scripts/` | `scripts/plugin-removal-selection.mjs` | C | Rule 33: the test files a removal can reach, with the criterion per file; the guard tokens shared with `server/src/tests/plugin-removal-matrix.unit.test.js` |
+| `scripts/` | `scripts/plugin-removal-tokens.cjs` | C | Rule 33 (c): the one list of plugin-set tokens (and the guard's helper names) that the static guard and the selection both import |
+| root | `package.json` | T | `removal:all` (rule 36) |
+| `.claude/skills/` | `.claude/skills/guestflow-release/SKILL.md` | T | Step 2 runs `removal:all`; a red stops the release until a green rerun (rule 37) |
+| `.github/workflows/` | ~~`.github/workflows/plugin-removal.yml`~~ | D | Deleted (rule 36) |
 | `e2e/removal/` | `e2e/removal/removal.spec.js`, `e2e/removal/coreContract.js`, `e2e/removal/smoke.js`, `e2e/removal/money.js`, `e2e/removal/helpers.js` | C | Rules 8–10, 12 |
 | `e2e/removal/` | `e2e/removal/snapshot.js` | C | Rule 12 — the money of the seeded stays, settled with every plugin present |
 | `e2e/removal/` | `e2e/removal/toggle-sweep.spec.js` | C | Rules 15–17 |
@@ -535,7 +628,9 @@ Every new rule (1–20) is cited by at least one test (spec-rules CI).
 ### 7.1 Server unit tests
 - [x] `tests/plugin-removal-fixes.unit.test.js` — rules 1, 2, 6 (10 cases; rule 6 also in `emails-controller` and `direct-installments-emails`).
 - [x] `tests/plugin-removal-matrix.unit.test.js` — rules 3, 4, 13, 14, 19, 20 (9 cases: the matrix is the folders, every plugin has its seed, removal leaves parseable lists for each of the 16 plugins, the requirement cascade, the static guard on unguarded plugin imports, the identity guard on fake packages, loops and variable paths with its own cases, the helpers; rule 20 pins `--snapshot-port` in the script usage).
-- [x] `tests/plugin-removal-workflow.unit.test.js` — rules 7, 18 (4 cases).
+- [x] `tests/plugin-removal-workflow.unit.test.js` — rules 7, 18 (4 cases). *2026-12-16:* replaced by `tests/plugin-removal-local.unit.test.js` (rule 36: no workflow left, `all` plans bare + every cell + 2 sweep shards with distinct ports; rule 37: the release skill's step 2 names `removal:all` and the stop-fix-rerun loop).
+- [x] `tests/plugin-removal-selection.unit.test.js` — rule 33 (each criterion selects its file on a fixture tree; a file naming no plugin is left out; the guard and the selection share one token list), rule 34 (`bare` empties both module lists).
+- [x] Rule 35, first half (2026-12-16): the five misses reintroduced one at a time each turn the selective cell red (`plugin-surfaces-wording` → domain-privatization, `plugin-dependencies-actions` → online-payment, root-path sweep → linen, URL census and `hourly-resources` client read → hourly-resources); `removal:all` green (23 jobs, 19.7 min). Second half (2026-12-16): `all --full-suite`, 3 at a time, gave 17 green and 3 red cells, all three from load (a 70 s file over the 60 s per-file cap in `sas` and `school-holidays`, a 30 s page-load timeout in `online-payment`'s E2E); rerun alone on the full suite, the three are green (18 737 to 20 172 tests, 0 failure). Every cell has the same verdict with the selection and with the full suite.
 - [x] `tests/plugin-engine-fixture.unit.test.js` — rule 5 (4 cases on a module of its own).
 - [x] The 12 suites that probed `isLive` without a module register a fixture record (Q3: 12 cases in 8 files).
 - [x] Rules 24-26 (loop r1 R2, 2026-11-28): `plugin-removal-matrix.unit.test.js` (4 cases: the guard per test block, the id held in a constant, the pepper of the cells, the sweep's order); `gift-voucher-sdk`, `build-plugin-packages-floor` and six price-gate suites now skip without the plugin they read.
@@ -558,8 +653,8 @@ per plugin with its folders removed running both suites with one SQLite file per
 committed files of §4.3; nothing of the scratchpad is committed, and no real guest name is.
 
 ### 7.5 Manual verification
-- [ ] Run the workflow from the Actions tab: the `removal: <id>` cells appear, one per plugin, and are green.
-- [ ] Add a throw-away plugin folder on a branch: its cell appears without touching the workflow, and
+- [x] *(2026-12-16, rule 36)* `npm run removal:all` on the Mac: one line per cell, all green (replaces the Actions-tab run).
+- [ ] Add a throw-away plugin folder on a branch: its cell appears in `removal:all` without touching anything else, and
   the guard fails until it has its `removalSeed.js` (rule 13).
 - [x] Positive control (done locally): with every plugin present but `school-holidays` declared removed,
   the pages smoke names `/calendar` and `/parametres/vacances-fermetures` as calling its API.

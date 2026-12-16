@@ -107,4 +107,20 @@ function withStoredUpdateBody(deps) {
   return { ...deps, core: { ...deps.core, updateBody } };
 }
 
-module.exports = { applyPluginSchema, listPlugins, missingPlugins, requirePlugins, skipWithout, optionalPlugin, withStoredUpdateBody };
+/**
+ * For a test that walks « every shipped plugin » and asserts the walk found some (`ids.length >= 14`): meaningless on the bare
+ * pass of specs/plugins/plugin-removal-resilience.md rule 34, where no plugin is shipped. `{ skip: skipWithoutAnyPlugin() }`.
+ */
+function skipWithoutAnyPlugin() {
+  return listPlugins().length ? false : 'requires at least one shipped plugin';
+}
+
+/**
+ * For a test that proves something about the whole catalogue as one (the architecture map, the plugin contract): skipped as soon as
+ * one plugin of `CATALOG_ORDER` is missing, in a cell as on the bare pass. `{ skip: skipWithoutWholeCatalogue() }`.
+ */
+function skipWithoutWholeCatalogue() {
+  return skipWithout(require('../../domains/settings/utils/pluginCatalogue').CATALOG_ORDER);
+}
+
+module.exports = { applyPluginSchema, listPlugins, missingPlugins, requirePlugins, skipWithout, skipWithoutAnyPlugin, skipWithoutWholeCatalogue, optionalPlugin, withStoredUpdateBody };

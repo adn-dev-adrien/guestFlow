@@ -8,7 +8,7 @@ const { startApp } = require('./inputShapeApp');
 const { baselines } = require('./inputShapeBaselines');
 const { EXEMPT } = require('./routeCensusExempt');
 const { PLUGIN_ROUTES, ownerOf } = require('./routeCensusOwners');
-const { listPlugins } = require('../plugins/sdk/testing');
+const { listPlugins, skipWithoutAnyPlugin } = require('../plugins/sdk/testing');
 
 // Reading of 2026-11-05 (audit R24-S1): the census judges the plugins the tree ships. A route of a plugin taken out of
 // the tree is neither stale nor missing, so its exemptions, baseline rows and samples are left out of every comparison.
@@ -48,7 +48,7 @@ const inTable = (route) => {
 };
 const exempt = () => Object.values(EXEMPT).flat().filter(shipped);
 
-test('census — the walk reads core routes and plugin routes', () => {
+test('census — the walk reads core routes and plugin routes', { skip: skipWithoutAnyPlugin() }, () => {
   for (const route of ['PUT /api/settings', 'POST /api/reservations', 'POST /api/resource-bookings', 'PUT /api/laundry/schedule', 'POST /api/reservations/:id/sas/arrival'].filter(shipped)) {
     assert.ok(routes.includes(route), route);
   }

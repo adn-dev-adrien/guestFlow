@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const express = require('express');
 const Database = require('better-sqlite3');
 
+const { skipWithoutAnyPlugin } = require('../plugins/sdk/testing');
 const loader = require('../plugins/loader');
 const registry = require('../plugins/sdk/registry');
 const { buildModel: buildPluginsModel } = require('../domains/settings/models/pluginsModel');
@@ -120,7 +121,7 @@ test('rule 17: onActivate runs when the module is activated or installed, never 
   registry.reset();
 });
 
-test('rule 17: an install of a catalogued plugin runs its activation hooks after its install hooks', async () => {
+test('rule 17: an install of a catalogued plugin runs its activation hooks after its install hooks', { skip: skipWithoutAnyPlugin() }, async () => {
   const { listPlugins } = require('../plugins/sdk/testing');
   const id = listPlugins()[0];
   const { plugins, settingsModel, db } = boot({ installed: false });
@@ -139,7 +140,7 @@ test('rule 17: an install of a catalogued plugin runs its activation hooks after
   registry.reset();
 });
 
-test('rule 17: a live-set pass landing inside an install hook does not announce the plugin twice', async () => {
+test('rule 17: a live-set pass landing inside an install hook does not announce the plugin twice', { skip: skipWithoutAnyPlugin() }, async () => {
   const { listPlugins } = require('../plugins/sdk/testing');
   const id = listPlugins()[0];
   const { plugins, settingsModel, db } = boot({ installed: false });
@@ -167,7 +168,7 @@ test('rule 17: a live-set pass landing inside an install hook does not announce 
   loader.resetLiveTransitionsForTests();
 });
 
-test('rule 17: a plugin switched off while its install is still running is not announced', async () => {
+test('rule 17: a plugin switched off while its install is still running is not announced', { skip: skipWithoutAnyPlugin() }, async () => {
   const { listPlugins } = require('../plugins/sdk/testing');
   const id = listPlugins()[0];
   const { plugins, settingsModel, db } = boot({ installed: false });

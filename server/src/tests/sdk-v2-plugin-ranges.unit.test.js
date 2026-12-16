@@ -8,6 +8,7 @@ const { readSourceManifest } = require('../shared/pluginManifest');
 const { PLUGIN_IDS } = require('../domains/settings/utils/pluginCatalogue');
 const { SDK_VERSION } = require('../plugins/sdk/version');
 const { satisfies } = require('../shared/semverRange');
+const { skipWithoutAnyPlugin } = require('../plugins/sdk/testing');
 
 // specs/resources/resource-supplements-total-server-side.md rules 21, 22 — SDK 2.2.0 (a new entry point is a MINOR bump);
 // hourly-resources 1.2.0 and sas 1.5.0 declare ^2.2.0, the others keep a ^2.N.0 range that 2.2.0 satisfies.
@@ -19,7 +20,7 @@ test('rule 14: the SDK is a 2.x, and a plugin built against SDK 1 is refused', (
   assert.equal(satisfies(SDK_VERSION, '^1.0.0'), false);
 });
 
-test('rule 14bis: every in-repo plugin declares an SDK 2 range the SDK satisfies, and its CURRENT version says so in its changelog', () => {
+test('rule 14bis: every in-repo plugin declares an SDK 2 range the SDK satisfies, and its CURRENT version says so in its changelog', { skip: skipWithoutAnyPlugin() }, () => {
   assert.ok(PLUGIN_IDS.length >= 14);
   PLUGIN_IDS.forEach((id) => {
     const m = readSourceManifest(id);

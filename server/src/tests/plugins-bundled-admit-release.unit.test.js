@@ -14,6 +14,7 @@ const { pathToFileURL } = require('url');
 const { rangeRefusal } = require('../plugins/hostSupport/pluginOffers');
 const { SDK_VERSION } = require('../plugins/sdk/version');
 const loader = require('../plugins/loader');
+const { skipWithoutAnyPlugin } = require('../plugins/sdk/testing');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 const PLUGINS = path.join(ROOT, 'server', 'src', 'plugins');
@@ -24,7 +25,7 @@ const shipped = Object.fromEntries(ids.map((id) => [id, JSON.parse(fs.readFileSy
 const major = Number(ROOT_VERSION.split('.')[0]);
 const CORES = [ROOT_VERSION, `${major + 1}.0.0`, `${major + 2}.0.0`];
 
-test('rule 62: every bundled plugin admits its own core, the next two majors and SDK_VERSION', () => {
+test('rule 62: every bundled plugin admits its own core, the next two majors and SDK_VERSION', { skip: skipWithoutAnyPlugin() }, () => {
   assert.ok(ids.length >= 14);
   for (const coreVersion of CORES) {
     const refused = ids.filter((id) => rangeRefusal(shipped[id], { coreVersion, sdkVersion: SDK_VERSION }));
@@ -91,7 +92,7 @@ test('rule 62: the gate refuses a ceiling, a floor above the core and an SDK maj
   assert.deepEqual(coreRangeViolations(m('>=3.18.0', '~2.1.0'), env), ['aa: "sdk" ~2.1.0 is a range this check does not read']);
 });
 
-test('rule 62: the script goes red on a simulated core or SDK bump the bundled plugins refuse', () => {
+test('rule 62: the script goes red on a simulated core or SDK bump the bundled plugins refuse', { skip: skipWithoutAnyPlugin() }, () => {
   const run = (args) => {
     try {
       return { code: 0, out: execFileSync('node', ['scripts/check-plugin-versions.mjs', ...args], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) };

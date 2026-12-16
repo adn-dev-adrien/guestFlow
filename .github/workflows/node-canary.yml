@@ -5,7 +5,7 @@ name: Node canary
 # Every other workflow runs the Node pinned in `.nvmrc`, so a red pull request is the pull request's own. Freshness is
 # tested HERE, once a week (Wednesday night), off the critical path: the server and client suites on the latest 24.x. On 2026-12-01 Node
 # 24.23.0 turned four runs red at once (master and three open PRs) while nothing in them had changed; on 2026-08-06
-# 24.19.0 crashed every test process. A red canary opens — or comments on — one issue, the way plugin-removal.yml does
+# 24.19.0 crashed every test process. A red canary opens — or comments on — one issue, the way the former removal workflow did
 # for its matrix; moving `.nvmrc` forward stays a deliberate change made once the canary is green.
 #
 # GitHub-hosted runners only: the production host's database and keys never meet a runner.

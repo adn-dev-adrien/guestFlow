@@ -5,7 +5,8 @@ name: CI lite
 # The only workflow a pull request runs. The full suites run on the developer's machine (`npm run verify`), which publishes
 # the commit status `local/verify` on the tested SHA; this job re-checks the fast gates and refuses a pull request whose
 # head SHA carries no green proof. It installs nothing: the three gates and the lockfile test need Node only.
-# A commit status costs no Actions minute. The weekly full runs are unit-tests.yml, e2e.yml, node-canary.yml and plugin-removal.yml.
+# A commit status costs no Actions minute. The weekly full runs are unit-tests.yml, e2e.yml and node-canary.yml; the plugin removal
+# matrix runs on the Mac before every release (specs/plugins/plugin-removal-resilience.md rules 36-37).
 
 on:
   # `inte/**` — integration branches that collect a chain of PRs before master (e.g. inte/plugins).
@@ -20,12 +21,13 @@ concurrency:
 permissions:
   contents: read
   statuses: read
+  actions: read
 
 jobs:
   ci-lite:
     name: ci lite
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: 📥 Checkout code
@@ -72,3 +74,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/check-local-proof.mjs "${{ github.event.pull_request.head.sha }}"
+
+      - name: 📊 La consommation Actions du mois
+        # specs/tech/ci-lite-local-proof.md rule 18 — one summary line, a warning at the month's ceilings (scripts/check-actions-usage.mjs), never a red.
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/check-actions-usage.mjs

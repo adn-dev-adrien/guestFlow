@@ -145,6 +145,19 @@ npm ci && (cd server && npm ci) && (cd client && npm ci)
 Every later step then runs in that worktree (step 5's `git checkout -b` is already done), and step 10
 removes it. The other session's dev server may hold ports 3000/4000: the E2E rule below still applies.
 
+Then the plugin removal matrix, before any bump (specs/plugins/plugin-removal-resilience.md rule 37). It no longer
+runs on GitHub: it runs here, on the up-to-date `master`, and a release does not go out on a red one.
+
+```bash
+npm run removal:all
+```
+
+It runs the bare pass, one cell per plugin and the two toggle-sweep shards, three at a time, and names the folder
+of its logs. **Any red stops the release.** Fix each failure through the ordinary cycle (a fix branch, `npm run verify`,
+a PR, green CI, squash-merge), pull the new `master`, and run `npm run removal:all` again — repeat until one run is
+entirely green. Never skip a red, never rerun « to see » whether it passes, never set it aside for the next release.
+Note that green run (jobs, duration): step 9's report names it.
+
 Then run everything the release workflow will run, because a red suite discovered by CI *after* the
 tag costs a forced re-tag:
 
@@ -179,7 +192,7 @@ A `✗` means a plugin's built package differs from the one published under the 
 or a dependency bump, changed it): stop, bump its version in an ordinary PR. A published package is never
 reused (release assets are mutable; audit r2 N4).
 
-> **CHECK**: up-to-date master, no tracked change, server + client + build + E2E green, plugin packages checked.
+> **CHECK**: up-to-date master, no tracked change, `npm run removal:all` fully green, server + client + build + E2E green, plugin packages checked.
 
 ---
 
@@ -447,6 +460,7 @@ Release vX.Y.Z publiée :
 - https://github.com/adn-dev-adrien/guestFlow/releases/tag/vX.Y.Z
 - Archive : guestflow-X.Y.Z.tar.gz (+ SHA256SUMS)
 - Plugin WordPress : <version ou « inchangé »>
+- Matrice de retrait des plugins : `npm run removal:all` entièrement verte (<n> jobs, <durée>)
 
 En bref (ce que tu liras dans la fenêtre de mise à jour) :
 <the digest, verbatim>

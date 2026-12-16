@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { skipWithoutAnyPlugin } = require('../plugins/sdk/testing');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const PLUGINS = path.join(ROOT, 'server', 'src', 'plugins');
@@ -65,7 +66,7 @@ function sharedStarts(id, changelog, versions) {
   return [...starts].filter(([, vs]) => vs.length > 1).map(([key, vs]) => `${id}: ${key}… (${vs.join(', ')})`);
 }
 
-test('rule 64: no manifest says a line (but the SDK one) in two of its entries', () => {
+test('rule 64: no manifest says a line (but the SDK one) in two of its entries', { skip: skipWithoutAnyPlugin() }, () => {
   assert.ok(ids().length >= 1, "the scan reads the manifests that are shipped (a removal cell has fewer)");
   assert.deepEqual(ids().flatMap((id) => repeatedLines(id, manifestOf(id).changelog)), []);
 });

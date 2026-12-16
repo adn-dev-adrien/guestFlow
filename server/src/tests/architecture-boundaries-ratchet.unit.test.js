@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { skipWithoutWholeCatalogue } = require('../plugins/sdk/testing');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 const load = (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
@@ -153,7 +154,7 @@ test('rules 2 and 10 — layers and table owners must name real components, and 
   assert.deepEqual(checkBoundaryModel(model, { tables: [{ name: 'reservations', scope: 'core', definedIn: 'server/src/schema.sql' }, { name: 'migrations', scope: 'core', definedIn: 'server/src/schema.sql' }] }), []);
 });
 
-test('rule 12 — docs:check passes on the real repository with the committed baseline', () => {
+test('rule 12 — docs:check passes on the real repository with the committed baseline', { skip: skipWithoutWholeCatalogue() }, () => {
   const { spawnSync } = require('node:child_process');
   const r = spawnSync(process.execPath, ['scripts/architecture/build.mjs', '--check'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);

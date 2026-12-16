@@ -8,7 +8,9 @@ const os = require('os');
 const path = require('path');
 
 const { CATALOG_ORDER } = require('../domains/settings/utils/pluginCatalogue');
-const { listPlugins, missingPlugins, skipWithout } = require('../plugins/sdk/testing');
+const { listPlugins, missingPlugins, skipWithout, skipWithoutAnyPlugin } = require('../plugins/sdk/testing');
+// specs/plugins/plugin-removal-resilience.md rule 33 (c) — the words the guard reads are the ones the cells' selection runs files for.
+const { GUARD_FUNCTIONS, LOADER_FUNCTIONS, PACKAGES_FIXTURE, PLUGIN_LIST_REQUIRE } = require('../../../scripts/plugin-removal-tokens.cjs');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 const SERVER_PLUGINS = path.join(ROOT, 'server', 'src', 'plugins');
@@ -22,6 +24,15 @@ test('rule 13: the matrix is the folders — the catalogue and the client know t
   const unknown = ids.filter((id) => !CATALOG_ORDER.includes(id));
   assert.deepEqual(unknown, [], 'a plugin folder missing from CATALOG_ORDER (constants/plugins.js)');
   assert.deepEqual(listClientPlugins(ROOT), ids, 'a plugin with a folder on one side only');
+  // The reverse, judged on git's index so a removal cell (folder deleted, index intact) still passes: a catalogue id whose plugin
+  // left the repository would make `skipWithoutWholeCatalogue()` skip its tests for good in the normal suite.
+  let tracked = null;
+  try { tracked = require('child_process').execFileSync('git', ['ls-files', 'server/src/plugins'], { cwd: ROOT, encoding: 'utf8' }); } catch { tracked = null; }
+  if (tracked !== null) {
+    // Tracked, or on disk (a new plugin not yet `git add`-ed is not an orphan).
+    const orphans = CATALOG_ORDER.filter((id) => !tracked.includes(`server/src/plugins/${id}/manifest.json`) && !fs.existsSync(path.join(SERVER_PLUGINS, id, 'manifest.json')));
+    assert.deepEqual(orphans, [], 'an id of CATALOG_ORDER (constants/plugins.js) whose plugin is no longer in the repository');
+  }
 });
 
 test('rule 13: every plugin brings its part of the removal seed, or says why it has none', () => {
@@ -137,7 +148,8 @@ test('rules 3, 19: a path from the repository root reads the plugin folder, unle
   assert.deepEqual(pluginsNamedBy("require('../../fx-sas/invoiceIssuer');", ids), []);
 });
 
-const GUARD = /(?:requirePlugins|missingPlugins|skipWithout)\(\[([^\]]*)\]/g;
+const GUARD_NAMES = GUARD_FUNCTIONS.join('|');
+const GUARD = new RegExp(`(?:${GUARD_NAMES})\\(\\[([^\\]]*)\\]`, 'g');
 const guardedIn = (source) => [...source.matchAll(GUARD)].flatMap((m) => [...m[1].matchAll(/'([a-z-]+)'/g)].map((x) => x[1]));
 
 // Audit R1-R2b: a guard covers the test it sits on, not the file. A file is cut at its top-level `test(` /
@@ -194,9 +206,9 @@ function pluginsNamedByIdentity(source, ids) {
   const quoted = (id) => new RegExp(`['"\`]${id.replace(/-/g, '\\-')}['"\`]`);
   const named = new Set();
   const add = (list) => ids.filter((id) => quoted(id).test(list)).forEach((id) => named.add(id));
-  if (/pluginPackagesFixture/.test(code)) ids.filter((id) => new RegExp(`\\bid:\\s*${quoted(id).source}`).test(code)).forEach((id) => named.add(id));
+  if (code.includes(PACKAGES_FIXTURE)) ids.filter((id) => new RegExp(`\\bid:\\s*${quoted(id).source}`).test(code)).forEach((id) => named.add(id));
   const modVars = [...code.matchAll(/(?:const|let)\s+(\w+)\s*=\s*require\(\s*['"]\.\.?\/plugins['"]\s*\)/g)].map((m) => m[1]);
-  const receiver = `(?:require\\(\\s*['"]\\.\\.?/plugins['"]\\s*\\)${modVars.map((v) => `|\\b${v}`).join('')})`;
+  const receiver = `(?:${PLUGIN_LIST_REQUIRE}${modVars.map((v) => `|\\b${v}`).join('')})`;
   ids.forEach((id) => {
     const q = quoted(id).source;
     if (new RegExp(`${receiver}\\s*\\.find\\(\\s*\\(?(\\w+)\\)?\\s*=>\\s*\\1\\.id\\s*===?\\s*${q}`).test(code)
@@ -207,8 +219,8 @@ function pluginsNamedByIdentity(source, ids) {
   });
   // An id held in a constant and handed to a loader names that folder as much as the literal would (audit R1-R2b).
   [...code.matchAll(/\b(?:const|let)\s+(\w+)\s*=\s*['"`]([a-z][a-z-]*)['"`]/g)].filter((m) => ids.includes(m[2])).forEach((m) => {
-    const handedToLoader = new RegExp(`\\b(?:readSourceManifest|buildPackage|applyPluginSchema|findPlugin)\\(\\s*${m[1]}\\b`).test(code);
-    const guardedByVariable = new RegExp(`(?:requirePlugins|missingPlugins|skipWithout)\\(\\[?\\s*${m[1]}\\b`).test(code);
+    const handedToLoader = new RegExp(`\\b(?:${LOADER_FUNCTIONS.join('|')})\\(\\s*${m[1]}\\b`).test(code);
+    const guardedByVariable = new RegExp(`(?:${GUARD_NAMES})\\(\\[?\\s*${m[1]}\\b`).test(code);
     if (handedToLoader && !guardedByVariable) named.add(m[2]);
   });
   return [...named, ...loopsOver(code, ids).filter((l) => !l.guarded).flatMap((l) => l.ids)].filter((id, i, all) => all.indexOf(id) === i);
@@ -229,7 +241,7 @@ function loopsOver(code, ids) {
   }
   return lists.filter((l) => LOADS.test(code.slice(l.at, l.at + 400))).map((l) => ({
     ids: ids.filter((id) => quoted(id).test(l.list)),
-    guarded: Boolean(l.variable) && new RegExp(`(?:requirePlugins|missingPlugins|skipWithout)\\(\\[?\\s*${l.variable}\\b`).test(code.slice(l.at, l.at + 1500)),
+    guarded: Boolean(l.variable) && new RegExp(`(?:${GUARD_NAMES})\\(\\[?\\s*${l.variable}\\b`).test(code.slice(l.at, l.at + 1500)),
   })).filter((l) => l.ids.length);
 }
 
@@ -238,7 +250,7 @@ function dynamicLoadVariables(source) {
   const code = source.split('\n').filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line)).join('\n');
   return [...code.matchAll(/plugins\/\$\{(\w+)\}|path\.join\(\s*(?:SRC_PLUGINS|SERVER_PLUGINS),\s*(\w+)\s*[,)]|'plugins',\s*([A-Za-z_]\w*)\s*[,)]/g)]
     .map((m) => m[1] || m[2] || m[3]).filter((v) => !/^[A-Z_]*DIR$/.test(v))
-    .filter((v) => !new RegExp(`(?:requirePlugins|missingPlugins|skipWithout)\\(\\[?\\s*${v}\\b`).test(code));
+    .filter((v) => !new RegExp(`(?:${GUARD_NAMES})\\(\\[?\\s*${v}\\b`).test(code));
 }
 const dynamicPluginLoad = (source) => dynamicLoadVariables(source).length > 0;
 
@@ -428,7 +440,7 @@ test('rule 31 (fixture importers): every core test file that imports a plugin-lo
   assert.deepEqual(unmarked, []);
 });
 
-test('rule 4: a missing plugin is named, a shipped one is not', () => {
+test('rule 4: a missing plugin is named, a shipped one is not', { skip: skipWithoutAnyPlugin() }, () => {
   const present = listPlugins()[0];
   assert.deepEqual(missingPlugins([present, 'not-a-plugin']), ['not-a-plugin']);
   assert.deepEqual(missingPlugins(listPlugins()), []);

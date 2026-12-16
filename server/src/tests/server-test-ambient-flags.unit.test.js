@@ -31,11 +31,13 @@ function inChild(args, code) {
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
 
-const flagsOf = `JSON.stringify(Object.fromEntries(Object.entries(process.env).filter(([k]) => k.startsWith('GUESTFLOW_') && !['GUESTFLOW_LOCAL_ENV', 'GUESTFLOW_UPLOADS_DIR', 'GUESTFLOW_TEST_ENV_TRACE_DIR'].includes(k))))`;
+const flagsOf = `JSON.stringify(Object.fromEntries(Object.entries(process.env).filter(([k]) => k.startsWith('GUESTFLOW_') && !k.startsWith('GUESTFLOW_TEST_AUDIT_') && !['GUESTFLOW_LOCAL_ENV', 'GUESTFLOW_UPLOADS_DIR', 'GUESTFLOW_TEST_ENV_TRACE_DIR'].includes(k))))`;
 
 test('rule 12: the preload drops every GUESTFLOW_* flag the shell exports, the runner knobs kept', () => {
   const flags = inChild(['--require', PRELOAD], `console.log(${flagsOf})`);
-  assert.deepEqual(flags, { GUESTFLOW_TEST_EXIT_GRACE_MS: '300' });
+  // The per-file cap is a runner knob too: the removal matrix sets it for its suites (plugin-removal-resilience rule 36).
+  const cap = process.env.GUESTFLOW_TEST_FILE_CAP_MS ? { GUESTFLOW_TEST_FILE_CAP_MS: process.env.GUESTFLOW_TEST_FILE_CAP_MS } : {};
+  assert.deepEqual(flags, { GUESTFLOW_TEST_EXIT_GRACE_MS: '300', ...cap });
 });
 
 test('rule 12: under the preload, GUESTFLOW_MANAGED=1 in the shell no longer hands the plugins to the operator', () => {

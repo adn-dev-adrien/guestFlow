@@ -7,6 +7,9 @@ const os = require('os');
 const fs = require('fs');
 const { execFileSync } = require('child_process');
 const Database = require('better-sqlite3');
+const { requirePlugins } = require('../plugins/sdk/testing');
+
+if (!requirePlugins(['booking-intake'])) return;
 
 const { findOverwrittenClients, formatReport } = require('../../scripts/diagnose-shared-clients');
 

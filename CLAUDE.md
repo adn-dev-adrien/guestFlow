@@ -114,7 +114,7 @@ For every spec retro-implementation:
    ```bash
    gh pr checks <PR> --watch --fail-fast && gh pr merge <PR> --squash --delete-branch
    ```
-   Green → merged. Red → read `gh run view --log-failed` (`ci lite`) or rerun `npm run verify` (`local/verify`), fix, push, rerun the command. When `ci lite` went red only because the proof was missing or red, a green `npm run verify` on the same SHA re-runs that failed `ci lite` run itself (`gh run rerun --failed`): re-watch the checks, no new commit needed. A failure that is not the code's (infrastructure, missing secret, persistent flake) → stop and tell the user rather than work around it. Never `--admin`.
+   Green → merged. Red → read `gh run view --log-failed` (`ci lite`) or rerun `npm run verify` (`local/verify`), fix, push, rerun the command. When `ci lite` went red only because the proof was missing or red, a green `npm run verify` on the same SHA re-runs that failed `ci lite` run itself (`gh run rerun --failed`): re-watch the checks, no new commit needed. A failure that is not the code's (infrastructure, missing secret, persistent flake) → stop and tell the user rather than work around it. Never `--admin`. When a PR's `ci lite` carries the Actions usage warning (month's runs or minutes at the ceiling), merge nothing more that day before telling the user (`specs/tech/ci-lite-local-proof.md` rule 18); the warning sits on a green check, so after each merge read it: `gh run view $(gh run list --workflow 'CI lite' --branch <branch> --limit 1 --json databaseId -q '.[0].databaseId') --log | grep -E 'Actions ce mois|Consommation Actions|##\[warning\]'` (GitHub's log shows a `::warning::` as `##[warning]`).
 8. **After the merge**, return to an up-to-date `master` (`git checkout master && git pull`, or `git worktree remove` + `git worktree prune` for a worktree) and delete the merged local branch. A merge is **not** a release (§5.6).
 
 ### 5.2 What Claude does NOT do
@@ -131,7 +131,7 @@ For every spec retro-implementation:
 - **Branches:** `feature/<short-kebab-name>` for features, `fix/<short-kebab-name>` for bug fixes.
 - **Target branch:** `master`.
 - **Merge strategy:** **squash merge** (`gh pr merge --squash`). Keeps `master` history one-commit-per-feature.
-- **Weekly full runs:** `unit-tests.yml` and `e2e.yml` (Monday), `node-canary.yml` (Wednesday), `plugin-removal.yml` (Friday) run on `master` only; none runs on a PR or a push. They catch what differs between the Mac and Linux.
+- **Weekly full runs:** `unit-tests.yml` and `e2e.yml` (Monday), `node-canary.yml` (Wednesday) run on `master` only; none runs on a PR or a push. They catch what differs between the Mac and Linux. The plugin removal matrix runs on the Mac (`npm run removal:all`), before every release (§5.6).
 - **Release trigger:** the tag `vX.Y.Z` on `master` (see §5.6). There is no deployment branch any more.
 
 ### 5.4 Conflict / safety rules
@@ -150,6 +150,7 @@ Full detail: [docs/agent/git-squash-merge-check.md](docs/agent/git-squash-merge-
 
 - Production runs **published releases** (tag `vX.Y.Z` on `master`), cut with the **`/guestflow-release` skill** only; X is always the user's call.
 - The release PR (three version bumps, the changelog fold and the rebuilt `docs/architecture/index.html` snapshot) is squash-merged like any other (§5.1 step 7), **only** once every check is `pass`; but cutting a release stays the user's decision unless explicitly asked.
+- **The release pre-flight runs the plugin removal matrix** (`npm run removal:all` on up-to-date `master`): any red stops the release until fixed through the ordinary cycle (`specs/plugins/plugin-removal-resilience.md` rule 37).
 - Release notes are mandatory; the French `### Summary` digest (≤ 6 lines × 160 chars) is the one exception to §2.
 - **Publishing is not deploying**: never trigger an install, never SSH into production to finish a release.
 - **A release queue feeds the skill**: each session that merges a change appends its plugins to publish and its post-install checks (Claude's / the user's) to `release-a-venir.md` in Claude's auto-memory; the skill takes and empties it at step 0 and runs it once the user has installed the release (step 9b).

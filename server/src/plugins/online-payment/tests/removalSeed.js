@@ -8,6 +8,8 @@ module.exports = {
     link.run(stays.direct.id, 'balance', 'pl_removal_cancelled', 'https://pay.example.test/pl_removal_cancelled', 42000, 'cancelled', null);
     // The one the deposit reminder of the quote re-offers while a provider is live (rule 6).
     link.run(quote.id, 'deposit', 'pl_removal_open', 'https://pay.example.test/pl_removal_open', 18000, 'open', null);
+    // A link is re-offered only while it has a known end with hours left (payment-link lifecycle): a week ahead keeps the seed valid whenever it runs.
+    db.prepare("UPDATE payment_links SET expiresAt = datetime('now', '+7 days') WHERE providerLinkId = 'pl_removal_open'").run();
     db.prepare(`INSERT INTO bank_transactions (id, bankAccountId, amountCents, currency, settledAt, label, counterpartyName, source, fetchedAt)
       VALUES ('tx-removal-1', 'acc-1', 18000, 'EUR', '2030-01-02', 'Acompte', 'Client Test', 'qonto', datetime('now'))`).run();
     db.prepare(`INSERT INTO bank_reconciliation_lines (transactionId, reservationId, ledgerKey, amountCents, createdAt)

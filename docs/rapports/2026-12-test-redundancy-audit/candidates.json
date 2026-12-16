@@ -1,0 +1,250 @@
+{
+ "sample": 20,
+ "minBodyNodes": 25,
+ "suites": {
+  "server": {
+   "packages": [
+    "server"
+   ],
+   "tests": 121,
+   "files": 20,
+   "ms": 10661,
+   "redundantTests": 0,
+   "redundantFiles": 0,
+   "redundantMs": 0,
+   "unmeasured": 0,
+   "duplicateGroups": {
+    "shape": 3
+   }
+  },
+  "client": {
+   "packages": [
+    "client"
+   ],
+   "tests": 70,
+   "files": 20,
+   "ms": 58010,
+   "redundantTests": 0,
+   "redundantFiles": 0,
+   "redundantMs": 0,
+   "unmeasured": 0,
+   "duplicateGroups": {}
+  },
+  "guest": {
+   "packages": [
+    "guest"
+   ],
+   "tests": 79,
+   "files": 20,
+   "ms": 4015,
+   "redundantTests": 1,
+   "redundantFiles": 1,
+   "redundantMs": 109,
+   "unmeasured": 0,
+   "duplicateGroups": {}
+  },
+  "studio": {
+   "packages": [
+    "studio"
+   ],
+   "tests": 113,
+   "files": 20,
+   "ms": 11925,
+   "redundantTests": 2,
+   "redundantFiles": 1,
+   "redundantMs": 74,
+   "unmeasured": 0,
+   "duplicateGroups": {}
+  },
+  "control-plane": {
+   "packages": [
+    "control-plane-server",
+    "control-plane-client"
+   ],
+   "tests": 192,
+   "files": 40,
+   "ms": 121280,
+   "redundantTests": 2,
+   "redundantFiles": 1,
+   "redundantMs": 187,
+   "unmeasured": 1,
+   "duplicateGroups": {}
+  }
+ },
+ "families": [
+  {
+   "family": "(racine)",
+   "suite": "studio",
+   "tests": 113,
+   "redundantTests": 2,
+   "files": 20,
+   "redundantFiles": 1
+  },
+  {
+   "family": "(racine)",
+   "suite": "control-plane",
+   "tests": 75,
+   "redundantTests": 2,
+   "files": 20,
+   "redundantFiles": 1
+  },
+  {
+   "family": "(racine)",
+   "suite": "guest",
+   "tests": 79,
+   "redundantTests": 1,
+   "files": 20,
+   "redundantFiles": 1
+  }
+ ],
+ "classification": {
+  "delete": 0,
+  "merge": 0,
+  "keep": 0,
+  "todo": 3
+ },
+ "duplicateTotal": 3,
+ "gain": {
+  "tests": 5,
+  "files": 3,
+  "verifyMs": 3019.0731989256446,
+  "verifyBaseMin": 28
+ },
+ "items": [
+  {
+   "type": "dup",
+   "suite": "server",
+   "package": "server",
+   "family": "plugin google-calendar",
+   "name": "mapGoogleError: 401 → INVALID_CREDENTIALS (expired/revoked connection) (+2)",
+   "kind": "shape",
+   "members": [
+    {
+     "file": "server/src/plugins/google-calendar/tests/google-calendar-test-connection.unit.test.js",
+     "line": 27,
+     "title": "mapGoogleError: 401 → INVALID_CREDENTIALS (expired/revoked connection)"
+    },
+    {
+     "file": "server/src/plugins/google-calendar/tests/google-calendar-test-connection.unit.test.js",
+     "line": 35,
+     "title": "mapGoogleError: 403 → FORBIDDEN"
+    },
+    {
+     "file": "server/src/plugins/google-calendar/tests/google-calendar-test-connection.unit.test.js",
+     "line": 70,
+     "title": "mapGoogleError: 404 → CALENDAR_NOT_FOUND"
+    }
+   ],
+   "verdict": null,
+   "note": "",
+   "reason": "Corps identique aux valeurs près : à fusionner en test à tableau."
+  },
+  {
+   "type": "dup",
+   "suite": "server",
+   "package": "server",
+   "family": "plugin google-calendar",
+   "name": "testConnection: maps 401 → INVALID_CREDENTIALS (+1)",
+   "kind": "shape",
+   "members": [
+    {
+     "file": "server/src/plugins/google-calendar/tests/google-calendar-test-connection.unit.test.js",
+     "line": 110,
+     "title": "testConnection: maps 401 → INVALID_CREDENTIALS"
+    },
+    {
+     "file": "server/src/plugins/google-calendar/tests/google-calendar-test-connection.unit.test.js",
+     "line": 114,
+     "title": "testConnection: maps 403 → FORBIDDEN"
+    }
+   ],
+   "verdict": null,
+   "note": "",
+   "reason": "Corps identique aux valeurs près : à fusionner en test à tableau."
+  },
+  {
+   "type": "dup",
+   "suite": "server",
+   "package": "server",
+   "family": "plugin sas",
+   "name": "commitArrival — reception on today's pending arrival → 200 + the commit runs (+1)",
+   "kind": "shape",
+   "members": [
+    {
+     "file": "server/src/plugins/sas/tests/reception-sas-lock.unit.test.js",
+     "line": 146,
+     "title": "commitArrival — reception on today's pending arrival → 200 + the commit runs"
+    },
+    {
+     "file": "server/src/plugins/sas/tests/reception-sas-lock.unit.test.js",
+     "line": 153,
+     "title": "commitDeparture — reception on today's pending departure → 200 + the commit runs"
+    }
+   ],
+   "verdict": null,
+   "note": "",
+   "reason": "Corps identique aux valeurs près : à fusionner en test à tableau."
+  },
+  {
+   "type": "file",
+   "suite": "guest",
+   "package": "guest",
+   "family": "(racine)",
+   "name": "server/src/plugins/guest-app/apps/guest/src/__tests__/HomePage.language-switch.test.jsx",
+   "tests": 1,
+   "ms": 109,
+   "elements": 927,
+   "rules": [
+    "guest-app:19"
+   ],
+   "coveredBy": [
+    "server/src/plugins/guest-app/apps/guest/src/__tests__/AppShell.night.test.jsx"
+   ],
+   "verdict": null,
+   "note": "",
+   "reason": "Aucune ligne ni branche qui ne soit couverte par un autre fichier, et 1 règle(s) citée(s) encore ailleurs."
+  },
+  {
+   "type": "file",
+   "suite": "studio",
+   "package": "studio",
+   "family": "(racine)",
+   "name": "server/src/plugins/guest-app/apps/studio/src/__tests__/ReadOnlyField.section-title.test.jsx",
+   "tests": 2,
+   "ms": 74,
+   "elements": 37,
+   "rules": [
+    "guest-app-studio-subject-interface:32"
+   ],
+   "coveredBy": [
+    "server/src/plugins/guest-app/apps/studio/src/__tests__/SubjectScreen.contacts-title.test.jsx",
+    "server/src/plugins/guest-app/apps/studio/src/__tests__/ReadOnlyField.lines.test.jsx",
+    "server/src/plugins/guest-app/apps/studio/src/__tests__/SubjectScreen.save.test.jsx"
+   ],
+   "verdict": null,
+   "note": "",
+   "reason": "Aucune ligne ni branche qui ne soit couverte par un autre fichier, et 1 règle(s) citée(s) encore ailleurs."
+  },
+  {
+   "type": "file",
+   "suite": "control-plane",
+   "package": "control-plane-client",
+   "family": "(racine)",
+   "name": "control-plane/client/src/__tests__/CustomerPage.licence-download.test.jsx",
+   "tests": 2,
+   "ms": 187,
+   "elements": 224,
+   "rules": [
+    "hosting-h1-fleet-runtime:53",
+    "hosting-h1-fleet-runtime:48"
+   ],
+   "coveredBy": [
+    "control-plane/client/src/__tests__/CustomerPage.actions.test.jsx"
+   ],
+   "verdict": null,
+   "note": "",
+   "reason": "Aucune ligne ni branche qui ne soit couverte par un autre fichier, et 2 règle(s) citée(s) encore ailleurs."
+  }
+ ],
+ "generatedAt": "2026-12-16T09:28:15.471Z"
+}
