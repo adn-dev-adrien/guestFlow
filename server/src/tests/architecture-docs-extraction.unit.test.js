@@ -56,7 +56,7 @@ test('rule 1 — SQL tables read and written, restricted to known tables', async
   const { sqlTables } = await load('scripts/architecture/extract.mjs');
   const known = new Set(['clients', 'reservations', 'email_log']);
   const t = sqlTables("db.prepare('SELECT * FROM clients c JOIN reservations r ON 1').all(); db.prepare(`UPDATE reservations SET a = 1`).run(); db.prepare('INSERT OR IGNORE INTO email_log (a) VALUES (1)'); 'from the start'", known);
-  assert.deepEqual(t.read, ['clients']);
+  assert.deepEqual(t.read, ['clients', 'reservations']);
   assert.deepEqual(t.write, ['email_log', 'reservations']);
 });
 

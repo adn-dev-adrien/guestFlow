@@ -123,10 +123,10 @@ test('rule 7 — server/src/db/ and server/src/migrations/ read any table', asyn
 });
 
 test('rule 11 — only the owners of readViewsEnforced are held to it', async () => {
-  const sources = { ...base, 'server/src/domains/reservations/models/staysModel.js': "db.prepare('SELECT id FROM clients')", [CLIENT_VIEWS]: viewsFile(['read_clients', 'SELECT * FROM clients']) };
+  const sources = { ...base, 'server/src/domains/reservations/models/staysModel.js': "db.prepare('SELECT id FROM clients')" };
   assert.deepEqual(await run(sources, []), []);
   assert.deepEqual(await run(sources, ['persistence']), []);
-  assert.ok((await run(sources, ['clients'])).length >= 2);
+  assert.equal((await run(sources, ['clients'])).length, 1);
 });
 
 test('docs/architecture/model.mjs enforces the persistence owner and nothing else yet', async () => {
@@ -141,4 +141,54 @@ test('the extractor records the views a file reads and the ones a read-views fil
   const reader = analyseSource('server/src/domains/reservations/models/a.js', "db.prepare('SELECT 1 FROM reservations r JOIN read_clients c ON c.id = r.clientId')", TABLES);
   assert.deepEqual(reader.views.read, ['read_clients']);
   assert.deepEqual(reader.tables.read, ['reservations']);
+});
+
+test('rule 11 — a read hidden by a write in the same file still counts: SELECT and INSERT on the ledger in a plugin migration', async () => {
+  const errors = await run({
+    ...base,
+    'server/src/plugins/demo/migrations.js': "db.prepare('SELECT 1 FROM migrations').get(); db.prepare('INSERT INTO migrations (name) VALUES (?)').run('x')",
+  }, ['persistence']);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /read:server\/src\/plugins\/demo\/migrations\.js:migrations/);
+});
+
+test('rule 11 — DELETE FROM alone is a write, INSERT INTO … SELECT … FROM reads the source table', async () => {
+  const { sqlTables } = await load('scripts/architecture/extract.mjs');
+  assert.deepEqual(sqlTables('DELETE FROM clients', TABLES), { read: [], write: ['clients'] });
+  assert.deepEqual(sqlTables('INSERT INTO reservations (id) SELECT id FROM clients', TABLES), { read: ['clients'], write: ['reservations'] });
+});
+
+test('rule 11 — a comma join and a main. prefix are reads', async () => {
+  const comma = await run({ ...base, 'server/src/domains/reservations/models/staysModel.js': "db.prepare('SELECT 1 FROM reservations r, clients c WHERE c.id = r.clientId')" }, ['clients']);
+  assert.match(comma.join('\n'), /read:.*:clients/);
+  const prefixed = await run({ ...base, 'server/src/domains/reservations/models/staysModel.js': "db.prepare('SELECT 1 FROM main.clients')" }, ['clients']);
+  assert.match(prefixed.join('\n'), /read:.*:clients/);
+  const viaView = await run({ ...base, 'server/src/domains/reservations/models/staysModel.js': "db.prepare('SELECT 1 FROM reservations r, read_clients c')" }, ['clients']);
+  assert.deepEqual(viaView, []);
+});
+
+test('rule 14 — a file directly under plugins/ is held to the read check, a plugin test is not', async () => {
+  const errors = await run({ ...base, 'server/src/plugins/pluginHostThing.js': "db.prepare('SELECT id FROM clients')" }, ['clients']);
+  assert.match(errors.join('\n'), /read:server\/src\/plugins\/pluginHostThing\.js:clients/);
+});
+
+test('rule 11 — an arithmetic select item is not a star; a bare * or t.* is', async () => {
+  const ok = await run({ [CLIENT_VIEWS]: viewsFile(['read_clients', 'SELECT id, id * 100 AS cents FROM clients']) }, ['clients']);
+  assert.deepEqual(ok, []);
+  for (const sql of ['SELECT * FROM clients', 'SELECT clients.* FROM clients', 'SELECT id, * FROM clients']) {
+    assert.equal((await run({ [CLIENT_VIEWS]: viewsFile(['read_clients', sql]) }, ['clients'])).length, 1, sql);
+  }
+});
+
+test('rule 11 — the shape of a published view is checked whatever readViewsEnforced lists', async () => {
+  const errors = await run({ [CLIENT_VIEWS]: viewsFile(['read_clients', 'SELECT * FROM clients']) }, []);
+  assert.equal(errors.length, 1);
+});
+
+test('rule 11 — two publishers of one view name fail', async () => {
+  const errors = await run({
+    [CLIENT_VIEWS]: viewsFile(['read_clients', 'SELECT id FROM clients']),
+    [RESERVATION_VIEWS]: viewsFile(['read_clients', 'SELECT id FROM clients']),
+  }, ['clients']);
+  assert.match(errors.join('\n'), /read_clients is also published by/);
 });

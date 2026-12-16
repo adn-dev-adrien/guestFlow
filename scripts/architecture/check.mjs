@@ -357,7 +357,7 @@ export function boundaryViolations({ model, analysis, mapping }) {
 
 /* ------------------------------------------------------------------ read views (the owner-read-views spec rules 11, 14) */
 
-const READER_SCOPE = /^server\/src\/(?:domains\/[^/]+\/models\/|plugins\/[^/]+\/(?!(?:.*\/)?apps\/))/;
+const READER_SCOPE = /^server\/src\/(?:domains\/[^/]+\/models\/|plugins\/(?!(?:.*\/)?apps\/))/;
 const READ_VIEW_EXEMPT = /^server\/src\/(?:db|migrations)\//;
 
 /**
@@ -375,10 +375,14 @@ export function checkReadViews({ model, analysis, mapping }) {
   const rankOf = new Map();
   (model.layers?.server || []).forEach((r, rank) => r.ids.forEach((id) => rankOf.set(id, r.roots ? Infinity : rank)));
   const published = new Map();
-  for (const [f, a] of Object.entries(analysis.files)) for (const v of a.views?.published || []) published.set(v.name, { ...v, file: f, owner: owner.get(f) });
+  for (const [f, a] of Object.entries(analysis.files)) {
+    for (const v of a.views?.published || []) {
+      if (published.has(v.name)) errors.push(`✗ ${f}\n  the view ${v.name} is also published by ${published.get(v.name).file}.\n  → a view name has one publisher: the owner of the table`);
+      else published.set(v.name, { ...v, file: f, owner: owner.get(f) });
+    }
+  }
 
   for (const v of published.values()) {
-    if (!enforced.has(v.owner)) continue;
     const problems = [];
     if (v.problem) problems.push(v.problem);
     if (v.table && v.name !== `read_${v.table}`) problems.push(`is named ${v.name}, expected read_${v.table}`);
