@@ -100,11 +100,19 @@ Studio and the control-plane tests. No component is consumed or created.
 
 | Area | File | T/C | Responsibility |
 |---|---|---|---|
-| scripts | `scripts/test-audit/run.mjs` | C | Rule 9: runs the measures per suite and builds the report |
-| scripts | `scripts/test-audit/coverage.mjs` | C | Rule 2: per-file V8 coverage, attribution by process |
+| scripts | `scripts/test-audit/run.mjs` | C | Rule 9: runs the measures per suite, the calibration (`--sample N`) and builds the report |
+| scripts | `scripts/test-audit/coverage.mjs` | C | Rule 2: per-file V8 coverage reduced to Istanbul lines and branch arms, attribution by process, cache in a gitignored work folder at the repository root |
+| scripts | `scripts/test-audit/v8-collector.cjs` | C | Rule 2: preloaded into every `node:test` process (and those a test spawns); tags the process with its owner test file and dumps its V8 coverage of production scripts |
+| scripts | `scripts/test-audit/production-filter.cjs` | C | Rule 2: what counts as production code (not a test, fixture, helper or dependency) |
+| scripts | `scripts/test-audit/node-reporter.mjs` | C | `node:test` reporter: tests, outcome and duration per file |
 | scripts | `scripts/test-audit/redundancy.mjs` | C | Rules 4, 5, 7: unique contribution, greedy order, body/title duplicates |
-| scripts | `scripts/spec-rule-citations.mjs` | C | Rule 3: the citation parser, extracted from `check-spec-coverage.mjs`, which imports it |
-| reports | `docs/rapports/2026-12-test-redundancy-audit/index.html`, `candidates.json` | C | Rule 8 |
+| scripts | `scripts/test-audit/report.mjs` | C | Rule 8: the self-contained HTML report |
+| scripts | `scripts/test-audit/tools.mjs` | C | Paths and the helpers taken from the repository's own installs (`@babel/parser`, `vite`, `ast-v8-to-istanbul`) |
+| scripts | `scripts/spec-rule-citations.mjs` | C | Rule 3: the citation parser, extracted from `scripts/check-spec-coverage.mjs`, which imports it |
+| reports | `docs/rapports/2026-12-test-redundancy-audit/index.html`, `docs/rapports/2026-12-test-redundancy-audit/candidates.json`, `docs/rapports/2026-12-test-redundancy-audit/calibration.md` | C | Rule 8 and the rule 2 calibration |
+
+The Vitest coverage provider `@vitest/coverage-v8` is installed with `npm install --no-save` in each Vitest package when the
+audit first runs there: it appears in no `package.json` and no lockfile.
 
 ### 4.4 API contract
 

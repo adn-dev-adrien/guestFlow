@@ -27,6 +27,7 @@ function repo() {
   const write = (rel, text) => { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), text); };
   fs.mkdirSync(path.join(dir, 'scripts'));
   fs.copyFileSync(SCRIPT, path.join(dir, 'scripts', 'check-spec-coverage.mjs'));
+  fs.copyFileSync(path.join(path.dirname(SCRIPT), 'spec-rule-citations.mjs'), path.join(dir, 'scripts', 'spec-rule-citations.mjs'));
   git('init', '-q', '-b', 'main');
   const gate = () => spawnSync(process.execPath, ['scripts/check-spec-coverage.mjs', '--changed', '--base', 'main'], { cwd: dir, encoding: 'utf8' });
   return { dir, git, write, gate };
