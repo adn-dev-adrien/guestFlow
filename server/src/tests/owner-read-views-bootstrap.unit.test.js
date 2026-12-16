@@ -2,6 +2,9 @@
  * the owner-read-views spec rule 4 — at every start `db/bootstrap.js` drops every `read_` view and creates the published
  * ones, after the schema and the boot migrations; a join through a view keeps the plan of the join on the tables (rule 9).
  */
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
@@ -68,4 +71,26 @@ test('a join through a view is flattened: the plan names the table, with no co-r
   const onTables = plan('SELECT a.name FROM migrations a JOIN migrations b ON b.name = a.name WHERE a.name = \'x\'');
   assert.equal(normalisePlan(throughView.join('\n')), normalisePlan(onTables.join('\n')));
   assert.ok(!throughView.some((line) => /CO-ROUTINE|MATERIALIZE/.test(line)), throughView.join('\n'));
+});
+
+test('a view over a table a boot step rebuilds does not block it: the views are dropped first and created again last', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-read-views-'));
+  const file = path.join(dir, 'gf.db');
+  try {
+    const first = bootstrap(new Database(file));
+    const stored = first.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'payment_links'").get().sql;
+    const previous = stored.replace(", 'installment-deposit'", '');
+    assert.notEqual(previous, stored);
+    first.pragma('foreign_keys = OFF');
+    first.exec(`ALTER TABLE payment_links RENAME TO payment_links_old; ${previous.replace(/CREATE TABLE\s+"?payment_links"?/i, 'CREATE TABLE payment_links')}; DROP TABLE payment_links_old`);
+    first.exec('CREATE VIEW read_payment_links_probe AS SELECT id, type FROM payment_links');
+    first.close();
+
+    const second = bootstrap(new Database(file));
+    assert.match(second.prepare("SELECT sql FROM sqlite_master WHERE name = 'payment_links'").get().sql, /installment-deposit/);
+    assert.deepEqual(viewNames(second), publishedViews().map((v) => v.name).sort());
+    second.close();
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

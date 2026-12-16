@@ -9,13 +9,13 @@ const path = require('path');
 const DOMAINS_DIR = path.join(__dirname, '..', 'domains');
 
 /** The views of the tables persistence owns: the migrations ledger. */
-const views = [
+const persistenceViews = [
   { name: 'read_migrations', sql: 'SELECT name FROM migrations' },
 ];
 
 /** Every published view: persistence's, then each domain's `models/readViews.js` that exists. */
 function publishedViews() {
-  const out = [...views];
+  const out = [...persistenceViews];
   for (const domain of fs.readdirSync(DOMAINS_DIR).sort()) {
     const file = path.join(DOMAINS_DIR, domain, 'models', 'readViews.js');
     if (fs.existsSync(file)) out.push(...require(file).views);
@@ -23,18 +23,27 @@ function publishedViews() {
   return out;
 }
 
+/** Drops every view whose name starts with `read_`. Run before the migrations: SQLite refuses a table rebuild or a column drop on a table a view reads. */
+function dropReadViews(db) {
+  const stale = db.prepare("SELECT name FROM sqlite_master WHERE type = 'view' AND name LIKE 'read\\_%' ESCAPE '\\'").all();
+  for (const { name } of stale) db.exec(`DROP VIEW "${name}"`);
+}
+
+/** Creates the published views, over a database that holds none. */
+function createReadViews(db) {
+  for (const { name, sql } of publishedViews()) db.exec(`CREATE VIEW "${name}" AS ${sql}`);
+}
+
 /**
- * Drops every view whose name starts with `read_` and creates the published ones, in one transaction: a changed view is live
- * at the next start and a removed one disappears (rule 4). Idempotent.
+ * Drops every `read_` view and creates the published ones, in one transaction: a changed view is live at the next start and a
+ * removed one disappears (rule 4). Idempotent.
  * @param {import('better-sqlite3').Database} db
  */
 function refreshReadViews(db) {
-  const published = publishedViews();
   db.transaction(() => {
-    const stale = db.prepare("SELECT name FROM sqlite_master WHERE type = 'view' AND name LIKE 'read\\_%' ESCAPE '\\'").all();
-    for (const { name } of stale) db.exec(`DROP VIEW "${name}"`);
-    for (const { name, sql } of published) db.exec(`CREATE VIEW "${name}" AS ${sql}`);
+    dropReadViews(db);
+    createReadViews(db);
   }).immediate();
 }
 
-module.exports = { views, publishedViews, refreshReadViews };
+module.exports = { persistenceViews, publishedViews, dropReadViews, createReadViews, refreshReadViews };

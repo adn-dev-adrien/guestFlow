@@ -57,6 +57,8 @@ function bootstrap(db) {
   try {
     refuseOlderDatabase(db);
     const fresh = isFreshDatabase(db);
+    // Before the schema and the migrations: SQLite refuses a table rebuild or a column drop on a table a view reads (the owner-read-views spec rule 4).
+    require('./readViews').dropReadViews(db);
     db.exec(SCHEMA_SQL);
     if (fresh) {
       // A database born here starts at the schema floor and the v4.30.0 names of the releases it never ran.
@@ -72,8 +74,8 @@ function bootstrap(db) {
     require('../domains/reservations/utils/stayWriteTrail').install(db);
     // One compiled statement per SQL text (pricing-components rule 48, handle-wide since loop t19). Last: over every prepare wrapper.
     require('../shared/statementCache').install(db);
-    // The views the owners publish for the other domains to read (the owner-read-views spec rule 4): after the schema and every boot migration.
-    require('./readViews').refreshReadViews(db);
+    // The views the owners publish for the other domains to read (the owner-read-views spec rule 4): created last, after the schema and every boot migration.
+    require('./readViews').createReadViews(db);
   } catch (err) {
     bootstrapped.delete(db);
     throw err;
