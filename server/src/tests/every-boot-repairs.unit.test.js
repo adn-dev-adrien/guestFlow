@@ -12,7 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 const everyBootRepairs = require('../migrations/steps/everyBootRepairs');
-const { catchUpTouristTaxSnapshots } = require('../domains/reservations/models/touristTaxSnapshotRepairModel');
+const { catchUpTouristTaxSnapshots } = require('../migrations/steps/touristTaxSnapshotRepair');
 const { reconcileLegacyQontoColumns } = require('../domains/payments/models/legacyQontoColumnsModel');
 const { STEPS } = require('../db/bootstrap');
 

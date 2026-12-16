@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 const {
   db, NO_ACOMPTE, S, C, fiche, put, pay, rowOf, preview, ficheOf, reportOf,
 } = require('./touristTaxLoopFixture');
-const { catchUpTouristTaxSnapshots } = require('../domains/reservations/models/touristTaxSnapshotRepairModel');
+const { catchUpTouristTaxSnapshots } = require('../migrations/steps/touristTaxSnapshotRepair');
 const finance = require('../domains/finance/models/financeModel');
 const { refreshDirectChannels } = require('../domains/catalogue/utils/platformNameFormat');
 
