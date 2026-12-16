@@ -1,6 +1,7 @@
 // specs/payments/reservation-refunds.md rule 42 — a refund of the trop-perçu cannot exceed what is still over-collected,
 // so a double click or a stale tab cannot give the same money back twice.
 const test = require('node:test');
+const { shimReadViews } = require('./readViewsFixture');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
@@ -13,6 +14,7 @@ const { todayIso } = require('../shared/localDate');
 function setup(overpayment) {
   const db = new Database(':memory:');
   db.exec(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8'));
+  shimReadViews(db);
   db.pragma('foreign_keys = ON');
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gîte')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'Camille', 'Durand')").run();

@@ -3,6 +3,7 @@
 
 const test = require('node:test');
 
+const { shimReadViews } = require('./readViewsFixture');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
@@ -21,6 +22,7 @@ const SCHEMA = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8')
 function seed() {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
+  shimReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'Gite')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (1, 'Jean', 'Dupont', 'jean@x.fr')").run();
   const id = Number(db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults,

@@ -2,6 +2,7 @@
 // acompte collected beside the plan (rule 60) is never taken back (untick, voucher undo) while the plan stands.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
+const { shimReadViews } = require('./readViewsFixture');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -46,6 +47,7 @@ test('rule 64 — the voucher undo of an acompte is refused beside a plan', () =
   });
   const db = new Database(':memory:');
   db.exec(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8'));
+  shimReadViews(db);
   db.prepare("INSERT INTO properties (id, name) VALUES (1, 'G')").run();
   db.prepare("INSERT INTO clients (id, firstName, lastName) VALUES (1, 'A', 'B')").run();
   const stayId = Number(db.prepare(`INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults, finalPrice, depositAmount, balanceAmount, depositPaid, depositPaidDate, installmentsTarget)
