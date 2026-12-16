@@ -57,3 +57,10 @@ test('specs/tech/test-redundancy-audit.md rule 9: run.mjs takes --suite, and nei
     if (/^(verify|prepush|test)/.test(name)) assert.doesNotMatch(cmd, /test-audit/, name);
   }
 });
+
+test('specs/tech/test-redundancy-audit.md rule 2: the coverage converter is loaded from the audit\'s provider prefix, never from a package\'s own node_modules', () => {
+  const tools = fs.readFileSync(path.join(AUDIT, 'tools.mjs'), 'utf8');
+  const loader = tools.slice(tools.indexOf('export async function loadConverter'), tools.indexOf('\n}\n', tools.indexOf('export async function loadConverter')));
+  assert.match(loader, /providerPrefix\(/);
+  assert.doesNotMatch(loader, /'client', 'node_modules'|client\/node_modules/);
+});

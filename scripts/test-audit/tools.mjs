@@ -17,10 +17,14 @@ const clientRequire = createRequire(path.join(ROOT, 'client', 'package.json'));
 
 export const babelParser = () => clientRequire('@babel/parser');
 
-export const importFromClient = (spec, entry) => import(pathToFileURL(path.join(ROOT, 'client', 'node_modules', spec, entry)).href);
-
+/**
+ * The V8 → Istanbul converter comes with `@vitest/coverage-v8`, installed in the client's provider prefix (rule 2), never from
+ * the client's own `node_modules`, which does not ship it.
+ */
 export async function loadConverter() {
-  const mod = await importFromClient('ast-v8-to-istanbul', 'dist/index.mjs');
+  ensureVitestProvider(path.join(ROOT, 'client'));
+  const entry = path.join(providerPrefix(path.join(ROOT, 'client')), 'node_modules', 'ast-v8-to-istanbul', 'dist', 'index.mjs');
+  const mod = await import(pathToFileURL(entry).href);
   const vite = clientRequire('vite');
   return { convert: mod.convert, parseAst: vite.parseAst };
 }
