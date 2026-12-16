@@ -45,6 +45,9 @@ unchanged.
    (`fork`, `spawn`, `exec`, `execFile` and their sync forms) so a child given an explicit `env` still inherits it and
    its coverage is attributed to the spawning file; the wrappers keep every property of the original, in particular
    `util.promisify.custom`, so `promisify(execFile)` still resolves to `{ stdout, stderr }`.
+   A child ended by a signal (a test's `kill('SIGKILL')` of the app it started) never dumps its coverage; the collector
+   then writes a `partial` marker for the owner, and that test file is reported unmeasured — never a candidate, never
+   covering another — rather than judged on its own process alone.
 3. **Rules cited.** For every file, the spec rules it cites, read exactly as `scripts/check-spec-coverage.mjs` reads
    them (one shared parser, no second regex) and **from the files the gate lists** (`citationFiles` in
    `scripts/check-spec-coverage.mjs`: `.test.js` only in a plugin's `tests/`, never its fixtures), so a rule counts as
