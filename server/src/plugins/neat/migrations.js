@@ -1,5 +1,5 @@
 /**
- * The `neat` plugin's migrations (specs/plugins-phase-3b-neat.md rules 10, 11, 19).
+ * The `neat` plugin's migrations (specs/plugins/plugins-phase-3b-neat.md rules 10, 11, 19).
  *
  * The two Neat tables left the core baseline: on an existing database they are already there and
  * `CREATE TABLE IF NOT EXISTS` keeps every row; on a new one they appear at install.
