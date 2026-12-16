@@ -1,0 +1,2 @@
+- Internal: the finance domain publishes `read_receipt_line_splits`, the one finance table read outside it (the accounting export); what clients, pricing, payments and reservations read of the refunds, refund lines, refund obligations and platform penalties moved into the finance models behind their `finance` ports (delete guard, tourist-tax journal, payment allocations, lowered-line obligations).
+- Internal: the accounting export reads the frozen receipt lines through the published view; `docs/architecture/model.mjs` enforces the finance owner.
