@@ -22,7 +22,8 @@ const owner = process.env.GUESTFLOW_TEST_AUDIT_OWNER || (isTestChild ? path.reso
 
 if (dir && root && owner) {
   process.env.GUESTFLOW_TEST_AUDIT_OWNER = owner;
-  const started = Date.now();
+  // hrtime, not Date: a test may fake the clock.
+  const started = process.hrtime.bigint();
   try {
     const inspector = require('node:inspector');
     const session = new inspector.Session();
@@ -44,7 +45,7 @@ if (dir && root && owner) {
         }
         fs.mkdirSync(dir, { recursive: true });
         const name = `${process.pid}-${require('node:worker_threads').threadId}-${Date.now()}.json`;
-        fs.writeFileSync(path.join(dir, name), JSON.stringify({ owner, ms: Date.now() - started, scripts }));
+        fs.writeFileSync(path.join(dir, name), JSON.stringify({ owner, ms: Number((process.hrtime.bigint() - started) / 1000000n), scripts }));
       });
     });
   } catch {
