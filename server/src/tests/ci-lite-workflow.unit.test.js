@@ -115,8 +115,8 @@ test('ci-lite-local-proof rule 13: node-canary.yml is weekly on its own night, a
   assert.equal(nights[0], nights[1], 'the unit and E2E runs share Monday');
 });
 
-// specs/tech/ci-lite-local-proof.md rule 17 (Actions usage)
-test('ci-lite-local-proof rule 17: the last step of ci lite reads the month\'s Actions usage, with `actions: read`, and can never turn the job red', () => {
+// specs/tech/ci-lite-local-proof.md rule 18 (Actions usage)
+test('ci-lite-local-proof rule 18: the last step of ci lite reads the month\'s Actions usage, with `actions: read`, and can never turn the job red', () => {
   const text = code('ci-lite.yml');
   const steps = text.split(/\n      - name: /).slice(1);
   const last = steps[steps.length - 1];
@@ -127,8 +127,8 @@ test('ci-lite-local-proof rule 17: the last step of ci lite reads the month\'s A
   assert.match(text, /permissions:\n  contents: read\n  statuses: read\n  actions: read\n/);
 });
 
-// specs/tech/ci-lite-local-proof.md rule 17 — the usage warning stops the day's merges until the user is told.
-test('ci-lite-local-proof rule 17: CLAUDE.md §5.1 step 7 tells Claude to merge nothing more that day when `ci lite` carries the usage warning', () => {
+// specs/tech/ci-lite-local-proof.md rule 18 — the usage warning stops the day's merges until the user is told.
+test('ci-lite-local-proof rule 18: CLAUDE.md §5.1 step 7 tells Claude to merge nothing more that day when `ci lite` carries the usage warning', () => {
   assert.match(read('CLAUDE.md'), /carries the Actions usage warning[^\n]*merge nothing more that day/);
 });
 

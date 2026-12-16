@@ -1,4 +1,4 @@
-// specs/tech/ci-lite-local-proof.md rule 17 — the Actions usage of the month, counted on recorded API pages (no network).
+// specs/tech/ci-lite-local-proof.md rule 18 — the Actions usage of the month, counted on recorded API pages (no network).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -29,7 +29,7 @@ const JOBS_OF_3 = [
   { started_at: null, completed_at: null, conclusion: 'skipped' },
 ];
 
-test('ci-lite-local-proof rule 17: a run counts from the first day of the month (UTC), a skipped run 0, a single-job run its own duration rounded up, a run in progress its elapsed time', async () => {
+test('ci-lite-local-proof rule 18: a run counts from the first day of the month (UTC), a skipped run 0, a single-job run its own duration rounded up, a run in progress its elapsed time', async () => {
   const { countUsage, monthStart } = await load();
   assert.equal(monthStart(NOW).toISOString(), '2026-12-01T00:00:00.000Z');
   const usage = countUsage(RUNS_PAGE.filter((r) => r.id !== 3), { now: NOW });
@@ -37,20 +37,20 @@ test('ci-lite-local-proof rule 17: a run counts from the first day of the month 
   assert.deepEqual(usage, { runs: 3, minutes: 7 });
 });
 
-test('ci-lite-local-proof rule 17: a multi-job run is counted job by job, each job rounded up, a skipped job 0', async () => {
+test('ci-lite-local-proof rule 18: a multi-job run is counted job by job, each job rounded up, a skipped job 0', async () => {
   const { countUsage } = await load();
   const usage = countUsage([RUNS_PAGE[2]], { now: NOW, jobsByRun: { 3: JOBS_OF_3 } });
   assert.deepEqual(usage, { runs: 1, minutes: 1 + 13 });
 });
 
-test('ci-lite-local-proof rule 17: only the workflows with several jobs (or a matrix) are read job by job', async () => {
+test('ci-lite-local-proof rule 18: only the workflows with several jobs (or a matrix) are read job by job', async () => {
   const { isMultiJobWorkflow } = await load();
   assert.equal(isMultiJobWorkflow('name: x\njobs:\n  ci-lite:\n    name: ci lite\n    steps: []\n'), false);
   assert.equal(isMultiJobWorkflow('jobs:\n  a:\n    steps: []\n  b:\n    steps: []\n'), true);
   assert.equal(isMultiJobWorkflow('jobs:\n  a:\n    strategy:\n      matrix:\n        n: [1, 2]\n'), true);
 });
 
-test('ci-lite-local-proof rule 17: each ceiling alone raises the warning, below both there is only the summary line', async () => {
+test('ci-lite-local-proof rule 18: each ceiling alone raises the warning, below both there is only the summary line', async () => {
   const { evaluateUsage, MAX_RUNS, MAX_MINUTES } = await load();
   assert.equal(MAX_RUNS, 500);
   assert.equal(MAX_MINUTES, 3000);
@@ -62,7 +62,7 @@ test('ci-lite-local-proof rule 17: each ceiling alone raises the warning, below 
   assert.match(evaluateUsage({ runs: 10, minutes: 3000 }).warning, /10 runs, 3 000 min/);
 });
 
-test('ci-lite-local-proof rule 17: an API error is a warning and the exit code stays 0', () => {
+test('ci-lite-local-proof rule 18: an API error is a warning and the exit code stays 0', () => {
   const res = spawnSync(process.execPath, [SCRIPT], { env: { PATH: process.env.PATH }, encoding: 'utf8' });
   assert.equal(res.status, 0);
   assert.match(res.stdout, /^::warning::Consommation Actions illisible : /);

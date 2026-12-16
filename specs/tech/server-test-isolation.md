@@ -710,7 +710,7 @@ being on the preload's lists fails the run once the suite executes the read (rul
 | `server/src/tests/` | `server/src/tests/test-suite-calendar-and-ci-budget.unit.test.js` | C | Pins rules 6-9 and self-update rule 52. |
 | `package.json` (server) | `scripts.test` | T | Rule 24: `--test-concurrency=4` instead of `1`; every other flag unchanged. |
 | `server/src/tests/` | `server/src/tests/server-suite-concurrency.unit.test.js` | C | Rule 24: pins the four files at a time, and that no test file listens on a fixed port. |
-| `server/src/tests/` | `server/src/tests/plugin-removal-workflow.unit.test.js` | T | Rule 24: the removal cell's guard reads four files at a time and the preload's forced `DB_PATH`, no longer a serial suite. |
+| `server/src/tests/` | `server/src/tests/plugin-removal-selection.unit.test.js` | T | Rule 24 (workflow test replaced 2026-12-16): the removal cell runs the package's own test command, four files at a time and the preload's forced `DB_PATH`, no longer a serial suite. |
 | `server/src/plugins/website-booking/tests/` | `server/src/plugins/website-booking/tests/public-request-challenge-cost.unit.test.js` | T | Rule 24 (speed only): the two real 3.1 s waits become a mocked clock; same cases, same assertions. |
 
 ### 4.2 Client side
@@ -797,7 +797,7 @@ absence from CI.
 - [x] Rule 23 (loop t22 A22-1): `LazySaleComponents.late-chunks` (2); with the old `ResourceArrivalDialog.invoiceable` (click on the drawn button) the late chunks fail it 2 runs out of 2, the fixed test passes; the whole client suite runs green with the delay.
 - [x] Rule 23 reading (loop t23 UI23-1): `LazySaleComponents.late-chunks` (3, + a later test of the same file waits for the delay); every test of the 105 suites rendering a sale dialog (enumerated from the code: the consumers of the sale blocks and the components rendering them, plus `StandaloneSalesTodayCard`), run alone, first in its file (listed from `vitest list`, 361 runs, `test.each` templates as one run): 361/361 green after `ResourceArrivalDialog.paid-before` A2 waits for an enabled button; the whole client suite green under the cold harness (1 000 files, 4 463 tests, 303 s against 327 s before in one local process: no measurable cost) and the related suites on three shuffled seeds.
 - [x] Rule 24 (2026-11-23): `server-suite-concurrency.unit.test.js` (3 tests) — `npm test` runs `--test-concurrency=4`
-  once, the preload still forces `DB_PATH`, no test file listens on a literal port; `plugin-removal-workflow` reads four
+  once, the preload still forces `DB_PATH`, no test file listens on a literal port; `plugin-removal-selection` runs the package's own command, four
   files at a time. The whole suite (14 805 tests) green three times in a row at 4 (232, 232, 231 s locally) and once at
   8 (129 s); serial it took 850-917 s. `public-request-challenge-cost` on a mocked clock: 6.6 s → 0.3 s, and with the
   clock not advanced 2 of its 4 tests fail, so the age check is still exercised. On CI (PR #1089) the two server shards took 6 min 0 s and

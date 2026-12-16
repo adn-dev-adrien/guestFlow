@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Rule 17 of specs/tech/ci-lite-local-proof.md — the month's GitHub Actions consumption, read by the last step of `ci lite`.
+ * Rule 18 of specs/tech/ci-lite-local-proof.md — the month's GitHub Actions consumption, read by the last step of `ci lite`.
  *
  *   GITHUB_TOKEN=… GITHUB_REPOSITORY=owner/repo node scripts/check-actions-usage.mjs
  *

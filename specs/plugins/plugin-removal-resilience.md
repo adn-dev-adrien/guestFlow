@@ -10,7 +10,7 @@
 | **Builds on** | [`plugins-phase-0-foundation.md`](plugins-phase-0-foundation.md) rule 28 (bare install), [`plugins-phase-1-sdk.md`](plugins-phase-1-sdk.md) rules 2–4, [`plugins-phase-4-registry.md`](plugins-phase-4-registry.md) rules 14, 19 |
 | **Summary for review** | [`docs/specs/2026-10-28-plugin-removal-resilience.html`](../../docs/specs/2026-10-28-plugin-removal-resilience.html) |
 
-> **Amended 2026-12-16 (rules 33–37, [`ci-lite-local-proof.md`](../tech/ci-lite-local-proof.md) rule 17).** The matrix leaves GitHub Actions: it cost 361 of the ≈ 470 job-minutes the account still spent each week after the 2026-12-12 flag, 85–90 % of each cell being a full server suite. A cell now runs a selection of the server suite, one bare pass replaces nineteen full runs, and the whole matrix runs on the Mac before every release (rule 37). Rules 7, 13, 15 and 30 keep their checks; where they say « nightly », « workflow » or « issue », rules 36–37 now apply.
+> **Amended 2026-12-16 (rules 33–37, [`ci-lite-local-proof.md`](../tech/ci-lite-local-proof.md) rule 18).** The matrix leaves GitHub Actions: it cost 361 of the ≈ 470 job-minutes the account still spent each week after the 2026-12-12 flag, 85–90 % of each cell being a full server suite. A cell now runs a selection of the server suite, one bare pass replaces nineteen full runs, and the whole matrix runs on the Mac before every release (rule 37). Rules 7, 13, 15 and 30 keep their checks; where they say « nightly », « workflow » or « issue », rules 36–37 now apply.
 
 > **Reviewed 2026-11-26 (spec reorganization).** The « 16 plugins » counts are the 2026-10-28 audit snapshot: the catalogue now holds 18 manifests (`guest-app`, `gift-vouchers` added); the matrix is driven by the plugin folders, so the rules apply to them unchanged.
 
@@ -512,7 +512,7 @@ including the ones added later.
 | `server/src/plugins/google-vacation-rentals/` | `server/src/plugins/google-vacation-rentals/pushService.js`, `server/src/plugins/google-vacation-rentals/manifest.json` (1.0.2) | T | Rule 17 — the hourly tick re-sends everything after a silence of more than 90 minutes |
 | `server/src/domains/settings/utils/pluginCatalogue.js`, `server/src/plugins/hostSupport/pluginsController.js` | `PLUGIN_DISPLAY_NAMES` | T | Rule 1 — a page names a plugin this release never shipped and no row remembers |
 | `server/src/tests/` | ~45 existing files | T | Rules 3–5 — `requirePlugins` / `skipWithout`; catalogue and module counts read from the folders |
-| `server/src/tests/` | `plugin-removal-fixes`, `plugin-removal-matrix`, `plugin-removal-workflow`, `plugin-engine-fixture` | C | Rules 1, 2, 6 · 3, 4, 13, 14 · 7, 18 · 5 |
+| `server/src/tests/` | `plugin-removal-fixes`, `plugin-removal-matrix`, `plugin-removal-selection`, `plugin-removal-local`, `plugin-engine-fixture` | C | Rules 1, 2, 6 · 3, 4, 13, 14 · 33, 34 · 36, 37 · 5 |
 | `scripts/` (server) | `server/scripts/seed-plugin-data.js` | C | Rule 11 — runs every shipped plugin's seed on the E2E database, writes `seed.json` |
 | `scripts/` (server) | `server/scripts/run-scheduled-passes.js` | C | Rules 9, 17 — one run of every scheduled pass and live plugin job, same database |
 | `server/src/database.js` | — | — | (none) |
@@ -535,7 +535,8 @@ the `PACKAGE_MISSING` state (phase 4 rule 14) with `StatusBadge`; rule 1 only fe
 | Area | File | T/C | Responsibility |
 |---|---|---|---|
 | `scripts/` | `scripts/plugin-removal.mjs` | C | `list` (rule 13), `remove <id>` with the requirement cascade (rules 7, 14), `routes <id>`, `cell <id>` with the selective suite (rules 7, 33), `bare` (rule 34), `sweep` (rule 15), `all` (rule 36) |
-| `scripts/` | `scripts/plugin-removal-selection.mjs` | C | Rule 33: the test files a removal can reach, with the criterion per file; the guard tokens shared with `plugin-removal-matrix.unit.test.js` |
+| `scripts/` | `scripts/plugin-removal-selection.mjs` | C | Rule 33: the test files a removal can reach, with the criterion per file; the guard tokens shared with `server/src/tests/plugin-removal-matrix.unit.test.js` |
+| `scripts/` | `scripts/plugin-removal-tokens.cjs` | C | Rule 33 (c): the one list of plugin-set tokens (and the guard's helper names) that the static guard and the selection both import |
 | root | `package.json` | T | `removal:all` (rule 36) |
 | `.claude/skills/` | `.claude/skills/guestflow-release/SKILL.md` | T | Step 2 runs `removal:all`; a red stops the release until a green rerun (rule 37) |
 | `.github/workflows/` | ~~`.github/workflows/plugin-removal.yml`~~ | D | Deleted (rule 36) |
@@ -584,7 +585,7 @@ Every new rule (1–20) is cited by at least one test (spec-rules CI).
 - [x] `tests/plugin-removal-fixes.unit.test.js` — rules 1, 2, 6 (10 cases; rule 6 also in `emails-controller` and `direct-installments-emails`).
 - [x] `tests/plugin-removal-matrix.unit.test.js` — rules 3, 4, 13, 14, 19, 20 (9 cases: the matrix is the folders, every plugin has its seed, removal leaves parseable lists for each of the 16 plugins, the requirement cascade, the static guard on unguarded plugin imports, the identity guard on fake packages, loops and variable paths with its own cases, the helpers; rule 20 pins `--snapshot-port` in the script usage).
 - [x] `tests/plugin-removal-workflow.unit.test.js` — rules 7, 18 (4 cases). *2026-12-16:* replaced by `tests/plugin-removal-local.unit.test.js` (rule 36: no workflow left, `all` plans bare + every cell + 2 sweep shards with distinct ports; rule 37: the release skill's step 2 names `removal:all` and the stop-fix-rerun loop).
-- [ ] `tests/plugin-removal-selection.unit.test.js` — rule 33 (each criterion selects its file on a fixture tree; a file naming no plugin is left out; the guard and the selection share one token list), rule 34 (`bare` empties both module lists).
+- [x] `tests/plugin-removal-selection.unit.test.js` — rule 33 (each criterion selects its file on a fixture tree; a file naming no plugin is left out; the guard and the selection share one token list), rule 34 (`bare` empties both module lists).
 - [ ] Rule 35: the calibration runs, reported in the PR (one red per reintroduced miss; same verdicts as `--full-suite`).
 - [x] `tests/plugin-engine-fixture.unit.test.js` — rule 5 (4 cases on a module of its own).
 - [x] The 12 suites that probed `isLive` without a module register a fixture record (Q3: 12 cases in 8 files).
