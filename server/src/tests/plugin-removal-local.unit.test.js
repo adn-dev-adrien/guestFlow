@@ -1,0 +1,75 @@
+// specs/plugins/plugin-removal-resilience.md rules 36, 37 — the removal matrix runs on the Mac before every release, and on no GitHub workflow.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..', '..', '..');
+const tool = () => import(path.join(ROOT, 'scripts', 'plugin-removal.mjs'));
+const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), 'utf8');
+
+test('rule 36: no workflow runs the matrix any more, and no cell runs in place', () => {
+  assert.ok(!fs.existsSync(path.join(ROOT, '.github', 'workflows', 'plugin-removal.yml')));
+  fs.readdirSync(path.join(ROOT, '.github', 'workflows')).forEach((name) => {
+    assert.doesNotMatch(read('.github', 'workflows', name).split('\n').filter((l) => !/^\s*#/.test(l)).join('\n'), /plugin-removal\.mjs/, name);
+  });
+  const script = read('scripts', 'plugin-removal.mjs');
+  assert.doesNotMatch(script, /--in-place|inPlace/);
+  assert.doesNotMatch(script, /process\.env\.CI !== 'true'/);
+});
+
+test('rule 36: `npm run removal:all` runs `all`', () => {
+  const pkg = JSON.parse(read('package.json'));
+  assert.equal(pkg.scripts['removal:all'], 'node scripts/plugin-removal.mjs all');
+});
+
+test('rule 36: `all` plans the bare pass, the two sweep shards and one cell per plugin, each job on its own ports', async () => {
+  const { planJobs, listPlugins } = await tool();
+  const jobs = planJobs(ROOT);
+  const ids = listPlugins(ROOT);
+  assert.deepEqual(jobs.map((j) => j.name), ['bare', 'sweep 1/2', 'sweep 2/2', ...ids.map((id) => `cell ${id}`)]);
+  assert.deepEqual(jobs[0].args, ['bare']);
+  assert.deepEqual(jobs[1].args.slice(0, 3), ['sweep', '--shard', '1/2']);
+  assert.deepEqual(jobs[2].args.slice(0, 3), ['sweep', '--shard', '2/2']);
+  const ports = jobs.flatMap((j) => {
+    if (j.args[0] === 'cell') return [Number(j.args[j.args.indexOf('--port') + 1]), Number(j.args[j.args.indexOf('--snapshot-port') + 1])];
+    if (j.args[0] === 'sweep') return [Number(j.args[j.args.indexOf('--port') + 1])];
+    return [];
+  });
+  assert.equal(new Set(ports).size, ports.length, 'no two jobs, no cell and its snapshot server, share a port');
+  assert.ok(ports.length > 2 * ids.length);
+  jobs.filter((j) => j.args[0] === 'cell').forEach((j) => {
+    assert.equal(Number(j.args[j.args.indexOf('--snapshot-port') + 1]), Number(j.args[j.args.indexOf('--port') + 1]) + 2);
+  });
+});
+
+test('rule 36: `all` runs jobs three at a time by default, from copies under TMPDIR, refuses a Node that is not the .nvmrc one, and exits 1 on any red', () => {
+  const script = read('scripts', 'plugin-removal.mjs');
+  assert.match(script, /flag\('--jobs', '3'\)/);
+  assert.match(script, /nodeMatches\(process\.version, nvmrc\)/);
+  assert.match(script, /gf-removal-all-/);
+  assert.match(script, /--sandbox/);
+  assert.match(script, /red\.length \? 1 : 0/);
+  assert.match(script, /logs: \$\{folder\}/);
+});
+
+test('rule 36: the failing titles of a step log are the node `✖` lines and the numbered Playwright failures', async () => {
+  const { failingTitles } = await tool();
+  const log = ['✔ fine (1ms)', '✖ rule 3: reads a plugin it does not name (12.5ms)', '  1) [chromium] › removal.spec.js:10:5 › the page loads', '✖ failing tests:', '✖ rule 3: reads a plugin it does not name (2ms)'].join('\n');
+  assert.deepEqual(failingTitles(log), ['rule 3: reads a plugin it does not name', '[chromium] › removal.spec.js:10:5 › the page loads']);
+  assert.equal(failingTitles(Array.from({ length: 9 }, (_, i) => `✖ t${i}`).join('\n')).length, 3);
+});
+
+test('rule 37: the release skill\'s pre-flight runs `removal:all` before any bump, stops on a red and loops through the ordinary cycle until green', () => {
+  const skill = read('.claude', 'skills', 'guestflow-release', 'SKILL.md');
+  const step2 = skill.slice(skill.indexOf('## Step 2 — Pre-flight'), skill.indexOf('## Step 3'));
+  assert.match(step2, /npm run removal:all/);
+  assert.match(step2, /Any red stops the release/);
+  assert.match(step2, /fix branch, `npm run verify`,\s+a PR, green CI, squash-merge/);
+  assert.match(step2, /again — repeat until one run is\s+entirely green/);
+  assert.match(step2, /Never skip a red, never rerun « to see »/);
+  assert.ok(step2.indexOf('removal:all') < step2.length, 'inside step 2');
+  assert.ok(skill.indexOf('npm run removal:all') < skill.indexOf('## Step 4 — Version bump'), 'before any bump');
+  const report = skill.slice(skill.indexOf('## Step 9 — Report'), skill.indexOf('## Step 9b'));
+  assert.match(report, /removal:all/);
+});

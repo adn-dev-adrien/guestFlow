@@ -21,7 +21,7 @@ test('ci-lite-local-proof rule 10: ci-lite.yml is one job, `ci lite`, on pull re
   assert.match(text, /name: ci lite\n/);
   assert.match(text, /runs-on: ubuntu-latest/);
   assert.match(text, /timeout-minutes: 15/);
-  assert.match(text, /permissions:\n  contents: read\n  statuses: read\n/);
+  assert.match(text, /permissions:\n  contents: read\n  statuses: read\n  actions: read\n/);
   assert.doesNotMatch(text, /self-hosted/);
 });
 
@@ -104,15 +104,32 @@ test('ci-lite-local-proof rule 12: unit-tests.yml and e2e.yml run weekly on mast
   assert.deepEqual(jobNames('unit-tests.yml'), ['server', 'client', 'guest-app', 'studio-app', 'console-server', 'console-client']);
 });
 
-// specs/tech/ci-lite-local-proof.md rule 13
-test('ci-lite-local-proof rule 13: node-canary.yml and plugin-removal.yml are weekly, each on its own night, away from the unit and E2E runs', () => {
+// specs/tech/ci-lite-local-proof.md rule 13 (amended 2026-12-16: plugin-removal.yml is gone, plugin-removal-resilience rule 36)
+test('ci-lite-local-proof rule 13: node-canary.yml is weekly on its own night, away from the unit and E2E runs, and plugin-removal.yml no longer exists', () => {
   const day = (name) => crons(name).map((c) => c.split(' ')[4]);
   assert.equal(day('node-canary.yml').length, 1);
-  assert.equal(day('plugin-removal.yml').length, 1);
-  for (const name of ['node-canary.yml', 'plugin-removal.yml']) assert.match(day(name)[0], /^[0-6]$/, `${name}: one weekday`);
-  const nights = [day('unit-tests.yml')[0], day('e2e.yml')[0], day('node-canary.yml')[0], day('plugin-removal.yml')[0]];
-  assert.equal(new Set([nights[0], nights[2], nights[3]]).size, 3, `three different nights: ${nights}`);
+  assert.match(day('node-canary.yml')[0], /^[0-6]$/, 'one weekday');
+  assert.ok(!fs.existsSync(path.join(ROOT, '.github', 'workflows', 'plugin-removal.yml')));
+  const nights = [day('unit-tests.yml')[0], day('e2e.yml')[0], day('node-canary.yml')[0]];
+  assert.notEqual(nights[0], nights[2], `a different night: ${nights}`);
   assert.equal(nights[0], nights[1], 'the unit and E2E runs share Monday');
+});
+
+// specs/tech/ci-lite-local-proof.md rule 17 (Actions usage)
+test('ci-lite-local-proof rule 17: the last step of ci lite reads the month\'s Actions usage, with `actions: read`, and can never turn the job red', () => {
+  const text = code('ci-lite.yml');
+  const steps = text.split(/\n      - name: /).slice(1);
+  const last = steps[steps.length - 1];
+  assert.match(last, /node scripts\/check-actions-usage\.mjs/);
+  assert.match(last, /GITHUB_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}/);
+  assert.match(last, /if: \$\{\{ !cancelled\(\) \}\}/, 'it runs even when the proof is red');
+  assert.doesNotMatch(last, /continue-on-error/);
+  assert.match(text, /permissions:\n  contents: read\n  statuses: read\n  actions: read\n/);
+});
+
+// specs/tech/ci-lite-local-proof.md rule 17 — the usage warning stops the day's merges until the user is told.
+test('ci-lite-local-proof rule 17: CLAUDE.md §5.1 step 7 tells Claude to merge nothing more that day when `ci lite` carries the usage warning', () => {
+  assert.match(read('CLAUDE.md'), /carries the Actions usage warning[^\n]*merge nothing more that day/);
 });
 
 // specs/tech/ci-lite-local-proof.md rule 14
