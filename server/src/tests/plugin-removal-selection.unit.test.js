@@ -62,19 +62,73 @@ test('rule 33 (a): a file naming a removed plugin — id as a whole token, a rou
 });
 
 // specs/plugins/plugin-removal-resilience.md rule 33 (b)
-test('rule 33 (b): the whole test folder of a surviving plugin that requires a removed one is selected, transitively; a removed plugin\'s own folder never', async () => {
-  const { selectTests, dependantsOf } = await selection();
+test('rule 33 (b): the whole test folder of a surviving plugin whose code names a removed one is selected, on a cascade-closed removal set; a removed plugin\'s own folder never', async () => {
+  const { selectTests } = await selection();
   const root = fixtureTree();
   try {
-    write(root, 'server/src/plugins/fx-d/manifest.json', JSON.stringify({ id: 'fx-d', requires: [{ id: 'fx-b' }] }));
-    write(root, 'server/src/plugins/fx-d/tests/deep.unit.test.js', 'assert.ok(1);');
-    assert.deepEqual(dependantsOf(root, ['fx-a'], ['fx-b', 'fx-c', 'fx-d']), ['fx-b', 'fx-d']);
-    const files = selectTests(root, ['fx-a'], FOOTPRINTS);
+    write(root, 'server/src/plugins/fx-c/controller.js', "if (registry.isLive('fx-a')) { run(); }");
+    write(root, 'server/src/plugins/fx-e/manifest.json', JSON.stringify({ id: 'fx-e', requires: [] }));
+    write(root, 'server/src/plugins/fx-e/controller.js', 'module.exports = {};');
+    write(root, 'server/src/plugins/fx-e/tests/quiet.unit.test.js', 'assert.ok(1);');
+    write(root, 'server/src/plugins/fx-f/manifest.json', JSON.stringify({ id: 'fx-f', requires: [] }));
+    write(root, 'server/src/plugins/fx-f/tests/helper.js', "const id = 'fx-a';");
+    write(root, 'server/src/plugins/fx-f/tests/own.unit.test.js', 'assert.ok(1);');
+    // fx-b requires fx-a: the cascade removes it with fx-a, so the removed set is the closed one.
+    const files = selectTests(root, ['fx-a', 'fx-b'], FOOTPRINTS);
     const by = Object.fromEntries(files.map((e) => [e.file, e.criteria]));
-    assert.match(by['src/plugins/fx-b/tests/depends.unit.test.js'][0], /^folder of fx-b, which requires a removed plugin$/);
-    assert.match(by['src/plugins/fx-d/tests/deep.unit.test.js'][0], /^folder of fx-d/);
-    assert.ok(!files.some((e) => e.file.startsWith('src/plugins/fx-a/')), 'the removed plugin\'s tests are not run');
-    assert.ok(!('src/plugins/fx-c/tests/alone.unit.test.js' in by), 'an independent plugin\'s tests that name nothing removed are left out');
+    assert.match(by['src/plugins/fx-c/tests/alone.unit.test.js'][0], /^folder of fx-c, whose code uses a removed plugin \(names fx-a, server\/src\/plugins\/fx-c\/controller\.js\)$/);
+    assert.ok(!('src/plugins/fx-e/tests/quiet.unit.test.js' in by), 'a plugin whose code names no removed plugin is left out');
+    assert.ok(!('src/plugins/fx-f/tests/own.unit.test.js' in by), 'a name in a plugin\'s own tests/ is not its production code');
+    assert.ok(!files.some((e) => e.file.startsWith('src/plugins/fx-a/') || e.file.startsWith('src/plugins/fx-b/')), 'the removed plugins\' tests are not run');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// specs/plugins/plugin-removal-resilience.md rule 33 (a), (c)
+test('rule 33 (a), (c): a test whose shared fixture names a removed plugin or reads the plugin set is selected, transitively, with the fixture path', async () => {
+  const { selectTests, fixtureClosure } = await selection();
+  const root = fixtureTree();
+  try {
+    write(root, 'server/src/tests/fx/inner.js', "registry.ensure('fx-a');");
+    write(root, 'server/src/tests/fx/outer.js', "const inner = require('./inner');");
+    write(root, 'server/src/tests/fx/generic.js', 'applyPluginSchema(db, id);');
+    write(root, 'server/src/tests/fx/prod-only.js', "const p = require('../../plugins/fx-c/controller');");
+    write(root, 'server/src/plugins/fx-c/controller.js', "const x = 'fx-a-not-a-token-here';");
+    write(root, 'server/src/tests/via-fixture.unit.test.js', "const f = require('./fx/outer');");
+    write(root, 'server/src/tests/via-generic-fixture.unit.test.js', "import f from './fx/generic';");
+    write(root, 'server/src/tests/via-production.unit.test.js', "const f = require('./fx/prod-only');");
+    write(root, 'server/src/plugins/fx-c/tests/shared.unit.test.js', "const f = require('../../../tests/fx/outer');");
+    const by = Object.fromEntries(selectTests(root, ['fx-a', 'fx-b'], FOOTPRINTS).map((e) => [e.file, e.criteria]));
+    assert.deepEqual(by['src/tests/via-fixture.unit.test.js'], ['names fx-a (fixture src/tests/fx/inner.js)']);
+    assert.match(by['src/tests/via-generic-fixture.unit.test.js'][0], /^reads the plugin set \(applyPluginSchema\) \(fixture src\/tests\/fx\/generic\.js\)$/);
+    assert.ok(by['src/plugins/fx-c/tests/shared.unit.test.js'].some((c) => c.endsWith('(fixture src/tests/fx/inner.js)')), 'a plugin test reaches a core fixture');
+    assert.ok(!('src/tests/via-production.unit.test.js' in by), 'a production file is not followed');
+    assert.deepEqual(fixtureClosure(path.join(root, 'server/src/tests/via-fixture.unit.test.js')).map((f) => path.basename(f)), ['inner.js', 'outer.js']);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// specs/plugins/plugin-removal-resilience.md rule 33 (c)
+test('rule 33 (c): a loader reached by any relative path, and a walk over the plugin folders, read the plugin set', async () => {
+  const { selectTests } = await selection();
+  const root = fixtureTree();
+  try {
+    write(root, 'server/src/plugins/loader.js', 'module.exports = {};');
+    write(root, 'server/src/plugins/host.js', 'module.exports = {};');
+    write(root, 'server/src/plugins/fx-c/tests/relative-loader.unit.test.js', "const loader = require('../../loader'); loader.roleMatchers();");
+    write(root, 'server/src/tests/relative-host.unit.test.js', "const host = require('../plugins/host');");
+    write(root, 'server/src/tests/walks.unit.test.js', "fs.readdirSync(PLUGINS_DIR).forEach(run);");
+    write(root, 'server/src/tests/walks-joined.unit.test.js', "const dir = path.join(__dirname, '..', 'plugins'); fs.readdirSync(dir);");
+    write(root, 'server/src/tests/reads-other-dir.unit.test.js', "fs.readdirSync(path.join(__dirname, 'fixtures'));");
+    write(root, 'server/src/tests/own-loader.unit.test.js', "const loader = require('./loader');");
+    write(root, 'server/src/tests/loader.js', 'module.exports = {};');
+    const by = Object.fromEntries(selectTests(root, ['fx-a', 'fx-b'], FOOTPRINTS).map((e) => [e.file, e.criteria]));
+    ['src/plugins/fx-c/tests/relative-loader.unit.test.js', 'src/tests/relative-host.unit.test.js', 'src/tests/walks.unit.test.js', 'src/tests/walks-joined.unit.test.js']
+      .forEach((file) => assert.match((by[file] || [''])[0], /^reads the plugin set/, file));
+    assert.ok(!('src/tests/reads-other-dir.unit.test.js' in by));
+    assert.ok(!('src/tests/own-loader.unit.test.js' in by), 'a loader of the tests folder is not the plugin loader');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

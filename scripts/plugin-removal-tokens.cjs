@@ -38,6 +38,17 @@ const GENERIC_PLUGIN_TOKENS = [
   ...WORD_TOKENS.map((word) => new RegExp(`\\b${word}\\b`)),
   new RegExp(PLUGIN_LIST_REQUIRE),
   /plugins\/(?:loader|host)['"`]/,
+  // A walk over the plugin folders: `readdirSync(PLUGINS_DIR …)`, `readdirSync(path.join(__dirname, '..', 'plugins') …)`, or a
+  // file that names the `plugins` folder as a string next to a `readdirSync`.
+  /\breaddirSync\(\s*[^,)]*plugins/i,
+  /^(?=[\s\S]*\breaddirSync\b)[\s\S]*['"]plugins['"]/,
 ];
 
-module.exports = { GUARD_FUNCTIONS, LOADER_FUNCTIONS, PACKAGES_FIXTURE, PLUGIN_LIST_REQUIRE, GENERIC_PLUGIN_TOKENS };
+/**
+ * The modules of `server/src/plugins/` that give access to the whole set, whatever relative path a test reaches them by
+ * (`../../loader`, `../plugins/host`): the selection resolves every relative specifier and compares the target. Not read by the
+ * static guard, which keeps its own patterns.
+ */
+const GENERIC_PLUGIN_MODULES = ['loader', 'host', 'index'];
+
+module.exports = { GUARD_FUNCTIONS, LOADER_FUNCTIONS, PACKAGES_FIXTURE, PLUGIN_LIST_REQUIRE, GENERIC_PLUGIN_TOKENS, GENERIC_PLUGIN_MODULES };

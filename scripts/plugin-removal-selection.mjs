@@ -2,10 +2,13 @@
  * Which server test files a removal cell runs (specs/plugins/plugin-removal-resilience.md rule 33). A test can only change
  * verdict once plugin P is gone if it reaches P, so a cell runs the files of the server suite that match at least one of:
  *
- *   (a) it names a removed plugin: the id as a whole token, one of its route prefixes, one of the tables of its erasure
+ *   (a) it, or a test fixture it loads (relative `require`/`import`, transitively, to the non-test files of any `tests/` folder),
+ *       names a removed plugin: the id as a whole token, one of its route prefixes, one of the tables of its erasure
  *       declaration;
- *   (b) it belongs to a plugin that requires a removed plugin, transitively (the plugin's whole test folder);
- *   (c) it reads the plugin set generically: one of `GENERIC_PLUGIN_TOKENS`, the list the static guard of rules 3, 4, 18, 19,
+ *   (b) it belongs to a surviving plugin whose production code (outside its `tests/`) names a removed plugin by the forms of (a)
+ *       (a soft dependency such as `registry.isLive('linen')`): the plugin's whole test folder. The `requires` dependants are
+ *       already in the removed set, the cascade having taken them out;
+ *   (c) it, or such a fixture, reads the plugin set generically: one of `GENERIC_PLUGIN_TOKENS`, the list the static guard of rules 3, 4, 18, 19,
  *       25, 27, 31, 32 is built from.
  *
  * The files of the removed plugins themselves are not run (their folders are gone). `selectTests` is pure on a tree, a removed
@@ -18,7 +21,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 /** The tokens of criterion (c): one list, imported by the static guard as well. */
-export const { GENERIC_PLUGIN_TOKENS } = require('./plugin-removal-tokens.cjs');
+export const { GENERIC_PLUGIN_TOKENS, GENERIC_PLUGIN_MODULES } = require('./plugin-removal-tokens.cjs');
 
 const TEST_GLOBS = ['"src/tests/**/*.test.js"', '"src/plugins/**/tests/*.test.js"'];
 const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -63,18 +66,46 @@ export function routePattern(route) {
   return new RegExp(`${body}(?![A-Za-z0-9_-])`);
 }
 
-/** → the ids of `candidates` whose manifest requires something in `removed`, transitively (criterion (b)). */
-export function dependantsOf(root, removed, candidates) {
-  const requires = Object.fromEntries(candidates.map((id) => [
-    id, (JSON.parse(fs.readFileSync(path.join(root, 'server', 'src', 'plugins', id, 'manifest.json'), 'utf8')).requires || []).map((r) => r.id),
-  ]));
-  const set = new Set(removed);
-  const found = [];
-  for (let grew = true; grew;) {
-    grew = false;
-    candidates.filter((id) => !set.has(id) && requires[id].some((r) => set.has(r))).forEach((id) => { set.add(id); found.push(id); grew = true; });
+const CODE_FILE = /\.(?:js|cjs|mjs)$/;
+const RELATIVE_SPECIFIER = /(?:\brequire\(\s*|\bimport\(\s*|\bfrom\s+|\bimport\s+)['"](\.{1,2}\/[^'"]*|\.{1,2})['"]/g;
+
+/** → the file a relative specifier of `fromFile` points to (extension and `index` resolved), or null. Paths are absolute. */
+function resolveRelative(fromFile, specifier) {
+  const target = path.resolve(path.dirname(fromFile), specifier);
+  const candidates = [target, `${target}.js`, `${target}.cjs`, `${target}.mjs`, path.join(target, 'index.js')];
+  return candidates.find((c) => CODE_FILE.test(c) && fs.existsSync(c) && fs.statSync(c).isFile()) || null;
+}
+
+const specifiersOf = (source) => [...source.matchAll(RELATIVE_SPECIFIER)].map((m) => m[1]);
+const isFixture = (file) => CODE_FILE.test(file) && !file.endsWith('.test.js') && file.split(path.sep).includes('tests');
+
+/**
+ * → the test fixtures a test file loads, transitively (rule 33 (a), (c)): the non-test `.js`/`.cjs`/`.mjs` files under a `tests/`
+ * folder reached through relative `require`/`import`. Production files are not followed. Paths are absolute.
+ */
+export function fixtureClosure(file, read = (f) => fs.readFileSync(f, 'utf8')) {
+  const seen = new Set();
+  const queue = [file];
+  while (queue.length) {
+    const current = queue.pop();
+    specifiersOf(read(current)).forEach((spec) => {
+      const target = resolveRelative(current, spec);
+      if (target && isFixture(target) && !seen.has(target)) {
+        seen.add(target);
+        queue.push(target);
+      }
+    });
   }
-  return found.sort();
+  return [...seen].sort();
+}
+
+/** → the production code files of a plugin (outside its `tests/` folders), as absolute paths. */
+function productionFiles(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return entry.name === 'tests' || entry.name === 'node_modules' ? [] : productionFiles(full);
+    return CODE_FILE.test(entry.name) ? [full] : [];
+  });
 }
 
 /**
@@ -87,7 +118,6 @@ export function selectTests(root, removed, footprints) {
   const pluginsDir = path.join(root, 'server', 'src', 'plugins');
   const survivors = fs.readdirSync(pluginsDir, { withFileTypes: true })
     .filter((d) => d.isDirectory() && fs.existsSync(path.join(pluginsDir, d.name, 'manifest.json')) && !removed.includes(d.name)).map((d) => d.name);
-  const dependants = dependantsOf(root, removed, survivors);
 
   const matchers = [];
   removed.forEach((id) => {
@@ -97,18 +127,48 @@ export function selectTests(root, removed, footprints) {
     prefixes.forEach((p) => matchers.push({ label: `${id} route ${p}`, test: routePattern(p) }));
     (fp.tables || []).forEach((t) => matchers.push({ label: `${id} table ${t}`, test: wholeToken(t) }));
   });
-  GENERIC_PLUGIN_TOKENS.forEach((re) => matchers.push({ label: `reads the plugin set (${re.source.replace(/\\b/g, '')})`, test: re, generic: true }));
+  const named = matchers.slice();
+  GENERIC_PLUGIN_TOKENS.forEach((re) => matchers.push({ label: `reads the plugin set (${re.source.includes('readdirSync') ? 'readdirSync of the plugin folders' : re.source.replace(/\\b/g, '')})`, test: re, generic: true }));
+
+  const hostTargets = GENERIC_PLUGIN_MODULES.map((m) => path.join(pluginsDir, m));
+  const readsHost = (file, source) => specifiersOf(source).some((spec) => {
+    const target = resolveRelative(file, spec);
+    return target && hostTargets.includes(target.replace(/\.(?:js|cjs|mjs)$/, ''));
+  });
+
+  const sources = new Map();
+  const read = (file) => {
+    if (!sources.has(file)) sources.set(file, fs.readFileSync(file, 'utf8'));
+    return sources.get(file);
+  };
+  /** → the labels `file` meets, generic ones folded into one. */
+  const labelsOf = (file) => {
+    const source = read(file);
+    const out = matchers.filter((m) => !m.generic && m.test.test(source)).map((m) => m.label);
+    const generic = matchers.filter((m) => m.generic && m.test.test(source)).map((m) => m.label);
+    if (readsHost(file, source)) generic.push('reads the plugin set (loader)');
+    if (generic.length) out.push(generic[0] + (generic.length > 1 ? ` +${generic.length - 1}` : ''));
+    return out;
+  };
+
+  const namingFolders = new Map();
+  survivors.forEach((id) => {
+    const hit = productionFiles(path.join(pluginsDir, id)).map((f) => ({ f, label: named.find((m) => m.test.test(read(f)))?.label })).find((e) => e.label);
+    if (hit) namingFolders.set(id, `folder of ${id}, whose code uses a removed plugin (${hit.label}, ${path.relative(root, hit.f).split(path.sep).join('/')})`);
+  });
 
   const selected = [];
   serverTestFiles(root).forEach((file) => {
     const owner = (/^src\/plugins\/([^/]+)\//.exec(file) || [])[1];
     if (owner && removed.includes(owner)) return;
+    const full = path.join(root, 'server', file);
     const criteria = [];
-    if (owner && dependants.includes(owner)) criteria.push(`folder of ${owner}, which requires a removed plugin`);
-    const source = fs.readFileSync(path.join(root, 'server', file), 'utf8');
-    const generic = matchers.filter((m) => m.generic && m.test.test(source));
-    matchers.filter((m) => !m.generic && m.test.test(source)).forEach((m) => criteria.push(m.label));
-    if (generic.length) criteria.push(generic[0].label + (generic.length > 1 ? ` +${generic.length - 1}` : ''));
+    if (owner && namingFolders.has(owner)) criteria.push(namingFolders.get(owner));
+    criteria.push(...labelsOf(full));
+    fixtureClosure(full, read).forEach((fixture) => {
+      const via = path.relative(path.join(root, 'server'), fixture).split(path.sep).join('/');
+      labelsOf(fixture).forEach((label) => criteria.push(`${label} (fixture ${via})`));
+    });
     if (criteria.length) selected.push({ file, criteria });
   });
   return selected;

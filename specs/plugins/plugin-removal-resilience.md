@@ -450,12 +450,21 @@ including the ones added later.
     that match at least one of:
     (a) **names a removed plugin**: its id as a whole token anywhere in the source (a path, a string literal, a URL
     segment, a `skipWithout`/`requirePlugins`/`optionalPlugin`/`lacksPlugins` argument), one of its route prefixes
-    (`routes <id>`), or one of the tables its erasure declaration lists;
-    (b) **belongs to a plugin that requires a removed plugin** (manifest `requires`, transitively), whole folder;
+    (`routes <id>`), or one of the tables its erasure declaration lists. (a) and (c) are judged on the test file **and on
+    the test fixtures it loads, transitively**: the non-test `.js`/`.cjs`/`.mjs` files under a `tests/` folder
+    (`server/src/tests/**`, `server/src/plugins/*/tests/**`) reached by relative `require`/`import`; a production file is not
+    followed. The criterion reported is the one met, with the fixture path;
+    (b) **belongs to a surviving plugin whose production code names a removed plugin**: any file of
+    `server/src/plugins/<id>/` outside its `tests/` folders that meets one of the forms of (a), such as
+    `registry.isLive('linen')` in `server/src/plugins/sas/controller.js` (a soft dependency), selects the plugin's whole
+    test folder. The `requires` dependants need no clause of their own: the cascade already puts them in the removed set;
     (c) **reads the plugin set generically**: every token the static guard of rules 3, 4, 18, 19, 25, 27, 31, 32 reads
     (`listPlugins`, `missingPlugins`, `shippedPlugins`, `PLUGIN_CATALOG`, `PLUGIN_IDS`, `pluginsController`, `findPlugin`,
-    `applyPluginSchema`, `pluginPackagesFixture`, `require('../plugins')`, the loader and the host), from one shared list
-    that the guard and the selection both import, so a widened guard widens the selection.
+    `applyPluginSchema`, `pluginPackagesFixture`, `require('../plugins')`, a walk over the plugin folders with
+    `readdirSync`), from one shared list that the guard and the selection both import; the loader and the host are
+    recognised by the **resolved target** of any relative `require`/`import` (`../../loader`, `../plugins/host`), not by a
+    spelling. The guard builds its patterns from the pieces of the list it needs and is unchanged; the selection reads the
+    whole list, a superset.
     The cell's log prints the count and, per file, the criterion that selected it. `cell <id> --full-suite` runs the
     whole suite as before (to compare, or to chase a doubt). The rule 4 helpers are unchanged.
 34. **One bare pass replaces the core part of every cell** (2026-12-16). `node scripts/plugin-removal.mjs bare` removes
