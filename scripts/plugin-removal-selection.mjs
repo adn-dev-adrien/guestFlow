@@ -23,6 +23,40 @@ const require = createRequire(import.meta.url);
 /** The tokens of criterion (c): one list, imported by the static guard as well. */
 export const { GENERIC_PLUGIN_TOKENS, GENERIC_PLUGIN_MODULES } = require('./plugin-removal-tokens.cjs');
 
+/**
+ * → `source` without its comments (line, block and JSDoc comments), string and template literals kept: a comment never executes, so a plugin
+ * named only there cannot make a test reach it. Any doubt keeps the text (a quote inside a regex literal only makes the scanner
+ * keep more; a `//` after a backslash is not a comment).
+ */
+export function stripComments(source) {
+  let out = '';
+  let i = 0;
+  while (i < source.length) {
+    const c = source[i];
+    const next = source[i + 1];
+    if (c === '"' || c === "'" || c === '`') {
+      let j = i + 1;
+      while (j < source.length && source[j] !== c && !(c !== '`' && source[j] === '\n')) j += source[j] === '\\' ? 2 : 1;
+      out += source.slice(i, j + 1);
+      i = j + 1;
+    } else if (c === '/' && next === '/' && source[i - 1] !== '\\') {
+      while (i < source.length && source[i] !== '\n') i += 1;
+    } else if (c === '/' && next === '*') {
+      const end = source.indexOf('*/', i + 2);
+      i = end === -1 ? source.length : end + 2;
+      out += ' ';
+    } else {
+      out += c;
+      i += 1;
+    }
+  }
+  return out;
+}
+
+const SPEC_PATH = /\bspecs\/[A-Za-z0-9_./-]*\.md\b/g;
+/** → the text criteria are matched on: comments and `specs/…/*.md` citations (a spec's file name is not a plugin the test reaches) removed. */
+export const matchable = (source) => stripComments(source).replace(SPEC_PATH, ' ');
+
 const TEST_GLOBS = ['"src/tests/**/*.test.js"', '"src/plugins/**/tests/*.test.js"'];
 const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const wholeToken = (word) => new RegExp(`(?<![A-Za-z0-9_-])${escapeRe(word)}(?![A-Za-z0-9_-])`);
@@ -138,7 +172,7 @@ export function selectTests(root, removed, footprints) {
 
   const sources = new Map();
   const read = (file) => {
-    if (!sources.has(file)) sources.set(file, fs.readFileSync(file, 'utf8'));
+    if (!sources.has(file)) sources.set(file, matchable(fs.readFileSync(file, 'utf8')));
     return sources.get(file);
   };
   /** → the labels `file` meets, generic ones folded into one. */

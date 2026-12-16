@@ -465,6 +465,19 @@ including the ones added later.
     recognised by the **resolved target** of any relative `require`/`import` (`../../loader`, `../plugins/host`), not by a
     spelling. The guard builds its patterns from the pieces of the list it needs and is unchanged; the selection reads the
     whole list, a superset.
+    *Amended 2026-12-16 (precision, no false negative):* sources are read **without their comments** (line, block and
+    JSDoc; string and template literals are kept) and **without `specs/…/*.md` paths**, in the test files, the fixtures and
+    the production sources (b) reads: a comment never executes, and a spec's file name is not a plugin the test reaches.
+    `applyPluginSchema` is a generic token (c) only when its second argument is not a string literal (or the call has fewer
+    than two arguments): a literal equal to a removed id is already caught by (a), any other literal reaches no removed
+    plugin. Measured on the real tree, this takes the selected files from 12 385 to 5 934 over the 20 cells (22.4 % to
+    10.7 % of the 2 765 server test files on average) with no file newly selected. Restricting (b) further (to imports,
+    routes and tables) waits for rule 35's full comparison.
+    *Why a name or a generic token is enough (liveness):* a plugin's code only runs in a test that registers or installs
+    it, by its id (a) or through a generic read of the plugin set (c); `registry.isLive(P)` is true only when P is
+    registered; and no plugin's production code requires another plugin's files (checked 2026-12-16: no relative
+    `require`/`import` from a plugin folder, outside its `tests/`, into another plugin's folder, over the 20 plugins), so a
+    test cannot reach P's code through another plugin without naming one of them or reading the set.
     The cell's log prints the count and, per file, the criterion that selected it. `cell <id> --full-suite` runs the
     whole suite as before (to compare, or to chase a doubt). The rule 4 helpers are unchanged.
 34. **One bare pass replaces the core part of every cell** (2026-12-16). `node scripts/plugin-removal.mjs bare` removes

@@ -33,9 +33,16 @@ const WORD_TOKENS = [
   'bundledModules',
 ];
 
+/**
+ * `applyPluginSchema(db, 'guest-app')` names its plugin in a string literal, which criterion (a) already reads: it is generic only
+ * when its second argument is not a literal (or the call has fewer than two arguments).
+ */
+const SCHEMA_CALL_NOT_LITERAL = /\bapplyPluginSchema\((?!\s*[^,()]+,\s*['"`])/;
+
 /** Every regular expression that marks a test file as reading the plugin set generically. */
 const GENERIC_PLUGIN_TOKENS = [
-  ...WORD_TOKENS.map((word) => new RegExp(`\\b${word}\\b`)),
+  ...WORD_TOKENS.filter((word) => word !== 'applyPluginSchema').map((word) => new RegExp(`\\b${word}\\b`)),
+  SCHEMA_CALL_NOT_LITERAL,
   new RegExp(PLUGIN_LIST_REQUIRE),
   /plugins\/(?:loader|host)['"`]/,
   // A walk over the plugin folders: `readdirSync(PLUGINS_DIR …)`, `readdirSync(path.join(__dirname, '..', 'plugins') …)`, or a

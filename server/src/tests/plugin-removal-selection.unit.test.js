@@ -101,7 +101,7 @@ test('rule 33 (a), (c): a test whose shared fixture names a removed plugin or re
     write(root, 'server/src/plugins/fx-c/tests/shared.unit.test.js', "const f = require('../../../tests/fx/outer');");
     const by = Object.fromEntries(selectTests(root, ['fx-a', 'fx-b'], FOOTPRINTS).map((e) => [e.file, e.criteria]));
     assert.deepEqual(by['src/tests/via-fixture.unit.test.js'], ['names fx-a (fixture src/tests/fx/inner.js)']);
-    assert.match(by['src/tests/via-generic-fixture.unit.test.js'][0], /^reads the plugin set \(applyPluginSchema\) \(fixture src\/tests\/fx\/generic\.js\)$/);
+    assert.match(by['src/tests/via-generic-fixture.unit.test.js'][0], /^reads the plugin set \(applyPluginSchema.*\) \(fixture src\/tests\/fx\/generic\.js\)$/);
     assert.ok(by['src/plugins/fx-c/tests/shared.unit.test.js'].some((c) => c.endsWith('(fixture src/tests/fx/inner.js)')), 'a plugin test reaches a core fixture');
     assert.ok(!('src/tests/via-production.unit.test.js' in by), 'a production file is not followed');
     assert.deepEqual(fixtureClosure(path.join(root, 'server/src/tests/via-fixture.unit.test.js')).map((f) => path.basename(f)), ['inner.js', 'outer.js']);
