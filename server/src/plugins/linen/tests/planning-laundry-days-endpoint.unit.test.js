@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
+const { refreshReadViews } = require('../../../db/readViews');
 
 const SRC = path.join(__dirname, '..', '..', '..');
 const { applyPluginSchema } = require('../../sdk/testing');
@@ -38,6 +39,7 @@ function fresh({ today = TODAY, stock = STOCK } = {}) {
   db.exec(SCHEMA);
   db.exec('INSERT INTO app_settings (id) VALUES (1)');
   db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
+  refreshReadViews(db);
   ensurePluginsTable(db);
   ensurePluginSettingsTable(db);
   db.prepare("INSERT INTO plugins (id) VALUES ('linen')").run();

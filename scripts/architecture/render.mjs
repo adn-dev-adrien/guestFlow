@@ -151,6 +151,15 @@ export function buildSite(ctx) {
     }
   }
 
+  /* ---- read views (the owner-read-views spec rule 12): per projected table, the view, its owner, its columns and its readers */
+  const viewsByTable = new Map();
+  for (const f of files) for (const v of analysis.files[f].views?.published || []) {
+    if (!v.table) continue;
+    const readers = files.filter((g) => analysis.files[g].views?.read.includes(v.name)).map((g) => fileIndex[g]);
+    if (!viewsByTable.has(v.table)) viewsByTable.set(v.table, []);
+    viewsByTable.get(v.table).push({ n: v.name, o: owner.get(f), c: v.columns, r: readers });
+  }
+
   const compEdges = new Map(); // "a|b" → weight
   for (const f of files) for (const t of analysis.files[f].resolved) {
     const a = owner.get(f);
@@ -460,6 +469,7 @@ export function buildSite(ctx) {
       n: t.name, s: t.scope, o: t.definedIn,
       c: t.columns.map((x) => [x.name, x.type, x.pk ? 1 : 0, x.fk ? `${x.fk.table}.${x.fk.column}` : '']),
       f: [...new Set(tableFiles.get(i) || [])].slice(0, 40),
+      v: t.scope === 'core' ? viewsByTable.get(t.name) || [] : [],
     })),
     specs: specRecords,
     components,

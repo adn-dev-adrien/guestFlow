@@ -29,6 +29,7 @@ const { spawnSync } = require('child_process');
 const { parseArgs } = require('util');
 const Database = require('better-sqlite3');
 const createFirstAdminModel = require('../src/domains/settings/models/createFirstAdminModel');
+const { persistenceViews } = require('../src/db/readViews');
 
 function schemaOf(file) {
   const db = new Database(file, { readonly: true, fileMustExist: true });
@@ -53,6 +54,14 @@ function pendingChanges(dbPath) {
       createFirstAdminModel.runVacuum(src, copy);
     } finally {
       src.close();
+    }
+    const withLedgerView = new Database(copy);
+    try {
+      if (createFirstAdminModel.findSqliteMasterByTypeAndName(withLedgerView)) {
+        for (const { name, sql } of persistenceViews) withLedgerView.exec(`CREATE VIEW IF NOT EXISTS "${name}" AS ${sql}`);
+      }
+    } finally {
+      withLedgerView.close();
     }
     const before = schemaOf(copy);
     const probe = spawnSync(process.execPath, [__filename, '--probe'], {

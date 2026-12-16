@@ -7,11 +7,11 @@ function findSqliteMasterByTypeAndName(db) {
 }
 
 function listSqliteMaster(db) {
-  return db.prepare("SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name").all();
+  return db.prepare("SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND type <> 'view' ORDER BY type, name").all();
 }
 
 function listMigrations(db) {
-  return db.prepare('SELECT name FROM migrations ORDER BY name').all();
+  return db.prepare('SELECT name FROM read_migrations ORDER BY name').all();
 }
 
 function runVacuum(db, copy) {

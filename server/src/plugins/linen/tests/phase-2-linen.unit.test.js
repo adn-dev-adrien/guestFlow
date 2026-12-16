@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const Database = require('better-sqlite3');
+const { refreshReadViews } = require('../../../db/readViews');
 const express = require('express');
 
 process.env.GUESTFLOW_ENCRYPTION_KEY = process.env.GUESTFLOW_ENCRYPTION_KEY || crypto.randomBytes(32).toString('base64');
@@ -36,6 +37,7 @@ function freshDb() {
   db.exec(SCHEMA);
   db.exec('INSERT INTO app_settings (id) VALUES (1)');
   db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
+  refreshReadViews(db);
   ensurePluginsTable(db);
   ensurePluginSettingsTable(db);
   return db;
@@ -252,6 +254,7 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 28: the eight settings are cop
   // Empty values are skipped (an empty string or NULL in a column that lost its NOT NULL elsewhere).
   const legacy = new Database(':memory:');
   legacy.exec("CREATE TABLE migrations (name TEXT PRIMARY KEY, ran_at TEXT NOT NULL DEFAULT (datetime('now')))");
+  refreshReadViews(legacy);
   legacy.exec('CREATE TABLE app_settings (id INTEGER PRIMARY KEY, laundryWeekday TEXT, bedLinenStockSingle TEXT)');
   legacy.prepare("INSERT INTO app_settings (id, laundryWeekday, bedLinenStockSingle) VALUES (1, '', NULL)").run();
   ensurePluginSettingsTable(legacy);

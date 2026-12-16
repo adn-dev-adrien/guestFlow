@@ -423,6 +423,12 @@ export const tableOwners = Object.fromEntries([
 ]);
 
 /**
+ * Owners whose tables the other components read only through the views they publish (the owner-read-views spec rule 11):
+ * local ids of `api` components. Each pull request of rule 17 adds its owner once every reader of its tables is rewritten.
+ */
+export const readViewsEnforced = ['persistence'];
+
+/**
  * Tie-break between components of the same container that claim the same file by wildcard, winner first (the management
  * app's shared kit overlaps its page groups on purpose). The API needs none: its domains own disjoint folders.
  * Anything not listed here (or claimed across containers) must be disambiguated with `paths` / `except` instead.

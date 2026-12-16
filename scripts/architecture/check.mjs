@@ -355,6 +355,62 @@ export function boundaryViolations({ model, analysis, mapping }) {
   return out;
 }
 
+/* ------------------------------------------------------------------ read views (the owner-read-views spec rules 11, 14) */
+
+const READER_SCOPE = /^server\/src\/(?:domains\/[^/]+\/models\/|plugins\/(?!(?:.*\/)?apps\/))/;
+const READ_VIEW_EXEMPT = /^server\/src\/(?:db|migrations)\//;
+
+/**
+ * Rule 11 — what a file may read of another owner's data. Applies to the owners `readViewsEnforced` lists (local component
+ * ids, `api/<id>`); never goes through the ratchet. Messages: `read:<file>:<table>` a foreign table named in a domain's
+ * `models/` or in plugin code (tests excepted), `upread:<file>:<view>` a view read at or below its owner, a published view
+ * that is not `SELECT <columns> FROM <one owned table>`, a `read_` name no read-views file publishes.
+ * @returns {string[]}
+ */
+export function checkReadViews({ model, analysis, mapping }) {
+  const errors = [];
+  const enforced = new Set((model.readViewsEnforced || []).map((id) => `api/${id}`));
+  const owners = model.tableOwners || {};
+  const owner = mapping.owner;
+  const rankOf = new Map();
+  (model.layers?.server || []).forEach((r, rank) => r.ids.forEach((id) => rankOf.set(id, r.roots ? Infinity : rank)));
+  const published = new Map();
+  for (const [f, a] of Object.entries(analysis.files)) {
+    for (const v of a.views?.published || []) {
+      if (published.has(v.name)) errors.push(`✗ ${f}\n  the view ${v.name} is also published by ${published.get(v.name).file}.\n  → a view name has one publisher: the owner of the table`);
+      else published.set(v.name, { ...v, file: f, owner: owner.get(f) });
+    }
+  }
+
+  for (const v of published.values()) {
+    const problems = [];
+    if (v.problem) problems.push(v.problem);
+    if (v.table && v.name !== `read_${v.table}`) problems.push(`is named ${v.name}, expected read_${v.table}`);
+    if (v.table && owners[v.table] !== v.owner) problems.push(`projects ${v.table}, which ${owners[v.table] || 'nobody'} owns, not ${v.owner}`);
+    for (const p of problems) errors.push(`✗ ${v.file}\n  the view ${v.name} ${p}.\n  → a read view is \`SELECT <explicit columns> FROM <one table the owner holds>\`, named read_<table> (rule 2)`);
+  }
+
+  for (const [f, a] of Object.entries(analysis.files)) {
+    if (!f.startsWith('server/') || READ_VIEW_EXEMPT.test(f)) continue;
+    const component = owner.get(f);
+    for (const name of a.views?.read || []) {
+      const pub = published.get(name);
+      if (!pub) { errors.push(`✗ upread:${f}:${name}\n  reads ${name}, which no readViews.js publishes.\n  → publish it in the owner's models/readViews.js, or read a published view`); continue; }
+      if (enforced.has(pub.owner) && rankOf.has(component) && rankOf.get(component) <= rankOf.get(pub.owner)) {
+        errors.push(`✗ upread:${f}:${name}\n  reads ${name} from ${component}, at or below its owner ${pub.owner}.\n  → a lower domain does not read the owner above it: move the query into the owner behind a port (rule 6)`);
+      }
+    }
+    if (!READER_SCOPE.test(f)) continue;
+    for (const t of a.tables?.read || []) {
+      const tableOwner = owners[t];
+      if (tableOwner && enforced.has(tableOwner) && tableOwner !== component) {
+        errors.push(`✗ read:${f}:${t}\n  reads ${t}, owned by ${tableOwner}.\n  → read the view that owner publishes (read_${t}, in its readViews.js), never the table (rules 5, 14)`);
+      }
+    }
+  }
+  return errors;
+}
+
 /** The ratchet (rule 12): nothing new, nothing grown, nothing stale. */
 export function checkBaseline(violations, baseline = {}) {
   const errors = [];
@@ -415,6 +471,6 @@ export function runChecks({ model, files, analysis, specs, tree, indexCited = {}
   const mapping = mapFiles(files, model.components, model.precedence);
   const specCheck = checkSpecs(specs, tree, indexCited);
   const violations = boundaryViolations({ model, analysis, mapping });
-  const errors = [...checkModel(model), ...checkBoundaryModel(model, analysis), ...checkMapping(mapping), ...specCheck.errors, ...checkSequences(model, analysis, tree), ...checkBaseline(violations, baseline)];
+  const errors = [...checkModel(model), ...checkBoundaryModel(model, analysis), ...checkMapping(mapping), ...checkReadViews({ model, analysis, mapping }), ...specCheck.errors, ...checkSequences(model, analysis, tree), ...checkBaseline(violations, baseline)];
   return { errors, warnings: specCheck.warnings, mapping, specCheck, violations };
 }

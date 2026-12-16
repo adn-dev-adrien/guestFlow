@@ -276,15 +276,75 @@ export function jsMounts(code) {
   return mounts;
 }
 
-/** Table names a SQL-carrying source reads (FROM/JOIN) and writes (INSERT/UPDATE/DELETE/REPLACE), restricted to `known`. */
+const NOT_AN_ALIAS = new Set(['WHERE', 'JOIN', 'INNER', 'LEFT', 'RIGHT', 'FULL', 'CROSS', 'NATURAL', 'ON', 'USING', 'GROUP', 'ORDER', 'LIMIT', 'UNION', 'EXCEPT', 'INTERSECT', 'HAVING', 'WINDOW', 'SELECT', 'SET', 'VALUES', 'RETURNING', 'INDEXED', 'NOT', 'OUTER']);
+const TABLE_REF = /^\s*(?:main\s*\.\s*)?["`[]?([A-Za-z_]\w*)["`\]]?(?:\s+(?:AS\s+)?([A-Za-z_]\w*))?/i;
+
+/**
+ * Every table a source reads: the name after `FROM` / `JOIN` and each further one of a comma join (`FROM a x, b y`), with or
+ * without a `main.` prefix. `DELETE FROM t` is a write, not a read; `INSERT INTO t SELECT … FROM u` reads `u`.
+ */
+function tablesAfterFrom(code) {
+  const names = [];
+  for (const m of code.matchAll(/(?<!\bDELETE\s+)\b(FROM|JOIN)\b/gi)) {
+    let rest = code.slice(m.index + m[0].length);
+    for (;;) {
+      const ref = rest.match(TABLE_REF);
+      if (!ref) break;
+      names.push(ref[1]);
+      rest = rest.slice(ref[0].length);
+      if (ref[2] && NOT_AN_ALIAS.has(ref[2].toUpperCase())) rest = ` ${ref[2]}${rest}`;
+      const comma = rest.match(/^\s*,/);
+      if (m[1].toUpperCase() !== 'FROM' || !comma) break;
+      rest = rest.slice(comma[0].length);
+    }
+  }
+  return names;
+}
+
+/** Table names a SQL-carrying source reads and writes (INSERT/UPDATE/DELETE/REPLACE), restricted to `known`. */
 export function sqlTables(code, known) {
   const read = new Set();
   const write = new Set();
   const take = (set, name) => { if (known.has(name)) set.add(name); };
   for (const m of code.matchAll(/\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|DELETE\s+FROM|UPDATE(?:\s+OR\s+\w+)?)\s+["`[]?([A-Za-z_]\w*)/gi)) take(write, m[1]);
-  for (const m of code.matchAll(/\b(?:FROM|JOIN)\s+["`[]?([A-Za-z_]\w*)/gi)) take(read, m[1]);
-  for (const t of write) read.delete(t);
+  for (const name of tablesAfterFrom(code)) take(read, name);
   return { read: [...read].sort(), write: [...write].sort() };
+}
+
+/** Views a SQL-carrying source reads: `FROM read_x` / `JOIN read_x` (the owner-read-views spec rule 11). */
+export function viewsRead(code) {
+  return [...new Set(tablesAfterFrom(code).filter((n) => /^read_\w+$/.test(n)))].sort();
+}
+
+/** Files that publish read views: an owner's `models/readViews.js`, or the persistence layer's `db/readViews.js`. */
+export const isReadViewsFile = (file) => /^server\/src\/(?:domains\/[^/]+\/models|db)\/readViews\.js$/.test(file);
+
+const VIEW_FORBIDDEN = /\b(?:WHERE|JOIN|GROUP|ORDER|LIMIT|OFFSET|DISTINCT|UNION|INTERSECT|EXCEPT|HAVING|WINDOW|OVER)\b|\b(?:COUNT|SUM|AVG|MIN|MAX|TOTAL|GROUP_CONCAT)\s*\(|\bSELECT\b[\s\S]*\bSELECT\b/i;
+
+/**
+ * A published view's SQL as rule 2 allows it: `SELECT <explicit columns> FROM <one table>`.
+ * @returns {{table:string|null, columns:string[], problem:string}}  `problem` is '' when the form is allowed
+ */
+export function parseViewSql(sql) {
+  const m = sql.trim().replace(/;$/, '').match(/^SELECT\s+([\s\S]+?)\s+FROM\s+["`[]?([A-Za-z_]\w*)["`\]]?\s*$/i);
+  if (!m) {
+    const word = sql.match(VIEW_FORBIDDEN);
+    return { table: null, columns: [], problem: word ? `uses ${word[0].trim().split(/\s+/)[0].toUpperCase()}, which SQLite would not flatten` : 'is not `SELECT <columns> FROM <one table>`' };
+  }
+  const columns = splitTopLevel(m[1]).map((c) => c.replace(/^[\s\S]*\bAS\s+/i, '').replace(/^.*\./, '').replace(/["`[\]]/g, '').trim());
+  if (splitTopLevel(m[1]).some((item) => /^(?:[\w"`[\]]+\s*\.\s*)?\*$/.test(item.trim()))) return { table: m[2], columns, problem: 'selects `*`; list the columns' };
+  const forbidden = m[1].match(VIEW_FORBIDDEN) || sql.match(VIEW_FORBIDDEN);
+  if (forbidden) return { table: m[2], columns, problem: `uses ${forbidden[0].trim().split(/\s+/)[0].toUpperCase()}, which SQLite would not flatten` };
+  return { table: m[2], columns, problem: '' };
+}
+
+/** The `{ name, sql }` entries a read-views file publishes, read statically, with the table and columns each projects. */
+export function publishedViews(code) {
+  const out = [];
+  for (const m of code.matchAll(/\bname\s*:\s*(['"`])(\w+)\1\s*,\s*sql\s*:\s*(['"`])([\s\S]*?)\3/g)) {
+    out.push({ name: m[2], sql: m[4].replace(/\s+/g, ' ').trim(), ...parseViewSql(m[4]) });
+  }
+  return out;
 }
 
 /**
@@ -398,6 +458,7 @@ export function analyseSource(file, src, tables = new Set()) {
     routes: [],
     mounts: [],
     tables: { read: [], write: [] },
+    views: { read: [], published: [] },
     sql: 0,
     classes: [],
     classUses: [],
@@ -424,6 +485,7 @@ export function analyseSource(file, src, tables = new Set()) {
     out.routes = jsRoutes(code);
     out.mounts = jsMounts(code);
     out.tables = sqlTables(code, tables);
+    out.views = { read: viewsRead(code), published: isReadViewsFile(file) ? publishedViews(code) : [] };
     out.sql = sqlCalls(code);
   }
   return out;
