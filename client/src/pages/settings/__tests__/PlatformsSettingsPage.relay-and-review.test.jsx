@@ -57,7 +57,7 @@ const COMMERCIAL = [
   { id: 4, name: 'Lodgify', isDirect: false, color: '#fec700', commissionPercent: 5, takesDeposit: true, touristTaxCollection: 'owner', payoutDueDays: null },
 ];
 
-test('rule 17: a value that does not apply to a channel is shown as « — », not as a field', async () => {
+test('settings-rationalization rule 17: a value that does not apply to a channel is shown as « — », not as a field', async () => {
   calendarApi.getPlatformSettings.mockResolvedValue({ limits: LIMITS, platforms: COMMERCIAL });
   render(<MemoryRouter><PlatformsSettingsPage /></MemoryRouter>);
   expect(await screen.findByLabelText('Commission Airbnb')).toHaveValue('15,5');
@@ -67,7 +67,7 @@ test('rule 17: a value that does not apply to a channel is shown as « — », n
   expect(screen.getAllByText('—').length).toBeGreaterThan(0);
 });
 
-test('rule 17: changedRows sends nothing when nothing changed', () => {
+test('settings-rationalization rule 17: changedRows sends nothing when nothing changed', () => {
   const saved = __test.toDraft(COMMERCIAL);
   expect(__test.changedRows(saved, saved)).toEqual([]);
 });

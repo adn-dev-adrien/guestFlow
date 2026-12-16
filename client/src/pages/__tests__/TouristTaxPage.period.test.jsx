@@ -111,7 +111,7 @@ test('a first read that fails offers a retry', async () => {
 
 // specs/accounting/finance-dashboard-redesign.md rule 51 + specs/tech/reservations-backend-mvc.md rule 13, second reading (review of PR #938, F8 / V2): a custom window is judged from the `today` the
 // page hands in (the server's day), not the device's.
-test('rule 51 — « du » inside the device\'s window but before the server\'s is refused on the spot and never sent', async () => {
+test('finance-dashboard-redesign rule 51 — « du » inside the device\'s window but before the server\'s is refused on the spot and never sent', async () => {
   const serverToday = addIsoDays(localIsoToday(), 400);
   dashboardApi.getToday.mockResolvedValue({ today: serverToday });
   renderTaxPage();

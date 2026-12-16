@@ -47,7 +47,7 @@ test.each([
 });
 
 // specs/tech/reservations-backend-mvc.md rule 13 (past side), reading of 2026-11-02 — a custom window starting before today − 5 years is refused with the server's message, and « du » on today − 5 years passes.
-test('rule 51 (past reading of 2026-11-02) — « du » on today − 5 years passes, one day earlier is refused', () => {
+test('finance-dashboard-redesign rule 51 (past reading of 2026-11-02) — « du » on today − 5 years passes, one day earlier is refused', () => {
   const S = horizonStart();
   expect(PERIOD_MESSAGES.tooOld).toBe('Date trop ancienne : 5 ans au plus.');
   expect(customWindowError(S, addIsoDays(S, 30))).toBe('');
