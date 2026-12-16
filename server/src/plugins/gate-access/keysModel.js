@@ -133,8 +133,8 @@ function createGateKeysModel(db) {
     /** Every active admin — the recipients of the connector's pushes (rule 14). */
     adminUserIds() {
       return db.prepare(`
-        SELECT DISTINCT u.id FROM users u
-        JOIN user_roles r ON r.userId = u.id
+        SELECT DISTINCT u.id FROM read_users u
+        JOIN read_user_roles r ON r.userId = u.id
         WHERE u.isActive = 1 AND r.role = ?
         ORDER BY u.id
       `).all(ADMIN).map((row) => Number(row.id));

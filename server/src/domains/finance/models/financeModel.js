@@ -113,7 +113,7 @@ function totalSejour(r) {
 // the column — or a fresh install — degrades to 12 = calendar year, the pre-spec behaviour.
 function getFiscalYearEndMonth(database) {
   try {
-    const row = database.prepare('SELECT fiscalYearEndMonth FROM app_settings WHERE id = 1').get();
+    const row = database.prepare('SELECT fiscalYearEndMonth FROM read_app_settings WHERE id = 1').get();
     return fiscalYearUtil.normaliseEndMonth(row && row.fiscalYearEndMonth);
   } catch {
     return fiscalYearUtil.DEFAULT_END_MONTH;

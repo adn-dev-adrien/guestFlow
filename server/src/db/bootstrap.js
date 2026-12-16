@@ -76,6 +76,10 @@ function bootstrap(db) {
     require('../shared/statementCache').install(db);
     // The views the owners publish for the other domains to read (the owner-read-views spec rule 4): created last, after the schema and every boot migration.
     require('./readViews').createReadViews(db);
+    // The plugin host copies the legacy `app_settings` columns into the plugins' settings through the views, so after them.
+    const { copyAppSettingsToPlugins, resyncAfterRollback } = require('../plugins/hostSupport/pluginsSchema');
+    copyAppSettingsToPlugins(db);
+    resyncAfterRollback(db);
   } catch (err) {
     bootstrapped.delete(db);
     throw err;

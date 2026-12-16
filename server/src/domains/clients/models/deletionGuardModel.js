@@ -87,7 +87,7 @@ function findSupersededReservations(db, marks, ids) {
 
 function findConvertedDevisWithTermsAcceptance(db, marks, ids) {
   return db.prepare(`SELECT 1 FROM reservations r WHERE r.id IN (${marks}) AND r.kind = 'devis' AND r.convertedReservationId IS NOT NULL
-                AND EXISTS (SELECT 1 FROM terms_acceptances a WHERE a.reservationId = r.id)`).get(...ids);
+                AND EXISTS (SELECT 1 FROM read_terms_acceptances a WHERE a.reservationId = r.id)`).get(...ids);
 }
 
 module.exports = {

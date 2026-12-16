@@ -207,7 +207,7 @@ function moveOrderTermsToAcceptances(db) {
     SELECT NULL, o.termsVersionId, o.termsAcceptedAt, 'lodging', 'voucherOrder', CAST(o.id AS TEXT), 'site'
     FROM gift_voucher_orders o
     WHERE o.termsVersionId IS NOT NULL AND o.termsAcceptedAt IS NOT NULL
-      AND NOT EXISTS (SELECT 1 FROM terms_acceptances a WHERE a.subjectType = 'voucherOrder' AND a.subjectRef = CAST(o.id AS TEXT))
+      AND NOT EXISTS (SELECT 1 FROM read_terms_acceptances a WHERE a.subjectType = 'voucherOrder' AND a.subjectRef = CAST(o.id AS TEXT))
   `).run();
 }
 

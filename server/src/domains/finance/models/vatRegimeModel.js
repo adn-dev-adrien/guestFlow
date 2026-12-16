@@ -47,7 +47,7 @@ function listPeriods(db) {
 function appSettingsRate(db) {
   let row = null;
   try {
-    row = db.prepare('SELECT vatRate FROM app_settings WHERE id = 1').get();
+    row = db.prepare('SELECT vatRate FROM read_app_settings WHERE id = 1').get();
   } catch { /* column absent in a minimal test schema → the default */ }
   return row && row.vatRate != null ? Number(row.vatRate) : DEFAULT_RATE;
 }

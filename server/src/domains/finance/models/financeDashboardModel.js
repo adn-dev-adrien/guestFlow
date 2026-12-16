@@ -154,7 +154,7 @@ function createDashboardModel(database, finance) {
     : []);
 
   const readGoals = () => {
-    try { return readRevenueGoals((database.prepare('SELECT revenueGoals FROM app_settings WHERE id = 1').get() || {}).revenueGoals); }
+    try { return readRevenueGoals((database.prepare('SELECT revenueGoals FROM read_app_settings WHERE id = 1').get() || {}).revenueGoals); }
     catch { return {}; }
   };
 

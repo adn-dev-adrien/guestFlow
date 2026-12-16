@@ -14,11 +14,11 @@ const tableColumns = (db, name) => new Set(db.prepare(`PRAGMA table_info(${name}
 // Rule 13 — copied once, as stored: the five secrets keep their AES-256-GCM blobs (same key). Empty
 // values are skipped; the old columns stay in place, unread.
 function copySettingsFromAppSettings(db) {
-  if (!hasTable(db, 'app_settings') || !hasTable(db, 'plugin_settings')) return;
-  const cols = tableColumns(db, 'app_settings');
+  if (!hasTable(db, 'plugin_settings')) return;
+  const cols = tableColumns(db, 'read_app_settings');
   const keys = KEYS.filter((key) => cols.has(key));
   if (keys.length === 0) return;
-  const row = db.prepare(`SELECT ${keys.join(', ')} FROM app_settings WHERE id = 1`).get();
+  const row = db.prepare(`SELECT ${keys.join(', ')} FROM read_app_settings WHERE id = 1`).get();
   if (!row) return;
   const insert = db.prepare('INSERT OR IGNORE INTO plugin_settings (plugin_id, key, value) VALUES (?, ?, ?)');
   keys.forEach((key) => {

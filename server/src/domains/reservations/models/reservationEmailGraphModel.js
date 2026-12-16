@@ -4,7 +4,7 @@
 
 function findTermsAcceptancesByActivityAndReservationId(db, pa0) {
   return db.prepare(`
-      SELECT v.version FROM terms_acceptances a JOIN terms_versions v ON v.id = a.termsVersionId
+      SELECT v.version FROM read_terms_acceptances a JOIN read_terms_versions v ON v.id = a.termsVersionId
        WHERE a.activity = 'lodging'
          AND (a.reservationId = @id
               OR a.reservationId IN (SELECT id FROM reservations WHERE convertedReservationId = @id))
@@ -13,7 +13,7 @@ function findTermsAcceptancesByActivityAndReservationId(db, pa0) {
 }
 
 function findTermsVersionsByActivity(db) {
-  return db.prepare("SELECT MAX(version) AS v FROM terms_versions WHERE activity = 'lodging'").get();
+  return db.prepare("SELECT MAX(version) AS v FROM read_terms_versions WHERE activity = 'lodging'").get();
 }
 
 function findReservationsById(db, id) {

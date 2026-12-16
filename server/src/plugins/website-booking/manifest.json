@@ -1,7 +1,7 @@
 {
   "id": "website-booking",
   "name": "Réservation depuis le site",
-  "version": "1.14.1",
+  "version": "1.14.2",
   "description": "Le moteur de réservation du site WordPress.",
   "icon": "language",
   "surfaces": [
@@ -13,7 +13,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.81.0",
+  "sdk": "^2.85.0",
   "changelog": {
     "1.14.1": [
       "Aucun changement visible : les écritures passent par le cœur.",
@@ -224,6 +224,10 @@
       "Le devis répond la remise ou le refus du code, sans jamais échouer ; la demande juge le code de nouveau et retient son utilisation avec le devis, la rend si le devis est refusé, supprimé ou périmé, la confirme à la conversion en séjour.",
       "Les séjours sont proposés aux codes promo (par logement).",
       "Demande le SDK 2.78.0 de GuestFlow."
+    ],
+    "1.14.2": [
+      "Lit les réglages du cœur par les vues publiées.",
+      "Demande le SDK 2.85.0 de GuestFlow."
     ]
   }
 }

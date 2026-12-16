@@ -163,7 +163,7 @@ No endpoint, page or payload changes. `docs/architecture/model.mjs` is updated f
 |---|---|---|---|
 | `models/` | `server/src/domains/catalogue/models/readViews.js` (planned) | C | Views of the catalogue tables read by pricing, reservations, payments, finance, emails, devis, calendar |
 | `models/` | `server/src/domains/clients/models/readViews.js` (planned) | C | `read_clients` and the client tables read above |
-| `models/` | `server/src/domains/settings/models/readViews.js` (planned) | C | Views of `app_settings`, terms and users read above |
+| `models/` | `server/src/domains/settings/models/readViews.js` | C | Views of `app_settings`, terms and users read above |
 | `models/` | `server/src/domains/pricing/models/readViews.js` (planned) | C | Views of the pricing tables read by payments and finance |
 | `models/` | `server/src/domains/reservations/models/readViews.js` (planned) | C | Views of the stay tables (stays, nights, lines) read by payments, finance, emails, devis, calendar |
 | `models/` | `server/src/domains/payments/models/readViews.js` (planned) | C | Views of links, settlements, tenders, installments read above |

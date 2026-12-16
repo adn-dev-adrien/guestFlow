@@ -493,7 +493,7 @@ function createPublicSessionService({
   }
 
   const termsVersionOf = (order) => {
-    const row = order.termsVersionId ? db.prepare('SELECT version FROM terms_versions WHERE id = ?').get(order.termsVersionId) : null;
+    const row = order.termsVersionId ? db.prepare('SELECT version FROM read_terms_versions WHERE id = ?').get(order.termsVersionId) : null;
     return row ? row.version : null;
   };
 

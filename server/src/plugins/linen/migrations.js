@@ -54,8 +54,8 @@ function createTables(db) {
 
 function copySettingsFromAppSettings(db) {
   if (db.prepare('SELECT 1 FROM read_migrations WHERE name = ?').get(SETTINGS_COPY_MARKER)) return;
-  const columns = new Set(db.prepare('PRAGMA table_info(app_settings)').all().map((c) => c.name));
-  const row = columns.size ? db.prepare('SELECT * FROM app_settings ORDER BY id LIMIT 1').get() : null;
+  const columns = new Set(db.prepare('PRAGMA table_info(read_app_settings)').all().map((c) => c.name));
+  const row = columns.size ? db.prepare('SELECT * FROM read_app_settings ORDER BY id LIMIT 1').get() : null;
   const has = db.prepare("SELECT 1 FROM plugin_settings WHERE plugin_id = 'linen' AND key = ?");
   const insert = db.prepare("INSERT INTO plugin_settings (plugin_id, key, value) VALUES ('linen', ?, ?)");
   if (row) {
