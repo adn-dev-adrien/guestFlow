@@ -105,7 +105,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
   const frozenSplitsOf = (row) => {
     if (!hasFrozenSplits) return new Map();
     const parsed = (raw) => { try { const lines = JSON.parse(raw); return Array.isArray(lines) ? lines : null; } catch { return null; } };
-    return new Map(database.prepare('SELECT paidDate, linesJson FROM receipt_line_splits WHERE reservationId = ?').all(Number(row.id))
+    return new Map(database.prepare('SELECT paidDate, linesJson FROM read_receipt_line_splits WHERE reservationId = ?').all(Number(row.id))
       .map((split) => [split.paidDate, parsed(split.linesJson)]).filter(([, lines]) => lines));
   };
   const surchargeCol = hasReservationColumn('extraGuestComplementSurcharge')
