@@ -31,7 +31,7 @@ function findReservationsByIdAndKind(db, devisId) {
 }
 
 function findPlatforms(db, platform) {
-  return db.prepare('SELECT name, commissionPercent FROM platforms WHERE lower(name) = lower(?)').get(platform);
+  return require('../ports/calendar').findPlatforms(db, platform);
 }
 
 function listPricingRulesByPropertyId(db, propertyId) {

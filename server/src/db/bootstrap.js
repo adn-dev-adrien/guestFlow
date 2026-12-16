@@ -183,6 +183,19 @@ function wirePorts() {
     getPayoutDueDaysIn: (db, platform) => require('../domains/calendar/models/platformsModel').readPayoutDueDaysIn(db, platform),
     getTouristTaxCollection: (platform) => require('../domains/calendar/models/platformsModel').getTouristTaxCollection(platform),
     findForStay: (platform) => require('../domains/calendar/models/platformsModel').findForStay(platform),
+    listClosures: (...args) => require('../domains/calendar/models/financeCalendarReadsModel').listClosures(...args),
+    listPaceCancellations: (...args) => require('../domains/calendar/models/financeCalendarReadsModel').listPaceCancellations(...args),
+    listPaceCancellationDays: (...args) => require('../domains/calendar/models/financeCalendarReadsModel').listPaceCancellationDays(...args),
+    prepareIcalLabelOfKey: (...args) => require('../domains/calendar/models/financeCalendarReadsModel').prepareIcalLabelOfKey(...args),
+    platformCollectsSql: (...args) => require('../domains/calendar/models/financeCalendarReadsModel').platformCollectsSql(...args),
+  });
+  require('../domains/emails/ports/calendar').wire({
+    reservationRow: (...args) => require('../domains/calendar/models/emailCalendarReadsModel').reservationRow(...args),
+  });
+  require('../domains/pricing/ports/calendar').wire({
+    listDirectPlatformNames: (...args) => require('../domains/calendar/models/pricingCalendarReadsModel').listDirectPlatformNames(...args),
+    weRemitPlatformSql: (...args) => require('../domains/calendar/models/pricingCalendarReadsModel').weRemitPlatformSql(...args),
+    taxOnArrivalPlatformSql: (...args) => require('../domains/calendar/models/pricingCalendarReadsModel').taxOnArrivalPlatformSql(...args),
   });
   require('../domains/emails/ports/devis').wire({
     findDevisById: (devisId) => require('../domains/devis/models/devisModel').findById(devisId),
@@ -198,6 +211,15 @@ function wirePorts() {
   require('../domains/catalogue/ports/calendar').wire({
     colorMap: (db) => require('../domains/calendar/models/platformsModel').create(db).colorMap(),
     listAll: (db) => require('../domains/calendar/models/platformsModel').create(db).listAll(),
+    directChannelNames: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').directChannelNames(...args),
+    choreFreeChannelRows: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').choreFreeChannelRows(...args),
+    guestContactRows: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').guestContactRows(...args),
+    taxRowByName: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').taxRowByName(...args),
+    taxRowByIcalSource: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').taxRowByIcalSource(...args),
+    listActiveIcalSourceColors: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').listActiveIcalSourceColors(...args),
+    listClosureRangesOfProperty: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').listClosureRangesOfProperty(...args),
+    listIcalSourcesOfProperty: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').listIcalSourcesOfProperty(...args),
+    listPlatformIdsAndNames: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').listPlatformIdsAndNames(...args),
   });
   require('../domains/catalogue/ports/devis').wire({
     restoreSinglePayments: (db, filter) => require('../domains/devis/models/devisModel').buildModel(db).restoreSinglePayments(filter),
@@ -254,6 +276,11 @@ function wirePorts() {
     markDatesTakenNoticeSent: (...args) => require('../domains/calendar/models/datesTakenNoticesModel').markNoticeSent(...args),
     markDatesTakenNoticeNotSent: (...args) => require('../domains/calendar/models/datesTakenNoticesModel').markNoticeNotSent(...args),
     acknowledgeDatesTakenNotice: (...args) => require('../domains/calendar/models/datesTakenNoticesModel').acknowledgeNotice(...args),
+    findPlatformCommission: (...args) => require('../domains/calendar/models/stayCalendarReadsModel').findPlatformCommission(...args),
+    findPlatforms: (...args) => require('../domains/calendar/models/stayCalendarReadsModel').findPlatforms(...args),
+    findDatesTakenNoticesByReservationIdAndConvertedReservationId: (...args) => require('../domains/calendar/models/stayCalendarReadsModel').findDatesTakenNoticesByReservationIdAndConvertedReservationId(...args),
+    listDatesTakenNoticesByAcknowledgedAtAndKind: (...args) => require('../domains/calendar/models/stayCalendarReadsModel').listDatesTakenNoticesByAcknowledgedAtAndKind(...args),
+    listNewReservationRows: (...args) => require('../domains/calendar/models/stayCalendarReadsModel').listNewReservationRows(...args),
   });
   require('../domains/reservations/ports/emails').wire({
     buildContext: (args) => require('../domains/emails/utils/emailContextBuilder').buildContext(args),
@@ -549,6 +576,8 @@ function wirePorts() {
     countOpenPaymentLinks: (...args) => require('../domains/payments/models/settingsPaymentReadsModel').countOpenPaymentLinks(...args),
     countRemoteCancelPending: (...args) => require('../domains/payments/models/settingsPaymentReadsModel').countRemoteCancelPending(...args),
     countPendingLastLooks: (...args) => require('../domains/payments/models/settingsPaymentReadsModel').countPendingLastLooks(...args),
+    countPlatforms: (...args) => require('../domains/calendar/models/settingsCalendarReadsModel').countPlatforms(...args),
+    countClosuresFrom: (...args) => require('../domains/calendar/models/settingsCalendarReadsModel').countClosuresFrom(...args),
   });
 }
 

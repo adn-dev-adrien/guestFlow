@@ -67,7 +67,7 @@ function register(ctx) {
 
   // Rule 11 — every property with an Airbnb iCal feed is covered without typing anything.
   const detectedListings = () => detectedFromIcal(ctx.db.prepare(
-    `SELECT propertyId, url FROM ical_sources WHERE COALESCE(isActive, 1) = 1 AND COALESCE(disabled, 0) = 0
+    `SELECT propertyId, url FROM read_ical_sources WHERE COALESCE(isActive, 1) = 1 AND COALESCE(disabled, 0) = 0
      AND lower(url) LIKE '%airbnb.%/calendar/ical/%'`).all());
   const listings = () => listingPairs({ detected: detectedListings(), manual: JSON.parse(ctx.settings.get('listings') || '{}') });
 

@@ -44,7 +44,7 @@ function listVatExternalRates(db) {
 }
 
 function findPlatformCommission(db, name) {
-  return rowOrUndefined(db, 'SELECT commissionPercent FROM platforms WHERE name = ?', name);
+  return require('../ports/calendar').findPlatformCommission(db, name);
 }
 
 // Whether the handle's `options` table can be priced by moment (a minimal test schema cannot): asked once per handle.

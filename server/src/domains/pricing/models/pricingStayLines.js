@@ -33,7 +33,7 @@ const LINE_TABLES = ['reservation_options', 'reservation_resources', 'reservatio
 function directChannelNames(db) {
   const names = new Set(['direct']);
   if (hasTable(db, 'platforms') && columnsOf(db, 'platforms').has('countsAsDirect')) {
-    for (const row of db.prepare('SELECT name FROM platforms WHERE countsAsDirect = 1').all()) names.add(String(row.name).trim().toLowerCase());
+    for (const row of require('../ports/calendar').listDirectPlatformNames(db)) names.add(String(row.name).trim().toLowerCase());
   }
   return names;
 }

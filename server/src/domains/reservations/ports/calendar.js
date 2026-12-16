@@ -9,6 +9,8 @@
  *                                                       `calendar/models/establishmentClosuresModel.js` (default handle)
  *   findCoveringClosureOn(db, propertyId, start, end)   the same model on the handle the caller passes
  *   closeAmountsEntry(db, reservationId)                `calendar/models/icalDateDriftModel.js`
+ *   findPlatformCommission, findPlatforms, findDatesTakenNoticesByReservationIdAndConvertedReservationId, listDatesTakenNoticesByAcknowledgedAtAndKind, listNewReservationRows
+ *                                                       the reads of the calendar tables the stays make (the owner-read-views spec, rule 6), in `calendar/models/stayCalendarReadsModel.js`
  *   claimDatesTakenNotice, markDatesTakenNoticeSent, markDatesTakenNoticeNotSent, acknowledgeDatesTakenNotice (each takes the database as first argument)
  *                                                       `calendar/models/datesTakenNoticesModel.js`
  */
@@ -38,4 +40,9 @@ module.exports = {
   markDatesTakenNoticeSent: (...args) => wired().markDatesTakenNoticeSent(...args),
   markDatesTakenNoticeNotSent: (...args) => wired().markDatesTakenNoticeNotSent(...args),
   acknowledgeDatesTakenNotice: (...args) => wired().acknowledgeDatesTakenNotice(...args),
+  findPlatformCommission: (...args) => wired().findPlatformCommission(...args),
+  findPlatforms: (...args) => wired().findPlatforms(...args),
+  findDatesTakenNoticesByReservationIdAndConvertedReservationId: (...args) => wired().findDatesTakenNoticesByReservationIdAndConvertedReservationId(...args),
+  listDatesTakenNoticesByAcknowledgedAtAndKind: (...args) => wired().listDatesTakenNoticesByAcknowledgedAtAndKind(...args),
+  listNewReservationRows: (...args) => wired().listNewReservationRows(...args),
 };

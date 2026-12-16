@@ -338,22 +338,7 @@ function build(ctx) {
     // the last 24 hours, whatever its origin — a rolling window, so each one stays exactly 24 h
     // whatever the hour it arrived. Fully shaped server-side, ordered most-recent first.
     listNewReservations() {
-      const rows = database.prepare(`
-        SELECT r.id AS reservationId, r.startDate, r.endDate, r.createdAt,
-               r.sourceType, r.sourcePlatformKey, r.platform, s.name AS sourceName,
-               d.id AS siteDevisId,
-               c.firstName, c.lastName, p.name AS propertyName
-          FROM reservations r
-          LEFT JOIN read_clients c      ON c.id = r.clientId
-          LEFT JOIN read_properties p   ON p.id = r.propertyId
-          LEFT JOIN ical_sources s ON s.id = r.sourceIcalSourceId
-          LEFT JOIN reservations d ON d.kind = 'devis'
-                                  AND d.convertedReservationId = r.id
-                                  AND d.requestOrigin = 'public'
-         WHERE r.kind = 'reservation'
-           AND datetime(r.createdAt) > datetime('now', '-24 hours')
-         ORDER BY datetime(r.createdAt) DESC, r.id DESC
-      `).all();
+      const rows = require('../ports/calendar').listNewReservationRows(database);
       return rows.map((row) => {
         const clientName = `${String(row.firstName || '').trim()} ${String(row.lastName || '').trim()}`.trim();
         return {

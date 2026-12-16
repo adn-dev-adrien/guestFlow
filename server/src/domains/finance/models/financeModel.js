@@ -5,7 +5,7 @@ const financeWrites = require('../../reservations/models/financeWritesModel');
 const { addDays } = require('../../../shared/dateDays');
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
 const {
-  isTouristTaxDeclarable, isTouristTaxFrozen, TAX_ON_ARRIVAL_SQL, WE_REMIT_SQL, taxOnArrivalSql, weRemitSql,
+  isTouristTaxDeclarable, isTouristTaxFrozen, taxOnArrivalSql, weRemitSql,
 } = require('../../pricing/utils/touristTaxFreeze');
 const { settleAllOf } = require('../utils/settleAll');
 const {
@@ -461,9 +461,7 @@ function createFinanceModel(database) {
       });
       const hasLedger = database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'booking_pace_cancellations'").get();
       if (hasLedger) {
-        const ledgerScope = scopeSql({ propertyId }, 'l');
-        database.prepare(`SELECT * FROM booking_pace_cancellations l WHERE 1 = 1${ledgerScope.sql}`)
-          .all(...ledgerScope.params)
+        require('../ports/calendar').listPaceCancellations(database, propertyId)
           .forEach((l) => stays.push({
             propertyId: l.propertyId,
             startDate: l.startDate,
@@ -489,9 +487,7 @@ function createFinanceModel(database) {
       `).all(...scope.params).map((r) => ({ bookedOn: bookingDayOf(r.createdAt) }));
       const hasLedger = database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'booking_pace_cancellations'").get();
       if (hasLedger) {
-        const ledgerScope = scopeSql({ propertyId }, 'l');
-        database.prepare(`SELECT l.reservationCreatedAt AS createdAt FROM booking_pace_cancellations l WHERE 1 = 1${ledgerScope.sql}`)
-          .all(...ledgerScope.params)
+        require('../ports/calendar').listPaceCancellationDays(database, propertyId)
           .forEach((l) => days.push({ bookedOn: bookingDayOf(l.createdAt) }));
       }
       return paceStartOf(days);
@@ -1579,6 +1575,6 @@ const defaultModel = createFinanceModel(db);
 defaultModel.buildModel = createFinanceModel;
 // Shared with the dashboard model (specs/accounting/finance-dashboard-redesign.md §4.1), which composes this one
 // and must never re-derive a stay's revenue or nights on its own.
-defaultModel.helpers = { totalSejour, nightsBetween, getFiscalYearEndMonth, htAmount, todayIso, TAX_ON_ARRIVAL_SQL, WE_REMIT_SQL, taxOnArrivalSql, weRemitSql };
+defaultModel.helpers = { totalSejour, nightsBetween, getFiscalYearEndMonth, htAmount, todayIso, taxOnArrivalSql, weRemitSql };
 
 module.exports = defaultModel;

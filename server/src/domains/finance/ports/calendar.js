@@ -5,6 +5,8 @@
  *       `calendar/models/platformsModel.js`, on the given database: a platform's payout delay
  *   getTouristTaxCollection(platform) / findForStay(platform)
  *       `calendar/models/platformsModel.js`: who collects the tourist tax of a platform, and the platform row of a stay
+ *   listClosures(db) / listPaceCancellations(db, propertyId) / listPaceCancellationDays(db, propertyId) / prepareIcalLabelOfKey(db) / platformCollectsSql()
+ *       `calendar/models/financeCalendarReadsModel.js`: the reads of the calendar tables the finance makes (the owner-read-views spec, rule 6)
  * `db/bootstrap.js` (a composition root) wires it, lazily: nothing of the domain above is loaded until a function is called, and an
  * unwired port throws `FINANCE_CALENDAR_PORT_UNWIRED`. Each function is a thin delegation with the arguments and the return value of the function it names.
  */
@@ -24,4 +26,9 @@ module.exports = {
   getPayoutDueDaysIn: (...args) => wired().getPayoutDueDaysIn(...args),
   getTouristTaxCollection: (...args) => wired().getTouristTaxCollection(...args),
   findForStay: (...args) => wired().findForStay(...args),
+  listClosures: (...args) => wired().listClosures(...args),
+  listPaceCancellations: (...args) => wired().listPaceCancellations(...args),
+  listPaceCancellationDays: (...args) => wired().listPaceCancellationDays(...args),
+  prepareIcalLabelOfKey: (...args) => wired().prepareIcalLabelOfKey(...args),
+  platformCollectsSql: (...args) => wired().platformCollectsSql(...args),
 };

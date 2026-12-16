@@ -18,10 +18,7 @@ function listPaymentLinksByCancelReasonAndReservationId(db, DATES_TAKEN, reserva
 }
 
 function findDatesTakenNoticesByReservationIdAndConvertedReservationId(db, reservationId, convertedReservationId) {
-  return db.prepare(`
-    SELECT 1 FROM dates_taken_notices
-     WHERE reservationId = ? OR reservationId IN (SELECT id FROM reservations WHERE convertedReservationId = ?) LIMIT 1
-  `).get(reservationId, convertedReservationId);
+  return require('../ports/calendar').findDatesTakenNoticesByReservationIdAndConvertedReservationId(db, reservationId, convertedReservationId);
 }
 
 function findReservationsClientIdById(db, id) {
@@ -37,16 +34,7 @@ function listPaymentLinksByStatusAndCancelReason(db, DATES_TAKEN) {
 }
 
 function listDatesTakenNoticesByAcknowledgedAtAndKind(db, today) {
-  return db.prepare(`
-    SELECT n.id, n.reservationId, n.takenByReservationId, n.noticeStatus, n.noticeReason,
-           r.startDate, r.endDate, c.firstName, c.lastName, p.name AS propertyName
-      FROM dates_taken_notices n
-      JOIN reservations r ON r.id = n.reservationId
-      LEFT JOIN read_clients c ON c.id = r.clientId
-      LEFT JOIN read_properties p ON p.id = r.propertyId
-     WHERE n.acknowledgedAt IS NULL AND r.kind IN ('devis', 'reservation') AND date(r.endDate) >= date(?)
-     ORDER BY n.createdAt DESC, n.id DESC
-  `).all(today);
+  return require('../ports/calendar').listDatesTakenNoticesByAcknowledgedAtAndKind(db, today);
 }
 
 module.exports = {

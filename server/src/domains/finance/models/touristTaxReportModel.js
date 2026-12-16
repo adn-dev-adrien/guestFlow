@@ -26,17 +26,7 @@ const MESSAGES = {
 
 // The platform's mode « it collects the tax from the guest » (collectsTouristTax = 1), reached by the label a manual
 // stay stores or the iCal key bridged to it, as TAX_ON_ARRIVAL_SQL does for the other mode.
-const PLATFORM_COLLECTS_SQL = `(
-  lower(COALESCE(NULLIF(TRIM(r.platform), ''), 'direct')) <> 'direct'
-  AND (
-    EXISTS (SELECT 1 FROM platforms pl WHERE lower(pl.name) = lower(r.platform) AND pl.collectsTouristTax = 1)
-    OR EXISTS (
-      SELECT 1 FROM ical_sources s JOIN platforms pl ON lower(pl.name) = lower(s.platformLabel)
-      WHERE (lower(s.platformKey) = lower(r.platform) OR lower(s.platformLabel) = lower(r.platform))
-        AND pl.collectsTouristTax = 1
-    )
-  )
-)`;
+const PLATFORM_COLLECTS_SQL = () => require('../ports/calendar').platformCollectsSql();
 
 const { roundMoney: round2 } = require('../../../shared/money');
 const { PROPERTY_ORDER_SQL } = require('../../catalogue/utils/propertyOrder');
@@ -68,7 +58,7 @@ function createTouristTaxReportModel(database, finance) {
   // ical_sources bridge as the platform predicates, then the app's display name. A minimal schema has no bridge.
   const labelOfKey = (() => {
     try {
-      return database.prepare('SELECT platformLabel FROM ical_sources WHERE lower(platformKey) = lower(?) AND TRIM(COALESCE(platformLabel, \'\')) <> \'\' LIMIT 1');
+      return require('../ports/calendar').prepareIcalLabelOfKey(database);
     } catch { return null; }
   })();
   // One read asks the label of a platform key once, whatever the number of rows (`labels` is reset by each report).
@@ -200,7 +190,7 @@ function createTouristTaxReportModel(database, finance) {
       JOIN read_clients c ON c.id = r.clientId
       WHERE r.kind = 'reservation'
         AND ${weRemitSql(database)}
-        AND ${PLATFORM_COLLECTS_SQL}
+        AND ${PLATFORM_COLLECTS_SQL()}
         -- Rule 50 (D-HC21) — a tax WE collected at arrival (the fiche's « en complément », or the platform's mode)
         -- never went through the platform: the stay stays hidden. The tax page's own at-arrival reading.
         AND NOT ${taxOnArrivalSql(database)}

@@ -30,14 +30,7 @@ function devisResources(db, devisId) {
 }
 
 function reservationRow(db, reservationId) {
-  return db.prepare(`
-      SELECT r.*, c.firstName, c.lastName, p.name AS propertyName, s.name AS sourceName
-        FROM read_reservations r
-        LEFT JOIN read_clients c       ON c.id = r.clientId
-        LEFT JOIN read_properties p    ON p.id = r.propertyId
-        LEFT JOIN ical_sources s  ON s.id = r.sourceIcalSourceId
-       WHERE r.id = ?
-    `).get(Number(reservationId));
+  return require('../ports/calendar').reservationRow(db, reservationId);
 }
 
 module.exports = { devisRow, devisOptions, devisResources, reservationRow };

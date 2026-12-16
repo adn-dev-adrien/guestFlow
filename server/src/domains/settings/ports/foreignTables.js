@@ -8,6 +8,7 @@
  *   countUpcomingPrivatizations(db, today)                                   `reservations/models/settingsStayReadsModel.js`
  *   findTermsAcceptanceOfStay(db, { id, activity })                          idem
  *   countOpenPaymentLinks(db) / countRemoteCancelPending(db) / countPendingLastLooks(db)   `payments/models/settingsPaymentReadsModel.js`
+ *   countPlatforms(db) / countClosuresFrom(db, today)                        `calendar/models/settingsCalendarReadsModel.js`
  */
 let impl = null;
 
@@ -30,4 +31,6 @@ module.exports = {
   countOpenPaymentLinks: (...args) => wired().countOpenPaymentLinks(...args),
   countRemoteCancelPending: (...args) => wired().countRemoteCancelPending(...args),
   countPendingLastLooks: (...args) => wired().countPendingLastLooks(...args),
+  countPlatforms: (...args) => wired().countPlatforms(...args),
+  countClosuresFrom: (...args) => wired().countClosuresFrom(...args),
 };

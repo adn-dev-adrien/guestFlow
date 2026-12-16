@@ -150,7 +150,7 @@ function createDashboardModel(database, finance) {
   }
 
   const closures = () => (hasTable('establishment_closures')
-    ? database.prepare('SELECT propertyId, startDate, endDate FROM establishment_closures').all()
+    ? require('../ports/calendar').listClosures(database)
     : []);
 
   const readGoals = () => {

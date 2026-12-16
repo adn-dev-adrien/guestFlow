@@ -182,7 +182,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
     const custom = parseJson(settings.get('reconciliationPlatformPatterns'), {});
     const rates = {};
     try {
-      db.prepare('SELECT name, commissionPercent FROM platforms').all().forEach((p) => { rates[p.name] = Number(p.commissionPercent) || 0; });
+      db.prepare('SELECT name, commissionPercent FROM read_platforms').all().forEach((p) => { rates[p.name] = Number(p.commissionPercent) || 0; });
     } catch { /* no platforms table: no commission guess */ }
     const fee = parseJson(settings.get('reconciliationAcquiringFee'), null) || DEFAULT_ACQUIRING_FEE;
     const card = Number(settings.get('reconciliationCardFeePercent'));

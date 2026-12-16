@@ -236,7 +236,7 @@ function createTariffRecipeModel(database, recipeStore) {
     const skipClosures = materializeClosures(recipe, fromYear - 1, toYear);
     const desiredClosures = skipClosures.filter((c) => Number(c.startDate.slice(0, 4)) >= fromYear);
     const existingClosures = database.prepare(
-      'SELECT id, label, startDate, endDate FROM establishment_closures WHERE propertyId = ?'
+      'SELECT id, label, startDate, endDate FROM read_establishment_closures WHERE propertyId = ?'
     ).all(Number(propertyId));
     const closuresDiff = { added: [], kept: [], skipped: [] };
     for (const closure of desiredClosures) {
@@ -373,7 +373,7 @@ function createTariffRecipeModel(database, recipeStore) {
     // applies: a fresh install records only `direct`, and the shipped recipes must still apply there.
     // Re-applying once the channel exists picks the fee up (rule 11 sees it as a change).
     const platformNames = recipe.cleaning?.platformFees?.length
-      ? database.prepare('SELECT name FROM platforms').all().map((p) => p.name)
+      ? database.prepare('SELECT name FROM read_platforms').all().map((p) => p.name)
       : [];
     const cleaningFees = resolvePlatformCleaningFees(recipe.cleaning, platformNames);
     for (const name of cleaningFees.unknown) {

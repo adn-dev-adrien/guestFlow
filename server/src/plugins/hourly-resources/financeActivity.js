@@ -148,7 +148,7 @@ function createFinanceActivity({ db, occupancy, vatRateFor }) {
     const open = openDays.length ? openDays : [0, 1, 2, 3, 4, 5, 6];
     const closedDays = parseJson(resource.closedDays).map(String);
     const closures = hasTable('establishment_closures')
-      ? db.prepare('SELECT startDate, endDate FROM establishment_closures WHERE propertyId IS NULL AND endDate >= ? AND startDate <= ?').all(from, to)
+      ? db.prepare('SELECT startDate, endDate FROM read_establishment_closures WHERE propertyId IS NULL AND endDate >= ? AND startDate <= ?').all(from, to)
       : [];
     const perDay = Math.max(0, toMinutes(resource.closeTime || '23:59') - toMinutes(resource.openTime || '00:00')) * Math.max(1, Number(resource.quantity) || 1);
     let minutes = 0;
