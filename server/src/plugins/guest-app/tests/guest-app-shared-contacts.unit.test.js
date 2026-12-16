@@ -129,3 +129,15 @@ test('rule 5: the Studio draws one line per contact, « — » when there is non
   assert.deepEqual(fieldOf((await screen('lodging', 1, 'infos')).body, 'contacts').value, ['Sophie · Accueil · 06', 'Adrien']);
   assert.deepEqual(fieldOf((await screen('bath', 5, 'infos')).body, 'contacts').value, ['Sophie · Accueil · 06', 'Adrien']);
 }));
+
+// specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 22 — the « appelez-nous » sheets (arrival hour, bath move) are not the « Urgences & contacts » tile: a stay session's /lodging carries
+// the shared list whatever the tile's switch; the tile stays a choice of each place.
+test('rule 22: the contacts module off (its default), a stay session still reads the list; the tile stays absent', run(async ({ db, call, put }) => {
+  setEstate(db, { contacts: [{ name: 'Sophie', role: 'Accueil', phone: '06 00 00 00 01' }] });
+  addStay(db);
+  await put('lodging', 1, 'infos', { enabled: true });
+  assert.equal((await openStay(call, db, 1)).status, 200);
+  assert.ok(!(await call('GET', `${GUEST}/me`)).body.data.tiles.some((t) => t.key === 'contacts'), 'no tile while the switch is off');
+  assert.deepEqual((await call('GET', `${GUEST}/lodging`)).body.data.contacts.map((c) => c.name), ['Sophie']);
+  assert.ok(!(await call('GET', `${GUEST}/lodging`)).body.data.modules.some((m) => m.key === 'contacts'));
+}));

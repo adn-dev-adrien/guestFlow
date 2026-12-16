@@ -92,3 +92,16 @@ test('S5-1 — an open arrival complement takes the 30 € (rule 104), as throug
   assert.equal(cents(row(id).complementAmount), 1500);
   assert.equal(balanced(id), 0);
 });
+
+// specs/guest-app/guest-app.md rule 85 and specs/pricing/pricing-components.md rules 23, 75 (review defect D7, M6 / M7) — the line of a card-paid order is the provider's money: the operator can offer it
+// only through the confirmation, and the excess it leaves is a refund obligation (`lineLowered`), never a silent credit.
+test('rule 23 — offering a card-paid shop line through its line action is refused until confirmed (409 OVERPAID), then it opens a lineLowered obligation for what was paid', () => {
+  const { id, now } = cardPaidBeer();
+  const ref = extraSale.saleDetailOf(id, now).lines.find((line) => line.articleKey === `option:${beer}`).ref;
+  const refused = extraSale.changeLine(id, ref, { offered: true }, { now });
+  assert.equal(refused.status, 409);
+  assert.equal(refused.body.code, 'OVERPAID');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM refund_obligations WHERE reservationId = ?').get(id).n, 0, 'nothing owed before the confirmation');
+  assert.equal(extraSale.changeLine(id, ref, { offered: true }, { now, forceOverpayment: true }).status, 200);
+  assert.deepEqual(db.prepare("SELECT origin, amountCents FROM refund_obligations WHERE reservationId = ? AND status = 'open'").all(id), [{ origin: 'lineLowered', amountCents: 3000 }]);
+});

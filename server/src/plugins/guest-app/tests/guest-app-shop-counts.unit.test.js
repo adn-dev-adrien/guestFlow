@@ -17,7 +17,8 @@ test('the shop carries `count` on the bathrobe and the bath linen only', async (
     db.prepare('UPDATE options SET countsAsBathrobe = 1 WHERE id = 1').run();
     addOption(db, { id: 2, title: 'Linge de toilette', priceType: 'per_person', price: 8, autoOptionType: 'bathroom_linen' });
     addOption(db, { id: 3, title: 'Cidre', priceType: 'per_stay', price: 4 });
-    [1, 2, 3].forEach((id) => sell(db, 'option', id));
+    addOption(db, { id: 4, title: 'Linge forfait', priceType: 'per_stay', price: 20, autoOptionType: 'bathroom_linen' });
+    [1, 2, 3, 4].forEach((id) => sell(db, 'option', id));
     enable(api, db, 1, {});
     const cookie = (await call('POST', '/public/v1/guest/sessions', { stayToken: latestStayToken(db, 1) })).setCookie.split(';')[0];
     const shop = (await call('GET', '/public/v1/guest/shop', null, { cookie })).body.data;
@@ -26,6 +27,7 @@ test('the shop carries `count` on the bathrobe and the bath linen only', async (
     assert.deepEqual(countOf(1), { kind: 'bathrobes', default: 3, min: 1, max: 6 });
     assert.deepEqual(countOf(2), { kind: 'persons', default: 5, min: 1, max: 6 });
     assert.equal(countOf(3), undefined);
+    assert.equal(countOf(4), undefined, 'a bath linen priced per stay carries no count (specs/linen/bathrobe-stay-option.md §10, LOW a)');
   } finally {
     await close();
     teardown();
