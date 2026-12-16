@@ -48,3 +48,12 @@ test('specs/tech/test-redundancy-audit.md rule 10: phase 2 refuses a candidates.
   const full = { sample: 0, suites: {} };
   assert.equal(assertFullAudit(full), full);
 });
+
+test('specs/tech/test-redundancy-audit.md rule 5: a Vitest file failed at file level (a throwing afterAll) counts as failed although its tests passed', async () => {
+  const { vitestOutcome } = await import(require('path').join(__dirname, '..', '..', '..', 'scripts', 'test-audit', 'coverage.mjs'));
+  const passed = [{ status: 'passed' }, { status: 'passed' }];
+  assert.equal(vitestOutcome({ testResults: [{ status: 'failed', assertionResults: passed }] }).failed, 1);
+  assert.equal(vitestOutcome({ testResults: [{ status: 'passed', assertionResults: passed }] }).failed, 0);
+  assert.equal(vitestOutcome({ testResults: [{ status: 'failed', assertionResults: [{ status: 'failed' }] }] }).failed, 1, 'a failing test is not counted twice');
+  assert.deepEqual(vitestOutcome(null), { tests: 0, passed: 0, failed: 0, skipped: 0, ms: 0 });
+});

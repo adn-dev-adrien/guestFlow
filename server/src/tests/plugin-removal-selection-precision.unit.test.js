@@ -116,9 +116,11 @@ test('rule 33 (c): a test that boots the whole app, in process or through the in
     'server/src/tests/boots-app.unit.test.js': "const app = require('../index');",
     'server/src/tests/shape-app.unit.test.js': "const { startApp } = require('./shapeFixture');",
     'server/src/tests/shapeFixture.js': "const { fork } = require('child_process'); fork(require('path').join(__dirname, 'inputShapeAppChild.js'));",
+    'server/src/tests/spawns-app.unit.test.js': "spawn(process.execPath, ['-r', X, 'src/index.js'], { cwd });",
     'server/src/tests/plain.unit.test.js': "const x = require('./other');",
   });
   assert.ok(files.includes('src/tests/boots-app.unit.test.js'));
   assert.ok(files.includes('src/tests/shape-app.unit.test.js'));
+  assert.ok(files.includes('src/tests/spawns-app.unit.test.js'), 'the app started as a separate process on src/index.js');
   assert.ok(!files.includes('src/tests/plain.unit.test.js'));
 });

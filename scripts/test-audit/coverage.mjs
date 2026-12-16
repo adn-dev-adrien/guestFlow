@@ -247,6 +247,23 @@ function runVitestFile(pkg, file, tmpDir) {
   });
 }
 
+/**
+ * Rule 5: the outcome of one Vitest file from its JSON report. A file the report marks failed while none of its tests failed
+ * (a throwing `afterAll`, an error outside any test) counts one failure: its coverage is partial.
+ */
+export function vitestOutcome(res) {
+  let tests = 0; let passed = 0; let failed = 0; let skipped = 0; let ms = 0;
+  for (const tr of res?.testResults || []) {
+    ms += Math.max(0, (tr.endTime || 0) - (tr.startTime || 0));
+    for (const a of tr.assertionResults || []) {
+      tests += 1;
+      if (a.status === 'passed') passed += 1; else if (a.status === 'failed') failed += 1; else skipped += 1;
+    }
+    if (tr.status === 'failed' && !(tr.assertionResults || []).some((a) => a.status === 'failed')) failed += 1;
+  }
+  return { tests, passed, failed, skipped, ms };
+}
+
 function reduceVitestFile(pkg, file, run, outDir) {
   const { dir } = PACKAGES[pkg];
   const pkgDir = path.join(ROOT, dir);
@@ -259,17 +276,7 @@ function reduceVitestFile(pkg, file, run, outDir) {
       mergeInto(cov, posix(path.relative(ROOT, abs)), reduceFileCoverage(fc));
     }
   }
-  let tests = 0; let passed = 0; let failed = 0; let skipped = 0; let ms = 0;
-  if (fs.existsSync(run.outFile)) {
-    const res = JSON.parse(fs.readFileSync(run.outFile, 'utf8'));
-    for (const tr of res.testResults || []) {
-      ms += Math.max(0, (tr.endTime || 0) - (tr.startTime || 0));
-      for (const a of tr.assertionResults || []) {
-        tests += 1;
-        if (a.status === 'passed') passed += 1; else if (a.status === 'failed') failed += 1; else skipped += 1;
-      }
-    }
-  }
+  const { tests, passed, failed, skipped, ms } = vitestOutcome(fs.existsSync(run.outFile) ? JSON.parse(fs.readFileSync(run.outFile, 'utf8')) : null);
   const rec = {
     file, package: pkg, processes: 1, measured: fs.existsSync(covFile),
     tests, passed, failed, skipped, ms: Math.round(ms), cov: freeze(cov),

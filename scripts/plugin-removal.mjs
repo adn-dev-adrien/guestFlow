@@ -288,6 +288,8 @@ function sweep() {
 // ---------------------------------------------------------------------------------------- all
 
 export const FIRST_PORT = 4400;
+/** Rule 36: a job of `all` is killed and reported red after this long (the GitHub cell's cap was 35 minutes). */
+export const JOB_TIMEOUT_MS = 45 * 60 * 1000;
 export const PORT_STRIDE = 10;
 export const SWEEP_SHARDS = 2;
 
@@ -345,7 +347,12 @@ function runJob(job, { folder, script }) {
   const sandbox = path.join(folder, `sandbox-${path.basename(dir)}`);
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [script, ...job.args, '--sandbox', sandbox, '--work', dir], { stdio: ['ignore', out, out], env: process.env });
-    child.on('close', (code) => {
+    // A step that never returns would hold the release forever: the job is killed, and reported red, after JOB_TIMEOUT_MS.
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, JOB_TIMEOUT_MS);
+    child.on('close', (rawCode) => {
+      clearTimeout(timer);
+      const code = timedOut ? 1 : rawCode;
       fs.closeSync(out);
       const seconds = Math.round((Date.now() - started) / 1000);
       const failing = [];
@@ -357,6 +364,7 @@ function runJob(job, { folder, script }) {
           const steps = JSON.parse(fs.existsSync(path.join(dir, 'result.json')) ? fs.readFileSync(path.join(dir, 'result.json'), 'utf8') : '{"steps":[]}').steps;
           if (steps.some((r) => r.name === f.replace(/\.log$/, '') && !r.ok)) failing.push(`${f.replace(/\.log$/, '')}${titles.length ? `: ${titles.join(' | ')}` : ''}`);
         });
+        if (timedOut) failing.unshift(`killed after ${JOB_TIMEOUT_MS / 60000} min without finishing`);
         if (!failing.length) failing.push(`exit ${code}, see ${path.join(dir, 'job.out')}`);
       } else fs.rmSync(sandbox, { recursive: true, force: true });
       resolve({ job, ok: code === 0, seconds, failing, dir });
@@ -395,7 +403,8 @@ async function all() {
   return red.length ? 1 : 0;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const invokedPath = () => { try { return fs.realpathSync(process.argv[1]); } catch { return null; } };
+if (process.argv[1] && invokedPath() === fs.realpathSync(fileURLToPath(import.meta.url))) {
   const [command] = positional;
   const root = path.resolve(flag('--root', path.resolve(HERE, '..')));
   try {

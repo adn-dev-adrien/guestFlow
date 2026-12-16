@@ -73,3 +73,11 @@ test('rule 37: the release skill\'s pre-flight runs `removal:all` before any bum
   const report = skill.slice(skill.indexOf('## Step 9 — Report'), skill.indexOf('## Step 9b'));
   assert.match(report, /removal:all/);
 });
+
+test('rule 36: a job of `all` is killed and reported red when it runs past its cap', async () => {
+  const { JOB_TIMEOUT_MS } = await import(require('path').join(__dirname, '..', '..', '..', 'scripts', 'plugin-removal.mjs'));
+  assert.equal(JOB_TIMEOUT_MS, 45 * 60 * 1000);
+  const source = require('fs').readFileSync(require('path').join(__dirname, '..', '..', '..', 'scripts', 'plugin-removal.mjs'), 'utf8');
+  assert.match(source, /setTimeout\(\(\) => \{ timedOut = true; child\.kill\('SIGKILL'\); \}, JOB_TIMEOUT_MS\)/);
+  assert.match(source, /const code = timedOut \? 1 : rawCode;/);
+});

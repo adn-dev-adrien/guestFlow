@@ -156,13 +156,13 @@ No application UI. The report is HTML that Adrien reads, opened in Safari once i
 ## 7. Test plan
 
 ### Server unit tests
-- [ ] `test-audit.unit.test.js`: a file covered entirely by another one is redundant; two files covering each other leave
+- [x] `test-audit.unit.test.js`: a file covered entirely by another one is redundant; two files covering each other leave
   one kept; a file citing a rule no other file cites is kept; the greedy order follows the cost; identical normalised
   bodies are paired and different literals are not.
-- [ ] `check-spec-coverage` keeps its tests green on the extracted parser.
+- [x] `check-spec-coverage` keeps its tests green on the extracted parser.
 
 ### Manual verification
-- [ ] Rule 2 calibration on 20 files per suite (equality of attribution), written in the PR.
+- [x] Rule 2 calibration on 20 files per suite (equality of attribution), written in the PR.
 - [ ] The report opens from disk without network, in Safari, on a phone width too.
 
 ## 8. Out of scope

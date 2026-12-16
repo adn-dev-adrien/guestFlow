@@ -24,6 +24,14 @@ test('rule 13: the matrix is the folders — the catalogue and the client know t
   const unknown = ids.filter((id) => !CATALOG_ORDER.includes(id));
   assert.deepEqual(unknown, [], 'a plugin folder missing from CATALOG_ORDER (constants/plugins.js)');
   assert.deepEqual(listClientPlugins(ROOT), ids, 'a plugin with a folder on one side only');
+  // The reverse, judged on git's index so a removal cell (folder deleted, index intact) still passes: a catalogue id whose plugin
+  // left the repository would make `skipWithoutWholeCatalogue()` skip its tests for good in the normal suite.
+  let tracked = null;
+  try { tracked = require('child_process').execFileSync('git', ['ls-files', 'server/src/plugins'], { cwd: ROOT, encoding: 'utf8' }); } catch { tracked = null; }
+  if (tracked !== null) {
+    const orphans = CATALOG_ORDER.filter((id) => !tracked.includes(`server/src/plugins/${id}/manifest.json`));
+    assert.deepEqual(orphans, [], 'an id of CATALOG_ORDER (constants/plugins.js) whose plugin is no longer in the repository');
+  }
 });
 
 test('rule 13: every plugin brings its part of the removal seed, or says why it has none', () => {

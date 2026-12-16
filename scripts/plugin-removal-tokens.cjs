@@ -54,6 +54,8 @@ const GENERIC_PLUGIN_TOKENS = [
   // through the input-shape child (`server/src/tests/inputShapeApp.js` forks `inputShapeAppChild.js`), which no require follows.
   /\binputShapeAppChild\b/,
   /require\(\s*['"](?:\.\.\/)+index(?:\.js)?['"]\s*\)/,
+  // …or as a separate process started on the app's entry (`spawn(process.execPath, ['src/index.js'])`).
+  /['"`](?:\.\/)?(?:server\/)?src\/index(?:\.js)?['"`]/,
 ];
 
 /**
