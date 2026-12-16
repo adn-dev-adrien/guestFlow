@@ -7,8 +7,7 @@ function findSqliteMasterByTypeAndName(db) {
 }
 
 function listPaymentAllocationsByDocumentRef(db, pa0) {
-  return db.prepare(`SELECT paymentRef, lineRef, amountCents, kind, refundId, books, at FROM payment_allocations
-    WHERE documentRef = ? ORDER BY id`).all(pa0);
+  return require('../ports/payments').listPaymentAllocationsByDocumentRef(db, pa0);
 }
 
 module.exports = {

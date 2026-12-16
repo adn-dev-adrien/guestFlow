@@ -14,7 +14,7 @@ function taxOnArrivalOfPlatform(db, taxOnArrivalFragment, platform) {
 }
 
 function installmentPlanOf(db, reservationId) {
-  return db.prepare('SELECT id, paid, paidSplit FROM reservation_installments WHERE reservationId = ?').all(reservationId);
+  return require('../ports/payments').installmentPlanOf(db, reservationId);
 }
 
 function storedFreezeRow(database, reservationId) {

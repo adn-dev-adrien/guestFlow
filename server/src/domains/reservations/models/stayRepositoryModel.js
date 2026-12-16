@@ -72,7 +72,7 @@ function findSqliteMasterByTypeAndName(db) {
 }
 
 function listPaymentAllocationsByDocumentRefAndLineRef(db, pa0) {
-  return db.prepare("SELECT lineRef, SUM(amountCents) AS cents, MAX(CASE WHEN kind = 'payment' THEN at END) AS paidAt FROM payment_allocations WHERE documentRef = ? AND lineRef IS NOT NULL GROUP BY lineRef").all(pa0);
+  return require('../ports/payments').listPaymentAllocationsByDocumentRefAndLineRef(db, pa0);
 }
 
 function listTableByReservationId(db, pick, table, ph2, reservationId) {

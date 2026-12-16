@@ -39,11 +39,11 @@ function listReservationNightsByReservationId(db, id) {
 }
 
 function listPaymentSettlementsByReservationId(db, id) {
-  return safeAll(db, 'SELECT s.id, t.method FROM payment_settlements s JOIN payment_tenders t ON t.settlementId = s.id WHERE s.reservationId = ? ORDER BY t.id', id);
+  try { return require('../ports/payments').listPaymentSettlementMethodsByReservationId(db, id); } catch { return []; }
 }
 
 function listReservationInstallmentsByReservationId(db, id) {
-  return safeAll(db, 'SELECT id, number FROM reservation_installments WHERE reservationId = ?', id);
+  try { return require('../ports/payments').listReservationInstallmentNumbersByReservationId(db, id); } catch { return []; }
 }
 
 function listReservationOptionsByReservationIdAndPropertyId(db, id) {

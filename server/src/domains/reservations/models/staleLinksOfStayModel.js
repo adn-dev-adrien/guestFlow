@@ -11,11 +11,11 @@ function findReservationsById(db, id) {
 }
 
 function listPaymentLinksByReservationIdAndStatus(db, id) {
-  return db.prepare("SELECT * FROM payment_links WHERE reservationId = ? AND status = 'open' AND type IN ('deposit', 'balance', 'full') ORDER BY id").all(id);
+  return require('../ports/payments').listOpenDepositLinksOfStay(db, id);
 }
 
 function listOpenInstallmentDepositLinks(db, id) {
-  return db.prepare("SELECT * FROM payment_links WHERE reservationId = ? AND status = 'open' AND type = 'installment-deposit' ORDER BY id").all(id);
+  return require('../ports/payments').listOpenInstallmentDepositLinks(db, id);
 }
 
 module.exports = {

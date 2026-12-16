@@ -161,6 +161,8 @@ function wirePorts() {
   require('../domains/clients/ports/paymentLinks').wire({
     deactivateOpenLinksBeforeDelete: (rowIds) => require('../domains/payments/utils/paymentLinkDeactivation')
       .deactivateOpenLinksBeforeDelete(rowIds, { paymentLinksModel: require('../domains/payments/models/paymentLinksModel') }),
+    findPaymentLinksPaid: (...args) => require('../domains/payments/models/clientPaymentReadsModel').findPaymentLinksPaid(...args),
+    findPaidInstallments: (...args) => require('../domains/payments/models/clientPaymentReadsModel').findPaidInstallments(...args),
   });
   // The registry is wired here too, lazily, so an entry point that never loads the plugin host still reads the real
   // registry instead of the port's empty default (support-session policy reads it).
@@ -354,6 +356,20 @@ function wirePorts() {
     decorateLedger: (...args) => require('../domains/payments/utils/pluginLedgerTranches').decorateLedger(...args),
     isUnsettledPayment: (...args) => require('../domains/payments/utils/withdrawnPayments').isUnsettled(...args),
     stayIsReadOnly: (...args) => require('../domains/payments/utils/withdrawnPayments').stayIsReadOnly(...args),
+    listInstallmentPaidSplitRows: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listInstallmentPaidSplitRows(...args),
+    listPaymentLinksByCancelReasonAndReservationId: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listPaymentLinksByCancelReasonAndReservationId(...args),
+    listPaymentLinksByStatusAndCancelReason: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listPaymentLinksByStatusAndCancelReason(...args),
+    listPaymentAllocationsByDocumentRef: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listPaymentAllocationsByDocumentRef(...args),
+    listPaymentAllocationsByDocumentRefAndLineRef: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listPaymentAllocationsByDocumentRefAndLineRef(...args),
+    listPaymentSettlementsByReservationIdAndId: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listPaymentSettlementsByReservationIdAndId(...args),
+    findReservationInstallmentsByIdAndReservationId: (...args) => require('../domains/payments/models/stayPaymentReadsModel').findReservationInstallmentsByIdAndReservationId(...args),
+    listPaymentSettlementMethodsByReservationId: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listPaymentSettlementMethodsByReservationId(...args),
+    listReservationInstallmentNumbersByReservationId: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listReservationInstallmentNumbersByReservationId(...args),
+    listOpenDepositLinksOfStay: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listOpenDepositLinksOfStay(...args),
+    listOpenInstallmentDepositLinks: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listOpenInstallmentDepositLinks(...args),
+    listVatExternalRates: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listVatExternalRates(...args),
+    paymentMoneyTerms: (...args) => require('../domains/payments/models/stayPaymentReadsModel').paymentMoneyTerms(...args),
+    listPaymentDeadlineCandidates: (...args) => require('../domains/payments/models/stayPaymentReadsModel').listPaymentDeadlineCandidates(...args),
   });
   require('../domains/reservations/ports/finance').wire({
     cashNoteExcessCents: (...args) => require('../domains/finance/utils/cashNoteExcess').cashNoteExcessCents(...args),
@@ -473,6 +489,12 @@ function wirePorts() {
   });
   require('../domains/pricing/ports/payments').wire({
     computeInstallmentPaidSplit: (db, installmentId) => require('../domains/payments/utils/installmentPaidSplit').computeInstallmentPaidSplit(db, installmentId),
+    installmentPaidRows: (...args) => require('../domains/payments/models/pricingPaymentReadsModel').installmentPaidRows(...args),
+    installmentPlanOf: (...args) => require('../domains/payments/models/pricingPaymentReadsModel').installmentPlanOf(...args),
+    settlementReceipts: (...args) => require('../domains/payments/models/pricingPaymentReadsModel').settlementReceipts(...args),
+    hasInternalTender: (...args) => require('../domains/payments/models/pricingPaymentReadsModel').hasInternalTender(...args),
+    soldeTendersOf: (...args) => require('../domains/payments/models/pricingPaymentReadsModel').soldeTendersOf(...args),
+    settlementsOf: (...args) => require('../domains/payments/models/pricingPaymentReadsModel').settlementsOf(...args),
   });
   require('../domains/clients/ports/clientStays').wire({
     listStayRowsWithPlatform: (db) => require('../domains/reservations/models/clientStayReadsModel').listStayRowsWithPlatform(db),
@@ -508,6 +530,9 @@ function wirePorts() {
     dropPushDevicesOfSupportAccounts: (db) => require('../domains/emails/models/pushSubscriptionsCleanup').dropDevicesOfSupportAccounts(db),
     countUpcomingPrivatizations: (db, today) => require('../domains/reservations/models/settingsStayReadsModel').countUpcomingPrivatizations(db, today),
     findTermsAcceptanceOfStay: (db, args) => require('../domains/reservations/models/settingsStayReadsModel').findTermsAcceptanceOfStay(db, args),
+    countOpenPaymentLinks: (...args) => require('../domains/payments/models/settingsPaymentReadsModel').countOpenPaymentLinks(...args),
+    countRemoteCancelPending: (...args) => require('../domains/payments/models/settingsPaymentReadsModel').countRemoteCancelPending(...args),
+    countPendingLastLooks: (...args) => require('../domains/payments/models/settingsPaymentReadsModel').countPendingLastLooks(...args),
   });
 }
 

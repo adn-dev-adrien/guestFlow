@@ -3,11 +3,11 @@
  */
 
 function listPaymentSettlementsByReservationIdAndId(db, join, id, ...ids) {
-  return db.prepare(`SELECT id, targetKind, targetKey, parts FROM payment_settlements WHERE reservationId = ? AND id IN (${join})`).all(id, ...ids);
+  return require('../ports/payments').listPaymentSettlementsByReservationIdAndId(db, join, id, ...ids);
 }
 
 function findReservationInstallmentsByIdAndReservationId(db, id2, id) {
-  return db.prepare('SELECT paidSplit FROM reservation_installments WHERE id = ? AND reservationId = ?').get(id2, id);
+  return require('../ports/payments').findReservationInstallmentsByIdAndReservationId(db, id2, id);
 }
 
 module.exports = {

@@ -40,7 +40,7 @@ function findHourlyResourcesPlugin(db) {
 }
 
 function listVatExternalRates(db) {
-  return prepared(db, 'SELECT vatClass, rate FROM vat_external_rates').all();
+  return require('../ports/payments').listVatExternalRates(db);
 }
 
 function findPlatformCommission(db, name) {

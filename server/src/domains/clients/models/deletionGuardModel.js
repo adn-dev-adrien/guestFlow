@@ -3,6 +3,7 @@
  */
 const { hasTermsAcceptanceIn } = require('../../settings/models/termsAcceptancePresenceModel');
 const clientStays = require('../ports/clientStays');
+const { findPaymentLinksPaid, findPaidInstallments } = require('../ports/paymentLinks');
 
 // The statements that read the stays and their compensations moved into the reservations domain, above the clients (the owner-read-views spec, rule 6).
 const {
@@ -40,14 +41,6 @@ function resourceBookingsColumns(db) {
 
 function findResourceBookingsByColumnAndPaid(db, column, invoiced, onDocument, value) {
   return db.prepare(`SELECT 1 FROM resource_bookings WHERE ${column} = ? AND (paid = 1${invoiced}${onDocument}) LIMIT 1`).get(value);
-}
-
-function findPaymentLinksPaid(db, marks, ids) {
-  return db.prepare(`SELECT 1 FROM payment_links WHERE reservationId IN (${marks}) AND (status = 'paid' OR paidAt IS NOT NULL)`).get(...ids);
-}
-
-function findPaidInstallments(db, marks, ids) {
-  return db.prepare(`SELECT 1 FROM reservation_installments WHERE reservationId IN (${marks}) AND paid = 1`).get(...ids);
 }
 
 function findRefunds(db, marks, ids) {

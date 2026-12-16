@@ -56,13 +56,12 @@ function buildModel(database) {
   const deleteStmt = database.prepare('DELETE FROM plugins WHERE id = ?');
   const activeStmt = database.prepare('SELECT id FROM plugins WHERE enabled = 1 ORDER BY id');
   const isActiveStmt = database.prepare('SELECT 1 FROM plugins WHERE id = ? AND enabled = 1');
-  const openLinksStmt = database.prepare("SELECT COUNT(*) AS n FROM payment_links WHERE status = 'open'");
   // A link cancelled here but not yet deactivated at the provider is still payable there; only the
   // plugin's poll retries it (specs/plugins/plugins-phase-3a-online-payment.md rule 8).
   // Prepared on first use: a database from before phase 3a has no such column, and nothing pending.
   const countPendingDeactivations = () => {
     try {
-      return database.prepare('SELECT COUNT(*) AS n FROM payment_links WHERE remoteCancelPendingAt IS NOT NULL').get().n;
+      return require('../ports/foreignTables').countRemoteCancelPending(database);
     } catch {
       return 0;
     }
@@ -71,11 +70,7 @@ function buildModel(database) {
   // the payment (rule 19); only the plugin's lifecycle job takes it. So does a link withdrawn for taken dates (rule 64).
   const countPendingLastLooks = () => {
     try {
-      return database.prepare(`
-        SELECT COUNT(*) AS n FROM payment_links
-         WHERE (status = 'expired' OR (status = 'cancelled' AND cancelReason = 'dates-taken'))
-           AND lastLookAt IS NOT NULL AND remoteCancelPendingAt IS NULL
-      `).get().n;
+      return require('../ports/foreignTables').countPendingLastLooks(database);
     } catch {
       return 0;
     }
@@ -138,7 +133,7 @@ function buildModel(database) {
     uninstall(id) { deleteStmt.run(id); },
     isActive: (id) => Boolean(isActiveStmt.get(id)),
     listActiveIds: () => activeStmt.all().map((r) => r.id),
-    countOpenPaymentLinks: () => openLinksStmt.get().n,
+    countOpenPaymentLinks: () => require('../ports/foreignTables').countOpenPaymentLinks(database),
     countPendingDeactivations,
     countPendingLastLooks,
     countUpcomingPrivatizations,

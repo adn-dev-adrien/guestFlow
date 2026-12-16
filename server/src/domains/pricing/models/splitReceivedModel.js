@@ -5,11 +5,7 @@ function bucketAmountsOf(db, reservationId) {
 }
 
 function settlementReceipts(db, reservationId) {
-  return db.prepare(`
-      SELECT s.targetKind, s.targetKey, s.parts, COALESCE(SUM(t.amountCents), 0) AS receivedCents
-        FROM payment_settlements s LEFT JOIN payment_tenders t ON t.settlementId = s.id
-       WHERE s.reservationId = ?
-       GROUP BY s.id ORDER BY s.id`).all(Number(reservationId));
+  return require('../ports/payments').settlementReceipts(db, reservationId);
 }
 
 module.exports = { bucketAmountsOf, settlementReceipts };

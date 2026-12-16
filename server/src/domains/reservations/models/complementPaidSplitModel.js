@@ -3,7 +3,7 @@
  */
 
 function listReservationInstallmentsByReservationId(db, reservationId) {
-  return db.prepare('SELECT id, paid, paidSplit FROM reservation_installments WHERE reservationId = ?').all(reservationId);
+  return require('../ports/payments').listInstallmentPaidSplitRows(db, reservationId);
 }
 
 function findReservationsById(db, id) {

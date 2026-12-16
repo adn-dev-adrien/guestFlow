@@ -6,7 +6,7 @@ function stayRow(db, reservationId) {
 }
 
 function installmentPaidRows(db, reservationId) {
-  return db.prepare('SELECT paid, paidSplit FROM reservation_installments WHERE reservationId = ?').all(Number(reservationId));
+  return require('../ports/payments').installmentPaidRows(db, reservationId);
 }
 
 function fallEntriesOfDay(db, reservationId, today) {
@@ -49,17 +49,15 @@ function stayTaxFacts(db, reservationId) {
 }
 
 function hasInternalTender(db, reservationId) {
-  return db.prepare(`SELECT 1 FROM payment_tenders t JOIN payment_settlements s ON s.id = t.settlementId
-      WHERE s.reservationId = ? AND t.internal = 1 LIMIT 1`).get(Number(reservationId));
+  return require('../ports/payments').hasInternalTender(db, reservationId);
 }
 
 function soldeTendersOf(db, reservationId) {
-  return db.prepare(`SELECT settlementId, method, amountCents, internal, source, ref, label FROM payment_tenders
-      WHERE settlementId IN (SELECT id FROM payment_settlements WHERE reservationId = ?) ORDER BY settlementId, position`).all(Number(reservationId));
+  return require('../ports/payments').soldeTendersOf(db, reservationId);
 }
 
 function settlementsOf(db, reservationId) {
-  return db.prepare('SELECT * FROM payment_settlements WHERE reservationId = ? ORDER BY id').all(Number(reservationId));
+  return require('../ports/payments').settlementsOf(db, reservationId);
 }
 
 module.exports = {

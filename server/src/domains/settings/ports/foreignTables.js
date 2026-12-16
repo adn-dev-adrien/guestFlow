@@ -7,6 +7,7 @@
  *   dropPushDevicesOfSupportAccounts(db)                                     `emails/models/pushSubscriptionsCleanup.js`
  *   countUpcomingPrivatizations(db, today)                                   `reservations/models/settingsStayReadsModel.js`
  *   findTermsAcceptanceOfStay(db, { id, activity })                          idem
+ *   countOpenPaymentLinks(db) / countRemoteCancelPending(db) / countPendingLastLooks(db)   `payments/models/settingsPaymentReadsModel.js`
  */
 let impl = null;
 
@@ -26,4 +27,7 @@ module.exports = {
   dropPushDevicesOfSupportAccounts: (db) => wired().dropPushDevicesOfSupportAccounts(db),
   countUpcomingPrivatizations: (db, today) => wired().countUpcomingPrivatizations(db, today),
   findTermsAcceptanceOfStay: (db, args) => wired().findTermsAcceptanceOfStay(db, args),
+  countOpenPaymentLinks: (...args) => wired().countOpenPaymentLinks(...args),
+  countRemoteCancelPending: (...args) => wired().countRemoteCancelPending(...args),
+  countPendingLastLooks: (...args) => wired().countPendingLastLooks(...args),
 };
