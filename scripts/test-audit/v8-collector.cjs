@@ -9,6 +9,10 @@
  * Variables (the `GUESTFLOW_TEST_` prefix survives the server's environment scrub):
  *   GUESTFLOW_TEST_AUDIT_DIR    where the dumps go
  *   GUESTFLOW_TEST_AUDIT_ROOT   absolute root of the measured package
+ *
+ * A test may spawn a child with an explicit `env` (a reduced one, which lacks `NODE_OPTIONS`): the collector wraps the
+ * `child_process` launchers so that such a child still inherits `NODE_OPTIONS` and the `GUESTFLOW_TEST_AUDIT_*`
+ * variables, and its coverage is attributed to the test file that spawned it (rule 2) without touching any test helper.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -22,6 +26,7 @@ const owner = process.env.GUESTFLOW_TEST_AUDIT_OWNER || (isTestChild ? path.reso
 
 if (dir && root && owner) {
   process.env.GUESTFLOW_TEST_AUDIT_OWNER = owner;
+  wrapChildProcess();
   // hrtime, not Date: a test may fake the clock.
   const started = process.hrtime.bigint();
   try {
@@ -50,5 +55,27 @@ if (dir && root && owner) {
     });
   } catch {
     // The inspector is unavailable in this thread: the process leaves no dump and the audit reports it as unmeasured.
+  }
+}
+
+/** Makes every child launched with an explicit `env` inherit the collector (this process's NODE_OPTIONS and audit variables). */
+function wrapChildProcess() {
+  const cp = require('node:child_process');
+  const inherited = process.env.NODE_OPTIONS || '';
+  const withCollector = (options) => {
+    if (!options || typeof options !== 'object' || !options.env || typeof options.env !== 'object') return options;
+    const env = { ...options.env };
+    for (const [k, v] of Object.entries(process.env)) if (k.startsWith('GUESTFLOW_TEST_AUDIT_')) env[k] = v;
+    if (inherited && !(env.NODE_OPTIONS || '').includes(inherited)) env.NODE_OPTIONS = [env.NODE_OPTIONS, inherited].filter(Boolean).join(' ');
+    return { ...options, env };
+  };
+  for (const name of ['fork', 'spawn', 'spawnSync', 'execFile', 'execFileSync']) {
+    const original = cp[name];
+    cp[name] = function patched(...args) {
+      // The options object is the first plain object after the command (the arguments array and a callback are skipped).
+      const i = args.findIndex((a, n) => n > 0 && a && typeof a === 'object' && !Array.isArray(a));
+      if (i > 0) args[i] = withCollector(args[i]);
+      return original.apply(this, args);
+    };
   }
 }
