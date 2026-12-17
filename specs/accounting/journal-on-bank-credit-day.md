@@ -83,7 +83,7 @@ the Qonto statement, with the invoice number beside it.
     the credit crossed the month end.
 
 13. **An exported month never moves** _(audit 2026-12-17)_. The first download of each month is stamped once (`exports` in the `lastCsvExport` row of the accounting plugin, `{ 'YYYY-MM': epoch ms }`, never rewritten;
-    a database stamped before it reads its last download as that month's stamp). For an entry, the journal looks at each exported month from the entry's payment month on: if, with only the credits
+    a database stamped before it reads its last download as the stamp of that month and of every month before it). For an entry, the journal looks at each exported month from the entry's payment month on: if, with only the credits
     reconciled **before that export**, the entry's day (rules 1-5) fell in that month, the entry belongs to that month, on that day, for good: it stays there on every re-export (same cents, same day) and no
     other month holds it. A reconciliation done after the export (the transfer marked on 28/11, November exported on 01/12, the credit of 02/12 reconciled on 03/12; the Qonto link paid on Sunday 29/11,
     exported on its expected day 30/11 and credited on 01/12) changes nothing of it. A month not exported yet still follows the bank day (rules 1-8). The choice of the first download is deliberate: the file

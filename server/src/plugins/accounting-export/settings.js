@@ -221,16 +221,29 @@ function readLastCsvExport(database) {
 // entries. A month stamped before this field existed is read from the last download.
 function readCsvExports(database) {
   const exports = {};
+  let legacy = true;
   try {
     const row = database.prepare('SELECT value FROM plugin_settings WHERE plugin_id = ? AND key = ?').get(PLUGIN_ID, LAST_CSV_EXPORT_KEY);
-    const stored = row ? (JSON.parse(row.value).exports || {}) : {};
-    for (const [month, at] of Object.entries(stored)) if (/^\d{4}-\d{2}$/.test(month) && Number.isFinite(Number(at))) exports[month] = Number(at);
+    const stored = row ? JSON.parse(row.value).exports : undefined;
+    legacy = !stored;
+    for (const [month, at] of Object.entries(stored || {})) if (/^\d{4}-\d{2}$/.test(month) && Number.isFinite(Number(at))) exports[month] = Number(at);
   } catch {
     // no table, no stamp
   }
   const last = readLastCsvExport(database);
   const lastAt = last ? new Date(last.at).getTime() : NaN;
-  if (last && !exports[last.month] && Number.isFinite(lastAt)) exports[last.month] = lastAt;
+  if (!last || !Number.isFinite(lastAt)) return exports;
+  if (!legacy) {
+    if (!exports[last.month]) exports[last.month] = lastAt;
+    return exports;
+  }
+  // A database stamped before `exports` only knows its last download: the months before it were exported too, so each is read as
+  // exported then. Twelve months back covers every month the bank-day journal places (it starts on 2026-11-01).
+  const [year, month] = last.month.split('-').map(Number);
+  for (let back = 0; back < 12; back += 1) {
+    const d = new Date(Date.UTC(year, month - 1 - back, 1));
+    exports[d.toISOString().slice(0, 7)] = lastAt;
+  }
   return exports;
 }
 
