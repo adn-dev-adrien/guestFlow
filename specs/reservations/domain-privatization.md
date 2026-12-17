@@ -498,6 +498,7 @@ See the interactive mock-up. Summary:
 - [ ] core `stay-composer-pipeline.unit.test.js`, `stay-holds-consumers.unit.test.js` — the SDK seams with a fake plugin
 - [ ] Vitest `PrivatizationCard.placement.test.jsx`, `PrivatizationSleepingCounter.sentence.test.jsx`
 - [x] E2E `e2e/specs/plugins/domain-privatization.spec.js` — create, place, accept, website blocked, new fiche refused, cancel (runs in the serial `plugin-toggles` project: it closes every property)
+  - 2026-12-17: every step behind the placement + preview round trip waits for what that answer brings (the bed field, the tile's counters, the counter's sentence) with one 20 s budget, never the 5 s default; and each test deletes, passed or failed, the stay it left confirmed on the shared window, so the file runs again on a reused base.
 
 ### Manual UI verification
 - [ ] Create a privatization devis on phone (≤600) and desktop; placement refusals; PDF

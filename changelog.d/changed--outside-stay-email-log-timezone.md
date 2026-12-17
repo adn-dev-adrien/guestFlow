@@ -1,1 +1,2 @@
 - Tests: the 30-day purge test of the e-mails of no stay (`outside-stay-email-log`, rule 15) no longer depends on the hour or the server's time zone — it failed between midnight and 01:00 in Paris.
+- Tests: the domain privatization E2E no longer depends on the machine's speed (every step behind the server's placement waits for its answer) nor on a fresh database (each test deletes the stay it left on the shared dates).
