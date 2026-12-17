@@ -342,7 +342,7 @@ test('rule 25: a value a rollback wrote in the old columns is carried forward; a
 
 // ---------- jobs (rule 8) ----------
 
-test('rule 8: the jobs keep today’s intervals and boot delays, and skip their tick while inactive', { skip: skipWithout(['airbnb-intake', 'gate-access', 'gites-de-france-intake', 'google-calendar', 'gift-vouchers', 'google-vacation-rentals', 'guest-app', 'hourly-resources', 'neat', 'online-payment', 'school-holidays', 'tariff-recipes', 'website-booking']) }, async () => {
+test('rule 8: the jobs keep today’s intervals and boot delays, and skip their tick while inactive', { skip: skipWithout(['airbnb-intake', 'gate-access', 'gites-de-france-intake', 'google-calendar', 'gift-vouchers', 'google-vacation-rentals', 'guest-app', 'hourly-resources', 'neat', 'online-payment', 'school-holidays', 'stay-invoices', 'tariff-recipes', 'website-booking']) }, async () => {
   const db = freshDb();
   boot(db, { installed: MODULE_IDS, active: [] });
   const intervals = [];
