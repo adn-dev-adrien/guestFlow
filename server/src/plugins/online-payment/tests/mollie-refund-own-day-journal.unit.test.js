@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const { createSplitsModel } = require('../reconciliation/molliePaymentSplits');
 const { upV11 } = require('../reconciliation/schema');
 const { create: createJournalLines } = require('../../../domains/finance/utils/accounting/journalLines');
+const { optionalPlugin, skipWithout } = require('../../sdk/testing');
 const { db, dayAt, build, reset, paidStay } = require('./mollieFixture');
 
 test.beforeEach(() => { reset(); });
@@ -44,8 +45,9 @@ test('rule 34 — a refund stored before it was dated stays netted off the link 
   assert.deepEqual(shape(controller.journal(window(-31, 0)).entries), [['link', paidDay, 40000]]);
 });
 
-test('rule 34 — the refund entry is balanced: customer debit, Mollie clearing credit', () => {
-  const { entryLines } = createJournalLines({ accountPlan: require('../../accounting-export/accountPlan') });
+test('rule 34 — the refund entry is balanced: customer debit, Mollie clearing credit', { skip: skipWithout(['accounting-export']) }, () => {
+  const accountPlan = optionalPlugin(() => require('../../accounting-export/accountPlan'));
+  const { entryLines } = createJournalLines({ accountPlan });
   const lines = entryLines({ direction: 'mollie', mollieKind: 'refund', amount: 100, mollieAccounts: { clearing: '46720000' } });
   assert.deepEqual(lines.map((l) => [l.role, l.side, l.amountCents]), [['customer', 'debit', 10000], ['mollieClearing', 'credit', 10000]]);
 });
