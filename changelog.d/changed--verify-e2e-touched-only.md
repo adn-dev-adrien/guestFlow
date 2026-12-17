@@ -1,0 +1,1 @@
+- `npm run verify` runs only the E2E a branch touches, pull request open or not; the whole E2E (smoke, bare install, production build) runs at the release, which fixes any red itself.

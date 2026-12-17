@@ -49,14 +49,15 @@ and refuses a pull request whose last commit carries no green local proof. Actio
    1. everything `npm run prepush` runs today (gates, lockfile, meta tests, burn-in of added tests);
    2. the full server suite (both shards, as CI ran them), the full client suite (the three shards), the guest app
       (Vitest + bundle budget), the studio app (Vitest + build), the control-plane server and client;
-   3. the E2E jobs `e2e.yml` ran — smoke, bare install, production build — per rule 2, then the burn-in of the E2E specs
+   3. the E2E the branch touches (rule 2; the three jobs whole only with `--full-e2e`, at the release), then the burn-in of the E2E specs
       the branch adds (`node scripts/test-runner/burn-in.mjs --base <base> --suite e2e`, only when it adds some).
    `npm run prepush` stays as the fast subset (no full suites) for intermediate local checks; it publishes nothing.
 2. **E2E scope.** Three jobs, as `e2e.yml` ran them, each with `CI=true` (one worker): `smoke` (`npm run test:e2e`),
    `bare` (`npm run test:e2e:bare`) and `production-build` (`cd client && npm run build`,
-   `node scripts/build-plugin-packages.mjs`, `npm run test:e2e:prod`). When the branch has no open pull request yet
-   (`gh pr view --json state -q .state` is not `OPEN`), or with `--full-e2e`, all three run **whole**. Once a pull request
-   is open, `smoke` runs only the specs the branch adds or modifies (the `prepush` selection), `bare` runs (whole) only
+   `node scripts/build-plugin-packages.mjs`, `npm run test:e2e:prod`). Only with `--full-e2e` do all three run **whole**:
+   that is the release's run (`/guestflow-release`, which fixes any red itself before tagging). A feature or fix branch,
+   pull request open or not, runs only what it touches *(amended 2026-12-17, Adrien: the whole E2E took too long on every
+   branch)*: `smoke` runs only the specs the branch adds or modifies (the `prepush` selection), `bare` runs (whole) only
    when the branch touches `e2e/bare/`, `e2e/fixtures/`, `e2e/global-setup.js`, `e2e/wipe-db.js`, `e2e/projects.js`,
    `e2e/clientUrl.js` or `playwright.bare.config.js`, and `production-build` runs (whole) only when it touches `e2e/prod/`,
    `playwright.prod.config.js`, `scripts/build-plugin-packages.mjs` or a plugin's `manifest.json` / `package.json`; a job
@@ -243,5 +244,6 @@ No app screen. The pull request shows two checks, `ci lite` and `local/verify`, 
 Resolved 2026-12-13 (Adrien):
 - What stays on GitHub? → the fast gates + the proof check only.
 - How is the proof carried? → a commit status `local/verify`.
-- Which E2E locally? → the whole suite before the PR opens, touched specs afterwards.
+- Which E2E locally? → the whole suite before the PR opens, touched specs afterwards. *Replaced 2026-12-17 (Adrien): touched specs only on every
+  feature or fix branch; the whole E2E (smoke, bare, production build) runs at the release only, which fixes any red itself.*
 - While Actions is blocked? → merged on a green local proof (rule 16), from 2026-12-12 to 2026-12-15; ended.
