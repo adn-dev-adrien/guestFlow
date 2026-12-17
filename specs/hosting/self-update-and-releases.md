@@ -248,7 +248,8 @@ signed-off releases over HTTPS, when the operator asks for it.
 26. Backup: a **WAL-safe** snapshot of the database (better-sqlite3's `backup()` API, not a file
     copy — a `cp` silently loses everything still sitting in the `-wal` file, as observed
     2026-08-19) into `data/backups/guestflow-pre-vX.Y.Z-<timestamp>.db`. A failed backup aborts
-    the update. Rotation keeps the **5 most recent** backups.
+    the update. Rotation keeps the **5 most recent** backups, ordered by the trailing timestamp,
+    never by the version in the name (`4.30.10` sorts below `4.30.5` as a string).
 27. Only when all of the above succeeded is the staging directory renamed to `releases/X.Y.Z/`
     and the detached helper spawned.
 
@@ -1067,7 +1068,7 @@ save flow.
 
 ## 7. Test plan
 
-### Server unit tests (80 new, `cd server && npm test` → 16606 green)
+### Server unit tests (82 new, `cd server && npm test` → 16606 green)
 
 - [x] `tests/self-update-failure-visible.unit.test.js` (10) — rules 30b, 30c, 30d: the boot waits for a live
       helper, `confirming` / `rolling_back` phases, `ROLLBACK_FAILED` proven wrong by the running version,
@@ -1106,6 +1107,7 @@ save flow.
       is idempotent (rule 25b).
 - [x] `tests/self-update-db-backup.unit.test.js` — the WAL-safe snapshot captures rows a plain `cp`
       misses, a failed backup propagates, rotation keeps 5 and leaves foreign files alone (rule 26).
+- [x] `tests/db-backup-rotation-order.unit.test.js` (2) — rotation and listing order by timestamp, so `4.30.10` is kept over `4.30.5` (rule 26).
 - [x] `tests/self-update-release-span.unit.test.js` (rules 12b, 20d) — a release *list* yields the
       target and the notes of the versions behind it; the order is by version, not by the order
       GitHub answered in; drafts, pre-releases and foreign tags are ignored; a newest release with a
