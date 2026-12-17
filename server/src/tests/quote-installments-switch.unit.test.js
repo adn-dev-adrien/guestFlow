@@ -43,11 +43,12 @@ test('rule 8 — N = 2, 3, 6: dates A + round(k·T/N), whole-euro parts, the las
 
 test('rule 9 — names and references come from the shared helpers, the first being the Acompte', () => {
   const offer = offerInstallments(facts({ count: 4 }));
-  assert.equal(offer.installments[0].label, 'Acompte');
+  assert.deepEqual(offer.installments.map((item) => item.label), ['Acompte', 'Échéance 2', 'Échéance 3', 'Solde']);
   offer.installments.forEach((item) => {
-    assert.equal(item.suffix, installmentSuffix(item.number));
-    assert.equal(item.reference, `2026-12-004 ${installmentSuffix(item.number)}`);
+    assert.equal(item.suffix, installmentSuffix(item.number, 4));
+    assert.equal(item.reference, `2026-12-004 ${installmentSuffix(item.number, 4)}`);
   });
+  assert.equal(offer.installments[3].reference, '2026-12-004 SOLDE');
 });
 
 test('rules 2-3 — NULL follows the general setting, 1 / 0 are the operator\'s choice, the count defaults to 3', () => {
