@@ -88,16 +88,16 @@ test('rule 6 — the server\'s note is shown as it comes, « renvoyer le devis �
   expect(screen.getByText('Le client a la version envoyée : renvoyer le devis.')).toBeInTheDocument();
 });
 
-test('draft ahead of the saved devis — the schedule is not shown stale, the operator is told to save', () => {
-  show({ count: 5, paymentOffer: offer(3) });
-  expect(screen.getByText('Enregistrer le devis pour voir l’échéancier.')).toBeInTheDocument();
-  expect(screen.queryByText('Libellé du virement : 2026-12-004 REF3')).toBeNull();
+test('rule 5 — the schedule is the live quote\'s: a draft count of 5 shows the 5 rows the server computed, no save needed', () => {
+  show({ count: 5, paymentOffer: offer(5) });
+  expect(screen.getByText('Libellé du virement : 2026-12-004 REF5')).toBeInTheDocument();
+  expect(screen.queryByText('Enregistrer le devis pour voir l’échéancier.')).toBeNull();
 });
 
 test('a devis not saved yet follows the general setting until the operator chooses', () => {
   show({ offered: null, count: null, paymentOffer: null, generalOn: true });
   expect(screen.getByRole('switch', { name: 'Proposer le paiement en plusieurs fois' })).toBeChecked();
-  expect(screen.getByText('Enregistrer le devis pour voir l’échéancier.')).toBeInTheDocument();
+  expect(screen.queryByText(/Libellé du virement/)).toBeNull();
 });
 
 test('rule 7 — a converted devis is read-only: no stepper, no schedule', () => {

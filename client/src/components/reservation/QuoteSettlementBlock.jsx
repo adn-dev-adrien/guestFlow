@@ -3,14 +3,14 @@
  *
  * The switch « Proposer le paiement en plusieurs fois » and, when on, the number of installments (the shared `QuantityField` stepper, 2 to 6,
  * on the switch's line and right-aligned from `sm`, under it on mobile). Below: the note the server wrote, then the schedule the server computed
- * for the saved devis (name, date, amount, transfer reference). Eligibility, schedule, names and notes are the server's; this component renders
+ * from the draft by the live quote (name, date, amount, transfer reference) — it follows the switch and the stepper before the save. Eligibility, schedule, names and notes are the server's; this component renders
  * and holds the draft of the two fields.
  *
  * Props:
  *   offered:        draft `quoteInstallmentsOffered` — null (follows the general setting) | 0 | 1
  *   count:          draft `quoteInstallmentsCount` — null (3) | 2…6
  *   onChange:       (patch: { quoteInstallmentsOffered?, quoteInstallmentsCount? }) => void
- *   paymentOffer:   the devis payload's `paymentOffer` ({ full, installments, control }) — null while the devis is not saved
+ *   paymentOffer:   the live quote's `paymentOffer` ({ full, installments, control }), else the saved devis's; null before the first quote
  *   generalOn:      the general setting, for a devis not saved yet (the live quote carries it)
  *   disabled:       the fiche is read-only
  */
@@ -25,7 +25,6 @@ const MAX = 6;
 const DEFAULT = 3;
 const NOTE_ID = 'quote-settlement-note';
 const HOLD_SENTENCE = 'Le règlement de l’acompte bloque les dates ; sans lui, elles restent ouvertes à la réservation.';
-const SAVE_FIRST = 'Enregistrer le devis pour voir l’échéancier.';
 
 function ScheduleRows({ rows }) {
   return (
@@ -68,8 +67,6 @@ export default function QuoteSettlementBlock({ offered = null, count = null, onC
     onChange({ quoteInstallmentsCount: next });
   };
 
-  // The schedule is the saved devis's: while the draft differs from it, the operator saves to see the new one.
-  const inSync = Boolean(control) && control.on === on && (!on || control.count === shownCount);
   const schedule = paymentOffer && paymentOffer.installments;
   const fullLine = paymentOffer && paymentOffer.full ? (
     <Box sx={{ mt: 1 }}>
@@ -80,7 +77,7 @@ export default function QuoteSettlementBlock({ offered = null, count = null, onC
   let body = null;
   if (!open) body = null;
   else if (greyed) body = fullLine;
-  else if (!control || !inSync) body = <FieldNote flush>{SAVE_FIRST}</FieldNote>;
+  else if (!control) body = null;
   else if (checked && schedule) {
     body = (
       <>

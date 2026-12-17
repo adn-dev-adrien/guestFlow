@@ -48,6 +48,7 @@ const { taxInComplementLockedReason } = require('../../pricing/utils/touristTaxF
 const { buildManualPriceReview } = require('../utils/manualPriceReview');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { isGeneralDepositOff, areQuoteInstallmentsEnabled } = require('../../settings/utils/directPaymentPolicy');
+const { devisPaymentOffer } = require('../../pricing/utils/quoteInstallmentOffer');
 const model = reservationsModel;
 const { numberedCustomLinesOf, previewRoutedLines, storedPaymentFlagsOf } = require('./reservationsMidStayWindow');
 const { alertsForQuote, depositDisabledLockedReasonOf, depositDisabledOf, gateInsurance, guestCapacityBreachOf, ledgerFor, lineFactsForSave, sameStayAsSold, stayStartedNow } = require('./reservationsSupport');
@@ -394,7 +395,24 @@ async function calculatePrice(req, res) {
     quote.depositDisabledLockedReason = depositDisabledLockedReasonOf(reservationId);
     quote.generalDepositOff = isGeneralDepositOff(db);
     // specs/payments/quote-installments-switch.md rule 2 — a devis not saved yet follows this setting until the operator chooses.
-    if (req.body.kind === 'devis' || devisId > 0) quote.quoteInstallmentsGeneral = areQuoteInstallmentsEnabled(db);
+    if (req.body.kind === 'devis' || devisId > 0) {
+      quote.quoteInstallmentsGeneral = areQuoteInstallmentsEnabled(db);
+      // Rules 5-6 — the schedule follows the draft (switch, count, dates, total) before the save; a devis is always on a direct channel.
+      const draft = (field) => (req.body[field] !== undefined ? req.body[field] : storedRow ? storedRow[field] : null);
+      quote.paymentOffer = devisPaymentOffer({
+        general: quote.quoteInstallmentsGeneral,
+        stored: draft('quoteInstallmentsOffered'),
+        storedCount: draft('quoteInstallmentsCount'),
+        direct: true,
+        open: !storedRow || (!storedRow.convertedReservationId && (storedRow.devisStatus || 'draft') !== 'converted'),
+        startDate: req.body.startDate,
+        validUntil: quote.validUntil || (storedRow && storedRow.validUntil) || null,
+        today: getTodayIsoDate(),
+        totalAmount: Number(quote.depositAmount || 0) + Number(quote.balanceAmount || 0),
+        devisNumber: storedRow ? storedRow.devisNumber : null,
+        snapshotJson: storedRow ? storedRow.quoteOfferSnapshot : null,
+      });
+    }
     quote.touristTaxInComplementLockedReason = taxInComplementLockedReason(db, storedRow);
     quote.platformStatement = platformStatementOf({ body: req.body, quote, statementOptions, storedRow });
     quote.platformPriceCheck = platformPriceCheckOf({

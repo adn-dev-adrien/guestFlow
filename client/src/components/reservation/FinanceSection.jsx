@@ -1104,7 +1104,7 @@ export default function FinanceSection() {
                   offered={form.quoteInstallmentsOffered ?? null}
                   count={form.quoteInstallmentsCount ?? null}
                   onChange={updateForm}
-                  paymentOffer={quotePaymentOffer}
+                  paymentOffer={pricingQuote?.paymentOffer || quotePaymentOffer}
                   generalOn={Boolean(pricingQuote?.quoteInstallmentsGeneral)}
                   disabled={formReadOnly || isReservationLocked}
                 />

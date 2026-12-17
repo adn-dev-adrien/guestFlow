@@ -200,3 +200,20 @@ test('rule 10 — the shipped site_quote and its quote bodies hold the token, no
   assert.ok(t.bodyEn.includes('{{quoteInstallmentsSchedule}}'));
   assert.ok(!t.body.includes('{{quoteInstallment3Amount}}'));
 });
+
+// specs/payments/quote-installments-switch.md rules 5-6 — the saved devis and the fiche's live quote read the same offer from the draft.
+test('rule 5: devisPaymentOffer — the draft count gives N rows before any save; NULL follows the general setting', () => {
+  const { devisPaymentOffer } = require('../domains/pricing/utils/quoteInstallmentOffer');
+  // date-literal-ok: pure computation from fixed anchors, nothing compares with today
+  const base = { direct: true, open: true, startDate: '2027-09-01', validUntil: '2026-12-30', today: '2026-12-17', totalAmount: 1200, devisNumber: '2026-12-004' };
+  const five = devisPaymentOffer({ ...base, general: false, stored: 1, storedCount: 5 });
+  assert.equal(five.installments.length, 5);
+  assert.equal(five.control.on, true);
+  assert.equal(five.control.count, 5);
+  const followsOff = devisPaymentOffer({ ...base, general: false, stored: null });
+  assert.equal(followsOff.installments, null);
+  assert.equal(followsOff.control.on, false);
+  const followsOn = devisPaymentOffer({ ...base, general: true, stored: null });
+  assert.equal(followsOn.installments.length, 3);
+  assert.equal(devisPaymentOffer({ ...base, general: true, stored: 0 }).installments, null);
+});

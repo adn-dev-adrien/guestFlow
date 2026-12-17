@@ -6,10 +6,7 @@
 
 const vatRegimeModel = require('../../finance/models/vatRegimeModel');
 const { isGeneralDepositOff, areQuoteInstallmentsEnabled } = require('../../settings/utils/directPaymentPolicy');
-const {
-  buildPaymentOffer, resolveQuoteInstallments, installmentsEligible, installmentControl, offerChangedSinceSent,
-} = require('../../pricing/utils/quoteInstallmentOffer');
-const { referenceNumberOf } = require('../../pricing/utils/transferReference');
+const { devisPaymentOffer } = require('../../pricing/utils/quoteInstallmentOffer');
 const { roundMoney } = require('../../pricing/utils/devisHelpers');
 const {
   resolveDepositDueDate, resolveBalanceDueDate, owesSinglePaymentByValidity, devisPromiseDueDate,
@@ -210,29 +207,19 @@ function buildDevisSchedule(ctx) {
   // specs/payments/quote-full-or-installments.md §4.3 — what the guest is offered to pay: the whole amount, or three installments. The facts
   // are read here (setting, channel, state, schedule); the rules are `quoteInstallmentOffer`'s.
   function paymentOfferOf(row, schedule, validUntil, today) {
-    const general = areQuoteInstallmentsEnabled(database);
-    const stored = row.quoteInstallmentsOffered == null ? null : Number(row.quoteInstallmentsOffered);
-    const { enabled, count } = resolveQuoteInstallments({ stored, storedCount: row.quoteInstallmentsCount, general });
-    const direct = isDirectChannel(devisChannelOf(row.platform));
-    const open = !row.convertedReservationId && (row.devisStatus || 'draft') !== 'converted';
-    const offer = buildPaymentOffer({
-      enabled,
-      count,
-      direct,
-      open,
+    return devisPaymentOffer({
+      general: areQuoteInstallmentsEnabled(database),
+      stored: row.quoteInstallmentsOffered,
+      storedCount: row.quoteInstallmentsCount,
+      direct: isDirectChannel(devisChannelOf(row.platform)),
+      open: !row.convertedReservationId && (row.devisStatus || 'draft') !== 'converted',
       startDate: row.startDate,
       validUntil,
       today,
-      totalAmount: roundMoney(Number(schedule.depositAmount || 0) + Number(schedule.balanceAmount || 0)),
-      referenceNumber: referenceNumberOf({ devisNumber: row.devisNumber }),
+      totalAmount: Number(schedule.depositAmount || 0) + Number(schedule.balanceAmount || 0),
+      devisNumber: row.devisNumber,
+      snapshotJson: row.quoteOfferSnapshot,
     });
-    let snapshot = null;
-    try { snapshot = row.quoteOfferSnapshot ? JSON.parse(row.quoteOfferSnapshot) : null; } catch { snapshot = null; }
-    const eligible = installmentsEligible({ direct, open, startDate: row.startDate, validUntil, today });
-    return {
-      ...offer,
-      control: installmentControl({ stored, general, count, open, eligible, changedSinceSent: open && offerChangedSinceSent(snapshot, offer.installments) }),
-    };
   }
 
   // Rule 8 of the spec (« devis re-priced ») — the offer last printed or sent is kept as the guest holds it: the conversion on a payment

@@ -95,7 +95,7 @@ function clientNameOf(db, stayId) {
 
 /** Rule 20 — the words of the operator's push and e-mail, and of the home row. Pure. */
 function confirmedWords({ devisNumber, clientName, choice }) {
-  const how = choice === 'installments' ? 'confirmé par l’acompte (3 fois)' : 'confirmé par le paiement intégral';
+  const how = choice === 'installments' ? 'confirmé par l’acompte (paiement en plusieurs fois)' : 'confirmé par le paiement intégral';
   const who = clientName ? ` — ${clientName}` : '';
   const sentence = `Devis ${devisNumber || ''}${who} — ${how}`.replace(/\s+/g, ' ').trim();
   return { sentence, how };

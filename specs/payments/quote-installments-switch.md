@@ -45,8 +45,9 @@ default) and sees the schedule the guest will receive before sending it.
 4. The 3-month rule (`quote-full-or-installments` rule 5) holds whatever the switch: an arrival less than 3 calendar
    months after the anchor greys the switch (focusable, `ariaDisabled`) with the note « Arrivée à moins de 3 mois de la
    validité du devis : paiement intégral seulement. » and the devis offers the paiement intégral only.
-5. Switch on and eligible: the block shows the schedule computed **by the server** (the devis payload's
-   `paymentOffer.installments`): per row its name, due date, amount and transfer reference, then « Le règlement de
+5. Switch on and eligible: the block shows the schedule computed **by the server from the draft** (the live quote's
+   `paymentOffer.installments`, the saved devis's until the first quote answers — it follows the switch and the stepper
+   without a save; one helper, `devisPaymentOffer`, serves both): per row its name, due date, amount and transfer reference, then « Le règlement de
    l'acompte bloque les dates ; sans lui, elles restent ouvertes à la réservation. » Switch off: one line « Paiement
    intégral : X € avant le <date> » with its reference.
 6. A note under the switch says why it is in that state: « Suit le réglage général. », « Réglage général coupé : à
@@ -123,6 +124,7 @@ default) and sees the schedule the guest will receive before sending it.
 ### 4.3 API
 
 - `GET /api/devis/:id` (and the fiche load of a devis): `paymentOffer.installments` holds N rows; new `paymentOffer.control`.
+- `POST /api/reservations/calculate-price` for a devis: the body carries `quoteInstallmentsOffered` / `quoteInstallmentsCount`; the answer carries `paymentOffer` (same shape) and `quoteInstallmentsGeneral`.
 - The devis save payload accepts `quoteInstallmentsOffered` (`null | 0 | 1`) and `quoteInstallmentsCount` (`null | 2…6`).
 
 ## 5. Data model

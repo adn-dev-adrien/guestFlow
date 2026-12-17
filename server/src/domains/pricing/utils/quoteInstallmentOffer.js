@@ -13,7 +13,7 @@
 const { daysBetween } = require('./paymentSchedule');
 const { addDaysToIsoDate } = require('./devisHelpers');
 const { splitEuros, installmentsAllowedFor, installmentLabel } = require('./installmentPlan');
-const { buildReference, installmentSuffix } = require('./transferReference');
+const { buildReference, installmentSuffix, referenceNumberOf } = require('./transferReference');
 const { roundMoney } = require('../../../shared/money');
 
 const COUNT = 3;
@@ -181,6 +181,28 @@ function amountsAtConversion(printedCents, count) {
   return [...list.slice(0, count - 1), list.slice(count - 1).reduce((sum, c) => sum + c, 0)];
 }
 
+/**
+ * specs/payments/quote-installments-switch.md rules 2-6 — the devis's whole payment offer (full payment, the N installments, the block's
+ * `control`) from its facts: the saved devis and the fiche's live quote of a devis draft both read it here, so the schedule the operator
+ * sees while editing is the one the save stores.
+ */
+function devisPaymentOffer({ general, stored = null, storedCount = null, direct, open, startDate, validUntil, today, totalAmount, devisNumber = null, snapshotJson = null }) {
+  const switchOn = stored == null || stored === '' ? null : Number(stored);
+  const { enabled, count } = resolveQuoteInstallments({ stored: switchOn, storedCount, general });
+  const offer = buildPaymentOffer({
+    enabled, count, direct, open, startDate, validUntil, today,
+    totalAmount: roundMoney(Number(totalAmount || 0)),
+    referenceNumber: referenceNumberOf({ devisNumber }),
+  });
+  let snapshot = null;
+  try { snapshot = snapshotJson ? JSON.parse(snapshotJson) : null; } catch { snapshot = null; }
+  const eligible = installmentsEligible({ direct, open, startDate, validUntil, today });
+  return {
+    ...offer,
+    control: installmentControl({ stored: switchOn, general, count, open, eligible, changedSinceSent: open && offerChangedSinceSent(snapshot, offer.installments) }),
+  };
+}
+
 module.exports = {
-  COUNT, MIN_COUNT, MAX_COUNT, anchorOf, resolveQuoteInstallments, storedSwitchOf, storedCountOf, installmentsInputRefusal, installmentsEligible, installmentControl, offerChangedSinceSent, offerInstallments, buildPaymentOffer, datesAtConversion, countAtConversion, amountsAtConversion,
+  devisPaymentOffer, COUNT, MIN_COUNT, MAX_COUNT, anchorOf, resolveQuoteInstallments, storedSwitchOf, storedCountOf, installmentsInputRefusal, installmentsEligible, installmentControl, offerChangedSinceSent, offerInstallments, buildPaymentOffer, datesAtConversion, countAtConversion, amountsAtConversion,
 };
