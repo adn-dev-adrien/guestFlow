@@ -24,7 +24,7 @@ What already exists:
 - The split of an installment is frozen when it is paid: `reservation_installments.paidSplit`, i.e. tax,
   accommodation, options and resources.
 - A reconciled transfer is linked to the stay by `bank_reconciliation_lines(reservationId, ledgerKey)`, with
-  `ledgerKey` one of `deposit`, `balance` or `installment-<n>`. A Qonto link has its credits through `creditsOf`.
+  `ledgerKey` one of `deposit`, `balance`, `installment-<n>`, `complement`, `endOfStayComplement` or `note-<id>`. A Qonto link has its credits through `creditsOf`.
 - `saleInvoiceAttachments` already joins an invoice to these credits and keeps track of it in
   `sale_invoice_attachments`.
 - Invoice numbers are Qonto's. There is no GuestFlow numbering to keep in step.
@@ -151,15 +151,16 @@ the bank credit that carries the money, and the guest receives it.
 | plugin `stay-invoices` | `server/src/plugins/stay-invoices/migrations.js` | C | Creates the table. |
 | plugin `stay-invoices` | `server/src/plugins/stay-invoices/invoiceMail.js` | C | `stay_invoice` mail (rule 13), « Envoyer par mail » (rule 14). |
 | plugin `stay-invoices` | `server/src/plugins/stay-invoices/routes.js` | C | Fiche endpoints (4.3). |
-| domains/payments utils | `server/src/domains/payments/utils/stayPaymentsRead.js` | C | `paidPaymentsOf(reservationId)`: each paid payment of a stay with its `ledgerKey`, date, method, payment link, frozen split, and whether it settled the stay. Published to the plugins through `coreServices`. |
+| domains/payments utils | `server/src/domains/payments/utils/stayPaymentsRead.js` | C | `paidPaymentsOf(reservationId, db, { keepApart })`: each paid payment of a stay (acomptes, installments, complements, notes) with its `ledgerKey`, date, method, payment link, frozen split, internal cash left out, and whether it settled the stay. Published to the plugins through `coreServices`. |
 | plugin `sdk` | `server/src/plugins/sdk/coreServices.js`, `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js` | T | Exposes `core.payments.paidPaymentsOf` / `attachToLedger` / `ledgerAttachmentView`, `core.clients.setQontoClientId`, and the seams `ctx.ledgerInvoices`, `ctx.confirmationAttachments` and `ctx.mail.autoSends` (fragment `versions.d/sdk--added--stay-invoices.md`). |
-| domains/payments models | `server/src/domains/payments/models/stayPaymentsReadModel.js` | C | The SQL of `paidPaymentsOf`: installments, settlements and tenders, paid links, the stay through `read_reservations`. |
+| domains/payments utils | `server/src/domains/payments/utils/paymentPollRunner.js` | T | `processPaidLink` fires the confirmation without awaiting it: the return page and the webhook never wait for the 30 s (rule 12). |
+| domains/payments models | `server/src/domains/payments/models/stayPaymentsReadModel.js` | C | The SQL of `paidPaymentsOf`: installments, settlements and tenders, paid links (those of the quote the stay was converted from included), the stay through `read_reservations`. |
 | domains/payments utils | `server/src/domains/payments/utils/basketPayments.js`, `server/src/domains/payments/utils/pluginLedgerTranches.js` | T | Routes `attachToLedger` / `ledgerAttachmentView` to the payment provider; `decorateLedger` gives a paid row its `invoice` from `ctx.ledgerInvoices`. |
 | domains/clients | `server/src/domains/clients/models/clientsWritesModel.js`, `server/src/domains/clients/models/readViews.js` | T | `setQontoClientId` (the only writer of `clients.qontoClientId`), the column in `read_clients`. |
 | db | `server/src/schema.sql`, `server/src/migrations/steps/sinceV4300.js` | T | `clients.qontoClientId` (`server/src/schema.sql`), added on boot to an existing database. |
 | plugin `online-payment` | `server/src/plugins/online-payment/reconciliation/saleInvoiceAttachments.js`, `server/src/plugins/online-payment/reconciliation/index.js`, `server/src/plugins/online-payment/invoiceIssuer.js` | T | `attachToLedger` joins a stay invoice to the credits `bank_reconciliation_lines` tie to its ledger rows (a transfer never turns « failed »); the issuer gets `cancel` and a `performanceEndDate`. |
 | domains/finance utils | `server/src/domains/finance/utils/invoiceIssuers.js` | T | Contract of the issuer: `cancel`, `performanceEndDate`. |
-| domains/reservations | `server/src/domains/reservations/utils/reservationEmailSender.js`, `server/src/domains/reservations/utils/confirmationInvoice.js` | T/C | The confirmation waits up to 30 s for the first invoice and joins it (rule 12), through the live plugins' `confirmationAttachments`. |
+| domains/reservations | `server/src/domains/reservations/utils/reservationEmailSender.js`, `server/src/domains/reservations/utils/confirmationInvoice.js` | T/C | The confirmation waits up to 30 s for the first invoice and joins it (rule 12), through the live plugins' `confirmationAttachments` (`{ files, commit }`: the sender calls `commit()` once the confirmation left). |
 | domains/emails | `server/src/domains/emails/utils/guestEmailSequenceRunner.js`, `server/src/domains/emails/utils/invoiceMail.js`, `server/src/domains/reservations/ports/emails.js`, `server/src/db/bootstrap.js` | T | `sendSequenceMail` takes the attachments; `createMailer` takes a `stableKey`. |
 | domains/emails | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js`, `server/src/domains/emails/utils/templateTokens.js`, `server/src/domains/emails/utils/templateWhen.js`, `server/src/domains/emails/utils/emailTimeline.js`, `server/src/domains/emails/utils/outsideMailTemplates.js`, `server/src/domains/emails/utils/outsideMailSamples.js` | T | `stay_invoice` template, `auto`, its tokens, its place in the timeline. |
 | plugin host | `server/src/plugins/index.js`, `server/src/domains/settings/utils/pluginCatalogue.js` | T | The plugin joins the built-in list and the catalogue. |
@@ -203,6 +204,7 @@ the bank credit that carries the money, and the guest receives it.
 | `amountCents` | — |
 | `state` | `pending`, `issued`, `failed` or `cancelled` |
 | `error`, `attempts` | — |
+| `markPending` | 1 while Qonto has not taken « marquer payée » (retried by the hourly job, rule 9). |
 | `mailedAt`, `issuedAt`, `cancelledAt` | — |
 
 `clients` gains `qontoClientId TEXT NULL`. Only the `clients` model writes it, through a core service.
@@ -216,6 +218,7 @@ with three payments in different states, on desktop and on mobile, plus the mail
 
 ### Server unit tests
 
+- `server/src/plugins/stay-invoices/tests/stay-invoices.review-fixes.unit.test.js` (9 tests) and `server/src/tests/stay-invoices.confirmation-claim.unit.test.js` (1): an undone payment cancelled after the mail, the 60-day window, complements and notes, the row recording amount and kind, internal cash, the kind on the document, `markPending` retried, quote links, the confirmation claim and « Envoyer par mail » recording itself.
 - `server/src/plugins/stay-invoices/tests/stay-invoices.unit.test.js` (16 tests):
   - direct versus platform stay;
   - acompte, final and full invoices;
@@ -228,7 +231,7 @@ with three payments in different states, on desktop and on mobile, plus the mail
   - undo → cancel;
   - the transfer reconciled later → joined;
   - the mail sent once, and only when the template is `auto`.
-- `stay-payments-read.unit.test.js` (4 tests): an installment plan, a deposit or balance bucket (and the two paid at once), and a mixed settlement.
+- `stay-payments-read.unit.test.js` (4 tests): an installment plan, a deposit or balance bucket (and the two recorded together, never when the acompte has its invoice), and a mixed settlement.
 - Client: `client/src/plugins/stay-invoices/__tests__/StayInvoiceSlot.states.test.jsx` (6 tests): every state of the block.
 
 ### Manual UI verification

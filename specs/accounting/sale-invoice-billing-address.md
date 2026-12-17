@@ -120,17 +120,18 @@ their bath; one that comes too late is sent by hand from the sale.
 | plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/issuance.js`, `server/src/plugins/gift-vouchers/models/vouchersModel.js` | T | Copies the order's `billing` to `invoiceBilling` at issue (rule 5); `setInvoiceMailed`. |
 | plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/invoicing.js` | T | `nameOf` reads the billing name first (rule 6); `needs-address` branches and `billingRefusal` removed. |
 | plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/migrations.js` | T | Adds `gift_voucher_orders.billing`; `needs-address` → `pending` (rule 10). |
-| plugin `hourly-resources` | `server/src/plugins/hourly-resources/invoicing.js`, `server/src/plugins/hourly-resources/bookingsModel.js`, `server/src/plugins/hourly-resources/migrations.js` | T | Same removal and catch-up for the bookings; after a later issue, hands the invoice to its own mail (rule 13). |
-| plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/receipt.js`, `server/src/plugins/gift-vouchers/mailTemplate.js`, `server/src/plugins/gift-vouchers/invoiceMail.js` | T | Voucher mail joins the invoice PDF when issued (rules 11-12); the invoice mail sent alone after a later issue (rule 13), once per sale. |
-| plugin `hourly-resources` | `server/src/plugins/hourly-resources/publicSessionService.js`, `server/src/plugins/hourly-resources/outsideOffer.js`, `server/src/plugins/hourly-resources/invoiceMail.js` | T | Issue awaited (≤ 30 s) before the confirmation; PDF joined; invoice mail alone otherwise. |
-| domains/emails | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js`, `server/src/domains/emails/utils/emailTemplateLocks.js`, `server/src/domains/emails/controllers/emailTemplatesController.js`, `server/src/domains/emails/utils/templateWhen.js` | T | The invoice mail template ships `auto`, is no longer an operator-act (locked « manual ») template, and reads « dès que la facture existe » (rule 13). |
-| domains/emails | `server/src/domains/emails/utils/invoiceMail.js` | T | `settleWithin` (the 30 s wait, rule 12); the mailer's `sendAuto` (once, following `autoSendPolicy`) and `markMailed` (rule 13). New SDK name: `versions.d/sdk--added--invoice-mail-settle-within.md`. |
+| plugin `hourly-resources` | `server/src/plugins/hourly-resources/invoicing.js`, `server/src/plugins/hourly-resources/bookingsModel.js`, `server/src/plugins/hourly-resources/migrations.js` | T | Same removal and catch-up for the bookings; `invoiceFile` for the confirmation; a booking's invoice view carries the « Facture non envoyée au client » notice (rule 13). No mail of its own after a later issue. |
+| plugin `gift-vouchers` | `server/src/plugins/gift-vouchers/receipt.js`, `server/src/plugins/gift-vouchers/mailTemplate.js`, `server/src/plugins/gift-vouchers/invoiceMail.js` | T | Voucher mail joins the invoice PDF when issued (rules 11-12), only while `invoiceMailedAt` is empty and only to the buyer's address, and records `invoiceMailedAt` (rule 13); the voucher's invoice view carries the notice. No mail of its own after a later issue. |
+| plugin `hourly-resources` | `server/src/plugins/hourly-resources/publicSessionService.js`, `server/src/plugins/hourly-resources/outsideOffer.js`, `server/src/plugins/hourly-resources/invoiceMail.js` | T | Issue awaited (≤ 30 s) before the confirmation, which runs off the request; PDF joined to a confirmation sent to the customer's own address while the invoice has not reached them; it records `invoiceMailedAt`. |
+| domains/emails | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js`, `server/src/domains/emails/utils/emailTemplateLocks.js`, `server/src/domains/emails/controllers/emailTemplatesController.js`, `server/src/domains/emails/utils/templateWhen.js` | T | Unchanged by this spec: `outside_invoice` stays `manual`, locked and « à la demande » (rule 13). |
+| domains/emails | `server/src/domains/emails/utils/invoiceMail.js` | T | `settleWithin` (the 30 s wait, rule 12); the mailer's `markMailed` (« Envoyer par mail » records it, rule 13). New SDK name: `versions.d/sdk--added--invoice-mail-settle-within.md`. |
 
 ### 4.2 Client side (`client/src/`) and the WordPress connector
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| plugin `gift-vouchers` | `client/src/plugins/gift-vouchers/GiftVoucherInvoice.jsx` | T | Address fields and the `needs-address` state removed. |
+| plugin `gift-vouchers` | `client/src/plugins/gift-vouchers/GiftVoucherInvoice.jsx` | T | Address fields and the `needs-address` state removed; draws the server's « Facture non envoyée au client » notice. |
+| components | `client/src/components/InvoiceAttachmentBlock.jsx` | T | `notice` prop: the server's line under the invoice (rule 13). |
 | plugin `hourly-resources` | `client/src/plugins/hourly-resources/BookingInvoiceBlock.jsx`, `client/src/plugins/hourly-resources/ResourceBookingMoney.jsx`, `client/src/plugins/hourly-resources/ResourceArrivalDialog.jsx` | T | Same. |
 | WordPress connector | `integrations/wordpress/guestflow-booking/blocks/gift-voucher/view.js` | T | « Facturation » group, hints, `BILLING_INVALID` shown under its field, `billing` in the order body. |
 | WordPress connector | `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | T | FR/EN texts. |
@@ -161,8 +162,8 @@ on desktop and on mobile, the refusals under the fields, and the resulting invoi
 
 ### Server unit tests
 
-Four files, one per owner (17 tests): `server/src/tests/sale-invoice-billing-address.unit.test.js` (5: placeholder client, `settleWithin`, template default, `sendAuto` once / manual / no address, the operator's send recorded), `server/src/plugins/online-payment/tests/sale-invoice-billing-address.unit.test.js` (1: address refusal),
-`server/src/plugins/gift-vouchers/tests/sale-invoice-billing-address.unit.test.js` (8), `server/src/plugins/hourly-resources/tests/sale-invoice-billing-address.unit.test.js` (3). They cover:
+Four files, one per owner (18 tests): `server/src/tests/sale-invoice-billing-address.unit.test.js` (4: placeholder client, `settleWithin`, the template stays `manual` and locked, « Envoyer par mail » recorded), `server/src/plugins/online-payment/tests/sale-invoice-billing-address.unit.test.js` (1: address refusal),
+`server/src/plugins/gift-vouchers/tests/sale-invoice-billing-address.unit.test.js` (9), `server/src/plugins/hourly-resources/tests/sale-invoice-billing-address.unit.test.js` (4). Client: `client/src/components/__tests__/InvoiceAttachmentBlock.notice.test.jsx` (2). They cover:
 
 - between them:
   - `createIndividualClient` with no address, with a partial address and with a whole one: the payload is always
@@ -175,7 +176,7 @@ Four files, one per owner (17 tests): `server/src/tests/sale-invoice-billing-add
   - the voucher mail and the bath confirmation join the PDF when the invoice is issued and leave without it after
     30 s;
   - an invoice issued later sends no mail, and the sale shows it as not sent;
-  - a voucher mail resent to another address carries no invoice.
+  - a voucher mail or a bath confirmation resent to another address carries no invoice.
 - Existing tests that assert `needs-address` are rewritten, not kept (server: the invoice, session-invoice, booking-invoice, visit-invoice and issuer suites; client: `GiftVoucherDetail.invoice`, `BookingInvoiceBlock.online-sale-invoices`, `ResourceArrivalDialog`).
 
 ### Manual UI verification

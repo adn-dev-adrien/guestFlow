@@ -183,10 +183,10 @@ at the desk has its invoice too, unless its money stayed in the caisse interne.
     pattern was not measured, see Q5.)*
 26. **Envoyer par mail** sends from GuestFlow, never from Qonto: a new outside-stay template
     `outside_invoice` (« Facture », section « Bain et bons cadeaux » of the mail templates, French and English,
-    first person, editable like the five others), with the Qonto PDF attached as `<number>.pdf`. It is not in
-    `AUTOMATIC_KEYS`; its send mode is the operator's to set. **Amended 2026-12-17 (`sale-invoice-billing-address`
-    rule 13):** it ships `auto` (an invoice issued after the voucher mail or the confirmation left goes to the customer
-    by itself, once, following the template's send mode); « Manuel » keeps the operator's click only.
+    first person, editable like the five others), with the Qonto PDF attached as `<number>.pdf`. It is a manual
+    template (not in `AUTOMATIC_KEYS`): no invoice mail ever leaves without the operator's click. **Amended 2026-12-17
+    (`sale-invoice-billing-address` rule 13):** the invoice also rides with the voucher mail and the bath confirmation
+    when it exists within 30 s; a later one is never sent by itself.
 27. **Before sending**, a dialog shows the recipient (prefilled: the booking's customer e-mail, the voucher
     buyer's `senderEmail`; editable), the language (the customer's, else French), the rendered subject and text,
     and the attachment name. An invalid or empty address is refused on the field; an English side missing is
@@ -374,6 +374,7 @@ credit), and the 20 % credit checked 90 days later. Checked at ≤600, ~900 and 
 
 ### Implementation notes — where the code differs from the text above (all additive)
 
+- Sending a late invoice automatically (rule 26: manual only; the invoice rides with the confirmation, `sale-invoice-billing-address` rule 13).
 - **Invoice state values.** A booking's `invoiceAutoState` and a voucher's `invoiceState` also take `failed` (`ISSUER_AMOUNT_MISMATCH` / `ISSUER_AMOUNT_UNREACHABLE` / `ISSUER_REFUSED`: shown with Qonto's message, never retried), beside `pending`. A booking exposes them as `invoiceAuto: { state, error }` (an invoice not issued yet has no `invoice` to hold `autoState`).
 - **Voucher billing address.** The address typed when Qonto asks for one is kept on the voucher (`gift_vouchers.invoiceBilling`, JSON) so the hourly job can resume; the voucher has no other address.
 - **Voucher detail `invoice`** also carries `creditNoteDue`, `mailable`, `canOpen` and `billing`; `attachment` is `{ state, creditLabel, paidLabel, parts: [{ part, settledOn, settledLabel, state }], error }`, with `part` ∈ `immediate | release | manual | batch`.
