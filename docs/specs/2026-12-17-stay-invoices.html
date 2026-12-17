@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factures de séjour — résumé de spec</title>
+<style>
+  :root {
+    --accent: #2F5D46; --fill: #26493A; --ink: #27251F; --muted: #6E6A5E; --border: #E4E0D6;
+    --surface: #F6F5F2; --ok: #356B48; --ok-soft: #E6EFE7; --warn: #73551A; --warn-soft: #F6EDD7;
+    --err: #9B2C2C; --err-soft: #FBEAEA; --info: #2D4F6B; --info-soft: #E8EEF3; --page: #FBFAF7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--page); -webkit-text-size-adjust: 100%; }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 .3rem; letter-spacing: -.01em; }
+  h2 { font-size: 1.15rem; margin: 2rem 0 .6rem; }
+  .lede { color: var(--muted); margin: 0 0 1.2rem; }
+  .facts { display: grid; gap: 12px; grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .facts { grid-template-columns: 1fr 1fr; } }
+  .fact { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .fact h3 { margin: 0 0 .35rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .fact p, .fact ul { margin: 0; font-size: .95rem; }
+  .fact ul { padding-left: 1.1rem; }
+
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; }
+  .seg button { min-height: 44px; padding: 0 16px; border: 0; background: none; font: inherit; cursor: pointer; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .stage { display: grid; gap: 20px; grid-template-columns: 1fr; align-items: start; }
+  @media (min-width: 960px) { .stage { grid-template-columns: minmax(0, 1fr) 340px; } }
+  .card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 16px; max-width: 700px; transition: max-width .25s ease; }
+  .card.is-mobile { max-width: 390px; }
+  .card h3 { margin: 0 0 .2rem; font-size: 1.05rem; }
+  .card .sub { color: var(--muted); font-size: .85rem; margin: 0 0 .8rem; }
+
+  .row { border-top: 1px solid var(--border); padding: .7rem 0; }
+  .row-head { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+  .row-main { flex: 1; min-width: 10rem; }
+  .row-main b { display: block; }
+  .row-main small { color: var(--muted); }
+  .amount { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .badge { font-size: .78rem; font-weight: 700; border-radius: 6px; padding: .1rem .45rem; }
+  .badge.paid { background: var(--ok-soft); color: var(--ok); }
+  .badge.due { background: var(--surface); color: var(--muted); }
+  .btn { min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 10px; background: #fff; font: inherit; font-size: .9rem; cursor: pointer; color: var(--fill); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .inv { margin-top: .55rem; border-radius: 10px; padding: .55rem .7rem; font-size: .88rem; }
+  .inv.ok { background: var(--ok-soft); color: var(--ok); }
+  .inv.wait { background: var(--info-soft); color: var(--info); }
+  .inv.pending { background: var(--warn-soft); color: var(--warn); }
+  .inv.failed { background: var(--err-soft); color: var(--err); }
+  .inv.none { background: var(--surface); color: var(--ink); }
+  .inv-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: .45rem; }
+  .inv-actions .btn { min-height: 40px; font-size: .85rem; }
+  .card.is-mobile .inv-actions { flex-direction: column; }
+  .card.is-mobile .inv-actions .btn { width: 100%; min-height: 44px; }
+
+  .side { display: flex; flex-direction: column; gap: 12px; }
+  .panel { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px; font-size: .88rem; }
+  .panel h3 { margin: 0 0 .5rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .doc-line { display: flex; justify-content: space-between; gap: .8rem; border-top: 1px solid var(--border); padding: .3rem 0; }
+  .doc-line span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .doc-total { font-weight: 700; }
+  .doc-note { color: var(--muted); font-size: .8rem; margin: .4rem 0; }
+  .mail { white-space: pre-line; }
+  .clip { display: inline-block; margin-top: .5rem; border: 1px solid var(--border); border-radius: 8px; padding: .2rem .5rem; font-size: .8rem; }
+  .empty { color: var(--muted); }
+
+  .q { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+  .q h3 { margin: 0 0 .5rem; font-size: 1rem; }
+  .q label { display: flex; gap: .6rem; align-items: flex-start; min-height: 44px; padding: .45rem .2rem; cursor: pointer; border-radius: 8px; }
+  .q label:hover { background: var(--surface); }
+  .q input { margin-top: .3rem; accent-color: var(--accent); width: 18px; height: 18px; flex: 0 0 auto; }
+  .q small { display: block; color: var(--muted); }
+  .rec { font-size: .75rem; font-weight: 700; color: var(--ok); background: var(--ok-soft); border-radius: 6px; padding: 0 .35rem; margin-left: .3rem; }
+  .copy { position: sticky; bottom: 0; background: var(--page); padding: 12px 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .copy button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .copy pre { flex: 1 1 100%; margin: 0; white-space: pre-wrap; font-size: .82rem; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .okmsg { color: var(--ok); font-weight: 600; }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Factures de séjour</h1>
+  <p class="lede">Spec <code>specs/accounting/stay-invoices.md</code> — brouillon du 17/12/2026.</p>
+
+  <div class="facts">
+    <div class="fact"><h3>Le constat</h3>
+      <p>Aucun séjour n'a de facture Qonto. La 3e échéance de Veillas (603 €, virement du 14/12) est dans Qonto sans pièce.</p></div>
+    <div class="fact"><h3>Ce qu'on propose</h3>
+      <ul><li>Séjours directs (Lodgify compris) : une facture par paiement reçu — d'acompte, puis de solde.</li>
+        <li>Jointe au virement rapproché, au lien payé ou à la remise CB ; rien à joindre pour espèces et chèque.</li>
+        <li>Envoyée au client : dans la confirmation pour la 1re, sinon par un mail « Votre facture » (automatique).</li></ul></div>
+    <div class="fact"><h3>Ce qu'on ne fait pas</h3>
+      <p>Pas de séjours de plateforme, pas d'avoir automatique (remboursement : avoir à faire dans Qonto), pas de facture pour les paiements d'avant la date de départ.</p></div>
+    <div class="fact"><h3>Le risque</h3>
+      <p>Une facture par paiement multiplie les pièces (3 pour un séjour en 3 fois). Un paiement annulé à tort annule sa facture dans Qonto — irréversible, une nouvelle est émise s'il est remarqué payé.</p></div>
+  </div>
+
+  <h2>La fiche du séjour — « Paiements »</h2>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Canal">
+      <button type="button" data-ch="direct" aria-pressed="true">Séjour direct</button>
+      <button type="button" data-ch="booking" aria-pressed="false">Séjour Booking</button>
+    </div>
+    <div class="seg" role="group" aria-label="Largeur">
+      <button type="button" data-w="desk" aria-pressed="true">Ordinateur</button>
+      <button type="button" data-w="mob" aria-pressed="false">Téléphone</button>
+    </div>
+    <div class="seg" role="group" aria-label="Qonto">
+      <button type="button" data-q="up" aria-pressed="true">Qonto répond</button>
+      <button type="button" data-q="down" aria-pressed="false">Qonto refuse</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="card" id="card">
+      <h3>Séjour 202610002 · Veillas</h3>
+      <p class="sub">Gîte Solio · du 20/12 au 27/12 · 1 809,00 € en 3 fois</p>
+      <div id="rows"></div>
+      <p class="sub" style="margin-top:.6rem">Essayez : « Simuler le rapprochement » sur l'échéance 2, puis « Marquer payé » sur la 3 (avec Qonto qui répond ou qui refuse).</p>
+    </div>
+    <div class="side">
+      <div class="panel" aria-live="polite"><h3 id="doc-title">Facture</h3><div id="doc"></div></div>
+      <div class="panel" aria-live="polite"><h3>Mail au client</h3><div id="mail"></div></div>
+    </div>
+  </div>
+
+  <h2>L'arbitrage</h2>
+  <div class="q">
+    <h3>Q1. À partir de quand les paiements de séjour sont-ils facturés ?</h3>
+    <label><input type="radio" name="q1" value="paiements depuis le 01/12/2026" checked><span>Paiements depuis le 1er décembre<span class="rec">Recommandé</span><small>Veillas (échéance du 14/12) et les autres paiements de décembre reçoivent leur facture à l'installation.</small></span></label>
+    <label><input type="radio" name="q1" value="paiements après l'installation seulement"><span>Seulement après l'installation<small>Rien de rétroactif ; Veillas reste sans facture.</small></span></label>
+  </div>
+
+  <div class="copy">
+    <button type="button" id="copy">Copier mes choix</button><span id="copied" class="okmsg" hidden>Copié</span>
+    <pre id="summary"></pre>
+  </div>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { channel: 'direct', qonto: 'up', selected: 0 };
+  var rows = [
+    { label: 'Échéance 1 · acompte', date: '12/10', method: 'Virement', amount: 603, paid: true,
+      split: { acc: 568.42, opt: 26.30, tax: 8.28 }, inv: { number: 'F-2026-0118', kind: "Facture d'acompte", status: 'attached', credit: 'virement du 12/10' }, mailed: 'avec la confirmation' },
+    { label: 'Échéance 2', date: '15/11', method: 'Virement', amount: 603, paid: true,
+      split: { acc: 568.42, opt: 26.30, tax: 8.28 }, inv: { number: 'F-2026-0131', kind: "Facture d'acompte", status: 'waiting' }, mailed: 'mail « Votre facture »' },
+    { label: 'Échéance 3 · solde', date: '15/12', method: 'Virement', amount: 603, paid: false,
+      split: { acc: 568.30, opt: 26.30, tax: 8.40 }, inv: null, mailed: null }
+  ];
+  var nextNumber = 'F-2026-0142';
+  function eur(n) { return n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) { if (k === 'on') e.addEventListener('click', attrs.on); else e.setAttribute(k, attrs[k]); });
+    [].concat(kids || []).forEach(function (c) { if (c != null) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return e;
+  }
+  function actions(extra) {
+    return el('div', { class: 'inv-actions' }, (extra || []).concat([
+      el('button', { class: 'btn', type: 'button' }, 'Voir la facture'),
+      el('button', { class: 'btn', type: 'button' }, 'Ouvrir dans Qonto'),
+      el('button', { class: 'btn', type: 'button' }, 'Envoyer par mail')]));
+  }
+  function invBlock(r, i) {
+    var inv = r.inv;
+    if (!inv) return null;
+    if (inv.status === 'pending') return el('div', { class: 'inv pending' }, ['Facture en attente.', el('div', { class: 'inv-actions' }, [el('button', { class: 'btn', type: 'button', on: function () { issue(i); } }, 'Réessayer')])]);
+    if (inv.status === 'failed') return el('div', { class: 'inv failed' }, ['Facture non créée : ' + inv.error, el('div', { class: 'inv-actions' }, [el('button', { class: 'btn', type: 'button', on: function () { issue(i); } }, 'Créer la facture')])]);
+    if (inv.status === 'attached') return el('div', { class: 'inv ok' }, [inv.kind + ' ' + inv.number + ' jointe au ' + inv.credit + ' dans Qonto.', actions()]);
+    return el('div', { class: 'inv wait' }, [inv.kind + ' ' + inv.number + ' créée dans Qonto. Elle sera jointe au virement dès son rapprochement.',
+      actions([el('button', { class: 'btn', type: 'button', on: function () { inv.status = 'attached'; inv.credit = 'virement du ' + r.date; render(); } }, 'Simuler le rapprochement')])]);
+  }
+  function issue(i) {
+    var r = rows[i];
+    state.selected = i;
+    if (state.qonto === 'down') { r.inv = { status: 'failed', error: 'Qonto indisponible (503). Nouvel essai à la prochaine passe horaire.' }; render(); return; }
+    r.inv = { status: 'pending' }; render();
+    setTimeout(function () {
+      r.inv = { number: nextNumber, kind: 'Facture de solde', status: 'attached', credit: 'virement du 14/12' };
+      r.mailed = 'mail « Votre facture »'; render();
+    }, 700);
+  }
+  function renderRows() {
+    var box = $('rows'); box.textContent = '';
+    rows.forEach(function (r, i) {
+      var head = el('div', { class: 'row-head' }, [
+        el('div', { class: 'row-main' }, [el('b', {}, r.label), el('small', {}, (r.paid ? 'Payée le ' : 'Échéance le ') + r.date + ' · ' + r.method)]),
+        el('span', { class: 'amount' }, eur(r.amount)),
+        el('span', { class: 'badge ' + (r.paid ? 'paid' : 'due') }, r.paid ? 'Payé' : 'À venir'),
+        r.paid ? null : el('button', { class: 'btn primary', type: 'button', on: function () { r.paid = true; r.date = '14/12'; issue(i); } }, 'Marquer payé')
+      ]);
+      var row = el('div', { class: 'row' }, [head, state.channel === 'direct' ? invBlock(r, i) : null]);
+      row.addEventListener('click', function (e) { if (e.target.tagName !== 'BUTTON') { state.selected = i; renderSide(); } });
+      row.style.cursor = 'pointer';
+      box.appendChild(row);
+    });
+  }
+  function renderSide() {
+    var r = rows[state.selected], doc = $('doc'), mail = $('mail');
+    doc.textContent = ''; mail.textContent = '';
+    if (state.channel !== 'direct') { doc.appendChild(el('p', { class: 'empty' }, 'Séjour de plateforme : aucune facture émise par GuestFlow.')); mail.appendChild(el('p', { class: 'empty' }, 'Aucun mail de facture.')); $('doc-title').textContent = 'Facture'; return; }
+    if (!r.inv || !r.inv.number) { $('doc-title').textContent = 'Facture'; doc.appendChild(el('p', { class: 'empty' }, r.paid ? 'Pas encore émise.' : 'Émise dès que l’échéance est payée.')); mail.appendChild(el('p', { class: 'empty' }, 'Rien à envoyer pour l’instant.')); return; }
+    $('doc-title').textContent = r.inv.kind + ' ' + r.inv.number;
+    doc.appendChild(el('div', {}, 'Séjour 202610002 · Gîte Solio · du 20/12 au 27/12'));
+    doc.appendChild(el('div', { class: 'doc-note' }, 'Client : M. Veillas · adresse de la fiche client (« . » si absente)'));
+    if (r.inv.kind === 'Facture de solde') doc.appendChild(el('div', { class: 'doc-note' }, 'Total du séjour 1 809,00 € · acomptes reçus : F-2026-0118 (603,00 €), F-2026-0131 (603,00 €)'));
+    [['Hébergement · TVA 10 %', r.split.acc], ['Options · TVA 10 %', r.split.opt], ['Taxe de séjour · hors TVA', r.split.tax]].forEach(function (l) {
+      doc.appendChild(el('div', { class: 'doc-line' }, [el('span', {}, l[0]), el('span', {}, eur(l[1]))]));
+    });
+    doc.appendChild(el('div', { class: 'doc-line doc-total' }, [el('span', {}, 'Total TTC'), el('span', {}, eur(r.amount))]));
+    var first = r.mailed === 'avec la confirmation';
+    mail.appendChild(el('div', { class: 'mail' }, first
+      ? 'Objet : Votre réservation au Domaine Solio est confirmée\n\nBonjour,\nJe vous confirme votre séjour du 20 au 27 décembre…\n(la confirmation habituelle)'
+      : 'Objet : Votre facture ' + r.inv.number + '\n\nBonjour,\nVous trouverez ci-joint la facture de votre paiement de ' + eur(r.amount) + ' pour votre séjour du 20 au 27 décembre.\nÀ bientôt au Domaine Solio,\nAdrien'));
+    mail.appendChild(el('span', { class: 'clip' }, '📎 ' + r.inv.number + '.pdf'));
+  }
+  function renderSummary() {
+    var q = document.querySelector('input[name="q1"]:checked').value;
+    $('summary').textContent = 'Spec stay-invoices — mes choix :\nQ1 départ de la facturation des séjours : ' + q;
+  }
+  function render() { renderRows(); renderSide(); renderSummary(); }
+  function seg(attr, key) {
+    document.querySelectorAll('[data-' + attr + ']').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('[data-' + attr + ']').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        key(b.getAttribute('data-' + attr));
+      });
+    });
+  }
+  seg('ch', function (v) { state.channel = v; render(); });
+  seg('w', function (v) { $('card').classList.toggle('is-mobile', v === 'mob'); });
+  seg('q', function (v) { state.qonto = v; });
+  document.querySelectorAll('input[name="q1"]').forEach(function (r) { r.addEventListener('change', renderSummary); });
+  $('copy').addEventListener('click', function () {
+    var text = $('summary').textContent;
+    var done = function () { $('copied').hidden = false; setTimeout(function () { $('copied').hidden = true; }, 1600); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+    function fallback() { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); done(); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

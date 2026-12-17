@@ -1,0 +1,227 @@
+# Stay invoices: one Qonto invoice per payment of a direct stay, joined to its credit and sent to the guest
+
+| Field | Value |
+|---|---|
+| **Status** | Approved |
+| **Branch** | `feature/stay-invoices` |
+| **Created** | 2026-12-17 |
+| **Author** | Adrien |
+| **Related PR** | (link once opened) |
+
+---
+
+## 1. Context
+
+GuestFlow issues Qonto invoices for bath sessions and gift vouchers only (`specs/accounting/online-sale-invoices.md`).
+A stay gets none, whatever it is paid with. Reservation 202610002 (Veillas) shows the gap: its 3rd installment
+(603 €) arrived by transfer on 2026-12-14, and that credit sits in Qonto with no document attached. Adrien expected
+the same automation as the baths.
+
+What already exists:
+- Every stay payment goes through `recordInstallmentPayment`
+  (`server/src/domains/payments/utils/installmentPayment.js`) or `recordStayPayment`
+  (`server/src/domains/reservations/utils/stayPaymentRecorder.js`), and both emit `reservation.paid`.
+- The split of an installment is frozen when it is paid: `reservation_installments.paidSplit`, i.e. tax,
+  accommodation, options and resources.
+- A reconciled transfer is linked to the stay by `bank_reconciliation_lines(reservationId, ledgerKey)`, with
+  `ledgerKey` one of `deposit`, `balance` or `installment-<n>`. A Qonto link has its credits through `creditsOf`.
+- `saleInvoiceAttachments` already joins an invoice to these credits and keeps track of it in
+  `sale_invoice_attachments`.
+- Invoice numbers are Qonto's. There is no GuestFlow numbering to keep in step.
+
+## 2. Goal
+
+Each payment received for a direct stay gets its Qonto invoice without a click. The invoice is joined in Qonto to
+the bank credit that carries the money, and the guest receives it.
+
+## 3. Functional rules
+
+### 3.A Which stays, which payments
+
+1. **Direct stays only** (Adrien, 2026-12-17): `isDirectChannel(platform)`, which includes Lodgify. A Booking,
+   Airbnb or Gîtes de France stay gets no invoice, because the platform collects the money.
+2. **One invoice per payment received** (Adrien, 2026-12-17):
+   - each acompte or installment gets a **« Facture d'acompte »**;
+   - the payment that settles the stay gets the **« Facture de solde »**;
+   - a stay paid in full at once gets a single **« Facture »**.
+
+   A payment split across several methods (`payment_settlements`) is still one payment, so it gets one invoice.
+3. **Every method gets its invoice**: transfer, payment link, card, cash and cheque. Only the attachment depends
+   on the method (rule 11).
+4. **Start**: payments recorded from **2026-12-01** onward (Q1, Adrien 2026-12-17), so the Veillas installment of
+   2026-12-14 gets its invoice. Earlier payments get none. The final invoice still lists them as « acomptes reçus »
+   (rule 7).
+
+### 3.B What an invoice says
+
+5. **Client**: the stay's client.
+   - The name is the client's first and last name.
+   - The address is `street`, `postalCode` and `city` from `clients`, with country FR.
+   - A missing field is sent as « . » (`sale-invoice-billing-address` rule 7).
+   - A Qonto client is created once per GuestFlow client, then reused.
+6. **Lines**: the money of the payment, split as it is frozen (`paidSplit`, or the payment's allocations for a
+   deposit or balance bucket):
+   - « Hébergement · <property> · du JJ/MM au JJ/MM »;
+   - « Options »;
+   - « Prestations » (resources);
+   - « Taxe de séjour ».
+
+   A line at 0 € is left out. Hébergement, options and prestations carry the VAT rate of the stay's VAT period
+   (`vatRegimeModel.forRow`). The tourist tax line is at 0 %, outside VAT. When the stay's period is not subject to
+   VAT, every line is at 0 % and Qonto's legal mention applies. The invoice total is the payment, to the cent
+   (`expectedTotalCents`).
+7. **The final invoice** carries the same kinds of lines, for the money of that last payment. Its header note gives
+   the total of the stay, then the acomptes already received, each with its invoice number or, before rule 4's
+   start, its date: « Total du séjour 1 809,00 € · acomptes reçus : F-2026-041 (603,00 €), 15/11 (603,00 €) ». Each
+   credit is therefore covered by exactly one invoice, whose amount is that credit.
+8. **Dates**: the issue date is the day the invoice is made. The performance date is the stay's dates. The title is
+   « Séjour 202610002 · <property> », the reservation number and never its id.
+
+### 3.C When it is issued
+
+9. **At the payment**: on `reservation.paid`, the plugin issues the invoices of that stay's paid payments that have
+   none yet. An hourly job does the same for every direct stay, so a failed or missed issue is retried. A failure
+   is recorded on the payment (`pending`, `failed` with Qonto's message) and never blocks the payment itself.
+10. **A payment undone** (« Annuler le paiement », an installment unmarked) whose invoice exists → the invoice is
+    cancelled in Qonto (`cancelClientInvoice`) and recorded as cancelled. A payment marked again gets a new invoice.
+    A **refund** issues no credit note (out of scope): the invoice stays and the fiche shows « Remboursé : avoir à
+    faire dans Qonto ».
+
+### 3.D Joined to the credit
+
+11. **Where the money arrived**, as in `online-sale-invoices` rule 12:
+    - **transfer**: the credit reconciled to the stay for that payment's `ledgerKey`. When the transfer is
+      reconciled after the invoice exists, the invoice is joined at the next hourly pass;
+    - **payment link**: the provider's credits (`creditsOf`);
+    - **card at the desk**: the day's card batch;
+    - **cash or cheque**: no attachment.
+
+    Attachments go through `saleInvoiceAttachments`, keyed `invoice:<id>:credit:<transactionId>`, so the same PDF
+    is never joined twice.
+
+### 3.E Sent to the guest
+
+12. **The reservation confirmation** (`reservation_confirmation`, sent after the first payment) carries the
+    invoice of that payment when it is issued within 30 s. Otherwise it leaves without it
+    (`sale-invoice-billing-address` rule 12).
+13. **Every other invoice**, and one issued after the confirmation has left, goes out by its own mail: the new
+    template **`stay_invoice`** (FR/EN, first person, editable, `auto` by default). It has the PDF attached as
+    `<number>.pdf`. Each invoice is sent once (`mailedAt`). With no e-mail on the client, nothing is sent.
+14. « Envoyer par mail » on the fiche sends it again, by hand, whatever the state.
+
+### 3.F The fiche
+
+15. Under each paid row of the « Paiements » ledger, a direct stay shows the existing `InvoiceAttachmentBlock`.
+    Every state comes from the server:
+    - « Facture d'acompte F-… jointe au virement du 14/12 dans Qonto. »;
+    - while waiting: « … Elle sera jointe au virement dès son rapprochement. »;
+    - for cash or cheque: « Facture F-… créée dans Qonto. »;
+    - « Facture en attente » + « Réessayer »;
+    - « Facture non créée : <message> » + « Créer la facture »;
+    - « Facture annulée ».
+
+    It also offers « Voir la facture », « Ouvrir dans Qonto » and « Envoyer par mail ».
+
+    A platform stay shows nothing. On a phone the block wraps under the row, and the three actions become
+    full-width buttons, as on a bath booking.
+
+## 4. Architecture
+
+### 4.1 Server side (`server/src/`)
+
+| Layer | File | T/C | Responsibility |
+|---|---|---|---|
+| plugin `stay-invoices` | `server/src/plugins/stay-invoices/index.js` | C | Registers the listener on `reservation.paid`, the hourly job, the routes and the mail template. |
+| plugin `stay-invoices` | `server/src/plugins/stay-invoices/invoicing.js` | C | Finds paid payments without an invoice (rules 1-4), builds the request (rules 5-8), issues through the core issuer, cancels (rule 10), hands attachments to `saleInvoices`, triggers the mail (rule 13). |
+| plugin `stay-invoices` | `server/src/plugins/stay-invoices/stayInvoicesModel.js` | C | Table `stay_invoices`. |
+| plugin `stay-invoices` | `server/src/plugins/stay-invoices/migrations.js` | C | Creates the table. |
+| plugin `stay-invoices` | `server/src/plugins/stay-invoices/invoiceMail.js` | C | `stay_invoice` mail (rule 13), « Envoyer par mail » (rule 14). |
+| plugin `stay-invoices` | `server/src/plugins/stay-invoices/routes.js` | C | Fiche endpoints (4.3). |
+| domains/payments utils | `server/src/domains/payments/utils/stayPaymentsRead.js` | C | `paidPaymentsOf(reservationId)`: each paid payment of a stay with its `ledgerKey`, date, method, payment link, frozen split, and whether it settled the stay. Published to the plugins through `coreServices`. |
+| plugin `sdk` | `server/src/plugins/sdk/coreServices.js`, `server/src/plugins/sdk/createContext.js` | T | Exposes `core.payments.paidPaymentsOf` and the invoice issuer to `stay-invoices` (fragment `versions.d/sdk--minor--stay-invoices.md`). |
+| plugin `online-payment` | `server/src/plugins/online-payment/reconciliation/saleInvoiceAttachments.js` | T | Accepts a stay invoice (`source` `stay:<reservationId>:<ledgerKey>`), with its credit read from `bank_reconciliation_lines`. |
+| domains/reservations | `server/src/domains/reservations/utils/reservationEmailSender.js` | T | The confirmation waits up to 30 s for the first invoice and joins it (rule 12), through a port the plugin fills. |
+| domains/emails | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | `stay_invoice` template, `auto`. |
+| architecture | `docs/architecture/model.mjs` | T | The new plugin's files and the table owner. |
+
+### 4.2 Client side (`client/src/`)
+
+| Layer | File | T/C | Responsibility |
+|---|---|---|---|
+| components | `client/src/components/InvoiceAttachmentBlock.jsx` | T | Reused as is; the kind label (« Facture d'acompte », « Facture de solde ») comes from the server. |
+| components/fiche | `client/src/components/fiche/PaymentLedger.jsx` | T | Draws `row.invoice` under a paid row through a slot. |
+| plugin `stay-invoices` | `client/src/plugins/stay-invoices/StayInvoiceSlot.jsx` | C | Fills the slot for a reservation fiche, with the plugin's endpoints. |
+
+### 4.3 API contract
+
+| Method | Path | Body | Response |
+|---|---|---|---|
+| GET | (existing fiche ledger) | — | Each paid row of a direct stay gets `invoice: { number, kind, state, attachment, mailable }`. |
+| POST | `/api/stay-invoices/:reservationId/:ledgerKey/issue` | — | `{ ok, invoice }` or `{ error, code }` — « Réessayer » / « Créer la facture ». |
+| GET | `/api/stay-invoices/:reservationId/:ledgerKey/pdf` | — | The PDF. |
+| GET | `/api/stay-invoices/:reservationId/:ledgerKey/app-url` | — | The Qonto address. |
+| POST | `/api/stay-invoices/:reservationId/:ledgerKey/mail` | `{ to? }` | `{ ok }`. |
+
+## 5. Data model
+
+`stay_invoices`:
+
+| Column | Type / content |
+|---|---|
+| `id` | PK |
+| `reservationId` | — |
+| `ledgerKey` | — |
+| `paymentKey` | Unique: the ledger key plus the payment's version, so a payment marked again gets a new invoice. |
+| `kind` | `deposit`, `final` or `full` |
+| `qontoInvoiceId`, `number` | Qonto's |
+| `amountCents` | — |
+| `state` | `pending`, `issued`, `failed` or `cancelled` |
+| `error`, `attempts` | — |
+| `mailedAt`, `issuedAt`, `cancelledAt` | — |
+
+`clients` gains `qontoClientId TEXT NULL`. Only the `clients` model writes it, through a core service.
+
+## 6. UI / UX
+
+Interactive mock-up: `docs/specs/2026-12-17-stay-invoices.html`. It shows the « Paiements » ledger of a direct stay
+with three payments in different states, on desktop and on mobile, plus the mail and the invoice of each kind.
+
+## 7. Test plan
+
+### Server unit tests
+
+- `stay-invoices.unit.test.js`:
+  - direct versus platform stay;
+  - acompte, final and full invoices;
+  - a split invoice that adds up to the payment;
+  - the tourist tax at 0 %;
+  - a stay not subject to VAT;
+  - the start date;
+  - « . » for a missing address;
+  - one invoice per payment, never two;
+  - undo → cancel;
+  - the transfer reconciled later → joined;
+  - the mail sent once, and only when the template is `auto`.
+- `stay-payments-read.unit.test.js`: an installment, a deposit or balance bucket, and a mixed settlement.
+
+### Manual UI verification
+
+- Fiche of a direct stay at 390 px and 1280 px: the three states, the three actions, nothing on a Booking stay.
+- After installation: Veillas (202610002) 3rd installment → « Facture de solde » joined to the transfer of 14/12,
+  sent to the guest.
+
+## 8. Out of scope
+
+- Credit notes for refunds or cancellations: made by hand in Qonto (rule 10).
+- Platform stays.
+- Payments before the start date (rule 4).
+- Filling `Pièce` of the accounting export with the stay invoice number: a later step.
+
+## 9. Open questions
+
+None.
+
+Resolved (Adrien, 2026-12-17):
+- Direct stays only (rule 1); one invoice per payment (rule 2).
+- Q1. Start date: payments recorded from 2026-12-01 (rule 4).
+- The confirmation waits up to 30 s for the first invoice, as vouchers and baths do (rule 12).
