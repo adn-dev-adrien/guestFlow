@@ -1,4 +1,4 @@
-// specs/platforms/ical-sync-mapping-resilience.md — a stay kept as cancelled (it carries money) is never re-claimed by the feed:
+// specs/platforms/ical-sync-mapping-resilience.md rule 9 — a stay kept as cancelled (it carries money) is never re-claimed by the feed:
 // the platform reselling the same nights under the same UID creates a live stay beside it.
 const test = require('node:test');
 const assert = require('node:assert/strict');
