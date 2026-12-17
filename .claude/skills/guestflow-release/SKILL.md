@@ -52,9 +52,9 @@ printed and follow that one**, not this one. Say so in one line.
 ## Step 0 — Take the release queue
 
 Every development session that merges a change appends to an **ephemeral queue** in this project's
-Claude auto-memory directory (the folder `MEMORY.md` lives in): `release-a-venir.md`, three lists —
-*plugins and packages to publish*, *after install — Claude*, *after install — the user* — one block per
-PR. Read it first:
+Claude auto-memory directory (the folder `MEMORY.md` lives in): `release-a-venir.md`, the lists
+*after install — Claude* and *after install — the user* (and, for sessions that predate the fragments,
+*plugins and packages to publish*) — one block per PR. Read it first:
 
 1. **Read** `release-a-venir.md`. Missing or empty lists → say so in one line and carry on.
 2. **Move** its whole content into `release-en-cours.md` in the same directory, headed with the version
@@ -62,10 +62,20 @@ PR. Read it first:
    so that a development finishing during the release queues for the *next* one. If a
    `release-en-cours.md` from an earlier release is still there, its post-install items were never run:
    keep them in the new file under « Reliquat vX.Y.Z », do not drop them.
-3. **Use the plugin list** at step 3: every plugin it names must show up bumped in
-   `check-plugin-versions` and in the changelog; a listed plugin that did not change, or a changed
-   plugin the queue misses, is reported (not a stop). A WordPress connector version named there is the
-   user's choice already made for step 4.
+3. **Print the plan of the release** — the versions are no longer chosen by the pull requests that change a
+   plugin, the SDK or the WordPress connector: each leaves a fragment in `versions.d/`
+   (`versions.d/README.md`), and this release decides every version from them (specs/plugins/release-versions-from-fragments.md).
+
+   ```bash
+   node scripts/apply-version-fragments.mjs --plan
+   ```
+
+   It prints one plan for the whole release — core, SDK, each plugin, the WordPress connector: old → new, level, number of
+   fragments — and writes nothing. **The list « plugins to publish » is derived from it** (every plugin whose line moves),
+   not read from the queue; a plugin the old queue names that the plan does not move, or the reverse, is reported (not a
+   stop). A `STOP —` line (an SDK major: its fragments *changed* or *removed* an entry point) is the user's decision —
+   `AskUserQuestion`, then step 4 passes `--sdk-version X.0.0`. A connector major is never deduced: the user asks for it,
+   and step 4 passes `--wordpress-version X.0.0`. The core line of the plan is the one step 1 settles.
 
 Update the `MEMORY.md` lines of both files to match.
 
@@ -202,17 +212,17 @@ The GitHub release body IS the CHANGELOG section, and the operator reads it in t
 before clicking « Installer ». No section, no release.
 
 ```bash
-node scripts/check-plugin-versions.mjs --core-version X.Y.Z   # must pass: every changed plugin was bumped
-                                                               # in its PR, and every bundled plugin admits
-                                                               # X.Y.Z and the SDK (rule 62)
+node scripts/check-plugin-versions.mjs --core-version X.Y.Z   # must pass: every changed plugin has a fragment
+                                                               # or a version already bumped, and every bundled
+                                                               # plugin admits X.Y.Z and the SDK (rule 62)
 node scripts/build-changelog.mjs                  # preview the pending fragments
 node scripts/build-changelog.mjs --release X.Y.Z   # fold them into a dated section
 ```
 
-The release PR never edits a plugin manifest (specs/plugins/plugins-phase-4-registry.md rule 28): each pull
-request that changes a plugin bumps its version and writes its French changelog lines in that
-plugin's `manifest.json`, and CI refuses it otherwise. If the check above fails, stop the release and
-fix the plugin's version in an ordinary PR first. A « would refuse these bundled plugins at boot » means
+A pull request never edits a plugin manifest's version (specs/plugins/release-versions-from-fragments.md rule 5): it adds a
+fragment to `versions.d/`, and step 4 writes the versions. If the check above fails (a plugin changed with neither a fragment
+nor a new version, which only happens if the gate was bypassed), stop the release and add the fragment in an ordinary PR
+first. A « would refuse these bundled plugins at boot » means
 the release would switch those plugins off on the instance that installs it (D24): fix their ranges in an
 ordinary PR, never in the release PR.
 
@@ -257,17 +267,18 @@ Bump each with `npm version X.Y.Z --no-git-tag-version` run in the repository ro
 writes the `package.json` version AND the two root `version` fields of that folder's `package-lock.json`
 (top level and `packages[""]`), which would otherwise stay on an old number. It installs nothing.
 
-Bump the WordPress plugin **only if it changed** since the last release:
+Then the other versions, **from the fragments** (the plan of step 0), after the core bump:
 
 ```bash
-git diff v<previous>..HEAD --stat -- integrations/wordpress/guestflow-booking
+node scripts/apply-version-fragments.mjs --apply   # add --sdk-version X.0.0 / --wordpress-version X.0.0 for a major the user decided
 ```
 
-If it did, bump `Version:` in the header AND `GF_BOOKING_VERSION` AND `Stable tag` in `readme.txt`
-(all three must match), and say which version you chose in the report. When the release queue (step 0)
-names the connector's version, that is the user's choice: use it.
+It writes `SDK_VERSION`, the `version`, `sdk` range and `changelog` of every plugin it bumps (their fragment lines, then
+« Demande le SDK <new SDK> de GuestFlow. »), the WordPress connector's `Version:`, `GF_BOOKING_VERSION`, `Stable tag` and
+`readme.txt` entry, renames `"next"` in `coreModuleHistory.json`, and deletes the applied fragments. Say the connector's
+version in the report; the connector is bumped only when it has a fragment.
 
-> **CHECK**: `node -p "require('./package.json').version"` and both others print X.Y.Z, and `node -p "require('./package-lock.json').version"` (root, `server/`, `client/`) prints it too.
+> **CHECK**: `node -p "require('./package.json').version"` and both others print X.Y.Z, `node -p "require('./package-lock.json').version"` (root, `server/`, `client/`) prints it too, `node scripts/check-plugin-versions.mjs --core-version X.Y.Z` still passes, and `versions.d/` holds only `README.md`.
 
 ---
 
@@ -288,8 +299,10 @@ npm run docs:check && node scripts/architecture/build.mjs --snapshot
 
 ```bash
 git checkout -b release/vX.Y.Z
-git add package.json server/package.json client/package.json package-lock.json server/package-lock.json client/package-lock.json CHANGELOG.md changelog.d docs/architecture/index.html
-# plus the WordPress plugin files if it was bumped
+git add package.json server/package.json client/package.json package-lock.json server/package-lock.json client/package-lock.json CHANGELOG.md changelog.d versions.d docs/architecture/index.html
+# plus what step 4's apply wrote, by path: the manifests of the bumped plugins (server/src/plugins/<id>/manifest.json),
+# server/src/plugins/sdk/version.js, server/src/plugins/sdk/coreModuleHistory.json, and the connector's
+# integrations/wordpress/guestflow-booking/guestflow-booking.php and readme.txt
 git commit -m "release: vX.Y.Z"
 npm run verify -- --full-e2e   # full suites + E2E, pushes the branch and publishes the `local/verify` proof on the SHA
 gh pr create --base master --title "release: vX.Y.Z" --body "..."
@@ -321,7 +334,7 @@ this step is it.
 **What the authorisation covers**, and nothing beyond:
 
 - the `release: vX.Y.Z` PR **this run** opened, on its `release/vX.Y.Z` branch,
-- containing nothing but the three version bumps (with their lockfile root versions), the changelog fold and the rebuilt `docs/architecture/index.html` snapshot,
+- containing nothing but the three version bumps (with their lockfile root versions), the changelog fold, the rebuilt `docs/architecture/index.html` snapshot and what `apply-version-fragments.mjs --apply` writes (the manifests of the plugins it bumps, `sdk/version.js`, `coreModuleHistory.json`, the connector's `guestflow-booking.php` and `readme.txt`, and the deleted `versions.d/` fragments),
 - merged with `--squash`,
 - **only once every check reports `pass`**.
 
@@ -331,15 +344,15 @@ release PR.
 
 **Catch a change that reached master during the release.** Other sessions keep merging while the
 release PR waits for its CI. A squash merge takes their commits along without a conflict, and their
-`changelog.d/` fragments with them, unfolded — the tag then fails `verify` (v4.15.0, 2026-12-04: #1203
+`changelog.d/` (and `versions.d/`) fragments with them, unfolded — the tag then fails `verify` (v4.15.0, 2026-12-04: #1203
 landed mid-release and forced a fix PR and a re-pointed tag). Before merging, list the fragments that
 arrived on master after the release branch was cut:
 
 ```bash
 git fetch origin
 BASE="$(git merge-base origin/master origin/release/vX.Y.Z)"
-comm -13 <(git ls-tree --name-only "$BASE" changelog.d/ | sort) \
-         <(git ls-tree --name-only origin/master changelog.d/ | sort)                # must print nothing
+comm -13 <(git ls-tree --name-only "$BASE" changelog.d/ versions.d/ | sort) \
+         <(git ls-tree --name-only origin/master changelog.d/ versions.d/ | sort)    # must print nothing
 ```
 
 If it prints fragments, bring them into the release PR before merging it — never after the tag:
@@ -350,7 +363,10 @@ If it prints fragments, bring them into the release PR before merging it — nev
 3. Fold each late fragment by hand into the `## [X.Y.Z]` section (English bullet, right category),
    `git rm` it, and give it a digest line if it changes something for the operator (6 lines max).
 4. Re-run `node scripts/check-plugin-versions.mjs --core-version X.Y.Z` and `--check-digest X.Y.Z`; a
-   late change to the WordPress connector means step 4's connector check applies again.
+   late fragment of `versions.d/` (plugin, SDK or connector) means step 4's `--apply` runs again, **from master's
+   state, never on top of the first one** (a second pass would leave an unpublished version in a changelog):
+   `git checkout origin/master -- versions.d server/src/plugins/sdk/version.js server/src/plugins/sdk/coreModuleHistory.json integrations/wordpress/guestflow-booking/guestflow-booking.php integrations/wordpress/guestflow-booking/readme.txt $(git ls-files 'server/src/plugins/*/manifest.json')`,
+   then `--plan`, then `--apply`.
 5. Commit, push, wait for the PR's CI, then start this step again from the top.
 
 **Re-read the checks immediately before merging.** A green result from step 5 is a memory, not a
@@ -380,7 +396,7 @@ If the PR is already `CLOSED` when you get here, the user declined the release: 
 git checkout master && git pull
 git log -1 --oneline                          # must be the release commit
 node -p "require('./package.json').version"   # must be X.Y.Z
-find changelog.d -name '*.md' ! -iname 'readme.md'      # must print nothing
+find changelog.d versions.d -name '*.md' ! -iname 'readme.md'   # must print nothing
 node scripts/build-changelog.mjs --check-digest X.Y.Z   # must pass
 git tag vX.Y.Z
 git push origin vX.Y.Z
@@ -514,7 +530,7 @@ Only these. Everything else you decide and report.
 | A suite is red at step 2 | A release is not the moment to debug; the user chooses to fix or defer |
 | The fragments contradict the version rule | A behaviour change hiding in a `fixed--` lot is a judgement call |
 | The lot breaks or drops a `/public/v1/**` endpoint, an iCal feed or the plugin contract | That is a major, and a major is never derived |
-| The WordPress plugin changed | Its version is independent; the user picks it |
+| The plan prints a `STOP —` (an SDK major) or the user wants a connector major | A major is never derived: it is the user's explicit call |
 | The release PR's CI is not green | The merge authorisation is granted on a green CI and on nothing else |
 | The release PR was closed before you merged it | The user declined |
 | Any PR that is not this run's release PR needs merging | The authorisation is that narrow (CLAUDE.md §5.2) |

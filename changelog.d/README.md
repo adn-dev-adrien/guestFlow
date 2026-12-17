@@ -30,11 +30,12 @@ That's it. Because each PR adds a **new file**, `git` never reports a conflict.
 ### A line about one plugin
 
 A bullet that starts with `plugin:<id>` belongs to that plugin (specs/plugins/plugins-phase-4-registry.md
-rules 24, 28); in `CHANGELOG.md` it appears as « **Plugin `<id>`** — … ». The operator reads the
+rule 24); in `CHANGELOG.md` it appears as « **Plugin `<id>`** — … ». The operator reads the
 plugin's own lines elsewhere: in the update dialog of the Plugins page, from the plugin's
-`manifest.json`. So the same pull request also bumps the plugin's `version` and writes those lines,
-**in French**, under `changelog["<new version>"]` — CI refuses a changed plugin without both
-(`node scripts/check-plugin-versions.mjs --base origin/<base>`; `--bump` does the version).
+`manifest.json`. Those lines, **in French**, are not written in the manifest by the pull request: it adds a fragment
+`versions.d/<plugin-id>--<category>--<slug>.md` (`versions.d/README.md`) and the release sets the version and writes the
+manifest's `changelog` entry — CI refuses a changed plugin without that fragment, and a pull request that moves a version
+(`node scripts/check-plugin-versions.mjs --base origin/<base>`; specs/plugins/release-versions-from-fragments.md).
 
 ```markdown
 - plugin:linen The towel stock is read on the right week.

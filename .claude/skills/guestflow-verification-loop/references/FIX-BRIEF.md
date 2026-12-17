@@ -25,11 +25,12 @@ merged back into it by the loop owner; ONE pull request per round goes from `loo
 3. The test passes. Spec sync (CLAUDE.md §4.1): every behaviour change lands in its spec — rule numbers are identities:
    amend in place only when the rule itself was wrong, else append a new dated rule at the end; cite the rule from the
    test so `node scripts/check-spec-coverage.mjs` passes. Update the domain `INDEX.md` line if the spec's scope moved.
-4. Plugin code touched → bump that plugin's `manifest.json` version ONCE (patch) + French changelog line there
-   (`node scripts/check-plugin-versions.mjs` must pass). EVERY new changelog entry ends with its « Demande le SDK x.y.z de GuestFlow. » line
-   equal to the manifest's `sdk` floor (tests sdk-v2-plugin-ranges rule 14bis and plugin-core-hardening-floor rule 54 fail otherwise — this
-   broke two PR CI runs of this loop). Guest app / Studio app touched → their own package version
-   as the repo convention does it (look at the last bump commit).
+4. Plugin code touched → NEVER move its `manifest.json` version, `sdk` range or `changelog`: add one fragment
+   `versions.d/<plugin-id>--<added|changed|fixed|removed>--loop-dec-<slice>-<slug>.md` with the French lines (`- …`), the
+   release sets the version and the « Demande le SDK x.y.z de GuestFlow. » line (`node scripts/check-plugin-versions.mjs --base
+   origin/loop/integration` must pass; `versions.d/README.md`). The SDK touched → `versions.d/sdk--…`; the WordPress connector →
+   `versions.d/wordpress--…`. Guest app / Studio app touched → their own package version as the repo convention does it
+   (look at the last bump commit).
 5. One changelog fragment per change: `changelog.d/<category>--loop-dec-<slice>-<slug>.md` (English bullet, no heading).
 6. Append each durable behaviour you established to `$LOOP/fix-<slice>/invariants-add.md` (one line + test file);
    the loop owner folds them into `$LOOP/INVARIANTS.md`.
@@ -54,7 +55,8 @@ UI texts: French, short, impersonal, never internal mechanics; the same informat
 
 - A plugin reads core code ONLY through `sdk.coreModule('<module>')` names listed in `server/src/plugins/sdk/coreModules.json`
   (census test `plugins-sdk-core-names-census` rule 35). Need a core helper that is not there? Use the plugin's own helper or add the
-  name to the contract AND `coreModuleHistory.json` at a new SDK minor (bump `sdk/version.js`, raise the plugin floor). Never import
+  name to the contract AND `coreModuleHistory.json` under the version `"next"` and add a `versions.d/sdk--added--<slug>.md` fragment (never bump `sdk/version.js`: the
+  release does; the plugin may raise its `sdk` floor to the current SDK). Never import
   a core file by path from a plugin.
 
 ## Git

@@ -94,6 +94,7 @@ test('rule 16: the script runs where no node_modules is installed', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-nodeps-'));
   fs.mkdirSync(path.join(tmp, 'scripts'));
   fs.copyFileSync(path.join(ROOT, 'scripts', 'check-plugin-versions.mjs'), path.join(tmp, 'scripts', 'check-plugin-versions.mjs'));
+  fs.cpSync(path.join(ROOT, 'scripts', 'lib'), path.join(tmp, 'scripts', 'lib'), { recursive: true });
   fs.cpSync(path.join(ROOT, 'server', 'src', 'shared'), path.join(tmp, 'server', 'src', 'shared'), { recursive: true });
   fs.cpSync(path.join(ROOT, 'server', 'src', 'plugins', 'hostSupport'), path.join(tmp, 'server', 'src', 'plugins', 'hostSupport'), { recursive: true });
   fs.mkdirSync(path.join(tmp, 'server', 'src', 'plugins', 'aa'), { recursive: true });
