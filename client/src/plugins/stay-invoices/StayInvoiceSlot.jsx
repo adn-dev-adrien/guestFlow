@@ -5,9 +5,7 @@
  */
 import React, { useState } from 'react';
 import { Alert, Box, Button } from '@mui/material';
-import InvoiceAttachmentBlock from '../../components/InvoiceAttachmentBlock';
-import { useToast } from '../../components/DialogProvider';
-import { pluginsApi } from '../../services/pluginsApi';
+import { InvoiceAttachmentBlock, api, useToast } from '../sdk';
 
 const TEXTS = {
   pending: 'Facture en attente.',
@@ -38,7 +36,7 @@ export default function StayInvoiceSlot({ row }) {
       setBusy(false);
     }
   }
-  const post = (suffix) => () => pluginsApi.pluginRequest(`${invoice.path}/${suffix}`, { method: 'POST' });
+  const post = (suffix) => () => api.pluginRequest(`${invoice.path}/${suffix}`, { method: 'POST' });
 
   let body;
   if (invoice.state === 'pending') {

@@ -40,7 +40,7 @@ test('« Facture en attente » retries the issue and shows the invoice the serve
   show({ ...base, state: 'pending', number: null, attachment: null, error: 'Facturation Qonto non connectée.' });
   expect(screen.getByText(/Facture en attente\. Facturation Qonto non connectée\./)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
-  expect(request).toHaveBeenCalledWith('/stay-invoices/10/installment-3/issue', { method: 'POST' });
+  await waitFor(() => expect(request).toHaveBeenCalledWith('/stay-invoices/10/installment-3/issue', { method: 'POST' }));
   await waitFor(() => expect(screen.getByText('Facture de solde F-2026-041 créée dans Qonto.')).toBeInTheDocument());
 });
 
