@@ -45,8 +45,15 @@ the bank credit that carries the money, and the guest receives it.
    - the payment that settles the stay gets the **« Facture de solde »**;
    - a stay paid in full at once gets a single **« Facture »**.
 
-   A payment split across several methods (`payment_settlements`) is still one payment, so it gets one invoice. The acompte and the solde of a stay with no plan, paid
-   the same day, are one payment (one « Facture »); a payment taken only in cash kept out of the books (« caisse interne ») gets none.
+   **Complements** (`complement`, `checkoutComplement`, `endOfStayComplement`) and **mid-stay notes** are payments
+   too: each gets its own invoice. The one that settles the stay is the « Facture de solde ». The stay's total in its
+   note includes them. A payment split across several methods (`payment_settlements`) is still one payment, so it
+   gets one invoice. An acompte and a solde become one « Facture » only when they were recorded together (one
+   payment link for the full amount, or one settlement), never when the acompte already has an invoice. The part of
+   a payment taken in internal cash (« caisse interne », kept out of the books) is left out of its invoice, amount
+   and split alike. A payment made entirely of internal cash gets no invoice.
+   Each invoice names its kind on the Qonto document: the line description begins with « Facture d'acompte »,
+   « Facture de solde » or « Facture ».
 3. **Every method gets its invoice**: transfer, payment link, card, cash and cheque. Only the attachment depends
    on the method (rule 11).
 4. **Start**: payments recorded from **2026-12-01** onward (Q1, Adrien 2026-12-17), so the Veillas installment of
@@ -82,7 +89,10 @@ the bank credit that carries the money, and the guest receives it.
 ### 3.C When it is issued
 
 9. **At the payment**: on `reservation.paid`, the plugin issues the invoices of that stay's paid payments that have
-   none yet. An hourly job does the same for every direct stay, so a failed or missed issue is retried. A failure
+   none yet, and on `reservation.updated` it cancels the invoices of undone payments (rule 10). An hourly job does
+   both for every direct stay with a payment or an active invoice in the last **60 days**, so a failed or missed
+   issue is retried. The job also retries « marquer payée » when Qonto numbered the invoice but did not mark it
+   paid (`markPending`), as the baths do. A failure
    is recorded on the payment (`pending`, `failed` with Qonto's message) and never blocks the payment itself.
 10. **A payment undone** (« Annuler le paiement », an installment unmarked) whose invoice exists → the invoice is
     cancelled in Qonto (`cancelClientInvoice`) and recorded as cancelled. A payment marked again gets a new invoice.
@@ -105,7 +115,9 @@ the bank credit that carries the money, and the guest receives it.
 
 12. **The reservation confirmation** (`reservation_confirmation`, sent after the first payment) carries the
     invoice of that payment when it is issued within 30 s. Otherwise it leaves without it
-    (`sale-invoice-billing-address` rule 12).
+    (`sale-invoice-billing-address` rule 12). The invoice counts as sent only once the confirmation actually left. If
+   the confirmation is refused or fails, the invoice goes out by its own mail (rule 13). The wait never holds a
+   payment request: the guest's return page and the provider's webhook answer without waiting for the mail.
 13. **Every other invoice**, and one issued after the confirmation has left, goes out by its own mail: the new
     template **`stay_invoice`** (FR/EN, first person, editable, `auto` by default). It has the PDF attached as
     `<number>.pdf`. Each invoice is sent once (`mailedAt`). With no e-mail on the client, nothing is sent.

@@ -29,7 +29,7 @@ such as « Fabienne », and the code uses « Client » when the field is empty.
 Every invoice of a sale that is paid gets issued in Qonto with no click. The website asks the buyer of a gift voucher
 for their billing details. When a detail is missing, a discreet placeholder takes its place, so the invoice is never
 blocked. The customer receives the invoice as soon as it exists: in the mail that carries their voucher or confirms
-their bath, otherwise in its own mail.
+their bath; one that comes too late is sent by hand from the sale.
 
 ## 3. Functional rules
 
@@ -90,12 +90,13 @@ their bath, otherwise in its own mail.
     mail is built, and the mail waits **at most 30 seconds** for it. If the invoice is ready, it is joined. If it is
     still pending or has failed, the mail leaves without it. The voucher or the confirmation is never held back
     beyond that wait.
-13. **Invoice made later → its own mail.** An invoice that is issued after the mail has left goes to the customer
-    on its own, as soon as it exists. Examples: the hourly retry, « Créer la facture », the catch-up of rule 10.
-    It uses the existing invoice mail of the sale (`invoiceMail.js` of each plugin, same text and attachment as
-    « Envoyer par mail »). Like every client mail, it follows its template's send mode: `auto` sends it, `manual`
-    proposes it. **The template ships as `auto`** because Adrien asked for it. A sale whose invoice has already
-    gone out, by one mail or the other, is never sent it a second time (recorded on the sale).
+13. **Invoice made later → no automatic mail** (Adrien, 2026-12-17: the invoice travels with the confirmation).
+    When the invoice did not make it into the voucher mail or the bath confirmation, nothing leaves by itself. This
+    covers the hourly retry, « Créer la facture » and the catch-up of rule 10. Instead, the « Facture » line shows
+    « Facture non envoyée au client » next to « Envoyer par mail ». The `outside_invoice` template stays `manual`
+    and locked, as before. `invoiceMailedAt` records that the invoice reached the customer, by the confirmation or
+    by « Envoyer par mail ». A later voucher mail joins the invoice only while `invoiceMailedAt` is empty and only
+    when it goes to the buyer's address. A resend to another address never carries it.
 14. The address is the e-mail the sale carries: the buyer's for a voucher, the customer's for a bath. With no
     e-mail, nothing is sent and the operator's « Envoyer par mail » stays available.
 
@@ -173,7 +174,8 @@ Four files, one per owner (17 tests): `server/src/tests/sale-invoice-billing-add
   - the catch-up moves `needs-address` to `pending`;
   - the voucher mail and the bath confirmation join the PDF when the invoice is issued and leave without it after
     30 s;
-  - an invoice issued later sends its own mail once, never twice, and only when the template is `auto`.
+  - an invoice issued later sends no mail, and the sale shows it as not sent;
+  - a voucher mail resent to another address carries no invoice.
 - Existing tests that assert `needs-address` are rewritten, not kept (server: the invoice, session-invoice, booking-invoice, visit-invoice and issuer suites; client: `GiftVoucherDetail.invoice`, `BookingInvoiceBlock.online-sale-invoices`, `ResourceArrivalDialog`).
 
 ### Manual UI verification
@@ -182,7 +184,7 @@ Four files, one per owner (17 tests): `server/src/tests/sale-invoice-billing-add
   the error shown under its field.
 - In the app, a voucher's « Facture » line no longer shows any address field.
 - After installation: BC-2026-0004 is invoiced at the first hourly pass, then joined to the Qonto credit of
-  2026-12-12, and its buyer receives the invoice in its own mail.
+  2026-12-12; Adrien sends it with « Envoyer par mail » (its voucher mail left on 2026-12-12).
 - A test voucher bought on the site (dev, Qonto sandbox or a faked issuer): the voucher mail carries `<number>.pdf`.
 
 ## 8. Out of scope
@@ -198,5 +200,5 @@ None.
 Resolved (Adrien, 2026-12-17):
 - Q1. The billing fields on the site are required.
 - Q2. The placeholder is « . ».
-- The invoice is sent to the customer: in the voucher mail or the bath confirmation when it exists, otherwise in its
-  own mail as soon as it does (rules 11-14). Stays: `stay-invoices` spec.
+- The invoice is sent to the customer in the voucher mail or the bath confirmation, which waits at most 30 s for
+  it; a late invoice is sent by hand, never by an automatic mail of its own (rules 11-14). Stays: `stay-invoices` spec.
