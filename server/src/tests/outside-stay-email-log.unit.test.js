@@ -152,10 +152,13 @@ test('rule 15 — a row of no stay is shown and kept 30 days after it was sent, 
   const old = mailLog.record(sent({ mailKey: 'k-old' }), deps);
   const edge = mailLog.record(sent({ mailKey: 'k-edge' }), deps);
   const fresher = mailLog.record(sent({ mailKey: 'k-new' }), deps);
+  // One clock: sentAt is written in UTC (datetime('now')), so « today » is SQLite's UTC day too. Left to the model, it is
+  // the server's local day, a day ahead of UTC between midnight and 01:00 in Paris, and the 30th day became the 31st.
+  const today = day(db, 0);
   db.prepare('UPDATE email_log SET sentAt = ? WHERE id = ?').run(`${day(db, -31)} 08:00:00`, old.id);
   db.prepare('UPDATE email_log SET sentAt = ? WHERE id = ?').run(`${day(db, -30)} 08:00:00`, edge.id);
-  assert.deepEqual(model.history().rows.map((r) => r.id).sort(), [edge.id, fresher.id].sort());
-  assert.equal(model.purgeRealizedStays(), 1);
+  assert.deepEqual(model.history({ today }).rows.map((r) => r.id).sort(), [edge.id, fresher.id].sort());
+  assert.equal(model.purgeRealizedStays(today), 1);
   assert.deepEqual(db.prepare('SELECT id FROM email_log ORDER BY id').all().map((r) => r.id), [edge.id, fresher.id]);
 });
 
