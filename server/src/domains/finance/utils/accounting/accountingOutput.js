@@ -155,12 +155,13 @@ function journalEntries(params, accountingModel) {
   const { windowFrom } = bankCreditDays.monthWindow(params);
   const reads = { ...params, windowFrom };
   const bankDb = typeof accountingModel.bankDatabase === 'function' ? accountingModel.bankDatabase() : require('../../../../database');
-  const sales = bankCreditDays.place(accountingModel.encaissementsByMonth(reads), params, bankDb);
+  const exported = typeof accountingModel.exportedMonths === 'function' ? accountingModel.exportedMonths() : {};
+  const sales = bankCreditDays.place(accountingModel.encaissementsByMonth(reads), params, bankDb, exported);
   const refunds = accountingModel.refundsByMonth ? accountingModel.refundsByMonth(params) : [];
   const compensations = accountingModel.compensationsByMonth ? accountingModel.compensationsByMonth(params) : [];
   const penalties = accountingModel.platformPenaltiesByMonth ? accountingModel.platformPenaltiesByMonth(params) : [];
   // specs/resources/resource-booking-pricing-and-invoicing.md rule 21 — the sales made outside any stay.
-  const standalone = bankCreditDays.place(accountingModel.standaloneSalesByMonth ? accountingModel.standaloneSalesByMonth(reads) : [], params, bankDb);
+  const standalone = bankCreditDays.place(accountingModel.standaloneSalesByMonth ? accountingModel.standaloneSalesByMonth(reads) : [], params, bankDb, exported);
   // Accounting-books-the-money-collected rule 19 (D-L2-12) — a tax that fell with no entry left to carry it: a zero-money entry, dated the day of the change.
   const taxFalls = accountingModel.taxFallsByMonth ? accountingModel.taxFallsByMonth(params) : [];
   return [...sales, ...refunds, ...compensations, ...penalties, ...standalone, ...taxFalls]

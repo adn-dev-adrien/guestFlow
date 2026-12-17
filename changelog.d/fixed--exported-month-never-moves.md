@@ -1,0 +1,1 @@
+- **Accounting — a month already exported never moves** (spec `journal-on-bank-credit-day.md` rule 13, 2026-12-17). A bank reconciliation done after the export no longer moves a sale into the next month: the month re-exports unchanged and the next one does not hold it twice. The first download of each month is stamped. +5 server tests.
