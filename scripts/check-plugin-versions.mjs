@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 /**
- * A plugin whose files changed carries a new version (specs/plugins/plugins-phase-4-registry.md P26, rules 23, 28).
+ * A plugin, the SDK or the WordPress connector that changed says so in a fragment of `versions.d/`; only the release
+ * sets versions (specs/plugins/release-versions-from-fragments.md; it supersedes rules 23, 28 of
+ * specs/plugins/plugins-phase-4-registry.md, P26).
  *
  *   node scripts/check-plugin-versions.mjs            # the release's `verify` job: fails when a plugin
- *                                                      # changed since the previous tag and kept its version
- *   node scripts/check-plugin-versions.mjs --base origin/inte/plugins
- *                                                      # every PR (rule 28): the plugin a PR changes is
- *                                                      # bumped in that PR, with its changelog lines
- *   node scripts/check-plugin-versions.mjs --bump     # a developer's helper, in the feature PR
+ *                                                      # changed since the previous tag with neither a new
+ *                                                      # version nor a fragment (rule 18)
+ *   node scripts/check-plugin-versions.mjs --base origin/master
+ *                                                      # every PR (rules 8-12): a fragment for each plugin, the SDK
+ *                                                      # and the connector it changes, and no version moved
  *   node scripts/check-plugin-versions.mjs --built plugins-dist --previous prev-dist
  *                                                      # the release's package job and the release skill's
  *                                                      # pre-flight (rule 27): a package whose built content
@@ -43,30 +45,35 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import {
+  FRAGMENT_DIR, SDK, WORDPRESS, parseFragment, fragmentHint, connectorFields, declaresSdkRemoval,
+} from './lib/versionFragments.mjs';
 
 const require = createRequire(import.meta.url);
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SERVER_PLUGINS = 'server/src/plugins';
+// GF_REPO_ROOT: the unit suite runs these scripts on a scratch repository (release-versions-from-fragments rules 14-18).
+export const ROOT = process.env.GF_REPO_ROOT ? path.resolve(process.env.GF_REPO_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const SERVER_PLUGINS = 'server/src/plugins';
 const CLIENT_PLUGINS = 'client/src/plugins';
 const HOST_DIRS = new Set(['sdk']);
 const HOST_JSON = 'client/src/plugins/hostModules.json';
 const CORE_JSON = 'server/src/plugins/sdk/coreModules.json';
-const SDK_VERSION_FILE = 'server/src/plugins/sdk/version.js';
+export const SDK_VERSION_FILE = 'server/src/plugins/sdk/version.js';
 
-const git = (args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+export const git = (args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
 /** Whether a changed path counts for a plugin's package: tests do not. */
 export const countsForPackage = (file) => !/\/(tests|__tests__)\//.test(file);
 
-/** → [{ id, version }] — the plugins that changed and kept the version they had at the base. */
-export function findViolations({ changed, baseVersions, headVersions }) {
+/** Rule 18 → [{ id, version }] — the plugins that changed since the tag and kept its version, with no fragment to say why. */
+export function findViolations({ changed, baseVersions, headVersions, fragmentIds = new Set() }) {
   return [...changed].sort()
+    .filter((id) => !fragmentIds.has(id))
     .filter((id) => baseVersions[id] && headVersions[id] && baseVersions[id] === headVersions[id])
     .map((id) => ({ id, version: headVersions[id] }));
 }
 
-/** Rule 28 — a plugin with a new version says what changed in it, in French. → [{ id, version }] */
+/** A plugin whose version moved since the tag (a pull request merged before the fragments) says what changed in it, in French. → [{ id, version }] */
 export function missingChangelog({ changed, baseVersions, headManifests }) {
   return [...changed].sort()
     .filter((id) => headManifests[id] && headManifests[id].version !== baseVersions[id])
@@ -116,7 +123,7 @@ export function coreRemovals(before, after, { sdkBefore = null, sdkAfter = null 
  * → ['module', 'module#name']
  */
 export function coreUnrecorded(before, after, history, { sdkBefore = null } = {}) {
-  const above = (history.added || []).filter(({ version }) => !sdkBefore || cmp(triple(version), triple(sdkBefore)) > 0);
+  const above = (history.added || []).filter(({ version }) => version === 'next' || !sdkBefore || cmp(triple(version), triple(sdkBefore)) > 0);
   const recordedModules = new Set(above.flatMap(({ modules }) => modules || []));
   const recordedNames = new Set(above.flatMap(({ names }) => Object.entries(names || {}).flatMap(([m, list]) => list.map((n) => `${m}#${n}`))));
   const out = [];
@@ -188,7 +195,7 @@ export function coreRangeViolations(manifests, { coreVersion, sdkVersion }) {
   return out;
 }
 
-const sdkVersionOf = (source) => ((String(source || '').match(/SDK_VERSION\s*=\s*'([^']+)'/) || [])[1] || null);
+export const sdkVersionOf = (source) => ((String(source || '').match(/SDK_VERSION\s*=\s*'([^']+)'/) || [])[1] || null);
 
 // id → { version, contentHash } of the `.tgz` packages in `dir` (their manifest only).
 function packagesIn(dir) {
@@ -201,12 +208,6 @@ function packagesIn(dir) {
     } catch { /* not a plugin package */ }
   }
   return out;
-}
-
-export function bumpPatch(version) {
-  const m = String(version).match(/^(\d+)\.(\d+)\.(\d+)$/);
-  if (!m) throw new Error(`not a MAJOR.MINOR.PATCH version: ${version}`);
-  return `${m[1]}.${m[2]}.${Number(m[3]) + 1}`;
 }
 
 /**
@@ -271,7 +272,7 @@ export function coreClientClosure(root = ROOT) {
   return out;
 }
 
-function previousTag() {
+export function previousTag() {
   const headTags = git(['tag', '--points-at', 'HEAD']).split('\n').filter((t) => /^v\d/.test(t));
   const from = headTags.length ? 'HEAD^' : 'HEAD';
   try {
@@ -281,7 +282,7 @@ function previousTag() {
   }
 }
 
-function manifestAt(ref, id) {
+export function manifestAt(ref, id) {
   try {
     return JSON.parse(git(['show', `${ref}:${SERVER_PLUGINS}/${id}/manifest.json`]));
   } catch {
@@ -290,6 +291,71 @@ function manifestAt(ref, id) {
 }
 
 const manifestPath = (id) => path.join(ROOT, SERVER_PLUGINS, id, 'manifest.json');
+
+const CONNECTOR_DIR = 'integrations/wordpress/guestflow-booking';
+const readOr = (file) => { try { return fs.readFileSync(path.join(ROOT, file), 'utf8'); } catch { return null; } };
+const showOr = (ref, file) => { try { return git(['show', `${ref}:${file}`]); } catch { return ''; } };
+
+/** Rules 3, 12 — every fragment of `versions.d/`, parsed: [{ file, ok, errors, component, kind, category, slug, lines }]. */
+export function readFragments(pluginIds, root = ROOT) {
+  const dir = path.join(root, FRAGMENT_DIR);
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((f) => f.endsWith('.md') && f.toLowerCase() !== 'readme.md').sort()
+    .map((file) => ({ file, ...parseFragment({ file, content: fs.readFileSync(path.join(dir, file), 'utf8'), pluginIds }) }));
+}
+
+// The fragments the branch adds (committed, staged or still untracked): `versions.d/<file>` paths.
+function addedFragments(from) {
+  const lines = (text) => text.split('\n').filter(Boolean);
+  return [...new Set([
+    ...lines(git(['diff', '--name-only', '--diff-filter=A', from, '--', FRAGMENT_DIR])),
+    ...lines(git(['ls-files', '--others', '--exclude-standard', '--', FRAGMENT_DIR])),
+  ])];
+}
+
+// The release PR is the one that moves the core's version (release skill, step 4).
+function releaseTreeMoved(from) {
+  const at = (ref) => { try { return JSON.parse(git(['show', `${ref}:package.json`])).version; } catch { return null; } };
+  return at(from) !== JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+}
+
+const sameJson = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+/**
+ * Rule 5 — what a branch moved among the version fields only the release writes. → ['message', …]
+ * `baseManifests` / `headManifests`: id → manifest (null at the base: a plugin new in the branch is free).
+ */
+export function movedFields({ baseManifests, headManifests, sdkBefore, sdkAfter, connectorBefore, connectorAfter }) {
+  const out = [];
+  for (const id of Object.keys(headManifests).sort()) {
+    const before = baseManifests[id];
+    if (!before) continue;
+    const moved = ['version', 'sdk', 'changelog'].filter((field) => !sameJson(before[field], headManifests[id][field]));
+    if (moved.length) out.push(`${id}: ${moved.join(', ')} of its manifest moved in this branch`);
+  }
+  if (sdkBefore && sdkAfter && sdkBefore !== sdkAfter) out.push(`SDK_VERSION moved ${sdkBefore} -> ${sdkAfter} in this branch`);
+  const places = { header: 'Version: header', constant: 'GF_BOOKING_VERSION', stable: 'Stable tag', changelog: 'readme.txt changelog' };
+  for (const [key, label] of Object.entries(places)) {
+    if (connectorBefore[key] !== connectorAfter[key]) out.push(`WordPress connector: ${label} moved in this branch`);
+  }
+  return out;
+}
+
+/**
+ * Rules 8-10, 12 — the gate of a pull request. → ['message', …], each saying the file to create.
+ * `addedFragments`: the parsed fragments the branch adds; `moved`: the result of `movedFields` (empty in the release PR).
+ */
+export function gateProblems({ changedPlugins, sdkChanged, connectorChanged, addedFragments: added, moved }) {
+  const has = (component) => added.some((f) => f.component === component);
+  const out = [];
+  for (const id of [...changedPlugins].sort()) {
+    if (!has(id)) out.push(`${id} changed but the branch adds no fragment: create ${fragmentHint(id)} with its French bullets (- …)`);
+  }
+  if (sdkChanged && !has(SDK)) out.push(`the SDK changed but the branch adds no fragment: create ${fragmentHint(SDK)} with one English bullet naming the entry points`);
+  if (connectorChanged && !has(WORDPRESS)) out.push(`the WordPress connector changed but the branch adds no fragment: create ${fragmentHint(WORDPRESS)} with its French bullets (- …)`);
+  moved.forEach((message) => out.push(`${message}: only the release moves a version, drop that change`));
+  return out;
+}
 
 function main() {
   const args = process.argv.slice(2);
@@ -316,7 +382,6 @@ function main() {
     process.stderr.write('\nFix the `requires` of the manifest(s) above (specs/plugins/plugin-dependencies.md rule 16).\n');
     return 1;
   }
-  const readOr = (file) => { try { return fs.readFileSync(path.join(ROOT, file), 'utf8'); } catch { return null; } };
   const coreVersion = at('--core-version') || (JSON.parse(readOr('package.json') || '{}').version ?? null);
   const sdkVersion = sdkVersionOf(readOr(SDK_VERSION_FILE));
   const refused = coreRangeViolations(shipped, { coreVersion, sdkVersion });
@@ -326,67 +391,96 @@ function main() {
       + 'pull request (specs/plugins/plugins-phase-4-registry.md rule 62).\n');
     return 1;
   }
-  const base = at('--base') || previousTag();
+  const baseArg = at('--base');
+  const base = baseArg || previousTag();
+  const pluginIds = Object.keys(shipped);
+  const fragments = readFragments(pluginIds);
+  const malformed = fragments.flatMap((f) => f.errors);
+  if (malformed.length) {
+    malformed.forEach((message) => process.stderr.write(`✗ ${message}\n`));
+    process.stderr.write(`\nFix the fragment(s) above (${FRAGMENT_DIR}/README.md, rule 12).\n`);
+    return 1;
+  }
   if (!base) {
     process.stdout.write('No previous release tag: every plugin is new.\n');
     return 0;
   }
+  // A pull request is judged on what the branch changed, not on what master gained since it left.
+  let from = base;
+  if (baseArg) { try { from = git(['merge-base', base, 'HEAD']) || base; } catch { from = base; } }
   const coreClient = coreClientClosure();
-  const files = git(['diff', '--name-only', base, '--', SERVER_PLUGINS, CLIENT_PLUGINS, ...(Object.keys(coreClient).length ? [CORE_CLIENT] : [])])
+  const files = git(['diff', '--name-only', from, '--', SERVER_PLUGINS, CLIENT_PLUGINS, ...(Object.keys(coreClient).length ? [CORE_CLIENT] : [])])
     .split('\n').filter(Boolean);
   const changed = pluginsOf(files, { coreClient });
   const ids = [...changed].filter((id) => fs.existsSync(manifestPath(id)));
-  const baseVersions = Object.fromEntries(ids.map((id) => [id, (manifestAt(base, id) || {}).version || null]));
+  const baseVersions = Object.fromEntries(ids.map((id) => [id, (manifestAt(from, id) || {}).version || null]));
   const headManifests = Object.fromEntries(ids.map((id) => [id, JSON.parse(fs.readFileSync(manifestPath(id), 'utf8'))]));
   const headVersions = Object.fromEntries(ids.map((id) => [id, headManifests[id].version]));
-  const violations = findViolations({ changed: new Set(ids), baseVersions, headVersions });
-
-  if (args.includes('--bump')) {
-    for (const { id, version } of violations) {
-      const manifest = JSON.parse(fs.readFileSync(manifestPath(id), 'utf8'));
-      manifest.version = bumpPatch(version);
-      fs.writeFileSync(manifestPath(id), `${JSON.stringify(manifest, null, 2)}\n`);
-      process.stdout.write(`↑ ${id} ${version} → ${manifest.version}\n`);
-    }
-    if (!violations.length) process.stdout.write(`✓ No plugin to bump since ${base}.\n`);
-    return 0;
-  }
-  const undocumented = missingChangelog({ changed: new Set(ids), baseVersions, headManifests });
+  const fragmentIds = new Set(fragments.map((f) => f.component));
+  const violations = baseArg ? [] : findViolations({ changed: new Set(ids), baseVersions, headVersions, fragmentIds });
+  const undocumented = baseArg ? [] : missingChangelog({ changed: new Set(ids), baseVersions, headManifests });
   let hostBefore = null;
-  try { hostBefore = JSON.parse(git(['show', `${base}:${HOST_JSON}`])); } catch { hostBefore = null; }
+  try { hostBefore = JSON.parse(git(['show', `${from}:${HOST_JSON}`])); } catch { hostBefore = null; }
   const removals = Array.isArray(hostBefore) ? [] : hostRemovals(hostBefore, JSON.parse(fs.readFileSync(path.join(ROOT, HOST_JSON), 'utf8')));
   if (removals.length) {
-    process.stderr.write(`✗ client/src/plugins/hostModules.json lost since ${base}: ${removals.join(', ')}.\n`
+    process.stderr.write(`✗ client/src/plugins/hostModules.json lost since ${from}: ${removals.join(', ')}.\n`
       + '  A plugin already published may need them: the list only grows.\n');
     return 1;
   }
   let coreBefore = null;
   let sdkBefore = null;
-  try { coreBefore = JSON.parse(git(['show', `${base}:${CORE_JSON}`])); } catch { coreBefore = null; }
-  try { sdkBefore = sdkVersionOf(git(['show', `${base}:${SDK_VERSION_FILE}`])); } catch { sdkBefore = null; }
-  const coreLost = coreBefore ? coreRemovals(coreBefore, JSON.parse(fs.readFileSync(path.join(ROOT, CORE_JSON), 'utf8')), {
-    sdkBefore, sdkAfter: sdkVersionOf(fs.readFileSync(path.join(ROOT, SDK_VERSION_FILE), 'utf8')),
-  }) : [];
+  try { coreBefore = JSON.parse(git(['show', `${from}:${CORE_JSON}`])); } catch { coreBefore = null; }
+  try { sdkBefore = sdkVersionOf(git(['show', `${from}:${SDK_VERSION_FILE}`])); } catch { sdkBefore = null; }
+  const sdkAfter = sdkVersionOf(fs.readFileSync(path.join(ROOT, SDK_VERSION_FILE), 'utf8'));
+  const added = baseArg ? new Set(addedFragments(from)) : new Set();
+  const sdkRemovedFragment = declaresSdkRemoval([...added]);
+  const coreLost = coreBefore && !sdkRemovedFragment
+    ? coreRemovals(coreBefore, JSON.parse(fs.readFileSync(path.join(ROOT, CORE_JSON), 'utf8')), { sdkBefore, sdkAfter }) : [];
   if (coreLost.length) {
-    process.stderr.write(`✗ ${CORE_JSON} lost since ${base}: ${coreLost.join(', ')}.\n`
-      + '  A published plugin may call them: keep them, or raise the SDK major version (server/src/plugins/sdk/version.js).\n');
+    process.stderr.write(`✗ ${CORE_JSON} lost since ${from}: ${coreLost.join(', ')}.\n`
+      + '  A published plugin may call them: keep them, or say so in an `sdk--removed--<slug>.md` fragment (the release then asks\n'
+      + '  you for the SDK major version).\n');
     return 1;
   }
   const coreUnlisted = coreBefore ? coreUnrecorded(coreBefore, JSON.parse(fs.readFileSync(path.join(ROOT, CORE_JSON), 'utf8')),
     JSON.parse(readOr('server/src/plugins/sdk/coreModuleHistory.json') || '{}'), { sdkBefore }) : [];
   if (coreUnlisted.length) {
-    process.stderr.write(`✗ ${CORE_JSON} gained since ${base} without a line in coreModuleHistory.json: ${coreUnlisted.join(', ')}.\n`
-      + '  Record each under the SDK minor that ships it (the plugins\' floor test reads that file).\n');
+    process.stderr.write(`✗ ${CORE_JSON} gained since ${from} without a line in coreModuleHistory.json: ${coreUnlisted.join(', ')}.\n`
+      + '  Record each in coreModuleHistory.json under the version "next" (the release renames it to the SDK it ships in).\n');
+    return 1;
+  }
+  const problems = [];
+  if (baseArg) {
+    const everywhere = (list) => list.split('\n').filter(Boolean);
+    const sdkFiles = everywhere(git(['diff', '--name-only', from, '--', 'server/src/plugins/sdk', 'client/src/plugins/sdk', HOST_JSON]))
+      .filter((f) => countsForPackage(f) && f !== SDK_VERSION_FILE);
+    const connectorFiles = everywhere(git(['diff', '--name-only', from, '--', CONNECTOR_DIR]));
+    const isRelease = releaseTreeMoved(from);
+    problems.push(...gateProblems({
+      changedPlugins: ids.filter((id) => baseVersions[id]),
+      sdkChanged: sdkFiles.length > 0,
+      connectorChanged: connectorFiles.length > 0,
+      addedFragments: fragments.filter((f) => added.has(`${FRAGMENT_DIR}/${f.file}`)),
+      moved: isRelease ? [] : movedFields({
+        baseManifests: Object.fromEntries(pluginIds.map((id) => [id, manifestAt(from, id)])),
+        headManifests: shipped, sdkBefore, sdkAfter,
+        connectorBefore: connectorFields({ php: showOr(from, `${CONNECTOR_DIR}/guestflow-booking.php`), readme: showOr(from, `${CONNECTOR_DIR}/readme.txt`) }),
+        connectorAfter: connectorFields({ php: readOr(`${CONNECTOR_DIR}/guestflow-booking.php`) || '', readme: readOr(`${CONNECTOR_DIR}/readme.txt`) || '' }),
+      }),
+    }));
+  }
+  if (problems.length) {
+    problems.forEach((message) => process.stderr.write(`✗ ${message}\n`));
+    process.stderr.write(`\nThe release sets every version from ${FRAGMENT_DIR}/ (specs/plugins/release-versions-from-fragments.md).\n`);
     return 1;
   }
   if (violations.length || undocumented.length) {
-    for (const v of violations) process.stderr.write(`✗ ${v.id} changed since ${base} but is still ${v.version}.\n`);
+    for (const v of violations) process.stderr.write(`✗ ${v.id} changed since ${base} but is still ${v.version}, and has no ${FRAGMENT_DIR}/${v.id}--… fragment.\n`);
     for (const v of undocumented) process.stderr.write(`✗ ${v.id} ${v.version} has no changelog lines in its manifest.\n`);
-    process.stderr.write('\nIn this pull request: node scripts/check-plugin-versions.mjs --bump, then write the\n'
-      + 'French lines of the new version under `changelog` in each manifest.\n');
+    process.stderr.write(`\nA plugin that changed carries a fragment (${FRAGMENT_DIR}/README.md) or a version bumped by a pull request merged before the fragments.\n`);
     return 1;
   }
-  process.stdout.write(`✓ ${ids.length} plugin(s) changed since ${base}; none kept its version.\n`);
+  process.stdout.write(`✓ ${ids.length} plugin(s) changed since ${from}; each is covered by a fragment or a version bumped before.\n`);
   return 0;
 }
 

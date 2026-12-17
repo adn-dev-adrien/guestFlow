@@ -76,18 +76,17 @@ Arguments: $ARGUMENTS
 - `Workflow({ scriptPath: scripts/loop-fix.js, args: { slice, round, ids, decisions, port, loopDir: $LOOP,
   worktrees: $WT } })` → Sonnet fixer on `fix/loop-<slice>` cut from `origin/loop/integration` → fresh Opus verifier
   (re-runs every repro, hunts regressions) → at most one refix pass → verdict. `ids` carries the exact findings and
-  the fix the triage chose (one place, failing-first test, spec rule, plugin bump); findings that wait for the owner
+  the fix the triage chose (one place, failing-first test, spec rule, `versions.d/` fragment); findings that wait for the owner
   are named as NOT yours. Group small slices into one fixer when they share files (e.g. `r2-guest-app`).
 - Every fixer brief ends with « Run `npm run prepush -- --base origin/loop/integration` before hand-back (the fast subset; the full proof is `npm run verify`, run once on the integration branch) » (in
-  FIX-BRIEF): it catches the plugin bump, the SDK line and the meta tests before the verifier does.
+  FIX-BRIEF): it catches the missing `versions.d/` fragment and the meta tests before the verifier does.
 - Not ok after two passes? Launch `scripts/loop-refix.js` (same branch, « do not recreate », the verifier's precise
   list as `issues`), or fix the two-line leftovers yourself. When a fixer REBASED its branch and the harness refused
   the force-push, merge the LOCAL branch from its worktree into the integration worktree (`git merge fix/loop-<slice>`,
   same repo): no force-push is ever needed. The 2026-12 loop needed up to 4 passes on one money finding:
   acceptable when each pass is a precise verifier list, not a re-audit.
-- Verified → `git -C gf-loop-integ merge --no-ff origin/fix/loop-<slice>`; manifest conflicts (every slice bumps
-  the same plugins) → `scripts/resolve-manifest.py <files>` (max version, union of changelog entries, higher SDK
-  floor); code conflicts between two verified branches (e.g. both refactored `pricing/discounts.js`) → a dedicated
+- Verified → `git -C gf-loop-integ merge --no-ff origin/fix/loop-<slice>`; no more manifest conflicts (a slice adds fragments to
+  `versions.d/`, never a version; `scripts/resolve-manifest.py` only resolves a branch that predates them); code conflicts between two verified branches (e.g. both refactored `pricing/discounts.js`) → a dedicated
   `pricing-merge` fixer + verifier, never a hand merge of money code. Append each `fix-<slice>/invariants-add.md`
   to `INVARIANTS.md`. Merge `origin/master` into the integration branch whenever it moves (other sessions ship).
 - Owner questions: collect `needs-owner` items, ask in one `AskUserQuestion` (≤ 4 questions, 2–4 options,
@@ -120,8 +119,8 @@ Arguments: $ARGUMENTS
 - Fixers break CI in three ways, every time — put them in FIX-BRIEF and check them yourself before the PR:
   (1) a core test or fixture that reads a plugin folder must `optionalPlugin(() => require(...))` and guard the tests
   with `{ skip: skipWithout([id]) }` + `if (!mod) return;` (run `plugin-removal-matrix` and
-  `plugin-removal-top-level-optional` after any test edit); (2) every new changelog entry ends with « Demande le SDK
-  x.y.z de GuestFlow. » equal to the `sdk` floor (`sdk-v2-plugin-ranges`, `plugin-core-hardening-floor`); (3) a
+  `plugin-removal-top-level-optional` after any test edit); (2) a plugin, the SDK or the connector touched needs its `versions.d/` fragment and no version moved
+  (`check-plugin-versions --base`); (3) a
   plugin reads the core only through `coreModules.json` names (`plugins-sdk-core-names-census`).
 - Two verified branches can be individually right and jointly wrong (round-2 regression on composed tax came from
   two round-1 fixes meeting): the round-N+1 auditors must re-prove round-N fixes on the merged tree, not on their

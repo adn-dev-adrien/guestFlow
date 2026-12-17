@@ -16,6 +16,7 @@ const { SDK_VERSION } = require('../plugins/sdk/version');
 const { readSourceManifest } = require('../shared/pluginManifest');
 const { PLUGIN_IDS } = require('../domains/settings/utils/pluginCatalogue');
 
+const ROOT = path.join(__dirname, '..', '..', '..');
 const PLUGINS = path.join(__dirname, '..', 'plugins');
 
 function pluginSources(id) {
@@ -29,18 +30,42 @@ function pluginSources(id) {
   return out.join('\n');
 }
 
+// specs/plugins/release-versions-from-fragments.md rule 6 — "next" is the SDK under development: its number is set by the release,
+// which also raises the floor of every plugin it bumps to that SDK (rule 15). A plugin calling such a name is changed, so it carries a
+// fragment; its floor is not judged against a number that does not exist yet.
 const moduleSince = new Map(HISTORY.baseline.modules.map((m) => [m, HISTORY.baseline.version]));
 const namesSince = [];
-HISTORY.added.forEach(({ version, modules, names }) => {
+HISTORY.added.filter(({ version }) => version !== 'next').forEach(({ version, modules, names }) => {
   modules.forEach((m) => moduleSince.set(m, version));
   Object.entries(names).forEach(([m, list]) => list.forEach((n) => namesSince.push({ module: m, name: n, version })));
 });
 
 test('the history covers exactly the modules of the contract, and names it records exist there', () => {
-  assert.deepEqual([...moduleSince.keys()].sort(), Object.keys(CONTRACT).sort(),
+  const pending = HISTORY.added.filter(({ version }) => version === 'next');
+  const covered = new Set([...moduleSince.keys(), ...pending.flatMap(({ modules }) => modules)]);
+  assert.deepEqual([...covered].sort(), Object.keys(CONTRACT).sort(),
     'a module added to coreModules.json must be recorded in coreModuleHistory.json under the SDK minor that ships it');
   namesSince.forEach(({ module, name }) => assert.ok(CONTRACT[module].includes(name), `${module}#${name}`));
-  HISTORY.added.forEach(({ version }) => assert.ok(semver.lte(version, SDK_VERSION), `${version} <= SDK ${SDK_VERSION}`));
+  pending.forEach(({ names }) => Object.entries(names || {}).forEach(([module, list]) => list.forEach((name) => assert.ok(CONTRACT[module].includes(name), `${module}#${name}`))));
+  HISTORY.added.filter(({ version }) => version !== 'next')
+    .forEach(({ version }) => assert.ok(semver.lte(version, SDK_VERSION), `${version} <= SDK ${SDK_VERSION}`));
+});
+
+test('rule 6 (release-versions-from-fragments): a plugin that calls a "next" module or name carries a versions.d fragment', () => {
+  const pending = HISTORY.added.filter(({ version }) => version === 'next');
+  const fragments = fs.existsSync(path.join(ROOT, 'versions.d')) ? fs.readdirSync(path.join(ROOT, 'versions.d')) : [];
+  const unfragmented = [];
+  pending.forEach(({ modules = [], names = {} }) => {
+    const needles = [...modules.map((m) => ({ module: m, name: null })), ...Object.entries(names).flatMap(([m, list]) => list.map((n) => ({ module: m, name: n })))];
+    PLUGIN_IDS.forEach((id) => {
+      const src = pluginSources(id);
+      needles.forEach(({ module, name }) => {
+        const uses = new RegExp(`coreModule\\('${module}'\\)`).test(src) && (!name || new RegExp(`\\b${name}\\b`).test(src));
+        if (uses && !fragments.some((f) => f.startsWith(`${id}--`))) unfragmented.push(`${id} uses ${module}${name ? `#${name}` : ''} (SDK next) without a versions.d/${id}-- fragment`);
+      });
+    });
+  });
+  assert.deepEqual(unfragmented, []);
 });
 
 test('every plugin calls only core modules and names that exist at the floor of its sdk range', () => {

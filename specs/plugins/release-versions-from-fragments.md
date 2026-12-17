@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/release-versions-from-fragments` |
 | **Created** | 2026-12-17 |
 | **Author** | Adrien |
@@ -128,10 +128,11 @@ No server or client runtime code changes: only repository tooling, the release s
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `plugins/sdk/` | `server/src/plugins/sdk/coreModuleHistory.json` | T | Accepts the `"next"` key (rule 6) |
+| `server/src/plugins/sdk/` | `server/src/plugins/sdk/coreModuleHistory.json` | T | Accepts the `"next"` key (rule 6) |
 | tests | `server/src/tests/plugins-sdk-core-module-floor.unit.test.js` | T | Treats `"next"` as the SDK under development |
-| tests | `server/src/tests/plugin-versions-at-release.unit.test.js` | C | Fragment parsing, level deduction, bump, transition, SDK major stop, range and SDK line, `"next"` rename, gate |
+| tests | `server/src/tests/release-versions-from-fragments.unit.test.js` | C | Fragment parsing, level deduction, bump, transition, SDK major stop, range and SDK line, `"next"` rename, gate (17 tests) |
 | tests | `server/src/tests/check-plugin-versions-core-client.unit.test.js` | T | The core-client closure now asks for a fragment, not a version |
+| tests | `server/src/tests/plugin-packages-release.unit.test.js` | T | The release-mode check accepts a fragment in place of a bumped version; `bumpPatch` is gone |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -141,14 +142,15 @@ None.
 
 | File | T/C | Responsibility in this change |
 |---|---|---|
-| `scripts/apply-version-fragments.mjs` (planned) | C | Reads `versions.d/`, deduces levels (rule 13), computes versions from the previous tag (14), writes `SDK_VERSION`, manifests (`version`, `sdk`, `changelog`), the connector (15bis), renames `"next"`, deletes fragments; `--plan` prints the whole release's plan, core included (19); pure decision functions exported |
-| `scripts/check-plugin-versions.mjs` | T | `--base`: fragment required for a plugin, the SDK and the connector, versions frozen (rules 8–12); the release modes unchanged |
-| `scripts/check-release-tree.mjs` | T | Release PR content widened (rule 20) |
-| `versions.d/README.md` (planned) | C | Fragment convention, examples, the level table |
+| `scripts/apply-version-fragments.mjs` | C | Reads `versions.d/`, computes versions from the previous tag (14), writes `SDK_VERSION`, manifests (`version`, `sdk`, `changelog`), the connector (15bis), renames `"next"`, deletes fragments (`--apply`, with `--sdk-version` / `--wordpress-version` for a major the user decided); `--plan` prints the whole release's plan, core included (19) |
+| `scripts/lib/versionFragments.mjs` | C | The pure decisions: fragment parsing (3, 4, 12), level per category and kind (13), version decision and transition (14), manifest, connector and `"next"` writers (15, 15bis, 16) |
+| `scripts/check-plugin-versions.mjs` | T | `--base`: fragment required for a plugin, the SDK and the connector, versions frozen (rules 8–12), judged from the merge-base; the release release modes accept a fragment in place of a bumped version; `--bump` removed. The release PR is the one that moves the root `package.json` version |
+| `scripts/check-release-tree.mjs` | — | Not touched: it only refuses secrets and `node_modules` in the staging tree. The release PR's allowed content (rule 20) is stated by the skill, `docs/agent/releases.md` and `CLAUDE.md` §5.6 |
+| `versions.d/README.md` | C | Fragment convention, examples, the level table |
 | `changelog.d/README.md` | T | « A line about one plugin »: the French lines go to `versions.d/`, no bump |
 | `.claude/skills/guestflow-release/SKILL.md` | T | Step 0: `--plan` and derived publish list; step 4: apply after the core bump, the connector no longer « the user picks »; release PR content |
-| `specs/plugins/plugins-phase-4-registry.md` | T | Rules 23, 24, 28 annotated « superseded by `plugin-versions-at-release` » |
-| `docs/architecture/model.mjs` | T | Maps the new script if no existing glob covers it |
+| `specs/plugins/plugins-phase-4-registry.md` | T | Rules 23, 24, 28, 35 annotated « superseded by `release-versions-from-fragments` » |
+| `docs/architecture/model.mjs` | — | Not touched: `scripts/` is not an analysed root |
 
 Claude's own memory (outside the repository): the rule « plugin version before the PR » becomes « fragment before
 the PR », and every Sonnet brief that touches a plugin says so.
@@ -164,8 +166,8 @@ instead of one per pull request.
 
 ## 7. Test plan
 
-- Unit (`plugin-versions-at-release.unit.test.js`): ~14 tests (rules 3, 4, 8–19 and the edge cases).
-- Updated: core-module floor (`"next"`), core-client closure.
+- Unit (`release-versions-from-fragments.unit.test.js`): 17 tests (rules 3, 4, 5, 8–16, 19 and the edge cases).
+- Updated: core-module floor (`"next"`, plus one test: a plugin using a `"next"` name carries a fragment), core-client closure, `plugin-packages-release`.
 - Dry run on today's master: `--plan` against `v4.30.0` with fragments written for the merged, unreleased work
   must give the versions the 4.31 queue already holds (transition rule 14: plugins already bumped, connector already
   at 1.38.0) and move nothing else.
