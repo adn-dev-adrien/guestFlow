@@ -82,7 +82,7 @@ rebuild its mappings from the UIDs already stored on the reservations themselves
    a restart forgets them, which only restores the pre-rule behaviour for one pass.
 9. **A cancelled stay kept for its money is never re-claimed** _(added 2026-12-17, audit)_. Approving an iCal
    cancellation on a stay that carries money keeps it as `kind = 'cancelled'` with its source UID. Step ①bis and
-   the by-dates lookups (legacy and Booking steps) only match `kind = 'reservation'`, so when the platform
+   the by-dates lookups (legacy and Booking steps) skip `kind = 'cancelled'` (a stay set aside, `superseded`, is still found and left alone), so when the platform
    resells the same nights under the same UID a live stay is created beside the cancelled one, which is left
    untouched (dates, amounts).
 

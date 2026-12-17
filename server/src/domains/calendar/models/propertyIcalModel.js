@@ -476,7 +476,8 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
         // directly and the mapping is rebuilt, instead of falling through to the summary
         // heuristics (useless for pre-`icalOriginalSummary` rows) and inserting a duplicate.
         // A cancelled stay kept for its money keeps its source UID; it is never re-claimed (a live stay is created beside it).
-        const liveOnly = hasKind ? "AND kind = 'reservation'" : '';
+        // A stay set aside (`superseded`) is still found, so the sync leaves it alone instead of re-importing it (calendar-parity rule 22).
+        const liveOnly = hasKind ? "AND kind <> 'cancelled'" : '';
         const getReservationBySourceUid = database.prepare(`
           SELECT id FROM read_reservations
           WHERE sourceType = 'ical' AND sourceIcalSourceId = ? AND sourceIcalEventUid = ? ${liveOnly}
