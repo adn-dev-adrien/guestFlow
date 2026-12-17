@@ -105,3 +105,18 @@ test('rule 7 — a converted devis is read-only: no stepper, no schedule', () =>
   expect(screen.getByRole('switch', { name: 'Proposer le paiement en plusieurs fois' })).toBeDisabled();
   expect(screen.queryByRole('textbox', { name: 'Nombre d’échéances' })).toBeNull();
 });
+
+test('rule 3 — a typed decimal is rounded (4,5 → 5, with the note); a blur without typing commits nothing', () => {
+  const onChange = vi.fn();
+  show({ offered: 1, count: null, paymentOffer: offer(3), onChange });
+  const field = screen.getByRole('textbox', { name: 'Nombre d’échéances' });
+  fireEvent.focus(field);
+  fireEvent.blur(field);
+  expect(onChange).not.toHaveBeenCalled();
+  fireEvent.focus(field);
+  fireEvent.input(field, { target: { value: '4,5' } });
+  fireEvent.change(field, { target: { value: '4,5' } });
+  fireEvent.blur(field);
+  expect(onChange).toHaveBeenLastCalledWith({ quoteInstallmentsCount: 5 });
+  expect(screen.getByText('Entre 2 et 6 échéances : ramené à 5.')).toBeInTheDocument();
+});

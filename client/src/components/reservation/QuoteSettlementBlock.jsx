@@ -63,8 +63,9 @@ export default function QuoteSettlementBlock({ offered = null, count = null, onC
   const commitCount = (next) => {
     const raw = typed.current.trim().replace(',', '.');
     typed.current = '';
-    setClampNote(raw !== '' && Number.isFinite(Number(raw)) && Number(raw) !== next ? `Entre ${MIN} et ${MAX} échéances : ramené à ${next}.` : '');
-    onChange({ quoteInstallmentsCount: next });
+    const n = Math.min(MAX, Math.max(MIN, Math.round(Number(next))));
+    setClampNote(raw !== '' && Number.isFinite(Number(raw)) && Number(raw) !== n ? `Entre ${MIN} et ${MAX} échéances : ramené à ${n}.` : '');
+    onChange({ quoteInstallmentsCount: n });
   };
 
   const schedule = paymentOffer && paymentOffer.installments;
@@ -111,6 +112,7 @@ export default function QuoteSettlementBlock({ offered = null, count = null, onC
             max={MAX}
             value={shownCount}
             onCommit={commitCount}
+            commitUntouched={false}
             decrementLabel="Une échéance de moins"
             incrementLabel="Une échéance de plus"
             helperText={clampNote || undefined}

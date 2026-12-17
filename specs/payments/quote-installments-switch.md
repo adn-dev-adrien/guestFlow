@@ -80,7 +80,9 @@ default) and sees the schedule the guest will receive before sending it.
     existing plan with more than 6 is kept as is and stays editable; its count can only be lowered to 6 or less.
 
 **Edge cases:**
-- Count changed on a sent devis, guest pays the printed Acompte → converted with the printed plan (rule 16), not the new count.
+- Count changed on a sent devis, guest pays the printed Acompte **by transfer** → converted with the printed plan (rule 16), not the new count.
+  Its open « Payer l'acompte » link is retired on the save, like on a re-price (`quote-full-or-installments` rule 17): resending the
+  devis (the note of rule 6) gives the guest a new one.
 - Count 2 → Acompte + Solde, no middle row.
 - Arrival moved under 3 months after the switch was turned on → greyed, paiement intégral only; the stored `1` stays and
   applies again if the arrival moves back.
@@ -114,7 +116,7 @@ default) and sees the schedule the guest will receive before sending it.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| components | `client/src/components/reservation/QuoteSettlementBlock.jsx` | C | The « Règlement » block: switch, `QuantityField` 2–6 (right-aligned from `sm`), server schedule, `FieldNote`; shows « Enregistrer le devis pour voir l’échéancier. » while the draft differs from the saved offer |
+| components | `client/src/components/reservation/QuoteSettlementBlock.jsx` | C | The « Règlement » block: switch, `QuantityField` 2–6 (right-aligned from `sm`), the schedule of the live quote (it follows the draft before the save), `FieldNote`; a typed count is rounded, a blur without typing changes nothing |
 | components | `client/src/components/reservation/FinanceSection.jsx` | T | Mounts the block in devis mode |
 | components | `client/src/components/SettingsDirectPaymentSection.jsx` | T | Renamed switch label (rule 12) |
 | components | `client/src/components/reservation/InstallmentPlanCard.jsx` | — | Unchanged: it already reads `maxCount` from the server, now 6 |
