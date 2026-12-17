@@ -71,6 +71,26 @@ function mollieEntries(accountingModel, params, plan = {}) {
   };
 }
 
+// specs/payments/single-payment-at-check-in.md §3.3 rule 13 — the table folds the rows of one collection into ONE line whose amounts are the bank
+// movement: the sums are made here, on every row of a group of two or more, and the page renders them.
+function withGroupTotals(rows) {
+  const members = new Map();
+  for (const r of rows) {
+    const id = r.paymentGroup && r.paymentGroup.id;
+    if (id) members.set(id, [...(members.get(id) || []), r]);
+  }
+  const sum = (list, key) => roundMoneyStrict(list.reduce((t, r) => t + (Number(r[key]) || 0), 0));
+  return rows.map((r) => {
+    const list = r.paymentGroup && members.get(r.paymentGroup.id);
+    if (!list || list.length < 2) return r;
+    return {
+      ...r,
+      groupEncaissement: sum(list, 'encaissement'),
+      groupNet: sum(list, 'net'),
+      groupCommission: list.every((m) => m.commission == null) ? null : sum(list, 'commission'),
+    };
+  });
+}
 
 // `plan()` — the account plan of the export (specs/plugins/plugins-phase-p-productisation.md rule 27); none
 // means the defaults.
@@ -144,7 +164,7 @@ function createAccountingController(accountingModel, { plan = () => undefined, o
           paymentGroup: e.paymentGroup || null,
         }));
       const totalCommission = platformRows.reduce((s, r) => s + (r.commission || 0), 0);
-      return res.json({ rows: platformRows, totalCommission: roundMoneyStrict(totalCommission) });
+      return res.json({ rows: withGroupTotals(platformRows), totalCommission: roundMoneyStrict(totalCommission) });
     },
   };
 }
@@ -152,5 +172,5 @@ function createAccountingController(accountingModel, { plan = () => undefined, o
 module.exports = {
   create: createAccountingController,
   monthEntries,
-  __test: { parseMonthYear, monthEntries, mollieEntries, taxOnlyEntries: salesJson.__test.taxOnlyEntries },
+  __test: { withGroupTotals, parseMonthYear, monthEntries, mollieEntries, taxOnlyEntries: salesJson.__test.taxOnlyEntries },
 };

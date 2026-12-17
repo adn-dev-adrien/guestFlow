@@ -211,6 +211,9 @@ ajusté, sans écriture compensatoire.
     que la borne n'est pas une politesse d'interface : la somme des postes est bornée elle aussi, donc
     un montant stocké plus bas ferait dépasser les crédits et l'écart repartirait dans la ligne de
     résidu (règle 37). Sans taxe de séjour dans le complément, le plancher vaut 0 €.
+    **Le plancher est aussi tenu par le calcul du devis** (`schedule.js`, 2026-12-17) : la taxe lue est celle du devis
+    COURANT, donc un séjour dont le nombre de voyageurs a grandi depuis la saisie, ou un appel API / SDK, ne facture
+    jamais sous la taxe — le montant facturé (acompte, solde, total) est celui qui sera ventilé.
 34. Corollaire : un complément fait **uniquement** d'un auto-gap hébergement est ajustable jusqu'à 0 €.
     C'est un choix assumé de souplesse : l'opérateur sait ce qu'il annonce, et le total du séjour de la
     fiche absorbe l'écart comme pour n'importe quel autre ajustement.
@@ -534,6 +537,8 @@ l'enregistrement de la fiche ; l'ajustement d'une note part par son propre bouto
       demande la réservation détaillée, que les schémas de test minimaux ne portent pas. Vérifié à la
       main sur la base de dev (3 € posés sur un complément 100 % taxe de séjour → remontés à 4,30 €,
       ventilation cohérente). Le clamp lui-même est couvert par `complement-allocation.unit.test.js`.
+- [x] `tests/complement-override-tax-floor.unit.test.js` (4 tests, 2026-12-17) — règle 33 : 2 → 4 voyageurs lèvent la taxe de 6 à 12 €,
+      un ajustement de 5 € est remonté à 12 € dans le devis ; au-dessus du plancher il tient ; sans taxe le plancher vaut 0 €.
 - [x] `tests/complement-allocation.unit.test.js` (12 tests)
   - [x] Prorata sur deux prestations (options + ressources), hébergement et taxe intouchés (règle 32).
   - [x] Cible sous le plancher → clampée à `hébergement + taxe`, `floored = true` (règle 33).

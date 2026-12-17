@@ -150,6 +150,7 @@ exact amount due (evening supplement, extra hours), computed by the server.
     _(Amended 2026-11-28, loop R2)_ The stepper's floor follows the card: when a re-read brings the held hours to 0, the extra hours are clamped
     to 1 (« 1 sur 1 », never « 0 sur 0 ») and the refusal banner is cleared; any later change of selection (slot, block, stepper, mode) also clears a
     stale banner, and « ajoutez une heure » then counts from the hours shown (2 sur 2, not 2 sur 1). Tests: `BathPlanPage.refusals.test.jsx` (3 more).
+    _(Amended 2026-12-17)_ A free booking whose answer is lost (`NETWORK`) or still being written (`ORDER_IN_PROGRESS`) keeps its Idempotency-Key, like the cart: the next tap is the same order, not a second one refused `SLOT_TAKEN`. Test: `BathPlanPage.retry-key.test.jsx` (1).
     _(Amended 2026-11-29, loop R3, RL3-9)_ The floor and the banner follow any drop, not only the drop to 0: when the held hours fall from N to
     N-1 under the page, the lost hour moves into the extra hours (capped at the card's maximum), so the total holds (« 2 sur 2 »), both picks
     stay, the quote is asked again (« Confirmer · 30 € ») and the stale banner is cleared. Test: `BathPlanPage.refusals.test.jsx` (1 more).

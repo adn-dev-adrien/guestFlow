@@ -45,6 +45,9 @@ function buildDevisConversion(ctx) {
       stayDiscountLabel: sourceRow.stayDiscountLabel || null,
       stayDiscountAmount: sourceRow.stayDiscountAmount == null ? null : sourceRow.stayDiscountAmount,
       stayDiscountShares: sourceRow.stayDiscountShares || null,
+      // The fiche's « Remise % » target and fixed amount: without them the percent lands on the nights only.
+      discountTarget: sourceRow.discountTarget || 'nights',
+      discountAmountCents: sourceRow.discountAmountCents == null ? null : sourceRow.discountAmountCents,
       ...extra,
     };
     const names = Object.keys(values).filter(hasReservationColumn);

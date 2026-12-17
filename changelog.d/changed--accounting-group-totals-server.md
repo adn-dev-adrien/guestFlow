@@ -1,0 +1,1 @@
+- **Accounting — the « Paiement unique » line takes its amounts from the server** (spec `single-payment-at-check-in.md` rule 13, 2026-12-17). The page added the instalments up itself; `platformsPreview` now returns the collection's total, net and commission on each row of the group and the page renders them. Same display. +4 server tests, +1 client test.

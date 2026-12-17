@@ -1,6 +1,6 @@
 /**
  * Season plan — pure derivation of a year's season ranges from a tariff recipe
- * (specs/tariff-recipes/spec.md §3.3 rules 13-19, §3.7 rules 41-44).
+ * (specs/pricing/tariff-recipes.md §3.3 rules 13-19, §3.7 rules 41-44).
  *
  * DATABASE-FREE AND CLOCK-FREE: same inputs → same output, always. The whole calendar is testable
  * in milliseconds without a fixture DB.
@@ -227,11 +227,12 @@ function buildYearPlan(recipe, year, closureRows = []) {
       ? rankByKey.get(modifier.capSeason)
       : maxRank;
     const touched = new Set();
-    for (const block of holidayBlocks(year)) {
+    // The next year's 1 January bridges (Monday, Tuesday) lie in THIS year's last days: only this plan owns those nights.
+    for (const block of [...holidayBlocks(year), ...holidayBlocks(year + 1)]) {
       const blockMinNights = resolveModifierMinNights(modifier, block.nights.length);
       for (const night of block.nights) {
         const t = indexOf(night);
-        if (t < 0 || t >= dayCount) continue; // a block straddling 31 Dec belongs to each year's own run
+        if (t < 0 || t >= dayCount) continue; // a block straddling 31 Dec: each year's plan keeps the nights it holds
         if (modifier.skipClosedDays && isClosed(iso(night), closureRows)) continue;
         const current = days[t];
         const currentRank = rankByKey.get(current.season) || 1;

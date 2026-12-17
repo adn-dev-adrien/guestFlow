@@ -79,9 +79,14 @@ test('rule 59 — a stay discount never covers a paid line, a shop or SAS sale, 
   assert.equal(q.finalPrice, 300);
 });
 
-test('rule 16 — a platform stay keeps its own gross pin: the stay discount does not reach the extras', () => {
+test('rule 16 — a platform stay keeps its own gross pin: the stay discount reaches only the lines outside the platform price', () => {
   const direct = quote({ discountPercent: 10, discountTarget: 'extras' });
   const platform = quote({ discountPercent: 10, discountTarget: 'extras', platform: 'Booking.com' });
+  const inPlatformPrice = quote({
+    discountPercent: 10, discountTarget: 'extras', platform: 'Booking.com',
+    selectedOptions: [{ optionId: optionA, quantity: 1, inComplement: 0 }, { optionId: optionB, quantity: 1, inComplement: 0 }],
+  });
   assert.equal(direct.optionsTotal, 90);
-  assert.equal(platform.optionsTotal, 100);
+  assert.equal(platform.optionsTotal, 90, 'a platform line is sold au complément by default: discounted');
+  assert.equal(inPlatformPrice.optionsTotal, 100, 'a line inside the platform price is not');
 });
