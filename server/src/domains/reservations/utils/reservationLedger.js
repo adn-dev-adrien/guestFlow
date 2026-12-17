@@ -391,7 +391,7 @@ function buildLedger({
       if (installment.status === 'paid') detail.warnings.push(...futureWarning(installment.paidDate));
       rows.push({
         key: `installment-${installment.number}`,
-        label: installmentLabel(installment.number, count),
+        label: installment.label || installmentLabel(installment.number, count, { stay: r }),
         amount: installment.amount,
         state: installment.status === 'paid' ? 'paid' : installment.status === 'late' ? 'late' : 'due',
         tone: TONES[installment.status] || 'due',

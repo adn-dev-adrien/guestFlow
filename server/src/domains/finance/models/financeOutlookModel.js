@@ -50,7 +50,7 @@ function buildFinanceOutlook(ctx) {
       // the plan replaces the acompte and the solde, so without it such a stay was never late. It has no
       // payment flag: « Marquer payé » records it through its own endpoint (`installmentId`).
       for (const i of lateInstallments) {
-        overdueItems.push({ kind: `installment:${i.id}`, installmentId: i.id, paidField: null, label: installmentLabel(i.number, i.count), amount: round2(Number(i.amountCents) / 100), dueDate: i.dueDate });
+        overdueItems.push({ kind: `installment:${i.id}`, installmentId: i.id, paidField: null, label: installmentLabel(i.number, i.count, { stay: r }), amount: round2(Number(i.amountCents) / 100), dueDate: i.dueDate });
       }
       if (overdueItems.length === 0) return null;
       const dueDates = overdueItems.map((item) => item.dueDate).filter(Boolean).sort();

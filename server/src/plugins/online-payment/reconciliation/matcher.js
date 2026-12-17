@@ -465,9 +465,10 @@ function directProposals(tx, receipts) {
   byReservation.forEach((list) => {
     const first = list[0];
     const number = normalize(first.reservation.reservationNumber);
-    // specs/payments/quote-full-or-installments.md rules 14-15, 21 — the number the guest holds (the devis's, kept after the conversion) read tolerantly,
-    // with the installment its suffix names: `ECHn` points at the n-th row of the plan, `SOLDE` at its last one.
-    const reference = first.reservation.devisNumber ? parseReference([tx.counterpartyName, tx.label, tx.reference, tx.note], first.reservation.devisNumber) : null;
+    // specs/payments/quote-full-or-installments.md rules 14-15, 21 — the number the guest holds (the devis's, kept after the conversion; the reservation's
+    // for a plan made on the fiche) read tolerantly, with the installment its suffix names: `ECHn` points at the n-th row of the plan, `SOLDE` at its last one.
+    const held = first.reservation.devisNumber || first.reservation.reservationNumber;
+    const reference = held ? parseReference([tx.counterpartyName, tx.label, tx.reference, tx.note], held) : null;
     if ((number.length >= 4 && text.includes(` ${number} `)) || reference) {
       // `SOLDE` on a stay with a plan names its last installment (amended 2026-12-17).
       const named = !reference ? null

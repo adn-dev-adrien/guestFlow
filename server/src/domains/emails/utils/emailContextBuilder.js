@@ -573,8 +573,10 @@ function buildContext({ reservation, client, property, options = [], resources =
       installmentDueDate:  installment ? formatDateLong(installment.dueDate, L) : '',
       installmentSchedule: installment ? installment.schedule.map((line) => {
         const state = line.paid ? (isEn ? 'paid' : 'réglée') : '';
-        // Rule 8 — the first installment is the « Acompte » that holds the dates.
-        const label = line.number === 1 ? (isEn ? 'Deposit' : 'Acompte') : `${isEn ? 'Instalment' : 'Échéance'} ${line.number}`;
+        // Rule 8 — the first installment is the « Acompte » that holds the dates, the last the « Solde ».
+        const label = line.number === 1 ? (isEn ? 'Deposit' : 'Acompte')
+          : line.number === installment.count ? (isEn ? 'Balance' : 'Solde')
+            : `${isEn ? 'Instalment' : 'Échéance'} ${line.number}`;
         return `${label} · ${formatDateLong(line.dueDate, L)} · ${money(line.amount)}${state ? ` · ${state}` : ''}`;
       }).join('\n') : '',
       // Lists

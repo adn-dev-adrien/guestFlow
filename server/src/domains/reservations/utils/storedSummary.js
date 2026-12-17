@@ -170,7 +170,7 @@ function paymentWords(db, row) {
     const [kind, id] = key.split(':');
     if (kind === 'settlement') return [...new Set(settlements.get(id) || [])].join(' + ') || 'Règlement';
     if (kind === 'note') return 'Note du séjour';
-    if (kind === 'installment') return plan.size > 1 && plan.has(id) ? installmentLabel(plan.get(id), plan.size) : 'Échéance';
+    if (kind === 'installment') return plan.size > 1 && plan.has(id) ? installmentLabel(plan.get(id), plan.size, { stay: row }) : 'Échéance';
     return 'Paiement';
   };
 }

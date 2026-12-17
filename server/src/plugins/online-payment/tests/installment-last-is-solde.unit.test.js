@@ -60,3 +60,16 @@ test('matcher: SOLDE on a stay without a plan keeps its old reading', () => {
   assert.equal(keyOf([balance], '2026-12-004 SOLDE').key, 'balance');
   assert.deepEqual(parseReference('2026-12-004 SOLDE', '2026-12-004'), { kind: 'solde', installment: null });
 });
+
+test('name from the stay row: an acompte collected before the plan keeps « Acompte » for itself', () => {
+  assert.equal(installmentLabel(1, 3, { stay: { depositPaid: 1, depositAmount: 300 } }), 'Échéance 1');
+  assert.equal(installmentLabel(1, 3, { stay: { depositPaidCash: 1, depositAmount: 300 } }), 'Échéance 1');
+  assert.equal(installmentLabel(1, 3, { stay: { depositPaid: 0, depositAmount: 300 } }), 'Acompte');
+  assert.equal(installmentLabel(3, 3, { stay: { depositPaid: 1, depositAmount: 300 } }), 'Solde');
+});
+
+test('matcher: a plan made on the fiche (no devis) routes `<reservation number> SOLDE` to its last installment', () => {
+  const receipts = plan().map((r) => ({ ...r, reservation: { ...reservation, devisNumber: null } }));
+  assert.deepEqual(keyOf(receipts, 'VIR DUPONT 202612007 SOLDE'), { key: 'installment-3', confidence: 'sur' });
+  assert.equal(keyOf(receipts, 'VIR DUPONT 202612007 ECH2').key, 'installment-2');
+});

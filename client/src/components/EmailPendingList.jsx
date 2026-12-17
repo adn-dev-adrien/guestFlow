@@ -8,7 +8,7 @@
  *
  * Props:
  *   rows:              Array<{ templateId, reservationId, templateName, clientFullName,
- *                             clientEmail, propertyName, startDate, occurrenceKey?, installmentNumber? }>
+ *                             clientEmail, propertyName, startDate, occurrenceKey?, installmentNumber?, installmentName? }>
  *   onPreview:         (row) => void   — row click (only fired when the client has an email)
  *   onOpenReservation: (row) => void   — client-name click (isolated from the row click)
  *   onAcknowledge:     (row) => void   — "Ignorer" action
@@ -82,7 +82,7 @@ export default function EmailPendingList({ rows = [], onPreview, onOpenReservati
                   <Stack spacing={0.25} sx={{ alignItems: 'flex-start' }}>
                     <span>{r.templateName}</span>
                     {r.installmentNumber ? (
-                      <Typography variant="caption" color="text.secondary">{INSTALLMENT_NAME(r.installmentNumber)}</Typography>
+                      <Typography variant="caption" color="text.secondary">{r.installmentName || INSTALLMENT_NAME(r.installmentNumber)}</Typography>
                     ) : null}
                     {r.manual ? (
                       <Chip label="Ajouté manuellement" size="small" color="info" variant="outlined" sx={{ height: 20 }} />

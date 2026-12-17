@@ -182,12 +182,12 @@ function receiptsOfReservation(row, { buildLedger, parseGroup, links, installmen
     // Rule 1 (second half) — an instalment recorded paid by card without a link went through Mollie as well.
     const split = paidLink ? splitFor(paidLink) : (paid && i.paidMethod === 'card' ? sourceSplit('tender', `installment:${i.id}`) : null);
     if (split) {
-      out.push(...trancheReceipts({ split, ledgerKey: `installment-${i.number}`, label: installmentLabel(i.number, installments.length), brief, platform }));
+      out.push(...trancheReceipts({ split, ledgerKey: `installment-${i.number}`, label: installmentLabel(i.number, installments.length, { stay: row }), brief, platform }));
       return;
     }
     out.push({
       reservationId: row.id, ledgerKey: `installment-${i.number}`, installmentId: i.id, installmentCount: installments.length,
-      label: installmentLabel(i.number, installments.length),
+      label: installmentLabel(i.number, installments.length, { stay: row }),
       channel: paidLink ? 'link' : 'direct', platform,
       expectedCents: Number(i.amountCents), grossCents: Number(i.amountCents), payoutRecorded: true,
       expectedDate: paid ? day(i.paidDate) : day(i.dueDate),

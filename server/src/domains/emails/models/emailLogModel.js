@@ -26,6 +26,7 @@
 const { todayIso: localTodayIso } = require('../../../shared/localDate');
 const { EVENT_TRIGGERED_STABLE_KEYS } = require('../utils/defaultEmailTemplatesRegistry');
 const { registerDirectChannelSql } = require('../../catalogue/utils/platformNameFormat');
+const { installmentLabel } = require('../../pricing/utils/installmentPlan');
 
 const INSTALLMENT_STABLE_KEY = 'installment_request';
 
@@ -322,7 +323,22 @@ function buildModel(database) {
       // …and the installment branch: its due-date cut-off, then the stay still running.
       String(today), String(today),
     );
-    return withoutRemindersOnTakenDates(rows);
+    return withInstallmentNames(withoutRemindersOnTakenDates(rows));
+  }
+
+  // specs/payments/quote-full-or-installments.md rule 8 — the queue names the installment like the fiche: « Acompte », « Échéance n », « Solde ».
+  function withInstallmentNames(rows) {
+    if (!rows.some((row) => row.installmentNumber)) return rows;
+    const read = database.prepare(`
+      SELECT i.number, r.depositPaid, r.depositPaidCash, r.depositAmount,
+             (SELECT COUNT(*) FROM read_reservation_installments a WHERE a.reservationId = i.reservationId) AS count
+        FROM read_reservation_installments i JOIN read_reservations r ON r.id = i.reservationId
+       WHERE i.id = ?`);
+    return rows.map((row) => {
+      const id = row.installmentNumber && String(row.occurrenceKey || '').startsWith('installment:') ? Number(row.occurrenceKey.slice(12)) : null;
+      const found = id ? read.get(id) : null;
+      return found ? { ...row, installmentName: installmentLabel(found.number, found.count, { stay: found }) } : row;
+    });
   }
 
   // specs/payments/payment-link-lifecycle.md rule 65 — the acompte reminder of a stay whose nights another stay took is never

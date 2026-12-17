@@ -424,10 +424,12 @@ function buildPlanPayload({ eligibility, rows = [], targetCents = 0, today, star
 }
 
 // specs/payments/quote-full-or-installments.md rule 8 — the first installment is the « Acompte » that holds the dates, even with the general acompte off;
-// an acompte collected before the plan (rule 60) keeps that name for itself. The last one is the « Solde » (amended 2026-12-17).
-function installmentLabel(number, count, { depositBesidePlan = false } = {}) {
+// an acompte collected before the plan (rule 60) keeps that name for itself — told by `depositBesidePlan`, or read from the `stay` row.
+// The last one is the « Solde » (amended 2026-12-17).
+function installmentLabel(number, count, { depositBesidePlan = false, stay = null } = {}) {
   const n = Number(number);
-  if (n === 1 && !depositBesidePlan) return 'Acompte';
+  const beside = depositBesidePlan || Boolean(stay && collectedDepositCents(stay) > 0);
+  if (n === 1 && !beside) return 'Acompte';
   return n === Number(count) && n > 1 ? 'Solde' : `Échéance ${n}`;
 }
 
