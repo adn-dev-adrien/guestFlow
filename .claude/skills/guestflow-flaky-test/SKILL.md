@@ -105,7 +105,7 @@ reads **committed** lines: commit first (a temporary commit, then `git reset --s
   alone.
 - PR: one section per test (same four points), the verification numbers, and the known time-bombs left (literal
   future dates in other suites).
-- Push with `npm run verify` (CLAUDE.md §5.1 step 5): it runs the full suites and E2E, pushes and publishes `local/verify`.
+- Push with `npm run verify` (CLAUDE.md §5.1 step 5): it runs the full suites and the E2E the branch touches, pushes and publishes `local/verify`.
   Then CI and merge in **one** background command, squash (the owner's standing rule): wait until the head SHA is the
   pushed one and the expected checks (`ci lite`, `local/verify`) exist, `gh pr checks <PR> --watch --fail-fast`, re-read the buckets, then
   `gh pr merge <PR> --squash --delete-branch`. A network error from `gh` is not a red CI: re-read the checks and

@@ -182,7 +182,8 @@ npm run test:e2e
 a PR, green CI, squash-merge, pull `master`, run the suite again — until it is green. A failure that is not the code's
 (infrastructure, a persistent flake) is reported to the owner instead (the `guestflow-flaky-test` skill for a flake).
 The bare install (`npm run test:e2e:bare`) and the production build (`npm run test:e2e:prod` after the package build
-below) run whole too, in the release PR's `npm run verify -- --full-e2e` (step 3).
+below) run whole too, in the release PR's `npm run verify -- --full-e2e` (step 3): a red one there is fixed the same way
+(a `fix/` branch merged on master), then the release branch is cut again from the new `master` and verified again.
 
 The E2E suite needs ports 3000/4000. Free them without asking (`npm run stop`), then **restart
 `npm run dev` in the background afterwards** if it was running — and say so, since the suite wipes
