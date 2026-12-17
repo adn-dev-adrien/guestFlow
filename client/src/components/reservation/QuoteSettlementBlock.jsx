@@ -90,7 +90,7 @@ export default function QuoteSettlementBlock({ offered = null, count = null, onC
 
   return (
     <Box data-testid="quote-settlement" sx={{ mb: 2 }}>
-      <Typography variant="subtitle2" component="h4" sx={{ mb: 0.5 }}>Règlement</Typography>
+      <Typography variant="subsectionHeader" component="h3" sx={{ mb: 1 }}>Règlement</Typography>
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between', gap: 1 }}>
         <FormControlLabel
           control={(
