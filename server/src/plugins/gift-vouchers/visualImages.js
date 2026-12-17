@@ -1,5 +1,5 @@
 /**
- * The image of a visual (specs/gift-voucher-campaigns.md rule 47): judged by what sharp decodes — the declared type is a hint — and kept exactly as received, never
+ * The image of a visual (specs/gift-vouchers/gift-voucher-campaigns.md rule 47): judged by what sharp decodes — the declared type is a hint — and kept exactly as received, never
  * recompressed for print. A JPEG or a PNG, in the A6 portrait ratio within 2 %, of at least 1240 × 1748 px (300 dpi); anything else is refused with its measured size.
  */
 
