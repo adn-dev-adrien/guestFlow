@@ -375,7 +375,9 @@ brought it; and the accountant receives entries that explain every Mollie credit
     (`mollie_payment_splits.refundDays`, JSON `[{ day, cents }]`, never moved afterwards). A month already exported therefore re-exports with the same link, the refund lands in the month it
     became known and the clearing account closes with it (500 € link paid 10/11, 100 € refunded on 05/12: November 500, December a 100 € refund, clearing 400). A refund stored before this
     rule has no day: what `refundedCents` holds beyond the dated refunds stays netted off the link on its payment day, exactly as exported. The journal cache stamp now includes
-    `SUM(refundedCents)`, so a refund is read at the next export. Test: `plugins/online-payment/tests/mollie-refund-own-day-journal`.
+    `SUM(refundedCents)`, so a refund is read at the next export. A refund Mollie cancelled or that failed lowers the refunded total: the latest dated refunds give the
+    difference back (shrunk, then removed), so the journal never books more refund than Mollie made. Tests: `plugins/online-payment/tests/mollie-refund-own-day-journal`,
+    `plugins/online-payment/tests/mollie-refund-cancelled`.
 
 ## 4. Architecture
 
@@ -496,6 +498,7 @@ See the summary page for the interactive mock-ups (fiche, tile + table, settings
 - `mollie-balance-composition.unit.test.js` — rules 4, 5, 10, 14, 16 (T-prefix lookup; the four measured settlements; a settlement of two immediate shares + a release composed exactly and « sûr »; a release alone; fee discount → 0 € fees; hold from `deductions` correcting a split; balances unreadable → fallback; pending amount).
 - `mollie-sale-discard.unit.test.js` — rule 8 (discard of a sale outside a stay).
 - `mollie-refund-own-day-journal.unit.test.js` — rule 34 (4: a refund seen after the export leaves the month as sent, two refunds dated each on its own day, a refund stored before it was dated stays netted, the refund entry balanced).
+- `mollie-refund-cancelled.unit.test.js` — rule 34 (1: a cancelled refund shrinks then removes the latest dated refund).
 - `mollie-settings-validation.unit.test.js` — rules 3, 15.
 - `mollie-card-sources.unit.test.js` — rule 1 second half (Gruat invoice case, tender before / after the setting date, split payment CB line, batch exclusion), rule 3 (`mollieCardOnSiteSince`), rules 13, 16, 23, 28 for a sale outside a stay.
 - `mollie-review-matching`, `mollie-review-settlements-read`, `mollie-review-splits`, `mollie-review-migration`, `mollie-review-read-paths`, `mollie-review-journal`, `mollie-review-lateness-and-words` (online-payment) and `accounting-mollie-libelle` (accounting-export) — the review of 2026-11-16: rules 1, 4-6, 8-10, 13-19, 28 (no amount fallback « sûr » next to a settlement read; one failing reference; re-read of unknown payments; complement and basket links; estimates that follow the data; `reconciliation_v3b` from both drafts; no write on a read; fee gap, refunds, unknown costs and Paris days in the journal; late everywhere; the recap line; the reserve-attention route).

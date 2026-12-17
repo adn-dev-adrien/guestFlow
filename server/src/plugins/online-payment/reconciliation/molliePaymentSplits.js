@@ -410,6 +410,15 @@ function createSplitsModel(db) {
       // Rule 34 — Mollie gives no day for a refund: the day it is first seen is kept, once, and never moved.
       const days = datedRefundsOf(stored);
       if (stored && next > Number(stored.refundedCents || 0)) days.push({ day: day(new Date(now).toISOString()), cents: next - Number(stored.refundedCents || 0) });
+      // A refund Mollie cancelled or failed lowers the amount: the latest dated refunds give it back, so the books never hold more than Mollie refunded.
+      let over = days.reduce((sum, r) => sum + r.cents, 0) - next;
+      while (over > 0 && days.length) {
+        const last = days[days.length - 1];
+        const taken = Math.min(last.cents, over);
+        last.cents -= taken;
+        over -= taken;
+        if (last.cents === 0) days.pop();
+      }
       db.prepare('UPDATE mollie_payment_splits SET refundedCents = ?, refundDays = ? WHERE sourceType = ? AND sourceKey = ?')
         .run(next, days.length ? JSON.stringify(days) : null, String(sourceType), String(sourceKey));
     },

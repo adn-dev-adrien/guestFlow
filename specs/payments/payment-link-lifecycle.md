@@ -1276,7 +1276,8 @@ Rules are numbered for identity; new ones are appended at the end, never inserte
     Test: `payment-conflict-night-blocks.unit.test.js`.
 72. **The `paid` flip and the booking it triggers are one transaction** (audit 2026-12). In `processPaidLink`, `markPaid` / `markRetiredLinkPaid`, the amount-change / double-payment bookings and `applyPaidEffect`
     run inside one `database.transaction`: an exception while booking rolls the link back to `open`, so the next poll or webhook retries it (before, the link stayed `paid`, the stay unbooked, and no pass looked at it again).
-    Nothing asynchronous or external (provider deactivation, e-mails, plugin events) runs inside it.
+    Nothing external (provider deactivation, e-mails) runs inside it. The `reservation.paid` plugin event the booking emits is dispatched after the call returns (the bus defers it),
+    so it follows the commit; a booking rolled back may still have announced its event once, and the retry announces it again — a listener reads the stay, not the event, to act.
     Test: `payment-link-paid-atomic.unit.test.js`.
 
 ---
