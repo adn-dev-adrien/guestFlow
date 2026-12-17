@@ -67,7 +67,7 @@ The breakfast step pre-fills sensible quantities (viennoiseries = persons, bread
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `client/src/components/` | `client/src/components/BaguetteIcon.jsx` | C | mdi « baguette » glyph via `createSvgIcon` (same as `WheatIcon`) |
-| `client/src/components/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Heading removed → strong divider; « Pain (baguette) » 0.5-step counter (CountStepper gains an optional `step`/decimal display); state/payload `breakfastBread`; defaults come from the GET payload |
+| `client/src/components/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx`, `client/src/plugins/sas/sasDialogParts.jsx`, `client/src/plugins/sas/renderSasStepContent.jsx` | T | Heading removed → strong divider; « Pain (baguette) » 0.5-step counter (CountStepper gains an optional `step`/decimal display); state/payload `breakfastBread`; defaults come from the GET payload |
 | `client/src/components/` | `client/src/components/BreakfastPrepDialog.jsx` | T | « Pain × 1,5 » line (BaguetteIcon) |
 | `client/src/components/` | `client/src/components/OptionDayCard.jsx` | T | « Pain 1,5 » chip |
 | `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | `?breakfast=&date=` deep-link effect → fetch day summary → open popup → clean params; breakfast item mapping gains `bread` |

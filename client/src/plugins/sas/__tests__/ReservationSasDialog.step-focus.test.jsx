@@ -28,8 +28,7 @@ vi.mock('../../../services/reservationsApi', () => ({
   },
 }));
 
-const SOURCE = fs.readFileSync(path.resolve(__dirname, '..', 'ReservationSasDialog.jsx'), 'utf8');
-const actions = SOURCE.slice(SOURCE.indexOf('function renderActions()'), SOURCE.indexOf('function renderBody()'));
+const actions = fs.readFileSync(path.resolve(__dirname, '..', 'renderSasActions.jsx'), 'utf8');
 const PAGES = [...new Set([...actions.matchAll(/case '([a-zA-Z]+)':/g)].map((m) => m[1]))].sort();
 
 // The control that moves each walk on, first found wins: the answers that open a conditional page come before the plain ones.

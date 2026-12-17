@@ -62,6 +62,8 @@ const MEMBERS = {
   'plugins/online-payment/LinkTransactionDialog.jsx': ['reconciliation'],
   'plugins/online-payment/SplitSharesDialog.jsx': ['reconciliation'],
   'plugins/sas/ReservationSasDialog.jsx': ['sas'],
+  'plugins/sas/renderSasDepartureRecap.jsx': ['sas'],
+  'plugins/sas/renderSasStepContent.jsx': ['sas'],
   'plugins/sas/useSasRecapPreview.js': ['sas'],
   'plugins/gift-vouchers/NewVoucherPage.jsx': ['voucher'],
 };

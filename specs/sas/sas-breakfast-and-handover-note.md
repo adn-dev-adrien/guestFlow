@@ -139,7 +139,7 @@ leave a **free handover note** that resurfaces in the **departure SAS** and on t
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `client/src/components/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | New `breakfast` step in the arrival `activeKeys` (after `options`, before `linen`); state `breakfast{coffee,tea,chocolate}`, `breakfastTime`, `breakfastNote`, `handoverNote`; render the breakfast page (time field + 3 `CountStepper`s + live hint + note) and the recap handover-note field; coherence `ConfirmDialog` on « Suivant » when total ≠ persons; read-only handover block in the departure SAS intro; include the new fields in the `commitArrivalSas` payload (breakfast fields only when applicable). New module-level `CountStepper` (icon + label + integer stepper). |
+| `client/src/components/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx`, `client/src/plugins/sas/sasDialogParts.jsx`, `client/src/plugins/sas/renderSasStepContent.jsx` | T | New `breakfast` step in the arrival `activeKeys` (after `options`, before `linen`); state `breakfast{coffee,tea,chocolate}`, `breakfastTime`, `breakfastNote`, `handoverNote`; render the breakfast page (time field + 3 `CountStepper`s + live hint + note) and the recap handover-note field; coherence `ConfirmDialog` on « Suivant » when total ≠ persons; read-only handover block in the departure SAS intro; include the new fields in the `commitArrivalSas` payload (breakfast fields only when applicable). New module-level `CountStepper` (icon + label + integer stepper). |
 | `client/src/components/` | `client/src/components/OptionDayCard.jsx` | T | Render the café/thé/chocolat chips (hide zeros) + breakfast note under each row. |
 | `client/src/components/` | `client/src/components/DepartureMiniRow.jsx` | T | Render the `departureHandoverNote` caption block when non-empty. |
 | `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | T | `commitArrivalSas` passes the new fields through (payload extension only). |
@@ -149,7 +149,7 @@ leave a **free handover note** that resurfaces in the **departure SAS** and on t
 | Category | Components | Notes |
 |---|---|---|
 | **Consumed (existing generic)** | `QtyRow` (SAS-internal stepper), `ConfirmDialog` (coherence warning), MUI `TextField` (multiline), `Chip`, `Tooltip` | Reuse the existing SAS stepper, the existing `ConfirmDialog`, + MUI primitives. |
-| **Created (new generic)** | `CountStepper` (module-level, inside `client/src/plugins/sas/ReservationSasDialog.jsx`) | Icon + label + integer −/＋ stepper. Kept beside the SAS for now; promote to `client/src/components/` if a 2nd consumer appears. The breakfast-card count chips are plain inline MUI `Chip`s (no new component). |
+| **Created (new generic)** | `CountStepper` (module-level, in `client/src/plugins/sas/sasDialogParts.jsx`) | Icon + label + integer −/＋ stepper. Kept beside the SAS for now; promote to `client/src/components/` if a 2nd consumer appears. The breakfast-card count chips are plain inline MUI `Chip`s (no new component). |
 | **Specific (kept feature-local)** | breakfast page body inside `ReservationSasDialog` | Tied to the SAS wizard's state machine; not reusable elsewhere. |
 
 ### 4.3 API contract
